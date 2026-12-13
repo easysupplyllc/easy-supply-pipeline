@@ -1,5 +1,5 @@
 {
- "version": 30,
+ "version": 31,
  "asOf": "Dec 13, 2026",
  "changes": {
   "ES-010": {
@@ -372,9 +372,9 @@
    "comparison": "Other"
   },
   "ES-001": {
-   "action": "Verify DSBSD eligibility and authorized eVA access",
-   "check": "Check set-aside eligibility for bidder and subcontractors (Virginia Vendors Manual pp. 19–22), authorized response access, signed form, insurance, literature, recycled content and proof schedule. Match by product, not row position. Manual pp.36–37,80: Quick Quote is unsealed. Complete receipt by the agency clock; check addenda before responding.",
-   "detail": "Round 0 open at last check. Dec 14, 3 pm ET close; Dec 28 preferred delivery. Portal lists pens before stress balls. Review incomplete.",
+   "action": "Check DSBSD status and event access first",
+   "check": "Manual pp. 19–22 and 79: verify bidder and subcontractor status, including contracted materials. Check signed quote, insurance, warranty, recycled content and proof timing. Confirm white ball diameter (about 4.25 inches) and dark blue notebook. Reconcile delivered total against eVA; pens first. Keep submission confirmation.",
+   "detail": "Round 0 · closes Dec 14 at 3 pm ET. Verify certification, product fit and delivery before release. Review incomplete.",
    "tasks": [
     {
      "label": "Verify round 0 closing time and public items",
@@ -385,7 +385,11 @@
      "done": false
     },
     {
-     "label": "Reconcile document and eVA item order and review incorporated terms",
+     "label": "Match all five portal items to quote form by product",
+     "done": true
+    },
+    {
+     "label": "Verify dimensions, colors, proof timing, delivered prices and final terms",
      "done": false
     }
    ],
@@ -429,6 +433,16 @@
      "name": "legacy guide",
      "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vendors/qq-quick-aid-vendor.pdf",
      "unavailable": false
+    },
+    {
+     "name": "eVA · Respond Online",
+     "url": "https://procure.cgieva.com/page.aspx/en/bpm/process_redirect_manage/132837",
+     "unavailable": false
+    },
+    {
+     "name": "Virginia · certification directory",
+     "url": "https://sbsd.virginia.gov/directory/",
+     "unavailable": false
     }
    ],
    "route": "eVA",
@@ -442,19 +456,10 @@
    ]
   },
   "ES-002": {
-   "action": "Verify that the prime can perform the printing",
-   "check": "GPO 310.2 §6: predominant function cannot be subcontracted. pp.7–9: offset or digital, Level III, instant proof and administrator confirmation. pp.11–14: 6 proofs, 630 single-sided and 210 double-sided boxes of 250 for evaluation only. Incorporated review incomplete.",
-   "detail": "§6 limits subcontracting. Check printing capacity before portal work.",
-   "tasks": [
-    {
-     "label": "Verify that the prime can perform the printing",
-     "done": false
-    },
-    {
-     "label": "Verify web proofs, survey and referenced standards",
-     "done": false
-    }
-   ],
+   "action": "No bid · no further action",
+   "check": "Archived · GPO 310.2 §6 governs subcontracting.",
+   "detail": "Closed internally. Agency deadline retained for reference.",
+   "tasks": [],
    "links": [
     {
      "name": "Source listing",
@@ -471,22 +476,21 @@
      "url": "https://www.gpo.gov/docs/default-source/forms-and-standards-files-for-vendors/contractterms2018.pdf#page=27",
      "unavailable": false
     }
-   ]
+   ],
+   "stage": "No bid",
+   "rank": 0,
+   "next": "",
+   "milestone": ""
   },
   "ES-003": {
-   "action": "Obtain the county packet and check delivery terms",
-   "check": "Notice does not specify local bidders or personal delivery. Confirm full eligibility and courier handoff, non-collusion and both signed county policies. Check recurring delivery to Athens by Wednesday or within three business days.",
-   "detail": "Sealed receipt in Catskill by noon, not the 1 pm opening.",
-   "tasks": [
-    {
-     "label": "Obtain the county packet and check delivery terms",
-     "done": false
-    },
-    {
-     "label": "Confirm clerk receipt plan and Athens replenishment",
-     "done": false
-    }
-   ]
+   "action": "No bid · no further action",
+   "check": "Archived · sealed receipt in Catskill by noon ET.",
+   "detail": "Closed internally. Agency deadline retained for reference.",
+   "tasks": [],
+   "stage": "No bid",
+   "rank": 0,
+   "next": "",
+   "milestone": ""
   },
   "ES-005": {
    "action": "Resolve the screen print size conflict",
