@@ -1,5 +1,5 @@
 {
- "version": 27,
+ "version": 28,
  "asOf": "Dec 13, 2026",
  "changes": {
   "ES-010": {
@@ -62,6 +62,133 @@
    "next": "2026-12-17",
    "milestone": "Portal questions · 5 pm ET",
    "comparison": "Other"
+  },
+  "ES-001": {
+   "action": "Verify response access for the latest eVA round",
+   "check": "Check the authorized bidder profile, current round, SWaM restrictions, public items, documents, artwork and addenda. Verify close and delivery dates separately.",
+   "detail": "General access confirmed. The reported Dec 14 close is unverified.",
+   "tasks": [
+    {
+     "label": "Verify response access for the latest eVA round",
+     "done": false
+    },
+    {
+     "label": "Obtain public documents and confirm eligibility",
+     "done": false
+    }
+   ],
+   "links": [
+    {
+     "name": "Source listing",
+     "url": "https://mvendor.cgieva.com/Vendor/public/AllOpportunities.jsp",
+     "unavailable": false
+    },
+    {
+     "name": "Secondary",
+     "url": "https://publicbidsearch.com/bids/registered-apprenticeship-promotional-materials-virginia-va-56ce53",
+     "unavailable": false
+    },
+    {
+     "name": "second listing",
+     "url": "https://sledatlas.com/bid/va-department-of-workforce-advancement-iv132837-registered-apprenticeship-promotional-materials",
+     "unavailable": false
+    },
+    {
+     "name": "Registration",
+     "url": "https://eva.virginia.gov/register-now.html",
+     "unavailable": false
+    },
+    {
+     "name": "Official QQ instructions",
+     "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vbo/how-to-respond-to-qq.pdf",
+     "unavailable": false
+    },
+    {
+     "name": "legacy guide",
+     "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vendors/qq-quick-aid-vendor.pdf",
+     "unavailable": false
+    },
+    {
+     "name": "eVA · round 0 lead only",
+     "url": "https://mvendor.cgieva.com/Vendor/public/IVDetails.jsp?PageTitle=SO+Details&rfp_id_lot=132837&rfp_id_round=0",
+     "unavailable": false
+    }
+   ]
+  },
+  "ES-002": {
+   "action": "Verify that the prime can perform the printing",
+   "check": "GPO 310.2 §6: predominant function cannot be subcontracted. pp.7–9: offset or digital, Level III, instant proof and administrator confirmation. pp.11–14: 6 proofs, 630 single-sided and 210 double-sided boxes of 250 for evaluation only. Incorporated review incomplete.",
+   "detail": "§6 limits subcontracting. Check printing capacity before portal work.",
+   "tasks": [
+    {
+     "label": "Verify that the prime can perform the printing",
+     "done": false
+    },
+    {
+     "label": "Verify web proofs, survey and referenced standards",
+     "done": false
+    }
+   ],
+   "links": [
+    {
+     "name": "Source listing",
+     "url": "https://www.gpo.gov/docs/default-source/contracts/2745s.pdf",
+     "unavailable": false
+    },
+    {
+     "name": "Registration",
+     "url": "https://www.gpo.gov/how-to-work-with-us/vendors/how-to-register/printing-and-publishing-contractors",
+     "unavailable": false
+    },
+    {
+     "name": "GPO terms · §6",
+     "url": "https://www.gpo.gov/docs/default-source/forms-and-standards-files-for-vendors/contractterms2018.pdf#page=27",
+     "unavailable": false
+    }
+   ]
+  },
+  "ES-003": {
+   "action": "Obtain the county packet and check delivery terms",
+   "check": "Notice does not specify local bidders or personal delivery. Confirm full eligibility and courier handoff, non-collusion and both signed county policies. Check recurring delivery to Athens by Wednesday or within three business days.",
+   "detail": "Sealed receipt in Catskill by noon, not the 1 pm opening.",
+   "tasks": [
+    {
+     "label": "Obtain the county packet and check delivery terms",
+     "done": false
+    },
+    {
+     "label": "Confirm clerk receipt plan and Athens replenishment",
+     "done": false
+    }
+   ]
+  },
+  "ES-005": {
+   "action": "Resolve the screen print size conflict",
+   "check": "Event Details pp.1–5: 112 tees, 112 polos, 75 pullovers, 19 jackets. Addendum: silver, size totals, grand total and acknowledgment. Confirm art direction, entity rules and forms. Email or fax per event; no portal response.",
+   "detail": "Written 3 × 3 in vs proof 3.25 × 3.8 in. Questions closed Dec 11.",
+   "tasks": [
+    {
+     "label": "Resolve the screen print size conflict",
+     "done": false
+    },
+    {
+     "label": "Verify entity compliance and current documents",
+     "done": false
+    }
+   ],
+   "links": [
+    {
+     "name": "Source listing",
+     "url": "https://www.in.gov/idoa/procurement/current-business-opportunities/",
+     "unavailable": false
+    },
+    {
+     "name": "Official packet · ZIP",
+     "url": "https://www.in.gov/idoa/proc/solicitations/files/001000000089035.zip",
+     "unavailable": false
+    }
+   ],
+   "basis": "318 garments: 112 printed and 206 embroidered. Freight separate."
   }
  }
 }
