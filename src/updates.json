@@ -1,0 +1,67 @@
+{
+ "version": 27,
+ "asOf": "Dec 13, 2026",
+ "changes": {
+  "ES-010": {
+   "action": "Verify event access and review §46 disclosure",
+   "check": "Revision 2 · Electronic response through VSS. Signed face and affidavits are separate checks. Questions Dec 14 at noon ET; check answers Dec 16. Verify §44 reference, catalog pricing, insurance and bidder history. Website requirements apply to awardees.",
+   "milestone": "Questions · noon ET"
+  },
+  "ES-011": {
+   "action": "Verify three references and two past shirt samples",
+   "check": "Appendix A totals match: 9,770 youth and 10,720 adult across 16 sites. §§5.1 and 5.3: three similar contracts and actual adult and child samples from the last 18 months. Check exhibit, year and insurance gaps. Fiscal Services must stamp receipt."
+  },
+  "ES-013": {
+   "action": "Check three comparable references and sample timing",
+   "check": "§§55–58: selected categories permitted. Include 15% net-sales royalty in unit prices. Alternative financial evidence may be considered with an explanation. Confirm licensing, US data handling and sample receipt. 13 independent pricing scenarios; no guaranteed volume."
+  },
+  "ES-021": {
+   "action": "Verify the offered bag sample and D415 receipt",
+   "check": "pp.48–49: cotton drawstring, 4-inch open base, 250 per case. Keep the reference bag separate from the offered unit. Review safety, utilization plan, tax forms and notarization. Sealed original and physical sample must reach D415, not just the dock."
+  },
+  "ES-024": {
+   "action": "Verify bidder history, stock and 95 sample units",
+   "check": "pp.13–14: price all supplyable lines, at least 65% of 19. Five samples per listed item, even if bidding fewer lines. Addendum 1 removes 24025 from line 11. Verify Attachment A, partial scope and inside delivery sites."
+  },
+  "ES-045": {
+   "agency": "Greenville County SC",
+   "code": "27038",
+   "name": "EMS uniforms",
+   "stage": "Research hold",
+   "rank": 0,
+   "due": "2026-12-31T15:00",
+   "local": "",
+   "strict": false,
+   "uncertain": false,
+   "route": "OpenGov · electronic only",
+   "detail": "Verify portal access, county forms, fitting location and three comparable references.",
+   "action": "Check local fitting coverage and OpenGov access",
+   "owner": "",
+   "basis": "Approximately 400 personnel; no confirmed quantity.",
+   "check": "Review incomplete. Registration and activation required. Verify attachments A–C, substitution samples, alterations, subcontracting approval and delivery requirements.",
+   "links": [
+    {
+     "name": "Official solicitation",
+     "url": "https://procurement.opengov.com/portal/greenvillecounty/projects/330756"
+    },
+    {
+     "name": "Public documents",
+     "url": "https://procurement.opengov.com/portal/greenvillecounty/projects/330756/document?section=all"
+    }
+   ],
+   "tasks": [
+    {
+     "label": "Confirm portal access and all attachments",
+     "done": false
+    },
+    {
+     "label": "Verify local fittings and three references",
+     "done": false
+    }
+   ],
+   "next": "2026-12-17",
+   "milestone": "Portal questions · 5 pm ET",
+   "comparison": "Other"
+  }
+ }
+}

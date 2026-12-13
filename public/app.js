@@ -18,15 +18,54 @@ function toast(msg){$('#toast').textContent=msg;clearTimeout(timer);timer=setTim
 function get(){return state.records.find(r=>r.id===location.hash.slice(1))}
 function opts(a,v){return a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}
 function go(hash){if(location.hash==='#'+hash)render();else location.hash=hash}
+let fetching,refreshed=0,etag
+const pending=new Map()
+async function json(path){
+ const isIndex=path==='/api/index'
+ const r=await fetch(path,isIndex&&etag?{headers:{'If-None-Match':etag}}:{})
+ if(isIndex&&r.status===304&&etag)return null
+ if(!r.ok||!r.headers.get('content-type')?.includes('json'))throw Error('Could not refresh. Please retry.')
+ const value=await r.json()
+ if(isIndex)etag=r.headers.get('etag')
+ return value
+}
 async function load(){
- if(snapshot)Object.assign(state,snapshot)
- else {const r=await fetch('/api/projects');if(!r.ok||!r.headers.get('content-type')?.includes('json'))throw Error('Unable to open this snapshot. Reload the tracker or check its deployment settings.');Object.assign(state,await r.json())}
- render()
+ if(snapshot){Object.assign(state,snapshot);render();return}
+ if(fetching)return fetching
+ fetching=json('/api/index').then(data=>{
+  const changed=data && data.version!==state.version
+  if(changed)Object.assign(state,data)
+  if(changed||!refreshed)render()
+  refreshed=Date.now()
+ }).finally(()=>{fetching=null})
+ return fetching
+}
+function lazyProject(p){
+ const version=state.version
+ const key=version+':'+p.id
+ if(!pending.has(key)){
+  const waiting=json('/api/projects/'+encodeURIComponent(p.id)).then(async data=>{
+   if(data.version!==version){await load();if(state.version===version)throw Error('Reload to get the latest project.');return}
+   if(data.record.id!==p.id)throw Error('Project mismatch')
+   Object.assign(p,data.record)
+   if(get()===p)render()
+  }).catch(err=>{
+   if(get()===p)app.querySelector('main').innerHTML='<p>'+esc(err.message)+'</p><button class="btn" data-do="retry">Retry</button>'
+  }).finally(()=>pending.delete(key))
+  pending.set(key,waiting)
+ }
+ return '<div class="title"><h1>'+esc(p.name)+'</h1></div><p role="status">Loading project…</p>'
+}
+if(!snapshot){
+ const refresh=()=>{if(!document.hidden && Date.now()-refreshed>55000 && state.version)load().catch(()=>toast('Refresh failed. Showing last loaded data.'))}
+ document.addEventListener('visibilitychange',refresh)
+ window.addEventListener('online',refresh)
+ setInterval(refresh,60000)
 }
 function top(){return `<header><div class="wrap"><button class="brand" data-do="home"><span class="logo"><svg viewBox="0 0 34 34" fill="none"><path fill="currentColor" d="M3 9 17 2l14 7-14 7zM3 13l14 7 14-7v5l-14 7-14-7zm0 9 14 7 14-7v4l-14 7-14-7z"/></svg></span>Easy Supply</button><nav>${[['Pipeline','layers'],['Deadlines','calendar-days'],['Files','files']].map(([label,i])=>`<button data-do="nav" data-v="${label}" class="${(get()||!location.hash?'Pipeline':location.hash.slice(1))===label?'on':''}">${ic(i)}${label}</button>`).join('')}</nav><div class="right"><span class="subtle">Read only</span><span class="avatar">ES</span></div></div></header>`}
 function render(){
  let p=get(),view=location.hash.slice(1)
- app.innerHTML=top()+'<main class="wrap">'+(p?project(p):view==='Deadlines'?agenda():view==='Files'?filesPage():home())+'</main>'
+ app.innerHTML=top()+'<main class="wrap">'+(p?(p.files?project(p):lazyProject(p)):view==='Deadlines'?agenda():view==='Files'?filesPage():home())+'</main>'
  if($('#results'))results()
 }
 function home(){
@@ -99,8 +138,9 @@ function agenda(){
  return `<div class="title"><div><h1>Deadlines</h1><div class="subtle">Open bids · Eastern time · * Verify deadline</div></div></div><section class="sheet">${entries.sort(([a],[b])=>a.localeCompare(b)).map(([d,p,m])=>`<a class="event" href="#${p.id}"><b>${dates(d)}<small>${d.slice(0,4)}</small></b><div>${esc(p.name)}<small>${esc(p.agency)}</small></div><span>${d.length===10?esc(m):m}</span>${ic('chevron-right')}</a>`).join('')||'<p>No deadlines.</p>'}</section>`
 }
 function filesPage(){
- const a=state.records.filter(p=>p.files.length)
- return `<div class="title"><div><h1>Project files</h1><div class="subtle">${a.reduce((n,p)=>n+p.files.length,0)} files across ${a.length} opportunities</div></div></div><section class="sheet">${a.map(p=>`<a class="event" data-files href="#${p.id}">${ic('folder-open',24)}<div>${esc(p.name)}<small>${esc(p.agency)}</small></div><span>${p.files.length} files</span>${ic('chevron-right')}</a>`).join('')}</section>`
+ const count=p=>p.fileCount??p.files.length
+ const a=state.records.filter(p=>count(p))
+ return `<div class="title"><div><h1>Project files</h1><div class="subtle">${a.reduce((n,p)=>n+count(p),0)} files across ${a.length} opportunities</div></div></div><section class="sheet">${a.map(p=>`<a class="event" data-files href="#${p.id}">${ic('folder-open',24)}<div>${esc(p.name)}<small>${esc(p.agency)}</small></div><span>${count(p)} files</span>${ic('chevron-right')}</a>`).join('')}</section>`
 }
 
 function filterDialog(){
@@ -113,6 +153,7 @@ document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-do]');if(!btn)return
  const {do:key,v}=btn.dataset
  if(key==='close'){modal.close();return}
+ if(key==='retry'){render();return}
  if(key==='refresh'){load().then(()=>toast('Refreshed')).catch(err=>toast(err.message));return}
  if(key==='stage'){state.tab='All';state.st=v==='All stages'?'':v;modal.close();render();return}
  if(key==='home'||key==='nav'||key==='back'){go(key==='back'?back||'Pipeline':v||'Pipeline');return}
