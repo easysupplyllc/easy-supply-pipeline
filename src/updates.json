@@ -1,5 +1,5 @@
 {
- "version": 28,
+ "version": 29,
  "asOf": "Dec 13, 2026",
  "changes": {
   "ES-010": {
@@ -9,11 +9,11 @@
   },
   "ES-011": {
    "action": "Verify three references and two past shirt samples",
-   "check": "Appendix A totals match: 9,770 youth and 10,720 adult across 16 sites. §§5.1 and 5.3: three similar contracts and actual adult and child samples from the last 18 months. Check exhibit, year and insurance gaps. Fiscal Services must stamp receipt."
+   "check": "Appendix A totals match: 9,770 youth and 10,720 adult across 16 sites. §§5.1 and 5.3: three similar contracts and actual adult and child samples from the last 18 months. Check exhibit, year and insurance gaps. Fiscal Services must stamp receipt. Agreement §12.1: check prior written consent for subcontracting. RFP §11: review the five-day execution window and exclusions."
   },
   "ES-013": {
    "action": "Check three comparable references and sample timing",
-   "check": "§§55–58: selected categories permitted. Include 15% net-sales royalty in unit prices. Alternative financial evidence may be considered with an explanation. Confirm licensing, US data handling and sample receipt. 13 independent pricing scenarios; no guaranteed volume."
+   "check": "§§55–58: selected categories permitted. Include 15% net-sales royalty in unit prices. Alternative financial evidence may be considered with an explanation. Confirm licensing, US data handling and sample receipt. 13 independent pricing scenarios; no guaranteed volume. Invitation pp. 11–12: verify licensing within 60 calendar days of intent notice unless otherwise approved. Reporting applies at any sales volume; keep royalty records at least seven years."
   },
   "ES-021": {
    "action": "Verify the offered bag sample and D415 receipt",
@@ -21,7 +21,7 @@
   },
   "ES-024": {
    "action": "Verify bidder history, stock and 95 sample units",
-   "check": "pp.13–14: price all supplyable lines, at least 65% of 19. Five samples per listed item, even if bidding fewer lines. Addendum 1 removes 24025 from line 11. Verify Attachment A, partial scope and inside delivery sites."
+   "check": "pp.13–14: price all supplyable lines, at least 65% of 19. Five samples per listed item, even if bidding fewer lines. Addendum 1 removes 24025 from line 11. Verify Attachment A, partial scope and inside delivery sites. Terms p. 18: review lower flyer pricing and rebate obligations. Section B uses separate price inquiries."
   },
   "ES-045": {
    "agency": "Greenville County SC",
@@ -64,20 +64,34 @@
    "comparison": "Other"
   },
   "ES-001": {
-   "action": "Verify response access for the latest eVA round",
-   "check": "Check the authorized bidder profile, current round, SWaM restrictions, public items, documents, artwork and addenda. Verify close and delivery dates separately.",
-   "detail": "General access confirmed. The reported Dec 14 close is unverified.",
+   "action": "Verify DSBSD eligibility and authorized eVA access",
+   "check": "Check set-aside eligibility for bidder and subcontractors (Virginia Vendors Manual pp. 19–22), authorized response access, signed form, insurance, literature, recycled content and proof schedule. Match by product, not row position.",
+   "detail": "Round 0 open at last check. Dec 14, 3 pm ET close; Dec 28 preferred delivery. Portal lists pens before stress balls. Review incomplete.",
    "tasks": [
     {
-     "label": "Verify response access for the latest eVA round",
+     "label": "Verify round 0 closing time and public items",
+     "done": true
+    },
+    {
+     "label": "Verify DSBSD eligibility and authorized eVA access",
      "done": false
     },
     {
-     "label": "Obtain public documents and confirm eligibility",
+     "label": "Reconcile document and eVA item order and review incorporated terms",
      "done": false
     }
    ],
    "links": [
+    {
+     "name": "eVA · round 0",
+     "url": "https://mvendor.cgieva.com/Vendor/public/IVDetails.jsp?PageTitle=SO%20Details&rfp_id_lot=132837&rfp_id_round=0",
+     "unavailable": false
+    },
+    {
+     "name": "Virginia Vendors Manual · October 2026",
+     "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vppa/VM_2026_Final.pdf",
+     "unavailable": false
+    },
     {
      "name": "Source listing",
      "url": "https://mvendor.cgieva.com/Vendor/public/AllOpportunities.jsp",
@@ -107,12 +121,16 @@
      "name": "legacy guide",
      "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vendors/qq-quick-aid-vendor.pdf",
      "unavailable": false
-    },
-    {
-     "name": "eVA · round 0 lead only",
-     "url": "https://mvendor.cgieva.com/Vendor/public/IVDetails.jsp?PageTitle=SO+Details&rfp_id_lot=132837&rfp_id_round=0",
-     "unavailable": false
     }
+   ],
+   "route": "eVA",
+   "uncertain": false,
+   "basis": "11,000 pieces requested across five items. No award value established.",
+   "lines": [
+    [
+     448,
+     "eVA 132837 · Round 0 closes Dec 14, 2026 at 3 pm EST. Portal line 1 = QQ item 02, 3,000 pens. Portal line 2 = QQ item 01, 2,000 white stress balls. Lines 3–5: 2,000 each of five-prong highlighters, sticky notebooks and 7-in-1 tools. Digital proof approval before production. Dec 28 is the preferred arrival date, not the quote deadline."
+    ]
    ]
   },
   "ES-002": {
