@@ -29,14 +29,28 @@ test('bundled documents and images exist and hashes match',()=>{
   for(const i of f.images||[])assert.ok(readFileSync('public'+i.path).length>0)
  }
 })
-test('no unauthenticated records or assets; no writes even in local preview',async()=>{
+test('unconfigured and partially configured private deployments deny anonymous requests',async()=>{
  for(const path of ['/','/api/projects','/files/nassau.pdf']){
-   for(const env of [{},{LOCAL_ONLY:'1'}]){
+   for(const env of [{},{LOCAL_ONLY:'1'},{PUBLIC_READ_ONLY:'true',ACCESS_AUD:'example'},{PUBLIC_READ_ONLY:'true',ACCESS_TEAM:'example',ACCESS_AUD:'example',ALLOWED_EMAILS:'test@example.org'}]){
     assert.equal((await worker.fetch(new Request('https://bids.example.org'+path),env)).status,403)
    }
  }
- const base='http://127.0.0.1:8787'
- const env={LOCAL_ONLY:'1'}
+})
+test('published configuration serves dashboard, data and PDFs without granting writes',async()=>{
+ const base='https://bids.example.org'
+ const config=JSON.parse(readFileSync('wrangler.jsonc'))
+ const env={...config.vars,ASSETS:{async fetch(req){
+  const path=new URL(req.url).pathname
+  return new Response(readFileSync(path==='/'?'public/index.html':'public'+path))
+ }}}
+ for(const path of ['/','/app.js','/styles.css','/files/nassau.pdf','/api/projects']){
+  const res=await worker.fetch(new Request(base+path),env)
+  assert.equal(res.status,200,path)
+  assert.match(res.headers.get('X-Robots-Tag'),/noindex/)
+  const head=await worker.fetch(new Request(base+path,{method:'HEAD'}),env)
+  assert.equal(head.status,200)
+  assert.equal(head.body,null)
+ }
  for(const method of ['POST','PATCH','PUT','DELETE']){
   for(const url of ['/api/projects','/api/save','/api/upload/foo']){
    assert.equal((await worker.fetch(new Request(base+url,{method}),env)).status,405)

@@ -20,7 +20,7 @@ function opts(a,v){return a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</op
 function go(hash){if(location.hash==='#'+hash)render();else location.hash=hash}
 async function load(){
  if(snapshot)Object.assign(state,snapshot)
- else {const r=await fetch('/api/projects');if(!r.ok||!r.headers.get('content-type')?.includes('json'))throw Error('Workspace unavailable. Check your Access session and reload.');Object.assign(state,await r.json())}
+ else {const r=await fetch('/api/projects');if(!r.ok||!r.headers.get('content-type')?.includes('json'))throw Error('Unable to open this snapshot. Reload the tracker or check its deployment settings.');Object.assign(state,await r.json())}
  render()
 }
 function top(){return `<header><div class="wrap"><button class="brand" data-do="home"><span class="logo"><svg viewBox="0 0 34 34" fill="none"><path fill="currentColor" d="M3 9 17 2l14 7-14 7zM3 13l14 7 14-7v5l-14 7-14-7zm0 9 14 7 14-7v4l-14 7-14-7z"/></svg></span>Easy Supply</button><nav>${[['Pipeline','layers'],['Deadlines','calendar-days'],['Files','files']].map(([label,i])=>`<button data-do="nav" data-v="${label}" class="${(get()||!location.hash?'Pipeline':location.hash.slice(1))===label?'on':''}">${ic(i)}${label}</button>`).join('')}</nav><div class="right"><span class="subtle">Read only</span><span class="avatar">ES</span></div></div></header>`}

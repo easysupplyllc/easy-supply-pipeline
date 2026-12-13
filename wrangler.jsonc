@@ -11,8 +11,6 @@
     "run_worker_first": true
   },
   "vars": {
-    "ACCESS_TEAM": "",
-    "ACCESS_AUD": "",
-    "ALLOWED_EMAILS": ""
+    "PUBLIC_READ_ONLY": "true"
   }
 }

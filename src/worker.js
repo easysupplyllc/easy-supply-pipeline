@@ -6,6 +6,9 @@ async function user(req,env){
  // Only local Wrangler reads the untracked .dev.vars file.
  const url=new URL(req.url)
  if(env.LOCAL_ONLY==='1'&&url.protocol==='http:'&&url.hostname==='127.0.0.1')return 'Local preview'
+ // Public viewing is explicit. Any Access configuration takes precedence,
+ // including an incomplete setup, which must never default to public.
+ if(!env.ACCESS_TEAM && !env.ACCESS_AUD && !env.ALLOWED_EMAILS && env.PUBLIC_READ_ONLY==='true')return 'Public viewer'
  if(!env.ACCESS_TEAM||!env.ACCESS_AUD||!env.ALLOWED_EMAILS)return
  const issuer='https://'+env.ACCESS_TEAM+'.cloudflareaccess.com'
  jwks??=createRemoteJWKSet(new URL(issuer+'/cdn-cgi/access/certs'))
@@ -19,7 +22,8 @@ export default {
   if(!who)return new Response('Private workspace · Cloudflare Access required',{status:403,headers:{'Cache-Control':'no-store'}})
   if(!['GET','HEAD'].includes(req.method))return new Response('Read only',{status:405,headers:{Allow:'GET, HEAD'}})
   const r=u.pathname==='/api/projects'?Response.json(snapshot):await env.ASSETS.fetch(req)
-  let out=new Response(r.body,r)
+  const out=new Response(req.method==='HEAD'?null:r.body,r)
+  out.headers.set('X-Robots-Tag','noindex, nofollow, noarchive')
   out.headers.set('Cache-Control','private, no-store')
   out.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'")
   out.headers.set('X-Content-Type-Options','nosniff')
