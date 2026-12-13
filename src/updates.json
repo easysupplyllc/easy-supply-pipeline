@@ -1,5 +1,5 @@
 {
- "version": 32,
+ "version": 33,
  "asOf": "Dec 13, 2026",
  "changes": {
   "ES-010": {
@@ -596,21 +596,12 @@
    "comparison": "Other"
   },
   "ES-007": {
-   "stage": "Active review",
-   "rank": 3,
-   "action": "Confirm term, price units and delivery basis",
-   "detail": "Five-page invitation reviewed. Six-month listing conflicts with printed term. Sealed receipt in Guymon; confirm local time and delivery location.",
+   "stage": "Research hold",
+   "rank": 0,
+   "action": "On hold · no current action",
+   "detail": "On hold. Agency deadline retained for reference. Term, units and delivery basis unresolved.",
    "check": "Pages 1–2: one bid per marked envelope, notarized affidavit and firm FOB destination pricing. Pages 3–5: pickup and delivery rates, tank sizes and blade prices. Quantities not stated.",
-   "tasks": [
-    {
-     "label": "Resolve term, partial awards, unit basis and district delivery points",
-     "done": false
-    },
-    {
-     "label": "Check notarization and sealed receipt requirements",
-     "done": false
-    }
-   ],
+   "tasks": [],
    "next": "",
    "milestone": ""
   },
@@ -641,6 +632,41 @@
    "detail": "Questions Jan 27, 2027 at 3 pm ET / 2 pm CT. Check separate event approval, channel, installation and site coverage.",
    "next": "2027-01-27",
    "milestone": "Questions · 3 pm ET / 2 pm CT"
+  },
+  "ES-004": {
+   "action": "Verify BidNet forms, references and sample rules",
+   "detail": "State notice says pre-bid N/A. Confirm current terms, alternate-product samples, full size coverage and receipt route in BidNet.",
+   "links": [
+    {
+     "name": "Source listing",
+     "url": "https://scbo.sc.gov/printad?a=70393",
+     "unavailable": false
+    },
+    {
+     "name": "BidNet",
+     "url": "https://www.bidnetdirect.com/south-carolina/cityofmyrtlebeach",
+     "unavailable": false
+    },
+    {
+     "name": "Secondary",
+     "url": "https://publicbidsearch.com/bids/station-jackets-sc-c1be51",
+     "unavailable": false
+    },
+    {
+     "name": "BidNet · Station Jackets",
+     "url": "https://www.bidnetdirect.com/south-carolina/solicitations/open-bids/Station-Jackets/0000444209",
+     "unavailable": true
+    }
+   ]
+  },
+  "ES-014": {
+   "check": "Event Details pp. 1–2: verify pumps vs motors and solicitation number. RFQ §§6, 9: PO delivery or 30 days if unspecified; parts and maintenance for at least 90 days or longer manufacturer warranty. Bidder registration separate from entity requirements."
+  },
+  "ES-008": {
+   "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside."
+  },
+  "ES-009": {
+   "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside. Town Dec 29 conflicts with NYSCR Jan 5; plan for Dec 29."
   }
  }
 }
