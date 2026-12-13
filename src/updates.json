@@ -1,5 +1,5 @@
 {
- "version": 31,
+ "version": 32,
  "asOf": "Dec 13, 2026",
  "changes": {
   "ES-010": {
@@ -372,27 +372,10 @@
    "comparison": "Other"
   },
   "ES-001": {
-   "action": "Check DSBSD status and event access first",
-   "check": "Manual pp. 19–22 and 79: verify bidder and subcontractor status, including contracted materials. Check signed quote, insurance, warranty, recycled content and proof timing. Confirm white ball diameter (about 4.25 inches) and dark blue notebook. Reconcile delivered total against eVA; pens first. Keep submission confirmation.",
-   "detail": "Round 0 · closes Dec 14 at 3 pm ET. Verify certification, product fit and delivery before release. Review incomplete.",
-   "tasks": [
-    {
-     "label": "Verify round 0 closing time and public items",
-     "done": true
-    },
-    {
-     "label": "Verify DSBSD eligibility and authorized eVA access",
-     "done": false
-    },
-    {
-     "label": "Match all five portal items to quote form by product",
-     "done": true
-    },
-    {
-     "label": "Verify dimensions, colors, proof timing, delivered prices and final terms",
-     "done": false
-    }
-   ],
+   "action": "No bid · no further action",
+   "check": "Archived · timing decision only. No determination of ineligibility.",
+   "detail": "Closed internally for fulfillment timing. Agency deadline retained for reference.",
+   "tasks": [],
    "links": [
     {
      "name": "eVA · round 0",
@@ -453,7 +436,11 @@
      448,
      "eVA 132837 · Round 0 closes Dec 14, 2026 at 3 pm EST. Portal line 1 = QQ item 02, 3,000 pens. Portal line 2 = QQ item 01, 2,000 white stress balls. Lines 3–5: 2,000 each of five-prong highlighters, sticky notebooks and 7-in-1 tools. Digital proof approval before production. Dec 28 is the preferred arrival date, not the quote deadline."
     ]
-   ]
+   ],
+   "stage": "No bid",
+   "rank": 0,
+   "next": "",
+   "milestone": ""
   },
   "ES-002": {
    "action": "No bid · no further action",
@@ -607,6 +594,53 @@
    "next": "",
    "milestone": "",
    "comparison": "Other"
+  },
+  "ES-007": {
+   "stage": "Active review",
+   "rank": 3,
+   "action": "Confirm term, price units and delivery basis",
+   "detail": "Five-page invitation reviewed. Six-month listing conflicts with printed term. Sealed receipt in Guymon; confirm local time and delivery location.",
+   "check": "Pages 1–2: one bid per marked envelope, notarized affidavit and firm FOB destination pricing. Pages 3–5: pickup and delivery rates, tank sizes and blade prices. Quantities not stated.",
+   "tasks": [
+    {
+     "label": "Resolve term, partial awards, unit basis and district delivery points",
+     "done": false
+    },
+    {
+     "label": "Check notarization and sealed receipt requirements",
+     "done": false
+    }
+   ],
+   "next": "",
+   "milestone": ""
+  },
+  "ES-032": {
+   "route": "Sealed",
+   "uncertain": false,
+   "action": "Verify district packet and Addendum 1",
+   "detail": "Sealed district form to Purchasing Department, 4210 Technology Dr, Fremont CA 94538. Jan 15 at 2 pm PT / 5 pm ET.",
+   "check": "Notice verified. Ninety-day withdrawal restriction. Full documents and delivery radius still under review.",
+   "tasks": [
+    {
+     "label": "Review original district forms and Addendum 1",
+     "done": false
+    },
+    {
+     "label": "Check distribution radius and receipt requirements",
+     "done": false
+    }
+   ],
+   "lines": [
+    [
+     458,
+     "District notice: sealed bid on district form, Purchasing Department, 4210 Technology Dr, Fremont CA 94538. Receipt Jan 15, 2027 at 2 pm PT / 5 pm ET. Original packet and Addendum 1 outstanding."
+    ]
+   ]
+  },
+  "ES-036": {
+   "detail": "Questions Jan 27, 2027 at 3 pm ET / 2 pm CT. Check separate event approval, channel, installation and site coverage.",
+   "next": "2027-01-27",
+   "milestone": "Questions · 3 pm ET / 2 pm CT"
   }
  }
 }
