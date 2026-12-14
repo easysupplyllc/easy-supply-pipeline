@@ -1,6 +1,6 @@
 {
-  "version": 64,
-  "asOf": "Dec 14, 2026 · 3:13 pm ET",
+  "version": 65,
+  "asOf": "Dec 14, 2026 · 4:00 pm ET",
   "changes": {
     "ES-010": {
       "action": "Check Dec 16 answers and revision; human review required before proposal work.",
@@ -337,7 +337,7 @@
       "next": "2026-12-15"
     },
     "ES-021": {
-      "action": "Verify the offered bag sample and D415 receipt",
+      "action": "Verify maker, reorder ID, cotton drawstring and 4-inch open base against pp. 48–49. Plan D415 receipt.",
       "check": "pp.48–49: cotton drawstring, 4-inch open base, 250 per case. Keep the reference bag separate from the offered unit. Review safety, utilization plan, tax forms and notarization. Sealed original and physical sample must reach D415, not just the dock. Check p.20 staffing and EEO requirements separately from the pp.51–52 utilization plan and conditional 20% goal.",
       "links": [
         {
@@ -456,7 +456,10 @@
           "pp.48–49: cotton drawstring, 4-inch open base, 250 per case. Keep the reference bag separate from the offered unit. Review safety, utilization plan, tax forms and notarization. Sealed original and physical sample must reach D415, not just the dock. Check p.20 staffing and EEO requirements separately from the pp.51–52 utilization plan and conditional 20% goal."
         ]
       ],
-      "facts": "Physical sample required with the sealed original."
+      "facts": "Physical sample required with the sealed original.",
+      "detail": "Check the actual offered sample, safety evidence, M/WBE plan, tax forms and notarization. Confirm room-level delivery and any p. 21 objection timing separately.",
+      "next": "2026-12-16",
+      "milestone": "Internal · offered sample and policy review"
     },
     "ES-024": {
       "action": "Locate the referenced Attachment A before sourcing",
