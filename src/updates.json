@@ -1,6 +1,6 @@
 {
-  "version": 53,
-  "asOf": "Dec 14, 2026 · 4:11 am ET",
+  "version": 54,
+  "asOf": "Dec 14, 2026 · 5:03 am ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -776,11 +776,11 @@
       "strict": false,
       "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
-      "detail": "Line 27: moving supplies. June 2027–May 2028 plus two possible annual renewals. Include 2% fee; $15,000 annual sales can affect renewal (pp. 7–8). Verify the question calendar and 10-business-day delivery.",
-      "action": "Verify local stock, pickup, replacement capability and five references",
+      "detail": "Line 27 permits a goods-only moving-supplies response while all other lines may be marked No Bid. June 2027–May 2028 plus two possible renewals. Include the 2% fee; $15,000 annual sales affects possible renewal.",
+      "action": "Confirm five governmental references and line-27 catalog, stock and delivery evidence",
       "owner": "",
       "basis": "$10,255,984 cooperative estimate based on past contracts. No guaranteed orders.",
-      "check": "Review incomplete. p.38 line 27 covers moving supplies. Check standard and nonstandard rates. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6). Five governmental references with pricing and volume required (p.28). Best value: price 45/100. Individual items generally allowed subject to exceptions. Pp. 54–55: default delivery within 10 business days of PO receipt. Immediate pickup for most goods when needed. Collect and replace defects within five business days or by next service, whichever is sooner. Pp. 42–43, 54: firm catalog discount, prepaid freight recovered separately with documentation. Appendix I pp. 66–68: postaward catalog uses unique SKU or SKU/unit pairs.",
+      "check": "Full official packet reviewed: 68/68 pages, including forms and checkboxes. Five governmental references with contacts, discount and volume are mandatory (p. 28). A searchable electronic catalog must include category, SKU, description and numeric list price (pp. 6, 37, 66–68). Line 27 covers moving supplies; all other lines may be marked No Bid (pp. 4–5, 38). Default delivery is 10 business days unless disclosed, with majority-stock pickup and prompt defect replacement (pp. 54–55). Five business-capability and financial-history areas must be answered truthfully (pp. 35–36).",
       "links": [
         {
           "name": "Proposal invitation",
@@ -812,18 +812,23 @@
       ],
       "tasks": [
         {
-          "label": "Check five government references and catalog coverage",
+          "label": "Review all 68 packet pages, forms and current addenda index",
+          "done": true
+        },
+        {
+          "label": "Confirm five qualifying governmental references",
           "done": false
         },
         {
-          "label": "Verify response rights, full specifications and question calendar",
+          "label": "Verify compliant line-27 catalog, stock, pickup and replacement capability",
           "done": false
         }
       ],
       "next": "",
       "milestone": "",
       "comparison": "Other",
-      "blocker": "Confirm whether five government customer references are available (p. 28). No names needed."
+      "blocker": "Confirm whether five qualifying governmental customer references exist (p. 28). No names needed.",
+      "revision": "2026-10-13-R01"
     },
     "ES-047": {
       "agency": "BuyBoard · Local Government Purchasing Cooperative",
@@ -1512,13 +1517,19 @@
       "check": "The current event title links to bidder profile guidance. No tote specification file was linked on the recheck. The agency lists email receipt; verify the original packet and deadlines separately."
     },
     "ES-029": {
-      "check": "Issuer confirms free document registration. BidNet access does not establish online submission. Resolve sealed vs electronic receipt from the original before relying on Jan 14.",
-      "action": "Verify the official cover, schedules and submission route",
+      "check": "Issuer page confirms buyer solicitation container 7570427257 and free BidNet document registration. The issuer page does not expose the event number, packet, schedules, priced units or sealed-versus-electronic receipt clause. Do not adopt the secondary 0000446111 identifier without the original cover.",
+      "action": "Recover the official cover, schedules and receipt clause",
       "lines": [
         [
           494,
           "Issuer confirms free document registration. BidNet access does not establish online submission. Resolve sealed vs electronic receipt from the original before relying on Jan 14."
         ]
+      ],
+      "links": [
+        {
+          "name": "Issuer BidNet buyer preview",
+          "url": "https://www.bidnetdirect.com/private/buyer/solicitations/7570427257/preview"
+        }
       ]
     },
     "ES-030": {
