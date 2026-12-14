@@ -1,11 +1,11 @@
 {
-  "version": 66,
+  "version": 67,
   "asOf": "Dec 14, 2026 · ET",
   "changes": {
     "ES-010": {
-      "action": "Check Dec 16 answers and revision; human review required before proposal work.",
+      "action": "Human review: check §46, current revision and §44 FWP-110-10-00. Check Dec 16 for answers.",
       "check": "Rev 2 last reviewed, p. 3 and Attachment C: electronic placeholder separate from catalog discounts. VSS guide pp. 5–10: Delivery Days required; zero only if inapplicable. Check additional specs and checklist. Verify signed face, affidavits, eligibility, tax, foreign authority, insurance and catalog. Accepted receipt separate.",
-      "milestone": "Q&A expected · time unconfirmed",
+      "milestone": "Internal · revision and attachment check",
       "links": [
         {
           "name": "Source listing",
@@ -146,7 +146,7 @@
         ]
       ],
       "facts": "VSS activation and response access confirmed. Acceptance is separate.",
-      "next": "2026-12-16"
+      "next": "2026-12-15"
     },
     "ES-011": {
       "action": "Verify three references and two past shirt samples",
@@ -227,7 +227,7 @@
       ]
     },
     "ES-013": {
-      "action": "Check eBid approval and three client references first. Verify sample delivery and tracking instructions.",
+      "action": "Documents and sourcing in progress. Verify physical sample delivery, tracking and supporting documents.",
       "check": "Addendum 3: 27 invitation pages, 11 terms pages, 13 workbook lines and 38 answers reviewed. §§51–52 require representative physical samples; tracking requested before close. No separate receipt time found; verify address discrepancy. §§39/41/54/58 allow selective pricing and account-rep ordering. Subcontractors need prior approval. Check licensing, data and technology terms; exceptions due with proposal.",
       "links": [
         {
@@ -294,14 +294,14 @@
           "unavailable": false
         }
       ],
-      "detail": "eBid only. Full packet and workbooks reviewed. Three comparable supplier references, representative physical samples, financial evidence and US-only data handling remain feasibility gates.",
+      "detail": "eBid portal access confirmed. Check final response authority, physical samples and US data handling before submission.",
       "lines": [
         [
           345,
           "§§51–55 and Addendum 1: track samples before closing, no guaranteed allocation, multiple campus destinations. Include royalty and per-order costs. Review data and subcontractor approvals before sharing artwork. Terms p. 4 §22: check policy §1.7 program evidence and subcontract flowdown. Only requested attachments, each under 25 MB."
         ]
       ],
-      "blocker": "Confirm approved eBid response access, three comparable client references, financial support and sample capability.",
+      "blocker": "Verify sample readiness, comparable references and financial evidence.",
       "tasks": [
         {
           "label": "Review all current documents, workbook tabs, formulas and Q&A",
@@ -324,7 +324,11 @@
           "done": false
         },
         {
-          "label": "Verify approved vendor status and authorized event response access",
+          "label": "Access the eBid portal",
+          "done": true
+        },
+        {
+          "label": "Match approved vendor and authorized responder to the current revision",
           "done": false
         },
         {
@@ -333,8 +337,9 @@
         }
       ],
       "route": "Sealed eBid only; approved vendor and authorized responder required. Physical samples separate.",
-      "milestone": "Internal · access and sample check",
-      "next": "2026-12-15"
+      "milestone": "Internal · sample and document review",
+      "next": "2026-12-15",
+      "stage": "Active review"
     },
     "ES-021": {
       "action": "Verify maker, reorder ID, cotton drawstring and 4-inch open base against pp. 48–49. Plan D415 receipt.",
