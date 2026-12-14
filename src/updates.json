@@ -1,5 +1,5 @@
 {
-  "version": 36,
+  "version": 37,
   "asOf": "Dec 13, 2026",
   "changes": {
     "ES-010": {
@@ -727,9 +727,20 @@
       "detail": "Town: Dec 29; NYSCR 2141652: Jan 5. Use Dec 29 until corrected. Verify decoration, sample, split orders and turnaround. Sealed receipt, 350 Front St, Room 122, Hempstead NY. Verify holiday and carrier acceptance."
     },
     "ES-006": {
-      "blocker": "Open SCPro project SRC0000011 under the head office. Retrieve the public bid, drawings, sample rules, terms, all tabs and amendments. Do not start a response.",
-      "action": "Get current pin materials and sample requirements",
-      "detail": "Current designs, composition, testing, order sizes and delivery remain unverified. Check the actual pre-bid conditions."
+      "blocker": null,
+      "action": "Screened out · no further action",
+      "detail": "One award for all five designs. The 30-, 40- and 50-year pins require 10K yellow gold and genuine diamonds. No partial offers. One year plus four renewal options. Freight included; delivery within 30 days of each order.",
+      "stage": "Screened out",
+      "rank": 0,
+      "due": "2026-12-18T11:00",
+      "local": "11 am ET · notice lists 4 pm ET",
+      "uncertain": true,
+      "route": "Online · SCPro round unverified",
+      "next": "",
+      "milestone": "",
+      "basis": "7,620 estimated pins for evaluation. No guaranteed quantity or confirmed revenue.",
+      "check": "Amendment 1 pp. 1, 4, 16–18, 30 and 35–39. Dec 18 at 11 am ET conflicts with 4 pm in the notice. Latest portal round unverified.",
+      "tasks": []
     },
     "ES-012": {
       "blocker": "Obtain the 2027 apparel packet by digital request to the contact on the district notice. Include artwork, pricing, size tables, samples and amendments.",
