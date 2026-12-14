@@ -1,6 +1,6 @@
 {
-  "version": 63,
-  "asOf": "Dec 14, 2026 · 3:07 pm ET",
+  "version": 64,
+  "asOf": "Dec 14, 2026 · 3:13 pm ET",
   "changes": {
     "ES-010": {
       "action": "Check Dec 16 answers and revision; human review required before proposal work.",
@@ -1727,7 +1727,7 @@
       "next": "2026-12-17",
       "milestone": "Check for further answers · Dec 17",
       "comparison": "Other",
-      "blocker": "Confirm availability of three verifiable references and their relationship to the bidder. No names needed.",
+      "blocker": null,
       "revision": "2026-12-14-QA2733",
       "review": null,
       "parked": true
