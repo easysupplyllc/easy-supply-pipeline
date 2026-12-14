@@ -1,6 +1,6 @@
 {
-  "version": 54,
-  "asOf": "Dec 14, 2026 · 5:03 am ET",
+  "version": 55,
+  "asOf": "Dec 14, 2026 · 6:09 am ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -594,10 +594,10 @@
       "uncertain": false,
       "route": "OpenGov only",
       "detail": "Nonlocal suppliers must offer a Greenville-area fitting location. Three similar references; approval required for subcontracting. Two delivery cycles per month. Portal questions Dec 17 at 5 pm ET.",
-      "action": "Check local fitting coverage and OpenGov access",
+      "action": "Confirm authorized OpenGov access, then audit the four official files",
       "owner": "",
       "basis": "Approximately 400 personnel; no confirmed quantity.",
-      "check": "§§2–4, 6–8, 11: include fittings, standard alterations and emblem sewing. Price is 5 of 35 points. Confirm current attachments and addenda. SCBO: Attachment C pricing required. Multiple awards possible; no pre-bid listed.",
+      "check": "OpenGov lists four originals: UNIFORMS_AND_ACCESORIES.pdf, A - COG Sub W9, B - Sample Services Agreement and C - Uniform Price Sheet_RFP_FY27. Download requires vendor login. Questions close Dec 17 at 5 pm ET. Do not start a response. Review remains incomplete until every original, workbook tab, addendum and Q&A is audited.",
       "links": [
         {
           "name": "Official solicitation",
@@ -610,11 +610,19 @@
         {
           "name": "SCBO · 27038",
           "url": "https://scbo.sc.gov/printad?a=70864"
+        },
+        {
+          "name": "Official downloads list",
+          "url": "https://procurement.opengov.com/portal/greenvillecounty/projects/330756/downloads"
         }
       ],
       "tasks": [
         {
-          "label": "Confirm portal access and all attachments",
+          "label": "Confirm authorized OpenGov access for event 27038",
+          "done": false
+        },
+        {
+          "label": "Download and audit all four official files, addenda and Q&A",
           "done": false
         },
         {
@@ -625,7 +633,7 @@
       "next": "2026-12-17",
       "milestone": "Portal questions · 5 pm ET",
       "comparison": "Other",
-      "blocker": "Download the public RFP, substitute W-9, agreement, price sheet and addenda from OpenGov. Confirm access to the event without starting a response."
+      "blocker": "OpenGov vendor login is required to download the four official files. Confirm authorized access only; do not share credentials or start a response."
     },
     "ES-001": {
       "action": "No bid · no further action",
