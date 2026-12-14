@@ -1,6 +1,6 @@
 {
-  "version": 51,
-  "asOf": "Dec 14, 2026 · 2:22 am ET",
+  "version": 52,
+  "asOf": "Dec 14, 2026 · 3:10 am ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -226,8 +226,8 @@
       ]
     },
     "ES-013": {
-      "action": "Check three comparable references and sample timing",
-      "check": "§§51–55 and Addendum 1: track samples before closing, no guaranteed allocation, multiple campus destinations. Include royalty and per-order costs. Review data and subcontractor approvals before sharing artwork. Terms p. 4 §22: check policy §1.7 program evidence and subcontract flowdown. Only requested attachments, each under 25 MB.",
+      "action": "Confirm three references, compliant samples and a US-only data workflow",
+      "check": "Full source review complete: invitation 27/27 pages, Standard Terms 11/11 pages, Market Basket 4/4 rendered pages and Questions 14/14 rendered pages, including all 13 priced lines and 38 Q&A. Selective categories and specialty suppliers are allowed. Pricing includes setup, decoration, freight, fees and 15% royalty. No volume is guaranteed. Bid readiness still requires three comparable supplier references, a representative physical sample set by Jan 5 at 3 pm CT / 4 pm ET, financial-stability evidence and a US-only workflow for University artwork and order data unless UI gives written approval.",
       "links": [
         {
           "name": "Source listing",
@@ -278,12 +278,35 @@
           "unavailable": false
         }
       ],
-      "detail": "eBid only. Three comparable supplier references, representative physical samples and US data handling. Confirm sample receipt timing and license terms.",
+      "detail": "eBid only. Full packet and workbooks reviewed. Three comparable supplier references, representative physical samples, financial evidence and US-only data handling remain feasibility gates.",
       "lines": [
         [
           345,
           "§§51–55 and Addendum 1: track samples before closing, no guaranteed allocation, multiple campus destinations. Include royalty and per-order costs. Review data and subcontractor approvals before sharing artwork. Terms p. 4 §22: check policy §1.7 program evidence and subcontract flowdown. Only requested attachments, each under 25 MB."
         ]
+      ],
+      "blocker": "Confirm whether the LLC has three comparable supplier references, compliant sample inventory and acceptable financial evidence. University artwork and order data must stay in the US unless UI approves otherwise in writing.",
+      "tasks": [
+        {
+          "label": "Review all current documents, workbook tabs, formulas and Q&A",
+          "done": true
+        },
+        {
+          "label": "Confirm three comparable supplier references",
+          "done": false
+        },
+        {
+          "label": "Confirm representative physical samples can arrive by Jan 5",
+          "done": false
+        },
+        {
+          "label": "Verify financial-stability evidence",
+          "done": false
+        },
+        {
+          "label": "Keep artwork and order-data handling inside the US unless approved",
+          "done": false
+        }
       ]
     },
     "ES-021": {
@@ -409,12 +432,12 @@
       "facts": "Physical sample required with the sealed original."
     },
     "ES-024": {
-      "action": "Verify bidder history, stock and 95 sample units",
-      "check": "All six posted files checked against Addendum 1. P. 2: signed confirmation if intending to bid. P. 9: comparable multi-year bidder history. Section A pp. 13–14: all supplyable lines, at least 65% of 19; five samples per listed item. Line 11 removes 24025. Section B can stand alone (p. 16); separate inquiries, no order minimum. Attachment A referenced on p. 18 missing. Check sample scope, lower flyer prices, rebates, freight and catalog evidence. Pp. 18–19: three business days to flag timing issues, 45-day cancellation exposure, replacement cost offset and five-business-day usage reporting.",
+      "action": "Locate the referenced Attachment A before sourcing",
+      "check": "Live official bidID 358 verified issued with one invitation and five attachments. Addendum 1 was read visually: line 11 removes only the stray number 24025; the controlling line is 24 × 33 inches, 8 micron HD, clear coreless rolls, 16.63 lb/case, 1,000/case. All other terms remain unchanged. The official index still has no separate Attachment A referenced on packet p. 18. At least 13 of 19 lines and five samples per listed item remain the current burden.",
       "links": [
         {
-          "name": "Source listing",
-          "url": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
+          "name": "Current event · Addendum 1",
+          "url": "https://wflboces.ionwave.net/PublicDetail.aspx?SourceType=1&bidID=358",
           "unavailable": false
         },
         {
@@ -556,7 +579,8 @@
           257,
           "|22/10|Linear LD white|30×36|1.10 mil|OPEN|100|500 CTN|"
         ]
-      ]
+      ],
+      "detail": "Nineteen trash-bag lines under Addendum 1. Review remains incomplete because the current official attachment index omits referenced Attachment A."
     },
     "ES-045": {
       "agency": "Greenville County SC",
