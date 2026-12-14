@@ -1,9 +1,9 @@
 {
-  "version": 37,
+  "version": 38,
   "asOf": "Dec 13, 2026",
   "changes": {
     "ES-010": {
-      "action": "Check §46 and confirm the delivery-days rule",
+      "action": "Review §46, locate §44 terms and verify Delivery Days",
       "check": "Rev 2 last reviewed, p. 3 and Attachment C: electronic placeholder separate from catalog discounts. VSS guide pp. 5–10: Delivery Days required; zero only if inapplicable. Check additional specs and checklist. Verify signed face, affidavits, eligibility, tax, foreign authority, insurance and catalog. Accepted receipt separate.",
       "milestone": "Questions · noon ET",
       "links": [
@@ -107,7 +107,7 @@
           "url": "https://finance.ky.gov/office-of-the-secretary/FinanceForms/How%20to%20Submit%20an%20Online%20Response%20through%20Ky%20VSS.pdf"
         }
       ],
-      "blocker": "Check the event revision and bidder details privately. Review §46 disclosure before proposal work. If the public §44 FWP-110-10-00 document is available, share it in chat.",
+      "blocker": null,
       "tasks": [
         {
           "label": "Open the KDFWR online response screen · VSS guide p. 5",
@@ -138,7 +138,7 @@
           "done": false
         }
       ],
-      "detail": "VSS response screen reached. Verify current revision and authority. Electronic unit price is $0.01 only; delivery days remain unresolved. Check Dec 16 Q&A."
+      "detail": "VSS response screen reached. Access confirmed. Review remains open for the event revision, bidder authority and compliance. The electronic unit price is $0.01 only. Check Dec 16 Q&A."
     },
     "ES-011": {
       "action": "Verify three references and two past shirt samples",
