@@ -1,6 +1,6 @@
 {
-  "version": 59,
-  "asOf": "Dec 14, 2026 · 12:03 pm ET",
+  "version": 60,
+  "asOf": "Dec 14, 2026 · 12:15 pm ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -1500,7 +1500,7 @@
       "agency": "Memphis Area Transit Authority",
       "code": "IFB 010827CV",
       "name": "One-Year Janitorial Supplies",
-      "stage": "Decision ready",
+      "stage": "Active review",
       "rank": 1,
       "due": "2027-01-08T12:00",
       "local": "11 am CT",
@@ -1749,24 +1749,24 @@
       ]
     },
     "ES-035": {
-      "check": "Seven public packet files were reviewed page by page (43/43), and the current official Purchase Order Terms and Conditions were visually reviewed 4/4 pages. An official eight-page Contracted Services Agreement was text-read, but its visual copy and exact event-linked revision still need verification. Form 1295 uses 2026-106H. Educational references are preferred, not mandatory. Event-specific response access remains open.",
+      "check": "Seven public packet files were reviewed page by page (43/43), and the current official Purchase Order Terms and Conditions were reviewed; recheck the bottom of pages 1–3. An official eight-page Contracted Services Agreement was text-read, but its visual copy and exact event-linked revision still need verification. Form 1295 uses 2026-106H. Educational references are preferred, not mandatory. Event-specific response access remains open.",
       "lines": [
         [
           481,
           "Seven public files reviewed 43/43 pages; current official PO terms reviewed 4/4 pages. The official services-agreement text is covered 8/8 pages, but its visual copy and exact event-linked revision remain open. Response access is separate."
         ]
       ],
-      "action": "Verify the current services-agreement revision and IonWave response access",
-      "detail": "Rolling multiple-award catalog for awards, promotional goods and apparel through June 30, 2028. No guaranteed quantity or vendor share. Public packet and current PO terms are reviewed; services-agreement visual/version matching and response access remain open.",
-      "blocker": "Provide or verify the exact current event-linked Contracted Services Agreement and confirm authorized IonWave response access. No credentials.",
+      "action": "Recheck PO terms and match the services agreement to the event. Confirm response access.",
+      "detail": "Rolling multiple-award catalog for awards, promotional goods and apparel through June 30, 2028. No guaranteed quantity or vendor share. Public packet reviewed; final PO page checks, services-agreement visual/version matching and response access remain open.",
+      "blocker": "Confirm authorized IonWave response access for this event.",
       "tasks": [
         {
           "label": "Review all seven public packet files · 43/43 pages",
           "done": true
         },
         {
-          "label": "Review current official Purchase Order Terms · 4/4 pages",
-          "done": true
+          "label": "Recheck page bottoms on PO terms pp. 1–3",
+          "done": false
         },
         {
           "label": "Visual-check and version-match the Contracted Services Agreement",
@@ -1787,12 +1787,32 @@
       ],
       "links": [
         {
+          "name": "Source listing",
+          "url": "https://humbleisd.ionwave.net/PublicDetail.aspx?SourceType=1&bidID=1437",
+          "unavailable": false
+        },
+        {
+          "name": "IonWave",
+          "url": "https://humbleisd.ionwave.net/",
+          "unavailable": false
+        },
+        {
+          "name": "Prior respondents Nov 2025",
+          "url": "https://humbleisd.community.diligentoneplatform.com/document/a256094d-1539-430f-b880-9ec0b6bc6db3/",
+          "unavailable": false
+        },
+        {
           "name": "Official Humble ISD purchasing page",
           "url": "https://www.humbleisd.net/page/purchasing",
           "unavailable": false
         },
         {
-          "name": "Official Contracted Services Agreement",
+          "name": "PO terms",
+          "url": "https://aptg.co/SbjKFx",
+          "unavailable": false
+        },
+        {
+          "name": "District agreement (2023; event version unconfirmed)",
           "url": "https://files-backend.assets.thrillshare.com/documents/asset/uploaded_file/3592/Humble_Isd/99ee241d-46c2-47e7-b1ec-5b3c8f60c8bd/Contracted_Services__Agmt_08.16.23.pdf?disposition=inline",
           "unavailable": false
         }
