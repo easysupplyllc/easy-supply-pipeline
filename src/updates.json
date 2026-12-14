@@ -1,5 +1,5 @@
 {
-  "version": 40,
+  "version": 41,
   "asOf": "Dec 13, 2026",
   "changes": {
     "ES-010": {
@@ -550,13 +550,13 @@
       "due": "2027-01-14T17:00",
       "local": "4 pm CT",
       "strict": false,
-      "uncertain": true,
+      "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
-      "detail": "Verify Austin time zone. Written questions normally due ten business days before close. Check holiday calendar and any override.",
-      "action": "Verify proposal account, forms and catalog eligibility",
+      "detail": "June 2027–May 2028 plus two possible annual renewals. Include 2% fee in pricing; $15,000 annual sales can affect renewal (pp. 7–8). Check business-day question calendar.",
+      "action": "Verify five government references and item-specific exceptions",
       "owner": "",
-      "basis": "Catalog discounts. No confirmed order volume.",
-      "check": "Review incomplete. p.38 line 27 covers moving supplies. Check standard and nonstandard rates. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6).",
+      "basis": "$10,255,984 cooperative estimate based on past contracts. No guaranteed orders.",
+      "check": "Review incomplete. p.38 line 27 covers moving supplies. Check standard and nonstandard rates. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6). Five governmental references with pricing and volume required (p.28). Best value: price 45/100. Individual items generally allowed subject to exceptions.",
       "links": [
         {
           "name": "Proposal invitation",
@@ -569,21 +569,37 @@
         {
           "name": "Vendor portal",
           "url": "https://www.buyboard.com/vendor"
+        },
+        {
+          "name": "Official Central time listing",
+          "url": "https://buyboard.ionwave.net/SourcingEvents.aspx?e=S9EA0c1wrMm-iC4Zl61yq7ghm28rY4KomlBHlPJBoFw",
+          "unavailable": false
+        },
+        {
+          "name": "Electronic submission guide",
+          "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/1402fb8a-eeb1-40e3-8410-9472c5e4c3b3/BuyBoard%20Electronic%20Proposal%20Submission%20Guide.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Prior catalog award table",
+          "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/5c293cb2-cee8-45c4-a348-e4c773425405/738-24-Award-Tabulation-Report.pdf",
+          "unavailable": false
         }
       ],
       "tasks": [
         {
-          "label": "Verify time zone, forms and submission access",
+          "label": "Check five government references and catalog coverage",
           "done": false
         },
         {
-          "label": "Check goods-only eligibility and electronic price list",
+          "label": "Verify response rights, full specifications and question calendar",
           "done": false
         }
       ],
       "next": "",
       "milestone": "",
-      "comparison": "Other"
+      "comparison": "Other",
+      "blocker": "Confirm whether five government customer references are available (p. 28). No names needed."
     },
     "ES-047": {
       "agency": "BuyBoard · Local Government Purchasing Cooperative",
@@ -594,13 +610,13 @@
       "due": "2027-01-28T17:00",
       "local": "4 pm CT",
       "strict": false,
-      "uncertain": true,
+      "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
-      "detail": "Verify Austin time zone. Written questions normally due ten business days before close. Check holiday calendar and any override.",
-      "action": "Verify proposal account, forms and catalog eligibility",
+      "detail": "June 2027–May 2028 plus two possible annual renewals. Include 2% fee in pricing; $15,000 annual sales can affect renewal (pp. 7–8). Check business-day question calendar.",
+      "action": "Verify five government references and item-specific exceptions",
       "owner": "",
-      "basis": "Catalog discounts. No confirmed order volume.",
-      "check": "Review incomplete. p.37 lines 1–5 include flags and banners on line 3. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6).",
+      "basis": "$3,149,951 cooperative estimate based on past contracts. No guaranteed orders.",
+      "check": "Review incomplete. p.37 lines 1–5 include flags and banners on line 3. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6). Five governmental references with pricing and volume required (p.28). Best value: price 45/100. Individual items generally allowed subject to exceptions.",
       "links": [
         {
           "name": "Proposal invitation",
@@ -613,21 +629,37 @@
         {
           "name": "Vendor portal",
           "url": "https://www.buyboard.com/vendor"
+        },
+        {
+          "name": "Official Central time listing",
+          "url": "https://buyboard.ionwave.net/SourcingEvents.aspx?e=S9EA0c1wrMm-iC4Zl61yq7ghm28rY4KomlBHlPJBoFw",
+          "unavailable": false
+        },
+        {
+          "name": "Electronic submission guide",
+          "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/1402fb8a-eeb1-40e3-8410-9472c5e4c3b3/BuyBoard%20Electronic%20Proposal%20Submission%20Guide.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Prior catalog award table",
+          "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/e8be9145-70d3-4db4-b56c-701f20ba5973/735-24-Award-Tabulation-Report.pdf",
+          "unavailable": false
         }
       ],
       "tasks": [
         {
-          "label": "Verify time zone, forms and submission access",
+          "label": "Check five government references and catalog coverage",
           "done": false
         },
         {
-          "label": "Check goods-only eligibility and electronic price list",
+          "label": "Verify response rights, full specifications and question calendar",
           "done": false
         }
       ],
       "next": "",
       "milestone": "",
-      "comparison": "Other"
+      "comparison": "Other",
+      "blocker": "Confirm whether five government customer references are available (p. 28). No names needed."
     },
     "ES-007": {
       "stage": "Research hold",
@@ -645,7 +677,7 @@
       "uncertain": false,
       "action": "Verify district packet and Addendum 1",
       "detail": "Sealed district form to Purchasing Department, 4210 Technology Dr, Fremont CA 94538. Jan 15 at 2 pm PT / 5 pm ET.",
-      "check": "Notice verified. Ninety-day withdrawal restriction. Full documents and delivery radius still under review.",
+      "check": "District notice: 90-day withdrawal restriction, just-in-time delivery, possible multiple or no awards. Verify distribution radius, forms and Addendum 1.",
       "tasks": [
         {
           "label": "Review original district forms and Addendum 1",
@@ -799,7 +831,8 @@
       ]
     },
     "ES-031": {
-      "blocker": "Verify the Euna business profile and intent deadline. Retrieve the complete event including 13 entries and eight answered questions. Do not declare intent."
+      "blocker": "Verify the Euna business profile and intent deadline. Retrieve the complete event including 13 entries and eight answered questions. Do not declare intent.",
+      "check": "Euna intent is separate from preparing or submitting the response. Verify Addendum 1, Attachment 2 acknowledgment, all 13 entries and eight answers."
     },
     "ES-033": {
       "blocker": "Check district approval and access to the invitation and four public attachments in eBid. Obtain the unfilled originals only."
@@ -863,6 +896,123 @@
     },
     "ES-028": {
       "check": "The current event title links to bidder profile guidance. No tote specification file was linked on the recheck. The agency lists email receipt; verify the original packet and deadlines separately."
+    },
+    "ES-029": {
+      "check": "Issuer confirms free document registration. BidNet access does not establish online submission. Resolve sealed vs electronic receipt from the original before relying on Jan 14.",
+      "action": "Verify the official cover, schedules and submission route"
+    },
+    "ES-030": {
+      "code": "2611-350-436",
+      "uncertain": false,
+      "route": "IonWave preferred; alternatives open",
+      "next": "2027-01-07",
+      "milestone": "Questions · 2 pm ET / 1 pm CT",
+      "basis": "District estimates over $50,000 annually across products. No assured share.",
+      "detail": "Chemical and nonchemical supplies ordered quarterly or as needed. Individual products may be awarded separately. Terms and pricing negotiable.",
+      "action": "Obtain the invitation, Q&A, six attachments and two online questions",
+      "check": "Issued Nov 20. Jan 15 receipt by 10 am CT / 11 am ET. Review incomplete. The 2026 standard terms and certification attributes 13 and 24 need verification. ACH enrollment is voluntary.",
+      "blocker": "If already authorized, provide only public blank packet files and online questions in chat.",
+      "lines": [
+        [
+          405,
+          "Issuer listing verified: login required for full documents. Registration is separate from response authority."
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Review the full packet and Q&A",
+          "done": false
+        },
+        {
+          "label": "Verify actual response access and product schedules",
+          "done": false
+        }
+      ],
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://www.bisd.net/departments/business-services/purchasing/rfps-and-bids",
+          "unavailable": false
+        },
+        {
+          "name": "Vendor Information",
+          "url": "https://www.bisd.net/departments/business-services/purchasing/vendor-information",
+          "unavailable": false
+        },
+        {
+          "name": "Official event and deadlines",
+          "url": "https://bisd.ionwave.net/PublicDetail.aspx?bidID=525&SourceType=1",
+          "unavailable": false
+        },
+        {
+          "name": "portal",
+          "url": "https://bisd.ionwave.net/CurrentSourcingEvents.aspx",
+          "unavailable": false
+        },
+        {
+          "name": "Secondary dates",
+          "url": "https://civiciq.com/public-rfp/belton-independent-school-district-custodial-supplies-chemical-and-non-chemical-rfp-2611-350-436",
+          "unavailable": false
+        },
+        {
+          "name": "Prior solicitation · board agenda",
+          "url": "https://meetings.boardbook.org/Public/Agenda/1873?meeting=732946",
+          "unavailable": false
+        }
+      ]
+    },
+    "ES-048": {
+      "agency": "Henderson State University · Arkansas",
+      "code": "RFP 27-10",
+      "name": "Sports medicine and athletic training supplies",
+      "stage": "Research hold",
+      "rank": 0,
+      "due": "2027-01-20T12:00",
+      "local": "11 am CT",
+      "strict": true,
+      "uncertain": false,
+      "route": "Sealed original + electronic copy",
+      "detail": "Dec 14 questions, hour not specified. Answers expected Dec 17. Before Jan 20 opening, actual receipt and time stamp required. Verify conflicting street addresses on pp. 1, 3 and 12.",
+      "action": "Reconcile terms, reference eligibility, insurance timing and delivery address",
+      "owner": "",
+      "basis": "Five-year base; multiple awards possible. No minimum volume or order frequency (pp. 3, 8).",
+      "check": "Review incomplete. Three higher education references and insurance certificate listed on p. 8; p. 9 also specifies pre-award coverage. Price 30%. Verify offer validity and catalog pricing basis.",
+      "links": [
+        {
+          "name": "Official current events",
+          "url": "https://kb.astate.edu/books/current-bids-legal-notice-bid-results/page/bids-rfp-and-results"
+        },
+        {
+          "name": "Solicitation and forms",
+          "url": "https://kb.astate.edu/attachments/2726?open=true"
+        },
+        {
+          "name": "Cover terms",
+          "url": "https://kb.astate.edu/attachments/1874"
+        },
+        {
+          "name": "Background check policy",
+          "url": "https://asusystem.edu/policy/background-checks-2-03/"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "Verify governing version and Q&A",
+          "done": false
+        },
+        {
+          "label": "Check references and insurance evidence",
+          "done": false
+        },
+        {
+          "label": "Reconcile physical receipt and pricing requirements",
+          "done": false
+        }
+      ],
+      "next": "2026-12-14",
+      "milestone": "Question deadline · time unspecified",
+      "comparison": "Other",
+      "blocker": "Confirm availability of three higher education client references (p. 8). No names needed."
     }
   }
 }
