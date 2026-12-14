@@ -1,6 +1,6 @@
 {
-  "version": 50,
-  "asOf": "Dec 14, 2026 · 1:20 am ET",
+  "version": 51,
+  "asOf": "Dec 14, 2026 · 2:22 am ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -812,11 +812,11 @@
       "strict": false,
       "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
-      "detail": "June 2027–May 2028 plus two possible annual renewals. Include 2% fee in pricing; $15,000 annual sales can affect renewal (pp. 7–8). Check business-day question calendar.",
-      "action": "Verify local stock, pickup, replacement capability and five references",
+      "detail": "June 2027–May 2028 plus two possible annual renewals. Categories include decorations, lights, flags/banners, mounting hardware and accessories, with optional install/repair/removal. No guaranteed volume.",
+      "action": "Confirm five government references and current catalog capability",
       "owner": "",
       "basis": "$3,149,951 cooperative estimate based on past contracts. No guaranteed orders.",
-      "check": "Review incomplete. p.37 lines 1–5 include flags and banners on line 3. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6). Five governmental references with pricing and volume required (p.28). Best value: price 45/100. Individual items generally allowed subject to exceptions. Pp. 41–42, 53: default 120-day minimum price hold. Prepay freight; separate documented actuals after acceptance. Disclose before shipment if requested or over 10% of order cost. Pp. 53–54: default delivery within 10 business days of PO receipt. Immediate pickup for most goods when needed. Collect and replace defects within five business days or by next service, whichever is sooner. Appendix I pp. 65–67: after award submit an Excel product catalog with unique SKU or SKU/UOM and numeric list price plus discount or discounted price.",
+      "check": "Official 67-page packet reviewed in full. Five distinct governmental references (p. 28), seven-part capability/history responses (pp. 35–36), current catalog/discount support, geographic authority and online-catalog capability remain unverified. Include the 2% service fee; pricing must remain firm at least 120 days. No guaranteed orders.",
       "links": [
         {
           "name": "Proposal invitation",
@@ -859,7 +859,7 @@
       "next": "",
       "milestone": "",
       "comparison": "Other",
-      "blocker": "Confirm whether five government customer references are available (p. 28). No names needed."
+      "blocker": "Confirm whether five distinct governmental customer references are available (p. 28). Separately verify current SKU/catalog, discount and fulfillment evidence; no names or private details here."
     },
     "ES-007": {
       "stage": "Research hold",
@@ -1556,11 +1556,11 @@
       "strict": true,
       "uncertain": false,
       "route": "Sealed original + electronic copy",
-      "detail": "Dec 14 questions, hour not specified. Answers expected Dec 17. Before Jan 20 opening, actual receipt and time stamp required. Verify conflicting street addresses on pp. 1, 3 and 12.",
-      "action": "Reconcile terms, reference eligibility, insurance timing and delivery address",
+      "detail": "Questions closed Dec 14 at an unstated hour; answers are expected Dec 17. Sealed ink-signed original marked original plus electronic copy is due Jan 20 at 11 am CT / noon ET. Multiple awards; no guaranteed quantity or order frequency.",
+      "action": "Check Dec 17 Q&A and three higher-education references",
       "owner": "",
       "basis": "Five-year base; multiple awards possible. No minimum volume or order frequency (pp. 3, 8).",
-      "check": "Review incomplete. Three higher education references and insurance certificate listed on p. 8; p. 9 also specifies pre-award coverage. Price 30%. Verify offer validity and catalog pricing basis. Pp. 13–15: verify EEO and addendum forms, employee benefits wording and monthly vs annual prices.",
+      "check": "RFP 20/20 pages, general terms 20/20 pages and background policy 5/5 pages reviewed. Three higher-education references are mandatory (RFP p. 8 §18). Reconcile line-unit vs monthly/annual catalog pricing, conflicting delivery addresses, unstated insurance limits and whether regular campus delivery triggers background checks.",
       "links": [
         {
           "name": "Official current events",
@@ -1593,10 +1593,10 @@
           "done": false
         }
       ],
-      "next": "2026-12-14",
-      "milestone": "Question deadline · time unspecified",
+      "next": "2026-12-17",
+      "milestone": "Answers expected · Dec 17",
       "comparison": "Other",
-      "blocker": "Confirm availability of three higher education client references (p. 8). No names needed."
+      "blocker": "Confirm availability of three qualifying higher-education client references for the LLC (RFP p. 8 §18). No names needed."
     },
     "ES-034": {
       "route": "Online fee step; originals unverified",
