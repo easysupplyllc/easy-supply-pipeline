@@ -1,6 +1,6 @@
 {
-  "version": 58,
-  "asOf": "Dec 14, 2026 · 10:12 am ET",
+  "version": 59,
+  "asOf": "Dec 14, 2026 · 12:03 pm ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -1749,23 +1749,27 @@
       ]
     },
     "ES-035": {
-      "check": "Seven public files were reviewed page by page: invitation 26 pages, Q&A 2, guidelines 6, Form 1295 instructions 1, reference instructions 1, W-9 6 and catalog request 1. Form 1295 uses 2026-106H. References are 3–5 customers, preferably school districts or higher education; the preference is not an exclusion. Included freight may be entered as zero with a note. Two incorporated terms documents remain unreviewed because the only embedded copies are on Google Drive.",
+      "check": "Seven public packet files were reviewed page by page (43/43), and the current official Purchase Order Terms and Conditions were visually reviewed 4/4 pages. An official eight-page Contracted Services Agreement was text-read, but its visual copy and exact event-linked revision still need verification. Form 1295 uses 2026-106H. Educational references are preferred, not mandatory. Event-specific response access remains open.",
       "lines": [
         [
           481,
-          "Seven public files reviewed 43/43 pages. Form 1295 uses 2026-106H; educational references are preferred, not mandatory. Two incorporated terms documents and event response access remain open."
+          "Seven public files reviewed 43/43 pages; current official PO terms reviewed 4/4 pages. The official services-agreement text is covered 8/8 pages, but its visual copy and exact event-linked revision remain open. Response access is separate."
         ]
       ],
-      "action": "Provide the two incorporated terms documents and confirm IonWave response access",
-      "detail": "Rolling multiple-award catalog for awards, promotional goods and apparel through June 30, 2028. No guaranteed quantity or vendor share. Public packet review is complete; incorporated terms and response access remain open.",
-      "blocker": "Provide permitted copies of the Humble ISD Terms and Conditions and Contracted Service Agreement in chat, and confirm authorized IonWave response access. No credentials.",
+      "action": "Verify the current services-agreement revision and IonWave response access",
+      "detail": "Rolling multiple-award catalog for awards, promotional goods and apparel through June 30, 2028. No guaranteed quantity or vendor share. Public packet and current PO terms are reviewed; services-agreement visual/version matching and response access remain open.",
+      "blocker": "Provide or verify the exact current event-linked Contracted Services Agreement and confirm authorized IonWave response access. No credentials.",
       "tasks": [
         {
           "label": "Review all seven public packet files · 43/43 pages",
           "done": true
         },
         {
-          "label": "Review incorporated Terms and Contracted Service Agreement",
+          "label": "Review current official Purchase Order Terms · 4/4 pages",
+          "done": true
+        },
+        {
+          "label": "Visual-check and version-match the Contracted Services Agreement",
           "done": false
         },
         {
@@ -1779,6 +1783,18 @@
         {
           "label": "Confirm catalog pricing, freight and inside-delivery capability",
           "done": false
+        }
+      ],
+      "links": [
+        {
+          "name": "Official Humble ISD purchasing page",
+          "url": "https://www.humbleisd.net/page/purchasing",
+          "unavailable": false
+        },
+        {
+          "name": "Official Contracted Services Agreement",
+          "url": "https://files-backend.assets.thrillshare.com/documents/asset/uploaded_file/3592/Humble_Isd/99ee241d-46c2-47e7-b1ec-5b3c8f60c8bd/Contracted_Services__Agmt_08.16.23.pdf?disposition=inline",
+          "unavailable": false
         }
       ]
     },
