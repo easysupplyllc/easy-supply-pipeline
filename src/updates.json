@@ -1,5 +1,5 @@
 {
-  "version": 41,
+  "version": 44,
   "asOf": "Dec 13, 2026",
   "changes": {
     "ES-010": {
@@ -146,7 +146,7 @@
     },
     "ES-013": {
       "action": "Check three comparable references and sample timing",
-      "check": "§§51–55 and Addendum 1: track samples before closing, no guaranteed allocation, multiple campus destinations. Include royalty and per-order costs. Review data and subcontractor approvals before sharing artwork.",
+      "check": "§§51–55 and Addendum 1: track samples before closing, no guaranteed allocation, multiple campus destinations. Include royalty and per-order costs. Review data and subcontractor approvals before sharing artwork. Terms p. 4 §22: check policy §1.7 program evidence and subcontract flowdown. Only requested attachments, each under 25 MB.",
       "links": [
         {
           "name": "Source listing",
@@ -185,6 +185,16 @@
         {
           "name": "Standard terms · June 2026",
           "url": "https://ap-purchasing.fo.uiowa.edu/sites/ap-purchasing.fo.uiowa.edu/files/2026-06/Standard-Terms-and-Conditions-2026.06.30-FINAL.pdf"
+        },
+        {
+          "name": "Code of Fair Practices §1.7",
+          "url": "https://opsmanual.uiowa.edu/community-policies/code-fair-practices",
+          "unavailable": false
+        },
+        {
+          "name": "eBid access and file terms",
+          "url": "https://uiebid.ionwave.net/SiteTerms.aspx",
+          "unavailable": false
         }
       ],
       "detail": "eBid only. Three comparable supplier references, representative physical samples and US data handling. Confirm sample receipt timing and license terms."
@@ -306,7 +316,7 @@
     },
     "ES-024": {
       "action": "Verify bidder history, stock and 95 sample units",
-      "check": "All six posted files checked against Addendum 1. P. 2: signed confirmation if intending to bid. P. 9: comparable multi-year bidder history. Section A pp. 13–14: all supplyable lines, at least 65% of 19; five samples per listed item. Line 11 removes 24025. Section B can stand alone (p. 16); separate inquiries, no order minimum. Attachment A referenced on p. 18 missing. Check sample scope, lower flyer prices, rebates, freight and catalog evidence.",
+      "check": "All six posted files checked against Addendum 1. P. 2: signed confirmation if intending to bid. P. 9: comparable multi-year bidder history. Section A pp. 13–14: all supplyable lines, at least 65% of 19; five samples per listed item. Line 11 removes 24025. Section B can stand alone (p. 16); separate inquiries, no order minimum. Attachment A referenced on p. 18 missing. Check sample scope, lower flyer prices, rebates, freight and catalog evidence. Pp. 18–19: three business days to flag timing issues, 45-day cancellation exposure, replacement cost offset and five-business-day usage reporting.",
       "links": [
         {
           "name": "Source listing",
@@ -379,7 +389,7 @@
       "action": "Check local fitting coverage and OpenGov access",
       "owner": "",
       "basis": "Approximately 400 personnel; no confirmed quantity.",
-      "check": "§§2–4, 6–8, 11: include fittings, standard alterations and emblem sewing. Price is 5 of 35 points. Confirm current attachments and addenda.",
+      "check": "§§2–4, 6–8, 11: include fittings, standard alterations and emblem sewing. Price is 5 of 35 points. Confirm current attachments and addenda. SCBO: Attachment C pricing required. Multiple awards possible; no pre-bid listed.",
       "links": [
         {
           "name": "Official solicitation",
@@ -388,6 +398,10 @@
         {
           "name": "Public documents",
           "url": "https://procurement.opengov.com/portal/greenvillecounty/projects/330756/document?section=all"
+        },
+        {
+          "name": "SCBO · 27038",
+          "url": "https://scbo.sc.gov/printad?a=70864"
         }
       ],
       "tasks": [
@@ -515,7 +529,7 @@
     },
     "ES-005": {
       "action": "Resolve the screen print size conflict",
-      "check": "Spec pp. 1–3: acknowledge addendum and return all pages. Use the Event Details email or fax instructions, not the supplier portal. RFQ p. 1 allows response before bidder registration; complete it within five days of recommended-award notice. Separate LLC representations at response (pp. 10–11). Screen art size unresolved.",
+      "check": "Spec pp. 1–3: acknowledge addendum and return all pages. Use the Event Details email or fax instructions, not the supplier portal. RFQ p. 1 allows response before bidder registration; complete it within five days of recommended-award notice. Separate LLC representations at response (pp. 10–11). Screen art size unresolved. RFQ p. 1: split award risk unless all-or-none is stated.",
       "detail": "Written 3 × 3 in vs proof 3.25 × 3.8 in. Questions closed Dec 11.",
       "tasks": [
         {
@@ -616,7 +630,7 @@
       "action": "Verify five government references and item-specific exceptions",
       "owner": "",
       "basis": "$3,149,951 cooperative estimate based on past contracts. No guaranteed orders.",
-      "check": "Review incomplete. p.37 lines 1–5 include flags and banners on line 3. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6). Five governmental references with pricing and volume required (p.28). Best value: price 45/100. Individual items generally allowed subject to exceptions.",
+      "check": "Review incomplete. p.37 lines 1–5 include flags and banners on line 3. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6). Five governmental references with pricing and volume required (p.28). Best value: price 45/100. Individual items generally allowed subject to exceptions. Pp. 41–42, 53: default 120-day minimum price hold. Prepay freight; separate documented actuals after acceptance. Disclose before shipment if requested or over 10% of order cost.",
       "links": [
         {
           "name": "Proposal invitation",
@@ -697,10 +711,33 @@
       "blocker": "Provide the public district bid packet and Addendum 1 in chat; the linked file host cannot be used here."
     },
     "ES-036": {
-      "detail": "Questions Jan 27, 2027 at 3 pm ET / 2 pm CT. Check separate event approval, channel, installation and site coverage.",
+      "detail": "Questions Jan 27, 2027 at 3 pm ET / 2 pm CT. Confirm installation and service area from full packet.",
       "next": "2027-01-27",
       "milestone": "Questions · 3 pm ET / 2 pm CT",
-      "blocker": "Verify the separate district event, its approved bidder access and downloadable public invitation and attachments."
+      "blocker": "Confirm approved eBid access to 27R-011LM and obtain the unfilled invitation and four attachments.",
+      "route": "eBid response uploads",
+      "action": "Verify district approval, invitation and four attachments",
+      "lines": [
+        [
+          205,
+          "Current bids and district vendor process: online vendor application required. Registration guide pp.1–17 text + visual overview; pp.3–7 existing account check, terms, verification link within 14 days; p.10 authorized electronic W-9; pp.12–13 commodities/classifications; pp.15–17 staff must approve separately, no activation SLA established. Dec 14 internal check: exact Easy Supply LLC entity/vendor ID and authorized access, registration, approval, login/MFA, event permissions, enrollment/intent, pre-bid obligations and receipt all OPEN per event. Supplier registration human decision only. Neither event reviewed beyond public metadata; verify current versions, all terms, attachments, schedules, addenda and Q&A. No comparable tab confirmed on awards list first page; no proven volume, price or margin."
+        ],
+        [
+          207,
+          "27R-011LM public detail recovered. Questions Jan 27 at 2 pm CT / 3 pm ET; closes Feb 3 at 2 pm CT / 3 pm ET. Board action anticipated Mar 23. Invitation and four files require login. Verify remaining submission and installation requirements."
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Verify invitation, attachments and installation scope",
+          "done": false
+        },
+        {
+          "label": "Verify live event, revisions, requirements and submission route",
+          "done": false
+        }
+      ],
+      "check": "Public detail: signed W-9 and online-completed, printed and signed 1295 uploaded with response. Signed CIQ only for a reportable conflict. Invitation and four attachments require login."
     },
     "ES-004": {
       "action": "No bid · no further action",
@@ -782,16 +819,18 @@
     "ES-015": {
       "blocker": "Confirm registration for both PA line-item bids with KPN staff using the official instructions. Obtain separate General and Art schedules, terms, addenda and submission instructions. Notice signup alone is insufficient.",
       "action": "Get General packet and line-item bid access",
-      "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees."
+      "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees.",
+      "check": "KPN lists General separately. Verify line-item registration with the issuer: the five visible Jan 4 catalog events do not match this Jan 6 deadline."
     },
     "ES-016": {
       "blocker": "Confirm registration for both PA line-item bids with KPN staff using the official instructions. Obtain separate General and Art schedules, terms, addenda and submission instructions. Notice signup alone is insufficient.",
       "action": "Get Art packet and line-item bid access",
-      "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees."
+      "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees.",
+      "check": "KPN lists Art separately. Verify line-item registration with the issuer: the five visible Jan 4 catalog events do not match this Jan 6 deadline."
     },
     "ES-018": {
       "blocker": "Verify active SAM and CAGE status and the authorized PIEE proposal role. Confirm event access and any enrollment deadlines.",
-      "check": "SAM checklist p. 18: allow at least 10 business days for activation. PIEE workflow pp. 4–5: viewing is separate from posting. Verify Proposal Manager activation and current attachments before the Dec 21, 10 pm ET / Dec 22, 1 pm ChST inquiry cutoff.",
+      "check": "SAM checklist p. 18: allow at least 10 business days for activation. PIEE workflow pp. 4–5: viewing is separate from posting. Verify Proposal Manager activation and current attachments before the Dec 21, 10 pm ET / Dec 22, 1 pm ChST inquiry cutoff. SAM: total small-business set-aside, NAICS 323113, 500 employees, lowest technically acceptable price. PIEE Solicitation Module only.",
       "links": [
         {
           "name": "Source listing",
@@ -835,10 +874,55 @@
       "check": "Euna intent is separate from preparing or submitting the response. Verify Addendum 1, Attachment 2 acknowledgment, all 13 entries and eight answers."
     },
     "ES-033": {
-      "blocker": "Check district approval and access to the invitation and four public attachments in eBid. Obtain the unfilled originals only."
+      "blocker": "Check district approval and access to the invitation and four public attachments in eBid. Obtain the unfilled originals only.",
+      "check": "Public detail: signed W-9 and online-completed, printed and signed 1295 uploaded with response. Signed CIQ only for a reportable conflict. Invitation and four attachments require login."
     },
     "ES-017": {
-      "check": "ITB pp. 2–8: resolve intent vs certification, incorporated policies and verified email signature or signed sealed receipt. P. 22: verify both vendor and manufacturer licensing. Separate onboarding forms from bid proof. Answers expected Dec 21, 5:30 pm ET / 4:30 pm CT."
+      "check": "ITB pp. 2–8: resolve intent vs certification, incorporated policies and verified email signature or signed sealed receipt. P. 22: verify both vendor and manufacturer licensing. Separate onboarding forms from bid proof. Answers expected Dec 21, 5:30 pm ET / 4:30 pm CT. Licensing guide pp. 5–7: $200 application, $1M minimum liability coverage, physical samples and prior design approvals. Standard 12% royalty excludes university purchases not for resale. Confirm use and annual minimum.",
+      "action": "Verify license timing, governing policies and Dec 21 answers",
+      "detail": "Pp. 1–4: advance intent optional. Check certification timing. Electronic bids require verified signing software; paper requires ink and seal. Questions closed.",
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://www.apsu.edu/procurement/vendors/bids/index.php",
+          "unavailable": false
+        },
+        {
+          "name": "28-page ITB",
+          "url": "https://www.apsu.edu/procurement/vendors/bids/ITB27018BrandedPromotionalProductsServices.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "PO terms",
+          "url": "https://www.apsu.edu/procurement/vendors/bids/12072023POTermsandConditionsTaxExempt.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Affinity",
+          "url": "https://www.apsu.edu/govup/vendor-hub.php",
+          "unavailable": false
+        },
+        {
+          "name": "vendor requirements",
+          "url": "https://www.apsu.edu/procurement/vendors/",
+          "unavailable": false
+        },
+        {
+          "name": "Licensing guide",
+          "url": "https://www.apsu.edu/govup/files/licensing-packet.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Brand guide",
+          "url": "https://www.apsu.edu/identity/files/APSU-University-Brand-Guide.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Protest procedures",
+          "url": "https://www.apsu.edu/procurement/vendors/bids/APSU_Protest_Procedures.pdf",
+          "unavailable": false
+        }
+      ]
     },
     "ES-019": {
       "action": "Recover the product list and verify the effective start",
@@ -863,7 +947,7 @@
       "detail": "Public index shows 270059-01 round 1, version 1. Package unavailable on recheck. Optional Teams meeting Dec 16, 11 am ET.",
       "local": "11 am ET",
       "action": "Locate the current public package and confirm response mode",
-      "check": "Public listing verified. Package links redirected to sign-in. Verify event documents and response instructions separately. No current award value established.",
+      "check": "Public listing verified. Package links redirected to sign-in. Verify event documents and response instructions separately. No current award value established. Offeror guide p. 10: system response requires sign-in. Verify event-specific submission mode.",
       "tasks": [
         {
           "label": "Recover the public attachments and current line details",
@@ -1013,6 +1097,59 @@
       "milestone": "Question deadline · time unspecified",
       "comparison": "Other",
       "blocker": "Confirm availability of three higher education client references (p. 8). No names needed."
+    },
+    "ES-034": {
+      "route": "Online fee step; originals unverified",
+      "detail": "Vendor FAQ: fee with each bid. Confirm amount, mail receipt deadline and any original documents.",
+      "action": "Verify packet and fee before deciding",
+      "blocker": "If access exists, confirm fee amount, timing and any originals from public instructions.",
+      "check": "Bid notification enables portal access, not award. Fee prompt before completion: card or elect to mail a US check or money order. No additional multi-award percentage. Packet and prior award require access.",
+      "basis": "Unknown. Members buy directly; cooperative does not track discount purchases.",
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://purchasing.esc7.net/",
+          "unavailable": false
+        },
+        {
+          "name": "vendor timeline",
+          "url": "https://purchasing.esc7.net/pages/2",
+          "unavailable": false
+        },
+        {
+          "name": "Bid Notification Request",
+          "url": "https://purchasing.esc7.net/account/new?account_type=1",
+          "unavailable": false
+        },
+        {
+          "name": "Current",
+          "url": "https://purchasing.esc7.net/bid_snapshots/3627",
+          "unavailable": false
+        },
+        {
+          "name": "prior MAIN2527",
+          "url": "https://purchasing.esc7.net/bid_snapshots/3581",
+          "unavailable": false
+        },
+        {
+          "name": "Vendor FAQ · bid fee",
+          "url": "https://purchasing.esc7.net/pages/7",
+          "unavailable": false
+        }
+      ],
+      "tasks": [
+        {
+          "label": "Confirm fee amount, timing and originals",
+          "done": false
+        },
+        {
+          "label": "Verify live event, revisions, requirements and submission route",
+          "done": false
+        }
+      ]
+    },
+    "ES-035": {
+      "check": "Most preparation time among the dollar indicators. Verify references, mandatory 1295 and ability to make inside deliveries. One rolling family. Prior 2026-106 report pp. 1–2 lists 35 respondents, not verified sales or winners."
     }
   }
 }
