@@ -1,10 +1,10 @@
 {
-  "version": 34,
+  "version": 36,
   "asOf": "Dec 13, 2026",
   "changes": {
     "ES-010": {
-      "action": "Verify event access and review §46 disclosure",
-      "check": "Revision 2 · Electronic response through VSS. Signed face and affidavits are separate checks. Questions Dec 14 at noon ET; check answers Dec 16. Verify §44 reference, catalog pricing, insurance and bidder history. Website requirements apply to awardees. VSS guide pp.12–19: max 65,000 KB per file, ten at once. Upload is separate from Accepted status.",
+      "action": "Check §46 and confirm the delivery-days rule",
+      "check": "Rev 2 last reviewed, p. 3 and Attachment C: electronic placeholder separate from catalog discounts. VSS guide pp. 5–10: Delivery Days required; zero only if inapplicable. Check additional specs and checklist. Verify signed face, affidavits, eligibility, tax, foreign authority, insurance and catalog. Accepted receipt separate.",
       "milestone": "Questions · noon ET",
       "links": [
         {
@@ -107,7 +107,38 @@
           "url": "https://finance.ky.gov/office-of-the-secretary/FinanceForms/How%20to%20Submit%20an%20Online%20Response%20through%20Ky%20VSS.pdf"
         }
       ],
-      "blocker": "Verify authorized Respond Online access for this event without starting a response. Retrieve the public §44 FWP-110-10-00 reference if available. Resolve §46 before proposal work."
+      "blocker": "Check the event revision and bidder details privately. Review §46 disclosure before proposal work. If the public §44 FWP-110-10-00 document is available, share it in chat.",
+      "tasks": [
+        {
+          "label": "Open the KDFWR online response screen · VSS guide p. 5",
+          "done": true
+        },
+        {
+          "label": "Match event revision, legal entity and authorized role; verify Delivery Days · guide pp. 5–8",
+          "done": false
+        },
+        {
+          "label": "Resolve sales tax proof timing and separate foreign authority · §§36, 38",
+          "done": false
+        },
+        {
+          "label": "Check Dec 16 Q&A and retrieve FWP-110-10-00 · §44",
+          "done": false
+        },
+        {
+          "label": "Review AI disclosure and compliance before any proposal work · §46",
+          "done": false
+        },
+        {
+          "label": "Confirm company years, group discounts and catalog pricing · §13, C",
+          "done": false
+        },
+        {
+          "label": "Check insurance, affidavits and signature method · §§38, 47; B",
+          "done": false
+        }
+      ],
+      "detail": "VSS response screen reached. Verify current revision and authority. Electronic unit price is $0.01 only; delivery days remain unresolved. Check Dec 16 Q&A."
     },
     "ES-011": {
       "action": "Verify three references and two past shirt samples",
