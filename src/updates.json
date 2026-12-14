@@ -1,5 +1,5 @@
 {
-  "version": 47,
+  "version": 48,
   "asOf": "Dec 14, 2026",
   "changes": {
     "ES-010": {
@@ -1119,8 +1119,8 @@
       ]
     },
     "ES-018": {
-      "blocker": "Verify active SAM and CAGE status and the authorized PIEE proposal role. Confirm event access and any enrollment deadlines.",
-      "check": "SAM checklist p. 18: allow at least 10 business days for activation. PIEE workflow pp. 4–5: viewing is separate from posting. Verify Proposal Manager activation and current attachments before the Dec 21, 10 pm ET / Dec 22, 1 pm ChST inquiry cutoff. SAM: total small-business set-aside, NAICS 323113, 500 employees, lowest technically acceptable price. PIEE Solicitation Module only.",
+      "blocker": "Provide the two official PIEE PDFs in chat: Solicitation___W911YU27QA002.pdf and HS_Senior_T_Shirt_Mock_Up.pdf. Separately verify active SAM/CAGE and authorized PIEE Proposal Manager access; do not share credentials.",
+      "check": "Official PIEE: electronic response only; due Jan 7, 1 pm ChST / Jan 6, 10 pm ET. Questions Dec 22, 1 pm ChST / Dec 21, 10 pm ET. Solicitation PDF is marked Include in Response; separate shirt mock-up also listed. Public viewing does not prove response authority.",
       "links": [
         {
           "name": "Source listing",
@@ -1163,6 +1163,26 @@
           195,
           "SAM checklist p. 18: allow at least 10 business days for activation. PIEE workflow pp. 4–5: viewing is separate from posting. Verify Proposal Manager activation and current attachments before the Dec 21, 10 pm ET / Dec 22, 1 pm ChST inquiry cutoff. SAM: total small-business set-aside, NAICS 323113, 500 employees, lowest technically acceptable price. PIEE Solicitation Module only."
         ]
+      ],
+      "action": "Provide two PIEE PDFs; verify SAM/CAGE and proposal role",
+      "detail": "Official PIEE event verified active. Total Small Business Set-Aside; NAICS 323113 / 500 employees; LPTA; FFP anticipated. Two Dec 8 issuer attachments must be reviewed before fit or production.",
+      "tasks": [
+        {
+          "label": "Provide both official PIEE attachments in chat",
+          "done": false
+        },
+        {
+          "label": "Verify active SAM and CAGE status",
+          "done": false
+        },
+        {
+          "label": "Verify authorized PIEE Proposal Manager role and event response access",
+          "done": false
+        },
+        {
+          "label": "Review every page, mock-up and response form",
+          "done": false
+        }
       ]
     },
     "ES-031": {
