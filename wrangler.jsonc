@@ -12,5 +12,21 @@
   },
   "vars": {
     "PUBLIC_READ_ONLY": "true"
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "REVIEW_LOG",
+        "class_name": "ReviewLog"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-review",
+      "new_sqlite_classes": [
+        "ReviewLog"
+      ]
+    }
+  ]
 }

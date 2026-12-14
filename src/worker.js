@@ -1,6 +1,6 @@
 import {createRemoteJWKSet,jwtVerify} from 'jose'
 import {snapshot,index,byId} from './pipeline.js'
-const tag='W/"pipeline-'+snapshot.version+'-1"'
+const tag='W/"pipeline-'+snapshot.version+'-2"'
 function data(req,path){
  if(path==='/api/index'){
   if(req.headers.get('If-None-Match')===tag)return new Response(null,{status:304,headers:{ETag:tag}})
@@ -9,6 +9,68 @@ function data(req,path){
  if(path==='/api/projects')return Response.json(snapshot)
  const record=byId.get(path.slice('/api/projects/'.length))
  return record?Response.json({version:snapshot.version,record}):new Response('Not found',{status:404})
+}
+
+// Owner-only choices. No uploads, free text, personal details or buyer actions.
+const validText=x=>typeof x==='string'&&x.trim().length>0
+function eligible(p){
+ const r=p.review
+ return ['Research hold','Active review'].includes(p.stage)&&!p.parked&&!p.blocker&&!p.uncertain&&p.due&&
+ r?.complete===true&&r.viable===true&&r.version===p.revision&&
+ [p.revision,p.route,p.basis,r.exclusions,r.delivery,r.terms,r.value,r.volume,r.evidence].every(validText)
+}
+function currentET(){
+ return new Date().toLocaleString('sv-SE',{timeZone:'America/New_York'}).replace(' ','T')
+}
+export class ReviewLog {
+ constructor(ctx){this.storage=ctx.storage}
+ async fetch(req){
+  if(req.method==='GET'){
+   const log=await this.storage.list({prefix:'latest:'})
+   return Response.json({choices:[...log.values()]})
+  }
+  const {id,revision,choice,previous}=await req.json()
+  const key='latest:'+id
+  const result=await this.storage.transaction(async tx=>{
+   const old=await tx.get(key)
+   if((old?.sequence||0)!==previous)return null
+   const sequence=(await tx.get('counter')||0)+1
+   const entry={id,revision,choice,sequence,at:new Date().toISOString()}
+   await tx.put({counter:sequence,[key]:entry,['log:'+String(sequence).padStart(12,'0')]:entry})
+   return entry
+  })
+  return result?Response.json(result):new Response('Refresh first',{status:409})
+ }
+}
+async function owner(req,env){
+ const key=env.REVIEW_KEY
+ if(typeof key!=='string'||key.length<32)return false
+ const auth=req.headers.get('Authorization')||''
+ if(!auth.startsWith('Bearer ')||auth.length>520)return false
+ const hash=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))
+ const [a,b]=await Promise.all([hash(auth.slice(7)),hash(key)])
+ return crypto.subtle.timingSafeEqual(a,b)
+}
+async function review(req,env,u){
+ const send=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}})
+ const ready=!!env.REVIEW_LOG&&env.REVIEW_KEY?.length>=32
+ if(req.method==='GET'){
+  if(!env.REVIEW_LOG)return send({enabled:false,choices:[]})
+  const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')
+  if(!res.ok)return send({},503)
+  return send({enabled:!!ready,...await res.json()})
+ }
+ if(req.method!=='POST'||req.headers.get('Origin')!==u.origin||req.headers.get('Content-Type')!=='application/json')return send({},403)
+ if(!ready)return send({},503)
+ if(!await owner(req,env))return send({},401)
+ if(!req.headers.has('content-length')||Number(req.headers.get('content-length'))>512)return send({},413)
+ const input=await req.json().catch(()=>null)
+ if(input?.choice==='unlock')return send({ok:true})
+ const p=byId.get(input?.id)
+ if(!p||input.version!==snapshot.version||input.revision!==p.revision||!eligible(p)||p.due<=currentET())return send({},409)
+ if(!['produce','pass','reset'].includes(input.choice)||!Number.isSafeInteger(input.previous)||input.previous<0)return send({},400)
+ const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/write',{method:'POST',body:JSON.stringify({id:p.id,revision:p.revision,choice:input.choice,previous:input.previous})})
+ return res.ok?send(await res.json()):send({},res.status)
 }
 
 let jwks
@@ -30,6 +92,7 @@ export default {
  async fetch(req,env){
   const u=new URL(req.url),who=await user(req,env).catch(()=>null)
   if(!who)return new Response('Private workspace · Cloudflare Access required',{status:403,headers:{'Cache-Control':'no-store'}})
+  if(u.pathname==='/api/decisions')return review(req,env,u).catch(()=>Response.json({},{status:503,headers:{'Cache-Control':'no-store'}}))
   if(!['GET','HEAD'].includes(req.method))return new Response('Read only',{status:405,headers:{Allow:'GET, HEAD'}})
   const r=u.pathname.startsWith('/api/')?data(req,u.pathname):await env.ASSETS.fetch(req)
   const out=new Response(req.method==='HEAD'?null:r.body,r)
@@ -38,7 +101,7 @@ export default {
   out.headers.set('Cache-Control',mayStore?'private, no-cache':'private, no-store')
   out.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'")
   out.headers.set('X-Content-Type-Options','nosniff')
-  out.headers.set('Referrer-Policy','no-referrer')
+  out.headers.set('Referrer-Policy','same-origin')
   return out
  }
 }
