@@ -1,11 +1,11 @@
 {
-  "version": 61,
-  "asOf": "Dec 14, 2026 · 12:31 pm ET",
+  "version": 62,
+  "asOf": "Dec 14, 2026 · 1:08 pm ET",
   "changes": {
     "ES-010": {
-      "action": "Review §46, locate §44 terms and verify Delivery Days",
+      "action": "Check Dec 16 answers and revision; human review required before proposal work.",
       "check": "Rev 2 last reviewed, p. 3 and Attachment C: electronic placeholder separate from catalog discounts. VSS guide pp. 5–10: Delivery Days required; zero only if inapplicable. Check additional specs and checklist. Verify signed face, affidavits, eligibility, tax, foreign authority, insurance and catalog. Accepted receipt separate.",
-      "milestone": "Questions · noon ET",
+      "milestone": "Q&A expected · time unconfirmed",
       "links": [
         {
           "name": "Source listing",
@@ -145,7 +145,8 @@
           "Rev 2 last reviewed, p. 3 and Attachment C: electronic placeholder separate from catalog discounts. VSS guide pp. 5–10: Delivery Days required; zero only if inapplicable. Check additional specs and checklist. Verify signed face, affidavits, eligibility, tax, foreign authority, insurance and catalog. Accepted receipt separate."
         ]
       ],
-      "facts": "VSS activation and response access confirmed. Acceptance is separate."
+      "facts": "VSS activation and response access confirmed. Acceptance is separate.",
+      "next": "2026-12-16"
     },
     "ES-011": {
       "action": "Verify three references and two past shirt samples",
@@ -606,7 +607,9 @@
           "|22/10|Linear LD white|30×36|1.10 mil|OPEN|100|500 CTN|"
         ]
       ],
-      "detail": "Nineteen trash-bag lines under Addendum 1. Review remains incomplete because the current official attachment index omits referenced Attachment A."
+      "detail": "Nineteen trash-bag lines under Addendum 1. Review remains incomplete because the current official attachment index omits referenced Attachment A.",
+      "next": "2026-12-18",
+      "milestone": "Internal · questions and Attachment A review"
     },
     "ES-045": {
       "agency": "Greenville County SC",
@@ -620,10 +623,10 @@
       "uncertain": false,
       "route": "OpenGov only",
       "detail": "Nonlocal suppliers must offer a Greenville-area fitting location. Three similar references; approval required for subcontracting. Two delivery cycles per month. Portal questions Dec 17 at 5 pm ET.",
-      "action": "Confirm authorized OpenGov access, then audit the four official files",
+      "action": "Verify OpenGov access and monitor answers on fittings, substitute samples and partial bids.",
       "owner": "",
       "basis": "Approximately 400 personnel; no confirmed quantity.",
-      "check": "OpenGov lists four originals: UNIFORMS_AND_ACCESORIES.pdf, A - COG Sub W9, B - Sample Services Agreement and C - Uniform Price Sheet_RFP_FY27. Download requires vendor login. Questions close Dec 17 at 5 pm ET. Do not start a response. Review remains incomplete until every original, workbook tab, addendum and Q&A is audited.",
+      "check": "Sections 3.1, 4.6, 8.34 and 11: local fitting site for nonlocal vendors, written subcontract approval, registration, County substitute W-9 and three similar references. Four originals require login. Three questions acknowledged, no answers or addenda verified.",
       "links": [
         {
           "name": "Official solicitation",
@@ -1183,7 +1186,7 @@
     },
     "ES-018": {
       "blocker": "Verify active matching SAM/CAGE and authorized PIEE Proposal Manager access; do not share credentials. No packet upload is needed.",
-      "check": "Official PIEE remains active: due Jan 7, 1 pm ChST / Jan 6, 10 pm ET; RFI Dec 22, 1 pm ChST / Dec 21, 10 pm ET. Both Dec 8 PDFs were recovered and inspected 55/55 pages. Incorporated FAR/DFARS audit and art-range reconciliation remain open; public viewing does not prove response authority.",
+      "check": "PIEE lists two Dec 8 originals. Pages 5–7: 25 XS, 1,900 S–XL and 90 XXL–3XL. Page 6 mentions sleeves; the three exhibit pages show fronts and backs. Pages 25–26 and 41 need origin reconciliation. Public access does not confer proposal rights.",
       "links": [
         {
           "name": "Source listing",
@@ -1227,8 +1230,8 @@
           "Official packet: 2,015 black cotton or cotton-blend shirts, seven size lines, six school front/back concepts, Government proof approval, FOB destination Guam and Feb 12 delivery. Technical approach plus signed SF1449; PIEE Proposal Manager upload only. Review remains incomplete pending incorporated-clause and origin/nonmanufacturer reconciliation."
         ]
       ],
-      "action": "Audit incorporated clauses; verify access and Guam delivery feasibility",
-      "detail": "Official 52-page solicitation and three-page artwork exhibit reviewed. Seven each-priced size lines, six school designs, proof before production, FOB Guam and Feb 12 delivery. Eligibility remains open because the incorporated origin and nonmanufacturer provisions require reconciliation.",
+      "action": "Check origin clauses and sleeve scope; verify PIEE access and delivery by Feb 12.",
+      "detail": "Seven size lines total 2,015 shirts. Pages 5–7 resolve all front print sizes. Confirm sleeve scope, origin certification and nonmanufacturer rules before pricing.",
       "tasks": [
         {
           "label": "Recover and review both official PIEE attachments",
@@ -1243,8 +1246,8 @@
           "done": false
         },
         {
-          "label": "Reconcile the overlapping Simon Sanchez art-size ranges",
-          "done": false
+          "label": "Reconcile Simon Sanchez print sizes against pp. 5–7",
+          "done": true
         },
         {
           "label": "Verify active SAM and CAGE status",
@@ -1256,6 +1259,10 @@
         },
         {
           "label": "Verify compliant production, proof and landed Guam delivery by Feb 12",
+          "done": false
+        },
+        {
+          "label": "Verify sleeve scope against p. 6 and the three-page exhibit",
           "done": false
         }
       ],
