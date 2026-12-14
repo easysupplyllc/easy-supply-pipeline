@@ -1,6 +1,6 @@
 {
-  "version": 62,
-  "asOf": "Dec 14, 2026 · 1:08 pm ET",
+  "version": 63,
+  "asOf": "Dec 14, 2026 · 3:07 pm ET",
   "changes": {
     "ES-010": {
       "action": "Check Dec 16 answers and revision; human review required before proposal work.",
@@ -1683,11 +1683,11 @@
       "strict": true,
       "uncertain": false,
       "route": "Sealed original + electronic copy",
-      "detail": "Questions closed Dec 14 at an unstated hour; answers are expected Dec 17. Sealed ink-signed original marked original plus electronic copy is due Jan 20 at 11 am CT / noon ET. Multiple awards; no guaranteed quantity or order frequency.",
-      "action": "Check Dec 17 Q&A and three higher-education references",
+      "detail": "Q&A posted; no addendum reported in the answers. Sealed ink-signed original marked original plus electronic copy due Jan 20 at 11 am CT / noon ET. No guaranteed volume.",
+      "action": "Check Dec 17 for updates; reconcile partial scope, pricing and receipt address.",
       "owner": "",
       "basis": "Five-year base; multiple awards possible. No minimum volume or order frequency (pp. 3, 8).",
-      "check": "RFP 20/20 pages, general terms 20/20 pages and background policy 5/5 pages reviewed. Three higher-education references are mandatory (RFP p. 8 §18). Reconcile line-unit vs monthly/annual catalog pricing, conflicting delivery addresses, unstated insurance limits and whether regular campus delivery triggers background checks.",
+      "check": "Q&A p. 1 permits any three references and direct delivery; insurance only for on-campus installation. Compare §18, p. 8. No bid/performance bond. Q&A pp. 2–5 are examples, not quantities. Resolve pricing pp. 2–3 vs 15 and address pp. 1, 3, 12.",
       "links": [
         {
           "name": "Official current events",
@@ -1704,6 +1704,10 @@
         {
           "name": "Background check policy",
           "url": "https://asusystem.edu/policy/background-checks-2-03/"
+        },
+        {
+          "name": "Henderson State Q&A and examples",
+          "url": "https://kb.astate.edu/attachments/2733"
         }
       ],
       "tasks": [
@@ -1721,9 +1725,12 @@
         }
       ],
       "next": "2026-12-17",
-      "milestone": "Answers expected · Dec 17",
+      "milestone": "Check for further answers · Dec 17",
       "comparison": "Other",
-      "blocker": "Confirm availability of three qualifying higher-education client references for the LLC (RFP p. 8 §18). No names needed."
+      "blocker": "Confirm availability of three verifiable references and their relationship to the bidder. No names needed.",
+      "revision": "2026-12-14-QA2733",
+      "review": null,
+      "parked": true
     },
     "ES-034": {
       "route": "Online fee step; originals unverified",
