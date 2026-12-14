@@ -1,6 +1,6 @@
 {
-  "version": 60,
-  "asOf": "Dec 14, 2026 · 12:15 pm ET",
+  "version": 61,
+  "asOf": "Dec 14, 2026 · 12:31 pm ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -226,8 +226,8 @@
       ]
     },
     "ES-013": {
-      "action": "Confirm three references, compliant samples and a US-only data workflow",
-      "check": "Full source review complete: invitation 27/27 pages, Standard Terms 11/11 pages, Market Basket 4/4 rendered pages and Questions 14/14 rendered pages, including all 13 priced lines and 38 Q&A. Selective categories and specialty suppliers are allowed. Pricing includes setup, decoration, freight, fees and 15% royalty. No volume is guaranteed. Bid readiness still requires three comparable supplier references, a representative physical sample set by Jan 5 at 3 pm CT / 4 pm ET, financial-stability evidence and a US-only workflow for University artwork and order data unless UI gives written approval.",
+      "action": "Check eBid approval and three client references first. Verify sample delivery and tracking instructions.",
+      "check": "Addendum 3: 27 invitation pages, 11 terms pages, 13 workbook lines and 38 answers reviewed. §§51–52 require representative physical samples; tracking requested before close. No separate receipt time found; verify address discrepancy. §§39/41/54/58 allow selective pricing and account-rep ordering. Subcontractors need prior approval. Check licensing, data and technology terms; exceptions due with proposal.",
       "links": [
         {
           "name": "Source listing",
@@ -276,6 +276,21 @@
           "name": "eBid access and file terms",
           "url": "https://uiebid.ionwave.net/SiteTerms.aspx",
           "unavailable": false
+        },
+        {
+          "name": "eBid approval FAQ",
+          "url": "https://ap-purchasing.fo.uiowa.edu/purchasing/ebid/ebid-faqs",
+          "unavailable": false
+        },
+        {
+          "name": "Apparel embellishment policy",
+          "url": "https://licensing.uiowa.edu/embellishment-policy",
+          "unavailable": false
+        },
+        {
+          "name": "Manufacturing and labor standards",
+          "url": "https://licensing.uiowa.edu/social-compliance",
+          "unavailable": false
         }
       ],
       "detail": "eBid only. Full packet and workbooks reviewed. Three comparable supplier references, representative physical samples, financial evidence and US-only data handling remain feasibility gates.",
@@ -285,7 +300,7 @@
           "§§51–55 and Addendum 1: track samples before closing, no guaranteed allocation, multiple campus destinations. Include royalty and per-order costs. Review data and subcontractor approvals before sharing artwork. Terms p. 4 §22: check policy §1.7 program evidence and subcontract flowdown. Only requested attachments, each under 25 MB."
         ]
       ],
-      "blocker": "Confirm whether the LLC has three comparable supplier references, compliant sample inventory and acceptable financial evidence. University artwork and order data must stay in the US unless UI approves otherwise in writing.",
+      "blocker": "Confirm approved eBid response access, three comparable client references, financial support and sample capability.",
       "tasks": [
         {
           "label": "Review all current documents, workbook tabs, formulas and Q&A",
@@ -296,7 +311,7 @@
           "done": false
         },
         {
-          "label": "Confirm representative physical samples can arrive by Jan 5",
+          "label": "Confirm samples, tracking address and arrival timing before close",
           "done": false
         },
         {
@@ -306,8 +321,19 @@
         {
           "label": "Keep artwork and order-data handling inside the US unless approved",
           "done": false
+        },
+        {
+          "label": "Verify approved vendor status and authorized event response access",
+          "done": false
+        },
+        {
+          "label": "Check licensing, subcontractor permissions and any required exceptions",
+          "done": false
         }
-      ]
+      ],
+      "route": "Sealed eBid only; approved vendor and authorized responder required. Physical samples separate.",
+      "milestone": "Internal · access and sample check",
+      "next": "2026-12-15"
     },
     "ES-021": {
       "action": "Verify the offered bag sample and D415 receipt",
