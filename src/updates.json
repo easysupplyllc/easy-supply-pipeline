@@ -1,5 +1,5 @@
 {
-  "version": 38,
+  "version": 39,
   "asOf": "Dec 13, 2026",
   "changes": {
     "ES-010": {
@@ -306,7 +306,7 @@
     },
     "ES-024": {
       "action": "Verify bidder history, stock and 95 sample units",
-      "check": "pp.13–14: price all supplyable lines, at least 65% of 19. Five samples per listed item, even if bidding fewer lines. Addendum 1 removes 24025 from line 11. Verify Attachment A, partial scope and inside delivery sites. Terms p. 18: review lower flyer pricing and rebate obligations. Section B uses separate price inquiries. Verify the $100 destination freight threshold (p.13) and catalog or website evidence by opening (p.22).",
+      "check": "All six posted files checked against Addendum 1. P. 2: signed confirmation if intending to bid. P. 9: comparable multi-year bidder history. Section A pp. 13–14: all supplyable lines, at least 65% of 19; five samples per listed item. Line 11 removes 24025. Section B can stand alone (p. 16); separate inquiries, no order minimum. Attachment A referenced on p. 18 missing. Check sample scope, lower flyer prices, rebates, freight and catalog evidence.",
       "links": [
         {
           "name": "Source listing",
@@ -515,7 +515,7 @@
     },
     "ES-005": {
       "action": "Resolve the screen print size conflict",
-      "check": "Event Details pp.1–5: 112 tees, 112 polos, 75 pullovers, 19 jackets. Addendum: silver, size totals, grand total and acknowledgment. Confirm art direction, entity rules and forms. Email or fax per event; no portal response.",
+      "check": "Spec pp. 1–3: acknowledge addendum and return all pages. Use the Event Details email or fax instructions, not the supplier portal. RFQ p. 1 allows response before bidder registration; complete it within five days of recommended-award notice. Separate LLC representations at response (pp. 10–11). Screen art size unresolved.",
       "detail": "Written 3 × 3 in vs proof 3.25 × 3.8 in. Questions closed Dec 11.",
       "tasks": [
         {
@@ -758,13 +758,85 @@
       "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees."
     },
     "ES-018": {
-      "blocker": "Verify active SAM and CAGE status and the authorized PIEE proposal role. Confirm event access and any enrollment deadlines."
+      "blocker": "Verify active SAM and CAGE status and the authorized PIEE proposal role. Confirm event access and any enrollment deadlines.",
+      "check": "SAM checklist p. 18: allow at least 10 business days for activation. PIEE workflow pp. 4–5: viewing is separate from posting. Verify Proposal Manager activation and current attachments before the Dec 21, 10 pm ET / Dec 22, 1 pm ChST inquiry cutoff.",
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://sam.gov/workspace/contract/opp/1258c9c6d5c44c04a8b3299f3898306b/view",
+          "unavailable": false
+        },
+        {
+          "name": "public PIEE",
+          "url": "https://piee.eb.mil/sol/xhtml/unauth/search/oppMgmtLink.xhtml?noticeId=W911YU27QA002&noticeType=CombinedSynopsisSolicitation",
+          "unavailable": false
+        },
+        {
+          "name": "Proposal Manager",
+          "url": "https://www.acq.osd.mil/asda/dpc/ce/cap/docs/piee/PIEE_Solicitation_Module_Vendor_Access_Instructions.pdf#page=1",
+          "unavailable": false
+        },
+        {
+          "name": "SAM checklist",
+          "url": "https://sam.gov/sites/default/files/2024-11/entity-checklist.pdf#page=18",
+          "unavailable": false
+        },
+        {
+          "name": "PIEE",
+          "url": "https://piee.eb.mil/xhtml/unauth/web/homepage/vendorGettingStartedHelp.xhtml",
+          "unavailable": false
+        },
+        {
+          "name": "Prior PO W911YU26PA001",
+          "url": "https://govtribe.com/award/federal-contract-award/purchase-order-w911yu26pa001",
+          "unavailable": false
+        },
+        {
+          "name": "PIEE workflow · pp. 4–5",
+          "url": "https://piee.eb.mil/wbt/sol/documents/SolicitationWorkflow.pdf",
+          "unavailable": false
+        }
+      ]
     },
     "ES-031": {
       "blocker": "Verify the Euna business profile and intent deadline. Retrieve the complete event including 13 entries and eight answered questions. Do not declare intent."
     },
     "ES-033": {
       "blocker": "Check district approval and access to the invitation and four public attachments in eBid. Obtain the unfilled originals only."
+    },
+    "ES-017": {
+      "check": "ITB pp. 2–8: resolve intent vs certification, incorporated policies and verified email signature or signed sealed receipt. P. 22: verify both vendor and manufacturer licensing. Separate onboarding forms from bid proof. Answers expected Dec 21, 5:30 pm ET / 4:30 pm CT."
+    },
+    "ES-019": {
+      "action": "Recover the product list and verify the effective start",
+      "route": "Sealed mail or FedEx/UPS",
+      "uncertain": false,
+      "detail": "Dec 9 notice: receipt Jan 7 at 10 am ET / 9 am CT, 15 minutes before opening. Jan 1 start precedes close; correction unverified.",
+      "check": "Notice 668879: postal and courier addresses differ. Minimum 15 items for award; verify counting rule. Include delivery timing and shipping per delivery to schools. No withdrawal for 14 days after opening. Check Dec 16 publication and any changes.",
+      "basis": "Jan–Mar 2027 as printed. Quantities and dollar value unknown; 15 items is an award condition.",
+      "tasks": [
+        {
+          "label": "Reconcile Jan 1 start and obtain the product schedule",
+          "done": false
+        },
+        {
+          "label": "Verify live event, revisions, requirements and submission route",
+          "done": false
+        }
+      ]
+    },
+    "ES-020": {
+      "blocker": "Provide the public solicitation package, line details, addenda and response instructions from the USC supplier portal.",
+      "detail": "SCBO: optional Teams Dec 16 at 11 am ET. Portal redirects to sign-in; event response method and question deadline still unverified.",
+      "local": "11 am ET"
+    },
+    "ES-022": {
+      "blocker": "Provide the public RFB-2191-27 packet, price schedules, amendments and submission page from BidNet.",
+      "check": "District Purchasing directs downloads to BidNet. Verify whether receipt is sealed in Spencerport or electronic. Dec 30 questions, Jan 7 close and the April 2027–March 2028 term need confirmation.",
+      "local": "2 pm ET (unconfirmed)"
+    },
+    "ES-023": {
+      "check": "RFP p. 16 states at least ten full-time employees. Confirm certificate applicability and E-Verify evidence separately. Check university and manufacturer licensing, permitted distribution, art approvals, samples and insurance timing."
     }
   }
 }
