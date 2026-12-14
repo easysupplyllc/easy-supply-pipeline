@@ -1,672 +1,728 @@
 {
- "version": 33,
- "asOf": "Dec 13, 2026",
- "changes": {
-  "ES-010": {
-   "action": "Verify event access and review §46 disclosure",
-   "check": "Revision 2 · Electronic response through VSS. Signed face and affidavits are separate checks. Questions Dec 14 at noon ET; check answers Dec 16. Verify §44 reference, catalog pricing, insurance and bidder history. Website requirements apply to awardees. VSS guide pp.12–19: max 65,000 KB per file, ten at once. Upload is separate from Accepted status.",
-   "milestone": "Questions · noon ET",
-   "links": [
-    {
-     "name": "Source listing",
-     "url": "https://vss.ky.gov/vssprod-ext/Advantage4",
-     "unavailable": false
+  "version": 34,
+  "asOf": "Dec 13, 2026",
+  "changes": {
+    "ES-010": {
+      "action": "Verify event access and review §46 disclosure",
+      "check": "Revision 2 · Electronic response through VSS. Signed face and affidavits are separate checks. Questions Dec 14 at noon ET; check answers Dec 16. Verify §44 reference, catalog pricing, insurance and bidder history. Website requirements apply to awardees. VSS guide pp.12–19: max 65,000 KB per file, ten at once. Upload is separate from Accepted status.",
+      "milestone": "Questions · noon ET",
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://vss.ky.gov/vssprod-ext/Advantage4",
+          "unavailable": false
+        },
+        {
+          "name": "Kentucky KDFWR RFB-660-2700000217",
+          "url": "https://vss.ky.gov/",
+          "unavailable": false
+        },
+        {
+          "name": "CIO-126",
+          "url": "https://technology.ky.gov/policies-and-procedures/PoliciesProcedures/CIO-126%20Artificial%20Intelligence%20Policy.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "KRS 14A.1-070(10)",
+          "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=50474",
+          "unavailable": false
+        },
+        {
+          "name": "14A.9-010",
+          "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=44318",
+          "unavailable": false
+        },
+        {
+          "name": "45A.480(1)(b)",
+          "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=40425",
+          "unavailable": false
+        },
+        {
+          "name": "SOS forms",
+          "url": "https://www.sos.ky.gov/bus/Forms/Pages/default.aspx",
+          "unavailable": false
+        },
+        {
+          "name": "Fee",
+          "url": "https://www.sos.ky.gov/bus/business-filings/pages/fees.aspx",
+          "unavailable": false
+        },
+        {
+          "name": "General terms",
+          "url": "https://finance.ky.gov/office-of-the-secretary/Documents/FAP%20Manual_Rev%20May%202026.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "200 KAR 5:021",
+          "url": "https://apps.legislature.ky.gov/law/kar/titles/200/005/021/",
+          "unavailable": false
+        },
+        {
+          "name": "older standalone",
+          "url": "https://finance.ky.gov/eProcurement/DoingBusiness/FAP%20110-10-00.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "KRS 150.0242",
+          "url": "https://apps.legislature.ky.gov/LAW/STATUTES/statute.aspx?id=53583",
+          "unavailable": false
+        },
+        {
+          "name": "FBE 7/25",
+          "url": "https://web.sos.ky.gov/forms/corp/FBE-Certificate%20of%20Authorization_Foreign%20Business%20Entity.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Revenue 10A100(P) 4-26",
+          "url": "https://revenue.ky.gov/Forms/10A100%28P%29%284-26%29.pdf#page=26",
+          "unavailable": false
+        },
+        {
+          "name": "DOR",
+          "url": "https://revenue.ky.gov/Business/Pages/Register-Business.aspx",
+          "unavailable": false
+        },
+        {
+          "name": "MyTaxes",
+          "url": "https://mytaxes.ky.gov/",
+          "unavailable": false
+        },
+        {
+          "name": "KRS 45A.067",
+          "url": "https://apps.legislature.ky.gov/LAW/STATUTES/statute.aspx?id=47374",
+          "unavailable": false
+        },
+        {
+          "name": "200 KAR 5:390",
+          "url": "https://apps.legislature.ky.gov/law/kar/titles/200/005/390/",
+          "unavailable": false
+        },
+        {
+          "name": "103 KAR 3 index",
+          "url": "https://apps.legislature.ky.gov/law/kar/titles/103/003/",
+          "unavailable": false
+        },
+        {
+          "name": "VSS response instructions",
+          "url": "https://finance.ky.gov/office-of-the-secretary/FinanceForms/How%20to%20Submit%20an%20Online%20Response%20through%20Ky%20VSS.pdf"
+        }
+      ],
+      "blocker": "Verify authorized Respond Online access for this event without starting a response. Retrieve the public §44 FWP-110-10-00 reference if available. Resolve §46 before proposal work."
     },
-    {
-     "name": "Kentucky KDFWR RFB-660-2700000217",
-     "url": "https://vss.ky.gov/",
-     "unavailable": false
+    "ES-011": {
+      "action": "Verify three references and two past shirt samples",
+      "check": "Appendix A totals match: 9,770 youth and 10,720 adult across 16 sites. §§5.1 and 5.3: three similar contracts and actual adult and child samples from the last 18 months. Check exhibit, year and insurance gaps. Fiscal Services must stamp receipt. Agreement §12.1: check prior written consent for subcontracting. RFP §11: review the five-day execution window and exclusions. Current RFP PDF p.11: maroon Gildan 8000/8000B. Prior-cycle colors do not control."
     },
-    {
-     "name": "CIO-126",
-     "url": "https://technology.ky.gov/policies-and-procedures/PoliciesProcedures/CIO-126%20Artificial%20Intelligence%20Policy.pdf",
-     "unavailable": false
+    "ES-013": {
+      "action": "Check three comparable references and sample timing",
+      "check": "§§51–55 and Addendum 1: track samples before closing, no guaranteed allocation, multiple campus destinations. Include royalty and per-order costs. Review data and subcontractor approvals before sharing artwork.",
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://uiebid.ionwave.net/PublicDetail.aspx?bidID=7905&SourceType=1",
+          "unavailable": false
+        },
+        {
+          "name": "Current eBid index",
+          "url": "https://uiebid.ionwave.net/SourcingEvents.aspx?SourceType=1",
+          "unavailable": false
+        },
+        {
+          "name": "free eBid registration required to respond",
+          "url": "https://ap-purchasing.fo.uiowa.edu/purchasing/ebid",
+          "unavailable": false
+        },
+        {
+          "name": "separate eSupplier approval",
+          "url": "https://ap-purchasing.fo.uiowa.edu/registering-do-business-university",
+          "unavailable": false
+        },
+        {
+          "name": "Response tutorial",
+          "url": "https://ap-purchasing.fo.uiowa.edu/sites/ap-purchasing.fo.uiowa.edu/files/2026-10/Supplier-Response-Quick-Tutorial.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "general FAQ",
+          "url": "https://licensing.uiowa.edu/faq",
+          "unavailable": false
+        },
+        {
+          "name": "Issued event · Add. 3",
+          "url": "https://uiebid.ionwave.net/PublicDetail.aspx?SourceType=1&bidID=7905"
+        },
+        {
+          "name": "Standard terms · June 2026",
+          "url": "https://ap-purchasing.fo.uiowa.edu/sites/ap-purchasing.fo.uiowa.edu/files/2026-06/Standard-Terms-and-Conditions-2026.06.30-FINAL.pdf"
+        }
+      ],
+      "detail": "eBid only. Three comparable supplier references, representative physical samples and US data handling. Confirm sample receipt timing and license terms."
     },
-    {
-     "name": "KRS 14A.1-070(10)",
-     "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=50474",
-     "unavailable": false
+    "ES-021": {
+      "action": "Verify the offered bag sample and D415 receipt",
+      "check": "pp.48–49: cotton drawstring, 4-inch open base, 250 per case. Keep the reference bag separate from the offered unit. Review safety, utilization plan, tax forms and notarization. Sealed original and physical sample must reach D415, not just the dock. Check p.20 staffing and EEO requirements separately from the pp.51–52 utilization plan and conditional 20% goal.",
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://www.numc.edu/about/doing-business-with-nuhealth/",
+          "unavailable": false
+        },
+        {
+          "name": "53 pp. packet",
+          "url": "https://www.numc.edu/wp-content/uploads/2026/12/Bid-MC81-01077-5447.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "2021 Q&A",
+          "url": "https://www.numc.edu/wp-content/uploads/2021/07/Bid-Patient-Belonging-Bags-QA.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Current NY guidance",
+          "url": "https://www.tax.ny.gov/pubs_and_bulls/tg_bulletins/st/section_5a.htm",
+          "unavailable": false
+        },
+        {
+          "name": "TD/CA",
+          "url": "https://www.tax.ny.gov/forms/form_number_order_st_y.htm",
+          "unavailable": false
+        },
+        {
+          "name": "LD-226",
+          "url": "https://www.numc.edu/wp-content/uploads/old/pdfs/Important_Laws_FCA_Whistleblower_Policy_LD-226.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "LD-220",
+          "url": "https://www.numc.edu/wp-content/uploads/old/pdfs/financial/2007/Code%20of%20Ethics.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "ST-220-TD",
+          "url": "https://www.tax.ny.gov/pdf/current_forms/st/st220td_fill_in.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "ST-220-CA",
+          "url": "https://www.tax.ny.gov/pdf/current_forms/st/st220ca_fill_in.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Pub 223",
+          "url": "https://www.tax.ny.gov/pdf/publications/sales/pub223.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Tax §5-a",
+          "url": "https://www.nysenate.gov/legislation/laws/TAX/5-A",
+          "unavailable": false
+        },
+        {
+          "name": "PBA 3402",
+          "url": "https://www.nysenate.gov/legislation/laws/PBA/3402",
+          "unavailable": false
+        },
+        {
+          "name": "NY STF 139-J",
+          "url": "https://www.nysenate.gov/legislation/laws/STF/139-J",
+          "unavailable": false
+        },
+        {
+          "name": "139-K",
+          "url": "https://www.nysenate.gov/legislation/laws/STF/139-K",
+          "unavailable": false
+        },
+        {
+          "name": "2021 5320",
+          "url": "https://www.numc.edu/wp-content/uploads/2021/06/Bid-Patient-Belonging-Bags.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "IDOA",
+          "url": "https://www.in.gov/idoa/procurement/current-business-opportunities/",
+          "unavailable": false
+        },
+        {
+          "name": "FedEx US 2027 guide",
+          "url": "https://www.fedex.com/content/dam/fedex/us-united-states/services/Service_Guide_2027_preview.pdf#page=163",
+          "unavailable": false
+        },
+        {
+          "name": "UPS holiday schedule",
+          "url": "https://www.ups.com/us/en/support/shipping-support/shipping-services/holiday-shipping-schedule",
+          "unavailable": false
+        },
+        {
+          "name": "FedEx calendar",
+          "url": "https://www.fedex.com/content/dam/fedex/us-united-states/services/FY26_Holiday_Service_Schedule_Jun2026_Update.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "§165(6)",
+          "url": "https://www.nysenate.gov/legislation/laws/STF/165",
+          "unavailable": false
+        },
+        {
+          "name": "PAL §2879(5)",
+          "url": "https://www.nysenate.gov/legislation/laws/PBA/2879",
+          "unavailable": false
+        },
+        {
+          "name": "NY Finance Law §160",
+          "url": "https://www.nysenate.gov/legislation/laws/STF/160"
+        }
+      ]
     },
-    {
-     "name": "14A.9-010",
-     "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=44318",
-     "unavailable": false
+    "ES-024": {
+      "action": "Verify bidder history, stock and 95 sample units",
+      "check": "pp.13–14: price all supplyable lines, at least 65% of 19. Five samples per listed item, even if bidding fewer lines. Addendum 1 removes 24025 from line 11. Verify Attachment A, partial scope and inside delivery sites. Terms p. 18: review lower flyer pricing and rebate obligations. Section B uses separate price inquiries. Verify the $100 destination freight threshold (p.13) and catalog or website evidence by opening (p.22).",
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
+          "unavailable": false
+        },
+        {
+          "name": "item listing",
+          "url": "https://wflboces.ionwave.net/Extract.aspx?e=hX5LEBWunq2ZQ~jtSDTpYYOCFf~WQOEyXtWnu~NSBhFVxDFp30iSV5MGup0RPGjh",
+          "unavailable": true
+        },
+        {
+          "name": "terms",
+          "url": "https://wflboces.ionwave.net/extract.aspx?e=kJR6-gGnpVkw3-tEnXvQyjG8-sIrPfzuHc8u60ZOEfh1lM3wVCwGHVWMo6OsS9dT",
+          "unavailable": true
+        },
+        {
+          "name": "confirmation",
+          "url": "https://wflboces.ionwave.net/extract.aspx?e=-I8ghInGAPuu4X1nfeXE9UdAE7OKZAxcrii9hKnFzANl7IIIi9SudocfsT9nRVmP",
+          "unavailable": true
+        },
+        {
+          "name": "response packet",
+          "url": "https://wflboces.ionwave.net/extract.aspx?e=-nlyx936NTOuCdtN7NTQPcqX2en9xJagGos9VCF7Y2uQD6DqmD6zdOPYv4doEO47",
+          "unavailable": true
+        },
+        {
+          "name": "sample notice",
+          "url": "https://wflboces.ionwave.net/extract.aspx?e=uSGTySmWL3oY2eqkHNa1HPDo-r0qk1TTUkp2cVyG8QCQTiEo3VTfn8NG12bDitCE",
+          "unavailable": true
+        },
+        {
+          "name": "Add.1",
+          "url": "https://wflboces.ionwave.net/extract.aspx?e=4QRn3ipMA0DKhQfciU~D103pRwRYOPDUVuHglSkZyCNWCChVu3LM9oQ95xbp9zPw",
+          "unavailable": true
+        },
+        {
+          "name": "award",
+          "url": "https://resources.finalsite.net/images/v1744207933/wflbocesorg/efvmyozqzojshqgyluok/VendorContactListingWFL2024-622025-2026.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "pricing",
+          "url": "https://resources.finalsite.net/images/v1744208589/wflbocesorg/ez8ytw5jpanyq5x2ljmi/SUPPLIESCATALOGWFL2024-622024-2025.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "self-reported manufacturer",
+          "url": "https://centralpoly.com/pages/about",
+          "unavailable": false
+        },
+        {
+          "name": "Current event · Add. 1",
+          "url": "https://wflboces.ionwave.net/PublicDetail.aspx?SourceType=1&bidID=358"
+        }
+      ]
     },
-    {
-     "name": "45A.480(1)(b)",
-     "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=40425",
-     "unavailable": false
+    "ES-045": {
+      "agency": "Greenville County SC",
+      "code": "27038",
+      "name": "EMS uniforms",
+      "stage": "Research hold",
+      "rank": 0,
+      "due": "2026-12-31T15:00",
+      "local": "",
+      "strict": false,
+      "uncertain": false,
+      "route": "OpenGov only",
+      "detail": "Nonlocal suppliers must offer a Greenville-area fitting location. Three similar references; approval required for subcontracting. Two delivery cycles per month. Portal questions Dec 17 at 5 pm ET.",
+      "action": "Check local fitting coverage and OpenGov access",
+      "owner": "",
+      "basis": "Approximately 400 personnel; no confirmed quantity.",
+      "check": "§§2–4, 6–8, 11: include fittings, standard alterations and emblem sewing. Price is 5 of 35 points. Confirm current attachments and addenda.",
+      "links": [
+        {
+          "name": "Official solicitation",
+          "url": "https://procurement.opengov.com/portal/greenvillecounty/projects/330756"
+        },
+        {
+          "name": "Public documents",
+          "url": "https://procurement.opengov.com/portal/greenvillecounty/projects/330756/document?section=all"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "Confirm portal access and all attachments",
+          "done": false
+        },
+        {
+          "label": "Verify local fittings and three references",
+          "done": false
+        }
+      ],
+      "next": "2026-12-17",
+      "milestone": "Portal questions · 5 pm ET",
+      "comparison": "Other",
+      "blocker": "Download the public RFP, substitute W-9, agreement, price sheet and addenda from OpenGov. Confirm access to the event without starting a response."
     },
-    {
-     "name": "SOS forms",
-     "url": "https://www.sos.ky.gov/bus/Forms/Pages/default.aspx",
-     "unavailable": false
+    "ES-001": {
+      "action": "No bid · no further action",
+      "check": "Archived · timing decision only. No determination of ineligibility.",
+      "detail": "Closed internally for fulfillment timing. Agency deadline retained for reference.",
+      "tasks": [],
+      "links": [
+        {
+          "name": "eVA · round 0",
+          "url": "https://mvendor.cgieva.com/Vendor/public/IVDetails.jsp?PageTitle=SO%20Details&rfp_id_lot=132837&rfp_id_round=0",
+          "unavailable": false
+        },
+        {
+          "name": "Virginia Vendors Manual · October 2026",
+          "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vppa/VM_2026_Final.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Source listing",
+          "url": "https://mvendor.cgieva.com/Vendor/public/AllOpportunities.jsp",
+          "unavailable": false
+        },
+        {
+          "name": "Secondary",
+          "url": "https://publicbidsearch.com/bids/registered-apprenticeship-promotional-materials-virginia-va-56ce53",
+          "unavailable": false
+        },
+        {
+          "name": "second listing",
+          "url": "https://sledatlas.com/bid/va-department-of-workforce-advancement-iv132837-registered-apprenticeship-promotional-materials",
+          "unavailable": false
+        },
+        {
+          "name": "Registration",
+          "url": "https://eva.virginia.gov/register-now.html",
+          "unavailable": false
+        },
+        {
+          "name": "Official QQ instructions",
+          "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vbo/how-to-respond-to-qq.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "legacy guide",
+          "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vendors/qq-quick-aid-vendor.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "eVA · Respond Online",
+          "url": "https://procure.cgieva.com/page.aspx/en/bpm/process_redirect_manage/132837",
+          "unavailable": false
+        },
+        {
+          "name": "Virginia · certification directory",
+          "url": "https://sbsd.virginia.gov/directory/",
+          "unavailable": false
+        }
+      ],
+      "route": "eVA",
+      "uncertain": false,
+      "basis": "11,000 pieces requested across five items. No award value established.",
+      "lines": [
+        [
+          448,
+          "eVA 132837 · Round 0 closes Dec 14, 2026 at 3 pm EST. Portal line 1 = QQ item 02, 3,000 pens. Portal line 2 = QQ item 01, 2,000 white stress balls. Lines 3–5: 2,000 each of five-prong highlighters, sticky notebooks and 7-in-1 tools. Digital proof approval before production. Dec 28 is the preferred arrival date, not the quote deadline."
+        ]
+      ],
+      "stage": "No bid",
+      "rank": 0,
+      "next": "",
+      "milestone": ""
     },
-    {
-     "name": "Fee",
-     "url": "https://www.sos.ky.gov/bus/business-filings/pages/fees.aspx",
-     "unavailable": false
+    "ES-002": {
+      "action": "No bid · no further action",
+      "check": "Archived · GPO 310.2 §6 governs subcontracting.",
+      "detail": "Closed internally. Agency deadline retained for reference.",
+      "tasks": [],
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://www.gpo.gov/docs/default-source/contracts/2745s.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Registration",
+          "url": "https://www.gpo.gov/how-to-work-with-us/vendors/how-to-register/printing-and-publishing-contractors",
+          "unavailable": false
+        },
+        {
+          "name": "GPO terms · §6",
+          "url": "https://www.gpo.gov/docs/default-source/forms-and-standards-files-for-vendors/contractterms2018.pdf#page=27",
+          "unavailable": false
+        }
+      ],
+      "stage": "No bid",
+      "rank": 0,
+      "next": "",
+      "milestone": ""
     },
-    {
-     "name": "General terms",
-     "url": "https://finance.ky.gov/office-of-the-secretary/Documents/FAP%20Manual_Rev%20May%202026.pdf",
-     "unavailable": false
+    "ES-003": {
+      "action": "No bid · no further action",
+      "check": "Archived · sealed receipt in Catskill by noon ET.",
+      "detail": "Closed internally. Agency deadline retained for reference.",
+      "tasks": [],
+      "stage": "No bid",
+      "rank": 0,
+      "next": "",
+      "milestone": ""
     },
-    {
-     "name": "200 KAR 5:021",
-     "url": "https://apps.legislature.ky.gov/law/kar/titles/200/005/021/",
-     "unavailable": false
+    "ES-005": {
+      "action": "Resolve the screen print size conflict",
+      "check": "Event Details pp.1–5: 112 tees, 112 polos, 75 pullovers, 19 jackets. Addendum: silver, size totals, grand total and acknowledgment. Confirm art direction, entity rules and forms. Email or fax per event; no portal response.",
+      "detail": "Written 3 × 3 in vs proof 3.25 × 3.8 in. Questions closed Dec 11.",
+      "tasks": [
+        {
+          "label": "Resolve the screen print size conflict",
+          "done": false
+        },
+        {
+          "label": "Verify entity compliance and current documents",
+          "done": false
+        }
+      ],
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://www.in.gov/idoa/procurement/current-business-opportunities/",
+          "unavailable": false
+        },
+        {
+          "name": "Official packet · ZIP",
+          "url": "https://www.in.gov/idoa/proc/solicitations/files/001000000089035.zip",
+          "unavailable": false
+        }
+      ],
+      "basis": "318 garments: 112 printed and 206 embroidered. Freight separate."
     },
-    {
-     "name": "older standalone",
-     "url": "https://finance.ky.gov/eProcurement/DoingBusiness/FAP%20110-10-00.pdf",
-     "unavailable": false
+    "ES-046": {
+      "agency": "BuyBoard · Local Government Purchasing Cooperative",
+      "code": "837-27",
+      "name": "Moving services and supplies",
+      "stage": "Research hold",
+      "rank": 0,
+      "due": "2027-01-14T17:00",
+      "local": "4 pm CT",
+      "strict": false,
+      "uncertain": true,
+      "route": "BuyBoard proposal portal or sealed electronic media",
+      "detail": "Verify Austin time zone. Written questions normally due ten business days before close. Check holiday calendar and any override.",
+      "action": "Verify proposal account, forms and catalog eligibility",
+      "owner": "",
+      "basis": "Catalog discounts. No confirmed order volume.",
+      "check": "Review incomplete. p.38 line 27 covers moving supplies. Check standard and nonstandard rates. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6).",
+      "links": [
+        {
+          "name": "Proposal invitation",
+          "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/2adf059f-7bad-45b0-8455-6317b0473b16/Proposal%20No.%20837-27.pdf"
+        },
+        {
+          "name": "Current events and addenda",
+          "url": "https://www.buyboard.com/vendor/proposal-invitations"
+        },
+        {
+          "name": "Vendor portal",
+          "url": "https://www.buyboard.com/vendor"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "Verify time zone, forms and submission access",
+          "done": false
+        },
+        {
+          "label": "Check goods-only eligibility and electronic price list",
+          "done": false
+        }
+      ],
+      "next": "",
+      "milestone": "",
+      "comparison": "Other"
     },
-    {
-     "name": "KRS 150.0242",
-     "url": "https://apps.legislature.ky.gov/LAW/STATUTES/statute.aspx?id=53583",
-     "unavailable": false
+    "ES-047": {
+      "agency": "BuyBoard · Local Government Purchasing Cooperative",
+      "code": "840-27",
+      "name": "Holiday lighting and decorations",
+      "stage": "Research hold",
+      "rank": 0,
+      "due": "2027-01-28T17:00",
+      "local": "4 pm CT",
+      "strict": false,
+      "uncertain": true,
+      "route": "BuyBoard proposal portal or sealed electronic media",
+      "detail": "Verify Austin time zone. Written questions normally due ten business days before close. Check holiday calendar and any override.",
+      "action": "Verify proposal account, forms and catalog eligibility",
+      "owner": "",
+      "basis": "Catalog discounts. No confirmed order volume.",
+      "check": "Review incomplete. p.37 lines 1–5 include flags and banners on line 3. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6).",
+      "links": [
+        {
+          "name": "Proposal invitation",
+          "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/8cb7deb6-2a7d-4683-911d-71e6d82d0f65/Proposal%20No.%20840-27.pdf"
+        },
+        {
+          "name": "Current events and addenda",
+          "url": "https://www.buyboard.com/vendor/proposal-invitations"
+        },
+        {
+          "name": "Vendor portal",
+          "url": "https://www.buyboard.com/vendor"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "Verify time zone, forms and submission access",
+          "done": false
+        },
+        {
+          "label": "Check goods-only eligibility and electronic price list",
+          "done": false
+        }
+      ],
+      "next": "",
+      "milestone": "",
+      "comparison": "Other"
     },
-    {
-     "name": "FBE 7/25",
-     "url": "https://web.sos.ky.gov/forms/corp/FBE-Certificate%20of%20Authorization_Foreign%20Business%20Entity.pdf",
-     "unavailable": false
+    "ES-007": {
+      "stage": "Research hold",
+      "rank": 0,
+      "action": "On hold · no current action",
+      "detail": "On hold. Agency deadline retained for reference. Term, units and delivery basis unresolved.",
+      "check": "Pages 1–2: one bid per marked envelope, notarized affidavit and firm FOB destination pricing. Pages 3–5: pickup and delivery rates, tank sizes and blade prices. Quantities not stated.",
+      "tasks": [],
+      "next": "",
+      "milestone": "",
+      "parked": true
     },
-    {
-     "name": "Revenue 10A100(P) 4-26",
-     "url": "https://revenue.ky.gov/Forms/10A100%28P%29%284-26%29.pdf#page=26",
-     "unavailable": false
+    "ES-032": {
+      "route": "Sealed",
+      "uncertain": false,
+      "action": "Verify district packet and Addendum 1",
+      "detail": "Sealed district form to Purchasing Department, 4210 Technology Dr, Fremont CA 94538. Jan 15 at 2 pm PT / 5 pm ET.",
+      "check": "Notice verified. Ninety-day withdrawal restriction. Full documents and delivery radius still under review.",
+      "tasks": [
+        {
+          "label": "Review original district forms and Addendum 1",
+          "done": false
+        },
+        {
+          "label": "Check distribution radius and receipt requirements",
+          "done": false
+        }
+      ],
+      "lines": [
+        [
+          458,
+          "District notice: sealed bid on district form, Purchasing Department, 4210 Technology Dr, Fremont CA 94538. Receipt Jan 15, 2027 at 2 pm PT / 5 pm ET. Original packet and Addendum 1 outstanding."
+        ]
+      ],
+      "blocker": "Provide the public district bid packet and Addendum 1 in chat; the linked file host cannot be used here."
     },
-    {
-     "name": "DOR",
-     "url": "https://revenue.ky.gov/Business/Pages/Register-Business.aspx",
-     "unavailable": false
+    "ES-036": {
+      "detail": "Questions Jan 27, 2027 at 3 pm ET / 2 pm CT. Check separate event approval, channel, installation and site coverage.",
+      "next": "2027-01-27",
+      "milestone": "Questions · 3 pm ET / 2 pm CT",
+      "blocker": "Verify the separate district event, its approved bidder access and downloadable public invitation and attachments."
     },
-    {
-     "name": "MyTaxes",
-     "url": "https://mytaxes.ky.gov/",
-     "unavailable": false
+    "ES-004": {
+      "action": "No bid · no further action",
+      "detail": "Closed internally. Agency deadline retained for reference.",
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://scbo.sc.gov/printad?a=70393",
+          "unavailable": false
+        },
+        {
+          "name": "BidNet",
+          "url": "https://www.bidnetdirect.com/south-carolina/cityofmyrtlebeach",
+          "unavailable": false
+        },
+        {
+          "name": "Secondary",
+          "url": "https://publicbidsearch.com/bids/station-jackets-sc-c1be51",
+          "unavailable": false
+        },
+        {
+          "name": "BidNet · Station Jackets",
+          "url": "https://www.bidnetdirect.com/south-carolina/solicitations/open-bids/Station-Jackets/0000444209",
+          "unavailable": true
+        }
+      ],
+      "stage": "No bid",
+      "rank": 0,
+      "next": "",
+      "milestone": "",
+      "tasks": [],
+      "check": "Archived · no submission reported."
     },
-    {
-     "name": "KRS 45A.067",
-     "url": "https://apps.legislature.ky.gov/LAW/STATUTES/statute.aspx?id=47374",
-     "unavailable": false
+    "ES-014": {
+      "check": "Archived · no submission reported.",
+      "stage": "No bid",
+      "rank": 0,
+      "next": "",
+      "milestone": "",
+      "tasks": [],
+      "action": "No bid · no further action",
+      "detail": "Closed internally. Agency deadline retained for reference."
     },
-    {
-     "name": "200 KAR 5:390",
-     "url": "https://apps.legislature.ky.gov/law/kar/titles/200/005/390/",
-     "unavailable": false
+    "ES-008": {
+      "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside.",
+      "blocker": "Obtain both C80-2026 and C81-2026 packets from Town Purchasing together. Request the Town forms, specifications, schedules and addenda with firm name, address, contact and phone. Confirm the C81 receipt date.",
+      "action": "Get C80 sheets and fitting requirements",
+      "basis": "Yearly requirements. No quantities, release sizes or dollar commitment in the notice.",
+      "detail": "Verify sizing, fitting locations, alteration duties, permitted subcontractors, sample timing and replenishment. Sealed receipt, 350 Front St, Room 122, Hempstead NY. Verify holiday and carrier acceptance."
     },
-    {
-     "name": "103 KAR 3 index",
-     "url": "https://apps.legislature.ky.gov/law/kar/titles/103/003/",
-     "unavailable": false
+    "ES-009": {
+      "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside. Town Dec 29 conflicts with NYSCR Jan 5; plan for Dec 29.",
+      "blocker": "Obtain both C80-2026 and C81-2026 packets from Town Purchasing together. Request the Town forms, specifications, schedules and addenda with firm name, address, contact and phone. Confirm the C81 receipt date.",
+      "action": "Get C81 sheets and confirm closing date",
+      "basis": "Yearly requirements. No quantities, release sizes or dollar commitment in the notice.",
+      "detail": "Town: Dec 29; NYSCR 2141652: Jan 5. Use Dec 29 until corrected. Verify decoration, sample, split orders and turnaround. Sealed receipt, 350 Front St, Room 122, Hempstead NY. Verify holiday and carrier acceptance."
     },
-    {
-     "name": "VSS response instructions",
-     "url": "https://finance.ky.gov/office-of-the-secretary/FinanceForms/How%20to%20Submit%20an%20Online%20Response%20through%20Ky%20VSS.pdf"
+    "ES-006": {
+      "blocker": "Open SCPro project SRC0000011 under the head office. Retrieve the public bid, drawings, sample rules, terms, all tabs and amendments. Do not start a response.",
+      "action": "Get current pin materials and sample requirements",
+      "detail": "Current designs, composition, testing, order sizes and delivery remain unverified. Check the actual pre-bid conditions."
+    },
+    "ES-012": {
+      "blocker": "Obtain the 2027 apparel packet by digital request to the contact on the district notice. Include artwork, pricing, size tables, samples and amendments.",
+      "basis": "No order quantity or guaranteed value in the notice.",
+      "detail": "Sealed receipt at 320 W Jackson Ave, Naperville IL. Jan 14 planned award, not a delivery date. Verify sample deadlines, print runs, release sizes and delivery schedule."
+    },
+    "ES-015": {
+      "blocker": "Confirm registration for both PA line-item bids with KPN staff using the official instructions. Obtain separate General and Art schedules, terms, addenda and submission instructions. Notice signup alone is insufficient.",
+      "action": "Get General packet and line-item bid access",
+      "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees."
+    },
+    "ES-016": {
+      "blocker": "Confirm registration for both PA line-item bids with KPN staff using the official instructions. Obtain separate General and Art schedules, terms, addenda and submission instructions. Notice signup alone is insufficient.",
+      "action": "Get Art packet and line-item bid access",
+      "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees."
+    },
+    "ES-018": {
+      "blocker": "Verify active SAM and CAGE status and the authorized PIEE proposal role. Confirm event access and any enrollment deadlines."
+    },
+    "ES-031": {
+      "blocker": "Verify the Euna business profile and intent deadline. Retrieve the complete event including 13 entries and eight answered questions. Do not declare intent."
+    },
+    "ES-033": {
+      "blocker": "Check district approval and access to the invitation and four public attachments in eBid. Obtain the unfilled originals only."
     }
-   ]
-  },
-  "ES-011": {
-   "action": "Verify three references and two past shirt samples",
-   "check": "Appendix A totals match: 9,770 youth and 10,720 adult across 16 sites. §§5.1 and 5.3: three similar contracts and actual adult and child samples from the last 18 months. Check exhibit, year and insurance gaps. Fiscal Services must stamp receipt. Agreement §12.1: check prior written consent for subcontracting. RFP §11: review the five-day execution window and exclusions. Current RFP PDF p.11: maroon Gildan 8000/8000B. Prior-cycle colors do not control."
-  },
-  "ES-013": {
-   "action": "Check three comparable references and sample timing",
-   "check": "§§55–58: selected categories permitted. Include 15% net-sales royalty in unit prices. Alternative financial evidence may be considered with an explanation. Confirm licensing, US data handling and sample receipt. 13 independent pricing scenarios; no guaranteed volume. Invitation pp. 11–12: verify licensing within 60 calendar days of intent notice unless otherwise approved. Reporting applies at any sales volume; keep royalty records at least seven years. Exceptions must accompany the response. Check insurance and US data controls (§§11–13, 31); a pop-up store requires a VPAT (invitation p.23).",
-   "links": [
-    {
-     "name": "Source listing",
-     "url": "https://uiebid.ionwave.net/PublicDetail.aspx?bidID=7905&SourceType=1",
-     "unavailable": false
-    },
-    {
-     "name": "Current eBid index",
-     "url": "https://uiebid.ionwave.net/SourcingEvents.aspx?SourceType=1",
-     "unavailable": false
-    },
-    {
-     "name": "free eBid registration required to respond",
-     "url": "https://ap-purchasing.fo.uiowa.edu/purchasing/ebid",
-     "unavailable": false
-    },
-    {
-     "name": "separate eSupplier approval",
-     "url": "https://ap-purchasing.fo.uiowa.edu/registering-do-business-university",
-     "unavailable": false
-    },
-    {
-     "name": "Response tutorial",
-     "url": "https://ap-purchasing.fo.uiowa.edu/sites/ap-purchasing.fo.uiowa.edu/files/2026-10/Supplier-Response-Quick-Tutorial.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "general FAQ",
-     "url": "https://licensing.uiowa.edu/faq",
-     "unavailable": false
-    },
-    {
-     "name": "Issued event · Add. 3",
-     "url": "https://uiebid.ionwave.net/PublicDetail.aspx?SourceType=1&bidID=7905"
-    },
-    {
-     "name": "Standard terms · June 2026",
-     "url": "https://ap-purchasing.fo.uiowa.edu/sites/ap-purchasing.fo.uiowa.edu/files/2026-06/Standard-Terms-and-Conditions-2026.06.30-FINAL.pdf"
-    }
-   ]
-  },
-  "ES-021": {
-   "action": "Verify the offered bag sample and D415 receipt",
-   "check": "pp.48–49: cotton drawstring, 4-inch open base, 250 per case. Keep the reference bag separate from the offered unit. Review safety, utilization plan, tax forms and notarization. Sealed original and physical sample must reach D415, not just the dock. Check p.20 staffing and EEO requirements separately from the pp.51–52 utilization plan and conditional 20% goal.",
-   "links": [
-    {
-     "name": "Source listing",
-     "url": "https://www.numc.edu/about/doing-business-with-nuhealth/",
-     "unavailable": false
-    },
-    {
-     "name": "53 pp. packet",
-     "url": "https://www.numc.edu/wp-content/uploads/2026/12/Bid-MC81-01077-5447.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "2021 Q&A",
-     "url": "https://www.numc.edu/wp-content/uploads/2021/07/Bid-Patient-Belonging-Bags-QA.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "Current NY guidance",
-     "url": "https://www.tax.ny.gov/pubs_and_bulls/tg_bulletins/st/section_5a.htm",
-     "unavailable": false
-    },
-    {
-     "name": "TD/CA",
-     "url": "https://www.tax.ny.gov/forms/form_number_order_st_y.htm",
-     "unavailable": false
-    },
-    {
-     "name": "LD-226",
-     "url": "https://www.numc.edu/wp-content/uploads/old/pdfs/Important_Laws_FCA_Whistleblower_Policy_LD-226.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "LD-220",
-     "url": "https://www.numc.edu/wp-content/uploads/old/pdfs/financial/2007/Code%20of%20Ethics.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "ST-220-TD",
-     "url": "https://www.tax.ny.gov/pdf/current_forms/st/st220td_fill_in.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "ST-220-CA",
-     "url": "https://www.tax.ny.gov/pdf/current_forms/st/st220ca_fill_in.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "Pub 223",
-     "url": "https://www.tax.ny.gov/pdf/publications/sales/pub223.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "Tax §5-a",
-     "url": "https://www.nysenate.gov/legislation/laws/TAX/5-A",
-     "unavailable": false
-    },
-    {
-     "name": "PBA 3402",
-     "url": "https://www.nysenate.gov/legislation/laws/PBA/3402",
-     "unavailable": false
-    },
-    {
-     "name": "NY STF 139-J",
-     "url": "https://www.nysenate.gov/legislation/laws/STF/139-J",
-     "unavailable": false
-    },
-    {
-     "name": "139-K",
-     "url": "https://www.nysenate.gov/legislation/laws/STF/139-K",
-     "unavailable": false
-    },
-    {
-     "name": "2021 5320",
-     "url": "https://www.numc.edu/wp-content/uploads/2021/06/Bid-Patient-Belonging-Bags.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "IDOA",
-     "url": "https://www.in.gov/idoa/procurement/current-business-opportunities/",
-     "unavailable": false
-    },
-    {
-     "name": "FedEx US 2027 guide",
-     "url": "https://www.fedex.com/content/dam/fedex/us-united-states/services/Service_Guide_2027_preview.pdf#page=163",
-     "unavailable": false
-    },
-    {
-     "name": "UPS holiday schedule",
-     "url": "https://www.ups.com/us/en/support/shipping-support/shipping-services/holiday-shipping-schedule",
-     "unavailable": false
-    },
-    {
-     "name": "FedEx calendar",
-     "url": "https://www.fedex.com/content/dam/fedex/us-united-states/services/FY26_Holiday_Service_Schedule_Jun2026_Update.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "§165(6)",
-     "url": "https://www.nysenate.gov/legislation/laws/STF/165",
-     "unavailable": false
-    },
-    {
-     "name": "PAL §2879(5)",
-     "url": "https://www.nysenate.gov/legislation/laws/PBA/2879",
-     "unavailable": false
-    },
-    {
-     "name": "NY Finance Law §160",
-     "url": "https://www.nysenate.gov/legislation/laws/STF/160"
-    }
-   ]
-  },
-  "ES-024": {
-   "action": "Verify bidder history, stock and 95 sample units",
-   "check": "pp.13–14: price all supplyable lines, at least 65% of 19. Five samples per listed item, even if bidding fewer lines. Addendum 1 removes 24025 from line 11. Verify Attachment A, partial scope and inside delivery sites. Terms p. 18: review lower flyer pricing and rebate obligations. Section B uses separate price inquiries. Verify the $100 destination freight threshold (p.13) and catalog or website evidence by opening (p.22).",
-   "links": [
-    {
-     "name": "Source listing",
-     "url": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
-     "unavailable": false
-    },
-    {
-     "name": "item listing",
-     "url": "https://wflboces.ionwave.net/Extract.aspx?e=hX5LEBWunq2ZQ~jtSDTpYYOCFf~WQOEyXtWnu~NSBhFVxDFp30iSV5MGup0RPGjh",
-     "unavailable": true
-    },
-    {
-     "name": "terms",
-     "url": "https://wflboces.ionwave.net/extract.aspx?e=kJR6-gGnpVkw3-tEnXvQyjG8-sIrPfzuHc8u60ZOEfh1lM3wVCwGHVWMo6OsS9dT",
-     "unavailable": true
-    },
-    {
-     "name": "confirmation",
-     "url": "https://wflboces.ionwave.net/extract.aspx?e=-I8ghInGAPuu4X1nfeXE9UdAE7OKZAxcrii9hKnFzANl7IIIi9SudocfsT9nRVmP",
-     "unavailable": true
-    },
-    {
-     "name": "response packet",
-     "url": "https://wflboces.ionwave.net/extract.aspx?e=-nlyx936NTOuCdtN7NTQPcqX2en9xJagGos9VCF7Y2uQD6DqmD6zdOPYv4doEO47",
-     "unavailable": true
-    },
-    {
-     "name": "sample notice",
-     "url": "https://wflboces.ionwave.net/extract.aspx?e=uSGTySmWL3oY2eqkHNa1HPDo-r0qk1TTUkp2cVyG8QCQTiEo3VTfn8NG12bDitCE",
-     "unavailable": true
-    },
-    {
-     "name": "Add.1",
-     "url": "https://wflboces.ionwave.net/extract.aspx?e=4QRn3ipMA0DKhQfciU~D103pRwRYOPDUVuHglSkZyCNWCChVu3LM9oQ95xbp9zPw",
-     "unavailable": true
-    },
-    {
-     "name": "award",
-     "url": "https://resources.finalsite.net/images/v1744207933/wflbocesorg/efvmyozqzojshqgyluok/VendorContactListingWFL2024-622025-2026.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "pricing",
-     "url": "https://resources.finalsite.net/images/v1744208589/wflbocesorg/ez8ytw5jpanyq5x2ljmi/SUPPLIESCATALOGWFL2024-622024-2025.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "self-reported manufacturer",
-     "url": "https://centralpoly.com/pages/about",
-     "unavailable": false
-    },
-    {
-     "name": "Current event · Add. 1",
-     "url": "https://wflboces.ionwave.net/PublicDetail.aspx?SourceType=1&bidID=358"
-    }
-   ]
-  },
-  "ES-045": {
-   "agency": "Greenville County SC",
-   "code": "27038",
-   "name": "EMS uniforms",
-   "stage": "Research hold",
-   "rank": 0,
-   "due": "2026-12-31T15:00",
-   "local": "",
-   "strict": false,
-   "uncertain": false,
-   "route": "OpenGov · electronic only",
-   "detail": "Verify portal access, county forms, fitting location and three comparable references.",
-   "action": "Check local fitting coverage and OpenGov access",
-   "owner": "",
-   "basis": "Approximately 400 personnel; no confirmed quantity.",
-   "check": "Review incomplete. Registration and activation required. Verify attachments A–C, substitution samples, alterations, subcontracting approval and delivery requirements.",
-   "links": [
-    {
-     "name": "Official solicitation",
-     "url": "https://procurement.opengov.com/portal/greenvillecounty/projects/330756"
-    },
-    {
-     "name": "Public documents",
-     "url": "https://procurement.opengov.com/portal/greenvillecounty/projects/330756/document?section=all"
-    }
-   ],
-   "tasks": [
-    {
-     "label": "Confirm portal access and all attachments",
-     "done": false
-    },
-    {
-     "label": "Verify local fittings and three references",
-     "done": false
-    }
-   ],
-   "next": "2026-12-17",
-   "milestone": "Portal questions · 5 pm ET",
-   "comparison": "Other"
-  },
-  "ES-001": {
-   "action": "No bid · no further action",
-   "check": "Archived · timing decision only. No determination of ineligibility.",
-   "detail": "Closed internally for fulfillment timing. Agency deadline retained for reference.",
-   "tasks": [],
-   "links": [
-    {
-     "name": "eVA · round 0",
-     "url": "https://mvendor.cgieva.com/Vendor/public/IVDetails.jsp?PageTitle=SO%20Details&rfp_id_lot=132837&rfp_id_round=0",
-     "unavailable": false
-    },
-    {
-     "name": "Virginia Vendors Manual · October 2026",
-     "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vppa/VM_2026_Final.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "Source listing",
-     "url": "https://mvendor.cgieva.com/Vendor/public/AllOpportunities.jsp",
-     "unavailable": false
-    },
-    {
-     "name": "Secondary",
-     "url": "https://publicbidsearch.com/bids/registered-apprenticeship-promotional-materials-virginia-va-56ce53",
-     "unavailable": false
-    },
-    {
-     "name": "second listing",
-     "url": "https://sledatlas.com/bid/va-department-of-workforce-advancement-iv132837-registered-apprenticeship-promotional-materials",
-     "unavailable": false
-    },
-    {
-     "name": "Registration",
-     "url": "https://eva.virginia.gov/register-now.html",
-     "unavailable": false
-    },
-    {
-     "name": "Official QQ instructions",
-     "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vbo/how-to-respond-to-qq.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "legacy guide",
-     "url": "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vendors/qq-quick-aid-vendor.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "eVA · Respond Online",
-     "url": "https://procure.cgieva.com/page.aspx/en/bpm/process_redirect_manage/132837",
-     "unavailable": false
-    },
-    {
-     "name": "Virginia · certification directory",
-     "url": "https://sbsd.virginia.gov/directory/",
-     "unavailable": false
-    }
-   ],
-   "route": "eVA",
-   "uncertain": false,
-   "basis": "11,000 pieces requested across five items. No award value established.",
-   "lines": [
-    [
-     448,
-     "eVA 132837 · Round 0 closes Dec 14, 2026 at 3 pm EST. Portal line 1 = QQ item 02, 3,000 pens. Portal line 2 = QQ item 01, 2,000 white stress balls. Lines 3–5: 2,000 each of five-prong highlighters, sticky notebooks and 7-in-1 tools. Digital proof approval before production. Dec 28 is the preferred arrival date, not the quote deadline."
-    ]
-   ],
-   "stage": "No bid",
-   "rank": 0,
-   "next": "",
-   "milestone": ""
-  },
-  "ES-002": {
-   "action": "No bid · no further action",
-   "check": "Archived · GPO 310.2 §6 governs subcontracting.",
-   "detail": "Closed internally. Agency deadline retained for reference.",
-   "tasks": [],
-   "links": [
-    {
-     "name": "Source listing",
-     "url": "https://www.gpo.gov/docs/default-source/contracts/2745s.pdf",
-     "unavailable": false
-    },
-    {
-     "name": "Registration",
-     "url": "https://www.gpo.gov/how-to-work-with-us/vendors/how-to-register/printing-and-publishing-contractors",
-     "unavailable": false
-    },
-    {
-     "name": "GPO terms · §6",
-     "url": "https://www.gpo.gov/docs/default-source/forms-and-standards-files-for-vendors/contractterms2018.pdf#page=27",
-     "unavailable": false
-    }
-   ],
-   "stage": "No bid",
-   "rank": 0,
-   "next": "",
-   "milestone": ""
-  },
-  "ES-003": {
-   "action": "No bid · no further action",
-   "check": "Archived · sealed receipt in Catskill by noon ET.",
-   "detail": "Closed internally. Agency deadline retained for reference.",
-   "tasks": [],
-   "stage": "No bid",
-   "rank": 0,
-   "next": "",
-   "milestone": ""
-  },
-  "ES-005": {
-   "action": "Resolve the screen print size conflict",
-   "check": "Event Details pp.1–5: 112 tees, 112 polos, 75 pullovers, 19 jackets. Addendum: silver, size totals, grand total and acknowledgment. Confirm art direction, entity rules and forms. Email or fax per event; no portal response.",
-   "detail": "Written 3 × 3 in vs proof 3.25 × 3.8 in. Questions closed Dec 11.",
-   "tasks": [
-    {
-     "label": "Resolve the screen print size conflict",
-     "done": false
-    },
-    {
-     "label": "Verify entity compliance and current documents",
-     "done": false
-    }
-   ],
-   "links": [
-    {
-     "name": "Source listing",
-     "url": "https://www.in.gov/idoa/procurement/current-business-opportunities/",
-     "unavailable": false
-    },
-    {
-     "name": "Official packet · ZIP",
-     "url": "https://www.in.gov/idoa/proc/solicitations/files/001000000089035.zip",
-     "unavailable": false
-    }
-   ],
-   "basis": "318 garments: 112 printed and 206 embroidered. Freight separate."
-  },
-  "ES-046": {
-   "agency": "BuyBoard · Local Government Purchasing Cooperative",
-   "code": "837-27",
-   "name": "Moving services and supplies",
-   "stage": "Research hold",
-   "rank": 0,
-   "due": "2027-01-14T17:00",
-   "local": "4 pm CT",
-   "strict": false,
-   "uncertain": true,
-   "route": "BuyBoard proposal portal or sealed electronic media",
-   "detail": "Verify Austin time zone. Written questions normally due ten business days before close. Check holiday calendar and any override.",
-   "action": "Verify proposal account, forms and catalog eligibility",
-   "owner": "",
-   "basis": "Catalog discounts. No confirmed order volume.",
-   "check": "Review incomplete. p.38 line 27 covers moving supplies. Check standard and nonstandard rates. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6).",
-   "links": [
-    {
-     "name": "Proposal invitation",
-     "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/2adf059f-7bad-45b0-8455-6317b0473b16/Proposal%20No.%20837-27.pdf"
-    },
-    {
-     "name": "Current events and addenda",
-     "url": "https://www.buyboard.com/vendor/proposal-invitations"
-    },
-    {
-     "name": "Vendor portal",
-     "url": "https://www.buyboard.com/vendor"
-    }
-   ],
-   "tasks": [
-    {
-     "label": "Verify time zone, forms and submission access",
-     "done": false
-    },
-    {
-     "label": "Check goods-only eligibility and electronic price list",
-     "done": false
-    }
-   ],
-   "next": "",
-   "milestone": "",
-   "comparison": "Other"
-  },
-  "ES-047": {
-   "agency": "BuyBoard · Local Government Purchasing Cooperative",
-   "code": "840-27",
-   "name": "Holiday lighting and decorations",
-   "stage": "Research hold",
-   "rank": 0,
-   "due": "2027-01-28T17:00",
-   "local": "4 pm CT",
-   "strict": false,
-   "uncertain": true,
-   "route": "BuyBoard proposal portal or sealed electronic media",
-   "detail": "Verify Austin time zone. Written questions normally due ten business days before close. Check holiday calendar and any override.",
-   "action": "Verify proposal account, forms and catalog eligibility",
-   "owner": "",
-   "basis": "Catalog discounts. No confirmed order volume.",
-   "check": "Review incomplete. p.37 lines 1–5 include flags and banners on line 3. Verify goods-only scope. Separate proposal registration; answer or mark no bid on every line. Electronic catalog with specification category, SKU, description and list price required. For hand or US Mail delivery, request missing forms at least five business days ahead. No paper, email or fax bids (pp.1,4–6).",
-   "links": [
-    {
-     "name": "Proposal invitation",
-     "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/8cb7deb6-2a7d-4683-911d-71e6d82d0f65/Proposal%20No.%20840-27.pdf"
-    },
-    {
-     "name": "Current events and addenda",
-     "url": "https://www.buyboard.com/vendor/proposal-invitations"
-    },
-    {
-     "name": "Vendor portal",
-     "url": "https://www.buyboard.com/vendor"
-    }
-   ],
-   "tasks": [
-    {
-     "label": "Verify time zone, forms and submission access",
-     "done": false
-    },
-    {
-     "label": "Check goods-only eligibility and electronic price list",
-     "done": false
-    }
-   ],
-   "next": "",
-   "milestone": "",
-   "comparison": "Other"
-  },
-  "ES-007": {
-   "stage": "Research hold",
-   "rank": 0,
-   "action": "On hold · no current action",
-   "detail": "On hold. Agency deadline retained for reference. Term, units and delivery basis unresolved.",
-   "check": "Pages 1–2: one bid per marked envelope, notarized affidavit and firm FOB destination pricing. Pages 3–5: pickup and delivery rates, tank sizes and blade prices. Quantities not stated.",
-   "tasks": [],
-   "next": "",
-   "milestone": ""
-  },
-  "ES-032": {
-   "route": "Sealed",
-   "uncertain": false,
-   "action": "Verify district packet and Addendum 1",
-   "detail": "Sealed district form to Purchasing Department, 4210 Technology Dr, Fremont CA 94538. Jan 15 at 2 pm PT / 5 pm ET.",
-   "check": "Notice verified. Ninety-day withdrawal restriction. Full documents and delivery radius still under review.",
-   "tasks": [
-    {
-     "label": "Review original district forms and Addendum 1",
-     "done": false
-    },
-    {
-     "label": "Check distribution radius and receipt requirements",
-     "done": false
-    }
-   ],
-   "lines": [
-    [
-     458,
-     "District notice: sealed bid on district form, Purchasing Department, 4210 Technology Dr, Fremont CA 94538. Receipt Jan 15, 2027 at 2 pm PT / 5 pm ET. Original packet and Addendum 1 outstanding."
-    ]
-   ]
-  },
-  "ES-036": {
-   "detail": "Questions Jan 27, 2027 at 3 pm ET / 2 pm CT. Check separate event approval, channel, installation and site coverage.",
-   "next": "2027-01-27",
-   "milestone": "Questions · 3 pm ET / 2 pm CT"
-  },
-  "ES-004": {
-   "action": "Verify BidNet forms, references and sample rules",
-   "detail": "State notice says pre-bid N/A. Confirm current terms, alternate-product samples, full size coverage and receipt route in BidNet.",
-   "links": [
-    {
-     "name": "Source listing",
-     "url": "https://scbo.sc.gov/printad?a=70393",
-     "unavailable": false
-    },
-    {
-     "name": "BidNet",
-     "url": "https://www.bidnetdirect.com/south-carolina/cityofmyrtlebeach",
-     "unavailable": false
-    },
-    {
-     "name": "Secondary",
-     "url": "https://publicbidsearch.com/bids/station-jackets-sc-c1be51",
-     "unavailable": false
-    },
-    {
-     "name": "BidNet · Station Jackets",
-     "url": "https://www.bidnetdirect.com/south-carolina/solicitations/open-bids/Station-Jackets/0000444209",
-     "unavailable": true
-    }
-   ]
-  },
-  "ES-014": {
-   "check": "Event Details pp. 1–2: verify pumps vs motors and solicitation number. RFQ §§6, 9: PO delivery or 30 days if unspecified; parts and maintenance for at least 90 days or longer manufacturer warranty. Bidder registration separate from entity requirements."
-  },
-  "ES-008": {
-   "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside."
-  },
-  "ES-009": {
-   "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside. Town Dec 29 conflicts with NYSCR Jan 5; plan for Dec 29."
   }
- }
 }
