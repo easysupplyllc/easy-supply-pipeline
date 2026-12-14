@@ -1,6 +1,6 @@
 {
-  "version": 48,
-  "asOf": "Dec 14, 2026",
+  "version": 49,
+  "asOf": "Dec 14, 2026 · 1:15 am ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -1402,13 +1402,75 @@
       ]
     },
     "ES-027": {
-      "check": "IFB p. 13 vs Table 1: missing mop unit C22, conflicting glove materials D23–26 and different units C29–31. Columns O and P overlap for ten case lines; do not add both. Vendor application is separate from bid receipt. Reconcile the $150,000 threshold on pp. 19, 42 and 58. Check ocean freight rules separately. For goods, the specific 1330 Levee delivery window (8:30 am–3 pm CT) overrides the default on p. 42.",
+      "check": "Full review complete: IFB 84/84 pages plus the single pricing-workbook tab. Clarify selected-line bidding, case-price formulas, two AFIA no-substitution conflicts, the missing mop UOM and obsolete p. 1 dates before pricing.",
       "lines": [
         [
           150,
-          "IFB p. 13 vs Table 1: missing mop unit C22, conflicting glove materials D23–26 and different units C29–31. Columns O and P overlap for ten case lines; do not add both. Vendor application is separate from bid receipt. Reconcile the $150,000 threshold on pp. 19, 42 and 58. Check ocean freight rules separately."
+          "Full review complete: 84-page IFB plus the only workbook tab. Clarification is required before relying on case formulas, AFIA substitutes, the missing mop UOM or selective-line bidding."
         ]
-      ]
+      ],
+      "agency": "Memphis Area Transit Authority",
+      "code": "IFB 010827CV",
+      "name": "One-Year Janitorial Supplies",
+      "stage": "Decision ready",
+      "rank": 1,
+      "due": "2027-01-08T12:00",
+      "local": "11 am CT",
+      "strict": true,
+      "uncertain": false,
+      "route": "Sealed physical receipt: 1 signed paper original, 1 paper copy and 1 USB",
+      "detail": "Thirty janitorial-supply lines for a one-year release contract. Award by line. Estimated quantities can vary ±20% and are not guaranteed.",
+      "action": "Review the matching private ChatGPT packet ES-027 / R01, then choose private production or no bid. Supplier quote target is Dec 18 noon ET (internal).",
+      "owner": "",
+      "basis": "IFB pp. 12–14 and workbook rows 2–31: 30 lines and 11,156 combined estimated line-UOM quantities. Value unknown until delivered line prices are quoted.",
+      "links": [
+        {
+          "name": "Official MATA bid page",
+          "url": "https://www.matatransit.com/doing-business/"
+        },
+        {
+          "name": "IFB 010827CV",
+          "url": "https://www.matatransit.com/assets/2/6/IFB_-_010827CV_ONE-YEAR_JANITORIAL_SUPPLIES.pdf"
+        },
+        {
+          "name": "Official pricing workbook",
+          "url": "https://www.matatransit.com/assets/2/6/Janitorial_Supplies_BID_FORM.xlsx"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "Review the complete IFB and pricing workbook",
+          "done": true
+        },
+        {
+          "label": "Resolve four pricing/specification conflicts by Dec 21",
+          "done": false
+        },
+        {
+          "label": "Obtain delivered line quotes and supply evidence",
+          "done": false
+        },
+        {
+          "label": "Confirm three qualifying LLC references and certification facts",
+          "done": false
+        }
+      ],
+      "next": "2026-12-18",
+      "milestone": "Questions · Dec 21, 11 am ET",
+      "comparison": "Consumables",
+      "blocker": null,
+      "revision": "2026-12-09-R01",
+      "review": {
+        "version": "2026-12-09-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No local-office, manufacturer-only, set-aside or minimum-company-age bar found. IFB p. 16 requires three LLC references for work completed in the last three years; debarred or ineligible firms cannot bid.",
+        "terms": "IFB pp. 9, 14 and 29: award by line, fixed delivered prices for one year, 90-day offer validity, net 30 after acceptance, no separate delivery fee. Insurance is required before work, not stated as a bid attachment (pp. 49–50).",
+        "delivery": "IFB pp. 7, 9, 14 and 27: physical receipt by Jan. 8 at 11 am CT; original + copy + USB; official Excel file stays in Excel format. Orders deliver to 1330 Levee Rd within the quoted line lead time.",
+        "value": "Unknown. Workbook has 30 lines and 11,156 combined estimated line-UOM quantities; delivered pricing is not available. Do not treat the mixed-UOM sum as one unit or as guaranteed revenue.",
+        "volume": "IFB pp. 12–14: annual quantities are estimates, may move ±20%, are released throughout the term and carry no minimum. The agency may cancel a line if supply is not timely.",
+        "evidence": "Official IFB 84/84 pages and Table 1 workbook rows 1–32 / columns A–R reviewed Dec. 14. Questions are due Dec. 21 at 10 am CT; answers expected Dec. 23 EOD CT. Reopen on any addendum."
+      }
     },
     "ES-028": {
       "check": "The current event title links to bidder profile guidance. No tote specification file was linked on the recheck. The agency lists email receipt; verify the original packet and deadlines separately."
