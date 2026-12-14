@@ -1,6 +1,6 @@
 {
-  "version": 56,
-  "asOf": "Dec 14, 2026 · 7:07 am ET",
+  "version": 57,
+  "asOf": "Dec 14, 2026 · 9:23 am ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -1735,12 +1735,37 @@
       ]
     },
     "ES-035": {
-      "check": "Most preparation time among the dollar indicators. Verify references, mandatory 1295 and ability to make inside deliveries. One rolling family. Prior 2026-106 report pp. 1–2 lists 35 respondents, not verified sales or winners. Q&A: use 2026-106H for Form 1295. If freight is included show zero and note inclusion. Separate blank and decorated goods; confirm insurance timing.",
+      "check": "Seven public files were reviewed page by page: invitation 26 pages, Q&A 2, guidelines 6, Form 1295 instructions 1, reference instructions 1, W-9 6 and catalog request 1. Form 1295 uses 2026-106H. References are 3–5 customers, preferably school districts or higher education; the preference is not an exclusion. Included freight may be entered as zero with a note. Two incorporated terms documents remain unreviewed because the only embedded copies are on Google Drive.",
       "lines": [
         [
           481,
-          "Most preparation time among the dollar indicators. Verify references, mandatory 1295 and ability to make inside deliveries. One rolling family. Prior 2026-106 report pp. 1–2 lists 35 respondents, not verified sales or winners. Q&A: use 2026-106H for Form 1295. If freight is included show zero and note inclusion. Separate blank and decorated goods; confirm insurance timing."
+          "Seven public files reviewed 43/43 pages. Form 1295 uses 2026-106H; educational references are preferred, not mandatory. Two incorporated terms documents and event response access remain open."
         ]
+      ],
+      "action": "Provide the two incorporated terms documents and confirm IonWave response access",
+      "detail": "Rolling multiple-award catalog for awards, promotional goods and apparel through June 30, 2028. No guaranteed quantity or vendor share. Public packet review is complete; incorporated terms and response access remain open.",
+      "blocker": "Provide permitted copies of the Humble ISD Terms and Conditions and Contracted Service Agreement in chat, and confirm authorized IonWave response access. No credentials.",
+      "tasks": [
+        {
+          "label": "Review all seven public packet files · 43/43 pages",
+          "done": true
+        },
+        {
+          "label": "Review incorporated Terms and Contracted Service Agreement",
+          "done": false
+        },
+        {
+          "label": "Confirm authorized IonWave response access",
+          "done": false
+        },
+        {
+          "label": "Verify 3–5 truthful customer references",
+          "done": false
+        },
+        {
+          "label": "Confirm catalog pricing, freight and inside-delivery capability",
+          "done": false
+        }
       ]
     },
     "ES-037": {
