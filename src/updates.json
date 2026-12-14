@@ -1,6 +1,6 @@
 {
-  "version": 55,
-  "asOf": "Dec 14, 2026 · 6:09 am ET",
+  "version": 56,
+  "asOf": "Dec 14, 2026 · 7:07 am ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -1319,26 +1319,51 @@
       "lines": []
     },
     "ES-020": {
-      "blocker": null,
-      "detail": "Public index shows 270059-01 round 1, version 1. Package unavailable on recheck. Optional Teams meeting Dec 16, 11 am ET.",
+      "blocker": "Confirm whether Easy Supply has two consecutive years of comprehensive uniform-program experience and three qualifying recent references, or an eligible committed subcontractor path. Confirm local gender-specific fitting and alteration capability. Yes/no only; no names needed.",
+      "detail": "The full current 41-page solicitation is reviewed. One awardee must provide a comprehensive uniform program, secure employee-ordering portal, on-site fittings and alterations, individual packaging, decorated-order fulfillment and an exact brand-or-equal market basket.",
       "local": "11 am ET",
-      "action": "Locate the current public package and confirm response mode",
-      "check": "Public listing verified. Package links redirected to sign-in. Verify event documents and response instructions separately. No current award value established. Offeror guide p. 10: system response requires sign-in. Verify event-specific submission mode.",
+      "action": "Resolve six written clarifications and the mandatory uniform-program experience path",
+      "check": "Official PDF reviewed 41/41 pages, including visuals. Pp. 14–15 require two years of comprehensive uniform-program experience, three similar references, a portal within 30 days, fittings/alterations and 12-business-day standard-order delivery. P. 24 sets the mandatory experience standard. Pp. 36–38 have five duplicate pricing lines without labels. Questions close Dec 16 at 5 pm ET.",
       "tasks": [
         {
-          "label": "Recover the public attachments and current line details",
+          "label": "Review six clarification questions before Dec 16 at 5 pm ET",
           "done": false
         },
         {
-          "label": "Verify live event, revisions, requirements and submission route",
+          "label": "Confirm mandatory experience and three-reference path",
+          "done": false
+        },
+        {
+          "label": "Confirm lawful local fitting and alteration capability",
           "done": false
         }
       ],
       "lines": [
         [
-          378,
-          "Public listing verified. Package links redirected to sign-in. Verify event documents and response instructions separately. No current award value established. Offeror guide p. 10: system response requires sign-in. Verify event-specific submission mode."
+          29,
+          "Current event 1/1: 41/41 pages reviewed. Questions Dec 16 at 5 pm ET; bid Jan 7 at 11 am ET. Online or sealed hard copy plus USB; no email."
+        ],
+        [
+          30,
+          "Pp. 14, 15 and 24: two years of comprehensive uniform-program experience, three similar references, portal, fittings/alterations and 12-business-day standard-order fulfillment. Pp. 36–38: five unlabeled quantity-one pricing lines; value and volume unknown."
         ]
+      ],
+      "stage": "Active review",
+      "revision": "2026-11-30-R01",
+      "uncertain": true,
+      "route": "Online preferred, or sealed hard copy + USB",
+      "basis": "Initial one-year term plus four one-year options. Current value and volume are unknown: quantities are not guaranteed and the official schedule has five unlabeled quantity-one batch-lot lines.",
+      "next": "2026-12-16",
+      "milestone": "Questions · 5 pm ET",
+      "links": [
+        {
+          "name": "Official SCBO notice",
+          "url": "https://scbo.sc.gov/printad?a=70582"
+        },
+        {
+          "name": "Official public event list",
+          "url": "https://fms-prd.ps.sc.edu/psc/FPRD_1/SUPPLIER/ERP/c/SCP_PUBLIC_MENU_FL.SCP_PUB_BID_CMP_FL.GBL?FolderPath=PORTAL_ROOT_OBJECT.NUI_STRUCTURE_CONTENT.PORTAL_GROUPLETS.EP_COSP_PUBLIC_HOME_FL.EP_SUP_PUBLIC_BID_OPPRTNITY_FL&IgnoreParamTempl=FolderPath%2CIsFolder&IsFolder=false&page=SCP_PUB_BIDLIST_FL"
+        }
       ]
     },
     "ES-022": {
