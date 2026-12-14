@@ -1,6 +1,6 @@
 {
-  "version": 57,
-  "asOf": "Dec 14, 2026 · 9:23 am ET",
+  "version": 58,
+  "asOf": "Dec 14, 2026 · 10:12 am ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -1156,8 +1156,8 @@
       ]
     },
     "ES-018": {
-      "blocker": "Provide the two official PIEE PDFs in chat: Solicitation___W911YU27QA002.pdf and HS_Senior_T_Shirt_Mock_Up.pdf. Separately verify active SAM/CAGE and authorized PIEE Proposal Manager access; do not share credentials.",
-      "check": "Official PIEE: electronic response only; due Jan 7, 1 pm ChST / Jan 6, 10 pm ET. Questions Dec 22, 1 pm ChST / Dec 21, 10 pm ET. Solicitation PDF is marked Include in Response; separate shirt mock-up also listed. Public viewing does not prove response authority.",
+      "blocker": "Verify active matching SAM/CAGE and authorized PIEE Proposal Manager access; do not share credentials. No packet upload is needed.",
+      "check": "Official PIEE remains active: due Jan 7, 1 pm ChST / Jan 6, 10 pm ET; RFI Dec 22, 1 pm ChST / Dec 21, 10 pm ET. Both Dec 8 PDFs were recovered and inspected 55/55 pages. Incorporated FAR/DFARS audit and art-range reconciliation remain open; public viewing does not prove response authority.",
       "links": [
         {
           "name": "Source listing",
@@ -1198,14 +1198,26 @@
       "lines": [
         [
           195,
-          "SAM checklist p. 18: allow at least 10 business days for activation. PIEE workflow pp. 4–5: viewing is separate from posting. Verify Proposal Manager activation and current attachments before the Dec 21, 10 pm ET / Dec 22, 1 pm ChST inquiry cutoff. SAM: total small-business set-aside, NAICS 323113, 500 employees, lowest technically acceptable price. PIEE Solicitation Module only."
+          "Official packet: 2,015 black cotton or cotton-blend shirts, seven size lines, six school front/back concepts, Government proof approval, FOB destination Guam and Feb 12 delivery. Technical approach plus signed SF1449; PIEE Proposal Manager upload only. Review remains incomplete pending incorporated-clause and origin/nonmanufacturer reconciliation."
         ]
       ],
-      "action": "Provide two PIEE PDFs; verify SAM/CAGE and proposal role",
-      "detail": "Official PIEE event verified active. Total Small Business Set-Aside; NAICS 323113 / 500 employees; LPTA; FFP anticipated. Two Dec 8 issuer attachments must be reviewed before fit or production.",
+      "action": "Audit incorporated clauses; verify access and Guam delivery feasibility",
+      "detail": "Official 52-page solicitation and three-page artwork exhibit reviewed. Seven each-priced size lines, six school designs, proof before production, FOB Guam and Feb 12 delivery. Eligibility remains open because the incorporated origin and nonmanufacturer provisions require reconciliation.",
       "tasks": [
         {
-          "label": "Provide both official PIEE attachments in chat",
+          "label": "Recover and review both official PIEE attachments",
+          "done": true
+        },
+        {
+          "label": "Audit every incorporated FAR and DFARS clause and fill-in",
+          "done": false
+        },
+        {
+          "label": "Resolve origin, nonmanufacturer and Buy American controls",
+          "done": false
+        },
+        {
+          "label": "Reconcile the overlapping Simon Sanchez art-size ranges",
           "done": false
         },
         {
@@ -1217,10 +1229,12 @@
           "done": false
         },
         {
-          "label": "Review every page, mock-up and response form",
+          "label": "Verify compliant production, proof and landed Guam delivery by Feb 12",
           "done": false
         }
-      ]
+      ],
+      "basis": "2,015 shirts across seven size lines. Current value unknown until delivered line prices are quoted.",
+      "fileCount": 2
     },
     "ES-031": {
       "blocker": "Verify the Euna business profile and intent deadline. Retrieve the complete event including 13 entries and eight answered questions. Do not declare intent.",
