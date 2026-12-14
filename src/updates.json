@@ -1,6 +1,6 @@
 {
-  "version": 52,
-  "asOf": "Dec 14, 2026 · 3:10 am ET",
+  "version": 53,
+  "asOf": "Dec 14, 2026 · 4:11 am ET",
   "changes": {
     "ES-010": {
       "action": "Review §46, locate §44 terms and verify Delivery Days",
@@ -1329,20 +1329,25 @@
       ]
     },
     "ES-022": {
-      "blocker": null,
-      "check": "The district lists BidNet for downloads. Neither a login requirement nor electronic receipt has been established. Check the original packet for the Dec 30 question date, closing time and sealed versus online delivery.",
-      "local": "2 pm ET (unconfirmed)",
-      "action": "Find the issued packet and verify delivery instructions",
+      "blocker": "Issuer originals missing: BID SPECIFICAITON.pdf, DISTRIBUTION LIST.pdf and PRICE SHEET.xlsx.",
+      "check": "Public mirrors identify three files, a paper + flash-drive response, three references, catalog support and Jan 7 at 2 pm ET receipt. BidNet remains inaccessible and the issuer site does not publish the package, so none of those terms are decision-ready evidence.",
+      "local": "2 pm ET (issuer packet not recovered)",
+      "action": "Recover and review all three issuer originals before deciding",
       "lines": [
         [
           508,
           "The district lists BidNet for downloads. Neither a login requirement nor electronic receipt has been established. Check the original packet for the Dec 30 question date, closing time and sealed versus online delivery."
         ]
-      ]
+      ],
+      "name": "Cooperative School Art Supplies",
+      "stage": "Research hold",
+      "route": "Sealed paper response with unchanged Excel file on flash drive — issuer originals still required",
+      "uncertain": true,
+      "detail": "One-year cooperative art-supplies bid covering paper and drawing materials, paint and brushes, ceramics, printmaking, fiber and craft, sculpture and photography supplies. Quantities are described as estimates with no guaranteed purchases."
     },
     "ES-023": {
-      "check": "RFP pp. 10, 12, 18–19: sealed original plus copy. Check disclosure timing and notarization against differing public instructions. Verify the ten-employee statement on p. 16, E-Verify, licensing, sample terms and approvals. Licensing regulations: both sellers and producers of marked products need coverage. Check CLC artwork approval before production.",
-      "action": "Resolve disclosure instructions and employee certification",
+      "check": "Official packet and Alabama Revenue guidance were reconciled. Revenue guidance conditions E-Verify on employees working in Alabama and permits an explanation when inapplicable, but the RFP checklist demands the MOU/certificates, p. 16 asserts a 10-full-time-employee threshold, and the sample evaluation states no count or timing. Current issuer resolution and truthful company facts are still required.",
+      "action": "Resolve employee-form, E-Verify and sample requirements",
       "lines": [
         [
           167,
@@ -1408,13 +1413,20 @@
       ]
     },
     "ES-025": {
-      "check": "District notice p. 1: Euna registration, document retrieval and electronic response. Nine categories for Feb 1, 2027–Jan 31, 2028. Verify the event ID and intent rules before treating the public notice as the full package.",
+      "check": "A public mirror identifies 12 files and major commercial terms, but its deadline display conflicts internally. Do not rely on the fee, insurance, intent or question clocks until every issuer original and workbook tab is reviewed.",
       "lines": [
         [
           297,
           "District notice p. 1: Euna registration, document retrieval and electronic response. Nine categories for Feb 1, 2027–Jan 31, 2028. Verify the event ID and intent rules before treating the public notice as the full package."
         ]
-      ]
+      ],
+      "name": "School and Institutional Supply Catalog Discounts",
+      "stage": "Research hold",
+      "route": "Bonfire electronic response; full issuer packet inaccessible",
+      "uncertain": true,
+      "detail": "Nine catalog categories: art, audiovisual, classroom, clinic, laboratory, library, maintenance, office and physical education/recreation. A public mirror reports a $500 annual partner fee, up-to-2% sales administration fee, quarterly sales reporting and insurance; verify against issuer originals.",
+      "action": "Recover and review the 12-file issuer package before deciding",
+      "blocker": "Bonfire package and all 12 current originals remain inaccessible through the public route."
     },
     "ES-026": {
       "check": "RFP p. 27: required uniform cost workbook missing. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67–68. Check certificate applicability at exactly $150,000 and ocean cargo requirements on pp. 51–52. General vendor application does not replace sealed submission.",
