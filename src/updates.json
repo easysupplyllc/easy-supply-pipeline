@@ -1,5 +1,5 @@
 {
-  "version": 39,
+  "version": 40,
   "asOf": "Dec 13, 2026",
   "changes": {
     "ES-010": {
@@ -826,17 +826,43 @@
       ]
     },
     "ES-020": {
-      "blocker": "Provide the public solicitation package, line details, addenda and response instructions from the USC supplier portal.",
-      "detail": "SCBO: optional Teams Dec 16 at 11 am ET. Portal redirects to sign-in; event response method and question deadline still unverified.",
-      "local": "11 am ET"
+      "blocker": null,
+      "detail": "Public index shows 270059-01 round 1, version 1. Package unavailable on recheck. Optional Teams meeting Dec 16, 11 am ET.",
+      "local": "11 am ET",
+      "action": "Locate the current public package and confirm response mode",
+      "check": "Public listing verified. Package links redirected to sign-in. Verify event documents and response instructions separately. No current award value established.",
+      "tasks": [
+        {
+          "label": "Recover the public attachments and current line details",
+          "done": false
+        },
+        {
+          "label": "Verify live event, revisions, requirements and submission route",
+          "done": false
+        }
+      ]
     },
     "ES-022": {
-      "blocker": "Provide the public RFB-2191-27 packet, price schedules, amendments and submission page from BidNet.",
-      "check": "District Purchasing directs downloads to BidNet. Verify whether receipt is sealed in Spencerport or electronic. Dec 30 questions, Jan 7 close and the April 2027–March 2028 term need confirmation.",
-      "local": "2 pm ET (unconfirmed)"
+      "blocker": null,
+      "check": "The district lists BidNet for downloads. Neither a login requirement nor electronic receipt has been established. Check the original packet for the Dec 30 question date, closing time and sealed versus online delivery.",
+      "local": "2 pm ET (unconfirmed)",
+      "action": "Find the issued packet and verify delivery instructions"
     },
     "ES-023": {
-      "check": "RFP p. 16 states at least ten full-time employees. Confirm certificate applicability and E-Verify evidence separately. Check university and manufacturer licensing, permitted distribution, art approvals, samples and insurance timing."
+      "check": "RFP pp. 10, 12, 18–19: sealed original plus copy. Check disclosure timing and notarization against differing public instructions. Verify the ten-employee statement on p. 16, E-Verify, licensing, sample terms and approvals.",
+      "action": "Resolve disclosure instructions and employee certification"
+    },
+    "ES-025": {
+      "check": "District notice p. 1: Euna registration, document retrieval and electronic response. Nine categories for Feb 1, 2027–Jan 31, 2028. Verify the event ID and intent rules before treating the public notice as the full package."
+    },
+    "ES-026": {
+      "check": "RFP p. 27: required uniform cost workbook missing. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67. General vendor application does not replace sealed submission."
+    },
+    "ES-027": {
+      "check": "IFB p. 13 vs Table 1: missing mop unit C22, conflicting glove materials D23–26 and different units C29–31. Columns O and P overlap for ten case lines; do not add both. Vendor application is separate from bid receipt."
+    },
+    "ES-028": {
+      "check": "The current event title links to bidder profile guidance. No tote specification file was linked on the recheck. The agency lists email receipt; verify the original packet and deadlines separately."
     }
   }
 }
