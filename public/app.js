@@ -3,7 +3,7 @@ const snapshot=window.PREVIEW
 const $=s=>document.querySelector(s), app=$('#app'),modal=$('#modal')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const ic=(name,n=17)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icons[name]}</svg>`
-// Owner-only choices. No uploads, free text, personal details or buyer actions.
+// Shared decisions. No uploads, free text, personal details or buyer actions.
 const validText=x=>typeof x==='string'&&x.trim().length>0
 function eligible(p){
  const r=p.review
@@ -12,7 +12,7 @@ function eligible(p){
  [p.revision,p.route,p.basis,r.exclusions,r.delivery,r.terms,r.value,r.volume,r.evidence].every(validText)
 }
 
-let key='',enabled=false,ledger=new Map(),synced=false
+let enabled=false,ledger=new Map(),synced=false
 const choice=p=>{
  const c=ledger.get(p.id)
  return eligible(p)&&c&&c.revision===p.revision?c.choice:''
@@ -31,40 +31,27 @@ async function choices(){
   if(state.version&&!modal.open)render()
  }
 }
-async function post(body,token=key){
- const r=await fetch('/api/decisions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)})
- if(!r.ok){if(r.status===401)key=''
- throw Error(r.status===409?'This event changed. Refresh and review again.':r.status===401?'Owner key not accepted.':'Could not save. Refresh and retry.')}
+async function post(body){
+ const r=await fetch('/api/decisions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(!r.ok)throw Error(r.status===409?'This event changed. Refresh and review again.':'Could not save. Refresh and retry.')
  return r.json()
-}
-function unlock(){
- modal.innerHTML='<div class="heading"><h2>Owner access</h2><button class="btn" data-do="close">Close</button></div>'+
- (!synced?'<p>Decision service unavailable. Refresh to retry.</p>':!enabled?'<p>Owner controls need setup. The public pipeline remains viewable.</p>':'<p>Unlock decisions for this tab until reload. Selection authorizes private preparation only. Decisions are public.</p><label>Owner key<input id="secret" type="password" autocomplete="off" maxlength="512"></label><button class="btn primary" data-do="unlock">Unlock</button><p role="alert" id="autherr"></p>')
- modal.showModal()
 }
 function decision(p){
  if(!working(p)&&choice(p)!=='pass')return ''
  if(p.parked)return section('Parked','<p>No current action.</p>')
- if(p.blocker)return section('Access needed','<h3>'+esc(p.blocker)+'</h3><p>Share public, unfilled documents in chat. Never share credentials. Review resumes after verification.</p><button class="btn primary" data-do="sub" data-v="Files &amp; links">Open source links</button>')
+ if(p.blocker)return section('Access needed','<h3>'+esc(p.blocker)+'</h3><p>In our Easy Supply chat, mention '+esc(p.id)+' and confirm portal access or attach the public, blank bid documents. Keep passwords and private data out of chat.</p><button class="btn primary" data-do="sub" data-v="Files &amp; links">Open source links</button>')
  if(!['Research hold','Active review'].includes(p.stage))return ''
  if(!eligible(p)||p.due<=now())return section('Research in progress','<p>No decision needed until sources and requirements are verified.</p>')
  const c=choice(p),r=p.review
  return section('Decision · '+esc(p.revision),'<dl>'+[['Base value',r.value],['Value basis',p.basis],['Submission',p.route],['Order pattern',r.volume],['Exclusions & preferences',r.exclusions],['Delivery & samples',r.delivery],['Major terms',r.terms],['Evidence',r.evidence]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p>'+(c==='produce'?'Selected for private bid preparation.':c==='pass'?'Passed.': 'Review terms before choosing.')+' No submission or contact.</p>'+
- (!synced?'<p>Decision sync unavailable.</p>':!key?'<button class="btn" data-do="owner">Owner access</button>':c==='produce'||c==='pass'?'<button class="btn" data-do="vote" data-v="reset">Reopen decision</button>':'<div class="buttons"><button class="btn primary" data-do="vote" data-v="produce">Bid production</button><button class="btn" data-do="vote" data-v="pass">Pass</button></div>'))
+ (!synced||!enabled?'<p>Decisions unavailable. Refresh to retry.</p>':c==='produce'||c==='pass'?'<button class="btn" data-do="vote" data-v="reset">Reopen decision</button>':'<div class="buttons"><button class="btn primary" data-do="vote" data-v="produce">Bid production</button><button class="btn" data-do="vote" data-v="pass">Pass</button></div>'))
 }
 let intent
 async function control(btn){
  const k=btn.dataset.do
- if(k==='owner'){if(key){key='';render();toast('Locked')}else unlock();return}
- if(k==='unlock'){
-  const token=$('#secret').value.trim();$('#secret').value='';btn.disabled=true
-  try{await post({choice:'unlock'},token);if(!modal.open||!btn.isConnected)return;key=token;modal.close();render();toast('Owner access enabled')}
-  catch(e){key='';if($('#autherr'))$('#autherr').textContent=e.message}finally{btn.disabled=false}
-  return
- }
  if(k==='vote'){
   const p=get()
-  if(!p||!key||!eligible(p)||!synced)return
+  if(!p||!enabled||!eligible(p)||!synced)return
   const v=btn.dataset.v
   intent={id:p.id,revision:p.revision,version:state.version,previous:ledger.get(p.id)?.sequence||0,choice:v}
   modal.innerHTML='<h2>'+({pass:'Pass on this opportunity?',produce:'Move to bid production?',reset:'Reopen this decision?'})[v]+'</h2><p>'+esc(p.agency)+' · '+esc(p.name)+' · '+esc(p.code)+'</p><p>This saves the decision and changes the public status. No messages, purchases or submissions.</p><div class="buttons"><button class="btn primary" data-do="confirm">Confirm</button><button class="btn" data-do="close">Cancel</button></div>'
@@ -138,7 +125,7 @@ if(!snapshot){
  window.addEventListener('online',refresh)
  setInterval(()=>{refresh();if(!document.hidden)choices()},60000);choices()
 }
-function top(){return `<header><div class="wrap"><button class="brand" data-do="home"><span class="logo"><svg viewBox="0 0 34 34" fill="none"><path fill="currentColor" d="M3 9 17 2l14 7-14 7zM3 13l14 7 14-7v5l-14 7-14-7zm0 9 14 7 14-7v4l-14 7-14-7z"/></svg></span>Easy Supply</button><nav>${[['Pipeline','layers'],['Deadlines','calendar-days'],['Files','files']].map(([label,i])=>`<button data-do="nav" data-v="${label}" class="${(get()||!location.hash?'Pipeline':location.hash.slice(1))===label?'on':''}">${ic(i)}${label}</button>`).join('')}</nav><div class="right">${snapshot?"":`<button class="unlock" data-do="owner">${key?"Lock":"Owner"}</button>`}</div></div></header>`}
+function top(){return `<header><div class="wrap"><button class="brand" data-do="home"><span class="logo"><svg viewBox="0 0 34 34" fill="none"><path fill="currentColor" d="M3 9 17 2l14 7-14 7zM3 13l14 7 14-7v5l-14 7-14-7zm0 9 14 7 14-7v4l-14 7-14-7z"/></svg></span>Easy Supply</button><nav>${[['Pipeline','layers'],['Deadlines','calendar-days'],['Files','files']].map(([label,i])=>`<button data-do="nav" data-v="${label}" class="${(get()||!location.hash?'Pipeline':location.hash.slice(1))===label?'on':''}">${ic(i)}${label}</button>`).join('')}</nav><span class="right"></span></div></header>`}
 function render(){
  let p=get(),view=location.hash.slice(1)
  app.innerHTML=top()+'<main class="wrap">'+(p?(p.files?project(p):lazyProject(p)):view==='Deadlines'?agenda():view==='Files'?filesPage():home())+'</main>'
@@ -149,7 +136,7 @@ function home(){
  const metrics=[['Open','Open opportunities',n(working),'layers'],['Blockers','Your blockers',n(p=>working(p)&&lane(p)==='Blockers'),'circle-dashed'],['Decide','Ready to decide',n(p=>working(p)&&lane(p)==='Decide'),'circle-dot'],['Production','Bid production',n(production),'files']]
  return `<div class="title"><div><h1>Bid pipeline</h1><div class="subtle">${a.length} opportunities · All times Eastern</div></div><div class="buttons"><span class="snapshot">${ic('calendar-days',16)}${esc(state.asOf)} · v${esc(state.version)}</span>${snapshot?'':'<button class="btn small" data-do="refresh" aria-label="Refresh snapshot">'+ic('refresh-cw')+'</button>'}</div></div>
  <div class="stats">${metrics.map(([tab,label,count,icon],i)=>`<button class="stat s${i} ${state.tab===tab?'active':''}" data-do="tab" data-v="${tab}"><span class="symbol">${ic(icon,20)}</span><span><b>${count}</b>${label}</span></button>`).join('')}</div>
- <p class="guide">${!snapshot&&!synced?'Checking decision service · use Refresh if unavailable.':({Blockers:'Resolve access or missing documents here. Open a project for its source links.',Decide:'Only verified, feasible opportunities appear here. Open one to review terms, then choose Bid production or Pass.',Production:'Private preparation only. No bids have been submitted by selecting this step.'}[state.tab]||'Start with your blockers. Once review is complete, choose Bid production or Pass.')}</p>
+ <p class="guide">${!snapshot&&!synced?'Checking decision service · use Refresh if unavailable.':({Blockers:'Open a project for source links. Confirm access or attach public documents in our Easy Supply chat.',Decide:'Only verified, feasible opportunities appear here. Open one to review terms, then choose Bid production or Pass.',Production:'Private preparation only. No bids have been submitted by selecting this step.'}[state.tab]||'Start with your blockers. Once review is complete, choose Bid production or Pass.')}</p>
  <section class="sheet"><div class="toolbar"><div class="tabs">${[['Open',n(working)],['Due soon',n(dueSoon)],['All',a.length],['Submitted',n(p=>p.stage==='Submitted')],['Archive',n(closed)]].map(([k,v])=>`<button data-do="tab" data-v="${k}" class="${k===state.tab?'selected':''}">${k}<small>${v}</small></button>`).join('')}</div>
  <div class="tools"><label class="search">${ic('search')}<input id="query" type="search" placeholder="Search bids…" aria-label="Search bids" value="${esc(state.q)}"></label>
  <label class="choice">${ic('arrow-up-down')}<select aria-label="Sort opportunities" id="sort">${opts(['Priority','Due date','Next step','Size basis','Agency','Stage'],state.sort)}</select></label>
@@ -230,7 +217,7 @@ document.addEventListener('click',e=>{
  if(a){back=location.hash.slice(1)||'Pipeline';state.sub=a.hasAttribute('data-files')?'Files & links':'Overview';return}
  const btn=e.target.closest('[data-do]');if(!btn)return
  const {do:key,v}=btn.dataset
- if(['owner','unlock','vote','confirm'].includes(key)){control(btn);return}
+ if(['vote','confirm'].includes(key)){control(btn);return}
  if(key==='close'){modal.close();return}
  if(key==='retry'){render();return}
  if(key==='refresh'){Promise.all([load(),choices()]).then(()=>toast('Refreshed')).catch(err=>toast(err.message));return}

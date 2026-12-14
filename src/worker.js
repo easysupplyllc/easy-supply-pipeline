@@ -11,7 +11,7 @@ function data(req,path){
  return record?Response.json({version:snapshot.version,record}):new Response('Not found',{status:404})
 }
 
-// Owner-only choices. No uploads, free text, personal details or buyer actions.
+// Shared decisions. No uploads, free text, personal details or buyer actions.
 const validText=x=>typeof x==='string'&&x.trim().length>0
 function eligible(p){
  const r=p.review
@@ -42,18 +42,9 @@ export class ReviewLog {
   return result?Response.json(result):new Response('Refresh first',{status:409})
  }
 }
-async function owner(req,env){
- const key=env.REVIEW_KEY
- if(typeof key!=='string'||key.length<32)return false
- const auth=req.headers.get('Authorization')||''
- if(!auth.startsWith('Bearer ')||auth.length>520)return false
- const hash=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))
- const [a,b]=await Promise.all([hash(auth.slice(7)),hash(key)])
- return crypto.subtle.timingSafeEqual(a,b)
-}
 async function review(req,env,u){
  const send=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}})
- const ready=!!env.REVIEW_LOG&&env.REVIEW_KEY?.length>=32
+ const ready=!!env.REVIEW_LOG
  if(req.method==='GET'){
   if(!env.REVIEW_LOG)return send({enabled:false,choices:[]})
   const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')
@@ -62,10 +53,8 @@ async function review(req,env,u){
  }
  if(req.method!=='POST'||req.headers.get('Origin')!==u.origin||req.headers.get('Content-Type')!=='application/json')return send({},403)
  if(!ready)return send({},503)
- if(!await owner(req,env))return send({},401)
  if(!req.headers.has('content-length')||Number(req.headers.get('content-length'))>512)return send({},413)
  const input=await req.json().catch(()=>null)
- if(input?.choice==='unlock')return send({ok:true})
  const p=byId.get(input?.id)
  if(!p||input.version!==snapshot.version||input.revision!==p.revision||!eligible(p)||p.due<=currentET())return send({},409)
  if(!['produce','pass','reset'].includes(input.choice)||!Number.isSafeInteger(input.previous)||input.previous<0)return send({},400)

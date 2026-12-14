@@ -10,11 +10,8 @@
 .snapshot{display:flex;gap:7px;align-items:center;color:#50676f;font-size:13px;font-weight:510}.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:680px){.snapshot{font-size:11px;white-space:nowrap}.snapshot svg{display:none}.title .buttons{align-self:flex-start}.title .subtle{font-size:11px}.title:not(.detail){flex-wrap:wrap}.title .small{height:30px;padding:0 7px}.title .small svg{width:14px}.filters{grid-template-columns:1fr}}
 
-.unlock{color:white;padding:8px 16px;border:1px solid #84aca7;border-radius:8px;font-size:13px}
 .guide{color:#435c62;margin:0 0 18px;font-size:14px}
 .btn.primary{background:#116453;color:white;border-color:#116453}
-#secret{display:block;width:100%;border:1px solid #90aba7;border-radius:8px;padding:12px;margin:8px 0 16px;font-size:16px}
-#autherr{color:#a6311c}
 .box,.todo,.box dd{overflow-wrap:anywhere}
 .box+.columns{margin-top:16px}
 dialog .buttons,.box .buttons{flex-wrap:wrap}
