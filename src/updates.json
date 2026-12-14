@@ -1,6 +1,6 @@
 {
-  "version": 65,
-  "asOf": "Dec 14, 2026 · 4:00 pm ET",
+  "version": 66,
+  "asOf": "Dec 14, 2026 · ET",
   "changes": {
     "ES-010": {
       "action": "Check Dec 16 answers and revision; human review required before proposal work.",
@@ -626,7 +626,7 @@
       "uncertain": false,
       "route": "OpenGov only",
       "detail": "Nonlocal suppliers must offer a Greenville-area fitting location. Three similar references; approval required for subcontracting. Two delivery cycles per month. Portal questions Dec 17 at 5 pm ET.",
-      "action": "Verify OpenGov access and monitor answers on fittings, substitute samples and partial bids.",
+      "action": "Verify a Greenville-area fitting site and permitted service arrangement.",
       "owner": "",
       "basis": "Approximately 400 personnel; no confirmed quantity.",
       "check": "Sections 3.1, 4.6, 8.34 and 11: local fitting site for nonlocal vendors, written subcontract approval, registration, County substitute W-9 and three similar references. Four originals require login. Three questions acknowledged, no answers or addenda verified.",
@@ -665,7 +665,8 @@
       "next": "2026-12-17",
       "milestone": "Portal questions · 5 pm ET",
       "comparison": "Other",
-      "blocker": "OpenGov vendor login is required to download the four official files. Confirm authorized access only; do not share credentials or start a response."
+      "blocker": "OpenGov vendor login is required to download the four official files. Confirm authorized access only; do not share credentials or start a response.",
+      "parked": true
     },
     "ES-001": {
       "action": "No bid · no further action",
@@ -778,7 +779,7 @@
       "lines": []
     },
     "ES-005": {
-      "action": "Resolve the screen print size conflict",
+      "action": "Watch for an official print-size correction before resuming.",
       "check": "Spec pp. 1–3: acknowledge addendum and return all pages. Use the Event Details email or fax instructions, not the supplier portal. RFQ p. 1 allows response before bidder registration; complete it within five days of recommended-award notice. Separate LLC representations at response (pp. 10–11). Screen art size unresolved. RFQ p. 1: split award risk unless all-or-none is stated. S–3XL totals respectively 19, 48, 91, 124, 12 and 24. Reconcile four garment lines plus separate freight before pricing.",
       "detail": "Written 3 × 3 in vs proof 3.25 × 3.8 in. Questions closed Dec 11.",
       "tasks": [
@@ -803,7 +804,8 @@
           "unavailable": false
         }
       ],
-      "basis": "318 garments: 112 printed and 206 embroidered. Freight separate."
+      "basis": "318 garments: 112 printed and 206 embroidered. Freight separate.",
+      "parked": true
     },
     "ES-046": {
       "agency": "BuyBoard · Local Government Purchasing Cooperative",
@@ -817,7 +819,7 @@
       "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
       "detail": "Line 27 permits a goods-only moving-supplies response while all other lines may be marked No Bid. June 2027–May 2028 plus two possible renewals. Include the 2% fee; $15,000 annual sales affects possible renewal.",
-      "action": "Confirm five governmental references and line-27 catalog, stock and delivery evidence",
+      "action": "Verify five government references and a compliant line 27 catalog.",
       "owner": "",
       "basis": "$10,255,984 cooperative estimate based on past contracts. No guaranteed orders.",
       "check": "Full official packet reviewed: 68/68 pages, including forms and checkboxes. Five governmental references with contacts, discount and volume are mandatory (p. 28). A searchable electronic catalog must include category, SKU, description and numeric list price (pp. 6, 37, 66–68). Line 27 covers moving supplies; all other lines may be marked No Bid (pp. 4–5, 38). Default delivery is 10 business days unless disclosed, with majority-stock pickup and prompt defect replacement (pp. 54–55). Five business-capability and financial-history areas must be answered truthfully (pp. 35–36).",
@@ -868,7 +870,8 @@
       "milestone": "",
       "comparison": "Other",
       "blocker": "Confirm whether five qualifying governmental customer references exist (p. 28). No names needed.",
-      "revision": "2026-10-13-R01"
+      "revision": "2026-10-13-R01",
+      "parked": true
     },
     "ES-047": {
       "agency": "BuyBoard · Local Government Purchasing Cooperative",
@@ -882,7 +885,7 @@
       "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
       "detail": "June 2027–May 2028 plus two possible annual renewals. Categories include decorations, lights, flags/banners, mounting hardware and accessories, with optional install/repair/removal. No guaranteed volume.",
-      "action": "Confirm five government references and current catalog capability",
+      "action": "Verify five government references and a compliant current catalog.",
       "owner": "",
       "basis": "$3,149,951 cooperative estimate based on past contracts. No guaranteed orders.",
       "check": "Official 67-page packet reviewed in full. Five distinct governmental references (p. 28), seven-part capability/history responses (pp. 35–36), current catalog/discount support, geographic authority and online-catalog capability remain unverified. Include the 2% service fee; pricing must remain firm at least 120 days. No guaranteed orders.",
@@ -928,7 +931,8 @@
       "next": "",
       "milestone": "",
       "comparison": "Other",
-      "blocker": "Confirm whether five distinct governmental customer references are available (p. 28). Separately verify current SKU/catalog, discount and fulfillment evidence; no names or private details here."
+      "blocker": "Confirm whether five distinct governmental customer references are available (p. 28). Separately verify current SKU/catalog, discount and fulfillment evidence; no names or private details here.",
+      "parked": true
     },
     "ES-007": {
       "stage": "Research hold",
@@ -1372,7 +1376,7 @@
       "blocker": "Confirm whether Easy Supply has two consecutive years of comprehensive uniform-program experience and three qualifying recent references, or an eligible committed subcontractor path. Confirm local gender-specific fitting and alteration capability. Yes/no only; no names needed.",
       "detail": "The full current 41-page solicitation is reviewed. One awardee must provide a comprehensive uniform program, secure employee-ordering portal, on-site fittings and alterations, individual packaging, decorated-order fulfillment and an exact brand-or-equal market basket.",
       "local": "11 am ET",
-      "action": "Resolve six written clarifications and the mandatory uniform-program experience path",
+      "action": "Verify an eligible two-year experience path and local fittings before resuming.",
       "check": "Official PDF reviewed 41/41 pages, including visuals. Pp. 14–15 require two years of comprehensive uniform-program experience, three similar references, a portal within 30 days, fittings/alterations and 12-business-day standard-order delivery. P. 24 sets the mandatory experience standard. Pp. 36–38 have five duplicate pricing lines without labels. Questions close Dec 16 at 5 pm ET.",
       "tasks": [
         {
@@ -1414,7 +1418,8 @@
           "name": "Official public event list",
           "url": "https://fms-prd.ps.sc.edu/psc/FPRD_1/SUPPLIER/ERP/c/SCP_PUBLIC_MENU_FL.SCP_PUB_BID_CMP_FL.GBL?FolderPath=PORTAL_ROOT_OBJECT.NUI_STRUCTURE_CONTENT.PORTAL_GROUPLETS.EP_COSP_PUBLIC_HOME_FL.EP_SUP_PUBLIC_BID_OPPRTNITY_FL&IgnoreParamTempl=FolderPath%2CIsFolder&IsFolder=false&page=SCP_PUB_BIDLIST_FL"
         }
-      ]
+      ],
+      "parked": true
     },
     "ES-022": {
       "blocker": "Issuer originals missing: BID SPECIFICAITON.pdf, DISTRIBUTION LIST.pdf and PRICE SHEET.xlsx.",
@@ -1523,7 +1528,9 @@
           149,
           "RFP p. 27: required uniform cost workbook missing. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67–68. Check certificate applicability at exactly $150,000 and ocean cargo requirements on pp. 51–52. General vendor application does not replace sealed submission."
         ]
-      ]
+      ],
+      "parked": true,
+      "action": "Verify staffed sales-center coverage and recover the cost workbook."
     },
     "ES-027": {
       "check": "Full review complete: IFB 84/84 pages plus the single pricing-workbook tab. Clarify selected-line bidding, case-price formulas, two AFIA no-substitution conflicts, the missing mop UOM and obsolete p. 1 dates before pricing.",
