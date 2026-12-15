@@ -1,6 +1,6 @@
 {
-  "version": 67,
-  "asOf": "Dec 14, 2026 · ET",
+  "version": 68,
+  "asOf": "Dec 15, 2026 · ET",
   "changes": {
     "ES-010": {
       "action": "Human review: check §46, current revision and §44 FWP-110-10-00. Check Dec 16 for answers.",
@@ -1053,7 +1053,7 @@
     },
     "ES-008": {
       "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside.",
-      "blocker": "Obtain both C80-2026 and C81-2026 packets from Town Purchasing together. Request the Town forms, specifications, schedules and addenda with firm name, address, contact and phone. Confirm the C81 receipt date.",
+      "blocker": "Obtain the separate C80 and C81 bid packets from Town Purchasing together, including forms, specifications, schedules and addenda. Verify carrier access to Room 122.",
       "action": "Get C80 sheets and fitting requirements",
       "basis": "Yearly requirements. No quantities, release sizes or dollar commitment in the notice.",
       "detail": "Verify sizing, fitting locations, alteration duties, permitted subcontractors, sample timing and replenishment. Sealed receipt, 350 Front St, Room 122, Hempstead NY. Verify holiday and carrier acceptance.",
@@ -1069,11 +1069,11 @@
       ]
     },
     "ES-009": {
-      "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside. Town Dec 29 conflicts with NYSCR Jan 5; plan for Dec 29.",
-      "blocker": "Obtain both C80-2026 and C81-2026 packets from Town Purchasing together. Request the Town forms, specifications, schedules and addenda with firm name, address, contact and phone. Confirm the C81 receipt date.",
-      "action": "Get C81 sheets and confirm closing date",
+      "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside. NYSCR 2141652 now agrees with the Town date.",
+      "blocker": "Obtain the separate C80 and C81 bid packets from Town Purchasing together, including forms, specifications, schedules and addenda. Verify carrier access to Room 122.",
+      "action": "Get C81 bid sheets and verify Room 122 delivery",
       "basis": "Yearly requirements. No quantities, release sizes or dollar commitment in the notice.",
-      "detail": "Town: Dec 29; NYSCR 2141652: Jan 5. Use Dec 29 until corrected. Verify decoration, sample, split orders and turnaround. Sealed receipt, 350 Front St, Room 122, Hempstead NY. Verify holiday and carrier acceptance.",
+      "detail": "Town notice pp. 1–2 and NYSCR 2141652 agree on December 29. Sealed bids due by 11 a.m. ET at 350 Front St, Room 122, Hempstead NY. Check decoration, samples, split orders and turnaround.",
       "lines": [
         [
           451,
@@ -1082,7 +1082,22 @@
         [
           452,
           "Town notice pp. 1–2: sealed bids on Town sheets. Purchasing, 350 Front St, Room 122, Hempstead. Verify preference eligibility separately."
+        ],
+        [
+          453,
+          "Dec 15: NYSCR 2141652 lists Dec 29, matching the Town notice. The older Jan 5 listing is superseded."
         ]
+      ],
+      "uncertain": false,
+      "tasks": [
+        {
+          "label": "Obtain the required C81 bid sheets and check amendments",
+          "done": false
+        },
+        {
+          "label": "Verify live event, revisions, requirements and submission route",
+          "done": false
+        }
       ]
     },
     "ES-006": {
