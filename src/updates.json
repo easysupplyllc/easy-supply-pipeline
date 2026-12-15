@@ -1,5 +1,5 @@
 {
-  "version": 68,
+  "version": 69,
   "asOf": "Dec 15, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -227,7 +227,7 @@
       ]
     },
     "ES-013": {
-      "action": "Documents and sourcing in progress. Verify physical sample delivery, tracking and supporting documents.",
+      "action": "Finish eBid and attach the market basket workbook once pricing is complete. Track sample delivery.",
       "check": "Addendum 3: 27 invitation pages, 11 terms pages, 13 workbook lines and 38 answers reviewed. §§51–52 require representative physical samples; tracking requested before close. No separate receipt time found; verify address discrepancy. §§39/41/54/58 allow selective pricing and account-rep ordering. Subcontractors need prior approval. Check licensing, data and technology terms; exceptions due with proposal.",
       "links": [
         {
@@ -294,18 +294,34 @@
           "unavailable": false
         }
       ],
-      "detail": "eBid portal access confirmed. Check final response authority, physical samples and US data handling before submission.",
+      "detail": "Samples are in production and the eBid response is in progress. Final pricing is pending. No submission recorded.",
       "lines": [
         [
           345,
           "§§51–55 and Addendum 1: track samples before closing, no guaranteed allocation, multiple campus destinations. Include royalty and per-order costs. Review data and subcontractor approvals before sharing artwork. Terms p. 4 §22: check policy §1.7 program evidence and subcontract flowdown. Only requested attachments, each under 25 MB."
         ]
       ],
-      "blocker": "Verify sample readiness, comparable references and financial evidence.",
+      "blocker": null,
       "tasks": [
+        {
+          "label": "Access the eBid portal",
+          "done": true
+        },
         {
           "label": "Review all current documents, workbook tabs, formulas and Q&A",
           "done": true
+        },
+        {
+          "label": "Verify the original market basket workbook and formulas",
+          "done": true
+        },
+        {
+          "label": "Finish physical samples and check labels and decoration",
+          "done": false
+        },
+        {
+          "label": "Complete and check the pricing workbook, then attach it to eBid",
+          "done": false
         },
         {
           "label": "Confirm three comparable supplier references",
@@ -324,22 +340,23 @@
           "done": false
         },
         {
-          "label": "Access the eBid portal",
-          "done": true
-        },
-        {
           "label": "Match approved vendor and authorized responder to the current revision",
           "done": false
         },
         {
           "label": "Check licensing, subcontractor permissions and any required exceptions",
           "done": false
+        },
+        {
+          "label": "Finish eBid, obtain final approval and retain the submission receipt",
+          "done": false
         }
       ],
       "route": "Sealed eBid only; approved vendor and authorized responder required. Physical samples separate.",
-      "milestone": "Internal · sample and document review",
-      "next": "2026-12-15",
-      "stage": "Active review"
+      "milestone": "Internal · sample progress and pricing check",
+      "next": "2026-12-16",
+      "stage": "Preparing",
+      "rank": 1
     },
     "ES-021": {
       "action": "Verify maker, reorder ID, cotton drawstring and 4-inch open base against pp. 48–49. Plan D415 receipt.",
