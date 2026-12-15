@@ -1,5 +1,5 @@
 {
-  "version": 70,
+  "version": 71,
   "asOf": "Dec 15, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -1146,7 +1146,7 @@
       ]
     },
     "ES-012": {
-      "blocker": "Obtain the 2027 apparel packet by digital request to the contact on the district notice. Include artwork, pricing, size tables, samples and amendments.",
+      "blocker": null,
       "basis": "No order quantity or guaranteed value in the notice.",
       "detail": "Sealed receipt at 320 W Jackson Ave, Naperville IL. Jan 14 planned award, not a delivery date. Verify sample deadlines, print runs, release sizes and delivery schedule.",
       "lines": [
@@ -1154,6 +1154,24 @@
           180,
           "Sealed bids at 320 W Jackson Ave, Naperville. Jan 14 is the planned award date, not delivery."
         ]
+      ],
+      "parked": true,
+      "action": "Await the district packet, then verify forms, art, sizing, samples and addenda.",
+      "milestone": "Pending specifications",
+      "next": "2026-12-16",
+      "tasks": [
+        {
+          "label": "Request the district bid packet",
+          "done": true
+        },
+        {
+          "label": "Receive and review the full packet and amendments",
+          "done": false
+        },
+        {
+          "label": "Verify sample requirements and sealed delivery schedule",
+          "done": false
+        }
       ]
     },
     "ES-015": {
