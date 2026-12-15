@@ -1,11 +1,11 @@
 {
-  "version": 69,
+  "version": 70,
   "asOf": "Dec 15, 2026 · ET",
   "changes": {
     "ES-010": {
-      "action": "Human review: check §46, current revision and §44 FWP-110-10-00. Check Dec 16 for answers.",
+      "action": "Check Dec 16 for answers and §44 FWP-110-10-00. Human review of §46 and submission requirements.",
       "check": "Rev 2 last reviewed, p. 3 and Attachment C: electronic placeholder separate from catalog discounts. VSS guide pp. 5–10: Delivery Days required; zero only if inapplicable. Check additional specs and checklist. Verify signed face, affidavits, eligibility, tax, foreign authority, insurance and catalog. Accepted receipt separate.",
-      "milestone": "Internal · revision and attachment check",
+      "milestone": "Expected Q&A · check for amendments",
       "links": [
         {
           "name": "Source listing",
@@ -110,6 +110,10 @@
       "blocker": null,
       "tasks": [
         {
+          "label": "Locate revision 2 and Attachments A–D in Kentucky VSS",
+          "done": true
+        },
+        {
           "label": "Open the KDFWR online response screen · VSS guide p. 5",
           "done": true
         },
@@ -138,7 +142,7 @@
           "done": false
         }
       ],
-      "detail": "VSS response screen reached. Access confirmed. Review remains open for the event revision, bidder authority and compliance. The electronic unit price is $0.01 only. Check Dec 16 Q&A.",
+      "detail": "VSS confirms amended revision 2. Published Solicitations → 2700000217 → Attachments. A is the revision 2 RFB (p. 25); B affidavits, C bid sheet, D VSS guide. Revision 1 is historical.",
       "lines": [
         [
           139,
@@ -146,7 +150,9 @@
         ]
       ],
       "facts": "VSS activation and response access confirmed. Acceptance is separate.",
-      "next": "2026-12-15"
+      "next": "2026-12-16",
+      "uncertain": false,
+      "local": "Jan 4, 2027 · noon EST"
     },
     "ES-011": {
       "action": "Verify three references and two past shirt samples",
