@@ -1,5 +1,5 @@
 {
-  "version": 80,
+  "version": 81,
   "asOf": "Dec 16, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -495,7 +495,9 @@
       "facts": "Physical sample required with the sealed original.",
       "detail": "Check the actual offered sample, safety evidence, M/WBE plan, tax forms and notarization. Confirm room-level delivery and any p. 21 objection timing separately.",
       "next": "2026-12-16",
-      "milestone": "Internal · offered sample and policy review"
+      "milestone": "Internal · offered sample and policy review",
+      "parked": false,
+      "blocker": "Confirm whether the reference bag was dispatched or picked up. The offered bag is a separate physical sample."
     },
     "ES-024": {
       "action": "Verify missing Attachment A, catalog-only sample obligations and bidder experience.",
@@ -649,9 +651,9 @@
       "detail": "Nineteen trash-bag lines under Addendum 1. Review remains incomplete because the current official attachment index omits referenced Attachment A.",
       "next": "2026-12-18",
       "milestone": "Internal · questions and Attachment A review",
-      "parked": true,
+      "parked": false,
       "basis": "4,563 cases + 800 CTN. Base value unpriced.",
-      "blocker": "Confirm documented multi-year comparable bidder experience under p. 9 §§13.2 and 13.4."
+      "blocker": "Confirm documented multiyear comparable bidder experience under p. 9 §§13.2 and 13.4."
     },
     "ES-045": {
       "agency": "Greenville County SC",
@@ -704,8 +706,8 @@
       "next": "2026-12-17",
       "milestone": "Portal questions · 5 pm ET",
       "comparison": "Other",
-      "blocker": "OpenGov vendor login is required to download the four official files. Confirm authorized access only; do not share credentials or start a response.",
-      "parked": true
+      "blocker": "Confirm a Greenville-area fitting location and OpenGov access to the four blank files.",
+      "parked": false
     },
     "ES-001": {
       "action": "No bid · no further action",
@@ -908,9 +910,9 @@
       "next": "",
       "milestone": "",
       "comparison": "Other",
-      "blocker": "Confirm whether five qualifying governmental customer references exist (p. 28). No names needed.",
+      "blocker": "Confirm whether five distinct government customers can verify volume and discounts (p. 28). Same check as ES-047.",
       "revision": "2026-10-13-R01",
-      "parked": true
+      "parked": false
     },
     "ES-047": {
       "agency": "BuyBoard · Local Government Purchasing Cooperative",
@@ -970,8 +972,8 @@
       "next": "",
       "milestone": "",
       "comparison": "Other",
-      "blocker": "Confirm whether five distinct governmental customer references are available (p. 28). Separately verify current SKU/catalog, discount and fulfillment evidence; no names or private details here.",
-      "parked": true
+      "blocker": "Confirm whether five distinct government customers can verify volume and discounts (p. 28). Same check as ES-046.",
+      "parked": false
     },
     "ES-007": {
       "stage": "Research hold",
@@ -1006,14 +1008,14 @@
           "District notice: sealed bid on district form, Purchasing Department, 4210 Technology Dr, Fremont CA 94538. Receipt Jan 15, 2027 at 2 pm PT / 5 pm ET. Original packet and Addendum 1 outstanding."
         ]
       ],
-      "blocker": "Provide the public district bid packet and Addendum 1 in chat; the linked file host cannot be used here.",
-      "parked": true
+      "blocker": "Provide public blank district forms and Addendum 1 in chat.",
+      "parked": false
     },
     "ES-036": {
       "detail": "Questions Jan 27, 2027 at 3 pm ET / 2 pm CT. Confirm installation and service area from full packet.",
       "next": "2027-01-27",
       "milestone": "Questions · 3 pm ET / 2 pm CT",
-      "blocker": "Confirm approved eBid access to 27R-011LM and obtain the unfilled invitation and four attachments.",
+      "blocker": "Confirm approved Pasadena eBid access and provide 27R-011LM and four attachments. Pair with ES-033.",
       "route": "eBid response uploads",
       "action": "Verify district approval, invitation and four attachments",
       "lines": [
@@ -1037,7 +1039,7 @@
         }
       ],
       "check": "Public detail: signed W-9 and online-completed, printed and signed 1295 uploaded with response. Signed CIQ only for a reportable conflict. Invitation and four attachments require login.",
-      "parked": true
+      "parked": false
     },
     "ES-004": {
       "action": "No bid · no further action",
@@ -1089,7 +1091,7 @@
     },
     "ES-008": {
       "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside.",
-      "blocker": "Obtain the separate C80 and C81 bid packets from Town Purchasing together, including forms, specifications, schedules and addenda. Verify carrier access to Room 122.",
+      "blocker": "Hempstead C80: provide the blank uniform packet and addenda together with C81.",
       "action": "Get C80 sheets and fitting requirements",
       "basis": "Yearly requirements. No quantities, release sizes or dollar commitment in the notice.",
       "detail": "Verify sizing, fitting locations, alteration duties, permitted subcontractors, sample timing and replenishment. Sealed receipt, 350 Front St, Room 122, Hempstead NY. Verify holiday and carrier acceptance.",
@@ -1103,11 +1105,11 @@
           "Town notice pp. 1–2: sealed bids on Town sheets. Purchasing, 350 Front St, Room 122, Hempstead. Verify preference eligibility separately."
         ]
       ],
-      "parked": true
+      "parked": false
     },
     "ES-009": {
       "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside. NYSCR 2141652 now agrees with the Town date.",
-      "blocker": "Obtain the separate C80 and C81 bid packets from Town Purchasing together, including forms, specifications, schedules and addenda. Verify carrier access to Room 122.",
+      "blocker": "Hempstead C81: provide the blank shirt packet and addenda together with C80.",
       "action": "Get C81 bid sheets and verify Room 122 delivery",
       "basis": "Yearly requirements. No quantities, release sizes or dollar commitment in the notice.",
       "detail": "Town notice pp. 1–2 and NYSCR 2141652 agree on December 29. Sealed bids due by 11 a.m. ET at 350 Front St, Room 122, Hempstead NY. Check decoration, samples, split orders and turnaround.",
@@ -1136,7 +1138,7 @@
           "done": false
         }
       ],
-      "parked": true
+      "parked": false
     },
     "ES-006": {
       "blocker": null,
@@ -1190,7 +1192,7 @@
       ]
     },
     "ES-015": {
-      "blocker": "Confirm registration for both PA line-item bids with KPN staff using the official instructions. Obtain separate General and Art schedules, terms, addenda and submission instructions. Notice signup alone is insufficient.",
+      "blocker": "Confirm KPN line-item access and provide the General schedule and terms. Pair with ES-016.",
       "action": "Get General packet and line-item bid access",
       "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees.",
       "check": "KPN lists General separately. Verify line-item registration with the issuer: the five visible Jan 4 catalog events do not match this Jan 6 deadline.",
@@ -1227,10 +1229,10 @@
           "unavailable": false
         }
       ],
-      "parked": true
+      "parked": false
     },
     "ES-016": {
-      "blocker": "Confirm registration for both PA line-item bids with KPN staff using the official instructions. Obtain separate General and Art schedules, terms, addenda and submission instructions. Notice signup alone is insufficient.",
+      "blocker": "Confirm KPN line-item access and provide the Art schedule and terms. Pair with ES-015.",
       "action": "Get Art packet and line-item bid access",
       "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees.",
       "check": "KPN lists Art separately. Verify line-item registration with the issuer: the five visible Jan 4 catalog events do not match this Jan 6 deadline.",
@@ -1267,10 +1269,10 @@
           "unavailable": false
         }
       ],
-      "parked": true
+      "parked": false
     },
     "ES-018": {
-      "blocker": "Active SAM contracts registration, matching CAGE and authorized PIEE Proposal Manager access required.",
+      "blocker": null,
       "check": "PIEE lists two Dec 8 originals. Pages 5–7: 25 XS, 1,900 S–XL and 90 XXL–3XL. Page 6 mentions sleeves; the three exhibit pages show fronts and backs. Pages 25–26 and 41 need origin reconciliation. Public access does not confer proposal rights. Verify certificate pairing and the applicable nonmanufacturer rule before relying on exclusions.",
       "links": [
         {
@@ -1365,7 +1367,7 @@
       "parked": true
     },
     "ES-031": {
-      "blocker": "Verify the Euna business profile and intent deadline. Retrieve the complete event including 13 entries and eight answered questions. Do not declare intent.",
+      "blocker": "Confirm verified Euna access and intent requirements. Do not declare intent.",
       "check": "Euna intent is separate from preparing or submitting the response. Verify Addendum 1, Attachment 2 acknowledgment, all 13 entries and eight answers. Equalis lists Jan 15; reconfirm the time and intent in the current event.",
       "lines": [
         [
@@ -1373,10 +1375,10 @@
           "Euna intent is separate from preparing or submitting the response. Verify Addendum 1, Attachment 2 acknowledgment, all 13 entries and eight answers. Equalis lists Jan 15; reconfirm the time and intent in the current event."
         ]
       ],
-      "parked": true
+      "parked": false
     },
     "ES-033": {
-      "blocker": "Check district approval and access to the invitation and four public attachments in eBid. Obtain the unfilled originals only.",
+      "blocker": "Confirm approved Pasadena eBid access and provide 27R-010LM and four attachments. Pair with ES-036.",
       "check": "Public detail: signed W-9 and online-completed, printed and signed 1295 uploaded with response. Signed CIQ only for a reportable conflict. Invitation and four attachments require login.",
       "lines": [
         [
@@ -1388,7 +1390,7 @@
           "Public detail: signed W-9 and online-completed, printed and signed 1295 uploaded with response. Signed CIQ only for a reportable conflict. Invitation and four attachments require login."
         ]
       ],
-      "parked": true
+      "parked": false
     },
     "ES-017": {
       "check": "ITB pp. 2–8: resolve intent vs certification, incorporated policies and verified email signature or signed sealed receipt. P. 22: verify both vendor and manufacturer licensing. Separate onboarding forms from bid proof. Answers expected Dec 21, 5:30 pm ET / 4:30 pm CT. Licensing guide pp. 5–7: $200 application, $1M minimum liability coverage, physical samples and prior design approvals. Standard 12% royalty excludes university purchases not for resale. Confirm use and annual minimum. Page 28 separates campus delivery discount from shipping at actual cost plus a percentage. Renewal increases are conditional.",
@@ -1444,7 +1446,7 @@
       ]
     },
     "ES-019": {
-      "action": "Recover the product list and verify the effective start",
+      "action": "Obtain the item list, reconcile the Jan 1 start and confirm the 15-item condition.",
       "route": "Sealed mail or FedEx/UPS",
       "uncertain": false,
       "detail": "Dec 9 notice: receipt Jan 7 at 10 am ET / 9 am CT, 15 minutes before opening. Jan 1 start precedes close; correction unverified.",
@@ -1463,10 +1465,10 @@
       "lines": []
     },
     "ES-020": {
-      "blocker": "Confirm whether Easy Supply has two consecutive years of comprehensive uniform-program experience and three qualifying recent references, or an eligible committed subcontractor path. Confirm local gender-specific fitting and alteration capability. Yes/no only; no names needed.",
+      "blocker": "Confirm a qualifying two-year uniform program, three references and local fittings, or a documented eligible partner route.",
       "detail": "The full current 41-page solicitation is reviewed. One awardee must provide a comprehensive uniform program, secure employee-ordering portal, on-site fittings and alterations, individual packaging, decorated-order fulfillment and an exact brand-or-equal market basket.",
       "local": "11 am ET",
-      "action": "Check experience and fittings before the optional meeting. The buyer provides the Teams link by email.",
+      "action": "Verify program history, references and local service coverage.",
       "check": "Official PDF reviewed 41/41 pages, including visuals. Pp. 14–15 require two years of comprehensive uniform-program experience, three similar references, a portal within 30 days, fittings/alterations and 12-business-day standard-order delivery. P. 24 sets the mandatory experience standard. Pp. 36–38 have five duplicate pricing lines without labels. Questions close Dec 16 at 5 pm ET.",
       "tasks": [
         {
@@ -1498,7 +1500,7 @@
       "route": "Online preferred, or sealed hard copy + USB",
       "basis": "Initial one-year term plus four one-year options. Current value and volume are unknown: quantities are not guaranteed and the official schedule has five unlabeled quantity-one batch-lot lines.",
       "next": "2026-12-16",
-      "milestone": "Optional Teams 11 am ET · questions 5 pm ET",
+      "milestone": "Questions · 5 pm ET",
       "links": [
         {
           "name": "Official SCBO notice",
@@ -1509,10 +1511,10 @@
           "url": "https://fms-prd.ps.sc.edu/psc/FPRD_1/SUPPLIER/ERP/c/SCP_PUBLIC_MENU_FL.SCP_PUB_BID_CMP_FL.GBL?FolderPath=PORTAL_ROOT_OBJECT.NUI_STRUCTURE_CONTENT.PORTAL_GROUPLETS.EP_COSP_PUBLIC_HOME_FL.EP_SUP_PUBLIC_BID_OPPRTNITY_FL&IgnoreParamTempl=FolderPath%2CIsFolder&IsFolder=false&page=SCP_PUB_BIDLIST_FL"
         }
       ],
-      "parked": true
+      "parked": false
     },
     "ES-022": {
-      "blocker": "Issuer originals missing: BID SPECIFICAITON.pdf, DISTRIBUTION LIST.pdf and PRICE SHEET.xlsx.",
+      "blocker": "Provide the blank BidNet specifications, distribution list and original price workbook.",
       "check": "Public mirrors identify three files, a paper + flash-drive response, three references, catalog support and Jan 7 at 2 pm ET receipt. BidNet remains inaccessible and the issuer site does not publish the package, so none of those terms are decision-ready evidence. Agency overview describes line awards and one year of fixed prices. Verify event terms.",
       "local": "2 pm ET (issuer packet not recovered)",
       "action": "Recover and review all three issuer originals before deciding",
@@ -1553,7 +1555,7 @@
           "url": "https://www.monroe2boces.org/SupplyandServiceBids.aspx"
         }
       ],
-      "parked": true
+      "parked": false
     },
     "ES-023": {
       "check": "JSU vendor setup requires a W-9 and affidavit with E-Verify ID for new federal-ID vendors. RFP p. 12 lists original disclosure and MOU with bid. Verify pp. 10, 14 and 16 enrollment and staffing certifications; sample count and timing unresolved.",
@@ -1629,7 +1631,12 @@
           "url": "https://www.jsu.edu/purchasing/vendors.html"
         }
       ],
-      "route": "Sealed hard copy · original and one unbound copy"
+      "route": "Sealed hard copy · original and one unbound copy",
+      "parked": false,
+      "blocker": "Confirm whether the 10-full-time-employee statement is accurate and E-Verify enrollment exists. No IDs needed.",
+      "next": "2026-12-31",
+      "milestone": "Questions · 3 pm ET / 2 pm CT",
+      "basis": "Multiple vendors intended; two-year base. No minimum volume or assured share; value unknown."
     },
     "ES-025": {
       "check": "A public mirror identifies 12 files and major commercial terms, but its deadline display conflicts internally. Do not rely on the fee, insurance, intent or question clocks until every issuer original and workbook tab is reviewed.",
@@ -1645,8 +1652,8 @@
       "uncertain": true,
       "detail": "Nine catalog categories: art, audiovisual, classroom, clinic, laboratory, library, maintenance, office and physical education/recreation. A public mirror reports a $500 annual partner fee, up-to-2% sales administration fee, quarterly sales reporting and insurance; verify against issuer originals.",
       "action": "Recover and review the 12-file issuer package before deciding",
-      "blocker": "Bonfire package and all 12 current originals remain inaccessible through the public route.",
-      "parked": true
+      "blocker": "Confirm Euna access and supply the 12 blank public event documents.",
+      "parked": false
     },
     "ES-026": {
       "check": "RFP p. 27: required uniform cost workbook missing. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67–68. Check certificate applicability at exactly $150,000 and ocean cargo requirements on pp. 51–52. General vendor application does not replace sealed submission.",
@@ -1656,8 +1663,12 @@
           "RFP p. 27: required uniform cost workbook missing. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67–68. Check certificate applicability at exactly $150,000 and ocean cargo requirements on pp. 51–52. General vendor application does not replace sealed submission."
         ]
       ],
-      "parked": true,
-      "action": "Verify staffed sales-center coverage and recover the cost workbook."
+      "parked": false,
+      "action": "Verify staffed sales-center coverage and recover the cost workbook.",
+      "blocker": "Confirm a staffed uniform sales center Monday–Saturday, 9 am–6 pm CT.",
+      "next": "2026-12-18",
+      "milestone": "Questions · noon ET / 11 am CT",
+      "detail": "Questions Dec 18 at 11 am CT / noon ET. Verify staffed sales-center coverage, cost workbook, sample scope and p. 43 ID."
     },
     "ES-027": {
       "check": "Full review complete: IFB 84/84 pages plus the single pricing-workbook tab. Clarify selected-line bidding, case-price formulas, two AFIA no-substitution conflicts, the missing mop UOM and obsolete p. 1 dates before pricing.",
@@ -1770,8 +1781,8 @@
           "done": false
         }
       ],
-      "parked": true,
-      "blocker": "Verify BidNet access and obtain the original public bid cover, schedules and addenda. District instructions specify free registration; paid alerts are optional."
+      "parked": false,
+      "blocker": "Confirm BidNet access and provide the blank invitation, schedules and addenda."
     },
     "ES-030": {
       "code": "2611-350-436",
@@ -1783,7 +1794,7 @@
       "detail": "Chemical and nonchemical supplies ordered quarterly or as needed. Individual products may be awarded separately. Terms and pricing negotiable.",
       "action": "Obtain the invitation, Q&A, six attachments and two online questions",
       "check": "Issued Nov 20. Jan 15 receipt by 10 am CT / 11 am ET. Review incomplete. The 2026 standard terms and certification attributes 13 and 24 need verification. ACH enrollment is voluntary. Two documents, six attachments and two online questions require sign-in. Prior board packet pp. 82–83 lists seven proposed vendors; no current allocation established.",
-      "blocker": "If already authorized, provide only public blank packet files and online questions in chat.",
+      "blocker": "Confirm IonWave access and provide the public blank invitation, Q&A and six attachments.",
       "lines": [
         [
           405,
@@ -1836,7 +1847,7 @@
           "url": "https://meetings.boardbook.org/Public/DownloadAgenda/1873?meeting=732946#page=82"
         }
       ],
-      "parked": true
+      "parked": false
     },
     "ES-048": {
       "agency": "Henderson State University · Arkansas",
@@ -1902,7 +1913,7 @@
       "route": "Online fee step; originals unverified",
       "detail": "Vendor FAQ: fee with each bid. Confirm amount, mail receipt deadline and any original documents.",
       "action": "Verify packet and fee before deciding",
-      "blocker": "If access exists, confirm fee amount, timing and any originals from public instructions.",
+      "blocker": "Confirm Region 7 access, published fee and timing. No payment.",
       "check": "Bid notification enables portal access, not award. Fee prompt before completion: card or elect to mail a US check or money order. No additional multi-award percentage. Packet and prior award require access.",
       "basis": "Unknown. Members buy directly; cooperative does not track discount purchases.",
       "links": [
@@ -1953,7 +1964,7 @@
           "Bid notification enables portal access, not award. Fee prompt before completion: card or elect to mail a US check or money order. No additional multi-award percentage. Packet and prior award require access."
         ]
       ],
-      "parked": true
+      "parked": false
     },
     "ES-035": {
       "check": "Invitation p. 21 attribute 26 and March 2016 PO p. 5 differ on conflict questionnaire filing. Services agreement pp. 2, 4, 6: default 30-day delivery, authorized supply and prior written consent for delegated work. Check 30 vs 45 day payment terms.",
