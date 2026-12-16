@@ -1,5 +1,5 @@
 {
-  "version": 74,
+  "version": 75,
   "asOf": "Dec 16, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -1265,7 +1265,7 @@
       "parked": true
     },
     "ES-018": {
-      "blocker": "Verify active matching SAM/CAGE and authorized PIEE Proposal Manager access; do not share credentials. No packet upload is needed.",
+      "blocker": "Active SAM contracts registration, matching CAGE and authorized PIEE Proposal Manager access required.",
       "check": "PIEE lists two Dec 8 originals. Pages 5–7: 25 XS, 1,900 S–XL and 90 XXL–3XL. Page 6 mentions sleeves; the three exhibit pages show fronts and backs. Pages 25–26 and 41 need origin reconciliation. Public access does not confer proposal rights. Verify certificate pairing and the applicable nonmanufacturer rule before relying on exclusions.",
       "links": [
         {
@@ -1318,7 +1318,7 @@
           "Official packet: 2,015 black cotton or cotton-blend shirts, seven size lines, six school front/back concepts, Government proof approval, FOB destination Guam and Feb 12 delivery. Technical approach plus signed SF1449; PIEE Proposal Manager upload only. Review remains incomplete pending incorporated-clause and origin/nonmanufacturer reconciliation."
         ]
       ],
-      "action": "Check origin clauses and sleeve scope; verify PIEE access and delivery by Feb 12.",
+      "action": "Hold for federal registration and PIEE access. Verify origin, sleeve scope and delivery separately.",
       "detail": "Seven size lines total 2,015 shirts. Pages 5–7 resolve all front print sizes. Confirm sleeve scope, origin certification and nonmanufacturer rules before pricing.",
       "tasks": [
         {
@@ -1356,7 +1356,8 @@
       ],
       "basis": "2,015 shirts across seven size lines. Current value unknown until delivered line prices are quoted.",
       "fileCount": 2,
-      "route": "PIEE only · active Contractor Administrator and authorized Proposal Manager"
+      "route": "PIEE only · active Contractor Administrator and authorized Proposal Manager",
+      "parked": true
     },
     "ES-031": {
       "blocker": "Verify the Euna business profile and intent deadline. Retrieve the complete event including 13 entries and eight answered questions. Do not declare intent.",
