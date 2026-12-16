@@ -1,5 +1,5 @@
 {
-  "version": 79,
+  "version": 80,
   "asOf": "Dec 16, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -155,7 +155,7 @@
       "local": "Jan 4, 2027 · noon EST"
     },
     "ES-011": {
-      "action": "Verify 18-month work samples and contracts, Maryland standing and missing coverage limits before questions close.",
+      "action": "On hold pending a decision. RFP, artwork and sample agreement in Files & links.",
       "check": "Appendix A totals match: 9,770 youth and 10,720 adult across 16 sites. §§5.1 and 5.3: three similar contracts and actual adult and child samples from the last 18 months. Check exhibit, year and insurance gaps. Fiscal Services must stamp receipt. Agreement §12.1: check prior written consent for subcontracting. RFP §11: review the five-day execution window and exclusions. Current RFP PDF p.11: maroon Gildan 8000/8000B. Prior-cycle colors do not control. Eight sites without docks account for 9,360 shirts; eight dock sites for 11,130. Adult 2X–4X: 2,183. PDF pp. 11–12: include warranty contacts with bid. Separate postaward printed proof required before production.",
       "lines": [
         [
@@ -231,10 +231,14 @@
           "Worcester Ocean Pines 21811 N: 115 185 110 47 31 34 27 21 7 0 0 = 577"
         ]
       ],
-      "stage": "Active review",
-      "rank": 2,
+      "stage": "Research hold",
+      "rank": 0,
       "basis": "20,490 shirts to 16 sites; one vendor intended, quantities may vary about 20%. Current value unknown. Prior award: $56,568.63 for 18,307 shirts to 33 sites ($3.09 average delivered), RFP §7.4.",
-      "detail": "Dec 21, 3 pm ET questions. Missing insurance exhibit. Verify MD standing, three comparable contracts and prior adult/child examples. Five front colors vs four last year. §10.2 splits payment between delivery and corrections."
+      "detail": "Dec 21, 3 pm ET questions. Missing insurance exhibit. Verify MD standing, three comparable contracts and prior adult/child examples. Five front colors vs four last year. §10.2 splits payment between delivery and corrections.",
+      "parked": true,
+      "blocker": null,
+      "next": "",
+      "milestone": ""
     },
     "ES-013": {
       "action": "Finish eBid and attach the market basket workbook once pricing is complete. Track sample delivery.",
