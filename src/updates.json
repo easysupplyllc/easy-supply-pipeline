@@ -1,5 +1,5 @@
 {
-  "version": 78,
+  "version": 79,
   "asOf": "Dec 16, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -155,7 +155,7 @@
       "local": "Jan 4, 2027 · noon EST"
     },
     "ES-011": {
-      "action": "Verify three comparable contracts and prior adult and youth samples before the Dec 21 question cutoff.",
+      "action": "Verify 18-month work samples and contracts, Maryland standing and missing coverage limits before questions close.",
       "check": "Appendix A totals match: 9,770 youth and 10,720 adult across 16 sites. §§5.1 and 5.3: three similar contracts and actual adult and child samples from the last 18 months. Check exhibit, year and insurance gaps. Fiscal Services must stamp receipt. Agreement §12.1: check prior written consent for subcontracting. RFP §11: review the five-day execution window and exclusions. Current RFP PDF p.11: maroon Gildan 8000/8000B. Prior-cycle colors do not control. Eight sites without docks account for 9,360 shirts; eight dock sites for 11,130. Adult 2X–4X: 2,183. PDF pp. 11–12: include warranty contacts with bid. Separate postaward printed proof required before production.",
       "lines": [
         [
@@ -233,7 +233,8 @@
       ],
       "stage": "Active review",
       "rank": 2,
-      "basis": "20,490 shirts across 16 sites. Base value unpriced."
+      "basis": "20,490 shirts to 16 sites; one vendor intended, quantities may vary about 20%. Current value unknown. Prior award: $56,568.63 for 18,307 shirts to 33 sites ($3.09 average delivered), RFP §7.4.",
+      "detail": "Dec 21, 3 pm ET questions. Missing insurance exhibit. Verify MD standing, three comparable contracts and prior adult/child examples. Five front colors vs four last year. §10.2 splits payment between delivery and corrections."
     },
     "ES-013": {
       "action": "Finish eBid and attach the market basket workbook once pricing is complete. Track sample delivery.",
@@ -1958,9 +1959,9 @@
           "Seven public documents (43 pages), attributes 23–25 terms (16 pages), district privacy agreement (23 pages) and separate published PO terms (4 pages) reviewed. Applicability and precedence remain open."
         ]
       ],
-      "action": "Resolve questionnaire filing, approvals, insurance and reference rules before questions close.",
-      "detail": "Current round closes Feb 1 at 2 pm CT / 3 pm ET. Rolling cutoff conflicts: activity label says March 31, 2027; notes and activity timestamp say March 31, 2028. No guaranteed orders.",
-      "blocker": "Confirm authorized IonWave response access for this event.",
+      "action": "No bid · no further action",
+      "detail": "Closed internally. Agency deadline retained for reference.",
+      "blocker": null,
       "tasks": [
         {
           "label": "Review all seven public packet files · 43/43 pages",
@@ -1973,22 +1974,6 @@
         {
           "label": "Review terms in attributes 23–25 and district privacy agreement",
           "done": true
-        },
-        {
-          "label": "Confirm authorized IonWave response access",
-          "done": false
-        },
-        {
-          "label": "Resolve education reference wording and verify 3–5 customer references",
-          "done": false
-        },
-        {
-          "label": "Confirm catalog pricing, freight and inside-delivery capability",
-          "done": false
-        },
-        {
-          "label": "Resolve CIQ filing, applicable terms, delegation and payment timing",
-          "done": false
         }
       ],
       "links": [
@@ -2023,9 +2008,11 @@
           "unavailable": false
         }
       ],
-      "stage": "Active review",
-      "rank": 2,
-      "basis": "Guidelines pp. 1, 3: over $50,000 annually across the district’s vendor pool. No guaranteed orders or known revenue per vendor."
+      "stage": "No bid",
+      "rank": 0,
+      "basis": "Guidelines pp. 1, 3: over $50,000 annually across the district’s vendor pool. No guaranteed orders or known revenue per vendor.",
+      "next": "",
+      "milestone": ""
     },
     "ES-037": {
       "detail": "No bid. Historical dates only.",
