@@ -1,5 +1,5 @@
 {
-  "version": 76,
+  "version": 77,
   "asOf": "Dec 16, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -1951,16 +1951,16 @@
       "parked": true
     },
     "ES-035": {
-      "check": "Seven public files (43 pages) reviewed. Guidelines p. 3: discount 30 points, district needs 15, catalog 5. Invitation p. 3 prefers education references; reference instructions request 3–5 education customers. Q&A p. 2: Form 1295 uses 2026-106H. Verify required dollar fields, inside delivery and service insurance.",
+      "check": "Invitation p. 21 attribute 26 and March 2016 PO p. 5 differ on conflict questionnaire filing. Services agreement pp. 2, 4, 6: default 30-day delivery, authorized supply and prior written consent for delegated work. Check 30 vs 45 day payment terms.",
       "lines": [
         [
           481,
-          "Seven public files reviewed 43/43 pages; current official PO terms reviewed 4/4 pages. The official services-agreement text is covered 8/8 pages, but its visual copy and exact event-linked revision remain open. Response access is separate."
+          "Seven public documents (43 pages), attributes 23–25 terms (16 pages), district privacy agreement (23 pages) and separate published PO terms (4 pages) reviewed. Applicability and precedence remain open."
         ]
       ],
-      "action": "Match terms in attributes 23–25, check education references and resolve pricing fields before the questions deadline.",
+      "action": "Resolve questionnaire filing, approvals, insurance and reference rules before questions close.",
       "detail": "Current round closes Feb 1 at 2 pm CT / 3 pm ET. Rolling cutoff conflicts: activity label says March 31, 2027; notes and activity timestamp say March 31, 2028. No guaranteed orders.",
-      "blocker": "Confirm authorized event access and provide the exact terms linked in attributes 23–25.",
+      "blocker": "Confirm authorized IonWave response access for this event.",
       "tasks": [
         {
           "label": "Review all seven public packet files · 43/43 pages",
@@ -1971,8 +1971,8 @@
           "done": true
         },
         {
-          "label": "Match the three terms documents in attributes 23–25 and verify incorporated privacy terms",
-          "done": false
+          "label": "Review terms in attributes 23–25 and district privacy agreement",
+          "done": true
         },
         {
           "label": "Confirm authorized IonWave response access",
@@ -1984,6 +1984,10 @@
         },
         {
           "label": "Confirm catalog pricing, freight and inside-delivery capability",
+          "done": false
+        },
+        {
+          "label": "Resolve CIQ filing, applicable terms, delegation and payment timing",
           "done": false
         }
       ],
