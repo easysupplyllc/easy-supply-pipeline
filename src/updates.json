@@ -1,5 +1,5 @@
 {
-  "version": 75,
+  "version": 76,
   "asOf": "Dec 16, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -1951,16 +1951,16 @@
       "parked": true
     },
     "ES-035": {
-      "check": "Reviewed seven public files (43 pages) and all four purchase order terms pages including footers. Invitation p. 19 attribute 24: verify eight-page services agreement visually against the event. Pages 22–26: eight percentage fields and five dollar fields. Form 1295 uses 2026-106H. Educational references preferred.",
+      "check": "Seven public files (43 pages) reviewed. Guidelines p. 3: discount 30 points, district needs 15, catalog 5. Invitation p. 3 prefers education references; reference instructions request 3–5 education customers. Q&A p. 2: Form 1295 uses 2026-106H. Verify required dollar fields, inside delivery and service insurance.",
       "lines": [
         [
           481,
           "Seven public files reviewed 43/43 pages; current official PO terms reviewed 4/4 pages. The official services-agreement text is covered 8/8 pages, but its visual copy and exact event-linked revision remain open. Response access is separate."
         ]
       ],
-      "action": "Use the February round. Resolve the agreement version, response access and conflicting rolling cutoff.",
+      "action": "Match terms in attributes 23–25, check education references and resolve pricing fields before the questions deadline.",
       "detail": "Current round closes Feb 1 at 2 pm CT / 3 pm ET. Rolling cutoff conflicts: activity label says March 31, 2027; notes and activity timestamp say March 31, 2028. No guaranteed orders.",
-      "blocker": "Confirm authorized IonWave response access for this event.",
+      "blocker": "Confirm authorized event access and provide the exact terms linked in attributes 23–25.",
       "tasks": [
         {
           "label": "Review all seven public packet files · 43/43 pages",
@@ -1971,7 +1971,7 @@
           "done": true
         },
         {
-          "label": "Visual-check and version-match the Contracted Services Agreement",
+          "label": "Match the three terms documents in attributes 23–25 and verify incorporated privacy terms",
           "done": false
         },
         {
@@ -1979,7 +1979,7 @@
           "done": false
         },
         {
-          "label": "Verify 3–5 truthful customer references",
+          "label": "Resolve education reference wording and verify 3–5 customer references",
           "done": false
         },
         {
