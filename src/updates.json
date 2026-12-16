@@ -1,5 +1,5 @@
 {
-  "version": 71,
+  "version": 72,
   "asOf": "Dec 15, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -1254,7 +1254,7 @@
     },
     "ES-018": {
       "blocker": "Verify active matching SAM/CAGE and authorized PIEE Proposal Manager access; do not share credentials. No packet upload is needed.",
-      "check": "PIEE lists two Dec 8 originals. Pages 5–7: 25 XS, 1,900 S–XL and 90 XXL–3XL. Page 6 mentions sleeves; the three exhibit pages show fronts and backs. Pages 25–26 and 41 need origin reconciliation. Public access does not confer proposal rights.",
+      "check": "PIEE lists two Dec 8 originals. Pages 5–7: 25 XS, 1,900 S–XL and 90 XXL–3XL. Page 6 mentions sleeves; the three exhibit pages show fronts and backs. Pages 25–26 and 41 need origin reconciliation. Public access does not confer proposal rights. Verify certificate pairing and the applicable nonmanufacturer rule before relying on exclusions.",
       "links": [
         {
           "name": "Source listing",
@@ -1290,6 +1290,14 @@
           "name": "PIEE workflow · pp. 4–5",
           "url": "https://piee.eb.mil/wbt/sol/documents/SolicitationWorkflow.pdf",
           "unavailable": false
+        },
+        {
+          "name": "DFARS Part 225",
+          "url": "https://www.acquisition.gov/dfars/part-225-foreign-acquisition"
+        },
+        {
+          "name": "FAR overhaul Part 19",
+          "url": "https://www.acquisition.gov/far-overhaul/far-part-deviation-guide/far-overhaul-part-19"
         }
       ],
       "lines": [
@@ -1335,7 +1343,8 @@
         }
       ],
       "basis": "2,015 shirts across seven size lines. Current value unknown until delivered line prices are quoted.",
-      "fileCount": 2
+      "fileCount": 2,
+      "route": "PIEE only · active Contractor Administrator and authorized Proposal Manager"
     },
     "ES-031": {
       "blocker": "Verify the Euna business profile and intent deadline. Retrieve the complete event including 13 entries and eight answered questions. Do not declare intent.",
@@ -1437,7 +1446,7 @@
       "blocker": "Confirm whether Easy Supply has two consecutive years of comprehensive uniform-program experience and three qualifying recent references, or an eligible committed subcontractor path. Confirm local gender-specific fitting and alteration capability. Yes/no only; no names needed.",
       "detail": "The full current 41-page solicitation is reviewed. One awardee must provide a comprehensive uniform program, secure employee-ordering portal, on-site fittings and alterations, individual packaging, decorated-order fulfillment and an exact brand-or-equal market basket.",
       "local": "11 am ET",
-      "action": "Verify an eligible two-year experience path and local fittings before resuming.",
+      "action": "Check experience and fittings before the optional meeting. The buyer provides the Teams link by email.",
       "check": "Official PDF reviewed 41/41 pages, including visuals. Pp. 14–15 require two years of comprehensive uniform-program experience, three similar references, a portal within 30 days, fittings/alterations and 12-business-day standard-order delivery. P. 24 sets the mandatory experience standard. Pp. 36–38 have five duplicate pricing lines without labels. Questions close Dec 16 at 5 pm ET.",
       "tasks": [
         {
@@ -1469,7 +1478,7 @@
       "route": "Online preferred, or sealed hard copy + USB",
       "basis": "Initial one-year term plus four one-year options. Current value and volume are unknown: quantities are not guaranteed and the official schedule has five unlabeled quantity-one batch-lot lines.",
       "next": "2026-12-16",
-      "milestone": "Questions · 5 pm ET",
+      "milestone": "Optional Teams 11 am ET · questions 5 pm ET",
       "links": [
         {
           "name": "Official SCBO notice",
@@ -1484,7 +1493,7 @@
     },
     "ES-022": {
       "blocker": "Issuer originals missing: BID SPECIFICAITON.pdf, DISTRIBUTION LIST.pdf and PRICE SHEET.xlsx.",
-      "check": "Public mirrors identify three files, a paper + flash-drive response, three references, catalog support and Jan 7 at 2 pm ET receipt. BidNet remains inaccessible and the issuer site does not publish the package, so none of those terms are decision-ready evidence.",
+      "check": "Public mirrors identify three files, a paper + flash-drive response, three references, catalog support and Jan 7 at 2 pm ET receipt. BidNet remains inaccessible and the issuer site does not publish the package, so none of those terms are decision-ready evidence. Agency overview describes line awards and one year of fixed prices. Verify event terms.",
       "local": "2 pm ET (issuer packet not recovered)",
       "action": "Recover and review all three issuer originals before deciding",
       "lines": [
@@ -1497,10 +1506,36 @@
       "stage": "Research hold",
       "route": "Sealed paper response with unchanged Excel file on flash drive — issuer originals still required",
       "uncertain": true,
-      "detail": "One-year cooperative art-supplies bid covering paper and drawing materials, paint and brushes, ceramics, printmaking, fiber and craft, sculpture and photography supplies. Quantities are described as estimates with no guaranteed purchases."
+      "detail": "One-year cooperative art-supplies bid covering paper and drawing materials, paint and brushes, ceramics, printmaking, fiber and craft, sculpture and photography supplies. Quantities are described as estimates with no guaranteed purchases.",
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://www.monroe2boces.org/Purchasing.aspx",
+          "unavailable": false
+        },
+        {
+          "name": "Event candidate",
+          "url": "https://www.bidnetdirect.com/private/solicitations/10277793701/abstract",
+          "unavailable": false
+        },
+        {
+          "name": "Notice mirror",
+          "url": "https://publicbidsearch.com/bids/art-supplies-magazines-ny-cb9953",
+          "unavailable": false
+        },
+        {
+          "name": "electronic claim",
+          "url": "https://biddingsimple.com/bids/01a266f7-c035-70f2-a8de-9f4fabb9ff2a",
+          "unavailable": false
+        },
+        {
+          "name": "Art supply bid practice",
+          "url": "https://www.monroe2boces.org/SupplyandServiceBids.aspx"
+        }
+      ]
     },
     "ES-023": {
-      "check": "Official packet and Alabama Revenue guidance were reconciled. Revenue guidance conditions E-Verify on employees working in Alabama and permits an explanation when inapplicable, but the RFP checklist demands the MOU/certificates, p. 16 asserts a 10-full-time-employee threshold, and the sample evaluation states no count or timing. Current issuer resolution and truthful company facts are still required.",
+      "check": "JSU vendor setup requires a W-9 and affidavit with E-Verify ID for new federal-ID vendors. RFP p. 12 lists original disclosure and MOU with bid. Verify pp. 10, 14 and 16 enrollment and staffing certifications; sample count and timing unresolved.",
       "action": "Resolve employee-form, E-Verify and sample requirements",
       "lines": [
         [
@@ -1563,8 +1598,17 @@
           "name": "AL Revenue comparison",
           "url": "https://www.revenue.alabama.gov/wp-content/uploads/2022/05/vendor_everify.pdf",
           "unavailable": false
+        },
+        {
+          "name": "JSU E-Verify",
+          "url": "https://www.jsu.edu/purchasing/everify.html"
+        },
+        {
+          "name": "JSU vendor forms",
+          "url": "https://www.jsu.edu/purchasing/vendors.html"
         }
-      ]
+      ],
+      "route": "Sealed hard copy · original and one unbound copy"
     },
     "ES-025": {
       "check": "A public mirror identifies 12 files and major commercial terms, but its deadline display conflicts internally. Do not rely on the fee, insurance, intent or question clocks until every issuer original and workbook tab is reviewed.",
@@ -1668,18 +1712,40 @@
       "check": "The current event title links to bidder profile guidance. No tote specification file was linked on the recheck. The agency lists email receipt; verify the original packet and deadlines separately."
     },
     "ES-029": {
-      "check": "Issuer page confirms buyer solicitation container 7570427257 and free BidNet document registration. The issuer page does not expose the event number, packet, schedules, priced units or sealed-versus-electronic receipt clause. Do not adopt the secondary 0000446111 identifier without the original cover.",
-      "action": "Recover the official cover, schedules and receipt clause",
+      "check": "Dec 10 notice: public opening Jan 14 at 11 am ET. The board may hold bids for 60 days. Verify event ID and any revised instructions from the full packet.",
+      "action": "Verify the cover, addenda, package labeling and pricing schedules.",
       "lines": [
         [
           494,
-          "Issuer confirms free document registration. BidNet access does not establish online submission. Resolve sealed vs electronic receipt from the original before relying on Jan 14."
+          "Sealed receipt at 8685 Erie Rd, Angola NY. BidNet registration may be needed for forms. Verify labels and permitted delivery methods."
         ]
       ],
       "links": [
         {
           "name": "Issuer BidNet buyer preview",
           "url": "https://www.bidnetdirect.com/private/buyer/solicitations/7570427257/preview"
+        },
+        {
+          "name": "District purchasing",
+          "url": "https://www.e2ccb.org/services/administrative/business-financial-services/"
+        },
+        {
+          "name": "Dec 10 legal notice",
+          "url": "https://newyork.column.us/?activeNotice=2UjkZ1MXSlyLCJfGg79c-0"
+        }
+      ],
+      "route": "Sealed receipt in Angola, NY",
+      "local": "11 am ET",
+      "uncertain": false,
+      "detail": "Dec 10 legal notices include custodial supplies. Sealed bids due at 8685 Erie Rd, Angola NY 14006. BidNet provides forms.",
+      "tasks": [
+        {
+          "label": "Check the current cover and receipt instructions",
+          "done": false
+        },
+        {
+          "label": "Verify live event, revisions, requirements and submission route",
+          "done": false
         }
       ]
     },
@@ -1692,7 +1758,7 @@
       "basis": "District estimates over $50,000 annually across products. No assured share.",
       "detail": "Chemical and nonchemical supplies ordered quarterly or as needed. Individual products may be awarded separately. Terms and pricing negotiable.",
       "action": "Obtain the invitation, Q&A, six attachments and two online questions",
-      "check": "Issued Nov 20. Jan 15 receipt by 10 am CT / 11 am ET. Review incomplete. The 2026 standard terms and certification attributes 13 and 24 need verification. ACH enrollment is voluntary. Two documents, six attachments and two online questions require sign-in.",
+      "check": "Issued Nov 20. Jan 15 receipt by 10 am CT / 11 am ET. Review incomplete. The 2026 standard terms and certification attributes 13 and 24 need verification. ACH enrollment is voluntary. Two documents, six attachments and two online questions require sign-in. Prior board packet pp. 82–83 lists seven proposed vendors; no current allocation established.",
       "blocker": "If already authorized, provide only public blank packet files and online questions in chat.",
       "lines": [
         [
@@ -1740,6 +1806,10 @@
           "name": "Prior solicitation · board agenda",
           "url": "https://meetings.boardbook.org/Public/Agenda/1873?meeting=732946",
           "unavailable": false
+        },
+        {
+          "name": "Prior board packet pp. 82–83",
+          "url": "https://meetings.boardbook.org/Public/DownloadAgenda/1873?meeting=732946#page=82"
         }
       ]
     },
