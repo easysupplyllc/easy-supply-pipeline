@@ -1,5 +1,5 @@
 {
-  "version": 77,
+  "version": 78,
   "asOf": "Dec 16, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -2025,7 +2025,7 @@
       ],
       "stage": "Active review",
       "rank": 2,
-      "basis": "Catalog agreement; no guaranteed share or base value."
+      "basis": "Guidelines pp. 1, 3: over $50,000 annually across the district’s vendor pool. No guaranteed orders or known revenue per vendor."
     },
     "ES-037": {
       "detail": "No bid. Historical dates only.",
