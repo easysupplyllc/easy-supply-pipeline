@@ -1,6 +1,6 @@
 {
-  "version": 73,
-  "asOf": "Dec 15, 2026 · ET",
+  "version": 74,
+  "asOf": "Dec 16, 2026 · ET",
   "changes": {
     "ES-010": {
       "action": "Check Dec 16 for answers and §44 FWP-110-10-00. Human review of §46 and submission requirements.",
@@ -156,7 +156,7 @@
     },
     "ES-011": {
       "action": "Verify three comparable contracts and prior adult and youth samples before the Dec 21 question cutoff.",
-      "check": "Appendix A totals match: 9,770 youth and 10,720 adult across 16 sites. §§5.1 and 5.3: three similar contracts and actual adult and child samples from the last 18 months. Check exhibit, year and insurance gaps. Fiscal Services must stamp receipt. Agreement §12.1: check prior written consent for subcontracting. RFP §11: review the five-day execution window and exclusions. Current RFP PDF p.11: maroon Gildan 8000/8000B. Prior-cycle colors do not control. Eight sites without docks account for 9,360 shirts; eight dock sites for 11,130. Adult 2X–4X: 2,183.",
+      "check": "Appendix A totals match: 9,770 youth and 10,720 adult across 16 sites. §§5.1 and 5.3: three similar contracts and actual adult and child samples from the last 18 months. Check exhibit, year and insurance gaps. Fiscal Services must stamp receipt. Agreement §12.1: check prior written consent for subcontracting. RFP §11: review the five-day execution window and exclusions. Current RFP PDF p.11: maroon Gildan 8000/8000B. Prior-cycle colors do not control. Eight sites without docks account for 9,360 shirts; eight dock sites for 11,130. Adult 2X–4X: 2,183. PDF pp. 11–12: include warranty contacts with bid. Separate postaward printed proof required before production.",
       "lines": [
         [
           416,
@@ -493,8 +493,8 @@
       "milestone": "Internal · offered sample and policy review"
     },
     "ES-024": {
-      "action": "Resolve Attachment A and bidder experience before sample production.",
-      "check": "Live official bidID 358 verified issued with one invitation and five attachments. Addendum 1 was read visually: line 11 removes only the stray number 24025; the controlling line is 24 × 33 inches, 8 micron HD, clear coreless rolls, 16.63 lb/case, 1,000/case. All other terms remain unchanged. The official index still has no separate Attachment A referenced on packet p. 18. At least 13 of 19 lines and five samples per listed item remain the current burden. Pages 13–14: 95 labeled nonreturnable samples across all 19 items, including partial bids.",
+      "action": "Verify missing Attachment A, catalog-only sample obligations and bidder experience.",
+      "check": "Live official bidID 358 verified issued with one invitation and five attachments. Addendum 1 was read visually: line 11 removes only the stray number 24025; the controlling line is 24 × 33 inches, 8 micron HD, clear coreless rolls, 16.63 lb/case, 1,000/case. All other terms remain unchanged. The official index still has no separate Attachment A referenced on packet p. 18. Section A pp. 13–14: at least 13/19 lines and 95 labeled nonreturnable samples even on partial A bids. Section B alone is allowed (p. 16); sample applicability unclear. No B minimum; quote list and net within one business day unless otherwise specified. Return p. 23 even if declining B.",
       "links": [
         {
           "name": "Current event · Addendum 1",
@@ -1385,7 +1385,7 @@
       "parked": true
     },
     "ES-017": {
-      "check": "ITB pp. 2–8: resolve intent vs certification, incorporated policies and verified email signature or signed sealed receipt. P. 22: verify both vendor and manufacturer licensing. Separate onboarding forms from bid proof. Answers expected Dec 21, 5:30 pm ET / 4:30 pm CT. Licensing guide pp. 5–7: $200 application, $1M minimum liability coverage, physical samples and prior design approvals. Standard 12% royalty excludes university purchases not for resale. Confirm use and annual minimum.",
+      "check": "ITB pp. 2–8: resolve intent vs certification, incorporated policies and verified email signature or signed sealed receipt. P. 22: verify both vendor and manufacturer licensing. Separate onboarding forms from bid proof. Answers expected Dec 21, 5:30 pm ET / 4:30 pm CT. Licensing guide pp. 5–7: $200 application, $1M minimum liability coverage, physical samples and prior design approvals. Standard 12% royalty excludes university purchases not for resale. Confirm use and annual minimum. Page 28 separates campus delivery discount from shipping at actual cost plus a percentage. Renewal increases are conditional.",
       "action": "Verify license timing, governing policies and Dec 21 answers",
       "detail": "Pp. 1–4: advance intent optional. Check certification timing. Electronic bids require verified signing software; paper requires ink and seal. Questions closed.",
       "links": [
@@ -1729,7 +1729,7 @@
     },
     "ES-029": {
       "check": "Dec 10 notice: public opening Jan 14 at 11 am ET. The board may hold bids for 60 days. Verify event ID and any revised instructions from the full packet.",
-      "action": "Verify the cover, addenda, package labeling and pricing schedules.",
+      "action": "Check the official cover, sealed package labels and delivery instructions.",
       "lines": [
         [
           494,
@@ -1763,7 +1763,9 @@
           "label": "Verify live event, revisions, requirements and submission route",
           "done": false
         }
-      ]
+      ],
+      "parked": true,
+      "blocker": "Verify BidNet access and obtain the original public bid cover, schedules and addenda. District instructions specify free registration; paid alerts are optional."
     },
     "ES-030": {
       "code": "2611-350-436",
@@ -1955,8 +1957,8 @@
           "Seven public files reviewed 43/43 pages; current official PO terms reviewed 4/4 pages. The official services-agreement text is covered 8/8 pages, but its visual copy and exact event-linked revision remain open. Response access is separate."
         ]
       ],
-      "action": "Match the eight-page services agreement to the event and verify IonWave response access.",
-      "detail": "Rolling catalog for awards, promotional goods and apparel through June 30, 2028. Public packet and purchase order terms checked. Agreement version and access remain open.",
+      "action": "Use the February round. Resolve the agreement version, response access and conflicting rolling cutoff.",
+      "detail": "Current round closes Feb 1 at 2 pm CT / 3 pm ET. Rolling cutoff conflicts: activity label says March 31, 2027; notes and activity timestamp say March 31, 2028. No guaranteed orders.",
       "blocker": "Confirm authorized IonWave response access for this event.",
       "tasks": [
         {
