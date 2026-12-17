@@ -1,6 +1,6 @@
 {
-  "version": 81,
-  "asOf": "Dec 16, 2026 · ET",
+  "version": 82,
+  "asOf": "Dec 17, 2026 · ET",
   "changes": {
     "ES-010": {
       "action": "Check Dec 16 for answers and §44 FWP-110-10-00. Human review of §46 and submission requirements.",
@@ -500,7 +500,7 @@
       "blocker": "Confirm whether the reference bag was dispatched or picked up. The offered bag is a separate physical sample."
     },
     "ES-024": {
-      "action": "Verify missing Attachment A, catalog-only sample obligations and bidder experience.",
+      "action": "Use the current listing for all six files. Verify Attachment A and catalog-only samples. Written technical questions must arrive five working days before opening.",
       "check": "Live official bidID 358 verified issued with one invitation and five attachments. Addendum 1 was read visually: line 11 removes only the stray number 24025; the controlling line is 24 × 33 inches, 8 micron HD, clear coreless rolls, 16.63 lb/case, 1,000/case. All other terms remain unchanged. The official index still has no separate Attachment A referenced on packet p. 18. Section A pp. 13–14: at least 13/19 lines and 95 labeled nonreturnable samples even on partial A bids. Section B alone is allowed (p. 16); sample applicability unclear. No B minimum; quote list and net within one business day unless otherwise specified. Return p. 23 even if declining B.",
       "links": [
         {
@@ -1092,7 +1092,7 @@
     "ES-008": {
       "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside.",
       "blocker": "Hempstead C80: provide the blank uniform packet and addenda together with C81.",
-      "action": "Get C80 sheets and fitting requirements",
+      "action": "Obtain C80 sheets by request or pickup (9 am–4:15 pm ET). Verify fitting scope and Room 122 receipt.",
       "basis": "Yearly requirements. No quantities, release sizes or dollar commitment in the notice.",
       "detail": "Verify sizing, fitting locations, alteration duties, permitted subcontractors, sample timing and replenishment. Sealed receipt, 350 Front St, Room 122, Hempstead NY. Verify holiday and carrier acceptance.",
       "lines": [
@@ -1110,7 +1110,7 @@
     "ES-009": {
       "check": "Town notice pp. 1–2: obtain the official bidding sheets by request or pickup. Sealed receipt at 350 Front Street, Room 122. Verify carrier access and amendments. Veteran preferences are not an exclusive set-aside. NYSCR 2141652 now agrees with the Town date.",
       "blocker": "Hempstead C81: provide the blank shirt packet and addenda together with C80.",
-      "action": "Get C81 bid sheets and verify Room 122 delivery",
+      "action": "Obtain C81 sheets by request or pickup (9 am–4:15 pm ET). Verify sizes, artwork and Room 122 receipt.",
       "basis": "Yearly requirements. No quantities, release sizes or dollar commitment in the notice.",
       "detail": "Town notice pp. 1–2 and NYSCR 2141652 agree on December 29. Sealed bids due by 11 a.m. ET at 350 Front St, Room 122, Hempstead NY. Check decoration, samples, split orders and turnaround.",
       "lines": [
@@ -1468,7 +1468,7 @@
       "blocker": "Confirm a qualifying two-year uniform program, three references and local fittings, or a documented eligible partner route.",
       "detail": "The full current 41-page solicitation is reviewed. One awardee must provide a comprehensive uniform program, secure employee-ordering portal, on-site fittings and alterations, individual packaging, decorated-order fulfillment and an exact brand-or-equal market basket.",
       "local": "11 am ET",
-      "action": "Verify program history, references and local service coverage.",
+      "action": "Check for amendments after the Dec 16 question cutoff. Verify program experience and fittings.",
       "check": "Official PDF reviewed 41/41 pages, including visuals. Pp. 14–15 require two years of comprehensive uniform-program experience, three similar references, a portal within 30 days, fittings/alterations and 12-business-day standard-order delivery. P. 24 sets the mandatory experience standard. Pp. 36–38 have five duplicate pricing lines without labels. Questions close Dec 16 at 5 pm ET.",
       "tasks": [
         {
@@ -1499,8 +1499,8 @@
       "uncertain": true,
       "route": "Online preferred, or sealed hard copy + USB",
       "basis": "Initial one-year term plus four one-year options. Current value and volume are unknown: quantities are not guaranteed and the official schedule has five unlabeled quantity-one batch-lot lines.",
-      "next": "2026-12-16",
-      "milestone": "Questions · 5 pm ET",
+      "next": "",
+      "milestone": "",
       "links": [
         {
           "name": "Official SCBO notice",
@@ -1636,7 +1636,8 @@
       "blocker": "Confirm whether the 10-full-time-employee statement is accurate and E-Verify enrollment exists. No IDs needed.",
       "next": "2026-12-31",
       "milestone": "Questions · 3 pm ET / 2 pm CT",
-      "basis": "Multiple vendors intended; two-year base. No minimum volume or assured share; value unknown."
+      "basis": "Multiple vendors intended; two-year base. No minimum volume or assured share; value unknown.",
+      "detail": "Page 16 requires a signed statement of at least 10 full-time employees and has no exemption box. Page 12 lists the E-Verify MOU with the bid. Verify applicability and sample scope before the Dec 31 question cutoff."
     },
     "ES-025": {
       "check": "A public mirror identifies 12 files and major commercial terms, but its deadline display conflicts internally. Do not rely on the fee, insurance, intent or question clocks until every issuer original and workbook tab is reviewed.",
@@ -1664,11 +1665,11 @@
         ]
       ],
       "parked": false,
-      "action": "Verify staffed sales-center coverage and recover the cost workbook.",
+      "action": "Resolve the missing Excel form and sample variants before the Dec 18 question cutoff. Verify center coverage.",
       "blocker": "Confirm a staffed uniform sales center Monday–Saturday, 9 am–6 pm CT.",
       "next": "2026-12-18",
       "milestone": "Questions · noon ET / 11 am CT",
-      "detail": "Questions Dec 18 at 11 am CT / noon ET. Verify staffed sales-center coverage, cost workbook, sample scope and p. 43 ID."
+      "detail": "Written questions due Dec 18 at 11 am CT / noon ET. Page 27 requires a separate original-format Excel file on USB; absent from the listing. Pages 17–18: 18 sample rows, quantity across variants unresolved. Check p. 43 ID."
     },
     "ES-027": {
       "check": "Full review complete: IFB 84/84 pages plus the single pricing-workbook tab. Clarify selected-line bidding, case-price formulas, two AFIA no-substitution conflicts, the missing mop UOM and obsolete p. 1 dates before pricing.",
@@ -1861,7 +1862,7 @@
       "uncertain": false,
       "route": "Sealed original + electronic copy",
       "detail": "Q&A posted; no addendum reported in the answers. Sealed ink-signed original marked original plus electronic copy due Jan 20 at 11 am CT / noon ET. No guaranteed volume.",
-      "action": "Check Dec 17 for updates; reconcile partial scope, pricing and receipt address.",
+      "action": "Monitor for changes to the posted Q&A. Reconcile scope, pricing and the receipt address.",
       "owner": "",
       "basis": "Five-year base; multiple awards possible. No minimum volume or order frequency (pp. 3, 8).",
       "check": "Q&A p. 1 permits any three references and direct delivery; insurance only for on-campus installation. Compare §18, p. 8. No bid/performance bond. Q&A pp. 2–5 are examples, not quantities. Resolve pricing pp. 2–3 vs 15 and address pp. 1, 3, 12.",
@@ -1901,8 +1902,8 @@
           "done": false
         }
       ],
-      "next": "2026-12-17",
-      "milestone": "Check for further answers · Dec 17",
+      "next": "",
+      "milestone": "",
       "comparison": "Other",
       "blocker": null,
       "revision": "2026-12-14-QA2733",
