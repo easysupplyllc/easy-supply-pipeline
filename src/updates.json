@@ -1,5 +1,5 @@
 {
-  "version": 83,
+  "version": 84,
   "asOf": "Dec 18, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -668,8 +668,8 @@
       "strict": false,
       "uncertain": false,
       "route": "OpenGov only",
-      "detail": "Nonlocal suppliers must offer a Greenville-area fitting location. Three similar references; approval required for subcontracting. Two delivery cycles per month. Portal questions Dec 17 at 5 pm ET.",
-      "action": "Verify a Greenville-area fitting site and permitted service arrangement.",
+      "detail": "Nonlocal suppliers must offer a Greenville-area fitting location. Three similar references; subcontracting needs approval. Two delivery cycles per month. Dec 17 question window elapsed.",
+      "action": "Check posted answers on local fittings and subcontracting. Verify the complete price sheet.",
       "owner": "",
       "basis": "Approximately 400 personnel; no confirmed quantity.",
       "check": "Sections 3.1, 4.6, 8.34 and 11: local fitting site for nonlocal vendors, written subcontract approval, registration, County substitute W-9 and three similar references. Four originals require login. Three questions acknowledged, no answers or addenda verified.",
@@ -705,8 +705,8 @@
           "done": false
         }
       ],
-      "next": "2026-12-17",
-      "milestone": "Portal questions · 5 pm ET",
+      "next": "",
+      "milestone": "",
       "comparison": "Other",
       "blocker": "Confirm a Greenville-area fitting location and OpenGov access to the four blank files.",
       "parked": false
@@ -2195,12 +2195,6 @@
         "volume": "RFQ p. 4 §1(b): one-time 150 each despite annual table heading. No recurring commitment; partial award possible (§7).",
         "evidence": "City listing: RFQ pp. 1–4, A1 p. 1, CORI, REAP and wage forms p. 1 each, MWBE pp. 1–2. A1 header reads 8883-J7; confirm applicability before signature."
       }
-    },
-    "undefined": {
-      "next": "",
-      "milestone": "",
-      "action": "Check posted answers on local fittings and subcontracting. Verify the complete price sheet.",
-      "detail": "Nonlocal suppliers must offer a Greenville-area fitting location. Three similar references; subcontracting needs approval. Two delivery cycles per month. Dec 17 question window elapsed."
     }
   }
 }
