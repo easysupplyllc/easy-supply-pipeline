@@ -1,9 +1,9 @@
 {
-  "version": 84,
+  "version": 85,
   "asOf": "Dec 18, 2026 · ET",
   "changes": {
     "ES-010": {
-      "action": "Manually check VSS for revision 3, the deadline and required acknowledgments.",
+      "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
       "check": "Rev 2 last reviewed, p. 3 and Attachment C: electronic placeholder separate from catalog discounts. VSS guide pp. 5–10: Delivery Days required; zero only if inapplicable. Check additional specs and checklist. Verify signed face, affidavits, eligibility, tax, foreign authority, insurance and catalog. Accepted receipt separate.",
       "milestone": "Internal · manual revision verification",
       "links": [
@@ -142,7 +142,7 @@
           "done": false
         }
       ],
-      "detail": "Revision 2 was last confirmed. A later revision is reported but not verified. Recheck Published Solicitations before relying on earlier attachments. Human review only.",
+      "detail": "A secondary listing points to suffix -4. Current revision and deadline not verified. Human review only.",
       "lines": [
         [
           139,
@@ -822,9 +822,9 @@
       "lines": []
     },
     "ES-005": {
-      "action": "Watch for an official print-size correction before resuming.",
+      "action": "Deadline passed. Reopen only on an official extension.",
       "check": "Spec pp. 1–3: acknowledge addendum and return all pages. Use the Event Details email or fax instructions, not the supplier portal. RFQ p. 1 allows response before bidder registration; complete it within five days of recommended-award notice. Separate LLC representations at response (pp. 10–11). Screen art size unresolved. RFQ p. 1: split award risk unless all-or-none is stated. S–3XL totals respectively 19, 48, 91, 124, 12 and 24. Reconcile four garment lines plus separate freight before pricing.",
-      "detail": "Written 3 × 3 in vs proof 3.25 × 3.8 in. Questions closed Dec 11.",
+      "detail": "Email or fax receipt closed Dec 18 at 11 am ET. No extension found. Artwork dimensions remained unresolved.",
       "tasks": [
         {
           "label": "Resolve the screen print size conflict",
@@ -848,7 +848,9 @@
         }
       ],
       "basis": "318 garments: 112 printed and 206 embroidered. Freight separate.",
-      "parked": true
+      "parked": false,
+      "stage": "Screened out",
+      "blocker": null
     },
     "ES-046": {
       "agency": "BuyBoard · Local Government Purchasing Cooperative",
@@ -1195,7 +1197,7 @@
     },
     "ES-015": {
       "blocker": "Confirm KPN line-item access and provide the General schedule and terms. Pair with ES-016.",
-      "action": "Get General packet and line-item bid access",
+      "action": "Verify shared KPN registration by phone or email for the General packet. IonWave notices alone do not establish access.",
       "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees.",
       "check": "KPN lists General separately. Verify line-item registration with the issuer: the five visible Jan 4 catalog events do not match this Jan 6 deadline.",
       "lines": [
@@ -1235,7 +1237,7 @@
     },
     "ES-016": {
       "blocker": "Confirm KPN line-item access and provide the Art schedule and terms. Pair with ES-015.",
-      "action": "Get Art packet and line-item bid access",
+      "action": "Verify shared KPN registration by phone or email for the Art packet. IonWave notices alone do not establish access.",
       "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees.",
       "check": "KPN lists Art separately. Verify line-item registration with the issuer: the five visible Jan 4 catalog events do not match this Jan 6 deadline.",
       "lines": [
@@ -1667,11 +1669,11 @@
         ]
       ],
       "parked": false,
-      "action": "Reconcile 38 pricing lines with the four-item price test, pants variants and sample requirements.",
+      "action": "Check the Q&A for price evaluation, product variants and the correspondence number.",
       "blocker": "Confirm a staffed uniform sales center Monday–Saturday, 9 am–6 pm CT.",
-      "next": "2026-12-18",
-      "milestone": "Clarifications and equivalent requests · noon ET / 11 am CT",
-      "detail": "Excel form posted. Pages 9 and 19 differ on price evaluation. Page 27 requires native Excel on USB with separate sealed pricing. Written clarifications and equivalent requests due Dec 18 at 11 am CT / noon ET.",
+      "next": "2026-12-21",
+      "milestone": "Answers expected by end of day CT",
+      "detail": "Dec 18 clarification and equivalent request cutoff passed. Pricing conflict pp. 9/19; p. 27 separate pricing and native Excel on USB. Check p. 43 ID and p. 44 written consent for subcontracting.",
       "links": [
         {
           "name": "Source listing",
