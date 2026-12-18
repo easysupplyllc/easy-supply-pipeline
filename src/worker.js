@@ -32,7 +32,7 @@ export class ReviewLog {
  async arm(key,attempted){
   if(!this.storage.setAlarm)return
   const previous=await this.storage.get('recovery')
-  if(previous?.attempted===attempted||previous?.pending)return
+  if(previous?.pending||previous?.attempted===attempted&&(key!=='fed'||previous?.client===2))return
   await this.storage.setAlarm(Date.now()+3500)
   await this.storage.put('recovery',{key,attempted,pending:true})
  }
@@ -50,7 +50,7 @@ export class ReviewLog {
   }
   // Mark the retry attempt handled even on another upstream failure.
   const latest=await this.storage.get(job.key==='docs'?'watches':'market')
-  await this.storage.put('recovery',{key:job.key,attempted:latest?.attempted||job.attempted,pending:false})
+  await this.storage.put('recovery',{key:job.key,attempted:latest?.attempted||job.attempted,pending:false,client:2})
  }
  async fetch(req){
   const u=new URL(req.url)

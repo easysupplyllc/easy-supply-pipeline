@@ -2,17 +2,33 @@ import {portfolio} from './quote-model.js'
 import {watch} from './market-watch.js'
 import updates from './updates.json' with {type:'json'}
 // Separate named Durable Object per feed. Internal requests originate only in this Worker.
-import {collect,feeds,makeIndex,eastern} from './markets.js'
+import {collect,feeds,makeIndex,eastern,families} from './markets.js'
 import baseline from './market-start.json' with {type:'json'}
 import {index} from './pipeline.js'
 const interval=3600000
 const notices=f=>f.key==='ny'||f.key==='sc'
 const maxAge=f=>notices(f)?3*interval:36*interval
+export function federalBackup(feed,stored,now,batch){
+ if(feed.key!=='fed'||!batch||!Array.isArray(batch.items)||batch.items.length<70||batch.items.length>100||
+    batch.read!==batch.items.length||batch.matched!==batch.read||!/^[a-f0-9]{64}$/.test(batch.hash)||
+    !Number.isFinite(Date.parse(batch.checked))||Date.parse(batch.checked)>Date.parse(now)||
+    Date.parse(batch.checked)<=(stored?.current?Date.parse(stored.current.checked):0))return null
+ for(const x of batch.items){
+  if(!x||x.kind!=='Award'||!Array.isArray(x.groups)||!x.groups.every(g=>families.includes(g))||
+   !/^[a-zA-Z0-9_ .#/-]{1,65}$/.test(x.id)||typeof x.buyer!=='string'||x.buyer.length>96||
+   !/^https:\/\/www\.usaspending\.gov\/(award\/[\w.%-]+|search)$/.test(x.href)||
+   [x.posted,x.until].some(v=>v!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(v)))return null
+ }
+ return {read:batch.read,matched:batch.read,awards:batch.read,one:0,singleCompliant:0,limited:true,
+  items:batch.items.map(({id,buyer,posted,until,groups,href})=>({id,buyer,kind:'Award',posted,until,due:null,groups,href})),hash:batch.hash,checked:batch.checked}
+}
 export function publicFeed(f,stored,now){
  const base=baseline[f.key]
- const data=stored?.current||base
+ const alt=updates.federal?.checked>base.checked?updates.federal:base
+ const backup=stored?.failure?federalBackup(f,stored,now,alt):null
+ const data=backup||stored?.current||base
  return {...data,key:f.key,name:f.name,kind:f.kind,href:f.site||f.url,
-  status:stored?.failure?'failed':Date.parse(now)-Date.parse(data.checked)>maxAge(f)?'stale':stored?.current?'updated':'initial',
+  status:backup&&Date.parse(now)-Date.parse(data.checked)<=maxAge(f)?'backup':stored?.failure?'failed':Date.parse(now)-Date.parse(data.checked)>maxAge(f)?'stale':stored?.current?'updated':'initial',
   attempted:stored?.attempted||null,changed:stored?.changed||null,
   reason:stored?.reason||null,history:stored?.history||[],failures:stored?.failures||0}
 }

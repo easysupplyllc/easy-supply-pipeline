@@ -33,3 +33,16 @@ This is an inert format example. Other costs include delivery, inventory, financ
 ## Validation
 
 Run npm ci and npm run check. The test suite includes the existing archived bid IDs and bundled asset hashes as well as source failure recovery, parsing, market grouping, calculator boundaries, quote expiry and file changes. Validate the deployed domain and the next successful cron timestamp separately. To roll back, restore the affected implementation and trigger configuration from the previous revision and keep subsequent updates.json and the existing review log.
+
+## Daily USAspending backup
+
+Only if the fed status is backup, failed, offline or stale, check the same official public API with Node 22+ from the daily pipeline environment. Inspect src/markets.js before using its public data functions. The input is a fixed award search with no secrets. In a temporary project with the current ES module, run the following code in module mode.
+
+~~~js
+import {feeds,collect} from './src/markets.js'
+const result=await collect(feeds.find(x=>x.key==='fed'),new Date().toISOString())
+if(result.items.length!==100||result.read!==100||result.matched!==100)throw Error('Verify partial batch')
+console.log(JSON.stringify(result))
+~~~
+
+Use only that validated public JSON as top-level federal in the normal src/updates.json merge. Compare the hash and timestamp against /api/markets/fed. Sync only when the data changed or the previous official check is at least 20 hours old. A new verified freshness date is a visible change. Preserve pricing, all prior edits and concurrent changes. Check the deployment. Do not clear the existing batch on failure. The site labels this route separately, retains the worker status and stops treating it as current after 36 hours. Record unresolved gaps in the normal review. Never fabricate a timestamp or use a different source.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import worker,{ReviewLog} from '../src/worker.js'
 import {makeIndex,feeds,extract,classify,eastern} from '../src/markets.js'
-import {runFeed,publicFeed} from '../src/market-store.js'
+import {runFeed,publicFeed,federalBackup} from '../src/market-store.js'
 import {inspectDoc,targets} from '../src/market-watch.js'
 import {portfolio} from '../src/quote-model.js'
 import {pricePlan} from '../public/targets.js'
@@ -150,4 +150,15 @@ test('one background recovery for a failed attempt, no looping or automatic redi
   assert.equal(latest.reason,'HTTP 302')
   assert.equal(count,1)
  }finally{globalThis.fetch=old}
+})
+test('federal backup stays separate, is limited to official award URLs and never supplants a fresher batch',()=>{
+ const f=feeds.find(f=>f.key==='fed')
+ assert.equal(federalBackup(f,null,at,seed.fed)?.items.length,100)
+ assert.equal(federalBackup(f,{current:seed.fed},at,seed.fed),null)
+ assert.equal(federalBackup(f,null,at,{...seed.fed,items:seed.fed.items.slice(1)}),null)
+ const invalid=structuredClone(seed.fed)
+ invalid.items[0].href='https://example.org/'
+ assert.equal(federalBackup(f,null,at,invalid),null)
+ assert.equal(publicFeed(f,{failure:true},at).status,'backup')
+ assert.equal(publicFeed(f,{failure:true},'2027-01-01T00:00:00Z').status,'failed')
 })

@@ -19,7 +19,8 @@ export async function mount(root,projects){
  const {groups,sources,historical,routes}=data
  const total=sources.filter(s=>s.key!=='prices').reduce((n,s)=>n+s.read,0)
  const count=sources.filter(s=>['failed','offline','stale'].includes(s.status)).length
- const initialized=sources.filter(s=>s.status==='updated').length
+ const initialized=sources.filter(s=>['updated','backup'].includes(s.status)).length
+ const assisted=sources.filter(s=>s.status==='backup').length
  const mke=sources.filter(s=>s.key.startsWith('mke'))
  const sum=key=>mke.reduce((n,s)=>n+s[key],0)
  const details=new Map()
@@ -29,7 +30,7 @@ export async function mount(root,projects){
  function draw(){
   const g=groups.find(x=>x.name===family)
   ticket++
-  root.innerHTML=intro+alert+'<div class="marketTabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+'<button class="health" data-tab="Sources">'+(count?count+' feeds need attention':initialized===sources.length?'All feeds checked':initialized+' of '+sources.length+' scheduled checks complete')+'</button></div>'+
+  root.innerHTML=intro+alert+'<div class="marketTabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+'<button class="health" data-tab="Sources">'+(count?count+' feeds need attention':assisted?'Daily backup in use':initialized===sources.length?'All feeds checked':initialized+' of '+sources.length+' scheduled checks complete')+'</button></div>'+
   (tab==='Products'?(g?detail(g):list()):tab==='Sources'?health():tab==='Price targets'?'<div id="priceList"><p>Loading prices…</p></div>':access())
   if(tab==='Price targets')pricing(++ticket)
   if(g&&tab==='Products')renderRows(g,++ticket)
@@ -78,8 +79,8 @@ export async function mount(root,projects){
    (!watch?'<p>Monitor unavailable.</p>':!monitored.length?'<p>Awaiting an eligible file check.</p>':'<section class="sheet">'+monitored.map(x=>'<div class="marketItem"><div><a href="#'+esc(x.id)+'">'+esc(x.id)+'</a> · '+link(x.url,'Original file')+'<small>Last attempt '+stamp(x.attempted)+'</small></div><b>'+esc(x.changed?'Changed · review required':x.failed?'Unable to verify':x.checked?'Hash recorded':'Queued')+'</b></div>').join('')+'</section>')
  }
  function health(){
-  return '<div class="marketIntro"><b>Collection status</b><p>New York City and South Carolina check hourly. Other sources check twice daily. A failed refresh keeps the last validated sample. Initial data comes from the deployment snapshot.</p></div>'+
-   '<section class="sheet">'+sources.map(s=>'<div class="marketItem"><div><b>'+esc(s.name)+'</b><p>'+esc(s.kind)+' · '+s.read.toLocaleString('en-US')+' rows'+(s.limited?' in a capped sample':'')+' · '+s.matched+' matches</p><small>Last valid data '+stamp(s.checked)+' · Last worker attempt '+stamp(s.attempted)+'</small></div><div class="feedStatus"><b class="'+(['updated','initial'].includes(s.status)?'':'warning')+'">'+esc(({initial:'Initial sample',offline:'Storage unavailable',updated:'Updated',failed:'Check failed',stale:'Stale'})[s.status])+'</b>'+link(s.href,'Source')+'</div></div>').join('')+'</section><h2 class="marketSection">Milwaukee competition labels</h2><p>Across '+sum('awards')+' awarded entries, '+sum('one')+' end with “Only Bidder” and '+sum('singleCompliant')+' with “Only Complying Bidder.” Other labels remain separate. This includes all categories.</p>'+docs()
+  return '<div class="marketIntro"><b>Collection status</b><p>New York City and South Carolina check hourly. Other sources check twice daily. Federal awards also have a daily backup if the direct worker request fails. A failed refresh keeps the last validated sample. Initial data comes from the deployment snapshot.</p></div>'+
+   '<section class="sheet">'+sources.map(s=>'<div class="marketItem"><div><b>'+esc(s.name)+'</b><p>'+esc(s.kind)+' · '+s.read.toLocaleString('en-US')+' rows'+(s.limited?' in a capped sample':'')+' · '+s.matched+' matches</p><small>Last valid data '+stamp(s.checked)+' · Last worker attempt '+stamp(s.attempted)+'</small></div><div class="feedStatus"><b class="'+(['updated','initial','backup'].includes(s.status)?'':'warning')+'">'+esc(({initial:'Initial sample',backup:'Daily backup',offline:'Storage unavailable',updated:'Updated',failed:'Check failed',stale:'Stale'})[s.status])+'</b>'+(s.reason?'<small>Worker · '+esc(s.reason)+'</small>':'')+link(s.href,'Source')+'</div></div>').join('')+'</section><h2 class="marketSection">Milwaukee competition labels</h2><p>Across '+sum('awards')+' awarded entries, '+sum('one')+' end with “Only Bidder” and '+sum('singleCompliant')+' with “Only Complying Bidder.” Other labels remain separate. This includes all categories.</p>'+docs()
  }
  function detail(g){
   const links=projects.filter(p=>g.projects.includes(p.id))
@@ -94,7 +95,7 @@ export async function mount(root,projects){
   if(!details.size)for(const s of sources.filter(f=>f.key!=='prices'))details.set(s.key,load(s.key).catch(()=>null))
   const feeds=await Promise.all(details.values())
   if(!root.isConnected||ticket!==t)return
-  const rows=feeds.filter(Boolean).flatMap(s=>s.items.filter(i=>i.groups.includes(g.name)).map(i=>({...i,source:s.name,href:i.href||s.href,stale:!['initial','updated'].includes(s.status)||sources.find(x=>x.key===s.key)?.hash!==s.hash})))
+  const rows=feeds.filter(Boolean).flatMap(s=>s.items.filter(i=>i.groups.includes(g.name)).map(i=>({...i,source:s.name,href:i.href||s.href,stale:!['initial','updated','backup'].includes(s.status)||sources.find(x=>x.key===s.key)?.hash!==s.hash})))
   const upcoming=i=>i.kind==='Contract'&&i.until>=data.today&&i.until<=data.horizon
   const sort=i=>i.kind==='Solicitation'&&i.due>=data.today?0:upcoming(i)?1:2
   const filtered=rows.filter(i=>view===filters[0]||view===filters[1]&&upcoming(i)||view===filters[2]&&i.kind==='Purchase'||view===filters[3]&&['Notice','Intent','Solicitation','Rebid'].includes(i.kind)||view===filters[4]&&i.kind==='Award')

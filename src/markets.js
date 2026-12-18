@@ -140,7 +140,7 @@ export function extract(f,body){
   limited:!!f.limit&&rows.length>=f.limit||items.length>cap,items:items.slice(0,cap)}
 }
 export async function collect(feed,at,fetcher=fetch){
- const request=feed.key==='fed'?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(federalQuery(at))}:{}
+ const request=feed.key==='fed'?{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','User-Agent':'EasySupplyMarkets/1.0 (+https://easysupply.win/)'},body:JSON.stringify(federalQuery(at))}:{}
  const url=feed.key==='sc'?feed.url+'?c=12-'+eastern(at).slice(0,10):feed.url
  const res=await fetcher(url,{...request,redirect:'manual',signal:AbortSignal.timeout(18000)})
  if(!res.ok)throw Error('HTTP '+res.status)
