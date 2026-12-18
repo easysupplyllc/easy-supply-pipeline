@@ -5920,5 +5920,53 @@
   ],
   "hash": "68d381862fd3b623dbcc226804cf8a7a005f15c2dbabea389a375ff03e985f76",
   "checked": "2026-12-18T20:29:12.000Z"
+ },
+ "sc": {
+  "read": 15,
+  "awards": 0,
+  "one": 0,
+  "singleCompliant": 0,
+  "matched": 3,
+  "limited": false,
+  "items": [
+   {
+    "id": "IFB-2498",
+    "buyer": "Francis Marion University",
+    "kind": "Solicitation",
+    "posted": "2026-12-02",
+    "due": "2027-01-07",
+    "label": "IFB-2498- Print and Deliver Diplomas and Provide Diploma Covers for Francis Marion University",
+    "groups": [
+     "Awards & insignia"
+    ],
+    "href": "https://scbo.sc.gov/printad?a=70639"
+   },
+   {
+    "id": "GS-IFB-270059-01",
+    "buyer": "University of South Carolina",
+    "kind": "Solicitation",
+    "posted": "2026-11-30",
+    "due": "2027-01-07",
+    "label": "UNIFORMS- USC COLUMBIA FACILITIES SERVICES",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://scbo.sc.gov/printad?a=70582"
+   },
+   {
+    "id": "SRC0000011",
+    "buyer": "State Fiscal Accountability Authority",
+    "kind": "Solicitation",
+    "posted": "2026-11-12",
+    "due": "2026-12-18",
+    "label": "STC Service Award Pins",
+    "groups": [
+     "Awards & insignia"
+    ],
+    "href": "https://scbo.sc.gov/printad?a=70258"
+   }
+  ],
+  "hash": "073c2cd6d8ccc63f2caa30d620e5bb199d204eb3140c469363153bc89c239137",
+  "checked": "2026-12-18T20:45:10.000Z"
  }
 }

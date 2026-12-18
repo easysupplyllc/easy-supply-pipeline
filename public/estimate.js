@@ -3,9 +3,10 @@ const valid=(v,min=0,max=1e10)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&
 export function estimate(x){
  const result={status:'Verify fit'}
  if(!x.verified)return result
- if(!valid(x.price,0.000001)||!valid(x.other)||!valid(x.factory)||!valid(x.target,0,99.99))return {status:'Missing costs'}
+ if(!valid(x.price,0.000001)||!valid(x.other)||!valid(x.target,0,99.99))return {status:'Missing costs'}
+ result.ceiling=floorCent(floorCent(x.price*(1-x.target/100))-x.other)
+ if(!valid(x.factory))return {status:result.ceiling<0?'Other costs too high':'Awaiting quote',ceiling:result.ceiling}
  const net=x.price-x.other-x.factory
- result.ceiling=floorCent(x.price*(1-x.target/100)-x.other)
  result.margin=net*100/x.price
  result.status=x.factory<=result.ceiling?'Meets target':'Below target'
  if(valid(x.qty,0.000001)){
@@ -26,7 +27,7 @@ if(typeof document!=='undefined'){
   const id=++next
   row.className='sheet buyer'
   row.dataset.id=id
-  row.innerHTML='<div class="buyerTop"><h3>Buyer '+id+'</h3><label class="verified"><input type="checkbox" autocomplete="off">Same specification and unit verified</label><button class="remove">Remove</button></div><div class="fields">'+Object.entries(fields).map(([key,label])=>'<label>'+label+'<input autocomplete="off" type="number" inputmode="decimal" step="any" min="0" '+(key==='chance'?'max="100"':'')+' data-key="'+key+'"></label>').join('')+'</div><div class="metrics"></div>'
+  row.innerHTML='<div class="buyerTop"><h3>Buyer '+id+'</h3><label>Buyer name (optional)<input maxlength="60" type="text" autocomplete="off" class="buyerName"></label><label class="verified"><input type="checkbox" autocomplete="off">Same specification and unit verified</label><button class="remove">Remove</button></div><div class="fields">'+Object.entries(fields).map(([key,label])=>'<label>'+label+'<input autocomplete="off" type="number" inputmode="decimal" step="any" min="0" '+(key==='chance'?'max="100"':'')+' data-key="'+key+'"></label>').join('')+'</div><div class="metrics"></div>'
   row.querySelector('button').onclick=()=>{row.remove();update()}
   $('#rows').append(row)
   update()
@@ -41,11 +42,19 @@ if(typeof document!=='undefined'){
    values.price=plan?.sale
    const r=estimate(values)
    if(r.status==='Meets target')passed++
-   if(r.hour!==undefined)list.push({id:row.dataset.id,...r})
+   if(r.hour!==undefined)list.push({id:row.dataset.id,name:row.querySelector('.buyerName').value.trim(),...r})
    row.querySelector('.metrics').innerHTML=[['Target sale',money(plan?.sale)],['Max delivered cost',money(plan?.cost)],['Margin check',r.status],['Max factory price',money(r.ceiling)],['Gross margin',r.margin===undefined?'—':r.margin.toFixed(2)+'%'],['Gross profit if won',money(r.gross)]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
   }
   $('#summary').textContent=passed+' of '+document.querySelectorAll('.buyer').length+' buyers meet target'
-  $('#ranking').innerHTML=list.sort((a,b)=>b.hour-a.hour).map(r=>'<li><b>Buyer '+r.id+' · '+money(r.hour)+'/hr</b>'+money(r.expected)+' expected · '+r.status+'</li>').join('')||'<li>Complete a buyer scenario to calculate return.</li>'
+  const ranking=$('#ranking')
+  ranking.replaceChildren()
+  if(!list.length)ranking.innerHTML='<li>Complete a buyer scenario to calculate return.</li>'
+  for(const r of list.sort((a,b)=>b.hour-a.hour)){
+   const li=document.createElement('li'),title=document.createElement('b')
+   title.textContent=(r.name||'Buyer '+r.id)+' · '+money(r.hour)+'/hr'
+   li.append(title,money(r.expected)+' expected · '+r.status)
+   ranking.append(li)
+  }
  }
  $('#add').onclick=add
  $('#reset').onclick=()=>{next=0;$('#rows').replaceChildren();$('#factory').value='';$('#target').value=settings.margin;$('#discount').value=settings.discount;add();add()}

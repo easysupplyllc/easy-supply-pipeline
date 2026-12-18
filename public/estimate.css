@@ -11,3 +11,5 @@ input:invalid{border-color:#b46319}#summary{grid-column:span 2;align-self:center
 @media(max-width:820px){.quote,.fields,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.quote,.buyer,.ranking{padding:14px}.title .btn{width:auto;min-height:40px}header .wrap{padding-bottom:13px}.buyerTop{gap:6px}.verified{order:3;width:100%}label{justify-content:space-between;font-size:12px}.metrics b{font-size:15px}}
 #summary{grid-column:span 1}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:800px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#summary{font-size:14px}}
+
+.buyerTop{flex-wrap:wrap}.buyerName{max-width:210px}.ranking li{overflow-wrap:anywhere}

@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import worker,{ReviewLog} from '../src/worker.js'
-import {makeIndex,feeds,extract,classify} from '../src/markets.js'
+import {makeIndex,feeds,extract,classify,eastern} from '../src/markets.js'
 import {runFeed,publicFeed} from '../src/market-store.js'
 import {inspectDoc,targets} from '../src/market-watch.js'
 import {portfolio} from '../src/quote-model.js'
@@ -16,7 +16,7 @@ const env={...config.vars,REVIEW_LOG:{getByName(name){return {fetch:(url,opts)=>
 const call=(path,method='GET',e=env)=>worker.fetch(new Request('https://example.org'+path,{method}),e)
 test('public market reads, no refresh path and no public writes',async()=>{
  const m=await (await call('/api/markets')).json()
- assert.equal(m.sources.length,8)
+ assert.equal(m.sources.length,9)
  assert.ok(m.groups.length>6)
  assert.ok(m.groups.some(g=>g.projects.includes('ES-021')))
  assert.deepEqual(m.pricing,[])
@@ -90,6 +90,8 @@ test('50% margin after 20% price reduction. Never round up ceilings or impute mi
  assert.equal(pricePlan(NaN),null)
  const input={verified:true,price:80,other:7,target:50,factory:33,qty:100,chance:25,expense:100,hours:3}
  assert.equal(estimate(input).hour,300)
+ assert.deepEqual(estimate({...input,factory:NaN}),{ceiling:33,status:'Awaiting quote'})
+ assert.equal(estimate({...input,price:39.81,other:7,factory:NaN}).ceiling,12.90)
  assert.equal(estimate({...input,chance:null}).hour,undefined)
  assert.equal(estimate({...input,verified:false}).margin,undefined)
  assert.equal(estimate({...input,factory:33.01}).status,'Below target')
@@ -100,6 +102,7 @@ test('quote re-use requires an exact spec, valid tier, verified revision, live d
  const q={spec:'S',unit:'EA',factory:33,expires:'2026-12-30',moq:300,buyers:[b]}
  const run=(q,p2=p,hold=new Set())=>portfolio([q],[p2],'2026-12-18',hold)[0]
  assert.equal(run(q).hour,975)
+ assert.equal(portfolio([q],[{...p,due:'2026-12-18T15:00'}],'2026-12-18',new Set(),'2026-12-18T15:30:00')[0].cost,undefined)
  assert.equal(run(q,{...p,review:null}).hour,undefined)
  assert.equal(run(q,{...p,revision:'r2'}).cost,undefined)
  assert.equal(run(q,p,new Set([p.id])).cost,undefined)
@@ -112,4 +115,39 @@ test('quote re-use requires an exact spec, valid tier, verified revision, live d
 test('hourly job bound and scheduled handler installed',()=>{
  assert.deepEqual(config.triggers.crons,['47 * * * *'])
  assert.equal(typeof worker.scheduled,'function')
+})
+test('SCBO separates supply titles and issuer dates from contacts, in Eastern time',()=>{
+ const f=feeds.find(f=>f.key==='sc')
+ const example='<b>Ad Title:</b><div>UNIFORMS</div> Purchasing Agent/Entity: Example University Ad Publish Date: December 9, 2026 Solicitation #: IFB-55 Direct Inquiries To: omit@invalid.example Bid/Submittal Due Date: January 3, 2027 - 1:00pm <a href="/printad?a=213">Print Ad</a>'
+ const result=extract(f,example)
+ assert.equal(result.read,1)
+ assert.equal(result.items[0].due,'2027-01-03')
+ assert.equal(result.items[0].id,'IFB-55')
+ assert.equal(result.items[0].href,'https://scbo.sc.gov/printad?a=213')
+ assert.doesNotMatch(JSON.stringify(result),/omit|@/)
+ assert.throws(()=>extract(f,example+example))
+ assert.throws(()=>extract(f,'<b>Ad Title:</b>'))
+ assert.equal(eastern('2027-01-02T02:00:00.000Z'),'2027-01-01T21:00:00')
+ assert.equal(eastern('2027-06-02T02:00:00.000Z'),'2027-06-01T22:00:00')
+})
+test('one background recovery for a failed attempt, no looping or automatic redirect',async()=>{
+ const db=storage()
+ let count=0
+ db.setAlarm=async n=>{count++;assert.ok(n>Date.now())}
+ const doTest=new ReviewLog({storage:db},{})
+ const req=new Request('https://market.internal/sc')
+ await doTest.fetch(req);await doTest.fetch(req)
+ assert.equal(count,1)
+ const old=globalThis.fetch
+ try{
+  globalThis.fetch=async(u,options)=>{
+   assert.equal(options.redirect,'manual')
+   return new Response('redirect',{status:302})
+  }
+  await doTest.alarm()
+  const latest=await (await doTest.fetch(req)).json()
+  assert.equal(latest.status,'failed')
+  assert.equal(latest.reason,'HTTP 302')
+  assert.equal(count,1)
+ }finally{globalThis.fetch=old}
 })

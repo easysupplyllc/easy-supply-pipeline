@@ -1,6 +1,7 @@
 import {documentObject,releaseHold,watch} from './market-watch.js'
 import {createRemoteJWKSet,jwtVerify} from 'jose'
-import {markets,marketObject,tick} from './market-store.js'
+import {feeds} from './markets.js'
+import {markets,marketObject,runFeed,tick} from './market-store.js'
 import {snapshot,index,byId} from './pipeline.js'
 const tag='W/"pipeline-'+snapshot.version+'-2"'
 function data(req,path){
@@ -25,10 +26,46 @@ function currentET(){
  return new Date().toLocaleString('sv-SE',{timeZone:'America/New_York'}).replace(' ','T')
 }
 export class ReviewLog {
- constructor(ctx){this.storage=ctx.storage}
+ constructor(ctx,env){this.storage=ctx.storage;this.env=env}
+ // Arm one delayed recovery per deployment start or failed scheduled attempt.
+ // No public URL, parameters or caller-provided data control the job.
+ async arm(key,attempted){
+  if(!this.storage.setAlarm)return
+  const previous=await this.storage.get('recovery')
+  if(previous?.attempted===attempted||previous?.pending)return
+  await this.storage.setAlarm(Date.now()+3500)
+  await this.storage.put('recovery',{key,attempted,pending:true})
+ }
+ async alarm(){
+  const job=await this.storage.get('recovery')
+  if(!job?.pending)return
+  const f=feeds.find(f=>f.key===job.key)
+  if(f)await runFeed(this.storage,f,new Date().toISOString(),fetch,true)
+  if(job.key==='docs'){
+   const log=await this.env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')
+   if(!log.ok)throw Error('Decision log unavailable')
+   const {choices}=await log.json()
+   const req=new Request('https://watch.internal/retry',{method:'POST',body:JSON.stringify(choices)})
+   await documentObject(req,this.storage)
+  }
+  // Mark the retry attempt handled even on another upstream failure.
+  const latest=await this.storage.get(job.key==='docs'?'watches':'market')
+  await this.storage.put('recovery',{key:job.key,attempted:latest?.attempted||job.attempted,pending:false})
+ }
  async fetch(req){
-  if(new URL(req.url).hostname==='watch.internal')return documentObject(req,this.storage)
-  if(new URL(req.url).hostname==='market.internal')return marketObject(req,this.storage)
+  const u=new URL(req.url)
+  if(u.hostname==='watch.internal'){
+   const result=await documentObject(req,this.storage)
+   const state=await this.storage.get('watches')
+   if(state?.records.some(d=>d.failed))await this.arm('docs',state.attempted)
+   return result
+  }
+  if(u.hostname==='market.internal'){
+   const result=await marketObject(req,this.storage)
+   const state=await this.storage.get('market')
+   if(result.ok&&(!state||state.failure))await this.arm(u.pathname.slice(1),state?.attempted||'initial')
+   return result
+  }
   if(req.method==='GET'){
    const log=await this.storage.list({prefix:'latest:'})
    return Response.json({choices:[...log.values()]})

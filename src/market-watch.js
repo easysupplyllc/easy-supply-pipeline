@@ -1,6 +1,7 @@
 import initial from './market-docs.json' with {type:'json'}
 // This monitor only compares bytes for fixed public document links already in the tracker.
 // Portal-only events, new URLs and legal interpretation stay with the independent review.
+import {eastern} from './markets.js'
 import {snapshot} from './pipeline.js'
 const hosts=new Set(['texas.okcounties.org','www.bcpl.info','www.apsu.edu','www.numc.edu','www.jsu.edu',
  'www.osconline.org','www.matatransit.com','assets-us-01.kc-usercontent.com','www.worcesterma.gov'])
@@ -23,8 +24,8 @@ export async function inspectDoc(doc,prior,at,fetcher=fetch){
  const existing=prior&&same(prior,doc)?prior:{}
  let result={...existing,...doc,attempted:at}
  try{
-  const res=await fetcher(doc.url,{redirect:'error',signal:AbortSignal.timeout(14000)})
-  if(!res.ok||res.status!==200||!res.body)throw Error()
+  const res=await fetcher(doc.url,{redirect:'manual',signal:AbortSignal.timeout(14000)})
+  if(!res.ok||res.status!==200||!res.body)throw Error('HTTP '+res.status)
   const reader=res.body.getReader(),chunks=[]
   let len=0
   while(true){
@@ -41,21 +42,24 @@ export async function inspectDoc(doc,prior,at,fetcher=fetch){
   if(len<64||!magic.startsWith(/\.pdf/i.test(doc.url)?'%PDF-':'PK'))throw Error()
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('')
   if(existing.hash&&existing.hash!==hash)result={...result,changed:at,previous:existing.hash}
-  return {...result,hash,checked:at,failed:false}
- }catch{return {...result,failed:true}}
+  return {...result,hash,checked:at,failed:false,reason:null}
+ }catch(e){return {...result,failed:true,reason:/^HTTP [1-5]\d{2}$/.test(e.message)?e.message:['TimeoutError','TypeError'].includes(e.name)?e.name:'invalid document'}}
 }
 export async function documentObject(req,storage){
  const old=await storage.get('watches')||{records:initial,cursor:0}
  if(req.method==='GET')return Response.json(old)
  const choices=await req.json()
+ const retry=new URL(req.url).pathname==='/retry'
  const at=new Date().toISOString()
- const docs=targets(snapshot.records,choices,at.slice(0,10))
+ const docs=targets(snapshot.records,choices,eastern(at).slice(0,10))
  const rows=docs.map(d=>({...old.records.find(x=>same(d,x)),...d}))
- for(let step=0;step<Math.min(rows.length,3);step++){
-  const i=(old.cursor+step)%rows.length
+ const selected=retry?rows.map((r,i)=>r.failed?i:-1).filter(i=>i>=0).slice(0,3):
+  Array.from({length:Math.min(rows.length,3)},(_,step)=>(old.cursor+step)%rows.length)
+ if(!selected.length&&retry)return new Response(null,{status:204})
+ for(const i of selected){
   rows[i]=await inspectDoc(docs[i],rows[i],at)
  }
- await storage.put('watches',{records:rows,cursor:rows.length?(old.cursor+3)%rows.length:0,attempted:at})
+ await storage.put('watches',{records:rows,cursor:retry?old.cursor:rows.length?(old.cursor+3)%rows.length:0,attempted:at})
  return new Response(null,{status:204})
 }
 export async function watch(env,refresh=false){
@@ -68,7 +72,7 @@ export async function watch(env,refresh=false){
  if(!r.ok)throw Error('Document check failed')
 }
 export async function releaseHold(env,p){
- if(!targets([p],[],new Date().toISOString().slice(0,10)).length)return false
+ if(!targets([p],[],eastern(Date.now()).slice(0,10)).length)return false
  const result=await watch(env)
  if(!result.ok)return true
  const {records}=await result.json()

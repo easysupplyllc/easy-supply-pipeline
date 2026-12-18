@@ -39,6 +39,7 @@ export const feeds=[
  {key:'austin',name:'Austin, TX',kind:'Purchase lines',url:soc('data.austintexas.gov','3ebq-e9iz','purchase_order,commodity,commodity_description,extended_description,quantity,unit_of_measure,unit_price,award_date','award_date DESC,purchase_order',1000),minimum:950,limit:1000,site:'https://data.austintexas.gov/d/3ebq-e9iz'},
  {key:'prices',name:'Austin price history',kind:'Selected priced order lines',url:soc('data.austintexas.gov','3ebq-e9iz','purchase_order,commodity,commodity_description,extended_description,quantity,unit_of_measure,unit_price,award_date','award_date DESC,purchase_order,commodity,unit_price,quantity',250,priceWhere),minimum:220,limit:250,site:'https://data.austintexas.gov/d/3ebq-e9iz'},
  {key:'fed',name:'USAspending',kind:'Federal contract sample',url:'https://api.usaspending.gov/api/v2/search/spending_by_award/',minimum:1,limit:100,site:'https://www.usaspending.gov/search'},
+ {key:'sc',name:'South Carolina',kind:'SCBO supply notices',url:'https://scbo.sc.gov/online-edition',minimum:1},
  ...[2024,2025,2026].map(mkeFeed)
 ]
 export function federalQuery(at){
@@ -93,9 +94,35 @@ function milwaukee(html){
  if(new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('duplicates')
  return rows
 }
+export const eastern=at=>new Date(at).toLocaleString('sv-SE',{timeZone:'America/New_York'}).replace(' ','T')
+function scbo(body){
+ const parts=body.split(/<b>Ad Title:<\/b>/i).slice(1)
+ const rows=[]
+ for(const ad of parts){
+  const text=ad.replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/gi,'&').replace(/\s+/g,' ').trim()
+  const title=text.split(' Purchasing Agent/Entity:')[0]
+  const buyer=text.match(/Purchasing Agent\/Entity: (.+?) Ad Publish Date:/)?.[1]
+  const id=publicID(text.match(/Solicitation #: (.+?) Direct Inquiries To:/)?.[1])
+  const print=ad.match(/href="\/printad\?a=(\d+)"/)?.[1]
+  function when(field){
+   const match=text.split(field+': ')[1]?.match(/^[A-Z][a-z]+ \d{1,2}, \d{4}/)?.[0]
+   if(!match)return null
+   const time=Date.parse(match+' 00:00:00 GMT')
+   return Number.isFinite(time)?new Date(time).toISOString().slice(0,10):null
+  }
+  const posted=when('Ad Publish Date'),due=when('Bid/Submittal Due Date')
+  if(!print||!posted||!buyer||!title||title===text)continue
+  const label=/^[a-zA-Z0-9 ,.'()&:/-]{2,120}$/.test(title)?title:null
+  rows.push({id:id||'SCBO '+print,buyer:agency(buyer,'South Carolina'),kind:'Solicitation',posted,due,label,
+    groups:classify(title),href:'https://scbo.sc.gov/printad?a='+print})
+ }
+ if(rows.length!==parts.length||new Set(rows.map(r=>r.href)).size!==rows.length)throw Error('incomplete SCBO listing')
+ return rows
+}
 export function extract(f,body){
  let rows
- if(f.key.startsWith('mke'))rows=milwaukee(body)
+ if(f.key==='sc')rows=scbo(body)
+ else if(f.key.startsWith('mke'))rows=milwaukee(body)
  else{
   const parsed=JSON.parse(body)
   const raw=f.key==='fed'?parsed.results:parsed
@@ -114,8 +141,9 @@ export function extract(f,body){
 }
 export async function collect(feed,at,fetcher=fetch){
  const request=feed.key==='fed'?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(federalQuery(at))}:{}
- const res=await fetcher(feed.url,{...request,redirect:'error',signal:AbortSignal.timeout(18000)})
- if(!res.ok)throw Error('upstream')
+ const url=feed.key==='sc'?feed.url+'?c=12-'+eastern(at).slice(0,10):feed.url
+ const res=await fetcher(url,{...request,redirect:'manual',signal:AbortSignal.timeout(18000)})
+ if(!res.ok)throw Error('HTTP '+res.status)
  const body=await res.text()
  if(body.length>3500000)throw Error('oversize')
  const parsed=extract(feed,body)
@@ -137,7 +165,7 @@ export const historical=[
  {name:'Promotional goods',agency:'Milwaukee',year:2025,id:'20943',detail:'Six bids missed addendum acknowledgments. Five also missed the revised pricing sheet. See page 5.',href:'https://city.milwaukee.gov/ImageLibrary/Groups/doaPurchasing/BidTabs/2025/B20943-Bid-Tab.pdf'}
 ]
 export function makeIndex(records,sources,now){
- const today=now.slice(0,10),horizon=new Date(Date.parse(today)+180*86400000).toISOString().slice(0,10)
+ const today=eastern(now).slice(0,10),horizon=new Date(Date.parse(today)+180*86400000).toISOString().slice(0,10)
  const projects=records.map(p=>({id:p.id,name:p.name,stage:p.stage,agency:p.agency,due:p.due,groups:classify(p.name)}))
  const all=sources.filter(s=>s.key!=='prices').flatMap(s=>s.items.map(i=>({...i,source:s.key,href:i.href||s.href})))
  const groups=families.map(name=>{
