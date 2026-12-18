@@ -1,11 +1,11 @@
 {
-  "version": 82,
-  "asOf": "Dec 17, 2026 · ET",
+  "version": 83,
+  "asOf": "Dec 18, 2026 · ET",
   "changes": {
     "ES-010": {
-      "action": "Check Dec 16 for answers and §44 FWP-110-10-00. Human review of §46 and submission requirements.",
+      "action": "Manually check VSS for revision 3, the deadline and required acknowledgments.",
       "check": "Rev 2 last reviewed, p. 3 and Attachment C: electronic placeholder separate from catalog discounts. VSS guide pp. 5–10: Delivery Days required; zero only if inapplicable. Check additional specs and checklist. Verify signed face, affidavits, eligibility, tax, foreign authority, insurance and catalog. Accepted receipt separate.",
-      "milestone": "Expected Q&A · check for amendments",
+      "milestone": "Internal · manual revision verification",
       "links": [
         {
           "name": "Source listing",
@@ -107,7 +107,7 @@
           "url": "https://finance.ky.gov/office-of-the-secretary/FinanceForms/How%20to%20Submit%20an%20Online%20Response%20through%20Ky%20VSS.pdf"
         }
       ],
-      "blocker": null,
+      "blocker": "Confirm the current VSS revision and response deadline manually.",
       "tasks": [
         {
           "label": "Locate revision 2 and Attachments A–D in Kentucky VSS",
@@ -142,7 +142,7 @@
           "done": false
         }
       ],
-      "detail": "VSS confirms amended revision 2. Published Solicitations → 2700000217 → Attachments. A is the revision 2 RFB (p. 25); B affidavits, C bid sheet, D VSS guide. Revision 1 is historical.",
+      "detail": "Revision 2 was last confirmed. A later revision is reported but not verified. Recheck Published Solicitations before relying on earlier attachments. Human review only.",
       "lines": [
         [
           139,
@@ -150,9 +150,11 @@
         ]
       ],
       "facts": "VSS activation and response access confirmed. Acceptance is separate.",
-      "next": "2026-12-16",
-      "uncertain": false,
-      "local": "Jan 4, 2027 · noon EST"
+      "next": "2026-12-18",
+      "uncertain": true,
+      "local": "Jan 4, 2027 · noon EST",
+      "code": "RFB-660-2700000217",
+      "review": null
     },
     "ES-011": {
       "action": "On hold pending a decision. RFP, artwork and sample agreement in Files & links.",
@@ -367,13 +369,13 @@
         }
       ],
       "route": "Sealed eBid only; approved vendor and authorized responder required. Physical samples separate.",
-      "milestone": "Internal · sample progress and pricing check",
-      "next": "2026-12-16",
+      "milestone": "",
+      "next": "",
       "stage": "Preparing",
       "rank": 1
     },
     "ES-021": {
-      "action": "Verify maker, reorder ID, cotton drawstring and 4-inch open base against pp. 48–49. Plan D415 receipt.",
+      "action": "Verify reference bag status separately. Actual offered bag and sealed original must reach Purchasing D415 by Jan 7, 2 pm ET.",
       "check": "pp.48–49: cotton drawstring, 4-inch open base, 250 per case. Keep the reference bag separate from the offered unit. Review safety, utilization plan, tax forms and notarization. Sealed original and physical sample must reach D415, not just the dock. Check p.20 staffing and EEO requirements separately from the pp.51–52 utilization plan and conditional 20% goal.",
       "links": [
         {
@@ -494,8 +496,8 @@
       ],
       "facts": "Physical sample required with the sealed original.",
       "detail": "Check the actual offered sample, safety evidence, M/WBE plan, tax forms and notarization. Confirm room-level delivery and any p. 21 objection timing separately.",
-      "next": "2026-12-16",
-      "milestone": "Internal · offered sample and policy review",
+      "next": "",
+      "milestone": "",
       "parked": false,
       "blocker": "Confirm whether the reference bag was dispatched or picked up. The offered bag is a separate physical sample."
     },
@@ -648,9 +650,9 @@
           "|22/10|Linear LD white|30×36|1.10 mil|OPEN|100|500 CTN|"
         ]
       ],
-      "detail": "Nineteen trash-bag lines under Addendum 1. Review remains incomplete because the current official attachment index omits referenced Attachment A.",
-      "next": "2026-12-18",
-      "milestone": "Internal · questions and Attachment A review",
+      "detail": "19 lines under Addendum 1. Attachment A not listed. Page 9 requires bidder history and proof of stock, delivery and account capability within three days of request.",
+      "next": "",
+      "milestone": "",
       "parked": false,
       "basis": "4,563 cases + 800 CTN. Base value unpriced.",
       "blocker": "Confirm documented multiyear comparable bidder experience under p. 9 §§13.2 and 13.4."
@@ -1174,8 +1176,8 @@
       ],
       "parked": true,
       "action": "Await the district packet, then verify forms, art, sizing, samples and addenda.",
-      "milestone": "Pending specifications",
-      "next": "2026-12-16",
+      "milestone": "",
+      "next": "",
       "tasks": [
         {
           "label": "Request the district bid packet",
@@ -1394,7 +1396,7 @@
     },
     "ES-017": {
       "check": "ITB pp. 2–8: resolve intent vs certification, incorporated policies and verified email signature or signed sealed receipt. P. 22: verify both vendor and manufacturer licensing. Separate onboarding forms from bid proof. Answers expected Dec 21, 5:30 pm ET / 4:30 pm CT. Licensing guide pp. 5–7: $200 application, $1M minimum liability coverage, physical samples and prior design approvals. Standard 12% royalty excludes university purchases not for resale. Confirm use and annual minimum. Page 28 separates campus delivery discount from shipping at actual cost plus a percentage. Renewal increases are conditional.",
-      "action": "Verify license timing, governing policies and Dec 21 answers",
+      "action": "Check Dec 21 answers for Affinity licensing timing and supplier requirements (pp. 22–23).",
       "detail": "Pp. 1–4: advance intent optional. Check certification timing. Electronic bids require verified signing software; paper requires ink and seal. Questions closed.",
       "links": [
         {
@@ -1665,11 +1667,41 @@
         ]
       ],
       "parked": false,
-      "action": "Resolve the missing Excel form and sample variants before the Dec 18 question cutoff. Verify center coverage.",
+      "action": "Reconcile 38 pricing lines with the four-item price test, pants variants and sample requirements.",
       "blocker": "Confirm a staffed uniform sales center Monday–Saturday, 9 am–6 pm CT.",
       "next": "2026-12-18",
-      "milestone": "Questions · noon ET / 11 am CT",
-      "detail": "Written questions due Dec 18 at 11 am CT / noon ET. Page 27 requires a separate original-format Excel file on USB; absent from the listing. Pages 17–18: 18 sample rows, quantity across variants unresolved. Check p. 43 ID."
+      "milestone": "Clarifications and equivalent requests · noon ET / 11 am CT",
+      "detail": "Excel form posted. Pages 9 and 19 differ on price evaluation. Page 27 requires native Excel on USB with separate sealed pricing. Written clarifications and equivalent requests due Dec 18 at 11 am CT / noon ET.",
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://www.matatransit.com/assets/2/6/RFP_010827AB_Uniform%2C_Workwear%2C___Accessories_Supply_.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Memphis MATA 010827AB uniforms",
+          "url": "https://www.matatransit.com/doing-business/",
+          "unavailable": false
+        },
+        {
+          "name": "Vendor application",
+          "url": "https://www.matatransit.com/assets/2/6/VENDOR_APPLICATION_FORM3.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Manual",
+          "url": "https://www.matatransit.com/assets/2/6/MATA_Procurement_Manual-Policy-Final_4.2.26.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Official Excel price proposal form",
+          "url": "https://www.matatransit.com/assets/2/6/010827AB_Price_Proposal_Form.xlsx",
+          "unavailable": false
+        }
+      ],
+      "revision": "2026-12-18-XLSX-4d78aab4",
+      "review": null,
+      "route": "Labeled sealed proposal + samples; separate sealed pricing with native Excel on USB"
     },
     "ES-027": {
       "check": "Full review complete: IFB 84/84 pages plus the single pricing-workbook tab. Clarify selected-line bidding, case-price formulas, two AFIA no-substitution conflicts, the missing mop UOM and obsolete p. 1 dates before pricing.",
@@ -2163,6 +2195,12 @@
         "volume": "RFQ p. 4 §1(b): one-time 150 each despite annual table heading. No recurring commitment; partial award possible (§7).",
         "evidence": "City listing: RFQ pp. 1–4, A1 p. 1, CORI, REAP and wage forms p. 1 each, MWBE pp. 1–2. A1 header reads 8883-J7; confirm applicability before signature."
       }
+    },
+    "undefined": {
+      "next": "",
+      "milestone": "",
+      "action": "Check posted answers on local fittings and subcontracting. Verify the complete price sheet.",
+      "detail": "Nonlocal suppliers must offer a Greenville-area fitting location. Three similar references; subcontracting needs approval. Two delivery cycles per month. Dec 17 question window elapsed."
     }
   }
 }
