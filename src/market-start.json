@@ -1,0 +1,5924 @@
+{
+ "ny": {
+  "read": 1000,
+  "awards": 714,
+  "one": 0,
+  "singleCompliant": 0,
+  "matched": 26,
+  "limited": true,
+  "items": [
+   {
+    "id": "20261202013",
+    "buyer": "Administration for Children's Services",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20261202013",
+    "event": "06827W0020001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20261027032",
+    "buyer": "Housing Authority",
+    "kind": "Solicitation",
+    "posted": "2026-11-06",
+    "until": null,
+    "due": "2026-11-20",
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20261027032",
+    "event": "528370",
+    "method": "Sealed competition"
+   },
+   {
+    "id": "20261019032",
+    "buyer": "Citywide Administrative Services",
+    "kind": "Award",
+    "posted": "2026-10-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20261019032",
+    "event": "85627W0065001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260910015",
+    "buyer": "Environmental Protection",
+    "kind": "Award",
+    "posted": "2026-09-16",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260910015",
+    "event": "82627W0002001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260825018",
+    "buyer": "Citywide Administrative Services",
+    "kind": "Solicitation",
+    "posted": "2026-09-02",
+    "until": null,
+    "due": "2026-11-09",
+    "groups": [
+     "Election supplies"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260825018",
+    "event": "85726B0065",
+    "method": "Sealed competition"
+   },
+   {
+    "id": "20260820018",
+    "buyer": "Environmental Protection",
+    "kind": "Intent",
+    "posted": "2026-08-28",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260820018",
+    "event": "7040001X",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260715031",
+    "buyer": "Office of the Mayor",
+    "kind": "Award",
+    "posted": "2026-07-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260715031",
+    "event": "00226W0016001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260702015",
+    "buyer": "Small Business Services",
+    "kind": "Award",
+    "posted": "2026-07-10",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260702015",
+    "event": "PR-26SBS33489",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260622035",
+    "buyer": "Youth and Community Development",
+    "kind": "Award",
+    "posted": "2026-06-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260622035",
+    "event": "26026W0030001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260602009",
+    "buyer": "Citywide Administrative Services",
+    "kind": "Award",
+    "posted": "2026-06-08",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260602009",
+    "event": "05625G0001001",
+    "method": null
+   },
+   {
+    "id": "20260526022",
+    "buyer": "Small Business Services",
+    "kind": "Award",
+    "posted": "2026-06-08",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260526022",
+    "event": "PR-26SBS33601",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260601018",
+    "buyer": "Administration for Children's Services",
+    "kind": "Award",
+    "posted": "2026-06-05",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260601018",
+    "event": "06826W0046001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260525001",
+    "buyer": "Administration for Children's Services",
+    "kind": "Award",
+    "posted": "2026-06-01",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260525001",
+    "event": "06826W0058001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260515026",
+    "buyer": "Emergency Management",
+    "kind": "Award",
+    "posted": "2026-05-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260515026",
+    "event": "01726W0002001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260511030",
+    "buyer": "Citywide Administrative Services",
+    "kind": "Award",
+    "posted": "2026-05-18",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260511030",
+    "event": "85626W0061001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260511013",
+    "buyer": "Youth and Community Development",
+    "kind": "Award",
+    "posted": "2026-05-15",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260511013",
+    "event": "26026W0016001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260511012",
+    "buyer": "Dept. of Social Svcs/Human Resources Administration",
+    "kind": "Award",
+    "posted": "2026-05-15",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260511012",
+    "event": "06926W0036001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260320027",
+    "buyer": "Parks and Recreation",
+    "kind": "Award",
+    "posted": "2026-03-27",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260320027",
+    "event": "84626W0023001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260319020",
+    "buyer": "Citywide Administrative Services",
+    "kind": "Award",
+    "posted": "2026-03-25",
+    "until": null,
+    "due": null,
+    "groups": [
+     "School supplies & kits"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260319020",
+    "event": "85626W0038001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20260309004",
+    "buyer": "Parks and Recreation",
+    "kind": "Award",
+    "posted": "2026-03-13",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20260309004",
+    "event": "84626S0007001",
+    "method": "Sole source"
+   },
+   {
+    "id": "20251231018",
+    "buyer": "Taxi and Limousine Commission",
+    "kind": "Award",
+    "posted": "2026-01-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Awards & insignia"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20251231018",
+    "event": "15626W0008001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20251211007",
+    "buyer": "Health and Mental Hygiene",
+    "kind": "Award",
+    "posted": "2025-12-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20251211007",
+    "event": "81623S0001001R001",
+    "method": null
+   },
+   {
+    "id": "20250918009",
+    "buyer": "Parks and Recreation",
+    "kind": "Intent",
+    "posted": "2025-09-24",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20250918009",
+    "event": "84626Y0482",
+    "method": null
+   },
+   {
+    "id": "20250916022",
+    "buyer": "Police Department",
+    "kind": "Solicitation",
+    "posted": "2025-09-23",
+    "until": null,
+    "due": "2025-10-22",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20250916022",
+    "event": "ES#056-24-2025",
+    "method": "Sealed competition"
+   },
+   {
+    "id": "20250916015",
+    "buyer": "Police Department",
+    "kind": "Award",
+    "posted": "2025-09-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Institutional bags"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20250916015",
+    "event": "05626W0001001",
+    "method": "Small purchase"
+   },
+   {
+    "id": "20250829003",
+    "buyer": "Citywide Administrative Services",
+    "kind": "Award",
+    "posted": "2025-09-08",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=1000&%24where=section_name%3D%27Procurement%27+AND+category_description%3D%27Goods%27&request_id=20250829003",
+    "event": "85725B0015002",
+    "method": "Sealed competition"
+   }
+  ],
+  "hash": "ad02beeb0436d21f851c7cc422f02057b3bea4ad04ec466df1379516bacdceab",
+  "checked": "2026-12-18T20:29:12.000Z"
+ },
+ "md": {
+  "read": 2398,
+  "awards": 0,
+  "one": 0,
+  "singleCompliant": 0,
+  "matched": 15,
+  "limited": false,
+  "items": [
+   {
+    "id": "1160340",
+    "buyer": "Department of Recreation",
+    "kind": "Contract",
+    "posted": "2023-12-28",
+    "until": "2026-12-27",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1160340",
+    "option": "2026-12-27"
+   },
+   {
+    "id": "1163696",
+    "buyer": "Fire & Rescue Services",
+    "kind": "Contract",
+    "posted": "2024-01-19",
+    "until": "2027-01-18",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1163696",
+    "option": "2027-01-18"
+   },
+   {
+    "id": "1168290",
+    "buyer": "Department of Recreation",
+    "kind": "Contract",
+    "posted": "2024-03-29",
+    "until": "2027-03-28",
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1168290",
+    "option": "2027-03-28"
+   },
+   {
+    "id": "1192473",
+    "buyer": "Department of Transportation",
+    "kind": "Contract",
+    "posted": "2026-04-01",
+    "until": "2027-03-31",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1192473",
+    "option": "2031-03-31"
+   },
+   {
+    "id": "1149885",
+    "buyer": "Department of General Services",
+    "kind": "Contract",
+    "posted": "2023-05-01",
+    "until": "2027-04-30",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1149885",
+    "option": "2027-04-30"
+   },
+   {
+    "id": "1139273",
+    "buyer": "Fire & Rescue Services",
+    "kind": "Contract",
+    "posted": "2023-05-23",
+    "until": "2027-05-22",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1139273",
+    "option": "2026-05-22"
+   },
+   {
+    "id": "1167479",
+    "buyer": "Department of Correction & Rehabilitation",
+    "kind": "Contract",
+    "posted": "2024-07-24",
+    "until": "2027-07-23",
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1167479",
+    "option": "2027-07-23"
+   },
+   {
+    "id": "1180759",
+    "buyer": "Police",
+    "kind": "Contract",
+    "posted": "2025-08-26",
+    "until": "2027-08-25",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1180759",
+    "option": "2028-08-25"
+   },
+   {
+    "id": "1194059",
+    "buyer": "Department of Recreation",
+    "kind": "Contract",
+    "posted": "2026-09-03",
+    "until": "2027-09-02",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1194059",
+    "option": "2029-09-02"
+   },
+   {
+    "id": "1164372",
+    "buyer": "Police",
+    "kind": "Contract",
+    "posted": "2024-09-17",
+    "until": "2027-09-16",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1164372",
+    "option": "2027-09-16"
+   },
+   {
+    "id": "1189083",
+    "buyer": "Police",
+    "kind": "Contract",
+    "posted": "2025-10-15",
+    "until": "2027-10-14",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1189083",
+    "option": "2028-10-14"
+   },
+   {
+    "id": "1190311",
+    "buyer": "Department of General Services",
+    "kind": "Contract",
+    "posted": "2026-11-09",
+    "until": "2027-11-08",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1190311",
+    "option": "2029-11-08"
+   },
+   {
+    "id": "1172325",
+    "buyer": "Department of Recreation",
+    "kind": "Contract",
+    "posted": "2024-12-18",
+    "until": "2027-12-17",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1172325",
+    "option": "2027-12-17"
+   },
+   {
+    "id": "1188725",
+    "buyer": "Fire & Rescue Services",
+    "kind": "Contract",
+    "posted": "2025-12-23",
+    "until": "2027-12-22",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1188725",
+    "option": "2028-12-22"
+   },
+   {
+    "id": "1188829",
+    "buyer": "Department of Recreation",
+    "kind": "Contract",
+    "posted": "2026-02-02",
+    "until": "2028-02-01",
+    "due": null,
+    "groups": [
+     "Awards & insignia"
+    ],
+    "href": "https://data.montgomerycountymd.gov/resource/vmu2-pnrc.json?%24select=contractno%2Ccontractdesc%2Cdeptname%2Cexecution%2Cexpiration%2Cextend%2Ccontracttype&%24order=expiration%2Ccontractno&%24limit=4000&contractno=1188829",
+    "option": "2029-02-01"
+   }
+  ],
+  "hash": "017983e258fa97ea6422b746faaf2fe73b2107fe4333d5b79f13cfd8dad18822",
+  "checked": "2026-12-18T20:29:12.000Z"
+ },
+ "austin": {
+  "read": 1000,
+  "awards": 0,
+  "one": 0,
+  "singleCompliant": 0,
+  "matched": 34,
+  "limited": true,
+  "items": [
+   {
+    "id": "DO850026103002784",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-30",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO850026103002784",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO860026103002798",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-30",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860026103002798",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO860026103002847",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-30",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860026103002847",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO620026102902764",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-29",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620026102902764",
+    "label": "Surface-Active Agents: Emulsifiers, Wetting Agents",
+    "code": "19285",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026102902717",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-29",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026102902717",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO560026102702608",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-27",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO560026102702608",
+    "label": "ACCESSORIES FOR LAPTOP COMPUTER",
+    "code": "2045405",
+    "unit": "EA",
+    "qty": 1,
+    "unitPrice": 20.62
+   },
+   {
+    "id": "DO860026102702603",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-27",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860026102702603",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO860026102702624",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-27",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860026102702624",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026102602478",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026102602478",
+    "label": "Police Protection Equipment (Body Armor and Riot S",
+    "code": "68008",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026102102308",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026102102308",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026102102311",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026102102311",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO910026102002208",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO910026102002208",
+    "label": "Novelties and Advertising Specialty Products",
+    "code": "03752",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "PO860026102100128",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO860026102100128",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO600026102002154",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO600026102002154",
+    "label": "Novelties and Advertising Specialty Products",
+    "code": "03752",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026102002257",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026102002257",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO870026102002182",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026102002182",
+    "label": null,
+    "code": "2007283",
+    "unit": "EA",
+    "qty": 1,
+    "unitPrice": 84
+   },
+   {
+    "id": "DO870026102002182",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026102002182",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 3,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO870026102002182",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026102002182",
+    "label": null,
+    "code": "2007283",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 84
+   },
+   {
+    "id": "DO870026102002182",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026102002182",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 91
+   },
+   {
+    "id": "PO860026102000114",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO860026102000114",
+    "label": "SHIRTS, TEE",
+    "code": "2007078",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO620026101902060",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-19",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620026101902060",
+    "label": "Impact Tools, Air Powered (Not Road Building)",
+    "code": "54523",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO620026101902125",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-19",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620026101902125",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 1000,
+    "unitPrice": 1.34
+   },
+   {
+    "id": "DO620026101902125",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-19",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620026101902125",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 3400,
+    "unitPrice": 1.15
+   },
+   {
+    "id": "DO620026101902125",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-19",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620026101902125",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 4100,
+    "unitPrice": 0.76
+   },
+   {
+    "id": "DO150026101602050",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-16",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO150026101602050",
+    "label": "Novelties and Advertising Specialty Products",
+    "code": "03752",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO850026101501952",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-15",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO850026101501952",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026101401857",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026101401857",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026101401865",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026101401865",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026101401869",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026101401869",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026101401872",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026101401872",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026101401875",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026101401875",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO750026101401879",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750026101401879",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO820026101301675",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO820026101301675",
+    "label": "Impact Tools, Air Powered (Not Road Building)",
+    "code": "54523",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   },
+   {
+    "id": "DO530026101301788",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-13",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO530026101301788",
+    "label": "Work Clothes",
+    "code": "20092",
+    "unit": null,
+    "qty": null,
+    "unitPrice": null
+   }
+  ],
+  "hash": "bc6e949eb7ea8305561ebfe6f5dd56058852a98eaebe8ba603867e5befe06823",
+  "checked": "2026-12-18T20:29:12.000Z"
+ },
+ "prices": {
+  "read": 250,
+  "awards": 0,
+  "one": 0,
+  "singleCompliant": 0,
+  "matched": 212,
+  "limited": true,
+  "items": [
+   {
+    "id": "DO870026102002182",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026102002182",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO870026102002182",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026102002182",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 3,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO870026102002182",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026102002182",
+    "label": null,
+    "code": "2007283",
+    "unit": "EA",
+    "qty": 1,
+    "unitPrice": 84
+   },
+   {
+    "id": "DO870026102002182",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026102002182",
+    "label": null,
+    "code": "2007283",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 84
+   },
+   {
+    "id": "DO620026101902125",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-19",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620026101902125",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 4100,
+    "unitPrice": 0.76
+   },
+   {
+    "id": "DO620026101902125",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-19",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620026101902125",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 3400,
+    "unitPrice": 1.15
+   },
+   {
+    "id": "DO620026101902125",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-19",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620026101902125",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 1000,
+    "unitPrice": 1.34
+   },
+   {
+    "id": "DO860026100601003",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-06",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860026100601003",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 81,
+    "unitPrice": 16.54
+   },
+   {
+    "id": "DO860026100601003",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-06",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860026100601003",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 11,
+    "unitPrice": 18.54
+   },
+   {
+    "id": "DO860026100601003",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-10-06",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860026100601003",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 20.54
+   },
+   {
+    "id": "PO810026091701814",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-09-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO810026091701814",
+    "label": "DECALS, WINDOW",
+    "code": "2553091",
+    "unit": "BOX",
+    "qty": 1,
+    "unitPrice": 860
+   },
+   {
+    "id": "DO220026090915507",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-09-09",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO220026090915507",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 8,
+    "unitPrice": 20.9
+   },
+   {
+    "id": "DO220026090915507",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-09-09",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO220026090915507",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 34.12
+   },
+   {
+    "id": "DO220026090915507",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-09-09",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO220026090915507",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 15,
+    "unitPrice": 34.3
+   },
+   {
+    "id": "DO220026090915507",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-09-09",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO220026090915507",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 10,
+    "unitPrice": 64.49
+   },
+   {
+    "id": "DO220026090915507",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-09-09",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO220026090915507",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 15,
+    "unitPrice": 68.75
+   },
+   {
+    "id": "DO870026072113458",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-07-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026072113458",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO870026072113458",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-07-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026072113458",
+    "label": null,
+    "code": "2007283",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 84
+   },
+   {
+    "id": "DO860026070812983",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-07-08",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860026070812983",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20000",
+    "unit": "EA",
+    "qty": 10,
+    "unitPrice": 16
+   },
+   {
+    "id": "DO860026070812983",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-07-08",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860026070812983",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20000",
+    "unit": "EA",
+    "qty": 10,
+    "unitPrice": 24
+   },
+   {
+    "id": "DO860026070812983",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-07-08",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860026070812983",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20000",
+    "unit": "EA",
+    "qty": 20,
+    "unitPrice": 28
+   },
+   {
+    "id": "DO870026061212018",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-06-12",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026061212018",
+    "label": null,
+    "code": "2007283",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 84
+   },
+   {
+    "id": "DO870026060411572",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-06-04",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026060411572",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 3,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO870026060411572",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-06-04",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026060411572",
+    "label": null,
+    "code": "2007283",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 84
+   },
+   {
+    "id": "DO870026051910850",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-05-19",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026051910850",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO870026051210567",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-05-13",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026051210567",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO870026022607421",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-02-27",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026022607421",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO870026020206308",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-02-03",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026020206308",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO870026012606022",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2026-01-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870026012606022",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO850025121904773",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-12-29",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO850025121904773",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 6085.24
+   },
+   {
+    "id": "DO750025111703427",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-11-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750025111703427",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 50831.26,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO860025111703447",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-11-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860025111703447",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20000",
+    "unit": "EA",
+    "qty": 40,
+    "unitPrice": 16
+   },
+   {
+    "id": "DO860025111703447",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-11-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860025111703447",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20000",
+    "unit": "EA",
+    "qty": 190,
+    "unitPrice": 16
+   },
+   {
+    "id": "DO860025111703447",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-11-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860025111703447",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20000",
+    "unit": "EA",
+    "qty": 150,
+    "unitPrice": 24
+   },
+   {
+    "id": "DO860025111703447",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-11-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860025111703447",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20000",
+    "unit": "EA",
+    "qty": 595,
+    "unitPrice": 27
+   },
+   {
+    "id": "DO860025111703447",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-11-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO860025111703447",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20000",
+    "unit": "EA",
+    "qty": 70,
+    "unitPrice": 28
+   },
+   {
+    "id": "DO870025111303298",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-11-13",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870025111303298",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO750025103102654",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-10-31",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750025103102654",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 11286.61,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO750025103102661",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-10-31",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750025103102661",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 32246.3,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO750025102702195",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-10-27",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750025102702195",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 344337.56,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO750025102702196",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-10-27",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750025102702196",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 42962.9,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO750025102702198",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-10-27",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750025102702198",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 34401.52,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO750025102702199",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-10-27",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750025102702199",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 27592.57,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO620025102201942",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-10-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620025102201942",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 4100,
+    "unitPrice": 0.76
+   },
+   {
+    "id": "DO620025102201942",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-10-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620025102201942",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 3400,
+    "unitPrice": 1.15
+   },
+   {
+    "id": "DO620025102201942",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-10-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620025102201942",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 1000,
+    "unitPrice": 1.34
+   },
+   {
+    "id": "PO220025092401968",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-09-24",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO220025092401968",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "0377800",
+    "unit": "EA",
+    "qty": 100,
+    "unitPrice": 20.22
+   },
+   {
+    "id": "PO870025090401882",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-09-04",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870025090401882",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 16,
+    "unitPrice": 272.65
+   },
+   {
+    "id": "PO810025082901871",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-08-29",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO810025082901871",
+    "label": "DECALS, WINDOW",
+    "code": "2553091",
+    "unit": "BOX",
+    "qty": 1,
+    "unitPrice": 850
+   },
+   {
+    "id": "DO870025052310176",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-05-23",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870025052310176",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO620025041809019",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-04-18",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620025041809019",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 1000,
+    "unitPrice": 1.34
+   },
+   {
+    "id": "DO870025031907816",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-03-19",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870025031907816",
+    "label": null,
+    "code": "2007271",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 91
+   },
+   {
+    "id": "DO870025031907816",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-03-19",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870025031907816",
+    "label": null,
+    "code": "2007283",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 84
+   },
+   {
+    "id": "CTM1100MAX218021",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-01-24",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CTM1100MAX218021",
+    "label": "Uniforms, Arc Rated for Electrical Work",
+    "code": "20091",
+    "unit": "KIT",
+    "qty": 2,
+    "unitPrice": 2050
+   },
+   {
+    "id": "CTM1100MAX218021",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-01-24",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CTM1100MAX218021",
+    "label": "Uniforms, Arc Rated for Electrical Work",
+    "code": "20091",
+    "unit": "KIT",
+    "qty": 3,
+    "unitPrice": 2050
+   },
+   {
+    "id": "CTM1100MAX218021",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-01-24",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CTM1100MAX218021",
+    "label": "Uniforms, Arc Rated for Electrical Work",
+    "code": "20091",
+    "unit": "KIT",
+    "qty": 17,
+    "unitPrice": 2050
+   },
+   {
+    "id": "DO620025011605411",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-01-16",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620025011605411",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 500,
+    "unitPrice": 0.76
+   },
+   {
+    "id": "DO620025011605411",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2025-01-16",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620025011605411",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 500,
+    "unitPrice": 1.15
+   },
+   {
+    "id": "CT870024112200080",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-11-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870024112200080",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 22,
+    "unitPrice": 287.85
+   },
+   {
+    "id": "CT870024112200080",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-11-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870024112200080",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 22,
+    "unitPrice": 303.05
+   },
+   {
+    "id": "DO620024110703026",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-11-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620024110703026",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 4000,
+    "unitPrice": 0.76
+   },
+   {
+    "id": "DO620024110703026",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-11-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO620024110703026",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 1000,
+    "unitPrice": 1.34
+   },
+   {
+    "id": "DO750024101701732",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-10-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750024101701732",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 357177.03,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO750024101701744",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-10-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750024101701744",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 36794.15,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO750024101701779",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-10-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750024101701779",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 34524.24,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO750024101701781",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-10-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750024101701781",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 29745.91,
+    "unitPrice": 1
+   },
+   {
+    "id": "PO810024100400042",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-10-04",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO810024100400042",
+    "label": "DECALS, VEHICLE",
+    "code": "2553088",
+    "unit": "EA",
+    "qty": 1250,
+    "unitPrice": 0.74
+   },
+   {
+    "id": "PO870024080502170",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-08-05",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870024080502170",
+    "label": "LANYARDS, ID BADGE, BREAKAWAY TYPE, HOOK FASTENER",
+    "code": "0804440",
+    "unit": "EA",
+    "qty": 200,
+    "unitPrice": 2.21
+   },
+   {
+    "id": "PO870024060401774",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-06-04",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870024060401774",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 129.52
+   },
+   {
+    "id": "PO870024060401774",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-06-04",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870024060401774",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 208.04
+   },
+   {
+    "id": "PO870024052301706",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-05-23",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870024052301706",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 22,
+    "unitPrice": 126.46
+   },
+   {
+    "id": "CT870024020700255",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-02-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870024020700255",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 18,
+    "unitPrice": 354.99
+   },
+   {
+    "id": "CT870024020700255",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-02-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870024020700255",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 18,
+    "unitPrice": 424.99
+   },
+   {
+    "id": "DO240024011605098",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-01-16",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240024011605098",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 3500,
+    "unitPrice": 0.46
+   },
+   {
+    "id": "DO240024011605098",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-01-16",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240024011605098",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 3500,
+    "unitPrice": 0.6
+   },
+   {
+    "id": "DO240024011605098",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-01-16",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240024011605098",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 500,
+    "unitPrice": 0.8
+   },
+   {
+    "id": "DO750024010504808",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2024-01-05",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750024010504808",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 20251.91,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO220023121404123",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-12-15",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO220023121404123",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 10,
+    "unitPrice": 7.22
+   },
+   {
+    "id": "DO220023121404123",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-12-15",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO220023121404123",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 30,
+    "unitPrice": 21.96
+   },
+   {
+    "id": "DO220023121404123",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-12-15",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO220023121404123",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 10,
+    "unitPrice": 79.2
+   },
+   {
+    "id": "DO750023121204004",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-12-12",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750023121204004",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 318389.43,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO750023121204011",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-12-12",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750023121204011",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 23061.47,
+    "unitPrice": 1
+   },
+   {
+    "id": "DO750023121204013",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-12-12",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO750023121204013",
+    "label": "Recycled Janitorial Supplies",
+    "code": "48576",
+    "unit": "EA",
+    "qty": 23737.12,
+    "unitPrice": 1
+   },
+   {
+    "id": "PO810023112100465",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-11-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO810023112100465",
+    "label": "LANYARDS, ID BADGE, BREAKAWAY TYPE, HOOK FASTENER",
+    "code": "0804440",
+    "unit": "EA",
+    "qty": 5000,
+    "unitPrice": 0.36
+   },
+   {
+    "id": "PO810023092202618",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO810023092202618",
+    "label": "DECALS, VEHICLE",
+    "code": "2553088",
+    "unit": "EA",
+    "qty": 1500,
+    "unitPrice": 0.66
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 15,
+    "unitPrice": 4.64
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 25,
+    "unitPrice": 4.64
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 45,
+    "unitPrice": 4.64
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 58,
+    "unitPrice": 4.64
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 35,
+    "unitPrice": 6.46
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 5,
+    "unitPrice": 7.67
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 10,
+    "unitPrice": 7.67
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 14,
+    "unitPrice": 7.67
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 15,
+    "unitPrice": 8.88
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 25,
+    "unitPrice": 8.88
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 20,
+    "unitPrice": 9.63
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Cotton",
+    "code": "20086",
+    "unit": "EA",
+    "qty": 146,
+    "unitPrice": 10.91
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Synthetic Fabric",
+    "code": "20087",
+    "unit": "EA",
+    "qty": 20,
+    "unitPrice": 5.29
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Synthetic Fabric",
+    "code": "20087",
+    "unit": "EA",
+    "qty": 45,
+    "unitPrice": 5.29
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Synthetic Fabric",
+    "code": "20087",
+    "unit": "EA",
+    "qty": 15,
+    "unitPrice": 7.08
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Synthetic Fabric",
+    "code": "20087",
+    "unit": "EA",
+    "qty": 30,
+    "unitPrice": 7.33
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Synthetic Fabric",
+    "code": "20087",
+    "unit": "EA",
+    "qty": 20,
+    "unitPrice": 8.28
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Synthetic Fabric",
+    "code": "20087",
+    "unit": "EA",
+    "qty": 10,
+    "unitPrice": 8.65
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Synthetic Fabric",
+    "code": "20087",
+    "unit": "EA",
+    "qty": 30,
+    "unitPrice": 9.48
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Synthetic Fabric",
+    "code": "20087",
+    "unit": "EA",
+    "qty": 20,
+    "unitPrice": 10.68
+   },
+   {
+    "id": "CT780023090800729",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT780023090800729",
+    "label": "Uniforms, Synthetic Fabric",
+    "code": "20087",
+    "unit": "EA",
+    "qty": 15,
+    "unitPrice": 11.88
+   },
+   {
+    "id": "PO870023091302556",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-13",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870023091302556",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 500,
+    "unitPrice": 2.37
+   },
+   {
+    "id": "PO870023091302556",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-09-13",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870023091302556",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 500,
+    "unitPrice": 3.07
+   },
+   {
+    "id": "CT870023082900682",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-08-29",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023082900682",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 18,
+    "unitPrice": 280.25
+   },
+   {
+    "id": "CT870023082900682",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-08-29",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023082900682",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 18,
+    "unitPrice": 285.95
+   },
+   {
+    "id": "CT870023040700346",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-04-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023040700346",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 1,
+    "unitPrice": 9.69
+   },
+   {
+    "id": "CT870023040700346",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-04-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023040700346",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 9.69
+   },
+   {
+    "id": "CT870023040700346",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-04-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023040700346",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 7,
+    "unitPrice": 9.69
+   },
+   {
+    "id": "CT870023040700346",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-04-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023040700346",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 6,
+    "unitPrice": 30.56
+   },
+   {
+    "id": "CT870023040700346",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-04-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023040700346",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 66,
+    "unitPrice": 30.56
+   },
+   {
+    "id": "CT870023040700346",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-04-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023040700346",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 72,
+    "unitPrice": 31.61
+   },
+   {
+    "id": "CT870023040700346",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-04-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023040700346",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 72,
+    "unitPrice": 31.75
+   },
+   {
+    "id": "CT870023040700346",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-04-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023040700346",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 12,
+    "unitPrice": 102.35
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 19
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 25
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms",
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 25
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 25
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 34
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 3,
+    "unitPrice": 39
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 1,
+    "unitPrice": 50
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 60
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 3,
+    "unitPrice": 60
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 80
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 125
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 225
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 375
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 425
+   },
+   {
+    "id": "CT870023031400285A",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870023031400285A",
+    "label": "UNIFORMS, WOOLEN: BAND, FIRE, GUARD, POLICE, SERVI",
+    "code": "20075",
+    "unit": "EA",
+    "qty": 1,
+    "unitPrice": 1990
+   },
+   {
+    "id": "PO810023030301094",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-03-03",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO810023030301094",
+    "label": "LANYARDS, ID BADGE, BREAKAWAY TYPE, HOOK FASTENER",
+    "code": "0804440",
+    "unit": "EA",
+    "qty": 6500,
+    "unitPrice": 0.36
+   },
+   {
+    "id": "DO870023022405723",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-02-24",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870023022405723",
+    "label": "CLOTHING: TROUSERS, SUPV AND UNIFORM",
+    "code": "20072",
+    "unit": "EA",
+    "qty": 6,
+    "unitPrice": 194.9
+   },
+   {
+    "id": "PO240023022401039",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-02-24",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO240023022401039",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 750,
+    "unitPrice": 0.58
+   },
+   {
+    "id": "DO240023010904185",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2023-01-09",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240023010904185",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 4000,
+    "unitPrice": 0.44
+   },
+   {
+    "id": "PO870022112900457",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-11-29",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods",
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022112900457",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 50000,
+    "unitPrice": 0.0245
+   },
+   {
+    "id": "PO870022112900457",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-11-29",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022112900457",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 1,
+    "unitPrice": 175
+   },
+   {
+    "id": "DO870022111802698",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-11-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870022111802698",
+    "label": "CLOTHING: TROUSERS, SUPV AND UNIFORM",
+    "code": "20072",
+    "unit": "EA",
+    "qty": 3,
+    "unitPrice": 194.9
+   },
+   {
+    "id": "DO870022111802698",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-11-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870022111802698",
+    "label": "CLOTHING: TROUSERS, SUPV AND UNIFORM",
+    "code": "20072",
+    "unit": "EA",
+    "qty": 33,
+    "unitPrice": 194.9
+   },
+   {
+    "id": "CT630022111700085",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-11-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Bags & backpacks",
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT630022111700085",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 600,
+    "unitPrice": 4.35
+   },
+   {
+    "id": "CT630022111700085",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-11-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms",
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT630022111700085",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 32,
+    "unitPrice": 6.84
+   },
+   {
+    "id": "CT630022111700085",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-11-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms",
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT630022111700085",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 520,
+    "unitPrice": 6.84
+   },
+   {
+    "id": "CT630022111700085",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-11-17",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms",
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT630022111700085",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 48,
+    "unitPrice": 7.99
+   },
+   {
+    "id": "PO810022101400106",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-10-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO810022101400106",
+    "label": "DECALS, VEHICLE",
+    "code": "2553088",
+    "unit": "EA",
+    "qty": 250,
+    "unitPrice": 0.61
+   },
+   {
+    "id": "PO810022101400106",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-10-14",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO810022101400106",
+    "label": "DECALS, VEHICLE",
+    "code": "2553088",
+    "unit": "EA",
+    "qty": 500,
+    "unitPrice": 0.61
+   },
+   {
+    "id": "PO870022081102362",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-08-11",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022081102362",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 700,
+    "unitPrice": 2.15
+   },
+   {
+    "id": "PO870022081102362",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-08-11",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022081102362",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 500,
+    "unitPrice": 2.58
+   },
+   {
+    "id": "DO240022072510195",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-25",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240022072510195",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 250,
+    "unitPrice": 0.4
+   },
+   {
+    "id": "PO870022072102176",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022072102176",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 256.68
+   },
+   {
+    "id": "PO870022072102176",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022072102176",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 262.2
+   },
+   {
+    "id": "CT530022071800722",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-18",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530022071800722",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 3500,
+    "unitPrice": 0.24
+   },
+   {
+    "id": "CT530022071800722",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-18",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530022071800722",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 3500,
+    "unitPrice": 0.72
+   },
+   {
+    "id": "CT530022071800722",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-18",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530022071800722",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 3500,
+    "unitPrice": 0.79
+   },
+   {
+    "id": "CT530022071800722",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-18",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530022071800722",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 3500,
+    "unitPrice": 0.8
+   },
+   {
+    "id": "CT530022071800722",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-18",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Bags & backpacks",
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530022071800722",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 3500,
+    "unitPrice": 1.4
+   },
+   {
+    "id": "CT530022071800722",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-18",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530022071800722",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 3500,
+    "unitPrice": 1.51
+   },
+   {
+    "id": "CT530022071800722",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-18",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530022071800722",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 1750,
+    "unitPrice": 1.57
+   },
+   {
+    "id": "CT530022071800722",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-18",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Bags & backpacks",
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530022071800722",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 500,
+    "unitPrice": 2.05
+   },
+   {
+    "id": "PO870022070602075",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-06",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022070602075",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 249.32
+   },
+   {
+    "id": "PO870022070602075",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-07-06",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022070602075",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 254.84
+   },
+   {
+    "id": "CT870022061000632",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-06-10",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870022061000632",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 16,
+    "unitPrice": 249.32
+   },
+   {
+    "id": "CT870022061000632",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-06-10",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT870022061000632",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 16,
+    "unitPrice": 254.84
+   },
+   {
+    "id": "DO240022042207207",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240022042207207",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 200,
+    "unitPrice": 0.4
+   },
+   {
+    "id": "DO240022042207207",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240022042207207",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 500,
+    "unitPrice": 0.4
+   },
+   {
+    "id": "DO240022042207207",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240022042207207",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 400,
+    "unitPrice": 0.53
+   },
+   {
+    "id": "DO240022042207207",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240022042207207",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 400,
+    "unitPrice": 0.59
+   },
+   {
+    "id": "DO240022042207207",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240022042207207",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 900,
+    "unitPrice": 0.59
+   },
+   {
+    "id": "PO870022042001546",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022042001546",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 249.32
+   },
+   {
+    "id": "PO870022042001546",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-20",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022042001546",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 2,
+    "unitPrice": 254.84
+   },
+   {
+    "id": "DO910022040506666",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-05",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO910022040506666",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 660,
+    "unitPrice": 7.39
+   },
+   {
+    "id": "DO910022040506666",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-05",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO910022040506666",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 140,
+    "unitPrice": 8.39
+   },
+   {
+    "id": "DO910022040506666",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-05",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO910022040506666",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 80,
+    "unitPrice": 9.55
+   },
+   {
+    "id": "DO910022040506666",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-05",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO910022040506666",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 6,
+    "unitPrice": 10
+   },
+   {
+    "id": "DO910022040506666",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-05",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO910022040506666",
+    "label": "CLOTHING: ATHLETIC / CASUAL / DRESS / UNIFORM / WTHR / WORK",
+    "code": "20003",
+    "unit": "EA",
+    "qty": 20,
+    "unitPrice": 10.8
+   },
+   {
+    "id": "CT150022040400487",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-04-04",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT150022040400487",
+    "label": "Bags and Liners, Plastic: Garbage Can Liners, Jani",
+    "code": "66524",
+    "unit": "EA",
+    "qty": 23250,
+    "unitPrice": 0.21
+   },
+   {
+    "id": "PO870022012600919",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-01-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022012600919",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 249.32
+   },
+   {
+    "id": "PO870022012600919",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-01-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870022012600919",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 254.84
+   },
+   {
+    "id": "PO810022012100873",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2022-01-21",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO810022012100873",
+    "label": "Bags and Liners, Plastic: Garbage Can Liners, Jani",
+    "code": "66524",
+    "unit": "CASE",
+    "qty": 17,
+    "unitPrice": 15.35
+   },
+   {
+    "id": "DO870021112402721",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-11-24",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870021112402721",
+    "label": "CLOTHING: TROUSERS, SUPV AND UNIFORM",
+    "code": "20072",
+    "unit": "EA",
+    "qty": 6,
+    "unitPrice": 194.9
+   },
+   {
+    "id": "DO870021112402721",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-11-24",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870021112402721",
+    "label": "CLOTHING: TROUSERS, SUPV AND UNIFORM",
+    "code": "20072",
+    "unit": "EA",
+    "qty": 24,
+    "unitPrice": 194.9
+   },
+   {
+    "id": "DO240021112202633",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-11-22",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240021112202633",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 1700,
+    "unitPrice": 0.93
+   },
+   {
+    "id": "PO810021110500340",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-11-05",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO810021110500340",
+    "label": "LANYARDS, ID BADGE, BREAKAWAY TYPE, HOOK FASTENER",
+    "code": "0804440",
+    "unit": "EA",
+    "qty": 5000,
+    "unitPrice": 0.36
+   },
+   {
+    "id": "DO240021102601579",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-10-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240021102601579",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 400,
+    "unitPrice": 0.98
+   },
+   {
+    "id": "DO240021100800783",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-10-08",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240021100800783",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "CNST",
+    "qty": 96,
+    "unitPrice": 1.75
+   },
+   {
+    "id": "DO870021100800806",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-10-08",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870021100800806",
+    "label": "CLOTHING: TROUSERS, SUPV AND UNIFORM",
+    "code": "20072",
+    "unit": "EA",
+    "qty": 3,
+    "unitPrice": 194.9
+   },
+   {
+    "id": "DO870021100700691",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-10-07",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870021100700691",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "EA",
+    "qty": 40000,
+    "unitPrice": 0.75
+   },
+   {
+    "id": "PO580021092702774",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-09-27",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO580021092702774",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 735,
+    "unitPrice": 4.39
+   },
+   {
+    "id": "DO870021092312535",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-09-23",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO870021092312535",
+    "label": "JANITORIAL SUPPLIES, GENERAL LINE",
+    "code": "48500",
+    "unit": "TUB",
+    "qty": 5000,
+    "unitPrice": 5.5
+   },
+   {
+    "id": "DO240021091012064",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-09-10",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240021091012064",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 2400,
+    "unitPrice": 0.4
+   },
+   {
+    "id": "DO240021091012064",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-09-10",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240021091012064",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 2600,
+    "unitPrice": 0.53
+   },
+   {
+    "id": "DO240021091012064",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-09-10",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240021091012064",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 2900,
+    "unitPrice": 0.59
+   },
+   {
+    "id": "DO240021091012064",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-09-10",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Labels & tags"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=DO240021091012064",
+    "label": "DECALS AND STAMPS",
+    "code": "25500",
+    "unit": "EA",
+    "qty": 550,
+    "unitPrice": 0.78
+   },
+   {
+    "id": "PO870021083002539",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-08-30",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870021083002539",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 233.68
+   },
+   {
+    "id": "PO870021083002539",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-08-30",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=PO870021083002539",
+    "label": "CLOTHING: POLICE UNIFORMS",
+    "code": "2007215",
+    "unit": "EA",
+    "qty": 4,
+    "unitPrice": 241.04
+   },
+   {
+    "id": "CT530021082400895",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-08-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530021082400895",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 2000,
+    "unitPrice": 0.3
+   },
+   {
+    "id": "CT530021082400895",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-08-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530021082400895",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 3500,
+    "unitPrice": 0.7
+   },
+   {
+    "id": "CT530021082400895",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-08-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Awards & insignia",
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530021082400895",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 600,
+    "unitPrice": 1.7
+   },
+   {
+    "id": "CT530021082400896",
+    "buyer": "Austin, TX",
+    "kind": "Purchase",
+    "posted": "2021-08-26",
+    "until": null,
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://data.austintexas.gov/resource/3ebq-e9iz.json?$select=purchase_order,award_date,commodity,commodity_description,unit_price,unit_of_measure,quantity&purchase_order=CT530021082400896",
+    "label": "Souvenirs: Promotional, Advertising, etc.",
+    "code": "03778",
+    "unit": "EA",
+    "qty": 5000,
+    "unitPrice": 0.12
+   }
+  ],
+  "hash": "7ea3b3dc3e3289475a43c9a30b57cac2104a224184831cc4ed3ff0e0831ce3f5",
+  "checked": "2026-12-18T20:36:38.000Z"
+ },
+ "fed": {
+  "read": 100,
+  "awards": 100,
+  "one": 0,
+  "singleCompliant": 0,
+  "matched": 100,
+  "limited": true,
+  "items": [
+   {
+    "id": "47QSWA27F0C0A",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-15",
+    "until": "2026-12-25",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0C0A_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSCC27F17KK",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-15",
+    "until": "2026-12-22",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F17KK_4732_47QSCC23A0002_4732"
+   },
+   {
+    "id": "47QSCC27F17KA",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-15",
+    "until": "2026-12-22",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F17KA_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F17D4",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-15",
+    "until": "2026-12-22",
+    "due": null,
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F17D4_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F17D1",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-15",
+    "until": "2026-12-22",
+    "due": null,
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F17D1_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F175A",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-15",
+    "until": "2026-12-22",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F175A_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F16XS",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-15",
+    "until": "2026-12-22",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F16XS_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F16V6",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-15",
+    "until": "2026-12-22",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F16V6_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F16RE",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-15",
+    "until": "2026-12-22",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F16RE_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSWA27F0BPG",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-14",
+    "until": "2026-12-24",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0BPG_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0BNC",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-14",
+    "until": "2026-12-24",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0BNC_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0BLS",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-14",
+    "until": "2026-12-24",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0BLS_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSSC27F2MB3",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-14",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSSC27F2MB3_4732_47QSWA22D0009_4732"
+   },
+   {
+    "id": "47QSSC27F2LZL",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-14",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSSC27F2LZL_4732_47QSWA22D0009_4732"
+   },
+   {
+    "id": "47QSCC27F16D5",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-14",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F16D5_4732_GS00F16120_4732"
+   },
+   {
+    "id": "47QSCC27F165Q",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-14",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F165Q_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F161D",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-13",
+    "until": "2026-12-20",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F161D_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F160T",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-13",
+    "until": "2026-12-20",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F160T_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSWA27F0BD1",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0BD1_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0BC6",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0BC6_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0BC5",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0BC5_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0B9A",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0B9A_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0B98",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0B98_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0B97",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0B97_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0B7J",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-21",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0B7J_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSSC27F2JCZ",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSSC27F2JCZ_4732_47QSWA22D0009_4732"
+   },
+   {
+    "id": "47QSSC27F2GW5",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSSC27F2GW5_4732_47QSWA22D0009_4732"
+   },
+   {
+    "id": "47QSCC27F15Q2",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F15Q2_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F15PN",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F15PN_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F15NN",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F15NN_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F15EE",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F15EE_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F15CQ",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F15CQ_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F15CD",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F15CD_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F15BZ",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F15BZ_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F15B4",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F15B4_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F15AD",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F15AD_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F1598",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F1598_4732_47QSCC23A0002_4732"
+   },
+   {
+    "id": "47QSCC27F14ZL",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F14ZL_4732_47QSCC23A0002_4732"
+   },
+   {
+    "id": "47QSCC27F14Z3",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F14Z3_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F14TV",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F14TV_4732_47QSCC23A0002_4732"
+   },
+   {
+    "id": "47QSCC27F14SE",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F14SE_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F14KK",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F14KK_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F14E3",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F14E3_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F14D3",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F14D3_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F149M",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-11",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F149M_4732_47QSCC21A0004_4732"
+   },
+   {
+    "id": "47QSCC27F141X",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-10",
+    "until": "2026-12-17",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F141X_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F1408",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-10",
+    "until": "2026-12-17",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F1408_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F13YU",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-10",
+    "until": "2026-12-17",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F13YU_4732_47QSCC23A0002_4732"
+   },
+   {
+    "id": "47QSCC27F13XM",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-16",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F13XM_4732_47QSCC23A0002_4732"
+   },
+   {
+    "id": "47QSWA27F0B0F",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-19",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0B0F_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0B0A",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-19",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0B0A_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0AZV",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-19",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0AZV_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0AZU",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-19",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0AZU_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0AVT",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-19",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0AVT_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0AVN",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-19",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0AVN_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSCC27F13VE",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-16",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F13VE_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F13VD",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-16",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F13VD_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F13MA",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-16",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F13MA_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F13JQ",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-16",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F13JQ_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F13F9",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-16",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F13F9_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F13C6",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-16",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F13C6_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F13AT",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-16",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F13AT_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F12KN",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-09",
+    "until": "2026-12-16",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F12KN_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSWA27F0AQ4",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0AQ4_4732_47QSWA23A0023_4732"
+   },
+   {
+    "id": "47QSWA27F0ALK",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-18",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0ALK_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSSC27F2C1X",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSSC27F2C1X_4732_47QSWA22D0009_4732"
+   },
+   {
+    "id": "47QSCC27F12FX",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F12FX_4732_47QSCC23A0002_4732"
+   },
+   {
+    "id": "47QSCC27F12AX",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F12AX_4732_47QSCC23A0002_4732"
+   },
+   {
+    "id": "47QSCC27F128H",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F128H_4732_47QSCC21A0004_4732"
+   },
+   {
+    "id": "47QSCC27F124A",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F124A_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F1249",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F1249_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F122H",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F122H_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F1212",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F1212_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F11YU",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F11YU_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F11VV",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F11VV_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F11JH",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F11JH_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F11A1",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-08",
+    "until": "2026-12-15",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F11A1_4732_47QSCC23A0002_4732"
+   },
+   {
+    "id": "47QSCC27F118T",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F118T_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSWA27F0AE7",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-17",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0AE7_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSSC27F2BTD",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSSC27F2BTD_4732_47QSWA22D0009_4732"
+   },
+   {
+    "id": "47QSCC27F1166",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F1166_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F1117",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F1117_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F110Q",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F110Q_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F1105",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F1105_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F10Y2",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F10Y2_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F10UT",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F10UT_4732_47QSCC23A0001_4732"
+   },
+   {
+    "id": "47QSCC27F10UQ",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F10UQ_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F10T2",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F10T2_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F10E5",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-07",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F10E5_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSWA27F0A8R",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0A8R_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0A8Q",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0A8Q_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0A8P",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0A8P_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSWA27F0A8M",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-14",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSWA27F0A8M_4732_47QSWA23A001P_4732"
+   },
+   {
+    "id": "47QSSC27F2921",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-11",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSSC27F2921_4732_47QSWA22D0009_4732"
+   },
+   {
+    "id": "47QSCC27F1008",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-11",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F1008_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F0ZXK",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-11",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F0ZXK_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F0ZQC",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-11",
+    "due": null,
+    "groups": [
+     "Promotional goods"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F0ZQC_4732_47QSCC21A0005_4732"
+   },
+   {
+    "id": "47QSCC27F0ZPK",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-11",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F0ZPK_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F0ZM4",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-11",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F0ZM4_4732_47QSCC26A0001_4732"
+   },
+   {
+    "id": "47QSCC27F0ZJQ",
+    "buyer": "General Services Administration",
+    "kind": "Award",
+    "posted": "2026-12-04",
+    "until": "2026-12-11",
+    "due": null,
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "href": "https://www.usaspending.gov/award/CONT_AWD_47QSCC27F0ZJQ_4732_47QSCC21A0005_4732"
+   }
+  ],
+  "hash": "d66c55ce0b6efe5f6d6adb5a56f40ce93c65a31b9a971fbff058c9423d76d7ac",
+  "checked": "2026-12-18T20:29:12.000Z"
+ },
+ "mke2024": {
+  "read": 143,
+  "awards": 105,
+  "one": 12,
+  "singleCompliant": 10,
+  "matched": 5,
+  "limited": false,
+  "items": [
+   {
+    "id": "Bid 20125",
+    "buyer": "Milwaukee",
+    "kind": "Award",
+    "signal": null,
+    "href": null,
+    "groups": [
+     "Bags & backpacks"
+    ]
+   },
+   {
+    "id": "Bid 20226",
+    "buyer": "Milwaukee",
+    "kind": "Award",
+    "signal": null,
+    "href": "https://city.milwaukee.gov/ImageLibrary/Groups/doaPurchasing/BidTabs/2024/B20226-Bid-Tab.pdf",
+    "groups": [
+     "School supplies & kits"
+    ]
+   },
+   {
+    "id": "Bid 20449",
+    "buyer": "Milwaukee",
+    "kind": "Award",
+    "signal": null,
+    "href": "https://city.milwaukee.gov/ImageLibrary/Groups/doaPurchasing/BidTabs/2024/5.2---RNC-BID-20449-Bid-Tab.pdf",
+    "groups": [
+     "Bags & backpacks"
+    ]
+   },
+   {
+    "id": "Bid 20703",
+    "buyer": "Milwaukee",
+    "kind": "Award",
+    "signal": null,
+    "href": "https://city.milwaukee.gov/ImageLibrary/Groups/doaPurchasing/BidTabs/2024/B20703-Bid-Tab1.pdf",
+    "groups": [
+     "Promotional goods"
+    ]
+   },
+   {
+    "id": "Bid 20778",
+    "buyer": "Milwaukee",
+    "kind": "Rebid",
+    "signal": null,
+    "href": null,
+    "groups": [
+     "Apparel & uniforms"
+    ]
+   }
+  ],
+  "hash": "da8109ce6ab24230b165e07fee983e65aed8cb84c0121bce48d6ffd33bed6846",
+  "checked": "2026-12-18T20:29:12.000Z"
+ },
+ "mke2025": {
+  "read": 72,
+  "awards": 53,
+  "one": 5,
+  "singleCompliant": 8,
+  "matched": 2,
+  "limited": false,
+  "items": [
+   {
+    "id": "Bid 20943",
+    "buyer": "Milwaukee",
+    "kind": "Award",
+    "signal": null,
+    "href": "https://city.milwaukee.gov/ImageLibrary/Groups/doaPurchasing/BidTabs/2025/B20943-Bid-Tab.pdf",
+    "groups": [
+     "Promotional goods"
+    ]
+   },
+   {
+    "id": "RFP 21039",
+    "buyer": "Milwaukee",
+    "kind": "Award",
+    "signal": null,
+    "href": "https://city.milwaukee.gov/ImageLibrary/Groups/doaPurchasing/BidTabs/2025/B21039-Scoring-Summary.pdf",
+    "groups": [
+     "Apparel & uniforms"
+    ]
+   }
+  ],
+  "hash": "f152a3271c2fe7f50421bb6c2a69534baaaf3b44c2cd5bbd1f2335a4a227a4b5",
+  "checked": "2026-12-18T20:29:12.000Z"
+ },
+ "mke2026": {
+  "read": 64,
+  "awards": 39,
+  "one": 4,
+  "singleCompliant": 6,
+  "matched": 1,
+  "limited": false,
+  "items": [
+   {
+    "id": "Bid 21780",
+    "buyer": "Milwaukee",
+    "kind": "Award",
+    "signal": null,
+    "href": "https://city.milwaukee.gov/ImageLibrary/Groups/doaPurchasing/BidTabs/2026/B21780-Bid-Tab.pdf",
+    "groups": [
+     "Cleaning supplies"
+    ]
+   }
+  ],
+  "hash": "68d381862fd3b623dbcc226804cf8a7a005f15c2dbabea389a375ff03e985f76",
+  "checked": "2026-12-18T20:29:12.000Z"
+ }
+}

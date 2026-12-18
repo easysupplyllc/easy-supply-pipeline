@@ -15,7 +15,11 @@ test('snapshot is deduplicated, aluminum bids inactive, dollar history not offer
  assert.equal(new Set(records.map(identity)).size,records.length)
  assert.equal(new Set(records.map(p=>p.id)).size,records.length)
  assert.ok(records.every(p=>/^ES-\d{3,}$/.test(p.id)&&p.stage&&p.agency&&p.code&&p.name))
- assert.equal(records.filter(p=>p.stage==='No bid'&&p.action.includes('aluminum')).length,3)
+ for(const id of ['ES-037','ES-038','ES-039']){
+  const p=records.find(r=>r.id===id)
+  assert.match(p.name,/aluminum/i)
+  assert.equal(p.stage,'No bid')
+ }
  for(const p of records){
   assert.ok(p.links.length)
   for(const l of p.links)validLink(l.url)

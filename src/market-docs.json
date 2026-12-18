@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ES-017",
+    "n": 1,
+    "revision": "",
+    "url": "https://www.apsu.edu/procurement/vendors/bids/ITB27018BrandedPromotionalProductsServices.pdf",
+    "attempted": "2026-12-18T20:39:52.704Z",
+    "hash": "4ded0769b02d1defd36c51249723a1aad12fe710dc55912632d47e533e0089ec",
+    "checked": "2026-12-18T20:39:52.704Z",
+    "failed": false
+  },
+  {
+    "id": "ES-021",
+    "n": 1,
+    "revision": "",
+    "url": "https://www.numc.edu/wp-content/uploads/2026/12/Bid-MC81-01077-5447.pdf",
+    "attempted": "2026-12-18T20:39:52.705Z",
+    "hash": "ea17668eaf6f058e39f4a89844479a8310a035d7d719a746a6dcf18fa3979270",
+    "checked": "2026-12-18T20:39:52.705Z",
+    "failed": false
+  },
+  {
+    "id": "ES-023",
+    "n": 1,
+    "revision": "",
+    "url": "https://www.jsu.edu/purchasing/pdf/rfp_for_promo_products.pdf",
+    "attempted": "2026-12-18T20:39:52.705Z",
+    "hash": "da9f9cfbcb46f8a444118532c11f84030545a2bdaecc979f595dd7be9e38421f",
+    "checked": "2026-12-18T20:39:52.705Z",
+    "failed": false
+  },
+  {
+    "id": "ES-025",
+    "n": 0,
+    "revision": "",
+    "url": "https://www.osconline.org/wp-content/uploads/2026/12/Legal-Art-AV-Classroom-Clinic-Lab-Library-Maint-Office-Rec-TB-PD-12-10-26.pdf",
+    "attempted": "2026-12-18T20:39:52.706Z",
+    "hash": "e592ea8bb1023f34002241240f548673a850dec7ea5078b7999b85d5fd9663f0",
+    "checked": "2026-12-18T20:39:52.706Z",
+    "failed": false
+  },
+  {
+    "id": "ES-026",
+    "n": 0,
+    "revision": "2026-12-18-XLSX-4d78aab4",
+    "url": "https://www.matatransit.com/assets/2/6/RFP_010827AB_Uniform%2C_Workwear%2C___Accessories_Supply_.pdf",
+    "attempted": "2026-12-18T20:39:52.707Z",
+    "hash": "2494e7254d4824599091a44c56feaa3ed50745b5c7722d3d4d382bedd626ff7c",
+    "checked": "2026-12-18T20:39:52.707Z",
+    "failed": false
+  },
+  {
+    "id": "ES-026",
+    "n": 4,
+    "revision": "2026-12-18-XLSX-4d78aab4",
+    "url": "https://www.matatransit.com/assets/2/6/010827AB_Price_Proposal_Form.xlsx",
+    "attempted": "2026-12-18T20:39:52.708Z",
+    "hash": "4d78aab4179c9a3168496012a50225b38726a5f9918430091a06e378c7081fda",
+    "checked": "2026-12-18T20:39:52.708Z",
+    "failed": false
+  },
+  {
+    "id": "ES-046",
+    "n": 0,
+    "revision": "2026-10-13-R01",
+    "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/2adf059f-7bad-45b0-8455-6317b0473b16/Proposal%20No.%20837-27.pdf",
+    "attempted": "2026-12-18T20:39:52.708Z",
+    "hash": "a350b657d415762be1d6ab2bb24d071f08460c5c746ba9f063dd4d0084377b88",
+    "checked": "2026-12-18T20:39:52.708Z",
+    "failed": false
+  },
+  {
+    "id": "ES-047",
+    "n": 0,
+    "revision": "",
+    "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/8cb7deb6-2a7d-4683-911d-71e6d82d0f65/Proposal%20No.%20840-27.pdf",
+    "attempted": "2026-12-18T20:39:52.709Z",
+    "hash": "91a7347abfbdbfb0f504d40b1d8b086d5267653333b02c9b55c528ee045d4bfb",
+    "checked": "2026-12-18T20:39:52.709Z",
+    "failed": false
+  }
+]

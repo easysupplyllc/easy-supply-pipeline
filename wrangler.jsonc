@@ -28,5 +28,10 @@
         "ReviewLog"
       ]
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "47 * * * *"
+    ]
+  }
 }

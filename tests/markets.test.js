@@ -1,0 +1,115 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import worker,{ReviewLog} from '../src/worker.js'
+import {makeIndex,feeds,extract,classify} from '../src/markets.js'
+import {runFeed,publicFeed} from '../src/market-store.js'
+import {inspectDoc,targets} from '../src/market-watch.js'
+import {portfolio} from '../src/quote-model.js'
+import {pricePlan} from '../public/targets.js'
+import {estimate} from '../public/estimate.js'
+import seed from '../src/market-start.json' with {type:'json'}
+const at='2026-12-18T21:12:00.000Z'
+const config=JSON.parse(readFileSync('wrangler.jsonc'))
+const storage=()=>{const d=new Map();return {get:k=>d.get(k),put:(k,v)=>d.set(k,v),list:()=>new Map()}}
+const env={...config.vars,REVIEW_LOG:{getByName(name){return {fetch:(url,opts)=>new ReviewLog({storage:storage()}).fetch(new Request(url,opts))}}}}
+const call=(path,method='GET',e=env)=>worker.fetch(new Request('https://example.org'+path,{method}),e)
+test('public market reads, no refresh path and no public writes',async()=>{
+ const m=await (await call('/api/markets')).json()
+ assert.equal(m.sources.length,8)
+ assert.ok(m.groups.length>6)
+ assert.ok(m.groups.some(g=>g.projects.includes('ES-021')))
+ assert.deepEqual(m.pricing,[])
+ for(const s of feeds){
+  const res=await call('/api/markets/'+s.key)
+  assert.equal(res.status,200)
+  const parsed=await res.json()
+  assert.equal(parsed.hash,seed[s.key].hash)
+  assert.equal(parsed.items.length,seed[s.key].items.length)
+  assert.ok(!/buyeremail|contact_name|vendor_address|extended_description|@|<script/i.test(JSON.stringify(parsed)))
+ }
+ for(const p of ['/api/markets','/api/markets/ny','/api/market-watch','/estimate']){
+  assert.equal((await call(p,'POST')).status,405)
+  assert.equal((await call(p,'GET',{})).status,403)
+ }
+ assert.equal((await call('/api/markets/unknown')).status,404)
+ assert.equal((await call('/api/market-watch')).status,200)
+ assert.doesNotMatch((await call('/api/decisions')).headers.get('Cache-Control'),/public/)
+})
+test('source failures retain the last good data, partial imports cannot clear leads',async()=>{
+ const db=storage(),f=feeds.find(s=>s.key==='fed')
+ const fetcher=async()=>Response.json({results:[{'Award ID':'ABCD','Start Date':'2026-12-15',Description:'Promotional items'}]})
+ const prev={...seed.fed,matched:1,read:1}
+ db.put('market',{current:prev})
+ const next=await runFeed(db,f,at,fetcher)
+ assert.notEqual(next.current.hash,prev.hash)
+ const bad=await runFeed(db,f,'2026-12-18T22:12:00Z',async()=>new Response('login page'))
+ assert.equal(bad.current.hash,next.current.hash)
+ assert.equal(publicFeed(f,bad,at).status,'failed')
+ const good=await runFeed(db,f,'2026-12-18T23:12:00Z',fetcher)
+ assert.equal(good.failures,0)
+ assert.equal(good.history.length,1)
+ assert.equal(publicFeed(f,good,'2027-01-01T00:00:00Z').status,'stale')
+ assert.throws(()=>extract(feeds[0],'[]'))
+})
+test('single and compliant counts remain separate. Qualification ambiguity stays out',()=>{
+ const f={key:'mke2026',minimum:1}
+ const raw=['Only Bidder','Only Complying Bidder','Low Complying Bidder','Only SBE Complying Bidder'].map((s,i)=>'<tr><td>Bid '+(51000+i)+'</td><td>Promotional items</td><td>Awarded to: <br>Company <em>'+s+'</em></td></tr>').join('')
+ const result=extract(f,raw)
+ assert.equal(result.awards,4);assert.equal(result.one,1);assert.equal(result.singleCompliant,1)
+ assert.throws(()=>extract(f,raw+raw))
+ assert.deepEqual(classify('TeeS, hardware & pole assembly'),[])
+})
+test('orders are distinct by event. Contract expirations remain separate from notices',()=>{
+ const one={groups:['School supplies & kits'],kind:'Purchase',id:'1',posted:'2026-02-01',buyer:'A'}
+ const two={...one,id:'2',posted:'2026-04-01'}
+ const end={...one,kind:'Contract',id:'3',until:'2027-02-01'}
+ const summary=items=>makeIndex([],[{key:'example',items}],at).groups.find(x=>x.name===one.groups[0])
+ assert.equal(summary([one,one]).repeats,0)
+ assert.equal(summary([one,one,two,end]).events,3)
+ assert.equal(summary([one,two,end]).repeats,1)
+ assert.equal(summary([one,two,end]).notices,0)
+ assert.equal(summary([one,two,end]).ends,1)
+})
+test('selected public originals, no passed or arbitrary URLs. Sticky change across rechecks',async()=>{
+ const p={id:'TEST',due:'2027-01-01',stage:'Active review',revision:'rev',links:[{name:'RFP',url:'https://www.apsu.edu/bid.pdf'},{name:'RFP',url:'https://other.example.com/bid.pdf'}]}
+ const [doc]=targets([p],[],'2026-12-18')
+ assert.equal(targets([p],[],'2026-12-18').length,1)
+ assert.equal(targets([p],[{id:'TEST',choice:'pass',revision:'rev'}],'2026-12-18').length,0)
+ const file=s=>async()=>new Response('%PDF-1.4'+s.repeat(80))
+ const a=await inspectDoc(doc,null,at,file('x'))
+ const b=await inspectDoc(doc,a,at,file('y'))
+ const c=await inspectDoc(doc,b,at,file('y'))
+ const d=await inspectDoc(doc,c,at,async()=>new Response('error'))
+ assert.equal(a.changed,undefined);assert.equal(b.previous,a.hash);assert.equal(c.changed,at)
+ assert.equal(d.failed,true);assert.equal(d.hash,c.hash);assert.equal(d.changed,at)
+})
+test('50% margin after 20% price reduction. Never round up ceilings or impute missing values',()=>{
+ assert.deepEqual(pricePlan(100),{sale:80,cost:40})
+ assert.deepEqual(pricePlan(49.77),{sale:39.81,cost:19.9})
+ assert.equal(pricePlan(NaN),null)
+ const input={verified:true,price:80,other:7,target:50,factory:33,qty:100,chance:25,expense:100,hours:3}
+ assert.equal(estimate(input).hour,300)
+ assert.equal(estimate({...input,chance:null}).hour,undefined)
+ assert.equal(estimate({...input,verified:false}).margin,undefined)
+ assert.equal(estimate({...input,factory:33.01}).status,'Below target')
+})
+test('quote re-use requires an exact spec, valid tier, verified revision, live dates and review evidence',()=>{
+ const p={id:'ES-100',revision:'r1',stage:'Active review',due:'2027-01-01',review:{version:'r1',complete:true,viable:true}}
+ const b={id:p.id,line:'L1',revision:'r1',verified:true,spec:'S',unit:'EA',reference:100,other:7,release:300,units:500,chance:20,hours:4,expense:100}
+ const q={spec:'S',unit:'EA',factory:33,expires:'2026-12-30',moq:300,buyers:[b]}
+ const run=(q,p2=p,hold=new Set())=>portfolio([q],[p2],'2026-12-18',hold)[0]
+ assert.equal(run(q).hour,975)
+ assert.equal(run(q,{...p,review:null}).hour,undefined)
+ assert.equal(run(q,{...p,revision:'r2'}).cost,undefined)
+ assert.equal(run(q,p,new Set([p.id])).cost,undefined)
+ assert.equal(run({...q,expires:'2026-12-17'}).cost,undefined)
+ assert.equal(run({...q,moq:301}).cost,undefined)
+ assert.equal(run({...q,unit:'CS'}).cost,undefined)
+ assert.equal(run({...q,buyers:[b,b]}).hour,undefined)
+ assert.equal(run(q,{...p,stage:'No bid'}),undefined)
+})
+test('hourly job bound and scheduled handler installed',()=>{
+ assert.deepEqual(config.triggers.crons,['47 * * * *'])
+ assert.equal(typeof worker.scheduled,'function')
+})

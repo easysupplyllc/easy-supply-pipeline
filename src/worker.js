@@ -1,4 +1,6 @@
+import {documentObject,releaseHold,watch} from './market-watch.js'
 import {createRemoteJWKSet,jwtVerify} from 'jose'
+import {markets,marketObject,tick} from './market-store.js'
 import {snapshot,index,byId} from './pipeline.js'
 const tag='W/"pipeline-'+snapshot.version+'-2"'
 function data(req,path){
@@ -25,6 +27,8 @@ function currentET(){
 export class ReviewLog {
  constructor(ctx){this.storage=ctx.storage}
  async fetch(req){
+  if(new URL(req.url).hostname==='watch.internal')return documentObject(req,this.storage)
+  if(new URL(req.url).hostname==='market.internal')return marketObject(req,this.storage)
   if(req.method==='GET'){
    const log=await this.storage.list({prefix:'latest:'})
    return Response.json({choices:[...log.values()]})
@@ -58,6 +62,7 @@ async function review(req,env,u){
  const p=byId.get(input?.id)
  if(!p||input.version!==snapshot.version||input.revision!==p.revision||!eligible(p)||p.due<=currentET())return send({},409)
  if(!['produce','pass','reset'].includes(input.choice)||!Number.isSafeInteger(input.previous)||input.previous<0)return send({},400)
+ if(input.choice==='produce'&&await releaseHold(env,p))return send({reason:'Review changed source files'},409)
  const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/write',{method:'POST',body:JSON.stringify({id:p.id,revision:p.revision,choice:input.choice,previous:input.previous})})
  return res.ok?send(await res.json()):send({},res.status)
 }
@@ -78,12 +83,13 @@ async function user(req,env){
  if(env.ALLOWED_EMAILS.toLowerCase().split(',').map(x=>x.trim()).includes(email))return email
 }
 export default {
+ scheduled(event,env,ctx){ctx.waitUntil(tick(env,event.scheduledTime));ctx.waitUntil(watch(env,true))},
  async fetch(req,env){
   const u=new URL(req.url),who=await user(req,env).catch(()=>null)
   if(!who)return new Response('Private workspace · Cloudflare Access required',{status:403,headers:{'Cache-Control':'no-store'}})
   if(u.pathname==='/api/decisions')return review(req,env,u).catch(()=>Response.json({},{status:503,headers:{'Cache-Control':'no-store'}}))
   if(!['GET','HEAD'].includes(req.method))return new Response('Read only',{status:405,headers:{Allow:'GET, HEAD'}})
-  const r=u.pathname.startsWith('/api/')?data(req,u.pathname):await env.ASSETS.fetch(req)
+  const r=u.pathname==='/api/market-watch'?await watch(env).catch(()=>Response.json({},{status:503})):u.pathname.startsWith('/api/markets')?await markets(u.pathname,env):u.pathname.startsWith('/api/')?data(req,u.pathname):await env.ASSETS.fetch(req)
   const out=new Response(req.method==='HEAD'?null:r.body,r)
   out.headers.set('X-Robots-Tag','noindex, nofollow, noarchive')
   const mayStore=who==='Public viewer' && (u.pathname==='/api/index'||['/app.js','/icons.js','/styles.css','/inter.woff2'].includes(u.pathname))

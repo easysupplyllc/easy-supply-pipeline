@@ -16,3 +16,39 @@
 .box+.columns{margin-top:16px}
 dialog .buttons,.box .buttons{flex-wrap:wrap}
 @media(max-width:550px){.toolbar .tabs{justify-content:flex-start;overflow:auto}.box .btn{white-space:normal}.stat .symbol{flex-shrink:0}}
+
+/* Market research */
+.marketTabs,.marketSub,.marketIntro,.marketItem,.marketChips{display:flex;align-items:center;gap:16px}
+.marketTabs{flex-wrap:wrap;gap:8px 24px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.marketTabs button{min-height:44px;color:var(--muted);border-bottom:3px solid transparent}
+.marketTabs button[aria-pressed=true]{color:var(--green);border-color:currentColor}
+.marketTabs .health{margin-left:auto;font-size:12px}
+.marketIntro{display:block;margin:14px 0 18px}.marketIntro b{font-size:18px}
+.marketRow{display:grid;grid-template-columns:minmax(200px,1.7fr) repeat(4,1fr) 22px;align-items:center;gap:10px;text-align:left;min-height:77px;padding:13px 22px;width:100%;border-bottom:1px solid var(--line);font-weight:450}
+.marketRow b{font-weight:600;font-variant-numeric:tabular-nums}.marketRow span:not(:first-child){text-align:right}
+.marketRow span:not(:first-child) small{display:none}.marketRow:hover{background:#f3fbf9}
+.marketRow:last-child,.marketItem:last-child{border-bottom:0}.marketHead,.marketHead:hover{background:#eef3f3;color:#435d62;min-height:42px;font-weight:560;font-size:12px}
+.marketArrow{font-size:22px;color:var(--green)}.mnote{font-size:12.5px;margin:14px 0 18px;line-height:1.7}
+.marketItem{justify-content:space-between;border-bottom:1px solid var(--line);padding:16px 22px;overflow-wrap:anywhere}
+.marketItem p{font-size:13px}.marketItem b{font-weight:600}.feedStatus{text-align:right}.feedStatus b{display:block;font-size:13px}
+.marketItem .sourceLink,.marketBack{color:var(--green);font-size:13px;white-space:normal;flex:none;max-width:40%}.feedStatus .sourceLink{max-width:none}
+.marketBack{max-width:none;margin-bottom:12px}.familyTitle{font-size:24px}
+.marketSection,.marketSub{margin:24px 0 10px}.marketSub{justify-content:space-between}
+.marketSub select{background:white;padding:8px 12px;border:1px solid var(--line);border-radius:8px}
+.marketChips{gap:8px;flex-wrap:wrap}.marketChips a{padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:white;font-size:13px;flex-wrap:wrap}
+#markets .warning{color:#995007}
+@media(max-width:800px){
+ .marketHead{display:none}.marketRow:not(.marketHead){grid-template-columns:repeat(4,1fr);gap:12px 5px;padding:15px;position:relative}
+ .marketRow span:first-child{grid-column:1/-1}.marketRow span:not(:first-child){text-align:left}
+ .marketRow span:not(:first-child) small{display:block;font-size:11px}.marketArrow{position:absolute;right:18px;top:10px}
+ .marketItem{padding:14px;align-items:start;gap:10px}.marketItem p{font-size:12px}.marketItem .sourceLink{max-width:35%}.feedStatus .sourceLink{max-width:none}
+ .marketTabs{gap:0 18px}.marketTabs .health{margin:0;width:100%;min-height:36px}
+}
+@media(max-width:680px){nav{gap:6px}nav button{gap:4px;min-height:44px}nav button svg{display:none}#markets .title .btn{width:auto;min-width:0;font-size:13px}.marketTabs{font-size:13px}#markets .title{gap:14px}.marketSub select{padding:7px 4px}}
+.watchAlert{color:#823f07;background:#fff3d8;padding:12px;margin-bottom:16px;border-radius:9px}
+.benchPrices{display:grid;grid-template-columns:repeat(3,minmax(76px,1fr));gap:14px;flex:1;font-variant-numeric:tabular-nums}
+.benchPrices b{color:var(--green)}.productName{width:43%}.marketItem .productName .sourceLink{max-width:none}
+.productName small{font-size:12px}.productName b{font-size:13px}.marketItem.bench{gap:20px}
+#priceFilter{max-width:65%}
+@media(max-width:800px){.marketItem.bench{display:grid;grid-template-columns:1fr;gap:9px}.productName{width:100%}.benchPrices{gap:6px}.benchPrices small{font-size:11px}}
+@media(max-width:535px){.marketTabs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.marketTabs .health{grid-column:1/-1}.marketTabs button{justify-content:center;min-height:39px}.marketTabs .health{justify-content:start}.marketTabs{margin-bottom:16px}}

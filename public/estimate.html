@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Easy Supply · Cost calculator</title>
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/estimate.css">
+</head>
+<body>
+<header><div class="wrap"><a href="/#Markets" class="brand">Easy Supply</a><a href="/#Markets">Back to markets</a></div></header>
+<main class="wrap">
+<div class="title"><div><h1>Cost calculator</h1><div class="subtle">Compare buyers with the same verified specification and unit. All dollar amounts are USD.</div></div><button class="btn" id="reset">Clear entries</button></div>
+<p class="notice">Local session only. Entries stay in this tab and clear on reload. Confirm the applicable quantity tier, minimum order and shipping terms first.</p>
+<section class="sheet quote"><label>Factory price per unit ($)<input id="factory" type="number" min="0" step="any" inputmode="decimal" autocomplete="off"></label>
+<label>Gross margin target (%)<input id="target" type="number" min="0" max="99.99" step="any" inputmode="decimal" autocomplete="off"></label>
+<label>Below reference (%)<input id="discount" type="number" min="0" max="99.99" step="any" inputmode="decimal" autocomplete="off"></label>
+<div role="status" id="summary"></div></section>
+<div class="title"><h2>Buyer scenarios</h2><button class="btn primary" id="add">Add buyer</button></div>
+<p class="guide">Enter a reference price for each buyer. The target sale applies the discount above. Other costs include duty, freight, storage, small deliveries and reserves per unit. Allocate setup over realistic orders. Leave unknown inputs blank.</p>
+<div id="rows"></div>
+<section class="sheet ranking"><h2>Expected return per pursuit hour</h2>
+<p>Based on estimated quantities if won, win chance, cash spent pursuing the bid and combined labor hours. A ranking does not determine eligibility.</p>
+<ol id="ranking"></ol></section>
+</main>
+<script type="module" src="/estimate.js"></script>
+</body></html>
