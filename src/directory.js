@@ -1,0 +1,29 @@
+import seed from './dir-seed.json' with {type:'json'}
+import {boardDirectory,slots} from './network.js'
+import {coreDirectory} from './market-store.js'
+import {feeds} from './markets.js'
+import {snapshot} from './pipeline.js'
+
+const states={ny:'NY',sc:'SC',ia:'IA',mdopen:'MD',la:'CA',de:'DE'}
+export async function directory(env){
+ const [extra,core,choices]=await Promise.all([boardDirectory(env),coreDirectory(env),
+  Promise.resolve().then(async()=>{
+   const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')
+   return res.ok?(await res.json()).choices:null
+  }).catch(()=>null)])
+ const pages=new Map([...slots,...feeds].map(f=>[f.key,f]))
+ const blocks=[]
+ for(const [key,data,offline] of [...extra,...core]){
+  const b=pages.get(key),d=data||seed[key]
+  if(!d||!b)continue
+  blocks.push({key,name:b.name,state:b.state||states[key],checked:d.checked,initial:!data,
+   stale:!!offline||Date.now()-Date.parse(d.checked)>(states[key]?3:11)*3600000,
+   omitted:d.omitted,rows:d.rows})
+ }
+ const tracker=snapshot.records.map(p=>{
+  const vote=choices?.find(c=>c.id===p.id&&c.revision===p.revision)
+  return {id:p.id,stage:p.stage,choice:vote?.choice,at:vote?.at,name:p.name,agency:p.agency,code:p.code,due:p.due,
+   url:p.links?.find(l=>l.url?.startsWith('https://'))?.url}
+ })
+ return Response.json({blocks,tracker,decisions:Array.isArray(choices),version:snapshot.version})
+}

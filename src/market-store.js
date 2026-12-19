@@ -1,3 +1,5 @@
+import seed from './dir-seed.json' with {type:'json'}
+import {register} from './register.js'
 import {retain} from './backlog.js'
 import {noticeChanges,review} from './review.js'
 import {vaLink} from "./opportunities.js"
@@ -42,7 +44,9 @@ export async function runFeed(storage,f,now,fetcher=fetch,retry=false){
  if(!retry&&prev?.attempted&&Date.parse(now)-Date.parse(prev.attempted)<interval*0.75)return prev
  let result
  try{
-  const current=await collect(f,now,fetcher)
+  let listing
+  const previous=notices(f)?await storage.get('directory'):null
+  const current=await collect(f,now,fetcher,notices(f)?rows=>{listing=register(rows,previous||seed[f.key],now)}:null)
   if(!f.hourly&&f.key!=='sc'&&(current.read<prior.read*.7||current.matched===0&&prior.matched>4))throw Error('coverage')
   const changed=current.hash!==prior.hash
   const history=prev?.history||[]
@@ -59,6 +63,7 @@ export async function runFeed(storage,f,now,fetcher=fetch,retry=false){
    await storage.put('missing',retain(old,prior,current,now))
   }
   if(changed)await storage.put('prior',prior)
+  if(listing)await storage.put('directory',listing)
  }catch(e){
   const reason=/^(?:HTTP [1-5]\d{2}|coverage|size|oversize|duplicates|shape|incomplete SCBO listing)$/.test(e.message)?e.message:['TimeoutError','TypeError','SyntaxError'].includes(e.name)?e.name:'network'
   result={...prev,failure:true,reason,attempted:now,failures:(prev?.failures||0)+1}
@@ -70,6 +75,7 @@ export async function marketObject(req,storage){
  const f=feeds.find(f=>'/'+f.key===new URL(req.url).pathname)
  if(!f)return new Response('Unknown feed',{status:404})
  const now=new Date().toISOString()
+ if(new URL(req.url).search==='?directory')return Response.json(await storage.get('directory')||null)
  const state=req.method==='POST'?await runFeed(storage,f,now):await storage.get('market')
  const data=publicFeed(f,state,now)
  if(new URL(req.url).search==='?work')data.missing=await storage.get('missing')
@@ -124,5 +130,15 @@ export async function markets(path,env){
 export async function workSources(env){
  return Promise.all(feeds.filter(notices).map(async f=>{
   try{return await read(env,f,false,true)}catch{return {key:f.key,status:'offline',items:[]}}
+ }))
+}
+
+export async function coreDirectory(env){
+ return Promise.all(feeds.filter(notices).map(async f=>{
+  try{
+   const res=await env.REVIEW_LOG.getByName('public-market-v1-'+f.key).fetch('https://market.internal/'+f.key+'?directory')
+   const data=await res.json()
+   return [f.key,Array.isArray(data?.rows)?data:null]
+  }catch{return [f.key,null]}
  }))
 }

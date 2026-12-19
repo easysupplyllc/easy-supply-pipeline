@@ -84,9 +84,9 @@ export async function mount(root,projects){
   const labels={'check source':'Verify source',prepare:'Bid preparation',deadline:'Due within 72 hours',recheck:'Check revision',missing:'No longer listed · verify',screen:'Screen notice','verify date':'Verify deadline'}
   const rows=work.jobs.map(j=>{
    const p=projects.find(x=>x.id===j.project)
-   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+'</div></div>'
+   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+'</div></div>'
   }).join('')
-  return head+alert+(rows||'<p class="mnote">No pending items in checked sources.</p>')+'<p class="mnote">Screening only. Some listings are sampled. Verify deadlines and addenda with the buyer.</p>'
+  return head+alert+(rows||'<p class="mnote">No pending items in checked sources.</p>')+'<p class="mnote">Fit is a screening score based on product category, lead time and service requirements. Some listings are sampled. Verify deadlines and addenda with the buyer.</p>'
  }
  function review(){
   const r=data.review
@@ -131,7 +131,7 @@ export async function mount(root,projects){
   if(!boards)return '<p class="watchAlert">Expanded directory unavailable</p>'
   const ordered=boards.slice().sort((a,b)=>Number(a.status==='updated')-Number(b.status==='updated')||b.matches-a.matches||a.name.localeCompare(b.name))
   const live=boards.filter(b=>b.refreshed===b.pages).length
-  return '<h2 class="marketSection">Rotating boards · '+boards.length+'</h2><p class="mnote">'+live+' fully refreshed by the worker. Remaining boards show the latest successful sample. Page totals can include duplicates.</p><details class="queueDrop"><summary>Browse all boards and check times</summary>'+
+  return '<h2 class="marketSection">Rotating listings · '+boards.length+'</h2><p class="mnote">'+live+' fully refreshed by the worker. Remaining boards show the latest successful sample. Page totals can include duplicates.</p><details class="queueDrop"><summary>Browse all boards and check times</summary>'+
     ordered.map(b=>'<div class="marketItem"><div><b>'+esc(b.name)+'</b><p>'+b.read+' rows · '+b.matches+' product matches'+(b.limited?' · limited listing':'')+'</p><small>'+stamp(b.checked)+'</small></div><div class="feedStatus"><b>'+esc(b.status==='updated'?(b.refreshed===b.pages?'Updated':'Initial sample'):b.status)+'</b>'+link(b.url,'Source')+'</div></div>').join('')+'</details>'
  }
  function health(){

@@ -1,0 +1,41 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {register} from '../src/register.js'
+import {directory} from '../src/directory.js'
+import {trades,fitScore,prepare} from '../public/trades.js'
+import {slots,refresh} from '../src/network.js'
+const at='2026-12-19T21:00:00Z'
+const row={id:'123',label:'Painting and alarm repairs',buyer:'Buyer',href:'https://example.org',kind:'Solicitation',due:'2027-01-01'}
+test('preserve screened notices separately, drop unsafe links and limit retention',()=>{
+ const a=register([row,{...row,id:'bad',href:'javascript:void(0)'},{...row,id:'award',kind:'Award'}],null,at)
+ assert.equal(a.rows.length,1)
+ assert.equal(a.rows[0][5],0)
+ assert.deepEqual(trades(row.label),['Painting','Alarms & security','Building & construction'])
+ const b=register([],a,at)
+ assert.equal(b.rows[0][6],at.slice(0,10))
+ assert.equal(register([row],b,at).rows[0][6],'')
+ assert.equal(register([],b,'2027-01-22T00:00:00Z').rows.length,0)
+ assert.ok(fitScore({...row,label:'annual promotional items'},at)>fitScore({...row,label:'installation services'},at))
+})
+test('separate IDs on shared links and expire known local closing times',()=>{
+ const rows=['2:00 PM','5:00 PM'].map((close,id)=>({...row,id:String(id),due:'2026-12-19',close}))
+ const b={...register([...rows,{...row,due:''}],null,at),state:'IL'}
+ assert.deepEqual(prepare({blocks:[b,b],tracker:[]},new Date(at)).map(r=>r.phase),['Expired','Due today','Verify date'])
+})
+test('directory fallback uses read-only snapshots and tags passed revisions',async()=>{
+ const data=await (await directory({})).json()
+ assert.equal(data.blocks.length,296)
+ assert.equal(data.decisions,false)
+ assert.ok(prepare(data,new Date(at)).some(r=>r.tags.includes('Painting')))
+ assert.ok(prepare(data,new Date(at)).some(r=>r.tags.includes('Alarms & security')))
+ const p=data.tracker[0]
+ assert.equal(prepare({blocks:[],tracker:[{...p,choice:'pass'}]},new Date(at))[0].status,'Passed')
+ for(let i=0;i<20;i++)for(let j=0;j<8;j++)assert.ok(slots.filter(b=>b.shard===i&&b.slot%8===j).length<=2)
+})
+test('capture trade notice from same request without adding import job',async()=>{
+ const board=slots.find(b=>b.format==='civic')
+ let logged
+ const next=await refresh(board,null,at,async()=>new Response('<div class="bidTitle"><a href="bids.aspx?bidID=77">Interior painting</a><strong>Bid No.</strong> ABC-123</span></div><div class="bidStatus">Status: Closes: Open 1/4/2027 11:00 AM</div>'),r=>{logged=r})
+ assert.equal(next.items.length,0)
+ assert.equal(logged[0].label,'Interior painting')
+})

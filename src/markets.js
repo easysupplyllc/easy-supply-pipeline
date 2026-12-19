@@ -65,14 +65,14 @@ function link(f,r){
  default:return f.url
  }
 }
-function structured(f,r){
+export function structured(f,r){
  let id,buyer,kind,posted,until,due,desc,extras={}
  if(f.key==='ny'){
   id=r.request_id;buyer=agency(r.agency_name,'NYC');posted=r.start_date;desc=r.short_title
   const label=r.type_of_notice_description
   kind=label==='Award'?'Award':label==='Solicitation'?'Solicitation':label==='Intent to Award'?'Intent':'Notice'
   due=kind==='Solicitation'?r.due_date:null
-  extras={event:publicID(r.pin),method:/small purchase/i.test(r.selection_method_description)?'Small purchase':/sole source/i.test(r.selection_method_description)?'Sole source':/competitive sealed/i.test(r.selection_method_description)?'Sealed competition':null}
+  extras={directoryTitle:desc,event:publicID(r.pin),method:/small purchase/i.test(r.selection_method_description)?'Small purchase':/sole source/i.test(r.selection_method_description)?'Sole source':/competitive sealed/i.test(r.selection_method_description)?'Sealed competition':null}
  } else if(f.key==='md'){
   id=r.contractno;buyer=agency(r.deptname,f.name);kind='Contract';posted=r.execution;until=r.expiration;desc=r.contractdesc
   extras={option:date(r.extend)}
@@ -103,7 +103,7 @@ function milwaukee(html){
  return rows
 }
 export const eastern=at=>new Date(at).toLocaleString('sv-SE',{timeZone:'America/New_York'}).replace(' ','T')
-function scbo(body){
+export function scbo(body){
  const parts=body.split(/<b>Ad Title:<\/b>/i).slice(1)
  const rows=[]
  for(const ad of parts){
@@ -121,13 +121,13 @@ function scbo(body){
   const posted=when('Ad Publish Date'),due=when('Bid/Submittal Due Date')
   if(!print||!posted||!buyer||!title||title===text)continue
   const label=/^[a-zA-Z0-9 ,.'()&:/-]{2,120}$/.test(title)?title:null
-  rows.push({id:id||'SCBO '+print,buyer:agency(buyer,'South Carolina'),kind:'Solicitation',posted,due,label,
+  rows.push({id:id||'SCBO '+print,buyer:agency(buyer,'South Carolina'),kind:'Solicitation',posted,due,label,directoryTitle:title,
     groups:classify(title),href:'https://scbo.sc.gov/printad?a='+print})
  }
  if(rows.length!==parts.length||new Set(rows.map(r=>r.href)).size!==rows.length)throw Error('incomplete SCBO listing')
  return rows
 }
-export function extract(f,body){
+export function extract(f,body,log){
  let rows
  if(f.key==='va'){const v=virginia(body);if(v.read<f.minimum)throw Error('coverage');return v}
  if(f.hourly)rows=notices(f,body,classify)
@@ -141,6 +141,8 @@ export function extract(f,body){
   if(rows.length<raw.length*0.85||!rows.some(r=>r.posted||r.until))throw Error('coverage')
  }
  if(rows.length<f.minimum)throw Error('coverage')
+ if(log)log(rows)
+ for(const row of rows)delete row.directoryTitle
  const awards=rows.filter(r=>r.kind==='Award'),labels=awards.filter(r=>r.signal)
  const matches=rows.filter(r=>r.groups.length&&r.kind!=='Canceled'&&r.kind!=='Unresolved')
  const items=[...new Map(matches.map(r=>[JSON.stringify(r),r])).values()]
@@ -149,14 +151,14 @@ export function extract(f,body){
   singleCompliant:labels.filter(r=>r.signal==='One compliant bidder').length,matched:items.length,
   limited:!!f.limit&&rows.length>=f.limit||items.length>cap,items:items.slice(0,cap)}
 }
-export async function collect(feed,at,fetcher=fetch){
+export async function collect(feed,at,fetcher=fetch,log){
  const request=feed.key==='fed'?{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','User-Agent':'EasySupplyMarkets/1.0 (+https://easysupply.win/)'},body:JSON.stringify(federalQuery(at))}:{}
  const url=feed.key==='sc'?feed.url+'?c=12-'+eastern(at).slice(0,10):feed.url
  const res=await fetcher(url,{...request,redirect:'manual',signal:AbortSignal.timeout(18000)})
  if(!res.ok)throw Error('HTTP '+res.status)
  const body=await res.text()
  if(body.length>3500000)throw Error('oversize')
- const parsed=extract(feed,body)
+ const parsed=extract(feed,body,log)
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(parsed)))
  return {...parsed,hash:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''),checked:at}
 }

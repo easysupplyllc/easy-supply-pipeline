@@ -1,3 +1,4 @@
+import {directory} from './directory.js'
 import {boardObject,scheduleBoards,network} from './network.js'
 import {work} from './work.js'
 import {documentObject,releaseHold,watch} from './market-watch.js'
@@ -66,6 +67,7 @@ export class ReviewLog {
   }
   if(u.hostname==='market.internal'){
    const result=await marketObject(req,this.storage)
+   if(u.search==='?directory')return result
    const state=await this.storage.get('market')
    if(result.ok&&(!state||state.failure))await this.arm(u.pathname.slice(1),state?.attempted||'initial')
    return result
@@ -130,7 +132,7 @@ export default {
   if(!who)return new Response('Private workspace · Cloudflare Access required',{status:403,headers:{'Cache-Control':'no-store'}})
   if(u.pathname==='/api/decisions')return review(req,env,u).catch(()=>Response.json({},{status:503,headers:{'Cache-Control':'no-store'}}))
   if(!['GET','HEAD'].includes(req.method))return new Response('Read only',{status:405,headers:{Allow:'GET, HEAD'}})
-  const r=u.pathname==='/api/coverage'?Response.json((await network(env)).map(({items,changes,missing,...s})=>({...s,matches:items.length}))):
+  const r=u.pathname==='/api/directory'?await directory(env):u.pathname==='/api/coverage'?Response.json((await network(env)).map(({items,changes,missing,...s})=>({...s,matches:items.length}))):
    (u.pathname==='/api/work'||u.pathname==='/api/work/all')?await work(env,u.pathname.endsWith('/all')).catch(()=>Response.json({},{status:503})):u.pathname==='/api/market-watch'?await watch(env).catch(()=>Response.json({},{status:503})):u.pathname.startsWith('/api/markets')?await markets(u.pathname,env):u.pathname.startsWith('/api/')?data(req,u.pathname):await env.ASSETS.fetch(req)
   const out=new Response(req.method==='HEAD'?null:r.body,r)
   out.headers.set('X-Robots-Tag','noindex, nofollow, noarchive')

@@ -1,0 +1,30 @@
+// Compact per-listing rows, separate from the import queue. Retain at most 30 days of history.
+const key=row=>[row[0],row[2],row[4]].join('|')
+const plain=v=>String(v||'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim().slice(0,170)
+const safe=v=>/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(v)?'':plain(v)
+export function register(rows,prior,at){
+ const today=at.slice(0,10),cut=new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
+ const map=new Map()
+ for(const row of rows){
+  if(row.kind!=='Solicitation'||(row.due&&row.due<cut)||!row.href?.startsWith('https://'))continue
+  const title=safe(row.directoryTitle||row.label)||row.groups?.join(', ')||'Title unavailable'
+  const r=[safe(row.id),title,safe(row.buyer),row.due||'',row.href,row.groups?.length?1:0,'',row.posted||'',row.close||'']
+  if(r[0])map.set(key(r),r)
+ }
+ for(const r of prior?.rows||[]){
+  if(map.has(key(r))||r[3]&&r[3]<cut||r[6]&&r[6]<cut)continue
+  const old=r.slice()
+  old[6]||=today
+  map.set(key(old),old)
+ }
+ const list=[...map.values()].sort((a,b)=>Number(!!a[6]||!!a[3]&&a[3]<today)-Number(!!b[6]||!!b[3]&&b[3]<today))
+ const encoder=new TextEncoder()
+ let size=0
+ const kept=list.filter(r=>{
+  const bytes=encoder.encode(JSON.stringify(r)).length+1
+  if(size+bytes>115000)return false
+  size+=bytes
+  return true
+ })
+ return {checked:at,rows:kept,omitted:list.length-kept.length}
+}

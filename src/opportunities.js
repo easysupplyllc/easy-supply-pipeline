@@ -46,7 +46,7 @@ export function notices(f,body,classify){
   }
   if(!safe(id,70)||!title||!posted)continue
   const groups=/\b(?:program management services|rental and cleaning|laundering|fiberglass tote|tote tank|bulk tote)\b/i.test(title)?[]:classify(title)
-  rows.push({id:safe(id,70),buyer:safe(buyer)||f.name,label:safe(title,155)||null,kind:'Solicitation',groups,href,due,posted})
+  rows.push({id:safe(id,70),buyer:safe(buyer)||f.name,directoryTitle:title,label:safe(title,155)||null,kind:'Solicitation',groups,href,due,posted})
  }
  if(rows.length<raw.length*.8)throw Error('coverage')
  return rows

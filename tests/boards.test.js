@@ -9,10 +9,10 @@ const civic=slots.find(b=>b.format==='civic')
 const html='<div class="bidTitle"><a href="bids.aspx?bidID=77">Bedding Items</a><strong>Bid No.</strong> ABC-123</span></div><div class="bidStatus">Status: Closes: Open 1/4/2027 11:00 AM</div>'
 test('count independent sources, not Texas pages, and bound polling',()=>{
  const sources=combine(slots,Date.parse(at))
- assert.equal(sources.length,163)
- assert.equal(new Set(sources.map(b=>b.name)).size,163)
+ assert.equal(sources.length,263)
+ assert.equal(new Set(sources.map(b=>b.name)).size,263)
  assert.equal(sources.find(b=>b.key==='tx').pages,20)
- for(let h=0;h<8;h++)assert.ok(slots.filter(s=>s.slot%8===h).length<=24)
+ for(let h=0;h<8;h++)assert.ok(slots.filter(s=>s.slot%8===h).length<=40)
  assert.ok(slots.every(s=>s.url.startsWith('https://')))
 })
 test('short product titles, public codes and date-only close',()=>{

@@ -1,0 +1,13 @@
+#directory .filters,#directory .shortcuts{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+#directory :is(input,select){background:white;border:1px solid var(--line);border-radius:9px;padding:11px;min-width:0;flex:1}
+#directory input{flex:2 1 210px}
+#directory .shortcuts button{padding:8px 12px;border-radius:18px;background:var(--pale);color:var(--green);font-weight:600;font-size:13px}
+#directory button:disabled{opacity:.45;cursor:default}
+#dirCount{margin:22px 0 10px;font-weight:600}
+#dirList{background:white;border-radius:14px;overflow:hidden}
+#dirList article{padding:17px 20px;display:grid;grid-template-columns:110px 1fr 24%;gap:16px;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+#directory small{display:block;color:var(--muted);margin:4px 0;font-size:12px}
+#directory a,#directory article span{color:var(--green)}
+#directory article span{font-size:12px}
+#directory a:hover{text-decoration:underline}
+@media(max-width:850px){#directory :is(input,select){flex-basis:45%}#directory input{flex-basis:100%}#dirList article{grid-template-columns:1fr;gap:6px}#dirList article div:first-child small{display:inline;margin-left:12px}#directory .shortcuts button{padding:7px 9px}}

@@ -125,9 +125,15 @@ if(!snapshot){
  window.addEventListener('online',refresh)
  setInterval(()=>{refresh();if(!document.hidden)choices()},60000);choices()
 }
-function top(){return `<header><div class="wrap"><button class="brand" data-do="home"><span class="logo"><svg viewBox="0 0 34 34" fill="none"><path fill="currentColor" d="M3 9 17 2l14 7-14 7zM3 13l14 7 14-7v5l-14 7-14-7zm0 9 14 7 14-7v4l-14 7-14-7z"/></svg></span>Easy Supply</button><nav>${[['Pipeline','layers'],['Deadlines','calendar-days'],['Files','files'],...(!snapshot?[['Markets','search']]:[])].map(([label,i])=>`<button data-do="nav" data-v="${label}" class="${(get()||!location.hash?'Pipeline':location.hash.slice(1).split('?')[0])===label?'on':''}">${ic(i)}${label}</button>`).join('')}</nav><span class="right"></span></div></header>`}
+function top(){return `<header><div class="wrap"><button class="brand" data-do="home"><span class="logo"><svg viewBox="0 0 34 34" fill="none"><path fill="currentColor" d="M3 9 17 2l14 7-14 7zM3 13l14 7 14-7v5l-14 7-14-7zm0 9 14 7 14-7v4l-14 7-14-7z"/></svg></span>Easy Supply</button><nav>${[['Pipeline','layers'],['Deadlines','calendar-days'],['Files','files'],...(!snapshot?[['Markets','search'],['Directory','layout-grid']]:[])].map(([label,i])=>`<button data-do="nav" data-v="${label}" class="${(get()||!location.hash?'Pipeline':location.hash.slice(1).split('?')[0])===label?'on':''}">${ic(i)}${label}</button>`).join('')}</nav><span class="right"></span></div></header>`}
 function render(){
  let p=get(),view=location.hash.slice(1)
+ if(!snapshot&&view.split('?')[0]==='Directory'){
+  app.innerHTML=top()+'<main class="wrap" id="directory"><p role="status">Loading contract directory…</p></main>'
+  const root=$('#directory')
+  import('./directory.js').then(m=>m.mount(root,state.records)).catch(()=>{root.innerHTML='<h2>Could not load contract directory</h2><button class="btn" data-do="nav" data-v="Directory">Try again</button>'})
+  return
+ }
  if(!snapshot&&view.split('?')[0]==='Markets'){
   app.innerHTML=top()+'<main class="wrap" id="markets"><p role="status">Loading market records…</p></main>'
   const root=$('#markets')

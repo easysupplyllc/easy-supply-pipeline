@@ -76,3 +76,5 @@ dialog .buttons,.box .buttons{flex-wrap:wrap}
 .common details{border-top:1px solid var(--line)}.common summary small{font-weight:480;color:#506465;float:right}
 .common a,.productName a{color:var(--green);font-weight:570}
 @media(max-width:840px){.common summary small{display:block;float:none;margin:6px 0 0 16px}}
+
+@media(max-width:460px){header nav button{font-size:11px;padding-inline:1px}header nav{gap:2px}}

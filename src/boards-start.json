@@ -7,7 +7,8 @@
   "limited": true,
   "read": 11,
   "items": [],
-  "checked": "2026-12-19T21:03:01.041Z"
+  "checked": "2026-12-19T21:03:01.041Z",
+  "state": "AZ"
  },
  {
   "key": "board0",
@@ -17,7 +18,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:01.125Z"
+  "checked": "2026-12-19T21:03:01.125Z",
+  "state": "NC"
  },
  {
   "key": "board1",
@@ -27,7 +29,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:01.021Z"
+  "checked": "2026-12-19T21:03:01.021Z",
+  "state": "MD"
  },
  {
   "key": "board10",
@@ -37,7 +40,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:00.969Z"
+  "checked": "2026-12-19T21:03:00.969Z",
+  "state": "TX"
  },
  {
   "key": "board12",
@@ -47,7 +51,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:01.001Z"
+  "checked": "2026-12-19T21:03:01.001Z",
+  "state": "TN"
  },
  {
   "key": "board13",
@@ -57,7 +62,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:00.937Z"
+  "checked": "2026-12-19T21:03:00.937Z",
+  "state": "TN"
  },
  {
   "key": "board15",
@@ -67,7 +73,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:00.713Z"
+  "checked": "2026-12-19T21:03:00.713Z",
+  "state": "MO"
  },
  {
   "key": "board16",
@@ -77,7 +84,8 @@
   "limited": false,
   "read": 5,
   "items": [],
-  "checked": "2026-12-19T21:03:01.269Z"
+  "checked": "2026-12-19T21:03:01.269Z",
+  "state": "WA"
  },
  {
   "key": "board17",
@@ -87,7 +95,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:01.261Z"
+  "checked": "2026-12-19T21:03:01.261Z",
+  "state": "WA"
  },
  {
   "key": "board18",
@@ -97,7 +106,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:01.401Z"
+  "checked": "2026-12-19T21:03:01.401Z",
+  "state": "WA"
  },
  {
   "key": "board19",
@@ -107,7 +117,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:02.133Z"
+  "checked": "2026-12-19T21:03:02.133Z",
+  "state": "WA"
  },
  {
   "key": "board2",
@@ -117,7 +128,8 @@
   "limited": false,
   "read": 5,
   "items": [],
-  "checked": "2026-12-19T21:03:01.509Z"
+  "checked": "2026-12-19T21:03:01.509Z",
+  "state": "NY"
  },
  {
   "key": "board20",
@@ -127,7 +139,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:01.817Z"
+  "checked": "2026-12-19T21:03:01.817Z",
+  "state": "WA"
  },
  {
   "key": "board21",
@@ -137,7 +150,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:00.681Z"
+  "checked": "2026-12-19T21:03:00.681Z",
+  "state": "AL"
  },
  {
   "key": "board22",
@@ -147,7 +161,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:05.561Z"
+  "checked": "2026-12-19T21:03:05.561Z",
+  "state": "AL"
  },
  {
   "key": "board23",
@@ -157,7 +172,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:04.745Z"
+  "checked": "2026-12-19T21:03:04.745Z",
+  "state": "OK"
  },
  {
   "key": "board24",
@@ -167,7 +183,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:05.809Z"
+  "checked": "2026-12-19T21:03:05.809Z",
+  "state": "OK"
  },
  {
   "key": "board25",
@@ -177,7 +194,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:05.493Z"
+  "checked": "2026-12-19T21:03:05.493Z",
+  "state": "OK"
  },
  {
   "key": "board26",
@@ -187,7 +205,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:05.600Z"
+  "checked": "2026-12-19T21:03:05.600Z",
+  "state": "MN"
  },
  {
   "key": "board27",
@@ -197,7 +216,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:05.821Z"
+  "checked": "2026-12-19T21:03:05.821Z",
+  "state": "MN"
  },
  {
   "key": "board28",
@@ -207,7 +227,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:04.793Z"
+  "checked": "2026-12-19T21:03:04.793Z",
+  "state": "OR"
  },
  {
   "key": "board29",
@@ -217,7 +238,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:05.337Z"
+  "checked": "2026-12-19T21:03:05.337Z",
+  "state": "IN"
  },
  {
   "key": "board3",
@@ -227,7 +249,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:05.681Z"
+  "checked": "2026-12-19T21:03:05.681Z",
+  "state": "NJ"
  },
  {
   "key": "board30",
@@ -237,7 +260,8 @@
   "limited": false,
   "read": 12,
   "items": [],
-  "checked": "2026-12-19T21:03:04.849Z"
+  "checked": "2026-12-19T21:03:04.849Z",
+  "state": "VA"
  },
  {
   "key": "board31",
@@ -258,7 +282,8 @@
     "label": "Bedding Items",
     "posted": null,
     "href": "https://www.luzernecounty.org/bids.aspx?bidID=1118",
-    "rev": "10:30 AM"
+    "rev": "10:30 AM",
+    "close": "10:30 AM"
    },
    {
     "id": "12072026BLCCF4",
@@ -271,7 +296,8 @@
     "label": "Clothing",
     "posted": null,
     "href": "https://www.luzernecounty.org/bids.aspx?bidID=1120",
-    "rev": "10:30 AM"
+    "rev": "10:30 AM",
+    "close": "10:30 AM"
    },
    {
     "id": "12072026BLCCF5",
@@ -284,7 +310,8 @@
     "label": "Laundry Cleaning Supplies",
     "posted": null,
     "href": "https://www.luzernecounty.org/bids.aspx?bidID=1121",
-    "rev": "10:30 AM"
+    "rev": "10:30 AM",
+    "close": "10:30 AM"
    },
    {
     "id": "12072026BLCCF1",
@@ -297,7 +324,8 @@
     "label": "Mattresses",
     "posted": null,
     "href": "https://www.luzernecounty.org/bids.aspx?bidID=1117",
-    "rev": "10:30 AM"
+    "rev": "10:30 AM",
+    "close": "10:30 AM"
    },
    {
     "id": "12072026BLCCF3",
@@ -310,10 +338,12 @@
     "label": "Personal Care Items",
     "posted": null,
     "href": "https://www.luzernecounty.org/bids.aspx?bidID=1119",
-    "rev": "10:30 AM"
+    "rev": "10:30 AM",
+    "close": "10:30 AM"
    }
   ],
-  "checked": "2026-12-19T21:03:05.517Z"
+  "checked": "2026-12-19T21:03:05.517Z",
+  "state": "PA"
  },
  {
   "key": "board32",
@@ -334,7 +364,8 @@
     "label": "UNIFORMS FOR THE LYNCHBURG POLICE DEPARTMENT",
     "posted": null,
     "href": "https://www.lynchburgva.gov/bids.aspx?bidID=258",
-    "rev": "3:00 PM"
+    "rev": "3:00 PM",
+    "close": "3:00 PM"
    },
    {
     "id": "2027-028",
@@ -347,10 +378,12 @@
     "label": "LFD UNIFORMS AND ONLINE ORDERING SYSTEM",
     "posted": null,
     "href": "https://www.lynchburgva.gov/bids.aspx?bidID=255",
-    "rev": "4:00 PM"
+    "rev": "4:00 PM",
+    "close": "4:00 PM"
    }
   ],
-  "checked": "2026-12-19T21:03:05.421Z"
+  "checked": "2026-12-19T21:03:05.421Z",
+  "state": "VA"
  },
  {
   "key": "board33",
@@ -360,7 +393,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:05.293Z"
+  "checked": "2026-12-19T21:03:05.293Z",
+  "state": "VA"
  },
  {
   "key": "board34",
@@ -370,7 +404,8 @@
   "limited": false,
   "read": 4,
   "items": [],
-  "checked": "2026-12-19T21:03:06.101Z"
+  "checked": "2026-12-19T21:03:06.101Z",
+  "state": "SC"
  },
  {
   "key": "board4",
@@ -380,7 +415,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:09.749Z"
+  "checked": "2026-12-19T21:03:09.749Z",
+  "state": "NJ"
  },
  {
   "key": "board5",
@@ -390,7 +426,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:10.137Z"
+  "checked": "2026-12-19T21:03:10.137Z",
+  "state": "NJ"
  },
  {
   "key": "board6",
@@ -400,7 +437,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:10.445Z"
+  "checked": "2026-12-19T21:03:10.445Z",
+  "state": "NJ"
  },
  {
   "key": "board7",
@@ -410,7 +448,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:10.389Z"
+  "checked": "2026-12-19T21:03:10.389Z",
+  "state": "TX"
  },
  {
   "key": "board8",
@@ -420,7 +459,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:10.481Z"
+  "checked": "2026-12-19T21:03:10.481Z",
+  "state": "TX"
  },
  {
   "key": "board9",
@@ -430,7 +470,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:10.281Z"
+  "checked": "2026-12-19T21:03:10.281Z",
+  "state": "TX"
  },
  {
   "key": "city10",
@@ -440,7 +481,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:10.797Z"
+  "checked": "2026-12-19T21:03:10.797Z",
+  "state": "VA"
  },
  {
   "key": "city101",
@@ -450,7 +492,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:12.361Z"
+  "checked": "2026-12-19T21:03:12.361Z",
+  "state": "OH"
  },
  {
   "key": "city103",
@@ -460,7 +503,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:10.773Z"
+  "checked": "2026-12-19T21:03:10.773Z",
+  "state": "OH"
  },
  {
   "key": "city104",
@@ -470,7 +514,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:10.669Z"
+  "checked": "2026-12-19T21:03:10.669Z",
+  "state": "OH"
  },
  {
   "key": "city108",
@@ -480,7 +525,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:12.037Z"
+  "checked": "2026-12-19T21:03:12.037Z",
+  "state": "PA"
  },
  {
   "key": "city11",
@@ -501,10 +547,12 @@
     "label": "Firefighter Personal Protective Equipment – Hoods and Gloves, RFQ 695014",
     "posted": null,
     "href": "https://www.loudoun.gov/bids.aspx?bidID=1123",
-    "rev": "4:00 PM"
+    "rev": "4:00 PM",
+    "close": "4:00 PM"
    }
   ],
-  "checked": "2026-12-19T21:03:10.525Z"
+  "checked": "2026-12-19T21:03:10.525Z",
+  "state": "VA"
  },
  {
   "key": "city111",
@@ -514,7 +562,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:10.861Z"
+  "checked": "2026-12-19T21:03:10.861Z",
+  "state": "PA"
  },
  {
   "key": "city112",
@@ -524,7 +573,8 @@
   "limited": false,
   "read": 15,
   "items": [],
-  "checked": "2026-12-19T21:03:11.429Z"
+  "checked": "2026-12-19T21:03:11.429Z",
+  "state": "PA"
  },
  {
   "key": "city113",
@@ -534,7 +584,8 @@
   "limited": false,
   "read": 8,
   "items": [],
-  "checked": "2026-12-19T21:03:13.357Z"
+  "checked": "2026-12-19T21:03:13.357Z",
+  "state": "PA"
  },
  {
   "key": "city114",
@@ -544,7 +595,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:14.201Z"
+  "checked": "2026-12-19T21:03:14.201Z",
+  "state": "PA"
  },
  {
   "key": "city115",
@@ -554,7 +606,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:13.969Z"
+  "checked": "2026-12-19T21:03:13.969Z",
+  "state": "PA"
  },
  {
   "key": "city117",
@@ -564,7 +617,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:14.537Z"
+  "checked": "2026-12-19T21:03:14.537Z",
+  "state": "NY"
  },
  {
   "key": "city118",
@@ -574,7 +628,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:13.841Z"
+  "checked": "2026-12-19T21:03:13.841Z",
+  "state": "NY"
  },
  {
   "key": "city125",
@@ -584,7 +639,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:13.949Z"
+  "checked": "2026-12-19T21:03:13.949Z",
+  "state": "NY"
  },
  {
   "key": "city13",
@@ -594,7 +650,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:14.101Z"
+  "checked": "2026-12-19T21:03:14.101Z",
+  "state": "VA"
  },
  {
   "key": "city131",
@@ -604,7 +661,8 @@
   "limited": false,
   "read": 8,
   "items": [],
-  "checked": "2026-12-19T21:03:14.829Z"
+  "checked": "2026-12-19T21:03:14.829Z",
+  "state": "NJ"
  },
  {
   "key": "city132",
@@ -614,7 +672,8 @@
   "limited": false,
   "read": 4,
   "items": [],
-  "checked": "2026-12-19T21:03:13.973Z"
+  "checked": "2026-12-19T21:03:13.973Z",
+  "state": "NJ"
  },
  {
   "key": "city133",
@@ -624,7 +683,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:14.821Z"
+  "checked": "2026-12-19T21:03:14.821Z",
+  "state": "NJ"
  },
  {
   "key": "city136",
@@ -634,7 +694,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:14.293Z"
+  "checked": "2026-12-19T21:03:14.293Z",
+  "state": "NJ"
  },
  {
   "key": "city137",
@@ -644,7 +705,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:15.213Z"
+  "checked": "2026-12-19T21:03:15.213Z",
+  "state": "NJ"
  },
  {
   "key": "city14",
@@ -654,7 +716,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:16.025Z"
+  "checked": "2026-12-19T21:03:16.025Z",
+  "state": "VA"
  },
  {
   "key": "city144",
@@ -664,7 +727,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:17.153Z"
+  "checked": "2026-12-19T21:03:17.153Z",
+  "state": "NH"
  },
  {
   "key": "city145",
@@ -674,7 +738,8 @@
   "limited": false,
   "read": 6,
   "items": [],
-  "checked": "2026-12-19T21:03:17.741Z"
+  "checked": "2026-12-19T21:03:17.741Z",
+  "state": "NH"
  },
  {
   "key": "city147",
@@ -684,7 +749,8 @@
   "limited": false,
   "read": 4,
   "items": [],
-  "checked": "2026-12-19T21:03:18.609Z"
+  "checked": "2026-12-19T21:03:18.609Z",
+  "state": "ME"
  },
  {
   "key": "city148",
@@ -694,7 +760,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:19.509Z"
+  "checked": "2026-12-19T21:03:19.509Z",
+  "state": "MA"
  },
  {
   "key": "city150",
@@ -704,7 +771,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:19.081Z"
+  "checked": "2026-12-19T21:03:19.081Z",
+  "state": "MA"
  },
  {
   "key": "city155",
@@ -714,7 +782,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:18.909Z"
+  "checked": "2026-12-19T21:03:18.909Z",
+  "state": "MA"
  },
  {
   "key": "city157",
@@ -724,7 +793,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:18.953Z"
+  "checked": "2026-12-19T21:03:18.953Z",
+  "state": "MA"
  },
  {
   "key": "city158",
@@ -734,7 +804,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:19.005Z"
+  "checked": "2026-12-19T21:03:19.005Z",
+  "state": "MA"
  },
  {
   "key": "city159",
@@ -744,7 +815,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:19.461Z"
+  "checked": "2026-12-19T21:03:19.461Z",
+  "state": "MA"
  },
  {
   "key": "city160",
@@ -754,7 +826,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:19.041Z"
+  "checked": "2026-12-19T21:03:19.041Z",
+  "state": "MA"
  },
  {
   "key": "city161",
@@ -764,7 +837,8 @@
   "limited": false,
   "read": 9,
   "items": [],
-  "checked": "2026-12-19T21:03:19.573Z"
+  "checked": "2026-12-19T21:03:19.573Z",
+  "state": "MA"
  },
  {
   "key": "city162",
@@ -774,7 +848,8 @@
   "limited": false,
   "read": 6,
   "items": [],
-  "checked": "2026-12-19T21:03:20.293Z"
+  "checked": "2026-12-19T21:03:20.293Z",
+  "state": "MA"
  },
  {
   "key": "city164",
@@ -784,7 +859,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:20.677Z"
+  "checked": "2026-12-19T21:03:20.677Z",
+  "state": "CT"
  },
  {
   "key": "city165",
@@ -794,7 +870,8 @@
   "limited": false,
   "read": 6,
   "items": [],
-  "checked": "2026-12-19T21:03:21.273Z"
+  "checked": "2026-12-19T21:03:21.273Z",
+  "state": "CT"
  },
  {
   "key": "city167",
@@ -804,7 +881,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:21.645Z"
+  "checked": "2026-12-19T21:03:21.645Z",
+  "state": "CT"
  },
  {
   "key": "city168",
@@ -814,7 +892,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:21.693Z"
+  "checked": "2026-12-19T21:03:21.693Z",
+  "state": "CT"
  },
  {
   "key": "city17",
@@ -824,7 +903,8 @@
   "limited": false,
   "read": 83,
   "items": [],
-  "checked": "2026-12-19T21:03:21.933Z"
+  "checked": "2026-12-19T21:03:21.933Z",
+  "state": "VA"
  },
  {
   "key": "city177",
@@ -834,7 +914,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:23.257Z"
+  "checked": "2026-12-19T21:03:23.257Z",
+  "state": "WI"
  },
  {
   "key": "city184",
@@ -844,7 +925,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:22.949Z"
+  "checked": "2026-12-19T21:03:22.949Z",
+  "state": "IL"
  },
  {
   "key": "city185",
@@ -854,7 +936,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:23.081Z"
+  "checked": "2026-12-19T21:03:23.081Z",
+  "state": "IL"
  },
  {
   "key": "city189",
@@ -864,7 +947,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:23.473Z"
+  "checked": "2026-12-19T21:03:23.473Z",
+  "state": "IL"
  },
  {
   "key": "city195",
@@ -874,7 +958,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:23.685Z"
+  "checked": "2026-12-19T21:03:23.685Z",
+  "state": "IA"
  },
  {
   "key": "city201",
@@ -884,7 +969,8 @@
   "limited": false,
   "read": 6,
   "items": [],
-  "checked": "2026-12-19T21:03:23.585Z"
+  "checked": "2026-12-19T21:03:23.585Z",
+  "state": "MO"
  },
  {
   "key": "city202",
@@ -894,7 +980,8 @@
   "limited": false,
   "read": 4,
   "items": [],
-  "checked": "2026-12-19T21:03:23.625Z"
+  "checked": "2026-12-19T21:03:23.625Z",
+  "state": "MO"
  },
  {
   "key": "city203",
@@ -915,10 +1002,12 @@
     "label": "27-016 Work Boots",
     "posted": null,
     "href": "https://www.sccmo.org/bids.aspx?bidID=1960",
-    "rev": "10:30 AM"
+    "rev": "10:30 AM",
+    "close": "10:30 AM"
    }
   ],
-  "checked": "2026-12-19T21:03:23.773Z"
+  "checked": "2026-12-19T21:03:23.773Z",
+  "state": "MO"
  },
  {
   "key": "city214",
@@ -928,7 +1017,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:26.181Z"
+  "checked": "2026-12-19T21:03:26.181Z",
+  "state": "KS"
  },
  {
   "key": "city218",
@@ -938,7 +1028,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:24.873Z"
+  "checked": "2026-12-19T21:03:24.873Z",
+  "state": "OK"
  },
  {
   "key": "city219",
@@ -948,7 +1039,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:25.257Z"
+  "checked": "2026-12-19T21:03:25.257Z",
+  "state": "OK"
  },
  {
   "key": "city223",
@@ -958,7 +1050,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:26.272Z"
+  "checked": "2026-12-19T21:03:26.272Z",
+  "state": "AR"
  },
  {
   "key": "city224",
@@ -968,7 +1061,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:26.264Z"
+  "checked": "2026-12-19T21:03:26.264Z",
+  "state": "AR"
  },
  {
   "key": "city227",
@@ -978,7 +1072,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:26.141Z"
+  "checked": "2026-12-19T21:03:26.141Z",
+  "state": "TX"
  },
  {
   "key": "city229",
@@ -988,7 +1083,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:27.276Z"
+  "checked": "2026-12-19T21:03:27.276Z",
+  "state": "TX"
  },
  {
   "key": "city236",
@@ -998,7 +1094,8 @@
   "limited": false,
   "read": 6,
   "items": [],
-  "checked": "2026-12-19T21:03:27.308Z"
+  "checked": "2026-12-19T21:03:27.308Z",
+  "state": "TX"
  },
  {
   "key": "city237",
@@ -1008,7 +1105,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:27.332Z"
+  "checked": "2026-12-19T21:03:27.332Z",
+  "state": "TX"
  },
  {
   "key": "city239",
@@ -1018,7 +1116,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:30.588Z"
+  "checked": "2026-12-19T21:03:30.588Z",
+  "state": "TX"
  },
  {
   "key": "city241",
@@ -1028,7 +1127,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:30.036Z"
+  "checked": "2026-12-19T21:03:30.036Z",
+  "state": "TX"
  },
  {
   "key": "city242",
@@ -1038,7 +1138,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:29.868Z"
+  "checked": "2026-12-19T21:03:29.868Z",
+  "state": "TX"
  },
  {
   "key": "city243",
@@ -1048,7 +1149,8 @@
   "limited": false,
   "read": 5,
   "items": [],
-  "checked": "2026-12-19T21:03:30.324Z"
+  "checked": "2026-12-19T21:03:30.324Z",
+  "state": "TX"
  },
  {
   "key": "city245",
@@ -1058,7 +1160,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:30.768Z"
+  "checked": "2026-12-19T21:03:30.768Z",
+  "state": "TX"
  },
  {
   "key": "city246",
@@ -1068,7 +1171,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:30.736Z"
+  "checked": "2026-12-19T21:03:30.736Z",
+  "state": "TX"
  },
  {
   "key": "city250",
@@ -1078,7 +1182,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:31.152Z"
+  "checked": "2026-12-19T21:03:31.152Z",
+  "state": "TX"
  },
  {
   "key": "city252",
@@ -1088,7 +1193,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:31.676Z"
+  "checked": "2026-12-19T21:03:31.676Z",
+  "state": "TX"
  },
  {
   "key": "city253",
@@ -1098,7 +1204,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:32.452Z"
+  "checked": "2026-12-19T21:03:32.452Z",
+  "state": "CO"
  },
  {
   "key": "city258",
@@ -1108,7 +1215,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:34.228Z"
+  "checked": "2026-12-19T21:03:34.228Z",
+  "state": "CO"
  },
  {
   "key": "city260",
@@ -1118,7 +1226,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:32.964Z"
+  "checked": "2026-12-19T21:03:32.964Z",
+  "state": "CO"
  },
  {
   "key": "city261",
@@ -1128,7 +1237,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:32.904Z"
+  "checked": "2026-12-19T21:03:32.904Z",
+  "state": "CO"
  },
  {
   "key": "city273",
@@ -1138,7 +1248,8 @@
   "limited": false,
   "read": 17,
   "items": [],
-  "checked": "2026-12-19T21:03:32.916Z"
+  "checked": "2026-12-19T21:03:32.916Z",
+  "state": "ID"
  },
  {
   "key": "city274",
@@ -1148,7 +1259,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:33.016Z"
+  "checked": "2026-12-19T21:03:33.016Z",
+  "state": "ID"
  },
  {
   "key": "city277",
@@ -1158,7 +1270,8 @@
   "limited": false,
   "read": 4,
   "items": [],
-  "checked": "2026-12-19T21:03:34.744Z"
+  "checked": "2026-12-19T21:03:34.744Z",
+  "state": "MT"
  },
  {
   "key": "city282",
@@ -1168,7 +1281,8 @@
   "limited": false,
   "read": 5,
   "items": [],
-  "checked": "2026-12-19T21:03:34.160Z"
+  "checked": "2026-12-19T21:03:34.160Z",
+  "state": "ND"
  },
  {
   "key": "city287",
@@ -1178,7 +1292,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:34.472Z"
+  "checked": "2026-12-19T21:03:34.472Z",
+  "state": "WA"
  },
  {
   "key": "city29",
@@ -1188,7 +1303,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:34.976Z"
+  "checked": "2026-12-19T21:03:34.976Z",
+  "state": "VA"
  },
  {
   "key": "city290",
@@ -1198,7 +1314,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:34.472Z"
+  "checked": "2026-12-19T21:03:34.472Z",
+  "state": "WA"
  },
  {
   "key": "city293",
@@ -1208,7 +1325,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:34.904Z"
+  "checked": "2026-12-19T21:03:34.904Z",
+  "state": "WA"
  },
  {
   "key": "city294",
@@ -1218,7 +1336,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:34.667Z"
+  "checked": "2026-12-19T21:03:34.667Z",
+  "state": "WA"
  },
  {
   "key": "city298",
@@ -1228,7 +1347,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:35.324Z"
+  "checked": "2026-12-19T21:03:35.324Z",
+  "state": "WA"
  },
  {
   "key": "city3",
@@ -1238,7 +1358,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:35.880Z"
+  "checked": "2026-12-19T21:03:35.880Z",
+  "state": "VA"
  },
  {
   "key": "city300",
@@ -1248,7 +1369,8 @@
   "limited": false,
   "read": 4,
   "items": [],
-  "checked": "2026-12-19T21:03:36.492Z"
+  "checked": "2026-12-19T21:03:36.492Z",
+  "state": "WA"
  },
  {
   "key": "city301",
@@ -1258,7 +1380,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:36.700Z"
+  "checked": "2026-12-19T21:03:36.700Z",
+  "state": "OR"
  },
  {
   "key": "city309",
@@ -1268,7 +1391,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:37.044Z"
+  "checked": "2026-12-19T21:03:37.044Z",
+  "state": "CA"
  },
  {
   "key": "city31",
@@ -1278,7 +1402,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:36.920Z"
+  "checked": "2026-12-19T21:03:36.920Z",
+  "state": "VA"
  },
  {
   "key": "city312",
@@ -1288,7 +1413,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:38.876Z"
+  "checked": "2026-12-19T21:03:38.876Z",
+  "state": "CA"
  },
  {
   "key": "city314",
@@ -1298,7 +1424,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:39.332Z"
+  "checked": "2026-12-19T21:03:39.332Z",
+  "state": "CA"
  },
  {
   "key": "city316",
@@ -1308,7 +1435,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:39.144Z"
+  "checked": "2026-12-19T21:03:39.144Z",
+  "state": "CA"
  },
  {
   "key": "city32",
@@ -1318,7 +1446,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:39.480Z"
+  "checked": "2026-12-19T21:03:39.480Z",
+  "state": "VA"
  },
  {
   "key": "city324",
@@ -1328,7 +1457,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:39.860Z"
+  "checked": "2026-12-19T21:03:39.860Z",
+  "state": "CA"
  },
  {
   "key": "city334",
@@ -1338,7 +1468,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:39.604Z"
+  "checked": "2026-12-19T21:03:39.604Z",
+  "state": "CA"
  },
  {
   "key": "city34",
@@ -1348,7 +1479,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:40.964Z"
+  "checked": "2026-12-19T21:03:40.964Z",
+  "state": "VA"
  },
  {
   "key": "city35",
@@ -1358,7 +1490,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:39.572Z"
+  "checked": "2026-12-19T21:03:39.572Z",
+  "state": "VA"
  },
  {
   "key": "city37",
@@ -1368,7 +1501,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:41.084Z"
+  "checked": "2026-12-19T21:03:41.084Z",
+  "state": "MD"
  },
  {
   "key": "city39",
@@ -1378,7 +1512,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:40.056Z"
+  "checked": "2026-12-19T21:03:40.056Z",
+  "state": "MD"
  },
  {
   "key": "city42",
@@ -1388,7 +1523,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:40.060Z"
+  "checked": "2026-12-19T21:03:40.060Z",
+  "state": "MD"
  },
  {
   "key": "city44",
@@ -1398,7 +1534,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:41.232Z"
+  "checked": "2026-12-19T21:03:41.232Z",
+  "state": "MD"
  },
  {
   "key": "city47",
@@ -1408,7 +1545,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:40.576Z"
+  "checked": "2026-12-19T21:03:40.576Z",
+  "state": "MD"
  },
  {
   "key": "city51",
@@ -1418,7 +1556,8 @@
   "limited": false,
   "read": 11,
   "items": [],
-  "checked": "2026-12-19T21:03:40.956Z"
+  "checked": "2026-12-19T21:03:40.956Z",
+  "state": "NC"
  },
  {
   "key": "city52",
@@ -1428,7 +1567,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:42.564Z"
+  "checked": "2026-12-19T21:03:42.564Z",
+  "state": "NC"
  },
  {
   "key": "city53",
@@ -1438,7 +1578,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:42.892Z"
+  "checked": "2026-12-19T21:03:42.892Z",
+  "state": "NC"
  },
  {
   "key": "city54",
@@ -1448,7 +1589,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:43.164Z"
+  "checked": "2026-12-19T21:03:43.164Z",
+  "state": "NC"
  },
  {
   "key": "city55",
@@ -1458,7 +1600,8 @@
   "limited": false,
   "read": 8,
   "items": [],
-  "checked": "2026-12-19T21:03:43.080Z"
+  "checked": "2026-12-19T21:03:43.080Z",
+  "state": "NC"
  },
  {
   "key": "city57",
@@ -1468,7 +1611,8 @@
   "limited": false,
   "read": 15,
   "items": [],
-  "checked": "2026-12-19T21:03:43.308Z"
+  "checked": "2026-12-19T21:03:43.308Z",
+  "state": "NC"
  },
  {
   "key": "city58",
@@ -1478,7 +1622,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:43.519Z"
+  "checked": "2026-12-19T21:03:43.519Z",
+  "state": "NC"
  },
  {
   "key": "city60",
@@ -1488,7 +1633,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:43.392Z"
+  "checked": "2026-12-19T21:03:43.392Z",
+  "state": "NC"
  },
  {
   "key": "city63",
@@ -1498,7 +1644,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:43.580Z"
+  "checked": "2026-12-19T21:03:43.580Z",
+  "state": "NC"
  },
  {
   "key": "city66",
@@ -1508,7 +1655,8 @@
   "limited": false,
   "read": 2,
   "items": [],
-  "checked": "2026-12-19T21:03:43.676Z"
+  "checked": "2026-12-19T21:03:43.676Z",
+  "state": "NC"
  },
  {
   "key": "city67",
@@ -1518,7 +1666,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:44.508Z"
+  "checked": "2026-12-19T21:03:44.508Z",
+  "state": "NC"
  },
  {
   "key": "city70",
@@ -1528,7 +1677,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:45.396Z"
+  "checked": "2026-12-19T21:03:45.396Z",
+  "state": "SC"
  },
  {
   "key": "city75",
@@ -1538,7 +1688,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:44.632Z"
+  "checked": "2026-12-19T21:03:44.632Z",
+  "state": "GA"
  },
  {
   "key": "city76",
@@ -1548,7 +1699,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:44.644Z"
+  "checked": "2026-12-19T21:03:44.644Z",
+  "state": "GA"
  },
  {
   "key": "city8",
@@ -1558,7 +1710,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:44.840Z"
+  "checked": "2026-12-19T21:03:44.840Z",
+  "state": "VA"
  },
  {
   "key": "city81",
@@ -1568,7 +1721,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:45.544Z"
+  "checked": "2026-12-19T21:03:45.544Z",
+  "state": "GA"
  },
  {
   "key": "city83",
@@ -1578,7 +1732,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:49.588Z"
+  "checked": "2026-12-19T21:03:49.588Z",
+  "state": "FL"
  },
  {
   "key": "city87",
@@ -1588,7 +1743,8 @@
   "limited": false,
   "read": 1,
   "items": [],
-  "checked": "2026-12-19T21:03:49.628Z"
+  "checked": "2026-12-19T21:03:49.628Z",
+  "state": "FL"
  },
  {
   "key": "city90",
@@ -1598,7 +1754,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:49.760Z"
+  "checked": "2026-12-19T21:03:49.760Z",
+  "state": "FL"
  },
  {
   "key": "city96",
@@ -1608,7 +1765,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:50.296Z"
+  "checked": "2026-12-19T21:03:50.296Z",
+  "state": "TN"
  },
  {
   "key": "city97",
@@ -1618,7 +1776,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:49.684Z"
+  "checked": "2026-12-19T21:03:49.684Z",
+  "state": "TN"
  },
  {
   "key": "city98",
@@ -1628,7 +1787,8 @@
   "limited": false,
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:03:50.344Z"
+  "checked": "2026-12-19T21:03:50.344Z",
+  "state": "TN"
  },
  {
   "key": "gpo",
@@ -1638,7 +1798,8 @@
   "limited": false,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:49.637Z"
+  "checked": "2026-12-19T21:03:49.637Z",
+  "state": "US"
  },
  {
   "key": "il2",
@@ -1648,7 +1809,8 @@
   "limited": true,
   "read": 25,
   "items": [],
-  "checked": "2026-12-19T21:03:50.956Z"
+  "checked": "2026-12-19T21:03:50.956Z",
+  "state": "IL"
  },
  {
   "key": "in",
@@ -1672,7 +1834,8 @@
     "rev": ""
    }
   ],
-  "checked": "2026-12-19T21:03:50.464Z"
+  "checked": "2026-12-19T21:03:50.464Z",
+  "state": "IN"
  },
  {
   "key": "ma2",
@@ -1682,7 +1845,8 @@
   "limited": true,
   "read": 25,
   "items": [],
-  "checked": "2026-12-19T21:03:56.752Z"
+  "checked": "2026-12-19T21:03:56.752Z",
+  "state": "MA"
  },
  {
   "key": "neb",
@@ -1692,7 +1856,8 @@
   "limited": false,
   "read": 30,
   "items": [],
-  "checked": "2026-12-19T21:03:50.876Z"
+  "checked": "2026-12-19T21:03:50.876Z",
+  "state": "NE"
  },
  {
   "key": "nj2",
@@ -1702,7 +1867,8 @@
   "limited": true,
   "read": 20,
   "items": [],
-  "checked": "2026-12-19T21:03:50.292Z"
+  "checked": "2026-12-19T21:03:50.292Z",
+  "state": "NJ"
  },
  {
   "key": "nv2",
@@ -1712,7 +1878,8 @@
   "limited": true,
   "read": 3,
   "items": [],
-  "checked": "2026-12-19T21:03:50.596Z"
+  "checked": "2026-12-19T21:03:50.596Z",
+  "state": "NV"
  },
  {
   "key": "or2",
@@ -1722,7 +1889,8 @@
   "limited": true,
   "read": 25,
   "items": [],
-  "checked": "2026-12-19T21:03:51.504Z"
+  "checked": "2026-12-19T21:03:51.504Z",
+  "state": "OR"
  },
  {
   "key": "pa",
@@ -1732,7 +1900,8 @@
   "limited": true,
   "read": 10,
   "items": [],
-  "checked": "2026-12-19T21:03:52.648Z"
+  "checked": "2026-12-19T21:03:52.648Z",
+  "state": "PA"
  },
  {
   "key": "phl",
@@ -1742,7 +1911,8 @@
   "limited": true,
   "read": 25,
   "items": [],
-  "checked": "2026-12-19T21:03:54.616Z"
+  "checked": "2026-12-19T21:03:54.616Z",
+  "state": "PA"
  },
  {
   "key": "tx",
@@ -1766,7 +1936,8 @@
     "rev": "Posted 12/12/2026 12:02 am "
    }
   ],
-  "checked": "2026-12-19T21:03:01.341Z"
+  "checked": "2026-12-19T21:03:01.341Z",
+  "state": "TX"
  },
  {
   "key": "tx10",
@@ -1776,7 +1947,8 @@
   "limited": true,
   "read": 12,
   "items": [],
-  "checked": "2026-12-19T21:03:01.069Z"
+  "checked": "2026-12-19T21:03:01.069Z",
+  "state": "TX"
  },
  {
   "key": "tx11",
@@ -1786,7 +1958,8 @@
   "limited": true,
   "read": 15,
   "items": [],
-  "checked": "2026-12-19T21:03:04.691Z"
+  "checked": "2026-12-19T21:03:04.691Z",
+  "state": "TX"
  },
  {
   "key": "tx12",
@@ -1796,7 +1969,8 @@
   "limited": true,
   "read": 23,
   "items": [],
-  "checked": "2026-12-19T21:03:04.505Z"
+  "checked": "2026-12-19T21:03:04.505Z",
+  "state": "TX"
  },
  {
   "key": "tx13",
@@ -1820,7 +1994,8 @@
     "rev": "Posted 12/11/2026 1:39 pm "
    }
   ],
-  "checked": "2026-12-19T21:03:09.173Z"
+  "checked": "2026-12-19T21:03:09.173Z",
+  "state": "TX"
  },
  {
   "key": "tx14",
@@ -1830,7 +2005,8 @@
   "limited": true,
   "read": 9,
   "items": [],
-  "checked": "2026-12-19T21:03:09.165Z"
+  "checked": "2026-12-19T21:03:09.165Z",
+  "state": "TX"
  },
  {
   "key": "tx15",
@@ -1854,7 +2030,8 @@
     "rev": "Posted 12/9/2026 1:31 pm "
    }
   ],
-  "checked": "2026-12-19T21:03:11.877Z"
+  "checked": "2026-12-19T21:03:11.877Z",
+  "state": "TX"
  },
  {
   "key": "tx16",
@@ -1864,7 +2041,8 @@
   "limited": true,
   "read": 20,
   "items": [],
-  "checked": "2026-12-19T21:03:11.949Z"
+  "checked": "2026-12-19T21:03:11.949Z",
+  "state": "TX"
  },
  {
   "key": "tx17",
@@ -1874,7 +2052,8 @@
   "limited": true,
   "read": 12,
   "items": [],
-  "checked": "2026-12-19T21:03:15.661Z"
+  "checked": "2026-12-19T21:03:15.661Z",
+  "state": "TX"
  },
  {
   "key": "tx18",
@@ -1884,7 +2063,8 @@
   "limited": true,
   "read": 19,
   "items": [],
-  "checked": "2026-12-19T21:03:15.637Z"
+  "checked": "2026-12-19T21:03:15.637Z",
+  "state": "TX"
  },
  {
   "key": "tx19",
@@ -1894,7 +2074,8 @@
   "limited": true,
   "read": 11,
   "items": [],
-  "checked": "2026-12-19T21:03:20.557Z"
+  "checked": "2026-12-19T21:03:20.557Z",
+  "state": "TX"
  },
  {
   "key": "tx2",
@@ -1904,7 +2085,8 @@
   "limited": true,
   "read": 17,
   "items": [],
-  "checked": "2026-12-19T21:03:20.461Z"
+  "checked": "2026-12-19T21:03:20.461Z",
+  "state": "TX"
  },
  {
   "key": "tx20",
@@ -1914,7 +2096,8 @@
   "limited": true,
   "read": 9,
   "items": [],
-  "checked": "2026-12-19T21:03:24.125Z"
+  "checked": "2026-12-19T21:03:24.125Z",
+  "state": "TX"
  },
  {
   "key": "tx3",
@@ -1924,7 +2107,8 @@
   "limited": true,
   "read": 24,
   "items": [],
-  "checked": "2026-12-19T21:03:24.347Z"
+  "checked": "2026-12-19T21:03:24.347Z",
+  "state": "TX"
  },
  {
   "key": "tx4",
@@ -1934,7 +2118,8 @@
   "limited": true,
   "read": 20,
   "items": [],
-  "checked": "2026-12-19T21:03:29.560Z"
+  "checked": "2026-12-19T21:03:29.560Z",
+  "state": "TX"
  },
  {
   "key": "tx5",
@@ -1944,7 +2129,8 @@
   "limited": true,
   "read": 12,
   "items": [],
-  "checked": "2026-12-19T21:03:29.464Z"
+  "checked": "2026-12-19T21:03:29.464Z",
+  "state": "TX"
  },
  {
   "key": "tx6",
@@ -1968,7 +2154,8 @@
     "rev": "Posted 12/11/2026 1:39 pm "
    }
   ],
-  "checked": "2026-12-19T21:03:33.636Z"
+  "checked": "2026-12-19T21:03:33.636Z",
+  "state": "TX"
  },
  {
   "key": "tx7",
@@ -1978,7 +2165,8 @@
   "limited": true,
   "read": 10,
   "items": [],
-  "checked": "2026-12-19T21:03:33.448Z"
+  "checked": "2026-12-19T21:03:33.448Z",
+  "state": "TX"
  },
  {
   "key": "tx8",
@@ -2002,7 +2190,8 @@
     "rev": "Posted 12/11/2026 12:02 am "
    }
   ],
-  "checked": "2026-12-19T21:03:36.344Z"
+  "checked": "2026-12-19T21:03:36.344Z",
+  "state": "TX"
  },
  {
   "key": "tx9",
@@ -2012,7 +2201,8 @@
   "limited": true,
   "read": 12,
   "items": [],
-  "checked": "2026-12-19T21:03:36.252Z"
+  "checked": "2026-12-19T21:03:36.252Z",
+  "state": "TX"
  },
  {
   "key": "wa",
@@ -2036,6 +2226,1223 @@
     "rev": "2026-12-14"
    }
   ],
-  "checked": "2026-12-19T21:04:09.080Z"
+  "checked": "2026-12-19T21:04:09.080Z",
+  "state": "WA"
+ },
+ {
+  "key": "sc3",
+  "url": "https://scbo.sc.gov/online-edition?c=3-2026-12-19",
+  "name": "South Carolina",
+  "format": "scmore",
+  "limited": false,
+  "state": "SC",
+  "read": 99,
+  "items": [],
+  "checked": "2026-12-19T21:14:11.955Z"
+ },
+ {
+  "key": "sc6",
+  "url": "https://scbo.sc.gov/online-edition?c=6-2026-12-19",
+  "name": "South Carolina",
+  "format": "scmore",
+  "limited": false,
+  "state": "SC",
+  "read": 15,
+  "items": [],
+  "checked": "2026-12-19T21:14:11.623Z"
+ },
+ {
+  "key": "sc8",
+  "url": "https://scbo.sc.gov/online-edition?c=8-2026-12-19",
+  "name": "South Carolina",
+  "format": "scmore",
+  "limited": false,
+  "state": "SC",
+  "read": 15,
+  "items": [],
+  "checked": "2026-12-19T21:14:15.035Z"
+ },
+ {
+  "key": "sc9",
+  "url": "https://scbo.sc.gov/online-edition?c=9-2026-12-19",
+  "name": "South Carolina",
+  "format": "scmore",
+  "limited": false,
+  "state": "SC",
+  "read": 10,
+  "items": [],
+  "checked": "2026-12-19T21:14:15.251Z"
+ },
+ {
+  "key": "sc11",
+  "url": "https://scbo.sc.gov/online-edition?c=11-2026-12-19",
+  "name": "South Carolina",
+  "format": "scmore",
+  "limited": false,
+  "state": "SC",
+  "read": 107,
+  "items": [
+   {
+    "id": "27038",
+    "buyer": "Greenville County",
+    "kind": "Solicitation",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "due": "2026-12-31",
+    "label": "Uniforms and Accessories",
+    "posted": "2026-12-11",
+    "href": "https://scbo.sc.gov/printad?a=70864",
+    "rev": ""
+   }
+  ],
+  "checked": "2026-12-19T21:14:19.947Z"
+ },
+ {
+  "key": "sc2",
+  "url": "https://scbo.sc.gov/online-edition?c=2-2026-12-19",
+  "name": "South Carolina",
+  "format": "scmore",
+  "limited": false,
+  "state": "SC",
+  "read": 24,
+  "items": [],
+  "checked": "2026-12-19T21:14:25.807Z"
+ },
+ {
+  "key": "sc4",
+  "url": "https://scbo.sc.gov/online-edition?c=4-2026-12-19",
+  "name": "South Carolina",
+  "format": "scmore",
+  "limited": false,
+  "state": "SC",
+  "read": 23,
+  "items": [],
+  "checked": "2026-12-19T21:14:25.831Z"
+ },
+ {
+  "key": "sc7",
+  "url": "https://scbo.sc.gov/online-edition?c=7-2026-12-19",
+  "name": "South Carolina",
+  "format": "scmore",
+  "limited": false,
+  "state": "SC",
+  "read": 36,
+  "items": [],
+  "checked": "2026-12-19T21:14:31.079Z"
+ },
+ {
+  "key": "sc13",
+  "url": "https://scbo.sc.gov/online-edition?c=13-2026-12-19",
+  "name": "South Carolina",
+  "format": "scmore",
+  "limited": false,
+  "state": "SC",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:14:34.803Z"
+ },
+ {
+  "key": "nywide",
+  "url": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date%2Ccategory_description&%24where=section_name%3D%27Procurement%27+AND+category_description%21%3D%27Goods%27+AND+type_of_notice_description%3D%27Solicitation%27+AND+due_date+%3E%3D+%272026-12-19T00%3A00%3A00%27+AND+start_date+%3C%3D+%272026-12-19T23%3A59%3A59%27&%24order=start_date+DESC%2Crequest_id+DESC&%24limit=500",
+  "name": "New York City",
+  "format": "nywide",
+  "limited": true,
+  "state": "NY",
+  "read": 191,
+  "items": [
+   {
+    "id": "20251001027",
+    "buyer": "Education",
+    "kind": "Solicitation",
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "due": "2039-09-09",
+    "label": "Bid Extension: Requirements Contract for Cleaning Products and Supplies",
+    "posted": "2025-10-08",
+    "href": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?$limit=1&request_id=20251001027",
+    "rev": ""
+   }
+  ],
+  "checked": "2026-12-19T21:14:35.551Z"
+ },
+ {
+  "key": "cobarbourcountyal",
+  "name": "Barbour County, AL",
+  "url": "https://www.barbourcountyal.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "AL",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:53.818Z"
+ },
+ {
+  "key": "conavajocountyaz",
+  "name": "Navajo County, AZ",
+  "url": "https://www.navajocountyaz.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "AZ",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:24.314Z"
+ },
+ {
+  "key": "copinal",
+  "name": "Pinal County, AZ",
+  "url": "https://www.pinal.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "AZ",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:27.794Z"
+ },
+ {
+  "key": "cosantacruzcountyaz",
+  "name": "Santa Cruz County, AZ",
+  "url": "https://www.santacruzcountyaz.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "AZ",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:15:28.138Z"
+ },
+ {
+  "key": "cocountyofcolusaca",
+  "name": "Colusa County, CA",
+  "url": "https://www.countyofcolusaca.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "CA",
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T21:13:40.896Z"
+ },
+ {
+  "key": "comariposacounty",
+  "name": "Mariposa County, CA",
+  "url": "https://www.mariposacounty.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "CA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:41.191Z"
+ },
+ {
+  "key": "conewcastlede",
+  "name": "New Castle County, DE",
+  "url": "https://www.newcastlede.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "DE",
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T21:16:20.245Z"
+ },
+ {
+  "key": "comorgancountyga",
+  "name": "Morgan County, GA",
+  "url": "https://www.morgancountyga.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "GA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:28.758Z"
+ },
+ {
+  "key": "conewtoncountyga",
+  "name": "Newton County, GA",
+  "url": "https://www.newtoncountyga.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "GA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:28.322Z"
+ },
+ {
+  "key": "comauicounty",
+  "name": "Maui County, HI",
+  "url": "https://www.mauicounty.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "HI",
+  "read": 12,
+  "items": [],
+  "checked": "2026-12-19T21:16:19.610Z"
+ },
+ {
+  "key": "cofremontcountyid",
+  "name": "Fremont County, ID",
+  "url": "https://www.fremontcountyid.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "ID",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:03.919Z"
+ },
+ {
+  "key": "cowhitesidecountyil",
+  "name": "Whiteside County, IL",
+  "url": "https://www.whitesidecountyil.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "IL",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:40.980Z"
+ },
+ {
+  "key": "cosjcindiana",
+  "name": "St. Joseph County, IN",
+  "url": "https://www.sjcindiana.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "IN",
+  "read": 4,
+  "items": [],
+  "checked": "2026-12-19T21:15:11.526Z"
+ },
+ {
+  "key": "cofranklincountyks",
+  "name": "Franklin County, KS",
+  "url": "https://www.franklincountyks.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "KS",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:39.946Z"
+ },
+ {
+  "key": "colyoncountyks",
+  "name": "Lyon County, KS",
+  "url": "https://www.lyoncountyks.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "KS",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:39.870Z"
+ },
+ {
+  "key": "cocecilcountymd",
+  "name": "Cecil County, MD",
+  "url": "https://www.cecilcountymd.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "MD",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:28.614Z"
+ },
+ {
+  "key": "codorchestermd",
+  "name": "Dorchester County, MD",
+  "url": "https://www.dorchestermd.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "MD",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:15:21.738Z"
+ },
+ {
+  "key": "cowaldocountyme",
+  "name": "Waldo County, ME",
+  "url": "https://www.waldocountyme.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "ME",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:20.038Z"
+ },
+ {
+  "key": "cobrowncountymn",
+  "name": "Brown County, MN",
+  "url": "https://www.browncountymn.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "MN",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:32.791Z"
+ },
+ {
+  "key": "cochisagocountymn",
+  "name": "Chisago County, MN",
+  "url": "https://www.chisagocountymn.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "MN",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:14:35.579Z"
+ },
+ {
+  "key": "comeekercountymn",
+  "name": "Meeker County, MN",
+  "url": "https://www.meekercountymn.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "MN",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:35.391Z"
+ },
+ {
+  "key": "cosibleycounty",
+  "name": "Sibley County, MN",
+  "url": "https://www.sibleycounty.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "MN",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:35.487Z"
+ },
+ {
+  "key": "cowrightcountymn",
+  "name": "Wright County, MN",
+  "url": "https://www.wrightcountymn.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "MN",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:35.319Z"
+ },
+ {
+  "key": "cogallatinmt",
+  "name": "Gallatin County, MT",
+  "url": "https://www.gallatinmt.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "MT",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:02.547Z"
+ },
+ {
+  "key": "colakemt",
+  "name": "Lake County, MT",
+  "url": "https://www.lakemt.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "MT",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:03.838Z"
+ },
+ {
+  "key": "cocamdencountync",
+  "name": "Camden County, NC",
+  "url": "https://www.camdencountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:47.193Z"
+ },
+ {
+  "key": "cocarteretcountync",
+  "name": "Carteret County, NC",
+  "url": "https://www.carteretcountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:14:41.371Z"
+ },
+ {
+  "key": "cocherokeecountync",
+  "name": "Cherokee County, NC",
+  "url": "https://www.cherokeecounty-nc.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:40.735Z"
+ },
+ {
+  "key": "cocravencountync",
+  "name": "Craven County, NC",
+  "url": "https://www.cravencountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:41.479Z"
+ },
+ {
+  "key": "coduplinnc",
+  "name": "Duplin County, NC",
+  "url": "https://www.duplinnc.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:14:47.243Z"
+ },
+ {
+  "key": "cohaywoodcountync",
+  "name": "Haywood County, NC",
+  "url": "https://www.haywoodcountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 4,
+  "items": [],
+  "checked": "2026-12-19T21:14:40.651Z"
+ },
+ {
+  "key": "cohendersoncountync",
+  "name": "Henderson County, NC",
+  "url": "https://www.hendersoncountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:14:50.279Z"
+ },
+ {
+  "key": "colincolncountync",
+  "name": "Lincoln County, NC",
+  "url": "https://www.lincolncountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:47.399Z"
+ },
+ {
+  "key": "comaconcountync",
+  "name": "Macon County, NC",
+  "url": "https://www.maconcountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T21:14:47.319Z"
+ },
+ {
+  "key": "comoorecountync",
+  "name": "Moore County, NC",
+  "url": "https://www.moorecountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:47.063Z"
+ },
+ {
+  "key": "conashcountync",
+  "name": "Nash County, NC",
+  "url": "https://www.nashcountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T21:14:51.207Z"
+ },
+ {
+  "key": "copendercountync",
+  "name": "Pender County, NC",
+  "url": "https://www.pendercountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:47.127Z"
+ },
+ {
+  "key": "costanlycountync",
+  "name": "Stanly County, NC",
+  "url": "https://www.stanlycountync.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NC",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:40.975Z"
+ },
+ {
+  "key": "cobillingscountynd",
+  "name": "Billings County, ND",
+  "url": "https://www.billingscountynd.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "ND",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:07.704Z"
+ },
+ {
+  "key": "cobelknapcounty",
+  "name": "Belknap County, NH",
+  "url": "https://www.belknapcounty.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NH",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:02.610Z"
+ },
+ {
+  "key": "cocarrollcountynh",
+  "name": "Carroll County, NH",
+  "url": "https://www.carrollcountynh.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NH",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:01.947Z"
+ },
+ {
+  "key": "cosullivancountynh",
+  "name": "Sullivan County, NH",
+  "url": "https://www.sullivancountynh.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NH",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:02.247Z"
+ },
+ {
+  "key": "coburlingtoncountynj",
+  "name": "Burlington County, NJ",
+  "url": "https://www.burlingtoncountynj.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NJ",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:44.855Z"
+ },
+ {
+  "key": "cocapemaycountynj",
+  "name": "Cape May County, NJ",
+  "url": "https://www.capemaycountynj.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NJ",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:44.451Z"
+ },
+ {
+  "key": "cogloucestercountynj",
+  "name": "Gloucester County, NJ",
+  "url": "https://www.gloucestercountynj.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NJ",
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T21:15:44.615Z"
+ },
+ {
+  "key": "coeddycountynm",
+  "name": "Eddy County, NM",
+  "url": "https://www.eddycountynm.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NM",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:16:06.394Z"
+ },
+ {
+  "key": "cograntcountynm",
+  "name": "Grant County, NM",
+  "url": "https://www.grantcountynm.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NM",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:05.823Z"
+ },
+ {
+  "key": "cochurchillcountynv",
+  "name": "Churchill County, NV",
+  "url": "https://www.churchillcountynv.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NV",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:16:18.695Z"
+ },
+ {
+  "key": "cohumboldtcountynv",
+  "name": "Humboldt County, NV",
+  "url": "https://www.humboldtcountynv.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NV",
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T21:16:18.487Z"
+ },
+ {
+  "key": "conyecountynv",
+  "name": "Nye County, NV",
+  "url": "https://www.nyecountynv.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NV",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:15.686Z"
+ },
+ {
+  "key": "cocayugacounty",
+  "name": "Cayuga County, NY",
+  "url": "https://www.cayugacounty.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NY",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:06.727Z"
+ },
+ {
+  "key": "cocortlandcountyny",
+  "name": "Cortland County, NY",
+  "url": "https://www.cortlandcountyny.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NY",
+  "read": 6,
+  "items": [],
+  "checked": "2026-12-19T21:14:54.287Z"
+ },
+ {
+  "key": "conassaucountyny",
+  "name": "Nassau County, NY",
+  "url": "https://www.nassaucountyny.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NY",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:56.827Z"
+ },
+ {
+  "key": "coontariocountyrecycles",
+  "name": "Ontario County Recycling, NY",
+  "url": "https://www.ontariocountyrecycles.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NY",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:03.003Z"
+ },
+ {
+  "key": "coorangecountyny",
+  "name": "Orange County, NY",
+  "url": "https://www.orangecountyny.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NY",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:02.771Z"
+ },
+ {
+  "key": "coschuylercountyny",
+  "name": "Schuyler County, NY",
+  "url": "https://www.schuylercountyny.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NY",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:03.359Z"
+ },
+ {
+  "key": "costeubencountyny",
+  "name": "Steuben County, NY",
+  "url": "https://www.steubencountyny.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NY",
+  "read": 6,
+  "items": [],
+  "checked": "2026-12-19T21:15:03.467Z"
+ },
+ {
+  "key": "cowaynecountyny",
+  "name": "Wayne County, NY",
+  "url": "https://www.waynecountyny.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NY",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:03.035Z"
+ },
+ {
+  "key": "cowyomingcountyny",
+  "name": "Wyoming County, NY",
+  "url": "https://www.wyomingcountyny.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NY",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:53.803Z"
+ },
+ {
+  "key": "coyatescountyny",
+  "name": "Yates County, NY",
+  "url": "https://www.yatescountyny.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "NY",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:03.535Z"
+ },
+ {
+  "key": "copottawatomiecountyok",
+  "name": "Pottawatomie County Commissioner, OK",
+  "url": "https://www.pottawatomiecountyok.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "OK",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:48.554Z"
+ },
+ {
+  "key": "cobradfordcountypa",
+  "name": "Bradford County, PA",
+  "url": "https://www.bradfordcountypa.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "PA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:29.691Z"
+ },
+ {
+  "key": "cobutlercountypa",
+  "name": "Butler County, PA",
+  "url": "https://www.butlercountypa.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "PA",
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T21:14:20.991Z"
+ },
+ {
+  "key": "cojuniatacountypa",
+  "name": "Juniata County, PA",
+  "url": "https://www.juniatacountypa.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "PA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:20.203Z"
+ },
+ {
+  "key": "cowarrencountypa",
+  "name": "Warren County, PA",
+  "url": "https://www.warrencountypa.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "PA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:14:29.684Z"
+ },
+ {
+  "key": "cobarnwellcountysc",
+  "name": "Barnwell, SC",
+  "url": "https://www.barnwellcountysc.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "SC",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:47.700Z"
+ },
+ {
+  "key": "cogtcountysc",
+  "name": "Georgetown County, SC",
+  "url": "https://www.gtcountysc.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "SC",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:46.607Z"
+ },
+ {
+  "key": "colancastercountysc",
+  "name": "Lancaster County, SC",
+  "url": "https://www.lancastercountysc.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "SC",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:44.728Z"
+ },
+ {
+  "key": "cobeecounty",
+  "name": "Bee County, TX",
+  "url": "https://www.beecounty.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "TX",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:16.323Z"
+ },
+ {
+  "key": "coectorcountytx",
+  "name": "Ector County, TX",
+  "url": "https://www.ectorcountytx.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "TX",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:19.310Z"
+ },
+ {
+  "key": "coepcountytx",
+  "name": "El Paso County, TX",
+  "url": "https://www.epcountytx.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "TX",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:16.410Z"
+ },
+ {
+  "key": "cosummitcountyutah",
+  "name": "Summit County, UT",
+  "url": "https://www.summitcountyutah.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "UT",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:10.347Z"
+ },
+ {
+  "key": "couintah",
+  "name": "Uintah County, UT",
+  "url": "https://www.uintah.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "UT",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:10.050Z"
+ },
+ {
+  "key": "cowasatchcounty",
+  "name": "Wasatch County, UT",
+  "url": "https://www.wasatchcounty.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "UT",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:16:10.210Z"
+ },
+ {
+  "key": "coaccomack",
+  "name": "Accomack County, VA",
+  "url": "https://www.accomack.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:46.928Z"
+ },
+ {
+  "key": "coamherstcountyva",
+  "name": "Amherst County, VA",
+  "url": "https://www.amherstcountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:46.520Z"
+ },
+ {
+  "key": "coappomattoxcountyva",
+  "name": "Appomattox County, VA",
+  "url": "https://www.appomattoxcountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:58.075Z"
+ },
+ {
+  "key": "cograysoncountyva",
+  "name": "Grayson County, VA",
+  "url": "https://www.graysoncountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:57.931Z"
+ },
+ {
+  "key": "cogreenecountyva",
+  "name": "Greene County, VA",
+  "url": "https://www.greenecountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 4,
+  "items": [],
+  "checked": "2026-12-19T21:13:52.444Z"
+ },
+ {
+  "key": "cohalifaxcountyva",
+  "name": "Halifax County, VA",
+  "url": "https://www.halifaxcountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:46.547Z"
+ },
+ {
+  "key": "cohenrycountyva",
+  "name": "Henry County, VA",
+  "url": "https://www.henrycountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 14,
+  "items": [],
+  "checked": "2026-12-19T21:13:51.691Z"
+ },
+ {
+  "key": "cokwc",
+  "name": "King William County, VA",
+  "url": "https://www.kwc.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:46.736Z"
+ },
+ {
+  "key": "colouisacounty",
+  "name": "Louisa County, VA",
+  "url": "https://www.louisacounty.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T21:13:58.212Z"
+ },
+ {
+  "key": "comontgomerycountyva",
+  "name": "Montgomery County, VA",
+  "url": "https://www.montgomerycountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:13:51.592Z"
+ },
+ {
+  "key": "coorangecountyva",
+  "name": "Orange County, VA",
+  "url": "https://www.orangecountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:13:47.080Z"
+ },
+ {
+  "key": "copittsylvaniacountyva",
+  "name": "Pittsylvania County, VA",
+  "url": "https://www.pittsylvaniacountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T21:13:57.392Z"
+ },
+ {
+  "key": "coscottcountyva",
+  "name": "Scott County, VA",
+  "url": "https://www.scottcountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:13:51.855Z"
+ },
+ {
+  "key": "cowarrencountyva",
+  "name": "Warren County, VA",
+  "url": "https://www.warrencountyva.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "VA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:13:52.111Z"
+ },
+ {
+  "key": "coclallamcountywa",
+  "name": "Clallam County, WA",
+  "url": "https://www.clallamcountywa.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "WA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:39.731Z"
+ },
+ {
+  "key": "codouglascountywa",
+  "name": "Douglas County, WA",
+  "url": "https://www.douglascountywa.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "WA",
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T21:15:36.374Z"
+ },
+ {
+  "key": "coislandcountywa",
+  "name": "Island County, WA",
+  "url": "https://www.islandcountywa.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "WA",
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T21:15:39.447Z"
+ },
+ {
+  "key": "coklickitatcounty",
+  "name": "Klickitat County, WA",
+  "url": "https://www.klickitatcounty.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "WA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:39.675Z"
+ },
+ {
+  "key": "cosanjuancountywa",
+  "name": "San Juan County, WA",
+  "url": "https://www.sanjuancountywa.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "WA",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:39.879Z"
+ },
+ {
+  "key": "cosccwi",
+  "name": "St. Croix County, WI",
+  "url": "https://www.sccwi.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "WI",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:34.019Z"
+ },
+ {
+  "key": "coprestoncountywv",
+  "name": "Preston County, WV",
+  "url": "https://www.prestoncountywv.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "WV",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:58.174Z"
+ },
+ {
+  "key": "coalbanycountywy",
+  "name": "Albany County, WY",
+  "url": "https://www.albanycountywy.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "WY",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:06.999Z"
+ },
+ {
+  "key": "conatronacountywy",
+  "name": "Natrona County, WY",
+  "url": "https://www.natronacounty-wy.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "WY",
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T21:15:07.207Z"
+ },
+ {
+  "key": "couintacountywy",
+  "name": "Uinta County, WY",
+  "url": "https://www.uintacountywy.gov/bids.aspx",
+  "format": "civic",
+  "limited": false,
+  "state": "WY",
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T21:15:07.151Z"
  }
 ]

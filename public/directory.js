@@ -1,0 +1,82 @@
+import {prepare} from './trades.js'
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
+const size=25
+const unique=a=>[...new Set(a.filter(Boolean))].sort()
+const fmt=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+export async function mount(root){
+ if(!document.querySelector('link[href="/directory.css"]')){
+  const style=document.createElement('link')
+  style.rel='stylesheet'
+  style.href='/directory.css'
+  document.head.append(style)
+ }
+ const response=await fetch('/api/directory')
+ if(!response.ok)throw Error()
+ const data=await response.json()
+ if(!root.isConnected)return
+ let rows=prepare(data)
+ const params=new URLSearchParams(location.hash.split('?')[1])
+ const choices={trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique(rows.map(r=>r.state))],when:['Open','Verify date','History','All dates'],status:['All decisions','Passed','No bid','Screened out','Tracked','Import match','Other trade']}
+ const omitted=data.blocks.reduce((n,b)=>n+(b.omitted||0),0)
+ root.innerHTML=`<div class="title"><div><h1>Contract directory</h1><p>Search across trades or revisit Easy Supply decisions.</p></div><button class="btn" id="csv">Export CSV</button></div>
+ <form class="filters"><input type="search" name="q" aria-label="Search notices" placeholder="Title, buyer or bid number" maxlength="100">
+ ${Object.entries(choices).map(([k,a])=>'<select name="'+k+'" aria-label="'+k+'">'+a.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>').join('')}</form>
+ <div class="shortcuts"><button>Painting</button><button>Alarms &amp; security</button><button>Passed</button><button>Reset</button></div>
+ <p class="mnote">Trade tags use listing titles. Check exact deadlines and amendments with the buyer. History includes expired and removed listings for up to 30 days plus tracked projects. Some sources show a sample.${omitted?' '+omitted+' entries over storage limits.':''}${data.decisions?'':' Decision log unavailable.'}</p>
+ <div id="dirCount" aria-live="polite"></div><div id="dirList"></div><div class="shortcuts"><button id="prev">Previous</button><button id="next">Next</button></div>`
+ const el=s=>root.querySelector(s),form=el('form'),controls=form.elements
+ for(const [k,v] of params)if(k==='q'||(Object.hasOwn(choices,k)&&choices[k].includes(v)))controls.namedItem(k).value=v.slice(0,100)
+ let page=0,results=[]
+ function draw(){
+  const start=page*size
+  el('#prev').disabled=!page
+  el('#next').disabled=start+size>=results.length
+  el('#csv').disabled=!results.length
+  el('#dirCount').textContent=results.length?(start+1)+'–'+Math.min(start+size,results.length)+' of '+results.length.toLocaleString()+' notices':'No results. Try All dates or clear a filter.'
+  el('#dirList').innerHTML=results.slice(start,start+size).map(r=>{
+   const title=esc(r.label)
+   const link=/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
+   return `<article><div><b>${esc(r.due||'Undated')}</b><small>${r.phase}</small></div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span></div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
+  }).join('')
+ }
+ function filter(){
+  const f=Object.fromEntries(new FormData(form)),url=new URLSearchParams()
+  for(const [k,v] of Object.entries(f))if(v&&v!==choices[k]?.[0])url.set(k,v)
+  history.replaceState(null,'','#Directory'+(url.size?'?'+url:''))
+  const words=f.q.toLowerCase().trim().replace(/\bpainters?\b/g,'painting').split(/\s+/)
+  results=rows.filter(r=>(f.trade==='All trades'||r.tags.includes(f.trade))&&(f.state==='All states'||r.state===f.state)&&
+   (f.status==='All decisions'||r.status===f.status)&&(f.when==='All dates'||(f.when==='Open'?['Open','Due today'].includes(r.phase):f.when==='History'?['Expired','Removed'].includes(r.phase):f.when===r.phase))&&words.every(w=>r.search.includes(w)))
+  results.sort((a,b)=>f.when==='History'?(b.removed||b.due||'').localeCompare(a.removed||a.due||''):(a.due||'z').localeCompare(b.due||'z'))
+  page=0
+  draw()
+ }
+ form.onsubmit=e=>e.preventDefault()
+ form.oninput=filter
+ el('.shortcuts').onclick=e=>{
+  if(!e.target.matches('button'))return
+  const v=e.target.textContent
+  form.reset()
+  if(v==='Passed'){controls.status.value=v;controls.when.value='All dates'}
+  else if(v!=='Reset')controls.trade.value=v
+  filter()
+ }
+ for(const [id,delta] of [['#prev',-1],['#next',1]])el(id).onclick=()=>{page+=delta;draw();el('#dirCount').scrollIntoView({block:'center'})}
+ el('#csv').onclick=()=>{
+  const cell=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
+  const fields=['id','label','buyer','state','tags','due','phase','status','source','checked','url']
+  const csv=[fields.join(','),...results.map(r=>fields.map(k=>cell(r[k])).join(','))].join('\r\n')
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}))
+  a.download='easy-supply-notices.csv'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+ }
+ filter()
+ let loaded=Date.now()
+ const timer=setInterval(async()=>{
+  if(!root.isConnected)return clearInterval(timer)
+  if(!document.hidden){
+   if(Date.now()-loaded>=3600000){try{const res=await fetch('/api/directory');if(res.ok){const next=await res.json();if(next.blocks&&next.decisions===data.decisions){Object.assign(data,next);loaded=Date.now()}}}catch{} if(!root.isConnected)return clearInterval(timer)}
+   rows=prepare(data);const prior=page;filter();page=Math.min(prior,Math.max(0,Math.ceil(results.length/size)-1));draw()}
+ },60000)
+}

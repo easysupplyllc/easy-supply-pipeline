@@ -1,5 +1,5 @@
 // Fixed public procurement listings only. No contact fields or off-site redirects.
-import {classify} from './markets.js'
+import {classify,structured,scbo} from './markets.js'
 const clean=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&amp;/gi,'&').replace(/&(?:quot|#34);/g,'"').replace(/&#(?:39|8217);/g,"'").replace(/\s+/g,' ').trim()
 function day(s){
  const m=clean(s).match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/)
@@ -8,7 +8,8 @@ function day(s){
  return Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString().startsWith(iso)?iso:null
 }
 const scrub=(x,fallback)=>x&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(x)?x.slice(0,145):fallback
-export function parseBoard(b,html,all=false){
+export function parseBoard(b,html,all=false,log){
+ const raw=[]
  const rows=new Map()
  let count=0
  function add(id,label,due,link,buyer,posted,rev){
@@ -20,10 +21,32 @@ export function parseBoard(b,html,all=false){
   const groups=classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
     label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
+  if(b.format==='civic')item.close=item.rev
   count++
+  if(log)raw.push(item)
   if(all||groups.length)rows.set(code,item)
  }
- if(b.format==='civic'){
+ if(b.format==='nywide'){
+  const source=JSON.parse(html)
+  if(!Array.isArray(source)||!source.length)throw Error('layout')
+  for(const r of source){
+   const row=structured({key:'ny',name:b.name,url:'https://data.cityofnewyork.us/resource/dg92-zbpx.json?$limit=1'},r)
+   if(row?.kind==='Solicitation')add(row.id,row.directoryTitle,row.due,row.href,row.buyer,row.posted)
+  }
+ }else if(b.format==='scmore'){
+  const parts=html.split(/<b>Project Name:<\/b>/i).slice(1)
+  if(!parts.length){
+   for(const r of scbo(html))add(r.id,r.directoryTitle,r.due,r.href,r.buyer,r.posted)
+  }else for(const part of parts){
+   const text=clean(part)
+   const m=text.match(/^(.*?) Agency\/Owner: (.+?) Ad Publish Date: (.*?) Project Number: (.*?)(?: # of Bid Copies:| Construction Cost Range:| Number of Resume Copies:| Bid\/Submittal Date| Project Location:)/i)
+   const print=part.match(/href="\/printad\?a=(\d+)"/i)?.[1]
+   if(!print||!m)throw Error('layout')
+   const iso=x=>Number.isFinite(Date.parse(x))?new Date(Date.parse(x)).toISOString().slice(0,10):null
+   const due=iso(text.match(/(?:Bid\/Submittal Date & Time|Quote Due Date & Time|Resume Deadline): ([A-Za-z]+ \d{1,2}, \d{4})/i)?.[1])
+   add('SCBO '+print,m[1],due,'/printad?a='+print,m[2],iso(m[3]))
+  }
+ }else if(b.format==='civic'){
   const parts=html.split(/class="bidTitle"/i).slice(1)
   if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw Error('layout')
   for(const x of parts){
@@ -70,5 +93,6 @@ export function parseBoard(b,html,all=false){
   if(!count)throw Error('layout')
  }
  if(!count&&!['civic','tx','gpo'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ if(log)log(raw)
  return {read:count,items:[...rows.values()]}
 }

@@ -1,3 +1,4 @@
+import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {network} from './network.js'
 import {workSources} from './market-store.js'
@@ -50,20 +51,22 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     known++
     if(!live.includes(p)||(!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue
    }
-   const type=i.missingSince?'missing':p?'recheck':!i.due?'verify date':'screen'
+   const type=i.missingSince?'missing':p?'recheck':!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    const key=await fingerprint([id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at])
    const until=receipts[key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
-   const promo=i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
-   jobs.push({type,key,note:screening[key],feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   const promo=!!i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
+   const fit=fitScore(i,day)
+
+   jobs.push({type,key,fit,note:screening[key],feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
  }
- const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??(j.promo?4:5))
- jobs.sort((a,b)=>priority(a)-priority(b)||(a.due||'').localeCompare(b.due||'')||String(a.id||a.project).localeCompare(String(b.id||b.project)))
+ const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??4)
+ jobs.sort((a,b)=>priority(a)-priority(b)||(b.fit||0)-(a.fit||0)||(a.due||'').localeCompare(b.due||'')||String(a.id||a.project).localeCompare(String(b.id||b.project)))
  const decisionSequence=Math.max(0,...(choices||[]).map(c=>c.sequence))
  issues.sort();limited.sort()
  const digest=await fingerprint([day,snapshot.version,decisionSequence,issues,limited,signals,jobs])
- return {version:snapshot.version,day,digest,decisionSequence,issues,limited,feeds:sources.length,rows,known,past,deferred,
+ return {version:snapshot.version,day,digest,decisionSequence,issues,limited,feeds:sources.filter(s=>!['nywide','scmore'].includes(s.key)).length,rows,known,past,deferred,
   checked:sources.map(s=>s.checked).filter(Boolean).sort()[0]||null,total:jobs.length,jobs}
 }
 async function json(res){

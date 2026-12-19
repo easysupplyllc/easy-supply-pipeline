@@ -1,0 +1,88 @@
+const groups=[
+ ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
+ ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
+ ['Electrical',/\b(?:electri\w*|wiring|lighting|generator\w*|transformers?|solar|switchgear|substation\w*)\b/i],
+ ['HVAC & plumbing',/\b(?:hvac|air conditioning|heating|refrigerat\w*|ventilation|boiler\w*|chillers?|plumb\w*|piping|water heaters?|sprinklers?)\b/i],
+ ['Roofing',/\b(?:roof\w*|reroof\w*|gutters?|waterproofing)\b/i],
+ ['Grounds & landscaping',/\b(?:landscap\w*|mowing|turf|trees?|irrigation|grounds|snow removal|arborist\w*)\b/i],
+ ['Cleaning & waste',/\b(?:cleaning|janitorial|custodial|waste|trash|refuse|recycling|sanitation|dumpsters?|debris|laundry|pest control)\b/i],
+ ['Apparel & textiles',/\b(?:shirts?|uniforms?|apparel|clothing|garments?|mattresses|bedding|blankets?|linen\w*|work boots|towels?|gloves?)\b/i],
+ ['Promotional & print',/\b(?:print\w*|promotional|branded|totes?|decals?|signage|banners?|signs|imprinted|embroidery|giveaways?|awards?|lanyards?)\b/i],
+ ['Supplies & equipment',/\b(?:supplies|supply|equipment|furniture|furnishings|tools|consumables|materials?|kits?|bags?|disposables?|personal care|trays?|cutlery)\b/i],
+ ['Roads & utilities',/\b(?:roads?|streets?|bridges?|asphalt|concrete|pav\w*|sidewalks?|traffic|storm\w*|wastewater|sewer|water main|drainage|utilities|pipeline\w*)\b/i],
+ ['Building & construction',/\b(?:construction|buildings?|repairs?|demolition|renovat\w*|remodel\w*|improvements?|floors?|flooring|doors?|windows?|carpentr\w*|masonry|fenc\w*|drywall|facilities)\b/i],
+ ['IT & communications',/\b(?:software|digital|network\w*|telecom\w*|comput\w*|information technology|broadband|fiber|radio\w*|website\w*|cloud|wireless|cybersecurity)\b/i],
+ ['Fleet & transport',/\b(?:vehicles?|trucks?|automotive|buses|transport\w*|cars?|tractors?|fuel|tires?|fleet|transit)\b/i],
+ ['Professional services',/\b(?:consult\w*|design|architect\w*|engineering|audit\w*|professional|legal|accounting|insurance|planning|management|staffing|survey\w*)\b/i],
+ ['Health & community',/\b(?:health\w*|hospital|medical|nursing|housing|social services|care|education|outreach|shelter)\b/i],
+ ['Food service',/\b(?:food|catering|cafeteria|kitchen|meals?|concession\w*|bakery|dairy|produce)\b/i]
+]
+export function trades(title){
+ const found=groups.filter(([,re])=>re.test(title)).map(([label])=>label)
+ return found.length?found:['Other']
+}
+export function fitScore(item,day){
+ const text=item.label||''
+ const days=(Date.parse(item.due)-Date.parse(day))/86400000
+ let score=50
+ if(item.groups?.some(g=>/Promotional|outreach|insignia/.test(g)))score+=28
+ if(item.groups?.some(g=>/Apparel|Institutional|Packaging|Foodservice|Personal care/.test(g)))score+=15
+ if(/\b(annual|term contract|bulk|recurring|as needed|statewide)\b/i.test(text))score+=8
+ if(/\b(install\w*|maintenance|repairs?|rental|services?|construction|firefight\w*|consulting|used|tailoring)\b/i.test(text))score-=30
+ if(!Number.isFinite(days)||days>548||days<4)score-=35
+ else if(days>=12)score+=10
+ return Math.max(0,Math.min(100,score))
+}
+const regions={Eastern:'America/New_York',Central:'America/Chicago',Mountain:'America/Denver',Pacific:'America/Los_Angeles'}
+const zones={AZ:'America/Phoenix',HI:'Pacific/Honolulu'}
+for(const [zone,states] of Object.entries({Eastern:'CT DE FL GA IN KY MA MD ME MI NC NH NJ NY OH PA RI SC VA VT WV',Central:'AL AR IA IL KS LA MN MO MS ND NE OK SD TN TX WI',Mountain:'CO ID MT NM UT WY',Pacific:'CA NV OR WA'}))
+ for(const st of states.split(' '))zones[st]=regions[zone]
+const code=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
+function phase(due,removed,local,clock){
+ if(removed)return 'Removed'
+ const date=due?.slice(0,10)
+ if(!date||!Number.isFinite(Date.parse(date))||Date.parse(date)-Date.parse(local.slice(0,10))>548*86400000)return 'Verify date'
+ if(date<local.slice(0,10))return 'Expired'
+ if(date>local.slice(0,10))return 'Open'
+ const m=clock?.match(/^(\d{1,2}):(\d\d)\s*([AP])M$/i)
+ const time=m?String(Number(m[1])%12+(/p/i.test(m[3])?12:0)).padStart(2,'0')+':'+m[2]:due.slice(11,16)
+ return time&&time<=local.slice(11,16)?'Expired':'Due today'
+}
+export function prepare(data,now=new Date()){
+ const local=new Map(),rows=new Map(),linked=new Set()
+ const wall=state=>{
+  const zone=zones[state]||regions.Eastern
+  if(!local.has(zone))local.set(zone,now.toLocaleString('sv-SE',{timeZone:zone}))
+  return local.get(zone)
+ }
+ const byURL=new Map(),byCode=new Map()
+ for(const p of data.tracker){
+  const key=code(p.code)
+  if(key.length>=5)byCode.set(key,byCode.has(key)?null:p)
+  if(p.url)byURL.set(p.url,byURL.has(p.url)?null:p)
+ }
+ const status=(p,match)=>p?.choice==='pass'?'Passed':p?.stage==='No bid'?'No bid':p?.stage==='Screened out'?'Screened out':p?'Tracked':match?'Import match':'Other trade'
+ const put=(k,r)=>{
+  const before=rows.get(k)
+  if(before&&(!before.removed&&r.removed||!!before.removed===!!r.removed&&before.checked>=r.checked))return
+  r.tags=trades(r.label)
+  r.search=[r.id,r.label,r.buyer,r.source,r.state,...r.tags].join(' ').toLowerCase()
+  rows.set(k,r)
+ }
+ for(const b of data.blocks)for(const [id,label,buyer,due,url,match,removed,posted,clock] of b.rows){
+  if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
+  const ref=byCode.get(code(id))
+  const p=(b.key!=='in'&&byURL.get(url))||(ref&&code(ref.agency).includes(code(buyer))?ref:null)
+  if(p)linked.add(p.id)
+  const key=url+'|'+id
+  put(key,{id,label,buyer,source:b.name,state:b.state,due,url,posted,removed,checked:b.checked,stale:b.stale,
+   phase:p?.stage==='Canceled'?'Removed':phase(due,removed,wall(b.state),clock),status:status(p,match),project:p?.id,at:p?.at})
+ }
+ for(const p of data.tracker){
+  if(linked.has(p.id))continue
+  const state=p.agency.match(/, ([A-Z]{2})(?:\b|$)/)?.[1]||''
+  put(p.id,{id:p.code||p.id,label:p.name,buyer:p.agency,state,source:'Easy Supply',due:p.due?.slice(0,10),url:p.url,project:p.id,
+   phase:p.stage==='Canceled'?'Removed':phase(p.due,'',wall('VA')),status:status(p,false),at:p.at})
+ }
+ return [...rows.values()]
+}

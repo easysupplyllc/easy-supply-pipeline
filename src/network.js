@@ -1,27 +1,39 @@
+import seed from './dir-seed.json' with {type:'json'}
+import {register} from './register.js'
+import {eastern} from './markets.js'
 import inventory from './boards-start.json' with {type:'json'}
 import {parseBoard} from './boards.js'
 import {retain} from './backlog.js'
 import {noticeChanges} from './review.js'
 
 // A shard has at most two scheduled fetches in a given hour. Reads never initiate network requests.
-const shards=12, hour=3600000
+const shards=20, hour=3600000
 // Spread the Texas page sample across all slots so it never hits one host with a burst.
-const tx=inventory.filter(b=>b.format==='tx')
-const others=inventory.filter(b=>b.format!=='tx')
+const standard=inventory.slice(0,182)
+const tx=standard.filter(b=>b.format==='tx')
+const others=standard.filter(b=>b.format!=='tx')
 const ordered=[]
 while(tx.length||others.length){
  ordered.push(...tx.splice(0,1),...others.splice(0,8))
 }
-export const slots=ordered.map((b,i)=>({...b,shard:i%shards,slot:Math.floor(i/shards)}))
-export async function refresh(b,prev,at,fetcher=fetch){
+export const slots=ordered.map((b,i)=>({...b,shard:i%12,slot:Math.floor(i/12)}))
+const extra=inventory.slice(182)
+extra.forEach((b,i)=>slots.push({...b,shard:12+Math.floor(i/8)%8,slot:i%8+8*Math.floor(i/64)}))
+export function address(b,at){
+ const date=eastern(at).slice(0,10)
+ if(b.format==='scmore')return 'https://scbo.sc.gov/online-edition?c='+b.key.slice(2)+'-'+date
+ if(b.format==='nywide')return b.url.replaceAll('2026-12-19',date)
+ return b.url
+}
+export async function refresh(b,prev,at,fetcher=fetch,log){
  const prior=prev||b
  try{
-  const res=await fetcher(b.url,{redirect:'manual',signal:AbortSignal.timeout(16000)})
+  const res=await fetcher(address(b,at),{redirect:'manual',signal:AbortSignal.timeout(16000)})
   if(!res.ok)throw Error('HTTP '+res.status)
   if(+res.headers.get('content-length')>2200000)throw Error('large')
   const body=await res.text()
   if(body.length>2200000)throw Error('large')
-  const next=parseBoard(b,body)
+  const next=parseBoard(b,body,false,log)
   const delta=noticeChanges(prior.items,next.items)
   const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]
   const result={...next,checked:at,attempted:at,changes,missing:retain(prior.missing,prior,next,at)}
@@ -36,14 +48,23 @@ export async function boardObject(req,store){
  const id=Number(new URL(req.url).pathname.slice(1))
  const boards=slots.filter(b=>b.shard===id)
  if(!boards.length)return new Response(null,{status:404})
- const batch=await store.list({prefix:'board:'})
+ const directory=new URL(req.url).search==='?directory'
+ const batch=await store.list({prefix:directory?'dir:':'board:'})
  const now=Date.now()
  if(req.method==='POST'){
   const tick=Math.floor(now/hour)
   const due=boards.filter(b=>b.slot%8===tick%8&&now-Date.parse(batch.get('board:'+b.key)?.attempted||'2000-01-01')>hour/2)
   for(const b of due){
    const k='board:'+b.key
-   await store.put(k,await refresh(b,batch.get(k),new Date(now).toISOString()))
+   const at=new Date(now).toISOString()
+   let rows
+   const next=await refresh(b,batch.get(k),at,fetch,r=>{rows=r})
+   if(!next.failure&&rows){
+    const name='dir:'+b.key
+    const data=register(rows,await store.get(name)||seed[b.key],at)
+    await store.put(name,data)
+   }
+   await store.put(k,next)
   }
   return new Response(null,{status:204})
  }
@@ -70,9 +91,9 @@ export async function scheduleBoards(env){
 export function combine(boards,now){
  const sources=new Map()
  for(const b of boards){
-  const key=b.format==='tx'?'tx':b.key
-  const s=sources.get(key)||{name:b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
-   url:b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url,missing:{items:[],overflow:0},changes:[],refreshed:0}
+  const key=b.format==='tx'?'tx':b.format==='scmore'?'scmore':b.key
+  const s=sources.get(key)||{name:key==='scmore'?'SCBO · additional categories':key==='nywide'?'NYC · services and construction':b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
+   url:b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url,missing:{items:[],overflow:0},changes:[],refreshed:0}
   s.pages++
   if(b.attempted&&!b.failure)s.refreshed++
   if(b.failure){s.status='failed';s.error=b.failure}
@@ -100,4 +121,17 @@ export async function network(env){
   else for(const b of slots)if(b.shard===i)boards.push({...b,failure:r.reason?.message==='unexpected snapshot'?'version mismatch':'storage unavailable'})
  }
  return combine(boards,Date.now())
+}
+
+export async function boardDirectory(env){
+ const out=await Promise.all(Array.from({length:shards},async(_,i)=>{
+  try{
+   const stub=env.REVIEW_LOG.getByName('notice-batches-v2-'+i)
+   const res=await stub.fetch('https://boards.internal/'+i+'?directory',{method:'GET'})
+   const data=await res.json()
+   if(data.shard!==i||!data.updates)throw Error('invalid')
+   return data.updates
+  }catch{return null}
+ }))
+ return slots.map(b=>[b.key,out[b.shard]?.['dir:'+b.key],!out[b.shard]])
 }
