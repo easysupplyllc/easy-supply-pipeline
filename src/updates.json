@@ -1,5 +1,5 @@
 {
-  "version": 91,
+  "version": 92,
   "asOf": "Dec 19, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -864,7 +864,7 @@
       "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
       "detail": "Line 27 permits a goods-only moving-supplies response while all other lines may be marked No Bid. June 2027–May 2028 plus two possible renewals. Include the 2% fee; $15,000 annual sales affects possible renewal.",
-      "action": "Check the line 27 moving-supplies catalog, pickup and replacement coverage. Reconcile the five government entries on p. 28 before signing.",
+      "action": "Public invitation retained. Full Line Items require vendor access. Recheck only if publicly released.",
       "owner": "",
       "basis": "$10,255,984 cooperative estimate based on past contracts. No guaranteed orders.",
       "check": "Full official packet reviewed: 68/68 pages, including forms and checkboxes. Five governmental references with contacts, discount and volume are mandatory (p. 28). A searchable electronic catalog must include category, SKU, description and numeric list price (pp. 6, 37, 66–68). Line 27 covers moving supplies; all other lines may be marked No Bid (pp. 4–5, 38). Default delivery is 10 business days unless disclosed, with majority-stock pickup and prompt defect replacement (pp. 54–55). Five business-capability and financial-history areas must be answered truthfully (pp. 35–36).",
@@ -895,6 +895,10 @@
           "name": "Prior catalog award table",
           "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/5c293cb2-cee8-45c4-a348-e4c773425405/738-24-Award-Tabulation-Report.pdf",
           "unavailable": false
+        },
+        {
+          "name": "Public event",
+          "url": "https://buyboard.ionwave.net/PublicDetail.aspx?bidID=434&SourceType=1"
         }
       ],
       "tasks": [
@@ -912,11 +916,22 @@
         }
       ],
       "next": "",
-      "milestone": "",
+      "milestone": "Monitor for public specifications",
       "comparison": "Other",
       "blocker": null,
       "revision": "2026-10-13-R01",
-      "parked": false
+      "parked": true,
+      "files": [
+        {
+          "name": "Public invitation",
+          "path": "/files/ES-046/BuyBoard-46-Invitation.pdf",
+          "size": 1903696,
+          "sha256": "a350b657d415762be1d6ab2bb24d071f08460c5c746ba9f063dd4d0084377b88",
+          "pages": 68,
+          "revision": "2026-10-13-R01",
+          "sourceCopy": true
+        }
+      ]
     },
     "ES-047": {
       "agency": "BuyBoard · Local Government Purchasing Cooperative",
@@ -930,7 +945,7 @@
       "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
       "detail": "June 2027–May 2028 plus two possible annual renewals. Categories include decorations, lights, flags/banners, mounting hardware and accessories, with optional install/repair/removal. No guaranteed volume.",
-      "action": "Check territory, discount schedule and online catalog capability. Reconcile the five government entries on p. 28 before signing.",
+      "action": "Public invitation retained. Full Line Items require vendor access. Recheck only if publicly released.",
       "owner": "",
       "basis": "$3,149,951 cooperative estimate based on past contracts. No guaranteed orders.",
       "check": "Official 67-page packet reviewed in full. Five distinct governmental references (p. 28), seven-part capability/history responses (pp. 35–36), current catalog/discount support, geographic authority and online-catalog capability remain unverified. Include the 2% service fee; pricing must remain firm at least 120 days. No guaranteed orders.",
@@ -961,6 +976,10 @@
           "name": "Prior catalog award table",
           "url": "https://assets-us-01.kc-usercontent.com/37044744-256f-009a-8039-e00bdaabaf39/e8be9145-70d3-4db4-b56c-701f20ba5973/735-24-Award-Tabulation-Report.pdf",
           "unavailable": false
+        },
+        {
+          "name": "Public event",
+          "url": "https://buyboard.ionwave.net/PublicDetail.aspx?bidID=442&SourceType=1"
         }
       ],
       "tasks": [
@@ -974,10 +993,21 @@
         }
       ],
       "next": "",
-      "milestone": "",
+      "milestone": "Monitor for public specifications",
       "comparison": "Other",
       "blocker": null,
-      "parked": false
+      "parked": true,
+      "files": [
+        {
+          "name": "Public invitation",
+          "path": "/files/ES-047/BuyBoard-47-Invitation.pdf",
+          "size": 1886967,
+          "sha256": "91a7347abfbdbfb0f504d40b1d8b086d5267653333b02c9b55c528ee045d4bfb",
+          "pages": 67,
+          "revision": "",
+          "sourceCopy": true
+        }
+      ]
     },
     "ES-007": {
       "stage": "Research hold",
@@ -2356,6 +2386,51 @@
           "sha256": "4dabe8ecb99c60d50a89d41e278004927825416bc5c686796008f59c5a99d7c5",
           "pages": 1,
           "revision": "2026-12-16-R01"
+        },
+        {
+          "name": "Cover and stipulations",
+          "path": "/files/ES-050/7133-13-Cover-and-stipulations.pdf",
+          "size": 290700,
+          "sha256": "6f632ff5fab9cde77a8fd324457e21d71677a5b025d6e2ecadb3c35bc56f621d",
+          "pages": 9,
+          "revision": "2026-12-16-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "General conditions",
+          "path": "/files/ES-050/7133-13-General-conditions.pdf",
+          "size": 261524,
+          "sha256": "5f232c5eec683fb69457490d3e83a4a8a02bb34fca0b041a473ef3d42748acb7",
+          "pages": 11,
+          "revision": "2026-12-16-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Item specifications",
+          "path": "/files/ES-050/7133-13-Item-specifications.pdf",
+          "size": 313578,
+          "sha256": "3c0e66c5b84553554f475b0caca3706d9f53e33448f5e9177d1ac1484c26fb9a",
+          "pages": 35,
+          "revision": "2026-12-16-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Recall form",
+          "path": "/files/ES-050/7133-13-Recall-form.pdf",
+          "size": 144063,
+          "sha256": "13083617e6cb877d26ac6934ef314032074ff89decce243e41cfc2df1827efb7",
+          "pages": 1,
+          "revision": "2026-12-16-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Delivery locations",
+          "path": "/files/ES-050/7133-13-Delivery-locations.pdf",
+          "size": 190229,
+          "sha256": "0e8d0d145dd5fd71fba9fee3ba7f73ff7c1643506194d9abdce7ff0c6c729c08",
+          "pages": 1,
+          "revision": "2026-12-16-R01",
+          "sourceCopy": true
         }
       ]
     },
@@ -2462,6 +2537,77 @@
           "sha256": "b0528be0f430fcce2a2004dbd04150d062c06d1a94b5cac161569b36533029e7",
           "pages": 1,
           "revision": "2026-12-18-A5"
+        },
+        {
+          "name": "RFP",
+          "path": "/files/ES-051/71412706-RFP.pdf",
+          "size": 363264,
+          "sha256": "819d0033dd1e3db06cf697c7dacbc931964e99db9524c034789044dd20746dd8",
+          "pages": 14,
+          "revision": "2026-12-18-A5",
+          "sourceCopy": true
+        },
+        {
+          "name": "Price schedule",
+          "path": "/files/ES-051/71412706-Price-schedule.xlsx",
+          "size": 18378,
+          "sha256": "d72fcab68250a23b52f86438668f323ed25d93c3e501fc368f55efd399e86c97",
+          "revision": "2026-12-18-A5",
+          "sourceCopy": true
+        },
+        {
+          "name": "Addendum 1",
+          "path": "/files/ES-051/71412706-Addendum-1.pdf",
+          "size": 90924,
+          "sha256": "be5772dd2f1d80f9c156602f296871bbc45a5e944a4fe96caf4a4ab2c2dbba05",
+          "pages": 1,
+          "revision": "2026-12-18-A5",
+          "sourceCopy": true
+        },
+        {
+          "name": "Addendum 2",
+          "path": "/files/ES-051/71412706-Addendum-2.pdf",
+          "size": 227726,
+          "sha256": "cf41b0e0bc86ec6dd0d883b8f0c9ccd76e32d177fe5385ed9bc0372c80394a44",
+          "pages": 5,
+          "revision": "2026-12-18-A5",
+          "sourceCopy": true
+        },
+        {
+          "name": "Addendum 3",
+          "path": "/files/ES-051/71412706-Addendum-3.pdf",
+          "size": 75703,
+          "sha256": "ed11412c02cba343a655ffdc10076ba120a343536900606d683b70310f8d48e7",
+          "pages": 1,
+          "revision": "2026-12-18-A5",
+          "sourceCopy": true
+        },
+        {
+          "name": "Addendum 4",
+          "path": "/files/ES-051/71412706-Addendum-4.pdf",
+          "size": 75793,
+          "sha256": "b4229060310baa78c76d84fe65ccb1afb1a37027787c26efa7a6fb83333795eb",
+          "pages": 1,
+          "revision": "2026-12-18-A5",
+          "sourceCopy": true
+        },
+        {
+          "name": "Addendum 5",
+          "path": "/files/ES-051/71412706-Addendum-5.pdf",
+          "size": 104602,
+          "sha256": "5e28b6970f9ecdd7250275ef4befd21879c486a2924bcfe33757feb692c74178",
+          "pages": 5,
+          "revision": "2026-12-18-A5",
+          "sourceCopy": true
+        },
+        {
+          "name": "RFP general terms",
+          "path": "/files/ES-051/71412706-General-Terms.pdf",
+          "size": 268453,
+          "sha256": "0a5655a4d1bcae4e1e0c2d69635d5523e4b46a4d04afd51ac3f90f53fc4e98b0",
+          "pages": 9,
+          "revision": "2026-12-18-A5",
+          "sourceCopy": true
         }
       ]
     },
@@ -2564,6 +2710,451 @@
           "sha256": "a8e251a50e237b041b71d9753053a5e218173b56884bf25c08357438f701d27a",
           "pages": 1,
           "revision": "2026-12-17-R01"
+        },
+        {
+          "name": "Buyer invitation",
+          "path": "/files/ES-052/B27-0101-Invitation.pdf",
+          "size": 3043610,
+          "sha256": "14950c761ede8cab1d7bb88199cc4eb4bd1ae7123b0d866080c5adada9d1fb1f",
+          "pages": 23,
+          "revision": "2026-12-17-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Native response sheet",
+          "path": "/files/ES-052/B27-0101-Schedule.xlsx",
+          "size": 32085,
+          "sha256": "a77d2168b8401b3bbeb1fa542bb6e0fdc84465eb1e37a7c1cef9513707d72e90",
+          "revision": "2026-12-17-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Prior award",
+          "path": "/files/ES-052/B26-0101-Award.pdf",
+          "size": 78112,
+          "sha256": "e7505ea8661ba8955084b6b7378d98e025932cd0f1a55674a187ee71de5f357e",
+          "pages": 17,
+          "revision": "2026-12-17-R01",
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-053": {
+      "agency": "Oswego County BOCES (CiTi), NY",
+      "code": "B27-0301",
+      "name": "Art supplies · gel plates and classroom packs",
+      "due": "2027-01-20T13:30",
+      "local": "1:30 pm ET",
+      "stage": "Active review",
+      "rank": 0,
+      "strict": false,
+      "uncertain": false,
+      "route": "Sealed carrier to CiTi Business Office, 179 County Route 64, Mexico NY 13114. Signed packet, printed schedule and labeled USB. BidNet Direct optional.",
+      "detail": "240 packs across six lines. Nine potential purchasers, no guaranteed orders.",
+      "action": "Test existing gel plate stock first. Drop low-value packs if separate freight erases margin.",
+      "owner": "",
+      "basis": "Prior B26-0301 unit awards for six matching packs, reduced by 20%. Separate from specialty paper.",
+      "check": "Use p. 15 at least seven business days ahead. Check equivalents, exceptions, insurance, training, W-9 and certifications. No locked lines selected.",
+      "links": [
+        {
+          "name": "Current issuer listing",
+          "url": "https://www.citiboces.org/188671_3"
+        },
+        {
+          "name": "Bid packet",
+          "url": "https://files.smartsites.parentsquare.com/11051/art_supplies_b27-0301_-_bid_packet.pdf"
+        },
+        {
+          "name": "Native response sheet",
+          "url": "https://files.smartsites.parentsquare.com/11051/art_supplies_b27-0301_-_vendor_response_sheet.xlsx"
+        },
+        {
+          "name": "Prior award",
+          "url": "https://files.smartsites.parentsquare.com/11051/art_supplies_b26-0301_-_total_award.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "582 · 8 packs of 10 gel plates"
+        ],
+        [
+          2,
+          "264 · 60 packs of 10 ink trays"
+        ],
+        [
+          3,
+          "227 · 59 packs of 100 glue sticks"
+        ],
+        [
+          4,
+          "272 · 11 packs of 50 clay bags"
+        ],
+        [
+          5,
+          "478 · 19 packs of 100 white bags"
+        ],
+        [
+          6,
+          "575 · 83 packs of 100 paper plates"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed pp. 1–23, Sheet1 A1–Q646 and six prior price rows. No matching addendum listed.",
+          "done": true
+        },
+        {
+          "label": "Internal · check p. 15 questions by Dec 22",
+          "done": false
+        },
+        {
+          "label": "Dylan · stock, freight and proof by Dec 29",
+          "done": false
+        },
+        {
+          "label": "Michael · confirm compliance and sealed receipt",
+          "done": false
+        }
+      ],
+      "next": "2026-12-22",
+      "milestone": "Internal · check p. 15 questions by Dec 22",
+      "comparison": "Other",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-17-R01",
+      "review": {
+        "version": "2026-12-17-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Use p. 15 at least seven business days ahead. Check equivalents, exceptions, insurance, training, W-9 and certifications. No locked lines selected.",
+        "terms": "April 1, 2027 to March 31, 2028. Resolve award-date wording. Lines or subcategories. No extension modeled.",
+        "delivery": "Prepaid inside delivery within 30 days of PO. Sample and chemical documentation where applicable. Small awards may be skipped.",
+        "value": "$2,016.31 modeled sales at full estimates. Actual value unknown.",
+        "volume": "240 packs across six lines. Nine potential purchasers, no guaranteed orders.",
+        "evidence": "Reviewed pp. 1–23, Sheet1 A1–Q646 and six prior price rows. No matching addendum listed."
+      },
+      "files": [
+        {
+          "name": "Decision brief and unsent drafts",
+          "path": "/files/ES-053/ES-053-Art-Decision-R01.pdf",
+          "size": 28448,
+          "sha256": "86dd33cebc75d92cf42b82b8c9c14fd31c90985c9075cda35ac79786517447cb",
+          "pages": 2,
+          "revision": "2026-12-17-R01"
+        },
+        {
+          "name": "Factory RFQ",
+          "path": "/files/ES-053/AT-31-Art-RFQ-R01.pdf",
+          "size": 24979,
+          "sha256": "9f1d16352613ea4c0f725c733b85ef0a9486f5130f193a2361a3ea5f650d8434",
+          "pages": 1,
+          "revision": "2026-12-17-R01"
+        },
+        {
+          "name": "Buyer invitation",
+          "path": "/files/ES-053/B27-0301-Invitation.pdf",
+          "size": 2984818,
+          "sha256": "7d0288bad3bc0a57c1fe0dfc6107eb98b327b8faaf6c2a05120d79129ac15cdf",
+          "pages": 23,
+          "revision": "2026-12-17-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Native response sheet",
+          "path": "/files/ES-053/B27-0301-Schedule.xlsx",
+          "size": 79863,
+          "sha256": "68a0965b2f4f841747815530140db0404f85569747b9d8a7a9a954377acec8c4",
+          "revision": "2026-12-17-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Prior award",
+          "path": "/files/ES-053/B26-0301-Award.pdf",
+          "size": 207822,
+          "sha256": "c4c49138affce86b0c3955295714c7d950ae79c7eb5e62cf441bd0193e630f80",
+          "pages": 52,
+          "revision": "2026-12-17-R01",
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-054": {
+      "agency": "Gwinnett County, GA",
+      "code": "PA002-27",
+      "name": "Warming stations · bedding and personal care",
+      "due": "2027-01-07T15:00",
+      "local": "3 pm ET",
+      "stage": "Active review",
+      "rank": 0,
+      "strict": false,
+      "uncertain": false,
+      "route": "Informal email quote to casey.beauston@gwinnettcounty.com per p. 1. Binding upon submission. No portal required.",
+      "detail": "12,000 each of sheets, pillows and masks estimated. Actual orders and allocation unknown.",
+      "action": "Questions close Monday Dec 21 at 3 pm ET. Open the draft on p. 2. Prioritize pillows, masks and sheets. Hold blanket and wipe counts.",
+      "owner": "",
+      "basis": "BL147-23 awarded $100,000 across two suppliers in 2023. Current test uses retail for line 1 and normalized prior low unit prices for 3 and 4.",
+      "check": "Check comparable completed work within five years on p. 7, Georgia certificate, affidavits, county eligibility and deviations. Conditional Georgia product preference above $100,000.",
+      "links": [
+        {
+          "name": "Current county listing",
+          "url": "https://www.gwinnettcounty.gov/government/departments/financial-services/purchasing/solicitations"
+        },
+        {
+          "name": "Invitation and quote schedule",
+          "url": "https://www.gwinnettcounty.gov/static/upload/bid/802610/PA002-27%20INV.pdf"
+        },
+        {
+          "name": "Prior award and tabulation",
+          "url": "https://www.gwinnettcounty.com/static/upload/bid/780691/BL147-23%20Award%20Tabulation.pdf"
+        },
+        {
+          "name": "Sheet price comparison",
+          "url": "https://www.mdsassociates.com/catalog/p-106204/dynarex-heavy-non-woven-fitted-cot-sheet-30-in-x-73-in-50ct"
+        },
+        {
+          "name": "Pillow comparison",
+          "url": "https://www.aaawholesalecompany.com/gra-51038-cs.html"
+        },
+        {
+          "name": "Mask comparison",
+          "url": "https://weinersltd.com/products/sleep-eye-mask"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "240 cases of 50 fitted sheets"
+        ],
+        [
+          2,
+          "Hold · 480 bags vs cases of blankets"
+        ],
+        [
+          3,
+          "240 cases of 50 pillows"
+        ],
+        [
+          4,
+          "120 packs of 100 masks"
+        ],
+        [
+          5,
+          "Hold · 400 cases of wipes, confirm packs per case"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 19 pages and prior award pp. 1–2. No matching addendum listed.",
+          "done": true
+        },
+        {
+          "label": "Questions due Dec 21 at 3 pm ET",
+          "done": false
+        },
+        {
+          "label": "Dylan · five-day samples and costs by Dec 28",
+          "done": false
+        },
+        {
+          "label": "Michael · verify conditions and quote by Jan 5",
+          "done": false
+        }
+      ],
+      "next": "2026-12-21",
+      "milestone": "Questions due Dec 21 at 3 pm ET",
+      "comparison": "Other",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-14-R01",
+      "review": {
+        "version": "2026-12-14-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Check comparable completed work within five years on p. 7, Georgia certificate, affidavits, county eligibility and deviations. Conditional Georgia product preference above $100,000.",
+        "terms": "Low responsive responsible unit price, possible split. Firm first year from award. State adjustments for each renewal. Return pp. 5–7.",
+        "delivery": "Prepaid to Lawrenceville GA 30043. No minimum order. Identical samples within five business days on request. Include freight per release.",
+        "value": "$27,024 sales test at 20% below comparison prices. Excludes lines 2 and 5 and all renewals.",
+        "volume": "12,000 each of sheets, pillows and masks estimated. Actual orders and allocation unknown.",
+        "evidence": "Reviewed all 19 pages and prior award pp. 1–2. No matching addendum listed."
+      },
+      "files": [
+        {
+          "name": "Decision brief and unsent drafts",
+          "path": "/files/ES-054/ES-054-Warming-Decision-R01.pdf",
+          "size": 28429,
+          "sha256": "6668e7deeb523894a58ef7d88bae3b8224488314ed96a230d18f1ec19040cbf5",
+          "pages": 2,
+          "revision": "2026-12-14-R01"
+        },
+        {
+          "name": "Factory RFQ",
+          "path": "/files/ES-054/WS-42-Warming-RFQ-R01.pdf",
+          "size": 25167,
+          "sha256": "9fab1b1bd90845b5aa418dd5dbf3bd5e64fb8c947da35cbbacae8988c33135ad",
+          "pages": 1,
+          "revision": "2026-12-14-R01"
+        },
+        {
+          "name": "Quote, price schedule and terms",
+          "path": "/files/ES-054/PA002-27-Invitation.pdf",
+          "size": 485171,
+          "sha256": "9f1ce238278fd9a8cc1aaaa1294cbe7033a03ff2fbadecda9448bb267bf77c95",
+          "pages": 19,
+          "revision": "2026-12-14-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Prior award and price table",
+          "path": "/files/ES-054/BL147-23-Award.pdf",
+          "size": 268383,
+          "sha256": "7705743bc99cbc5bdf9736cfa2e6fb6f53abec3d33a795228f504d9caec50919",
+          "pages": 2,
+          "revision": "2026-12-14-R01",
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-055": {
+      "agency": "City of Philadelphia, PA",
+      "code": "B2728648",
+      "name": "Commercial hanging exercise mats",
+      "due": "2027-01-04T08:00",
+      "local": "8 am ET",
+      "stage": "Active review",
+      "rank": 0,
+      "strict": false,
+      "uncertain": false,
+      "route": "PHLContracts Seller role only. Verify activation and signed LLC consent on profile or first quote. No email bids.",
+      "detail": "One requested drop of 70. No revenue guaranteed before award and authorized order.",
+      "action": "Check the 70-unit stock position, grommet photos and $22 landed ceiling. Target Dec 30 for the portal response.",
+      "owner": "",
+      "basis": "Power Systems PWR93830 at $55 for 56 × 23 × 5/8 inches. Retail comparison only. No comparable prior award verified.",
+      "check": "Portal activation unverified. Disclose local status. Confirm city debt, tax and ethics conditions, primary additional-insured GL coverage and common carrier route.",
+      "links": [
+        {
+          "name": "Public event and amendment",
+          "url": "https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728648&external=true&parentUrl=close"
+        },
+        {
+          "name": "Registration and seller guides",
+          "url": "https://www.phlcontracts.phila.gov/bso/"
+        },
+        {
+          "name": "Comparable stocked model",
+          "url": "https://powersystems.com/products/premium-hanging-club-mat?variant=45231960883300"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "70 EA · high-density closed-cell foam, 23 × 56 in, minimum 15 mm, reinforced plastic grommets"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed A1 replacement DOCX and image, consent 6 pp, terms 6 pp, optional form 1 p and checklist 2 pp.",
+          "done": true
+        },
+        {
+          "label": "Internal · verify portal and rack dimensions Dec 21",
+          "done": false
+        },
+        {
+          "label": "Dylan · specifications, photographs and ETA by Dec 23",
+          "done": false
+        },
+        {
+          "label": "Michael · check consent, insurance and quote before Dec 30",
+          "done": false
+        }
+      ],
+      "next": "2026-12-21",
+      "milestone": "Internal · verify portal and rack dimensions Dec 21",
+      "comparison": "Other",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-18-A1",
+      "review": {
+        "version": "2026-12-18-A1",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Portal activation unverified. Disclose local status. Confirm city debt, tax and ethics conditions, primary additional-insured GL coverage and common carrier route.",
+        "terms": "One lowest responsive responsible quote. Firm 60 days. Attach specifications, photos, timing and signed consent if needed. Voluntary data form optional.",
+        "delivery": "One prepaid delivery within 30 calendar days of PO to 8201 Torresdale Ave, Philadelphia PA 19136. Await authorization. No partials.",
+        "value": "$3,080 at $44 each. Allow $22 per mat for all landed costs to retain 50% gross margin.",
+        "volume": "One requested drop of 70. No revenue guaranteed before award and authorized order.",
+        "evidence": "Reviewed A1 replacement DOCX and image, consent 6 pp, terms 6 pp, optional form 1 p and checklist 2 pp."
+      },
+      "files": [
+        {
+          "name": "Decision brief and unsent drafts",
+          "path": "/files/ES-055/ES-055-Mats-Decision-A1.pdf",
+          "size": 28343,
+          "sha256": "d5d26a25f7f11e6c06e1bde4c0f3e165353b80d86aa6982c242e6a3beff2b554",
+          "pages": 2,
+          "revision": "2026-12-18-A1"
+        },
+        {
+          "name": "Factory RFQ",
+          "path": "/files/ES-055/HM-70-Mat-RFQ-A1.pdf",
+          "size": 25159,
+          "sha256": "91ecaf7d63715c54563f36c86c498da0d171f34cad7d7b236e324fdcac87ded5",
+          "pages": 1,
+          "revision": "2026-12-18-A1"
+        },
+        {
+          "name": "Revised specifications",
+          "path": "/files/ES-055/B2728648-Revised-specifications.docx",
+          "size": 79587,
+          "sha256": "80d0f06e4bceb1a7fe721ef0275a292129a96e025c2b285ac5ff95da6517d4b8",
+          "revision": "2026-12-18-A1",
+          "sourceCopy": true
+        },
+        {
+          "name": "Consent",
+          "path": "/files/ES-055/B2728648-Consent.pdf",
+          "size": 216995,
+          "sha256": "0c498be1d2c314654c79f4e594dff861d0b345f65a9e9c2995f0f756e735dcb8",
+          "pages": 6,
+          "revision": "2026-12-18-A1",
+          "sourceCopy": true
+        },
+        {
+          "name": "Micro purchase terms",
+          "path": "/files/ES-055/B2728648-Micro-purchase-terms.pdf",
+          "size": 1364096,
+          "sha256": "f3f34706b188f59597debba0014d3656f3117514ada54320c947cadf746f4196",
+          "pages": 6,
+          "revision": "2026-12-18-A1",
+          "sourceCopy": true
+        },
+        {
+          "name": "Voluntary opportunity form",
+          "path": "/files/ES-055/B2728648-Voluntary-opportunity-form.pdf",
+          "size": 2471810,
+          "sha256": "91c195daa45f4a4a0f0a830977920898dcd7e505b0fb2e86b70024598f9cb956",
+          "pages": 1,
+          "revision": "2026-12-18-A1",
+          "sourceCopy": true
+        },
+        {
+          "name": "Seller checklist",
+          "path": "/files/ES-055/B2728648-Seller-checklist.pdf",
+          "size": 329494,
+          "sha256": "3728628c691c13869a0af385d8f925efecbd6791586ebd19965aa66d38d47b0c",
+          "pages": 2,
+          "revision": "2026-12-18-A1",
+          "sourceCopy": true
+        },
+        {
+          "name": "Specifications preview",
+          "path": "/files/ES-055/B2728648-Spec-preview.pdf",
+          "size": 138299,
+          "sha256": "da9036f6c4c59411e2410e82af0125ddd7d07fec9bbe11179170792ff0b1f754",
+          "pages": 1,
+          "revision": "2026-12-18-A1",
+          "sourceCopy": true
         }
       ]
     }
@@ -2618,6 +3209,18 @@
       {
         "id": "ES-052",
         "revision": "2026-12-17-R01"
+      },
+      {
+        "id": "ES-053",
+        "revision": "2026-12-17-R01"
+      },
+      {
+        "id": "ES-054",
+        "revision": "2026-12-14-R01"
+      },
+      {
+        "id": "ES-055",
+        "revision": "2026-12-18-A1"
       }
     ]
   }

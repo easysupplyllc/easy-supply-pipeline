@@ -200,19 +200,20 @@ const external=(url,inner)=>`<a class="resource" target="_blank" rel="noopener n
 const local=p=>p.local?' · '+esc(p.local):''
 const sourceLines=(a,v)=>a.map(([num,s])=>`<article><small>Register v${v} · line ${num}</small>${esc(s)}</article>`).join('')
 function packet(p){
- const docs=p.files.filter(f=>f.revision && f.revision===p.revision && f.path.startsWith('/files/'+p.id+'/'))
+ const docs=p.files.filter(f=>(f.revision||f.sourceCopy) && f.revision===(p.revision||'') && f.path.startsWith('/files/'+p.id+'/'))
  if(!docs.length||snapshot)return ''
- return section('Bid documents',docs.map(f=>{
+ const group=(title,items)=>items.length?section(title,items.map(f=>{
   const url=esc(f.path),name=esc(f.name)
   return '<div class="resource">'+ic('file-text',21)+'<a target="_blank" rel="noopener noreferrer" href="'+url+'"><strong>'+name+'</strong><small>'+esc(f.path.split('.').pop().toUpperCase())+' · '+Math.ceil(f.size/1024)+' KB</small></a><a class="btn" style="margin-left:auto" download href="'+url+'" aria-label="Download '+name+'">Download</a></div>'
- }).join(''))
+ }).join('')):''
+ return group('Bid documents',docs.filter(f=>!f.sourceCopy))+group('Buyer documents · saved copies',docs.filter(f=>f.sourceCopy))
 }
 function resources(p){
  let thumbs='',files=''
  for(const f of p.files){
   const path=snapshot?packed[f.path]:f.path
   let content=ic('file-text',21)+'<div>'+esc(f.name)+'<small>'+(f.pages?f.pages+' pp · ':'')+Math.ceil(f.size/1024)+' KB'+'</small></div>'
-  files+=path?(f.path.endsWith('.xlsx')?external(path,content).replace('<a ', '<a download="'+esc(f.path.split('/').pop())+'" '):external(path,content)):'<div class="resource">'+content+'</div>'
+  files+=path?(/\.(xlsx|docx)$/i.test(f.path)?external(path,content).replace('<a ', '<a download="'+esc(f.path.split('/').pop())+'" '):external(path,content)):'<div class="resource">'+content+'</div>'
   for(let img of (f.images||(/\.(jpe?g|png|webp)$/i.test(f.path)?[f]:[]))){
     thumbs+=`<a href="${esc(img.path)}" target="_blank" rel="noopener" class="pic"><img loading="lazy" alt="${esc(img.name)}" src="${esc(img.path)}"><small>${esc(img.name)}</small></a>`
   }

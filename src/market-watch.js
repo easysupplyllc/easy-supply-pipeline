@@ -5,7 +5,7 @@ import additional from './issuer-start.json' with {type:'json'}
 import {eastern} from './markets.js'
 import {snapshot} from './pipeline.js'
 const hosts=new Set(['texas.okcounties.org','www.bcpl.info','www.apsu.edu','www.numc.edu','www.jsu.edu',
- 'www.osconline.org','www.matatransit.com','assets-us-01.kc-usercontent.com','www.worcesterma.gov'])
+ 'www.osconline.org','www.matatransit.com','assets-us-01.kc-usercontent.com','www.worcesterma.gov','files.smartsites.parentsquare.com','www.gwinnettcounty.gov','ww2.montgomeryschoolsmd.org','www.procurement.vt.edu'])
 export function targets(records,choices,day){
  const out=[]
  for(const p of records){
@@ -17,7 +17,7 @@ export function targets(records,choices,day){
     out.push({id:p.id,n,kind:'listing',revision:p.revision||'',url:l.url})
     continue
    }
-   if(!/(?:Q&A|amend(?:ed|ment)|addend)/i.test(l.name)&&!/^(invitation|RFP|\d+[- ](?:page|pp)|ITB|IFB|Source listing|Proposal invitation|Official (Excel|pricing)|Solicitation|Bid packet|RFQ|Addend)/i.test(l.name))continue
+   if(!/(?:Q&A|amend(?:ed|ment)|addend)/i.test(l.name)&&!/^(Native response sheet|Cover and stipulations|General conditions|Item specifications|Recall form|Delivery locations|invitation|RFP|\d+[- ](?:page|pp)|ITB|IFB|Source listing|Proposal invitation|Official (Excel|pricing)|Solicitation|Bid packet|RFQ|Addend)/i.test(l.name))continue
    const u=new URL(l.url)
    if(u.protocol!=='https:'||u.username||u.password||u.search||u.port||!hosts.has(u.hostname)||!/\.(?:pdf|xlsx)$/i.test(u.pathname))continue
    out.push({id:p.id,n,revision:p.revision||'',url:u.href})
@@ -53,15 +53,17 @@ export async function inspectDoc(doc,prior,at,fetcher=fetch){
 }
 export async function documentObject(req,storage){
  const old=await storage.get('watches')||{records:initial,cursor:0}
- if(req.method==='GET')return Response.json(old)
+ // On a deploy, include verified baselines for newly reviewed versions immediately.
+ if(req.method==='GET')return Response.json({...old,records:[...old.records,...additional.filter(a=>!old.records.some(x=>same(a,x)))]})
  const choices=await req.json()
  const retry=new URL(req.url).pathname==='/retry'
  const at=new Date().toISOString()
  const docs=targets(snapshot.records,choices,eastern(at).slice(0,10))
  const rows=docs.map(d=>({...old.records.find(x=>same(d,x))||additional.find(x=>same(d,x)),...d}))
  const all=rows.map((_,i)=>i),files=all.filter(i=>rows[i].kind!=='listing')
+ const batch=Math.min(files.length,Math.max(3,Math.ceil(files.length/4)))
  const selected=retry?all.filter(i=>rows[i].failed||!old.records.some(x=>same(x,rows[i]))):
-  [...all.filter(i=>rows[i].kind==='listing'),...Array.from({length:Math.min(files.length,3)},(_,step)=>files[(old.cursor+step)%files.length])]
+  [...all.filter(i=>rows[i].kind==='listing'),...Array.from({length:batch},(_,step)=>files[(old.cursor+step)%files.length])]
  if(!selected.length&&retry&&old.format===2)return new Response(null,{status:204})
  const queue=selected.slice()
  async function run(){
@@ -71,7 +73,7 @@ export async function documentObject(req,storage){
   }
  }
  await Promise.all([run(),run(),run()])
- const cursor=retry?old.cursor:files.length?(old.cursor+3)%files.length:0
+ const cursor=retry?old.cursor:files.length?(old.cursor+batch)%files.length:0
  await storage.put('watches',{format:2,records:rows,cursor,attempted:at})
  return new Response(null,{status:204})
 }

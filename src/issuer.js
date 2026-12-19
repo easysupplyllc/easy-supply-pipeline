@@ -1,6 +1,11 @@
 // Anchor on an event, never on a whole procurement portal. Only fetch the fixed listing.
 // Newly found links are evidence for review. Never follow a URL supplied by a page.
 export const pages={
+ 'ES-052':'https://www.citiboces.org/188671_3',
+ 'ES-053':'https://www.citiboces.org/188671_3',
+ 'ES-054':'https://www.gwinnettcounty.gov/government/departments/financial-services/purchasing/solicitations',
+ 'ES-055':'https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728648&external=true&parentUrl=close',
+
  'ES-017':'https://www.apsu.edu/procurement/vendors/bids/index.php',
  'ES-021':'https://www.numc.edu/about/doing-business-with-nuhealth/',
  'ES-023':'https://www.jsu.edu/purchasing/current-bids.html',
@@ -23,7 +28,21 @@ export function eventEvidence(id,html){
  const page=pages[id]
  if(!page||typeof html!=='string'||html.length>2500000)throw Error('shape')
  let text='',matches=[]
- if(id==='ES-017'){
+ if(id==='ES-055'){
+  const body=clean(html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' '))
+  const start=body.indexOf('Header Information'),end=body.indexOf('Copyright',start)
+  if(start<0||end<0||!body.includes('B2728648'))throw Error('not listed')
+  text=body.slice(start,end)
+  matches=Array.from(html.matchAll(/href="javascript:downloadFile\('(\d+)'\)/gi),m=>[null,page+'&mode=download&downloadFileNbr='+m[1]])
+  if(matches.length<5)throw Error('link coverage')
+ }else if(['ES-052','ES-053','ES-054'].includes(id)){
+  const code={'ES-052':'B27-0101','ES-053':'B27-0301','ES-054':'PA002-27'}[id]
+  const pattern=id==='ES-054'?/<li\b[^>]*class="list-group-item[^"]*"[^>]*>[\s\S]*?<\/li>/gi:/<tr\b[^>]*>[\s\S]*?<\/tr>/gi
+  const part=Array.from(html.matchAll(pattern),m=>m[0]).filter(x=>x.toUpperCase().includes(code)).join(' ')
+  if(!part)throw Error('not listed')
+  text=clean(part)
+  matches=links(part).filter(a=>!a[1].startsWith('mailto:'))
+ }else if(id==='ES-017'){
   const list=links(html),i=list.findIndex(a=>tests[id].test(a[0]))
   if(i<0)throw Error('not listed')
   matches.push(list[i])

@@ -44,7 +44,8 @@ test('catalog mirrors remain discoverable without competing with original events
 })
 test('count first deliveries once, reject missing evidence and exclude today from streak',()=>{
  const d='2026-12-19',ids=updates.deliveries[d],docs=snapshot.records
- assert.equal(output(d,docs,updates.deliveries).ids.length,3)
+ assert.deepEqual(output(d,docs,updates.deliveries).ids,ids.map(e=>e.id))
+ assert.ok(ids.length>=6)
  assert.equal(output(d,docs,updates.deliveries).streak,0)
  assert.equal(output('2026-12-20',docs,{[d]:ids,'2026-12-20':ids}).ids.length,0)
  assert.equal(output('2026-12-20',docs,{[d]:ids}).streak,1)
@@ -67,4 +68,18 @@ test('shared Bonfire rate limit stops this batch and preserves last successful e
    assert.equal(d.checked,boardSeed[k.slice(4)].checked)
   }
  }finally{globalThis.fetch=original}
+})
+
+test('matching document changes include replaced Word specifications and exclude neighboring events',async()=>{
+ const {eventEvidence}=await import('../src/issuer.js')
+ const card=(code,url)=>'<tr><td>'+code+'</td><td><a href="'+url+'">Packet</a></td></tr>'
+ const a=card('B27-0301','/art.pdf')
+ const signature=s=>eventEvidence('ES-053',s).signature
+ assert.equal(signature(a),signature(a+card('B27-0101','/paper.pdf')))
+ assert.notEqual(signature(a),signature(a.replace('art','updated')))
+ assert.throws(()=>signature(''))
+ const ph=ids=>'Header Information B2728648 '+ids.map(n=>`<a href="javascript:downloadFile('${n}');">Form</a>`).join('')+' Copyright'
+ const sig=ids=>eventEvidence('ES-055',ph(ids)).signature
+ assert.notEqual(sig([1,2,3,4,5]),sig([6,2,3,4,5]))
+ assert.throws(()=>sig([1]))
 })
