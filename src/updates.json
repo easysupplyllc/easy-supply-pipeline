@@ -1,5 +1,5 @@
 {
-  "version": 86,
+  "version": 87,
   "asOf": "Dec 19, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -864,7 +864,7 @@
       "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
       "detail": "Line 27 permits a goods-only moving-supplies response while all other lines may be marked No Bid. June 2027–May 2028 plus two possible renewals. Include the 2% fee; $15,000 annual sales affects possible renewal.",
-      "action": "Verify five government references and a compliant line 27 catalog.",
+      "action": "On hold. Page 28 requires five distinct government customers who can verify volume and discounts. Reopen if the requirement or qualifying evidence changes.",
       "owner": "",
       "basis": "$10,255,984 cooperative estimate based on past contracts. No guaranteed orders.",
       "check": "Full official packet reviewed: 68/68 pages, including forms and checkboxes. Five governmental references with contacts, discount and volume are mandatory (p. 28). A searchable electronic catalog must include category, SKU, description and numeric list price (pp. 6, 37, 66–68). Line 27 covers moving supplies; all other lines may be marked No Bid (pp. 4–5, 38). Default delivery is 10 business days unless disclosed, with majority-stock pickup and prompt defect replacement (pp. 54–55). Five business-capability and financial-history areas must be answered truthfully (pp. 35–36).",
@@ -914,9 +914,9 @@
       "next": "",
       "milestone": "",
       "comparison": "Other",
-      "blocker": "Confirm whether five distinct government customers can verify volume and discounts (p. 28). Same check as ES-047.",
+      "blocker": null,
       "revision": "2026-10-13-R01",
-      "parked": false
+      "parked": true
     },
     "ES-047": {
       "agency": "BuyBoard · Local Government Purchasing Cooperative",
@@ -930,7 +930,7 @@
       "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
       "detail": "June 2027–May 2028 plus two possible annual renewals. Categories include decorations, lights, flags/banners, mounting hardware and accessories, with optional install/repair/removal. No guaranteed volume.",
-      "action": "Verify five government references and a compliant current catalog.",
+      "action": "On hold. Page 28 requires five distinct government customers who can verify volume and discounts. Reopen if the requirement or qualifying evidence changes.",
       "owner": "",
       "basis": "$3,149,951 cooperative estimate based on past contracts. No guaranteed orders.",
       "check": "Official 67-page packet reviewed in full. Five distinct governmental references (p. 28), seven-part capability/history responses (pp. 35–36), current catalog/discount support, geographic authority and online-catalog capability remain unverified. Include the 2% service fee; pricing must remain firm at least 120 days. No guaranteed orders.",
@@ -976,8 +976,8 @@
       "next": "",
       "milestone": "",
       "comparison": "Other",
-      "blocker": "Confirm whether five distinct government customers can verify volume and discounts (p. 28). Same check as ES-046.",
-      "parked": false
+      "blocker": null,
+      "parked": true
     },
     "ES-007": {
       "stage": "Research hold",
@@ -1498,18 +1498,18 @@
       "lines": []
     },
     "ES-020": {
-      "blocker": "Confirm a qualifying two-year uniform program, three references and local fittings, or a documented eligible partner route.",
+      "blocker": "Verify that three references cover similar work, plus two years of uniform program experience and local fittings, or an eligible partner route.",
       "detail": "The full current 41-page solicitation is reviewed. One awardee must provide a comprehensive uniform program, secure employee-ordering portal, on-site fittings and alterations, individual packaging, decorated-order fulfillment and an exact brand-or-equal market basket.",
       "local": "11 am ET",
-      "action": "Check for amendments after the Dec 16 question cutoff. Verify program experience and fittings.",
+      "action": "Check amendments and match the three references to the required uniform services.",
       "check": "Official PDF reviewed 41/41 pages, including visuals. Pp. 14–15 require two years of comprehensive uniform-program experience, three similar references, a portal within 30 days, fittings/alterations and 12-business-day standard-order delivery. P. 24 sets the mandatory experience standard. Pp. 36–38 have five duplicate pricing lines without labels. Questions close Dec 16 at 5 pm ET.",
       "tasks": [
         {
-          "label": "Review six clarification questions before Dec 16 at 5 pm ET",
+          "label": "Check amendments and answers after the Dec 16 question cutoff",
           "done": false
         },
         {
-          "label": "Confirm mandatory experience and three-reference path",
+          "label": "Verify comparable work and the two-year experience requirement",
           "done": false
         },
         {
