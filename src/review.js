@@ -2,7 +2,7 @@
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 const healthy=s=>['updated','backup','initial'].includes(s.status)
 export const recordFor=(i,records)=>{
- const byLink=records.find(p=>i.href&&p.links?.some(x=>x.url===i.href))
+ const byLink=records.find(p=>i.href&&(!i.href.includes('/idoa/procurement/current-business-opportunities/')||tidy(i.id)===tidy(p.code)||p.code?.includes(i.id))&&p.links?.some(x=>x.url===i.href))
  if(byLink)return byLink
  const code=tidy(i.event||i.id)
  if(code.length<4)return
@@ -16,7 +16,7 @@ export function noticeChanges(before,after){
  const added=[],revised=[],removed=[]
  for(const [k,row] of next){
   if(!old.has(k))added.push(row.id)
-  else if(['due','posted','label','href'].some(x=>old.get(k)[x]!==row[x]))revised.push(row.id)
+  else if(['due','posted','label','href','rev'].some(x=>old.get(k)[x]!==row[x]))revised.push(row.id)
  }
  for(const [k,row] of old)if(!next.has(k))removed.push(row.id)
  return {added:added.slice(0,50),revised:revised.slice(0,50),removed:removed.slice(0,50)}

@@ -1,0 +1,2055 @@
+[
+ {
+  "key": "az",
+  "name": "Arizona Procurement Portal",
+  "format": "az",
+  "url": "https://app.az.gov/page.aspx/en/rfp/request_browse_public",
+  "limited": true,
+  "read": 11,
+  "items": [],
+  "checked": "2026-12-19T20:55:09.000Z"
+ },
+ {
+  "key": "board0",
+  "name": "Davidson County, NC",
+  "format": "civic",
+  "url": "https://www.co.davidson.nc.us/Bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:55:01.072Z"
+ },
+ {
+  "key": "board1",
+  "name": "Caroline County, MD",
+  "format": "civic",
+  "url": "https://www.carolinemd.org/Bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:55:01.344Z"
+ },
+ {
+  "key": "board10",
+  "name": "Mansfield, TX",
+  "format": "civic",
+  "url": "https://www.mansfieldtexas.gov/Bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:05.076Z"
+ },
+ {
+  "key": "board12",
+  "name": "Millington, TN",
+  "format": "civic",
+  "url": "https://www.millingtontn.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:05.384Z"
+ },
+ {
+  "key": "board13",
+  "name": "Mount Juliet, TN",
+  "format": "civic",
+  "url": "https://www.mtjuliet-tn.gov/Bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:55:05.548Z"
+ },
+ {
+  "key": "board15",
+  "name": "City of Overland",
+  "format": "civic",
+  "url": "https://www.overlandmo.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:06.132Z"
+ },
+ {
+  "key": "board16",
+  "name": "Redmond, WA",
+  "format": "civic",
+  "url": "https://www.redmond.gov/bids.aspx",
+  "limited": false,
+  "read": 5,
+  "items": [],
+  "checked": "2026-12-19T20:55:05.864Z"
+ },
+ {
+  "key": "board17",
+  "name": "Mount Vernon, WA",
+  "format": "civic",
+  "url": "https://www.mountvernonwa.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:06.220Z"
+ },
+ {
+  "key": "board18",
+  "name": "Port Angeles, WA",
+  "format": "civic",
+  "url": "https://www.cityofpa.us/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:55:10.508Z"
+ },
+ {
+  "key": "board19",
+  "name": "North Bend",
+  "format": "civic",
+  "url": "https://northbendwa.gov/Bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:10.552Z"
+ },
+ {
+  "key": "board2",
+  "name": "Chemung County, NY",
+  "format": "civic",
+  "url": "https://www.chemungcountyny.gov/Bids.aspx",
+  "limited": false,
+  "read": 5,
+  "items": [],
+  "checked": "2026-12-19T20:55:01.248Z"
+ },
+ {
+  "key": "board20",
+  "name": "Pasco, WA",
+  "format": "civic",
+  "url": "https://www.pasco-wa.gov/Bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:55:09.644Z"
+ },
+ {
+  "key": "board21",
+  "name": "Alabaster, AL",
+  "format": "civic",
+  "url": "https://www.cityofalabaster.com/Bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:10.072Z"
+ },
+ {
+  "key": "board22",
+  "name": "Albertville, AL",
+  "format": "civic",
+  "url": "https://www.cityofalbertville.com/Bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:10.628Z"
+ },
+ {
+  "key": "board23",
+  "name": "Jenks, OK",
+  "format": "civic",
+  "url": "https://jenks.com/Bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:11.196Z"
+ },
+ {
+  "key": "board24",
+  "name": "Logan County, OK",
+  "format": "civic",
+  "url": "https://www.logancountyok.com/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:10.704Z"
+ },
+ {
+  "key": "board25",
+  "name": "Miami, OK",
+  "format": "civic",
+  "url": "https://www.miamiok.gov/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:55:20.156Z"
+ },
+ {
+  "key": "board26",
+  "name": "Blue Earth County, MN",
+  "format": "civic",
+  "url": "https://www.blueearthcountymn.gov/Bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:14.204Z"
+ },
+ {
+  "key": "board27",
+  "name": "Apple Valley, MN",
+  "format": "civic",
+  "url": "https://www.applevalleymn.gov/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:55:23.623Z"
+ },
+ {
+  "key": "board28",
+  "name": "St. Helens, OR",
+  "format": "civic",
+  "url": "https://www.sthelensoregon.gov/Bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:14.820Z"
+ },
+ {
+  "key": "board29",
+  "name": "Avon, IN",
+  "format": "civic",
+  "url": "https://www.avonindiana.gov/Bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:19.712Z"
+ },
+ {
+  "key": "board3",
+  "name": "East Orange, NJ",
+  "format": "civic",
+  "url": "https://www.eastorange-nj.gov/Bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:01.004Z"
+ },
+ {
+  "key": "board30",
+  "name": "James City County, VA",
+  "format": "civic",
+  "url": "https://www.jamescitycountyva.gov/bids.aspx",
+  "limited": false,
+  "read": 12,
+  "items": [],
+  "checked": "2026-12-19T20:55:14.648Z"
+ },
+ {
+  "key": "board31",
+  "name": "Luzerne County, PA",
+  "format": "civic",
+  "url": "https://www.luzernecounty.org/bids.aspx",
+  "limited": false,
+  "read": 7,
+  "items": [
+   {
+    "id": "12072026BLCCF2",
+    "buyer": "Luzerne County, PA",
+    "kind": "Solicitation",
+    "groups": [
+     "Institutional textiles"
+    ],
+    "due": "2026-12-29",
+    "label": "Bedding Items",
+    "posted": null,
+    "href": "https://www.luzernecounty.org/bids.aspx?bidID=1118",
+    "rev": "10:30 AM"
+   },
+   {
+    "id": "12072026BLCCF4",
+    "buyer": "Luzerne County, PA",
+    "kind": "Solicitation",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "due": "2026-12-29",
+    "label": "Clothing",
+    "posted": null,
+    "href": "https://www.luzernecounty.org/bids.aspx?bidID=1120",
+    "rev": "10:30 AM"
+   },
+   {
+    "id": "12072026BLCCF5",
+    "buyer": "Luzerne County, PA",
+    "kind": "Solicitation",
+    "groups": [
+     "Cleaning supplies"
+    ],
+    "due": "2026-12-29",
+    "label": "Laundry Cleaning Supplies",
+    "posted": null,
+    "href": "https://www.luzernecounty.org/bids.aspx?bidID=1121",
+    "rev": "10:30 AM"
+   },
+   {
+    "id": "12072026BLCCF1",
+    "buyer": "Luzerne County, PA",
+    "kind": "Solicitation",
+    "groups": [
+     "Institutional textiles"
+    ],
+    "due": "2026-12-29",
+    "label": "Mattresses",
+    "posted": null,
+    "href": "https://www.luzernecounty.org/bids.aspx?bidID=1117",
+    "rev": "10:30 AM"
+   },
+   {
+    "id": "12072026BLCCF3",
+    "buyer": "Luzerne County, PA",
+    "kind": "Solicitation",
+    "groups": [
+     "Personal care"
+    ],
+    "due": "2026-12-29",
+    "label": "Personal Care Items",
+    "posted": null,
+    "href": "https://www.luzernecounty.org/bids.aspx?bidID=1119",
+    "rev": "10:30 AM"
+   }
+  ],
+  "checked": "2026-12-19T20:55:14.712Z"
+ },
+ {
+  "key": "board32",
+  "name": "Lynchburg, VA",
+  "format": "civic",
+  "url": "https://www.lynchburgva.gov/bids.aspx",
+  "limited": false,
+  "read": 9,
+  "items": [
+   {
+    "id": "2027-040",
+    "buyer": "Lynchburg, VA",
+    "kind": "Solicitation",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "due": "2027-01-13",
+    "label": "UNIFORMS FOR THE LYNCHBURG POLICE DEPARTMENT",
+    "posted": null,
+    "href": "https://www.lynchburgva.gov/bids.aspx?bidID=258",
+    "rev": "3:00 PM"
+   },
+   {
+    "id": "2027-028",
+    "buyer": "Lynchburg, VA",
+    "kind": "Solicitation",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "due": "2027-01-05",
+    "label": "LFD UNIFORMS AND ONLINE ORDERING SYSTEM",
+    "posted": null,
+    "href": "https://www.lynchburgva.gov/bids.aspx?bidID=255",
+    "rev": "4:00 PM"
+   }
+  ],
+  "checked": "2026-12-19T20:55:15.152Z"
+ },
+ {
+  "key": "board33",
+  "name": "Suffolk, VA",
+  "format": "civic",
+  "url": "https://www.suffolkva.us/Bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:55:15.308Z"
+ },
+ {
+  "key": "board34",
+  "name": "Charleston, SC",
+  "format": "civic",
+  "url": "https://www.charleston-sc.gov/Bids.aspx",
+  "limited": false,
+  "read": 4,
+  "items": [],
+  "checked": "2026-12-19T20:55:19.188Z"
+ },
+ {
+  "key": "board4",
+  "name": "East Brunswick, NJ",
+  "format": "civic",
+  "url": "https://www.eastbrunswick.org/Bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:55:01.076Z"
+ },
+ {
+  "key": "board5",
+  "name": "Edgewater Borough, NJ",
+  "format": "civic",
+  "url": "https://www.edgewaternj.org/Bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:55:00.976Z"
+ },
+ {
+  "key": "board6",
+  "name": "Cherry Hill, NJ",
+  "format": "civic",
+  "url": "https://www.chnj.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:55:01.764Z"
+ },
+ {
+  "key": "board7",
+  "name": "Hidalgo County",
+  "format": "civic",
+  "url": "https://www.hidalgocounty.us/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:01.348Z"
+ },
+ {
+  "key": "board8",
+  "name": "Highland Park, TX",
+  "format": "civic",
+  "url": "https://www.hptx.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:01.624Z"
+ },
+ {
+  "key": "board9",
+  "name": "Bedford TX",
+  "format": "civic",
+  "url": "https://bedfordtx.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:55:06.552Z"
+ },
+ {
+  "key": "city10",
+  "name": "Spotsylvania County, VA",
+  "format": "civic",
+  "url": "https://www.spotsylvania.va.us/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:56:45.062Z"
+ },
+ {
+  "key": "city101",
+  "name": "Dayton, OH",
+  "format": "civic",
+  "url": "https://www.daytonohio.gov/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:57:15.730Z"
+ },
+ {
+  "key": "city103",
+  "name": "Canton, OH",
+  "format": "civic",
+  "url": "https://www.cantonohio.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:14.930Z"
+ },
+ {
+  "key": "city104",
+  "name": "Lima, OH",
+  "format": "civic",
+  "url": "https://www.limaohio.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:14.514Z"
+ },
+ {
+  "key": "city108",
+  "name": "York County, PA",
+  "format": "civic",
+  "url": "https://www.yorkcountypa.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:16.874Z"
+ },
+ {
+  "key": "city11",
+  "name": "Loudoun County, VA",
+  "format": "civic",
+  "url": "https://www.loudoun.gov/bids.aspx",
+  "limited": false,
+  "read": 12,
+  "items": [
+   {
+    "id": "RFQ 695014",
+    "buyer": "Loudoun County, VA",
+    "kind": "Solicitation",
+    "groups": [
+     "Workwear & safety"
+    ],
+    "due": "2027-01-04",
+    "label": "Firefighter Personal Protective Equipment – Hoods and Gloves, RFQ 695014",
+    "posted": null,
+    "href": "https://www.loudoun.gov/bids.aspx?bidID=1123",
+    "rev": "4:00 PM"
+   }
+  ],
+  "checked": "2026-12-19T20:56:45.074Z"
+ },
+ {
+  "key": "city111",
+  "name": "Chester County, PA",
+  "format": "civic",
+  "url": "https://www.chesco.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:18.478Z"
+ },
+ {
+  "key": "city112",
+  "name": "Bucks County, PA",
+  "format": "civic",
+  "url": "https://www.buckscounty.gov/bids.aspx",
+  "limited": false,
+  "read": 15,
+  "items": [],
+  "checked": "2026-12-19T20:57:17.538Z"
+ },
+ {
+  "key": "city113",
+  "name": "Lancaster County, PA",
+  "format": "civic",
+  "url": "https://www.lancastercountypa.gov/bids.aspx",
+  "limited": false,
+  "read": 8,
+  "items": [],
+  "checked": "2026-12-19T20:57:17.678Z"
+ },
+ {
+  "key": "city114",
+  "name": "Centre County, PA",
+  "format": "civic",
+  "url": "https://www.centrecountypa.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:18.430Z"
+ },
+ {
+  "key": "city115",
+  "name": "Cumberland County",
+  "format": "civic",
+  "url": "https://www.cumberlandcountypa.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:20.038Z"
+ },
+ {
+  "key": "city117",
+  "name": "Albany, NY",
+  "format": "civic",
+  "url": "https://www.albanyny.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:18.342Z"
+ },
+ {
+  "key": "city118",
+  "name": "Buffalo, NY",
+  "format": "civic",
+  "url": "https://www.buffalony.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:18.346Z"
+ },
+ {
+  "key": "city125",
+  "name": "Yonkers, NY",
+  "format": "civic",
+  "url": "https://www.yonkersny.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:22.526Z"
+ },
+ {
+  "key": "city13",
+  "name": "Roanoke County, VA",
+  "format": "civic",
+  "url": "https://www.roanokecountyva.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:56:43.510Z"
+ },
+ {
+  "key": "city131",
+  "name": "Trenton, NJ",
+  "format": "civic",
+  "url": "https://www.trentonnj.org/bids.aspx",
+  "limited": false,
+  "read": 8,
+  "items": [],
+  "checked": "2026-12-19T20:57:23.946Z"
+ },
+ {
+  "key": "city132",
+  "name": "Princeton, NJ",
+  "format": "civic",
+  "url": "https://www.princetonnj.gov/bids.aspx",
+  "limited": false,
+  "read": 4,
+  "items": [],
+  "checked": "2026-12-19T20:57:23.774Z"
+ },
+ {
+  "key": "city133",
+  "name": "Toms River Township, NJ",
+  "format": "civic",
+  "url": "https://www.tomsrivertownship.com/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:24.010Z"
+ },
+ {
+  "key": "city136",
+  "name": "Passaic, NJ",
+  "format": "civic",
+  "url": "https://www.cityofpassaic.com/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:57:24.159Z"
+ },
+ {
+  "key": "city137",
+  "name": "West Orange, NJ",
+  "format": "civic",
+  "url": "https://www.westorange.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:24.186Z"
+ },
+ {
+  "key": "city14",
+  "name": "Charlottesville, VA",
+  "format": "civic",
+  "url": "https://www.charlottesville.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:56:43.822Z"
+ },
+ {
+  "key": "city144",
+  "name": "Concord, NH",
+  "format": "civic",
+  "url": "https://www.concordnh.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:28.626Z"
+ },
+ {
+  "key": "city145",
+  "name": "Nashua, NH",
+  "format": "civic",
+  "url": "https://www.nashuanh.gov/bids.aspx",
+  "limited": false,
+  "read": 6,
+  "items": [],
+  "checked": "2026-12-19T20:57:28.178Z"
+ },
+ {
+  "key": "city147",
+  "name": "Bangor, ME",
+  "format": "civic",
+  "url": "https://www.bangormaine.gov/bids.aspx",
+  "limited": false,
+  "read": 4,
+  "items": [],
+  "checked": "2026-12-19T20:57:28.578Z"
+ },
+ {
+  "key": "city148",
+  "name": "Lowell, MA",
+  "format": "civic",
+  "url": "https://www.lowellma.gov/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:57:28.870Z"
+ },
+ {
+  "key": "city150",
+  "name": "Brookline, MA",
+  "format": "civic",
+  "url": "https://www.brooklinema.gov/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:57:28.646Z"
+ },
+ {
+  "key": "city155",
+  "name": "Plymouth, MA",
+  "format": "civic",
+  "url": "https://www.plymouth-ma.gov/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:57:33.350Z"
+ },
+ {
+  "key": "city157",
+  "name": "Town of Amherst",
+  "format": "civic",
+  "url": "https://www.amherstma.gov/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:57:32.614Z"
+ },
+ {
+  "key": "city158",
+  "name": "Northampton, MA",
+  "format": "civic",
+  "url": "https://www.northamptonma.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:32.858Z"
+ },
+ {
+  "key": "city159",
+  "name": "Framingham, MA",
+  "format": "civic",
+  "url": "https://www.framinghamma.gov/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:57:32.546Z"
+ },
+ {
+  "key": "city160",
+  "name": "Lexington, MA",
+  "format": "civic",
+  "url": "https://www.lexingtonma.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:33.194Z"
+ },
+ {
+  "key": "city161",
+  "name": "Needham",
+  "format": "civic",
+  "url": "https://www.needhamma.gov/bids.aspx",
+  "limited": false,
+  "read": 9,
+  "items": [],
+  "checked": "2026-12-19T20:57:33.366Z"
+ },
+ {
+  "key": "city162",
+  "name": "Wellesley, MA",
+  "format": "civic",
+  "url": "https://www.wellesleyma.gov/bids.aspx",
+  "limited": false,
+  "read": 6,
+  "items": [],
+  "checked": "2026-12-19T20:57:34.070Z"
+ },
+ {
+  "key": "city164",
+  "name": "Greenwich, CT",
+  "format": "civic",
+  "url": "https://www.greenwichct.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:33.378Z"
+ },
+ {
+  "key": "city165",
+  "name": "City of Norwalk",
+  "format": "civic",
+  "url": "https://www.norwalkct.gov/bids.aspx",
+  "limited": false,
+  "read": 6,
+  "items": [],
+  "checked": "2026-12-19T20:57:33.938Z"
+ },
+ {
+  "key": "city167",
+  "name": "Danbury, CT",
+  "format": "civic",
+  "url": "https://www.danbury-ct.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:33.486Z"
+ },
+ {
+  "key": "city168",
+  "name": "Middletown, CT",
+  "format": "civic",
+  "url": "https://www.middletownct.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:34.442Z"
+ },
+ {
+  "key": "city17",
+  "name": "Petersburg, VA",
+  "format": "civic",
+  "url": "https://www.petersburgva.gov/bids.aspx",
+  "limited": false,
+  "read": 83,
+  "items": [],
+  "checked": "2026-12-19T20:56:44.414Z"
+ },
+ {
+  "key": "city177",
+  "name": "Green Bay, WI",
+  "format": "civic",
+  "url": "https://www.greenbaywi.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:39.770Z"
+ },
+ {
+  "key": "city184",
+  "name": "Rockford, IL",
+  "format": "civic",
+  "url": "https://www.rockfordil.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:40.278Z"
+ },
+ {
+  "key": "city185",
+  "name": "Peoria, IL",
+  "format": "civic",
+  "url": "https://www.peoriagov.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:40.522Z"
+ },
+ {
+  "key": "city189",
+  "name": "DeKalb, IL",
+  "format": "civic",
+  "url": "https://www.cityofdekalb.com/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:41.502Z"
+ },
+ {
+  "key": "city195",
+  "name": "Sioux City, IA",
+  "format": "civic",
+  "url": "https://www.sioux-city.org/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:44.461Z"
+ },
+ {
+  "key": "city201",
+  "name": "Springfield, MO",
+  "format": "civic",
+  "url": "https://www.springfieldmo.gov/bids.aspx",
+  "limited": false,
+  "read": 6,
+  "items": [],
+  "checked": "2026-12-19T20:57:45.545Z"
+ },
+ {
+  "key": "city202",
+  "name": "St. Charles, MO",
+  "format": "civic",
+  "url": "https://www.stcharlescitymo.gov/bids.aspx",
+  "limited": false,
+  "read": 4,
+  "items": [],
+  "checked": "2026-12-19T20:57:46.605Z"
+ },
+ {
+  "key": "city203",
+  "name": "St Charles County, MO",
+  "format": "civic",
+  "url": "https://www.sccmo.org/bids.aspx",
+  "limited": false,
+  "read": 87,
+  "items": [
+   {
+    "id": "IFB 27-016",
+    "buyer": "St Charles County, MO",
+    "kind": "Solicitation",
+    "groups": [
+     "Workwear & safety"
+    ],
+    "due": "2027-01-06",
+    "label": "27-016 Work Boots",
+    "posted": null,
+    "href": "https://www.sccmo.org/bids.aspx?bidID=1960",
+    "rev": "10:30 AM"
+   }
+  ],
+  "checked": "2026-12-19T20:57:46.981Z"
+ },
+ {
+  "key": "city214",
+  "name": "Manhattan",
+  "format": "civic",
+  "url": "https://www.mhkprd.com/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:57:50.509Z"
+ },
+ {
+  "key": "city218",
+  "name": "Edmond, OK",
+  "format": "civic",
+  "url": "https://www.edmondok.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:50.093Z"
+ },
+ {
+  "key": "city219",
+  "name": "Stillwater, Ok",
+  "format": "civic",
+  "url": "https://stillwaterok.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:57.653Z"
+ },
+ {
+  "key": "city223",
+  "name": "Rogers, AR",
+  "format": "civic",
+  "url": "https://www.rogersar.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:52.405Z"
+ },
+ {
+  "key": "city224",
+  "name": "Bentonville, AR",
+  "format": "civic",
+  "url": "https://www.bentonville.ar.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:56.157Z"
+ },
+ {
+  "key": "city227",
+  "name": "Frisco, TX",
+  "format": "civic",
+  "url": "https://www.friscotexas.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:53.937Z"
+ },
+ {
+  "key": "city229",
+  "name": "Garland, TX",
+  "format": "civic",
+  "url": "https://www.garlandtx.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:54.577Z"
+ },
+ {
+  "key": "city236",
+  "name": "City of San Marcos, TX",
+  "format": "civic",
+  "url": "https://www.sanmarcostx.gov/bids.aspx",
+  "limited": false,
+  "read": 6,
+  "items": [],
+  "checked": "2026-12-19T20:57:57.437Z"
+ },
+ {
+  "key": "city237",
+  "name": "New Braunfels",
+  "format": "civic",
+  "url": "https://www.newbraunfels.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:57.293Z"
+ },
+ {
+  "key": "city239",
+  "name": "Brownsville, TX",
+  "format": "civic",
+  "url": "https://www.brownsvilletx.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:59.093Z"
+ },
+ {
+  "key": "city241",
+  "name": "Midland, TX",
+  "format": "civic",
+  "url": "https://www.midlandtexas.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:59.437Z"
+ },
+ {
+  "key": "city242",
+  "name": "Odessa, TX",
+  "format": "civic",
+  "url": "https://www.odessa-tx.gov/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:57:59.373Z"
+ },
+ {
+  "key": "city243",
+  "name": "Abilene, TX",
+  "format": "civic",
+  "url": "https://www.abilenetx.gov/bids.aspx",
+  "limited": false,
+  "read": 5,
+  "items": [],
+  "checked": "2026-12-19T20:58:00.621Z"
+ },
+ {
+  "key": "city245",
+  "name": "Galveston, TX",
+  "format": "civic",
+  "url": "https://www.galvestontx.gov/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:57:59.489Z"
+ },
+ {
+  "key": "city246",
+  "name": "Beaumont, TX",
+  "format": "civic",
+  "url": "https://www.beaumonttexas.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:00.945Z"
+ },
+ {
+  "key": "city250",
+  "name": "Bexar County, TX",
+  "format": "civic",
+  "url": "https://www.bexar.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:01.745Z"
+ },
+ {
+  "key": "city252",
+  "name": "Wise County, TX",
+  "format": "civic",
+  "url": "https://www.co.wise.tx.us/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:02.221Z"
+ },
+ {
+  "key": "city253",
+  "name": "Pueblo, CO",
+  "format": "civic",
+  "url": "https://www.pueblo.us/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:02.381Z"
+ },
+ {
+  "key": "city258",
+  "name": "City and County of Broomfield, CO",
+  "format": "civic",
+  "url": "https://www.broomfield.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:05.413Z"
+ },
+ {
+  "key": "city260",
+  "name": "Durango, CO",
+  "format": "civic",
+  "url": "https://www.durangoco.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:04.545Z"
+ },
+ {
+  "key": "city261",
+  "name": "Grand Junction, CO",
+  "format": "civic",
+  "url": "https://www.gjcity.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:05.029Z"
+ },
+ {
+  "key": "city273",
+  "name": "Idaho Falls, ID",
+  "format": "civic",
+  "url": "https://www.idahofallsidaho.gov/bids.aspx",
+  "limited": false,
+  "read": 17,
+  "items": [],
+  "checked": "2026-12-19T20:58:10.593Z"
+ },
+ {
+  "key": "city274",
+  "name": "City of Pocatello",
+  "format": "civic",
+  "url": "https://pocatello.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:14.249Z"
+ },
+ {
+  "key": "city277",
+  "name": "Billings",
+  "format": "civic",
+  "url": "https://www.billingsmt.gov/bids.aspx",
+  "limited": false,
+  "read": 4,
+  "items": [],
+  "checked": "2026-12-19T20:58:12.053Z"
+ },
+ {
+  "key": "city282",
+  "name": "City of Bismarck",
+  "format": "civic",
+  "url": "https://www.bismarcknd.gov/bids.aspx",
+  "limited": false,
+  "read": 5,
+  "items": [],
+  "checked": "2026-12-19T20:58:12.001Z"
+ },
+ {
+  "key": "city287",
+  "name": "Spokane County, WA",
+  "format": "civic",
+  "url": "https://www.spokanecounty.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:20.757Z"
+ },
+ {
+  "key": "city29",
+  "name": "Town of Christiansburg",
+  "format": "civic",
+  "url": "https://www.christiansburg.org/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:56:51.502Z"
+ },
+ {
+  "key": "city290",
+  "name": "Everett, WA",
+  "format": "civic",
+  "url": "https://www.everettwa.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:17.117Z"
+ },
+ {
+  "key": "city293",
+  "name": "Pierce County, WA",
+  "format": "civic",
+  "url": "https://www.piercecountywa.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:18.141Z"
+ },
+ {
+  "key": "city294",
+  "name": "Snohomish County, WA",
+  "format": "civic",
+  "url": "https://www.snohomishcountywa.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:19.565Z"
+ },
+ {
+  "key": "city298",
+  "name": "Bothell WA",
+  "format": "civic",
+  "url": "https://www.bothellwa.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:19.417Z"
+ },
+ {
+  "key": "city3",
+  "name": "Hampton, VA",
+  "format": "civic",
+  "url": "https://www.hampton.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:56:44.278Z"
+ },
+ {
+  "key": "city300",
+  "name": "Marysville, WA",
+  "format": "civic",
+  "url": "https://www.marysvillewa.gov/bids.aspx",
+  "limited": false,
+  "read": 4,
+  "items": [],
+  "checked": "2026-12-19T20:58:19.885Z"
+ },
+ {
+  "key": "city301",
+  "name": "Eugene, OR",
+  "format": "civic",
+  "url": "https://www.eugene-or.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:20.871Z"
+ },
+ {
+  "key": "city309",
+  "name": "Ventura, CA",
+  "format": "civic",
+  "url": "https://www.cityofventura.ca.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:58:22.825Z"
+ },
+ {
+  "key": "city31",
+  "name": "Franklin County, VA",
+  "format": "civic",
+  "url": "https://www.franklincountyva.gov/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:56:51.318Z"
+ },
+ {
+  "key": "city312",
+  "name": "San Mateo",
+  "format": "civic",
+  "url": "https://www.cityofsanmateo.org/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:58:23.545Z"
+ },
+ {
+  "key": "city314",
+  "name": "Concord, CA",
+  "format": "civic",
+  "url": "https://www.cityofconcord.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:23.973Z"
+ },
+ {
+  "key": "city316",
+  "name": "Napa, CA",
+  "format": "civic",
+  "url": "https://www.cityofnapa.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:24.897Z"
+ },
+ {
+  "key": "city32",
+  "name": "Falls Church, VA",
+  "format": "civic",
+  "url": "https://www.fallschurchva.gov/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:56:51.834Z"
+ },
+ {
+  "key": "city324",
+  "name": "Palmdale, CA",
+  "format": "civic",
+  "url": "https://www.cityofpalmdaleca.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:58:28.269Z"
+ },
+ {
+  "key": "city334",
+  "name": "Arcata, CA",
+  "format": "civic",
+  "url": "https://www.cityofarcata.org/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:58:31.205Z"
+ },
+ {
+  "key": "city34",
+  "name": "Rockingham County, VA",
+  "format": "civic",
+  "url": "https://www.rockinghamcountyva.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:56:51.910Z"
+ },
+ {
+  "key": "city35",
+  "name": "Shenandoah County, VA",
+  "format": "civic",
+  "url": "https://www.shenandoahcountyva.gov/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:56:52.570Z"
+ },
+ {
+  "key": "city37",
+  "name": "Bowie, MD",
+  "format": "civic",
+  "url": "https://www.cityofbowie.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:56:52.398Z"
+ },
+ {
+  "key": "city39",
+  "name": "Frederick County",
+  "format": "civic",
+  "url": "https://www.frederickcountymd.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:56:52.946Z"
+ },
+ {
+  "key": "city42",
+  "name": "Laurel, MD",
+  "format": "civic",
+  "url": "https://www.cityoflaurel.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:56:54.574Z"
+ },
+ {
+  "key": "city44",
+  "name": "Hagerstown, MD",
+  "format": "civic",
+  "url": "https://www.hagerstownmd.org/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:56:55.030Z"
+ },
+ {
+  "key": "city47",
+  "name": "Wicomico County, MD",
+  "format": "civic",
+  "url": "https://www.wicomicocounty.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:56:57.198Z"
+ },
+ {
+  "key": "city51",
+  "name": "Durham, NC",
+  "format": "civic",
+  "url": "https://www.durhamnc.gov/bids.aspx",
+  "limited": false,
+  "read": 11,
+  "items": [],
+  "checked": "2026-12-19T20:56:57.718Z"
+ },
+ {
+  "key": "city52",
+  "name": "Greenville, NC",
+  "format": "civic",
+  "url": "https://www.greenvillenc.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:56:58.290Z"
+ },
+ {
+  "key": "city53",
+  "name": "Gaston County, NC",
+  "format": "civic",
+  "url": "https://www.gastongov.com/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:56:58.534Z"
+ },
+ {
+  "key": "city54",
+  "name": "Onslow County, NC",
+  "format": "civic",
+  "url": "https://www.onslowcountync.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:56:58.850Z"
+ },
+ {
+  "key": "city55",
+  "name": "High Point, NC",
+  "format": "civic",
+  "url": "https://www.highpointnc.gov/bids.aspx",
+  "limited": false,
+  "read": 8,
+  "items": [],
+  "checked": "2026-12-19T20:56:59.022Z"
+ },
+ {
+  "key": "city57",
+  "name": "Winston-Salem, NC",
+  "format": "civic",
+  "url": "https://www.cityofws.org/bids.aspx",
+  "limited": false,
+  "read": 15,
+  "items": [],
+  "checked": "2026-12-19T20:56:59.182Z"
+ },
+ {
+  "key": "city58",
+  "name": "Burlington",
+  "format": "civic",
+  "url": "https://www.burlingtonnc.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:56:59.454Z"
+ },
+ {
+  "key": "city60",
+  "name": "Iredell County, NC",
+  "format": "civic",
+  "url": "https://www.iredellcountync.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:56:59.266Z"
+ },
+ {
+  "key": "city63",
+  "name": "New Hanover County, NC",
+  "format": "civic",
+  "url": "https://www.nhcgov.com/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:57:02.538Z"
+ },
+ {
+  "key": "city66",
+  "name": "Orange County, NC",
+  "format": "civic",
+  "url": "https://www.orangecountync.gov/bids.aspx",
+  "limited": false,
+  "read": 2,
+  "items": [],
+  "checked": "2026-12-19T20:57:03.486Z"
+ },
+ {
+  "key": "city67",
+  "name": "Jacksonville, NC",
+  "format": "civic",
+  "url": "https://www.jacksonvillenc.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:04.238Z"
+ },
+ {
+  "key": "city70",
+  "name": "Summerville, SC",
+  "format": "civic",
+  "url": "https://www.summervillesc.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:05.239Z"
+ },
+ {
+  "key": "city75",
+  "name": "Athens-Clarke County, GA",
+  "format": "civic",
+  "url": "https://www.accgov.com/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:05.730Z"
+ },
+ {
+  "key": "city76",
+  "name": "Savannah, GA",
+  "format": "civic",
+  "url": "https://www.savannahga.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:05.690Z"
+ },
+ {
+  "key": "city8",
+  "name": "Fredericksburg, VA",
+  "format": "civic",
+  "url": "https://www.fredericksburgva.gov/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:56:44.418Z"
+ },
+ {
+  "key": "city81",
+  "name": "Brookhaven, GA",
+  "format": "civic",
+  "url": "https://www.brookhavenga.gov/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:57:08.610Z"
+ },
+ {
+  "key": "city83",
+  "name": "Hollywood, FL",
+  "format": "civic",
+  "url": "https://www.hollywoodfl.org/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:08.254Z"
+ },
+ {
+  "key": "city87",
+  "name": "Davie, FL",
+  "format": "civic",
+  "url": "https://www.davie-fl.gov/bids.aspx",
+  "limited": false,
+  "read": 1,
+  "items": [],
+  "checked": "2026-12-19T20:57:09.954Z"
+ },
+ {
+  "key": "city90",
+  "name": "Pensacola, FL",
+  "format": "civic",
+  "url": "https://www.cityofpensacola.com/bids.aspx",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:11.026Z"
+ },
+ {
+  "key": "city96",
+  "name": "Murfreesboro, TN",
+  "format": "civic",
+  "url": "https://www.murfreesborotn.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:12.626Z"
+ },
+ {
+  "key": "city97",
+  "name": "Knoxville, TN",
+  "format": "civic",
+  "url": "https://www.knoxvilletn.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:12.318Z"
+ },
+ {
+  "key": "city98",
+  "name": "Clarksville, TN",
+  "format": "civic",
+  "url": "https://www.clarksvilletn.gov/bids.aspx",
+  "limited": false,
+  "read": 0,
+  "items": [],
+  "checked": "2026-12-19T20:57:14.774Z"
+ },
+ {
+  "key": "gpo",
+  "name": "US Government Publishing Office",
+  "format": "gpo",
+  "url": "https://www.gpo.gov/how-to-work-with-us/vendors/contract-opportunities",
+  "limited": false,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:55:10.244Z"
+ },
+ {
+  "key": "il2",
+  "name": "Illinois BidBuy",
+  "format": "bso",
+  "url": "https://www.bidbuy.illinois.gov/bso/view/search/external/advancedSearchBid.xhtml?openBids=true",
+  "limited": true,
+  "read": 25,
+  "items": [],
+  "checked": "2026-12-19T20:57:33.962Z"
+ },
+ {
+  "key": "in",
+  "name": "Indiana IDOA",
+  "format": "in",
+  "url": "https://www.in.gov/idoa/procurement/current-business-opportunities/",
+  "limited": false,
+  "read": 50,
+  "items": [
+   {
+    "id": "000900000089432",
+    "buyer": "Revenue",
+    "kind": "Solicitation",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "due": "2027-01-13",
+    "label": "00090 DOR TOTE BAG",
+    "posted": null,
+    "href": "https://www.in.gov/idoa/procurement/current-business-opportunities/",
+    "rev": ""
+   }
+  ],
+  "checked": "2026-12-19T20:53:36.513Z"
+ },
+ {
+  "key": "ma2",
+  "name": "Massachusetts COMMBUYS",
+  "format": "bso",
+  "url": "https://www.commbuys.com/bso/view/search/external/advancedSearchBid.xhtml?openBids=true",
+  "limited": true,
+  "read": 25,
+  "items": [],
+  "checked": "2026-12-19T20:57:12.018Z"
+ },
+ {
+  "key": "neb",
+  "name": "Nebraska State Purchasing",
+  "format": "ne",
+  "url": "https://das.nebraska.gov/materiel/bid-opportunities.html",
+  "limited": false,
+  "read": 30,
+  "items": [],
+  "checked": "2026-12-19T20:57:02.170Z"
+ },
+ {
+  "key": "nj2",
+  "name": "NJSTART",
+  "format": "bso",
+  "url": "https://www.njstart.gov/bso/view/search/external/advancedSearchBid.xhtml?openBids=true",
+  "limited": true,
+  "read": 20,
+  "items": [],
+  "checked": "2026-12-19T20:57:32.410Z"
+ },
+ {
+  "key": "nv2",
+  "name": "NevadaEPro",
+  "format": "bso",
+  "url": "https://nevadaepro.com/bso/view/search/external/advancedSearchBid.xhtml?openBids=true",
+  "limited": true,
+  "read": 3,
+  "items": [],
+  "checked": "2026-12-19T20:57:32.850Z"
+ },
+ {
+  "key": "or2",
+  "name": "OregonBuys",
+  "format": "bso",
+  "url": "https://oregonbuys.gov/bso/view/search/external/advancedSearchBid.xhtml?openBids=true",
+  "limited": true,
+  "read": 25,
+  "items": [],
+  "checked": "2026-12-19T20:57:08.282Z"
+ },
+ {
+  "key": "pa",
+  "name": "Pennsylvania eMarketplace",
+  "format": "pa",
+  "url": "https://www.emarketplace.state.pa.us/Search.aspx",
+  "limited": true,
+  "read": 10,
+  "items": [],
+  "checked": "2026-12-19T20:53:31.385Z"
+ },
+ {
+  "key": "phl",
+  "name": "Philadelphia PHLContracts",
+  "format": "bso",
+  "url": "https://www.phlcontracts.phila.gov/bso/view/search/external/advancedSearchBid.xhtml?openBids=true",
+  "limited": true,
+  "read": 25,
+  "items": [],
+  "checked": "2026-12-19T20:57:32.910Z"
+ },
+ {
+  "key": "tx",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd",
+  "limited": true,
+  "read": 23,
+  "items": [
+   {
+    "id": "SSUE0127",
+    "buyer": "Texas agency S0315",
+    "kind": "Solicitation",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "due": "2027-01-13",
+    "label": "School Safety Uniforms, Equipment and Supplies #SSUE0127",
+    "posted": "2026-12-12",
+    "href": "https://www.txsmartbuy.gov/esbd/SSUE0127",
+    "rev": "Posted 12/12/2026 12:02 am "
+   }
+  ],
+  "checked": "2026-12-19T20:53:30.865Z"
+ },
+ {
+  "key": "tx10",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=10",
+  "limited": true,
+  "read": 12,
+  "items": [],
+  "checked": "2026-12-19T20:57:22.890Z"
+ },
+ {
+  "key": "tx11",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=11",
+  "limited": true,
+  "read": 15,
+  "items": [],
+  "checked": "2026-12-19T20:57:27.352Z"
+ },
+ {
+  "key": "tx12",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=12",
+  "limited": true,
+  "read": 23,
+  "items": [],
+  "checked": "2026-12-19T20:57:27.118Z"
+ },
+ {
+  "key": "tx13",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=13",
+  "limited": true,
+  "read": 16,
+  "items": [
+   {
+    "id": "6100019871a",
+    "buyer": "Texas agency M0152",
+    "kind": "Solicitation",
+    "groups": [
+     "Workwear & safety"
+    ],
+    "due": "2026-12-18",
+    "label": "ANNUAL CONTRACT FOR WORK GLOVES FOR THE SAN ANTONIO FIRE DEPARTMENT (SAFD)",
+    "posted": "2026-12-11",
+    "href": "https://www.txsmartbuy.gov/esbd/6100019871a",
+    "rev": "Posted 12/11/2026 1:39 pm "
+   }
+  ],
+  "checked": "2026-12-19T20:57:27.722Z"
+ },
+ {
+  "key": "tx14",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=14",
+  "limited": true,
+  "read": 9,
+  "items": [],
+  "checked": "2026-12-19T20:57:31.826Z"
+ },
+ {
+  "key": "tx15",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=15",
+  "limited": true,
+  "read": 11,
+  "items": [
+   {
+    "id": "304T-27-200M1",
+    "buyer": "Texas agency 304",
+    "kind": "Solicitation",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "due": "2026-12-16",
+    "label": "Used Recycled Clothing",
+    "posted": "2026-11-19",
+    "href": "https://www.txsmartbuy.gov/esbd/304T-27-200M1",
+    "rev": "Posted 12/9/2026 1:31 pm "
+   }
+  ],
+  "checked": "2026-12-19T20:57:32.715Z"
+ },
+ {
+  "key": "tx16",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=16",
+  "limited": true,
+  "read": 20,
+  "items": [],
+  "checked": "2026-12-19T20:57:31.810Z"
+ },
+ {
+  "key": "tx17",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=17",
+  "limited": true,
+  "read": 12,
+  "items": [],
+  "checked": "2026-12-19T20:57:36.122Z"
+ },
+ {
+  "key": "tx18",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=18",
+  "limited": true,
+  "read": 9,
+  "items": [
+   {
+    "id": "304T-27-200M1",
+    "buyer": "Texas agency 304",
+    "kind": "Solicitation",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "due": "2026-12-16",
+    "label": "Used Recycled Clothing",
+    "posted": "2026-11-19",
+    "href": "https://www.txsmartbuy.gov/esbd/304T-27-200M1",
+    "rev": "Posted 12/9/2026 1:31 pm "
+   }
+  ],
+  "checked": "2026-12-19T20:57:35.882Z"
+ },
+ {
+  "key": "tx19",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=19",
+  "limited": true,
+  "read": 11,
+  "items": [],
+  "checked": "2026-12-19T20:57:36.506Z"
+ },
+ {
+  "key": "tx2",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=2",
+  "limited": true,
+  "read": 17,
+  "items": [],
+  "checked": "2026-12-19T20:55:07.528Z"
+ },
+ {
+  "key": "tx20",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=20",
+  "limited": true,
+  "read": 9,
+  "items": [],
+  "checked": "2026-12-19T20:57:41.318Z"
+ },
+ {
+  "key": "tx3",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=3",
+  "limited": true,
+  "read": 24,
+  "items": [],
+  "checked": "2026-12-19T20:57:12.458Z"
+ },
+ {
+  "key": "tx4",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=4",
+  "limited": true,
+  "read": 20,
+  "items": [],
+  "checked": "2026-12-19T20:57:12.702Z"
+ },
+ {
+  "key": "tx5",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=5",
+  "limited": true,
+  "read": 12,
+  "items": [],
+  "checked": "2026-12-19T20:57:17.274Z"
+ },
+ {
+  "key": "tx6",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=6",
+  "limited": true,
+  "read": 14,
+  "items": [
+   {
+    "id": "6100019871a",
+    "buyer": "Texas agency M0152",
+    "kind": "Solicitation",
+    "groups": [
+     "Workwear & safety"
+    ],
+    "due": "2026-12-18",
+    "label": "ANNUAL CONTRACT FOR WORK GLOVES FOR THE SAN ANTONIO FIRE DEPARTMENT (SAFD)",
+    "posted": "2026-12-11",
+    "href": "https://www.txsmartbuy.gov/esbd/6100019871a",
+    "rev": "Posted 12/11/2026 1:39 pm "
+   }
+  ],
+  "checked": "2026-12-19T20:57:17.210Z"
+ },
+ {
+  "key": "tx7",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=7",
+  "limited": true,
+  "read": 10,
+  "items": [],
+  "checked": "2026-12-19T20:57:17.370Z"
+ },
+ {
+  "key": "tx8",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=8",
+  "limited": true,
+  "read": 22,
+  "items": [
+   {
+    "id": "IW274575",
+    "buyer": "Texas agency 696",
+    "kind": "Solicitation",
+    "groups": [
+     "Institutional textiles"
+    ],
+    "due": "2026-12-30",
+    "label": "IW274575 - blanket Material",
+    "posted": "2026-12-11",
+    "href": "https://www.txsmartbuy.gov/esbd/IW274575",
+    "rev": "Posted 12/11/2026 12:02 am "
+   }
+  ],
+  "checked": "2026-12-19T20:57:22.974Z"
+ },
+ {
+  "key": "tx9",
+  "name": "Texas ESBD",
+  "format": "tx",
+  "url": "https://www.txsmartbuy.gov/esbd?page=9",
+  "limited": true,
+  "read": 12,
+  "items": [],
+  "checked": "2026-12-19T20:57:22.806Z"
+ },
+ {
+  "key": "wa",
+  "name": "Washington WEBS",
+  "format": "wa",
+  "url": "https://pr-webs-vendor.des.wa.gov/BidCalendar.aspx",
+  "limited": true,
+  "read": 24,
+  "items": [
+   {
+    "id": "WA-57814",
+    "buyer": "Washington WEBS",
+    "kind": "Solicitation",
+    "groups": [
+     "Emergency supplies"
+    ],
+    "due": "2026-12-23",
+    "label": "Emergency Preparedness Camp Stove & Supplies",
+    "posted": null,
+    "href": "https://pr-webs-vendor.des.wa.gov/Search_BidDetails.aspx?ID=57814",
+    "rev": "2026-12-14"
+   }
+  ],
+  "checked": "2026-12-19T20:55:14.884Z"
+ }
+]

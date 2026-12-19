@@ -13,8 +13,9 @@ const filters=['All records','Contract ends','Purchases','Notices','Awards']
 export async function mount(root,projects){
  const order=new URLSearchParams(location.hash.split('?')[1]||'').get('order')
  if(order&&/^[a-z0-9_-]{1,60}$/i.test(order)){tab='Price targets';buyer=order;buyerProduct=''}
- const [data,watch,work]=await Promise.all([load(),fetch('/api/market-watch').then(r=>r.ok?r.json():null).catch(()=>null),
-  fetch('/api/work/all',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)])
+ const [data,watch,work,boards]=await Promise.all([load(),fetch('/api/market-watch').then(r=>r.ok?r.json():null).catch(()=>null),
+  fetch('/api/work/all',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
+  fetch('/api/coverage',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)])
  const monitored=watch?.records||[]
  const stale=x=>!x.checked||Date.now()-Date.parse(x.checked)>(x.kind==='listing'?3:6)*3600000
  const changed=monitored.filter(x=>x.changed||x.failed||stale(x))
@@ -22,7 +23,7 @@ export async function mount(root,projects){
  if(!root.isConnected)return
  const {groups,sources,historical,routes}=data
  const total=sources.filter(s=>s.key!=='prices').reduce((n,s)=>n+s.read,0)
- const count=sources.filter(s=>['failed','offline','stale'].includes(s.status)).length
+ const count=[...sources,...(boards||[{status:'offline'}])].filter(s=>['failed','offline','stale'].includes(s.status)).length
  const initialized=sources.filter(s=>['updated','backup'].includes(s.status)).length
  const assisted=sources.filter(s=>s.status==='backup').length
  const mke=sources.filter(s=>s.key.startsWith('mke'))
@@ -34,7 +35,7 @@ export async function mount(root,projects){
  function draw(){
   const g=groups.find(x=>x.name===family)
   ticket++
-  root.innerHTML=intro+alert+'<div class="marketTabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+'<button class="health" data-tab="Sources">'+(count?count+' feeds need attention':assisted?'Daily backup in use':initialized===sources.length?'All feeds checked':initialized+' of '+sources.length+' scheduled checks complete')+'</button></div>'+
+  root.innerHTML=intro+alert+'<div class="marketTabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+'<button class="health" data-tab="Sources">'+(count?count+' feeds need attention':assisted?'Daily backup in use':initialized===sources.length?'Source status':initialized+' of '+sources.length+' scheduled checks complete')+'</button></div>'+
   (tab==='Review queue'?review():tab==='Products'?(g?detail(g):list()):tab==='Sources'?health():tab==='Price targets'?'<div id="priceList"><p>Loading prices…</p></div>':access())
   if(tab==='Price targets')pricing(++ticket)
   if(g&&tab==='Products')renderRows(g,++ticket)
@@ -83,7 +84,7 @@ export async function mount(root,projects){
   const labels={'check source':'Verify source',prepare:'Bid preparation',deadline:'Due within 72 hours',recheck:'Check revision',missing:'No longer listed · verify',screen:'Screen notice','verify date':'Verify deadline'}
   const rows=work.jobs.map(j=>{
    const p=projects.find(x=>x.id===j.project)
-   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p></div></div>'
+   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+'</div></div>'
   }).join('')
   return head+alert+(rows||'<p class="mnote">No pending items in checked sources.</p>')+'<p class="mnote">Screening only. Some listings are sampled. Verify deadlines and addenda with the buyer.</p>'
  }
@@ -94,8 +95,8 @@ export async function mount(root,projects){
   const card=(n,title,sub)=>'<div><strong>'+esc(n)+'</strong><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div>'
   const notice=i=>'<div class="marketItem"><div><small>'+esc(i.source)+' · '+esc(i.buyer)+'</small><b>'+esc(i.label)+'</b><p>Listed due '+day(i.due)+' · '+link(i.href,i.id)+'</p></div>'+(i.project?'<a class="sourceLink" href="#'+esc(i.project)+'">'+esc(i.project+' · '+i.status)+'</a>':'<b class="researchFlag">Verify documents</b>')+'</div>'
   return workList()+'<section class="activity">'+
-    card(r.queue.length,'Outside the pipeline',r.rows.toLocaleString('en-US')+' rows across '+(r.feeds-r.unavailable)+' notice feeds')+
-    card(r.known.length,'Already tracked',r.screened+' parked or closed')+
+    card(work?.feeds??r.feeds,'Notice sources','Six hourly feeds plus rotating boards')+
+    card(work?.known??r.known.length,'Already tracked','Matched against the pipeline')+
     card(r.expiry.length,'Contracts ending','Next 180 days · verify extensions')+
     card(r.repeated.length,'Repeat purchases','Virginia buyer and product pairs')+'</section>'+
     (r.unavailable||!r.decisionsAvailable?'<p class="watchAlert">Partial results. Check sources and decisions before acting.</p>':'')+
@@ -126,9 +127,16 @@ export async function mount(root,projects){
   return '<h2 class="marketSection">Public document checks</h2><p class="mnote">Selected issuer pages are checked hourly for changed links and text. Three original files rotate each hour. Unlisted attachments and gated portals need separate review.</p>'+
    (!watch?'<p>Monitor unavailable.</p>':!monitored.length?'<p>Awaiting an eligible file check.</p>':'<section class="sheet">'+monitored.map(x=>'<div class="marketItem"><div><a href="#'+esc(x.id)+'">'+esc(x.id)+'</a> · '+link(x.url,x.kind==='listing'?'Issuer page':x.url.split('/').pop().slice(0,65))+(x.added?.length?'<p>New paths · '+esc(x.added.join(', '))+'</p>':'')+(x.removed?.length?'<p>Removed · '+esc(x.removed.join(', '))+'</p>':'')+'<small>Last attempt '+stamp(x.attempted)+'</small></div><b>'+esc(x.changed?'Changed · review required':x.failed?'Unable to verify':stale(x)?'Awaiting check':x.kind==='listing'?'Listing checked':'File checked')+'</b></div>').join('')+'</section>')
  }
+ function directory(){
+  if(!boards)return '<p class="watchAlert">Expanded directory unavailable</p>'
+  const ordered=boards.slice().sort((a,b)=>Number(a.status==='updated')-Number(b.status==='updated')||b.matches-a.matches||a.name.localeCompare(b.name))
+  const live=boards.filter(b=>b.refreshed===b.pages).length
+  return '<h2 class="marketSection">Rotating boards · '+boards.length+'</h2><p class="mnote">'+live+' fully refreshed by the worker. Remaining boards show the latest successful sample. Page totals can include duplicates.</p><details class="queueDrop"><summary>Browse all boards and check times</summary>'+
+    ordered.map(b=>'<div class="marketItem"><div><b>'+esc(b.name)+'</b><p>'+b.read+' rows · '+b.matches+' product matches'+(b.limited?' · limited listing':'')+'</p><small>'+stamp(b.checked)+'</small></div><div class="feedStatus"><b>'+esc(b.status==='updated'?(b.refreshed===b.pages?'Updated':'Initial sample'):b.status)+'</b>'+link(b.url,'Source')+'</div></div>').join('')+'</details>'
+ }
  function health(){
-  return '<div class="marketIntro"><b>Collection status</b><p>Notice feeds check hourly. Order, award and contract sources check twice daily. Federal awards also have a daily backup if the direct worker request fails. A failed refresh keeps the last validated sample. Initial data comes from the deployment snapshot.</p></div>'+
-   '<section class="sheet">'+sources.map(s=>'<div class="marketItem"><div><b>'+esc(s.name)+'</b><p>'+esc(s.kind)+' · '+s.read.toLocaleString('en-US')+' rows'+(s.limited?' in a capped sample':'')+' · '+s.matched+' matches</p><small>Last valid data '+stamp(s.checked)+' · Last worker attempt '+stamp(s.attempted)+'</small></div><div class="feedStatus"><b class="'+(['updated','initial','backup'].includes(s.status)?'':'warning')+'">'+esc(({initial:'Initial sample',backup:'Daily backup',offline:'Storage unavailable',updated:'Updated',failed:'Check failed',stale:'Stale'})[s.status])+'</b>'+(s.reason?'<small>Worker · '+esc(s.reason)+'</small>':'')+link(s.href,'Source')+'</div></div>').join('')+'</section><h2 class="marketSection">Milwaukee competition labels</h2><p>Across '+sum('awards')+' awarded entries, '+sum('one')+' end with “Only Bidder” and '+sum('singleCompliant')+' with “Only Complying Bidder.” Other labels remain separate. This includes all categories.</p>'+docs()
+  return '<div class="marketIntro"><b>Collection status</b><p>Six core notice feeds check hourly. Additional boards rotate every eight hours. Order, award and contract sources check twice daily. Federal awards also have a daily backup if the direct worker request fails. A failed refresh keeps the last validated sample. Initial data comes from the deployment snapshot.</p></div>'+
+   directory()+'<h2 class="marketSection">Core feeds and historical data</h2><section class="sheet">'+sources.map(s=>'<div class="marketItem"><div><b>'+esc(s.name)+'</b><p>'+esc(s.kind)+' · '+s.read.toLocaleString('en-US')+' rows'+(s.limited?' in a capped sample':'')+' · '+s.matched+' matches</p><small>Last valid data '+stamp(s.checked)+' · Last worker attempt '+stamp(s.attempted)+'</small></div><div class="feedStatus"><b class="'+(['updated','initial','backup'].includes(s.status)?'':'warning')+'">'+esc(({initial:'Initial sample',backup:'Daily backup',offline:'Storage unavailable',updated:'Updated',failed:'Check failed',stale:'Stale'})[s.status])+'</b>'+(s.reason?'<small>Worker · '+esc(s.reason)+'</small>':'')+link(s.href,'Source')+'</div></div>').join('')+'</section><h2 class="marketSection">Milwaukee competition labels</h2><p>Across '+sum('awards')+' awarded entries, '+sum('one')+' end with “Only Bidder” and '+sum('singleCompliant')+' with “Only Complying Bidder.” Other labels remain separate. This includes all categories.</p>'+docs()
  }
  function detail(g){
   const links=projects.filter(p=>g.projects.includes(p.id))

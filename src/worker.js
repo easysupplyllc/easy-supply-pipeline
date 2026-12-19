@@ -1,3 +1,4 @@
+import {boardObject,scheduleBoards,network} from './network.js'
 import {work} from './work.js'
 import {documentObject,releaseHold,watch} from './market-watch.js'
 import {createRemoteJWKSet,jwtVerify} from 'jose'
@@ -55,6 +56,7 @@ export class ReviewLog {
  }
  async fetch(req){
   const u=new URL(req.url)
+  if(u.hostname==='boards.internal')return boardObject(req,this.storage)
   if(u.hostname==='watch.internal'){
    const result=await documentObject(req,this.storage)
    const state=await this.storage.get('watches')
@@ -122,13 +124,14 @@ async function user(req,env){
  if(env.ALLOWED_EMAILS.toLowerCase().split(',').map(x=>x.trim()).includes(email))return email
 }
 export default {
- scheduled(event,env,ctx){ctx.waitUntil(tick(env,event.scheduledTime));ctx.waitUntil(watch(env,true))},
+ scheduled(event,env,ctx){ctx.waitUntil(scheduleBoards(env));ctx.waitUntil(tick(env,event.scheduledTime));ctx.waitUntil(watch(env,true))},
  async fetch(req,env){
   const u=new URL(req.url),who=await user(req,env).catch(()=>null)
   if(!who)return new Response('Private workspace · Cloudflare Access required',{status:403,headers:{'Cache-Control':'no-store'}})
   if(u.pathname==='/api/decisions')return review(req,env,u).catch(()=>Response.json({},{status:503,headers:{'Cache-Control':'no-store'}}))
   if(!['GET','HEAD'].includes(req.method))return new Response('Read only',{status:405,headers:{Allow:'GET, HEAD'}})
-  const r=(u.pathname==='/api/work'||u.pathname==='/api/work/all')?await work(env,u.pathname.endsWith('/all')).catch(()=>Response.json({},{status:503})):u.pathname==='/api/market-watch'?await watch(env).catch(()=>Response.json({},{status:503})):u.pathname.startsWith('/api/markets')?await markets(u.pathname,env):u.pathname.startsWith('/api/')?data(req,u.pathname):await env.ASSETS.fetch(req)
+  const r=u.pathname==='/api/coverage'?Response.json((await network(env)).map(({items,changes,missing,...s})=>({...s,matches:items.length}))):
+   (u.pathname==='/api/work'||u.pathname==='/api/work/all')?await work(env,u.pathname.endsWith('/all')).catch(()=>Response.json({},{status:503})):u.pathname==='/api/market-watch'?await watch(env).catch(()=>Response.json({},{status:503})):u.pathname.startsWith('/api/markets')?await markets(u.pathname,env):u.pathname.startsWith('/api/')?data(req,u.pathname):await env.ASSETS.fetch(req)
   const out=new Response(req.method==='HEAD'?null:r.body,r)
   out.headers.set('X-Robots-Tag','noindex, nofollow, noarchive')
   const mayStore=who==='Public viewer' && (u.pathname==='/api/index'||['/app.js','/icons.js','/styles.css','/inter.woff2'].includes(u.pathname))

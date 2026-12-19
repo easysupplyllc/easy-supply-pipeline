@@ -1,0 +1,74 @@
+// Fixed public procurement listings only. No contact fields or off-site redirects.
+import {classify} from './markets.js'
+const clean=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&amp;/gi,'&').replace(/&(?:quot|#34);/g,'"').replace(/&#(?:39|8217);/g,"'").replace(/\s+/g,' ').trim()
+function day(s){
+ const m=clean(s).match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/)
+ if(!m)return null
+ const iso=m[3].padStart(4,'20')+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')
+ return Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString().startsWith(iso)?iso:null
+}
+const scrub=(x,fallback)=>x&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(x)?x.slice(0,145):fallback
+export function parseBoard(b,html,all=false){
+ const rows=new Map()
+ let count=0
+ function add(id,label,due,link,buyer,posted,rev){
+  const title=clean(label),code=scrub(clean(id),'')
+  if(!code||!title)return
+  const href=new URL(link||b.url,b.url)
+  if(href.origin!==new URL(b.url).origin||href.username||href.password)return
+  if(/^(?:notice of (?:emergency )?award|intent to award|award notification|sole source award|RFI\b)/i.test(title+' '+code)||/^RFI\b/i.test(code))return
+  const groups=classify(title)
+  const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
+    label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
+  count++
+  if(all||groups.length)rows.set(code,item)
+ }
+ if(b.format==='civic'){
+  const parts=html.split(/class="bidTitle"/i).slice(1)
+  if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw Error('layout')
+  for(const x of parts){
+   const a=x.match(/href="(?:\/)?bids\.aspx\?bidID=(\d+)"[^>]*>([\s\S]*?)<\/a>/i)
+   const status=clean(x.split(/class="bidStatus"/i)[1]).slice(0,180)
+   if(!a||!status.includes('Closes:'))throw Error('layout')
+   if(!/Closes:\s*Open\b/i.test(status))continue
+   if(!day(status)&&/Bid Opening:?\s*\d{1,2}\/\d{1,2}\/(?:20)?(?:1\d|2[0-5])\b/i.test(clean(x.split('class="bidStatus"')[0])))continue
+   const code=clean(x.match(/Bid No\.<\/strong>([^<]+)/i)?.[1]).replace(/^Ref\.\s*#?/i,'')
+   add(code||b.key+'-'+a[1],a[2],day(status),'/bids.aspx?bidID='+a[1],null,null,status.match(/\d+:\d+\s*[AP]M/i)?.[0])
+  }
+  
+ }else if(b.format==='tx'){
+  const blocks=html.split('class="esbd-result-title"').slice(1)
+  for(const x of blocks){
+   const a=x.match(/href="(\/esbd\/[^"]+)"[^>]*>([^<]*)</i),s=clean(x)
+   const info=s.match(/Solicitation ID:\s*(.*?) Due Date:\s*(.*?) Due Time:\s*(.*?) Agency\/Texas SmartBuy Member Number:\s*(.*?) Status:\s*(.*?) Posting Date:\s*([^ ]+)/)
+   if(!a||!info)throw Error('layout')
+   if(/^(Posted|Addendum Posted)$/.test(info[5]))add(info[1],a[2],day(info[2]),a[1],'Texas agency '+info[4],day(info[6]),info[5]+' '+(s.match(/Last Updated: ([\d/: apm]+)/i)?.[1]||''))
+  }
+  if(!blocks.length)throw Error('layout')
+ }else if(b.format==='gpo'){
+  for(const x of html.split('_contractDetails">').slice(1)){
+   const m=clean(x).match(/Program\/Jacket Number: (.*?) Title: (.*?) Bid Opening Date: (.*?) Contract Type:/)
+   if(m&&Number.isFinite(Date.parse(m[3])))add(m[1],m[2],new Date(m[3]).toISOString().slice(0,10))
+  }
+ }else{
+  for(const [tr] of html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
+   const cells=[...tr.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>m[1]),v=cells.map(clean)
+   const url=tr.match(/href="([^"]+)"/i)?.[1]?.replace(/&amp;/g,'&')
+   switch(b.format){
+    case 'in':if(/^\d{8,}$/.test(v[2]))add(v[2],v[0].replace(/ Bid Documents$/,''),day(v[4]),null,v[1]);break
+    case 'pa':if(/^Solicitations\.aspx\?SID=/i.test(url)&&/^(Open|Created)$/.test(v[10]))add(v[0],v[2],day(v[8]),url,v[4],day(v[6]),v[10]);break
+    case 'ne':if(v.length===9&&day(v[0])&&url?.startsWith('/materiel/'))add(v[6],v[1],day(v[3]),url,v[7],day(v[0]),day(v[8]));break
+    case 'az':if(v[7]==='Open for Bidding'&&url?.startsWith('/page.aspx/en/bpm/'))add(v[1],v[2],day(v[11]),url,null,day(v[3]),day(v[10]));break
+    case 'wa':{
+     const a=tr.match(/href="(Search_BidDetails.aspx\?ID=(\d+))">([^<]*)</i)
+     if(a)add('WA-'+a[2],a[3],day(v[0]),a[1],null,null,day(v[0]?.split(' ')[1]))
+     break
+    }
+    case 'bso':if(url?.startsWith('/bso/external/bidDetail.sda?docId='))add(v[0],v[6],day(v[b.key==='nj2'?8:7]),url,v[2]);break
+   }
+  }
+  if(!count)throw Error('layout')
+ }
+ if(!count&&!['civic','tx','gpo'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ return {read:count,items:[...rows.values()]}
+}

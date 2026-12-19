@@ -1,0 +1,83 @@
+import inventory from './boards-start.json' with {type:'json'}
+import {parseBoard} from './boards.js'
+import {retain} from './backlog.js'
+import {noticeChanges} from './review.js'
+
+// A shard has at most two scheduled fetches in a given hour. Reads never initiate network requests.
+const shards=12, hour=3600000
+export const slots=inventory.map((b,i)=>({...b,shard:i%shards,slot:Math.floor(i/shards)}))
+export async function refresh(b,prev,at,fetcher=fetch){
+ const prior=prev||b
+ try{
+  const res=await fetcher(b.url,{redirect:'manual',signal:AbortSignal.timeout(16000)})
+  if(!res.ok)throw Error('HTTP '+res.status)
+  if(+res.headers.get('content-length')>2200000)throw Error('large')
+  const body=await res.text()
+  if(body.length>2200000)throw Error('large')
+  const next=parseBoard(b,body)
+  const delta=noticeChanges(prior.items,next.items)
+  const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]
+  const result={...next,checked:at,attempted:at,changes,missing:retain(prior.missing,prior,next,at)}
+  if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
+  return result
+ }catch(e){
+  return {read:prior.read,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+   attempted:at,failure:/^(HTTP \d+|large|layout|capacity)$/.test(e.message)?e.message:'unavailable'}
+ }
+}
+export async function boardObject(req,store){
+ const id=Number(new URL(req.url).pathname.slice(1))
+ const boards=slots.filter(b=>b.shard===id)
+ if(!boards.length)return new Response(null,{status:404})
+ const batch=await store.list({prefix:'board:'})
+ const now=Date.now()
+ if(req.method==='POST'){
+  const tick=Math.floor(now/hour)
+  const due=boards.filter(b=>b.slot%8===tick%8&&now-Date.parse(batch.get('board:'+b.key)?.attempted||'2000-01-01')>hour/2)
+  for(const b of due){
+   const k='board:'+b.key
+   await store.put(k,await refresh(b,batch.get(k),new Date(now).toISOString()))
+  }
+  return new Response(null,{status:204})
+ }
+ return Response.json(boards.map(b=>({...b,...batch.get('board:'+b.key)})))
+}
+async function group(env,i,write){
+ const stub=env.REVIEW_LOG.getByName('notice-boards-v1-'+i)
+ const result=await stub.fetch('https://boards.internal/'+i,{method:write?'POST':'GET'})
+ if(!result.ok)throw Error('board shard')
+ return write?null:result.json()
+}
+export async function scheduleBoards(env){
+ const results=await Promise.allSettled(Array.from({length:shards},(_,i)=>group(env,i,true)))
+ if(results.some(r=>r.status==='rejected'))throw Error('Incomplete board refresh')
+}
+export function combine(boards,now){
+ const sources=new Map()
+ for(const b of boards){
+  const key=b.format==='tx'?'tx':b.key
+  const s=sources.get(key)||{name:b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
+   url:b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url,missing:{items:[],overflow:0},changes:[],refreshed:0}
+  s.pages++
+  if(b.attempted&&!b.failure)s.refreshed++
+  if(b.failure)s.status='failed'
+  else if(now-Date.parse(b.checked)>11*hour&&s.status==='updated')s.status='stale'
+  if(b.checked<s.checked)s.checked=b.checked
+  s.read+=b.read
+  s.items.push(...b.items)
+  s.changes.push(...(b.changes||[]))
+  s.missing.items.push(...(b.missing?.items||[]))
+  s.missing.overflow+=b.missing?.overflow||0
+  sources.set(key,s)
+ }
+ for(const s of sources.values()){
+  s.changes.sort((a,b)=>b.at.localeCompare(a.at))
+  s.items=[...new Map(s.items.map(i=>[i.id,i])).values()]
+ }
+ return [...sources.values()]
+}
+export async function network(env){
+ const groups=await Promise.all(Array.from({length:shards},(_,i)=>group(env,i,false)
+  .catch(()=>slots.filter(b=>b.shard===i).map(b=>({...b,failure:'offline'})))))
+ return combine(groups.flat(),Date.now())
+}

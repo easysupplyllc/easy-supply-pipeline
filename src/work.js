@@ -1,3 +1,5 @@
+import {screening} from './screening.js'
+import {network} from './network.js'
 import {workSources} from './market-store.js'
 import {recordFor} from './review.js'
 import {watch,targets,requiresReview} from './market-watch.js'
@@ -49,11 +51,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     if(!live.includes(p)||(!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue
    }
    const type=i.missingSince?'missing':p?'recheck':!i.due?'verify date':'screen'
-   const key=await fingerprint([id,i.due,i.href,i.label,i.groups,i.posted,i.missingSince,changed?.at])
+   const key=await fingerprint([id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at])
    const until=receipts[key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
    const promo=i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
-   jobs.push({type,key,feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   jobs.push({type,key,note:screening[key],feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
  }
  const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??(j.promo?4:5))
@@ -68,11 +70,11 @@ async function json(res){
  return res.json()
 }
 export async function work(env,full){
- const [sources,docs,choices]=await Promise.all([workSources(env),watch(env).then(json).catch(()=>null),
+ const [sources,expanded,docs,choices]=await Promise.all([workSources(env),network(env),watch(env).then(json).catch(()=>null),
   Promise.resolve().then(()=>env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')).then(json).then(r=>r.choices).catch(()=>null)])
- const data=await plan(sources,docs,choices,snapshot.records,new Date().toISOString(),updates.workUntil)
+ const data=await plan([...sources,...expanded],docs,choices,snapshot.records,new Date().toISOString(),updates.workUntil)
  // Sequences 1 and 2 were reconciled in tracker v89 before this queue was introduced.
  data.pendingChoices=choices?.filter(x=>x.sequence>(updates.workSequence??2)).map(({id,sequence,choice,revision})=>({id,sequence,choice,revision}))||[]
- if(!full)data.jobs=data.jobs.slice(0,8)
+ if(!full)data.jobs=data.jobs.slice(0,8).map(({note,...job})=>job)
  return Response.json(data)
 }
