@@ -51,3 +51,20 @@ test('count first deliveries once, reject missing evidence and exclude today fro
  assert.equal(output('2026-12-21',docs,{[d]:ids}).streak,0)
  assert.equal(output(d,docs,{[d]:[ids[0],ids[0],{...ids[1],revision:'bad'}]}).shortfall,2)
 })
+test('shared Bonfire rate limit stops this batch and preserves last successful evidence',async()=>{
+ const {boardObject}=await import('../src/network.js')
+ const original=globalThis.fetch
+ const stored=new Map()
+ let attempts=0
+ try{
+  globalThis.fetch=async()=>{attempts++;return new Response(null,{status:429})}
+  await boardObject(new Request('https://boards.internal/21',{method:'POST'}),{get:async k=>Array.isArray(k)?new Map():stored.get(k),put:async data=>Object.entries(data).forEach(([k,v])=>stored.set(k,v))})
+  assert.equal(attempts,1)
+  const updates=[...stored].filter(([k])=>k.startsWith('dir:'))
+  assert.ok(updates.length>=2)
+  for(const [k,d] of updates){
+   assert.ok(d.failed)
+   assert.equal(d.checked,boardSeed[k.slice(4)].checked)
+  }
+ }finally{globalThis.fetch=original}
+})

@@ -16,7 +16,7 @@ export const boardSeed={...baseline,...additions,...platformSeed}
 export async function runBatch(jobs,task,width=4){
  const hosts=new Map()
  for(const job of jobs){
-  const host=new URL(job.url).hostname
+  const host=job.format==='bonfire'?'bonfirehub.com':new URL(job.url).hostname
   if(!hosts.has(host))hosts.set(host,[])
   hosts.get(host).push(job)
  }
@@ -96,17 +96,25 @@ export async function boardObject(req,store){
  if(selected.length){
   const batch=await store.get(selected.map(b=>'board:'+b.key))
   const due=selected.filter(b=>now-Date.parse(batch.get('board:'+b.key)?.attempted||'2000-01-01')>hour/2)
+  const blocked=new Set()
   await runBatch(due,async b=>{
    const k='board:'+b.key
    let rows
-   const next=await refresh(b,batch.get(k),at,fetch,r=>{rows=r})
+   const host=b.format==='bonfire'?'bonfirehub.com':new URL(b.url).hostname
+   const fetcher=blocked.has(host)?async()=>new Response(null,{status:429}):fetch
+   const next=await refresh(b,batch.get(k),at,fetcher,r=>{rows=r})
+   if(next.failure==='HTTP 429')blocked.add(host)
    const writes={[k]:next}
    if(next.unchanged){
     const name='dir:'+b.key
     const old=await store.get(name)
     if(old)writes[name]={...old,checked:at}
     else delete next.etag
-   }else if(!next.failure&&rows){
+   }else if(next.failure){
+    const name='dir:'+b.key
+    const old=await store.get(name)||boardSeed[b.key]
+    if(old)writes[name]={...old,failed:true}
+   }else if(rows){
     const name='dir:'+b.key
     writes[name]=register(rows,await store.get(name)||boardSeed[b.key],at)
    }

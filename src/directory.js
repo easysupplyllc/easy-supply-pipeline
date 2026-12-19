@@ -16,7 +16,7 @@ export async function directory(env){
   const b=pages.get(key),d=data||seed[key]
   if(!d||!b)continue
   blocks.push({key,platform:({bonfire:'Bonfire',jaggaer:'JAGGAER',gc:'GovernmentContracts.us',syndication:'BidAuthor'})[b.format],name:b.name,state:b.state||states[key],checked:d.checked,initial:!data,
-   stale:!!offline||Date.now()-Date.parse(d.checked)>(states[key]?3:(b.every||8)+3)*3600000,
+   stale:!!offline||!!d.failed||Date.now()-Date.parse(d.checked)>(states[key]?3:(b.every||8)+3)*3600000,
    omitted:d.omitted,rows:d.rows})
  }
  const tracker=snapshot.records.map(p=>{
