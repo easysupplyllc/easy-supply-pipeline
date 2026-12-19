@@ -77,7 +77,10 @@ export function prepare(data,now=new Date()){
  for(const b of data.blocks)for(const [id,label,buyer,due,url,match,removed,posted,clock] of b.rows){
   if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
   const ref=byCode.get(code(id))
-  const p=(!['in','gpo'].includes(b.key)&&byURL.get(url))||(ref&&code(buyer)&&code(ref.agency).includes(code(buyer))?ref:null)
+  // Shared portals can identify an agency by number instead of the tracker name.
+  const sameDeadline=ref&&code(id).length>=7&&due&&ref.due?.slice(0,10)===due
+  const sameAgency=ref&&code(buyer)&&code(ref.agency).includes(code(buyer))
+  const p=(!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||sameDeadline)?ref:null)
   if(p)linked.add(p.id)
   const key=url+'|'+id
   put(key,{id,label,buyer,source:b.name,state:b.state,due,url,posted,removed,checked:b.checked,stale:b.stale,

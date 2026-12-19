@@ -47,3 +47,13 @@ test('distinguish trade work from traffic products and unrelated surveillance',(
  assert.ok(trades('Fire alarm inspections').includes('Alarms & security'))
  assert.ok(trades('Interior painting').includes('Painting'))
 })
+test('match a unique long solicitation number with the same date across agency aliases',()=>{
+ const tracker=[{id:'ES-034',code:'MAIN2729',agency:'Region 7 ESC',due:'2027-01-21T14:30',stage:'Research hold'}]
+ const block={...register([{...row,id:'MAIN2729',buyer:'Texas agency E0920',due:'2027-01-21'}],null,at),state:'TX'}
+ const result=prepare({blocks:[block,block],tracker},new Date(at))
+ assert.equal(result.length,1)
+ assert.equal(result[0].project,'ES-034')
+ assert.equal(result[0].status,'Tracked')
+ tracker[0].due='2027-01-22'
+ assert.equal(prepare({blocks:[block],tracker},new Date(at)).length,2)
+})
