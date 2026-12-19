@@ -1,12 +1,14 @@
+import {noticeChanges,review} from './review.js'
+import {vaLink} from "./opportunities.js"
 import {portfolio} from './quote-model.js'
-import {watch} from './market-watch.js'
+import {watch,requiresReview,targets} from './market-watch.js'
 import updates from './updates.json' with {type:'json'}
 // Separate named Durable Object per feed. Internal requests originate only in this Worker.
 import {collect,feeds,makeIndex,eastern,families} from './markets.js'
 import baseline from './market-start.json' with {type:'json'}
-import {index} from './pipeline.js'
+import {index,snapshot} from './pipeline.js'
 const interval=3600000
-const notices=f=>f.key==='ny'||f.key==='sc'
+const notices=f=>f.hourly||f.key==='ny'||f.key==='sc'
 const maxAge=f=>notices(f)?3*interval:36*interval
 export function federalBackup(feed,stored,now,batch){
  if(feed.key!=='fed'||!batch||!Array.isArray(batch.items)||batch.items.length<70||batch.items.length>100||
@@ -27,10 +29,10 @@ export function publicFeed(f,stored,now){
  const alt=updates.federal?.checked>base.checked?updates.federal:base
  const backup=stored?.failure?federalBackup(f,stored,now,alt):null
  const data=backup||stored?.current||base
- return {...data,key:f.key,name:f.name,kind:f.kind,href:f.site||f.url,
+ return {...data,...(f.key==='va'?{items:data.items.map(r=>({...r,href:vaLink(r)}))}:{}),key:f.key,name:f.name,kind:f.kind,href:f.site||f.url,
   status:backup&&Date.parse(now)-Date.parse(data.checked)<=maxAge(f)?'backup':stored?.failure?'failed':Date.parse(now)-Date.parse(data.checked)>maxAge(f)?'stale':stored?.current?'updated':'initial',
   attempted:stored?.attempted||null,changed:stored?.changed||null,
-  reason:stored?.reason||null,history:stored?.history||[],failures:stored?.failures||0}
+  changes:stored?.changes||[],reason:stored?.reason||null,history:stored?.history||[],failures:stored?.failures||0}
 }
 export async function runFeed(storage,f,now,fetcher=fetch,retry=false){
  const prev=await storage.get('market')
@@ -40,11 +42,16 @@ export async function runFeed(storage,f,now,fetcher=fetch,retry=false){
  let result
  try{
   const current=await collect(f,now,fetcher)
-  if(f.key!=='sc'&&(current.read<prior.read*.7||current.matched===0&&prior.matched>4))throw Error('coverage')
+  if(!f.hourly&&f.key!=='sc'&&(current.read<prior.read*.7||current.matched===0&&prior.matched>4))throw Error('coverage')
   const changed=current.hash!==prior.hash
   const history=prev?.history||[]
   const state={hash:prior.hash,checked:prior.checked,matched:prior.matched,read:prior.read}
   result={current,attempted:now,failures:0,changed:changed?now:prev?.changed||null,history:changed?[state,...history].slice(0,30):history}
+  if(notices(f)){
+   const delta=noticeChanges(prior.items,current.items)
+   const meaningful=Object.values(delta).some(a=>a.length)
+   result.changes=[...(meaningful?[{at:now,...delta}]:[]),...(prev?.changes||[])].slice(0,12)
+  }
   if(new TextEncoder().encode(JSON.stringify(result)).length>108000)throw Error('size')
   if(changed)await storage.put('prior',prior)
  }catch(e){
@@ -86,12 +93,20 @@ export async function markets(path,env){
  }))
  if(key)return Response.json(sources[0])
  const summary=makeIndex(index.records,sources,now)
+ let choices
+ try{
+  const r=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')
+  if(r.ok)choices=(await r.json()).choices
+ }catch{}
+ summary.review=review(sources,snapshot.records,now,summary.today,summary.horizon,choices)
  let pricing=[]
  if(updates.pricing?.length){
   try{
    const docs=await (await watch(env)).json()
    const log=await (await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')).json()
-   const holds=new Set(docs.records.filter(r=>r.changed||r.failed).map(r=>r.id))
+   const holds=new Set(targets(snapshot.records,log.choices,summary.today)
+    .filter(t=>requiresReview(docs.records.find(r=>r.id===t.id&&r.revision===t.revision&&r.url===t.url)))
+    .map(r=>r.id))
    const records=index.records.filter(p=>!log.choices.some(c=>c.id===p.id&&c.revision===p.revision&&c.choice==='pass'))
    pricing=portfolio(updates.pricing,records,summary.today,holds,eastern(now))
   }catch{pricing=null}

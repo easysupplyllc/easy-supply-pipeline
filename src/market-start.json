@@ -5968,5 +5968,3915 @@
   ],
   "hash": "073c2cd6d8ccc63f2caa30d620e5bb199d204eb3140c469363153bc89c239137",
   "checked": "2026-12-18T20:45:10.000Z"
+ },
+ "ia": {
+  "read": 36,
+  "awards": 0,
+  "one": 0,
+  "singleCompliant": 0,
+  "matched": 1,
+  "limited": false,
+  "items": [
+   {
+    "id": "005-RFB-3189-2027",
+    "buyer": "Administrative Services, Dept",
+    "label": "Embellished Apparel for State Agencies",
+    "kind": "Solicitation",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "href": "https://bidopportunities.iowa.gov/Home/BidInfo?bidId=b3eb14e3-b3cb-4cf9-b42c-b225cceec1c5",
+    "due": "2026-12-29",
+    "posted": "2026-11-27"
+   }
+  ],
+  "hash": "04da99497eba0b0dc4e692da914a62e0313f931452a268bf347e670c4b805b67",
+  "checked": "2026-12-19T19:14:21.879Z"
+ },
+ "de": {
+  "read": 35,
+  "awards": 0,
+  "one": 0,
+  "singleCompliant": 0,
+  "matched": 0,
+  "limited": false,
+  "items": [],
+  "hash": "b69db37d179320e34daca2ffd60fd7ca43c7e80a50581b1b96a3bf10a122c777",
+  "checked": "2026-12-19T19:15:06.803Z"
+ },
+ "la": {
+  "read": 190,
+  "awards": 0,
+  "one": 0,
+  "singleCompliant": 0,
+  "matched": 0,
+  "limited": false,
+  "items": [],
+  "hash": "fe114cd66a4d106c44d498413e96d31d8aa4785cb37ff7b1028ae9c1124b0cdb",
+  "checked": "2026-12-19T19:15:07.410Z"
+ },
+ "mdopen": {
+  "read": 23,
+  "awards": 0,
+  "one": 0,
+  "singleCompliant": 0,
+  "matched": 0,
+  "limited": false,
+  "items": [],
+  "hash": "c101c30422c9257b4cc2fdac9c72dae60cc8dca1b423daebaa8c23bebf0c4ddd",
+  "checked": "2026-12-19T19:15:06.860Z"
+ },
+ "va": {
+  "read": 2400,
+  "qualified": 476,
+  "matched": 269,
+  "limited": true,
+  "items": [
+   {
+    "id": "PO05525469",
+    "buyer": "Virginia Military Institute",
+    "posted": "2026-11-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Shirts",
+    "code": "20070",
+    "qty": 2910,
+    "unit": "EA",
+    "unitPrice": 23.9,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05523955",
+    "buyer": "Old Dominion University",
+    "posted": "2026-11-11",
+    "line": "8",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 2500,
+    "unit": "EA",
+    "unitPrice": 12.75,
+    "freight": "Freight included"
+   },
+   {
+    "id": "PO05497847",
+    "buyer": "Department of General Services",
+    "posted": "2026-10-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 672,
+    "unit": "CS",
+    "unitPrice": 44.51,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05416351-V2",
+    "buyer": "Old Dominion University",
+    "posted": "2026-10-12",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 2888,
+    "unit": "EA",
+    "unitPrice": 6.05,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05509839",
+    "buyer": "Department of General Services",
+    "posted": "2026-10-26",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 700,
+    "unit": "CS",
+    "unitPrice": 19.84,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05523955",
+    "buyer": "Old Dominion University",
+    "posted": "2026-11-11",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 6000,
+    "unit": "EA",
+    "unitPrice": 2.05,
+    "freight": "Freight included"
+   },
+   {
+    "id": "PO05523955",
+    "buyer": "Old Dominion University",
+    "posted": "2026-11-11",
+    "line": "7",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 2000,
+    "unit": "EA",
+    "unitPrice": 6,
+    "freight": "Extra freight"
+   },
+   {
+    "id": "PO05514125",
+    "buyer": "Department of General Services",
+    "posted": "2026-10-29",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 343,
+    "unit": "CS",
+    "unitPrice": 23.57,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05496280",
+    "buyer": "Old Dominion University",
+    "posted": "2026-10-12",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 150,
+    "unit": "CS",
+    "unitPrice": 53.19,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05525598",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-11-13",
+    "line": "27",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 245,
+    "unit": "EA",
+    "unitPrice": 27.93,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05497917",
+    "buyer": "Office of the Attorney General",
+    "posted": "2026-10-13",
+    "line": "25",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 3000,
+    "unit": "EA",
+    "unitPrice": 2.03,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05496732",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-13",
+    "line": "14",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 55.43,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05495062",
+    "buyer": "Richard Bland College",
+    "posted": "2026-10-09",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 1900,
+    "unit": "EA",
+    "unitPrice": 2.75,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05508794",
+    "buyer": "Central State Hospital",
+    "posted": "2026-10-26",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 200,
+    "unit": "CS",
+    "unitPrice": 22.81,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05517830",
+    "buyer": "Virginia State University",
+    "posted": "2026-11-04",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Shirts",
+    "code": "20070",
+    "qty": 180,
+    "unit": "EA",
+    "unitPrice": 24,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498744",
+    "buyer": "Department of Social Services",
+    "posted": "2026-10-14",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Backpacks",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 41,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05502316",
+    "buyer": "Piedmont VA Community College",
+    "posted": "2026-10-19",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 7.69,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05495799",
+    "buyer": "Christopher Newport University",
+    "posted": "2026-10-09",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 70,
+    "unit": "CS",
+    "unitPrice": 53.19,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05478393-V2",
+    "buyer": "Virginia Military Institute",
+    "posted": "2026-10-15",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 129,
+    "unit": "EA",
+    "unitPrice": 28,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05525768",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-11-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "20074",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 17.27,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514280",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 66,
+    "unit": "EA",
+    "unitPrice": 49.75,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05502972",
+    "buyer": "Norfolk State University",
+    "posted": "2026-10-19",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 5000,
+    "unit": "EA",
+    "unitPrice": 0.64,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514288",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "20",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 1293,
+    "unit": "EA",
+    "unitPrice": 2.39,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05521009",
+    "buyer": "George Mason University",
+    "posted": "2026-11-09",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 56,
+    "unit": "EA",
+    "unitPrice": 54.85,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05496681",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 2500,
+    "unit": "EA",
+    "unitPrice": 1.22,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498153",
+    "buyer": "Radford University",
+    "posted": "2026-10-14",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 14,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05511547",
+    "buyer": "Science Museum of Virginia",
+    "posted": "2026-10-28",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Shirts",
+    "code": "20070",
+    "qty": 220,
+    "unit": "EA",
+    "unitPrice": 12.5,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05506864",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-22",
+    "line": "14",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 26.82,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05508881",
+    "buyer": "Radford University",
+    "posted": "2026-10-26",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 1500,
+    "unit": "EA",
+    "unitPrice": 1.773,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05526176",
+    "buyer": "Fluvanna Correctional Center",
+    "posted": "2026-11-13",
+    "line": "10",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 90,
+    "unit": "CS",
+    "unitPrice": 29.44,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05514902",
+    "buyer": "Norfolk State University",
+    "posted": "2026-10-30",
+    "line": "6",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 5.19,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05500121",
+    "buyer": "Fluvanna Correctional Center",
+    "posted": "2026-10-15",
+    "line": "9",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 85,
+    "unit": "CS",
+    "unitPrice": 29.44,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514291",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "31",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 116,
+    "unit": "EA",
+    "unitPrice": 21.31,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05506009",
+    "buyer": "Radford University",
+    "posted": "2026-10-21",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 211,
+    "unit": "EA",
+    "unitPrice": 11.7,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514298",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 166,
+    "unit": "EA",
+    "unitPrice": 14.75,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05509200",
+    "buyer": "Wallens Ridge Correctional Center",
+    "posted": "2026-10-26",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 100,
+    "unit": "CS",
+    "unitPrice": 23.71,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05495623",
+    "buyer": "Fluvanna Correctional Center",
+    "posted": "2026-10-09",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "20070",
+    "qty": 50,
+    "unit": "CS",
+    "unitPrice": 47.29,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05472697-V2",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Drinkware",
+    "code": "20074",
+    "qty": 180,
+    "unit": "EA",
+    "unitPrice": 13.134,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517329",
+    "buyer": "Indian Creek Correctional Center",
+    "posted": "2026-11-04",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 84,
+    "unit": "CS",
+    "unitPrice": 28.01,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05510516",
+    "buyer": "Virginia State University",
+    "posted": "2026-10-27",
+    "line": "7",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 75,
+    "unit": "EA",
+    "unitPrice": 30.75,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05493971",
+    "buyer": "Department of Elections",
+    "posted": "2026-10-08",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 23,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05500769",
+    "buyer": "Red Onion Correctional Center",
+    "posted": "2026-10-16",
+    "line": "8",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 80,
+    "unit": "CS",
+    "unitPrice": 28.01,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05504019",
+    "buyer": "Patrick & Henry Community College",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 8.83,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05496685",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 218,
+    "unit": "EA",
+    "unitPrice": 10.04,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05523955",
+    "buyer": "Old Dominion University",
+    "posted": "2026-11-11",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Drinkware",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 21.35,
+    "freight": "Extra freight"
+   },
+   {
+    "id": "PO05498164",
+    "buyer": "Radford University",
+    "posted": "2026-10-14",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 14,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05508581",
+    "buyer": "Tidewater Community College",
+    "posted": "2026-10-23",
+    "line": "13",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 50,
+    "unit": "EA",
+    "unitPrice": 41.69,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05508881",
+    "buyer": "Radford University",
+    "posted": "2026-10-26",
+    "line": "7",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 1500,
+    "unit": "EA",
+    "unitPrice": 1.374,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514268",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "17",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 10.1,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05515569",
+    "buyer": "New River Community College",
+    "posted": "2026-11-02",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "03778",
+    "qty": 1925,
+    "unit": "EA",
+    "unitPrice": 1,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05489502-V2",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-15",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Drinkware",
+    "code": "20074",
+    "qty": 50,
+    "unit": "EA",
+    "unitPrice": 37.79,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05518545",
+    "buyer": "Virginia State University",
+    "posted": "2026-11-05",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 1000,
+    "unit": "EA",
+    "unitPrice": 1.86,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05502552",
+    "buyer": "Radford University",
+    "posted": "2026-10-19",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 7.25,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05467408-V2",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 1000,
+    "unit": "EA",
+    "unitPrice": 1.74,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05525605",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-11-13",
+    "line": "33",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 50,
+    "unit": "EA",
+    "unitPrice": 34.56,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05496736",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-13",
+    "line": "7",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 5.68,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05520455",
+    "buyer": "Northern Virginia Mental Health Institute",
+    "posted": "2026-11-06",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "20070",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 11,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05499888",
+    "buyer": "Coffeewood Correctional Center",
+    "posted": "2026-10-15",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 58,
+    "unit": "CS",
+    "unitPrice": 28.01,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05495709",
+    "buyer": "Western State Hospital",
+    "posted": "2026-10-09",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 72,
+    "unit": "CS",
+    "unitPrice": 22.48,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05520132",
+    "buyer": "Western State Hospital",
+    "posted": "2026-11-06",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 72,
+    "unit": "CS",
+    "unitPrice": 22.48,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498268",
+    "buyer": "Virginia Community College System - System Office",
+    "posted": "2026-10-14",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 5.32766,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05493980",
+    "buyer": "Greensville Correctional Center",
+    "posted": "2026-10-08",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 56,
+    "unit": "CS",
+    "unitPrice": 28.01,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05512379",
+    "buyer": "Sussex I and Sussex II State Prisons Complex",
+    "posted": "2026-10-28",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 56,
+    "unit": "CS",
+    "unitPrice": 28.01,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05514401",
+    "buyer": "Greensville Correctional Center",
+    "posted": "2026-10-30",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 56,
+    "unit": "CS",
+    "unitPrice": 28.01,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05458808-V2",
+    "buyer": "Department of Corrections - Academy",
+    "posted": "2026-11-12",
+    "line": "12",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 700,
+    "unit": "EA",
+    "unitPrice": 2.23,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05506215",
+    "buyer": "Reynolds Community College",
+    "posted": "2026-10-21",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "20074",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 7.75,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05522002",
+    "buyer": "Virginia Western Community College",
+    "posted": "2026-11-09",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 55,
+    "unit": "CS",
+    "unitPrice": 28.17,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05501341",
+    "buyer": "University of Mary Washington",
+    "posted": "2026-10-16",
+    "line": "6",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 3.09,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05494146",
+    "buyer": "Virginia Highlands Community College",
+    "posted": "2026-10-08",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 10.221,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05493972",
+    "buyer": "Puller Veterans Care Center",
+    "posted": "2026-10-08",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 71,
+    "unit": "EA",
+    "unitPrice": 21.5,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498154",
+    "buyer": "Radford University",
+    "posted": "2026-10-14",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Drinkware",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 15.25,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05510880",
+    "buyer": "Western State Hospital",
+    "posted": "2026-10-27",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Headwear",
+    "code": "66524",
+    "qty": 60,
+    "unit": "EA",
+    "unitPrice": 25,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05495523",
+    "buyer": "New River Community College",
+    "posted": "2026-10-09",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "03778",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 4.96366,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05516487",
+    "buyer": "Jones & Cabacoy Veterans Care Center",
+    "posted": "2026-11-02",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 50,
+    "unit": "CS",
+    "unitPrice": 29.44,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05509267",
+    "buyer": "George Mason University",
+    "posted": "2026-10-26",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 60,
+    "unit": "CT",
+    "unitPrice": 24.36,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05496688",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-13",
+    "line": "25",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 180,
+    "unit": "EA",
+    "unitPrice": 8.07,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05525658",
+    "buyer": "James Madison University",
+    "posted": "2026-11-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 7.23,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05472697-V2",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-13",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 180,
+    "unit": "EA",
+    "unitPrice": 7.87,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514639",
+    "buyer": "Reynolds Community College",
+    "posted": "2026-10-30",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 750,
+    "unit": "EA",
+    "unitPrice": 1.88,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05494582",
+    "buyer": "Radford University",
+    "posted": "2026-10-08",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 3000,
+    "unit": "EA",
+    "unitPrice": 0.47,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05510815",
+    "buyer": "Green Rock Correctional Center",
+    "posted": "2026-10-27",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 50,
+    "unit": "CS",
+    "unitPrice": 28.01,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05497917",
+    "buyer": "Office of the Attorney General",
+    "posted": "2026-10-13",
+    "line": "19",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 1000,
+    "unit": "EA",
+    "unitPrice": 1.38,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05518963",
+    "buyer": "Brightpoint Community College",
+    "posted": "2026-11-05",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 1000,
+    "unit": "EA",
+    "unitPrice": 1.38,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05522998",
+    "buyer": "Radford University",
+    "posted": "2026-11-10",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 900,
+    "unit": "EA",
+    "unitPrice": 1.512,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05506018",
+    "buyer": "Radford University",
+    "posted": "2026-10-21",
+    "line": "9",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 6.759,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05495132",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-09",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Drinkware",
+    "code": "20074",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 13.134,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05512244",
+    "buyer": "Virginia Department of Health",
+    "posted": "2026-10-28",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Institutional bags"
+    ],
+    "label": "Padded bags",
+    "code": "64010",
+    "qty": 50,
+    "unit": "BX",
+    "unitPrice": 26.05,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05510497",
+    "buyer": "Virginia Department of Emergency Management",
+    "posted": "2026-10-27",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 13,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05525101",
+    "buyer": "Patrick & Henry Community College",
+    "posted": "2026-11-12",
+    "line": "8",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 2.59,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05520719",
+    "buyer": "Jones & Cabacoy Veterans Care Center",
+    "posted": "2026-11-06",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 80,
+    "unit": "EA",
+    "unitPrice": 16,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498617",
+    "buyer": "Department for Aging and Rehabilitative Services",
+    "posted": "2026-10-14",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 4.25,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05517906",
+    "buyer": "Eastern State Hospital",
+    "posted": "2026-11-04",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Shirts",
+    "code": "20070",
+    "qty": 108,
+    "unit": "EA",
+    "unitPrice": 11.15,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05524145",
+    "buyer": "Radford University",
+    "posted": "2026-11-12",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Headwear",
+    "code": "03778",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 8,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05525052",
+    "buyer": "James Madison University",
+    "posted": "2026-11-12",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "20070",
+    "qty": 80,
+    "unit": "EA",
+    "unitPrice": 15,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05495132-V2",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-11-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Drinkware",
+    "code": "20074",
+    "qty": 91,
+    "unit": "EA",
+    "unitPrice": 13.134,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05504998",
+    "buyer": "Radford University",
+    "posted": "2026-10-21",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 3.96,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05525641",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-11-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Headwear",
+    "code": "20074",
+    "qty": 102,
+    "unit": "EA",
+    "unitPrice": 11.5,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517534",
+    "buyer": "Radford University",
+    "posted": "2026-11-04",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 4.66,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05504946",
+    "buyer": "Virginia Department of Health",
+    "posted": "2026-10-21",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 5.71,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05504946-V2",
+    "buyer": "Virginia Department of Health",
+    "posted": "2026-11-10",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 5.71,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05510700",
+    "buyer": "Department of Motor Vehicles",
+    "posted": "2026-10-27",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Liners & waste bags"
+    ],
+    "label": "Bags and liners",
+    "code": "66524",
+    "qty": 50,
+    "unit": "CS",
+    "unitPrice": 22.81,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05507980",
+    "buyer": "Danville Community College",
+    "posted": "2026-10-23",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 1000,
+    "unit": "EA",
+    "unitPrice": 1.1088,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05524676",
+    "buyer": "James Madison University",
+    "posted": "2026-11-12",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "03778",
+    "qty": 65,
+    "unit": "EA",
+    "unitPrice": 17,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05518513",
+    "buyer": "Radford University",
+    "posted": "2026-11-05",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 4.3,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05500839",
+    "buyer": "Virginia State University",
+    "posted": "2026-10-16",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 7.15,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05512947",
+    "buyer": "Department of Juvenile Justice",
+    "posted": "2026-10-29",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Shirts",
+    "code": "20070",
+    "qty": 54,
+    "unit": "EA",
+    "unitPrice": 19.5,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05506483",
+    "buyer": "Virginia State University",
+    "posted": "2026-10-22",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 3.95,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498898",
+    "buyer": "Rappahannock Community College",
+    "posted": "2026-10-14",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 3.95,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05523011",
+    "buyer": "Radford University",
+    "posted": "2026-11-10",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 3.89,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05511039",
+    "buyer": "Southern Virginia Mental Health Institute",
+    "posted": "2026-10-27",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 144,
+    "unit": "EA",
+    "unitPrice": 6.75,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05523950",
+    "buyer": "Longwood University",
+    "posted": "2026-11-11",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 3.49,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05508581",
+    "buyer": "Tidewater Community College",
+    "posted": "2026-10-23",
+    "line": "7",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Lanyards",
+    "code": "03778",
+    "qty": 1000,
+    "unit": "EA",
+    "unitPrice": 0.87,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05500928",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-16",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 2.85,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05511404",
+    "buyer": "Virginia Department of Health",
+    "posted": "2026-10-27",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 4.25,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05508581",
+    "buyer": "Tidewater Community College",
+    "posted": "2026-10-23",
+    "line": "16",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Drinkware",
+    "code": "03778",
+    "qty": 50,
+    "unit": "EA",
+    "unitPrice": 16.99,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514274",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "20074",
+    "qty": 120,
+    "unit": "EA",
+    "unitPrice": 7.05,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498617",
+    "buyer": "Department for Aging and Rehabilitative Services",
+    "posted": "2026-10-14",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 2.75,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05505975",
+    "buyer": "Reynolds Community College",
+    "posted": "2026-10-21",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 3.28,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05514000",
+    "buyer": "Tidewater Community College",
+    "posted": "2026-10-29",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 2000,
+    "unit": "EA",
+    "unitPrice": 0.41,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05508881",
+    "buyer": "Radford University",
+    "posted": "2026-10-26",
+    "line": "18",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Drinkware",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 1.638,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514267",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 103,
+    "unit": "EA",
+    "unitPrice": 7.93,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05518503",
+    "buyer": "Radford University",
+    "posted": "2026-11-05",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "20074",
+    "qty": 125,
+    "unit": "EA",
+    "unitPrice": 6.25,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05500922",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-16",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Pens",
+    "code": "20074",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 1.554,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05512727",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-28",
+    "line": "6",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Drinkware",
+    "code": "20074",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 7.77,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05521305",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-11-09",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 1000,
+    "unit": "EA",
+    "unitPrice": 0.774,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05452328-V2",
+    "buyer": "Virginia Military Institute",
+    "posted": "2026-10-19",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 132,
+    "unit": "EA",
+    "unitPrice": 5.85,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05511187",
+    "buyer": "Camp Community College",
+    "posted": "2026-10-27",
+    "line": "9",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 7.7,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05525631",
+    "buyer": "James Madison University",
+    "posted": "2026-11-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 3.85,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05504675",
+    "buyer": "Virginia Military Institute",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "03778",
+    "qty": 86,
+    "unit": "EA",
+    "unitPrice": 8.76,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05495190",
+    "buyer": "New River Community College",
+    "posted": "2026-10-09",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 1.496,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05507509",
+    "buyer": "Norfolk State University",
+    "posted": "2026-10-22",
+    "line": "9",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.99,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05467473-V2",
+    "buyer": "Richard Bland College",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 199,
+    "unit": "EA",
+    "unitPrice": 3.75,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05504831",
+    "buyer": "Radford University",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 3.72,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05499429",
+    "buyer": "Northern Virginia Mental Health Institute",
+    "posted": "2026-10-15",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "20070",
+    "qty": 75,
+    "unit": "EA",
+    "unitPrice": 9.74,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498612",
+    "buyer": "Department for Aging and Rehabilitative Services",
+    "posted": "2026-10-14",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 7.3,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05502729",
+    "buyer": "Department of Conservation and Recreation",
+    "posted": "2026-10-19",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 56,
+    "unit": "EA",
+    "unitPrice": 13,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05499637",
+    "buyer": "Department of Workforce Advancement",
+    "posted": "2026-10-15",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.88,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05508881",
+    "buyer": "Radford University",
+    "posted": "2026-10-26",
+    "line": "12",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Lanyards",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 1.431,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05523010",
+    "buyer": "Radford University",
+    "posted": "2026-11-10",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.82,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05522493",
+    "buyer": "Virginia State University",
+    "posted": "2026-11-10",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.8,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05504089",
+    "buyer": "James Madison University",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 3.43,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05506018",
+    "buyer": "Radford University",
+    "posted": "2026-10-21",
+    "line": "15",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 2.28565,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05504998",
+    "buyer": "Radford University",
+    "posted": "2026-10-21",
+    "line": "11",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 400,
+    "unit": "EA",
+    "unitPrice": 1.71,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514299",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "20",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 75,
+    "unit": "EA",
+    "unitPrice": 8.93,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05499763",
+    "buyer": "Department of Conservation and Recreation",
+    "posted": "2026-10-15",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 96,
+    "unit": "EA",
+    "unitPrice": 6.95,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05495728",
+    "buyer": "Department of Social Services",
+    "posted": "2026-10-09",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 6.66,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05504831",
+    "buyer": "Radford University",
+    "posted": "2026-10-20",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.65,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05525101",
+    "buyer": "Patrick & Henry Community College",
+    "posted": "2026-11-12",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 1.312,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05495514",
+    "buyer": "Puller Veterans Care Center",
+    "posted": "2026-10-09",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 50,
+    "unit": "EA",
+    "unitPrice": 13,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05521302",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-11-09",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "20074",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 6.474,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05496503",
+    "buyer": "Southside Virginia Community College",
+    "posted": "2026-10-12",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 640,
+    "unit": "EA",
+    "unitPrice": 1,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517100",
+    "buyer": "Virginia Community College System - System Office",
+    "posted": "2026-11-04",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.552,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05504944",
+    "buyer": "Virginia Department of Health",
+    "posted": "2026-10-21",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.55,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05514902",
+    "buyer": "Norfolk State University",
+    "posted": "2026-10-30",
+    "line": "8",
+    "kind": "Purchase",
+    "groups": [
+     "Awards & insignia"
+    ],
+    "label": "Pins or coins",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.54,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05511548",
+    "buyer": "Science Museum of Virginia",
+    "posted": "2026-10-28",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Shirts",
+    "code": "20070",
+    "qty": 50,
+    "unit": "EA",
+    "unitPrice": 12.5,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05494581",
+    "buyer": "Radford University",
+    "posted": "2026-10-08",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "03778",
+    "qty": 70,
+    "unit": "EA",
+    "unitPrice": 8.5,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05500492",
+    "buyer": "Department for Aging and Rehabilitative Services",
+    "posted": "2026-10-15",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 1.88,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498617",
+    "buyer": "Department for Aging and Rehabilitative Services",
+    "posted": "2026-10-14",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Drinkware",
+    "code": "03778",
+    "qty": 50,
+    "unit": "EA",
+    "unitPrice": 11.25,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05501619",
+    "buyer": "Virginia Peninsula Community College",
+    "posted": "2026-10-16",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 5.6,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517562",
+    "buyer": "Office of the Attorney General",
+    "posted": "2026-11-04",
+    "line": "6",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.22,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517562-V2",
+    "buyer": "Office of the Attorney General",
+    "posted": "2026-11-06",
+    "line": "6",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.22,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514272",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "T-shirts",
+    "code": "20074",
+    "qty": 96,
+    "unit": "EA",
+    "unitPrice": 5.65,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05468334-V2",
+    "buyer": "Patrick & Henry Community College",
+    "posted": "2026-11-04",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 2.681,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05504048",
+    "buyer": "James Madison University",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Lanyards",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.09,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05522998",
+    "buyer": "Radford University",
+    "posted": "2026-11-10",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2.061,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05514902",
+    "buyer": "Norfolk State University",
+    "posted": "2026-10-30",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 1500,
+    "unit": "EA",
+    "unitPrice": 0.34,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05499642",
+    "buyer": "Department of Workforce Advancement",
+    "posted": "2026-10-15",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 2.55,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05493091-V2",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-23",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Drinkware",
+    "code": "20074",
+    "qty": 360,
+    "unit": "EA",
+    "unitPrice": 1.41,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05507928",
+    "buyer": "Mountain Empire Community College",
+    "posted": "2026-10-23",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 50,
+    "unit": "EA",
+    "unitPrice": 10,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514296",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "8",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 2,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517743",
+    "buyer": "Norfolk State University",
+    "posted": "2026-11-04",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 1.99,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05523010",
+    "buyer": "Radford University",
+    "posted": "2026-11-10",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Lanyards",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 1.97,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05518508",
+    "buyer": "Radford University",
+    "posted": "2026-11-05",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 1000,
+    "unit": "EA",
+    "unitPrice": 0.49,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05518504",
+    "buyer": "Radford University",
+    "posted": "2026-11-05",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 1.95,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05508210",
+    "buyer": "Germanna Community College",
+    "posted": "2026-10-23",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 3.2,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05493443",
+    "buyer": "Radford University",
+    "posted": "2026-10-08",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 4.75,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05458808-V2",
+    "buyer": "Department of Corrections - Academy",
+    "posted": "2026-11-12",
+    "line": "7",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 2.36,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05518408",
+    "buyer": "Christopher Newport University",
+    "posted": "2026-11-05",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 0.94,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498163",
+    "buyer": "Radford University",
+    "posted": "2026-10-14",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Lanyards",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 2.35,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517562",
+    "buyer": "Office of the Attorney General",
+    "posted": "2026-11-04",
+    "line": "9",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Drinkware",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 4.67,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517562-V2",
+    "buyer": "Office of the Attorney General",
+    "posted": "2026-11-06",
+    "line": "9",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Drinkware",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 4.67,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05476141-V2",
+    "buyer": "University of Mary Washington",
+    "posted": "2026-10-14",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Shirts",
+    "code": "20070",
+    "qty": 60,
+    "unit": "EA",
+    "unitPrice": 7.71,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05508676",
+    "buyer": "Virginia Department of Transportation",
+    "posted": "2026-10-23",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Backpacks",
+    "code": "03778",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 3,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05510497",
+    "buyer": "Virginia Department of Emergency Management",
+    "posted": "2026-10-27",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 3,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05504041",
+    "buyer": "James Madison University",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 1.79,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05516799",
+    "buyer": "James Madison University",
+    "posted": "2026-11-03",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 1.79,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05500492",
+    "buyer": "Department for Aging and Rehabilitative Services",
+    "posted": "2026-10-15",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 2.12,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05503376",
+    "buyer": "Virginia Peninsula Community College",
+    "posted": "2026-10-19",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 4.23,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05499744",
+    "buyer": "Northern Virginia Community College",
+    "posted": "2026-10-15",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 0.84,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05510516",
+    "buyer": "Virginia State University",
+    "posted": "2026-10-27",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Lanyards",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 4.2,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517536",
+    "buyer": "Radford University",
+    "posted": "2026-11-04",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 0.83,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05526219",
+    "buyer": "Virginia Military Institute",
+    "posted": "2026-11-13",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 4,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05503913",
+    "buyer": "James Madison University",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 4,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498268",
+    "buyer": "Virginia Community College System - System Office",
+    "posted": "2026-10-14",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 1.32533,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05500928",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-16",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "20074",
+    "qty": 300,
+    "unit": "EA",
+    "unitPrice": 1.314,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05503393",
+    "buyer": "Christopher Newport University",
+    "posted": "2026-10-19",
+    "line": "6",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 1.54,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05512727",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-28",
+    "line": "8",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 50,
+    "unit": "EA",
+    "unitPrice": 7.65,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05502896",
+    "buyer": "Norfolk State University",
+    "posted": "2026-10-19",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 1.53,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05504944",
+    "buyer": "Virginia Department of Health",
+    "posted": "2026-10-21",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 180,
+    "unit": "EA",
+    "unitPrice": 2.1,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05503938",
+    "buyer": "James Madison University",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 3.78,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05504265",
+    "buyer": "James Madison University",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 3.78,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05518505",
+    "buyer": "Radford University",
+    "posted": "2026-11-05",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 0.75,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05523858",
+    "buyer": "Southwest Virginia Community College",
+    "posted": "2026-11-11",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 2.49,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05497218",
+    "buyer": "Virginia Military Institute",
+    "posted": "2026-10-13",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 1.8,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05497218-V2",
+    "buyer": "Virginia Military Institute",
+    "posted": "2026-10-21",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 1.8,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05497218-V3",
+    "buyer": "Virginia Military Institute",
+    "posted": "2026-11-03",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 1.8,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05514287",
+    "buyer": "Radford University",
+    "posted": "2026-10-30",
+    "line": "7",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 2.385,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05500922",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-16",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Drinkware",
+    "code": "20074",
+    "qty": 50,
+    "unit": "EA",
+    "unitPrice": 7.128,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05502916",
+    "buyer": "Norfolk State University",
+    "posted": "2026-10-19",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Awards & insignia"
+    ],
+    "label": "Pins or coins",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 3.52,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05503253",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-19",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 1.74,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05504057",
+    "buyer": "James Madison University",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Lanyards",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 1.39,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05523530",
+    "buyer": "Longwood University",
+    "posted": "2026-11-11",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 1000,
+    "unit": "EA",
+    "unitPrice": 0.34,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05514000",
+    "buyer": "Tidewater Community College",
+    "posted": "2026-10-29",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 1000,
+    "unit": "EA",
+    "unitPrice": 0.34,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517071",
+    "buyer": "Wytheville Community College",
+    "posted": "2026-11-04",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 3.36,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05468334-V2",
+    "buyer": "Patrick & Henry Community College",
+    "posted": "2026-11-04",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Lanyards",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 1.6645,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05496708",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-13",
+    "line": "5",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 2.12,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05522995",
+    "buyer": "Radford University",
+    "posted": "2026-11-10",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 750,
+    "unit": "EA",
+    "unitPrice": 0.42,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05506018",
+    "buyer": "Radford University",
+    "posted": "2026-10-21",
+    "line": "6",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 1.231,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05506024",
+    "buyer": "Longwood University",
+    "posted": "2026-10-21",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "03778",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 2.02,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05524167",
+    "buyer": "Radford University",
+    "posted": "2026-11-12",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 3.02,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05500922",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-16",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 75,
+    "unit": "EA",
+    "unitPrice": 4.008,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498156",
+    "buyer": "Radford University",
+    "posted": "2026-10-14",
+    "line": "6",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 125,
+    "unit": "EA",
+    "unitPrice": 2.33096,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05510516",
+    "buyer": "Virginia State University",
+    "posted": "2026-10-27",
+    "line": "9",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 75,
+    "unit": "EA",
+    "unitPrice": 3.82,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05515919",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-11-02",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "20074",
+    "qty": 320,
+    "unit": "EA",
+    "unitPrice": 0.894,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05517527",
+    "buyer": "Virginia Department of Emergency Management",
+    "posted": "2026-11-04",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 1.35,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517562-V2",
+    "buyer": "Office of the Attorney General",
+    "posted": "2026-11-06",
+    "line": "11",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 0.54,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05514284",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-30",
+    "line": "17",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 2.65,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05525596",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-11-13",
+    "line": "8",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 125,
+    "unit": "EA",
+    "unitPrice": 2.12,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05507509",
+    "buyer": "Norfolk State University",
+    "posted": "2026-10-22",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 2.59,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05499637",
+    "buyer": "Department of Workforce Advancement",
+    "posted": "2026-10-15",
+    "line": "6",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 1.03,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05504029",
+    "buyer": "James Madison University",
+    "posted": "2026-10-20",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 1.26,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05524485",
+    "buyer": "Blue Ridge Community College",
+    "posted": "2026-11-12",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 2.5,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05498167",
+    "buyer": "Radford University",
+    "posted": "2026-10-14",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 0.99,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05511187",
+    "buyer": "Camp Community College",
+    "posted": "2026-10-27",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Pens",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 0.95,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05517100",
+    "buyer": "Virginia Community College System - System Office",
+    "posted": "2026-11-04",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 200,
+    "unit": "EA",
+    "unitPrice": 1.118,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05512727",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-28",
+    "line": "4",
+    "kind": "Purchase",
+    "groups": [
+     "Bags & backpacks"
+    ],
+    "label": "Tote bags",
+    "code": "20074",
+    "qty": 150,
+    "unit": "EA",
+    "unitPrice": 1.47,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05518589",
+    "buyer": "Christopher Newport University",
+    "posted": "2026-11-05",
+    "line": "3",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 250,
+    "unit": "EA",
+    "unitPrice": 0.88,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05478168-V2",
+    "buyer": "Correctional Enterprises",
+    "posted": "2026-10-23",
+    "line": "2",
+    "kind": "Purchase",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "label": "Screen printed apparel",
+    "code": "20074",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 2.19,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PCO05505486",
+    "buyer": "New River Community College",
+    "posted": "2026-10-21",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 500,
+    "unit": "EA",
+    "unitPrice": 0.437,
+    "freight": "Freight unconfirmed"
+   },
+   {
+    "id": "PO05524167",
+    "buyer": "Radford University",
+    "posted": "2026-11-12",
+    "line": "1",
+    "kind": "Purchase",
+    "groups": [
+     "Promotional goods"
+    ],
+    "label": "Promotional goods",
+    "code": "03778",
+    "qty": 100,
+    "unit": "EA",
+    "unitPrice": 2.1,
+    "freight": "Freight unconfirmed"
+   }
+  ],
+  "awards": 0,
+  "one": 0,
+  "singleCompliant": 0,
+  "hash": "c1b4b494298ff99e3b652083a74a08756ebfa3790c7d6f91d003f19a584268f3",
+  "checked": "2026-12-19T19:16:22.469Z"
  }
 }

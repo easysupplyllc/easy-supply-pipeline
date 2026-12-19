@@ -57,7 +57,8 @@ export class ReviewLog {
   if(u.hostname==='watch.internal'){
    const result=await documentObject(req,this.storage)
    const state=await this.storage.get('watches')
-   if(state?.records.some(d=>d.failed))await this.arm('docs',state.attempted)
+   if(state?.format!==2)await this.arm('docs','listing-v2')
+   else if(state.records.some(d=>d.failed))await this.arm('docs',state.attempted)
    return result
   }
   if(u.hostname==='market.internal'){
@@ -99,7 +100,7 @@ async function review(req,env,u){
  const p=byId.get(input?.id)
  if(!p||input.version!==snapshot.version||input.revision!==p.revision||!eligible(p)||p.due<=currentET())return send({},409)
  if(!['produce','pass','reset'].includes(input.choice)||!Number.isSafeInteger(input.previous)||input.previous<0)return send({},400)
- if(input.choice==='produce'&&await releaseHold(env,p))return send({reason:'Review changed source files'},409)
+ if(input.choice==='produce'&&await releaseHold(env,p))return send({reason:'Verify current documents and listings'},409)
  const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/write',{method:'POST',body:JSON.stringify({id:p.id,revision:p.revision,choice:input.choice,previous:input.previous})})
  return res.ok?send(await res.json()):send({},res.status)
 }

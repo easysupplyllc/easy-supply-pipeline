@@ -18,7 +18,7 @@ const choice=p=>{
  return eligible(p)&&c&&c.revision===p.revision?c.choice:''
 }
 const lane=p=>p.parked?'Parked':p.blocker?'Blockers':!eligible(p)||p.due<=now()?'Research':choice(p)==='pass'?'Passed':choice(p)==='produce'?'Production':'Decide'
-const badge=p=>['Research hold','Active review'].includes(p.stage)?'<span class="pill '+({Blockers:'tone3',Decide:'tone1',Production:'tone2',Passed:'tone7'}[lane(p)]||'tone0')+'">'+({Decide:'Your call',Blockers:'Needs access',Production:'Bid production'}[lane(p)]||lane(p))+'</span>':dot(p)
+const badge=p=>['Research hold','Active review'].includes(p.stage)?'<span class="pill '+({Blockers:'tone3',Decide:'tone1',Production:'tone2',Passed:'tone7'}[lane(p)]||'tone0')+'">'+({Decide:'Your call',Blockers:'Needs input',Production:'Bid production'}[lane(p)]||lane(p))+'</span>':dot(p)
 async function choices(){
  if(snapshot)return
  try{
@@ -125,10 +125,10 @@ if(!snapshot){
  window.addEventListener('online',refresh)
  setInterval(()=>{refresh();if(!document.hidden)choices()},60000);choices()
 }
-function top(){return `<header><div class="wrap"><button class="brand" data-do="home"><span class="logo"><svg viewBox="0 0 34 34" fill="none"><path fill="currentColor" d="M3 9 17 2l14 7-14 7zM3 13l14 7 14-7v5l-14 7-14-7zm0 9 14 7 14-7v4l-14 7-14-7z"/></svg></span>Easy Supply</button><nav>${[['Pipeline','layers'],['Deadlines','calendar-days'],['Files','files'],...(!snapshot?[['Markets','search']]:[])].map(([label,i])=>`<button data-do="nav" data-v="${label}" class="${(get()||!location.hash?'Pipeline':location.hash.slice(1))===label?'on':''}">${ic(i)}${label}</button>`).join('')}</nav><span class="right"></span></div></header>`}
+function top(){return `<header><div class="wrap"><button class="brand" data-do="home"><span class="logo"><svg viewBox="0 0 34 34" fill="none"><path fill="currentColor" d="M3 9 17 2l14 7-14 7zM3 13l14 7 14-7v5l-14 7-14-7zm0 9 14 7 14-7v4l-14 7-14-7z"/></svg></span>Easy Supply</button><nav>${[['Pipeline','layers'],['Deadlines','calendar-days'],['Files','files'],...(!snapshot?[['Markets','search']]:[])].map(([label,i])=>`<button data-do="nav" data-v="${label}" class="${(get()||!location.hash?'Pipeline':location.hash.slice(1).split('?')[0])===label?'on':''}">${ic(i)}${label}</button>`).join('')}</nav><span class="right"></span></div></header>`}
 function render(){
  let p=get(),view=location.hash.slice(1)
- if(!snapshot&&view==='Markets'){
+ if(!snapshot&&view.split('?')[0]==='Markets'){
   app.innerHTML=top()+'<main class="wrap" id="markets"><p role="status">Loading market records…</p></main>'
   const root=$('#markets')
   import('./markets.js').then(m=>m.mount(root,state.records)).catch(()=>{root.innerHTML='<h2>Could not load market records</h2><button class="btn" data-do="nav" data-v="Markets">Try again</button>'})
@@ -137,12 +137,33 @@ function render(){
  app.innerHTML=top()+'<main class="wrap">'+(p?(p.files?project(p):lazyProject(p)):view==='Deadlines'?agenda():view==='Files'?filesPage():home())+'</main>'
  if($('#results'))results()
 }
+function sharedNeeds(records){
+ const sets=new Map()
+ for(const p of records.filter(p=>working(p)&&lane(p)==='Blockers')){
+  const key=[[/Hempstead C8[01]/i,'Blank packets and addenda'],[/KPN line-item/i,'Line-item schedules and terms'],
+    [/approved Pasadena eBid/i,'Portal approval and attachments'],[/five distinct government customers/i,'Government customer references']]
+    .find(([rx])=>rx.test(p.blocker))?.[1]
+  if(!key)continue
+  const k=p.agency+'|'+key
+  if(!sets.has(k))sets.set(k,{agency:p.agency,key,items:[]})
+  sets.get(k).items.push(p)
+ }
+ const groups=[...sets.values()].filter(s=>s.items.length>1)
+ if(!groups.length)return ''
+ const sort=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')
+ for(const s of groups)s.items.sort(sort)
+ groups.sort((a,b)=>sort(a.items[0],b.items[0]))
+ return '<section class="common"><h2>Shared requests</h2><p>'+groups.length+' groups cover '+groups.reduce((n,s)=>n+s.items.length,0)+' bids. Gather common evidence once and verify each event separately.</p>'+
+ groups.map(s=>'<details><summary><span>'+esc(s.agency)+' · '+esc(s.key)+'</span><small>First bid due '+esc(dates(s.items[0].due))+'</small></summary>'+
+ s.items.map(p=>'<p><a href="#'+esc(p.id)+'">'+esc(p.id+' · '+p.name)+'</a> · '+esc(p.blocker)+'</p>').join('')+'</details>').join('')+'</section>'
+}
 function home(){
  const a=state.records,n=f=>a.filter(f).length
  const metrics=[['Open','Open opportunities',n(working),'layers'],['Blockers','Your blockers',n(p=>working(p)&&lane(p)==='Blockers'),'circle-dashed'],['Decide','Ready to decide',n(p=>working(p)&&lane(p)==='Decide'),'circle-dot'],['Production','Bid production',n(production),'files']]
  return `<div class="title"><div><h1>Bid pipeline</h1><div class="subtle">${a.length} opportunities · All times Eastern</div></div><div class="buttons"><span class="snapshot">${ic('calendar-days',16)}${esc(state.asOf)} · v${esc(state.version)}</span>${snapshot?'':'<button class="btn small" data-do="refresh" aria-label="Refresh snapshot">'+ic('refresh-cw')+'</button>'}</div></div>
  <div class="stats">${metrics.map(([tab,label,count,icon],i)=>`<button class="stat s${i} ${state.tab===tab?'active':''}" data-do="tab" data-v="${tab}"><span class="symbol">${ic(icon,20)}</span><span><b>${count}</b>${label}</span></button>`).join('')}</div>
  <p class="guide">${!snapshot&&!synced?'Checking decision service · use Refresh if unavailable.':({Blockers:'Open a project for source links. Confirm access or attach public documents in our Easy Supply chat.',Decide:'Only verified, feasible opportunities appear here. Open one to review terms, then choose Bid production or Pass.',Production:'Private preparation only. No bids have been submitted by selecting this step.'}[state.tab]||'Start with your blockers. Once review is complete, choose Bid production or Pass.')}</p>
+ ${state.tab==='Blockers'?sharedNeeds(a):''}
  <section class="sheet"><div class="toolbar"><div class="tabs">${[['Open',n(working)],['Due soon',n(dueSoon)],['All',a.length],['Submitted',n(p=>p.stage==='Submitted')],['Archive',n(closed)]].map(([k,v])=>`<button data-do="tab" data-v="${k}" class="${k===state.tab?'selected':''}">${k}<small>${v}</small></button>`).join('')}</div>
  <div class="tools"><label class="search">${ic('search')}<input id="query" type="search" placeholder="Search bids…" aria-label="Search bids" value="${esc(state.q)}"></label>
  <label class="choice">${ic('arrow-up-down')}<select aria-label="Sort opportunities" id="sort">${opts(['Priority','Due date','Next step','Size basis','Agency','Stage'],state.sort)}</select></label>

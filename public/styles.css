@@ -52,3 +52,27 @@ dialog .buttons,.box .buttons{flex-wrap:wrap}
 #priceFilter{max-width:65%}
 @media(max-width:800px){.marketItem.bench{display:grid;grid-template-columns:1fr;gap:9px}.productName{width:100%}.benchPrices{gap:6px}.benchPrices small{font-size:11px}}
 @media(max-width:535px){.marketTabs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.marketTabs .health{grid-column:1/-1}.marketTabs button{justify-content:center;min-height:39px}.marketTabs .health{justify-content:start}.marketTabs{margin-bottom:16px}}
+.activity{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 30px}
+.activity>div{padding:18px;background:white;border:1px solid var(--line);border-radius:13px}
+.activity>div:first-child{background:#163f41;color:white;border-color:#163f41}
+.activity strong{display:block;font-size:31px;letter-spacing:-1px;margin-bottom:7px}
+.activity b{font-size:14px}.activity small,.repeatRow small{display:block;font-size:12px;color:#516668;line-height:1.55;margin-top:4px}
+.activity>div:first-child small{color:#c8e2dc}
+.queueDrop{font-size:13px;margin:9px auto}.queueDrop summary{padding:13px 16px;cursor:pointer;color:#226854;font-weight:550}
+.researchFlag{display:inline-block;color:#825210;background:#fff2ce;border-radius:18px;font-size:12px;padding:7px 12px;white-space:nowrap}
+.repeatRow{display:grid;grid-template-columns:minmax(0,1fr) 17% 18% 15px;width:100%;padding:15px 22px;align-items:center;border-bottom:1px solid var(--line);text-align:left;font-size:13px;gap:12px}
+.repeatRow:hover{background:#eef7f3}.repeatRow span{overflow-wrap:anywhere}.repeatRow span:last-child{font-size:23px;color:var(--green)}
+#markets>.marketSub h2{margin:0}.priceSearch{display:grid;grid-template-columns:1.2fr .7fr 1fr;gap:12px}
+#markets .priceSearch label{display:grid;gap:6px;font-size:12px;color:#455d63;font-weight:550;min-width:0}
+#markets .priceSearch input,#markets .priceSearch select{border:1px solid var(--line);padding:9px 11px;border-radius:8px;background:white;color:#173b40;min-width:0;width:100%;height:44px;font-size:14px;max-width:none}
+#markets .sourceLink{color:var(--green);font-weight:550}#markets .marketItem>div:first-child{min-width:0}#markets .marketItem>div>small{display:block}
+@media(max-width:880px){.activity{grid-template-columns:repeat(2,minmax(0,1fr))}.marketTabs{flex-wrap:wrap}}
+@media(max-width:640px){.activity{gap:8px;margin-bottom:24px}.activity>div{padding:12px}.activity b{font-size:13px}.activity strong{font-size:25px}.activity small{font-size:11px}
+.repeatRow{grid-template-columns:minmax(0,1fr) 70px 8px;padding:13px;gap:7px}.repeatRow span:nth-child(3){display:none}.priceSearch{grid-template-columns:1fr}
+#markets .marketSub{flex-wrap:wrap;gap:10px}.marketItem{flex-wrap:wrap}.marketItem>div{max-width:100%}.marketTabs button{min-width:0}}
+#markets .marketItem p .sourceLink,#markets .marketItem small .sourceLink{display:inline;max-width:none}
+.common{margin:0 0 20px;border-radius:13px;border:1px solid var(--line);background:white;padding:18px 21px}
+.common p{font-size:13px;line-height:1.6;margin:8px 0 12px}.common summary{cursor:pointer;padding:12px 0;font-size:14px;font-weight:570}
+.common details{border-top:1px solid var(--line)}.common summary small{font-weight:480;color:#506465;float:right}
+.common a,.productName a{color:var(--green);font-weight:570}
+@media(max-width:840px){.common summary small{display:block;float:none;margin:6px 0 0 16px}}

@@ -16,7 +16,7 @@ const env={...config.vars,REVIEW_LOG:{getByName(name){return {fetch:(url,opts)=>
 const call=(path,method='GET',e=env)=>worker.fetch(new Request('https://example.org'+path,{method}),e)
 test('public market reads, no refresh path and no public writes',async()=>{
  const m=await (await call('/api/markets')).json()
- assert.equal(m.sources.length,9)
+ assert.equal(m.sources.length,14)
  assert.ok(m.groups.length>6)
  assert.ok(m.groups.some(g=>g.projects.includes('ES-021')))
  assert.deepEqual(m.pricing,[])

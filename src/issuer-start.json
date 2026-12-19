@@ -1,0 +1,105 @@
+[
+  {
+    "id": "ES-017",
+    "url": "https://www.apsu.edu/procurement/vendors/bids/index.php",
+    "n": 0,
+    "kind": "listing",
+    "revision": "2026-12-18-QA-20b1059d",
+    "attempted": "2026-12-19T19:13:10.768Z",
+    "paths": [
+      "/procurement/vendors/bids/ITB27018BrandedPromotionalProductsServices.pdf",
+      "/procurement/vendors/bids/QAITB27018.pdf"
+    ],
+    "hash": "6656c61ab911d2607098ff5923180cc11b06a3211864bf0de90a42cdc652eb8e",
+    "checked": "2026-12-19T19:13:10.768Z",
+    "failed": false,
+    "reason": null
+  },
+  {
+    "id": "ES-021",
+    "url": "https://www.numc.edu/about/doing-business-with-nuhealth/",
+    "n": 0,
+    "kind": "listing",
+    "revision": "",
+    "attempted": "2026-12-19T19:13:12.083Z",
+    "paths": [
+      "/wp-content/uploads/2026/12/Bid-MC81-01077-5447.pdf"
+    ],
+    "hash": "76b8150d234a36c9ecf133a72898103c6979ab5457b288bd6757108d3c60c7bf",
+    "checked": "2026-12-19T19:13:12.083Z",
+    "failed": false,
+    "reason": null
+  },
+  {
+    "id": "ES-023",
+    "url": "https://www.jsu.edu/purchasing/current-bids.html",
+    "n": 0,
+    "kind": "listing",
+    "revision": "",
+    "attempted": "2026-12-19T19:13:11.783Z",
+    "paths": [
+      "/purchasing/pdf/rfp_for_promo_products.pdf"
+    ],
+    "hash": "9f4901c2bfa2b9b84f6c34fc603afab02ebc6d854f7ac5f15da41eed2424d10c",
+    "checked": "2026-12-19T19:13:11.783Z",
+    "failed": false,
+    "reason": null
+  },
+  {
+    "id": "ES-025",
+    "url": "https://www.osconline.org/about-osc/legal-notices/",
+    "n": 1,
+    "kind": "listing",
+    "revision": "",
+    "attempted": "2026-12-19T19:13:53.203Z",
+    "paths": [
+      "/wp-content/uploads/2026/12/Legal-Art-AV-Classroom-Clinic-Lab-Library-Maint-Office-Rec-TB-PD-12-10-26.pdf"
+    ],
+    "hash": "0291cb6312ccfadc16d9da52d523a275ccaa61d4788ea62a09ac94c2b8915fb4",
+    "checked": "2026-12-19T19:13:53.203Z",
+    "failed": false,
+    "reason": null
+  },
+  {
+    "id": "ES-026",
+    "url": "https://www.matatransit.com/doing-business/",
+    "n": 1,
+    "kind": "listing",
+    "revision": "2026-12-18-XLSX-4d78aab4",
+    "attempted": "2026-12-19T19:13:52.703Z",
+    "paths": [
+      "/assets/2/6/010827AB_Price_Proposal_Form.xlsx",
+      "/assets/2/6/RFP_010827AB_Uniform,_Workwear,___Accessories_Supply_.pdf"
+    ],
+    "hash": "b0aa462d76166dc11c62a5ed700ef1bb3364842d5d42b7ade5f8f4e8c2d81ca4",
+    "checked": "2026-12-19T19:13:52.703Z",
+    "failed": false,
+    "reason": null
+  },
+  {
+    "id": "ES-028",
+    "url": "https://www.in.gov/idoa/procurement/current-business-opportunities/",
+    "n": 0,
+    "kind": "listing",
+    "revision": "",
+    "attempted": "2026-12-19T19:13:11.915Z",
+    "paths": [
+      "/idoa/procurement/supplier-resource-center/requirements-to-do-business-with-the-state/bidder-profile-registration/manage-my-bidder-profile/"
+    ],
+    "hash": "bb796765c510f4a2e1dc6d5fee095e0487e9aec91113373ea76e35c803db271f",
+    "checked": "2026-12-19T19:13:11.915Z",
+    "failed": false,
+    "reason": null
+  },
+  {
+    "id": "ES-017",
+    "url": "https://www.apsu.edu/procurement/vendors/bids/QAITB27018.pdf",
+    "n": 8,
+    "revision": "2026-12-18-QA-20b1059d",
+    "attempted": "2026-12-19T19:13:52.527Z",
+    "hash": "20b1059d8f3c163da0924633530d1fb147fced7db2e7096480d06a171795d1c7",
+    "checked": "2026-12-19T19:13:52.527Z",
+    "failed": false,
+    "reason": null
+  }
+]

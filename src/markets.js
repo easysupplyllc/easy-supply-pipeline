@@ -1,3 +1,4 @@
+import {additions,notices,virginia,vaSite} from "./opportunities.js"
 // Public evidence only. No document text, contacts, supplier quotes, private decisions or input URLs.
 const vocab=[
  ['Pet waste refills',/\b(?:dog|pet|canine) (?:waste|poop) (?:dispenser|bag|refill)|mutt mitt/i],
@@ -40,6 +41,7 @@ export const feeds=[
  {key:'prices',name:'Austin price history',kind:'Selected priced order lines',url:soc('data.austintexas.gov','3ebq-e9iz','purchase_order,commodity,commodity_description,extended_description,quantity,unit_of_measure,unit_price,award_date','award_date DESC,purchase_order,commodity,unit_price,quantity',250,priceWhere),minimum:220,limit:250,site:'https://data.austintexas.gov/d/3ebq-e9iz'},
  {key:'fed',name:'USAspending',kind:'Federal contract sample',url:'https://api.usaspending.gov/api/v2/search/spending_by_award/',minimum:1,limit:100,site:'https://www.usaspending.gov/search'},
  {key:'sc',name:'South Carolina',kind:'SCBO supply notices',url:'https://scbo.sc.gov/online-edition',minimum:1},
+ ...additions,
  ...[2024,2025,2026].map(mkeFeed)
 ]
 export function federalQuery(at){
@@ -121,7 +123,9 @@ function scbo(body){
 }
 export function extract(f,body){
  let rows
- if(f.key==='sc')rows=scbo(body)
+ if(f.key==='va'){const v=virginia(body);if(v.read<f.minimum)throw Error('coverage');return v}
+ if(f.hourly)rows=notices(f,body,classify)
+ else if(f.key==='sc')rows=scbo(body)
  else if(f.key.startsWith('mke'))rows=milwaukee(body)
  else{
   const parsed=JSON.parse(body)
@@ -156,7 +160,7 @@ export const routes=[
  {name:'Norfolk',action:'Check the purchasing office’s supplier and bid instructions.',href:'https://www.norfolk.gov/270/Purchasing'},
  {name:'James City County',action:'Check buyer notices and available vendor notification options.',href:'https://www.jamescitycountyva.gov/467/Bids-Requests-For-Proposals'},
  {name:'Virginia eVA',action:'Public solicitations and Quick Quotes. Verify each submission route.',href:'https://mvendor.cgieva.com/Vendor/public/AllOpportunities.jsp'},
- {name:'Virginia order history',action:'Historical datasets require authorized access. Coverage is separate from public notices.',href:'https://eva.virginia.gov/Contracts/eva-open-data.html'}
+ {name:'Virginia eVA order history',action:'Public FY 2027 state extract. Selected order lines are available in Price targets. Confirm the item specification and freight.',href:vaSite}
 ]
 export const historical=[
  {name:'Pet waste refills',id:'6100016239',agency:'San Antonio',year:2023,detail:'700 cases estimated at 2,000 bags each. The reference case price was $49.77. Other offers used different pack sizes.',href:'https://webapp1.sanantonio.gov/RFPFiles/IFB_5004_202303160350230.pdf'},

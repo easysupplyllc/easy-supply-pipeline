@@ -1,6 +1,7 @@
 import initial from './market-docs.json' with {type:'json'}
-// This monitor only compares bytes for fixed public document links already in the tracker.
-// Portal-only events, new URLs and legal interpretation stay with the independent review.
+import {pages,inspectPage} from './issuer.js'
+import additional from './issuer-start.json' with {type:'json'}
+// Allowlisted event pages complement file checks. A changed link always needs review.
 import {eastern} from './markets.js'
 import {snapshot} from './pipeline.js'
 const hosts=new Set(['texas.okcounties.org','www.bcpl.info','www.apsu.edu','www.numc.edu','www.jsu.edu',
@@ -11,7 +12,12 @@ export function targets(records,choices,day){
   if(!['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)||p.parked||!p.due||p.due.slice(0,10)<day)continue
   if(choices.some(c=>c.id===p.id&&c.revision===p.revision&&c.choice==='pass'))continue
   for(const [n,l] of p.links.entries()){
-   if(!/^(invitation|RFP|\d+[- ](?:page|pp)|ITB|IFB|Source listing|Proposal invitation|Official (Excel|pricing)|Solicitation|Bid packet|RFQ|Addend)/i.test(l.name))continue
+   if(/^(?:prior\b|20[01]\d\b|202[0-5]\b)/i.test(l.name))continue
+   if(pages[p.id]===l.url){
+    out.push({id:p.id,n,kind:'listing',revision:p.revision||'',url:l.url})
+    continue
+   }
+   if(!/(?:Q&A|amend(?:ed|ment)|addend)/i.test(l.name)&&!/^(invitation|RFP|\d+[- ](?:page|pp)|ITB|IFB|Source listing|Proposal invitation|Official (Excel|pricing)|Solicitation|Bid packet|RFQ|Addend)/i.test(l.name))continue
    const u=new URL(l.url)
    if(u.protocol!=='https:'||u.username||u.password||u.search||u.port||!hosts.has(u.hostname)||!/\.(?:pdf|xlsx)$/i.test(u.pathname))continue
    out.push({id:p.id,n,revision:p.revision||'',url:u.href})
@@ -52,14 +58,21 @@ export async function documentObject(req,storage){
  const retry=new URL(req.url).pathname==='/retry'
  const at=new Date().toISOString()
  const docs=targets(snapshot.records,choices,eastern(at).slice(0,10))
- const rows=docs.map(d=>({...old.records.find(x=>same(d,x)),...d}))
- const selected=retry?rows.map((r,i)=>r.failed?i:-1).filter(i=>i>=0).slice(0,3):
-  Array.from({length:Math.min(rows.length,3)},(_,step)=>(old.cursor+step)%rows.length)
- if(!selected.length&&retry)return new Response(null,{status:204})
- for(const i of selected){
-  rows[i]=await inspectDoc(docs[i],rows[i],at)
+ const rows=docs.map(d=>({...old.records.find(x=>same(d,x))||additional.find(x=>same(d,x)),...d}))
+ const all=rows.map((_,i)=>i),files=all.filter(i=>rows[i].kind!=='listing')
+ const selected=retry?all.filter(i=>rows[i].failed||!old.records.some(x=>same(x,rows[i]))):
+  [...all.filter(i=>rows[i].kind==='listing'),...Array.from({length:Math.min(files.length,3)},(_,step)=>files[(old.cursor+step)%files.length])]
+ if(!selected.length&&retry&&old.format===2)return new Response(null,{status:204})
+ const queue=selected.slice()
+ async function run(){
+  while(queue.length){
+   const i=queue.shift()
+   rows[i]=await (docs[i].kind==='listing'?inspectPage:inspectDoc)(docs[i],rows[i],at)
+  }
  }
- await storage.put('watches',{records:rows,cursor:retry?old.cursor:rows.length?(old.cursor+3)%rows.length:0,attempted:at})
+ await Promise.all([run(),run(),run()])
+ const cursor=retry?old.cursor:files.length?(old.cursor+3)%files.length:0
+ await storage.put('watches',{format:2,records:rows,cursor,attempted:at})
  return new Response(null,{status:204})
 }
 export async function watch(env,refresh=false){
@@ -71,10 +84,15 @@ export async function watch(env,refresh=false){
  const r=await store.fetch('https://watch.internal/check',{method:'POST',body:JSON.stringify(choices)})
  if(!r.ok)throw Error('Document check failed')
 }
+export function requiresReview(row,now=Date.now()){
+  return !row||!!row.changed||!!row.failed||!Number.isFinite(Date.parse(row.checked))||
+   now-Date.parse(row.checked)>(row.kind==='listing'?3:6)*3600000
+}
 export async function releaseHold(env,p){
- if(!targets([p],[],eastern(Date.now()).slice(0,10)).length)return false
+ const wanted=targets([p],[],eastern(Date.now()).slice(0,10))
+ if(!wanted.length)return false
  const result=await watch(env)
  if(!result.ok)return true
  const {records}=await result.json()
- return records.some(d=>d.id===p.id&&d.revision===(p.revision||'')&&d.changed)
+ return wanted.some(d=>requiresReview(records.find(x=>same(d,x))))
 }

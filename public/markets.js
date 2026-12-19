@@ -8,13 +8,16 @@ async function load(key=''){
  if(!r.ok)throw Error('Unavailable')
  return r.json()
 }
-let tab='Products',family='',view='All records'
+let tab='Review queue',family='',view='All records',buyer='',buyerProduct=''
 const filters=['All records','Contract ends','Purchases','Notices','Awards']
 export async function mount(root,projects){
+ const order=new URLSearchParams(location.hash.split('?')[1]||'').get('order')
+ if(order&&/^[a-z0-9_-]{1,60}$/i.test(order)){tab='Price targets';buyer=order;buyerProduct=''}
  const [data,watch]=await Promise.all([load(),fetch('/api/market-watch').then(r=>r.ok?r.json():null).catch(()=>null)])
  const monitored=watch?.records||[]
- const changed=monitored.filter(x=>x.changed)
- const alert=changed.length?'<p class="watchAlert">Document changes require review · '+changed.map(x=>'<a href="#'+esc(x.id)+'">'+esc(x.id)+'</a>').join(' · ')+'</p>':''
+ const stale=x=>!x.checked||Date.now()-Date.parse(x.checked)>(x.kind==='listing'?3:6)*3600000
+ const changed=monitored.filter(x=>x.changed||x.failed||stale(x))
+ const alert=!watch?'<p class="watchAlert">Document checks unavailable</p>':changed.length?'<p class="watchAlert">Source checks need review · '+[...new Set(changed.map(x=>x.id))].map(id=>'<a href="#'+esc(id)+'">'+esc(id)+'</a>').join(' · ')+'</p>':''
  if(!root.isConnected)return
  const {groups,sources,historical,routes}=data
  const total=sources.filter(s=>s.key!=='prices').reduce((n,s)=>n+s.read,0)
@@ -25,20 +28,21 @@ export async function mount(root,projects){
  const sum=key=>mke.reduce((n,s)=>n+s[key],0)
  const details=new Map()
  let ticket=0
- const tabs=['Products','Price targets','Buyer access','Sources']
+ const tabs=['Review queue','Products','Price targets','Buyer access','Sources']
  const intro='<div class="title"><div><h1>Market research</h1><div class="subtle">Public purchasing history and notice matches · Verify each source before acting</div></div><a class="btn" href="/estimate" target="_blank" rel="noopener">Cost calculator</a></div>'
  function draw(){
   const g=groups.find(x=>x.name===family)
   ticket++
   root.innerHTML=intro+alert+'<div class="marketTabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+'<button class="health" data-tab="Sources">'+(count?count+' feeds need attention':assisted?'Daily backup in use':initialized===sources.length?'All feeds checked':initialized+' of '+sources.length+' scheduled checks complete')+'</button></div>'+
-  (tab==='Products'?(g?detail(g):list()):tab==='Sources'?health():tab==='Price targets'?'<div id="priceList"><p>Loading prices…</p></div>':access())
+  (tab==='Review queue'?review():tab==='Products'?(g?detail(g):list()):tab==='Sources'?health():tab==='Price targets'?'<div id="priceList"><p>Loading prices…</p></div>':access())
   if(tab==='Price targets')pricing(++ticket)
   if(g&&tab==='Products')renderRows(g,++ticket)
  }
  async function pricing(t){
-  const priceFeed=await load('prices').catch(()=>null)
+  const [priceFeed,va]=await Promise.all(['prices','va'].map(k=>load(k).catch(()=>null)))
   if(!root.isConnected||ticket!==t)return
   const sample=[
+   ...(va?.items||[]).map(i=>({...i,city:i.buyer,region:'Virginia'})),
    {id:'6100016239',city:'San Antonio',posted:'2023-01-13',groups:['Pet waste refills'],unit:'case of 2,000',unitPrice:49.77,qty:700,label:'Refill bags · estimated cases',href:historical[0].href},
    {id:'20226',city:'Milwaukee',posted:'2024-04-03',groups:['School supplies & kits'],unit:'kit',unitPrice:5.75,qty:1500,label:'Younger children · estimated kits',href:historical[2].href},
    {id:'20226',city:'Milwaukee',posted:'2024-04-03',groups:['School supplies & kits'],unit:'kit',unitPrice:6,qty:1000,label:'Older children · estimated kits',href:historical[2].href},
@@ -49,20 +53,53 @@ export async function mount(root,projects){
   const cash=x=>Number.isFinite(x)?'$'+x.toFixed(2):'—'
   const live=!data.pricing?'<p>Quote checks unavailable.</p>':data.pricing.length?'<h2>Matched factory quotes</h2><section class="sheet">'+data.pricing.map(q=>'<div class="marketItem"><div><a href="#'+esc(q.id)+'">'+esc(q.id)+'</a> · '+esc(q.line)+' · '+esc(q.spec)+' / '+esc(q.unit)+'<p>Target sale '+cash(q.sale)+' · Delivered cost '+cash(q.cost)+' · Factory ceiling '+cash(q.ceiling)+'</p></div><div><b>'+esc(q.status)+'</b><small>Expected '+cash(q.hour)+'/hr</small></div></div>').join('')+'</section>':'<p class="mnote">No matched factory quotes yet. The figures below are planning limits.</p>'
   host.innerHTML=live+'<div class="marketIntro"><b>Maximum delivered cost</b><p>Plan for a sale 20% below the historical reference and a 50% gross margin. Both limits round down to cents. Confirm the product, unit and delivery terms before relying on the comparison.</p></div>'+
-   '<div class="marketSub"><label for="priceFilter">Product family</label><select id="priceFilter"><option value="">All families</option>'+groups.map(g=>'<option>'+esc(g)+'</option>').join('')+'</select></div>'+
+   '<div class="marketSub priceSearch"><label>Search orders<input type="search" id="buyerSearch" placeholder="Buyer, item, order or code"></label><label>Location<select id="regionFilter"><option>All locations</option><option>Virginia</option><option>Austin</option><option>Bid tables</option></select></label><label>Product family<select id="priceFilter"><option value="">All families</option>'+groups.map(g=>'<option>'+esc(g)+'</option>').join('')+'</select></label></div>'+
+   (!va||!['updated','initial'].includes(va.status)?'<p class="warning">Virginia price refresh unavailable. Verify dates and originals.</p>':'')+
+   '<p class="mnote">Virginia eVA · FY 2027 buyer sample across five commodity codes. Up to 240 representative lines with quantity ≥ 50 and unit price $0.01–$250. Totals must reconcile. Freight varies by line. Category matches require a specification check.</p>'+
    (!priceFeed||!['updated','initial'].includes(priceFeed.status)?'<p class="warning">Austin pricing refresh unavailable. Verify dates and originals.</p>':'')+
    '<div id="priceRows"></div>'
-  const filter=host.querySelector('#priceFilter')
+  const filter=host.querySelector('#priceFilter'),region=host.querySelector('#regionFilter'),search=host.querySelector('#buyerSearch')
+  if(buyer){search.value=buyer;region.value='Virginia'}
   function paint(){
-   const shown=sample.filter(i=>!filter.value||i.groups.includes(filter.value))
-   host.querySelector('#priceRows').innerHTML='<p class="mnote">'+shown.length+' reference lines · Public orders and bid tables, including older records. No open order is implied.</p><section class="sheet">'+shown.map(i=>{
+   const term=search.value.toLowerCase().trim()
+   const shown=sample.filter(i=>(!filter.value||i.groups.includes(filter.value))&&
+    (region.value==='All locations'||region.value===(i.region||(i.city?'Bid tables':'Austin')))&&
+    (!buyerProduct||i.label===buyerProduct)&&
+    [i.city||'Austin',i.label,i.id,i.code,...i.groups].join(' ').toLowerCase().includes(term))
+   host.querySelector('#priceRows').innerHTML='<p class="mnote">'+shown.length+' reference lines'+(buyerProduct?' · '+esc(buyerProduct)+' · <button class="marketBack" data-tab="Price targets">Clear selection</button>':'')+' · Public orders and bid tables, including older records. No open order is implied.</p><section class="sheet">'+shown.map(i=>{
     const plan=pricePlan(i.unitPrice)
     const scenario='/estimate#ref='+encodeURIComponent(i.unitPrice)
-    return '<div class="marketItem bench"><div class="productName"><small>'+esc(i.city||'Austin')+' · '+day(i.posted)+' · '+link(i.href,i.id)+'</small><b>'+esc(i.label||i.groups.join(', '))+'</b><p>'+esc(i.qty)+' × '+esc(i.unit)+(i.code?' · Code '+esc(i.code):'')+'</p></div><div class="benchPrices"><span><small>Reference</small>$'+esc(i.unitPrice)+'</span><span><small>Target sale</small>$'+plan.sale.toFixed(2)+'</span><span><small>Max cost</small><b>$'+plan.cost.toFixed(2)+'</b></span></div><a class="sourceLink" rel="noopener" href="'+scenario+'" target="_blank">Model cost</a></div>'
+    return '<div class="marketItem bench"><div class="productName"><small>'+esc(i.city||'Austin')+' · '+day(i.posted)+' · '+link(i.href,i.id)+(i.line?' · Line '+esc(i.line)+' · <a href="#Markets?order='+encodeURIComponent(i.id)+'">Order lines</a>':'')+'</small><b>'+esc(i.label||i.groups.join(', '))+'</b><p>'+esc(i.qty.toLocaleString('en-US'))+' × '+esc(i.unit)+(i.code?' · Code '+esc(i.code):'')+(i.freight?' · '+esc(i.freight):'')+'</p></div><div class="benchPrices"><span><small>Reference</small>$'+esc(i.unitPrice)+'</span><span><small>Target sale</small>$'+plan.sale.toFixed(2)+'</span><span><small>Max cost</small><b>$'+plan.cost.toFixed(2)+'</b></span></div><a class="sourceLink" rel="noopener" href="'+scenario+'" target="_blank">Model cost</a></div>'
    }).join('')+'</section>'
   }
-  filter.onchange=paint
+  search.oninput=region.onchange=filter.onchange=()=>{buyerProduct='';buyer=search.value;paint()}
   paint()
+ }
+ function review(){
+  const r=data.review
+  if(!r)return '<p>Review queue unavailable. Check Sources.</p>'
+  const listings=monitored.filter(x=>x.kind==='listing').length
+  const card=(n,title,sub)=>'<div><strong>'+esc(n)+'</strong><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div>'
+  const notice=i=>'<div class="marketItem"><div><small>'+esc(i.source)+' · '+esc(i.buyer)+'</small><b>'+esc(i.label)+'</b><p>Listed due '+day(i.due)+' · '+link(i.href,i.id)+'</p></div>'+(i.project?'<a class="sourceLink" href="#'+esc(i.project)+'">'+esc(i.project+' · '+i.status)+'</a>':'<b class="researchFlag">Verify documents</b>')+'</div>'
+  return '<section class="activity">'+
+    card(r.queue.length,'Outside the pipeline',r.rows.toLocaleString('en-US')+' rows across '+(r.feeds-r.unavailable)+' notice feeds')+
+    card(r.known.length,'Already tracked',r.screened+' parked or closed')+
+    card(r.expiry.length,'Contracts ending','Next 180 days · verify extensions')+
+    card(r.repeated.length,'Repeat purchases','Virginia buyer and product pairs')+'</section>'+
+    (r.unavailable||!r.decisionsAvailable?'<p class="watchAlert">Partial results. Check sources and decisions before acting.</p>':'')+
+    '<h2 class="marketSection">Notices to verify</h2><p class="mnote">Matches with a listed date today or later. Cross-check the research backlog, exact cutoff and all amendments. No bid has been approved here.</p>'+
+    (r.queue.length?'<section class="sheet">'+r.queue.map(notice).join('')+'</section>':'<p>No untracked matches with current dates.</p>')+
+    '<details class="queueDrop"><summary>Already tracked ('+r.known.length+') · Past date ('+r.past+') · Undated ('+r.undated+')</summary>'+r.known.map(notice).join('')+'</details>'+
+    (r.updates.length?'<details class="queueDrop"><summary>Notice changes in the last 24 hours</summary>'+r.updates.map(x=>'<p>'+esc(x.source)+' · '+stamp(x.at)+' · '+esc(['added','revised','removed'].filter(k=>x[k].length).map(k=>k+' '+x[k].join(', ')).join(' · '))+'</p>').join('')+'</details>':'')+
+    '<div class="marketSub"><h2>Virginia repeat buyers</h2><button class="sourceLink" data-tab="Price targets">All prices →</button></div>'+
+    '<p class="mnote">Separate orders on multiple dates in the selected sample. Open a row to compare prices. Repeat orders may be releases under one contract.</p>'+
+    (r.repeated.length?'<section class="sheet">'+r.repeated.slice(0,5).map((i,n)=>repeat(i,n)).join('')+
+    (r.repeated.length>5?'<details class="queueDrop"><summary>Show '+(r.repeated.length-5)+' more</summary>'+r.repeated.slice(5).map((i,n)=>repeat(i,n+5)).join('')+'</details>':'')+'</section>':'<p>No repeat purchases in the current sample.</p>')+
+    '<h2 class="marketSection">Contract dates to check</h2><p class="mnote">Look for extensions or a replacement solicitation before treating these as opportunities.</p><section class="sheet">'+r.expiry.map(i=>'<div class="marketItem"><div><small>'+esc(i.source)+' · '+esc(i.groups.join(', '))+'</small><b>'+esc(i.buyer)+'</b><p>Listed end '+day(i.until)+(i.option&&i.option>i.until?' · Possible extension to '+day(i.option):'')+'</p></div>'+link(i.href,i.id)+'</div>').join('')+'</section>'+
+    '<p class="mnote">'+listings+' issuer pages and '+(monitored.length-listings)+' original files monitored · <button data-tab="Sources" class="sourceLink">Check coverage</button></p>'
+ }
+ function repeat(i,n){
+  return '<button data-repeat="'+n+'" class="repeatRow"><span><b>'+esc(i.buyer)+'</b><small>'+esc(i.label)+'</small></span><span>'+i.orders+' orders<small>'+i.days+' dates</small></span><span>Last order<small>'+day(i.last)+'</small></span><span>›</span></button>'
  }
  function list(){
   return '<div class="marketIntro"><b>'+groups.length+' product families</b><p>'+total.toLocaleString('en-US')+' source rows in the latest samples. Groups can overlap. A match identifies a category to check, not an eligible bid.</p></div>'+
@@ -75,11 +112,11 @@ export async function mount(root,projects){
   return '<div class="marketIntro"><b>Vendor registration and quote invitations</b><p>Use the agency’s current instructions. Registration and eligibility must be verified separately for each event.</p></div><section class="sheet">'+routes.map(r=>'<div class="marketItem"><div><b>'+esc(r.name)+'</b><p>'+esc(r.action)+'</p></div>'+link(r.href,'Official route')+'</div>').join('')+'</section>'
  }
  function docs(){
-  return '<h2 class="marketSection">Public document checks</h2><p class="mnote">Up to three selected files per hour. A matching checksum cannot detect a new attachment or a portal amendment. The full review remains separate.</p>'+
-   (!watch?'<p>Monitor unavailable.</p>':!monitored.length?'<p>Awaiting an eligible file check.</p>':'<section class="sheet">'+monitored.map(x=>'<div class="marketItem"><div><a href="#'+esc(x.id)+'">'+esc(x.id)+'</a> · '+link(x.url,'Original file')+'<small>Last attempt '+stamp(x.attempted)+'</small></div><b>'+esc(x.changed?'Changed · review required':x.failed?'Unable to verify':x.checked?'Hash recorded':'Queued')+'</b></div>').join('')+'</section>')
+  return '<h2 class="marketSection">Public document checks</h2><p class="mnote">Selected issuer pages are checked hourly for changed links and text. Three original files rotate each hour. Unlisted attachments and gated portals need separate review.</p>'+
+   (!watch?'<p>Monitor unavailable.</p>':!monitored.length?'<p>Awaiting an eligible file check.</p>':'<section class="sheet">'+monitored.map(x=>'<div class="marketItem"><div><a href="#'+esc(x.id)+'">'+esc(x.id)+'</a> · '+link(x.url,x.kind==='listing'?'Issuer page':x.url.split('/').pop().slice(0,65))+(x.added?.length?'<p>New paths · '+esc(x.added.join(', '))+'</p>':'')+(x.removed?.length?'<p>Removed · '+esc(x.removed.join(', '))+'</p>':'')+'<small>Last attempt '+stamp(x.attempted)+'</small></div><b>'+esc(x.changed?'Changed · review required':x.failed?'Unable to verify':stale(x)?'Awaiting check':x.kind==='listing'?'Listing checked':'File checked')+'</b></div>').join('')+'</section>')
  }
  function health(){
-  return '<div class="marketIntro"><b>Collection status</b><p>New York City and South Carolina check hourly. Other sources check twice daily. Federal awards also have a daily backup if the direct worker request fails. A failed refresh keeps the last validated sample. Initial data comes from the deployment snapshot.</p></div>'+
+  return '<div class="marketIntro"><b>Collection status</b><p>Notice feeds check hourly. Order, award and contract sources check twice daily. Federal awards also have a daily backup if the direct worker request fails. A failed refresh keeps the last validated sample. Initial data comes from the deployment snapshot.</p></div>'+
    '<section class="sheet">'+sources.map(s=>'<div class="marketItem"><div><b>'+esc(s.name)+'</b><p>'+esc(s.kind)+' · '+s.read.toLocaleString('en-US')+' rows'+(s.limited?' in a capped sample':'')+' · '+s.matched+' matches</p><small>Last valid data '+stamp(s.checked)+' · Last worker attempt '+stamp(s.attempted)+'</small></div><div class="feedStatus"><b class="'+(['updated','initial','backup'].includes(s.status)?'':'warning')+'">'+esc(({initial:'Initial sample',backup:'Daily backup',offline:'Storage unavailable',updated:'Updated',failed:'Check failed',stale:'Stale'})[s.status])+'</b>'+(s.reason?'<small>Worker · '+esc(s.reason)+'</small>':'')+link(s.href,'Source')+'</div></div>').join('')+'</section><h2 class="marketSection">Milwaukee competition labels</h2><p>Across '+sum('awards')+' awarded entries, '+sum('one')+' end with “Only Bidder” and '+sum('singleCompliant')+' with “Only Complying Bidder.” Other labels remain separate. This includes all categories.</p>'+docs()
  }
  function detail(g){
@@ -104,14 +141,19 @@ export async function mount(root,projects){
    '<p class="mnote">Lines may share an order. Dates and option windows need confirmation. A contract end does not establish a rebid.</p>'+
    (filtered.length?'<section class="sheet">'+filtered.map(i=>{
     const related=i.source==='South Carolina'?projects.find(p=>p.code===i.id&&(p.agency===i.buyer||({'USC Columbia':'University of South Carolina','SC SFAA':'State Fiscal Accountability Authority'})[p.agency]===i.buyer)):null
-    const extra=[i.kind,i.label,i.method,i.signal,i.posted?day(i.posted):'',i.due?'Listed due '+day(i.due):'',i.until?'Listed end '+day(i.until):'',i.option?'Extension field '+day(i.option):'',i.unit&&i.unitPrice?'$'+i.unitPrice+' per '+i.unit+(i.qty?' × '+i.qty:''):'',i.code?'Code '+i.code:''].filter(Boolean).join(' · ')
+    const extra=[i.kind,i.label,i.freight,i.method,i.signal,i.posted?day(i.posted):'',i.due?'Listed due '+day(i.due):'',i.until?'Listed end '+day(i.until):'',i.option?'Extension field '+day(i.option):'',i.unit&&i.unitPrice?'$'+i.unitPrice+' per '+i.unit+(i.qty?' × '+i.qty:''):'',i.code?'Code '+i.code:''].filter(Boolean).join(' · ')
     return '<div class="marketItem"><div><small>'+esc(i.source)+(i.stale?' · Recheck source':'')+'</small><b>'+esc(i.buyer)+'</b><p>'+esc(extra)+'</p>'+(related?'<a href="#'+esc(related.id)+'">'+esc(related.id+' · '+related.stage)+'</a>':'')+'</div>'+link(i.href,i.id)+'</div>'
    }).join('')+'</section>':'<p>No matching lines in this sample.</p>')
  }
  root.onclick=e=>{
+  const match=e.target.closest('[data-repeat]')
+  if(match){
+   const pick=data.review.repeated[Number(match.dataset.repeat)]
+   buyer=pick.buyer;buyerProduct=pick.label;tab='Price targets';family='';draw();window.scrollTo(0,0);return
+  }
   const b=e.target.closest('[data-tab],[data-family]')
   if(!b)return
-  tab=b.dataset.tab||'Products';family=groups[Number(b.dataset.family)]?.name||'';view=filters[0];draw();window.scrollTo(0,0)
+  buyer='';buyerProduct='';tab=b.dataset.tab||'Products';family=groups[Number(b.dataset.family)]?.name||'';view=filters[0];draw();window.scrollTo(0,0)
  }
  root.onchange=e=>{if(e.target.id==='mkind'){view=e.target.value;renderRows(groups.find(g=>g.name===family),++ticket)}}
  draw()
