@@ -41,5 +41,5 @@ test('no arbitrary target, external write or silent offline',async()=>{
  assert.equal((await call('POST',{PUBLIC_READ_ONLY:'true'})).status,405)
  assert.ok((await (await call('GET',{PUBLIC_READ_ONLY:'true'})).json()).every(x=>x.status==='failed'))
  const r=await boardObject(new Request('https://boards.internal/0'),{list:()=>new Map()})
- assert.equal((await r.json()).boards.length,slots.filter(b=>b.shard===0).length)
+ assert.deepEqual(await r.json(),{shard:0,updates:{}})
 })

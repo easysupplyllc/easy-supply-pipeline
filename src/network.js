@@ -40,18 +40,21 @@ export async function boardObject(req,store){
   }
   return new Response(null,{status:204})
  }
- return Response.json({boards:boards.map(b=>({...b,...batch.get('board:'+b.key)}))})
+ return Response.json({shard:id,updates:Object.fromEntries(batch)})
 }
 async function group(env,i,write){
- const stub=env.REVIEW_LOG.getByName('notice-boards-v1-'+i)
+ const stub=env.REVIEW_LOG.getByName('notice-batches-v2-'+i)
  const result=await stub.fetch('https://boards.internal/'+i,{method:write?'POST':'GET'})
  if(!result.ok)throw Error('board shard')
  if(write)return null
  const payload=await result.json()
- const list=payload.boards||payload
- if(!Array.isArray(list)||list.length!==slots.filter(b=>b.shard===i).length||
-    list.some(b=>!b?.key||!Array.isArray(b.items)||!Number.isFinite(b.read)))throw Error('incomplete board batch')
- return list
+ if(payload.shard!==i||!payload.updates)throw Error('unexpected snapshot')
+ return slots.filter(b=>b.shard===i).map(b=>{
+  const saved=payload.updates['board:'+b.key]
+  if(!saved)return b
+  if(!Array.isArray(saved.items)||!Number.isFinite(saved.read))return {...b,failure:'invalid snapshot'}
+  return {...b,...saved}
+ })
 }
 export async function scheduleBoards(env){
  const results=await Promise.allSettled(Array.from({length:shards},(_,i)=>group(env,i,true)))
@@ -65,7 +68,7 @@ export function combine(boards,now){
    url:b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url,missing:{items:[],overflow:0},changes:[],refreshed:0}
   s.pages++
   if(b.attempted&&!b.failure)s.refreshed++
-  if(b.failure)s.status='failed'
+  if(b.failure){s.status='failed';s.error=b.failure}
   else if(now-Date.parse(b.checked)>11*hour&&s.status==='updated')s.status='stale'
   if(b.checked<s.checked)s.checked=b.checked
   s.read+=b.read
@@ -87,7 +90,7 @@ export async function network(env){
  for(let i=0;i<shards;i++){
   const r=results[i]
   if(r.status==='fulfilled')boards.push(...r.value)
-  else for(const b of slots)if(b.shard===i)boards.push({...b,failure:'offline'})
+  else for(const b of slots)if(b.shard===i)boards.push({...b,failure:r.reason?.message==='unexpected snapshot'?'version mismatch':'storage unavailable'})
  }
  return combine(boards,Date.now())
 }
