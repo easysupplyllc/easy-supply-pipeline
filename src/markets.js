@@ -1,7 +1,7 @@
 import {additions,notices,virginia,vaSite} from "./opportunities.js"
 // Public evidence only. No document text, contacts, supplier quotes, private decisions or input URLs.
 const vocab=[
- ['Bulk supplies',/\b(?:(?:yoga|exercise) mats?|warming stations?|(?:disinfecting |cleaning |sanitary )?wipes|disposable paper products|lunchroom products|non[ -]?food (?:items|supplies)|paper towels?|toilet tissue|paper napkins?|pallet wrap)\b/i],
+ ['Bulk supplies',/\b(?:(?:yoga|exercise) mats?|warming stations?|(?:disinfecting |cleaning |sanitary )?wipes|disposable paper products|lunchroom products|non[ -]?food (?:items|supplies)|towel & tissue|paper towels?|toilet tissue|paper napkins?|pallet wrap)\b/i],
  ['Institutional textiles',/\b(?:bedding|bed sheets?|mattresses|bath towels?|blanket material|blankets|(?:fleece|wool|thermal|emergency|cotton|hospital) blanket|inmate clothing|linen supplies|pillowcases?)\b/i],
  ['Personal care',/\b(?:personal care (?:supplies|items|products)|hygiene products|toothbrushes|toiletries)\b/i],
  ['Workwear & safety',/\b(?:safety supplies|work boots?|safety footwear|work gloves?|safety vests?|protective hoods?|hoods and gloves|high.visibility apparel)\b/i],
@@ -18,7 +18,7 @@ const vocab=[
  ['Promotional goods',/\b(?:online merchandise (?:store|services)|promotional, advertising|promotional (?:goods|products?|items?|supplies|merchandise|materials?|swag)|promo(?:tional)?[, ]+(?:printing|merchandise|goods|items)|branded (?:goods|merchandise)|giveaways?|swag|lanyards?|wristbands?|drinkware|tumblers?|imprinted products?|water bottles?)\b/i],
  ['Labels & tags',/\b(?:key[ -]?(?:tags?|chains?|rings?|fobs?)|plastic library cards?|identification tags?|meter tags?|decals?|adhesive labels?|asset tags?|inspection tags?|wrist ?bands?)\b/i],
  ['Kits & outreach',/\b(?:water conservation|preparedness|emergency|outreach|hygiene|welcome|literacy) kits?\b/i],
- ['Cleaning supplies',/\b(?:(?:custodial|janitorial|laundry|cleaning) (?:and |& )?(?:cleaning )?(?:products?|supplies|materials?|goods)|laundry cleaning supplies|(?:janitorial|custodial) supplies|janitorial and sanitation supplies|paper towels?|toilet tissue|disposable gloves?)\b/i],
+ ['Cleaning supplies',/\b(?:(?:custodial|janitorial|laundry|cleaning) (?:and |& )?(?:cleaning )?(?:products?|supplies|materials?|goods)|laundry cleaning supplies|(?:janitorial|custodial) supplies|janitorial and sanitation supplies|towel & tissue|paper towels?|toilet tissue|disposable gloves?)\b/i],
  ['Election supplies',/\b(?:ballot (?:transport )?bags?|privacy folders?|election supplies)\b/i]
 ]
 export const families=vocab.map(x=>x[0])

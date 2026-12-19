@@ -3,19 +3,23 @@
 python scripts/retrieve.py https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728648 B2728648 /tmp/review
 Run on a fresh directory. Audit the manifest against the issuer before release.
 """
-import argparse, concurrent.futures, hashlib, io, json, re, urllib.parse, urllib.request, zipfile
+import time, urllib.error, argparse, concurrent.futures, hashlib, io, json, re, urllib.parse, urllib.request, zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 HOSTS={'evp.nc.gov','www.phlcontracts.phila.gov','www.citiboces.org','files.smartsites.parentsquare.com',
        'www.gwinnettcounty.gov','www.gwinnettcounty.com','www.luzernecounty.org',
        'www.buyboard.com','assets-us-01.kc-usercontent.com',
        'procurement.montgomeryschoolsmd.org','ww2.montgomeryschoolsmd.org'}
+ION={k+'.ionwave.net' for k in ('aliefisd','ccsdpurchasing','mckinney','esc11','pearlandisd','pascok12')}
+HOSTS.update(ION)
 class NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*args): return None
 def read(url):
  u=urllib.parse.urlsplit(url)
  if u.scheme!='https' or u.hostname not in HOSTS or u.username or u.password or u.port not in (443,None):
   raise ValueError('unsupported origin')
+ if u.hostname in ION and not re.fullmatch(r'(?:/PublicDetail\.aspx\?bidID=\d+&SourceType=1|/extract\.aspx\?e=[\w~-]+)',u.path+'?'+u.query,re.I):
+  raise ValueError('unsupported public path')
  with urllib.request.build_opener(NoRedirect()).open(url,timeout=25) as r:
   if r.status!=200:raise ValueError('partial')
   b=r.read(12_000_001)
@@ -34,6 +38,11 @@ class Anchors(HTMLParser):
 def discover(page,code,html):
  a=Anchors();a.feed(html)
  if code.lower() not in html.lower():raise ValueError('event absent')
+ if urllib.parse.urlsplit(page).hostname in ION:
+  if not re.search(r'id="ctl00_mainContent_lblNumber">\s*'+re.escape(code)+r'(?=\s|<)',html,re.I):
+   raise ValueError('wrong IonWave event')
+  return {urllib.parse.urljoin(page,href):label[:140] for href,label in a.items
+          if re.fullmatch(r'/?extract\.aspx\?e=[\w~-]+',href,re.I)}
  out={}
  for href,label in a.items:
   m=re.fullmatch(r"javascript:downloadFile\('(\d+)'\);?",href)
@@ -76,9 +85,19 @@ def main():
   try:
    b=read(url);h=hashlib.sha256(b).hexdigest();name=h+'.'+format_of(b)
    (out/name).write_bytes(b);entry.update(file=name,size=len(b),sha256=h)
+  except urllib.error.HTTPError as e:entry.update(error="HTTP "+str(e.code))
   except Exception as e:entry.update(error=type(e).__name__)
   return entry
- with concurrent.futures.ThreadPoolExecutor(3) as ex:docs=list(ex.map(save,found))
+ if urllib.parse.urlsplit(a.page).hostname in ION:
+  docs=[]
+  for url in found:
+   time.sleep(2)
+   docs.append(save(url))
+   if docs[-1].get('error') in ('HTTP 403','HTTP 429'):
+    docs.extend(dict(label=found[u],error='Deferred after denial or rate limit') for u in list(found)[len(docs):])
+    break
+ else:
+  with concurrent.futures.ThreadPoolExecutor(3) as ex:docs=list(ex.map(save,found))
  manifest=dict(page=a.page,code=a.code,reviewRequired=True,documents=docs)
  (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
  print(len(docs),'candidates',sum('file' in r for r in docs),'saved')

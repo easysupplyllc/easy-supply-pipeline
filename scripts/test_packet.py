@@ -51,5 +51,14 @@ class Packets(unittest.TestCase):
                 self.assertTrue(data['visualReviewRequired'])
                 self.assertEqual(data['pages'][0]['reviewLines'],['13,500 cases'])
 
+    def test_public_bid_links(self):
+        from retrieve import discover
+        root='https://ccsdpurchasing.ionwave.net/'
+        page=root+'PublicDetail.aspx?bidID=366&SourceType=1'
+        html='<span id="ctl00_mainContent_lblNumber">27-009 Addendum 1</span><a href="Extract.aspx?e=abc~123">Bid Invitation</a><a href="https://example.org/Extract.aspx?e=x">Other</a>'
+        self.assertEqual(discover(page,'27-009',html),{root+'Extract.aspx?e=abc~123':'Bid Invitation'})
+        with self.assertRaises(ValueError):
+            discover(page,'27-008',html+' 27-008')
+
 if __name__=='__main__':
     unittest.main()

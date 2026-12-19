@@ -34,7 +34,7 @@ test('Bonfire stores the public URL, numeric id and local closing date only',()=
 test('catalog mirrors remain discoverable without competing with original events',async()=>{
  const data=await (await directory({})).json()
  const rows=prepare(data,new Date(now))
- assert.equal(data.sources,633)
+ assert.equal(data.sources,634)
  assert.equal(rows.filter(x=>x.id==='IFB 219991').length,1)
  assert.equal(rows.find(x=>x.id==='IFB 219991').platform,'Bonfire')
  const q=await plan(combine(slots,Date.parse(now)),{records:[]},[],snapshot.records,now,{})
@@ -91,7 +91,7 @@ test('IonWave follows only public current bids and treats amendments as revision
  const page='"BidID":"123"<tr>'+['1234 Addendum 2','Plastic bags','ITB','Purchasing','12/11/2026','1/19/2027 02:30:00 PM (ET)'].map(x=>'<td width="25%">'+x+'</td>').join('')+'</tr>'
  const hits=[]
  const r=await refresh(b,null,now,async url=>{hits.push(url);return new Response(url===b.url?root:page,{headers:{etag:'"wrong"'}})})
- assert.deepEqual(hits,[b.url,b.url+'SourcingEvents.aspx?e=current~1'])
+ assert.deepEqual(hits,[b.url,new URL('SourcingEvents.aspx?e=current~1',b.url).href])
  assert.equal(r.items[0].id,'1234')
  assert.match(r.items[0].rev,/Addendum 2/)
  assert.equal(r.etag,undefined)
