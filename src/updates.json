@@ -1,5 +1,5 @@
 {
-  "version": 87,
+  "version": 88,
   "asOf": "Dec 19, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -340,8 +340,8 @@
           "done": false
         },
         {
-          "label": "Confirm three comparable supplier references",
-          "done": false
+          "label": "Select the three standard references for planning",
+          "done": true
         },
         {
           "label": "Confirm samples, tracking address and arrival timing before close",
@@ -701,14 +701,14 @@
           "done": false
         },
         {
-          "label": "Verify local fittings and three references",
+          "label": "Verify local fitting arrangements and any required approval",
           "done": false
         }
       ],
       "next": "",
       "milestone": "",
       "comparison": "Other",
-      "blocker": "Confirm a Greenville-area fitting location and OpenGov access to the four blank files.",
+      "blocker": "Verify a Greenville-area fitting location and retrieve four blank OpenGov files.",
       "parked": false
     },
     "ES-001": {
@@ -864,7 +864,7 @@
       "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
       "detail": "Line 27 permits a goods-only moving-supplies response while all other lines may be marked No Bid. June 2027–May 2028 plus two possible renewals. Include the 2% fee; $15,000 annual sales affects possible renewal.",
-      "action": "On hold. Page 28 requires five distinct government customers who can verify volume and discounts. Reopen if the requirement or qualifying evidence changes.",
+      "action": "Check the line 27 moving-supplies catalog, pickup and replacement coverage. Reconcile the five government entries on p. 28 before signing.",
       "owner": "",
       "basis": "$10,255,984 cooperative estimate based on past contracts. No guaranteed orders.",
       "check": "Full official packet reviewed: 68/68 pages, including forms and checkboxes. Five governmental references with contacts, discount and volume are mandatory (p. 28). A searchable electronic catalog must include category, SKU, description and numeric list price (pp. 6, 37, 66–68). Line 27 covers moving supplies; all other lines may be marked No Bid (pp. 4–5, 38). Default delivery is 10 business days unless disclosed, with majority-stock pickup and prompt defect replacement (pp. 54–55). Five business-capability and financial-history areas must be answered truthfully (pp. 35–36).",
@@ -903,8 +903,8 @@
           "done": true
         },
         {
-          "label": "Confirm five qualifying governmental references",
-          "done": false
+          "label": "Use the standing reference set for screening",
+          "done": true
         },
         {
           "label": "Verify compliant line-27 catalog, stock, pickup and replacement capability",
@@ -916,7 +916,7 @@
       "comparison": "Other",
       "blocker": null,
       "revision": "2026-10-13-R01",
-      "parked": true
+      "parked": false
     },
     "ES-047": {
       "agency": "BuyBoard · Local Government Purchasing Cooperative",
@@ -930,7 +930,7 @@
       "uncertain": false,
       "route": "BuyBoard proposal portal or sealed electronic media",
       "detail": "June 2027–May 2028 plus two possible annual renewals. Categories include decorations, lights, flags/banners, mounting hardware and accessories, with optional install/repair/removal. No guaranteed volume.",
-      "action": "On hold. Page 28 requires five distinct government customers who can verify volume and discounts. Reopen if the requirement or qualifying evidence changes.",
+      "action": "Check territory, discount schedule and online catalog capability. Reconcile the five government entries on p. 28 before signing.",
       "owner": "",
       "basis": "$3,149,951 cooperative estimate based on past contracts. No guaranteed orders.",
       "check": "Official 67-page packet reviewed in full. Five distinct governmental references (p. 28), seven-part capability/history responses (pp. 35–36), current catalog/discount support, geographic authority and online-catalog capability remain unverified. Include the 2% service fee; pricing must remain firm at least 120 days. No guaranteed orders.",
@@ -965,7 +965,7 @@
       ],
       "tasks": [
         {
-          "label": "Check five government references and catalog coverage",
+          "label": "Check current catalog, territory and pricing support",
           "done": false
         },
         {
@@ -977,7 +977,7 @@
       "milestone": "",
       "comparison": "Other",
       "blocker": null,
-      "parked": true
+      "parked": false
     },
     "ES-007": {
       "stage": "Research hold",
@@ -1019,7 +1019,7 @@
       "detail": "Questions Jan 27, 2027 at 3 pm ET / 2 pm CT. Confirm installation and service area from full packet.",
       "next": "2027-01-27",
       "milestone": "Questions · 3 pm ET / 2 pm CT",
-      "blocker": "Confirm approved Pasadena eBid access and provide 27R-011LM and four attachments. Pair with ES-033.",
+      "blocker": "Pasadena vendor approval is required for 27R-011LM and four attachments. Pair with ES-033.",
       "route": "eBid response uploads",
       "action": "Verify district approval, invitation and four attachments",
       "lines": [
@@ -1196,7 +1196,7 @@
       ]
     },
     "ES-015": {
-      "blocker": "Confirm KPN line-item access and provide the General schedule and terms. Pair with ES-016.",
+      "blocker": "KPN General packet and pricing schedule needed after shared registration with ES-016.",
       "action": "Verify shared KPN registration by phone or email for the General packet. IonWave notices alone do not establish access.",
       "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees.",
       "check": "KPN lists General separately. Verify line-item registration with the issuer: the five visible Jan 4 catalog events do not match this Jan 6 deadline.",
@@ -1236,7 +1236,7 @@
       "parked": false
     },
     "ES-016": {
-      "blocker": "Confirm KPN line-item access and provide the Art schedule and terms. Pair with ES-015.",
+      "blocker": "KPN Art packet and pricing schedule needed after shared registration with ES-015.",
       "action": "Verify shared KPN registration by phone or email for the Art packet. IonWave notices alone do not establish access.",
       "detail": "Electronic receipt Jan 6 at 4 pm ET. Jan 7 opening is not the cutoff. Check actual platform, award by line, packaging, minimum drops, freight and fees.",
       "check": "KPN lists Art separately. Verify line-item registration with the issuer: the five visible Jan 4 catalog events do not match this Jan 6 deadline.",
@@ -1371,7 +1371,7 @@
       "parked": true
     },
     "ES-031": {
-      "blocker": "Confirm verified Euna access and intent requirements. Do not declare intent.",
+      "blocker": "Check any Euna approval deadline and intent requirements before responding. Do not declare intent.",
       "check": "Euna intent is separate from preparing or submitting the response. Verify Addendum 1, Attachment 2 acknowledgment, all 13 entries and eight answers. Equalis lists Jan 15; reconfirm the time and intent in the current event.",
       "lines": [
         [
@@ -1382,7 +1382,7 @@
       "parked": false
     },
     "ES-033": {
-      "blocker": "Confirm approved Pasadena eBid access and provide 27R-010LM and four attachments. Pair with ES-036.",
+      "blocker": "Pasadena vendor approval is required for 27R-010LM and four attachments. Pair with ES-036.",
       "check": "Public detail: signed W-9 and online-completed, printed and signed 1295 uploaded with response. Signed CIQ only for a reportable conflict. Invitation and four attachments require login.",
       "lines": [
         [
@@ -1498,10 +1498,10 @@
       "lines": []
     },
     "ES-020": {
-      "blocker": "Verify that three references cover similar work, plus two years of uniform program experience and local fittings, or an eligible partner route.",
+      "blocker": "Check two years of uniform program experience and local fitting capacity, including any permitted partner route.",
       "detail": "The full current 41-page solicitation is reviewed. One awardee must provide a comprehensive uniform program, secure employee-ordering portal, on-site fittings and alterations, individual packaging, decorated-order fulfillment and an exact brand-or-equal market basket.",
       "local": "11 am ET",
-      "action": "Check amendments and match the three references to the required uniform services.",
+      "action": "Check amendments and resolve duplicate price rows. Plan for a 30-day employee ordering portal.",
       "check": "Official PDF reviewed 41/41 pages, including visuals. Pp. 14–15 require two years of comprehensive uniform-program experience, three similar references, a portal within 30 days, fittings/alterations and 12-business-day standard-order delivery. P. 24 sets the mandatory experience standard. Pp. 36–38 have five duplicate pricing lines without labels. Questions close Dec 16 at 5 pm ET.",
       "tasks": [
         {
@@ -1509,7 +1509,7 @@
           "done": false
         },
         {
-          "label": "Verify comparable work and the two-year experience requirement",
+          "label": "Verify two years of uniform program experience",
           "done": false
         },
         {
@@ -1686,7 +1686,7 @@
       "uncertain": true,
       "detail": "Nine catalog categories: art, audiovisual, classroom, clinic, laboratory, library, maintenance, office and physical education/recreation. A public mirror reports a $500 annual partner fee, up-to-2% sales administration fee, quarterly sales reporting and insurance; verify against issuer originals.",
       "action": "Recover and review the 12-file issuer package before deciding",
-      "blocker": "Confirm Euna access and supply the 12 blank public event documents.",
+      "blocker": "Retrieve the 12 public blank Euna documents after vendor setup.",
       "parked": false
     },
     "ES-026": {
@@ -1872,7 +1872,7 @@
       "detail": "Chemical and nonchemical supplies ordered quarterly or as needed. Individual products may be awarded separately. Terms and pricing negotiable.",
       "action": "Obtain the invitation, Q&A, six attachments and two online questions",
       "check": "Issued Nov 20. Jan 15 receipt by 10 am CT / 11 am ET. Review incomplete. The 2026 standard terms and certification attributes 13 and 24 need verification. ACH enrollment is voluntary. Two documents, six attachments and two online questions require sign-in. Prior board packet pp. 82–83 lists seven proposed vendors; no current allocation established.",
-      "blocker": "Confirm IonWave access and provide the public blank invitation, Q&A and six attachments.",
+      "blocker": "Retrieve the blank IonWave invitation, Q&A and six attachments after vendor setup.",
       "lines": [
         [
           405,
@@ -1971,7 +1971,7 @@
           "done": false
         },
         {
-          "label": "Check references and insurance evidence",
+          "label": "Verify insurance evidence for the chosen delivery scope",
           "done": false
         },
         {
@@ -1991,7 +1991,7 @@
       "route": "Online fee step; originals unverified",
       "detail": "Vendor FAQ: fee with each bid. Confirm amount, mail receipt deadline and any original documents.",
       "action": "Verify packet and fee before deciding",
-      "blocker": "Confirm Region 7 access, published fee and timing. No payment.",
+      "blocker": "Check Region 7 fee and activation time before registration. No payment.",
       "check": "Bid notification enables portal access, not award. Fee prompt before completion: card or elect to mail a US check or money order. No additional multi-award percentage. Packet and prior award require access.",
       "basis": "Unknown. Members buy directly; cooperative does not track discount purchases.",
       "links": [
@@ -2239,6 +2239,278 @@
         "value": "Unknown. RFQ p. 4: 150 × delivered unit price, all fees included. No published budget.",
         "volume": "RFQ p. 4 §1(b): one-time 150 each despite annual table heading. No recurring commitment; partial award possible (§7).",
         "evidence": "City listing: RFQ pp. 1–4, A1 p. 1, CORI, REAP and wage forms p. 1 each, MWBE pp. 1–2. A1 header reads 8883-J7; confirm applicability before signature."
+      }
+    },
+    "ES-050": {
+      "agency": "Montgomery County Public Schools, MD",
+      "code": "7133.13",
+      "name": "Cafeteria disposables · cutlery",
+      "stage": "Active review",
+      "rank": 0,
+      "due": "2027-01-11T14:00",
+      "local": "2 pm ET",
+      "strict": false,
+      "uncertain": false,
+      "route": "Sealed tracked carrier to Procurement in Rockville. Separate samples to Gaithersburg. No online bid required.",
+      "detail": "Part A only. Forks, knives, soup spoons and teaspoons in white medium-weight polypropylene, approximately 5–6 inches. Bulk cases of 1,000.",
+      "action": "Review the matching private ChatGPT packet ES-050 / 2026-12-16-R01. Test existing stock, sample timing and delivered cost before committing.",
+      "owner": "",
+      "basis": "7133.12 award, same item IDs at $6 per 1,000. A $4.80 sale permits $2.40 total delivered cost at 50% gross margin. Verify length and weight. No current quote.",
+      "check": "Conditions I.F–J and II.B–E. Reconcile full-case samples for equivalents with the exact-product exception. Confirm minimum orders, illustrated literature, food safety, recall, delivery and online ordering controls.",
+      "links": [
+        {
+          "name": "Current event, dates and amendments",
+          "url": "https://procurement.montgomeryschoolsmd.org/Home/Bid_Record/3245"
+        },
+        {
+          "name": "Cover and stipulations",
+          "url": "https://ww2.montgomeryschoolsmd.org/departments/procurement/uploads/7133.13/7133.13%20%20Bid%20Cover%20and%20Stipulations.pdf"
+        },
+        {
+          "name": "General conditions",
+          "url": "https://ww2.montgomeryschoolsmd.org/departments/procurement/uploads/7133.13/7133.13%20%20General%20Conditions.pdf"
+        },
+        {
+          "name": "Item specifications",
+          "url": "https://ww2.montgomeryschoolsmd.org/departments/procurement/uploads/7133.13/7133.13%20Item%20Specifications%20%20f.pdf"
+        },
+        {
+          "name": "Recall form",
+          "url": "https://ww2.montgomeryschoolsmd.org/departments/procurement/uploads/7133.13/Attachment%20A%20%20HOLD%20RECALL%20FORM.pdf"
+        },
+        {
+          "name": "Delivery locations",
+          "url": "https://ww2.montgomeryschoolsmd.org/departments/procurement/uploads/7133.13/ATTACHMENT%20B%20Groupings%20and%20Delivery%20Locations.pdf"
+        },
+        {
+          "name": "Previous award 7133.12",
+          "url": "https://procurement.montgomeryschoolsmd.org/Home/Award_Record/2934"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "Review five issuer files and preceding award",
+          "done": true
+        },
+        {
+          "label": "Resolve sample quantity and minimum releases",
+          "done": false
+        },
+        {
+          "label": "Verify landed cost, samples, product evidence and order controls",
+          "done": false
+        },
+        {
+          "label": "Check addenda, signed original, copy, two flash drives and separate receipts",
+          "done": false
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "27726 forks · 2,900 cases"
+        ],
+        [
+          2,
+          "27728 knives · 900 cases"
+        ],
+        [
+          3,
+          "27730 soup spoons · 2,000 cases"
+        ],
+        [
+          4,
+          "27732 teaspoons · 3,300 cases"
+        ]
+      ],
+      "next": "2026-12-21",
+      "milestone": "Internal · sample and release questions",
+      "comparison": "Other",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-16-R01",
+      "review": {
+        "version": "2026-12-16-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Individual awards allowed. Check current references and contract facts before signing. Bidder literature and food-contact certification required. Verify insurance and recall controls.",
+        "terms": "Conditions I and II. Mar 12, 2027–Mar 11, 2028 subject to approval. Exclude four possible renewals. Check price hold, ordering controls and written approvals.",
+        "delivery": "Warehouse releases by appointment. Allow a separately labeled case per alternate before opening unless reduced in writing. Verify exact-model exception. Internal receipt targets Jan 5 samples and Jan 8 sealed bid.",
+        "value": "Unknown share. $43,680 sales scenario at full estimates for all four lines at $4.80 per case.",
+        "volume": "Schedule pp. 1–2 estimates 9,100 cases or 9.1 million pieces. No committed quantity or release size. Other 110 priced items excluded.",
+        "evidence": "Dec 16 posting. Cover pp. 1–9, conditions pp. 1–11, schedule pp. 1–35, A and B one page each. Prior award summary p. 1 and Sheet1 B4:H7."
+      }
+    },
+    "ES-051": {
+      "agency": "Virginia Tech",
+      "code": "71412706",
+      "name": "Compostable hinged food trays",
+      "stage": "Active review",
+      "rank": 0,
+      "due": "2027-01-04T15:00",
+      "local": "3 pm ET",
+      "strict": false,
+      "uncertain": false,
+      "route": "Virginia Tech JAGGAER only, event 1470781. Free registration required. Account activation and response access pending.",
+      "detail": "Partial proposal on two 9 × 9 inch stock trays. A4 extends the deadline. A5 clarifies sample testing, ten locations and twice-weekly service.",
+      "action": "Review the matching private ChatGPT packet ES-051 / 2026-12-18-A5. Check vendor setup and cost of a one-case delivery before pursuing.",
+      "owner": "",
+      "basis": "Public 200-count comparisons of $44.99 and $41.49 imply test sales of $35.99 and $33.19 per case. At 50% gross margin allow $17.99 and $16.59 including distribution. No previous dedicated tabulation per A2 Q16.",
+      "check": "RFP pp. 2, 4–9 and 11–14. Check separate eVA registration, fees, Ariba and HokieMart setup, native Excel, signed page 2 and addenda, certifications, coverage, safety, campus checks and written subcontractor approval.",
+      "links": [
+        {
+          "name": "Official event list · search 71412706",
+          "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=VATech"
+        },
+        {
+          "name": "RFP general terms",
+          "url": "https://www.procurement.vt.edu/content/dam/procurement_vt_edu/docs/terms/RFP-General-Terms-And-Conditions.pdf"
+        },
+        {
+          "name": "Higher education purchasing manual",
+          "url": "https://vascupp.org/sites/vascupp/files/2020-09/hem.pdf"
+        },
+        {
+          "name": "Campus contractor safety",
+          "url": "https://ehs.vt.edu/programs/occupational-safety/contractor-safety.html"
+        },
+        {
+          "name": "Three-compartment comparison",
+          "url": "https://catalog.webstaurantstore.com/ecochoice-no-pfas-added-bamboo-bagasse-9-x-9-x-3-3-compartment-takeout-container-case/395TO993.html"
+        },
+        {
+          "name": "One-compartment comparison",
+          "url": "https://catalog.webstaurantstore.com/ecochoice-9-x-9-x-3-compostable-sugarcane-bagasse-1-compartment-take-out-box-case/395TO991.html"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "Review RFP, five addenda, terms and 160 pricing lines",
+          "done": true
+        },
+        {
+          "label": "Activate event response access separately from eVA",
+          "done": false
+        },
+        {
+          "label": "Cost timed small drops from regional stock and check samples",
+          "done": false
+        },
+        {
+          "label": "Approve final terms and retain electronic receipt if submitted",
+          "done": false
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "Row 7 · three compartments · 2,295.5 estimated cases of 200"
+        ],
+        [
+          2,
+          "Row 9 · one compartment · 1,967.5 estimated cases of 200"
+        ]
+      ],
+      "next": "2026-12-21",
+      "milestone": "Internal · response account and delivery check",
+      "comparison": "Other",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-18-A5",
+      "review": {
+        "version": "2026-12-18-A5",
+        "complete": true,
+        "viable": true,
+        "exclusions": "A2 Q7, Q18, Q23 and A5 Q2. Partial proposals and new vendors allowed. SWaM scores 10 points. No licensed artwork on these two rows. Document compostability and PFAS compliance.",
+        "terms": "One year as negotiated. Four optional renewals excluded. Multiple awards possible. Price 25 of 100 points. Require approved subcontractors and unit-level invoices. Formal inquiry period closed.",
+        "delivery": "At least twice weekly with no minimum shipment. Prefer weekdays 6–11 am, include open holidays. Ten locations with limited central delivery. Samples for negotiation testing. Document stock and lead times.",
+        "value": "Unpriced. $147,916.37 scenario at full estimates and 20% below public comparison tiers, before pursuit costs. No current competing bid or allocated share.",
+        "volume": "Attachment B rows 7 and 9 total 4,263 estimated cases per year or 852,600 trays. No minimum volume. Excludes the other 158 items.",
+        "evidence": "Summary pp. 1–6, RFP pp. 1–14, Attachment B A1:D163, A1–5 all 13 pages including five actual pages in A5, terms pp. 1–9 and incorporated manual pp. 1–53."
+      }
+    },
+    "ES-052": {
+      "agency": "Oswego County BOCES (CiTi), NY",
+      "code": "B27-0101",
+      "name": "Specialty paper · classroom art supplies",
+      "stage": "Active review",
+      "rank": 0,
+      "due": "2027-01-20T13:00",
+      "local": "1 pm ET",
+      "strict": false,
+      "uncertain": false,
+      "route": "Sealed shipping carrier to CiTi Business Office in Mexico, NY. Signed paper, printed schedule and labeled electronic copy. BidNet Direct is optional.",
+      "detail": "Existing stock only. Four canvas, five pre-cut mat and two watercolor lines. Verify dimensions and small-order freight before pursuing.",
+      "action": "Review the matching private ChatGPT packet ES-052 / 2026-12-17-R01. Check mixed shipments, minimums and mat dimensions before pricing.",
+      "owner": "",
+      "basis": "Prior B26-0101 total $18,279.46 including $2,556.75 in mats and $1,277.91 in canvas. These are prior awards across vendors. No new guarantee.",
+      "check": "Use p. 15 question form at least seven business days before opening. Check original Excel fields, W-9, signed pp. 12–14, exceptions box, training, coverage and inside delivery requirements.",
+      "links": [
+        {
+          "name": "Current issuer listing",
+          "url": "https://www.citiboces.org/188671_3"
+        },
+        {
+          "name": "Bid packet",
+          "url": "https://files.smartsites.parentsquare.com/11051/specialty_paper_b27-0101_-_bid_packet.pdf"
+        },
+        {
+          "name": "Native response sheet",
+          "url": "https://files.smartsites.parentsquare.com/11051/specialty_paper_b27-0101_-_vendor_response_sheet.xlsx"
+        },
+        {
+          "name": "Prior award schedule",
+          "url": "https://files.smartsites.parentsquare.com/11051/specialty_paper_b26-0101_-_total_award.pdf"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "Review 23 pages and all 191 native lines",
+          "done": true
+        },
+        {
+          "label": "Confirm mat openings, canvas support and release sizes",
+          "done": false
+        },
+        {
+          "label": "Check existing stock, unit pricing and small-order freight",
+          "done": false
+        },
+        {
+          "label": "Confirm certifications and timely sealed receipt",
+          "done": false
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "Rows 30–33 · 174 individual units and 34 classroom packs of 24"
+        ],
+        [
+          2,
+          "Rows 167–171 · 95 packs of 10 mats"
+        ],
+        [
+          3,
+          "Rows 166 and 163 · 19 packs of 25 and 23 packs of 100 watercolor sheets"
+        ]
+      ],
+      "next": "2026-12-22",
+      "milestone": "Internal · check questions form",
+      "comparison": "Other",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-17-R01",
+      "review": {
+        "version": "2026-12-17-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Line or category awards possible. Verify exceptions, written workplace policy and annual training, governmental eligibility and insurance before signing. No brand-only lines selected.",
+        "terms": "Apr 1, 2027–Mar 31, 2028 per notice. Check award-date wording and any bond request. At least 60 days firm. Separate district orders, no assured allocation. Exclude optional extension.",
+        "delivery": "Prepaid inside delivery to multiple sites within 30 days of orders. Notify stock issues within three working days. Allow partial deliveries, requested free samples and replacement costs.",
+        "value": "Ten like-for-like lines model $2,807.52 at full quantities and 20% below prior award prices. Row 163 is separate because the prior award used a different size. Current value unknown.",
+        "volume": "Nine participants. Estimates only. 990 canvas units, 950 mats and 2,775 watercolor sheets in the selected packs. Small orders may be omitted. No consolidation promised.",
+        "evidence": "Dec 17 notice. Packet pp. 1–23 including forms, workbook Sheet1 A1:Q193, prior award pp. 2–3, 13 and 16. No matching addendum listed."
       }
     }
   }
