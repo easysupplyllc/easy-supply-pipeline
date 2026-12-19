@@ -1,5 +1,5 @@
 {
-  "version": 88,
+  "version": 89,
   "asOf": "Dec 19, 2026 · ET",
   "changes": {
     "ES-010": {
@@ -2253,7 +2253,7 @@
       "uncertain": false,
       "route": "Sealed tracked carrier to Procurement in Rockville. Separate samples to Gaithersburg. No online bid required.",
       "detail": "Part A only. Forks, knives, soup spoons and teaspoons in white medium-weight polypropylene, approximately 5–6 inches. Bulk cases of 1,000.",
-      "action": "Review the matching private ChatGPT packet ES-050 / 2026-12-16-R01. Test existing stock, sample timing and delivered cost before committing.",
+      "action": "Open the decision brief and factory RFQ below. Test existing stock, sample timing and delivered cost before committing.",
       "owner": "",
       "basis": "7133.12 award, same item IDs at $6 per 1,000. A $4.80 sale permits $2.40 total delivered cost at 50% gross margin. Verify length and weight. No current quote.",
       "check": "Conditions I.F–J and II.B–E. Reconcile full-case samples for equivalents with the exact-product exception. Confirm minimum orders, illustrated literature, food safety, recall, delivery and online ordering controls.",
@@ -2339,7 +2339,25 @@
         "value": "Unknown share. $43,680 sales scenario at full estimates for all four lines at $4.80 per case.",
         "volume": "Schedule pp. 1–2 estimates 9,100 cases or 9.1 million pieces. No committed quantity or release size. Other 110 priced items excluded.",
         "evidence": "Dec 16 posting. Cover pp. 1–9, conditions pp. 1–11, schedule pp. 1–35, A and B one page each. Prior award summary p. 1 and Sheet1 B4:H7."
-      }
+      },
+      "files": [
+        {
+          "name": "Decision brief",
+          "path": "/files/ES-050/ES-050-Cutlery-Decision-R01.pdf",
+          "size": 32262,
+          "sha256": "6c330f64093ad220ffa242d9ef5c8386ba10d19cb8ea23534af8ed99f7457903",
+          "pages": 3,
+          "revision": "2026-12-16-R01"
+        },
+        {
+          "name": "Factory RFQ",
+          "path": "/files/ES-050/UT-41-Cutlery-RFQ-R01.pdf",
+          "size": 25517,
+          "sha256": "4dabe8ecb99c60d50a89d41e278004927825416bc5c686796008f59c5a99d7c5",
+          "pages": 1,
+          "revision": "2026-12-16-R01"
+        }
+      ]
     },
     "ES-051": {
       "agency": "Virginia Tech",
@@ -2353,7 +2371,7 @@
       "uncertain": false,
       "route": "Virginia Tech JAGGAER only, event 1470781. Free registration required. Account activation and response access pending.",
       "detail": "Partial proposal on two 9 × 9 inch stock trays. A4 extends the deadline. A5 clarifies sample testing, ten locations and twice-weekly service.",
-      "action": "Review the matching private ChatGPT packet ES-051 / 2026-12-18-A5. Check vendor setup and cost of a one-case delivery before pursuing.",
+      "action": "Open the decision brief and factory RFQ below. Check vendor setup and cost of a one-case delivery before pursuing.",
       "owner": "",
       "basis": "Public 200-count comparisons of $44.99 and $41.49 imply test sales of $35.99 and $33.19 per case. At 50% gross margin allow $17.99 and $16.59 including distribution. No previous dedicated tabulation per A2 Q16.",
       "check": "RFP pp. 2, 4–9 and 11–14. Check separate eVA registration, fees, Ariba and HokieMart setup, native Excel, signed page 2 and addenda, certifications, coverage, safety, campus checks and written subcontractor approval.",
@@ -2427,7 +2445,25 @@
         "value": "Unpriced. $147,916.37 scenario at full estimates and 20% below public comparison tiers, before pursuit costs. No current competing bid or allocated share.",
         "volume": "Attachment B rows 7 and 9 total 4,263 estimated cases per year or 852,600 trays. No minimum volume. Excludes the other 158 items.",
         "evidence": "Summary pp. 1–6, RFP pp. 1–14, Attachment B A1:D163, A1–5 all 13 pages including five actual pages in A5, terms pp. 1–9 and incorporated manual pp. 1–53."
-      }
+      },
+      "files": [
+        {
+          "name": "Decision brief",
+          "path": "/files/ES-051/ES-051-Trays-Decision-R01.pdf",
+          "size": 30299,
+          "sha256": "f1430a18062732a4f05cbfbaea17900782b8ee6c2c325530b479045b535c817a",
+          "pages": 2,
+          "revision": "2026-12-18-A5"
+        },
+        {
+          "name": "Factory RFQ",
+          "path": "/files/ES-051/FT-92-Trays-RFQ-R01.pdf",
+          "size": 25483,
+          "sha256": "b0528be0f430fcce2a2004dbd04150d062c06d1a94b5cac161569b36533029e7",
+          "pages": 1,
+          "revision": "2026-12-18-A5"
+        }
+      ]
     },
     "ES-052": {
       "agency": "Oswego County BOCES (CiTi), NY",
@@ -2441,7 +2477,7 @@
       "uncertain": false,
       "route": "Sealed shipping carrier to CiTi Business Office in Mexico, NY. Signed paper, printed schedule and labeled electronic copy. BidNet Direct is optional.",
       "detail": "Existing stock only. Four canvas, five pre-cut mat and two watercolor lines. Verify dimensions and small-order freight before pursuing.",
-      "action": "Review the matching private ChatGPT packet ES-052 / 2026-12-17-R01. Check mixed shipments, minimums and mat dimensions before pricing.",
+      "action": "Open the decision brief and factory RFQ below. Check mixed shipments, minimums and mat dimensions before pricing.",
       "owner": "",
       "basis": "Prior B26-0101 total $18,279.46 including $2,556.75 in mats and $1,277.91 in canvas. These are prior awards across vendors. No new guarantee.",
       "check": "Use p. 15 question form at least seven business days before opening. Check original Excel fields, W-9, signed pp. 12–14, exceptions box, training, coverage and inside delivery requirements.",
@@ -2511,7 +2547,25 @@
         "value": "Ten like-for-like lines model $2,807.52 at full quantities and 20% below prior award prices. Row 163 is separate because the prior award used a different size. Current value unknown.",
         "volume": "Nine participants. Estimates only. 990 canvas units, 950 mats and 2,775 watercolor sheets in the selected packs. Small orders may be omitted. No consolidation promised.",
         "evidence": "Dec 17 notice. Packet pp. 1–23 including forms, workbook Sheet1 A1:Q193, prior award pp. 2–3, 13 and 16. No matching addendum listed."
-      }
+      },
+      "files": [
+        {
+          "name": "Decision brief",
+          "path": "/files/ES-052/ES-052-Art-Supplies-Decision-R01.pdf",
+          "size": 31251,
+          "sha256": "82ef846ee65c12c9ff95ac4c1a9c05e8efcaab08ac795ed6c38e3876e983ef6a",
+          "pages": 2,
+          "revision": "2026-12-17-R01"
+        },
+        {
+          "name": "Factory RFQ",
+          "path": "/files/ES-052/AP-73-Art-Supplies-RFQ-R01.pdf",
+          "size": 25877,
+          "sha256": "a8e251a50e237b041b71d9753053a5e218173b56884bf25c08357438f701d27a",
+          "pages": 1,
+          "revision": "2026-12-17-R01"
+        }
+      ]
     }
   }
 }

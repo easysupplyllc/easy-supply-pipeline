@@ -193,6 +193,14 @@ const section=(title,body,extra='')=>`<section class="box"><div class="heading">
 const external=(url,inner)=>`<a class="resource" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${inner}${ic('arrow-up-right')}</a>`
 const local=p=>p.local?' · '+esc(p.local):''
 const sourceLines=(a,v)=>a.map(([num,s])=>`<article><small>Register v${v} · line ${num}</small>${esc(s)}</article>`).join('')
+function packet(p){
+ const docs=p.files.filter(f=>f.revision && f.revision===p.revision && f.path.startsWith('/files/'+p.id+'/'))
+ if(!docs.length||snapshot)return ''
+ return section('Bid documents',docs.map(f=>{
+  const url=esc(f.path),name=esc(f.name)
+  return '<div class="resource">'+ic('file-text',21)+'<a target="_blank" rel="noopener noreferrer" href="'+url+'"><strong>'+name+'</strong><small>'+esc(f.path.split('.').pop().toUpperCase())+' · '+Math.ceil(f.size/1024)+' KB</small></a><a class="btn" style="margin-left:auto" download href="'+url+'" aria-label="Download '+name+'">Download</a></div>'
+ }).join(''))
+}
 function resources(p){
  let thumbs='',files=''
  for(const f of p.files){
@@ -214,7 +222,7 @@ function project(p){
  const info=section('Bid details',`<dl>${[['Submission',p.route],['Owner',p.owner||'Unassigned'],['Review rank',p.rank||'Unranked'],['Value basis',p.basis||'Unpriced'],['Register',state.asOf+' · v'+state.version]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v||'Unconfirmed')}</dd>`).join('')}</dl>`+(p.links.length?external(p.links[0].url,'View source'):''))
  let content
  if(state.sub===tabs[0])content=`<div class="columns"><div>${section('Next action',`<h3>${esc(p.action||'No action recorded')}</h3>${p.next&&working(p)?'<p>'+dates(p.next)+' · '+esc(p.milestone)+'</p>':''}`)}${checks}</div><div>${info}${review}</div></div>`
- if(state.sub===tabs[0])content=decision(p)+content
+ if(state.sub===tabs[0])content=packet(p)+decision(p)+content
  if(state.sub===tabs[1])content=checks+review+section('Source evidence',sourceLines(p.update||[],23)+`<p>Earlier register entries are historical. Check the latest revision before relying on requirements.</p>`+sourceLines(p.lines,22))
  if(state.sub===tabs[2])content=resources(p)
  return `<div class="crumb"><button data-do="back">${ic('arrow-left',15)}${esc(back||'Pipeline')}</button></div>
@@ -231,7 +239,7 @@ function agenda(){
 }
 function filesPage(){
  const count=p=>p.fileCount??p.files.length
- const a=state.records.filter(p=>count(p))
+ const a=state.records.filter(p=>count(p)).sort((a,b)=>Number(eligible(b))-Number(eligible(a)))
  return `<div class="title"><div><h1>Project files</h1><div class="subtle">${a.reduce((n,p)=>n+count(p),0)} files across ${a.length} opportunities</div></div></div><section class="sheet">${a.map(p=>`<a class="event" data-files href="#${p.id}">${ic('folder-open',24)}<div>${esc(p.name)}<small>${esc(p.agency)}</small></div><span>${count(p)} files</span>${ic('chevron-right')}</a>`).join('')}</section>`
 }
 
