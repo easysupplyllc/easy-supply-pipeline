@@ -1,6 +1,6 @@
 {
-  "version": 85,
-  "asOf": "Dec 18, 2026 · ET",
+  "version": 86,
+  "asOf": "Dec 19, 2026 · ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -1397,9 +1397,9 @@
       "parked": false
     },
     "ES-017": {
-      "check": "ITB pp. 2–8: resolve intent vs certification, incorporated policies and verified email signature or signed sealed receipt. P. 22: verify both vendor and manufacturer licensing. Separate onboarding forms from bid proof. Answers expected Dec 21, 5:30 pm ET / 4:30 pm CT. Licensing guide pp. 5–7: $200 application, $1M minimum liability coverage, physical samples and prior design approvals. Standard 12% royalty excludes university purchases not for resale. Confirm use and annual minimum. Page 28 separates campus delivery discount from shipping at actual cost plus a percentage. Renewal increases are conditional.",
-      "action": "Check Dec 21 answers for Affinity licensing timing and supplier requirements (pp. 22–23).",
-      "detail": "Pp. 1–4: advance intent optional. Check certification timing. Electronic bids require verified signing software; paper requires ink and seal. Questions closed.",
+      "check": "Dec 18 Q&A pp. 3–8, 11, 15–16: no active license at bid. Own license current or in progress at execution; verify 30-day completion and manufacturer coverage against ITB p. 22. Disclose manufacturing partners; service subcontractors require prior written approval. Awardee COI Jan 18. Verify p. 2 certification, §3.6 policies and invoice requirement. Questions closed. Licensing guide pp. 5–7: $200 application, insurance, samples and design approvals. University-funded orders royalty exempt; verify annual minimum. P. 28: shipping at actual cost plus a percentage separate from delivery discount. Q35 fixed discount, increases subject to approval.",
+      "action": "Reconcile manufacturer licensing, incorporated policies and required certifications.",
+      "detail": "Dec 18 amendment p. 1 extends receipt to Jan 15, 4:30 pm CT / 5:30 pm ET. No advance intent or Edison registration. Partial categories allowed; enter or attach pricing, not a link alone.",
       "links": [
         {
           "name": "Source listing",
@@ -1440,13 +1440,42 @@
           "name": "Protest procedures",
           "url": "https://www.apsu.edu/procurement/vendors/bids/APSU_Protest_Procedures.pdf",
           "unavailable": false
+        },
+        {
+          "name": "Dec 18 amended schedule and Q&A",
+          "url": "https://www.apsu.edu/procurement/vendors/bids/QAITB27018.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "University policy index",
+          "url": "https://www.apsu.edu/policy/",
+          "unavailable": false
         }
       ],
       "lines": [
         [
           169,
-          "ITB pp. 2–8: resolve intent vs certification, incorporated policies and verified email signature or signed sealed receipt. P. 22: verify both vendor and manufacturer licensing. Separate onboarding forms from bid proof. Answers expected Dec 21, 5:30 pm ET / 4:30 pm CT. Licensing guide pp. 5–7: $200 application, $1M minimum liability coverage, physical samples and prior design approvals. Standard 12% royalty excludes university purchases not for resale. Confirm use and annual minimum."
+          "Dec 18 Q&A pp. 3–8, 11, 15–16: no active license at bid. Own license current or in progress at execution; verify 30-day completion and manufacturer coverage against ITB p. 22. Disclose manufacturing partners; service subcontractors require prior written approval. Awardee COI Jan 18. Verify p. 2 certification, §3.6 policies and invoice requirement. Questions closed."
         ]
+      ],
+      "due": "2027-01-15T17:30",
+      "local": "4:30 pm CT",
+      "revision": "2026-12-18-QA-20b1059d",
+      "review": null,
+      "blocker": null,
+      "next": null,
+      "milestone": null,
+      "route": "Verified e-sign email (35 MB max) or sealed ink-signed delivery",
+      "basis": "Multiple awards, no guaranteed orders or share. Annual spend unavailable; cost unweighted.",
+      "tasks": [
+        {
+          "label": "Verify licensing scope and timing for vendor and manufacturers",
+          "done": false
+        },
+        {
+          "label": "Check §3.6 policies, certification and submission route",
+          "done": false
+        }
       ]
     },
     "ES-019": {
@@ -1661,11 +1690,11 @@
       "parked": false
     },
     "ES-026": {
-      "check": "RFP p. 27: required uniform cost workbook missing. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67–68. Check certificate applicability at exactly $150,000 and ocean cargo requirements on pp. 51–52. General vendor application does not replace sealed submission.",
+      "check": "RFP p. 27: official Excel workbook posted. Signed pricing form and unchanged Excel format on USB under separate seal. Sheet1 rows 8–45 list 38 items; no dedicated comments field. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67–68. Check certificate applicability at exactly $150,000 and ocean cargo requirements on pp. 51–52. General vendor application does not replace sealed submission.",
       "lines": [
         [
           149,
-          "RFP p. 27: required uniform cost workbook missing. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67–68. Check certificate applicability at exactly $150,000 and ocean cargo requirements on pp. 51–52. General vendor application does not replace sealed submission."
+          "RFP p. 27: official Excel workbook posted. Signed pricing form and unchanged Excel format on USB under separate seal. Sheet1 rows 8–45 list 38 items; no dedicated comments field. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67–68. Check certificate applicability at exactly $150,000 and ocean cargo requirements on pp. 51–52. General vendor application does not replace sealed submission."
         ]
       ],
       "parked": false,
@@ -1673,7 +1702,7 @@
       "blocker": "Confirm a staffed uniform sales center Monday–Saturday, 9 am–6 pm CT.",
       "next": "2026-12-21",
       "milestone": "Answers expected by end of day CT",
-      "detail": "Dec 18 clarification and equivalent request cutoff passed. Pricing conflict pp. 9/19; p. 27 separate pricing and native Excel on USB. Check p. 43 ID and p. 44 written consent for subcontracting.",
+      "detail": "Dec 18 clarification cutoff passed. Resolve pricing pp. 9/19 and correspondence ID 122126AB on p. 43 vs 010827AB. P. 44 requires written subcontract consent.",
       "links": [
         {
           "name": "Source listing",
@@ -1703,7 +1732,21 @@
       ],
       "revision": "2026-12-18-XLSX-4d78aab4",
       "review": null,
-      "route": "Labeled sealed proposal + samples; separate sealed pricing with native Excel on USB"
+      "route": "Labeled sealed proposal + samples; separate sealed pricing with native Excel on USB",
+      "tasks": [
+        {
+          "label": "Locate official Excel price proposal form",
+          "done": true
+        },
+        {
+          "label": "Verify fittings and service center",
+          "done": false
+        },
+        {
+          "label": "Verify live event, revisions, requirements and submission route",
+          "done": false
+        }
+      ]
     },
     "ES-027": {
       "check": "Full review complete: IFB 84/84 pages plus the single pricing-workbook tab. Clarify selected-line bidding, case-price formulas, two AFIA no-substitution conflicts, the missing mop UOM and obsolete p. 1 dates before pricing.",
