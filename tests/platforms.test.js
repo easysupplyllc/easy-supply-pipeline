@@ -108,3 +108,18 @@ test('prefer bulk product listings and reject misleading procurement phrases',as
  assert.ok(!q.jobs.some(j=>/^PA002-27|^B2728648/.test(j.id)))
  assert.equal(q.jobs.filter(j=>j.id==='JCPS-8603').length,1)
 })
+
+test('short codes require matching titles and missing issuer rows keep mirror evidence',async()=>{
+ const {noticeKey}=await import('../public/notice-key.js')
+ const key=t=>noticeKey('2632','TX','2027-01-08',t)
+ assert.equal(key('Art and Miscellaneous Supplies'),key('Art and Miscellaneous Supplies (2632)'))
+ assert.notEqual(key('Art and Miscellaneous Supplies'),key('Miscellaneous packaging supplies'))
+ const item={id:'IW274575',buyer:'Texas agency 696',due:'2026-12-30',label:'Blanket material',kind:'Solicitation',groups:['Institutional textiles'],href:'https://example.org/issuer'}
+ const tx={key:'tx',items:[],missing:{items:[{...item,missingSince:now}]},status:'updated'}
+ const gc={key:'gc',items:[{...item,state:'TX',href:'https://example.org/mirror'}],status:'updated'}
+ const q=await plan([tx,gc],{records:[]},[],[],now,{})
+ const jobs=q.jobs.filter(j=>j.id===item.id)
+ assert.equal(jobs.length,1)
+ assert.equal(jobs[0].type,'missing')
+ assert.equal(jobs[0].mirror,gc.items[0].href)
+})

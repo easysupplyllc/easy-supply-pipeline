@@ -36,7 +36,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const type=holds.has(p.id)?'check source':c?.choice==='produce'?'prepare':hours<=72?'deadline':null
   if(type)jobs.push({type,project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
  }
- const primary=new Set(sources.filter(s=>s.key!=='gc').flatMap(s=>s.items.map(i=>noticeKey(i.id,i.state,i.due))).filter(Boolean))
+ const identity=(s,i)=>noticeKey(i.id,i.state||(s.key==='tx'?'TX':undefined),i.due,i.label)
+ const primary=new Set(sources.filter(s=>s.key!=='gc').flatMap(s=>[...s.items,...(s.missing?.items||[])].map(i=>identity(s,i))).filter(Boolean))
+ const mirrors=new Map(sources.filter(s=>s.key==='gc').flatMap(s=>s.items.map(i=>[identity(s,i),i.href])).filter(([k])=>k))
  for(const s of sources){
   if(s.status!=='updated')issues.push(s.key+' '+s.status)
   if(s.limited)limited.push(s.key)
@@ -44,7 +46,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   rows+=s.read||0
   for(const i of [...s.items,...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation')continue
-   if(s.key==='gc'&&primary.has(noticeKey(i.id,i.state,i.due)))continue
+   if(s.key==='gc'&&primary.has(identity(s,i)))continue
    if(i.due&&i.due<day){past++;continue}
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
    if(seen.has(id))continue
@@ -62,7 +64,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const promo=!!i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
    const fit=Math.max(0,fitScore(i,day)-(['gc','syndication'].includes(s.key)?15:0))
 
-   jobs.push({type,key,fit,note:screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   jobs.push({type,key,fit,mirror:i.missingSince&&s.key!=='gc'?mirrors.get(identity(s,i)):undefined,note:screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
  }
  const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??4)

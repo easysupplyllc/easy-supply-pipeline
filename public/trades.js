@@ -78,10 +78,10 @@ export function prepare(data,now=new Date()){
   r.search=[r.id,r.label,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
   rows.set(k,r)
  }
- const primary=new Set(data.blocks.filter(b=>b.platform!=='GovernmentContracts.us').flatMap(b=>b.rows.map(r=>!r[6]&&noticeKey(r[0],r[9]||b.state,r[3]))).filter(Boolean))
+ const primary=new Set(data.blocks.filter(b=>b.platform!=='GovernmentContracts.us').flatMap(b=>b.rows.map(r=>!r[6]&&noticeKey(r[0],r[9]||b.state,r[3],r[1]))).filter(Boolean))
  for(const b of data.blocks)for(const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state] of b.rows){
   const secondary=b.platform==='GovernmentContracts.us'
-  const identity=noticeKey(id,state,due)
+  const identity=noticeKey(id,state,due,label)
   if(secondary&&primary.has(identity))continue
   if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
   const ref=byCode.get(code(id))
