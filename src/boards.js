@@ -1,3 +1,4 @@
+import {platform} from './platforms.js'
 // Fixed public procurement listings only. No contact fields or off-site redirects.
 import {classify,structured,scbo} from './markets.js'
 const clean=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&amp;/gi,'&').replace(/&(?:quot|#34);/g,'"').replace(/&#(?:39|8217);/g,"'").replace(/\s+/g,' ').trim()
@@ -12,7 +13,7 @@ export function parseBoard(b,html,all=false,log){
  const raw=[]
  const rows=new Map()
  let count=0
- function add(id,label,due,link,buyer,posted,rev,close){
+ function add(id,label,due,link,buyer,posted,rev,close,state){
   const title=clean(label),code=scrub(clean(id),'')
   if(!code||!title)return
   const href=new URL(link||b.url,b.url)
@@ -23,11 +24,14 @@ export function parseBoard(b,html,all=false,log){
     label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
   if(b.format==='civic')item.close=item.rev
   if(close)item.close=close
+  if(state)item.state=state
   count++
+  if(b.format==='gc'&&rows.has(code))return
   if(log)raw.push(item)
   if(all||groups.length)rows.set(code,item)
  }
- if(b.format==='vt'){
+ if(['bonfire','gc','syndication','jaggaer'].includes(b.format))platform(b,html,add,day)
+ else if(b.format==='vt'){
   const parts=html.split(/openPrintView\('BidPreview\.aspx\?BidID=/i).slice(1)
   if(!parts.length||!html.includes('All Open Bids'))throw Error('layout')
   for(const part of parts){
@@ -111,7 +115,7 @@ export function parseBoard(b,html,all=false,log){
   }
   if(!count)throw Error('layout')
  }
- if(!count&&!['civic','tx','gpo','ak'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ if(!count&&!['civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()]}
 }

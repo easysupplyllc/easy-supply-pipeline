@@ -38,3 +38,9 @@ The hourly trigger schedules all 20 objects concurrently. Each reads only the bo
 When available, a validated ETag allows conditional GET for the same URL for less than 24 hours. A 304 reuses verified content and advances the check time. A full download is required after 24 hours or a failed check. No browser action starts a board refresh.
 
 Run node scripts/bench-boards.mjs 100 for an offline timing comparison with 100 ms of simulated I/O per page. The benchmark omits production load, parser time and storage overhead. The fixed schedule limits the number of checks per hour. More parallelism increases capacity without promising more matching bids.
+
+## Platform discovery and production
+
+The current 623 sources include 23 Bonfire buyer portals (four-hour rotation), five public JAGGAER listings (eight hours), the BidAuthor public syndication feed (hourly) and 24 targeted GovernmentContracts.us queries (eight hours, one index). Their 53 pages add four storage objects to the previous 20. Count platforms and agency pages separately. Query windows and first pages are partial. An index listing is a lead, never proof of eligibility, dates, documents or spend. Prefer an issuer match to an index mirror. Check actual amendments on the portal, keep the earlier deadline if dates disagree, and never store session tokens.
+
+GET /api/work exposes output.ids, output.shortfall and output.streak. In src/updates.json preserve deliveries and append only verified first deliveries to deliveries[ET calendar date] as {id,revision}. Require original review and actual private delivery plus the decision and RFQ PDFs, both hashed in the same revision on the tracker. Never use publication, revision or a reminder as a substitute. Log a zero via an empty array only after the day closes and is reconciled. The streak covers completed days only. A missing day cannot verify consistency.

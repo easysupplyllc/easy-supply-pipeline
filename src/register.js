@@ -9,6 +9,7 @@ export function register(rows,prior,at){
   if(row.kind!=='Solicitation'||(row.due&&row.due<cut)||!row.href?.startsWith('https://'))continue
   const title=safe(row.directoryTitle||row.label)||row.groups?.join(', ')||'Title unavailable'
   const r=[safe(row.id),title,safe(row.buyer),row.due||'',row.href,row.groups?.length?1:0,'',row.posted||'',row.close||'']
+  if(row.state)r.push(row.state)
   if(r[0])map.set(key(r),r)
  }
  for(const r of prior?.rows||[]){

@@ -1,3 +1,4 @@
+import {noticeKey} from './notice-key.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -71,20 +72,24 @@ export function prepare(data,now=new Date()){
   const before=rows.get(k)
   if(before&&(!before.removed&&r.removed||!!before.removed===!!r.removed&&before.checked>=r.checked))return
   r.tags=trades(r.label)
-  r.search=[r.id,r.label,r.buyer,r.source,r.state,...r.tags].join(' ').toLowerCase()
+  r.search=[r.id,r.label,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
   rows.set(k,r)
  }
- for(const b of data.blocks)for(const [id,label,buyer,due,url,match,removed,posted,clock] of b.rows){
+ const primary=new Set(data.blocks.filter(b=>b.platform!=='GovernmentContracts.us').flatMap(b=>b.rows.map(r=>!r[6]&&noticeKey(r[0],r[9]||b.state,r[3]))).filter(Boolean))
+ for(const b of data.blocks)for(const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state] of b.rows){
+  const secondary=b.platform==='GovernmentContracts.us'
+  const identity=noticeKey(id,state,due)
+  if(secondary&&primary.has(identity))continue
   if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
   const ref=byCode.get(code(id))
   // Shared portals can identify an agency by number instead of the tracker name.
-  const sameDeadline=ref&&code(id).length>=7&&due&&ref.due?.slice(0,10)===due
+  const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
   const sameAgency=ref&&code(buyer)&&code(ref.agency).includes(code(buyer))
-  const p=(!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||sameDeadline)?ref:null)
+  const p=(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||sameDeadline)?ref:null)
   if(p)linked.add(p.id)
-  const key=url+'|'+id
-  put(key,{id,label,buyer,source:b.name,state:b.state,due,url,posted,removed,checked:b.checked,stale:b.stale,
-   phase:p?.stage==='Canceled'?'Removed':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(b.state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(b.state),clock),status:status(p,match),project:p?.id,at:p?.at})
+  const key=p?p.id:secondary&&identity?'GC|'+identity:url+'|'+id
+  put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
+   phase:p?.stage==='Canceled'?'Removed':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

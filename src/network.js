@@ -1,3 +1,5 @@
+import platforms from './platform-pages.json' with {type:'json'}
+import platformSeed from './platform-seed.json' with {type:'json'}
 import baseline from './dir-seed.json' with {type:'json'}
 import additions from './expansion-seed.json' with {type:'json'}
 import expansion from './expansion.json' with {type:'json'}
@@ -8,7 +10,7 @@ import {parseBoard} from './boards.js'
 import {retain} from './backlog.js'
 import {noticeChanges} from './review.js'
 
-export const boardSeed={...baseline,...additions}
+export const boardSeed={...baseline,...additions,...platformSeed}
 
 // Keep the original object keys and schedules. Bound I/O per object and serialize shared hosts.
 export async function runBatch(jobs,task,width=4){
@@ -27,7 +29,9 @@ export async function runBatch(jobs,task,width=4){
  await Promise.all(Array.from({length:Math.min(width,hosts.size)},consume))
  if(errors.length)throw new AggregateError(errors,'Board batch incomplete')
 }
-const shards=20, hour=3600000
+export const shards=24
+const hour=3600000
+export const dueAt=(b,tick)=>b.slot%(b.every||8)===tick%(b.every||8)
 // Spread the Texas page sample across all slots so it never hits one host with a burst.
 const standard=inventory.slice(0,182)
 const tx=standard.filter(b=>b.format==='tx')
@@ -39,7 +43,7 @@ while(tx.length||others.length){
 export const slots=ordered.map((b,i)=>({...b,shard:i%12,slot:Math.floor(i/12)}))
 const extra=inventory.slice(182)
 extra.forEach((b,i)=>slots.push({...b,shard:12+Math.floor(i/8)%8,slot:i%8+8*Math.floor(i/64)}))
-slots.push(...expansion)
+slots.push(...expansion,...platforms)
 export function address(b,at){
  if(!['scmore','nywide'].includes(b.format))return b.url
  const date=eastern(at).slice(0,10)
@@ -88,7 +92,7 @@ export async function boardObject(req,store){
  }
  const now=Date.now()
  const tick=Math.floor(now/hour),at=new Date(now).toISOString()
- const selected=boards.filter(b=>b.slot%8===tick%8)
+ const selected=boards.filter(b=>dueAt(b,tick))
  if(selected.length){
   const batch=await store.get(selected.map(b=>'board:'+b.key))
   const due=selected.filter(b=>now-Date.parse(batch.get('board:'+b.key)?.attempted||'2000-01-01')>hour/2)
@@ -132,13 +136,13 @@ export async function scheduleBoards(env){
 export function combine(boards,now){
  const sources=new Map()
  for(const b of boards){
-  const key=b.format==='tx'?'tx':b.format==='scmore'?'scmore':b.key
+  const key=b.format==='gc'?'gc':b.format==='tx'?'tx':b.format==='scmore'?'scmore':b.key
   const s=sources.get(key)||{name:key==='scmore'?'SCBO · additional categories':key==='nywide'?'NYC · services and construction':b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
-   url:b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url,missing:{items:[],overflow:0},changes:[],refreshed:0}
+   url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
   s.pages++
   if(b.attempted&&!b.failure)s.refreshed++
   if(b.failure){s.status='failed';s.error=b.failure}
-  else if(now-Date.parse(b.checked)>11*hour&&s.status==='updated')s.status='stale'
+  else if(now-Date.parse(b.checked)>((b.every||8)+3)*hour&&s.status==='updated')s.status='stale'
   if(b.checked<s.checked)s.checked=b.checked
   s.read+=b.read
   s.items.push(...b.items)
@@ -149,7 +153,8 @@ export function combine(boards,now){
  }
  for(const s of sources.values()){
   s.changes.sort((a,b)=>b.at.localeCompare(a.at))
-  s.items=[...new Map(s.items.map(i=>[i.id,i])).values()]
+  if(s.key==='gc')s.items.sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
+  s.items=[...new Map(s.items.map(i=>[s.key==='gc'?i.state+'|'+i.id:i.id,i])).values()]
  }
  return [...sources.values()]
 }

@@ -86,7 +86,9 @@ export async function mount(root,projects){
    const p=projects.find(x=>x.id===j.project)
    return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+'</div></div>'
   }).join('')
-  return head+alert+(rows||'<p class="mnote">No pending items in checked sources.</p>')+'<p class="mnote">Fit is a screening score based on product category, lead time and service requirements. Some listings are sampled. Verify deadlines and addenda with the buyer.</p>'
+  const k=work.output
+  const score=k?'<div class="marketIntro"><b>Decision-ready today · '+k.ids.length+' / '+k.goal+'</b><p>'+esc(k.day)+' ET · '+k.streak+' / '+k.days+' consecutive completed days at goal · First deliveries only</p>'+k.ids.map(id=>'<a class="sourceLink" href="#'+esc(id)+'">'+esc(id)+'</a>').join(' · ')+'</div>':''
+  return score+head+alert+(rows||'<p class="mnote">No pending items in checked sources.</p>')+'<p class="mnote">Fit is a screening score based on product category, lead time and service requirements. Some listings are sampled. Verify deadlines and addenda with the buyer.</p>'
  }
  function review(){
   const r=data.review
@@ -135,7 +137,7 @@ export async function mount(root,projects){
     ordered.map(b=>'<div class="marketItem"><div><b>'+esc(b.name)+'</b><p>'+b.read+' rows · '+b.matches+' product matches'+(b.limited?' · limited listing':'')+'</p><small>'+stamp(b.checked)+'</small></div><div class="feedStatus"><b>'+esc(b.status==='updated'?(b.refreshed===b.pages?'Updated':'Initial sample'):b.status)+'</b>'+link(b.url,'Source')+'</div></div>').join('')+'</details>'
  }
  function health(){
-  return '<div class="marketIntro"><b>Collection status</b><p>Six core notice feeds check hourly. Additional boards rotate every eight hours. Order, award and contract sources check twice daily. Federal awards also have a daily backup if the direct worker request fails. A failed refresh keeps the last validated sample. Initial data comes from the deployment snapshot.</p></div>'+
+  return '<div class="marketIntro"><b>Collection status</b><p>Six core notice feeds check hourly. Bonfire checks every four hours and BidAuthor hourly. Other boards and product searches rotate every eight hours. Order, award and contract sources check twice daily. Federal awards also have a daily backup if the direct worker request fails. A failed refresh keeps the last validated sample. Initial data comes from the deployment snapshot.</p></div>'+
    directory()+'<h2 class="marketSection">Core feeds and historical data</h2><section class="sheet">'+sources.map(s=>'<div class="marketItem"><div><b>'+esc(s.name)+'</b><p>'+esc(s.kind)+' · '+s.read.toLocaleString('en-US')+' rows'+(s.limited?' in a capped sample':'')+' · '+s.matched+' matches</p><small>Last valid data '+stamp(s.checked)+' · Last worker attempt '+stamp(s.attempted)+'</small></div><div class="feedStatus"><b class="'+(['updated','initial','backup'].includes(s.status)?'':'warning')+'">'+esc(({initial:'Initial sample',backup:'Daily backup',offline:'Storage unavailable',updated:'Updated',failed:'Check failed',stale:'Stale'})[s.status])+'</b>'+(s.reason?'<small>Worker · '+esc(s.reason)+'</small>':'')+link(s.href,'Source')+'</div></div>').join('')+'</section><h2 class="marketSection">Milwaukee competition labels</h2><p>Across '+sum('awards')+' awarded entries, '+sum('one')+' end with “Only Bidder” and '+sum('singleCompliant')+' with “Only Complying Bidder.” Other labels remain separate. This includes all categories.</p>'+docs()
  }
  function detail(g){

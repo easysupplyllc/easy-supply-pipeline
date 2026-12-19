@@ -6,7 +6,7 @@ const vocab=[
  ['Workwear & safety',/\b(?:safety supplies|work boots?|safety footwear|work gloves?|safety vests?|protective hoods?|hoods and gloves|high.visibility apparel)\b/i],
  ['Packaging',/\b(?:presentation box(?:es)?|custom boxes|corrugated boxes|plastic (?:tube|post) sleeves?|shipping cartons|packing tape|mailer bags?)\b/i],
  ['Emergency supplies',/\b(?:emergency preparedness (?:kits?|supplies|camp stove)|disaster relief supplies|shelter supplies)\b/i],
- ['Foodservice disposables',/\b(?:plastic (?:forks?|spoons?|knives)|disposable (?:utensils|cutlery|cups?|trays?)|cutlery kits?|cafeteria disposables|compostable food ?service products?|(?:food|compostable|hinged|bagasse|meal|lunch) (?:containers?|trays?|clamshells?)|food ?service (?:disposables|paper goods)|take[ -]?out containers?|bagasse)\b/i],
+ ['Foodservice disposables',/\b(?:plastic (?:forks?|spoons?|knives)|disposable (?:utensils|cutlery|cups?|trays?)|cutlery kits?|cafeteria disposable supplies|disposables and paper goods|cafeteria disposables|compostable food ?service products?|(?:food|compostable|hinged|bagasse|meal|lunch) (?:containers?|trays?|clamshells?)|food ?service (?:disposables|paper goods)|take[ -]?out containers?|bagasse)\b/i],
  ['Pet waste refills',/\b(?:dog|pet|canine) (?:waste|poop) (?:dispenser|bag|refill)|mutt mitt/i],
  ['Institutional bags',/\b(?:patient|inmate|property|personal|evidence|belongings?|courier|security|document|mail) (?:belongings? |property )?(?:bags?|pouches?)\b/i],
  ['Liners & waste bags',/\b(?:can liners?|trash (?:can )?(?:liners?|bags?)|refuse (?:sacks?|bags?)|garbage bags?|waste bags?|polyethylene bags?)\b/i],
@@ -14,7 +14,7 @@ const vocab=[
  ['Bags & backpacks',/\b(?:backpacks?|totes?|drawstring bags?|ranger bags?|duff[e]?l bags?|reusable bags?)\b/i],
  ['Awards & insignia',/\b(?:award pins?|lapel pins?|service pins?|medallions?|trophies|diplomas?|enamel pins?|challenge coins?|plaques?)\b/i],
  ['Apparel & uniforms',/\b(?:t[ -]?shirts?|sweatshirts?|uniforms?|jackets?|hoodies?|senior tees|apparel|polo shirts?|workwear|clothing|garments?)\b/i],
- ['Promotional goods',/\b(?:promotional, advertising|promotional (?:goods|products?|items?|supplies|merchandise|materials?|swag)|promo(?:tional)?[, ]+(?:printing|merchandise|goods|items)|branded (?:goods|merchandise)|giveaways?|swag|lanyards?|wristbands?|drinkware|tumblers?|imprinted products?|water bottles?)\b/i],
+ ['Promotional goods',/\b(?:online merchandise (?:store|services)|promotional, advertising|promotional (?:goods|products?|items?|supplies|merchandise|materials?|swag)|promo(?:tional)?[, ]+(?:printing|merchandise|goods|items)|branded (?:goods|merchandise)|giveaways?|swag|lanyards?|wristbands?|drinkware|tumblers?|imprinted products?|water bottles?)\b/i],
  ['Labels & tags',/\b(?:key[ -]?(?:tags?|chains?|rings?|fobs?)|plastic library cards?|identification tags?|meter tags?|decals?|adhesive labels?|asset tags?|inspection tags?|wrist ?bands?)\b/i],
  ['Kits & outreach',/\b(?:water conservation|preparedness|emergency|outreach|hygiene|welcome|literacy) kits?\b/i],
  ['Cleaning supplies',/\b(?:(?:custodial|janitorial|laundry|cleaning) (?:and |& )?(?:cleaning )?(?:products?|supplies|materials?|goods)|laundry cleaning supplies|(?:janitorial|custodial) supplies|janitorial and sanitation supplies|paper towels?|toilet tissue|disposable gloves?)\b/i],
@@ -22,7 +22,7 @@ const vocab=[
 ]
 export const families=vocab.map(x=>x[0])
 export function classify(title){
- if(/\b(?:laundry (?:services?|rental)|rental and cleaning|dry cleaning|rental services?|software|consulting|job posting|promotional (?:exam|process|assessment)|service contract for (?:install|repair))\b/i.test(title)) return []
+ if(/\b(?:bedding plants?|uniform program management services|industrial lanyards?|uniform conveyors?|laundry (?:services?|rental)|rental and cleaning|dry cleaning|rental services?|software|consulting|job posting|promotional (?:exam|process|assessment)|service contract for (?:install|repair))\b/i.test(title)) return []
  return vocab.filter(([,p])=>p.test(title)).map(([n])=>n)
 }
 const publicID=v=>/^[a-zA-Z0-9_ .#/-]{1,65}$/.test(String(v||''))?String(v).trim():''

@@ -51,7 +51,7 @@ test('read-only work snapshot, no external calls or writes',async()=>{
   const res=await call()
   assert.equal(res.status,200)
   const q=await res.json()
-  assert.equal(q.feeds,slots.length-39-8-2+6)
+  assert.equal(q.feeds,slots.length-39-8-23-2+6)
   assert.equal(q.jobs.length,path==='work'?Math.min(8,q.total):q.total)
  }
 })

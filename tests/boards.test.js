@@ -9,10 +9,10 @@ const civic=slots.find(b=>b.format==='civic')
 const html='<div class="bidTitle"><a href="bids.aspx?bidID=77">Bedding Items</a><strong>Bid No.</strong> ABC-123</span></div><div class="bidStatus">Status: Closes: Open 1/4/2027 11:00 AM</div>'
 test('count independent sources, not Texas pages, and bound polling',()=>{
  const sources=combine(slots,Date.parse(at))
- assert.equal(sources.length,slots.length-39-8)
+ assert.equal(sources.length,slots.length-39-8-23)
  assert.equal(new Set(sources.map(b=>b.name)).size,sources.length)
  assert.equal(sources.find(b=>b.key==='tx').pages,40)
- for(let h=0;h<8;h++)assert.ok(slots.filter(s=>s.slot%8===h).length<=80)
+ for(let h=0;h<8;h++)assert.ok(slots.filter(s=>s.slot%8===h).length<=96)
  assert.ok(slots.every(s=>s.url.startsWith('https://')))
 })
 test('short product titles, public codes and date-only close',()=>{
@@ -43,7 +43,7 @@ test('no arbitrary target, external write or silent offline',async()=>{
  const r=await boardObject(new Request('https://boards.internal/0'),{list:()=>new Map()})
  assert.deepEqual(await r.json(),{shard:0,updates:{}})
 })
-test('eight simulated hours cover all pages once even with repeated scheduler calls',async()=>{
+test('eight simulated hours cover all pages on schedule even with repeated scheduler calls',async()=>{
  const {scheduleBoards,network}=await import('../src/network.js')
  const {ReviewLog}=await import('../src/worker.js')
  const db=new Map(),requests=[],origin=Date.now(),clock=Date.now,old=globalThis.fetch
@@ -61,7 +61,7 @@ test('eight simulated hours cover all pages once even with repeated scheduler ca
    await scheduleBoards(env)
    assert.ok(requests.slice(start).filter(u=>u.includes('txsmartbuy')).length<=5)
   }
-  assert.equal(requests.length,slots.length)
+  assert.equal(requests.length,slots.reduce((n,b)=>n+8/(b.every||8),0))
   assert.equal(new Set(requests).size,slots.length)
   const data=await network(env)
   assert.ok(data.every(s=>s.status==='failed'))
