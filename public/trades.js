@@ -18,7 +18,12 @@ const groups=[
  ['Food service',/\b(?:food|catering|cafeteria|kitchen|meals?|concession\w*|bakery|dairy|produce)\b/i]
 ]
 export function trades(title){
- const found=groups.filter(([,re])=>re.test(title)).map(([label])=>label)
+ const found=groups.filter(([tag,re])=>{
+  if(tag==='Alarms & security'&&/\b(medical surveillance|sewer|line cleaning|wildland fire|cctv equipment storage)\b/i.test(title)&&!/(alarm|intrusion|burglar)/i.test(title))return false
+  if(tag==='Painting'&&/\b(?:striping trucks?|traffic paint|line paint|paint and paint supplies|paint-road)\b/i.test(title)&&!/\b(?:painting|repainting|application)\b/i.test(title))return false
+  return re.test(title)
+ }).map(([label])=>label)
+ if(/\b(?:paint|paints)\b/i.test(title)&&!found.includes('Painting')&&!found.includes('Supplies & equipment')&&!found.includes('Fleet & transport'))found.push('Supplies & equipment')
  return found.length?found:['Other']
 }
 export function fitScore(item,day){
@@ -72,11 +77,11 @@ export function prepare(data,now=new Date()){
  for(const b of data.blocks)for(const [id,label,buyer,due,url,match,removed,posted,clock] of b.rows){
   if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
   const ref=byCode.get(code(id))
-  const p=(b.key!=='in'&&byURL.get(url))||(ref&&code(ref.agency).includes(code(buyer))?ref:null)
+  const p=(!['in','gpo'].includes(b.key)&&byURL.get(url))||(ref&&code(buyer)&&code(ref.agency).includes(code(buyer))?ref:null)
   if(p)linked.add(p.id)
   const key=url+'|'+id
   put(key,{id,label,buyer,source:b.name,state:b.state,due,url,posted,removed,checked:b.checked,stale:b.stale,
-   phase:p?.stage==='Canceled'?'Removed':phase(due,removed,wall(b.state),clock),status:status(p,match),project:p?.id,at:p?.at})
+   phase:p?.stage==='Canceled'?'Removed':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(b.state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(b.state),clock),status:status(p,match),project:p?.id,at:p?.at})
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

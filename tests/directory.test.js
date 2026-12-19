@@ -39,3 +39,9 @@ test('capture trade notice from same request without adding import job',async()=
  assert.equal(next.items.length,0)
  assert.equal(logged[0].label,'Interior painting')
 })
+test('distinguish trade work from traffic products and unrelated surveillance',()=>{
+ assert.deepEqual(trades('Waterborne Traffic Paint'),['Roads & utilities','Supplies & equipment'])
+ for(const s of ['Sewer CCTV inspection','OSHA medical surveillance services','Wildland fire detection'])assert.ok(!trades(s).includes('Alarms & security'))
+ assert.ok(trades('Fire alarm inspections').includes('Alarms & security'))
+ assert.ok(trades('Interior painting').includes('Painting'))
+})
