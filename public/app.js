@@ -239,7 +239,7 @@ function agenda(){
 }
 function filesPage(){
  const count=p=>p.fileCount??p.files.length
- const a=state.records.filter(p=>count(p)).sort((a,b)=>Number(eligible(b))-Number(eligible(a)))
+ const a=state.records.filter(p=>count(p)).sort((a,b)=>Number(lane(b)==='Decide')-Number(lane(a)==='Decide'))
  return `<div class="title"><div><h1>Project files</h1><div class="subtle">${a.reduce((n,p)=>n+count(p),0)} files across ${a.length} opportunities</div></div></div><section class="sheet">${a.map(p=>`<a class="event" data-files href="#${p.id}">${ic('folder-open',24)}<div>${esc(p.name)}<small>${esc(p.agency)}</small></div><span>${count(p)} files</span>${ic('chevron-right')}</a>`).join('')}</section>`
 }
 
