@@ -1,7 +1,7 @@
 // Triage only. Source listings are never admission to the pipeline.
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 const healthy=s=>['updated','backup','initial'].includes(s.status)
-const recordFor=(i,records)=>{
+export const recordFor=(i,records)=>{
  const byLink=records.find(p=>i.href&&p.links?.some(x=>x.url===i.href))
  if(byLink)return byLink
  const code=tidy(i.event||i.id)

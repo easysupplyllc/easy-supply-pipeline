@@ -13,7 +13,8 @@ const filters=['All records','Contract ends','Purchases','Notices','Awards']
 export async function mount(root,projects){
  const order=new URLSearchParams(location.hash.split('?')[1]||'').get('order')
  if(order&&/^[a-z0-9_-]{1,60}$/i.test(order)){tab='Price targets';buyer=order;buyerProduct=''}
- const [data,watch]=await Promise.all([load(),fetch('/api/market-watch').then(r=>r.ok?r.json():null).catch(()=>null)])
+ const [data,watch,work]=await Promise.all([load(),fetch('/api/market-watch').then(r=>r.ok?r.json():null).catch(()=>null),
+  fetch('/api/work/all',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)])
  const monitored=watch?.records||[]
  const stale=x=>!x.checked||Date.now()-Date.parse(x.checked)>(x.kind==='listing'?3:6)*3600000
  const changed=monitored.filter(x=>x.changed||x.failed||stale(x))
@@ -75,20 +76,30 @@ export async function mount(root,projects){
   search.oninput=region.onchange=filter.onchange=()=>{buyerProduct='';buyer=search.value;paint()}
   paint()
  }
+ function workList(){
+  if(!work||work.version!==data.version)return '<p class="watchAlert">Work queue unavailable. Check the source listings.</p>'
+  const head='<h2 class="marketSection">Work queue · '+work.total+'</h2><p class="mnote">'+work.feeds+' notice feeds · '+work.rows.toLocaleString('en-US')+' rows scanned · Oldest check '+stamp(work.checked)+' · '+work.deferred+' deferred</p>'
+  const alert=work.issues.length?'<p class="watchAlert">Incomplete checks · '+esc(work.issues.join(', '))+'</p>':''
+  const labels={'check source':'Verify source',prepare:'Bid preparation',deadline:'Due within 72 hours',recheck:'Check revision',missing:'No longer listed · verify',screen:'Screen notice','verify date':'Verify deadline'}
+  const rows=work.jobs.map(j=>{
+   const p=projects.find(x=>x.id===j.project)
+   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p></div></div>'
+  }).join('')
+  return head+alert+(rows||'<p class="mnote">No pending items in checked sources.</p>')+'<p class="mnote">Screening only. Some listings are sampled. Verify deadlines and addenda with the buyer.</p>'
+ }
  function review(){
   const r=data.review
   if(!r)return '<p>Review queue unavailable. Check Sources.</p>'
   const listings=monitored.filter(x=>x.kind==='listing').length
   const card=(n,title,sub)=>'<div><strong>'+esc(n)+'</strong><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div>'
   const notice=i=>'<div class="marketItem"><div><small>'+esc(i.source)+' · '+esc(i.buyer)+'</small><b>'+esc(i.label)+'</b><p>Listed due '+day(i.due)+' · '+link(i.href,i.id)+'</p></div>'+(i.project?'<a class="sourceLink" href="#'+esc(i.project)+'">'+esc(i.project+' · '+i.status)+'</a>':'<b class="researchFlag">Verify documents</b>')+'</div>'
-  return '<section class="activity">'+
+  return workList()+'<section class="activity">'+
     card(r.queue.length,'Outside the pipeline',r.rows.toLocaleString('en-US')+' rows across '+(r.feeds-r.unavailable)+' notice feeds')+
     card(r.known.length,'Already tracked',r.screened+' parked or closed')+
     card(r.expiry.length,'Contracts ending','Next 180 days · verify extensions')+
     card(r.repeated.length,'Repeat purchases','Virginia buyer and product pairs')+'</section>'+
     (r.unavailable||!r.decisionsAvailable?'<p class="watchAlert">Partial results. Check sources and decisions before acting.</p>':'')+
-    '<h2 class="marketSection">Notices to verify</h2><p class="mnote">Matches with a listed date today or later. Cross-check the research backlog, exact cutoff and all amendments. No bid has been approved here.</p>'+
-    (r.queue.length?'<section class="sheet">'+r.queue.map(notice).join('')+'</section>':'<p>No untracked matches with current dates.</p>')+
+    (!work&&r.queue.length?'<section class="sheet">'+r.queue.map(notice).join('')+'</section>':'')+
     '<details class="queueDrop"><summary>Already tracked ('+r.known.length+') · Past date ('+r.past+') · Undated ('+r.undated+')</summary>'+r.known.map(notice).join('')+'</details>'+
     (r.updates.length?'<details class="queueDrop"><summary>Notice changes in the last 24 hours</summary>'+r.updates.map(x=>'<p>'+esc(x.source)+' · '+stamp(x.at)+' · '+esc(['added','revised','removed'].filter(k=>x[k].length).map(k=>k+' '+x[k].join(', ')).join(' · '))+'</p>').join('')+'</details>':'')+
     '<div class="marketSub"><h2>Virginia repeat buyers</h2><button class="sourceLink" data-tab="Price targets">All prices →</button></div>'+

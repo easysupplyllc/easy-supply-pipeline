@@ -1,0 +1,78 @@
+import {workSources} from './market-store.js'
+import {recordFor} from './review.js'
+import {watch,targets,requiresReview} from './market-watch.js'
+import {eastern} from './markets.js'
+import {snapshot} from './pipeline.js'
+import updates from './updates.json' with {type:'json'}
+
+async function fingerprint(value){
+ const bytes=new TextEncoder().encode(JSON.stringify(value))
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+ return [...hash.slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('')
+}
+export async function plan(sources,docs,choices,records,now,receipts={}){
+ const local=eastern(now),day=local.slice(0,10)
+ const active=records.filter(p=>['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)&&!p.parked&&(!p.due||p.due>local))
+ const jobs=[],issues=[],limited=[],seen=new Set(),holds=new Set(),signals=[]
+ let rows=0,known=0,past=0,deferred=0
+ if(!choices)issues.push('decision log unavailable')
+ if(!docs)issues.push('monitor unavailable')
+ const live=active.filter(p=>!choices?.some(c=>c.id===p.id&&c.revision===p.revision&&c.choice==='pass'))
+ for(const d of targets(live,[],day)){
+  const r=docs?.records.find(x=>x.id===d.id&&x.revision===d.revision&&x.url===d.url)
+  if(requiresReview(r,Date.parse(now))){
+   holds.add(d.id)
+   signals.push([d.id,d.url,r?.hash,r?.changed,r?.failed])
+  }
+ }
+ for(const p of live){
+  const c=choices?.find(x=>x.id===p.id&&x.revision===p.revision)
+  const hours=p.due?(Date.parse(p.due+'Z')-Date.parse(local+'Z'))/3600000:Infinity
+  const type=holds.has(p.id)?'check source':c?.choice==='produce'?'prepare':hours<=72?'deadline':null
+  if(type)jobs.push({type,project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
+ }
+ for(const s of sources){
+  if(s.status!=='updated')issues.push(s.key+' '+s.status)
+  if(s.limited)limited.push(s.key)
+  if(s.missing?.overflow)issues.push(s.key+' backlog truncated')
+  rows+=s.read||0
+  for(const i of [...s.items,...(s.missing?.items||[])]){
+   if(i.kind!=='Solicitation')continue
+   if(i.due&&i.due<day){past++;continue}
+   const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
+   if(seen.has(id))continue
+   seen.add(id)
+   const p=recordFor(i,records)
+   const changed=(s.changes||[]).find(x=>x.revised.includes(i.id)||x.added.includes(i.id))
+   if(p){
+    known++
+    if(!live.includes(p)||(!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue
+   }
+   const type=i.missingSince?'missing':p?'recheck':!i.due?'verify date':'screen'
+   const key=await fingerprint([id,i.due,i.href,i.label,i.groups,i.posted,i.missingSince,changed?.at])
+   const until=receipts[key]
+   if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
+   const promo=i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
+   jobs.push({type,key,feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+  }
+ }
+ const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??(j.promo?4:5))
+ jobs.sort((a,b)=>priority(a)-priority(b)||(a.due||'').localeCompare(b.due||''))
+ const decisionSequence=Math.max(0,...(choices||[]).map(c=>c.sequence))
+ const digest=await fingerprint([day,snapshot.version,decisionSequence,issues,limited,signals,jobs])
+ return {version:snapshot.version,day,digest,decisionSequence,issues,limited,feeds:sources.length,rows,known,past,deferred,
+  checked:sources.map(s=>s.checked).filter(Boolean).sort()[0]||null,total:jobs.length,jobs}
+}
+async function json(res){
+ if(!res.ok)throw Error()
+ return res.json()
+}
+export async function work(env,full){
+ const [sources,docs,choices]=await Promise.all([workSources(env),watch(env).then(json).catch(()=>null),
+  Promise.resolve().then(()=>env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')).then(json).then(r=>r.choices).catch(()=>null)])
+ const data=await plan(sources,docs,choices,snapshot.records,new Date().toISOString(),updates.workUntil)
+ // Sequences 1 and 2 were reconciled in tracker v89 before this queue was introduced.
+ data.pendingChoices=choices?.filter(x=>x.sequence>(updates.workSequence??2)).map(({id,sequence,choice,revision})=>({id,sequence,choice,revision}))||[]
+ if(!full)data.jobs=data.jobs.slice(0,8)
+ return Response.json(data)
+}

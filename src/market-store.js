@@ -1,3 +1,4 @@
+import {retain} from './backlog.js'
 import {noticeChanges,review} from './review.js'
 import {vaLink} from "./opportunities.js"
 import {portfolio} from './quote-model.js'
@@ -53,6 +54,10 @@ export async function runFeed(storage,f,now,fetcher=fetch,retry=false){
    result.changes=[...(meaningful?[{at:now,...delta}]:[]),...(prev?.changes||[])].slice(0,12)
   }
   if(new TextEncoder().encode(JSON.stringify(result)).length>108000)throw Error('size')
+  if(changed&&notices(f)){
+   const old=await storage.get('missing')
+   await storage.put('missing',retain(old,prior,current,now))
+  }
   if(changed)await storage.put('prior',prior)
  }catch(e){
   const reason=/^(?:HTTP [1-5]\d{2}|coverage|size|oversize|duplicates|shape|incomplete SCBO listing)$/.test(e.message)?e.message:['TimeoutError','TypeError','SyntaxError'].includes(e.name)?e.name:'network'
@@ -66,11 +71,13 @@ export async function marketObject(req,storage){
  if(!f)return new Response('Unknown feed',{status:404})
  const now=new Date().toISOString()
  const state=req.method==='POST'?await runFeed(storage,f,now):await storage.get('market')
- return Response.json(publicFeed(f,state,now))
+ const data=publicFeed(f,state,now)
+ if(new URL(req.url).search==='?work')data.missing=await storage.get('missing')
+ return Response.json(data)
 }
-async function read(env,f,refresh){
+async function read(env,f,refresh,work=false){
  const stub=env.REVIEW_LOG.getByName('public-market-v1-'+f.key)
- const res=await stub.fetch('https://market.internal/'+f.key,{method:refresh?'POST':'GET'})
+ const res=await stub.fetch('https://market.internal/'+f.key+(work?'?work':''),{method:refresh?'POST':'GET'})
  if(!res.ok)throw Error('feed offline')
  return res.json()
 }
@@ -112,4 +119,10 @@ export async function markets(path,env){
   }catch{pricing=null}
  }
  return Response.json({version:index.version,pricing,...summary})
+}
+
+export async function workSources(env){
+ return Promise.all(feeds.filter(notices).map(async f=>{
+  try{return await read(env,f,false,true)}catch{return {key:f.key,status:'offline',items:[]}}
+ }))
 }

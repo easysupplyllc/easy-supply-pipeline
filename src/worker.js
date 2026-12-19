@@ -1,3 +1,4 @@
+import {work} from './work.js'
 import {documentObject,releaseHold,watch} from './market-watch.js'
 import {createRemoteJWKSet,jwtVerify} from 'jose'
 import {feeds} from './markets.js'
@@ -127,7 +128,7 @@ export default {
   if(!who)return new Response('Private workspace · Cloudflare Access required',{status:403,headers:{'Cache-Control':'no-store'}})
   if(u.pathname==='/api/decisions')return review(req,env,u).catch(()=>Response.json({},{status:503,headers:{'Cache-Control':'no-store'}}))
   if(!['GET','HEAD'].includes(req.method))return new Response('Read only',{status:405,headers:{Allow:'GET, HEAD'}})
-  const r=u.pathname==='/api/market-watch'?await watch(env).catch(()=>Response.json({},{status:503})):u.pathname.startsWith('/api/markets')?await markets(u.pathname,env):u.pathname.startsWith('/api/')?data(req,u.pathname):await env.ASSETS.fetch(req)
+  const r=(u.pathname==='/api/work'||u.pathname==='/api/work/all')?await work(env,u.pathname.endsWith('/all')).catch(()=>Response.json({},{status:503})):u.pathname==='/api/market-watch'?await watch(env).catch(()=>Response.json({},{status:503})):u.pathname.startsWith('/api/markets')?await markets(u.pathname,env):u.pathname.startsWith('/api/')?data(req,u.pathname):await env.ASSETS.fetch(req)
   const out=new Response(req.method==='HEAD'?null:r.body,r)
   out.headers.set('X-Robots-Tag','noindex, nofollow, noarchive')
   const mayStore=who==='Public viewer' && (u.pathname==='/api/index'||['/app.js','/icons.js','/styles.css','/inter.woff2'].includes(u.pathname))

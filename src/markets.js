@@ -1,6 +1,7 @@
 import {additions,notices,virginia,vaSite} from "./opportunities.js"
 // Public evidence only. No document text, contacts, supplier quotes, private decisions or input URLs.
 const vocab=[
+ ['Foodservice disposables',/\b(?:plastic (?:forks?|spoons?|knives)|disposable (?:utensils|cutlery|cups?|trays?)|cutlery kits?|cafeteria disposables|(?:food|compostable|hinged|bagasse|meal|lunch) (?:containers?|trays?|clamshells?)|food ?service (?:disposables|paper goods)|take[ -]?out containers?|bagasse)\b/i],
  ['Pet waste refills',/\b(?:dog|pet|canine) (?:waste|poop) (?:dispenser|bag|refill)|mutt mitt/i],
  ['Institutional bags',/\b(?:patient|inmate|property|personal|evidence|belongings?|courier|security|document|mail) (?:belongings? |property )?(?:bags?|pouches?)\b/i],
  ['Liners & waste bags',/\b(?:can liners?|trash (?:can )?(?:liners?|bags?)|refuse (?:sacks?|bags?)|garbage bags?|waste bags?|polyethylene bags?)\b/i],
