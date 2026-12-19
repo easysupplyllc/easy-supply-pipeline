@@ -1,5 +1,5 @@
 // Evidence for an exact notice fingerprint only. No automatic approvals or rejections.
-const luzerne='Samples due Dec 29 by 4 pm ET, separate from the 10:30 am bid. At least two deliveries per week, possible Saturdays. Check local stock and freight.'
+const luzerne='Samples due Dec 29 by 4 pm ET, separate from the 10:30 am bid. At least two deliveries per week, possible Saturdays. Verify stock and freight. Cover requires a performance bond at least equal to the bid. Check section 12 for the $10,000 threshold.'
 export const screening=Object.fromEntries([
  ...['c0657bf41f5f3a8a4800816c','05d3242121bd19483cfa7b16','6135716bf341e5a491196235','05a56939f4a6721dc1b33efd','53cf9a8a29cc7be2d4d55294'].map(k=>[k,luzerne]),
  ['9589452a168bb62ad2783832','Verify fitting capacity and a local tailoring option within 25 miles of Lynchburg.'],

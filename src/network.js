@@ -5,7 +5,14 @@ import {noticeChanges} from './review.js'
 
 // A shard has at most two scheduled fetches in a given hour. Reads never initiate network requests.
 const shards=12, hour=3600000
-export const slots=inventory.map((b,i)=>({...b,shard:i%shards,slot:Math.floor(i/shards)}))
+// Spread the Texas page sample across all slots so it never hits one host with a burst.
+const tx=inventory.filter(b=>b.format==='tx')
+const others=inventory.filter(b=>b.format!=='tx')
+const ordered=[]
+while(tx.length||others.length){
+ ordered.push(...tx.splice(0,1),...others.splice(0,8))
+}
+export const slots=ordered.map((b,i)=>({...b,shard:i%shards,slot:Math.floor(i/shards)}))
 export async function refresh(b,prev,at,fetcher=fetch){
  const prior=prev||b
  try{

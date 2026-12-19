@@ -59,8 +59,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   }
  }
  const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??(j.promo?4:5))
- jobs.sort((a,b)=>priority(a)-priority(b)||(a.due||'').localeCompare(b.due||''))
+ jobs.sort((a,b)=>priority(a)-priority(b)||(a.due||'').localeCompare(b.due||'')||String(a.id||a.project).localeCompare(String(b.id||b.project)))
  const decisionSequence=Math.max(0,...(choices||[]).map(c=>c.sequence))
+ issues.sort();limited.sort()
  const digest=await fingerprint([day,snapshot.version,decisionSequence,issues,limited,signals,jobs])
  return {version:snapshot.version,day,digest,decisionSequence,issues,limited,feeds:sources.length,rows,known,past,deferred,
   checked:sources.map(s=>s.checked).filter(Boolean).sort()[0]||null,total:jobs.length,jobs}

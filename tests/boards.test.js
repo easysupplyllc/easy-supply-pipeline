@@ -43,3 +43,28 @@ test('no arbitrary target, external write or silent offline',async()=>{
  const r=await boardObject(new Request('https://boards.internal/0'),{list:()=>new Map()})
  assert.deepEqual(await r.json(),{shard:0,updates:{}})
 })
+test('eight simulated hours cover all pages once even with repeated scheduler calls',async()=>{
+ const {scheduleBoards,network}=await import('../src/network.js')
+ const {ReviewLog}=await import('../src/worker.js')
+ const db=new Map(),requests=[],origin=Date.now(),clock=Date.now,old=globalThis.fetch
+ const env={REVIEW_LOG:{getByName(n){
+  if(!db.has(n))db.set(n,new Map())
+  const data=db.get(n),storage={list:()=>new Map(data),put:(k,v)=>data.set(k,structuredClone(v))}
+  return {fetch:(url,opts)=>new ReviewLog({storage},env).fetch(new Request(url,opts))}
+ }}}
+ try{
+  globalThis.fetch=async url=>{requests.push(url);return new Response('unavailable',{status:503})}
+  for(let h=0;h<8;h++){
+   Date.now=()=>origin+h*3600000
+   const start=requests.length
+   await scheduleBoards(env)
+   await scheduleBoards(env)
+   assert.ok(requests.slice(start).filter(u=>u.includes('txsmartbuy')).length<=3)
+  }
+  assert.equal(requests.length,slots.length)
+  assert.equal(new Set(requests).size,slots.length)
+  const data=await network(env)
+  assert.ok(data.every(s=>s.status==='failed'))
+  assert.equal(data.reduce((n,s)=>n+s.read,0),slots.reduce((n,s)=>n+s.read,0))
+ }finally{globalThis.fetch=old;Date.now=clock}
+})
