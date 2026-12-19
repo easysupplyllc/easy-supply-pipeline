@@ -16,17 +16,23 @@ export async function mount(root){
  if(!root.isConnected)return
  let rows=prepare(data)
  const params=new URLSearchParams(location.hash.split('?')[1])
- const choices={trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique(rows.map(r=>r.state))],when:['Open','Verify date','History','All dates'],status:['All decisions','Passed','No bid','Screened out','Tracked','Import match','Other trade']}
+ const choices={trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date','History','All dates'],status:['All decisions','Passed','No bid','Screened out','Tracked','Import match','Other trade']}
  const omitted=data.blocks.reduce((n,b)=>n+(b.omitted||0),0)
- root.innerHTML=`<div class="title"><div><h1>Contract directory</h1><p>Search across trades or revisit Easy Supply decisions.</p></div><button class="btn" id="csv">Export CSV</button></div>
+ root.innerHTML=`<div class="title"><div><h1>Contract directory</h1><p><span id="dirHealth"></span></p></div><button class="btn" id="csv">Export CSV</button></div>
  <form class="filters"><input type="search" name="q" aria-label="Search notices" placeholder="Title, buyer or bid number" maxlength="100">
  ${Object.entries(choices).map(([k,a])=>'<select name="'+k+'" aria-label="'+k+'">'+a.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>').join('')}</form>
- <div class="shortcuts"><button>Painting</button><button>Alarms &amp; security</button><button>Passed</button><button>Reset</button></div>
+ <div class="shortcuts"><button>Import matches</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
  <p class="mnote">Trade tags use listing titles. Check exact deadlines and amendments with the buyer. History includes expired and removed listings for up to 30 days plus tracked projects. Some sources show a sample.${omitted?' '+omitted+' entries over storage limits.':''}${data.decisions?'':' Decision log unavailable.'}</p>
  <div id="dirCount" aria-live="polite"></div><div id="dirList"></div><div class="shortcuts"><button id="prev">Previous</button><button id="next">Next</button></div>`
  const el=s=>root.querySelector(s),form=el('form'),controls=form.elements
  for(const [k,v] of params)if(k==='q'||(Object.hasOwn(choices,k)&&choices[k].includes(v)))controls.namedItem(k).value=v.slice(0,100)
  let page=0,results=[]
+ function health(){
+  const states=unique(data.blocks.map(b=>b.state).filter(s=>s&&s!=='US')).length
+  const stale=data.blocks.filter(b=>b.stale).length
+  el('#dirHealth').textContent=(data.sources?data.sources+' sources · ':'')+states+' states represented · Partial coverage'+(stale?' · '+stale+' stale pages':'')
+ }
+ health()
  function draw(){
   const start=page*size
   el('#prev').disabled=!page
@@ -57,7 +63,7 @@ export async function mount(root){
   const v=e.target.textContent
   form.reset()
   if(v==='Passed'){controls.status.value=v;controls.when.value='All dates'}
-  else if(v!=='Reset')controls.trade.value=v
+  else if(v!=='Reset')controls.status.value=v==='Import matches'?'Import match':v
   filter()
  }
  for(const [id,delta] of [['#prev',-1],['#next',1]])el(id).onclick=()=>{page+=delta;draw();el('#dirCount').scrollIntoView({block:'center'})}
@@ -76,7 +82,7 @@ export async function mount(root){
  const timer=setInterval(async()=>{
   if(!root.isConnected)return clearInterval(timer)
   if(!document.hidden){
-   if(Date.now()-loaded>=3600000){try{const res=await fetch('/api/directory');if(res.ok){const next=await res.json();if(next.blocks&&next.decisions===data.decisions){Object.assign(data,next);loaded=Date.now()}}}catch{} if(!root.isConnected)return clearInterval(timer)}
+   if(Date.now()-loaded>=3600000){try{const res=await fetch('/api/directory');if(res.ok){const next=await res.json();if(next.blocks&&next.decisions===data.decisions){Object.assign(data,next);health();loaded=Date.now()}}}catch{} if(!root.isConnected)return clearInterval(timer)}
    rows=prepare(data);const prior=page;filter();page=Math.min(prior,Math.max(0,Math.ceil(results.length/size)-1));draw()}
  },60000)
 }

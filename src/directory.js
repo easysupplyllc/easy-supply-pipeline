@@ -1,5 +1,4 @@
-import seed from './dir-seed.json' with {type:'json'}
-import {boardDirectory,slots} from './network.js'
+import {boardSeed as seed,boardDirectory,slots} from './network.js'
 import {coreDirectory} from './market-store.js'
 import {feeds} from './markets.js'
 import {snapshot} from './pipeline.js'
@@ -25,5 +24,6 @@ export async function directory(env){
   return {id:p.id,stage:p.stage,choice:vote?.choice,at:vote?.at,name:p.name,agency:p.agency,code:p.code,due:p.due,
    url:p.links?.find(l=>l.url?.startsWith('https://'))?.url}
  })
- return Response.json({blocks,tracker,decisions:Array.isArray(choices),version:snapshot.version})
+ const sources=new Set(blocks.map(b=>b.key==='nywide'?'ny':/^sc\d+$/.test(b.key)?'sc':/^tx\d+$/.test(b.key)?'tx':b.key)).size
+ return Response.json({sources,blocks,tracker,decisions:Array.isArray(choices),version:snapshot.version})
 }

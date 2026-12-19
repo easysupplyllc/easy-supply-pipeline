@@ -24,13 +24,15 @@ test('separate IDs on shared links and expire known local closing times',()=>{
 })
 test('directory fallback uses read-only snapshots and tags passed revisions',async()=>{
  const data=await (await directory({})).json()
- assert.equal(data.blocks.length,296)
+ assert.equal(data.blocks.length,slots.length+6)
+ assert.equal(data.sources,slots.length-39-8-2+6)
+ assert.equal(new Set(data.blocks.map(b=>b.state).filter(st=>st&&st!=='US')).size,50)
  assert.equal(data.decisions,false)
  assert.ok(prepare(data,new Date(at)).some(r=>r.tags.includes('Painting')))
  assert.ok(prepare(data,new Date(at)).some(r=>r.tags.includes('Alarms & security')))
  const p=data.tracker[0]
  assert.equal(prepare({blocks:[],tracker:[{...p,choice:'pass'}]},new Date(at))[0].status,'Passed')
- for(let i=0;i<20;i++)for(let j=0;j<8;j++)assert.ok(slots.filter(b=>b.shard===i&&b.slot%8===j).length<=2)
+ for(let i=0;i<20;i++)for(let j=0;j<8;j++)assert.ok(slots.filter(b=>b.shard===i&&b.slot%8===j).length<=4)
 })
 test('capture trade notice from same request without adding import job',async()=>{
  const board=slots.find(b=>b.format==='civic')

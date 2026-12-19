@@ -1,3 +1,4 @@
+import {slots} from '../src/network.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {plan} from '../src/work.js'
@@ -50,7 +51,11 @@ test('read-only work snapshot, no external calls or writes',async()=>{
   const res=await call()
   assert.equal(res.status,200)
   const q=await res.json()
-  assert.equal(q.feeds,267)
+  assert.equal(q.feeds,slots.length-39-8-2+6)
   assert.equal(q.jobs.length,path==='work'?Math.min(8,q.total):q.total)
  }
+})
+test('match physical supplies independently of service and software listings',()=>{
+ for(const t of ['Customer Plastic Library Card/Key Tag Combination Sets','Plastic tube sleeves','Safety Supplies','Compostable foodservice products','Janitorial and sanitation supplies'])assert.ok(classify(t).length,t)
+ for(const t of ['Janitorial services','Key management software','OSHA safety consulting'])assert.deepEqual(classify(t),[])
 })

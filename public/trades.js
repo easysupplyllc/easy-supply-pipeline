@@ -7,7 +7,7 @@ const groups=[
  ['Grounds & landscaping',/\b(?:landscap\w*|mowing|turf|trees?|irrigation|grounds|snow removal|arborist\w*)\b/i],
  ['Cleaning & waste',/\b(?:cleaning|janitorial|custodial|waste|trash|refuse|recycling|sanitation|dumpsters?|debris|laundry|pest control)\b/i],
  ['Apparel & textiles',/\b(?:shirts?|uniforms?|apparel|clothing|garments?|mattresses|bedding|blankets?|linen\w*|work boots|towels?|gloves?)\b/i],
- ['Promotional & print',/\b(?:print\w*|promotional|branded|totes?|decals?|signage|banners?|signs|imprinted|embroidery|giveaways?|awards?|lanyards?)\b/i],
+ ['Promotional & print',/\b(?:print\w*|promotional|branded|totes?|decals?|signage|banners?|signs|imprinted|key[ -]?(?:tags?|chains?|rings?|fobs?)|embroidery|giveaways?|awards?|lanyards?)\b/i],
  ['Supplies & equipment',/\b(?:supplies|supply|equipment|furniture|furnishings|tools|consumables|materials?|kits?|bags?|disposables?|personal care|trays?|cutlery)\b/i],
  ['Roads & utilities',/\b(?:roads?|streets?|bridges?|asphalt|concrete|pav\w*|sidewalks?|traffic|storm\w*|wastewater|sewer|water main|drainage|utilities|pipeline\w*)\b/i],
  ['Building & construction',/\b(?:construction|buildings?|repairs?|demolition|renovat\w*|remodel\w*|improvements?|floors?|flooring|doors?|windows?|carpentr\w*|masonry|fenc\w*|drywall|facilities)\b/i],
@@ -39,7 +39,7 @@ export function fitScore(item,day){
  return Math.max(0,Math.min(100,score))
 }
 const regions={Eastern:'America/New_York',Central:'America/Chicago',Mountain:'America/Denver',Pacific:'America/Los_Angeles'}
-const zones={AZ:'America/Phoenix',HI:'Pacific/Honolulu'}
+const zones={AK:'America/Anchorage',AZ:'America/Phoenix',HI:'Pacific/Honolulu'}
 for(const [zone,states] of Object.entries({Eastern:'CT DE FL GA IN KY MA MD ME MI NC NH NJ NY OH PA RI SC VA VT WV',Central:'AL AR IA IL KS LA MN MO MS ND NE OK SD TN TX WI',Mountain:'CO ID MT NM UT WY',Pacific:'CA NV OR WA'}))
  for(const st of states.split(' '))zones[st]=regions[zone]
 const code=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')

@@ -57,7 +57,13 @@ export class ReviewLog {
  }
  async fetch(req){
   const u=new URL(req.url)
-  if(u.hostname==='boards.internal')return boardObject(req,this.storage)
+  if(u.hostname==='boards.internal'){
+   if(req.method!=='POST')return boardObject(req,this.storage)
+   // A retry may arrive while the first scheduler event still awaits an issuer.
+   this.activeBoards??=boardObject(req,this.storage).finally(()=>{this.activeBoards=null})
+   const result=await this.activeBoards
+   return new Response(null,{status:result.status})
+  }
   if(u.hostname==='watch.internal'){
    const result=await documentObject(req,this.storage)
    const state=await this.storage.get('watches')

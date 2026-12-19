@@ -12,7 +12,7 @@ export function parseBoard(b,html,all=false,log){
  const raw=[]
  const rows=new Map()
  let count=0
- function add(id,label,due,link,buyer,posted,rev){
+ function add(id,label,due,link,buyer,posted,rev,close){
   const title=clean(label),code=scrub(clean(id),'')
   if(!code||!title)return
   const href=new URL(link||b.url,b.url)
@@ -22,11 +22,30 @@ export function parseBoard(b,html,all=false,log){
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
     label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
   if(b.format==='civic')item.close=item.rev
+  if(close)item.close=close
   count++
   if(log)raw.push(item)
   if(all||groups.length)rows.set(code,item)
  }
- if(b.format==='nywide'){
+ if(b.format==='vt'){
+  const parts=html.split(/openPrintView\('BidPreview\.aspx\?BidID=/i).slice(1)
+  if(!parts.length||!html.includes('All Open Bids'))throw Error('layout')
+  for(const part of parts){
+   const title=part.match(/^(\d+)'[^>]+>([\s\S]*?)<\/a>/i)
+   const org=part.match(/id="lblOrganization"[^>]*>([^<]*)/i)
+   const end=part.match(/id="lblCloseDate"[^>]*>([^<]+)/i)?.[1]
+   if(!title||!org||!day(end))throw Error('layout')
+   add('VT-'+title[1],title[2],day(end),'BidPreview.aspx?BidID='+title[1],org[1],null,null,end.match(/\d+:\d\d(?::\d\d)? [AP]M/i)?.[0]?.replace(/(\d+:\d\d):\d\d /,'$1 '))
+  }
+ }else if(b.format==='ak'){
+  const links=[...html.matchAll(/hlNotice" href="View\.aspx\?id=(\d+)">([^<]+)<br\s*\/?>([\s\S]*?)<\/tr>/gi)]
+  if(!links.length||!html.includes('selected="selected" value="Active"'))throw Error('layout')
+  for(const [,id,title,tail] of links){
+   if(!/\b(?:ITB|RFP|RFQ|IFB|invit(?:ation|e) (?:to|for) bids?|request for (?:quotes?|quotations?|proposals?))\b/i.test(title))continue
+   // Alaska's second date is the archive date, not a response deadline.
+   add('AK-'+id,title,null,'View.aspx?id='+id,null,day(tail.split('</a>').pop()))
+  }
+ }else if(b.format==='nywide'){
   const source=JSON.parse(html)
   if(!Array.isArray(source)||!source.length)throw Error('layout')
   for(const r of source){
@@ -92,7 +111,7 @@ export function parseBoard(b,html,all=false,log){
   }
   if(!count)throw Error('layout')
  }
- if(!count&&!['civic','tx','gpo'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ if(!count&&!['civic','tx','gpo','ak'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()]}
 }

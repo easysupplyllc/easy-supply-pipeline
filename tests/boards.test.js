@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {slots,combine,refresh,boardObject} from '../src/network.js'
+import {slots,combine,refresh,boardObject,runBatch} from '../src/network.js'
 import {parseBoard} from '../src/boards.js'
 import {classify} from '../src/markets.js'
 import worker from '../src/worker.js'
@@ -9,10 +9,10 @@ const civic=slots.find(b=>b.format==='civic')
 const html='<div class="bidTitle"><a href="bids.aspx?bidID=77">Bedding Items</a><strong>Bid No.</strong> ABC-123</span></div><div class="bidStatus">Status: Closes: Open 1/4/2027 11:00 AM</div>'
 test('count independent sources, not Texas pages, and bound polling',()=>{
  const sources=combine(slots,Date.parse(at))
- assert.equal(sources.length,263)
- assert.equal(new Set(sources.map(b=>b.name)).size,263)
- assert.equal(sources.find(b=>b.key==='tx').pages,20)
- for(let h=0;h<8;h++)assert.ok(slots.filter(s=>s.slot%8===h).length<=40)
+ assert.equal(sources.length,slots.length-39-8)
+ assert.equal(new Set(sources.map(b=>b.name)).size,sources.length)
+ assert.equal(sources.find(b=>b.key==='tx').pages,40)
+ for(let h=0;h<8;h++)assert.ok(slots.filter(s=>s.slot%8===h).length<=80)
  assert.ok(slots.every(s=>s.url.startsWith('https://')))
 })
 test('short product titles, public codes and date-only close',()=>{
@@ -49,7 +49,7 @@ test('eight simulated hours cover all pages once even with repeated scheduler ca
  const db=new Map(),requests=[],origin=Date.now(),clock=Date.now,old=globalThis.fetch
  const env={REVIEW_LOG:{getByName(n){
   if(!db.has(n))db.set(n,new Map())
-  const data=db.get(n),storage={list:()=>new Map(data),put:(k,v)=>data.set(k,structuredClone(v))}
+  const data=db.get(n),storage={list:({prefix})=>new Map([...data].filter(([k])=>k.startsWith(prefix))),get:keys=>Array.isArray(keys)?new Map(keys.map(k=>[k,data.get(k)])):data.get(keys),put:entries=>Object.entries(entries).forEach(([k,v])=>data.set(k,structuredClone(v)))}
   return {fetch:(url,opts)=>new ReviewLog({storage},env).fetch(new Request(url,opts))}
  }}}
  try{
@@ -59,7 +59,7 @@ test('eight simulated hours cover all pages once even with repeated scheduler ca
    const start=requests.length
    await scheduleBoards(env)
    await scheduleBoards(env)
-   assert.ok(requests.slice(start).filter(u=>u.includes('txsmartbuy')).length<=3)
+   assert.ok(requests.slice(start).filter(u=>u.includes('txsmartbuy')).length<=5)
   }
   assert.equal(requests.length,slots.length)
   assert.equal(new Set(requests).size,slots.length)
@@ -67,4 +67,86 @@ test('eight simulated hours cover all pages once even with repeated scheduler ca
   assert.ok(data.every(s=>s.status==='failed'))
   assert.equal(data.reduce((n,s)=>n+s.read,0),slots.reduce((n,s)=>n+s.read,0))
  }finally{globalThis.fetch=old;Date.now=clock}
+})
+test('limit concurrent hosts, serialize shared hosts and finish survivors after a failure',async()=>{
+ const active=new Set(),seen=[]
+ let peak=0
+ const jobs=['a','b','c','d','e','a'].map((host,i)=>({url:'https://'+host+'.example.org/'+i,i}))
+ await assert.rejects(runBatch(jobs,async b=>{
+  const host=new URL(b.url).host
+  assert.equal(active.has(host),false)
+  active.add(host)
+  peak=Math.max(peak,active.size)
+  await Promise.resolve()
+  seen.push(b.i)
+  active.delete(host)
+  if(b.i===1)throw Error('injected failure')
+ }),AggregateError)
+ assert.equal(peak,4)
+ assert.deepEqual(seen.sort(),[0,1,2,3,4,5])
+})
+test('conditional checks reuse verified content for less than a day',async()=>{
+ const first=await refresh(civic,null,at,async()=>new Response(html,{headers:{etag:'"abc"'}}))
+ const second=await refresh(civic,first,'2026-12-20T05:00:00Z',async(_,opts)=>{
+  assert.equal(opts.headers['If-None-Match'],'"abc"')
+  return new Response(null,{status:304})
+ })
+ assert.equal(second.unchanged,true)
+ assert.deepEqual(second.items,first.items)
+ const next=await refresh(civic,second,'2026-12-20T21:00:00Z',async(_,opts)=>{
+  assert.equal(opts.headers['If-None-Match'],undefined)
+  return new Response(html.replace('Bedding Items','Paving'))
+ })
+ assert.equal(next.items.length,0)
+ assert.equal(next.missing.items.length,1)
+})
+test('state listing adapters distinguish closing dates and archive dates',()=>{
+ const by=k=>slots.find(b=>b.key===k)
+ const vt=parseBoard(by('vt'),`All Open Bids <a href="javascript:openPrintView('BidPreview.aspx?BidID=123', 'Window123');">Safety supplies</a><span id="lblOrganization">Town</span><span id="lblCloseDate">1/29/2027 4:00:00 PM</span>`,true)
+ assert.equal(vt.items[0].due,'2027-01-29')
+ assert.equal(vt.items[0].close,'4:00 PM')
+ assert.ok(vt.items[0].href.endsWith('/BidPreview.aspx?BidID=123'))
+ const ak=parseBoard(by('ak'),'<option selected="selected" value="Active"></option><tr><a id="hlNotice" href="View.aspx?id=123">ITB Safety supplies<br/><span>Excluded detail</span></a><td>12/12/2026</td><td>1/3/2027</td></tr>',true)
+ assert.equal(ak.items[0].due,null)
+ assert.equal(ak.items[0].posted,'2026-12-12')
+ assert.equal(ak.items[0].label,'ITB Safety supplies')
+})
+test('stable placement, host limits and unique source keys',()=>{
+ assert.equal(new Set(slots.map(b=>b.key)).size,slots.length)
+ assert.equal(new Set(slots.map(b=>b.url)).size,slots.length)
+ for(let h=0;h<8;h++){
+  const tx=slots.filter(b=>b.format==='tx'&&b.slot%8===h)
+  assert.ok(new Set(tx.map(b=>b.shard)).size<=3)
+  for(const b of tx)assert.ok(tx.filter(x=>x.shard===b.shard).length<=2)
+ }
+})
+test('match latest records across duplicates without double counting a Texas listing',()=>{
+ const sample=slots.filter(b=>b.format==='tx').slice(0,2).map(b=>({...b,items:[{id:'ONE',label:'Safety supplies'}]}))
+ const result=combine(sample,Date.parse(at))
+ assert.equal(result.length,1)
+ assert.equal(result[0].items.length,1)
+})
+test('overlapping scheduler retries share work and commit directory with the source',async()=>{
+ const {ReviewLog}=await import('../src/worker.js')
+ const prior=globalThis.fetch,clock=Date.now
+ const b=slots.find(s=>s.format==='civic'&&s.shard>=12)
+ const target=Math.floor(Date.parse(at)/3600000)
+ Date.now=()=>(target-target%8+b.slot%8)*3600000
+ const puts=[]
+ const instance=new ReviewLog({storage:{get:async keys=>Array.isArray(keys)?new Map():null,put:async writes=>puts.push(writes)}},{})
+ let seen=0
+ try{
+  globalThis.fetch=async url=>{
+   if(url!==b.url)return new Response(null,{status:503})
+   seen++
+   await Promise.resolve()
+   return new Response(html)
+  }
+  const send=()=>instance.fetch(new Request('https://boards.internal/'+b.shard,{method:'POST'}))
+  await Promise.all([send(),send()])
+  assert.equal(seen,1)
+  const pair=puts.find(data=>data['board:'+b.key])
+  assert.equal(pair['dir:'+b.key].rows[0][1],'Bedding Items')
+  assert.equal(pair['dir:'+b.key].checked,pair['board:'+b.key].checked)
+ }finally{globalThis.fetch=prior;Date.now=clock}
 })
