@@ -6,7 +6,7 @@ Run on a fresh directory. Audit the manifest against the issuer before release.
 import argparse, concurrent.futures, hashlib, io, json, re, urllib.parse, urllib.request, zipfile
 from html.parser import HTMLParser
 from pathlib import Path
-HOSTS={'www.phlcontracts.phila.gov','www.citiboces.org','files.smartsites.parentsquare.com',
+HOSTS={'evp.nc.gov','www.phlcontracts.phila.gov','www.citiboces.org','files.smartsites.parentsquare.com',
        'www.gwinnettcounty.gov','www.gwinnettcounty.com','www.luzernecounty.org',
        'www.buyboard.com','assets-us-01.kc-usercontent.com',
        'procurement.montgomeryschoolsmd.org','ww2.montgomeryschoolsmd.org'}
@@ -58,9 +58,18 @@ def format_of(b):
  raise ValueError('invalid file')
 def main():
  ap=argparse.ArgumentParser()
+ ap.add_argument('--nc-file',action='append',default=[],help='Public NC attachment link copied from this event. Repeat for each addendum.')
  for key in ('page','code','output'):ap.add_argument(key)
  a=ap.parse_args();out=Path(a.output);out.mkdir(mode=0o700,exist_ok=False)
- found=discover(a.page,a.code,read(a.page).decode('utf8','replace'))
+ html=read(a.page).decode('utf8','replace')
+ if a.nc_file:
+  if not re.fullmatch(r'https://evp\.nc\.gov/solicitations/details/\?id=[\da-f-]{36}',a.page) or not re.fullmatch(r'Doc\d+',a.code) or a.code not in html:
+   raise ValueError('wrong NC event')
+  found={}
+  for i,url in enumerate(a.nc_file):
+   if not re.fullmatch(r'https://evp\.nc\.gov/_entity/annotation/[\da-f-]{36}/[\da-f-]{36}',url):raise ValueError('not a public NC attachment')
+   found[url]=a.code+' attachment '+str(i+1)+' (verify event and revision)'
+ else:found=discover(a.page,a.code,html)
  if not 1<=len(found)<=40:raise SystemExit('Incomplete listing. Review manually.')
  def save(url):
   entry=dict(url=url,label=found[url])

@@ -1,0 +1,54 @@
+"""Local, evidence-only scan. Run against a retrieve.py output directory."""
+from pathlib import Path
+import re, sys, json
+from packet import extract, digest
+
+rules = {
+    'volume': r'\b(?:[1-9]\d{0,2}(?:,\d{3})+|\d{3,}\s*(?:cases?|units?|ea|rolls?|boxes)|estimated (?:order|usage|quantity)|per (?:case|carton))\b',
+    'terms': r'\b(?:exact model|authorized reseller|only .{0,45}shall be considered|no substitutions?|manufacturer.s authorization|references?|mandatory (?:pre|site)|bid bond|prevailing wage|domestic content|buy america\w*|in.house production|no minimum|no maximum)\b',
+    'fulfillment': r'\b(?:samples? (?:are|shall|of)|f\.?o\.?b\.?|delivery (?:shall|will|within)|calendar days|hand deliver\w*|sealed (?:bid|envelope)|electronic submission)\b',
+    'revision': r'\b(?:erratum|amendment|addend(?:um|a)|supersedes?|revised|replace[ds]?)\b',
+}
+
+def screen(root):
+    manifest=json.loads((root/'manifest.json').read_text())
+    report={'code':manifest['code'],'reviewRequired':True,'documents':[]}
+    for item in manifest['documents']:
+        out={'label':item['label'],'evidence':[]}
+        report['documents'].append(out)
+        try:
+            path=root/item['file']
+            if path.resolve().parent!=root.resolve() or digest(path)!=item['sha256']:
+                raise ValueError('Verify original')
+            d=json.loads(extract(path,root/'cache').read_text())
+            out['sha256']=d['sha256']
+            blocks=[]
+            for p in d.get('pages',[]):
+                blocks.append(('p'+str(p['page']),p['text']))
+                if p['sparse']:
+                    out.setdefault('checkScans',[]).append([p['page'],p['ocr']])
+                    blocks.append(('OCR p'+str(p['page']),p.get('ocrText','')))
+            for part,lines in d.get('parts',{}).items():
+                blocks.append((part,' '.join(lines)))
+            if d.get('media'):out['inspectMedia']=d['media']
+            for sheet in d.get('sheets',[]):
+                for k,v in sheet['cells'].items():
+                    blocks.append((sheet['name']+'!'+k,str(v)))
+            for where,value in blocks:
+                line=' '.join(value.split())
+                for name,pattern in rules.items():
+                    for m in re.finditer(pattern,line,re.I):
+                        if len(out['evidence'])>=180:
+                            out['truncated']=True
+                            break
+                        out['evidence'].append([where,name,line[max(0,m.start()-48):m.end()+88]])
+        except Exception as e:
+            out['error']=type(e).__name__
+    return report
+
+if __name__=='__main__':
+    folder=Path(sys.argv[1])
+    result=screen(folder)
+    (folder/'review.json').write_text(json.dumps(result,indent=2,ensure_ascii=False))
+    if not result['documents'] or any(d.get('error') for d in result['documents']):
+        raise SystemExit('Missing or changed originals. Check review.json')

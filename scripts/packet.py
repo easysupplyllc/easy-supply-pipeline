@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import subprocess
 from xml.sax.saxutils import escape
 from zipfile import ZipFile
 
@@ -12,26 +13,81 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def scan(page):
+    import subprocess
+    import fitz
+    zoom = min(2.5, 2600 / max(page.rect.width, page.rect.height, 1))
+    image = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), colorspace=fitz.csGRAY)
+    result = subprocess.run(['tesseract', 'stdin', 'stdout', '-l', 'eng'],
+        input=image.tobytes('png'), capture_output=True, timeout=25, check=True)
+    return result.stdout.decode('utf8', 'replace').strip()
+
+
+def word(src):
+    from xml.etree.ElementTree import fromstring
+    with ZipFile(src) as z:
+        if sum(i.file_size for i in z.infolist()) > 60000000 or any(
+                n.lower().endswith('vbaproject.bin') for n in z.namelist()):
+            raise ValueError('Review oversized or macro document separately')
+        names = ['word/document.xml'] + [n for n in z.namelist()
+            if re.fullmatch(r'word/((header|footer)\d+|comments|footnotes|endnotes)\.xml', n)]
+        parts = {}
+        for name in names:
+            raw = z.read(name)
+            if b"<!DOCTYPE" in raw.replace(bytes([0]), b""):
+                raise ValueError("Unexpected XML declaration")
+            root = fromstring(raw)
+            fields = {'tab':'\t', 'br':'\n', 'cr':'\n'}
+            lines = []
+            for p in root.findall('.//{*}p'):
+                line = ''.join((node.text or '') if tag == 't' else fields.get(tag, '')
+                    for node in p.iter() for tag in [node.tag.split('}')[-1]])
+                if line.strip():
+                    lines.append(line)
+            parts[name] = lines
+        return dict(parts=parts, media=[n for n in z.namelist()
+            if n.startswith(('word/media/', 'word/embeddings/'))])
+
+
 def extract(src, folder):
     import fitz
     if src.stat().st_size > 60_000_000:
         raise ValueError('Review large file separately')
     key = digest(src)
     folder.mkdir(parents=True, exist_ok=True)
-    dst = folder / (key + '.v1.json')
-    if dst.exists() and json.loads(dst.read_text())['sha256'] == key:
-        return dst
+    dst = folder / (key + '.v2.json')
+    if dst.exists():
+        cached = json.loads(dst.read_text())
+        if cached['sha256'] == key and not cached.get('incomplete'):
+            return dst
     data = dict(sha256=key, visualReviewRequired=True)
     if src.suffix.lower() == '.pdf':
         with fitz.open(src) as doc:
             if doc.needs_pass or not doc.is_pdf or not len(doc):
                 raise ValueError('Inaccessible PDF')
             data['pages'] = []
+            attempts = 0
             for page in doc:
                 text = page.get_text(sort=True)
-                data['pages'].append(dict(page=page.number+1, text=text,
-                    sparse=len(text.strip())<60, images=len(page.get_images()),
-                    controls=[w.field_name for w in page.widgets()]))
+                row = dict(page=page.number+1, text=text, sparse=len(text.strip())<60,
+                    images=len(page.get_images()), controls=[w.field_name for w in page.widgets()])
+                if row['sparse']:
+                    row['ocr'] = 'page limit'
+                    if attempts < 24:
+                        attempts += 1
+                        try:
+                            row['ocrText'] = scan(page)
+                            row['ocr'] = 'verify' if row['ocrText'] else 'empty'
+                        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+                            row['ocr'] = type(exc).__name__
+                    if row['ocr'] != 'verify':
+                        data['incomplete'] = True
+                row['reviewLines'] = [s.strip()[:250] for s in
+                    (text+'\n'+row.get('ocrText','')).splitlines() if re.search(
+                    r'\b(?:exact model|references?|samples?|mandatory|bid bond|domestic|minimum|quantit\w+|cases?|cartons?|delivery|estimated|[1-9]\d{0,2}(?:,\d{3})+)\b',s,re.I)]
+                data['pages'].append(row)
+    elif src.suffix.lower() == '.docx':
+        data.update(word(src))
     elif src.suffix.lower() == '.xlsx':
         import openpyxl
         with ZipFile(src) as archive:
@@ -48,7 +104,7 @@ def extract(src, folder):
                 hiddenColumns=[n for n,v in sheet.column_dimensions.items() if v.hidden]))
         book.close()
     else:
-        raise ValueError('Use original PDF or XLSX')
+        raise ValueError('Use original PDF, DOCX or XLSX')
     dst.write_text(json.dumps(data, ensure_ascii=False, default=str))
     return dst
 

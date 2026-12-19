@@ -163,6 +163,10 @@ function sharedNeeds(records){
  groups.map(s=>'<details><summary><span>'+esc(s.agency)+' · '+esc(s.key)+'</span><small>First bid due '+esc(dates(s.items[0].due))+'</small></summary>'+
  s.items.map(p=>'<p><a href="#'+esc(p.id)+'">'+esc(p.id+' · '+p.name)+'</a> · '+esc(p.blocker)+'</p>').join('')+'</details>').join('')+'</section>'
 }
+function bulkWatch(archive=false){
+ if(snapshot||(!archive&&now()>='2026-12-30T14:00'))return ''
+ return `<section class="sheet"><a class="event" href="/nc-bags/">${ic('folder-open',24)}<div>North Carolina · 1.35 million drawstring bags estimated<small>Research · Exact-model references required · Dec 30, 2026 at 2 pm ET</small></div><span>Bid + addendum →</span></a></section>`
+}
 function home(){
  const a=state.records,n=f=>a.filter(f).length
  const metrics=[['Open','Open opportunities',n(working),'layers'],['Blockers','Your blockers',n(p=>working(p)&&lane(p)==='Blockers'),'circle-dashed'],['Decide','Ready to decide',n(p=>working(p)&&lane(p)==='Decide'),'circle-dot'],['Production','Bid production',n(production),'files']]
@@ -170,6 +174,7 @@ function home(){
  <div class="stats">${metrics.map(([tab,label,count,icon],i)=>`<button class="stat s${i} ${state.tab===tab?'active':''}" data-do="tab" data-v="${tab}"><span class="symbol">${ic(icon,20)}</span><span><b>${count}</b>${label}</span></button>`).join('')}</div>
  <p class="guide">${!snapshot&&!synced?'Checking decision service · use Refresh if unavailable.':({Blockers:'Open a project for source links. Confirm access or attach public documents in our Easy Supply chat.',Decide:'Only verified, feasible opportunities appear here. Open one to review terms, then choose Bid production or Pass.',Production:'Private preparation only. No bids have been submitted by selecting this step.'}[state.tab]||'Start with your blockers. Once review is complete, choose Bid production or Pass.')}</p>
  ${state.tab==='Blockers'?sharedNeeds(a):''}
+ ${state.tab==='Open'?bulkWatch():''}
  <section class="sheet"><div class="toolbar"><div class="tabs">${[['Open',n(working)],['Due soon',n(dueSoon)],['All',a.length],['Submitted',n(p=>p.stage==='Submitted')],['Archive',n(closed)]].map(([k,v])=>`<button data-do="tab" data-v="${k}" class="${k===state.tab?'selected':''}">${k}<small>${v}</small></button>`).join('')}</div>
  <div class="tools"><label class="search">${ic('search')}<input id="query" type="search" placeholder="Search bids…" aria-label="Search bids" value="${esc(state.q)}"></label>
  <label class="choice">${ic('arrow-up-down')}<select aria-label="Sort opportunities" id="sort">${opts(['Priority','Due date','Next step','Size basis','Agency','Stage'],state.sort)}</select></label>
@@ -247,7 +252,7 @@ function agenda(){
 function filesPage(){
  const count=p=>p.fileCount??p.files.length
  const a=state.records.filter(p=>count(p)).sort((a,b)=>Number(lane(b)==='Decide')-Number(lane(a)==='Decide'))
- return `<div class="title"><div><h1>Project files</h1><div class="subtle">${a.reduce((n,p)=>n+count(p),0)} files across ${a.length} opportunities</div></div></div><section class="sheet">${a.map(p=>`<a class="event" data-files href="#${p.id}">${ic('folder-open',24)}<div>${esc(p.name)}<small>${esc(p.agency)}</small></div><span>${count(p)} files</span>${ic('chevron-right')}</a>`).join('')}</section>`
+ return `<div class="title"><div><h1>Project files</h1><div class="subtle">${a.reduce((n,p)=>n+count(p),0)} files across ${a.length} opportunities</div></div></div>${bulkWatch(true)}<section class="sheet">${a.map(p=>`<a class="event" data-files href="#${p.id}">${ic('folder-open',24)}<div>${esc(p.name)}<small>${esc(p.agency)}</small></div><span>${count(p)} files</span>${ic('chevron-right')}</a>`).join('')}</section>`
 }
 
 function filterDialog(){

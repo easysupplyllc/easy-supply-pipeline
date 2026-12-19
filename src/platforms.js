@@ -15,7 +15,59 @@ const iso=s=>s&&Number.isFinite(Date.parse(s))?new Date(s).toISOString().slice(0
 const text=s=>s.replace(/<[^>]*>/g,'').replace(/&amp;/gi,'&').replace(/&nbsp;/gi,' ').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim()
 const invalid=()=>{throw Error('layout')}
 export function platform(b,body,add,day){
- if(b.format==='jaggaer'){
+ const cells=row=>Array.from(row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi),m=>text(m[1]))
+ if(b.format==='jcps'){
+  const records=JSON.parse(body)
+  if(!Array.isArray(records))invalid()
+  const amendments=new Map()
+  for(const r of records){
+   const code=r.BidName?.match(/JCPS-\d+/i)?.[0]
+   if(!r.Unavailable&&code&&/^ADDENDUM/i.test(r.BidName))amendments.set(code,(amendments.get(code)||'')+'-'+r.BidID+'-'+r.UpdDt)
+  }
+  for(const r of records){
+   if(r.Unavailable||/^ADDENDUM/i.test(r.BidName)&&records.some(o=>!o.Unavailable&&o.BidName?.startsWith(r.BidName.match(/JCPS-\d+/i)?.[0]||'!')))continue
+   if(!r.BidName||!iso(r.Expiration)||!r.BidID)invalid()
+   const id=r.BidName.match(/^JCPS-\d+/i)?.[0]||'JCPS-'+r.BidID
+   add(id,r.BidName,r.Expiration.slice(0,10),b.url+'#'+id,b.name,iso(r.CrtDt),r.UpdDt+(amendments.get(id)||''),r.Expiration.slice(11,16),b.state)
+  }
+ }else if(b.format==='gw'){
+  let n=0
+  for(const row of body.split(/<li class="list-group-item list-group-item-flex">/i).slice(1)){
+   const m=row.split('</li>')[0].match(/<a href="(\/static\/upload\/bid\/[^"]+)"[^>]*>([^< ]+)[\s\S]*?<\/strong><\/p>\s*<p>([\s\S]*?)<\/p>[\s\S]*?Opening Date\s*:\s*([\d-]+) (\d\d:\d\d)/i)
+   if(!m||!iso(m[4]))continue
+   add(m[2],m[3],m[4],m[1],b.name,null,m[1],m[5],b.state)
+   n++
+  }
+  if(!n)invalid()
+ }else if(['ion','mcps','cherokee','citi'].includes(b.format)){
+  let n=0
+  const ids=b.format==='ion'?Array.from(body.matchAll(/"BidID":"(\d+)"/g),m=>m[1]):[]
+  for(const [row] of body.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
+   const c=cells(row)
+   if(b.format==='ion'){
+    if(!row.includes('width="25%"'))continue
+    const [id,label,,,posted,close]=c.slice(-6)
+    if(!id||!label||!day(close)||!ids[n])invalid()
+    add(id.replace(/ Addendum \d+$/i,''),label,day(close),'/PublicDetail.aspx?bidID='+ids[n]+'&SourceType=1',b.name,day(posted),id+' '+close,close.split(' ').slice(1).join(' '),b.state)
+   }else if(b.format==='mcps'){
+    const link=row.match(/href="(\/Home\/Bid_Record\/\d+)"/i)?.[1]
+    if(!link||!day(c[3]))continue
+    add(c[1],c[2],day(c[3]),link,b.name,null,c[3],c[3].split(', ')[1],b.state)
+   }else if(b.format==='cherokee'){
+    const link=row.match(/href="(\/WebsiteAdmin\/Procurement\/Details\/\d+)"/i)?.[1]
+    if(!link||c[6]!=='Active'||!day(c[5]))continue
+    add(c[1],c[2],day(c[5]),link,b.name,day(c[4]),c[5],null,b.state)
+   }else{
+    const id=c[0]?.match(/\bB\d{2}-\d{4}[A-Z]?\b/i)?.[0]
+    const due=iso(c[1]?.split(' at ')[0])
+    if(!id||!due)continue
+    add(id,c[0],due,b.url+'#'+id,b.name,null,c[1],c[1].split(' at ')[1],b.state)
+   }
+   n++
+  }
+  if(b.format==='ion'&&n!==ids.length)invalid()
+  if(!n&&!(b.format==='ion'&&body.includes('No records to display.')))invalid()
+ }else if(b.format==='jaggaer'){
   if(!body.includes('Public Bid Opportunities'))invalid()
   let n=0
   for(const [row] of body.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
@@ -53,7 +105,9 @@ export function platform(b,body,add,day){
    if(/\b(?:intent to award|sole source|source[s]? sought|change order|rental|laundering|T handles with lanyard|conveyors?|promotional (?:process|matching grant)|award notice)\b/i.test(title))continue
    const ref=title.match(/\(([^()]{4,58})\)\s*$/)?.[1]?.replace(/\s+addendum\s+\d+$/i,'').replace(/^(RFB-\d+-\d{10})-\d+$/,'$1')
    const id=ref&&/\d/.test(ref)?ref.replace(/^RFP #(?=\d{5}$)/,''):'GC-'+a[2]
-   const canonical=crosswalk.get([states.get(place),id,due].join('|'))||id
+   const native=(place==='Kentucky'&&title.match(/^(?:ADDENDUM #\d+:\s*)?(JCPS-\d+)\b/i)?.[1])||
+    (place==='Georgia'&&title.match(/\b(PA\d{3}-\d\d)\b/i)?.[1])
+   const canonical=native||crosswalk.get([states.get(place),id,due].join('|'))||id
    add(canonical,title,due,a[1],place+' · verify issuer',posted,a[2],null,states.get(place))
   }
  }else if(b.format==='syndication'){

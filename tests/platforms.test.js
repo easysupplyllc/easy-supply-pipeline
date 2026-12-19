@@ -14,7 +14,7 @@ test('bounded shared-host schedules with independent buyer coverage',()=>{
  for(let h=0;h<8;h++){
   const due=slots.filter(b=>dueAt(b,h))
   for(let i=0;i<shards;i++)assert.ok(due.filter(b=>b.shard===i).length<=4)
-  assert.equal(due.filter(b=>b.format==='gc').length,3)
+  assert.equal(due.filter(b=>b.format==='gc').length,7)
   assert.equal(due.filter(b=>b.format==='syndication').length,1)
  }
  const meta=JSON.stringify([slots,boardSeed])
@@ -34,7 +34,7 @@ test('Bonfire stores the public URL, numeric id and local closing date only',()=
 test('catalog mirrors remain discoverable without competing with original events',async()=>{
  const data=await (await directory({})).json()
  const rows=prepare(data,new Date(now))
- assert.equal(data.sources,623)
+ assert.equal(data.sources,633)
  assert.equal(rows.filter(x=>x.id==='IFB 219991').length,1)
  assert.equal(rows.find(x=>x.id==='IFB 219991').platform,'Bonfire')
  const q=await plan(combine(slots,Date.parse(now)),{records:[]},[],snapshot.records,now,{})
@@ -82,4 +82,29 @@ test('matching document changes include replaced Word specifications and exclude
  const sig=ids=>eventEvidence('ES-055',ph(ids)).signature
  assert.notEqual(sig([1,2,3,4,5]),sig([6,2,3,4,5]))
  assert.throws(()=>sig([1]))
+})
+
+test('IonWave follows only public current bids and treats amendments as revisions',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const b=slots.find(b=>b.key==='iwaliefisd')
+ const root='<a href="SourcingEvents.aspx?e=first" aria-label="Awarded Bids"><a href="SourcingEvents.aspx?e=current~1" aria-label="Current Bids">'
+ const page='"BidID":"123"<tr>'+['1234 Addendum 2','Plastic bags','ITB','Purchasing','12/11/2026','1/19/2027 02:30:00 PM (ET)'].map(x=>'<td width="25%">'+x+'</td>').join('')+'</tr>'
+ const hits=[]
+ const r=await refresh(b,null,now,async url=>{hits.push(url);return new Response(url===b.url?root:page,{headers:{etag:'"wrong"'}})})
+ assert.deepEqual(hits,[b.url,b.url+'SourcingEvents.aspx?e=current~1'])
+ assert.equal(r.items[0].id,'1234')
+ assert.match(r.items[0].rev,/Addendum 2/)
+ assert.equal(r.etag,undefined)
+ assert.throws(()=>parseBoard(b,page.replace('"123"','null')))
+})
+test('prefer bulk product listings and reject misleading procurement phrases',async()=>{
+ const {fitScore}=await import('../public/trades.js')
+ const score=label=>fitScore({label,due:'2027-01-21'},'2026-12-19')
+ assert.ok(score('100,000 plastic bags')>score('Plastic bags'))
+ assert.ok(score('Plastic bags')>score('Plastic bags mandatory site visit'))
+ for(const title of ['Seed blanket purchase agreement','Water bottle filler stations','Uniform formulary'])assert.deepEqual(classify(title),[])
+ assert.ok(classify('Plastic drawstring bags').length)
+ const q=await plan(combine(slots,Date.parse(now)),{records:[]},[],snapshot.records,now,{})
+ assert.ok(!q.jobs.some(j=>/^PA002-27|^B2728648/.test(j.id)))
+ assert.equal(q.jobs.filter(j=>j.id==='JCPS-8603').length,1)
 })

@@ -31,6 +31,9 @@ export function fitScore(item,day){
  const text=item.label||''
  const days=(Date.parse(item.due)-Date.parse(day))/86400000
  let score=50
+ if(/\b(?:draw[ -]?string|plastic bags?|poly ?liners?|can liners?|trash bags?|laundry bags?|paper towels?|disposable cutlery)\b/i.test(text))score+=24
+ if(/\b(?:\d{5,}|\d{2,3},\d{3}|\d+(?:\.\d+)? million) (?:plastic |drawstring |plastic drawstring )?(?:bags|pieces|units|cases|each|ea|pairs)\b/i.test(text))score+=10
+ if(/\b(?:mandatory site|bid bond|domestic only|in-house production|on-site fitting|installation required)\b/i.test(text))score-=28
  if(item.groups?.some(g=>/Promotional|outreach|insignia/.test(g)))score+=28
  if(item.groups?.some(g=>/Apparel|Institutional|Packaging|Foodservice|Personal care/.test(g)))score+=15
  if(/\b(annual|term contract|bulk|recurring|as needed|statewide)\b/i.test(text))score+=8

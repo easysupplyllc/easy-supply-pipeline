@@ -29,7 +29,7 @@ export async function runBatch(jobs,task,width=4){
  await Promise.all(Array.from({length:Math.min(width,hosts.size)},consume))
  if(errors.length)throw new AggregateError(errors,'Board batch incomplete')
 }
-export const shards=24
+export const shards=26
 const hour=3600000
 export const dueAt=(b,tick)=>b.slot%(b.every||8)===tick%(b.every||8)
 // Spread the Texas page sample across all slots so it never hits one host with a burst.
@@ -63,13 +63,21 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   }
   if(!res.ok)throw Error('HTTP '+res.status)
   if(+res.headers.get('content-length')>2200000)throw Error('large')
-  const body=await res.text()
+  let body=await res.text()
+  if(b.format==='ion'){
+   const path=body.match(/<a href="(SourcingEvents\.aspx\?e=[\w~-]+)"[^>]*aria-label="Current Bids"/i)?.[1]
+   if(!path)throw Error('layout')
+   const page=await fetcher(new URL(path,b.url).href,{redirect:'manual',signal:AbortSignal.timeout(16000)})
+   if(!page.ok)throw Error('HTTP '+page.status)
+   if(+page.headers.get('content-length')>2200000)throw Error('large')
+   body=await page.text()
+  }
   if(body.length>2200000)throw Error('large')
   const next=parseBoard(b,body,false,log)
   const delta=noticeChanges(prior.items,next.items)
   const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]
   const result={...next,checked:at,attempted:at,changes,missing:retain(prior.missing,prior,next,at)}
-  const tag=res.headers.get('etag')
+  const tag=b.format!=='ion'&&res.headers.get('etag')
   if(url===b.url&&tag&&/^(?:W\/)?"[!#-~]{1,160}"$/.test(tag)){
    result.etag=tag
    result.downloaded=at

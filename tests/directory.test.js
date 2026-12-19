@@ -25,7 +25,7 @@ test('separate IDs on shared links and expire known local closing times',()=>{
 test('directory fallback uses read-only snapshots and tags passed revisions',async()=>{
  const data=await (await directory({})).json()
  assert.equal(data.blocks.length,slots.length+6)
- assert.equal(data.sources,slots.length-39-8-23-2+6)
+ assert.equal(data.sources,slots.length-39-8-(slots.filter(b=>b.format==='gc').length-1)-2+6)
  assert.equal(new Set(data.blocks.map(b=>b.state).filter(st=>st&&st!=='US')).size,50)
  assert.equal(data.decisions,false)
  assert.ok(prepare(data,new Date(at)).some(r=>r.tags.includes('Painting')))

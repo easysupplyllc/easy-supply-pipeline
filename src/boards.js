@@ -30,7 +30,7 @@ export function parseBoard(b,html,all=false,log){
   if(log)raw.push(item)
   if(all||groups.length)rows.set(code,item)
  }
- if(['bonfire','gc','syndication','jaggaer'].includes(b.format))platform(b,html,add,day)
+ if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
  else if(b.format==='vt'){
   const parts=html.split(/openPrintView\('BidPreview\.aspx\?BidID=/i).slice(1)
   if(!parts.length||!html.includes('All Open Bids'))throw Error('layout')
@@ -115,7 +115,7 @@ export function parseBoard(b,html,all=false,log){
   }
   if(!count)throw Error('layout')
  }
- if(!count&&!['civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ if(!count&&!['civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()]}
 }

@@ -9,7 +9,7 @@ const civic=slots.find(b=>b.format==='civic')
 const html='<div class="bidTitle"><a href="bids.aspx?bidID=77">Bedding Items</a><strong>Bid No.</strong> ABC-123</span></div><div class="bidStatus">Status: Closes: Open 1/4/2027 11:00 AM</div>'
 test('count independent sources, not Texas pages, and bound polling',()=>{
  const sources=combine(slots,Date.parse(at))
- assert.equal(sources.length,slots.length-39-8-23)
+ assert.equal(sources.length,slots.length-39-8-(slots.filter(b=>b.format==='gc').length-1))
  assert.equal(new Set(sources.map(b=>b.name)).size,sources.length)
  assert.equal(sources.find(b=>b.key==='tx').pages,40)
  for(let h=0;h<8;h++)assert.ok(slots.filter(s=>s.slot%8===h).length<=96)
