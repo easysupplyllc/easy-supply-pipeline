@@ -40,13 +40,18 @@ export async function boardObject(req,store){
   }
   return new Response(null,{status:204})
  }
- return Response.json(boards.map(b=>({...b,...batch.get('board:'+b.key)})))
+ return Response.json({boards:boards.map(b=>({...b,...batch.get('board:'+b.key)}))})
 }
 async function group(env,i,write){
  const stub=env.REVIEW_LOG.getByName('notice-boards-v1-'+i)
  const result=await stub.fetch('https://boards.internal/'+i,{method:write?'POST':'GET'})
  if(!result.ok)throw Error('board shard')
- return write?null:result.json()
+ if(write)return null
+ const payload=await result.json()
+ const list=payload.boards||payload
+ if(!Array.isArray(list)||list.length!==slots.filter(b=>b.shard===i).length||
+    list.some(b=>!b?.key||!Array.isArray(b.items)||!Number.isFinite(b.read)))throw Error('incomplete board batch')
+ return list
 }
 export async function scheduleBoards(env){
  const results=await Promise.allSettled(Array.from({length:shards},(_,i)=>group(env,i,true)))
@@ -77,7 +82,12 @@ export function combine(boards,now){
  return [...sources.values()]
 }
 export async function network(env){
- const groups=await Promise.all(Array.from({length:shards},(_,i)=>group(env,i,false)
-  .catch(()=>slots.filter(b=>b.shard===i).map(b=>({...b,failure:'offline'})))))
- return combine(groups.flat(),Date.now())
+ const results=await Promise.allSettled(Array.from({length:shards},(_,i)=>group(env,i,false)))
+ const boards=[]
+ for(let i=0;i<shards;i++){
+  const r=results[i]
+  if(r.status==='fulfilled')boards.push(...r.value)
+  else for(const b of slots)if(b.shard===i)boards.push({...b,failure:'offline'})
+ }
+ return combine(boards,Date.now())
 }
