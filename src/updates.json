@@ -1,6 +1,6 @@
 {
-  "version": 98,
-  "asOf": "Dec 20, 2026 · 1:13 am ET",
+  "version": 99,
+  "asOf": "Dec 20, 2026 · 2:15 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -3296,6 +3296,150 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-057": {
+      "agency": "Montgomery County Public Schools, MD",
+      "code": "IFB 7161.7",
+      "name": "Wipes for Transportation Depots",
+      "due": "2027-01-07T14:00",
+      "local": "2 pm ET",
+      "stage": "Active review",
+      "rank": 3,
+      "strict": true,
+      "uncertain": true,
+      "route": "One signed original plus one labeled copy in a sealed opaque envelope; received by MCPS Procurement, 45 W Gude Dr Suite 3100, Rockville MD 20850-1747. No electronic bid route.",
+      "detail": "One exact commercial SKU with periodic depot releases. Estimated 750 cases; no guaranteed minimum. Base term may extend four additional one-year periods.",
+      "action": "Review the matching private R01 packet. If pursuing, obtain written MCPS confirmation on the model 20067 color nomenclature and sample treatment, then qualify an exact-SKU distributor using the neutral RFQ.",
+      "owner": "",
+      "basis": "Estimated 750 cases. Public final-extension evidence shows a prior $55,000 wipes award, but this is neither a current commitment nor a unit-price benchmark. Current base revenue remains unknown until an exact delivered quote is received.",
+      "check": "Do not price or release until MCPS resolves Addendum 1's pink description against Georgia-Pacific's current orange designation for item 20067. Exact model, pack, dimensions and dispenser compatibility otherwise align.",
+      "blocker": "Written MCPS confirmation is required for the item 20067 color nomenclature and physical-sample treatment.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-23",
+      "milestone": "Internal · exact-SKU distributor evidence and quote by Dec 23 noon ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official solicitation and attachments",
+          "url": "https://procurement.montgomeryschoolsmd.org/Home/Bid_Record/3246"
+        },
+        {
+          "name": "Current manufacturer product page",
+          "url": "https://www.gppro.com/gp/product/20067"
+        }
+      ],
+      "lines": [
+        [
+          30330,
+          "Estimated 750 cases · Georgia-Pacific TaskMate / Brawny Professional item 20067 only · 10 in × 250 ft rolls · six rolls per case · periodic depot releases · received within 15 days"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed and visually inspected all 21 pages across six official files; no other current addendum listed.",
+          "done": true
+        },
+        {
+          "label": "Michael · approve pursuit and send the buyer clarification through a permitted channel by Dec 30 ET",
+          "done": false
+        },
+        {
+          "label": "Dylan · exact GP 20067 quote, stock, literature, SDS, color and 15-day delivered release capability by Dec 23 noon ET",
+          "done": false
+        },
+        {
+          "label": "Michael · complete company facts, three references and human signatures by Jan 4 if released",
+          "done": false
+        },
+        {
+          "label": "Michael · assemble sealed original plus copy; target dispatch Jan 4 and receipt Jan 6",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Exact Georgia-Pacific item 20067 only. Addendum 1 changes the buyer color to pink while current manufacturer literature calls item 20067 orange; written buyer confirmation is a release gate. No substitute is approved.",
+        "terms": "Most favorable responsive unit price with ability and past performance considered. Firm for 180 days; later documented manufacturer adjustments require approval. Three references and signed addendum required.",
+        "delivery": "Periodic purchase-order releases to MCPS transportation depots, prepaid FOB destination and received within 15 days. Disclose any minimum order. One sealed original plus one labeled copy must be received by Jan 7 at 2 pm ET.",
+        "value": "Estimated 750 cases with no guaranteed minimum. Public final-extension evidence shows a prior $55,000 wipes award; current expected sales and unit price are unknown pending an exact delivered quote.",
+        "volume": "750 cases estimated; six 10 in × 250 ft rolls per case. Release sizes and depot allocation are unspecified.",
+        "evidence": "All six official files reviewed page-by-page and visually inspected: Bid Cover 3/3, General Conditions 10/10, General Stipulations 5/5, original item spec 1/1, updated item spec 1/1 and Addendum 1 1/1."
+      },
+      "files": [
+        {
+          "name": "Decision brief and internal checklist",
+          "path": "/files/ES-057/ES-057-MCPS-Wipes-Decision-R01.pdf",
+          "size": 13693,
+          "sha256": "d6de9da460891dbebdaaee2240c1be5851c2d68668a7e1ff1779fd6ec46ad137",
+          "pages": 4,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-057/WIP-20067-Supplier-RFQ-R01.pdf",
+          "size": 7393,
+          "sha256": "00c9ad2a33abd9af6cb6a14f1ff30d345f1fc2cbe29e2def3901bc77afed73f0",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Bid Cover",
+          "path": "/files/ES-057/01_Bid_Cover.pdf",
+          "size": 185268,
+          "sha256": "5b75b07671e599f34bea4d625c438af789ec2e56c737ee51e06cceee47d6d94e",
+          "pages": 3,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "General Conditions",
+          "path": "/files/ES-057/02_General_Conditions.pdf",
+          "size": 276238,
+          "sha256": "e85cf2e9873ed38fdcde4f0235e1c443525397c9a5104c3cf93d5d7d97d8daef",
+          "pages": 10,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "General Stipulations and Instructions",
+          "path": "/files/ES-057/03_General_Stipulations.pdf",
+          "size": 271840,
+          "sha256": "bea98d8c9e34116ca6ac7d6489636a0896846eaa00b9149958ccd28197b56323",
+          "pages": 5,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Original Item Specification — superseded",
+          "path": "/files/ES-057/04_Item_Spec_Original.pdf",
+          "size": 185923,
+          "sha256": "fb6db472d865f54acd73acc994936c601adcc82579de8b0d101df49d3ac1f3b2",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Updated Item Specification",
+          "path": "/files/ES-057/05_Item_Spec_Updated.pdf",
+          "size": 185914,
+          "sha256": "99b9bfa6c05f25a03a98345bef6aea5a6eb709839cf90c25d77ca0648430e3a3",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Addendum 1",
+          "path": "/files/ES-057/06_Addendum_1.pdf",
+          "size": 207442,
+          "sha256": "d65b7957b8e9d6e5a4d792633b283c4a1edabc835120ebec781b5e5b93095efe",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -3341,6 +3485,10 @@
     "2026-12-20": [
       {
         "id": "ES-056",
+        "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-057",
         "revision": "2026-12-20-R01"
       }
     ]
