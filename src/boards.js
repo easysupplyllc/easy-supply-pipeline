@@ -18,6 +18,8 @@ const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/p
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(b.fips==='08093'&&b.url==='https://www.parkcountyco.gov/bids.aspx'&&b.name==='Park County, CO')
+  return title==='bid postings • park county, colorado • civicengage'&&/Fairplay, CO 80440\b/.test(html)
  if(b.fips==='06023'&&b.url==='https://humboldtgov.org/bids.aspx'&&b.name==='Humboldt County, CA')
   return title==='bid opportunities • county of humboldt • civicengage'&&/Eureka, CA 95501\b/.test(html)
  return title==='bid postings • '+b.name.toLowerCase()+' • civicengage'

@@ -466,6 +466,36 @@
    "shard": 19,
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county08093",
+   "name": "Park County, CO",
+   "state": "CO",
+   "url": "https://www.parkcountyco.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T14:38:37.406Z",
+   "fips": "08093",
+   "sourceHash": "8a13f9994dc0b57fe0ffc8b13f4fe84f024d0da21311c15ec60a2c26d12abece",
+   "slot": 0,
+   "shard": 23,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county13045",
+   "name": "Carroll County, GA",
+   "state": "GA",
+   "url": "https://www.carrollcountyga.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T14:31:04.820Z",
+   "fips": "13045",
+   "sourceHash": "c4e48bbe7e0025c285573066575d60255f9530900b62ba24a596106993deb5f8",
+   "slot": 1,
+   "shard": 23,
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -1319,6 +1349,28 @@
   },
   "county47119": {
    "checked": "2026-12-20T14:31:54.296Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county08093": {
+   "checked": "2026-12-20T14:38:37.406Z",
+   "rows": [
+    [
+     "county08093-120",
+     "Harvest Grass Hay on County-Owned Property",
+     "Park County, CO",
+     "",
+     "https://www.parkcountyco.gov/bids.aspx?bidID=120",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county13045": {
+   "checked": "2026-12-20T14:31:04.820Z",
    "rows": [],
    "omitted": 0
   }

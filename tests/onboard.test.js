@@ -161,3 +161,15 @@ test('county rotation retains unfiltered listings and checks a first posting aft
  const hall=additions.boards.find(x=>x.fips==='13139')
  assert.throws(()=>onboard([{...input,url:hall.url}],[],new Map()),/unsupported portal/)
 })
+test('full state spelling is bound to the Colorado issuer and an independent address',()=>{
+ const park=additions.boards.find(x=>x.fips==='08093')
+ const sample=html.replace('Page County, VA','Park County, Colorado').replace('1/4/2027 11:00 AM','Upon Contract')
+ const body=sample+'<p>Fairplay, CO 80440</p>'
+ assert.equal(parseBoard(park,body,true).items[0].due,null)
+ assert.throws(()=>parseBoard(park,sample),/layout/)
+ assert.throws(()=>parseBoard({...park,url:input.url},body),/layout/)
+ assert.throws(()=>parseBoard({...park,fips:'56029'},body),/layout/)
+ assert.equal(additions.seed.county08093.rows[0][3],'')
+ assert.equal(additions.seed.county13045.rows.length,0)
+ assert.deepEqual(countyFeeds.get('13045'),['county13045'])
+})

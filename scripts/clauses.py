@@ -1,8 +1,8 @@
 """Private evidence check. python scripts/clauses.py EVENT_FOLDER < clauses.json
 
 Separate reviewed clause rows per line, scope and entity. No answer is an
-approval. Only original PDF text can corroborate a citation here. Other formats
-and scan-only pages require separate review. See test_clauses.py for the schema.
+approval. Citations must match original PDF pages, workbook cells or
+Word table cells. Scan-only pages require separate review. See test_clauses.py.
 """
 import json
 import sys
@@ -53,6 +53,7 @@ def check(folder,request):
     counts=Counter(c.get('id') for c in clauses)
     controls={r['id']:r['sha256'] for r in current['rows'] if r['controlling']}
     pages={}
+    office={}
     manifest=json.loads((folder/'manifest.json').read_bytes())
     filenames={d['sha256']:d['file'] for d in manifest['documents']}
     reviewed=request.get('reviewedSources')
@@ -60,16 +61,21 @@ def check(folder,request):
             or set(reviewed)!=set(controls)):
         issues.append('verify clause inventory')
     for source,h in controls.items():
-        pdf=folder/(h+'.pdf')
+        path=folder/filenames[h]
         review=reviewed.get(source,{}) if isinstance(reviewed,dict) else {}
         if (review.get('sha256')!=h or review.get('visual') is not True or review.get('fullText') is not True
-                or filenames.get(h)!=pdf.name or pdf.is_symlink() or not pdf.is_file() or pdf.stat().st_size>12000000):
+                or path.is_symlink() or not path.is_file() or path.stat().st_size>12000000):
             issues.append('verify controlling document')
             continue
         try:
-            data=pdf.read_bytes()
+            data=path.read_bytes()
             if sha256(data).hexdigest()!=h:
                 raise ValueError()
+            if path.suffix!='.pdf':
+                from office_evidence import citations
+                wanted=[c for c in clauses if c.get('source')==source]
+                office[source]=citations(data,path.suffix,review,wanted)
+                continue
             fitz.TOOLS.mupdf_warnings()
             with fitz.open(stream=data,filetype='pdf') as doc:
                 if (not doc.is_pdf or doc.needs_pass or doc.is_repaired or not 0<len(doc)<=1000 or
@@ -81,18 +87,28 @@ def check(folder,request):
                 if fitz.TOOLS.mupdf_warnings().strip():
                     raise ValueError()
         except Exception:
-            issues.append('verify PDF evidence')
+            issues.append('verify PDF evidence' if path.suffix=='.pdf' else 'verify Office evidence')
             pages={k:v for k,v in pages.items() if k[0]!=source}
     seen=set()
     for c in clauses:
         ident,scope,source,n,excerpt=(c.get(k) for k in ('id','scope','source','page','excerpt'))
         state='review'
+        reading=''
+        if source in controls:
+            ext=Path(filenames[controls[source]]).suffix
+            locator={'page','table','row','column','sheet','cell'}.intersection(c)
+            if ext=='.pdf' and locator=={'page'} and type(n) is int:
+                reading=pages.get((source,n),'')
+            elif ((ext=='.xlsx' and locator=={'sheet','cell'}) or
+                  (ext=='.docx' and locator=={'table','row','column'})):
+                reading=normalized(office.get(source,{}).get(ident,''))
+
         if not text(ident) or counts[ident]!=1 or scope not in scopes:
             reason='ambiguous clause'
-        elif (source not in controls or c.get('sha256')!=controls[source] or type(n) is not int or
+        elif (source not in controls or c.get('sha256')!=controls[source] or
               not text(excerpt) or not 16<=len(normalized(excerpt))<=1000 or
-              normalized(excerpt) not in pages.get((source,n),'')):
-            reason='verify page citation'
+              normalized(excerpt) not in reading):
+            reason='verify source citation'
         elif (c.get('revision')!=current['revision'] or c.get('line')!=request['line'] or
               c.get('path')!=route or c.get('entities')!=entities or c.get('reviewed') is not True):
             reason='renew clause review'
