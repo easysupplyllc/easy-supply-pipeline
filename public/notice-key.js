@@ -16,6 +16,7 @@ export function civicPosting(url){
 }
 export function listingIdentity(i){
  const key=[i.event||i.id,i.buyer]
+ if(/ · verify issuer$/.test(i.buyer))key.push(i.href)
  const posting=civicPosting(i.href)
  if(posting)key.push(posting)
  return JSON.stringify(key)
@@ -43,4 +44,51 @@ export function compatibleBuyer(item,project){
  if(due!==project.due?.slice(0,10))return false
  // Verified Texas member alias. Do not generalize from the code or day.
  return name==='texasagencye0920'&&agency==='region7esc'&&norm(project.code)==='main2729'
+}
+
+// State, number and day locate candidates. They cannot select a buyer or lot.
+// Strip the index's trailing reference, but retain lot and cancellation text.
+function subject(label){
+ return (label||'').replace(/\s+\((?!(?:lot|round|phase|group|package|district|addendum|revision|amendment)\b)[^()]*\d[^()]*\)\s*$/i,'').toLowerCase()
+  .replace(/[^a-z0-9]+/g,' ').replace(/\baccesories\b/g,'accessories').trim()
+}
+export function secondaryKey(i){
+ return JSON.stringify([i.state,i.id,i.due,subject(i.label)])
+}
+export const statusAlert=label=>/\b(?:cancel(?:l?ed|lation)|withdrawn|rescinded|postponed|reopened|rescheduled)\b/i.test(label||'')
+const lot=s=>s.match(/\b(?:lot|round|group|district|phase|package|addendum|amendment|revision) (?:no |number )?[a-z0-9]+\b/g)?.join('|')||''
+function sameSubject(a,b){
+ if(!a||!b||lot(a)!==lot(b))return false
+ if(a===b)return true
+ // The index may clip a prefix or suffix. Require substantial shared wording.
+ if(Math.min(a.length,b.length)>=24&&(a.includes(b)||b.includes(a)))return true
+ return (a.length>=40&&b.length>=40)&&(a.includes(b.slice(0,40))||b.includes(a.slice(0,40)))
+}
+export function issuerIndex(){
+ const groups=new Map()
+ return {
+  add(key,item){
+   if(!key)return
+   if(!groups.has(key))groups.set(key,new Map())
+   groups.get(key).set(JSON.stringify([item.buyer,item.href]),item)
+  },
+  resolve(key,label){
+   const group=groups.get(key)
+   if(statusAlert(label))return {conflict:true}
+   if(!group)return {}
+   const title=subject(label)
+   const candidates=[...group.values()].filter(i=>!statusAlert(i.label))
+   const exact=candidates.filter(i=>title&&subject(i.label)===title)
+   if(exact.length===1)return {target:exact[0]}
+   if(group.size===1&&candidates.length===1){
+    const target=candidates[0],other=subject(target.label)
+    // Keep a conflicting fiscal year visible alongside the issuer. This
+    // secondary observation must never change the issuer's deadline.
+    const strip=s=>s.replace(/\s+fy ?20\d\d$/,'')
+    if(title!==other&&strip(title).length>=12&&strip(title)===strip(other))return {conflict:true,yearPeer:target}
+    if(sameSubject(title,other))return {target}
+   }
+   return {conflict:true}
+  }
+ }
 }

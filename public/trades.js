@@ -1,4 +1,4 @@
-import {noticeKey,compatibleBuyer} from './notice-key.js'
+import {noticeKey,compatibleBuyer,issuerIndex,secondaryKey} from './notice-key.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -78,24 +78,29 @@ export function prepare(data,now=new Date()){
   r.search=[r.id,r.label,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
   rows.set(k,r)
  }
- const primary=new Set(data.blocks.filter(b=>b.platform!=='GovernmentContracts.us').flatMap(b=>b.rows.map(r=>!r[6]&&noticeKey(r[0],r[9]||b.state,r[3],r[1]))).filter(Boolean))
+ const primary=issuerIndex()
+ for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
+  for(const [id,label,buyer,due,href,,removed,,,state=b.state] of b.rows)
+   if(!removed)primary.add(noticeKey(id,state,due,label),{buyer,href,label})
+ }
  // Restore listing precedence when the server streams in storage order.
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks
  for(const b of ordered)for(const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state] of b.rows){
   const secondary=b.platform==='GovernmentContracts.us'
   const identity=noticeKey(id,state,due,label)
-  if(secondary&&primary.has(identity))continue
+  const resolution=secondary?primary.resolve(identity,label):{}
+  if(resolution.target)continue
   if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
   const ref=byCode.get(code(id))
   // Shared portals can identify an agency by number instead of the tracker name.
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
   const compatible=ref&&compatibleBuyer({id,buyer,href:url,due,state},ref)
   const sameAgency=compatible&&!secondary&&code(buyer)
-  const p=(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||compatible&&sameDeadline)?ref:null)
+  const p=resolution.conflict?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||compatible&&sameDeadline)?ref:null)
   if(p)linked.add(p.id)
-  const key=p?p.id:secondary&&identity?'GC|'+identity:JSON.stringify([url,id,buyer])
+  const key=p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
-   phase:p?.stage==='Canceled'?'Removed':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
+   phase:p?.stage==='Canceled'?'Removed':resolution.conflict&&!removed?'Verify date':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

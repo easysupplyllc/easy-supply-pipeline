@@ -1,6 +1,6 @@
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {noticeKey,listingIdentity,civicPosting} from '../public/notice-key.js'
+import {noticeKey,listingIdentity,civicPosting,issuerIndex,secondaryKey} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {network} from './network.js'
@@ -38,8 +38,15 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   if(type)jobs.push({type,project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
  }
  const identity=(s,i)=>noticeKey(i.id,i.state||(s.key==='tx'?'TX':undefined),i.due,i.label)
- const primary=new Set(sources.filter(s=>s.key!=='gc').flatMap(s=>[...s.items,...(s.missing?.items||[])].map(i=>identity(s,i))).filter(Boolean))
- const mirrors=new Map(sources.filter(s=>s.key==='gc').flatMap(s=>s.items.map(i=>[identity(s,i),i.href])).filter(([k])=>k))
+ const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
+ for(const s of sources)if(s.key!=='gc'){
+  for(const i of [...(s.missing?.items||[]),...s.items])primary.add(identity(s,i),i)
+ }
+ for(const s of sources)if(s.key==='gc')for(const i of s.items){
+  const {target,yearPeer}=primary.resolve(identity(s,i),i.label)
+  if(yearPeer)yearChecks.set(yearPeer,{label:i.label,href:i.href})
+  if(target?.missingSince)mirrors.set(target,i.href)
+ }
  for(const s of sources){
   if(s.status!=='updated')issues.push(s.key+' '+s.status)
   if(s.limited)limited.push(s.key)
@@ -47,14 +54,15 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   rows+=s.read||0
   for(const i of [...s.items,...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation')continue
-   if(s.key==='gc'&&primary.has(identity(s,i)))continue
+   const match=s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
+   if(match.target||match.yearPeer&&yearChecks.has(match.yearPeer))continue
    if(i.due&&i.due<day){past++;continue}
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
    // Preserve existing receipt fingerprints. href already participates below.
-   const occurrence=s.key+'|'+listingIdentity(i)
+   const occurrence=s.key+'|'+(s.key==='gc'?secondaryKey(i):listingIdentity(i))
    if(seen.has(occurrence))continue
    seen.add(occurrence)
-   const p=recordFor(i,records)
+   const p=match.conflict?undefined:recordFor(i,records)
    const posting=civicPosting(i.href)
    const changed=(s.changes||[]).find(x=>{
     if(!x.revised.includes(i.id)&&!x.added.includes(i.id))return false
@@ -65,7 +73,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     known++
     if(!live.includes(p)||(!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue
    }
-   const type=i.missingSince?'missing':p?'recheck':!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   const type=i.missingSince?'missing':p?'recheck':match.conflict||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    const key=await fingerprint([id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at])
    const until=receipts[key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
@@ -77,7 +85,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     opening:i.opening,
     inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
    }:{}
-   jobs.push({type,key,fit,screeningRank,...listing,mirror:i.missingSince&&s.key!=='gc'?mirrors.get(identity(s,i)):undefined,note:screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   jobs.push({type,key,fit,screeningRank,...listing,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
  }
  const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??4)

@@ -1,4 +1,4 @@
-import {listingIdentity} from '../public/notice-key.js'
+import {listingIdentity,secondaryKey} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
 import countyBoards from './county-boards.json' with {type:'json'}
 import {listingBody,cooldown,paused,boardHealth,hostGate,hostFailure} from './feed-health.js'
@@ -314,7 +314,7 @@ export function combine(boards,now){
   s.changes.sort((a,b)=>b.at.localeCompare(a.at))
   if(s.key==='gc')s.items.sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
   if(s.key==='tx')reconcileTexas(s,boards.filter(b=>b.format==='tx'),now)
-  else s.items=[...new Map(s.items.map(i=>[s.key==='gc'?i.state+'|'+i.id:listingIdentity(i),i])).values()]
+  else s.items=[...new Map(s.items.map(i=>[s.key==='gc'?secondaryKey(i):listingIdentity(i),i])).values()]
  }
  return [...sources.values()]
 }

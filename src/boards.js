@@ -1,3 +1,4 @@
+import {secondaryKey} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
 import {pageLinks} from './esbd-pages.js'
 import {platform} from './platforms.js'
@@ -55,10 +56,11 @@ export function parseBoard(b,html,all=false,log){
    seenCivic.add(identity)
   }
   count++
-  if(b.format==='gc'&&rows.has(code))return
+  const rowKey=b.format==='gc'?secondaryKey(item):code
+  if(b.format==='gc'&&rows.has(rowKey))return
   if(log)raw.push(item)
   if(listingKeys)listingKeys.push([code,item.buyer])
-  if(all||groups.length)rows.set(b.format==='civic'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):code,item)
+  if(all||groups.length)rows.set(b.format==='civic'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
  else if(['erie','mobile'].includes(b.format))countyTable(b,html,add)
