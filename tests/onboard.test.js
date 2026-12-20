@@ -134,3 +134,30 @@ test('Freeborn non-calendar listings cannot inherit footer dates or unrelated ti
  assert.equal(read('1/4/2027 12:01 PM').close,'12:01 PM')
  assert.throws(()=>parseBoard(b,sample+'County has partnered with OpenGov and is excited to announce our transition'),/successor portal/)
 })
+test('county rotation retains unfiltered listings and checks a first posting after an empty seed',async()=>{
+ const {refresh,combine,boardSeed}=await import('../src/network.js')
+ for(const [fips,n] of [['39093',4],['39173',2],['13139',2],['47119',0]]){
+  const b=additions.boards.find(x=>x.fips===fips)
+  assert.equal(boardSeed[b.key].rows.length,n)
+  assert.deepEqual(countyFeeds.get(fips),[b.key])
+  assert.equal(combine([b],Date.parse(b.checked))[0].refreshed,0)
+  for(const row of boardSeed[b.key].rows){
+   assert.equal(row[2],b.name)
+   assert.ok(row[4].startsWith(b.url+'?bidID='))
+   assert.match(row[8],/^\d+:\d\d [AP]M$/)
+  }
+ }
+ const b=additions.boards.find(x=>x.fips==='47119')
+ let last=b
+ for(const [h,title] of [[8,'Paper towels'],[16,'Paper towels revised']]){
+  const now=new Date(Date.parse(b.checked)+h*3600000).toISOString()
+  const next=await refresh(b,last,now,async()=>new Response(html.replace('Page County, VA',b.name).replace('Interior painting',title)))
+  last={...b,...next}
+  const [s]=combine([last],Date.parse(now))
+  assert.equal(s.refreshed,1)
+  assert.equal(s.read,1)
+  assert.equal(s.health.condition,'current')
+ }
+ const hall=additions.boards.find(x=>x.fips==='13139')
+ assert.throws(()=>onboard([{...input,url:hall.url}],[],new Map()),/unsupported portal/)
+})

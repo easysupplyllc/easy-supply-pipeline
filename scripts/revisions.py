@@ -27,7 +27,13 @@ def matrix(folder,issuer):
     if issuer.get('inventoryChecked') is not True or not valid_hash(issuer.get('listingHash')):
         blockers.append('verify issuer inventory')
     ogs=manifest['page'].startswith('https://ogs.ny.gov/procurement/biddocument/')
-    if ogs:
+    civic='civicClose' in manifest
+    if civic:
+        if issuer.get('supplementsChecked') is not True:
+            blockers.append('verify issuer supplements')
+        if issuer.get('civicClose')!=manifest['civicClose']:
+            blockers.append('verify issuer deadline')
+    if ogs or civic:
         if not valid_hash(manifest.get('recheckedHash')) or manifest['recheckedHash']!=manifest.get('listingHash'):
             blockers.append('recheck issuer listing')
         expected=manifest.get('suggestedInventory',{}).get('references',[])
@@ -141,7 +147,7 @@ def matrix(folder,issuer):
     if removed and issuer.get('reviewedRemoved')!=sorted(removed):
         blockers.append('verify removed files')
     canonical=[event,key,issuer.get('listingHash'),sorted(rows,key=lambda r:r['id']),sorted(docs)]
-    if ogs or 'opening' in manifest:
+    if ogs or civic or 'opening' in manifest:
         canonical.append(issuer.get('deadlineEvidence'))
     revision=sha256(json.dumps(canonical,sort_keys=True).encode()).hexdigest()
     stale=[o['id'] for o in issuer.get('outputs',[]) if o.get('event')==event and

@@ -1,5 +1,5 @@
 """Private queue retrieval. python scripts/batch.py /tmp/private-dir < work-all.json
-Only configured public JAGGAER, IonWave, MCPS, Erie County and NY OGS notices. Review all results manually.
+Only configured public JAGGAER, IonWave, MCPS, Erie County, CivicEngage and NY OGS notices. Review all results manually.
 A NY OGS budget stop permits one later pass after cooldown within three hours.
 For each carried file, verify the current issuer alias and bytes independently.
 Only then supply verifiedContinuation in issuer.json with receipt (resumedFrom)
@@ -10,7 +10,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-import retrieve, ogs, mcps, subprocess
+import civic, retrieve, ogs, mcps, subprocess
 
 config = {b['key']: b for b in json.loads((Path(__file__).resolve().parents[1]/'src/platform-pages.json').read_text())}
 digest = lambda b: hashlib.sha256(b).hexdigest()
@@ -29,6 +29,8 @@ def erie_inventory(job,html):
 
 
 def route(job):
+    if civic.accepts(job):
+        return 'civic'
     b = config.get(job.get('feed'))
     code, page = job.get('id',''), job.get('href','')
     if (job.get('feed')=='county36029' and page==ERIE and job.get('type')=='verify date'
@@ -158,13 +160,20 @@ class Batch:
 
     def fetch_event(self,j,kind,folder,receipt):
         code,page=j['id'],j['href']
-        if page not in self.pages:
+        if kind=='civic':
+            self.pages[page]=self.get(page).decode('utf8')
+        elif page not in self.pages:
             if kind in ('nyogs','mcps','erie'):
                 self.pages[page]=self.get(page).decode('utf8')
             else:
                 self.pages[page]=retrieve.read(page,self.get).decode('utf8','replace')
         html=self.pages[page]
-        if kind=='erie':
+        if kind=='civic':
+            inventory=civic.inventory(j,html)
+            rows=inventory['references']
+            receipt.update({k:inventory[k] for k in ('listingHash','civicClose')})
+            links={r['locator']:r['id'] for r in rows}
+        elif kind=='erie':
             inventory=erie_inventory(j,html)
             rows=inventory['references']
             receipt.update({k:inventory[k] for k in ('listingHash','opening')})
@@ -203,6 +212,14 @@ class Batch:
             return path
 
         for n,(url,label) in enumerate(links.items(),1):
+            if kind=='civic':
+                row=rows[n-1]
+                data=self.get(url)
+                if row['extension'] and retrieve.format_of(data)!=row['extension']:
+                    raise ValueError('attachment type changed')
+                record(data,('Revision reference ' if row['revised'] else 'Document ')+str(n))
+                receipt['documents'][-1]['sourceId']=row['id']
+                continue
             if kind in ('mcps','erie'):
                 row=rows[n-1]
                 if kind=='erie':
@@ -247,6 +264,14 @@ class Batch:
             receipt['suggestedInventory']=dict(inventory,code=code,page=page,event=receipt['event'],
                 key=j['key'],inventoryChecked=False,deadlineChecked=False,
                 references=[dict(row,sha256=d['sha256']) for row,d in zip(rows,receipt['documents'],strict=True)])
+        if kind=='civic':
+            current=civic.inventory(j,self.get(page).decode('utf8'))
+            if current!=inventory:
+                raise ValueError('listing changed during retrieval')
+            receipt['recheckedHash']=current['listingHash']
+            receipt['suggestedInventory']=dict(inventory,code=code,page=page,event=receipt['event'],
+                key=j['key'],inventoryChecked=False,deadlineChecked=False,supplementsChecked=False,
+                references=[dict(row,sha256=d['sha256']) for row,d in zip(rows,receipt['documents'],strict=True)])
         if kind=='mcps':
             # Reconcile the issuer table again after the last attachment. No
             # auto-signoff of marketplace status, terms or supersession.
@@ -284,7 +309,7 @@ class Batch:
             if prior.get('key')==j['key'] and prior.get('next',0)>time.time():
                 if prior.get('error'):
                     continue
-                if before==prior and (kind!='nyogs' or before.get('recheckedHash')==before.get('listingHash')) and all(
+                if before==prior and (kind not in ('nyogs','civic') or before.get('recheckedHash')==before.get('listingHash')) and all(
                     re.fullmatch(r'[a-f0-9]{64}\.(?:pdf|xlsx|docx)',d['file']) and
                     (folder/d['file']).is_file() and (folder/d['file']).stat().st_size==d['size'] and
                     digest((folder/d['file']).read_bytes())==d['sha256'] for d in before['documents']):
@@ -322,7 +347,7 @@ class Batch:
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('root',type=Path)
-    parser.add_argument('--only',choices=['jaggaer','ion','nyogs','mcps','erie'])
+    parser.add_argument('--only',choices=['jaggaer','ion','nyogs','mcps','erie','civic'])
     parser.add_argument('--limit',type=int,choices=range(1,7),default=3)
     args=parser.parse_args()
     os.umask(0o077)

@@ -406,6 +406,66 @@
    "shard": 23,
    "read": 10,
    "items": []
+  },
+  {
+   "key": "county39093",
+   "name": "Lorain County, OH",
+   "state": "OH",
+   "url": "https://www.loraincountyohio.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T14:31:06.024Z",
+   "fips": "39093",
+   "sourceHash": "654e1ad207e5765aea462389963f734139c3789ab40a1b8c3a52c9acf4ad2447",
+   "slot": 3,
+   "shard": 23,
+   "read": 4,
+   "items": []
+  },
+  {
+   "key": "county39173",
+   "name": "Wood County, OH",
+   "state": "OH",
+   "url": "https://www.woodcountyohio.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T14:31:04.332Z",
+   "fips": "39173",
+   "sourceHash": "bbab3116848eeaa850ff71d8caa68c3c20003dca84d95dafb9d9efcd8ce1f76b",
+   "slot": 4,
+   "shard": 25,
+   "read": 2,
+   "items": []
+  },
+  {
+   "key": "county13139",
+   "name": "Hall County, GA",
+   "state": "GA",
+   "url": "https://www.hallcounty.org/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T14:31:07.768Z",
+   "fips": "13139",
+   "sourceHash": "6254bb9c9d7eb3c7bce05d1d368b2fd51a0ad92d122ecbc35dd73ec96833c5f2",
+   "slot": 6,
+   "shard": 25,
+   "read": 2,
+   "items": []
+  },
+  {
+   "key": "county47119",
+   "name": "Maury County, TN",
+   "state": "TN",
+   "url": "https://www.maurycounty-tn.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T14:31:54.296Z",
+   "fips": "47119",
+   "sourceHash": "6c6fdd6d96fb51f4d545ade4481630c7a722c467f117c78849c53206adeb810c",
+   "slot": 7,
+   "shard": 19,
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -1149,6 +1209,117 @@
      ""
     ]
    ],
+   "omitted": 0
+  },
+  "county39093": {
+   "checked": "2026-12-20T14:31:06.024Z",
+   "rows": [
+    [
+     "1-11-27",
+     "Butternut Ridge Rd Bridge #0542 Deck Rehabilitation",
+     "Lorain County, OH",
+     "2027-01-11",
+     "https://www.loraincountyohio.gov/bids.aspx?bidID=203",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ],
+    [
+     "1-6-27",
+     "Ludwig Ditch Restoration",
+     "Lorain County, OH",
+     "2027-01-06",
+     "https://www.loraincountyohio.gov/bids.aspx?bidID=202",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ],
+    [
+     "1-29-27",
+     "RFQ Employee Benefits Consulting & Brokerage Services",
+     "Lorain County, OH",
+     "2027-01-29",
+     "https://www.loraincountyohio.gov/bids.aspx?bidID=204",
+     0,
+     "",
+     "",
+     "4:00 PM"
+    ],
+    [
+     "SOQ Guidelines 2026",
+     "SOQ Guidelines 2026",
+     "Lorain County, OH",
+     "2026-12-31",
+     "https://www.loraincountyohio.gov/bids.aspx?bidID=164",
+     0,
+     "",
+     "",
+     "11:59 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county39173": {
+   "checked": "2026-12-20T14:31:04.332Z",
+   "rows": [
+    [
+     "26-01432",
+     "Wood County Dunbridge Road Office Building Upgrade Project",
+     "Wood County, OH",
+     "2027-01-06",
+     "https://www.woodcountyohio.gov/bids.aspx?bidID=76",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ],
+    [
+     "26-01431",
+     "Wood County Juvenile Court Detention Center- Heat Pump Project",
+     "Wood County, OH",
+     "2026-12-23",
+     "https://www.woodcountyohio.gov/bids.aspx?bidID=75",
+     0,
+     "",
+     "",
+     "2:30 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county13139": {
+   "checked": "2026-12-20T14:31:07.768Z",
+   "rows": [
+    [
+     "47-021",
+     "Construction Manager at Risk for the Judicial Complex Expansion",
+     "Hall County, GA",
+     "2027-01-22",
+     "https://www.hallcounty.org/bids.aspx?bidID=1134",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ],
+    [
+     "029-47",
+     "Demand Services for On-Call Aggregate Materials Suppliers",
+     "Hall County, GA",
+     "2026-12-31",
+     "https://www.hallcounty.org/bids.aspx?bidID=1135",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county47119": {
+   "checked": "2026-12-20T14:31:54.296Z",
+   "rows": [],
    "omitted": 0
   }
  }

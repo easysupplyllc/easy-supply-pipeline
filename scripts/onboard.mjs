@@ -17,7 +17,7 @@ const countyHosts=new Map([
  ['www.alleganygov.org','24001'],['www.burkenc.org','37023'],
  ['www.hokecounty.net','37093'],['www.washingtongov.org','39167'],
  ['www.fultoncountyoh.com','39051'],['www.clearcreekcounty.us','08019'],
- ['www.co.calumet.wi.us','55015']
+ ['www.co.calumet.wi.us','55015'],['www.hallcounty.org','13139']
 ])
 function portal(url){
  const u=new URL(url)
