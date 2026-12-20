@@ -26,6 +26,18 @@ def matrix(folder,issuer):
         blockers.append('withdrawn' if issuer.get('status')=='withdrawn' else 'verify status')
     if issuer.get('inventoryChecked') is not True or not valid_hash(issuer.get('listingHash')):
         blockers.append('verify issuer inventory')
+    ogs=manifest['page'].startswith('https://ogs.ny.gov/procurement/biddocument/')
+    if ogs:
+        if not valid_hash(manifest.get('recheckedHash')) or manifest['recheckedHash']!=manifest.get('listingHash'):
+            blockers.append('recheck issuer listing')
+        expected=manifest.get('suggestedInventory',{}).get('references',[])
+        def routes(rows):
+            return {r['id']:(r.get('locator'),r.get('kind'),r.get('revised'),r.get('extension')) for r in rows}
+        if not expected or routes(expected)!=routes(issuer.get('references',[])):
+            blockers.append('verify issuer file links')
+        if (issuer.get('deadlineChecked') is not True or not isinstance(issuer.get('deadlineEvidence'),str)
+                or not issuer['deadlineEvidence'].strip()):
+            blockers.append('verify issuer deadline')
     if 'opening' in manifest:
         # A published opening time never establishes a response deadline.
         if (issuer.get('opening')!=manifest['opening'] or issuer.get('deadlineChecked') is not True
@@ -129,6 +141,8 @@ def matrix(folder,issuer):
     if removed and issuer.get('reviewedRemoved')!=sorted(removed):
         blockers.append('verify removed files')
     canonical=[event,key,issuer.get('listingHash'),sorted(rows,key=lambda r:r['id']),sorted(docs)]
+    if ogs or 'opening' in manifest:
+        canonical.append(issuer.get('deadlineEvidence'))
     revision=sha256(json.dumps(canonical,sort_keys=True).encode()).hexdigest()
     stale=[o['id'] for o in issuer.get('outputs',[]) if o.get('event')==event and
            (blockers or o.get('revision')!=revision)]

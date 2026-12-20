@@ -86,7 +86,7 @@ def continuation(folder,receipt,rows):
     if archive.is_symlink() or load(archive)!=prior:
         raise ValueError('missing original receipt')
     docs=prior['documents']
-    if not docs or len(docs)>=len(rows):
+    if not docs or len(docs)>len(rows):
         return {}
     if [d['sourceId'] for d in docs]!=[row['id'] for row in rows[:len(docs)]]:
         raise ValueError('inventory changed')
@@ -222,6 +222,8 @@ class Batch:
                 old=previous.get(row['id'])
                 carry=old is not None and not row['revised'] and row['kind']!='notice'
                 data=cached_bytes(folder,old) if carry else ogs.read_file(url,code,self.get)
+                if retrieve.format_of(data)!=row['extension']:
+                    raise ValueError('attachment type changed')
                 if old and digest(data)!=old['sha256']:
                     raise ValueError('revision changed between passes')
                 record(data,('Revision reference ' if row['revised'] else 'Document ')+str(n))
@@ -254,8 +256,11 @@ class Batch:
                 key=j['key'],inventoryChecked=False,marketplaceChecked=False,
                 references=[dict(row,sha256=d['sha256']) for row,d in zip(rows,receipt['documents'],strict=True)])
         if kind=='nyogs':
-            if previous and digest(self.get(page))!=receipt['listingHash']:
+            # Recheck even on a single pass. The final GET shares the same
+            # budget and host hold as the files, including on continuation.
+            if digest(self.get(page))!=receipt['listingHash']:
                 raise ValueError('listing changed during retrieval')
+            receipt['recheckedHash']=receipt['listingHash']
             receipt['suggestedInventory']=ogs.references(receipt,html)
 
     def run(self,work,limit=3,only=None):
@@ -279,7 +284,7 @@ class Batch:
             if prior.get('key')==j['key'] and prior.get('next',0)>time.time():
                 if prior.get('error'):
                     continue
-                if before==prior and all(
+                if before==prior and (kind!='nyogs' or before.get('recheckedHash')==before.get('listingHash')) and all(
                     re.fullmatch(r'[a-f0-9]{64}\.(?:pdf|xlsx|docx)',d['file']) and
                     (folder/d['file']).is_file() and (folder/d['file']).stat().st_size==d['size'] and
                     digest((folder/d['file']).read_bytes())==d['sha256'] for d in before['documents']):

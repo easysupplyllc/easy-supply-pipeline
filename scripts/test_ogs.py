@@ -53,10 +53,16 @@ class Inventory(unittest.TestCase):
             self.assertEqual(refs,ogs.references(m,html))
             folder=root/m['event']
             self.assertIn('verify issuer inventory',matrix(folder,refs)['blockers'])
-            refs.update(status='open',inventoryChecked=True)
+            refs.update(status='open',inventoryChecked=True,deadlineChecked=True,deadlineEvidence='Notice p. 1')
             for r in refs['references']:r['controlling']=True
             self.assertFalse(matrix(folder,refs)['blockers'])
+            self.assertEqual(calls[-1],page)
+            self.assertIn('verify issuer deadline',matrix(folder,dict(refs,deadlineChecked=False))['blockers'])
+            self.assertNotEqual(matrix(folder,refs)['revision'],matrix(folder,dict(refs,deadlineEvidence='Update p. 2'))['revision'])
             a,b=refs['references']
+            for override in [dict(kind='notice'),dict(locator=page),dict(revised=False),dict(extension='xlsx')]:
+                changed=dict(refs,references=[dict(a,**override),b])
+                self.assertIn('verify issuer file links',matrix(folder,changed)['blockers'])
             a['sha256'],b['sha256']=b['sha256'],a['sha256']
             self.assertIn('reference does not match source',matrix(folder,refs)['blockers'])
             refs['listingHash']='0'*64
@@ -141,7 +147,7 @@ class Inventory(unittest.TestCase):
                 self.assertEqual(len(m['documents']),20)
                 self.assertEqual(m['status'],'new')
                 refs=m['suggestedInventory']
-                refs.update(status='open',inventoryChecked=True)
+                refs.update(status='open',inventoryChecked=True,deadlineChecked=True,deadlineEvidence='Notice p. 1')
                 for r in refs['references']:r['controlling']=True
                 verify='verify carried files at issuer'
                 self.assertEqual(matrix(folder,refs)['blockers'],[verify])
@@ -156,3 +162,53 @@ class Inventory(unittest.TestCase):
                 self.assertIn('missing continuation receipt',matrix(folder,refs)['blockers'])
                 carried.popitem()
                 self.assertIn(verify,matrix(folder,refs)['blockers'])
+
+    @patch('batch.time.sleep')
+    def test_first_pass_recheck_and_declared_format(self,_):
+        for case in ('change','deny','format','second link','fake link'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                calls=[]
+                def get(url):
+                    calls.append(url)
+                    if url!=page:
+                        return b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+                    if case=='format':return html.replace('PDF','EXCEL').encode()
+                    if case=='second link':return html.replace('</a>',"</a><a href='/extra'>File</a>").encode()
+                    if case=='fake link':return html.replace('href','data-href').encode()
+                    if calls.count(page)==1:return html.encode()
+                    if case=='deny':raise HTTPError(url,429,'slow',{},None)
+                    return (html+' new addendum').encode()
+                batch=Batch(root,get)
+                result,=batch.run(dict(jobs=[job],issues=[]))
+                self.assertEqual(result['status'],'incomplete')
+                self.assertNotIn('suggestedInventory',result)
+                self.assertFalse((root/result['event']/'manifest.json').exists())
+                if case=='deny':self.assertIn('ogs.ny.gov',batch.retry)
+
+    @patch('batch.time.sleep')
+    def test_last_request_is_budgeted_and_can_resume(self,_):
+        large=html.replace('(2)','(18)').replace('</table>',''.join(
+            row.format('attachment-'+str(n)) for n in range(1,17))+'</table>')
+        def get(url):
+            if url==page:return large.encode()
+            if url.startswith(ogs.origin+'/bid-') and not url.endswith('attachment-16'):
+                dest=target.replace('p1_update',url.split('12345-')[1])
+                raise HTTPError(url,301,'Redirect',{'Location':dest},None)
+            return b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            work=dict(jobs=[job],issues=[])
+            first=Batch(root,get)
+            a,=first.run(work)
+            self.assertEqual(first.requests,36)
+            self.assertEqual(len(a['documents']),18)
+            self.assertTrue(a['budgetStop'])
+            self.assertFalse((root/a['event']/'manifest.json').exists())
+            second=Batch(root,get)
+            with patch('batch.time.time',return_value=a['next']+1):
+                b,=second.run(work)
+            self.assertEqual(second.requests,6)
+            self.assertEqual(b['recheckedHash'],b['listingHash'])
+            self.assertEqual(b['status'],'new')
+            self.assertIn('verify carried files at issuer',matrix(root/a['event'],b['suggestedInventory'])['blockers'])
