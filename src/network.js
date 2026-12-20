@@ -74,7 +74,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
   if(res.status===304&&conditional){
-   return {...prev,checked:at,attempted:at,unchanged:true,missing:retain(prev.missing,prev,prev,at)}
+   return remember(b,prev,{...prev,checked:at,attempted:at,unchanged:true,missing:retain(prev.missing,prev,prev,at)})
   }
   let body=await listingBody(res,diagnostic)
   if(b.format==='ion'&&!directGrid(b)){
@@ -99,7 +99,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    result.downloaded=at
   }
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
-  return result
+  return remember(b,prev,result)
  }catch(e){
   const failure=/^(HTTP \d+|large|layout|capacity|challenge|login|successor portal)$/.test(e.message)?e.message:e.name==='SyntaxError'?'layout':'unavailable'
   if(failure==='unavailable'&&['request','body'].includes(diagnostic.stage)){
@@ -236,6 +236,61 @@ export async function scheduleBoards(env,core=[],refreshCore){
 // separately from eligible rows. Never project a total beyond the sample.
 const sample=slots.filter(b=>b.format==='tx')
 const pageNumber=b=>Number(new URL(b.url).searchParams.get('page')||1)
+// Keep one prior scheduled observation, never a chain or extra request.
+// A missed rotation or capacity limit costs diagnostics, not a listing.
+function remember(b,prev,result){
+ if(b.format!=='tx')return result
+ delete result.priorSample
+ if(prev&&prev.attempted===prev.checked&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
+   Math.floor(Date.parse(result.checked)/3600000)-Math.floor(Date.parse(prev.checked)/3600000)===8){
+  result.priorSample={listingKeys:prev.listingKeys,read:prev.read,listed:prev.listed,checked:prev.checked}
+  if(new TextEncoder().encode(JSON.stringify(result)).length>115000)delete result.priorSample
+ }
+ return result
+}
+function rotationDrift(byNumber,end){
+ const gaps=[],before=new Map(),after=new Map()
+ function add(map,b,n){
+  for(const key of b.listingKeys){
+   const id=JSON.stringify(key)
+   if(!map.has(id))map.set(id,new Set())
+   map.get(id).add(n)
+  }
+ }
+ for(let n=1;n<=end;n++){
+  const b=byNumber.get(n),p=b.priorSample
+  if(!dueAt(b,Math.floor(Date.parse(b.checked)/3600000))||!p||!identifiedPage(p)||!identifiedPage(b)||!Number.isSafeInteger(p.listed)||p.listed<Math.max(1,p.read)||
+   Math.floor(Date.parse(b.checked)/3600000)-Math.floor(Date.parse(p.checked)/3600000)!==8){
+   gaps.push(n);continue
+  }
+  if([p,b].some(row=>new Set(row.listingKeys.map(k=>JSON.stringify(k))).size!==row.read)){
+   gaps.push(n);continue
+  }
+  add(before,p,n);add(after,b,n)
+ }
+ if(gaps.length)return {comparable:false,gaps}
+ const hours=[...byNumber.values()].map(b=>Math.floor(Date.parse(b.checked)/3600000))
+ if(Math.max(...hours)-Math.min(...hours)>7)return {comparable:false,reason:'mixed rotations'}
+ let entered=0,left=0,moved=0,repeatedBoth=0,tailIn=0,tailOut=0
+ const recurring=new Set()
+ for(const [id,pages] of after){
+  const old=before.get(id)
+  if(!old)entered++
+  else if(![...pages].some(n=>old.has(n)))moved++
+  if(pages.has(end)&&!old?.has(end))tailIn++
+  if(pages.size>1&&old?.size>1){
+   repeatedBoth++
+   const shared=[...pages].filter(n=>old.has(n))
+   if(shared.length>1)for(const n of shared)recurring.add(n)
+  }
+ }
+ for(const [id,pages] of before){
+  if(!after.has(id))left++
+  if(pages.has(end)&&!after.get(id)?.has(end))tailOut++
+ }
+ return {comparable:true,entered,left,moved,repeatedBoth,recurringPages:[...recurring].sort((a,b)=>a-b),
+  tailIn,tailOut,tailListedDelta:byNumber.get(end).listed-byNumber.get(end).priorSample.listed}
+}
 function texasWindow(pages,now){
  const end=Math.max(...sample.map(pageNumber))
  const byNumber=new Map(pages.map(b=>[pageNumber(b),b]))
@@ -275,7 +330,8 @@ function texasWindow(pages,now){
   }
   if(repeated)overlap.push({page:n,repeated,distinct:ids.size})
  }
- return {end,missing,unavailable,unmeasured,measured,tail,overlap,navigation}
+ const drift=missing.length||unavailable.length||unmeasured.length?{comparable:false,reason:'incomplete window'}:rotationDrift(byNumber,end)
+ return {end,missing,unavailable,unmeasured,measured,tail,overlap,navigation,drift}
 }
 function identifiedPage(b){
  return Array.isArray(b.listingKeys)&&b.listingKeys.length===b.read&&
