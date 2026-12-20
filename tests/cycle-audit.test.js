@@ -87,3 +87,49 @@ test('host history deduplicates evidence, groups attempts by tick and separates 
  assert.throws(()=>hostIncidents([{...first,failuresByPage:[{key:'unknown'}]}]),/Unmatched/)
  assert.throws(()=>hostIncidents([{...other,failuresByPage:[{key:other.key,host}]}]),/Ambiguous/)
 })
+
+import {cycleWindow} from '../scripts/cycle-window.mjs'
+const savedAt='2026-12-20T12:30:00.000Z',readAt='2026-12-20T13:30:00.000Z'
+const priorAttempt='2026-12-20T04:47:12.000Z'
+function samples(before){
+ const t=before?priorAttempt:stamp
+ const h={condition:'current',host:'example.org',lastAttempt:t,lastSuccess:t,stale:false,
+  manualHold:false,retryAt:null,nextCheck:before?tick:'2026-12-20T20:47:00.000Z'}
+ const page=(key,page)=>({key,health:{...h},page,identified:before,measured:true})
+ return [{...ok,url:'https://example.org/',health:h,referral:'https://buyer.example/',originVerified:true},
+  {...ok,key:'tx',url:'https://example.org/list',pages:2,health:h,observations:[page('a',1),page('b',2)]}]
+}
+test('rolling page evidence survives a private checkpoint and agrees with full adjacent captures',()=>{
+ const before=samples(true),after=samples(false)
+ const {window}=cycleWindow(before,savedAt)
+ assert.equal(window.count,3)
+ assert.equal(window.tick,tick)
+ after[1].observations.reverse()
+ const check=cycleWindow(after,readAt,JSON.parse(JSON.stringify(window)))
+ assert.deepEqual(check.audit,auditTick(tick,before,after).pageAudit)
+ assert.equal(check.audit.rotation.healthy.length,3)
+ assert.equal(check.audit.sampling.identified.lost.length,2)
+ assert.equal(cycleWindow(before,'2026-12-20T12:40:00.000Z',window).status,'same interval')
+ assert.equal(cycleWindow(after,'2026-12-20T13:47:00.000Z',window).status,'skipped interval')
+ for(const change of [{count:2},{at:tick},{sha256:'x'},{gzip:'x'},{tick:stamp}])
+  assert.throws(()=>cycleWindow(after,readAt,{...window,...change}))
+ assert.throws(()=>cycleWindow(after,savedAt))
+ assert.throws(()=>cycleWindow(before,readAt))
+ assert.throws(()=>cycleWindow(before,savedAt,window))
+})
+test('changed origins, unverified successors and attempts during a hold earn no second cycle',()=>{
+ const before=samples(true),after=samples(false)
+ const run=()=>cycleWindow(after,readAt,cycleWindow(before,savedAt).window).audit
+ after[0].referral='https://other.example/'
+ after[1].observations[0].health.host='different.example'
+ before[1].observations[1].health.retryAt=readAt
+ const r=run()
+ assert.deepEqual(r.changed,['one','tx/a'])
+ assert.deepEqual(r.holdViolations,['tx/b'])
+ assert.deepEqual(r.healthy,[])
+ after[0].referral=before[0].referral
+ after[0].originVerified=false
+ assert.deepEqual(run().healthy,[])
+ after[1].failuresByPage=[{key:'absent'}]
+ assert.throws(run,/Unmatched/)
+})

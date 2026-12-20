@@ -17,13 +17,15 @@ function index(data){
  if(!result.size)throw Error('No coverage groups')
  return result
 }
-const fresh=row=>row.status==='updated'&&['current','empty'].includes(row.health.condition)&&!row.health.stale
-function expand(data){
+const fresh=row=>row.originVerified!==false&&row.status==='updated'&&['current','empty'].includes(row.health.condition)&&!row.health.stale
+export function expand(data){
  const pages=[]
  for(const group of data){
   if(group.pages===1){pages.push(group);continue}
   if(!Array.isArray(group.observations)||group.observations.length!==group.pages)
    throw Error('Missing individual observations')
+  const keys=new Set(group.observations.map(o=>o.key))
+  if(group.failuresByPage?.some(f=>!keys.has(f.key)))throw Error('Unmatched failure')
   for(const {key,health,page,identified,measured,navigation} of group.observations){
    if(!key||!health||!health.host)throw Error('Invalid page observation')
    const ok=['current','empty'].includes(health.condition)&&!health.stale
@@ -34,7 +36,7 @@ function expand(data){
       f.condition!==health.condition||f.lastAttempt!==health.lastAttempt))
     throw Error('Ambiguous page failure')
    const sample=group.key==='tx'?{identified,measured,navigation}:undefined
-   pages.push({key:group.key+'/'+key,health,failuresByPage:errors,sample,url:JSON.stringify([group.url,health.host,page]),
+   pages.push({key:group.key+'/'+key,health,referral:group.referral,originVerified:group.originVerified,failuresByPage:errors,sample,url:JSON.stringify([group.url,health.host,page]),
     pages:1,status:ok?'updated':'failed',refreshed:ok?1:0})
   }
  }
@@ -46,7 +48,7 @@ export function auditTick(tick,before,after){
   result.pageAudit=compareTick(tick,expand(before),expand(after))
  return result
 }
-function compareTick(tick,before,after){
+export function compareTick(tick,before,after){
  const start=Date.parse(tick)
  if(!Number.isFinite(start)||new Date(start).toISOString()!==tick||!tick.endsWith(':47:00.000Z'))
   throw Error('Expected scheduled UTC tick')
@@ -58,7 +60,7 @@ function compareTick(tick,before,after){
   const b=next.get(key)
   const due=a.health.nextCheck===tick
   if(due)out.expected++
-  if(!b||b.url!==a.url||a.pages!==b.pages){
+  if(!b||b.url!==a.url||b.referral!==a.referral||b.health.host!==a.health.host||a.pages!==b.pages){
    out.changed.push(key)
    continue
   }
@@ -86,7 +88,8 @@ function compareTick(tick,before,after){
    }
   }
   if(b.pages>1){out.aggregated.push({key,pages:b.pages,refreshed:b.refreshed,conditions:b.pageConditions});continue}
-  const success=fresh(b)&&Date.parse(b.health.lastSuccess)===at&&b.refreshed===1
+  // An anomalous attempt during a hold must not earn coverage credit.
+  const success=!out.holdViolations.includes(key)&&fresh(b)&&Date.parse(b.health.lastSuccess)===at&&b.refreshed===1
   const last=Date.parse(a.health.lastAttempt)
   // A rotation is eight UTC ticks. Neither a seed nor a recent attempt
   // outside the matching slot counts as a previous successful cycle.
