@@ -42,3 +42,22 @@ test('only corresponding pages can earn two successful rotations or report a reg
  assert.throws(()=>auditTick(tick,a,[{...b[0],observations:[]}]))
  assert.throws(()=>auditTick(tick,a,group([...b[0].observations,b[0].observations[0]])))
 })
+test('sparse transport failures belong to the exact page and attempt, with separate sample deltas',()=>{
+ const group=(at,failuresByPage=[])=>[{...ok,key:'tx',pages:3,failuresByPage,
+  observations:['a','b','c'].map((key,i)=>{
+   const failed=at===stamp&&key!=='b'
+   return {key,page:i+1,identified:!failed,measured:key==='b'&&at===stamp,
+    navigation:at===stamp?true:undefined,health:{host:'example.org',nextCheck:tick,
+     condition:failed?'transient':'current',lastAttempt:at,lastSuccess:failed?null:at}}
+  })}]
+ const before=group('2026-12-20T04:47:52Z')
+ const error=(key,transport)=>({key,host:'example.org',condition:'transient',lastAttempt:stamp,
+  diagnostic:{stage:'request',transport,duration:'15s+'}})
+ const a=error('a','timeout'),c=error('c','unknown')
+ const run=errors=>auditTick(tick,before,group(stamp,errors)).pageAudit
+ assert.deepEqual(run([c,a]).failed.map(f=>[f.key,f.diagnostic]),[['tx/a',a.diagnostic],['tx/c',c.diagnostic]])
+ assert.equal(run([c]).failed[0].diagnostic,undefined)
+ assert.deepEqual(run([a,c]).sampling,{identified:{gained:[],lost:['tx/a','tx/c']},measured:{gained:['tx/b'],lost:[]}})
+ for(const errors of [[a,a],[{...c,host:'other'}],[{...a,lastAttempt:tick}],[{...a,key:'b'}]])
+  assert.throws(()=>run(errors),/Ambiguous/)
+})

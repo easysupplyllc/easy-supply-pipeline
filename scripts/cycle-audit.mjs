@@ -24,10 +24,17 @@ function expand(data){
   if(group.pages===1){pages.push(group);continue}
   if(!Array.isArray(group.observations)||group.observations.length!==group.pages)
    throw Error('Missing individual observations')
-  for(const {key,health,page} of group.observations){
+  for(const {key,health,page,identified,measured,navigation} of group.observations){
    if(!key||!health||!health.host)throw Error('Invalid page observation')
    const ok=['current','empty'].includes(health.condition)&&!health.stale
-   pages.push({key:group.key+'/'+key,health,url:JSON.stringify([group.url,health.host,page]),
+   // A grouped feed's failures are sparse and may be in a different
+   // order. Never attribute a sibling's transport error to this page.
+   const errors=(group.failuresByPage||[]).filter(f=>f.key===key)
+   if(errors.length>1||errors.some(f=>ok||f.host!==health.host||
+      f.condition!==health.condition||f.lastAttempt!==health.lastAttempt))
+    throw Error('Ambiguous page failure')
+   const sample=group.key==='tx'?{identified,measured,navigation}:undefined
+   pages.push({key:group.key+'/'+key,health,failuresByPage:errors,sample,url:JSON.stringify([group.url,health.host,page]),
     pages:1,status:ok?'updated':'failed',refreshed:ok?1:0})
   }
  }
@@ -68,6 +75,16 @@ function compareTick(tick,before,after){
    continue
   }
   out.observed++
+  // Compare only newly observed pages. Missing metadata is unknown,
+  // never a gain, a loss or evidence that a sample covers the board.
+  if(a.sample&&b.sample){
+   for(const k of ['identified','measured','navigation']){
+    const prev=a.sample[k],next=b.sample[k]
+    if(typeof prev!=='boolean'||typeof next!=='boolean'||prev===next)continue
+    const delta=(out.sampling??={})[k]??={gained:[],lost:[]}
+    delta[next?'gained':'lost'].push(key)
+   }
+  }
   if(b.pages>1){out.aggregated.push({key,pages:b.pages,refreshed:b.refreshed,conditions:b.pageConditions});continue}
   const success=fresh(b)&&Date.parse(b.health.lastSuccess)===at&&b.refreshed===1
   const last=Date.parse(a.health.lastAttempt)
