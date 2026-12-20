@@ -391,6 +391,21 @@
    "slot": 1,
    "read": 3,
    "items": []
+  },
+  {
+   "key": "county27047",
+   "name": "Freeborn County, MN",
+   "state": "MN",
+   "url": "https://www.freeborncountymn.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T13:42:52.380Z",
+   "fips": "27047",
+   "sourceHash": "7fbfcbdac83a9aa9420e1dfe071ad0926f89bca193c1d15d8f1b26a3d5c256d9",
+   "slot": 2,
+   "shard": 23,
+   "read": 10,
+   "items": []
   }
  ],
  "seed": {
@@ -1012,6 +1027,122 @@
      "Monroe County, NY",
      "",
      "https://www2.monroecounty.gov/bid/list/publicsp",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county27047": {
+   "checked": "2026-12-20T13:42:52.380Z",
+   "rows": [
+    [
+     "269956",
+     "2026 Freeborn County Bridge Replacements",
+     "Freeborn County, MN",
+     "",
+     "https://www.freeborncountymn.gov/bids.aspx?bidID=49",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260000",
+     "2026 Freeborn County Seasonal Bids",
+     "Freeborn County, MN",
+     "",
+     "https://www.freeborncountymn.gov/bids.aspx?bidID=42",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "264646",
+     "CP 026-CPR-046 CSAH 46 Concrete Panel Rehab",
+     "Freeborn County, MN",
+     "",
+     "https://www.freeborncountymn.gov/bids.aspx?bidID=50",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "269999",
+     "CP 026-LINE-999 Culvert Lining and Cleaning in Freeborn County, MN",
+     "Freeborn County, MN",
+     "",
+     "https://www.freeborncountymn.gov/bids.aspx?bidID=45",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260002",
+     "CP 026-M-002 Road Striping in Freeborn County, MN",
+     "Freeborn County, MN",
+     "",
+     "https://www.freeborncountymn.gov/bids.aspx?bidID=43",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260004",
+     "CP 026-M-004 Applying Magnesium Chloride in Freeborn County, MN",
+     "Freeborn County, MN",
+     "",
+     "https://www.freeborncountymn.gov/bids.aspx?bidID=44",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260001",
+     "CP 026-SEAL-022 (Low) Chip Sealing in Freeborn County, MN",
+     "Freeborn County, MN",
+     "",
+     "https://www.freeborncountymn.gov/bids.aspx?bidID=46",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "269002",
+     "SAP 024-590-002 (Low SP/SAP) Songbird Trail",
+     "Freeborn County, MN",
+     "",
+     "https://www.freeborncountymn.gov/bids.aspx?bidID=51",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260119",
+     "SAP 024-601-019 (Low) 2026 Paving in Freeborn County, MN",
+     "Freeborn County, MN",
+     "",
+     "https://www.freeborncountymn.gov/bids.aspx?bidID=48",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "233526",
+     "SP 024-070-034 (SAP 024-635-026) Paving on CSAH 35",
+     "Freeborn County, MN",
+     "",
+     "https://www.freeborncountymn.gov/bids.aspx?bidID=47",
      0,
      "",
      "",

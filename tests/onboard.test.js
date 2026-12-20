@@ -119,3 +119,18 @@ test('county scope survives encoded apostrophes and noncalendar close fields',()
  const ottawa=additions.seed.county39123
  assert.ok(ottawa.rows.length>0&&ottawa.rows.every(row=>row[3]===''&&row[5]===0))
 })
+test('Freeborn non-calendar listings cannot inherit footer dates or unrelated times',()=>{
+ const b=additions.boards.find(b=>b.fips==='27047')
+ assert.equal(b.read,10)
+ assert.ok(additions.seed[b.key].rows.every(r=>!r[3]&&!r[8]))
+ const sample=html.replace('Page County, VA',b.name)+'<span>Meeting 2/3/2027 2:00 PM</span>'
+ const read=s=>parseBoard(b,sample.replace('1/4/2027 11:00 AM',s),true).items[0]
+ for(const close of ['Upon Contract','TBD','2/29/2027 1:00 PM','']){
+  assert.equal(read(close).due,null)
+  assert.equal(read(close).close,'')
+ }
+ assert.equal(read('1/4/2027').due,'2027-01-04')
+ assert.equal(read('1/4/2027').close,'')
+ assert.equal(read('1/4/2027 12:01 PM').close,'12:01 PM')
+ assert.throws(()=>parseBoard(b,sample+'County has partnered with OpenGov and is excited to announce our transition'),/successor portal/)
+})

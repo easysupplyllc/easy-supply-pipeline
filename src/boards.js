@@ -107,7 +107,7 @@ export function parseBoard(b,html,all=false,log){
   }
  }else if(b.format==='civic'){
   if(b.fips&&!countyTitle(b,html))throw Error('layout')
-  if(/all new bids[^<]{0,60}platform: procurenow|partnered with opengov-procurement and is transitioning|new eprocurement portal|has (?:moved|transitioned) to (?:a new )?(?:eprocurement|opengov)/i.test(html))throw Error('successor portal')
+  if(/all new bids[^<]{0,60}platform: procurenow|partnered with opengov(?:-procurement)?[^<]{0,70}transition|new eprocurement portal|has (?:moved|transitioned) to (?:a new )?(?:eprocurement|opengov)/i.test(html))throw Error('successor portal')
   const parts=html.split(/class="bidTitle"/i).slice(1)
   if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw Error('layout')
   for(const x of parts){
@@ -115,9 +115,12 @@ export function parseBoard(b,html,all=false,log){
    const status=clean(x.split(/class="bidStatus"/i)[1]).slice(0,180)
    if(!a||!status.includes('Closes:'))throw Error('layout')
    if(!/Closes:\s*Open\b/i.test(status))continue
-   if(!day(status)&&/Bid Opening:?\s*\d{1,2}\/\d{1,2}\/(?:20)?(?:1\d|2[0-5])\b/i.test(clean(x.split('class="bidStatus"')[0])))continue
+   // Never borrow dates or times from a following meeting, script or footer.
+   const field=status.match(/Closes:\s*Open\s+(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))\b(?:\s+((?:1[0-2]|0?[1-9]):[0-5]\d\s*[AP]M)\b)?/i)
+   const due=field?day(field[1]):null
+   if(!due&&/Bid Opening:?\s*\d{1,2}\/\d{1,2}\/(?:20)?(?:1\d|2[0-5])\b/i.test(clean(x.split('class="bidStatus"')[0])))continue
    const code=clean(x.match(/Bid No\.<\/strong>([^<]+)/i)?.[1]).replace(/^Ref\.\s*#?/i,'')
-   add(code||b.key+'-'+a[1],a[2],day(status),'/bids.aspx?bidID='+a[1],null,null,status.match(/\d+:\d+\s*[AP]M/i)?.[0])
+   add(code||b.key+'-'+a[1],a[2],due,'/bids.aspx?bidID='+a[1],null,null,due?field[2]:undefined)
   }
   
  }else if(b.format==='nyogs'){
