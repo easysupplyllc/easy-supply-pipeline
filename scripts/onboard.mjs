@@ -7,12 +7,12 @@ import counties from '../src/counties.json' with {type:'json'}
 import {placeCounty,verifyRotation} from './rotation.mjs'
 import {slots} from '../src/network.js'
 import {countyCode,countyFeeds} from '../src/jurisdictions.js'
-import {parseBoard} from '../src/boards.js'
+import {parseBoard,countyTitle} from '../src/boards.js'
 import {register} from '../src/register.js'
 
-const normalize=s=>s.replaceAll('&#39;',"'").replace(/\s+/g,' ').trim().toLowerCase()
 // Official county domains outside .gov must be reviewed individually.
 const countyHosts=new Map([
+ ['humboldtgov.org','06023'],['www.levycounty.org','12075'],
  ['www.alleganygov.org','24001'],['www.burkenc.org','37023'],
  ['www.hokecounty.net','37093'],['www.washingtongov.org','39167'],
  ['www.fultoncountyoh.com','39051'],['www.clearcreekcounty.us','08019'],
@@ -35,11 +35,10 @@ export function onboard(inputs,existing=slots,known=countyFeeds){
   if((!host.endsWith('.gov')&&countyHosts.get(host)!==fips)||used.has(portal(url))||areas.has(fips))throw Error('Duplicate or unsupported portal')
   if(!Buffer.isBuffer(bytes)||bytes.length>2200000||new Date(checked).toISOString()!==checked)throw Error('Invalid snapshot')
   const html=bytes.toString('utf8')
-  const title=normalize(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]||'')
-  if(title!=='bid postings • '+normalize(name)+' • civicengage')throw Error('County title mismatch')
   const key='county'+fips
   if(existing.some(b=>b.key===key))throw Error('Reserved key')
   const b={key,name,state,url,format:'civic',limited:true,checked,fips,sourceHash:createHash('sha256').update(bytes).digest('hex')}
+  if(!countyTitle(b,html))throw Error('County title mismatch')
   if(countyCode(b)!==fips)throw Error('FIPS mismatch')
   const pool=existing.concat(boards)
   Object.assign(b,placeCounty(pool))

@@ -98,3 +98,16 @@ test('county exceptions are bound to reviewed domains and official successors re
  assert.equal(source.status,'failed')
  assert.equal(source.health.condition,'moved')
 })
+test('custom county heading requires the reviewed origin, geography and local address',()=>{
+ const b=additions.boards.find(b=>b.fips==='06023')
+ const body=html.replace('Bid Postings • Page County, VA','Bid Opportunities • County of Humboldt')+'<p>Eureka, CA 95501</p>'
+ assert.equal(parseBoard(b,body).read,1)
+ assert.throws(()=>parseBoard(b,body.replace('CA 95501','NV 95501')),/layout/)
+ assert.throws(()=>parseBoard({...b,url:input.url},body),/layout/)
+ assert.throws(()=>parseBoard({...b,fips:'32013'},body),/layout/)
+})
+test('Tuolumne-style portal transition cannot masquerade as open solicitations',()=>{
+ const notice=html.replace('Interior painting',"Announcement: Sign up! All New Bids, RFP's, & RFQ's Platform: Procurenow")
+ assert.throws(()=>onboard([{...input,bytes:Buffer.from(notice)}],[],new Map()),/successor portal/)
+ assert.throws(()=>parseBoard({format:'civic'},notice),/successor portal/)
+})

@@ -10,6 +10,14 @@ function day(s){
 }
 const scrub=(x,fallback)=>x&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(x)?x.slice(0,145):fallback
 const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/public\/appext\/comsapsbncdiscoveryui#\/RfxEvent\/preview\/[0-9]{6,16}\?anId=ANONYMOUS$/.test(url)
+// Some official county templates omit the state. Require an exact origin,
+// county code, title and an independent local address on every refresh.
+export function countyTitle(b,html){
+ const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(b.fips==='06023'&&b.url==='https://humboldtgov.org/bids.aspx'&&b.name==='Humboldt County, CA')
+  return title==='bid opportunities • county of humboldt • civicengage'&&/Eureka, CA 95501\b/.test(html)
+ return title==='bid postings • '+b.name.toLowerCase()+' • civicengage'
+}
 export function parseBoard(b,html,all=false,log){
  const raw=[]
  const seenCivic=new Set()
@@ -85,8 +93,8 @@ export function parseBoard(b,html,all=false,log){
    add('SCBO '+print,m[1],due,'/printad?a='+print,m[2],iso(m[3]))
   }
  }else if(b.format==='civic'){
-  if(b.fips&&clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()!=='bid postings • '+b.name.toLowerCase()+' • civicengage')throw Error('layout')
-  if(b.fips&&/new eprocurement portal|has (?:moved|transitioned) to (?:a new )?(?:eprocurement|opengov)/i.test(html))throw Error('successor portal')
+  if(b.fips&&!countyTitle(b,html))throw Error('layout')
+  if(/all new bids[^<]{0,60}platform: procurenow|partnered with opengov-procurement and is transitioning|new eprocurement portal|has (?:moved|transitioned) to (?:a new )?(?:eprocurement|opengov)/i.test(html))throw Error('successor portal')
   const parts=html.split(/class="bidTitle"/i).slice(1)
   if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw Error('layout')
   for(const x of parts){

@@ -209,6 +209,66 @@
    "shard": 23,
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county06023",
+   "name": "Humboldt County, CA",
+   "state": "CA",
+   "url": "https://humboldtgov.org/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T11:37:10.645Z",
+   "fips": "06023",
+   "sourceHash": "46041893f2f856614b2fccc6113bf719795f64d4c04de79fae0bb32b276e0e98",
+   "slot": 0,
+   "shard": 23,
+   "read": 3,
+   "items": []
+  },
+  {
+   "key": "county48465",
+   "name": "Val Verde County, TX",
+   "state": "TX",
+   "url": "https://www.valverdecounty.texas.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T11:37:39.421Z",
+   "fips": "48465",
+   "sourceHash": "a937ea8c3434c0515e6efe46a0f7212090d308de78cdde072ca08a37ca7fd846",
+   "slot": 1,
+   "shard": 23,
+   "read": 4,
+   "items": []
+  },
+  {
+   "key": "county48381",
+   "name": "Randall County, TX",
+   "state": "TX",
+   "url": "https://randallcounty.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T11:37:39.681Z",
+   "fips": "48381",
+   "sourceHash": "fa751e56339f40bc0f9f15e3f1e938bbf571d969cf5799f1ad3820dceb4448cb",
+   "slot": 2,
+   "shard": 22,
+   "read": 0,
+   "items": []
+  },
+  {
+   "key": "county12075",
+   "name": "Levy County, FL",
+   "state": "FL",
+   "url": "https://www.levycounty.org/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T11:37:39.825Z",
+   "fips": "12075",
+   "sourceHash": "26c4c99a6eea9315c2c29a2a77dcf6d3f4efd4f61f1c02b3e7820040a66c5a1b",
+   "slot": 3,
+   "shard": 22,
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -443,6 +503,105 @@
   },
   "county55015": {
    "checked": "2026-12-20T10:40:37.798Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county06023": {
+   "checked": "2026-12-20T11:37:10.645Z",
+   "rows": [
+    [
+     "RFQ NO. AVI-2026-01",
+     "Request For Qualification Architectural, Engineering and Technical Services",
+     "Humboldt County, CA",
+     "2027-01-08",
+     "https://humboldtgov.org/bids.aspx?bidID=694",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ],
+    [
+     "EDD-2026-01",
+     "Destination Stewardship Organization and Implementation of a County Government Rebrand",
+     "Humboldt County, CA",
+     "2027-02-01",
+     "https://humboldtgov.org/bids.aspx?bidID=693",
+     0,
+     "",
+     "",
+     "4:00 PM"
+    ],
+    [
+     "RFQ No. DPW2026-010",
+     "RFQ for the Provision of On-Call Engineering Services",
+     "Humboldt County, CA",
+     "2027-01-15",
+     "https://humboldtgov.org/bids.aspx?bidID=695",
+     0,
+     "",
+     "",
+     "4:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county48465": {
+   "checked": "2026-12-20T11:37:39.421Z",
+   "rows": [
+    [
+     "county48465-281",
+     "BID 26-102 Base Material - Fire Station",
+     "Val Verde County, TX",
+     "2027-01-14",
+     "https://www.valverdecounty.texas.gov/bids.aspx?bidID=281",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ],
+    [
+     "county48465-282",
+     "BID 26-103 Construction of Pad - Fire Station",
+     "Val Verde County, TX",
+     "2027-01-14",
+     "https://www.valverdecounty.texas.gov/bids.aspx?bidID=282",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ],
+    [
+     "county48465-283",
+     "BID 26-104 Labor for Concrete Foundation - Fire Station",
+     "Val Verde County, TX",
+     "2027-01-14",
+     "https://www.valverdecounty.texas.gov/bids.aspx?bidID=283",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ],
+    [
+     "county48465-284",
+     "BID 26-105 Material for Concrete Foundation - Fire Station",
+     "Val Verde County, TX",
+     "2027-01-14",
+     "https://www.valverdecounty.texas.gov/bids.aspx?bidID=284",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county48381": {
+   "checked": "2026-12-20T11:37:39.681Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county12075": {
+   "checked": "2026-12-20T11:37:39.825Z",
    "rows": [],
    "omitted": 0
   }
