@@ -17,20 +17,24 @@ const floor=(n,d)=>checked(n/d-(n%d<0n?1n:0n))
 const bounded=x=>Array.isArray(x)&&x.length<=120
 
 // Optional documented non-revolving USD facility. Draws settle after
-// same-day debits. Principal plus simple interest is due in one payment.
-// Each draw rounds up separately. Other finance fees stay in o.finance.
+// same-day debits. A bullet pays once at maturity. Installments pay
+// principal and simple interest on the prior balance each period.
+// Round each draw/period up separately. Other fees stay in o.finance.
 function funding(o,flow,event,expense){
+ requireInput(!Object.hasOwn(o,'installments')&&!Object.hasOwn(o,'repayments'))
  if(!Object.hasOwn(flow,'facility')){
   requireInput(!Object.hasOwn(o,'draws'))
   return {principal:0,interest:0}
  }
  const f=flow.facility
+ const split=f.terms==='USD simple installments per draw period ceiling'
+ requireInput(!Object.hasOwn(f,'installments')&&!Object.hasOwn(f,'repayments'))
  requireInput(supported(f)&&f.eligible===true&&typeof f.borrower==='string'&&f.borrower.trim()&&
-  typeof f.hash==='string'&&/^[0-9a-f]{64}$/.test(f.hash)&&f.terms==='USD simple bullet per draw ceiling'&&
+  typeof f.hash==='string'&&/^[0-9a-f]{64}$/.test(f.hash)&&(split||f.terms==='USD simple bullet per draw ceiling')&&
   f.route===flow.route&&f.path===flow.path&&f.quote===flow.quote&&f.revision===flow.revision&&
   [f.from,f.lastDraw,f.due].every(day)&&f.from<=f.lastDraw&&f.lastDraw<f.due&&f.due<=flow.until&&
   uint(f.limitCents)&&f.limitCents>0&&uint(f.annualBps)&&[360,365].includes(f.dayBasis)&&bounded(o.draws))
- let principal=0,interest=0
+ let principal=0,interest=0,periods=0
  const ids=new Set(),divisor=10000n*BigInt(f.dayBasis)
  for(const d of o.draws){
   requireInput(supported(d)&&typeof d.id==='string'&&d.id.trim()&&!ids.has(d.id)&&
@@ -40,23 +44,108 @@ function funding(o,flow,event,expense){
   principal=sum(principal,d.cents)
   requireInput(principal<=f.limitCents)
   e.draw=sum(e.draw,d.cents)
-  const n=BigInt(d.cents)*BigInt(f.annualBps)*days(d.on,f.due)
-  interest=sum(interest,checked((n+divisor-1n)/divisor))
- }
- if(principal){
-  event(f.due).repay=principal
-  expense(f.due,sum(principal,interest))
+  requireInput(!Object.hasOwn(d,'repayments')&&Object.hasOwn(d,'installments')===split)
+  const payments=split?d.installments:[{on:f.due,principalCents:d.cents}]
+  requireInput(bounded(payments)&&(periods+=payments.length)<=120)
+  let prior=d.on,outstanding=d.cents
+  for(const p of payments){
+   requireInput(day(p.on)&&p.on>prior&&p.on<=f.due&&uint(p.principalCents)&&
+    p.principalCents>0&&p.principalCents<=outstanding)
+   const n=BigInt(outstanding)*BigInt(f.annualBps)*days(prior,p.on)
+   const charge=checked((n+divisor-1n)/divisor)
+   if(split)requireInput(supported(p)&&p.interestCents===charge)
+   interest=sum(interest,charge)
+   const entry=event(p.on)
+   entry.repay=sum(entry.repay,p.principalCents)
+   expense(p.on,sum(p.principalCents,charge))
+   outstanding-=p.principalCents
+   prior=p.on
+  }
+  requireInput(outstanding===0)
  }
  return {principal,interest}
 }
 
-function outcome(o,{line,plan,basis,flow}){
+// Optional shelf-life schedule for separately sourced lots. These are the
+// purchased units only. Never introduce opening stock, pool expiry windows,
+// or treat an unshippable remainder as a recovery. through is the last
+// acceptable ship day, including any buyer shelf-life and transit buffer.
+function eligibility(line,plan,basis,flow){
+ const q=line[plan.route]
+ if(!Object.hasOwn(flow,'inventory'))return
+ requireInput(q.separateQuotes===true&&basis.lots&&Array.isArray(flow.inventory)&&
+  flow.inventory.length===basis.lots.length)
+ const hashes=new Set([flow.facility?.hash,...q.lots.map(l=>l.source.hash),
+  ...(q.supplierLimits??[]).map(c=>c.hash)])
+ const windows=new Map()
+ for(const proof of flow.inventory){
+  const i=q.lots.findIndex(l=>l.id===proof.lot)
+  requireInput(i>=0&&!windows.has(proof.lot)&&supported(proof)&&proof.eligible===true&&
+   typeof proof.hash==='string'&&/^[0-9a-f]{64}$/.test(proof.hash)&&!hashes.has(proof.hash))
+  const source=q.lots[i].source,lot=basis.lots[i]
+  requireInput(proof.quoteHash===source.hash&&proof.each===lot.each&&proof.stockOn===lot.stockOn&&
+   ['supplier','event','key','lineId','revision','sku','destination','buyerPack','buyerUom',
+    'bidder','route','path','partner'].every(k=>proof[k]===source[k])&&
+   day(proof.from)&&day(proof.through)&&day(proof.expires)&&proof.from>=lot.stockOn&&
+   proof.from<=proof.through&&proof.through<=proof.expires)
+  hashes.add(proof.hash)
+  windows.set(proof.lot,proof)
+ }
+ return windows
+}
+
+function allocate(r,selected,windows){
+ requireInput(Object.hasOwn(r,'allocations')===!!windows)
+ if(!windows)return
+ requireInput(Array.isArray(r.allocations)&&r.allocations.length<=selected.size)
+ let units=0
+ const used=new Set()
+ for(const part of r.allocations){
+  const lot=selected.get(part.lot),proof=windows.get(part.lot)
+  requireInput(lot&&proof&&!used.has(part.lot)&&r.on>=proof.from&&r.on<=proof.through&&
+   uint(part.units)&&part.units>0&&part.units<=r.units)
+  used.add(part.lot)
+  units=sum(units,part.units)
+  lot.left-=checked(part.units*proof.buyerPack)
+  requireInput(uint(lot.left))
+ }
+ requireInput(units===r.units)
+}
+
+// Independent all-in USD pickup terms for each expiring lot. No salvage
+// proceeds. Prices are per physical unit plus one fixed fee per nonempty
+// pickup, with same-day removal and payment. Only within-horizon expiry.
+function disposalTerms(flow,windows,line,plan){
+ if(!Object.hasOwn(flow,'disposal'))return
+ requireInput(windows&&Array.isArray(flow.disposal)&&flow.disposal.length<=windows.size)
+ const terms=new Map()
+ const q=line[plan.route]
+ const used=new Set([flow.facility?.hash,...q.lots.map(l=>l.source.hash),
+  ...(q.supplierLimits??[]).map(c=>c.hash),...flow.inventory.map(i=>i.hash)])
+ for(const d of flow.disposal){
+  const w=windows.get(d.lot)
+  requireInput(w&&w.expires<flow.until&&!terms.has(d.lot)&&supported(d)&&
+   Object.keys(d).every(k=>['lot','inventoryHash','expires','on','currency','basis','fixedCents',
+    'eachCents','minutes','hash','verified','evidence','validThrough'].includes(k))&&
+   d.inventoryHash===w.hash&&d.expires===w.expires&&day(d.on)&&d.on>w.expires&&
+   d.on<=flow.until&&day(d.validThrough)&&d.validThrough>=d.on&&
+   d.currency==='USD'&&d.basis==='all-in per lot'&&uint(d.fixedCents)&&uint(d.eachCents)&&
+   uint(d.minutes)&&typeof d.hash==='string'&&/^[a-f0-9]{64}$/.test(d.hash)&&!used.has(d.hash))
+  used.add(d.hash)
+  terms.set(d.lot,d)
+ }
+ for(const [id,w] of windows)requireInput(w.expires>=flow.until||terms.has(id))
+ return terms
+}
+
+function outcome(o,{line,plan,basis,flow,windows,terms}){
+ requireInput(!Object.hasOwn(o,'disposal')&&!Object.hasOwn(o,'disposalCents'))
  requireInput(supported(o)&&uint(o.bps)&&o.bps>0&&o.bps<=10000&&uint(o.extraMinutes)&&
   (basis.lots?bounded(o.purchases)&&!('purchase' in o):typeof o.purchase==='boolean'&&!('purchases' in o))&&bounded(o.releases)&&bounded(o.payments)&&bounded(o.finance))
  const events=new Map()
  function event(at){
   requireInput(day(at)&&at>=line.asOf&&at<=flow.until)
-  if(!events.has(at))events.set(at,{at,out:0,in:0,shipped:0,arrived:0,draw:0,repay:0})
+  if(!events.has(at))events.set(at,{at,out:0,in:0,shipped:0,removed:0,arrived:0,draw:0,repay:0})
   return events.get(at)
  }
  function expense(at,cents){
@@ -66,14 +155,14 @@ function outcome(o,{line,plan,basis,flow}){
  expense(flow.pursuitOn,basis.sampleCents+basis.bidCents)
  event(flow.until)
  let financing=0,units=0,collected=0,missed=0
- // Inventory is fungible within one verified SKU and destination only.
+ // Each outcome starts with a fresh lot ledger.
  // Require a complete payment schedule for each chosen lot independently.
  const selected=new Map()
  if(basis.lots){
   for(const id of o.purchases){
    const index=line[plan.route].lots.findIndex(l=>l.id===id)
    requireInput(index>=0&&!selected.has(id))
-   selected.set(id,{...basis.lots[index]})
+   selected.set(id,{...basis.lots[index],left:basis.lots[index].each})
   }
  }else if(o.purchase){
   selected.set(null,{stockOn:flow.stockOn,each:basis.packs*line[plan.route].pack,
@@ -103,6 +192,7 @@ function outcome(o,{line,plan,basis,flow}){
  for(const r of o.releases){
   requireInput(selected.size&&supported(r)&&typeof r.id==='string'&&r.id.trim()&&!ids.has(r.id)&&
    uint(r.units)&&r.units>0&&r.on<=line.requiredBy&&bounded(r.receipts)&&uint(r.unpaidCents))
+  allocate(r,selected,windows)
   ids.add(r.id)
   units=sum(units,r.units)
   requireInput(units<=line.release)
@@ -119,6 +209,19 @@ function outcome(o,{line,plan,basis,flow}){
   missed=sum(missed,r.unpaidCents)
   collected=sum(collected,paid)
  }
+ let disposed=0,fees=0,handling=0
+ if(terms)for(const [id,d] of terms){
+  const lot=selected.get(id)
+  if(!lot?.left)continue
+  const fee=sum(d.fixedCents,checked(BigInt(lot.left)*BigInt(d.eachCents)))
+  expense(d.on,fee)
+  const e=event(d.on)
+  e.removed=sum(e.removed,lot.left)
+  disposed=sum(disposed,lot.left)
+  fees=sum(fees,fee)
+  handling=sum(handling,d.minutes)
+  lot.left=0
+ }
  if(units)expense(flow.returnOn,plan.returnLossCents)
  let debt=0,balance=0,peak=0,stock=0,carry=0n,exposure=0n,prior=line.asOf,shortOn=null
  const timeline=[]
@@ -128,7 +231,7 @@ function outcome(o,{line,plan,basis,flow}){
   exposure+=BigInt(Math.max(0,-balance))*elapsed
   prior=e.at
   stock=sum(stock,e.arrived)
-  stock-=e.shipped
+  stock-=sum(e.shipped,e.removed)
   requireInput(uint(stock))
   // Charges clear before receipts on the same day.
   balance=sum(balance,-e.out)
@@ -139,9 +242,22 @@ function outcome(o,{line,plan,basis,flow}){
   timeline.push({on:e.at,outCents:e.out,inCents:e.in,drawCents:e.draw,repaidCents:e.repay,principalCents:debt,balanceCents:balance,stockEach:stock})
  }
  requireInput(debt===0)
- const minutes=sum(sum(plan.pursuitMinutes,units?plan.fulfillmentMinutes:0),o.extraMinutes)
+ const inventory={}
+ if(windows){
+  let held=0,expired=0,unavailable=0
+  for(const [id,lot] of selected){
+   const proof=windows.get(id)
+   held=sum(held,lot.left)
+   if(proof.expires<flow.until)expired=sum(expired,lot.left)
+   if(proof.through<flow.until||proof.from>flow.until)unavailable=sum(unavailable,lot.left)
+  }
+  requireInput(held===stock)
+  if(terms)Object.assign(inventory,{disposedEach:disposed,disposalCents:fees,disposalMinutes:handling})
+  Object.assign(inventory,{expiredEach:expired,ineligibleEach:unavailable})
+ }
+ const minutes=sum(sum(plan.pursuitMinutes,units?plan.fulfillmentMinutes:0),sum(o.extraMinutes,handling))
  return {bps:o.bps,units,drawnCents:principal,interestCents:interest,collectedCents:collected,unpaidCents:missed,financeCents:financing,minutes,
-  remainingEach:stock,inventoryEachDays:checked(carry),exposureCentDays:checked(exposure),
+  remainingEach:stock,...inventory,inventoryEachDays:checked(carry),exposureCentDays:checked(exposure),
   peakCents:peak,shortOn,shortfallCents:Math.max(0,peak-plan.availableCents),netCents:balance,timeline}
 }
 
@@ -155,9 +271,12 @@ export function releaseCash({line,plan,basis}){
    (basis.lots?!Object.hasOwn(flow,'stockOn'):day(flow.stockOn)&&
      days(line.order,flow.stockOn)>=BigInt(line[plan.route].calendarDays)&&flow.stockOn<=line.requiredBy)&&
    flow.returnOn>=line.requiredBy&&flow.until>=flow.returnOn&&Array.isArray(flow.outcomes)&&flow.outcomes.length<=24)
-  const outcomes=flow.outcomes.map(o=>outcome(o,{line,plan,basis,flow}))
+  const windows=eligibility(line,plan,basis,flow)
+  const terms=disposalTerms(flow,windows,line,plan)
+  const outcomes=flow.outcomes.map(o=>outcome(o,{line,plan,basis,flow,windows,terms}))
   requireInput(outcomes.reduce((s,o)=>s+o.bps,0)===10000)
   const result={route:plan.route,path:plan.path,until:flow.until,outcomes,cashAtRiskCents:Math.max(...outcomes.map(o=>o.peakCents))}
+  if(windows)result.expiryTreatment=terms?'priced removal':'held without disposal estimate'
   if(outcomes.some(o=>o.shortOn))return {...result,status:'cash shortfall'}
   const weighted=k=>outcomes.reduce((s,o)=>s+BigInt(o.bps)*BigInt(o[k]),0n)
   return {...result,status:'modeled',expectedNetCents:floor(weighted('netCents'),10000n),

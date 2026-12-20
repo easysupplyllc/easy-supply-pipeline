@@ -1,3 +1,4 @@
+import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
 import {listingIdentity as noticeKey,compatibleBuyer,civicPosting} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
@@ -7,6 +8,7 @@ const replacement=new Map([['ES-041','ES-056']])
 export const canonicalId=id=>replacement.get(id)||id
 const healthy=s=>['updated','backup','initial'].includes(s.status)
 export const recordFor=(i,records)=>{
+ if(i.href===reporter)return reporterRecord(i,records)
  const code=tidy(i.event||i.id)
  const canonical=p=>{
   const id=canonicalId(p.id)

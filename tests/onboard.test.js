@@ -173,3 +173,149 @@ test('full state spelling is bound to the Colorado issuer and an independent add
  assert.equal(additions.seed.county13045.rows.length,0)
  assert.deepEqual(countyFeeds.get('13045'),['county13045'])
 })
+test('official GA and KS referrals require fresh checks and retain undated non-fit notices',async()=>{
+ const {refresh,combine,boardSeed,slots}=await import('../src/network.js')
+ for(const code of ['13199','13291','20031']){
+  const b=slots.find(x=>x.fips===code)
+  assert.deepEqual(countyFeeds.get(code),[b.key])
+  assert.equal(new URL(b.referral).origin,new URL(b.url).origin)
+  const seed=boardSeed[b.key].rows
+  assert.deepEqual(seed.map(row=>[row[3],row[8]]),code==='13199'?
+   [['2026-12-23','2:00 PM'],['',''],['','']]:[])
+  assert.equal(combine([b],Date.parse(b.checked))[0].refreshed,0)
+  let last=b
+  for(const h of [8,16]){
+   const at=new Date(Date.parse(b.checked)+h*3600000).toISOString()
+   const next=await refresh(b,last,at,async(url,opt)=>{
+    assert.equal(url,b.url)
+    assert.equal(opt.redirect,'manual')
+    return new Response(html.replace('Page County, VA',b.name).replace('Interior painting','Paper towels'))
+   })
+   last={...b,...next}
+   const [row]=combine([last],Date.parse(at))
+   assert.equal(row.originVerified,true)
+   assert.equal(row.refreshed,1)
+   assert.equal(last.items.length,1)
+  }
+  assert.throws(()=>parseBoard(b,html),/layout/)
+ }
+ const coffey=slots.find(x=>x.fips==='20031')
+ assert.throws(()=>onboard([{...input,url:coffey.url}],[],new Map()),/unsupported portal/)
+})
+test('Black Hawk punctuation exception requires exact site, FIPS and Waterloo address',()=>{
+ const b=additions.boards.find(x=>x.fips==='19013')
+ const body=html.replace('Page County, VA','Black Hawk County IA  ')+'<p>Waterloo, IA 50703</p>'
+ assert.equal(parseBoard(b,body,true).read,1)
+ for(const wrong of [body.replace('50703','507031'),body.replace('Waterloo','Other'),body.replace('County IA','County Schools IA')])
+  assert.throws(()=>parseBoard(b,wrong),/layout/)
+ assert.throws(()=>parseBoard({...b,url:input.url},body),/layout/)
+ assert.throws(()=>parseBoard({...b,fips:'55097'},body),/layout/)
+})
+test('IA and WI official listings stay distinct across two scheduled refreshes',async()=>{
+ const {slots,refresh,combine,boardSeed}=await import('../src/network.js')
+ for(const id of ['19013','55029','55097']){
+  const b=slots.find(x=>x.fips===id)
+  assert.deepEqual(countyFeeds.get(id),[b.key])
+  assert.equal(boardSeed[b.key].rows.length,id==='55029'?1:0)
+  if(id==='55029')assert.equal(boardSeed[b.key].rows[0][3],'2027-01-15')
+  assert.equal(combine([b],Date.parse(b.checked))[0].refreshed,0)
+  const body=id==='19013'?html.replace('Page County, VA','Black Hawk County IA')+'Waterloo, IA 50703':
+   html.replace('Page County, VA',b.name)
+  let prev=b
+  for(const h of [8,16]){
+   const at=new Date(Date.parse(b.checked)+h*3600000).toISOString()
+   prev={...b,...await refresh(b,prev,at,async()=>new Response(body))}
+   const [row]=combine([prev],Date.parse(at))
+   assert.equal(row.refreshed,1)
+   assert.equal(row.health.condition,'current')
+  }
+ }
+})
+test('Grant WA official current postings keep the open-ended notice undated and require live refresh',async()=>{
+ const {slots,refresh,combine,boardSeed}=await import('../src/network.js')
+ const b=slots.find(x=>x.fips==='53025')
+ assert.deepEqual(countyFeeds.get(b.fips),[b.key])
+ assert.equal(b.referral,'https://www.grantcountywa.gov/163/Bids-Proposals-Qualifications')
+ const [row]=boardSeed[b.key].rows
+ assert.deepEqual([row[0],row[3],row[4],row[8]],['2017-001','',b.url+'?bidID=19',''])
+ assert.equal(combine([b],Date.parse(b.checked))[0].refreshed,0)
+ let prev=b
+ for(const [i,close] of ['Upon Contract','1/12/2027 3:45 PM'].entries()){
+  const at=new Date(Date.parse(b.checked)+(i+1)*8*3600000).toISOString()
+  const body=html.replace('Page County, VA',b.name).replace('Interior painting','Paper towels').replace('1/4/2027 11:00 AM',close)
+  prev={...b,...await refresh(b,prev,at,async(url,opts)=>{
+   assert.equal(url,b.url)
+   assert.equal(opts.redirect,'manual')
+   return new Response(body)
+  })}
+  assert.equal(combine([prev],Date.parse(at))[0].refreshed,1)
+  assert.equal(prev.items[0].due,i?'2027-01-12':null)
+ }
+})
+test('contradictory repeated Civic cards cannot replace verified hours by document order',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const b={...input,items:[],read:0,format:'civic',name:'Page County, VA',key:'county51139'}
+ const body=html.replace('Interior painting','Paper towels')
+ const prev=await refresh(b,b,input.checked,async()=>new Response(body+body))
+ assert.equal(prev.read,1)
+ for(const changed of [body.replace('11:00','11:01'),body.replace('1/4/','1/5/'),body.replace('Paper towels','Work boots')]){
+  for(const page of [changed+body,body+changed]){
+   const failed=await refresh(b,prev,'2026-12-20T15:00:00.000Z',async()=>new Response(page))
+   assert.equal(failed.failure,'layout')
+   assert.deepEqual(failed.items,prev.items)
+   assert.equal(failed.checked,prev.checked)
+  }
+ }
+})
+
+test('county public grids are limited, linked by displayed ordinal and checked independently of empty boards',async()=>{
+ const {slots,combine,refresh}=await import('../src/network.js')
+ const {countyCode}=await import('../src/jurisdictions.js')
+ const root='<a href="SourcingEvents.aspx?e=now~1" aria-label="Current Bids">'
+ for(const [key,fips,title,count] of [
+  ['iwlexingtoncounty','45063','Lexington E-Procurement',7],
+  ['iwblounttn','47009','Blount County Bids and Contracts',1],
+  ['iwelliscounty','48139','Ellis County & Contracting',1]
+ ]){
+  const b=slots.find(x=>x.key===key)
+  assert.equal(b.read,count)
+  assert.equal(b.items.length,0)
+  assert.equal(b.limited,true)
+  assert.equal(countyCode(b),fips)
+  assert.equal(countyFeeds.get(fips).length,key==='iwlexingtoncounty'?1:2)
+  assert.equal(combine([b],Date.parse(b.checked))[0].originVerified,false)
+  const row=(n,id)=>'<tr id="ctl00_mainContent_rgBidList_ctl00__'+n+'">'+
+   ['',id,'Plastic bags','ITB','Procurement','12/18/2026','1/5/2027 02:00:00 PM (ET)']
+   .map(v=>'<td width="25%">'+v+'</td>').join('')+'</tr>'
+  const page='<title>'+title+'</title><span id="ctl00_mainContent_lblPageHeader">Current Bid Opportunities</span>'+
+   '<div class="rgWrap rgInfoPart">&nbsp;<strong>2</strong> items in <strong>1</strong> pages</div>'+
+   row(0,'A1')+row(1,'B2')+'"_clientKeyValues":{"0":{"BidID":"12"},"1":{"BidID":"45"}},"_controlToFocus":"","_currentPageIndex":0,'
+  async function run(html,prior,h){
+   const urls=[]
+   const next=await refresh(b,prior,new Date(Date.parse(b.checked)+3600000*h).toISOString(),async(url,opts)=>{
+    urls.push(url)
+    assert.equal(opts.redirect,'manual')
+    return new Response(url===b.url?root:html)
+   })
+   assert.deepEqual(urls,[b.url,new URL('SourcingEvents.aspx?e=now~1',b.url).href])
+   return next
+  }
+  const first=await run(page,b,8)
+  assert.equal(first.confirmedUrl,b.url)
+  assert.equal(first.items[1].href,new URL('PublicDetail.aspx?bidID=45&SourceType=1',b.url).href)
+  const next=await run(page.replace('B2','B2 Addendum 2'),first,16)
+  assert.deepEqual(next.changes[0].revised,['B2'])
+  assert.doesNotMatch(JSON.stringify(next),/now~1/)
+  for(const wrong of [{url:input.url},{state:'AL'},{referral:input.url},{fips:'01001'}]){
+   assert.equal(countyCode({...b,...wrong}),undefined)
+   assert.throws(()=>parseBoard({...b,...wrong},page))
+  }
+  for(const [from,to] of [[title,'Other'],['__0','__1'],['"0":','"1":'],['"45"','"12"'],['B2','A1'],
+    ['2</strong> items','3</strong> items'],['1</strong> pages','2</strong> pages'],
+    ['Current Bid','Awarded Bid'],['12/18/2026','12/18/2027'],['1/5/2027','2/29/2027']]){
+   const failed=await run(page.replace(from,to),next,24)
+   assert.equal(failed.failure,'layout',from)
+   assert.deepEqual(failed.items,next.items)
+  }
+ }
+})

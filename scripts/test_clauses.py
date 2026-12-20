@@ -154,6 +154,117 @@ class Clauses(unittest.TestCase):
             q['clauses'][0].update(change)
             self.assertIn('bidder',self.run_check(q)['missing'])
 
+    def test_vertical_merge_requires_empty_continuations_and_reviewed_anchor(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+        from office_evidence import citations
+        def package(xml):
+            data=BytesIO()
+            with ZipFile(data,'w') as z:
+                z.writestr('[Content_Types].xml','<Types/>')
+                z.writestr('word/document.xml',xml)
+            return data.getvalue()
+        text='Synthetic clause for bidder'
+        anchor='<w:tcPr><w:gridSpan w:val="2"/><w:vMerge w:val="restart"/></w:tcPr>'
+        rest='<w:tcPr><w:gridSpan w:val="2"/><w:vMerge/></w:tcPr><w:p/>'
+        xml=f'''<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+          <w:body><w:tbl><w:tblGrid><w:gridCol/><w:gridCol/><w:gridCol/></w:tblGrid>
+          <w:tr><w:tc>{anchor}<w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:tc><w:tc/></w:tr>
+          <w:tr><w:tc>{rest}</w:tc><w:tc/></w:tr>
+          <w:tr><w:tc>{rest}</w:tc><w:tc><w:p><w:r><w:t>Adjacent review field</w:t></w:r></w:p></w:tc></w:tr>
+          </w:tbl></w:body></w:document>'''
+        row=self.install_office(package(xml),'docx',tables=1)
+        row.update(table=1,row=1,column=1,columnSpan=2,rowSpan=3,gridColumns=3,gridConfirmed=True)
+        self.assertFalse(self.run_check()['blockers'])
+        for change in [dict(row=2),dict(column=2),dict(rowSpan=2),dict(gridConfirmed=False),
+                       dict(rowSpan=True),dict(columnSpan=1),dict(gridColumns=4)]:
+            q=deepcopy(self.request)
+            q['clauses'][0].update(change)
+            self.assertIn('bidder',self.run_check(q)['missing'])
+        def cite(value,**changes):
+            return citations(package(value),'.docx',dict(tables=1),[dict(row,**changes)])
+        self.assertEqual(cite(xml,row=3,column=3,rowSpan=1,columnSpan=1)[row['id']],'Adjacent review field')
+        self.assertFalse(cite(xml,row=2,rowSpan=2))
+        self.assertTrue(cite(xml.replace('<w:vMerge/>','<w:vMerge w:val="continue"/>')))
+        for old,new in [(anchor,rest),('restart','bad'),('<w:p/>','<w:p><w:r><w:t>Not empty</w:t></w:r></w:p>'),
+                        ('<w:vMerge/>',''),('<w:vMerge/>','<w:vMerge/><w:vMerge/>'),
+                        ('<w:vMerge/>','<w:vMerge w:val="restart"/>'),
+                        (rest,rest.replace('val="2"','val="1"')+'</w:tc><w:tc>'),
+                        ('<w:tbl>','<w:tbl><w:vMerge/>')]:
+            self.assertFalse(cite(xml.replace(old,new,1)))
+        row.pop('rowSpan')
+        self.assertIn('bidder',self.run_check()['missing'])
+
+    def test_horizontal_grid_requires_reviewed_visual_coordinates_and_exact_revision(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+        from office_evidence import citations
+        def package(xml):
+            data=BytesIO()
+            with ZipFile(data,'w') as z:
+                z.writestr('[Content_Types].xml','<Types/>')
+                z.writestr('word/document.xml',xml)
+            return data.getvalue()
+        text='Synthetic clause for bidder'
+        xml=f'''<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+          <w:body><w:tbl><w:tblGrid><w:gridCol/><w:gridCol/><w:gridCol/></w:tblGrid>
+          <w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr>
+          <w:p><w:r><w:t>Header for two columns</w:t></w:r></w:p></w:tc>
+          <w:tc><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:tc></w:tr>
+          <w:tr><w:tc/><w:tc/><w:tc/></w:tr></w:tbl></w:body></w:document>'''
+        data=package(xml)
+        row=self.install_office(data,'docx',tables=1)
+        row.update(table=1,row=1,column=3,gridColumns=3,columnSpan=1,gridConfirmed=True)
+        result=self.run_check()
+        self.assertFalse(result['blockers'])
+        self.assertNotIn(text,json.dumps(result))
+        for change in [dict(column=2),dict(column=1),dict(gridColumns=2),dict(gridConfirmed=1),
+                       dict(columnSpan=True),dict(columnSpan=2),dict(gridConfirmed=False),dict(row=2)]:
+            q=deepcopy(self.request)
+            q['clauses'][0].update(change)
+            self.assertIn('bidder',self.run_check(q)['missing'])
+        q=deepcopy(self.request)
+        q['clauses'][0].update(column=1,columnSpan=2,excerpt='Header for two columns')
+        self.assertFalse(self.run_check(q)['blockers'])
+        del q['clauses'][0]['columnSpan']
+        self.assertIn('bidder',self.run_check(q)['missing'])
+        for old,new in [('<w:tc/>',''),('w:val="2"','w:val="0"'),('w:val="2"','w:val="02"'),
+                        ('<w:tcPr>','<w:tcPr><w:vMerge/>'),('<w:tbl>','<w:tbl><w:bidiVisual/>'),
+                        ('<w:gridCol/>',''),('<w:tcPr>','<w:tcPr><w:gridSpan w:val="1"/>')]:
+            self.assertFalse(citations(package(xml.replace(old,new,1)),'.docx',dict(tables=1),[row]))
+        # An issuer replacement may preserve the words but move the column.
+        changed=package(xml.replace('w:val="2"','w:val="1"').replace('<w:gridCol/>','',1)
+                        .replace('<w:tc/>','',1))
+        h=sha256(changed).hexdigest()
+        (self.folder/(h+'.docx')).write_bytes(changed)
+        for name in ('attempt.json','manifest.json'):
+            path=self.folder/name
+            m=json.loads(path.read_bytes())
+            m.update(status='changed',removed=[row['sha256']])
+            m['documents'][-1]=dict(file=h+'.docx',sha256=h,size=len(changed))
+            path.write_text(json.dumps(m))
+        path=self.folder/'issuer.json'
+        issuer=json.loads(path.read_bytes())
+        issuer['references'][-1].update(sha256=h,kind='amendment')
+        path.write_text(json.dumps(issuer))
+        self.assertIn('verify removed files',self.run_check()['blockers'])
+        issuer['reviewedRemoved']=[row['sha256']]
+        path.write_text(json.dumps(issuer))
+        self.assertIn('stale clause inventory',self.run_check()['blockers'])
+        revision=revisions.matrix(self.folder,issuer)['revision']
+        self.request['revision']=self.request['response']['revision']=revision
+        for c in self.request['clauses']:
+            c['revision']=revision
+            if 'response' in c:c['response']['revision']=revision
+        self.assertIn('verify controlling document',self.run_check()['blockers'])
+        self.request['reviewedSources']['form']['sha256']=row['sha256']=h
+        self.assertIn('bidder',self.run_check()['missing'])
+        row.update(column=2,gridColumns=2)
+        renewed=self.run_check()
+        self.assertFalse(renewed['blockers'])
+        self.assertTrue(renewed['reviewRequired'])
+        self.assertNotEqual(renewed['digest'],result['digest'])
+
     def test_response_instant_and_channel_require_matching_reviewed_terms(self):
         req=self.request
         result=self.run_check()
@@ -176,6 +287,43 @@ class Clauses(unittest.TestCase):
         req['response']['method']=req['clauses'][-2]['response']['method']='email'
         self.assertFalse(self.run_check()['blockers'])
         self.assertNotEqual(self.run_check()['digest'],result['digest'])
+
+    def test_scan_separate_printed_header_requires_review_and_exact_bounds(self):
+        import scan_evidence
+        excerpt='Synthetic clause for bidder'
+        header='Review all printed terms'
+        with fitz.open() as canvas:
+            p=canvas.new_page(width=480,height=220)
+            p.insert_text((32,80),excerpt,fontsize=18)
+            png=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        with fitz.open() as scan:
+            p=scan.new_page(width=480,height=300)
+            p.insert_text((32,40),header,fontsize=18)
+            p.insert_image(fitz.Rect(0,80,480,300),stream=png)
+            data=scan.tobytes()
+            result=scan_evidence.read_page(p)
+            with self.assertRaises(ValueError):
+                scan_evidence.locate(result,header)
+            p.set_rotation(90)
+            with self.assertRaises(ValueError):
+                scan_evidence.image_region(p)
+            p.set_rotation(0)
+            p.insert_text((32,140),'Conflict',fontsize=12)
+            with self.assertRaises(ValueError):
+                scan_evidence.read_page(p)
+        row=self.install_office(data,'pdf',pages=1)
+        candidate=scan_evidence.locate(result,excerpt)
+        self.assertEqual(candidate['imageBox'],[0,240,1440,900])
+        candidate.update(visualConfirmed=True,transcriptionConfirmed=True)
+        row.update(page=1,scan=candidate)
+        self.assertIn('bidder',self.run_check()['missing'])
+        candidate['adjacentTextConfirmed']=True
+        self.assertFalse(self.run_check()['blockers'])
+        candidate['imageBox'][0]=1
+        self.assertIn('bidder',self.run_check()['missing'])
+        row.pop('scan')
+        row['excerpt']=header
+        self.assertFalse(self.run_check()['blockers'])
 
     def test_scan_requires_unique_render_and_independent_confirmation(self):
         import scan_evidence

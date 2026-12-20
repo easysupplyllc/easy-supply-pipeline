@@ -2,24 +2,24 @@ import {listingBody} from './feed-health.js'
 import {additions,notices,virginia,vaSite} from "./opportunities.js"
 // Public evidence only. No document text, contacts, supplier quotes, private decisions or input URLs.
 const vocab=[
- ['Bulk supplies',/\b(?:(?:yoga|exercise) mats?|warming stations?|(?:disinfecting |cleaning |sanitary )?wipes|disposable paper products|paper (?:1st|2nd|3rd|4th) quarter|(?:copier|copy|multipurpose) paper|lunchroom products|non[ -]?food (?:items|supplies)|towel & tissue|paper towels?|toilet tissue|paper napkins?|pallet wrap|broom fillers?|reflective sheeting)\b/i],
+ ['Bulk supplies',/\b(?:(?:yoga|exercise) mats?|warming stations?|(?:disinfecting |cleaning |sanitary )?wipes|disposable paper products|paper (?:1st|2nd|3rd|4th) quarter|(?:copier|copy|multipurpose) paper|lunchroom products|non[ -]?food (?:items|supplies|consumables)|towel & tissue|paper towels?|towels?(?:,\s*|\s+)paper(?!\s+(?:dispenser|holder|machine))|toilet tissue|paper napkins?|pallet wrap|broom fillers?|reflective sheeting)\b/i],
  ['Institutional textiles',/\b(?:bedding|bed sheets?|mattresses|bath towels?|blanket material|blankets|(?:fleece|wool|thermal|emergency|cotton|hospital) blanket|inmate clothing|linen supplies|pillowcases?)\b/i],
  ['Personal care',/\b(?:personal care (?:supplies|items|products)|hygiene products|toothbrushes|toiletries)\b/i],
- ['Workwear & safety',/\b(?:safety supplies|work boots?|safety footwear|work gloves?|safety vests?|protective hoods?|hoods and gloves|high.visibility apparel)\b/i],
- ['Packaging',/\b(?:presentation box(?:es)?|custom boxes|corrugated boxes|plastic (?:tube|post) sleeves?|shipping cartons|packing tape|mailer bags?)\b/i],
+ ['Workwear & safety',/\b(?:safety supplies|work boots?|safety footwear|work gloves?|mechanics?['’]? gloves?|gloves?,\s*mechanics?\b|safety vests?|protective hoods?|hoods and gloves|high.visibility apparel)\b/i],
+ ['Packaging',/\b(?:paper (?:lunch |grocery |shopping |carryout )?bags?(?![ -]+(?:ban|tax|fee|making|machinery|ordinance|recycling|collection|dispenser|machine)\b)|presentation box(?:es)?|custom boxes|corrugated boxes|plastic (?:tube|post) sleeves?|shipping cartons|packing tape|mailer bags?)\b/i],
  ['Emergency supplies',/\b(?:emergency preparedness (?:kits?|supplies|camp stove)|disaster relief supplies|shelter supplies)\b/i],
  ['Foodservice disposables',/\b(?:plastic (?:forks?|spoons?|knives)|disposable (?:utensils|cutlery|cups?|trays?)|cutlery kits?|cafeteria disposable supplies|disposables and paper goods|cafeteria disposables|compostable food ?service products?|(?:food|compostable|hinged|bagasse|meal|lunch) (?:containers?|trays?|clamshells?)|food ?service (?:disposables|paper goods)|take[ -]?out containers?|bagasse)\b/i],
  ['Pet waste refills',/\b(?:dog|pet|canine) (?:waste|poop) (?:dispenser|bag|refill)|mutt mitt/i],
  ['Institutional bags',/\b(?:patient|inmate|property|personal|evidence|belongings?|courier|security|document|mail) (?:belongings? |property )?(?:bags?|pouches?)\b/i],
  ['Liners & waste bags',/\b(?:poly ?liners?|can liners?|trash (?:can )?(?:liners?|bags?)|refuse (?:sacks?|bags?)|garbage bags?|waste bags?|polyethylene bags?)\b/i],
- ['School supplies & kits',/\b(?:school (?:suppl\w+|kits?)|back.to.school|educational kits?|art supplies|classroom (?:kits?|supplies)|instructional supplies|school and institutional)/i],
- ['Bags & backpacks',/\b(?:backpacks?|totes?|draw[ -]?string bags?|plastic bags?|laundry bags?|ranger bags?|duff[e]?l bags?|reusable bags?)\b/i],
+ ['School supplies & kits',/\b(?:art paper(?!\s+(?:exhibit|shredder|machine))|school (?:suppl\w+|kits?)|back.to.school|educational kits?|art supplies|classroom (?:kits?|supplies)|instructional supplies|school and institutional)/i],
+ ['Bags & backpacks',/\b(?:backpacks?|totes?|draw[ -]?string bags?|plastic bags?|bags?\s*[-,]\s*plastic(?=\s*[,;]|$)|vinyl (?:cart |laundry )?bags?|laundry bags?|ranger bags?|duff[e]?l bags?|reusable bags?)\b/i],
  ['Awards & insignia',/\b(?:award pins?|lapel pins?|service pins?|medallions?|trophies|diplomas?|enamel pins?|challenge coins?|plaques?)\b/i],
  ['Apparel & uniforms',/\b(?:t[ -]?shirts?|sweatshirts?|uniforms?|jackets?|hoodies?|senior tees|apparel|polo shirts?|workwear|clothing|garments?)\b/i],
  ['Promotional goods',/\b(?:online merchandise (?:store|services)|promotional, advertising|promotional (?:goods|products?|items?|supplies|merchandise|materials?|swag)|promo(?:tional)?[, ]+(?:printing|merchandise|goods|items)|branded (?:goods|merchandise)|giveaways?|swag|lanyards?|wristbands?|drinkware|tumblers?|imprinted products?|water bottles?)\b/i],
  ['Labels & tags',/\b(?:key[ -]?(?:tags?|chains?|rings?|fobs?)|plastic library cards?|identification tags?|meter tags?|decals?|adhesive labels?|asset tags?|inspection tags?|wrist ?bands?)\b/i],
  ['Kits & outreach',/\b(?:water conservation|preparedness|emergency|outreach|hygiene|welcome|literacy) kits?\b/i],
- ['Cleaning supplies',/\b(?:(?:custodial|janitorial|laundry|cleaning) (?:and |& )?(?:cleaning )?(?:products?|supplies|materials?|goods)|laundry cleaning supplies|(?:janitorial|custodial) supplies|janitorial and sanitation supplies|towel & tissue|paper towels?|toilet tissue|disposable gloves?)\b/i],
+ ['Cleaning supplies',/\b(?:(?:custodial|janitorial|laundry|cleaning) (?:and |& )?(?:cleaning )?(?:products?|supplies|materials?|goods)|laundry cleaning supplies|(?:janitorial|custodial) supplies|janitorial and sanitation supplies|towel & tissue|paper towels?|towels?(?:,\s*|\s+)paper(?!\s+(?:dispenser|holder|machine))|toilet tissue|disposable gloves?)\b/i],
  ['Election supplies',/\b(?:ballot (?:transport )?bags?|privacy folders?|election supplies)\b/i]
 ]
 export const families=vocab.map(x=>x[0])

@@ -10,6 +10,7 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {pathToFileURL} from 'node:url'
 import {rank} from './contribution.mjs'
+import {compare} from './delivered.mjs'
 
 const valid=x=>typeof x==='string'&&x.trim().length>0
 const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)
@@ -73,7 +74,29 @@ function check(c,option){
     return 'verify lot sources'
   }
  }
- if(plan.cashFlow?.facility&&plan.cashFlow.facility.borrower!==c.bidder)return 'verify borrower'
+ if(Object.hasOwn(q,'supplierLimits')){
+  if(!q.separateQuotes||!Array.isArray(q.supplierLimits)||q.supplierLimits.length>24||
+     q.supplierLimits.some(a=>!a||a.hash===e.quoteHash||a.hash===plan.cashFlow?.facility?.hash||
+      a.bidder!==c.bidder||a.event!==c.matrix.event||a.lineId!==c.lineId||a.key!==c.matrix.key||
+      a.path!==plan.path||a.route!==route||a.partner!==e.partner))return 'verify supplier capacity'
+ }
+ if(plan.cashFlow&&Object.hasOwn(plan.cashFlow,'inventory')){
+  const rows=plan.cashFlow.inventory
+  if(!q.separateQuotes||!Array.isArray(rows)||rows.length!==q.lots.length||
+     rows.some(a=>!a||a.hash===e.quoteHash||c.matrix.rows.some(r=>r.sha256===a.hash)))
+   return 'verify inventory evidence'
+ }
+ if(Object.hasOwn(c,'expiryTreatment')||Object.hasOwn(plan.cashFlow??{},'disposal')){
+  const terms=plan.cashFlow?.disposal
+  if(c.expiryTreatment!=='priced removal'||!Array.isArray(terms)||terms.length>24||
+     terms.some(d=>!d||d.hash===e.quoteHash||c.matrix.rows.some(r=>r.sha256===d.hash)))
+   return 'verify disposal evidence'
+ }
+ if(plan.cashFlow?.facility){
+  const f=plan.cashFlow.facility
+  if(f.borrower!==c.bidder)return 'verify borrower'
+  if(f.hash===e.quoteHash)return 'verify facility evidence'
+ }
  if(plan.path==='partner'&&(!valid(e.partner)||e.partner===c.bidder||!valid(e.partnerEvidence)||
     e.partnerEligible!==true||e.partnerAllowed!==true||!c.matrix.controls.includes(e.permissionSource)))return 'verify partner'
  if(plan.path==='direct'&&e.partner!=null)return 'verify direct path'
@@ -135,6 +158,9 @@ export function compareLocal(folder,input){
    const proofs=[option.evidence.quoteHash]
    const {line,route,plan}=option.scenario
    if(line[route].separateQuotes)for(const lot of line[route].lots)proofs.push(lot.source.hash)
+   for(const cap of line[route].supplierLimits??[])proofs.push(cap.hash)
+   for(const lot of plan.cashFlow?.inventory??[])proofs.push(lot.hash)
+   for(const term of plan.cashFlow?.disposal??[])proofs.push(term.hash)
    const facility=plan.cashFlow?.facility
    if(facility)proofs.push(facility.hash)
    if(lstatSync(dir).isDirectory()&&proofs.every(expected=>hash(expected)&&
@@ -149,4 +175,62 @@ export function compareLocal(folder,input){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
  console.log(JSON.stringify(compareLocal(process.argv[2],input)))
+}
+
+// Offline comparison of already reviewed SINGLE releases. Call with local
+// event directories selected by the operator. Each line requires its own
+// reviewed reuse grant. Never pool quantities, infer concurrent supply,
+// copy an approval, select a seller or disclose identities in the result.
+export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z'){
+ if(!instant(now)||!Array.isArray(entries)||!entries.length||entries.length>32)throw Error('Expected bounded quote review')
+ const groups=new Map(),proofs=new Map(),repeats=new Map(),held=[],shared=[]
+ const pinned=(folder,hashValue)=>{
+  if(!hash(hashValue))return false
+  const dir=join(folder,'quotes')
+  return lstatSync(dir).isDirectory()&&createHash('sha256').update(localBytes(join(dir,hashValue))).digest('hex')===hashValue
+ }
+ const exact=v=>valid(v)&&v===v.trim()&&v.length<=160
+ entries.forEach(({folder,context:c,option:o},index)=>{
+  try{
+   const a=o.evidence,g=a.reuse,{line,route,plan}=o.scenario,q=line[route]
+   if(!g||g.approved!==true||g.use!=='private comparison'||!exact(g.permission)||
+      ![g.supplier,g.manufacturer,g.skuRevision].every(exact)||
+      g.event!==c.matrix.event||g.revision!==c.matrix.revision||g.lineId!==c.lineId||
+      g.quoteHash!==a.quoteHash||g.sku!==line.sku||g.bidder!==c.bidder||
+      g.route!==route||g.path!==plan.path||g.partner!==a.partner||
+      g.pack!==q.pack||g.packUom!==q.packUom||q.lots||!instant(g.through)||
+      g.through<c.deadline||g.through.slice(0,10)<line.order||c.reviewedAt>now||now>=c.deadline||
+      c.reviewedAt.slice(0,10)!==now.slice(0,10)||line.order<c.deadline.slice(0,10)||
+      new Set([g.specHash,g.termsHash,a.quoteHash]).size!==3||
+      !pinned(folder,g.specHash)||!pinned(folder,g.termsHash)||
+      !compareLocal(folder,{context:c,alternatives:[o]}).modeled.length)throw Error()
+   const basis=compare(line)[route]
+   const scope=JSON.stringify([g.supplier,g.manufacturer,g.skuRevision,g.specHash,g.sku,
+    g.bidder,g.route,g.path,g.partner,g.pack,g.packUom,line.destination,line.release,
+    line.buyerPack,line.buyerUom,line.order,line.requiredBy])
+   const terms=JSON.stringify([g.termsHash,q.currency,q.minimumPacks,q.maxPacks,q.costedPacks,
+    q.calendarDays,q.expires,q.packCents,Object.entries(q.costs).sort(([a],[b])=>a.localeCompare(b))
+     .map(([key,v])=>[key,v.cents,v.basis])])
+   const identity=JSON.stringify([g.event,g.lineId,g.path,g.route,g.supplier])
+   if(!repeats.has(identity))repeats.set(identity,new Set())
+   repeats.get(identity).add(index)
+   if(!proofs.has(a.quoteHash))proofs.set(a.quoteHash,new Set())
+   proofs.get(a.quoteHash).add(JSON.stringify([scope,terms]))
+   if(!groups.has(scope))groups.set(scope,[])
+   // Signed change per supplier pack before the planning margin is
+   // crossed. No repricing of taxes, tiers or financing is assumed.
+   const room=Math.floor(basis.targetUnitCents/2)*line.release-basis.deliveredCents
+   if(!Number.isSafeInteger(room))throw Error()
+   groups.get(scope).push({index,identity,terms,hash:a.quoteHash,slackDays:basis.slackDays,
+    packHeadroomCents:Math.floor(room/basis.packs)})
+  }catch{held.push({index,status:'refresh line and grant'})}
+ })
+ for(const rows of groups.values()){
+  const conflict=rows.some(r=>repeats.get(r.identity).size!==1||proofs.get(r.hash).size!==1||
+   r.hash!==rows[0].hash||r.terms!==rows[0].terms)
+  if(conflict||rows.length<2){
+   for(const {index} of rows)held.push({index,status:conflict?'resolve quote conflict':'separate review'})
+  }else shared.push(rows.map(({index,slackDays,packHeadroomCents})=>({index,slackDays,packHeadroomCents})))
+ }
+ return {reviewRequired:true,release:false,shared,held:held.sort((a,b)=>a.index-b.index)}
 }

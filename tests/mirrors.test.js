@@ -117,5 +117,94 @@ test('Indiana project rechecks group only behind a unique exact state observatio
  assert.equal(list[0].project,project.id)
  assert.equal(list[0].due,item.due)
  assert.equal(list[0].indexChecks[0].due,b.due)
+ assert.equal(list[0].indexChecks[0].indexEvidence.codeObservedAt,at)
  assert.equal((await run([])).length,2)
+})
+test('separate index observation drift from content across pages without carrying receipts',async()=>{
+ const b=slots.find(x=>x.format==='gc')
+ const run=async (page,when,patch={},receipts={})=>{
+  const changes=when?[{at:when,revised:[index.id],added:[]}]:[]
+  const sources=combine([{...b,key:page,items:[{...index,...patch}],changes}],Date.parse(at))
+  return (await plan(sources,{records:[]},[],[],at,receipts)).jobs
+ }
+ const earlier='2026-12-20T07:47:55.000Z'
+ const [before]=await run('gc1',earlier)
+ const [after]=await run('gc2',at,{}, {[before.key]:'2026-12-21T00:00:00Z'})
+ assert.equal(after.indexEvidence.content,before.indexEvidence.content)
+ assert.equal(after.indexEvidence.page,'gc2')
+ assert.equal(after.indexEvidence.codeObservedAt,at)
+ assert.notEqual(before.key,after.key)
+ assert.equal((await run('gc9',at))[0].key,after.key)
+ const [expired]=await run('gc1',null)
+ assert.equal(expired.indexEvidence.content,before.indexEvidence.content)
+ assert.equal(expired.indexEvidence.codeObservedAt,null)
+ for(const patch of [{rev:'new'},{posted:'2026-12-08'},{due:'2027-01-15'},
+    {indexVersions:[{label:'New addendum'}]},{missingSince:at},{groups:['Other']}]){
+  assert.notEqual((await run('gc2',at,patch))[0].indexEvidence.content,after.indexEvidence.content)
+ }
+})
+test('Texas code-prefixed mirrors require exact lot, date and tracked project',async()=>{
+ const id='11A-999B',label='Uniforms Lot 4 ('+id+')'
+ const a={...index,id,label,state:'TX',buyer:'Texas · verify issuer'}
+ const b={...a,label:id+' '+label,href:'https://example.org/b'}
+ const p={id:'ES-999',agency:'District, TX',links:[],stage:'Research hold',code:id,due:'2027-01-13T11:00'}
+ const [j]=await jobs([],[a,b],[p])
+ assert.equal(j.indexChecks[0].href,a.href)
+ assert.equal(j.href,b.href)
+ assert.equal(j.key,(await jobs([],[b,a],[p]))[0].key)
+ assert.equal((await jobs([],[a,b])).length,2)
+ for(const patch of [{label:b.label.replace('Lot 4','Lot 3')},{due:'2027-01-14'},{label:'Canceled '+b.label}])
+  assert.equal((await jobs([],[a,{...b,...patch}],[p])).length,2)
+})
+test('TxDOT and ESBD conflicting dates keep all links in one unresolved check, never infer which wins',async()=>{
+ const id='601000000000001'
+ const dot={...item,state:'TX',id,buyer:'TxDOT · Bonfire',href:'https://txdot.bonfirehub.com/opportunities/77'}
+ const state={...dot,buyer:'Texas agency 601',href:'https://www.txsmartbuy.gov/esbd/'+id,due:'2027-01-09'}
+ const second={...index,id,label:dot.label+' ('+id+')',state:'TX',buyer:'Texas · verify issuer',due:'2027-01-06'}
+ const run=(row=state,receipts={},status='updated',alt=second)=>plan([feed('gc',[alt]),{...feed('tx',[row]),status},feed('bftxdot',[dot])],{records:[]},[],[],at,receipts)
+ const first=await run()
+ assert.equal(first.total,1)
+ const j=first.jobs[0]
+ assert.equal(j.type,'verify date')
+ assert.equal(j.due,null)
+ assert.deepEqual(j.deadlineChecks.map(x=>[x.href,x.due]),[dot,state,second].map(x=>[x.href,x.due]))
+ const receipts={[j.key]:'2026-12-24T00:00:00Z'}
+ assert.equal((await run(state,receipts)).total,0)
+ assert.equal((await run({...state,due:'2027-01-08'},receipts)).total,1)
+ assert.equal((await run(state,{},'failed')).total,3)
+ assert.equal((await run(state,{},'updated',{...second,label:'Canceled '+second.label})).total,2)
+ for(const patch of [{buyer:'Texas agency 602'},{href:'https://other.example.org'},{label:item.label+' Lot 2'},{due:dot.due}])
+  assert.equal((await run({...state,...patch})).total,3)
+})
+test('Montgomery date discrepancies retain both index links and the county listing under one fresh review',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const id='1234567',label='Printed cards and key tags Lot 1'
+ const issuer={...item,id,label,state:undefined,buyer:'Example Department',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const link='https://www.governmentcontracts.us/government-contracts/opportunity-details/'
+ const a={...index,state:'MD',buyer:'Maryland · verify issuer',label:label+' ('+id+')',id,href:link+'10.htm'}
+ const b={...a,href:link+'20.htm',due:'2027-01-10'}
+ const run=(items=[a,b],primary=[issuer],status='updated',receipts={})=>
+  plan([{...feed('mdopen',primary),status},feed('gc',items)],{records:[]},[],[],at,receipts)
+ const out=await run()
+ assert.equal(out.total,1)
+ const [j]=out.jobs
+ assert.equal(j.type,'verify date')
+ assert.equal(j.due,null)
+ assert.equal(j.href,issuer.href)
+ assert.deepEqual(j.deadlineChecks.map(x=>[x.href,x.due]),[issuer,a,b].map(x=>[x.href,x.due]))
+ assert.ok(j.deadlineChecks.slice(1).every(x=>x.indexEvidence.content.length===24))
+ const receipts={[j.key]:'2026-12-22T00:00:00Z'}
+ assert.equal((await run([b,a],[issuer],'updated',receipts)).total,0)
+ assert.equal((await run([a,{...b,rev:'changed'}],[issuer],'updated',receipts)).total,1)
+ assert.equal((await run([a,b],[issuer],'failed')).total,3)
+ assert.equal((await run([a,b],[issuer,{...issuer,buyer:'Other Department'}])).total,4)
+ for(const patch of [{label:a.label.replace('Lot 1','Lot 2')},{label:'Canceled '+b.label},
+  {buyer:'Ohio · verify issuer',state:'OH'},{href:'https://other.example.org'}])
+  assert.equal((await run([a,{...b,...patch}])).total,3,JSON.stringify(patch))
+ const agreed=await run([a,{...b,due:a.due}])
+ assert.equal(agreed.total,2)
+ assert.ok(agreed.jobs.every(x=>!x.deadlineChecks))
+ assert.equal((await run([{...a,due:'2027-01-09'},b])).total,3)
+ assert.equal((await run([a,b],[{...issuer,href:issuer.href+'0'}])).total,3)
 })

@@ -94,7 +94,7 @@ def check(folder,request,now=None):
     controls={r['id']:r['sha256'] for r in current['rows'] if r['controlling']}
     pages={}
     scans={}
-    # Bound expensive OCR to explicitly cited image-only pages.
+    # Bound expensive OCR to explicitly cited pages with images.
     wanted_scans={(c.get('source'),c.get('page')) for c in clauses if 'scan' in c}
     if len(wanted_scans)>12:
         issues.append('review scan volume')
@@ -135,7 +135,7 @@ def check(folder,request,now=None):
                     if type(n) is int and 1<=n<=len(doc):
                         page=doc[n-1]
                         pages[source,n]=normalized(page.get_text(sort=True))
-                        if (source,n) in wanted_scans and not pages[source,n]:
+                        if (source,n) in wanted_scans:
                             scans[source,n]=scan_evidence.read_page(page)
                 if fitz.TOOLS.mupdf_warnings().strip():
                     raise ValueError()
@@ -150,7 +150,9 @@ def check(folder,request,now=None):
         reading=''
         if source in controls:
             ext=Path(filenames[controls[source]]).suffix
-            locator={'page','table','row','column','sheet','cell'}.intersection(c)
+            grid={'gridConfirmed','columnSpan','gridColumns'}
+            word={'table','row','column'}
+            locator=({'page','sheet','cell'}|word|grid|{'rowSpan'}).intersection(c)
             if ext=='.pdf' and locator=={'page'} and type(n) is int:
                 if 'scan' in c:
                     result_page=scans.get((source,n))
@@ -159,7 +161,7 @@ def check(folder,request,now=None):
                 else:
                     reading=pages.get((source,n),'')
             elif 'scan' not in c and ((ext=='.xlsx' and locator=={'sheet','cell'}) or
-                  (ext=='.docx' and locator=={'table','row','column'})):
+                  (ext=='.docx' and locator in (word,word|grid,word|grid|{'rowSpan'}))):
                 reading=normalized(office.get(source,{}).get(ident,''))
 
         if not text(ident) or counts[ident]!=1 or scope not in scopes:

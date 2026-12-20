@@ -1,6 +1,7 @@
 // Same-day supplemental index notices can arrive in either order across
 // searches. Keep every distinct link for verification on a single task.
 // Never treat a secondary sequence as proof of issuer precedence.
+import {additions} from './opportunities.js'
 import {secondaryKey,statusAlert,supplement} from '../public/notice-key.js'
 
 export function indexVersions(items){
@@ -42,7 +43,7 @@ export async function reviewVersions(jobs,sources,fingerprint){
  const attach=async(target,rows)=>{
   if(!rows.length)return
   const all=rows.slice().sort((a,b)=>a.key.localeCompare(b.key))
-  target.indexChecks=all.map(({href,label,due})=>({href,label,due}))
+  target.indexChecks=all.map(({href,label,due,indexEvidence})=>({href,label,due,indexEvidence}))
   target.key=await fingerprint([target.key,all.map(r=>r.key)])
   target.note=[target.note,'Verify index dates and amendments at the issuer.'].filter(Boolean).join(' ')
   for(const r of all)merged.add(r)
@@ -71,6 +72,70 @@ export async function reviewVersions(jobs,sources,fingerprint){
   if(shorter===target.label)continue
   await attach(target,indexed.filter(j=>j.type==='recheck'&&j.project===target.project&&
    j.id===target.id&&j.buyer===target.buyer&&j.label===shorter&&j.due<target.due))
+ }
+ // Some Texas index entries repeat the solicitation number before the
+ // complete title. Never collapse a different lot, date or project.
+ for(const j of indexed){
+  if(j.type!=='recheck'||!j.project||j.buyer!=='Texas · verify issuer'||merged.has(j)||
+     !/^[A-Z0-9]{2,12}-[A-Z0-9]{2,12}$/.test(j.id)||!j.label.startsWith(j.id+' ')||
+     !j.label.endsWith(' ('+j.id+')')||/\b(?:addendum|amendment|revision|updated)\b/i.test(j.label))continue
+  const peers=indexed.filter(k=>k.project===j.project&&k.id===j.id&&k.buyer===j.buyer)
+  const other=peers.find(k=>k.type==='recheck'&&k.due===j.due&&k.href!==j.href&&k.label===j.label.slice(j.id.length+1))
+  if(other&&peers.length===2&&!merged.has(other))await attach(j,[other])
+ }
+ // Two issuer listings disagree. Keep every date and its source under a
+ // verification task, never assign the latest date or infer an extension.
+ const current=feed=>sources.find(s=>s.key===feed&&s.status==='updated')
+ // A Montgomery open-data department name is not a jurisdiction key.
+ // Require one active official record and two independent index links
+ // with the exact full title, one corroborating the county's date. Keep
+ // both dates unresolved. Never infer an extension from the newer link.
+ const md=current('mdopen')
+ const endpoint=additions.find(x=>x.key==='mdopen').url
+ if(md)for(const target of jobs){
+  if(target.feed!=='mdopen'||target.type!=='screen'||target.project||!target.due||
+     !/^\d{7}$/.test(target.id)||target.href!==endpoint+'&number='+target.id||
+     !target.buyer||!target.label||target.label.length<20||statusAlert(target.label)||
+     /\b(?:addendum|amendment|revision|updated)\b/i.test(target.label))continue
+  const same=r=>r.id===target.id
+  const official=md.items.filter(same)
+  if(official.length!==1||official[0].href!==target.href||official[0].buyer!==target.buyer||
+     official[0].label!==target.label||official[0].due!==target.due||
+     md.missing?.items?.some(same))continue
+  const peers=jobs.filter(j=>j!==target&&same(j))
+  if(peers.length!==2||!peers.every(j=>indexed.includes(j)&&!merged.has(j)&&
+     j.type==='screen'&&!j.project&&j.buyer==='Maryland · verify issuer'&&
+     j.label===target.label+' ('+target.id+')'&&
+     /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(j.href))||
+     peers[0].href===peers[1].href||peers[0].due===peers[1].due||!peers.some(j=>j.due===target.due))continue
+  const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href))]
+  target.deadlineChecks=checks.map(({feed,href,due,indexEvidence})=>({feed,href,due,indexEvidence}))
+  target.key=await fingerprint(['county index date conflict',checks.map(j=>j.key)])
+  target.type='verify date'
+  target.due=null
+  target.note='Index dates disagree. Check the county solicitation and amendments for the response deadline.'
+  for(const j of peers)merged.add(j)
+ }
+ const dot=current('bftxdot'),esbd=current('tx')
+ if(dot&&esbd)for(const target of jobs){
+  if(target.feed!=='bftxdot'||target.type!=='screen'||target.project||!target.due||
+     target.buyer!=='TxDOT · Bonfire'||!/^601\d{12}$/.test(target.id)||statusAlert(target.label)||
+     !/^https:\/\/txdot\.bonfirehub\.com\/opportunities\/\d+$/.test(target.href))continue
+  const same=j=>j.id===target.id
+  if(dot.items.filter(same).length!==1||esbd.items.filter(same).length!==1)continue
+  const stateRows=jobs.filter(j=>j.feed==='tx'&&same(j)),stateRow=stateRows[0]
+  if(stateRows.length!==1||stateRow.type!=='screen'||stateRow.project||!stateRow.due||
+     stateRow.buyer!=='Texas agency 601'||stateRow.href!=='https://www.txsmartbuy.gov/esbd/'+target.id||
+     stateRow.label!==target.label||stateRow.due===target.due)continue
+  const secondary=indexed.filter(j=>same(j)&&j.buyer==='Texas · verify issuer'&&j.type==='screen'&&
+   !j.project&&j.label===target.label+' ('+target.id+')'&&!merged.has(j))
+  const checks=[target,stateRow,...secondary]
+  target.deadlineChecks=checks.map(({feed,href,due,indexEvidence})=>({feed,href,due,indexEvidence}))
+  target.key=await fingerprint(['deadline conflict',checks.map(j=>j.key)])
+  target.type='verify date'
+  target.due=null
+  target.note='Conflicting dates. Verify current issuer documents and addenda before relying on any deadline.'
+  for(const j of checks.slice(1))merged.add(j)
  }
  return jobs.filter(j=>!merged.has(j))
 }

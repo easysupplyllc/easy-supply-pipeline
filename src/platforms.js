@@ -1,3 +1,4 @@
+import {countyGrid} from './county-ion.js'
 // Read public listing metadata only. Keep issuer records distinct from index search results.
 const abbr='AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split(' ')
 // Identical issuer titles and deadlines appearing under state and local reference numbers.
@@ -42,10 +43,13 @@ export function platform(b,body,add,day){
  }else if(['ion','mcps','cherokee','citi'].includes(b.format)){
   let n=0
   const ids=b.format==='ion'?Array.from(body.matchAll(/"BidID":"(\d+)"/g),m=>m[1]):[]
+  const grid=countyGrid(b,body)
+  if(grid&&grid.count!==ids.length)invalid()
   for(const [row] of body.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
    const c=cells(row)
    if(b.format==='ion'){
     if(!row.includes('width="25%"'))continue
+    grid?.row(row,n,c,day)
     const [id,label,,,posted,close]=c.slice(-6)
     if(!id||!label||!day(close)||!ids[n])invalid()
     add(id.replace(/ Addendum \d+$/i,''),label,day(close),'/PublicDetail.aspx?bidID='+ids[n]+'&SourceType=1',b.name,day(posted),id+' '+close,close.split(' ').slice(1).join(' '),b.state)

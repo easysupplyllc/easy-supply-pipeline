@@ -544,6 +544,180 @@
    "shard": 19,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county13199",
+   "name": "Meriwether County, GA",
+   "state": "GA",
+   "url": "https://meriwethercountyga.gov/Bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T17:31:25.277Z",
+   "fips": "13199",
+   "sourceHash": "29937681ea763e33e6cc682d462c34ec48932805bc9753f0aedad8c7244a15d5",
+   "slot": 6,
+   "shard": 19,
+   "read": 3,
+   "items": [],
+   "referral": "https://meriwethercountyga.gov/"
+  },
+  {
+   "key": "county13291",
+   "name": "Union County, GA",
+   "state": "GA",
+   "url": "https://www.unioncountyga.gov/Bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T17:31:16.313Z",
+   "fips": "13291",
+   "sourceHash": "3c893d73292ac4703a48900ff3b5a9478f296b7210768a515b8b4c8d55d25f28",
+   "slot": 7,
+   "shard": 22,
+   "read": 0,
+   "items": [],
+   "referral": "https://www.unioncountyga.gov/283/Purchasing"
+  },
+  {
+   "key": "county20031",
+   "name": "Coffey County, KS",
+   "state": "KS",
+   "url": "https://www.coffeycountyks.org/Bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T17:31:25.665Z",
+   "fips": "20031",
+   "sourceHash": "d18ac9d1675782a73deb80c20ae93f9918782ba3affbf537e47a0fa657ab0f1d",
+   "slot": 0,
+   "shard": 22,
+   "read": 0,
+   "items": [],
+   "referral": "https://www.coffeycountyks.org/249/Projects-for-Bid"
+  },
+  {
+   "key": "county19013",
+   "name": "Black Hawk County, IA",
+   "state": "IA",
+   "url": "https://www.blackhawkcounty.iowa.gov/Bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T17:39:14.587Z",
+   "fips": "19013",
+   "sourceHash": "312a046c1f8dcc5ac11eb9d5532cd4dc475a079102ff84b00d7c03580904bedf",
+   "slot": 1,
+   "shard": 22,
+   "read": 0,
+   "items": [],
+   "referral": "https://www.blackhawkcounty.iowa.gov/35/Business"
+  },
+  {
+   "key": "county55029",
+   "name": "Door County, WI",
+   "state": "WI",
+   "url": "https://www.co.door.wi.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T17:39:15.983Z",
+   "fips": "55029",
+   "sourceHash": "e2cf6e3445f9ba3fbf2fb3c454416de3a1605536cf21367c521caac6adc22906",
+   "slot": 2,
+   "shard": 22,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county55097",
+   "name": "Portage County, WI",
+   "state": "WI",
+   "url": "https://www.co.portage.wi.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T17:39:14.667Z",
+   "fips": "55097",
+   "sourceHash": "77f2fbc240bb12763cb21c62063e8147530d0de178ae68201e355afe67c2633a",
+   "slot": 3,
+   "shard": 22,
+   "read": 0,
+   "items": [],
+   "referral": "https://www.co.portage.wi.gov/340/Purchasing-Department"
+  },
+  {
+   "key": "county53025",
+   "name": "Grant County, WA",
+   "state": "WA",
+   "url": "https://www.grantcountywa.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T18:32:09.739Z",
+   "fips": "53025",
+   "sourceHash": "4ed0b3e516e2005316b0c2cd03fa8aaf3f5ea96db408c20dbdcda7eae12a4193",
+   "slot": 4,
+   "shard": 22,
+   "read": 1,
+   "items": [],
+   "referral": "https://www.grantcountywa.gov/163/Bids-Proposals-Qualifications"
+  },
+  {
+   "key": "county45015",
+   "name": "Berkeley County, SC",
+   "state": "SC",
+   "url": "https://proposals.berkeleycountysc.gov/solicitations.php",
+   "format": "berkeley",
+   "limited": true,
+   "checked": "2026-12-20T18:42:22.169Z",
+   "fips": "45015",
+   "sourceHash": "e6979414253b82ab4cd9981d2e2293973f4add6fffc86efc7e8edbf26d469633",
+   "slot": 5,
+   "shard": 19,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "iwlexingtoncounty",
+   "name": "Lexington County, SC · public bid portal",
+   "state": "SC",
+   "url": "https://lexingtoncounty.ionwave.net/Login.aspx",
+   "referral": "https://lex-co.sc.gov/procurement-department",
+   "format": "ion",
+   "limited": true,
+   "checked": "2026-12-20T19:33:40.452Z",
+   "fips": "45063",
+   "sourceHash": "7ec4bd7c9c9ae5d7609dee856b48dadf1a20ada4675bbbc8f636cba1e6e3c3f1",
+   "shard": 22,
+   "slot": 6,
+   "read": 7,
+   "items": []
+  },
+  {
+   "key": "iwblounttn",
+   "name": "Blount County, TN · public bid portal",
+   "state": "TN",
+   "url": "https://blounttn.ionwave.net/Login.aspx",
+   "referral": "https://blounttn.gov/DocumentCenter/View/29367/Doing-Business-with-Blount-County-Rev-426?bidId=",
+   "format": "ion",
+   "limited": true,
+   "checked": "2026-12-20T19:34:21.010Z",
+   "fips": "47009",
+   "sourceHash": "a9dfd76a56a379936c8b766ab2405b91696eb626f9adf9c480f78e57f90c2d6e",
+   "shard": 23,
+   "slot": 7,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "iwelliscounty",
+   "name": "Ellis County, TX · public bid portal",
+   "state": "TX",
+   "url": "https://elliscounty.ionwave.net/Login.aspx",
+   "referral": "https://www.elliscountytx.gov/102/Purchasing",
+   "format": "ion",
+   "limited": true,
+   "checked": "2026-12-20T19:34:23.558Z",
+   "fips": "48139",
+   "sourceHash": "5d9be5a7de24733149beda8bef9d9fa424efdf5b184d225c416574ab03213fb9",
+   "shard": 25,
+   "slot": 5,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -1502,6 +1676,242 @@
      "",
      "2026-12-03",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county13199": {
+   "checked": "2026-12-20T17:31:25.277Z",
+   "rows": [
+    [
+     "county13199-42",
+     "CAD MAPPING SERVICES 2026",
+     "Meriwether County, GA",
+     "2026-12-23",
+     "https://meriwethercountyga.gov/bids.aspx?bidID=42",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ],
+    [
+     "2026-01",
+     "John Brown Road Culvert",
+     "Meriwether County, GA",
+     "",
+     "https://meriwethercountyga.gov/bids.aspx?bidID=40",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "2026-02",
+     "Pigeon Creek Road Culvert",
+     "Meriwether County, GA",
+     "",
+     "https://meriwethercountyga.gov/bids.aspx?bidID=41",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county13291": {
+   "checked": "2026-12-20T17:31:16.313Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county20031": {
+   "checked": "2026-12-20T17:31:25.665Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county19013": {
+   "checked": "2026-12-20T17:39:14.587Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county55029": {
+   "checked": "2026-12-20T17:39:15.983Z",
+   "rows": [
+    [
+     "county55029-91",
+     "Door County Comprehensive Zoning Ordinance Rewrite",
+     "Door County, WI",
+     "2027-01-15",
+     "https://www.co.door.wi.gov/bids.aspx?bidID=91",
+     0,
+     "",
+     "",
+     "10:00 AM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county55097": {
+   "checked": "2026-12-20T17:39:14.667Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county53025": {
+   "checked": "2026-12-20T18:32:09.739Z",
+   "rows": [
+    [
+     "2017-001",
+     "Grant County Developmental Disabilities Employment and Day Program Services",
+     "Grant County, WA",
+     "",
+     "https://www.grantcountywa.gov/bids.aspx?bidID=19",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county45015": {
+   "checked": "2026-12-20T18:42:22.169Z",
+   "rows": [
+    [
+     "37060-01-26/27",
+     "2027 One Cent Sales Tax Resurfacing",
+     "Berkeley County, SC",
+     "2027-01-12",
+     "https://proposals.berkeleycountysc.gov/proposals_detail.php?id=15625204-AD03-4B79-98CE-A1DE757BC4B8",
+     0,
+     "",
+     "2026-12-11",
+     "11:00 AM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "iwlexingtoncounty": {
+   "checked": "2026-12-20T19:33:40.452Z",
+   "rows": [
+    [
+     "2027-RFP-14",
+     "Livescan System",
+     "Lexington County, SC · public bid portal",
+     "2026-12-31",
+     "https://lexingtoncounty.ionwave.net/PublicDetail.aspx?bidID=1102&SourceType=1",
+     0,
+     "",
+     "2026-12-09",
+     "02:00:00 PM (ET)",
+     "SC"
+    ],
+    [
+     "2027-RFPQ-13",
+     "On-Call Information Technology & Security Project Consulting Services",
+     "Lexington County, SC · public bid portal",
+     "2027-01-06",
+     "https://lexingtoncounty.ionwave.net/PublicDetail.aspx?bidID=1101&SourceType=1",
+     0,
+     "",
+     "2026-12-09",
+     "02:00:00 PM (ET)",
+     "SC"
+    ],
+    [
+     "2027-IFB-23",
+     "Roadway Improvements for Swamp Rabbit Road",
+     "Lexington County, SC · public bid portal",
+     "2027-01-06",
+     "https://lexingtoncounty.ionwave.net/PublicDetail.aspx?bidID=1105&SourceType=1",
+     0,
+     "",
+     "2026-12-01",
+     "03:00:00 PM (ET)",
+     "SC"
+    ],
+    [
+     "2027-RFP-15",
+     "Welding, Fabrication, and Metal Services",
+     "Lexington County, SC · public bid portal",
+     "2027-01-08",
+     "https://lexingtoncounty.ionwave.net/PublicDetail.aspx?bidID=1104&SourceType=1",
+     0,
+     "",
+     "2026-12-14",
+     "12:00:00 PM (ET)",
+     "SC"
+    ],
+    [
+     "2027-IFB-27",
+     "Hot Mix Asphalt",
+     "Lexington County, SC · public bid portal",
+     "2027-01-12",
+     "https://lexingtoncounty.ionwave.net/PublicDetail.aspx?bidID=1103&SourceType=1",
+     0,
+     "",
+     "2026-12-14",
+     "03:00:00 PM (ET)",
+     "SC"
+    ],
+    [
+     "2027-RFPQ-07",
+     "Wrecker Rotation Services",
+     "Lexington County, SC · public bid portal",
+     "2027-01-15",
+     "https://lexingtoncounty.ionwave.net/PublicDetail.aspx?bidID=1107&SourceType=1",
+     0,
+     "",
+     "2026-12-02",
+     "12:00:00 PM (ET)",
+     "SC"
+    ],
+    [
+     "2027-RFP-16",
+     "CMAR - Lexington County Detention Center Expansion",
+     "Lexington County, SC · public bid portal",
+     "2027-02-01",
+     "https://lexingtoncounty.ionwave.net/PublicDetail.aspx?bidID=1106&SourceType=1",
+     0,
+     "",
+     "2026-12-18",
+     "02:00:00 PM (ET)",
+     "SC"
+    ]
+   ],
+   "omitted": 0
+  },
+  "iwblounttn": {
+   "checked": "2026-12-20T19:34:21.010Z",
+   "rows": [
+    [
+     "2027-0043",
+     "Blount County Schools Transportation RFP",
+     "Blount County, TN · public bid portal",
+     "2026-12-22",
+     "https://blounttn.ionwave.net/PublicDetail.aspx?bidID=989&SourceType=1",
+     0,
+     "",
+     "2026-11-23",
+     "01:30:00 PM (ET)",
+     "TN"
+    ]
+   ],
+   "omitted": 0
+  },
+  "iwelliscounty": {
+   "checked": "2026-12-20T19:34:23.558Z",
+   "rows": [
+    [
+     "Best Value RFB 2026-011",
+     "Behavioral Health Assessments and Outpatient Therapy Services for Ellis County Veterans Treatment Court",
+     "Ellis County, TX · public bid portal",
+     "2028-07-05",
+     "https://elliscounty.ionwave.net/PublicDetail.aspx?bidID=142&SourceType=1",
+     0,
+     "",
+     "2026-07-06",
+     "12:00:00 PM (CT)",
+     "TX"
     ]
    ],
    "omitted": 0

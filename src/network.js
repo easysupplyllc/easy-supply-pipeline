@@ -128,6 +128,10 @@ export async function boardObject(req,store,env){
   const rateKey=b=>b.format==='bonfire'?'pause:bonfirehub.com':hostKey(b)
   const batch=await store.get([...new Set(selected.flatMap(b=>['board:'+b.key,hostKey(b),rateKey(b)]))])
   const due=selected.filter(b=>now-Date.parse(batch.get('board:'+b.key)?.attempted||'2000-01-01')>hour/2)
+  // The secondary search index runs serially here and across shards.
+  // Count only consecutive, fully timed-out requests in this dispatch.
+  // A response (including a parsing failure) breaks the streak.
+  let slowIndex=0
   await runBatch(due,async b=>{
    const k='board:'+b.key
    const prior=batch.get(k),host=hostKey(b)
@@ -141,6 +145,17 @@ export async function boardObject(req,store,env){
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
    }:await refresh(b,prior,at,fetch,r=>{rows=r})
    const writes={[k]:next}
+   if(!hold&&b.format==='gc'&&host==='pause:www.governmentcontracts.us'){
+    const d=next.diagnostic
+    slowIndex=next.failure==='unavailable'&&d?.stage==='request'&&
+     d.transport==='timeout'&&d.duration==='15s+'?slowIndex+1:0
+    if(slowIndex>=2){
+     // Only defer siblings for this run. Keep the failed page's own
+     // retry, earlier attempts and longer manual/server holds separate.
+     writes[host]={manualHold:false,retryAt:new Date(Date.now()+15*60000).toISOString()}
+     batch.set(host,writes[host])
+    }
+   }
    if(hostFailure(next.failure,next,now)){
     const key=next.failure==='HTTP 429'?rateKey(b):host
     writes[key]={retryAt:next.retryAt||null,manualHold:!!next.manualHold}
@@ -160,7 +175,7 @@ export async function boardObject(req,store,env){
     writes[name]=register(rows,await store.get(name)||boardSeed[b.key],at)
    }
    try{
-    if(gate&&writes[host])await gate(next)
+    if(gate&&writes[host])await gate(writes[host])
    }finally{await store.put(writes)}
   })
  }
@@ -333,7 +348,10 @@ export function combine(boards,now,details=false){
   if(b.checked<s.checked)s.checked=b.checked
   s.read+=b.read
   s.items.push(...b.items)
-  s.changes.push(...(b.changes||[]))
+  // A code can be seen on several search pages. Track where its latest
+  // change was observed without treating it as an issuer amendment.
+  if(key==='gc')for(const change of b.changes||[])s.changes.push({...change,indexPage:b.key})
+  else s.changes.push(...(b.changes||[]))
   s.missing.items.push(...(b.missing?.items||[]))
   s.missing.overflow+=b.missing?.overflow||0
   sources.set(key,s)

@@ -61,3 +61,29 @@ test('sparse transport failures belong to the exact page and attempt, with separ
  for(const errors of [[a,a],[{...c,host:'other'}],[{...a,lastAttempt:tick}],[{...a,key:'b'}]])
   assert.throws(()=>run(errors),/Ambiguous/)
 })
+
+import {hostIncidents} from '../scripts/cycle-audit.mjs'
+test('host history deduplicates evidence, groups attempts by tick and separates deferrals from failures',()=>{
+ const host='one.example',prior='2026-12-20T11:48:00.000Z'
+ const page=(key,condition,lastAttempt)=>({key,health:{host,condition,lastAttempt,lastSuccess:condition==='current'?lastAttempt:null}})
+ const a=page('a','transient',prior),b=page('b','transient',prior),c=page('c','initial',null)
+ const failure=({key,health},diagnostic)=>({key,...health,diagnostic})
+ const slow={stage:'request',duration:'15s+',transport:'timeout'}
+ const first={key:'x',pages:3,url:'https://one.example/',health:{host},observations:[a,b,c],
+  failuresByPage:[failure(b,{stage:'request'}),failure(a,slow)]}
+ const held=page('b','deferred',prior)
+ const next={...first,observations:[held,c,page('a','current',stamp)],failuresByPage:[failure(held)]}
+ const other={...ok,key:'different',health:{...ok.health,host:'two.example'}}
+ const [x,y]=hostIncidents([first],[first,other],[next,other])
+ assert.deepEqual(x.ticks.map(t=>[t.tick,t.attempts,t.slowTimeout,t.other,t.success]),
+  [['2026-12-20T11:47:00.000Z',2,1,1,0],[tick,1,0,0,1]])
+ assert.deepEqual(x.deferred,['x/b'])
+ assert.deepEqual(x.unattempted,['x/c'])
+ assert.equal(x.ticks[0].evidence.find(e=>e.kind==='slowTimeout').key,'x/a')
+ assert.equal(y.ticks[0].attempts,1)
+ assert.equal(hostIncidents([next])[0].ticks.length,1)
+ assert.throws(()=>hostIncidents([next],[first]),/order/)
+ assert.throws(()=>hostIncidents([first],[{...first,failuresByPage:[failure(a),failure(b)]}]),/Conflicting/)
+ assert.throws(()=>hostIncidents([{...first,failuresByPage:[{key:'unknown'}]}]),/Unmatched/)
+ assert.throws(()=>hostIncidents([{...other,failuresByPage:[{key:other.key,host}]}]),/Ambiguous/)
+})

@@ -196,6 +196,30 @@ test('private review binds recomputed issuer, cached originals and each alternat
   write('quotes/'+sha(name),name)
  }
  assert.equal(localLots().modeled.length,1)
+ addLimits(multiple)
+ assert.equal(localLots().modeled.length,0)
+ write('quotes/'+sha('capacity 0'),'capacity 0')
+ assert.equal(localLots().modeled.length,0)
+ write('quotes/'+sha('capacity 1'),'capacity 1')
+ assert.equal(localLots().modeled.length,1)
+ write('quotes/'+sha('capacity 1'),'changed')
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
+ write('quotes/'+sha('capacity 1'),'capacity 1')
+ perishable(multiple)
+ assert.equal(localLots().modeled.length,0)
+ for(const name of ['inventory 0','inventory 1'])write('quotes/'+sha(name),name)
+ assert.equal(localLots().modeled.length,1)
+ write('quotes/'+sha('inventory 1'),'changed')
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
+ write('quotes/'+sha('inventory 1'),'inventory 1')
+ capital.expiryTreatment='priced removal'
+ removal(multiple)
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
+ write('quotes/'+sha('pickup'),'pickup')
+ assert.equal(localLots().modeled.length,1)
+ write('quotes/'+sha('pickup'),'changed')
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
+ write('quotes/'+sha('pickup'),'pickup')
  write('quotes/'+sha('original 0'),'substituted')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write(partner,'changed')
@@ -421,4 +445,213 @@ test('separate quote originals pin allocation, party, SKU, route and interchange
  const reviewedOption=reviewed(o,horizon)
  o.scenario.line.domestic.lots[1].source.supplier='Other'
  assert.equal(compareOptions([reviewedOption],horizon).unranked[0].status,'renew review')
+})
+
+function amortizing(){
+ const o=financed(),f=o.scenario.plan.cashFlow,w=f.outcomes[1]
+ f.facility.terms='USD simple installments per draw period ceiling'
+ const payment=(on,principalCents,interestCents)=>({on,principalCents,interestCents,
+  verified:true,evidence:'private amortization table'})
+ // 10 days on 6000 then 24 on 3000. Second draw has 22 days on 4000.
+ w.draws[0].installments=[payment('2027-01-10',3000,17),payment('2027-02-03',3000,20)]
+ w.draws[1].installments=[payment('2027-02-03',4000,25)]
+ w.financeCents=262
+ return o
+}
+test('installments reduce outstanding principal, require earlier cash and aggregate same-day repayments',()=>{
+ const o=amortizing(),[x]=cashReview(o).modeled,w=x.outcomes[1]
+ assert.equal(w.interestCents,62)
+ assert.equal(w.netCents,19300-62)
+ assert.equal(w.peakCents,8717)
+ assert.equal(w.timeline.find(t=>t.on==='2027-01-10').principalCents,3000)
+ assert.equal(w.timeline.find(t=>t.on==='2027-02-03').repaidCents,7000)
+ assert.equal(w.timeline.at(-1).principalCents,0)
+ assert.equal(w.collectedCents,42100)
+ assert.doesNotMatch(JSON.stringify(x),/amortization|facility terms|Bidder/)
+ const s=o.scenario
+ s.plan.cashFlow.outcomes=[{...s.plan.cashFlow.outcomes[1],bps:10000}]
+ s.plan.availableCents=8716
+ const gap=rank([s]).unranked[0]
+ assert.equal(gap.status,'cash shortfall')
+ assert.equal(gap.outcomes[0].shortOn,'2027-01-10')
+ assert.equal(gap.outcomes[0].shortfallCents,1)
+})
+test('reject ambiguous, altered, missing and excess installments, retain non-revolving limits',()=>{
+ for(const change of [
+  (a,b)=>a.on='2026-12-31',(a,b)=>a.on=b.on,(a,b)=>b.on='2027-02-04',
+  a=>a.principalCents--,a=>a.principalCents++,a=>a.interestCents--,a=>a.evidence='',a=>a.verified=false,
+  (a,b,w)=>w.financeCents++,(a,b,w)=>delete w.draws[1].installments,
+  (a,b,w)=>w.draws[1].installments=[],(a,b,w)=>w.repayments=[],
+  (a,b,w,f)=>f.limitCents=9999,(a,b,w,f)=>f.terms='USD simple bullet per draw ceiling',
+  (a,b,w,f,o)=>f.hash=o.evidence.quoteHash]){
+  const o=amortizing(),f=o.scenario.plan.cashFlow,w=f.outcomes[1]
+  change(...w.draws[0].installments,w,f.facility,o)
+  assert.equal(cashReview(o).modeled.length,0,String(change))
+ }
+ const o=amortizing(),opt=reviewed(o,horizon)
+ o.scenario.plan.cashFlow.outcomes[1].draws[0].installments[0].on='2027-01-11'
+ assert.equal(compareOptions([opt],horizon).unranked[0].status,'renew review')
+})
+function addLimits(o){
+ const q=o.scenario.line.domestic
+ q.supplierLimits=q.lots.map(({source:s},i)=>({
+  supplier:s.supplier,event:s.event,key:s.key,revision:s.revision,sku:s.sku,destination:s.destination,
+  path:s.path,route:s.route,bidder:s.bidder,lineId:s.lineId,verified:true,evidence:'private capacity',
+  maxEach:i?1200:1220,from:'2027-01-01',through:'2027-01-14',quotes:[s.hash],
+  hash:createHash('sha256').update('capacity '+i).digest('hex')
+ }))
+ return o
+}
+test('capacity is evidence bound, covers all lots and counts excess packs without pooling suppliers',()=>{
+ const o=addLimits(separatelySourced())
+ assert.deepEqual(cashReview(o),cashReview(splitLots()))
+ for(const change of [
+  (a,b)=>{a.maxEach--;b.maxEach++},(a,b)=>a.hash=b.hash,(a,b)=>a.supplier=b.supplier,
+  a=>a.verified=false,a=>a.from='2027-01-02',(a,b)=>b.through='2027-01-13',
+  a=>a.quotes=[],a=>a.hash=a.quotes[0],a=>a.path='partner',a=>a.sku='other',
+  a=>a.revision='old',a=>a.evidence='',a=>a.maxEach=1220.1,a=>a.event=key,
+  (a,b,q)=>q.supplierLimits.pop(),(a,b,q,o)=>a.hash=o.evidence.quoteHash]){
+  const x=structuredClone(o),q=x.scenario.line.domestic
+  change(...q.supplierLimits,q,x)
+  assert.equal(cashReview(x).modeled.length,0,String(change))
+ }
+ const q=o.scenario.line.domestic
+ q.lots[1].source.supplier=q.lots[0].source.supplier
+ assert.equal(cashReview(o).modeled.length,0)
+ const b=q.supplierLimits.pop(),[a]=q.supplierLimits
+ a.quotes.push(...b.quotes)
+ a.maxEach=2400
+ assert.equal(cashReview(o).modeled.length,0)
+ a.maxEach=2420
+ assert.deepEqual(cashReview(o),cashReview(splitLots()))
+ const approved=reviewed(o,horizon)
+ a.maxEach++
+ assert.equal(compareOptions([approved],horizon).unranked[0].status,'renew review')
+})
+function perishable(o=addLimits(separatelySourced())){
+ const {line,plan}=o.scenario,f=plan.cashFlow
+ f.inventory=line.domestic.lots.map(({source:s,stockOn},i)=>({
+  lot:s.lot,supplier:s.supplier,event:s.event,key:s.key,revision:s.revision,sku:s.sku,destination:s.destination,
+  buyerPack:s.buyerPack,buyerUom:s.buyerUom,path:s.path,route:s.route,bidder:s.bidder,lineId:s.lineId,
+  verified:true,eligible:true,evidence:'shelf life review',each:i?1200:1220,quoteHash:s.hash,stockOn,
+  from:stockOn,through:i?'2027-01-15':'2027-01-05',expires:i?'2027-02-05':'2027-01-12',
+  hash:createHash('sha256').update('inventory '+i).digest('hex')
+ }))
+ for(const w of f.outcomes)for(const [i,r] of w.releases.entries())r.allocations=[{lot:i?'B':'A',units:r.units}]
+ return o
+}
+test('release windows apply independently by purchased lot without credit for expired excess',()=>{
+ const o=perishable(),[row]=cashReview(o).modeled
+ assert.equal(row.expectedNetCents,5790)
+ assert.deepEqual(row.outcomes.map(w=>[w.remainingEach,w.expiredEach,w.ineligibleEach]),[[0,0,0],[20,20,20],[20,20,20]])
+ assert.doesNotMatch(JSON.stringify(row),/Supplier|shelf life|quoteHash/)
+ const approved=reviewed(o,horizon)
+ o.scenario.plan.cashFlow.inventory[0].expires=horizon.cashUntil
+ assert.equal(compareOptions([approved],horizon).unranked[0].status,'renew review')
+ assert.equal(cashReview(o).modeled[0].outcomes[1].expiredEach,0)
+})
+test('no accidental pooling, double use, stale evidence or missing lot allocations',()=>{
+ for(const change of [
+  (a,b,f)=>delete f.inventory,(a,b,f)=>f.inventory.pop(),(a,b)=>a.lot=b.lot,
+  a=>a.each--,a=>a.verified=false,a=>a.eligible=false,a=>a.revision='old',
+  a=>a.from='2027-01-06',a=>a.expires='2027-01-04',a=>a.through='2027-02-30',
+  (a,b)=>b.through='2027-01-14',(a,b)=>a.hash=b.hash,a=>a.hash=a.quoteHash,
+  (a,b,f,r,q)=>a.hash=q.supplierLimits[0].hash,(a,b)=>a.quoteHash=b.quoteHash,
+  (a,b,f,r)=>delete r.allocations,(a,b,f,r)=>r.allocations[0].units--,
+  (a,b,f,r)=>r.allocations=[{lot:'B',units:25},{lot:'B',units:25}],
+  (a,b,f,r)=>{a.through=a.expires=b.expires;r.allocations=[{lot:'A',units:1},{lot:'B',units:49}]},
+  (a,b,f)=>f.outcomes[2].releases[0].allocations[0].lot='B'
+ ]){
+  const o=perishable(),f=o.scenario.plan.cashFlow
+  change(...f.inventory,f,f.outcomes[1].releases[1],o.scenario.line.domestic)
+  assert.equal(cashReview(o).modeled.length,0,String(change))
+ }
+})
+
+function removal(o=perishable()){
+ const f=o.scenario.plan.cashFlow,w=f.inventory[0]
+ f.disposal=[{lot:w.lot,inventoryHash:w.hash,expires:w.expires,on:'2027-01-13',
+  validThrough:'2027-01-14',currency:'USD',basis:'all-in per lot',fixedCents:100,
+  eachCents:3,minutes:8,verified:true,evidence:'pickup review',
+  hash:createHash('sha256').update('pickup').digest('hex')}]
+ return o
+}
+const disposalContext={...horizon,expiryTreatment:'priced removal'}
+const priced=o=>compareOptions([reviewed(o,disposalContext)],disposalContext)
+test('expiry removal prices only unused eaches, stops carry and charges pickup once per purchased lot',()=>{
+ const [a]=cashReview(perishable()).modeled,[b]=priced(removal()).modeled
+ assert.equal(b.expectedNetCents,a.expectedNetCents-80)
+ assert.ok(b.conservativeCentsPerHour<a.conservativeCentsPerHour)
+ assert.deepEqual(b.outcomes.map(w=>[w.remainingEach,w.expiredEach,w.disposedEach,w.disposalCents,w.disposalMinutes]),
+  [[0,0,0,0,0],[0,0,20,160,8],[0,0,20,160,8]])
+ for(const i of [1,2]){
+  const w=b.outcomes[i],prev=a.outcomes[i]
+  assert.equal(w.inventoryEachDays,prev.inventoryEachDays-22*20)
+  assert.equal(w.minutes,prev.minutes+8)
+  assert.equal(w.timeline.find(r=>r.on==='2027-01-13').outCents,160)
+ }
+ assert.doesNotMatch(JSON.stringify(b),/pickup review|inventoryHash/)
+})
+test('no mixing expiry treatments, omitted terms, stale evidence, unsupported fees or salvage',()=>{
+ assert.equal(cashReview(removal()).modeled.length,0)
+ assert.equal(priced(perishable()).modeled.length,0)
+ for(const change of [
+  d=>d.currency='EUR',d=>d.on=d.expires,d=>d.on='2027-01-15',d=>d.verified=false,
+  d=>d.hash=d.inventoryHash,d=>d.inventoryHash='0'.repeat(64),d=>d.eachCents=-1,
+  d=>d.eachCents=Number.MAX_SAFE_INTEGER,d=>d.minutes=1.5,d=>d.salvage=100,
+  (d,f)=>f.disposal.push(d),(d,f)=>f.disposal.pop(),(d,f)=>f.inventory[1].expires='2027-01-30',
+  (d,f)=>f.outcomes[1].disposalCents=0,(d,f,o)=>d.hash=o.evidence.quoteHash
+ ]){
+  const o=removal(),f=o.scenario.plan.cashFlow
+  change(f.disposal[0],f,o)
+  assert.equal(priced(o).modeled.length,0,String(change))
+ }
+})
+
+import {quoteOverlap} from '../scripts/review-costs.mjs'
+test('shared quote evidence requires independent grants, matched terms, issuer and private bytes for every line',t=>{
+ const root=mkdtempSync(join(tmpdir(),'overlap-'))
+ t.after(()=>rmSync(root,{recursive:true,force:true}))
+ const sha=s=>createHash('sha256').update(s).digest('hex')
+ const entries=['one','two'].map(name=>{
+  const folder=join(root,name)
+  mkdirSync(folder)
+  mkdirSync(join(folder,'quotes'))
+  const write=(n,v)=>writeFileSync(join(folder,n),v)
+  const event=sha(name),key=event.slice(0,24),page='https://example.org/'+name,h=sha('issuer')
+  write(h+'.pdf','issuer')
+  const manifest={event,key,code:name,page,status:'new',documents:[{file:h+'.pdf',size:6,fileName:'notice',sha256:h}]}
+  for(const n of ['manifest','attempt'])write(n+'.json',JSON.stringify(manifest))
+  const issuer={event,key,code:name,page,status:'open',inventoryChecked:true,listingHash:sha('listing'),
+   references:[{id:'notice',sha256:h,kind:'notice',controlling:true,locator:page}]}
+  write('issuer.json',JSON.stringify(issuer))
+  const matrix=JSON.parse(execFileSync('python3',['-I','scripts/revisions.py',folder],{input:JSON.stringify(issuer)}))
+  for(const v of ['quote','terms','spec'])write('quotes/'+sha(v),v)
+  const c={...context,matrix}
+  const o=JSON.parse(JSON.stringify(option()).replaceAll(revision,matrix.revision))
+  Object.assign(o.evidence,{event,key,quoteHash:sha('quote'),reuse:{
+   event,revision:matrix.revision,lineId:c.lineId,quoteHash:sha('quote'),approved:true,
+   sku:c.sku,skuRevision:'rev A',bidder:c.bidder,route:'domestic',path:'direct',supplier:'Supplier',
+   manufacturer:'Maker',pack:60,packUom:'carton',permission:'grant',use:'private comparison',
+   through:'2027-01-02T00:00:00Z',specHash:sha('spec'),termsHash:sha('terms')}})
+  return {folder,context:c,option:reviewed(o,c)}
+ })
+ const run=(rows=entries,at=context.reviewedAt)=>quoteOverlap(rows,at)
+ const result=run()
+ assert.equal(result.release,false)
+ assert.deepEqual(result.shared,[[0,1].map(index=>({index,slackDays:0,packHeadroomCents:0}))])
+ assert.doesNotMatch(JSON.stringify(result),/Maker|Supplier|quote A|grant|example|Depot|rev A/)
+ assert.equal(run([entries[0],entries[0]]).shared.length,0)
+ assert.equal(run(entries,context.deadline).shared.length,0)
+ for(const edit of [g=>g.approved=false,g=>g.skuRevision='older',g=>g.event=entries[0].context.matrix.event,
+   g=>g.through=context.deadline,g=>g.pack=12,g=>g.specHash=g.termsHash,
+   (g,q)=>q.minimumPacks=2,(g,q)=>q.calendarDays--,(g,q)=>q.packCents--,
+   (g,q)=>q.expires='2026-12-31',(g,q)=>q.exclusions=['tax']]){
+  const copy=structuredClone(entries),x=copy[1],o=x.option
+  edit(o.evidence.reuse,o.scenario.line.domestic)
+  x.option=reviewed(o,x.context)
+  assert.equal(run(copy).shared.length,0,String(edit))
+ }
+ writeFileSync(join(entries[1].folder,'quotes',sha('spec')),'changed')
+ assert.equal(run().shared.length,0)
 })

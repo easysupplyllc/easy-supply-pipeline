@@ -231,3 +231,21 @@ test('scheduled ESBD navigation observes strictly scoped links without expanding
  for(const x of [{...live,failure:'HTTP 403'},{...live,checked:'2025-01-01'},{...live,pageLinks:undefined},{...live,pageLinks:{highest:'text'}}])
   assert.equal(report(x).inspected,0)
 })
+
+test('commodity-first wording survives listing and directory without creating an issuer decision',()=>{
+ const b=slots.find(s=>s.format==='gc')
+ const titles=['BAG - PLASTIC, BLACK, 36 x 58, 100 EA/CS','BAG - CART, YELLOW, VINYL BAG',
+  'TOWELS PAPER C-FOLD','Non-Food Consumables','Glove, mechanics, XL, Black, Quantity 10000',
+  'Art Paper','Kraft Paper Grocery Bags']
+ const page=titles.map((label,i)=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+i+
+  '.htm">'+label+' (AB410'+i+')</a><strong>Texas</strong>Posted:</span> 12/19/2026< Due:</span> 01/12/2027<').join('')
+ let raw
+ const result=parseBoard(b,page,false,rows=>{raw=rows})
+ assert.deepEqual(result.items.map(i=>i.label),titles.map((v,i)=>v+' (AB410'+i+')'))
+ assert.ok(raw.every(r=>r.groups.length&&r.buyer.endsWith('verify issuer')))
+ assert.deepEqual(result.items[2].groups,['Bulk supplies','Cleaning supplies'])
+ assert.equal(result.items[6].groups[0],'Packaging')
+ for(const other of ['Paper Bag Making Machine','Paper Bag Tax','Bag Claim Expansion','Art Paper Shredder',
+  'BAG - PLASTIC PIPE','Towels, Paper Dispenser','Uniform formulary','Sanitary Sewer Liner','Janitorial Services',
+  'Non-Food Consumables Software','Mechanics tools and equipment'])assert.deepEqual(classify(other),[],other)
+})

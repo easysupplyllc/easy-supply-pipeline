@@ -1,3 +1,4 @@
+import {countyIonCode} from './county-ion.js'
 import counties from './counties.json' with {type:'json'}
 import {slots,network} from './network.js'
 import {workSources} from './market-store.js'
@@ -5,12 +6,12 @@ import {workSources} from './market-store.js'
 // Only statewide opportunity feeds. A local buyer, agency, statewide award file,
 // national keyword result or active school board cannot fill a state portal gap.
 const stateFeeds={
- AR:['arosp'],GA:['jgGeorgia'],MT:['jgStateOfMontana'],NM:['jgStateOfNewMexico'],NY:['nyogs'],AK:['ak'],AZ:['az'],DE:['de'],IA:['ia','jgDASIowa'],IL:['il2'],IN:['in'],
+ AR:['arosp'],GA:['jgGeorgia'],MT:['jgStateOfMontana'],NM:['jgStateOfNewMexico'],NY:['nyogs','nyscr'],AK:['ak'],AZ:['az'],DE:['de'],IA:['ia','jgDASIowa'],IL:['il2'],IN:['in'],
  MA:['ma2'],NE:['neb'],NJ:['nj2'],NV:['nv2'],OR:['or2'],PA:['pa'],
  SC:['sc','scmore'],TX:['tx'],UT:['bfutah'],VT:['vt'],WA:['wa']
 }
 const direct={
- county34033:'34033',
+ county34033:'34033',county45015:'45015',
  county55027:'55027',county48415:'48415',
  county36055:'36055',county36055plans:'36055',
  county01097:'01097',county36029:'36029',
@@ -24,6 +25,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.format==='ion')return countyIonCode(b)
  if(Object.hasOwn(direct,b.key))return direct[b.key]
  if(b.format!=='civic'||!b.state)return
  const name=b.name.replace(new RegExp(', '+b.state+'$'),'')
@@ -43,24 +45,52 @@ for(const b of [...slots,{key:'mdopen'}]){
 function health(row){
  if(!row)return 'unavailable'
  if(row.status!=='updated')return row.status
- if(row.pages&&row.refreshed!==row.pages)return 'initial'
+ if(row.pages&&row.refreshed!==row.pages||row.originVerified===false)return 'initial'
+ if(row.health?.stale)return 'stale'
+ if(row.health&&!['current','empty','mixed'].includes(row.health.condition))return 'check'
  return row.checked&&Number.isFinite(Date.parse(row.checked))?'current':'unavailable'
 }
 function scope(keys,sources){
  if(!keys?.length)return {status:'gap'}
  const feeds=keys.map(key=>{
   const r=sources.get(key)
-  return {key,status:health(r),checked:r?.checked,limited:!!r?.limited,error:r?.error}
+  const status=health(r)
+  const conditions=Object.entries(r?.pageConditions||{}).filter(([,n])=>n>0).map(([k])=>k)
+  if(!conditions.length&&r?.health?.condition)conditions.push(r.health.condition)
+  if(r?.health?.stale&&!conditions.includes('stale'))conditions.push('stale')
+  return {key,status,checked:r?.checked,limited:!!r?.limited,error:r?.error,conditions,
+   empty:status==='current'&&r?.read===0,
+   ...(key==='nyscr'?{packetAccess:'login'}:{})}
  })
- return {status:feeds.some(f=>f.status==='current')?'current':'check',feeds}
+ const live=feeds.filter(f=>f.status==='current')
+ const reasons=[...new Set(feeds.flatMap(f=>f.conditions))]
+ return {status:live.length?'current':'check',feeds,
+  quality:{sampledOnly:!!live.length&&live.every(f=>f.limited),
+   emptyOnly:!!live.length&&live.every(f=>f.empty),
+   partial:!!live.length&&live.length<feeds.length,
+   restricted:reasons.some(r=>['restricted','challenge'].includes(r)),
+   stale:reasons.includes('stale'),layout:reasons.includes('layout'),
+   moved:reasons.includes('moved')}}
+}
+// Count jurisdictions, never the number of overlapping feeds. A failed
+// sibling remains visible even if another source keeps the area current.
+// Empty refers to monitored results. Never infer no public opportunities.
+function summary(rows){
+ const out={sampledOnly:0,emptyOnly:0,partial:0,restricted:0,stale:0,layout:0,moved:0}
+ for(const row of rows)if(row?.quality){
+  for(const k of Object.keys(out))if(row.quality[k])out[k]++
+ }
+ return out
 }
 export function jurisdictionReport(inputs,filter){
  const sources=new Map(inputs.map(s=>[s.key,s]))
  const selected=filter?[filter]:Object.keys(counties)
  const totals={states:0,statePortals:0,currentStatePortals:0,areas:0,direct:0,currentDirect:0}
+ const areas=[]
  const states=selected.map(state=>{
   const portal=scope(stateFeeds[state],sources)
   const rows=counties[state].map(([code,name])=>({code,name,...scope(countyFeeds.get(code),sources)}))
+  areas.push(...rows)
   const direct=rows.filter(r=>r.status!=='gap').length
   const current=rows.filter(r=>r.status==='current').length
   if(state!=='DC'){
@@ -72,9 +102,10 @@ export function jurisdictionReport(inputs,filter){
   totals.direct+=direct
   totals.currentDirect+=current
   return {state,portal:state==='DC'?null:portal,areas:rows.length,direct,current,gaps:rows.length-direct,
-   check:direct-current,...(filter?{counties:rows}:{})}
+   check:direct-current,quality:summary(rows),...(filter?{counties:rows}:{})}
  })
- return {vintage:2026,scope:'50 states and DC. County equivalents are geographic areas. Current means a successful feed check, not exhaustive coverage.',totals,states}
+ return {vintage:2026,quality:{direct:summary(areas),statePortals:summary(states.map(s=>s.portal)),
+  scope:'Overlapping counts. Sampled and empty apply to current feeds only. Restrictions, stale data, layout and moves include any mapped feed. Packet access is separate.'},scope:'50 states and DC. County equivalents are geographic areas. Current means a successful feed check, not exhaustive coverage.',totals,states}
 }
 export async function jurisdictions(env,params){
  const state=params.get('state')?.toUpperCase()

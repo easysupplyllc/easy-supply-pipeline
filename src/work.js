@@ -1,11 +1,13 @@
+import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
 import {reviewVersions} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {noticeKey,listingIdentity,civicPosting,issuerIndex,secondaryKey} from '../public/notice-key.js'
+import {noticeKey,listingIdentity,civicPosting,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
-import {network} from './network.js'
+import {issuerClock} from './issuer-clock.js'
+import {network,slots} from './network.js'
 import {workSources} from './market-store.js'
 import {recordFor} from './review.js'
 import {watch,targets,requiresReview} from './market-watch.js'
@@ -13,27 +15,140 @@ import {eastern} from './markets.js'
 import {snapshot} from './pipeline.js'
 import updates from './updates.json' with {type:'json'}
 
+const ion=new Map(slots.filter(s=>s.format==='ion').map(s=>[s.key,s]))
+// combine() can expose a seed as updated until the first attempt.
+// Never use a seed to suppress a secondary notice or reopen a cutoff.
+function observed(s){
+ return s.status==='updated'&&s.originVerified!==false&&
+  (!s.pages||s.refreshed===s.pages)&&(!s.health||s.health.condition==='current'&&!s.health.stale)
+}
+// Require the exact public event detail and code on a known issuer.
+// A disappearance is a reason to check, never an adjudicated cancellation.
+const statusBoards=new Map(slots.filter(b=>['ion','civic','bonfire'].includes(b.format)).map(b=>[b.key,b]))
+function statusChecks(sources,live){
+ const checks=new Map()
+ for(const s of sources){
+  const b=statusBoards.get(s.key)
+  if(!b||s.status!=='updated'||s.originVerified===false||s.pages&&s.refreshed!==s.pages||
+     s.health&&(s.health.stale||!['current','empty'].includes(s.health.condition)))continue
+  for(const row of [...s.items,...(s.missing?.items||[])]){
+   if(row.kind!=='Solicitation'||!row.id||!row.href||!URL.canParse(row.href))continue
+   const url=new URL(row.href)
+   if(url.origin!==new URL(b.url).origin||url.username||url.password||url.hash)continue
+   if(b.format==='civic'?!civicPosting(row.href):b.format==='ion'?
+      !/^\/PublicDetail\.aspx\?bidID=\d+&SourceType=1$/.test(url.pathname+url.search):
+      !/^\/opportunities\/\d+$/.test(url.pathname+url.search))continue
+   const reason=row.missingSince?'absent from listing':statusAlert(row.label)?'verify issuer status':null
+   if(!reason)continue
+   for(const p of live)if(p.code===row.id&&p.links?.some(l=>l.url===row.href)){
+    if(!checks.has(p.id))checks.set(p.id,[])
+    checks.get(p.id).push({feed:s.key,href:row.href,reason,missingSince:row.missingSince||null})
+   }
+  }
+ }
+ return checks
+}
 async function fingerprint(value){
  const bytes=new TextEncoder().encode(JSON.stringify(value))
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
  return [...hash.slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('')
 }
+// Repeated tracker rows on the very same issuer detail page are a
+// reconciliation hold. Never pick a winner, merge decisions, or transfer
+// a receipt. A common buyer homepage or an index match is insufficient.
+function overlappingEvents(records){
+ const byCode=new Map()
+ for(const p of records){
+  if(!/^B[0-9]{7}$/.test(p.code)||!/^City of Philadelphia(?:, PA)?$/.test(p.agency))continue
+  const url='https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId='+p.code+'&external=true&parentUrl=close'
+  if(!p.links?.some(l=>l.url===url))continue
+  if(!byCode.has(p.code))byCode.set(p.code,[])
+  byCode.get(p.code).push(p)
+ }
+ for(const [code,rows] of byCode)if(rows.length<2)byCode.delete(code)
+ return byCode
+}
+// An explicit archive marker resolves a repeated index hit only. Require
+// the same detail URL, code, Eastern instant and one remaining live project.
+// Never use this to alias votes, receipts, deliveries or audit records.
+function archivedMirrors(records,live){
+ const resolved=new Map()
+ for(const [code,rows] of overlappingEvents(records)){
+  const active=rows.filter(r=>live.includes(r))
+  if(active.length!==1||records.filter(r=>r.code===code).length!==rows.length)continue
+  const p=active[0],end=easternCutoff(p.due)
+  if(end===null)continue
+  if(rows.every(r=>r===p||r.parked===true&&r.stage==='Screened out'&&
+     r.milestone==='Archived duplicate · '+p.id&&
+     (r.due===p.due||/^20\d\d-\d\d-\d\dT\d\d:\d\d:00-0[45]:00$/.test(r.due)&&
+      r.due.slice(0,16)===p.due.slice(0,16)&&Date.parse(r.due)===end)))resolved.set(code,p)
+ }
+ return resolved
+}
 export async function plan(sources,docs,choices,records,now,receipts={}){
  const local=eastern(now),day=local.slice(0,10)
  const at=new Date(now).getTime()
  const unresolved=p=>p.due&&easternCutoff(p.due)===null
- const active=records.filter(p=>['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)&&!p.parked&&(!p.due||unresolved(p)||easternCutoff(p.due)>at))
+ const tracked=records.filter(p=>['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)&&!p.parked)
+ const active=tracked.filter(p=>(!p.due||unresolved(p)||easternCutoff(p.due)>at))
  const jobs=[],issues=[],limited=[],seen=new Set(),holds=new Set(),signals=[]
  let rows=0,known=0,past=0,deferred=0
  if(!choices)issues.push('decision log unavailable')
  if(!docs)issues.push('monitor unavailable')
  const live=active.filter(p=>!choices?.some(c=>c.id===p.id&&c.revision===p.revision&&c.choice==='pass'))
+ // Expired tracker cutoffs are normally invisible. Only an exact, current,
+ // unambiguous issuer extension earns a verification task. It cannot revive
+ // production, overwrite a pass, or change the recorded deadline.
+ const expired=tracked.filter(p=>p.due&&!unresolved(p)&&easternCutoff(p.due)<=at&&
+  !choices?.some(c=>c.id===p.id&&c.revision===p.revision&&c.choice==='pass'))
+ const issuerStatus=statusChecks(sources,live)
+ for(const id of issuerStatus.keys())holds.add(id)
+ const extensions=new Map()
+ const clocks=new Map()
+ const overlaps=overlappingEvents(active)
+ const resolved=archivedMirrors(records,live)
+ const duplicateJobs=new Map()
+ for(const rows of overlaps.values()){
+  const ids=rows.map(p=>p.id).sort()
+  issues.push(ids.join(' / ')+' verify duplicate issuer event')
+  for(const p of rows){
+   holds.add(p.id)
+   duplicateJobs.set(p.id,{relatedProjects:ids.filter(id=>id!==p.id),duplicateMirrors:[]})
+  }
+ }
  for(const d of targets(live,[],day)){
   const r=docs?.records.find(x=>x.id===d.id&&x.revision===d.revision&&x.url===d.url)
   if(requiresReview(r,Date.parse(now))){
    holds.add(d.id)
    signals.push([d.id,d.url,r?.hash,r?.changed,r?.failed])
   }
+ }
+ // Surface an explicit deadline conflict even after the short
+ // change history rolls off. Do not mutate a tracker decision or receipt.
+ const conflicts=new Map()
+ for(const s of sources)if(ion.has(s.key)&&observed(s)){
+  for(const i of s.items){
+   if(i.missingSince||i.kind!=='Solicitation')continue
+   const clock=issuerClock(ion.get(s.key),i)
+   if(clock)clocks.set(i,clock)
+   if(clock?.utc&&Date.parse(clock.utc)>at&&!statusAlert(i.label)){
+    for(const old of expired)if(old.code===i.id&&old.links?.some(l=>l.url===i.href)){
+     if(!extensions.has(old))extensions.set(old,[])
+     extensions.get(old).push({feed:s.key,href:i.href,clock})
+    }
+   }
+   const p=recordFor(i,live)
+   if(!p||!p.links?.some(l=>l.url===i.href)||!p.due)continue
+   if(!clock||clock.utc&&Date.parse(clock.utc)===easternCutoff(p.due))continue
+   holds.add(p.id)
+   if(!conflicts.has(p.id))conflicts.set(p.id,[])
+   conflicts.get(p.id).push({feed:s.key,href:i.href,clock})
+  }
+ }
+ for(const [p,clockChecks] of extensions){
+  const c=choices?.find(x=>x.id===p.id&&x.revision===p.revision)
+  jobs.push({type:'check source',project:p.id,due:p.due,revision:p.revision,sequence:c?.sequence||0,
+   clockChecks,possibleExtension:true})
  }
  for(const p of live){
   const c=choices?.find(x=>x.id===p.id&&x.revision===p.revision)
@@ -43,18 +158,19 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   }
   const hours=p.due?(easternCutoff(p.due)-at)/3600000:Infinity
   const type=holds.has(p.id)?'check source':c?.choice==='produce'?'prepare':hours<=72?'deadline':null
-  if(type)jobs.push({type,project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
+  if(type)jobs.push({type,...duplicateJobs.get(p.id),statusChecks:issuerStatus.get(p.id),clockChecks:conflicts.get(p.id),project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
  }
  const identity=(s,i)=>noticeKey(i.id,i.state||(s.key==='tx'?'TX':undefined),i.due,i.label)
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
+  if(s.key==='nyscr'&&!observed(s))continue
   for(const i of [...(s.missing?.items||[]),...s.items])primary.add(identity(s,i),i)
  }
  for(const s of sources)if(s.key==='gc')for(const i of s.items){
   if(i.indexVersions)continue
   const {target,yearPeer}=primary.resolve(identity(s,i),i.label)
   if(yearPeer)yearChecks.set(yearPeer,{label:i.label,href:i.href})
-  if(target?.missingSince)mirrors.set(target,i.href)
+  if(target?.missingSince||target?.href===reporter)mirrors.set(target,i.href)
  }
  for(const s of sources){
   if(s.status!=='updated')issues.push(s.key+' '+s.status)
@@ -65,7 +181,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(i.kind!=='Solicitation')continue
    const match=i.indexVersions?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
    if(match.target||match.yearPeer&&yearChecks.has(match.yearPeer))continue
-   if(i.due&&i.due<day){past++;continue}
+   // A western issuer's evening deadline may still be open after ET midnight.
+   if(i.due&&i.due<day&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;continue}
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
    // Preserve existing receipt fingerprints. href already participates below.
    const occurrence=s.key+'|'+(s.key==='gc'?secondaryKey(i):listingIdentity(i))
@@ -78,11 +195,26 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     // Older change records carry only the code. Retain those alerts conservatively.
     return !posting||!x.postings||x.postings.some(([code,n])=>code===i.id&&n===posting.split('=')[1])
    })
+   const duplicate=s.key==='gc'&&overlaps.get(i.id)
+   const survivor=s.key==='gc'&&resolved.get(i.id)
+   if((duplicate||survivor)&&!p&&!match.conflict&&!changed&&!i.missingSince&&!i.indexVersions&&
+      i.state==='PA'&&i.buyer==='Pennsylvania · verify issuer'&&i.due&&
+      i.label?.endsWith(' ('+i.id+')')&&!statusAlert(i.label)&&
+      !/\b(?:lot|addendum|amendment|revision|updated)\b/i.test(i.label)&&
+      (survivor?survivor.due.slice(0,10)===i.due:
+       duplicate.every(r=>live.includes(r)&&r.due?.slice(0,10)===i.due)&&
+       records.filter(r=>r.code===i.id).length===duplicate.length)){
+    if(survivor){known++;continue}
+    // Retain the full index observation on every independent hold.
+    for(const r of duplicate)duplicateJobs.get(r.id).duplicateMirrors.push({href:i.href,label:i.label,due:i.due})
+    known++
+    continue
+   }
    if(p){
     known++
     if(!live.includes(p)||(!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue
    }
-   const type=i.missingSince?'missing':p?'recheck':match.conflict||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   const type=i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at]
    if(i.indexVersions)binding.push(i.indexVersions)
    const key=await fingerprint(binding)
@@ -92,17 +224,30 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const fit=Math.max(0,fitScore(i,day)-(['gc','syndication'].includes(s.key)?15:0))
 
    const screeningRank=rank({key,type,feed:s.key,fit,due:i.due},s.status,day)
-   const listing=['county36055','county36055plans'].includes(s.key)?{opening:i.opening,requestRequired:true}:s.key==='county36029'?{
+   const listing=s.key==='nyscr'?{packetAccess:'login',reference:'CR#'}:['county36055','county36055plans'].includes(s.key)?{opening:i.opening,requestRequired:true}:s.key==='county36029'?{
     opening:i.opening,
     inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
    }:{}
-   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   if(s.key==='gc'){
+    // Diagnostics only. Never substitute this comparison for a receipt.
+    // Exclude only the observation timestamp, keeping versions, posting
+    // date, URL, revision, missing state, buyer and trade classification.
+    const content=binding.slice()
+    content[8]=null
+    listing.indexEvidence={
+     content:changed?.at?await fingerprint(content):key,
+     codeObservedAt:changed?.at||null,
+     page:/^gc[0-9]{1,5}$/.test(changed?.indexPage)?changed.indexPage:null
+    }
+   }
+   if(clocks.has(i))listing.clock=clocks.get(i)
+   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
  }
  const grouped=await reviewVersions(jobs,sources,fingerprint)
  jobs.length=0
  for(const job of grouped){
-  if(job.indexChecks){
+  if(job.indexChecks||job.deadlineChecks){
    const until=receipts[job.key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
    job.screeningRank=rank(job,'updated',day)

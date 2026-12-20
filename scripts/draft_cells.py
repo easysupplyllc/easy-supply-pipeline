@@ -1,0 +1,186 @@
+"""Private, in-memory draft of reviewed literal SKU and manufacturer cells.
+
+prepare(folder, store, request) returns (redacted exceptions, optional XLSX bytes).
+See test_draft_cells for the intentionally narrow input contract. Bind to a
+fresh capabilities review and an independently reviewed map of empty unlocked
+cells in a single-sheet form. No free-form values, prices, signature fields,
+certifications, release, disk writes, formula evaluation or network access.
+"""
+from hashlib import sha256
+from io import BytesIO
+import json
+import re
+import warnings
+from xml.etree.ElementTree import fromstring
+from xml.sax.saxutils import escape
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+import openpyxl
+import capabilities
+from schedules import preflight
+
+SHEET='xl/worksheets/sheet1.xml'
+NS='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+LABELS={'sku':{'SKU','Manufacturer SKU','Product SKU'},'manufacturer':{'Manufacturer','Manufacturer Name'}}
+PARTS={'[Content_Types].xml','_rels/.rels','docProps/app.xml','docProps/core.xml','xl/workbook.xml',
+       'xl/_rels/workbook.xml.rels','xl/sharedStrings.xml','xl/styles.xml','xl/theme/theme1.xml',SHEET}
+
+
+def require(ok):
+    if not ok:
+        raise ValueError()
+
+
+def patch(data,mapping,entities):
+    with ZipFile(BytesIO(data)) as src:
+        names=src.namelist()
+        require(len(set(names))==len(names) and set(names)<=PARTS)
+        preflight(src)
+        parts={name:src.read(name) for name in names}
+    # Unsupported controls, signatures, macros and external relationships
+    # hold the entire draft rather than being lost in a workbook round trip.
+    for name,raw in parts.items():
+        if name.endswith('.rels'):
+            require(all(r.get('TargetMode','Internal')=='Internal' and
+                        not re.search(r'[:\\]',r.get('Target','')) for r in fromstring(raw)))
+    require(b'macroenabled' not in parts['[Content_Types].xml'].lower())
+    require(not any(n.tag in (NS+'definedName',NS+'externalReference') for n in fromstring(parts['xl/workbook.xml']).iter()))
+    raw=parts[SHEET]
+    require(b'<!' not in raw and b'xmlns=' in raw and b'\x00' not in raw)
+    root=fromstring(raw)
+    require(root.tag==NS+'worksheet' and len(root.findall(NS+'sheetData'))==1)
+    require(all(n.tag in {NS+k for k in ('sheetPr','dimension','sheetViews','sheetFormatPr',
+                'cols','sheetData','pageMargins','pageSetup','printOptions','headerFooter')} for n in root))
+    cells={}
+    for row in root.find(NS+'sheetData'):
+        require(row.tag==NS+'row' and row.get('hidden','0') in ('0','false'))
+        for c in row:
+            ref=c.get('r','')
+            require(c.tag==NS+'c' and ref not in cells and re.fullmatch('[A-Z]{1,3}[1-9][0-9]{0,5}',ref)
+                    and re.search('[0-9]+$',ref)[0]==row.get('r'))
+            cells[ref]=c
+            for formula in c.findall(NS+'f'):
+                # Preserve only plain arithmetic, cell references and a few
+                # familiar aggregate functions. Never execute workbook code.
+                require(not formula.attrib and re.fullmatch(
+                    r'(?:[0-9+*/(),.:$% -]|[A-Z]{1,3}\$?[1-9][0-9]*+|(?:SUM|LEN|ROUND|MIN|MAX)\()+',
+                    formula.text or ''))
+                require(not c.findtext(NS+'v'))
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        book=openpyxl.load_workbook(BytesIO(data),keep_links=False)
+    sheet=book.active
+    require(book.sheetnames==[mapping['sheet']] and sheet.sheet_state=='visible' and
+            not sheet.sheet_format.zeroHeight and not sheet.protection.sheet and
+            not any(d.hidden or d.width==0 for d in sheet.column_dimensions.values()) and
+            not any(d.hidden or d.height==0 for d in sheet.row_dimensions.values()) and
+            not book.security.lockStructure and book.calculation.calcMode!='manual' and
+            book.calculation.fullCalcOnLoad is True)
+    targets={}
+    for entry in mapping['fields']:
+        role,ref=entry['role'],entry['cell']
+        require(set(entry)=={'role','cell','label'} and ref in cells and ref not in targets)
+        value=entities[role]
+        require(role in LABELS and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 &.,()/#_-]{0,99}',value)
+                and value==value.strip() and not re.search(r'_x[0-9A-Fa-f]{4}_',value))
+        cell=sheet[ref]
+        require(cell.column>1 and cell.column<=16384 and cell.value is None and
+                cell.protection.locked is False and cell.number_format in ("General","@"))
+        label=cell.offset(column=-1)
+        require(label.data_type=='s' and label.value==entry['label'] and label.value in LABELS[role])
+        node=cells[ref]
+        require(len(node)==0 and not node.text and node.get('t')=='n')
+        pattern=rb'<c r="'+ref.encode()+rb'" s="([1-9][0-9]{0,5})" t="n"(?:/>|></c>)'
+        match,=re.finditer(pattern,raw)
+        require(match[1].decode()==node.get('s'))
+        replacement=b'<c r="'+ref.encode()+b'" s="'+match[1]+b'" t="inlineStr"><is><t>'+escape(value).encode()+b'</t></is></c>'
+        raw=raw[:match.start()]+replacement+raw[match.end():]
+        targets[ref]=value
+    require(0<len(targets)<=100)
+    parts[SHEET]=raw
+    out=BytesIO()
+    with ZipFile(out,'w',compression=ZIP_DEFLATED) as dest:
+        for name,content in parts.items():
+            dest.writestr(ZipInfo(name),content,compress_type=ZIP_DEFLATED)
+    draft=out.getvalue()
+    require(len(draft)<=12000000)
+    check=openpyxl.load_workbook(BytesIO(draft),keep_links=False)
+    for ref in cells:
+        a,b=sheet[ref],check.active[ref]
+        require(a._style==b._style and (b.data_type,b.value)==(
+            ('s',targets[ref]) if ref in targets else (a.data_type,a.value)))
+    return draft
+
+
+def prepare(folder,store,request,now=None):
+    report=dict(reviewRequired=True,release=False,blockers=[],filled=0)
+    reason='refresh private evidence'
+    try:
+        proof=request['capabilities']
+        review=capabilities.check(folder,store,proof,now)
+        require(not review['blockers'])
+        q=proof['clauses']
+        m=request['mapping']
+        reason='review field mapping'
+        require(set(m)=={'event','revision','line','source','sha256','sheet','fields','verified','evidenceDigest'})
+        require(m['verified'] is True and m['evidenceDigest']==review['digest'] and
+                all(m[k]==q[k] for k in ('event','revision','line')) and
+                isinstance(m['fields'],list) and 0<len(m['fields'])<=100)
+        # Only approved values already bound to party proofs are eligible.
+        supported={r['scope'] for r in q['clauses'] if r['status']=='supported'}
+        for i,field in enumerate(m['fields']):
+            if field.get('role') not in LABELS or field['role'] not in supported:
+                report['blockers'].append('manual field '+str(i+1))
+        if report['blockers']:
+            return report,None
+        reason='verify controlling workbook'
+        issuer=json.loads(capabilities.read(folder/'issuer.json'))
+        ref,=[r for r in issuer['references'] if r['id']==m['source']]
+        h=ref['sha256']
+        require(ref['kind'] in ('form','schedule') and ref['controlling'] is True and
+                h==m['sha256']==q['reviewedSources'][m['source']]['sha256'] and
+                q['reviewedSources'][m['source']]['sheets']==[m['sheet']])
+        data=capabilities.read(folder/(h+'.xlsx'))
+        require(sha256(data).hexdigest()==h)
+        reason='verify workbook layout and literal values'
+        draft=patch(data,m,q['entities'])
+        reason='renew review after change'
+        require(capabilities.check(folder,store,proof,now)==review)
+        report.update(filled=len(m['fields']),draftHash=sha256(draft).hexdigest(),
+                      mappingHash=sha256(json.dumps(m,sort_keys=True,allow_nan=False).encode()).hexdigest())
+        return report,draft
+    except Exception:
+        report['blockers'].append(reason)
+        return report,None
+
+
+def compare_staged(folder,store,request,receipt,staged,now=None):
+    """Compare private bytes with an independently retained prepare report.
+
+    Never open an untrusted staged workbook. Recompute from the current
+    issuer and private proof store. A match permits human review only.
+    The receipt is a consistency check, not proof of reviewer identity.
+    """
+    report=dict(reviewRequired=True,release=False,matched=False,blockers=[])
+    reason='verify staged draft and receipt'
+    try:
+        require(type(staged) is bytes and 0<len(staged)<=12000000)
+        require(type(receipt) is dict and receipt.get('reviewRequired') is True and
+                receipt.get('release') is False and receipt.get('blockers')==[] and
+                type(receipt.get('filled')) is int and 1<=receipt['filled']<=100 and
+                set(receipt)=={'reviewRequired','release','blockers','filled','draftHash','mappingHash'})
+        require(sha256(staged).hexdigest()==receipt['draftHash'])
+        reason='renew field review'
+        mapping=sha256(json.dumps(request['mapping'],sort_keys=True,allow_nan=False).encode()).hexdigest()
+        require(mapping==receipt['mappingHash'])
+        reason='recheck private sources'
+        current,expected=prepare(folder,store,request,now)
+        if current['blockers']:
+            report['blockers']=current['blockers']
+            return report
+        reason='compare staged workbook'
+        require(current==receipt and expected==staged)
+        report.update(matched=True,filled=current['filled'])
+    except Exception:
+        report['blockers'].append(reason)
+    return report

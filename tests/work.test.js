@@ -87,3 +87,162 @@ test('clock labels preserve minutes when seconds are zero and close exactly on t
  assert.equal(beforeCutoff('2027-01-02T23:59:59',Date.parse('2027-01-03T04:59:58.999Z')),true)
  assert.equal(beforeCutoff('2027-01-02T23:59:59',Date.parse('2027-01-03T04:59:59Z')),false)
 })
+
+import {issuerClock} from '../src/issuer-clock.js'
+const ion=slots.find(b=>b.key==='iwaliefisd')
+const timed={...item,href:'https://aliefisd.ionwave.net/PublicDetail.aspx?bidID=22&SourceType=1',close:'11:00:00 AM (CT)'}
+test('US issuer times preserve wall readings and hold DST gaps, duplicate hours and missing zones',()=>{
+ const clock=(due,close)=>issuerClock(ion,{...timed,due,close})
+ assert.equal(clock('2027-01-12','12:00:01 AM (PT)').utc,'2027-01-12T08:00:01.000Z')
+ assert.equal(clock('2027-07-12','12:00:01 PM (MT)').utc,'2027-07-12T18:00:01.000Z')
+ assert.equal(clock('2027-03-14','02:30:00 AM (ET)').utc,null)
+ assert.equal(clock('2027-11-07','01:30:00 AM (CT)').utc,null)
+ assert.equal(clock('2027-01-12','11:00:00 AM').utc,null)
+ assert.equal(clock('2027-01-12','11:00 AM (CT)').utc,null)
+ assert.equal(issuerClock(ion,item),undefined)
+ assert.doesNotMatch(JSON.stringify(clock('2027-01-12','untrusted')),/untrusted/)
+})
+test('same-day time change on a current exact posting holds production without changing the choice',async()=>{
+ const p={...project,links:[{url:timed.href}]}
+ const choice={id:p.id,revision:p.revision,choice:'produce',sequence:5}
+ const run=(close,status='updated',vote=choice)=>build({...feed,key:ion.key,status,items:[{...timed,close}]},[vote],[p])
+ assert.equal((await run(timed.close)).jobs[0].type,'prepare')
+ const result=await run('11:00:01 AM (CT)')
+ assert.equal(result.jobs[0].type,'check source')
+ assert.equal(result.jobs[0].clockChecks[0].clock.utc,'2026-12-26T17:00:01.000Z')
+ assert.equal(result.decisionSequence,5)
+ assert.equal((await run('11:00:01 AM (CT)','failed')).jobs[0].clockChecks,undefined)
+ assert.equal((await run('11:00:01 AM (CT)','updated',{...choice,choice:'pass'})).jobs.length,0)
+ const q=await build({...feed,key:ion.key,items:[timed]})
+ assert.equal(q.jobs[0].clock.local,'2026-12-26 11:00:00 AM (CT)')
+ assert.equal(choice.choice,'produce')
+})
+test('compare absolute issuer and tracker clocks across midnight and hold date-only changes',async()=>{
+ const p={...project,links:[{url:timed.href}],due:'2026-12-26T01:00'}
+ const c={id:p.id,revision:p.revision,choice:'produce',sequence:7}
+ const run=async(due,close,href=timed.href)=>{
+  const r=await build({...feed,key:ion.key,items:[{...timed,href,close,due}]},[c],[p])
+  return r.jobs.find(j=>j.sequence===7)
+ }
+ assert.equal((await run('2026-12-25','10:00:00 PM (PT)')).type,'prepare')
+ for(const due of ['2026-12-24','2026-12-27']){
+  const job=await run(due,'10:00:00 PM (PT)')
+  assert.equal(job.type,'check source')
+  assert.equal(job.clockChecks[0].clock.local,due+' 10:00:00 PM (PT)')
+ }
+ assert.equal((await run('2026-12-27','10:00:00 PM (PT)',timed.href.replace('=22','=23'))).type,'prepare')
+})
+test('same Philadelphia detail across tracker revisions holds both projects independently, retaining the mirror',async()=>{
+ const code='B1234567'
+ const url='https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId='+code+'&external=true&parentUrl=close'
+ const a={...project,agency:'City of Philadelphia, PA',code,links:[{url}]}
+ const b={...a,id:'ES-301',revision:'b',agency:'City of Philadelphia',due:a.due+':00-05:00'}
+ const notice={...item,state:'PA',buyer:'Pennsylvania · verify issuer',id:code,label:'Promotional goods ('+code+')'}
+ const s={...feed,key:'gc',items:[notice]}
+ const approve={id:a.id,revision:a.revision,sequence:4,choice:'produce'}
+ const q=await build(s,[approve],[a,b])
+ assert.equal(q.total,2)
+ assert.ok(q.jobs.every(j=>j.type==='check source'&&j.duplicateMirrors[0].href===notice.href))
+ assert.deepEqual(q.jobs.map(j=>[j.project,j.sequence,j.relatedProjects]),[[a.id,4,[b.id]],[b.id,0,[a.id]]])
+ assert.ok(q.issues.some(x=>x.includes('duplicate issuer event')))
+ assert.ok(q.issues.includes(b.id+' verify Eastern cutoff'))
+ const pass=await build(s,[{...approve,choice:'pass'}],[a,b])
+ assert.ok(!pass.jobs.some(j=>j.project===a.id))
+ assert.ok(pass.jobs.some(j=>j.project===b.id&&j.type==='check source'))
+ assert.ok(pass.jobs.some(j=>j.feed==='gc'))
+ for(const patch of [{due:'2026-12-27'},{label:'Withdrawn '+notice.label},{label:'Lot 2 '+notice.label}]){
+  const out=await build({...s,items:[{...notice,...patch}]},[],[a,b])
+  assert.ok(out.jobs.some(j=>j.feed==='gc'))
+ }
+ const changed=await build({...s,changes:[{at:now,revised:[code],added:[]}]},[],[a,b])
+ assert.ok(changed.jobs.some(j=>j.feed==='gc'))
+ const other=await build(s,[],[a,{...b,links:[{url:'https://www.phlcontracts.phila.gov/bso/'}]}])
+ assert.ok(!other.jobs.some(j=>j.relatedProjects))
+})
+test('western posting survives Eastern midnight and only exact extensions surface for verification',async()=>{
+ const row={...timed,due:'2026-12-19',close:'11:00:00 PM (PT)'}
+ const p={...project,links:[{url:row.href}],due:'2026-12-19T23:00'}
+ const choice={id:p.id,revision:p.revision,sequence:4,choice:'produce'}
+ const run=(r=row,project=p,vote=choice,status='updated',at='2026-12-20T06:59:59Z')=>
+  plan([{...feed,key:ion.key,status,items:[r]}],{records:[]},[vote],project?[project]:[],at)
+ const q=await run(row,null)
+ assert.equal(q.past,0)
+ assert.equal(q.jobs[0].clock.utc,'2026-12-20T07:00:00.000Z')
+ const result=await run()
+ assert.equal(result.total,1)
+ const [j]=result.jobs
+ assert.equal(j.type,'check source')
+ assert.equal(j.possibleExtension,true)
+ assert.equal(j.sequence,4)
+ assert.equal(j.due,p.due)
+ assert.equal(j.clockChecks[0].clock.utc,q.jobs[0].clock.utc)
+ for(const args of [[row,p,{...choice,choice:'pass'}],[row,{...p,stage:'No bid'}],[row,{...p,parked:true}],
+  [row,p,choice,'failed'],[row,p,choice,'updated','2026-12-20T07:00:00Z'],
+  [{...row,id:'OTHER'}],[{...row,href:row.href.replace('=22','=23')}],
+  [{...row,close:'11:00 PM (PT)'}],[{...row,missingSince:now}]]){
+  assert.ok(!(await run(...args)).jobs.some(x=>x.project===p.id))
+ }
+ assert.equal(choice.choice,'produce')
+})
+
+test('exact issuer status and disappeared listings supersede prepare until verified, never edit the vote',async()=>{
+ for(const [board,path] of [[ion,'/PublicDetail.aspx?bidID=22&SourceType=1'],
+   [slots.find(b=>b.format==='civic'),'/bids.aspx?bidID=22'],
+   [slots.find(b=>b.format==='bonfire'),'/opportunities/22']]){
+  const href=new URL(path,board.url).href
+  const row={...timed,href,label:'Promotional goods – Cancelled'}
+  const p={...project,links:[{url:href}]}
+  const vote={id:p.id,revision:p.revision,sequence:3,choice:'produce'}
+  const src={...feed,key:board.key,items:[row],refreshed:1,pages:1,originVerified:true}
+  const run=(patch={},v=vote)=>build({...src,...patch},[v],[p])
+  for(const label of ['Cancelled','Canceled','Bid Withdrawal – Withdrawn','Reopened','Rescheduled','Postponed']){
+   const q=await run({items:[{...row,label}]})
+   const j=q.jobs.find(x=>x.project===p.id)
+   assert.equal(j.type,'check source')
+   assert.equal(j.statusChecks[0].reason,'verify issuer status')
+   assert.equal(j.sequence,3)
+  }
+  const lost={items:[],health:{condition:'empty'},missing:{items:[{...row,label:'Paper',missingSince:now}]}}
+  const q=await run(lost)
+  assert.equal(q.jobs[0].statusChecks[0].reason,'absent from listing')
+  assert.equal(q.jobs[0].type,'check source')
+  const current=await run({items:[{...row,label:'Paper'}]})
+  assert.equal(current.jobs[0].type,'prepare')
+  assert.notEqual(q.digest,current.digest)
+  assert.ok(!(await run({},{...vote,choice:'pass'})).jobs.some(x=>x.project===p.id))
+  assert.equal(vote.choice,'produce')
+  for(const patch of [{...lost,status:'failed'},{refreshed:0},{originVerified:false},
+   {health:{condition:'current',stale:true}},{items:[{...row,id:'other'}]}])
+   assert.ok(!(await run(patch)).jobs.some(j=>j.statusChecks))
+ }
+})
+test('withdrawn future posting does not signal a possible extension',async()=>{
+ const p={...project,due:'2026-12-18T12:00',links:[{url:timed.href}]}
+ const row={...timed,label:'Withdrawn – Promotional goods'}
+ const src={...feed,key:ion.key,items:[row]}
+ assert.ok(!(await build(src,[],[p])).jobs.some(j=>j.possibleExtension))
+ assert.equal((await build(src)).jobs[0].type,'verify date')
+})
+test('explicit parked duplicate resolves only a consistent unchanged PA mirror without transferring a decision',async()=>{
+ const code='B1234567'
+ const url='https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId='+code+'&external=true&parentUrl=close'
+ const a={...project,agency:'City of Philadelphia, PA',code,links:[{url}]}
+ const b={...a,id:'ES-301',revision:'b',agency:'City of Philadelphia',due:a.due+':00-05:00',
+  stage:'Screened out',parked:true,milestone:'Archived duplicate · '+a.id}
+ const notice={...item,state:'PA',buyer:'Pennsylvania · verify issuer',id:code,label:'Promotional goods ('+code+')'}
+ const s={...feed,key:'gc',items:[notice]}
+ const archivedVote={id:b.id,revision:b.revision,sequence:7,choice:'produce'}
+ const q=await build(s,[archivedVote],[b,a])
+ assert.equal(q.known,1)
+ assert.ok(!q.jobs.some(j=>j.feed==='gc'||j.project===b.id||j.sequence===7||j.type==='prepare'))
+ assert.ok(!q.issues.some(x=>x.includes('duplicate issuer event')))
+ for(const patch of [{parked:false},{stage:'Preparing'},{milestone:'Archived duplicate · ES-999'},
+  {links:[]},{due:a.due+':00-04:00'}]){
+  assert.ok((await build(s,[],[a,{...b,...patch}])).jobs.some(j=>j.feed==='gc'))
+ }
+ for(const patch of [{due:'2026-12-30'},{label:'Amendment '+notice.label},{label:'Lot 2 '+notice.label}]){
+  assert.ok((await build({...s,items:[{...notice,...patch}]},[],[a,b])).jobs.some(j=>j.feed==='gc'))
+ }
+ const revised=await build({...s,changes:[{at:now,revised:[code],added:[]}]},[],[a,b])
+ assert.ok(revised.jobs.some(j=>j.feed==='gc'))
+})

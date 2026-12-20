@@ -30,7 +30,8 @@ export function priority(job,status,day,cache=observations){
  if(job.type==='screen'){
   const e=cache[job.key],age=dayNumber(day)-dayNumber(e?.day)
   const days=dayNumber(job.due)-dayNumber(day)
-  if(['gc','syndication'].includes(job.feed))factors.indexOnly=-12
+  if(job.feed==='nyscr')factors.restricted=-22
+  else if(['gc','syndication'].includes(job.feed))factors.indexOnly=-12
   else if(status!=='updated')factors.recheckFeed=-20
   else if(age>=0&&age<7&&/^[0-9a-f]{64}$/.test(e.sha256)&&e.locator&&days>=0){
    evidence=e

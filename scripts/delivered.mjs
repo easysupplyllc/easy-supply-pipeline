@@ -15,9 +15,37 @@ const checked=x=>{
 // One reviewed allocation can combine independent quote originals. Reprice each
 // allocation including MOQ, freight, extras and lead time. The comparable
 // belongs to the whole buyer release. Never scale it into a new reference.
+// Optional capacity statements cap complete allocations, including overpack.
+// Aggregate repeated suppliers across all quote originals. No stock credit,
+// no pooling and no assumption that smaller outcomes free up capacity.
+function capacity(q,lots,proofs){
+ if(!q.separateQuotes||!Array.isArray(q.supplierLimits)||q.supplierLimits.length>lots.length)return false
+ const groups=new Map()
+ for(const [i,lot] of q.lots.entries()){
+  const supplier=lot.source.supplier
+  if(!groups.has(supplier))groups.set(supplier,[])
+  groups.get(supplier).push(i)
+ }
+ for(const cap of q.supplierLimits){
+  const indexes=groups.get(cap?.supplier)
+  if(!indexes||!id(cap.evidence)||cap.verified!==true||cap.revision!==q.revision||
+     cap.sku!==q.sku||cap.destination!==q.destination||!date(cap.from)||!date(cap.through)||
+     !money(cap.maxEach)||!Array.isArray(cap.quotes)||cap.quotes.length!==indexes.length||
+     typeof cap.hash!=='string'||!/^[a-f0-9]{64}$/.test(cap.hash)||proofs.has(cap.hash))return false
+  let units=0
+  for(const i of indexes){
+   if(!cap.quotes.includes(q.lots[i].source.hash)||lots[i].order<cap.from||lots[i].stockOn>cap.through)return false
+   units=checked(units+lots[i].each)
+  }
+  if(units>cap.maxEach)return false
+  proofs.add(cap.hash)
+  groups.delete(cap.supplier)
+ }
+ return groups.size===0
+}
 function schedule(line,q){
  if(Object.hasOwn(q,'separateQuotes')&&q.separateQuotes!==true||!Array.isArray(q.lots)||q.lots.length<2||q.lots.length>24||q.independent!==true||
-    Object.keys(q).some(k=>!['lots','separateQuotes','evidence','verified','independent','currency','sku','revision',
+    Object.keys(q).some(k=>!['lots','supplierLimits','separateQuotes','evidence','verified','independent','currency','sku','revision',
      'destination','release','buyerPack','buyerUom'].includes(k)))return {status:'verify lot schedule'}
  const ids=new Set(),quotes=new Set(),proofs=new Set(),lots=[]
  let total=0,allocated=0,sample=0,bid=0,excess=0
@@ -46,6 +74,7 @@ function schedule(line,q){
   bid=checked(bid+cost.bidCents)
   lots.push({order:lot.order,stockOn:lot.stockOn,each:checked(cost.packs*price.pack),deliveredCents:cost.deliveredCents})
  }
+ if(Object.hasOwn(q,'supplierLimits')&&!capacity(q,lots,proofs))return {status:'verify supplier capacity'}
  if(allocated!==line.release)return {status:'verify lot allocation'}
  return withReference(line,{status:'costed',lots,excessEach:excess,deliveredCents:total,
   perBuyerUnitCeilingCents:Math.ceil(total/line.release),sampleCents:sample,bidCents:bid,
@@ -55,7 +84,7 @@ function scenario(line,q){
  if(!q||q.verified!==true||!id(q.evidence)||q.currency!=='USD'||
     ['sku','revision','destination','release','buyerPack','buyerUom'].some(k=>q[k]!==line[k]))return {status:'verify basis'}
  if(Object.hasOwn(q,'lots'))return schedule(line,q)
- if(Object.hasOwn(q,'separateQuotes'))return {status:'verify lot schedule'}
+ if(Object.hasOwn(q,'supplierLimits')||Object.hasOwn(q,'separateQuotes'))return {status:'verify lot schedule'}
  if(!date(q.expires)||q.expires<line.asOf||q.expires<line.order)return {status:'refresh price'}
  if(!count(q.pack)||!count(q.minimumPacks)||!count(q.packCents)||!id(q.packUom)||
     !count(q.maxPacks)||!Number.isSafeInteger(q.calendarDays)||q.calendarDays<0||q.calendarDays>3650)

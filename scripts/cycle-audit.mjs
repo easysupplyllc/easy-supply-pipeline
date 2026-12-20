@@ -106,5 +106,67 @@ function compareTick(tick,before,after){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [tick,before,after]=process.argv.slice(2)
  const read=path=>JSON.parse(readFileSync(path,'utf8'))
- console.log(JSON.stringify(auditTick(tick,read(before),read(after))))
+ const result=tick==='--hosts'?hostIncidents(...process.argv.slice(3).map(read)):auditTick(tick,read(before),read(after))
+ console.log(JSON.stringify(result))
+}
+
+// Multiple /coverage?pages=1 captures, in time order. Last-attempt
+// snapshots cannot establish how many unobserved attempts occurred.
+// Shard timestamps are not evidence of request ordering within a tick.
+export function hostIncidents(...captures){
+ if(!captures.length)throw Error('Missing captures')
+ const events=new Map(),latest=new Map(),hosts=new Map()
+ for(const data of captures){
+  for(const group of index(data).values()){
+   const keys=group.pages===1?[group.key]:group.observations?.map(p=>p.key)
+   if(!keys||group.failuresByPage?.some(f=>!keys.includes(f.key)))throw Error('Unmatched failure')
+  }
+  for(const row of index(expand(data)).values()){
+   const h=row.health,host=h.host,errors=row.failuresByPage||[],f=errors[0]
+   if(typeof host!=='string'||!/^[a-z0-9.-]+$/.test(host)||errors.length>1||
+     f&&(f.host!==host||f.condition!==h.condition||f.lastAttempt!==h.lastAttempt))
+    throw Error('Ambiguous observation')
+   const page=JSON.stringify([host,row.key,row.url])
+   const at=Date.parse(h.lastAttempt)
+   if(h.condition==='deferred'||!h.lastAttempt){
+    // A deferral can retain an old timestamp. Never recreate the
+    // previous event from it, nor count it again on later captures.
+    latest.set(page,{host,key:row.key,at,condition:h.condition})
+    continue
+   }
+   if(!Number.isFinite(at)||at<latest.get(page)?.at)throw Error('Invalid attempt order')
+   latest.set(page,{host,key:row.key,at,condition:h.condition})
+   const success=h.lastSuccess===h.lastAttempt&&['current','empty','stale'].includes(h.condition)
+   const d=f?.diagnostic
+   const slow=h.condition==='transient'&&d?.stage==='request'&&d.transport==='timeout'&&d.duration==='15s+'
+   const kind=success?'success':slow?'slowTimeout':f?h.condition:'unknown'
+   const id=JSON.stringify([page,at])
+   const event={host,key:row.key,at:h.lastAttempt,kind,stage:d?.stage,transport:d?.transport,duration:d?.duration,status:d?.status}
+   if(events.has(id)&&JSON.stringify(events.get(id))!==JSON.stringify(event))throw Error('Conflicting attempt')
+   events.set(id,event)
+  }
+ }
+ function origin(host){
+  if(!hosts.has(host))hosts.set(host,{host,deferred:[],unattempted:[],ticks:new Map()})
+  return hosts.get(host)
+ }
+ for(const {host,key,condition,at} of latest.values()){
+  if(condition==='deferred')origin(host).deferred.push(key)
+  else if(!Number.isFinite(at))origin(host).unattempted.push(key)
+ }
+ const hour=3600000,offset=47*60000
+ for(const event of events.values()){
+  const {ticks}=origin(event.host)
+  const tick=new Date(Math.floor((Date.parse(event.at)-offset)/hour)*hour+offset).toISOString()
+  if(!ticks.has(tick))ticks.set(tick,{tick,attempts:0,success:0,slowTimeout:0,other:0,evidence:[]})
+  const bucket=ticks.get(tick)
+  bucket.attempts++
+  if(event.kind==='success')bucket.success++
+  else{
+   if(event.kind==='slowTimeout')bucket.slowTimeout++
+   else bucket.other++
+   bucket.evidence.push(event)
+  }
+ }
+ return [...hosts.values()].map(h=>({...h,ticks:[...h.ticks.values()].sort((a,b)=>a.tick.localeCompare(b.tick))}))
 }

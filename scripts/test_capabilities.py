@@ -138,3 +138,46 @@ class CapabilityTests(unittest.TestCase):
         self.records[0]['permissions']=[grant]
         b['authenticationNotBefore']='2026-12-10T00:00:00Z'
         self.assertTrue(self.run_check()['blockers'])
+
+    def test_revision_renewal_needs_new_proof_and_exact_grants_for_each_role(self):
+        q=self.request['clauses']
+        self.request['skuRevision']='design B'
+        for r,b in zip(self.records,self.request['bindings']):
+            b.update(skuRevision='design B',authenticationNotBefore='2026-11-29T12:00:00Z',
+                     recencyEvidence='verified')
+            r['skuRevision']='design B'
+            grant=r['permissions'][0]
+            grant.update(line=q['line'],revision=q['revision'],clause=b['clause'],
+                         role=b['role'],through=b['requiredThrough'],skuRevision='design B')
+        current=next(r for r in self.records if r['id']=='sku')
+        old=deepcopy(current)
+        prior=sha256(b'previous version').hexdigest()
+        old.update(id='old',skuRevision='design A',sha256=prior,authenticatedAt='2026-11-15T12:00:00Z')
+        old['permissions']=[]
+        self.records.append(old)
+        current.update(supersedes='old',supersessionEvidence='private terms')
+        self.assertTrue(self.run_check()['blockers'])
+        current.update(skuChangeEvidence='new spec reviewed',priorProof=prior,priorSkuRevision='design A')
+        result=self.run_check()
+        self.assertFalse(result['blockers'])
+        self.assertNotIn('design',json.dumps(result))
+        self.assertNotIn('private',json.dumps(result))
+        for change in [dict(priorProof='f'*64),dict(priorSkuRevision='wrong'),dict(skuChangeEvidence=''),
+                       dict(authenticated=False),dict(sha256=prior),dict(skuRevision='design A')]:
+            records=deepcopy(self.records)
+            next(r for r in records if r['id']=='sku').update(change)
+            self.assertTrue(self.run_check(records)['blockers'])
+        for r in self.records[:-1]:
+            grant=r['permissions'][0]
+            r['permissions']=[{k:grant[k] for k in ('event','bidder','path','use')}]
+            self.assertTrue(self.run_check()['blockers'])
+            r['permissions']=[dict(grant,skuRevision='design A')]
+            self.assertTrue(self.run_check()['blockers'])
+            r['permissions']=[grant]
+        self.assertFalse(self.run_check()['blockers'])
+        current['skuChangeEvidence']='new source'
+        self.assertNotEqual(result['digest'],self.run_check()['digest'])
+        for part in (self.request,self.request['bindings'][0],self.records[0]):
+            del part['skuRevision']
+            self.assertTrue(self.run_check()['blockers'])
+            part['skuRevision']='design B'

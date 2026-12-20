@@ -3,7 +3,10 @@
 Use clauses.py inputs in request.clauses. Each supported bidder, partner, SKU
 and manufacturer clause needs one explicit binding. The private store holds
 records.json and evidence/<sha256>. Records can support more than one event
-only with explicit permission for each. Never signs, releases or sends files.
+only with explicit permission for each. For revisioned SKUs set skuRevision on
+the request, every binding, current record and exact scoped grant. A revision
+transition requires distinct authenticated proof and skuChangeEvidence on
+the successor. Never signs, releases or sends files.
 """
 import json
 import os
@@ -51,9 +54,22 @@ def lineage(selected,records):
     while True:
         del family[current['id']]
         chain.append(current)
+        if 'skuRevision' in current and not clauses.text(current['skuRevision']):
+            raise ValueError()
         if 'supersedes' not in current:
             break
         prior=family[current['supersedes']]
+        if prior.get('skuRevision')!=current.get('skuRevision'):
+            # Neither an unversioned replacement nor a return to an older
+            # design can silently inherit permission or authentication.
+            if (not clauses.text(current.get('skuRevision')) or
+                    not clauses.text(current.get('skuChangeEvidence')) or
+                    current.get('priorProof')!=prior['sha256'] or not valid_hash(prior['sha256']) or
+                    current.get('priorSkuRevision')!=prior.get('skuRevision') or
+                    any(r.get('skuRevision')==prior.get('skuRevision') for r in chain)):
+                raise ValueError()
+        elif any(k in current for k in ('skuChangeEvidence','priorProof','priorSkuRevision')):
+            raise ValueError()
         if (not clauses.text(current.get('supersessionEvidence')) or
                 instant(current['effective'])<instant(prior['effective']) or
                 instant(current['authenticatedAt'])<=instant(prior['authenticatedAt']) or
@@ -76,9 +92,11 @@ def permitted(record,binding,row,q,required):
         if (not clauses.text(binding.get('recencyEvidence')) or
                 instant(record['authenticatedAt'])<instant(binding['authenticationNotBefore'])):
             return False
-    if matches==[base]:
+    if matches==[base] and 'skuRevision' not in record:
         return True
     scope=dict(base,line=q['line'],revision=q['revision'],clause=row['id'],role=binding['role'])
+    if 'skuRevision' in record:
+        scope['skuRevision']=record['skuRevision']
     scoped=[p for p in matches if all(p.get(k)==v for k,v in scope.items())]
     if len(scoped)!=1 or any(set(p)!=set(scope)|{'through'} for p in matches):
         return False
@@ -132,11 +150,18 @@ def evaluate(folder,store,request,now):
     if (len(by_id)!=len(records) or len(bindings)!=len(rows) or
             {b['clause'] for b in bindings}!=set(rows) or not rows):
         raise ValueError()
+    versioned='skuRevision' in request
+    if versioned and not clauses.text(request['skuRevision']):
+        raise ValueError()
     due=instant(report['responseUTC'])
     hashes=set()
     used={}
     for b in bindings:
         record=by_id[b['record']]
+        if any(('skuRevision' in obj)!=versioned or obj.get('skuRevision')!=request.get('skuRevision')
+               for obj in (b,record)):
+            result['blockers'].append('verify SKU revision')
+            continue
         if not clauses.text(record['id']) or not match(record,b,rows[b['clause']],q,now,due):
             result['blockers'].append('verify capability terms')
             continue

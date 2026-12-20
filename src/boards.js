@@ -1,4 +1,5 @@
-import {countyPosts,salem} from './county-posts.js'
+import {reporterRows} from './nyscr.js'
+import {countyPosts,salem,berkeley} from './county-posts.js'
 import {monroe} from './monroe.js'
 import {secondaryKey,supplement} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
@@ -19,6 +20,8 @@ const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/p
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(b.fips==='19013'&&b.url==='https://www.blackhawkcounty.iowa.gov/Bids.aspx'&&b.name==='Black Hawk County, IA')
+  return title==='bid postings • black hawk county ia • civicengage'&&/Waterloo, IA 50703\b/.test(html)
  if(b.fips==='08093'&&b.url==='https://www.parkcountyco.gov/bids.aspx'&&b.name==='Park County, CO')
   return title==='bid postings • park county, colorado • civicengage'&&/Fairplay, CO 80440\b/.test(html)
  if(b.fips==='06023'&&b.url==='https://humboldtgov.org/bids.aspx'&&b.name==='Humboldt County, CA')
@@ -27,7 +30,7 @@ export function countyTitle(b,html){
 }
 export function parseBoard(b,html,all=false,log,at=b.checked){
  const raw=[]
- const seenCivic=new Set()
+ const seenCivic=new Map()
  // Keep the minimum public identity needed to reconcile pages scanned
  // at different hours. Do not store page content or tracking parameters.
  const listingKeys=b.format==='tx'?[]:null
@@ -55,10 +58,15 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   if(state)item.state=state
   if(b.format==='civic'){
    // A buyer may list the same posting under several categories. Keep
-   // distinct URLs, dates and revisions even when the bid number repeats.
-   const identity=JSON.stringify(item)
-   if(seenCivic.has(identity))return
-   seenCivic.add(identity)
+   // distinct detail URLs even when the bid number repeats.
+   const identity=JSON.stringify([code,item.href])
+   // Contradictory repeated cards were previously last-write-wins.
+   // Fail the snapshot so the prior verified data survives both orders.
+   if(seenCivic.has(identity)){
+    if(seenCivic.get(identity)!==JSON.stringify(item))throw Error('layout')
+    return
+   }
+   seenCivic.set(identity,JSON.stringify(item))
   }
   count++
   const rowKey=b.format==='gc'?JSON.stringify([secondaryKey(item),supplement(item.label)?item.href:null]):code
@@ -68,6 +76,8 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   if(all||groups.length)rows.set(b.format==='civic'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
+ else if(b.format==='nyscr')reporterRows(b,html,add)
+ else if(b.format==='berkeley')berkeley(b,html,add)
  else if(b.format==='salem')salem(b,html,add,eastern(at).slice(0,10))
  else if(['dodge','scurry'].includes(b.format))countyPosts(b,html,add)
  else if(b.format==='monroe')monroe(b,html,add)

@@ -87,3 +87,41 @@ export function salem(b,html,add,today){
   add(id,values[2],due,b.url,null,posted)
  }
 }
+
+// Berkeley posts each contract followed by a description and optional
+// dated file notices. Keep the public detail link and issue times only.
+export function berkeley(b,html,add){
+ check(b.key==='county45015'&&b.url==='https://proposals.berkeleycountysc.gov/solicitations.php'&&
+  html.includes('<title>Berkeley County Government Online Bids and Solicitations System</title>')&&
+  html.includes('<a class="active" href="solicitations.php">SOLICITATIONS</a>')&&
+  html.includes('Only current solicitations are shown here.'))
+ const [,body]=one(html,/<table class="gridtablefixed">([^]*?)<\/table>/g)
+ const tr=/<tr>([^]*?)<\/tr>/g
+ const rows=[...body.matchAll(tr)].map(m=>m[1].trim())
+ check(!body.replace(tr,'').trim()&&rows.length<=500&&
+  rows.shift()==='<th>Contract #</th><th>Type</th><th>Title</th><th>Expires On</th><th>Posted On</th>')
+ const ids=new Set(),links=new Set()
+ function stamp(s){
+  const [,y,m,d,h,min,part]=one(s,/^(20\d\d)-(\d\d)-(\d\d) (1[012]|0?[1-9]):([0-5]\d)([AP]M)$/g)
+  return {day:date(y,m,d),close:h+':'+min+' '+part,sort:date(y,m,d)+'T'+String(+h%12+(part==='PM'?12:0)).padStart(2,'0')+':'+min}
+ }
+ while(rows.length){
+  const [,path,id,kind,label,end,start]=one(rows.shift(),/^<td><a href='(proposals_detail\.php\?id=[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12})'>([0-9A-Z/-]{3,48})<\/a><\/td><td>(Invitation for Bids|Request for Proposals|Request for Qualifications)<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td>$/g)
+  check(!ids.has(id)&&!links.has(path)&&safe(text(label)))
+  ids.add(id)
+  links.add(path)
+  const due=stamp(end),posted=stamp(start)
+  check(posted.sort<=due.sort&&rows.length)
+  const [,summary]=one(rows.shift(),/^<td colspan=5>((?:[^<]|<br>)+)<\/td>$/g)
+  check(safe(text(summary),6000)&&!/(?:sale of surplus|surplus auction)/i.test(summary))
+  const updates=[]
+  while(rows[0]?.startsWith('<td colspan=5>')){
+   const [,when,files]=one(rows.shift(),/^<td colspan=5><strong>Added ([^<]+):<\/strong>((?:<br>[^<]+)+)<\/td>$/g)
+   const changed=stamp(when)
+   check(safe(text(files),1000)&&changed.sort>=posted.sort&&updates.length<24)
+   updates.push([changed.sort,files.split('<br>').length-1])
+  }
+  add(id,label,due.day,path,null,posted.day,JSON.stringify([kind,start,end,updates]),due.close)
+ }
+ check(ids.size>0&&ids.size===(html.match(/proposals_detail\.php\?id=/g)||[]).length)
+}

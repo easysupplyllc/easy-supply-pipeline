@@ -53,3 +53,36 @@ test('geography GET fails closed on storage loss and invalid state',async()=>{
  assert.ok(data.states[0].check>0)
  assert.ok(data.states[0].gaps>0)
 })
+test('report distinct sampled jurisdictions and surface restricted siblings independently of packet access',()=>{
+ const checked='2026-12-20T12:47:55.000Z'
+ const fresh={status:'updated',checked,pages:1,refreshed:1,limited:true,read:0,health:{condition:'empty'}}
+ const restricted={status:'failed',checked,health:{condition:'challenge',stale:true}}
+ const rows=[{...fresh,key:'county36055'},{...restricted,key:'county36055plans'},
+  {...fresh,key:'nyscr',read:2,health:{condition:'current'}},{...restricted,key:'nyogs'}]
+ const ny=jurisdictionReport(rows,'NY')
+ assert.equal(ny.totals.currentDirect,1)
+ assert.equal(ny.totals.currentStatePortals,1)
+ assert.deepEqual(ny.quality.direct,{sampledOnly:1,emptyOnly:1,partial:1,restricted:1,stale:1,layout:0,moved:0})
+ assert.deepEqual(ny.states[0].quality,ny.quality.direct)
+ assert.deepEqual(ny.quality.statePortals,{...ny.quality.direct,emptyOnly:0})
+ assert.equal(ny.states[0].portal.feeds.find(f=>f.key==='nyscr').packetAccess,'login')
+ const both=jurisdictionReport([rows[0],{...fresh,key:'county36055plans'}],'NY')
+ assert.equal(both.quality.direct.sampledOnly,1)
+ assert.equal(both.quality.direct.partial,0)
+ const failed=jurisdictionReport([{...restricted,key:'county36055'},rows[1]],'NY')
+ assert.equal(failed.quality.direct.restricted,1)
+ assert.equal(failed.quality.direct.emptyOnly,0)
+ assert.equal(failed.quality.direct.sampledOnly,0)
+})
+test('unconfirmed referrals, stale feeds and incomplete grouped samples cannot earn current credit',()=>{
+ const base={status:'updated',checked:'2026-12-20T12:47:55.000Z',limited:true}
+ const tx={...base,key:'tx',pages:40,refreshed:40,health:{condition:'mixed'},pageConditions:{current:35,empty:5}}
+ assert.equal(jurisdictionReport([tx],'TX').quality.statePortals.sampledOnly,1)
+ for(const change of [{originVerified:false},{health:{condition:'current',stale:true}},{refreshed:39}]){
+  assert.equal(jurisdictionReport([{...tx,...change}],'TX').totals.currentStatePortals,0)
+ }
+ const result=jurisdictionReport([{...tx,status:'failed',refreshed:38,pageConditions:{current:38,restricted:1,layout:1}}],'TX')
+ assert.equal(result.quality.statePortals.restricted,1)
+ assert.equal(result.quality.statePortals.layout,1)
+ assert.equal(result.totals.currentStatePortals,0)
+})

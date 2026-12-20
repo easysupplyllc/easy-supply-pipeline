@@ -76,3 +76,39 @@ test('Salem ignores expired Current entries in New Jersey time without persistin
   assert.throws(()=>parseBoard(b,page.replace(bad,'changed')),/layout/)
  }
 })
+test('Berkeley SC binds each link, local expiry and file notice to one current contract',async()=>{
+ const b=slots.find(x=>x.format==='berkeley')
+ assert.deepEqual(countyFeeds.get('45015'),[b.key])
+ const [seed]=boardSeed[b.key].rows
+ assert.deepEqual([seed[3],seed[5],seed[7],seed[8]],['2027-01-12',0,'2026-12-11','11:00 AM'])
+ const header='<title>Berkeley County Government Online Bids and Solicitations System</title>'+
+  '<a class="active" href="solicitations.php">SOLICITATIONS</a>Only current solicitations are shown here.'+
+  '<table class="gridtablefixed"><tr><th>Contract #</th><th>Type</th><th>Title</th><th>Expires On</th><th>Posted On</th></tr>'
+ const link='proposals_detail.php?id=12345678-ABCD-4321-ABCD-000000000000'
+ const first="<tr><td><a href='"+link+"'>123-26/27</a></td><td>Invitation for Bids</td><td>Paper towels</td>"+
+  '<td>2027-01-03 12:00PM</td><td>2026-12-01 9:10AM</td></tr><tr><td colspan=5>County<br>summary</td></tr>'
+ const second=first.replace('12345678','87654321').replace('123-26','124-26')
+ const update='<tr><td colspan=5><strong>Added 2026-12-14 11:12AM:</strong><br>Private note.pdf</td></tr>'
+ const page=header+first+update+second+'</table>'
+ const run=(body,prev,h)=>refresh(b,prev,new Date(Date.parse(b.checked)+h*3600000).toISOString(),async(url,opts)=>{
+  assert.equal(url,b.url)
+  assert.equal(opts.redirect,'manual')
+  return new Response(body)
+ })
+ const a=await run(page,b,8)
+ assert.equal(a.items.length,2)
+ assert.equal(a.items[0].href,new URL(link,b.url).href)
+ assert.equal(a.items[0].close,'12:00 PM')
+ assert.doesNotMatch(JSON.stringify(a),/Private|summary/)
+ const next=await run(page.replace('11:12AM','11:13AM'),a,16)
+ assert.deepEqual(next.changes[0].revised,['123-26/27'])
+ for(const bad of ['current solicitations','Berkeley County','2027-01-03','12:00PM','2026-12-01',
+   'Invitation for Bids',link,'Added','<th>Expires On</th>','<td colspan=5>County'])
+  assert.throws(()=>parseBoard(b,page.replace(bad,'changed')),/layout/)
+ for(const body of [page.replace(second,first),page.replace('2027-01-03','2027-02-29'),page.replace('summary','cancelled'),
+  page.replace('2026-12-14','2026-11-01'),page.replace(first,''),page.replace(link,link+'&token=1')]){
+  const failed=await run(body,next,24)
+  assert.equal(failed.failure,'layout')
+  assert.deepEqual(failed.items,next.items)
+ }
+})
