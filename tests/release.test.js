@@ -18,3 +18,23 @@ test('each project is renderable with absolute source links and local attachment
  const {snapshot}=await import('../src/pipeline.js')
  for(const p of snapshot.records)assert.ok(p.links.every(l=>!p.files.some(f=>f.path===l.url)))
 })
+test('a reopened historical screen has one current work identity and one first delivery',async()=>{
+ const {snapshot}=await import('../src/pipeline.js')
+ const {recordFor}=await import('../src/review.js')
+ const {output}=await import('../src/output.js')
+ const original={id:'ES-041',code:'IFB-2498',agency:'University',due:'2027-01-07',links:[{url:'https://example.org/IFB-2498.pdf'}]}
+ const active={...original,id:'ES-056',agency:'University, SC',links:[{url:'https://example.org/bids/'}]}
+ const records=[original,active]
+ assert.equal(recordFor({id:'IFB-2498'},records),active)
+ assert.equal(recordFor({id:'Other123',href:original.links[0].url},records),active)
+ assert.equal(recordFor({id:'Other123',href:active.links[0].url},records),undefined)
+ const current=snapshot.records.find(p=>p.id==='ES-056')
+ assert.notEqual(current.stage,'Ready to decide')
+ const docs=records.map(r=>({...r,files:['decision','rfq'].map(path=>({path,sha256:'test',revision:'v'}))}))
+ const ledger={'2026-11-30':[],'2026-12-01':[{id:'ES-041',revision:'v'}],'2026-12-03':[{id:'ES-056',revision:'v'}]}
+ const result=output('2026-12-03',docs,ledger)
+ assert.deepEqual(result.ids,[])
+ assert.equal(result.pace.firstDeliveries,1)
+ assert.equal(result.pace.unloggedCompletedDates,1)
+ assert.deepEqual(result.pace.completedWeek.slice(0,3).map(r=>r.count),[null,1,0])
+})

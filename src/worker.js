@@ -7,7 +7,7 @@ import {createRemoteJWKSet,jwtVerify} from 'jose'
 import {feeds} from './markets.js'
 import {markets,marketObject,runFeed,tick} from './market-store.js'
 import {snapshot,index,byId} from './pipeline.js'
-const tag='W/"pipeline-'+snapshot.version+'-2"'
+const tag='W/"pipeline-'+snapshot.version+'-3"'
 function data(req,path){
  if(path==='/api/index'){
   if(req.headers.get('If-None-Match')===tag)return new Response(null,{status:304,headers:{ETag:tag}})

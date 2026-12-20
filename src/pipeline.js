@@ -6,6 +6,8 @@ export const byId=new Map(original.records.map(p=>[p.id,p]))
 for(const [id,patch] of Object.entries(current.changes)){
  const existing=byId.get(id)||{lines:[],links:[],files:[],tasks:[]}
  const record={...existing,...patch,id}
+ // Readiness is derived from the review and its revision, never from a stage label.
+ if(record.stage==='Ready to decide')record.stage='Active review'
  // Attached files already render in Documents. Only absolute buyer links belong in Sources.
  record.links=record.links.filter(link=>!record.files.some(f=>f.path===link.url&&f.path.startsWith('/files/')))
  byId.set(id,record)

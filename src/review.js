@@ -1,12 +1,26 @@
 // Triage only. Source listings are never admission to the pipeline.
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
+// Retain historical screens without creating a second research or delivery job.
+// Merge only reviewed aliases. A shared buyer landing page is not an event ID.
+const replacement=new Map([['ES-041','ES-056']])
+export const canonicalId=id=>replacement.get(id)||id
 const healthy=s=>['updated','backup','initial'].includes(s.status)
 export const recordFor=(i,records)=>{
- const byLink=records.find(p=>i.href&&(!i.href.includes('/idoa/procurement/current-business-opportunities/')||tidy(i.id)===tidy(p.code)||p.code?.includes(i.id))&&p.links?.some(x=>x.url===i.href))
- if(byLink)return byLink
  const code=tidy(i.event||i.id)
+ const canonical=p=>{
+  const id=canonicalId(p.id)
+  if(p.id===id)return p
+  return records.find(r=>r.id===id&&tidy(p.code)===tidy(r.code)&&r.due===p.due)||p
+ }
+ const byLink=records.filter(p=>i.href&&p.links?.some(x=>x.url===i.href))
+ const exact=byLink.find(p=>tidy(p.code)===code)
+ if(exact)return canonical(exact)
+ if(byLink.length===1&&URL.canParse(i.href)&&!i.href.includes('/idoa/procurement/current-business-opportunities/')){
+  const url=new URL(i.href,'https://invalid.local')
+  if(/\.(?:pdf|xlsx?|docx?)$/i.test(url.pathname)||/[?&](?:bidID|docId|eventId|a)=/i.test(url.search)||/\/(?:opportunities|Bid_Record|Details)\/\d+/i.test(url.pathname))return canonical(byLink[0])
+ }
  if(code.length<4)return
- const same=records.filter(p=>tidy(p.code)===code)
+ const same=[...new Set(records.filter(p=>tidy(p.code)===code).map(canonical))]
  if(same.length===1)return same[0]
 }
 const noticeKey=i=>[i.event||i.id,i.buyer].join('|')
