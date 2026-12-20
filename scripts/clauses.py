@@ -1,0 +1,133 @@
+"""Private evidence check. python scripts/clauses.py EVENT_FOLDER < clauses.json
+
+Separate reviewed clause rows per line, scope and entity. No answer is an
+approval. Only original PDF text can corroborate a citation here. Other formats
+and scan-only pages require separate review. See test_clauses.py for the schema.
+"""
+import json
+import sys
+from collections import Counter
+from hashlib import sha256
+from pathlib import Path
+
+import fitz
+import revisions
+
+scopes=('bidder','partner','sku','manufacturer','samples','domestic','approvals','special','deadline','route')
+parties=scopes[:4]
+
+
+def text(value):
+    return isinstance(value,str) and bool(value.strip())
+
+
+def normalized(value):
+    return ' '.join(value.split())
+
+
+def check(folder,request):
+    issuer=json.loads((folder/'issuer.json').read_bytes())
+    current=revisions.matrix(folder,issuer)
+    result={k:current[k] for k in ('event','key','revision')}
+    issues=list(current['blockers'])
+    if current['stale']:
+        issues.append('stale outputs')
+    if any(request.get(k)!=v for k,v in result.items()):
+        issues.append('stale clause inventory')
+    rows=[]
+    result.update(reviewRequired=True,blockers=issues,rows=rows)
+    if issues:
+        return result
+    route=request.get('path')
+    entities=request.get('entities',{})
+    if (route not in ('direct','partner') or not text(request.get('line')) or
+            set(entities)!=set(parties) or any(not text(entities[k]) for k in ('bidder','sku','manufacturer')) or
+            (route=='partner' and (not text(entities['partner']) or entities['partner']==entities['bidder'])) or
+            (route=='direct' and entities['partner'] is not None)):
+        issues.append('verify identities')
+        return result
+    clauses=request.get('clauses',[])
+    if not isinstance(clauses,list) or len(clauses)>500:
+        issues.append('verify clause inventory')
+        return result
+    counts=Counter(c.get('id') for c in clauses)
+    controls={r['id']:r['sha256'] for r in current['rows'] if r['controlling']}
+    pages={}
+    manifest=json.loads((folder/'manifest.json').read_bytes())
+    filenames={d['sha256']:d['file'] for d in manifest['documents']}
+    reviewed=request.get('reviewedSources')
+    if (request.get('inventoryChecked') is not True or not isinstance(reviewed,dict)
+            or set(reviewed)!=set(controls)):
+        issues.append('verify clause inventory')
+    for source,h in controls.items():
+        pdf=folder/(h+'.pdf')
+        review=reviewed.get(source,{}) if isinstance(reviewed,dict) else {}
+        if (review.get('sha256')!=h or review.get('visual') is not True or review.get('fullText') is not True
+                or filenames.get(h)!=pdf.name or pdf.is_symlink() or not pdf.is_file() or pdf.stat().st_size>12000000):
+            issues.append('verify controlling document')
+            continue
+        try:
+            data=pdf.read_bytes()
+            if sha256(data).hexdigest()!=h:
+                raise ValueError()
+            fitz.TOOLS.mupdf_warnings()
+            with fitz.open(stream=data,filetype='pdf') as doc:
+                if (not doc.is_pdf or doc.needs_pass or doc.is_repaired or not 0<len(doc)<=1000 or
+                        review.get('pages')!=len(doc) or type(review.get('pages')) is not int):
+                    raise ValueError()
+                for n in {c.get('page') for c in clauses if c.get('source')==source}:
+                    if type(n) is int and 1<=n<=len(doc):
+                        pages[source,n]=normalized(doc[n-1].get_text(sort=True))
+                if fitz.TOOLS.mupdf_warnings().strip():
+                    raise ValueError()
+        except Exception:
+            issues.append('verify PDF evidence')
+            pages={k:v for k,v in pages.items() if k[0]!=source}
+    seen=set()
+    for c in clauses:
+        ident,scope,source,n,excerpt=(c.get(k) for k in ('id','scope','source','page','excerpt'))
+        state='review'
+        if not text(ident) or counts[ident]!=1 or scope not in scopes:
+            reason='ambiguous clause'
+        elif (source not in controls or c.get('sha256')!=controls[source] or type(n) is not int or
+              not text(excerpt) or not 16<=len(normalized(excerpt))<=1000 or
+              normalized(excerpt) not in pages.get((source,n),'')):
+            reason='verify page citation'
+        elif (c.get('revision')!=current['revision'] or c.get('line')!=request['line'] or
+              c.get('path')!=route or c.get('entities')!=entities or c.get('reviewed') is not True):
+            reason='renew clause review'
+        elif (scope in parties and (c.get('subject')!=entities[scope] or
+              (entities[scope] is None and c.get('status')!='not applicable'))):
+            reason='verify required party'
+        elif scope in ('deadline','route','bidder','sku') and c.get('status')!='supported':
+            reason='resolve mandatory scope'
+        elif scope=='approvals' and c.get('status')!='not applicable':
+            reason='human approval required'
+        elif c.get('status') not in ('supported','not applicable') or not text(c.get('basis')):
+            reason='resolve clause'
+        else:
+            state=c['status']
+            seen.add(scope)
+            reason=None
+        if reason:
+            issues.append(reason)
+        rows.append(dict(id=ident,scope=scope,source=source,page=n,status=state,blocker=reason))
+    # Do not keep a completed status if a new retrieval landed during review.
+    if json.loads((folder/'issuer.json').read_bytes())!=issuer or revisions.matrix(folder,issuer)!=current:
+        return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
+    result['missing']=[s for s in scopes if s not in seen]
+    if result['missing']:
+        issues.append('incomplete scopes')
+    result['blockers']=sorted(set(issues))
+    # Include every reviewed input, without exposing evidence or party names.
+    result['digest']=sha256(json.dumps(request,sort_keys=True,allow_nan=False).encode()).hexdigest()
+    return result
+
+
+if __name__=='__main__':
+    try:
+        output=check(Path(sys.argv[1]),json.load(sys.stdin))
+    except Exception:
+        output=dict(reviewRequired=True,blockers=['invalid private inputs'],rows=[])
+    print(json.dumps(output))
+    sys.exit(bool(output['blockers']))
