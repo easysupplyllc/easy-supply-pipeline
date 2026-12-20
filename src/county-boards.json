@@ -1,0 +1,178 @@
+{
+ "boards": [
+  {
+   "key": "county24001",
+   "name": "Allegany County, MD",
+   "state": "MD",
+   "url": "https://www.alleganygov.org/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T07:42:04.688Z",
+   "fips": "24001",
+   "sourceHash": "5b21eabcf0ae5d2d131662bec3fe8a3f0f7e228d79328e906417ac016907bc55",
+   "shard": 22,
+   "slot": 7,
+   "read": 5,
+   "items": []
+  },
+  {
+   "key": "county37023",
+   "name": "Burke County, NC",
+   "state": "NC",
+   "url": "https://www.burkenc.org/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T07:42:04.676Z",
+   "fips": "37023",
+   "sourceHash": "2d020f9cbc23e998273aeed67e77ebc55492cb87912007e84f829c42e89ce79a",
+   "shard": 22,
+   "slot": 4,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county42129",
+   "name": "Westmoreland County, PA",
+   "state": "PA",
+   "url": "https://www.westmorelandcountypa.gov/Bids",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T07:42:10.272Z",
+   "fips": "42129",
+   "sourceHash": "287ea72fe11df5fc56ff66102faa09897edf86ab113c82d311b4403f012f573e",
+   "shard": 22,
+   "slot": 6,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county51139",
+   "name": "Page County, VA",
+   "state": "VA",
+   "url": "https://www.pagecounty.virginia.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T07:42:12.100Z",
+   "fips": "51139",
+   "sourceHash": "fd62b8bedc3205d87e2d3cae7a069b548d61e8f58b82f71fa8f1fff991857cd4",
+   "shard": 23,
+   "slot": 7,
+   "read": 1,
+   "items": []
+  }
+ ],
+ "seed": {
+  "county24001": {
+   "checked": "2026-12-20T07:42:04.688Z",
+   "rows": [
+    [
+     "Contract No. AC-CH-26-01",
+     "Allegany County Courthouse-Window Painting/Rehabilitation",
+     "Allegany County, MD",
+     "",
+     "https://www.alleganygov.org/bids.aspx?bidID=217",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Contract ACRD-26-01",
+     "County Road Rehabilitation Project - Contract No.-ACRD-26-01",
+     "Allegany County, MD",
+     "",
+     "https://www.alleganygov.org/bids.aspx?bidID=215",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Contract W-59",
+     "Depot Road Waterline Replacement",
+     "Allegany County, MD",
+     "",
+     "https://www.alleganygov.org/bids.aspx?bidID=214",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "county24001-208",
+     "Rehabilitation of Borden Tunnel Great Allegheny Passage Pedestrian Trail",
+     "Allegany County, MD",
+     "",
+     "https://www.alleganygov.org/bids.aspx?bidID=208",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Contract No. W-60",
+     "Trimble Road Water Main Extension",
+     "Allegany County, MD",
+     "",
+     "https://www.alleganygov.org/bids.aspx?bidID=216",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county37023": {
+   "checked": "2026-12-20T07:42:04.676Z",
+   "rows": [
+    [
+     "county37023-146",
+     "Proposals to Service Delinquent and at Risk Youth",
+     "Burke County, NC",
+     "2027-01-29",
+     "https://www.burkenc.org/bids.aspx?bidID=146",
+     0,
+     "",
+     "",
+     "5:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county42129": {
+   "checked": "2026-12-20T07:42:10.272Z",
+   "rows": [
+    [
+     "26-17",
+     "LEAD HAZARD CONTROL SERVICES FOR THE WESTMORELAND COUNTY LEAD SAFE PROGRAM",
+     "Westmoreland County, PA",
+     "",
+     "https://www.westmorelandcountypa.gov/bids.aspx?bidID=620",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county51139": {
+   "checked": "2026-12-20T07:42:12.100Z",
+   "rows": [
+    [
+     "2027-501-01",
+     "Request for Sealed Technical and Cost Proposals - Welding Shop",
+     "Page County, VA",
+     "2027-02-01",
+     "https://www.pagecounty.virginia.gov/bids.aspx?bidID=35",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ]
+   ],
+   "omitted": 0
+  }
+ }
+}

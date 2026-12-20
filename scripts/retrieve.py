@@ -34,7 +34,7 @@ def public_event(page,code,html):
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*args): return None
-def read(url):
+def read(url,transport=None):
  u=urllib.parse.urlsplit(url)
  if u.scheme!='https' or u.hostname not in HOSTS or u.username or u.password or u.port not in (443,None):
   raise ValueError('unsupported origin')
@@ -44,7 +44,7 @@ def read(url):
   raise ValueError('unsupported document')
  if u.hostname in ION and not re.fullmatch(r'(?:/PublicDetail\.aspx\?bidID=\d+&SourceType=1|/extract\.aspx\?e=[\w~-]+)',u.path+'?'+u.query,re.I):
   raise ValueError('unsupported public path')
- return download(url)
+ return (transport or download)(url)
 def download(url):
  with urllib.request.build_opener(NoRedirect()).open(url,timeout=25) as r:
   if r.status!=200:raise ValueError('partial')
@@ -63,15 +63,15 @@ def event_child(url,event):
  return bool(u.scheme=='https' and u.netloc==JAG_DOC and not u.fragment and re.fullmatch(r'\d+',event)
              and re.fullmatch(r'/Sourcingevent/'+event+r'-\d+[\w .(),&+-]{1,230}\.(?:pdf|docx|xlsx)',path,re.I))
 
-def read_child(url,event):
+def read_child(url,event,transport=None):
  if not is_event_download(url):raise ValueError('unexpected event link')
  try:
-  return download(url)
+  return (transport or download)(url)
  except urllib.error.HTTPError as e:
   redirect=e.headers.get('Location','')
   if e.code not in (302,303) or not event_child(redirect,event):raise
  # No generic redirect support. Permit only one matching buyer attachment.
- return download(redirect)
+ return (transport or download)(redirect)
 
 def attachments(path,code):
  import fitz

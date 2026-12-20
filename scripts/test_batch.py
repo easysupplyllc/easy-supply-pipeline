@@ -1,0 +1,98 @@
+import json, tempfile, unittest
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError
+from batch import Batch, digest, load, route
+
+job=dict(type='screen',feed='iwcampbell',key='a'*24,id='27-009',
+         href='https://ccsdpurchasing.ionwave.net/PublicDetail.aspx?bidID=366&SourceType=1')
+html=b'<span id="ctl00_mainContent_lblNumber">27-009 Addendum 1</span><a href="Extract.aspx?e=private">Addendum</a>'
+doc=b'%PDF-1.7\nfirst\n%%EOF'
+work=dict(jobs=[job,job],issues=[])
+
+
+class BatchTests(unittest.TestCase):
+    def test_configured_routes_only(self):
+        self.assertEqual(route(job),'ion')
+        for change in [dict(feed='gc'),dict(key='x'),dict(type='missing'),dict(id='../a'),
+                       dict(href=job['href']+'&next=1'),dict(href=job['href'].replace('ccsdpurchasing','aliefisd'))]:
+            self.assertIsNone(route(dict(job,**change)))
+        with tempfile.TemporaryDirectory() as d:
+            self.assertFalse(Batch(Path(d)).run(dict(work,issues=['iwcampbell failed'])))
+
+    @patch('batch.time.sleep')
+    def test_changes_partial_failure_hash_reuse_and_no_token_in_receipts(self,sleep):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            def run(data=doc,key='a'):
+                return Batch(root,lambda url:html if url==job['href'] else data).run(
+                    dict(work,jobs=[dict(job,key=key*24)]*2))
+            first,=run()
+            folder=root/first['event']
+            self.assertEqual(first['status'],'new')
+            self.assertEqual(first['documents'][0]['label'],'Revision reference 1')
+            self.assertFalse(run())
+            self.assertEqual(run(key='b')[0]['status'],'changed')
+            self.assertEqual(len(list(folder.glob('*.pdf'))),1)
+            second,=run(doc+b'\n',key='c')
+            self.assertEqual(second['previousHashes'],[digest(doc)])
+            self.assertEqual(second['status'],'changed')
+            with patch('batch.time.time',return_value=second['next']+1):
+                self.assertEqual(run(doc+b'\n',key='c')[0]['status'],'unchanged')
+            failure,=run(b'login',key='d')
+            self.assertEqual(failure['status'],'incomplete')
+            self.assertEqual(load(folder/'manifest.json')['key'],'c'*24)
+            from triage import screen
+            with self.assertRaisesRegex(ValueError,'Incomplete or changed'):
+                screen(folder)
+            for path in folder.glob('*.json'):
+                self.assertNotIn('private',path.read_text())
+            (folder/(digest(doc)+'.pdf')).write_bytes(b'truncated')
+            self.assertEqual(run(key='e')[0]['status'],'incomplete')
+
+    @patch('batch.time.sleep')
+    def test_persist_rate_limits_and_stop_on_budget(self,sleep):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            def denied(url):
+                raise HTTPError(url,429,'private',{'Retry-After':'90000'},None)
+            with patch('batch.time.time',return_value=100):
+                row,=Batch(root,denied).run(work)
+                self.assertEqual(row['error'],'HTTP 429')
+                self.assertGreaterEqual(load(root/'holds.json')['ccsdpurchasing.ionwave.net'],90100)
+                batch=Batch(root,denied)
+                batch.run(dict(work,jobs=[dict(job,key='b'*24)]))
+                self.assertEqual(batch.requests,0)
+            batch=Batch(root,denied)
+            batch.used=49_000_000
+            with self.assertRaisesRegex(ValueError,'budget'):
+                batch.get(job['href'])
+
+    @patch('batch.time.sleep')
+    def test_shared_listing_and_exact_event_public_children(self,sleep):
+        import fitz
+        page='https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=StateOfMontana'
+        def row(n):
+            return f'<tr><span>Open</span><div id="SourcingPublicSite_LABEL_NUMBER_{n}">Number</div><div class="phx data-row-content">A{n}</div><a href="https://solutions-selectsite-documents.s3.amazonaws.com/Sourcingevent/{n}-event.pdf">View as PDF</a></tr>'
+        def fetch(url):
+            if url==page:
+                return (row(1)+row(2)).encode()
+            if 'PublicEventDownload' in url:
+                return doc
+            with fitz.open() as pdf:
+                p=pdf.new_page()
+                p.insert_text((52,60),'A1' if '/1-event' in url else 'A2')
+                p.insert_link({'kind':fitz.LINK_URI,'uri':'https://bids01.jaggaer.com/apps/Router/PublicEventDownload?file=7&auth=private','from':fitz.Rect(40,45,90,60)})
+                return pdf.tobytes()
+        with tempfile.TemporaryDirectory() as d:
+            batch=Batch(Path(d),fetch)
+            jobs=[dict(job,feed='jgStateOfMontana',href=page,id='A'+str(i),key=str(i)*24) for i in [1,2]]
+            rows=batch.run(dict(work,jobs=jobs))
+            self.assertEqual([len(r['documents']) for r in rows],[2,2])
+            self.assertEqual(batch.requests,5)
+            self.assertNotIn('auth=',json.dumps(rows))
+            self.assertEqual(rows[1]['documents'][1]['parentPage'],1)
+
+
+if __name__=='__main__':
+    unittest.main()

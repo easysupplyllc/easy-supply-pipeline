@@ -1,0 +1,57 @@
+// Offline only. Start from manually verified county government links. Never crawl
+// candidate URLs. Inspect the official buyer scope and every result before adding.
+import {readFileSync,statSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {pathToFileURL} from 'node:url'
+import counties from '../src/counties.json' with {type:'json'}
+import {slots,dueAt,shards} from '../src/network.js'
+import {countyCode,countyFeeds} from '../src/jurisdictions.js'
+import {parseBoard} from '../src/boards.js'
+import {register} from '../src/register.js'
+
+const normalize=s=>s.replaceAll('&#39;',"'").replace(/\s+/g,' ').trim().toLowerCase()
+function portal(url){
+ const u=new URL(url)
+ return u.hostname.replace(/^www\./,'')+u.pathname.toLowerCase().replace(/\/bids(?:\.aspx)?\/?$/,'/bids')
+}
+export function onboard(inputs,existing=slots,known=countyFeeds){
+ const boards=[],seed={}
+ const used=new Set(existing.map(b=>portal(b.url)))
+ const areas=new Set(known.keys())
+ for(const {state,fips,url,verifiedCounty,bytes,checked} of inputs){
+  const county=Object.hasOwn(counties,state)&&counties[state].find(([id])=>id===fips)?.[1]
+  if(!county||!county.endsWith(' County')||verifiedCounty!==true)throw Error('Verify direct county scope')
+  const name=county+', '+state
+  if(!/^https:\/\/(?:[a-z0-9.-]+\.gov|www\.(?:burkenc|alleganygov)\.org)\/(?:bids(?:\.aspx)?)\/?$/i.test(url)||used.has(portal(url))||areas.has(fips))throw Error('Duplicate or unsupported portal')
+  if(!Buffer.isBuffer(bytes)||bytes.length>2200000||new Date(checked).toISOString()!==checked)throw Error('Invalid snapshot')
+  const html=bytes.toString('utf8')
+  const title=normalize(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]||'')
+  if(title!=='bid postings • '+normalize(name)+' • civicengage')throw Error('County title mismatch')
+  const key='county'+fips
+  if(existing.some(b=>b.key===key))throw Error('Reserved key')
+  const b={key,name,state,url,format:'civic',limited:true,checked,fips,sourceHash:createHash('sha256').update(bytes).digest('hex')}
+  if(countyCode(b)!==fips)throw Error('FIPS mismatch')
+  const pool=existing.concat(boards)
+  const hours=Array.from({length:8},(_,h)=>({h,due:pool.filter(x=>dueAt(x,h))})).sort((a,b)=>a.due.length-b.due.length)
+  for(const {h,due} of hours){
+   if(due.length>=96)continue
+   const loads=Array.from({length:shards},(_,i)=>({i,count:due.filter(x=>x.shard===i).length})).sort((a,b)=>a.count-b.count)
+   // Do not share the two index shards or the Bonfire rate-limit pool.
+   const next=loads.find(x=>![20,21,24].includes(x.i)&&x.count<4)
+   if(next){b.shard=next.i;b.slot=h;break}
+  }
+  if(b.slot==null)throw Error('Rotation full')
+  const parsed=parseBoard(b,html,false,rows=>{seed[key]=register(rows,null,checked)})
+  Object.assign(b,parsed)
+  if(seed[key].omitted||Buffer.byteLength(JSON.stringify(b))>110000)throw Error('Review page size')
+  boards.push(b)
+  used.add(portal(url))
+  areas.add(fips)
+ }
+ return {boards,seed}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const rows=JSON.parse(readFileSync(0,'utf8'))
+ const inputs=rows.map(r=>({...r,bytes:readFileSync(r.path),checked:statSync(r.path).mtime.toISOString()}))
+ console.log(JSON.stringify(onboard(inputs),null,1))
+}

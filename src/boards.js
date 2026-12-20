@@ -70,6 +70,7 @@ export function parseBoard(b,html,all=false,log){
    add('SCBO '+print,m[1],due,'/printad?a='+print,m[2],iso(m[3]))
   }
  }else if(b.format==='civic'){
+  if(b.fips&&clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()!=='bid postings • '+b.name.toLowerCase()+' • civicengage')throw Error('layout')
   const parts=html.split(/class="bidTitle"/i).slice(1)
   if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw Error('layout')
   for(const x of parts){

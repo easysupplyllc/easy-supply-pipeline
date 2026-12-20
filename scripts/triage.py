@@ -12,6 +12,9 @@ rules = {
 
 def screen(root):
     manifest=json.loads((root/'manifest.json').read_text())
+    attempt=root/'attempt.json'
+    if attempt.exists() and json.loads(attempt.read_text())!=manifest:
+        raise ValueError('Incomplete or changed batch. Verify latest retrieval before using previous files.')
     report={'code':manifest['code'],'reviewRequired':True,'documents':[]}
     for item in manifest['documents']:
         out={'label':item['label'],'evidence':[]}
