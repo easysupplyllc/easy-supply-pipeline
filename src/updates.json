@@ -1,6 +1,6 @@
 {
-  "version": 110,
-  "asOf": "Dec 20, 2026 · 8:24 am ET",
+  "version": 111,
+  "asOf": "Dec 20, 2026 · 9:07 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -4304,6 +4304,149 @@
           "path": "/files/ES-062/LGBTQ-Applicant-Data-Form.pdf",
           "size": 2471810,
           "sha256": "91c195daa45f4a4a0f0a830977920898dcd7e505b0fb2e86b70024598f9cb956",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-063": {
+      "agency": "City of Philadelphia",
+      "code": "B2728663",
+      "name": "Correctional security bathroom mirrors — 100 units",
+      "due": "2027-01-04T08:00",
+      "local": "8:00 am ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic quote through PHLContracts only. Authorized Seller response access, accepted Consent and Authorization Agreement, live fields, amendment acknowledgement, unit price, certifications, terms acceptance and final submission remain human actions.",
+      "detail": "One line for 100 wall-mounted non-glass correctional security mirrors with tamper-resistant hardware, one Philadelphia destination and delivery within 30 calendar days after purchase order.",
+      "action": "Review the matching private R01 decision packet and choose Produce or Pass. If Produce, use the neutral supplier RFQ to obtain an evidence-complete factory or trusted-partner quote.",
+      "owner": "",
+      "basis": "Lowest responsive and responsible. The event discloses a November 2026 last-bid benchmark of $84.15 each, or $8,415 at the current 100-unit quantity. Internal 20%-below planning is $67.32 each / $6,732 total. Guaranteed revenue is $0 and expected sales/gross profit remain unknown until a compliant delivered quote and award.",
+      "check": "Require one exact model matching every dimension, material, finish, edge, ADA and security requirement. Product specification sheet is mandatory; included fasteners must be tamper resistant and may not be Phillips, slotted or readily removable.",
+      "blocker": "Confirm authorized PHLContracts response access and accepted Consent. Obtain exact-model data sheet/drawing, product and fastener photographs, correctional suitability, all-in delivered cost and guaranteed 30-day delivery.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-23",
+      "milestone": "Internal · compliant supplier evidence by Dec 23; portal access by Dec 28; official close Jan 4 at 8:00 am ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official PHLContracts event",
+          "url": "https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728663&external=true&parentUrl=close"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-063/ES-063-Philadelphia-Security-Mirrors-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-063/SM-100-Neutral-Supplier-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "100 EA · wall-mounted non-glass correctional security mirror · 17-1/4 × 11-1/4 × 1/4 in · stainless reflective surface/frame · ADA · tamper-resistant hardware included"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed the official event, Amendment 1, revised Word specification and all four PDFs: 16/16 buyer-document pages plus event page.",
+          "done": true
+        },
+        {
+          "label": "Company · confirm PHLContracts Seller role, response access, accepted Consent, amendment/Q&A and every live mandatory field",
+          "done": false
+        },
+        {
+          "label": "Supplier · return exact model, drawing/spec sheet, material/gauge, finish, ADA and correctional-use evidence",
+          "done": false
+        },
+        {
+          "label": "Supplier · provide product/fastener photographs, all-in delivered price, packaging, warranty and guaranteed 30-day delivery",
+          "done": false
+        },
+        {
+          "label": "Research · compare supplier response line by line and recheck the event, amendment and deadline before release",
+          "done": false
+        },
+        {
+          "label": "Company · approve supported model and price, submit electronically and retain the accepted time stamp",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Authorized PHLContracts response access, accepted Consent, live fields and supplier product evidence remain unverified. No offer may be released without a complete matching specification sheet and compliant security-fastener evidence.",
+        "terms": "Lowest responsive and responsible; one line; price firm 60 days; alternatives allowed with complete descriptions; FOB destination; no delivery before purchase order. Philadelphia tax, debt, insurance, inspection and replacement terms apply.",
+        "delivery": "One Philadelphia prisons-warehouse destination in ZIP 19136. One-time delivery is required within 30 calendar days after purchase order; delivered pricing must include product, security hardware, packaging, duty, brokerage and freight.",
+        "value": "100 stated units. The event discloses a last-bid benchmark of $84.15 each / $8,415 at current quantity. Internal 20%-below planning is $6,732. Guaranteed revenue is $0; expected sales and gross profit are unknown pending compliant delivered cost and award.",
+        "volume": "100 firm stated units in one line and one delivery. Public predecessor B2728304 sought 30 matching units; the current quantity is 3.33 times that posting.",
+        "evidence": "Official PHLContracts event and Amendment 1 inspected Dec. 20, 2026 ET; revised mirror specification 1/1 Word page; Micro Purchase Terms 6/6; Consent instructions/agreement 6/6; Seller checklist 2/2; LGBTQ form 1/1, all text and visual."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-063/ES-063-Philadelphia-Security-Mirrors-Decision-R01.pdf",
+          "size": 4068,
+          "sha256": "80b482f215d490e8af276384f2e8133eb8c6a1dcaa90e2302455aedc1ddda749",
+          "pages": 1,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-063/SM-100-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 7194,
+          "sha256": "e5d40f1db35cbf989acdaafd573640be82b0fe0858b4086364c210d89f29bf35",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Consent and Authorization Agreement",
+          "path": "/files/ES-063/Consent-and-Authorization-Agreement.pdf",
+          "size": 216995,
+          "sha256": "0c498be1d2c314654c79f4e594dff861d0b345f65a9e9c2995f0f756e735dcb8",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Micro Purchase Terms rev. 6/2026",
+          "path": "/files/ES-063/Micro-Purchase-Terms-Rev-6-2026.pdf",
+          "size": 1364096,
+          "sha256": "f3f34706b188f59597debba0014d3656f3117514ada54320c947cadf746f4196",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Voluntary LGBTQ applicant data form",
+          "path": "/files/ES-063/LGBTQ-Applicant-Opportunity-Data-Voluntary.pdf",
+          "size": 2471810,
+          "sha256": "91c195daa45f4a4a0f0a830977920898dcd7e505b0fb2e86b70024598f9cb956",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "PHLContracts Seller checklist",
+          "path": "/files/ES-063/PHLContracts-Seller-Checklist.pdf",
+          "size": 329494,
+          "sha256": "3728628c691c13869a0af385d8f925efecbd6791586ebd19965aa66d38d47b0c",
+          "pages": 2,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Revised security mirror specification",
+          "path": "/files/ES-063/Revised-Security-Mirror-Specification.docx",
+          "size": 13717,
+          "sha256": "fc76dedf931b315266a8a9fd96476b3ea57ef9a16a5649b069ed9310faec9982",
           "pages": 1,
           "revision": "2026-12-20-R01",
           "sourceCopy": true
