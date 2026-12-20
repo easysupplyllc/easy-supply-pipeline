@@ -4,7 +4,8 @@ whole original page and transcript, including adjacent qualifiers, before
 setting visualConfirmed and transcriptionConfirmed on a clause's scan.
 On mixed pages, review the entire separate header/footer before setting
 adjacentTextConfirmed. For stacked scans confirm all panels, order and
-neighboring qualifiers with allPanelsConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
+neighboring qualifiers with allPanelsConfirmed. Independently check printed
+pagination against the original and page count before setting printedCounterConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
 """
 import csv
 from hashlib import sha256
@@ -53,10 +54,73 @@ def image_regions(page):
     return boxes,mixed
 
 
+def printed_pagination(page):
+    """Allow only one static, printed page counter matching the original.
+
+    Reconstruct its complete inert FreeText dictionary, appearance and font
+    in memory. Match all objects, not just the display string or flags.
+    Other producers/layouts stay on manual review.
+    """
+    doc=page.parent
+    refs=page.annot_xrefs()
+    if not refs and not page.first_widget and not page.first_annot and doc.xref_get_key(page.xref,'Annots') in (
+            ('null','null'),('array','[]')):
+        return None
+    def require(ok):
+        if not ok:
+            raise ValueError('review original annotation')
+    require(len(refs)==1 and refs[0][1]==fitz.PDF_ANNOT_FREE_TEXT and not page.first_widget)
+    a=page.first_annot
+    require(a and a.xref==refs[0][0] and a.flags==fitz.PDF_ANNOT_IS_PRINT and
+            doc.xref_get_key(page.xref,'Annots')==('array',f'[{a.xref} 0 R]'))
+    require(page.rotation==0 and page.rect==page.mediabox==page.cropbox and
+            all(doc.xref_get_key(page.xref,k)[0]=='null' for k in ('AA','A','Dur','Trans','UserUnit')))
+    require(all(doc.xref_get_key(doc.pdf_catalog(),k)[0]=='null'
+                for k in ('AA','OpenAction','AcroForm','OCProperties','Names/JavaScript','Names/EmbeddedFiles')))
+    r=a.rect
+    text=f'Page {page.number+1} of {len(doc)}'
+    require(page.rect.contains(r) and 16<=r.height<=40 and
+            (r.y1<=60 or r.y0>=page.rect.height-60) and
+            a.info['content']==text and a.info['id']=='fitz-A0')
+    def ref(key,path):
+        kind,value=doc.xref_get_key(key,path)
+        require(kind=='xref' and value.endswith(' 0 R'))
+        return int(value.split()[0])
+    appearance=ref(a.xref,'AP/N')
+    font=ref(appearance,'Resources/Font/Helv')
+    require(not doc.xref_is_stream(a.xref) and not doc.xref_is_stream(font) and
+            doc.xref_is_stream(appearance) and doc.xref_get_key(appearance,'Filter')[0]=='null')
+    with fitz.open() as model:
+        blank=model.new_page(width=page.rect.width,height=page.rect.height)
+        expected=blank.add_freetext_annot(r,text,fontsize=11)
+        def object_text(target,x):
+            return target.xref_object(x,compressed=True)
+        ap=int(model.xref_get_key(expected.xref,'AP/N')[1].split()[0])
+        face=int(model.xref_get_key(ap,'Resources/Font/Helv')[1].split()[0])
+        standard=object_text(model,expected.xref).replace(f'/P {blank.xref} 0 R',f'/P {page.xref} 0 R')
+        standard=standard.replace(f'/N {ap} 0 R',f'/N {appearance} 0 R')
+        form=object_text(model,ap).replace(f'/Helv {face} 0 R',f'/Helv {font} 0 R')
+        require(object_text(doc,a.xref)==standard and object_text(doc,appearance)==form and
+                object_text(doc,font)==object_text(model,face) and
+                doc.xref_stream_raw(appearance)==model.xref_stream_raw(ap))
+    # In this narrow path the counter must be the only native text.
+    trace=page.get_texttrace()
+    require(page.get_text().strip()==text and len(trace)==1 and
+            ''.join(chr(c[0]) for c in trace[0]['chars'])==text and
+            r.contains(fitz.Rect(trace[0]['bbox'])))
+    return dict(page=page.number+1,total=len(doc),rect=list(r),
+                appearanceHash=sha256(doc.xref_stream_raw(appearance)).hexdigest())
+
+
 def read_page(page):
-    if not page.get_images() or page.first_annot or page.first_widget or page.annot_xrefs():
+    if not page.get_images():
         raise ValueError('review original page')
+    pagination=printed_pagination(page)
     regions,mixed=image_regions(page)
+    if pagination:
+        r=fitz.Rect(pagination['rect'])
+        if not mixed or not (r.y1+4<=regions[0].y0 or r.y0>=regions[-1].y1+4):
+            raise ValueError('review margin overlap')
     zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
     pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
     png=pix.tobytes('png')
@@ -77,6 +141,8 @@ def read_page(page):
         key=tuple(row[k] for k in ('page_num','block_num','par_num','line_num'))
         lines.setdefault(key,[]).append((row['text'],score,x,y,x+w,y+h))
     bounds=[list(r*fitz.Matrix(zoom,zoom)) for r in regions]
+    if pagination:
+        return digest,list(lines.values()),dict(panels=bounds,mixed=True,pagination=pagination)
     if len(bounds)>1:
         return digest,list(lines.values()),dict(panels=bounds,mixed=mixed)
     if mixed:
@@ -106,6 +172,8 @@ def locate(result,excerpt):
             extra=dict(imageBox=panels[index])
             if len(panels)>1:
                 extra.update(panel=index+1,panelBoxes=panels,allPanelsConfirmed=False)
+            if 'pagination' in bounds:
+                extra.update(pagination=bounds['pagination'],printedCounterConfirmed=False)
             if bounds['mixed']:
                 extra.update(adjacentTextConfirmed=False)
         else:
@@ -119,6 +187,8 @@ def locate(result,excerpt):
 def confirmed(result,excerpt,scan):
     try:
         expected=locate(result,excerpt)
+        if 'printedCounterConfirmed' in expected:
+            expected['printedCounterConfirmed']=True
         if 'allPanelsConfirmed' in expected:
             expected['allPanelsConfirmed']=True
         if 'adjacentTextConfirmed' in expected:

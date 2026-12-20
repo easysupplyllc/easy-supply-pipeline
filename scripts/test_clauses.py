@@ -288,6 +288,80 @@ class Clauses(unittest.TestCase):
         self.assertFalse(self.run_check()['blockers'])
         self.assertNotEqual(self.run_check()['digest'],result['digest'])
 
+    def test_printed_counter_requires_original_and_independent_review(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        excerpt='Synthetic clause for bidder'
+        with fitz.open() as doc:
+            p=doc.new_page(width=480,height=220)
+            p.insert_text((32,80),excerpt,fontsize=18)
+            png=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        with fitz.open() as doc:
+            p=doc.new_page(width=480,height=300)
+            p.insert_image(fitz.Rect(0,40,480,260),stream=png)
+            p.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            result=se.read_page(doc[0])
+        candidate=se.locate(result,excerpt)
+        self.assertEqual(candidate['pagination']['rect'],[180,268,300,290])
+        self.assertFalse(candidate['printedCounterConfirmed'])
+        row=self.install_office(data,'pdf',pages=1)
+        candidate.update(visualConfirmed=True,transcriptionConfirmed=True,adjacentTextConfirmed=True)
+        row.update(page=1,scan=candidate)
+        with patch('scan_evidence.read_page',return_value=result):
+            for change in [{},dict(printedCounterConfirmed=1),dict(printedCounterConfirmed=True,
+                           pagination=dict(candidate['pagination'],page=2))]:
+                row['scan']=dict(candidate,**change)
+                self.assertIn('bidder',self.run_check()['missing'])
+        row['scan']=dict(candidate,printedCounterConfirmed=True)
+        self.assertFalse(self.run_check()['blockers'])
+
+    def test_printed_counter_rejects_changed_appearance_actions_hidden_marks_and_overlaps(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        with fitz.open() as doc:
+            p=doc.new_page(width=480,height=220)
+            p.insert_text((32,80),'Review original',fontsize=18)
+            png=p.get_pixmap().tobytes('png')
+        for change in ['hidden','active','different','overlap','extra','font','action','appearance','text','redact','field','automatic']:
+            with self.subTest(change=change),fitz.open() as doc:
+                p=doc.new_page(width=480,height=300)
+                p.insert_image(fitz.Rect(0,40,480,260),stream=png)
+                a=p.add_freetext_annot(fitz.Rect(180,258 if change=='overlap' else 268,300,290),
+                    'Page 1 of 2' if change=='different' else 'Page 1 of 1',fontsize=11)
+                ap=int(doc.xref_get_key(a.xref,'AP/N')[1].split()[0])
+                if change=='hidden':
+                    a.set_flags(6)
+                if change=='automatic':
+                    doc.xref_set_key(doc.pdf_catalog(),'OpenAction','<< /S /Named /N /NextPage >>')
+                if change=='active':
+                    doc.xref_set_key(a.xref,'AA','<</E << /S /Named /N /NextPage >> >>')
+                if change=='action':
+                    doc.xref_set_key(p.xref,'AA','<</O << /S /Named /N /NextPage >> >>')
+                if change=='extra':
+                    p.add_text_annot((20,20),'Check')
+                if change=='appearance':
+                    doc.update_stream(ap,doc.xref_stream(ap).replace(b'1 of 1',b'1 of 2'),compress=False)
+                if change=='font':
+                    face=int(doc.xref_get_key(ap,'Resources/Font/Helv')[1].split()[0])
+                    doc.xref_set_key(face,'BaseFont','/Courier')
+                if change=='text':
+                    p.insert_text((20,20),'Also check')
+                if change=='redact':
+                    p.add_redact_annot(fitz.Rect(20,10,90,30))
+                if change=='field':
+                    widget=fitz.Widget()
+                    widget.field_type=fitz.PDF_WIDGET_TYPE_TEXT
+                    widget.field_name='test'
+                    widget.rect=fitz.Rect(20,10,90,30)
+                    p.add_widget(widget)
+                data=doc.tobytes()
+                with fitz.open(stream=data,filetype='pdf') as original,patch('scan_evidence.subprocess.run') as ocr:
+                    with self.assertRaises(ValueError):
+                        se.read_page(original[0])
+                    ocr.assert_not_called()
+
     def test_stacked_scans_require_all_panels_and_separate_text_review(self):
         import scan_evidence as se
         from unittest.mock import patch
