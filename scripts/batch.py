@@ -1,12 +1,12 @@
 """Private queue retrieval. python scripts/batch.py /tmp/private-dir < work-all.json
-Only configured public JAGGAER and IonWave notices. Review all results manually.
+Only configured public JAGGAER, IonWave and NY OGS notices. Review all results manually.
 """
 import argparse, fcntl, hashlib, json, os, re, sys, tempfile, time
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-import retrieve
+import retrieve, ogs
 
 config = {b['key']: b for b in json.loads((Path(__file__).resolve().parents[1]/'src/platform-pages.json').read_text())}
 digest = lambda b: hashlib.sha256(b).hexdigest()
@@ -15,6 +15,9 @@ digest = lambda b: hashlib.sha256(b).hexdigest()
 def route(job):
     b = config.get(job.get('feed'))
     code, page = job.get('id',''), job.get('href','')
+    if (job.get('feed')=='nyogs' and job.get('type')=='verify date' and
+            re.fullmatch('[a-f0-9]{24}',job.get('key','')) and ogs.accepts(page,code)):
+        return 'nyogs'
     if not b or job.get('type') != 'screen' or not re.fullmatch('[a-f0-9]{24}',job.get('key','')):
         return
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._ /-]{0,79}',code):
@@ -71,7 +74,8 @@ class Batch:
                 self.used+=12_000_001
             raise
         except HTTPError as e:
-            if e.code not in (302,303):
+            alias=host=='ogs.ny.gov' and e.code==301 and urlsplit(url).path.startswith('/bid-')
+            if (e.code not in (302,303) and not alias) or e.headers.get('Retry-After'):
                 wait=86400 if e.code in (401,403) else 14400 if e.code==429 else 1800
                 value=e.headers.get('Retry-After','')
                 try:
@@ -91,9 +95,17 @@ class Batch:
     def fetch_event(self,j,kind,folder,receipt):
         code,page=j['id'],j['href']
         if page not in self.pages:
-            self.pages[page]=retrieve.read(page,self.get).decode('utf8','replace')
+            if kind=='nyogs' and ogs.accepts(page,code):
+                self.pages[page]=self.get(page).decode('utf8')
+            else:
+                self.pages[page]=retrieve.read(page,self.get).decode('utf8','replace')
         html=self.pages[page]
-        links=retrieve.discover(page,code,html)
+        if kind=='nyogs':
+            rows=ogs.inventory(page,code,html)
+            receipt['listingHash']=digest(html.encode())
+            links={r['locator']:r['id'] for r in rows}
+        else:
+            links=retrieve.discover(page,code,html)
         receipt['loginNotice']=bool(re.search('please login to view this document',html,re.I))
         if not 1<=len(links)<=24:
             raise ValueError('review inventory')
@@ -114,6 +126,11 @@ class Batch:
             return path
 
         for n,(url,label) in enumerate(links.items(),1):
+            if kind=='nyogs':
+                row=rows[n-1]
+                record(ogs.read_file(url,code,self.get),('Revision reference ' if row['revised'] else 'Document ')+str(n))
+                receipt['documents'][-1]['sourceId']=row['id']
+                continue
             amendment=bool(re.search(r'addend|amend|revis',label,re.I))
             path=record(retrieve.read(url,self.get),('Revision reference ' if amendment else 'Document ')+str(n))
             if kind=='jaggaer':
@@ -123,6 +140,9 @@ class Batch:
                 for k,(link,(number,title)) in enumerate(children.items(),1):
                     prefix='Revision reference ' if re.search(r'addend|amend|revis',title,re.I) else 'Attachment '
                     record(retrieve.read_child(link,event,self.get),prefix+str(k),(path.name,number))
+
+        if kind=='nyogs':
+            receipt['suggestedInventory']=ogs.references(receipt,html)
 
     def run(self,work,limit=3,only=None):
         results=[]
@@ -164,7 +184,11 @@ class Batch:
                 r['previousHashes']=hashes(before)
                 r['removed']=sorted((set(before.get('removed',[]))|set(hashes(before))|
                     set(before.get('previousHashes',[])))-set(hashes(r)))
+                def binding(m):
+                    return {d['sourceId']:d['sha256'] for d in m.get('documents',[]) if 'sourceId' in d}
                 r['status']='new' if not before else 'changed' if (before['key']!=r['key'] or
+                    before.get('listingHash')!=r.get('listingHash') or
+                    binding(before)!=binding(r) or
                     hashes(before)!=hashes(r) or before.get('loginNotice')!=r['loginNotice']) else 'unchanged'
                 r['next']=int(time.time())+21600
                 write(folder/'manifest.json',r)
@@ -177,7 +201,7 @@ class Batch:
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('root',type=Path)
-    parser.add_argument('--only',choices=['jaggaer','ion'])
+    parser.add_argument('--only',choices=['jaggaer','ion','nyogs'])
     parser.add_argument('--limit',type=int,choices=range(1,7),default=3)
     args=parser.parse_args()
     os.umask(0o077)

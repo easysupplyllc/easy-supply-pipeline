@@ -28,6 +28,15 @@ def matrix(folder,issuer):
         blockers.append('verify issuer inventory')
     if manifest.get('loginNotice'):
         blockers.append('review restricted inventory')
+    bound={}
+    if 'listingHash' in manifest:
+        if not valid_hash(manifest['listingHash']) or manifest['listingHash']!=issuer.get('listingHash'):
+            blockers.append('listing changed')
+        for d in manifest['documents']:
+            source=d.get('sourceId')
+            if not source or source in bound:
+                blockers.append('verify file identity')
+            bound[source]=d.get('sha256')
     docs={}
     for d in manifest['documents']:
         h=d.get('sha256')
@@ -57,6 +66,8 @@ def matrix(folder,issuer):
         else:
             refs.add(h)
             state=docs.get(h,'missing')
+        if bound and bound.get(ident)!=h:
+            blockers.append('reference does not match source')
         if ref.get('kind') not in ('notice','terms','schedule','amendment','attachment','form'):
             state='verify role'
         if not isinstance(ref.get('locator'),str) or not ref['locator'].strip():
@@ -69,6 +80,8 @@ def matrix(folder,issuer):
             blockers.append('unresolved reference')
         rows.append(dict(id=ident,kind=ref.get('kind'),sha256=h,state=state,
                          controlling=ref.get('controlling'),locator=ref.get('locator')))
+    if bound and set(bound)!=keys:
+        blockers.append('unresolved inventory')
     if not docs or not controls:
         blockers.append('verify controls')
     if set(docs)-refs:
