@@ -38,3 +38,14 @@ test('a reopened historical screen has one current work identity and one first d
  assert.equal(result.pace.unloggedCompletedDates,1)
  assert.deepEqual(result.pace.completedWeek.slice(0,3).map(r=>r.count),[null,1,0])
 })
+test('prepublish attachment receipts must cover exact bytes once per path',async()=>{
+ const {verifyStaged}=await import('../scripts/verify-release.mjs')
+ const blobs=await audit(input)
+ const receipt={path:'public'+f.path,sha:blobs.get(f.path)}
+ verifyStaged(blobs,[receipt])
+ assert.throws(()=>verifyStaged(blobs,[]),/Missing/)
+ assert.throws(()=>verifyStaged(blobs,[receipt,receipt]),/repeated/)
+ const prefix=bytes.subarray(0,12)
+ const sha=createHash('sha1').update('blob '+prefix.length+'\0').update(prefix).digest('hex')
+ assert.throws(()=>verifyStaged(blobs,[{...receipt,sha}]),/differs/)
+})

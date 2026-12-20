@@ -37,13 +37,26 @@ export async function audit({records=snapshot.records,ids=[],read=async path=>re
  }
  return blobs
 }
+// Before creating a tree, pipe actual create_blob receipts [{path,sha},...]
+// into node scripts/verify-release.mjs --staged ES-... for all selected files.
+// A successful upload can contain only a prefix of a large base64 payload.
+export function verifyStaged(blobs,receipts){
+ if(!Array.isArray(receipts)||!blobs.size)throw Error('Expected attachment receipts')
+ const remaining=new Map([...blobs].map(([path,sha])=>['public'+path,sha]))
+ for(const {path,sha} of receipts){
+  if(!remaining.has(path))throw Error('Unexpected or repeated attachment')
+  if(remaining.get(path)!==sha)throw Error('Staged blob differs for '+path)
+  remaining.delete(path)
+ }
+ if(remaining.size)throw Error('Missing staged attachment '+remaining.keys().next().value)
+}
 async function site(path){
  const r=await fetch('https://easysupply.win'+path+'?audit='+Date.now(),{redirect:'error',signal:AbortSignal.timeout(25000)})
  if(!r.ok)throw Error(path+' HTTP '+r.status)
  return Buffer.from(await r.arrayBuffer())
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const args=process.argv.slice(2),ids=args.filter(x=>x!=='--live'&&x!=='--blobs')
+ const args=process.argv.slice(2),ids=args.filter(x=>x!=='--live'&&x!=='--blobs'&&x!=='--staged')
  for(const [day,entries] of Object.entries(changes.deliveries||{}))for(const e of entries){
   const p=snapshot.records.find(x=>x.id===e.id)
   const files=p?.files.filter(f=>f.revision===e.revision&&/\.pdf$/i.test(f.path))
@@ -51,6 +64,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    throw Error('Missing delivery evidence '+day+' '+e.id)
  }
  const blobs=await audit({ids,remote:args.includes('--live')?site:undefined})
+ if(args.includes('--staged'))verifyStaged(blobs,JSON.parse((await import('node:fs')).readFileSync(0,'utf8')))
  if(args.includes('--blobs'))console.log(JSON.stringify(Object.fromEntries(blobs)))
  else console.log('Verified',blobs.size,'unique attachments',args.includes('--live')?'locally and on easysupply.win':'locally')
 }
