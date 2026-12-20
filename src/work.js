@@ -81,7 +81,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const fit=Math.max(0,fitScore(i,day)-(['gc','syndication'].includes(s.key)?15:0))
 
    const screeningRank=rank({key,type,feed:s.key,fit,due:i.due},s.status,day)
-   const listing=s.key==='county36029'?{
+   const listing=['county36055','county36055plans'].includes(s.key)?{opening:i.opening,requestRequired:true}:s.key==='county36029'?{
     opening:i.opening,
     inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
    }:{}

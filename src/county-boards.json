@@ -361,6 +361,36 @@
    "shard": 22,
    "read": 4,
    "items": []
+  },
+  {
+   "key": "county36055",
+   "name": "Monroe County, NY",
+   "state": "NY",
+   "url": "https://www2.monroecounty.gov/bid/list/public",
+   "format": "monroe",
+   "limited": true,
+   "checked": "2026-12-20T13:36:17.597Z",
+   "fips": "36055",
+   "sourceHash": "eb1b93718bd5588713a22f3734c09f381d11856b84239b89798122bd262ade63",
+   "shard": 22,
+   "slot": 5,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county36055plans",
+   "name": "Monroe County, NY · Plans",
+   "state": "NY",
+   "url": "https://www2.monroecounty.gov/bid/list/publicsp",
+   "format": "monroe",
+   "limited": true,
+   "checked": "2026-12-20T13:36:45.085Z",
+   "fips": "36055",
+   "sourceHash": "0d4bea0f05737bae248abc20700298c1f667341651fa65c65e39a84791616c4d",
+   "shard": 22,
+   "slot": 1,
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -926,6 +956,62 @@
      "Mobile County, AL",
      "2026-12-23",
      "https://www.mobilecountyal.gov/bids/?bid=1095",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county36055": {
+   "checked": "2026-12-20T13:36:17.597Z",
+   "rows": [
+    [
+     "BP#1203-26",
+     "Opening 2027-01-13 11:00 am · Request required · Gooseneck Horse Trailer: Four (4) Head-To-Head",
+     "Monroe County, NY",
+     "",
+     "https://www2.monroecounty.gov/bid/list/public",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county36055plans": {
+   "checked": "2026-12-20T13:36:45.085Z",
+   "rows": [
+    [
+     "BP#1101-26",
+     "Opening 2027-01-08 11:00 am · Deposit $50.00* · Request required · Gillett Road Bridge Preventive Maintenance",
+     "Monroe County, NY",
+     "",
+     "https://www2.monroecounty.gov/bid/list/publicsp",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "BP#1204-26",
+     "Opening 2027-01-28 2:00 pm · Pre-bid 2027-01-12 9:00 am · Deposit $50.00* · Request required · Northeast Quadrant (Gloria Drive) Landfill Improvements Project",
+     "Monroe County, NY",
+     "",
+     "https://www2.monroecounty.gov/bid/list/publicsp",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "BP#1205-26",
+     "Opening 2027-01-29 2:00 pm · Pre-bid 2027-01-12 9:00 am · Deposit $100.00* · Request required · Frank E Van Lare Water Resource Recovery Facility Solids Handling Building",
+     "Monroe County, NY",
+     "",
+     "https://www2.monroecounty.gov/bid/list/publicsp",
      0,
      "",
      "",

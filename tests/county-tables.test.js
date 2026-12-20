@@ -53,3 +53,29 @@ test('Mobile uses matching official detail IDs and explicit date due only',()=>{
  for(const bad of ['Date Due','?bid=100','Wed','All Open Bids','mobilecountyal.gov'])
   assert.throws(()=>parseBoard(mobile,html.replace(bad,'changed')),/layout/)
 })
+test('Monroe one county, distinct public listings, request only without a deadline',async()=>{
+ const [standard,plans]=slots.filter(b=>b.format==='monroe')
+ assert.deepEqual(countyFeeds.get('36055'),[standard.key,plans.key])
+ assert.equal(standard.shard,plans.shard)
+ assert.notEqual(standard.slot,plans.slot)
+ const page=p=>'<title>Purchasing | Monroe County, NY</title><h1>Public Bids'+(p?' with Specifications and Plans':'')+'</h1>'+
+  '<input value="Request Bid Documents"><table class="dg3"><tr># Title and Info Opening Date'+(p?' Deposit':'')+'</tr>'+
+  '<tr><td><input aria-label="BP#1234-26" value="PRIVATE"></td><td>BP#1234-26</td>'+
+  '<td><strong>Trash bags</strong><br>Sole Contact: PRIVATE<strong>Pre-Bid Meeting On 1/12/27 09:00AM</strong></td>'+
+  '<td>1/29/27 02:00PM</td>'+(p?'<td>$50.00*</td>':'')+'</tr></table>'
+ for(const board of [standard,plans]){
+  const html=page(board===plans)
+  const parsed=parseBoard(board,html)
+  assert.ok(!JSON.stringify(parsed).includes('PRIVATE'))
+  assert.match(parsed.items[0].rev,/Pre-bid 2027-01-12 9:00 am/)
+  assert.equal(parsed.items[0].rev.includes('Deposit'),board===plans)
+  const [job]=await jobs({...board,...parsed,status:'updated'})
+  assert.equal(job.requestRequired,true)
+  assert.equal(job.opening,'2027-01-29 2:00 pm')
+  assert.equal(job.type,'verify date')
+  assert.equal(job.due,null)
+  assert.equal(job.inventoryKey,undefined)
+  for(const bad of [page(board!==plans),html.replace('1/29','2/29'),html.replace('1234','4321'),html.replace('Trash','Closed'),html.replace('Opening','Closing')])
+   assert.throws(()=>parseBoard(board,bad),/layout/)
+ }
+})

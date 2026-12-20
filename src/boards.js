@@ -1,3 +1,4 @@
+import {monroe} from './monroe.js'
 import {secondaryKey} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
 import {pageLinks} from './esbd-pages.js'
@@ -39,6 +40,7 @@ export function parseBoard(b,html,all=false,log){
   const groups=classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
     label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
+  if(b.format==='monroe'){item.opening=listing.opening;item.directoryTitle=rev+' · '+item.label}
   if(b.format==='erie'){
    item.opening=listing.opening
    item.fileCheck=listing.verified
@@ -63,6 +65,7 @@ export function parseBoard(b,html,all=false,log){
   if(all||groups.length)rows.set(b.format==='civic'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
+ else if(b.format==='monroe')monroe(b,html,add)
  else if(['erie','mobile'].includes(b.format))countyTable(b,html,add)
  else if(b.format==='vt'){
   const parts=html.split(/openPrintView\('BidPreview\.aspx\?BidID=/i).slice(1)
