@@ -2,6 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "easy-supply-pipeline",
   "main": "src/worker.js",
+  "build": {"command": "node scripts/verify-release.mjs"},
   "compatibility_date": "2026-11-30",
   "workers_dev": false,
   "preview_urls": false,

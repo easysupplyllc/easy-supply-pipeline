@@ -5,7 +5,10 @@ import current from './updates.json' with {type:'json'}
 export const byId=new Map(original.records.map(p=>[p.id,p]))
 for(const [id,patch] of Object.entries(current.changes)){
  const existing=byId.get(id)||{lines:[],links:[],files:[],tasks:[]}
- byId.set(id,{...existing,...patch,id})
+ const record={...existing,...patch,id}
+ // Attached files already render in Documents. Only absolute buyer links belong in Sources.
+ record.links=record.links.filter(link=>!record.files.some(f=>f.path===link.url&&f.path.startsWith('/files/')))
+ byId.set(id,record)
 }
 const {version,asOf}=current
 export const snapshot={version,asOf,records:[...byId.values()]}
