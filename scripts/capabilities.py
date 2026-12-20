@@ -34,6 +34,57 @@ def instant(value):
     return t
 
 
+def lineage(selected,records):
+    """One reviewed successor chain for a requirement. Do not pick by date.
+    Expiry or revocation of a replacement never revives the earlier proof.
+    """
+    fields=('role','entity','sku','manufacturer','requirement')
+    def group(r):
+        return tuple(r[k] for k in fields)
+    family={r['id']:r for r in records if group(r)==group(selected)}
+    if any(r['sha256']==selected['sha256'] and r.get('revoked') is not False for r in records):
+        raise ValueError()
+    if any(r.get('supersedes') in family and r['id'] not in family for r in records):
+        raise ValueError()
+    current=selected
+    chain=[]
+    while True:
+        del family[current['id']]
+        chain.append(current)
+        if 'supersedes' not in current:
+            break
+        prior=family[current['supersedes']]
+        if (not clauses.text(current.get('supersessionEvidence')) or
+                instant(current['effective'])<instant(prior['effective']) or
+                instant(current['authenticatedAt'])<=instant(prior['authenticatedAt']) or
+                current['sha256']==prior['sha256']):
+            raise ValueError()
+        current=prior
+    if family or len({r['sha256'] for r in chain})!=len(chain):
+        raise ValueError()
+    return chain
+
+
+def permitted(record,binding,row,q,required):
+    base=dict(event=q['event'],bidder=q['entities']['bidder'],path=q['path'],use='private review')
+    # A scoped permission cannot be widened by a second event-wide entry.
+    grants=record['permissions']
+    if not isinstance(grants,list):
+        return False
+    matches=[p for p in grants if all(p.get(k)==v for k,v in base.items())]
+    if 'authenticationNotBefore' in binding:
+        if (not clauses.text(binding.get('recencyEvidence')) or
+                instant(record['authenticatedAt'])<instant(binding['authenticationNotBefore'])):
+            return False
+    if matches==[base]:
+        return True
+    scope=dict(base,line=q['line'],revision=q['revision'],clause=row['id'],role=binding['role'])
+    scoped=[p for p in matches if all(p.get(k)==v for k,v in scope.items())]
+    if len(scoped)!=1 or any(set(p)!=set(scope)|{'through'} for p in matches):
+        return False
+    return 'authenticationNotBefore' in binding and instant(scoped[0]['through'])>=required
+
+
 def match(record,binding,row,q,now,due):
     role=binding['role']
     scope=row['scope']
@@ -59,8 +110,7 @@ def match(record,binding,row,q,now,due):
             record['authenticated'] is True and record['revoked'] is False and
             clauses.text(record['origin']) and clauses.text(record['authenticationEvidence'])):
         return False
-    permission=dict(event=q['event'],bidder=entities['bidder'],path=q['path'],use='private review')
-    return (permission in record['permissions'] and clauses.text(record['permissionEvidence']) and
+    return (permitted(record,binding,row,q,required) and clauses.text(record['permissionEvidence']) and
             valid_hash(record['sha256']) and record['sha256']==binding['sha256'])
 
 
@@ -84,7 +134,7 @@ def evaluate(folder,store,request,now):
         raise ValueError()
     due=instant(report['responseUTC'])
     hashes=set()
-    used=[]
+    used={}
     for b in bindings:
         record=by_id[b['record']]
         if not clauses.text(record['id']) or not match(record,b,rows[b['clause']],q,now,due):
@@ -95,7 +145,8 @@ def evaluate(folder,store,request,now):
             if len(hashes)>=64 or sha256(read(store/'evidence'/h)).hexdigest()!=h:
                 raise ValueError()
             hashes.add(h)
-        used.append(record)
+        if record['id'] not in used:
+            used[record['id']]=lineage(record,records)
         result['matched']+=1
     if result['blockers']:
         result['blockers']=sorted(set(result['blockers']))
@@ -103,7 +154,9 @@ def evaluate(folder,store,request,now):
     if (read(store/'records.json')!=raw or any(sha256(read(store/'evidence'/h)).hexdigest()!=h for h in hashes)
             or clauses.check(folder,q,now)!=report):
         raise ValueError()
-    result['digest']=sha256(json.dumps([report['digest'],bindings,used],sort_keys=True,allow_nan=False).encode()).hexdigest()
+    # Preserve the digest for an unchanged single-version evidence set.
+    evidence=[r for b in bindings for r in used[b['record']]] if all(len(v)==1 for v in used.values()) else used
+    result['digest']=sha256(json.dumps([report['digest'],bindings,evidence],sort_keys=True,allow_nan=False).encode()).hexdigest()
     return result
 
 

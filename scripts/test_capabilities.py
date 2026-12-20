@@ -90,3 +90,51 @@ class CapabilityTests(unittest.TestCase):
         proof.unlink()
         proof.write_bytes(b'changed')
         self.assertTrue(self.run_check()['blockers'])
+
+    def test_supersession_is_explicit_and_cannot_revive_or_fork(self):
+        first=self.records[0]
+        data=b'private replacement'
+        h=sha256(data).hexdigest()
+        (self.proofs/h).write_bytes(data)
+        second=dict(first,id='replacement',sha256=h,authenticatedAt='2026-12-10T12:00:00Z')
+        self.records.append(second)
+        self.assertTrue(self.run_check()['blockers'])
+        second.update(supersedes=first['id'],supersessionEvidence='private source confirmation')
+        self.assertTrue(self.run_check()['blockers'])
+        self.request['bindings'][0].update(record=second['id'],sha256=h)
+        current=self.run_check()
+        self.assertFalse(current['blockers'])
+        first['origin']='changed'
+        self.assertNotEqual(current['digest'],self.run_check()['digest'])
+        for change in [dict(supersedes='missing'),dict(supersedes='replacement'),dict(supersedes='partner'),
+                       dict(supersessionEvidence=''),dict(authenticatedAt=first['authenticatedAt']),
+                       dict(revoked=True),dict(sha256=first['sha256'])]:
+            records=deepcopy(self.records)
+            records[-1].update(change)
+            self.assertTrue(self.run_check(records)['blockers'])
+        self.assertTrue(self.run_check(self.records+[dict(second,id='fork')])['blockers'])
+        self.assertTrue(self.run_check(self.records+[dict(second,id='alias',requirement='other',revoked=True)])['blockers'])
+        second['revoked']=True
+        self.request['bindings'][0].update(record=first['id'],sha256=first['sha256'])
+        self.assertTrue(self.run_check()['blockers'])
+
+    def test_scoped_permission_and_reviewed_recency(self):
+        q=self.request['clauses']
+        b=self.request['bindings'][0]
+        original=self.records[0]['permissions'][0]
+        grant=dict(original,line=q['line'],revision=q['revision'],clause=b['clause'],
+                   role='bidder',through=b['requiredThrough'])
+        self.records[0]['permissions']=[grant]
+        self.assertTrue(self.run_check()['blockers'])
+        b.update(authenticationNotBefore='2026-11-29T12:00:00Z',recencyEvidence='private issuer policy')
+        self.assertFalse(self.run_check()['blockers'])
+        for change in [dict(line='different'),dict(clause='2'),dict(revision='old'),dict(role='partner'),
+                       dict(through='2027-04-01T11:59:59Z'),dict(use='send'),dict(other=True)]:
+            records=deepcopy(self.records)
+            records[0]['permissions']=[dict(grant,**change)]
+            self.assertTrue(self.run_check(records)['blockers'])
+        self.records[0]['permissions'].append(original)
+        self.assertTrue(self.run_check()['blockers'])
+        self.records[0]['permissions']=[grant]
+        b['authenticationNotBefore']='2026-12-10T00:00:00Z'
+        self.assertTrue(self.run_check()['blockers'])
