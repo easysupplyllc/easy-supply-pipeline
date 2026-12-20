@@ -10,6 +10,7 @@ const stateFeeds={
  SC:['sc','scmore'],TX:['tx'],UT:['bfutah'],VT:['vt'],WA:['wa']
 }
 const direct={
+ county01097:'01097',county36029:'36029',
  city75:'13059',city258:'08014',usbsbmt:'30093',usassumptionla:'22007',copottawatomiecountyok:'40125',
  bfcookcountyil:'17031',bfclarkcountynv:'32003',bfharriscountytx:'48201',
  bffairfaxcounty:'51059',bfbroward:'12011',mdopen:'24031',gagw:'13135'

@@ -314,6 +314,53 @@
    "shard": 23,
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county36029",
+   "name": "Erie County, NY",
+   "state": "NY",
+   "url": "https://www3.erie.gov/purchasing/retrieve-bids",
+   "format": "erie",
+   "limited": true,
+   "checked": "2026-12-20T12:36:30.485Z",
+   "fips": "36029",
+   "sourceHash": "5ebe979f748957381b90c2b663e74b6385fc279984684687718edf38c5d1fca0",
+   "slot": 7,
+   "shard": 25,
+   "read": 13,
+   "items": [
+    {
+     "id": "270068-005",
+     "buyer": "Erie County, NY",
+     "kind": "Solicitation",
+     "groups": [
+      "Bulk supplies"
+     ],
+     "due": null,
+     "label": "PAPER 1ST QUARTER",
+     "posted": null,
+     "href": "https://www3.erie.gov/purchasing/retrieve-bids",
+     "rev": "[\"270068-005\",\"2026-12-29 2:30 pm\",[\"/purchasing/sites/www3.erie.gov.purchasing/files/bids/2026-12/270068-005-paper-1st-quarter.pdf\"],true,\"Formal\",\"PAPER 1ST QUARTER\"]",
+     "opening": "2026-12-29 2:30 pm",
+     "fileCheck": true,
+     "directoryTitle": "Opening 2026-12-29 2:30 pm · PAPER 1ST QUARTER"
+    }
+   ]
+  },
+  {
+   "key": "county01097",
+   "name": "Mobile County, AL",
+   "state": "AL",
+   "url": "https://www.mobilecountyal.gov/bids/",
+   "format": "mobile",
+   "limited": true,
+   "checked": "2026-12-20T12:36:30.633Z",
+   "fips": "01097",
+   "sourceHash": "ba0fee876a7d4d1e1d89db29cf6f1861e4cf8c01bb09eb6ce3f7011356513145",
+   "slot": 0,
+   "shard": 22,
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -686,6 +733,205 @@
   "county20057": {
    "checked": "2026-12-20T11:43:54.614Z",
    "rows": [],
+   "omitted": 0
+  },
+  "county36029": {
+   "checked": "2026-12-20T12:36:30.485Z",
+   "rows": [
+    [
+     "C260136-002",
+     "Opening 2026-12-18 10:00 am · ROOF REPLACEMENT",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B260226-002",
+     "Opening 2026-12-18 2:30 pm · WINDOW, COUNTERTOP, TV MOUNTS",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260287-004",
+     "Opening 2026-12-21 10:00 am · NEXPLANON",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260288-004",
+     "Opening 2026-12-21 10:00 am · SIGN POST MATERIAL",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260238-002",
+     "Opening 2026-12-29 11:00 am · CURBSIDE SHREDDING",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "270000-004",
+     "Opening 2026-12-29 2:00 pm · PATERNITY TESTING",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "270068-005",
+     "Opening 2026-12-29 2:30 pm · PAPER 1ST QUARTER",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     1,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260239-002",
+     "Opening 2026-12-30 11:00 am · ELEVATOR MAINTENANCE- PUBLIC SAFETY CAMPUS",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260241-002",
+     "Opening 2026-12-30 2:30 pm · RETHERMALIZER/HOLDING CABINET",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "270001-005",
+     "Opening 2026-12-31 2:00 pm · Check files · ANALYTACIAL SERVICE FOR WASTE WATER SAMPLES",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "260284-004",
+     "Opening 2026-12-31 2:00 pm · DRUG TESTING",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "A260229-002",
+     "Opening 2026-12-31 2:30 pm · BULLDOG CONTROLLER",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "A260233-002",
+     "Opening 2027-01-07 2:30 pm · BINOCULARS & SPOTTING SCOPE",
+     "Erie County, NY",
+     "",
+     "https://www3.erie.gov/purchasing/retrieve-bids",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county01097": {
+   "checked": "2026-12-20T12:36:30.633Z",
+   "rows": [
+    [
+     "MCR-2022-202",
+     "City Of Semmes Resurfacing",
+     "Mobile County, AL",
+     "2027-01-20",
+     "https://www.mobilecountyal.gov/bids/?bid=1096",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MCR-2018-308, MCR-2020-308, RA49-04-27",
+     "CANAL ROAD, CARLYLE DRIVE, LAMBERT LANE AND RENEE DRIVE GRADE, DRAIN, BASE AND PAVE",
+     "Mobile County, AL",
+     "2027-01-20",
+     "https://www.mobilecountyal.gov/bids/?bid=1097",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "CCP-012-2025",
+     "Strickland Youth Center Lightning Protection",
+     "Mobile County, AL",
+     "2027-01-13",
+     "https://www.mobilecountyal.gov/bids/?bid=1094",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP - Forestry Services",
+     "RFP - PROFESSIONAL FORESTRY SERVICES",
+     "Mobile County, AL",
+     "2026-12-23",
+     "https://www.mobilecountyal.gov/bids/?bid=1095",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
    "omitted": 0
   }
  }

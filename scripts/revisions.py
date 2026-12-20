@@ -26,6 +26,14 @@ def matrix(folder,issuer):
         blockers.append('withdrawn' if issuer.get('status')=='withdrawn' else 'verify status')
     if issuer.get('inventoryChecked') is not True or not valid_hash(issuer.get('listingHash')):
         blockers.append('verify issuer inventory')
+    if 'opening' in manifest:
+        # A published opening time never establishes a response deadline.
+        if (issuer.get('opening')!=manifest['opening'] or issuer.get('deadlineChecked') is not True
+                or not isinstance(issuer.get('deadlineEvidence'),str) or not issuer['deadlineEvidence'].strip()):
+            blockers.append('verify issuer deadline')
+        expected={r['id']:(r['locator'],r['kind']) for r in manifest['suggestedInventory']['references']}
+        if {r['id']:(r.get('locator'),r.get('kind')) for r in issuer.get('references',[])}!=expected:
+            blockers.append('verify issuer file links')
     if 'marketplace' in manifest:
         if issuer.get('marketplace')!=manifest['marketplace'] or issuer.get('marketplaceChecked') is not True:
             blockers.append('verify marketplace addenda')

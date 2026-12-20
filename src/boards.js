@@ -1,3 +1,4 @@
+import {countyTable} from './county-tables.js'
 import {pageLinks} from './esbd-pages.js'
 import {platform} from './platforms.js'
 // Fixed public procurement listings only. No contact fields or off-site redirects.
@@ -27,7 +28,7 @@ export function parseBoard(b,html,all=false,log){
  const listingKeys=b.format==='tx'?[]:null
  const rows=new Map()
  let count=0,listed
- function add(id,label,due,link,buyer,posted,rev,close,state){
+ function add(id,label,due,link,buyer,posted,rev,close,state,listing){
   const title=clean(label),code=scrub(clean(id),'')
   if(!code||!title)return
   const href=new URL(link||b.url,b.url)
@@ -37,6 +38,11 @@ export function parseBoard(b,html,all=false,log){
   const groups=classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
     label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
+  if(b.format==='erie'){
+   item.opening=listing.opening
+   item.fileCheck=listing.verified
+   item.directoryTitle='Opening '+listing.opening+' · '+(listing.verified?'':'Check files · ')+item.label
+  }
   if(b.format==='nyogs'&&rev.startsWith('Bid opening '))item.directoryTitle=rev+' · '+item.label
   if(b.format==='civic')item.close=item.rev
   if(close)item.close=close
@@ -55,6 +61,7 @@ export function parseBoard(b,html,all=false,log){
   if(all||groups.length)rows.set(b.format==='civic'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):code,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
+ else if(['erie','mobile'].includes(b.format))countyTable(b,html,add)
  else if(b.format==='vt'){
   const parts=html.split(/openPrintView\('BidPreview\.aspx\?BidID=/i).slice(1)
   if(!parts.length||!html.includes('All Open Bids'))throw Error('layout')

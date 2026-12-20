@@ -73,7 +73,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const fit=Math.max(0,fitScore(i,day)-(['gc','syndication'].includes(s.key)?15:0))
 
    const screeningRank=rank({key,type,feed:s.key,fit,due:i.due},s.status,day)
-   jobs.push({type,key,fit,screeningRank,mirror:i.missingSince&&s.key!=='gc'?mirrors.get(identity(s,i)):undefined,note:screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   const listing=s.key==='county36029'?{
+    opening:i.opening,
+    inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
+   }:{}
+   jobs.push({type,key,fit,screeningRank,...listing,mirror:i.missingSince&&s.key!=='gc'?mirrors.get(identity(s,i)):undefined,note:screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
  }
  const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??4)
