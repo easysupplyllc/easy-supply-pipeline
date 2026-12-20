@@ -4,7 +4,7 @@ const dodge='https://www.co.dodge.wi.gov/businesses/doing-business/rfp'
 const scurry='https://www.co.scurry.tx.us/page/CountyBids'
 function check(ok){if(!ok)throw Error('layout')}
 const text=s=>s.replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&rsquo;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim()
-const safe=s=>s&&s.length<=145&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]|cancel|withdraw|rescinded|postpone|closed\b/i.test(s)
+const safe=(s,max=145)=>s&&s.length<=max&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]|cancel|withdraw|rescinded|postpone|closed\b/i.test(s)
 function one(s,re){
  const hits=[...s.matchAll(re)]
  check(hits.length===1)
@@ -58,5 +58,32 @@ export function countyPosts(b,html,add){
   check('SUNDAY MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY'.split(' ')[new Date(due).getUTCDay()]===weekday&&safe(title))
   if(action==='FOR THE SALE OF')continue
   add('Scurry '+file,title,due,b.url,null,null,close,close)
+ }
+}
+
+// The public Current tab also contains expired rows. Use the county's
+// calendar day. Never persist portal session links, hidden fields or forms.
+export function salem(b,html,add,today){
+ check(b.key==='county34033'&&b.url==='https://salempurchasing.org/bids/search?rfp_filter_status=current'&&
+  /^20\d\d-\d\d-\d\d$/.test(today)&&html.includes('<title>Purchasing Portal</title>')&&
+  html.includes('<h3>Search Results</h3>')&&html.includes('class="base_url" value="https://salempurchasing.org/"'))
+ const [,head,body]=one(html,/<table id="example"[^>]*>\s*<thead>([^]*?)<\/thead>\s*<tbody>([^]*?)<\/tbody>\s*<\/table>/g)
+ check(text(head.replace(/<\/th>/g,' '))==='# Status Title Posted Date Due Commodity')
+ const row=/<tr class="pointer">([^]*?)<\/tr>/g
+ const entries=[...body.matchAll(row)],seen=new Set()
+ check(entries.length>0&&entries.length<=200&&!body.replace(row,'').trim())
+ for(const [,entry] of entries){
+  const cell=/<td(?: nowrap)?>([^]*?)<\/td>/g
+  const values=[...entry.matchAll(cell)].map(m=>m[1].trim())
+  check(values.length===6&&!entry.replace(cell,'').trim()&&values[1]==='Current')
+  const [,post,id]=one(values[0],/^<a href="\/bids\/view\?rfp_session=(\d{14})">(\d\d-\d{1,4}(?: Resubmission)?)<\/a>$/g)
+  check(!seen.has(post)&&!seen.has(id))
+  seen.add(post)
+  seen.add(id)
+  const posted=numeric(values[3]),due=numeric(values[4])
+  check(posted<=due)
+  if(due<today)continue
+  check(!/[<>]/.test(values[2])&&safe(text(values[2]),500)&&values[2].length<=500)
+  add(id,values[2],due,b.url,null,posted)
  }
 }

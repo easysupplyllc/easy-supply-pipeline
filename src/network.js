@@ -69,7 +69,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  }
  try{
   const url=address(b,at)
-  const conditional=(b.format!=='tx'||identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
+  const conditional=b.format!=='salem'&&(b.format!=='tx'||identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
   if(res.status===304&&conditional){
@@ -85,7 +85,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    body=await listingBody(page,diagnostic)
   }
   diagnostic.stage='parser'
-  const next=parseBoard(b,body,false,log)
+  const next=parseBoard(b,body,false,log,at)
   diagnostic.stage='snapshot'
   const delta=noticeChanges(prior.items,next.items)
   const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]

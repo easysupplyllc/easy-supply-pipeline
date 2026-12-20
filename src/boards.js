@@ -1,11 +1,11 @@
-import {countyPosts} from './county-posts.js'
+import {countyPosts,salem} from './county-posts.js'
 import {monroe} from './monroe.js'
 import {secondaryKey,supplement} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
 import {pageLinks} from './esbd-pages.js'
 import {platform} from './platforms.js'
 // Fixed public procurement listings only. No contact fields or off-site redirects.
-import {classify,structured,scbo} from './markets.js'
+import {classify,structured,scbo,eastern} from './markets.js'
 const clean=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&amp;/gi,'&').replace(/&(?:quot|#34);/g,'"').replace(/&#(?:39|8217);/g,"'").replace(/\s+/g,' ').trim()
 function day(s){
  const m=clean(s).match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/)
@@ -25,7 +25,7 @@ export function countyTitle(b,html){
   return title==='bid opportunities • county of humboldt • civicengage'&&/Eureka, CA 95501\b/.test(html)
  return title==='bid postings • '+b.name.toLowerCase()+' • civicengage'
 }
-export function parseBoard(b,html,all=false,log){
+export function parseBoard(b,html,all=false,log,at=b.checked){
  const raw=[]
  const seenCivic=new Set()
  // Keep the minimum public identity needed to reconcile pages scanned
@@ -68,6 +68,7 @@ export function parseBoard(b,html,all=false,log){
   if(all||groups.length)rows.set(b.format==='civic'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
+ else if(b.format==='salem')salem(b,html,add,eastern(at).slice(0,10))
  else if(['dodge','scurry'].includes(b.format))countyPosts(b,html,add)
  else if(b.format==='monroe')monroe(b,html,add)
  else if(['erie','mobile'].includes(b.format))countyTable(b,html,add)
@@ -203,7 +204,7 @@ export function parseBoard(b,html,all=false,log){
   }
   if(!count)throw Error('layout')
  }
- if(!count&&!['dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ if(!count&&!['salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed,pageLinks:pageLinks(html)}:{})}
 }

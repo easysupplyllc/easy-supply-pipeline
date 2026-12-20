@@ -10,6 +10,7 @@ const stateFeeds={
  SC:['sc','scmore'],TX:['tx'],UT:['bfutah'],VT:['vt'],WA:['wa']
 }
 const direct={
+ county34033:'34033',
  county55027:'55027',county48415:'48415',
  county36055:'36055',county36055plans:'36055',
  county01097:'01097',county36029:'36029',

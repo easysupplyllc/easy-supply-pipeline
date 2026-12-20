@@ -52,3 +52,27 @@ test('limited county seeds include only the five open buying notices, all outsid
   assert.ok(boardSeed[b.key].rows.every(r=>!r[5]&&r[8]&&!/SCRAP METAL/.test(r[1])))
  }
 })
+test('Salem ignores expired Current entries in New Jersey time without persisting sessions',async()=>{
+ const b=slots.find(x=>x.format==='salem')
+ assert.deepEqual(countyFeeds.get('34033'),[b.key])
+ const page='<title>Purchasing Portal</title><h3>Search Results</h3><input class="base_url" value="https://salempurchasing.org/">'+
+  '<table id="example"><thead># Status Title Posted Date Due Commodity</thead><tbody>'+
+  '<tr class="pointer"><td nowrap><a href="/bids/view?rfp_session=20261118120000">26-01</a></td>'+
+  '<td>Current</td><td>Copy paper</td><td>12/01/2026</td><td>12/20/2026</td><td>Ignored</td></tr></tbody></table>'
+ const read=(at,last)=>refresh(b,last,at,async(url,o)=>{
+  assert.equal(url,b.url)
+  assert.deepEqual(o.headers,{})
+  return new Response(page,{headers:{etag:'"static"'}})
+ })
+ const initial=await read('2026-12-21T04:59:00Z')
+ assert.equal(initial.read,1)
+ assert.equal(initial.items[0].due,'2026-12-20')
+ assert.equal(initial.items[0].href,b.url)
+ assert.doesNotMatch(JSON.stringify([initial,boardSeed[b.key]]),/rfp_session|20261118120000|Ignored/)
+ const expired=await read('2026-12-21T05:00:00Z',initial)
+ assert.equal(expired.read,0)
+ assert.equal(expired.failure,undefined)
+ for(const bad of ['Current','rfp_session','12/20/2026','salempurchasing.org','Status Title','26-01','<tr']){
+  assert.throws(()=>parseBoard(b,page.replace(bad,'changed')),/layout/)
+ }
+})
