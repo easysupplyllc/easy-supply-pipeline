@@ -1,3 +1,4 @@
+import {holdObject} from './feed-health.js'
 import {jurisdictions} from './jurisdictions.js'
 import {directory} from './directory.js'
 import {boardObject,scheduleBoards,network} from './network.js'
@@ -44,7 +45,7 @@ export class ReviewLog {
   const job=await this.storage.get('recovery')
   if(!job?.pending)return
   const f=feeds.find(f=>f.key===job.key)
-  if(f)await runFeed(this.storage,f,new Date().toISOString(),fetch,true)
+  if(f)await runFeed(this.storage,f,new Date().toISOString(),fetch,true,this.env)
   if(job.key==='docs'){
    const log=await this.env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')
    if(!log.ok)throw Error('Decision log unavailable')
@@ -58,10 +59,11 @@ export class ReviewLog {
  }
  async fetch(req){
   const u=new URL(req.url)
+  if(u.hostname==='holds.internal')return holdObject(req,this.storage)
   if(u.hostname==='boards.internal'){
-   if(req.method!=='POST')return boardObject(req,this.storage)
+   if(req.method!=='POST')return boardObject(req,this.storage,this.env)
    // A retry may arrive while the first scheduler event still awaits an issuer.
-   this.activeBoards??=boardObject(req,this.storage).finally(()=>{this.activeBoards=null})
+   this.activeBoards??=boardObject(req,this.storage,this.env).finally(()=>{this.activeBoards=null})
    const result=await this.activeBoards
    return new Response(null,{status:result.status})
   }
@@ -73,10 +75,10 @@ export class ReviewLog {
    return result
   }
   if(u.hostname==='market.internal'){
-   const result=await marketObject(req,this.storage)
+   const result=await marketObject(req,this.storage,this.env)
    if(u.search==='?directory')return result
    const state=await this.storage.get('market')
-   if(result.ok&&(!state||state.failure))await this.arm(u.pathname.slice(1),state?.attempted||'initial')
+   if(result.ok&&(!state||state.failure&&!state.retryAt&&!state.manualHold))await this.arm(u.pathname.slice(1),state?.attempted||'initial')
    return result
   }
   if(req.method==='GET'){

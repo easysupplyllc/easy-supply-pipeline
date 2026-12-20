@@ -1,3 +1,4 @@
+import {checkResponse,checkListing,cooldown,paused,boardHealth,hostGate,hostFailure} from './feed-health.js'
 import platforms from './platform-pages.json' with {type:'json'}
 import platformSeed from './platform-seed.json' with {type:'json'}
 import baseline from './dir-seed.json' with {type:'json'}
@@ -61,16 +62,18 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   if(res.status===304&&conditional){
    return {...prev,checked:at,attempted:at,unchanged:true,missing:retain(prev.missing,prev,prev,at)}
   }
-  if(!res.ok)throw Error('HTTP '+res.status)
+  checkResponse(res)
   if(+res.headers.get('content-length')>2200000)throw Error('large')
   let body=await res.text()
+  checkListing(body)
   if(b.format==='ion'){
    const path=body.match(/<a href="(SourcingEvents\.aspx\?e=[\w~-]+)"[^>]*aria-label="Current Bids"/i)?.[1]
    if(!path)throw Error('layout')
    const page=await fetcher(new URL(path,b.url).href,{redirect:'manual',signal:AbortSignal.timeout(16000)})
-   if(!page.ok)throw Error('HTTP '+page.status)
+   checkResponse(page)
    if(+page.headers.get('content-length')>2200000)throw Error('large')
    body=await page.text()
+   checkListing(body)
   }
   if(body.length>2200000)throw Error('large')
   const next=parseBoard(b,body,false,log)
@@ -85,11 +88,12 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
   return result
  }catch(e){
+  const failure=/^(HTTP \d+|large|layout|capacity|challenge)$/.test(e.message)?e.message:e.name==='SyntaxError'?'layout':'unavailable'
   return {read:prior.read,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
-   attempted:at,failure:/^(HTTP \d+|large|layout|capacity)$/.test(e.message)?e.message:'unavailable'}
+   attempted:at,failure,...cooldown(failure,prev,at,e.retry)}
  }
 }
-export async function boardObject(req,store){
+export async function boardObject(req,store,env){
  const id=Number(new URL(req.url).pathname.slice(1))
  const boards=slots.filter(b=>b.shard===id)
  if(!boards.length)return new Response(null,{status:404})
@@ -102,17 +106,28 @@ export async function boardObject(req,store){
  const tick=Math.floor(now/hour),at=new Date(now).toISOString()
  const selected=boards.filter(b=>dueAt(b,tick))
  if(selected.length){
-  const batch=await store.get(selected.map(b=>'board:'+b.key))
+  const hostKey=b=>'pause:'+new URL(b.url).hostname
+  const rateKey=b=>b.format==='bonfire'?'pause:bonfirehub.com':hostKey(b)
+  const batch=await store.get([...new Set(selected.flatMap(b=>['board:'+b.key,hostKey(b),rateKey(b)]))])
   const due=selected.filter(b=>now-Date.parse(batch.get('board:'+b.key)?.attempted||'2000-01-01')>hour/2)
-  const blocked=new Set()
   await runBatch(due,async b=>{
    const k='board:'+b.key
+   const prior=batch.get(k),host=hostKey(b)
+   if(paused(prior,now))return
+   const gate=hostGate(env,b.url)
+   const hold=[batch.get(host),batch.get(rateKey(b))].find(r=>paused(r,now))||await gate?.()
    let rows
-   const host=b.format==='bonfire'?'bonfirehub.com':new URL(b.url).hostname
-   const fetcher=blocked.has(host)?async()=>new Response(null,{status:429}):fetch
-   const next=await refresh(b,batch.get(k),at,fetcher,r=>{rows=r})
-   if(next.failure==='HTTP 429')blocked.add(host)
+   const last=prior||b
+   const next=hold?{
+    read:last.read,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
+    attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
+   }:await refresh(b,prior,at,fetch,r=>{rows=r})
    const writes={[k]:next}
+   if(hostFailure(next.failure,next,now)){
+    const key=next.failure==='HTTP 429'?rateKey(b):host
+    writes[key]={retryAt:next.retryAt||null,manualHold:!!next.manualHold}
+    batch.set(key,writes[key])
+   }
    if(next.unchanged){
     const name='dir:'+b.key
     const old=await store.get(name)
@@ -127,6 +142,7 @@ export async function boardObject(req,store){
     writes[name]=register(rows,await store.get(name)||boardSeed[b.key],at)
    }
    await store.put(writes)
+   if(gate&&writes[host])await gate(next)
   })
  }
  return new Response(null,{status:204})
@@ -155,10 +171,24 @@ export function combine(boards,now){
   const key=b.format==='gc'?'gc':b.format==='tx'?'tx':b.format==='scmore'?'scmore':b.key
   const s=sources.get(key)||{name:key==='scmore'?'SCBO · additional categories':key==='nywide'?'NYC · services and construction':b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
    url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
+  const health=boardHealth(b,now)
+  if(!s.health)s.health={...health}
+  else{
+   const h=s.health
+   if(health.nextCheck&&(!h.nextCheck||health.nextCheck<h.nextCheck))h.nextCheck=health.nextCheck
+   if(health.lastSuccess<h.lastSuccess)h.lastSuccess=health.lastSuccess
+   if(health.lastAttempt&&(!h.lastAttempt||health.lastAttempt>h.lastAttempt))h.lastAttempt=health.lastAttempt
+   h.stale||=health.stale
+   h.failures+=health.failures
+   h.manualHold||=health.manualHold
+   if(health.retryAt&&(!h.retryAt||health.retryAt>h.retryAt))h.retryAt=health.retryAt
+   if(health.condition!==h.condition)h.condition='mixed'
+  }
+  if(b.failure)(s.failuresByPage??=[]).push({key:b.key,...health})
   s.pages++
   if(b.attempted&&!b.failure)s.refreshed++
   if(b.failure){s.status='failed';s.error=b.failure}
-  else if(now-Date.parse(b.checked)>((b.every||8)+3)*hour&&s.status==='updated')s.status='stale'
+  else if(health.stale&&s.status==='updated')s.status='stale'
   if(b.checked<s.checked)s.checked=b.checked
   s.read+=b.read
   s.items.push(...b.items)

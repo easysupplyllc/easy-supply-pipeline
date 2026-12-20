@@ -1,3 +1,4 @@
+import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {noticeKey} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
@@ -64,11 +65,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const promo=!!i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
    const fit=Math.max(0,fitScore(i,day)-(['gc','syndication'].includes(s.key)?15:0))
 
-   jobs.push({type,key,fit,mirror:i.missingSince&&s.key!=='gc'?mirrors.get(identity(s,i)):undefined,note:screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   const screeningRank=rank({key,type,feed:s.key,fit,due:i.due},s.status,day)
+   jobs.push({type,key,fit,screeningRank,mirror:i.missingSince&&s.key!=='gc'?mirrors.get(identity(s,i)):undefined,note:screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
  }
  const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??4)
- jobs.sort((a,b)=>priority(a)-priority(b)||(b.fit||0)-(a.fit||0)||(a.due||'').localeCompare(b.due||'')||String(a.id||a.project).localeCompare(String(b.id||b.project)))
+ jobs.sort((a,b)=>priority(a)-priority(b)||(b.screeningRank?.score??0)-(a.screeningRank?.score??0)||(b.fit||0)-(a.fit||0)||(a.due||'').localeCompare(b.due||'')||String(a.id||a.project).localeCompare(String(b.id||b.project)))
  const decisionSequence=Math.max(0,...(choices||[]).map(c=>c.sequence))
  issues.sort();limited.sort()
  const digest=await fingerprint([day,snapshot.version,decisionSequence,issues,limited,signals,jobs])

@@ -1,3 +1,4 @@
+import {hostFailure,hostGate,coreHealth,cooldown,paused} from './feed-health.js'
 import seed from './dir-seed.json' with {type:'json'}
 import {register} from './register.js'
 import {retain} from './backlog.js'
@@ -34,14 +35,23 @@ export function publicFeed(f,stored,now){
  const data=backup||stored?.current||base
  return {...data,...(f.key==='va'?{items:data.items.map(r=>({...r,href:vaLink(r)}))}:{}),key:f.key,name:f.name,kind:f.kind,href:f.site||f.url,
   status:backup&&Date.parse(now)-Date.parse(data.checked)<=maxAge(f)?'backup':stored?.failure?'failed':Date.parse(now)-Date.parse(data.checked)>maxAge(f)?'stale':stored?.current?'updated':'initial',
+  health:coreHealth(f,stored,base,now,maxAge(f),notices(f)),
   attempted:stored?.attempted||null,changed:stored?.changed||null,
   changes:stored?.changes||[],reason:stored?.reason||null,history:stored?.history||[],failures:stored?.failures||0}
 }
-export async function runFeed(storage,f,now,fetcher=fetch,retry=false){
+export async function runFeed(storage,f,now,fetcher=fetch,retry=false,env){
  const prev=await storage.get('market')
  const prior=prev?.current||baseline[f.key]
+ if(paused(prev,Date.parse(now)))return prev
  if(retry&&prev?.current&&!prev?.failure)return prev
  if(!retry&&prev?.attempted&&Date.parse(now)-Date.parse(prev.attempted)<interval*0.75)return prev
+ const gate=hostGate(env,f.url)
+ const hold=await gate?.()
+ if(hold){
+  const deferred={...prev,failure:true,reason:'host cooldown',...hold}
+  await storage.put('market',deferred)
+  return deferred
+ }
  let result
  try{
   let listing
@@ -65,18 +75,19 @@ export async function runFeed(storage,f,now,fetcher=fetch,retry=false){
   if(changed)await storage.put('prior',prior)
   if(listing)await storage.put('directory',listing)
  }catch(e){
-  const reason=/^(?:HTTP [1-5]\d{2}|coverage|size|oversize|duplicates|shape|incomplete SCBO listing)$/.test(e.message)?e.message:['TimeoutError','TypeError','SyntaxError'].includes(e.name)?e.name:'network'
-  result={...prev,failure:true,reason,attempted:now,failures:(prev?.failures||0)+1}
+  const reason=/^(?:HTTP [1-5]\d{2}|challenge|coverage|size|oversize|duplicates|shape|incomplete SCBO listing)$/.test(e.message)?e.message:['TimeoutError','TypeError','SyntaxError'].includes(e.name)?e.name:'network'
+  result={...prev,failure:true,reason,attempted:now,...cooldown(reason,prev,now,e.retry)}
  }
  await storage.put('market',result)
+ if(gate&&hostFailure(result.reason,result,Date.parse(now)))await gate(result)
  return result
 }
-export async function marketObject(req,storage){
+export async function marketObject(req,storage,env){
  const f=feeds.find(f=>'/'+f.key===new URL(req.url).pathname)
  if(!f)return new Response('Unknown feed',{status:404})
  const now=new Date().toISOString()
  if(new URL(req.url).search==='?directory')return Response.json(await storage.get('directory')||null)
- const state=req.method==='POST'?await runFeed(storage,f,now):await storage.get('market')
+ const state=req.method==='POST'?await runFeed(storage,f,now,fetch,false,env):await storage.get('market')
  const data=publicFeed(f,state,now)
  if(new URL(req.url).search==='?work')data.missing=await storage.get('missing')
  return Response.json(data)
