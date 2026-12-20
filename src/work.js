@@ -1,3 +1,4 @@
+import {easternCutoff} from '../public/cutoff.js'
 import {reviewVersions} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
@@ -19,7 +20,9 @@ async function fingerprint(value){
 }
 export async function plan(sources,docs,choices,records,now,receipts={}){
  const local=eastern(now),day=local.slice(0,10)
- const active=records.filter(p=>['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)&&!p.parked&&(!p.due||p.due>local))
+ const at=new Date(now).getTime()
+ const unresolved=p=>p.due&&easternCutoff(p.due)===null
+ const active=records.filter(p=>['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)&&!p.parked&&(!p.due||unresolved(p)||easternCutoff(p.due)>at))
  const jobs=[],issues=[],limited=[],seen=new Set(),holds=new Set(),signals=[]
  let rows=0,known=0,past=0,deferred=0
  if(!choices)issues.push('decision log unavailable')
@@ -34,7 +37,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  }
  for(const p of live){
   const c=choices?.find(x=>x.id===p.id&&x.revision===p.revision)
-  const hours=p.due?(Date.parse(p.due+'Z')-Date.parse(local+'Z'))/3600000:Infinity
+  if(unresolved(p)){
+   issues.push(p.id+' verify Eastern cutoff')
+   holds.add(p.id)
+  }
+  const hours=p.due?(easternCutoff(p.due)-at)/3600000:Infinity
   const type=holds.has(p.id)?'check source':c?.choice==='produce'?'prepare':hours<=72?'deadline':null
   if(type)jobs.push({type,project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
  }

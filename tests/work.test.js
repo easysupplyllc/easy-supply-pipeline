@@ -59,3 +59,31 @@ test('match physical supplies independently of service and software listings',()
  for(const t of ['Customer Plastic Library Card/Key Tag Combination Sets','Plastic tube sleeves','Safety Supplies','Compostable foodservice products','Janitorial and sanitation supplies'])assert.ok(classify(t).length,t)
  for(const t of ['Janitorial services','Key management software','OSHA safety consulting'])assert.deepEqual(classify(t),[])
 })
+
+import {beforeCutoff,easternCutoff,cutoffClock} from '../public/cutoff.js'
+test('Eastern deadline alerts use elapsed time across both clock changes',async()=>{
+ const queue=async(due,at,c=[])=>plan([],{records:[]},c,[{...project,due}],at)
+ const spring='2027-03-15T12:00'
+ assert.equal((await queue(spring,'2027-03-12T15:59:59Z')).total,0)
+ assert.equal((await queue(spring,'2027-03-12T16:00:00Z')).jobs[0].type,'deadline')
+ assert.equal((await queue(spring,'2027-03-15T16:00:00Z')).total,0)
+ const fall='2027-11-08T12:00'
+ assert.equal((await queue(fall,'2027-11-05T16:59:59Z')).total,0)
+ assert.equal((await queue(fall,'2027-11-05T17:00:00Z')).jobs[0].type,'deadline')
+ const c={id:project.id,revision:'a',choice:'produce',sequence:1}
+ for(const due of ['2027-03-14T02:30','2027-11-07T01:30','2027-02-29T10:00','2027-04-03','2027-01-01T24:00']){
+  assert.equal(easternCutoff(due),null)
+  assert.equal(beforeCutoff(due,Date.parse(now)),false)
+  const q=await queue(due,now,[c])
+  assert.equal(q.jobs[0].type,'check source')
+  assert.ok(q.issues.includes(project.id+' verify Eastern cutoff'))
+  assert.equal((await queue(due,now,[{...c,choice:'pass'}])).total,0)
+ }
+})
+test('clock labels preserve minutes when seconds are zero and close exactly on the last second',()=>{
+ assert.equal(cutoffClock('2027-01-02T00:00'),'12 AM')
+ assert.equal(cutoffClock('2027-01-02T12:30:00'),'12:30 PM')
+ assert.equal(cutoffClock('2027-01-02T23:59:59'),'11:59:59 PM')
+ assert.equal(beforeCutoff('2027-01-02T23:59:59',Date.parse('2027-01-03T04:59:58.999Z')),true)
+ assert.equal(beforeCutoff('2027-01-02T23:59:59',Date.parse('2027-01-03T04:59:59Z')),false)
+})

@@ -108,7 +108,7 @@ test('JCPS review keeps the district date and links superseded dates and addenda
 test('Indiana project rechecks group only behind a unique exact state observation',async()=>{
  const id='000900000001234',label='00090 DOR PAPER BAGS'
  const primary={...item,id,label,buyer:'Revenue',href:'https://example.org/shared'}
- const project={id:'ES-999',links:[{url:primary.href}],code:id,agency:'Indiana DOR',stage:'Research hold',due:item.due}
+ const project={id:'ES-999',links:[{url:primary.href}],code:id,agency:'Indiana DOR',stage:'Research hold',due:item.due+'T12:00'}
  const a={...index,id,label:label+' ('+id+')',state:'IN',buyer:'Indiana · verify issuer'}
  const b={...a,label:'PAPER BAGS ('+id+')',due:'2027-01-05',href:'https://example.org/old'}
  const run=async items=>(await plan([feed('in',items),{...feed('gc',[a,b]),changes:[{at,revised:[id],added:[]}]}],{records:[]},[],[project],at)).jobs

@@ -17,7 +17,7 @@ for(const [path,base] of Object.entries(packed)){
 for(const rec of window.PREVIEW.records)for(const file of rec.files){
  for(const img of (file.images||[]))img.path=packed[img.path]
 }
-`+read('icons.js').replace('export default ','const icons=')+';\n'+read('app.js').split('\n').slice(1).join('\n')
+`+read('icons.js').replace('export default ','const icons=')+';\n'+read('cutoff.js').replaceAll('export function ','function ')+';\n'+read('app.js').split('\n').slice(2).join('\n')
 const css=read('styles.css').replace('/inter.woff2','data:font/woff2;base64,'+encode('/inter.woff2'))
 const html=read('index.html').replace('<link rel="stylesheet" href="/styles.css">',()=>'<style>'+css+'</style>').replace('<script type="module" src="/app.js"></script>',()=>'<script>(()=>{'+js+'})();</script>')
 mkdirSync('dist',{recursive:true})

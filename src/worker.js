@@ -1,3 +1,4 @@
+import {beforeCutoff} from '../public/cutoff.js'
 import {holdObject} from './feed-health.js'
 import {jurisdictions} from './jurisdictions.js'
 import {directory} from './directory.js'
@@ -26,9 +27,6 @@ function eligible(p){
  return ['Research hold','Active review'].includes(p.stage)&&!p.parked&&!p.blocker&&!p.uncertain&&p.due&&
  r?.complete===true&&r.viable===true&&r.version===p.revision&&
  [p.revision,p.route,p.basis,r.exclusions,r.delivery,r.terms,r.value,r.volume,r.evidence].every(validText)
-}
-function currentET(){
- return new Date().toLocaleString('sv-SE',{timeZone:'America/New_York'}).replace(' ','T')
 }
 export class ReviewLog {
  constructor(ctx,env){this.storage=ctx.storage;this.env=env}
@@ -129,7 +127,7 @@ async function review(req,env,u){
  if(!req.headers.has('content-length')||Number(req.headers.get('content-length'))>512)return send({},413)
  const input=await req.json().catch(()=>null)
  const p=byId.get(input?.id)
- if(!p||input.version!==snapshot.version||input.revision!==p.revision||!eligible(p)||p.due<=currentET())return send({},409)
+ if(!p||input.version!==snapshot.version||input.revision!==p.revision||!eligible(p)||!beforeCutoff(p.due))return send({},409)
  if(!['produce','pass','reset'].includes(input.choice)||!Number.isSafeInteger(input.previous)||input.previous<0)return send({},400)
  if(input.choice==='produce'&&await releaseHold(env,p))return send({reason:'Verify current documents and listings'},409)
  const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/write',{method:'POST',body:JSON.stringify({id:p.id,revision:p.revision,choice:input.choice,previous:input.previous})})

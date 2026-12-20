@@ -1,4 +1,5 @@
 import icons from './icons.js'
+import {beforeCutoff,cutoffClock,easternCutoff} from './cutoff.js'
 const snapshot=window.PREVIEW
 const $=s=>document.querySelector(s), app=$('#app'),modal=$('#modal')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -17,7 +18,7 @@ const choice=p=>{
  const c=ledger.get(p.id)
  return eligible(p)&&c&&c.revision===p.revision?c.choice:''
 }
-const lane=p=>p.parked?'Parked':p.blocker?'Blockers':!eligible(p)||p.due<=now()?'Research':choice(p)==='pass'?'Passed':choice(p)==='produce'?'Production':'Decide'
+const lane=p=>p.parked?'Parked':p.blocker?'Blockers':!eligible(p)||!beforeCutoff(p.due)?'Research':choice(p)==='pass'?'Passed':choice(p)==='produce'?'Production':'Decide'
 const badge=p=>['Research hold','Active review'].includes(p.stage)?'<span class="pill '+({Blockers:'tone3',Decide:'tone1',Production:'tone2',Passed:'tone7'}[lane(p)]||'tone0')+'">'+({Decide:'Your call',Blockers:'Needs input',Production:'Bid production'}[lane(p)]||lane(p))+'</span>':dot(p)
 async function choices(){
  if(snapshot)return
@@ -41,7 +42,7 @@ function decision(p){
  if(p.parked)return section('Parked','<p>No current action.</p>')
  if(p.blocker)return section('Access needed','<h3>'+esc(p.blocker)+'</h3><p>In our Easy Supply chat, mention '+esc(p.id)+' and confirm portal access or attach the public, blank bid documents. Keep passwords and private data out of chat.</p><button class="btn primary" data-do="sub" data-v="Files &amp; links">Open source links</button>')
  if(!['Research hold','Active review'].includes(p.stage))return ''
- if(!eligible(p)||p.due<=now())return section('Research in progress','<p>No decision needed until sources and requirements are verified.</p>')
+ if(!eligible(p)||!beforeCutoff(p.due))return section('Research in progress','<p>No decision needed until sources and requirements are verified.</p>')
  const c=choice(p),r=p.review
  return section('Decision · '+esc(p.revision),'<dl>'+[['Base value',r.value],['Value basis',p.basis],['Submission',p.route],['Order pattern',r.volume],['Exclusions & preferences',r.exclusions],['Delivery & samples',r.delivery],['Major terms',r.terms],['Evidence',r.evidence]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p>'+(c==='produce'?'Selected for private bid preparation.':c==='pass'?'Passed.': 'Review terms before choosing.')+' No submission or contact.</p>'+
  (!synced||!enabled?'<p>Decisions unavailable. Refresh to retry.</p>':c==='produce'||c==='pass'?'<button class="btn" data-do="vote" data-v="reset">Reopen decision</button>':'<div class="buttons"><button class="btn primary" data-do="vote" data-v="produce">Bid production</button><button class="btn" data-do="vote" data-v="pass">Pass</button></div>'))
@@ -71,10 +72,10 @@ const closed=p=>stages.indexOf(p.stage)>4||choice(p)==='pass', working=p=>!close
 const dates=d=>new Date(d.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
 const now=()=>new Date().toLocaleString('sv-SE',{timeZone:'America/New_York'}).replace(' ','T')
 const delta=d=>Math.round((Date.parse(d.slice(0,10))-Date.parse(now().slice(0,10)))/86400000)
-const deadline=(p,long=false)=>!p.due?'Unconfirmed':`${dates(p.due)}${long?', '+p.due.slice(0,4):''} · ${p.strict?'before ':''}${+p.due.slice(11,13)%12||12}${p.due.endsWith(':00')?'':p.due.slice(13)} ${+p.due.slice(11,13)<12?'AM':'PM'}${long?' ET':''}${p.uncertain?' *':''}`
-const dueSoon=p=>working(p)&&!p.parked&&p.due&&p.due>now()&&delta(p.due)<=7
+const deadline=(p,long=false)=>!p.due?'Unconfirmed':easternCutoff(p.due)===null?'Verify Eastern cutoff':`${dates(p.due)}${long?', '+p.due.slice(0,4):''} · ${p.strict?'before ':''}${cutoffClock(p.due)}${long?' ET':''}${p.uncertain?' *':''}`
+const dueSoon=p=>working(p)&&!p.parked&&p.due&&beforeCutoff(p.due)&&delta(p.due)<=7
 const dot=p=>`<span class="pill tone${stages.indexOf(p.stage)}">${esc(p.stage)}</span>`
-const dueBadge=p=>p.due&&working(p)?`<span class="time ${delta(p.due)<8?'hot':''}">${p.due<=now()?'Past cutoff':delta(p.due)===0?'Today':delta(p.due)===1?'Tomorrow':delta(p.due)+' days'}</span>`:''
+const dueBadge=p=>p.due&&working(p)?`<span class="time ${delta(p.due)<8?'hot':''}">${easternCutoff(p.due)===null?'Verify cutoff':!beforeCutoff(p.due)?'Past cutoff':delta(p.due)===0?'Today':delta(p.due)===1?'Tomorrow':delta(p.due)+' days'}</span>`:''
 const state={records:[],who:'',q:'',sort:'Priority',tab:'Open',st:'',mode:'list',sub:'Overview'}
 let back='',timer
 function toast(msg){$('#toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3900)}
