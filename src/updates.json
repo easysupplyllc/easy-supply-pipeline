@@ -1,6 +1,6 @@
 {
-  "version": 115,
-  "asOf": "Dec 20, 2026 · 11:05 am ET",
+  "version": 116,
+  "asOf": "Dec 20, 2026 · 12:45 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -4835,6 +4835,156 @@
           "size": 2064731,
           "sha256": "489b95c1276db4f20402a989eafaa3546b5dccaf03bffb46ddf2e325623bc290",
           "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-067": {
+      "agency": "City of Philadelphia",
+      "code": "B2728648",
+      "name": "Commercial hanging exercise mats — 70 units",
+      "due": "2027-01-04T08:00:00-05:00",
+      "local": "Jan 4, 2027 · 8:00 am ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic quote through PHLContracts only. Authorized Seller response access, Consent status, LBE response, live item fields, human price approval, certifications and final submission remain human actions.",
+      "detail": "One-time purchase of 70 commercial hanging exercise or yoga mats, exactly 23 x 56 inches and at least 15 millimeters thick, with high-density closed-cell foam and reinforced plastic non-rusting hanging grommets. One Philadelphia destination; no partial deliveries.",
+      "action": "Review the matching private R01 decision packet and choose Produce or Pass. If Produce, use the neutral RFQ to obtain one exact-model, evidence-complete delivered quote.",
+      "owner": "",
+      "basis": "Buyer budget and prior award are unknown. Current exact-dimension public references support a matched median benchmark of $54.99 each / $3,849.30 total. Internal 20%-below planning is $43.99 each / $3,079.30 total. Guaranteed revenue is $0; expected sales and gross profit remain unknown until a compliant delivered quote and award.",
+      "check": "Require exact finished dimensions, minimum thickness, closed-cell foam evidence, reinforced plastic non-rusting grommets, current photos, case packing, warranty, 70-unit availability, written deviations, all-in freight, 60-day validity and delivery within 30 calendar days after purchase order.",
+      "blocker": "Confirm authorized PHLContracts Seller response access and Consent status. Obtain exact-model evidence and a delivered quote that passes the standing economics before final pricing.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-28",
+      "milestone": "Internal · supplier evidence Dec 28 at noon ET; portal review Dec 28; final approval target Jan 3 at 3:00 pm ET; official close Jan 4 at 8:00 am ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official PHLContracts event",
+          "url": "https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728648&external=true&parentUrl=close"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-067/ES-067-Philadelphia-Hanging-Mats-Public-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-067/HM-70-Neutral-Supplier-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "70 EA · commercial hanging exercise mats · exact 23 x 56 inches · minimum 15 mm thick · closed-cell foam · reinforced plastic non-rusting grommets"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed official event, controlling DOCX and all four current attachments: 15/15 buyer PDF pages plus event page and embedded product image.",
+          "done": true
+        },
+        {
+          "label": "Company · confirm PHLContracts Seller access, Consent status, LBE response and every mandatory live field",
+          "done": false
+        },
+        {
+          "label": "Supplier · return exact model, data sheet, current photos, dimensions, thickness, materials, grommet evidence, warranty and written deviations",
+          "done": false
+        },
+        {
+          "label": "Supplier · provide 70-unit availability, case packing, all-in delivered cost, 60-day validity and 30-day delivery commitment",
+          "done": false
+        },
+        {
+          "label": "Research · compare evidence line by line and recheck event, amendments, Q&A and deadline before release",
+          "done": false
+        },
+        {
+          "label": "Company · approve exact product and figures, certify, submit electronically and retain accepted timestamp",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Authorized PHLContracts response access, Consent status and live fields remain human checks. Final economics require an exact-model delivered quote. Product specifications and current photographs must accompany the electronic quote.",
+        "terms": "One line; lowest responsive and responsible seller; electronic quote; 60-day validity; FOB destination; no partial delivery; no delivery before purchase order. Philadelphia tax, insurance, inspection, ethics and replacement terms apply.",
+        "delivery": "One Philadelphia destination, 19136. Delivered unit price must include all 70 mats, packing, duty or brokerage if any, freight, rejects and replacements. Delivery is required within 30 calendar days after purchase order.",
+        "value": "Posted quantity is 70 mats. Matched exact-dimension retail median is $54.99 each / $3,849.30 total; internal 20%-below planning is $43.99 each / $3,079.30 total. Guaranteed revenue is $0; buyer budget and award value are unknown.",
+        "volume": "One firm posted line of 70 units for a one-time delivery. This is not an annual estimate, term ceiling or release contract, and partial deliveries are barred.",
+        "evidence": "Official PHLContracts event and Amendment 1 inspected Dec. 20, 2026 ET. Controlling DOCX reviewed in full with embedded image. Consent 6/6 pages; Micro Purchase Terms rev. 6/2026 6/6; Seller checklist 2/2; voluntary LGBTQ form 1/1; all text and visuals reviewed."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-067/ES-067-Philadelphia-Hanging-Mats-Public-Decision-R01.pdf",
+          "size": 3372,
+          "sha256": "c3022609f5cc7ec75d906e02bab6aa67371907fc59f4988417f87faff0c18cbd",
+          "pages": 1,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-067/HM-70-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 5063,
+          "sha256": "fdbce5f5772d5d70997c9967546dff159bfc14a8966e67ffaca59d4c5678e856",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Official event listing",
+          "path": "/files/ES-067/B2728648-Official-Event-R01.html",
+          "size": 53499,
+          "sha256": "8784c1025119b25c33922777f85be9fde3484951e51a5f45d1ec0b50fa1a52b7",
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Controlling Amendment 1 specification",
+          "path": "/files/ES-067/B2728648-Specification-R01.docx",
+          "size": 79587,
+          "sha256": "80d0f06e4bceb1a7fe721ef0275a292129a96e025c2b285ac5ff95da6517d4b8",
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Consent and Authorization Agreement",
+          "path": "/files/ES-067/B2728648-Consent-Agreement-R01.pdf",
+          "size": 216995,
+          "sha256": "0c498be1d2c314654c79f4e594dff861d0b345f65a9e9c2995f0f756e735dcb8",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Micro Purchase Terms revision 6/2026",
+          "path": "/files/ES-067/B2728648-Micro-Purchase-Terms-R01.pdf",
+          "size": 1364096,
+          "sha256": "f3f34706b188f59597debba0014d3656f3117514ada54320c947cadf746f4196",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Voluntary LGBTQ applicant data form",
+          "path": "/files/ES-067/B2728648-LGBTQ-Applicant-Data-Form-R01.pdf",
+          "size": 2471810,
+          "sha256": "91c195daa45f4a4a0f0a830977920898dcd7e505b0fb2e86b70024598f9cb956",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Small Order Purchase checklist",
+          "path": "/files/ES-067/B2728648-Seller-Checklist-R01.pdf",
+          "size": 329494,
+          "sha256": "3728628c691c13869a0af385d8f925efecbd6791586ebd19965aa66d38d47b0c",
+          "pages": 2,
           "revision": "2026-12-20-R01",
           "sourceCopy": true
         }
