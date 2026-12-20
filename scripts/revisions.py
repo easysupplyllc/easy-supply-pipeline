@@ -1,0 +1,95 @@
+"""Read-only private reconciliation. python scripts/revisions.py EVENT_FOLDER < issuer.json
+Provide an independently checked listing and references. No automatic release.
+"""
+import json, re, sys
+from hashlib import sha256
+from pathlib import Path
+
+
+def valid_hash(h):
+    return isinstance(h,str) and bool(re.fullmatch('[a-f0-9]{64}',h))
+
+
+def matrix(folder,issuer):
+    manifest=json.loads((folder/'manifest.json').read_text())
+    attempt=json.loads((folder/'attempt.json').read_text())
+    event=manifest['event']
+    key=manifest['key']
+    if not valid_hash(event) or not re.fullmatch('[0-9a-f]{24}',key):
+        raise ValueError('Invalid identity')
+    blockers=[]
+    if manifest!=attempt or manifest.get('status') not in ('new','changed','unchanged'):
+        blockers.append('incomplete retrieval')
+    if issuer.get('event')!=event or issuer.get('key')!=key or issuer.get('page')!=manifest['page'] or issuer.get('code')!=manifest['code']:
+        blockers.append('listing mismatch')
+    if issuer.get('status')!='open':
+        blockers.append('withdrawn' if issuer.get('status')=='withdrawn' else 'verify status')
+    if issuer.get('inventoryChecked') is not True or not valid_hash(issuer.get('listingHash')):
+        blockers.append('verify issuer inventory')
+    if manifest.get('loginNotice'):
+        blockers.append('review restricted inventory')
+    docs={}
+    for d in manifest['documents']:
+        h=d.get('sha256')
+        if not valid_hash(h) or not re.fullmatch(h+r'\.(?:pdf|docx|xlsx)',d.get('file','')):
+            raise ValueError('Unsafe file identity')
+        f=folder/d['file']
+        if h in docs:
+            blockers.append('duplicate file reference')
+        if f.is_symlink() or not f.is_file():
+            docs[h]='missing'
+        elif f.stat().st_size!=d['size'] or d['size']>12_000_000 or sha256(f.read_bytes()).hexdigest()!=h:
+            docs[h]='corrupt'
+        else:
+            docs[h]='matched'
+    rows=[]
+    keys=set()
+    refs=set()
+    controls=set()
+    for ref in issuer.get('references',[]):
+        ident=ref['id']
+        if not isinstance(ident,str) or not ident.strip() or ident in keys:
+            raise ValueError('Ambiguous reference')
+        keys.add(ident)
+        h=ref.get('sha256')
+        if not valid_hash(h):
+            state='unverified'
+        else:
+            refs.add(h)
+            state=docs.get(h,'missing')
+        if ref.get('kind') not in ('notice','terms','schedule','amendment','attachment','form'):
+            state='verify role'
+        if not isinstance(ref.get('locator'),str) or not ref['locator'].strip():
+            state='verify locator'
+        if ref.get('controlling') is True:
+            controls.add(ident)
+        elif ref.get('controlling') is not False:
+            state='verify precedence'
+        if state!='matched':
+            blockers.append('unresolved reference')
+        rows.append(dict(id=ident,kind=ref.get('kind'),sha256=h,state=state,
+                         controlling=ref.get('controlling'),locator=ref.get('locator')))
+    if not docs or not controls:
+        blockers.append('verify controls')
+    if set(docs)-refs:
+        blockers.append('unclassified files')
+    if any(v!='matched' for v in docs.values()):
+        blockers.append('damaged cache')
+    removed=(set(manifest.get('removed',[]))|set(manifest.get('previousHashes',[])))-set(docs)
+    # Disappearance is not evidence of withdrawal. Require explicit disposition.
+    if removed and issuer.get('reviewedRemoved')!=sorted(removed):
+        blockers.append('verify removed files')
+    canonical=[event,key,issuer.get('listingHash'),sorted(rows,key=lambda r:r['id']),sorted(docs)]
+    revision=sha256(json.dumps(canonical,sort_keys=True).encode()).hexdigest()
+    stale=[o['id'] for o in issuer.get('outputs',[]) if o.get('event')==event and
+           (blockers or o.get('revision')!=revision)]
+    return dict(event=event,key=key,revision=revision,reviewRequired=True,
+                controls=sorted(controls),rows=rows,removed=sorted(removed),unclassified=sorted(set(docs)-refs),
+                blockers=sorted(set(blockers)),stale=stale)
+
+
+if __name__=='__main__':
+    result=matrix(Path(sys.argv[1]),json.load(sys.stdin))
+    print(json.dumps(result,indent=2))
+    if result['blockers'] or result['stale']:
+        sys.exit(1)

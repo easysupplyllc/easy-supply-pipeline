@@ -38,7 +38,9 @@ class BatchTests(unittest.TestCase):
             self.assertEqual(second['previousHashes'],[digest(doc)])
             self.assertEqual(second['status'],'changed')
             with patch('batch.time.time',return_value=second['next']+1):
-                self.assertEqual(run(doc+b'\n',key='c')[0]['status'],'unchanged')
+                repeat,=run(doc+b'\n',key='c')
+                self.assertEqual(repeat['status'],'unchanged')
+                self.assertEqual(repeat['removed'],[digest(doc)])
             failure,=run(b'login',key='d')
             self.assertEqual(failure['status'],'incomplete')
             self.assertEqual(load(folder/'manifest.json')['key'],'c'*24)

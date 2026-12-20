@@ -162,6 +162,8 @@ class Batch:
                 hashes=lambda m:sorted(d['sha256'] for d in m.get('documents',[]))
                 r['previousKey']=before.get('key')
                 r['previousHashes']=hashes(before)
+                r['removed']=sorted((set(before.get('removed',[]))|set(hashes(before))|
+                    set(before.get('previousHashes',[])))-set(hashes(r)))
                 r['status']='new' if not before else 'changed' if (before['key']!=r['key'] or
                     hashes(before)!=hashes(r) or before.get('loginNotice')!=r['loginNotice']) else 'unchanged'
                 r['next']=int(time.time())+21600
