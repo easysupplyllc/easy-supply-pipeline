@@ -32,7 +32,7 @@ test('directory fallback uses read-only snapshots and tags passed revisions',asy
  assert.ok(prepare(data,new Date(at)).some(r=>r.tags.includes('Alarms & security')))
  const p=data.tracker[0]
  assert.equal(prepare({blocks:[],tracker:[{...p,choice:'pass'}]},new Date(at))[0].status,'Passed')
- for(let i=0;i<24;i++)for(let j=0;j<8;j++)assert.ok(slots.filter(b=>b.shard===i&&b.slot%(b.every||8)===j%(b.every||8)).length<=4)
+
 })
 test('capture trade notice from same request without adding import job',async()=>{
  const board=slots.find(b=>b.format==='civic')

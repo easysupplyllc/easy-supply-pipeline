@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {slots,dueAt,shards,boardSeed,combine} from '../src/network.js'
+import {slots,dueAt,boardSeed,combine} from '../src/network.js'
 import {parseBoard} from '../src/boards.js'
 import {output} from '../src/output.js'
 import updates from '../src/updates.json' with {type:'json'}
@@ -13,7 +13,6 @@ const now='2026-12-19T21:50:00Z'
 test('bounded shared-host schedules with independent buyer coverage',()=>{
  for(let h=0;h<8;h++){
   const due=slots.filter(b=>dueAt(b,h))
-  for(let i=0;i<shards;i++)assert.ok(due.filter(b=>b.shard===i).length<=4)
   assert.equal(due.filter(b=>b.format==='gc').length,7)
   assert.ok(due.filter(b=>b.format==='jaggaer').length<=2)
   assert.equal(due.filter(b=>b.format==='syndication').length,1)

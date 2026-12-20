@@ -4,7 +4,8 @@ import {readFileSync,statSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import counties from '../src/counties.json' with {type:'json'}
-import {slots,dueAt,shards} from '../src/network.js'
+import {placeCounty,verifyRotation} from './rotation.mjs'
+import {slots} from '../src/network.js'
 import {countyCode,countyFeeds} from '../src/jurisdictions.js'
 import {parseBoard} from '../src/boards.js'
 import {register} from '../src/register.js'
@@ -32,15 +33,8 @@ export function onboard(inputs,existing=slots,known=countyFeeds){
   const b={key,name,state,url,format:'civic',limited:true,checked,fips,sourceHash:createHash('sha256').update(bytes).digest('hex')}
   if(countyCode(b)!==fips)throw Error('FIPS mismatch')
   const pool=existing.concat(boards)
-  const hours=Array.from({length:8},(_,h)=>({h,due:pool.filter(x=>dueAt(x,h))})).sort((a,b)=>a.due.length-b.due.length)
-  for(const {h,due} of hours){
-   if(due.length>=96)continue
-   const loads=Array.from({length:shards},(_,i)=>({i,count:due.filter(x=>x.shard===i).length})).sort((a,b)=>a.count-b.count)
-   // Do not share the two index shards or the Bonfire rate-limit pool.
-   const next=loads.find(x=>![20,21,24].includes(x.i)&&x.count<4)
-   if(next){b.shard=next.i;b.slot=h;break}
-  }
-  if(b.slot==null)throw Error('Rotation full')
+  Object.assign(b,placeCounty(pool))
+  verifyRotation([...pool,b])
   const parsed=parseBoard(b,html,false,rows=>{seed[key]=register(rows,null,checked)})
   Object.assign(b,parsed)
   if(seed[key].omitted||Buffer.byteLength(JSON.stringify(b))>110000)throw Error('Review page size')

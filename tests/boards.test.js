@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {slots,combine,refresh,boardObject,runBatch} from '../src/network.js'
+import {verifyRotation} from '../scripts/rotation.mjs'
 import {parseBoard} from '../src/boards.js'
 import {classify} from '../src/markets.js'
 import worker from '../src/worker.js'
@@ -12,7 +13,7 @@ test('count independent sources, not Texas pages, and bound polling',()=>{
  assert.equal(sources.length,slots.length-39-8-(slots.filter(b=>b.format==='gc').length-1))
  assert.equal(new Set(sources.map(b=>b.name)).size,sources.length)
  assert.equal(sources.find(b=>b.key==='tx').pages,40)
- for(let h=0;h<8;h++)assert.ok(slots.filter(s=>s.slot%8===h).length<=96)
+ verifyRotation(slots)
  assert.ok(slots.every(s=>s.url.startsWith('https://')))
 })
 test('short product titles, public codes and date-only close',()=>{
@@ -151,4 +152,33 @@ test('overlapping scheduler retries share work and commit directory with the sou
   assert.equal(pair['dir:'+b.key].rows[0][1],'Bedding Items')
   assert.equal(pair['dir:'+b.key].checked,pair['board:'+b.key].checked)
  }finally{globalThis.fetch=prior;Date.now=clock}
+})
+test('Texas page drift prefers the freshest agency-specific notice and never guesses missing page counts',async()=>{
+ const [a,b]=slots.filter(b=>b.format==='tx')
+ const block=(agency,due)=>'<div class="esbd-result-title"><a href="/esbd/ONE">School Supplies</a>'+
+  ' Solicitation ID: ONE Due Date: '+due+' Due Time: 12:00 PM Agency/Texas SmartBuy Member Number: '+agency+
+  ' Status: Addendum Posted Posting Date: 12/10/2026 Last Updated: 12/15/2026</div>'
+ const fresh={...a,...parseBoard(a,block('A','01/12/2027')+block('B','01/13/2027')),checked:at}
+ const old={...b,...parseBoard(b,block('A','01/02/2027')),checked:'2026-12-19T15:00:00Z'}
+ const summarize=pages=>combine(pages,Date.parse(at))[0]
+ for(const pair of [[fresh,old],[old,fresh]]){
+  const s=summarize(pair)
+  assert.equal(s.items.length,2)
+  assert.equal(s.items.find(i=>i.buyer==='Texas agency A').due,'2027-01-12')
+  assert.equal(s.pageRows,3)
+  assert.equal(s.uniqueRows,2)
+  assert.equal(s.read,2)
+  assert.equal(s.identifiedPages,2)
+  assert.equal(s.limited,true)
+  assert.equal(s.listingKeys,undefined)
+ }
+ const fail=await refresh(b,old,at,async()=>new Response(null,{status:403}))
+ assert.equal(summarize([fresh,{...b,...fail}]).uniqueRows,2)
+ assert.equal(summarize([fresh,{...b,...fail}]).status,'failed')
+ for(const listingKeys of [undefined,[],[['id']]]){
+  const legacy=summarize([fresh,{...old,listingKeys}])
+  assert.equal(legacy.uniqueRows,null)
+  assert.equal(legacy.read,3)
+  assert.equal(legacy.identifiedPages,1)
+ }
 })

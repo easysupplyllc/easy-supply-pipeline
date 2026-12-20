@@ -1,6 +1,6 @@
 import stateBoards from './state-boards.json' with {type:'json'}
 import countyBoards from './county-boards.json' with {type:'json'}
-import {checkResponse,checkListing,cooldown,paused,boardHealth,hostGate,hostFailure} from './feed-health.js'
+import {listingBody,cooldown,paused,boardHealth,hostGate,hostFailure} from './feed-health.js'
 import platforms from './platform-pages.json' with {type:'json'}
 import platformSeed from './platform-seed.json' with {type:'json'}
 import baseline from './dir-seed.json' with {type:'json'}
@@ -54,52 +54,12 @@ export function address(b,at){
  if(b.format==='nywide')return b.url.replaceAll('2026-12-19',date)
  return b.url
 }
-// Bound decoded response bytes even without Content-Length (chunked or compressed).
-// Only fixed diagnostics leave the fetch path. Never store titles, headers or body text.
-const byteLimit=2200000
-async function listingBody(res,info){
- info.status=res.status
- const type=(res.headers.get('content-type')||'').split(';')[0].trim().toLowerCase()
- info.media=({'text/html':'html','application/json':'json','text/plain':'text','application/xhtml+xml':'html'})[type]
- if(!['html','json','text'].includes(info.media))info.media=type?'other':'unknown'
- info.stage='headers'
- if(res.status!==200||+res.headers.get('content-length')>byteLimit){
-  await res.body?.cancel().catch(()=>{})
-  checkResponse(res)
-  throw Error(res.status===200?'large':'HTTP '+res.status)
- }
- info.stage='body'
- info.bytes=0
- const reader=res.body?.getReader(),decoder=new TextDecoder()
- let body=''
- if(reader)try{
-  while(true){
-   const {done,value}=await reader.read()
-   if(done)break
-   if(info.bytes+value.byteLength>byteLimit){
-    info.overLimit=true
-    await reader.cancel().catch(()=>{})
-    throw Error('large')
-   }
-   info.bytes+=value.byteLength
-   body+=decoder.decode(value,{stream:true})
-  }
-  body+=decoder.decode()
- }finally{reader.releaseLock()}
- info.stage='listing'
- const title=body.slice(0,65536).match(/<title[^>]*>([^<]{1,300})<\/title>/i)?.[1]?.trim()
- info.title=!title?'none':/^bid postings\b/i.test(title)?'postings':
-  /^(?:sign in|log ?in|public login)\b/i.test(title)?'login':
-  /^(?:error|page not found|service unavailable)\b/i.test(title)?'error':'other'
- checkListing(body)
- return body
-}
 export async function refresh(b,prev,at,fetcher=fetch,log){
  const prior=prev||b
  let diagnostic={page:1,stage:'request'}
  try{
   const url=address(b,at)
-  const conditional=prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
+  const conditional=(b.format!=='tx'||prev?.listingKeys?.length===prev?.read)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await fetcher(url,{headers,redirect:'manual',signal:AbortSignal.timeout(16000)})
   if(res.status===304&&conditional){
@@ -129,8 +89,8 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
   return result
  }catch(e){
-  const failure=/^(HTTP \d+|large|layout|capacity|challenge)$/.test(e.message)?e.message:e.name==='SyntaxError'?'layout':'unavailable'
-  return {read:prior.read,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+  const failure=/^(HTTP \d+|large|layout|capacity|challenge|login)$/.test(e.message)?e.message:e.name==='SyntaxError'?'layout':'unavailable'
+  return {read:prior.read,listingKeys:prior.listingKeys,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry)}
  }
 }
@@ -160,7 +120,7 @@ export async function boardObject(req,store,env){
    let rows
    const last=prior||b
    const next=hold?{
-    read:last.read,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
+    read:last.read,listingKeys:last.listingKeys,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
    }:await refresh(b,prior,at,fetch,r=>{rows=r})
    const writes={[k]:next}
@@ -182,8 +142,9 @@ export async function boardObject(req,store,env){
     const name='dir:'+b.key
     writes[name]=register(rows,await store.get(name)||boardSeed[b.key],at)
    }
-   await store.put(writes)
-   if(gate&&writes[host])await gate(next)
+   try{
+    if(gate&&writes[host])await gate(next)
+   }finally{await store.put(writes)}
   })
  }
  return new Response(null,{status:204})
@@ -206,9 +167,12 @@ async function group(env,i,write){
 }
 // Do not start another shard for a shared origin until the preceding
 // object has had time to persist any hold. Preserve object IDs and slots.
-export async function dispatchShards(tick,send){
+export async function dispatchShards(tick,send,core=[],inventory=slots){
  const pending=new Map()
- for(const b of slots){
+ // Give hourly notices priority. The same origin must finish publishing
+ // its hold before another market object or rotating shard may run.
+ for(const f of core)pending.set(f,new Set([new URL(f.url).hostname]))
+ for(const b of inventory){
   if(!dueAt(b,tick))continue
   if(!pending.has(b.shard))pending.set(b.shard,new Set())
   pending.get(b.shard).add(b.format==='bonfire'?'bonfirehub.com':new URL(b.url).hostname)
@@ -228,8 +192,34 @@ export async function dispatchShards(tick,send){
  await Promise.all(Array.from({length:6},consume))
  if(failures.length)throw new AggregateError(failures,'Incomplete board refresh')
 }
-export async function scheduleBoards(env){
- await dispatchShards(Math.floor(Date.now()/hour),i=>group(env,i,true))
+export async function scheduleBoards(env,core=[],refreshCore){
+ await dispatchShards(Math.floor(Date.now()/hour),job=>
+  typeof job==='number'?group(env,job,true):refreshCore(env,job),core)
+}
+// Texas listings move between numbered pages. Use the freshest observation
+// per solicitation and agency, independent of shard order. A missing or legacy
+// snapshot cannot establish the unique count for the whole sampled window.
+function reconcileTexas(source,pages){
+ const keys=new Set(),matches=new Map()
+ let identified=0
+ for(const b of pages){
+  if(Array.isArray(b.listingKeys)&&b.listingKeys.length===b.read&&
+     b.listingKeys.every(k=>Array.isArray(k)&&k.length===2&&k.every(v=>typeof v==='string'&&v))){
+   identified++
+   for(const key of b.listingKeys)keys.add(JSON.stringify(key))
+  }
+  for(const item of b.items){
+   const key=JSON.stringify([item.id,item.buyer])
+   const old=matches.get(key)
+   if(!old||b.checked>old.checked||b.checked===old.checked&&b.key<old.key)
+    matches.set(key,{item,checked:b.checked,key:b.key})
+  }
+ }
+ source.items=[...matches.values()].map(x=>x.item)
+ source.pageRows=source.read
+ source.identifiedPages=identified
+ source.uniqueRows=identified===pages.length?keys.size:null
+ if(source.uniqueRows!==null)source.read=source.uniqueRows
 }
 export function combine(boards,now){
  const sources=new Map()
@@ -251,6 +241,10 @@ export function combine(boards,now){
    if(health.retryAt&&(!h.retryAt||health.retryAt>h.retryAt))h.retryAt=health.retryAt
    if(health.condition!==h.condition)h.condition='mixed'
   }
+  // Report actual page outcomes separately from listing volume. An empty
+  // and a nonempty page can both be fresh and successfully monitored.
+  const counts=s.pageConditions??={}
+  counts[health.condition]=(counts[health.condition]||0)+1
   if(b.failure)(s.failuresByPage??=[]).push({key:b.key,...health,diagnostic:b.diagnostic})
   s.pages++
   if(b.attempted&&!b.failure)s.refreshed++
@@ -265,9 +259,11 @@ export function combine(boards,now){
   sources.set(key,s)
  }
  for(const s of sources.values()){
+  if(s.health.condition==='mixed'&&Object.keys(s.pageConditions).every(k=>k==='empty'||k==='current'))s.health.condition='current'
   s.changes.sort((a,b)=>b.at.localeCompare(a.at))
   if(s.key==='gc')s.items.sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
-  s.items=[...new Map(s.items.map(i=>[s.key==='gc'?i.state+'|'+i.id:i.id,i])).values()]
+  if(s.key==='tx')reconcileTexas(s,boards.filter(b=>b.format==='tx'))
+  else s.items=[...new Map(s.items.map(i=>[s.key==='gc'?i.state+'|'+i.id:i.id,i])).values()]
  }
  return [...sources.values()]
 }

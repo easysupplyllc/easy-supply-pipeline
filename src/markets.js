@@ -1,4 +1,4 @@
-import {checkResponse,checkListing} from './feed-health.js'
+import {listingBody} from './feed-health.js'
 import {additions,notices,virginia,vaSite} from "./opportunities.js"
 // Public evidence only. No document text, contacts, supplier quotes, private decisions or input URLs.
 const vocab=[
@@ -157,10 +157,7 @@ export async function collect(feed,at,fetcher=fetch,log){
  const request=feed.key==='fed'?{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','User-Agent':'EasySupplyMarkets/1.0 (+https://easysupply.win/)'},body:JSON.stringify(federalQuery(at))}:{}
  const url=feed.key==='sc'?feed.url+'?c=12-'+eastern(at).slice(0,10):feed.url
  const res=await fetcher(url,{...request,redirect:'manual',signal:AbortSignal.timeout(18000)})
- checkResponse(res)
- const body=await res.text()
- checkListing(body)
- if(body.length>3500000)throw Error('oversize')
+ const body=await listingBody(res,{},3500000)
  const parsed=extract(feed,body,log)
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(parsed)))
  return {...parsed,hash:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''),checked:at}

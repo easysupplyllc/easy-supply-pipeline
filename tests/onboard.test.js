@@ -57,3 +57,25 @@ test('one Civic posting in two categories counts once and distinct IDs survive',
  assert.equal(boards[0].read,2)
  assert.equal(seed.county51139.rows.length,2)
 })
+test('saturate the fixed shard pool without moving a single existing page',async()=>{
+ const {slots,shards}=await import('../src/network.js')
+ const {limits,placeCounty,verifyRotation}=await import('../scripts/rotation.mjs')
+ const pool=slots.slice(),initial=verifyRotation(pool)
+ const expected=Math.floor((limits.perDay-initial.daily)/3)
+ const original=structuredClone(slots)
+ for(let i=0;i<expected;i++){
+  const next=placeCounty(pool)
+  assert.ok(![20,21,24].includes(next.shard))
+  pool.push({...next,format:'civic',url:'https://county'+i+'.example.org/bids.aspx'})
+ }
+ const plan=verifyRotation(pool)
+ assert.equal(plan.daily,limits.perDay)
+ assert.ok(plan.hours.every(x=>x.requests===limits.perHour&&x.load.length===shards))
+ assert.deepEqual(slots,original)
+ assert.throws(()=>placeCounty(pool),/full/)
+ assert.throws(()=>verifyRotation([...pool,{...pool.at(-1),url:'https://overflow.example.org'}]),/budget/)
+ assert.throws(()=>verifyRotation([{...slots[0],every:3}]),/Invalid/)
+ assert.throws(()=>verifyRotation([inputWithShard(0),inputWithShard(1)]),/Uncoordinated/)
+ function inputWithShard(shard){return {shard,slot:1,url:input.url}}
+ assert.throws(()=>verifyRotation(Array.from({length:3},()=>({...inputWithShard(1),format:'ion'}))),/budget/)
+})

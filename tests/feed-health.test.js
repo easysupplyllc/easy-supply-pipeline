@@ -118,9 +118,11 @@ test('only fixed diagnostics survive a bad listing, with page and stage attribut
   new Response('<a href="SourcingEvents.aspx?e=confidential" aria-label="Current Bids">'):
   new Response(text,{headers:{'content-type':'text/html; confidential'}}))
  const [s]=combine([{...ion,...next}],start)
- assert.deepEqual(s.failuresByPage[0].diagnostic,{status:200,page:2,stage:'parser',media:'html',title:'login',bytes:Buffer.byteLength(text)})
+ assert.deepEqual(s.failuresByPage[0].diagnostic,{status:200,page:2,stage:'listing',media:'html',title:'login',bytes:Buffer.byteLength(text)})
  assert.doesNotMatch(JSON.stringify(next),/confidential/)
- assert.equal(next.failure,'layout')
+ assert.equal(next.failure,'login')
+ assert.equal(category(next.failure),'restricted')
+ assert.equal(next.retryAt,later(24))
  const ok=await refresh(b,next,later(8),async()=>new Response('There are no open bid postings at this time.'))
  assert.equal(ok.diagnostic,undefined)
  assert.equal(ok.failure,undefined)
@@ -161,4 +163,93 @@ test('rotating shards bound fanout, serialize shared origins and drain after a s
   assert.deepEqual(seen,new Set(due.map(b=>b.shard)))
   assert.ok(peak>1&&peak<=6)
  }
+})
+test('scheduled markets and shards share the same six lanes, including NYC, SC, and historical feeds',async()=>{
+ const {dispatchShards,dueAt}=await import('../src/network.js')
+ const {scheduledFeeds}=await import('../src/market-store.js')
+ const core=scheduledFeeds(Date.parse(later(10)))
+ assert.equal(core.length,feeds.length)
+ for(let tick=0;tick<8;tick++){
+  const active=new Set(),seen=new Set()
+  let running=0
+  await dispatchShards(tick,async job=>{
+   const tasks=typeof job==='number'?slots.filter(b=>b.shard===job&&dueAt(b,tick)):[job]
+   const origins=new Set(tasks.map(x=>new URL(x.url).hostname))
+   for(const host of origins){assert.ok(!active.has(host),host);active.add(host)}
+   for(const task of tasks){assert.ok(!seen.has(task.key));seen.add(task.key)}
+   assert.ok(++running<=6)
+   await new Promise(resolve=>setTimeout(resolve,1))
+   for(const host of origins)active.delete(host)
+   running--
+  },core)
+  assert.equal(seen.size,core.length+slots.filter(b=>dueAt(b,tick)).length)
+ }
+})
+test('a core 429 stops all scheduled sibling pages even on local write failure',async()=>{
+ const {ReviewLog}=await import('../src/worker.js')
+ const {scheduleBoards,dueAt}=await import('../src/network.js')
+ const {refreshMarket}=await import('../src/market-store.js')
+ const f=feeds.find(f=>f.key==='sc')
+ const objects=new Map(),clock=Date.now,original=globalThis.fetch
+ const env={REVIEW_LOG:{getByName(name){
+  if(!objects.has(name)){
+   const db=new Map(),storage={
+    get:k=>Array.isArray(k)?new Map(k.map(x=>[x,db.get(x)])):db.get(k),
+    put:(k,v)=>{
+     if(k==='market')throw Error('local outage')
+     for(const [key,value] of Object.entries(k))db.set(key,value)
+    }}
+   const obj=new ReviewLog({storage},env)
+   objects.set(name,{db,fetch:(url,opts)=>obj.fetch(new Request(url,opts))})
+  }
+  return objects.get(name)
+ }}}
+ const calls=[]
+ try{
+  Date.now=()=>start
+  globalThis.fetch=async url=>{
+   calls.push(url)
+   return new Response(null,{status:url.includes('scbo.sc.gov')?429:503,headers:url.includes('scbo.sc.gov')?{'retry-after':'86400'}:{}})
+  }
+  await assert.rejects(scheduleBoards(env,[f],refreshMarket),e=>e.errors?.[0].message==='local outage')
+  assert.equal(calls.filter(u=>u.includes('scbo.sc.gov')).length,1)
+  assert.ok(calls.some(u=>u.includes('txsmartbuy')))
+  const siblings=slots.filter(b=>b.format==='scmore'&&dueAt(b,Math.floor(start/3600000)))
+  assert.equal(siblings.length,2)
+  for(const b of siblings){
+   const value=objects.get('notice-batches-v2-'+b.shard).db.get('board:'+b.key)
+   assert.equal(value.retryAt,later(24))
+   assert.equal(value.attempted,null)
+   assert.equal(value.failure,'host cooldown')
+   assert.equal(value.checked,b.checked)
+  }
+ }finally{globalThis.fetch=original;Date.now=clock}
+})
+test('core rejects partial and oversized listings without replacing the prior directory or data',async()=>{
+ const f=feeds.find(f=>f.key==='ny')
+ const db=new Map([['market',{current:{hash:'prior',checked:at}}],['directory',{checked:at}]])
+ const storage={get:k=>db.get(k),put:(k,v)=>db.set(k,v)}
+ let cancelled=false
+ for(const [body,status,reason,h] of [['[]',206,'HTTP 206',1],[new ReadableStream({
+  pull(c){c.enqueue(new Uint8Array(750000))},cancel(){cancelled=true}
+ }),200,'large',3]]){
+  const result=await runFeed(storage,f,later(h),async()=>new Response(body,{status}))
+  assert.equal(result.reason,reason)
+  assert.equal(result.current.hash,'prior')
+  assert.equal(db.get('directory').checked,at)
+ }
+ assert.ok(cancelled)
+})
+test('page freshness is independent of listing counts and initial or stale pages remain visible',()=>{
+ const pair=slots.filter(b=>b.format==='tx').slice(0,2).map((b,i)=>({...b,read:i,checked:at,attempted:at}))
+ const [fresh]=combine(pair,start)
+ assert.deepEqual(fresh.pageConditions,{current:1,empty:1})
+ assert.equal(fresh.health.condition,'current')
+ delete pair[1].attempted
+ const [mixed]=combine(pair,start)
+ assert.equal(mixed.health.condition,'mixed')
+ assert.equal(mixed.refreshed,1)
+ assert.deepEqual(mixed.pageConditions,{empty:1,initial:1})
+ pair[1].checked=later(-12)
+ assert.equal(combine(pair,start)[0].pageConditions.stale,1)
 })

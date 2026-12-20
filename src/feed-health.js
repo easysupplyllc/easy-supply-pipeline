@@ -6,11 +6,51 @@ export function checkResponse(res){
 export function checkListing(body){
  if(/<title[^>]*>\s*(?:just a moment|access denied|attention required|verify you are human|robot check)|\/cdn-cgi\/challenge-platform\/[^"' ]*orchestrate|id=["']challenge-form["']/i.test(body.slice(0,65536)))throw Error('challenge')
 }
+// Bound decoded response bytes even without Content-Length (chunked or compressed).
+// Only fixed diagnostics leave the fetch path. Never store titles, headers or body text.
+export async function listingBody(res,info={},byteLimit=2200000){
+ info.status=res.status
+ const type=(res.headers.get('content-type')||'').split(';')[0].trim().toLowerCase()
+ info.media=({'text/html':'html','application/json':'json','text/plain':'text','application/xhtml+xml':'html'})[type]
+ if(!['html','json','text'].includes(info.media))info.media=type?'other':'unknown'
+ info.stage='headers'
+ if(res.status!==200||+res.headers.get('content-length')>byteLimit){
+  await res.body?.cancel().catch(()=>{})
+  checkResponse(res)
+  throw Error(res.status===200?'large':'HTTP '+res.status)
+ }
+ info.stage='body'
+ info.bytes=0
+ const reader=res.body?.getReader(),decoder=new TextDecoder()
+ let body=''
+ if(reader)try{
+  while(true){
+   const {done,value}=await reader.read()
+   if(done)break
+   if(info.bytes+value.byteLength>byteLimit){
+    info.overLimit=true
+    await reader.cancel().catch(()=>{})
+    throw Error('large')
+   }
+   info.bytes+=value.byteLength
+   body+=decoder.decode(value,{stream:true})
+  }
+  body+=decoder.decode()
+ }finally{reader.releaseLock()}
+ info.stage='listing'
+ const title=body.slice(0,65536).match(/<title[^>]*>([^<]{1,300})<\/title>/i)?.[1]?.trim()
+ info.title=!title?'none':/^bid postings\b/i.test(title)?'postings':
+  /^(?:sign in|log ?in|public login)\b/i.test(title)?'login':
+  /^(?:error|page not found|service unavailable)\b/i.test(title)?'error':'other'
+ checkListing(body)
+ if(info.title==='login')throw Error('login')
+ return body
+}
 export function category(error){
  if(!error)return null
  if(error==='host cooldown')return 'deferred'
  if(error==='HTTP 429')return 'rate_limit'
- if(error==='HTTP 403'||error==='HTTP 401')return 'restricted'
+ if(error==='login'||error==='HTTP 403'||error==='HTTP 401')return 'restricted'
  if(error==='challenge')return error
  if(/^(?:layout|coverage|shape|duplicates|SyntaxError|incomplete SCBO listing)$/.test(error))return 'layout'
  if(/^(?:large|oversize|size|capacity)$/.test(error))return 'capacity'
@@ -57,9 +97,10 @@ export function coreHealth(f,state,base,now,maxAge,hourly){
 // The coordinator stores no URLs, response bodies, decisions or customer data.
 const shared=new Set(['www.txsmartbuy.gov','scbo.sc.gov','data.cityofnewyork.us',
  'www.governmentcontracts.us','data.montgomerycountymd.gov','data.austintexas.gov','city.milwaukee.gov'])
+export const coordinated=host=>shared.has(host)
 export function hostGate(env,url){
  const host=new URL(url).hostname
- if(!shared.has(host)||!env?.REVIEW_LOG)return null
+ if(!coordinated(host)||!env?.REVIEW_LOG)return null
  const stub=env.REVIEW_LOG.getByName('notice-hold-v1-'+host)
  return async state=>{
   const options=state?{method:'POST',body:JSON.stringify({retryAt:state.retryAt||null,manualHold:!!state.manualHold})}:{method:'GET'}

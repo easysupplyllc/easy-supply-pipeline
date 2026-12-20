@@ -13,6 +13,9 @@ const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/p
 export function parseBoard(b,html,all=false,log){
  const raw=[]
  const seenCivic=new Set()
+ // Keep the minimum public identity needed to reconcile pages scanned
+ // at different hours. Do not store page content or tracking parameters.
+ const listingKeys=b.format==='tx'?[]:null
  const rows=new Map()
  let count=0
  function add(id,label,due,link,buyer,posted,rev,close,state){
@@ -38,7 +41,8 @@ export function parseBoard(b,html,all=false,log){
   count++
   if(b.format==='gc'&&rows.has(code))return
   if(log)raw.push(item)
-  if(all||groups.length)rows.set(code,item)
+  if(listingKeys)listingKeys.push([code,item.buyer])
+  if(all||groups.length)rows.set(listingKeys?JSON.stringify([code,item.buyer]):code,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
  else if(b.format==='vt'){
@@ -148,5 +152,5 @@ export function parseBoard(b,html,all=false,log){
  }
  if(!count&&!['civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
- return {read:count,items:[...rows.values()]}
+ return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys}:{})}
 }

@@ -75,17 +75,19 @@ export async function runFeed(storage,f,now,fetcher=fetch,retry=false,env){
   if(changed)await storage.put('prior',prior)
   if(listing)await storage.put('directory',listing)
  }catch(e){
-  const reason=/^(?:HTTP [1-5]\d{2}|challenge|coverage|size|oversize|duplicates|shape|incomplete SCBO listing)$/.test(e.message)?e.message:['TimeoutError','TypeError','SyntaxError'].includes(e.name)?e.name:'network'
+  const reason=/^(?:HTTP [1-5]\d{2}|login|large|challenge|coverage|size|oversize|duplicates|shape|incomplete SCBO listing)$/.test(e.message)?e.message:['TimeoutError','TypeError','SyntaxError'].includes(e.name)?e.name:'network'
   result={...prev,failure:true,reason,attempted:now,...cooldown(reason,prev,now,e.retry)}
  }
- await storage.put('market',result)
- if(gate&&hostFailure(result.reason,result,Date.parse(now)))await gate(result)
+ // Publish the shared pause even when local snapshot persistence fails.
+ try{
+  if(gate&&hostFailure(result.reason,result,Date.parse(now)))await gate(result)
+ }finally{await storage.put('market',result)}
  return result
 }
 export async function marketObject(req,storage,env){
  const f=feeds.find(f=>'/'+f.key===new URL(req.url).pathname)
  if(!f)return new Response('Unknown feed',{status:404})
- const now=new Date().toISOString()
+ const now=new Date(Date.now()).toISOString()
  if(new URL(req.url).search==='?directory')return Response.json(await storage.get('directory')||null)
  const state=req.method==='POST'?await runFeed(storage,f,now,fetch,false,env):await storage.get('market')
  const data=publicFeed(f,state,now)
@@ -98,20 +100,19 @@ async function read(env,f,refresh,work=false){
  if(!res.ok)throw Error('feed offline')
  return res.json()
 }
-export async function tick(env,stamp){
- // Notices hourly. Other feeds twice daily.
+export function scheduledFeeds(stamp){
  const hour=new Date(stamp).getUTCHours()
- const jobs=feeds.filter(f=>notices(f)||hour===10||hour===19||stamp-Date.parse(baseline[f.key].checked)<3*interval)
- const results=await Promise.allSettled(jobs.map(f=>read(env,f,true)))
- for(const [i,r] of results.entries()){
-  if(r.status==='rejected'||r.value.status==='failed')console.warn('Market check incomplete',jobs[i].key)
- }
+ return feeds.filter(f=>notices(f)||hour===10||hour===19||stamp-Date.parse(baseline[f.key].checked)<3*interval)
+}
+export async function refreshMarket(env,f){
+ const result=await read(env,f,true)
+ if(result.status==='failed')console.warn('Market check incomplete',f.key)
 }
 export async function markets(path,env){
  const key=path.split('/')[3]
  const wanted=key?feeds.filter(f=>f.key===key):feeds
  if(!wanted.length||path!==(key?'/api/markets/'+key:'/api/markets'))return new Response('Not found',{status:404})
- const now=new Date().toISOString()
+ const now=new Date(Date.now()).toISOString()
  const sources=await Promise.all(wanted.map(async f=>{
   try{return await read(env,f,false)}catch{return {...publicFeed(f,null,now),status:'offline'}}
  }))

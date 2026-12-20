@@ -6,7 +6,7 @@ import {work} from './work.js'
 import {documentObject,releaseHold,watch} from './market-watch.js'
 import {createRemoteJWKSet,jwtVerify} from 'jose'
 import {feeds} from './markets.js'
-import {markets,marketObject,runFeed,tick} from './market-store.js'
+import {markets,marketObject,runFeed,scheduledFeeds,refreshMarket} from './market-store.js'
 import {snapshot,index,byId} from './pipeline.js'
 const tag='W/"pipeline-'+snapshot.version+'-3"'
 function data(req,path){
@@ -135,7 +135,7 @@ async function user(req,env){
  if(env.ALLOWED_EMAILS.toLowerCase().split(',').map(x=>x.trim()).includes(email))return email
 }
 export default {
- scheduled(event,env,ctx){ctx.waitUntil(scheduleBoards(env));ctx.waitUntil(tick(env,event.scheduledTime));ctx.waitUntil(watch(env,true))},
+ scheduled(event,env,ctx){ctx.waitUntil(scheduleBoards(env,scheduledFeeds(event.scheduledTime),refreshMarket));ctx.waitUntil(watch(env,true))},
  async fetch(req,env){
   const u=new URL(req.url),who=await user(req,env).catch(()=>null)
   if(!who)return new Response('Private workspace · Cloudflare Access required',{status:403,headers:{'Cache-Control':'no-store'}})
