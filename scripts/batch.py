@@ -1,5 +1,5 @@
 """Private queue retrieval. python scripts/batch.py /tmp/private-dir < work-all.json
-Only configured public JAGGAER, IonWave and NY OGS notices. Review all results manually.
+Only configured public JAGGAER, IonWave, MCPS and NY OGS notices. Review all results manually.
 A NY OGS budget stop permits one later pass after cooldown within three hours.
 For each carried file, verify the current issuer alias and bytes independently.
 Only then supply verifiedContinuation in issuer.json with receipt (resumedFrom)
@@ -10,7 +10,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-import retrieve, ogs
+import retrieve, ogs, mcps
 
 config = {b['key']: b for b in json.loads((Path(__file__).resolve().parents[1]/'src/platform-pages.json').read_text())}
 digest = lambda b: hashlib.sha256(b).hexdigest()
@@ -26,6 +26,9 @@ def route(job):
         return
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._ /-]{0,79}',code):
         return
+    if (job.get('feed')=='mdmcps' and b['format']=='mcps' and b['url']==mcps.site+'Bids'
+            and mcps.accepts(page,code) and re.fullmatch('[0-9]{4}-[0-9]{2}-[0-9]{2}',job.get('due') or '')):
+        return 'mcps'
     if b['format']=='jaggaer' and b['url']==page and urlsplit(page).hostname==retrieve.JAG:
         return 'jaggaer'
     origin=urlsplit(b['url']).hostname
@@ -138,12 +141,17 @@ class Batch:
     def fetch_event(self,j,kind,folder,receipt):
         code,page=j['id'],j['href']
         if page not in self.pages:
-            if kind=='nyogs' and ogs.accepts(page,code):
+            if kind in ('nyogs','mcps'):
                 self.pages[page]=self.get(page).decode('utf8')
             else:
                 self.pages[page]=retrieve.read(page,self.get).decode('utf8','replace')
         html=self.pages[page]
-        if kind=='nyogs':
+        if kind=='mcps':
+            inventory=mcps.inventory(page,code,j['due'],html)
+            rows=inventory['references']
+            receipt.update({k:inventory[k] for k in ('listingHash','marketplace','issuerLocal')})
+            links={r['locator']:r['id'] for r in rows}
+        elif kind=='nyogs':
             rows=ogs.inventory(page,code,html)
             receipt['listingHash']=digest(html.encode())
             previous=continuation(folder,receipt,rows)
@@ -172,6 +180,14 @@ class Batch:
             return path
 
         for n,(url,label) in enumerate(links.items(),1):
+            if kind=='mcps':
+                row=rows[n-1]
+                data=retrieve.read(url,self.get)
+                if retrieve.format_of(data)!=url.rsplit('.',1)[-1].lower():
+                    raise ValueError('attachment type changed')
+                record(data,('Revision reference ' if row['revised'] else 'Document ')+str(n))
+                receipt['documents'][-1]['sourceId']=row['id']
+                continue
             if kind=='nyogs':
                 row=rows[n-1]
                 old=previous.get(row['id'])
@@ -194,6 +210,14 @@ class Batch:
                     prefix='Revision reference ' if re.search(r'addend|amend|revis',title,re.I) else 'Attachment '
                     record(retrieve.read_child(link,event,self.get),prefix+str(k),(path.name,number))
 
+        if kind=='mcps':
+            # Reconcile the issuer table again after the last attachment. No
+            # auto-signoff of marketplace status, terms or supersession.
+            if mcps.inventory(page,code,j['due'],self.get(page).decode('utf8'))!=inventory:
+                raise ValueError('listing changed during retrieval')
+            receipt['suggestedInventory']=dict(inventory,code=code,page=page,event=receipt['event'],
+                key=j['key'],inventoryChecked=False,marketplaceChecked=False,
+                references=[dict(row,sha256=d['sha256']) for row,d in zip(rows,receipt['documents'],strict=True)])
         if kind=='nyogs':
             if previous and digest(self.get(page))!=receipt['listingHash']:
                 raise ValueError('listing changed during retrieval')
@@ -258,7 +282,7 @@ class Batch:
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('root',type=Path)
-    parser.add_argument('--only',choices=['jaggaer','ion','nyogs'])
+    parser.add_argument('--only',choices=['jaggaer','ion','nyogs','mcps'])
     parser.add_argument('--limit',type=int,choices=range(1,7),default=3)
     args=parser.parse_args()
     os.umask(0o077)

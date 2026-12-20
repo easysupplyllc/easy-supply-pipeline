@@ -26,6 +26,14 @@ def matrix(folder,issuer):
         blockers.append('withdrawn' if issuer.get('status')=='withdrawn' else 'verify status')
     if issuer.get('inventoryChecked') is not True or not valid_hash(issuer.get('listingHash')):
         blockers.append('verify issuer inventory')
+    if 'marketplace' in manifest:
+        if issuer.get('marketplace')!=manifest['marketplace'] or issuer.get('marketplaceChecked') is not True:
+            blockers.append('verify marketplace addenda')
+        if issuer.get('issuerLocal')!=manifest['issuerLocal']:
+            blockers.append('verify issuer deadline')
+        expected={r['id']:r['locator'] for r in manifest['suggestedInventory']['references']}
+        if {r['id']:r.get('locator') for r in issuer.get('references',[])}!=expected:
+            blockers.append('verify issuer file links')
     if manifest.get('loginNotice'):
         blockers.append('review restricted inventory')
     bound={}
