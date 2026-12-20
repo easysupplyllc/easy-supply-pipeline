@@ -99,6 +99,12 @@ function check(c,option){
       .some(h=>!hash(h)||h===e.quoteHash||c.matrix.rows.some(r=>r.sha256===h))))
    return 'verify storage evidence'
  }
+ if(Object.hasOwn(c,'handlingTreatment')||Object.hasOwn(plan.cashFlow??{},'handling')){
+  const terms=plan.cashFlow?.handling
+  if(c.handlingTreatment!=='incremental per lot movement'||!Array.isArray(terms)||terms.length>24||
+     terms.some(d=>!hash(d?.hash)||d.hash===e.quoteHash||c.matrix.rows.some(r=>r.sha256===d.hash)))
+   return 'verify handling evidence'
+ }
  if(plan.cashFlow?.facility){
   const f=plan.cashFlow.facility
   if(f.borrower!==c.bidder)return 'verify borrower'
@@ -172,6 +178,7 @@ export function compareLocal(folder,input){
     proofs.push(term.hash)
     if(term.settlement)proofs.push(term.settlement.hash)
    }
+   for(const term of plan.cashFlow?.handling??[])proofs.push(term.hash)
    const facility=plan.cashFlow?.facility
    if(facility)proofs.push(facility.hash)
    if(lstatSync(dir).isDirectory()&&proofs.every(expected=>hash(expected)&&

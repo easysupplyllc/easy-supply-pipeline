@@ -235,6 +235,14 @@ test('private review binds recomputed issuer, cached originals and each alternat
  write('quotes/'+sha('calendar A'),'changed')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write('quotes/'+sha('calendar A'),'calendar A')
+ capital.handlingTreatment='incremental per lot movement'
+ handled(multiple)
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
+ for(const v of ['handling 0','handling 1'])write('quotes/'+sha(v),v)
+ assert.equal(localLots().modeled.length,1)
+ write('quotes/'+sha('handling 1'),'other')
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
+ write('quotes/'+sha('handling 1'),'handling 1')
  write('quotes/'+sha('original 0'),'substituted')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write(partner,'changed')
@@ -777,4 +785,126 @@ test('periodic schedules require independent current evidence and complete order
  const o=periodic(),approved=reviewed(o,storageContext)
  o.scenario.plan.cashFlow.storage[0].settlement.periods[0].payOn='2027-01-11'
  assert.equal(compareOptions([approved],storageContext).unranked[0].status,'renew review')
+})
+
+function handled(o=periodic()){
+ const f=o.scenario.plan.cashFlow
+ for(const l of o.scenario.line.domestic.lots)l.source.handlingExcluded=true
+ f.handling=f.inventory.map((w,i)=>({lot:w.lot,inventoryHash:w.hash,quoteHash:w.quoteHash,
+  currency:'USD',basis:'per lot on receipt and per lot per shipment, paid on movement',
+  incrementalOnly:true,separateMinutes:true,validThrough:f.until,
+  receiving:{fixedCents:50,eachCents:i?0:1,minutes:5,verified:true,evidence:'receiving desk'},
+  shipping:{fixedCents:75,eachCents:i?1:0,minutes:10,verified:true,evidence:'dispatch rate'},
+  verified:true,evidence:'separate warehouse work',hash:createHash('sha256').update('handling '+i).digest('hex')}))
+ for(const outcome of f.outcomes)for(const r of outcome.releases)
+  r.shipment={release:r.id,id:'move-'+r.id,on:r.on,units:r.units,verified:true,evidence:'separate shipment'}
+ return o
+}
+const movingContext={...storageContext,handlingTreatment:'incremental per lot movement'}
+const moveReview=o=>compareOptions([reviewed(o,movingContext)],movingContext)
+test('receiving includes MOQ overhang, dispatch follows shipped units only, no charge for unbought stock',()=>{
+ const [a]=rent(periodic()).modeled,[b]=moveReview(handled()).modeled
+ assert.equal(a.handlingTreatment,'not separately estimated')
+ assert.deepEqual(b.outcomes.map(r=>[r.receivingCents,r.shippingCents,r.handlingMinutes]),
+  [[0,0,0],[1320,1350,30],[1270,75,15]])
+ for(const [i,r] of b.outcomes.entries()){
+  const prior=a.outcomes[i]
+  assert.equal(r.netCents,prior.netCents-r.handlingCents)
+  assert.equal(r.minutes,prior.minutes+r.handlingMinutes)
+  assert.equal(r.inventoryEachDays,prior.inventoryEachDays)
+  assert.equal(r.coversHalfMargin,false)
+ }
+ const [,win,partial]=b.outcomes
+ assert.equal(win.collectionLessCostsCents,42100-21000-2670-160-222-100)
+ assert.equal(partial.collectionLessCostsCents,-10000-1345-160-100-100)
+ assert.equal(win.timeline.find(e=>e.on==='2027-01-05').outCents,1345)
+ assert.equal(win.timeline.find(e=>e.on==='2027-01-14').outCents,50)
+ assert.equal(win.peakCents,a.outcomes[1].peakCents+2670)
+ assert.ok(b.conservativeCentsPerHour<a.conservativeCentsPerHour)
+ assert.doesNotMatch(JSON.stringify(b),/dispatch rate|separate shipment|quoteHash|move-first|receiving desk/)
+ const o=handled()
+ o.scenario.plan.availableCents=win.peakCents-1
+ assert.equal(moveReview(o).unranked[0].status,'cash shortfall')
+})
+test('two shipments from one lot accrue two fixed dispatch fees and just one receipt',()=>{
+ const o=handled(),w=o.scenario.plan.cashFlow.outcomes[1]
+ const a=w.releases[0],b=structuredClone(a)
+ a.shipment.units=a.units=a.allocations[0].units=25
+ b.shipment.units=b.units=b.allocations[0].units=25
+ b.id=b.shipment.release='other'
+ b.shipment.id='move-other'
+ a.receipts=[{...a.receipts[0],cents:10525}]
+ b.receipts=[{...b.receipts[1],cents:10525}]
+ w.releases.push(b)
+ const win=moveReview(o).modeled[0].outcomes[1]
+ assert.deepEqual([win.receivingCents,win.shippingCents,win.handlingMinutes],[1320,1425,40])
+ b.shipment.id='MOVE-FIRST'
+ assert.equal(moveReview(o).modeled.length,0)
+})
+test('reject mixed or overlapping handling costs, unverified movements, missing terms and stale bytes',()=>{
+ assert.equal(rent(handled()).modeled.length,0)
+ assert.equal(moveReview(periodic()).modeled.length,0)
+ for(const edit of [
+  a=>a.verified=false,a=>a.incrementalOnly=false,a=>delete a.separateMinutes,a=>a.validThrough='2027-02-03',
+  a=>a.receiving.minutes=-1,a=>a.shipping.verified=false,a=>a.shipping.fixedCents=0,a=>a.shipping.evidence='',
+  a=>a.receiving.eachCents=Number.MAX_SAFE_INTEGER,a=>a.currency='CAD',a=>a.basis='per unit',
+  (a,b)=>a.lot=b.lot,(a,b)=>a.hash=b.hash,(a,b)=>a.inventoryHash=b.inventoryHash,(a,b)=>a.quoteHash=b.quoteHash,
+  (a,b,f)=>f.handling.pop(),(a,b,f)=>a.hash=f.storage[0].settlement.hash,(a,b,f)=>a.hash=f.disposal[0].hash,
+  (a,b,f)=>f.outcomes[1].handlingCents=1,(a,b,f,r)=>r.handlingMinutes=0,(a,b,f,r)=>delete r.shipment,
+  (a,b,f,r)=>r.shipment.on=f.until,(a,b,f,r)=>r.shipment.release='second',(a,b,f,r)=>r.shipment.units++,
+  (a,b,f,r,o)=>a.hash=o.evidence.quoteHash,(a,b,f,r,o)=>o.scenario.line.domestic.lots[0].source.handlingExcluded=false,
+  (a,b,f,r,o)=>o.scenario.line.domestic.lots[1].quote.handlingCents=1]){
+  const o=handled(),f=o.scenario.plan.cashFlow
+  edit(...f.handling,f,f.outcomes[1].releases[0],o)
+  assert.equal(moveReview(o).modeled.length,0,String(edit))
+ }
+ const o=handled(),approved=reviewed(o,movingContext)
+ o.scenario.plan.cashFlow.handling[0].shipping.fixedCents++
+ assert.equal(compareOptions([approved],movingContext).unranked[0].status,'renew review')
+})
+test('receipt without a shipment incurs inbound labor and fees, no phantom revenue or outbound movement',()=>{
+ const o=handled(),w=o.scenario.plan.cashFlow.outcomes[2]
+ w.releases=[]
+ const partial=moveReview(o).modeled[0].outcomes[2]
+ assert.equal(partial.receivingCents,1270)
+ assert.equal(partial.shippingCents,0)
+ assert.equal(partial.handlingMinutes,5)
+ assert.equal(partial.disposedEach,1220)
+ assert.equal(partial.collectedCents,0)
+ assert.equal(partial.coversHalfMargin,false)
+})
+test('a split shipment uses each participating lot tariff and the cash margin threshold is inclusive',()=>{
+ const o=handled(),f=o.scenario.plan.cashFlow,w=f.outcomes[1]
+ const [a,b]=w.releases
+ // Both lots eligible on the same day. Two shipments, each from both lots.
+ o.scenario.plan.availableCents=30000
+ f.inventory[0].through=f.inventory[0].expires='2027-01-15'
+ f.disposal[0].expires='2027-01-15'
+ f.disposal[0].on='2027-01-16'
+ f.disposal[0].validThrough=f.until
+ a.shipment.on=a.on=b.on
+ a.receipts=[{...a.receipts[1],cents:21050}]
+ for(const r of w.releases)r.allocations=[{lot:'A',units:25},{lot:'B',units:25}]
+ const win=moveReview(o).modeled[0].outcomes[1]
+ assert.equal(win.shippingCents,1500)
+ assert.equal(win.handlingMinutes,50)
+ const cost=win.collectedCents-win.collectionLessCostsCents
+ const delta=cost-21050
+ const lot=o.scenario.line.domestic.lots[0]
+ const reduction=Math.ceil(delta/20)
+ lot.quote.packCents-=reduction
+ w.payments[0].cents-=20*reduction
+ f.outcomes[2].payments[0].cents=w.payments[0].cents
+ f.handling[0].receiving.fixedCents+=20*reduction-delta
+ const result=moveReview(o).modeled[0].outcomes[1]
+ assert.equal(result.collectionLessCostsCents,21050)
+ assert.equal(result.coversHalfMargin,true)
+ f.handling[0].receiving.fixedCents++
+ assert.equal(moveReview(o).modeled[0].outcomes[1].coversHalfMargin,false)
+})
+test('unpriced overnight carry or expired stock cannot clear the margin screen',()=>{
+ for(const [o,c] of [[handled(removal()),disposalContext],[handled(stored(perishable())),{...horizon,storageTreatment:storageContext.storageTreatment}]]){
+  const x=rent(o,{...c,handlingTreatment:movingContext.handlingTreatment})
+  assert.equal(x.modeled[0].outcomes[1].coversHalfMargin,null)
+ }
 })

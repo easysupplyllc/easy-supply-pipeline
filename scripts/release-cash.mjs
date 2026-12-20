@@ -218,11 +218,69 @@ function warehouse(o,selected,windows,terms,storage,expense){
  }
  return {cents,eachDays}
 }
-function outcome(o,{line,plan,basis,flow,windows,terms,storage}){
+// One receipt per purchased lot. Each release must represent exactly one
+// independently identified shipment. Fixed outbound charges apply once per
+// participating lot, never per buyer pack or to disposal. Same-day USD only.
+// No inference from freight, no pooling, no unverified zero-priced services.
+function movementTerms(flow,windows,line,plan){
+ requireInput(!['handlingCents','handlingMinutes','receivingCents','shippingCents'].some(k=>Object.hasOwn(flow,k)))
+ if(!Object.hasOwn(flow,'handling')){
+  requireInput(!line[plan.route].lots?.some(l=>l.source?.handlingExcluded===true))
+  return
+ }
+ requireInput(windows&&Array.isArray(flow.handling)&&flow.handling.length===windows.size)
+ const q=line[plan.route],rates=new Map()
+ // Review the delivered quote independently of the warehouse tariff.
+ requireInput(q.lots.every(l=>l.source.handlingExcluded===true&&
+  !Object.hasOwn(l.quote,'handling')&&!Object.hasOwn(l.quote,'handlingCents')))
+ const used=new Set([flow.facility?.hash,...q.lots.map(l=>l.source.hash),
+  ...(q.supplierLimits??[]).map(c=>c.hash),...flow.inventory.map(i=>i.hash),
+  ...(flow.disposal??[]).map(d=>d.hash),...(flow.storage??[]).flatMap(s=>[s.hash,s.settlement?.hash])])
+ for(const t of flow.handling){
+  const w=windows.get(t.lot)
+  requireInput(w&&!rates.has(t.lot)&&supported(t)&&
+   Object.keys(t).every(k=>['lot','inventoryHash','quoteHash','currency','basis','receiving','shipping',
+    'incrementalOnly','separateMinutes','hash','verified','evidence','validThrough'].includes(k))&&
+   t.inventoryHash===w.hash&&t.quoteHash===w.quoteHash&&t.currency==='USD'&&
+   t.basis==='per lot on receipt and per lot per shipment, paid on movement'&&
+   t.incrementalOnly===true&&t.separateMinutes===true&&day(t.validThrough)&&t.validThrough>=flow.until&&
+   typeof t.hash==='string'&&/^[a-f0-9]{64}$/.test(t.hash)&&!used.has(t.hash))
+  for(const fee of [t.receiving,t.shipping]){
+   requireInput(supported(fee)&&Object.keys(fee).every(k=>['fixedCents','eachCents','minutes','verified','evidence'].includes(k))&&
+    uint(fee.fixedCents)&&uint(fee.eachCents)&&uint(fee.minutes)&&
+    (fee.fixedCents>0||fee.eachCents>0))
+  }
+  used.add(t.hash)
+  rates.set(t.lot,t)
+ }
+ return rates
+}
+function movements(o,selected,windows,rates,expense){
+ let receivingCents=0,shippingCents=0,handlingMinutes=0
+ const shipped=new Map()
+ function apply(fee,at,each){
+  const cents=sum(fee.fixedCents,checked(BigInt(fee.eachCents)*BigInt(each)))
+  expense(at,cents)
+  handlingMinutes=sum(handlingMinutes,fee.minutes)
+  return cents
+ }
+ for(const [id,lot] of selected)
+  receivingCents=sum(receivingCents,apply(rates.get(id).receiving,lot.stockOn,lot.each))
+ for(const r of o.releases)for(const a of r.allocations){
+  const each=checked(BigInt(a.units)*BigInt(windows.get(a.lot).buyerPack))
+  shipped.set(a.lot,sum(shipped.get(a.lot)??0,each))
+  shippingCents=sum(shippingCents,apply(rates.get(a.lot).shipping,r.on,each))
+ }
+ for(const [id,lot] of selected)requireInput((shipped.get(id)??0)===lot.each-lot.left)
+ return {receivingCents,shippingCents,handlingCents:sum(receivingCents,shippingCents),handlingMinutes}
+}
+function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
+ const noOverride=x=>!['handling','handlingCents','handlingMinutes','receivingCents','shippingCents'].some(k=>Object.hasOwn(x,k))
  requireInput(!Object.hasOwn(o,'settlement')&&!Object.hasOwn(o,'storage')&&!Object.hasOwn(o,'storageCents'))
  requireInput(!Object.hasOwn(o,'disposal')&&!Object.hasOwn(o,'disposalCents'))
  requireInput(supported(o)&&uint(o.bps)&&o.bps>0&&o.bps<=10000&&uint(o.extraMinutes)&&
   (basis.lots?bounded(o.purchases)&&!('purchase' in o):typeof o.purchase==='boolean'&&!('purchases' in o))&&bounded(o.releases)&&bounded(o.payments)&&bounded(o.finance))
+ requireInput(noOverride(o)&&noOverride(plan)&&o.payments.every(noOverride)&&o.finance.every(noOverride))
  const events=new Map()
  function event(at){
   requireInput(day(at)&&at>=line.asOf&&at<=flow.until)
@@ -269,8 +327,17 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage}){
  const {principal,interest}=funding(o,flow,event,expense)
  financing=sum(financing,interest)
  requireInput(uint(o.financeCents)&&o.financeCents===financing)
- const ids=new Set()
+ const ids=new Set(),shipments=new Set()
  for(const r of o.releases){
+  requireInput(noOverride(r)&&Object.hasOwn(r,'shipment')===!!rates)
+  if(rates){
+   const s=r.shipment
+   requireInput(supported(s)&&typeof s.id==='string'&&s.id.trim()===s.id&&s.id.length>0&&
+    !shipments.has(s.id.toLowerCase())&&s.release===r.id&&s.on===r.on&&s.units===r.units&&
+    Object.keys(s).every(k=>['id','release','on','units','evidence','verified'].includes(k))&&
+    bounded(r.allocations)&&r.allocations.every(a=>Object.keys(a).every(k=>k==='lot'||k==='units')))
+   shipments.add(s.id.toLowerCase())
+  }
   requireInput(selected.size&&supported(r)&&typeof r.id==='string'&&r.id.trim()&&!ids.has(r.id)&&
    uint(r.units)&&r.units>0&&r.on<=line.requiredBy&&bounded(r.receipts)&&uint(r.unpaidCents))
   allocate(r,selected,windows)
@@ -290,6 +357,7 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage}){
   missed=sum(missed,r.unpaidCents)
   collected=sum(collected,paid)
  }
+ const charges=rates&&movements(o,selected,windows,rates,expense)
  const bill=storage&&warehouse(o,selected,windows,terms,storage,expense)
  let disposed=0,fees=0,handling=0
  if(terms)for(const [id,d] of terms){
@@ -341,6 +409,17 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage}){
   if(terms)Object.assign(inventory,{disposedEach:disposed,disposalCents:fees,disposalMinutes:handling})
   Object.assign(inventory,{expiredEach:expired,ineligibleEach:unavailable})
  }
+ if(charges){
+  // Conservative scenario check on collected cash, not recognized revenue.
+  // Include all selected purchases and incremental warehouse/return costs.
+  let cost=sum(charges.handlingCents,sum(fees,bill?.cents??0))
+  for(const p of o.payments)cost=sum(cost,p.cents)
+  if(units)cost=sum(cost,plan.returnLossCents)
+  Object.assign(inventory,charges,{collectionLessCostsCents:sum(collected,-cost),
+   coversHalfMargin:(!bill&&carry>0n)||inventory.expiredEach>0?null:
+    collected>0&&cost<=Math.floor(collected/2)})
+  handling=sum(handling,charges.handlingMinutes)
+ }
  const minutes=sum(sum(plan.pursuitMinutes,units?plan.fulfillmentMinutes:0),sum(o.extraMinutes,handling))
  return {bps:o.bps,units,drawnCents:principal,interestCents:interest,collectedCents:collected,unpaidCents:missed,financeCents:financing,minutes,
   remainingEach:stock,...inventory,inventoryEachDays:checked(carry),exposureCentDays:checked(exposure),
@@ -360,9 +439,11 @@ export function releaseCash({line,plan,basis}){
   const windows=eligibility(line,plan,basis,flow)
   const terms=disposalTerms(flow,windows,line,plan)
   const storage=storageTerms(flow,windows,line,plan)
-  const outcomes=flow.outcomes.map(o=>outcome(o,{line,plan,basis,flow,windows,terms,storage}))
+  const rates=movementTerms(flow,windows,line,plan)
+  const outcomes=flow.outcomes.map(o=>outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}))
   requireInput(outcomes.reduce((s,o)=>s+o.bps,0)===10000)
   const result={route:plan.route,path:plan.path,until:flow.until,outcomes,cashAtRiskCents:Math.max(...outcomes.map(o=>o.peakCents))}
+  if(windows)result.handlingTreatment=rates?'incremental per lot movement':'not separately estimated'
   if(storage)result.storageTreatment='priced overnight per lot'
   if(windows)result.expiryTreatment=terms?'priced removal':'held without disposal estimate'
   if(outcomes.some(o=>o.shortOn))return {...result,status:'cash shortfall'}
