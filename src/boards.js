@@ -21,6 +21,8 @@ const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/p
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(b.fips==='13261'&&b.url==='https://www.sumtercountyga.us/bids.aspx'&&b.name==='Sumter County, GA')
+  return title==='bid postings • sumter county • civicengage'&&/Americus, GA 31709\b/.test(html)
  if(b.fips==='19013'&&b.url==='https://www.blackhawkcounty.iowa.gov/Bids.aspx'&&b.name==='Black Hawk County, IA')
   return title==='bid postings • black hawk county ia • civicengage'&&/Waterloo, IA 50703\b/.test(html)
  if(b.fips==='08093'&&b.url==='https://www.parkcountyco.gov/bids.aspx'&&b.name==='Park County, CO')
@@ -127,11 +129,24 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   if(/all new bids[^<]{0,60}platform: procurenow|partnered with opengov(?:-procurement)?[^<]{0,70}transition|new eprocurement portal|has (?:moved|transitioned) to (?:a new )?(?:eprocurement|opengov)/i.test(html))throw Error('successor portal')
   const parts=html.split(/class="bidTitle"/i).slice(1)
   if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw Error('layout')
+  // Boards admitted from a verified empty grid must remain on Open Bids.
+  // A filtered page, a stray empty banner or a template change cannot clear prior rows.
+  if(b.archiveProof){
+   const ids=new Set(parts.map(x=>x.match(/href="\/?bids\.aspx\?bidID=(\d+)"/i)?.[1]))
+   if((html.match(/class="bidStatus"/gi)||[]).length!==parts.length||
+    [...html.matchAll(/bids\.aspx\?bidID=(\d+)/gi)].some(m=>!ids.has(m[1])))throw Error('layout')
+   const selectors=html.match(/<select\b[^>]*id="CatID"[^>]*>[^]*?<\/select>/gi)||[]
+   const toggles=html.match(/<input\b[^>]*id="showAllBids"[^>]*>/gi)||[]
+   const empty=html.match(/There are no open bid postings at this time\./gi)||[]
+   if(selectors.length!==1||!selectors[0].includes('<option value="showStatus" selected>Open Bids</option>')||
+    selectors[0].match(/<option\b[^>]*\bselected\b/gi)?.length!==1||toggles.length!==1||/\bchecked\b/i.test(toggles[0])||
+    empty.length!==(parts.length?0:1)||(!parts.length&&/bidID=\d|class="bidStatus"/i.test(html)))throw Error('layout')
+  }
   for(const x of parts){
    const a=x.match(/href="(?:\/)?bids\.aspx\?bidID=(\d+)"[^>]*>([\s\S]*?)<\/a>/i)
    const status=clean(x.split(/class="bidStatus"/i)[1]).slice(0,180)
    if(!a||!status.includes('Closes:'))throw Error('layout')
-   if(!/Closes:\s*Open\b/i.test(status))continue
+   if(!/Closes:\s*Open\b/i.test(status)){if(b.archiveProof)throw Error('layout');continue}
    // Never borrow dates or times from a following meeting, script or footer.
    const field=status.match(/Closes:\s*Open\s+(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))\b(?:\s+((?:1[0-2]|0?[1-9]):[0-5]\d\s*[AP]M)\b)?/i)
    const due=field?day(field[1]):null

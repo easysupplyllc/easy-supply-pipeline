@@ -243,6 +243,9 @@ test('private review binds recomputed issuer, cached originals and each alternat
  write('quotes/'+sha('handling 1'),'other')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write('quotes/'+sha('handling 1'),'handling 1')
+ prepaid(multiple,0,'shipping')
+ capital.handlingTreatment=prepaidContext.handlingTreatment
+ assert.equal(localLots().modeled.length,1)
  write('quotes/'+sha('original 0'),'substituted')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write(partner,'changed')
@@ -907,4 +910,77 @@ test('unpriced overnight carry or expired stock cannot clear the margin screen',
   const x=rent(o,{...c,handlingTreatment:movingContext.handlingTreatment})
   assert.equal(x.modeled[0].outcomes[1].coversHalfMargin,null)
  }
+})
+
+function prepaid(o,i,...keys){
+ const l=o.scenario.line.domestic.lots[i],flow=o.scenario.plan.cashFlow,t=flow.handling[i]
+ delete l.source.handlingExcluded
+ const proof=l.quote.includedMovements={lot:l.id,quoteHash:l.source.hash,validThrough:flow.until,
+  verified:true,evidence:'delivered terms appendix'}
+ for(const key of ['receiving','shipping']){
+  const included=keys.includes(key)
+  proof[key]={scope:key==='receiving'?'entire purchased lot':'every shipment including partial releases',
+   basis:included?'included in delivered price':'excluded',verified:true,evidence:'quote paragraph '+key}
+  if(included)t[key]={included:true,minutes:t[key].minutes,evidence:'independent movement check',verified:true}
+ }
+ return o
+}
+const prepaidContext={...movingContext,handlingTreatment:'quote inclusions and incremental movements'}
+const prepaidReview=o=>compareOptions([reviewed(o,prepaidContext)],prepaidContext)
+test('inbound and outbound inclusions bind independently per lot without discounting labor or unused stock',()=>{
+ const o=prepaid(prepaid(handled(),0,'receiving'),1,'shipping')
+ const normal=moveReview(handled()).modeled[0],result=prepaidReview(o).modeled[0]
+ assert.equal(result.handlingTreatment,prepaidContext.handlingTreatment)
+ assert.deepEqual(result.outcomes.map(x=>[x.includedReceipts,x.includedDispatches,x.receivingCents,x.shippingCents,x.handlingMinutes]),
+  [[0,0,0,0,0],[1,1,50,75,30],[1,0,0,75,15]])
+ for(const [i,x] of result.outcomes.entries()){
+  const prior=normal.outcomes[i],saving=[0,2545,1270][i]
+  assert.equal(x.netCents,prior.netCents+saving)
+  assert.equal(x.collectionLessCostsCents,prior.collectionLessCostsCents+saving)
+  assert.equal(x.minutes,prior.minutes)
+ }
+ assert.equal(result.outcomes[1].peakCents,normal.outcomes[1].peakCents-2545)
+ assert.doesNotMatch(JSON.stringify(result),/appendix|paragraph|quoteHash/)
+ o.scenario.plan.availableCents=result.cashAtRiskCents-1
+ assert.equal(prepaidReview(o).unranked[0].status,'cash shortfall')
+})
+test('prepaid receipt and dispatch retain the full invoice, all partial movements and exact margin gate',()=>{
+ const o=prepaid(prepaid(handled(),0,'receiving','shipping'),1,'receiving','shipping')
+ const f=o.scenario.plan.cashFlow,w=f.outcomes[1],a=w.releases[0],b=structuredClone(a)
+ a.shipment.units=a.units=a.allocations[0].units=25
+ b.shipment.units=b.units=b.allocations[0].units=25
+ b.id=b.shipment.release='other'
+ b.shipment.id='move-other'
+ a.receipts=[{...a.receipts[0],cents:10525}]
+ b.receipts=[{...b.receipts[1],cents:10525}]
+ w.releases.push(b)
+ const win=prepaidReview(o).modeled[0].outcomes[1]
+ assert.deepEqual([win.includedReceipts,win.includedDispatches,win.handlingMinutes,win.handlingCents],[2,3,40,0])
+ assert.equal(win.collectionLessCostsCents,42100-21000-160-222-100)
+ assert.equal(win.coversHalfMargin,false)
+ o.scenario.line.domestic.lots[0].quote.packCents-=22
+ w.payments[0].cents-=440
+ f.outcomes[2].payments[0].cents-=440
+ assert.equal(prepaidReview(o).modeled[0].outcomes[1].coversHalfMargin,true)
+ w.payments[0].cents--
+ assert.equal(prepaidReview(o).modeled.length,0)
+})
+test('no implicit coverage, cross-lot reuse, conflicting tariffs, missing hours or stale review',()=>{
+ const make=()=>prepaid(handled(),0,'shipping')
+ assert.equal(moveReview(make()).modeled.length,0)
+ assert.equal(prepaidReview(handled()).modeled.length,0)
+ for(const edit of [
+  p=>p.verified=false,p=>p.validThrough='2027-01-01',p=>p.shipping.evidence='',p=>p.shipping.scope='first dispatch',
+  p=>p.receiving.basis='included in delivered price',p=>delete p.receiving,p=>p.shipping.basis='excluded',
+  (p,t)=>t.shipping.fixedCents=0,(p,t)=>t.shipping.eachCents=1,(p,t)=>delete t.shipping.minutes,
+  (p,t)=>t.receiving.included=true,(p,t)=>t.shipping.included=false,(p,t,l)=>l.source.handlingExcluded=true,
+  (p,t,l)=>delete l.quote.includedMovements,(p,t,l,b)=>p.quoteHash=b.source.hash,(p,t,l,b)=>p.lot=b.id,
+  (p,t,l,b)=>b.quote.includedMovements=p,(p,t,l,b,f)=>delete f.handling]){
+  const o=make(),[l,b]=o.scenario.line.domestic.lots,f=o.scenario.plan.cashFlow
+  edit(l.quote.includedMovements,f.handling[0],l,b,f)
+  assert.equal(prepaidReview(o).modeled.length,0,String(edit))
+ }
+ const o=make(),prior=reviewed(o,prepaidContext)
+ o.scenario.line.domestic.lots[0].quote.includedMovements.shipping.evidence+=' changed'
+ assert.equal(compareOptions([prior],prepaidContext).unranked[0].status,'renew review')
 })

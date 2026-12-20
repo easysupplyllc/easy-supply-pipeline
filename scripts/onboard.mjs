@@ -8,10 +8,12 @@ import {placeCounty,verifyRotation} from './rotation.mjs'
 import {slots} from '../src/network.js'
 import {countyCode,countyFeeds} from '../src/jurisdictions.js'
 import {parseBoard,countyTitle} from '../src/boards.js'
+import {checkListing} from '../src/feed-health.js'
 import {register} from '../src/register.js'
 
 // Official county domains outside .gov must be reviewed individually.
 const countyHosts=new Map([
+ ['www.laurenscoga.org','13175'],['www.sumtercountyga.us','13261'],
  ['www.coffeycountyks.org','20031'],
  ['www.co.ottawa.oh.us','39123'],['qac.org','24035'],['www.fordcounty.net','20057'],
  ['humboldtgov.org','06023'],['www.levycounty.org','12075'],
@@ -24,11 +26,32 @@ function portal(url){
  const u=new URL(url)
  return u.hostname.replace(/^www\./,'')+u.pathname.toLowerCase().replace(/\/bids(?:\.aspx)?\/?$/,'/bids')
 }
+// Offline evidence only. Do not seed closed work or add archive requests to the rotation.
+function recentActivity(b,archive){
+ if(!Buffer.isBuffer(archive)||archive.length>2200000)throw Error('Review archive')
+ const html=new TextDecoder('utf8',{fatal:true}).decode(archive)
+ checkListing(html)
+ if(!countyTitle(b,html)||!html.includes('<option value="All" selected>All Bids</option>')||
+    !html.includes('name="showAllBids" checked'))throw Error('Check archive scope')
+ const rows=[]
+ for(const x of html.split('class="bidTitle"').slice(1)){
+  const id=x.match(/href="bids\.aspx\?bidID=([1-9]\d*)"/i)?.[1]
+  const status=x.split('class="bidStatus"')[1]
+  if(!id||!status||/<span>Open<\/span>/i.test(status))throw Error('Reconcile archive')
+  const m=status.match(/<span>(?:Closed|Awarded)<\/span><br>\s*<span>(\d{1,2})\/(\d{1,2})\/(20\d\d) /)
+  if(!m)continue
+  const date=m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')
+  const age=Date.parse(b.checked)-Date.parse(date)
+  if(age>=86400000&&age<=180*86400000&&new Date(date).toISOString().startsWith(date))rows.push({id,date})
+ }
+ if(!rows.length)throw Error('No recent county posting')
+ return {...rows.sort((a,b)=>b.date.localeCompare(a.date))[0],sha256:createHash('sha256').update(archive).digest('hex')}
+}
 export function onboard(inputs,existing=slots,known=countyFeeds){
  const boards=[],seed={}
  const used=new Set(existing.map(b=>portal(b.url)))
  const areas=new Set(known.keys())
- for(const {state,fips,url,verifiedCounty,bytes,checked} of inputs){
+ for(const {state,fips,url,verifiedCounty,bytes,checked,archive} of inputs){
   const county=Object.hasOwn(counties,state)&&counties[state].find(([id])=>id===fips)?.[1]
   if(!county||!county.endsWith(' County')||verifiedCounty!==true)throw Error('Verify direct county scope')
   const name=county+', '+state
@@ -36,7 +59,8 @@ export function onboard(inputs,existing=slots,known=countyFeeds){
   const host=new URL(url).hostname
   if((!host.endsWith('.gov')&&countyHosts.get(host)!==fips)||used.has(portal(url))||areas.has(fips))throw Error('Duplicate or unsupported portal')
   if(!Buffer.isBuffer(bytes)||bytes.length>2200000||new Date(checked).toISOString()!==checked)throw Error('Invalid snapshot')
-  const html=bytes.toString('utf8')
+  const html=new TextDecoder('utf8',{fatal:true}).decode(bytes)
+  checkListing(html)
   const key='county'+fips
   if(existing.some(b=>b.key===key))throw Error('Reserved key')
   const b={key,name,state,url,format:'civic',limited:true,checked,fips,sourceHash:createHash('sha256').update(bytes).digest('hex')}
@@ -46,6 +70,10 @@ export function onboard(inputs,existing=slots,known=countyFeeds){
   Object.assign(b,placeCounty(pool))
   verifyRotation([...pool,b])
   const parsed=parseBoard(b,html,false,rows=>{seed[key]=register(rows,null,checked)})
+  if(!parsed.read){
+   b.archiveProof=recentActivity(b,archive)
+   parseBoard(b,html)
+  }
   Object.assign(b,parsed)
   if(seed[key].omitted||Buffer.byteLength(JSON.stringify(b))>110000)throw Error('Review page size')
   boards.push(b)
@@ -56,6 +84,6 @@ export function onboard(inputs,existing=slots,known=countyFeeds){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const rows=JSON.parse(readFileSync(0,'utf8'))
- const inputs=rows.map(r=>({...r,bytes:readFileSync(r.path),checked:statSync(r.path).mtime.toISOString()}))
+ const inputs=rows.map(r=>({...r,bytes:readFileSync(r.path),archive:r.archivePath&&readFileSync(r.archivePath),checked:statSync(r.path).mtime.toISOString()}))
  console.log(JSON.stringify(onboard(inputs),null,1))
 }

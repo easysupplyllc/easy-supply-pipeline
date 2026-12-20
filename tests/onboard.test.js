@@ -368,3 +368,43 @@ test('direct public Missouri county referral accepts only a complete empty grid 
   assert.equal(failed.checked,next.checked)
  }
 })
+
+const openFilter='<select id="CatID"><option value="showStatus" selected>Open Bids</option></select><input id="showAllBids" name="showAllBids">'
+const emptyBanner='There are no open bid postings at this time.'
+const archiveFilter=openFilter.replace('showStatus','All').replace('Open Bids','All Bids').replace('name="showAllBids"','name="showAllBids" checked')
+test('empty county onboarding needs recent closed evidence, which never seeds the register',()=>{
+ const title=html.split('<div')[0]
+ const archive=title+archiveFilter+'<div class="bidTitle"><a href="bids.aspx?bidID=31">Road work</a></div><div class="bidStatus"><span>Closed</span><br> <span>12/3/2026 10:00 AM</span></div>'
+ const admit=(s,body=title+openFilter+emptyBanner)=>onboard([{...input,bytes:Buffer.from(body),archive:s&&Buffer.from(s)}],[],new Map())
+ const {boards:[b],seed}=admit(archive)
+ assert.equal(b.archiveProof.date,'2026-12-03')
+ assert.equal(b.archiveProof.id,'31')
+ assert.deepEqual(seed[b.key].rows,[])
+ for(const s of [undefined,archive.replace('Page County','Other County'),archive.replace('Closed','Open'),
+  archive.replace('12/3','2/30'),archive.replace('12/3','3/1'),archive.replace('12/3','12/21'),
+  archive.replace(' checked',''),archive.replace('All Bids','Open Bids')])assert.throws(()=>admit(s))
+ for(const change of [archiveFilter,openFilter+openFilter,openFilter+'<a href="bids.aspx?bidID=1">',
+   openFilter.replace('Open Bids','Roads'),openFilter+emptyBanner])
+  assert.throws(()=>admit(archive,title+change+emptyBanner))
+})
+test('Georgia archive-backed feeds accept new open postings, retain prior after ambiguous clears',async()=>{
+ const {refresh}=await import('../src/network.js')
+ for(const [id,title] of [['13175','Laurens County, GA'],['13261','Sumter County']]){
+  const b=additions.boards.find(b=>b.fips===id)
+  assert.equal(b.read,0)
+  const body=html.replace('Page County, VA',title).replace('Interior painting','Paper towels')+openFilter+' Americus, GA 31709'
+  const run=(old,s)=>refresh(b,old,'2026-12-22T00:47:00Z',async url=>{
+   assert.equal(url,b.url)
+   return new Response(s)
+  })
+  const live=await run(null,body)
+  assert.equal(live.read,1)
+  for(const s of [body+emptyBanner,body+'<a href="bids.aspx?bidID=83">extra</a>',body+'<div class="bidStatus">',
+    body.replace(openFilter,archiveFilter),body.replace('Closes: Open','Closes: Closed'),
+    body.replace(title,'Other County'),...(id==='13261'?[body.replace('31709','00000')]:[])]){
+   const held=await run(live,s)
+   assert.ok(held.failure)
+   assert.equal(held.read,1)
+  }
+ }
+})

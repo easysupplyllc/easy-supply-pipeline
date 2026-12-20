@@ -9,6 +9,7 @@ import {execFileSync} from 'node:child_process'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {pathToFileURL} from 'node:url'
+import {handlingBasis} from './release-cash.mjs'
 import {rank} from './contribution.mjs'
 import {compare} from './delivered.mjs'
 
@@ -101,7 +102,7 @@ function check(c,option){
  }
  if(Object.hasOwn(c,'handlingTreatment')||Object.hasOwn(plan.cashFlow??{},'handling')){
   const terms=plan.cashFlow?.handling
-  if(c.handlingTreatment!=='incremental per lot movement'||!Array.isArray(terms)||terms.length>24||
+  if(!Array.isArray(terms)||terms.length>24||c.handlingTreatment!==handlingBasis(terms)||
      terms.some(d=>!hash(d?.hash)||d.hash===e.quoteHash||c.matrix.rows.some(r=>r.sha256===d.hash)))
    return 'verify handling evidence'
  }

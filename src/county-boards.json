@@ -783,6 +783,46 @@
    "referralHash": "c8672e6a601491d7c5b1bf9cfeefa6e34d2ddb936cc12c107431f5103a794226",
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county13175",
+   "name": "Laurens County, GA",
+   "state": "GA",
+   "url": "https://www.laurenscoga.org/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T23:32:39.711Z",
+   "fips": "13175",
+   "sourceHash": "d23205ecba22e52547ea077841ba92450c66baddedfbd7ef2672dd47d408cf0f",
+   "slot": 4,
+   "shard": 23,
+   "archiveProof": {
+    "id": "30",
+    "date": "2026-12-15",
+    "sha256": "63bca91a56cb3d7edd453c4fb5277972b979bae6463047e47991fbe3e22ac21a"
+   },
+   "read": 0,
+   "items": []
+  },
+  {
+   "key": "county13261",
+   "name": "Sumter County, GA",
+   "state": "GA",
+   "url": "https://www.sumtercountyga.us/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T23:32:39.523Z",
+   "fips": "13261",
+   "sourceHash": "efcd9947bd9060881e791c54ebabec7e2bb3c9fc04c86f652c9a826194955017",
+   "slot": 0,
+   "shard": 25,
+   "archiveProof": {
+    "id": "182",
+    "date": "2026-11-10",
+    "sha256": "3b9797459a0a31fe68e6e25f9842f77e2c715206d92c68b4850fc2aa25523de5"
+   },
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -2224,6 +2264,16 @@
   },
   "iwbocomobids": {
    "checked": "2026-12-20T22:27:21.337Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county13175": {
+   "checked": "2026-12-20T23:32:39.711Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county13261": {
+   "checked": "2026-12-20T23:32:39.523Z",
    "rows": [],
    "omitted": 0
   }

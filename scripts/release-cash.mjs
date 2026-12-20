@@ -222,17 +222,50 @@ function warehouse(o,selected,windows,terms,storage,expense){
 // independently identified shipment. Fixed outbound charges apply once per
 // participating lot, never per buyer pack or to disposal. Same-day USD only.
 // No inference from freight, no pooling, no unverified zero-priced services.
+// A quote can cover all receipts, every dispatch, or both. Bind each
+// inclusion to one original lot and the entire review horizon. The separate
+// movement review still supplies labor, even for prepaid services.
+export function handlingBasis(terms){
+ return terms.some(t=>t.receiving?.included===true||t.shipping?.included===true)
+  ?'quote inclusions and incremental movements':'incremental per lot movement'
+}
+function includedServices(lot,until){
+ const {source,quote}=lot
+ const services=new Set()
+ if(!Object.hasOwn(quote,'includedMovements')){
+  requireInput(source.handlingExcluded===true)
+  return services
+ }
+ const proof=quote.includedMovements
+ requireInput(!Object.hasOwn(source,'handlingExcluded')&&supported(proof)&&
+  Object.keys(proof).every(k=>['lot','quoteHash','validThrough','verified','evidence','receiving','shipping'].includes(k))&&
+  proof.lot===lot.id&&proof.quoteHash===source.hash&&day(proof.validThrough)&&proof.validThrough>=until)
+ for(const key of ['receiving','shipping']){
+  const term=proof[key]
+  requireInput(supported(term)&&Object.keys(term).every(k=>['scope','basis','evidence','verified'].includes(k))&&
+   term.scope===(key==='receiving'?'entire purchased lot':'every shipment including partial releases')&&
+   ['included in delivered price','excluded'].includes(term.basis))
+  if(term.basis==='included in delivered price')services.add(key)
+ }
+ requireInput(services.size>0)
+ return services
+}
 function movementTerms(flow,windows,line,plan){
+ requireInput(!Object.hasOwn(line[plan.route],'includedMovements')&&!Object.hasOwn(flow,'includedMovements'))
  requireInput(!['handlingCents','handlingMinutes','receivingCents','shippingCents'].some(k=>Object.hasOwn(flow,k)))
  if(!Object.hasOwn(flow,'handling')){
-  requireInput(!line[plan.route].lots?.some(l=>l.source?.handlingExcluded===true))
+  requireInput(!line[plan.route].lots?.some(l=>Object.hasOwn(l.quote,'includedMovements')||l.source?.handlingExcluded===true))
   return
  }
  requireInput(windows&&Array.isArray(flow.handling)&&flow.handling.length===windows.size)
  const q=line[plan.route],rates=new Map()
  // Review the delivered quote independently of the warehouse tariff.
- requireInput(q.lots.every(l=>l.source.handlingExcluded===true&&
-  !Object.hasOwn(l.quote,'handling')&&!Object.hasOwn(l.quote,'handlingCents')))
+ const coverage=new Map()
+ for(const l of q.lots){
+  requireInput(!['handling','handlingCents','handlingMinutes','receivingCents','shippingCents','handlingExcluded']
+   .some(k=>Object.hasOwn(l.quote,k))&&!Object.hasOwn(l.source,'includedMovements'))
+  coverage.set(l.id,includedServices(l,flow.until))
+ }
  const used=new Set([flow.facility?.hash,...q.lots.map(l=>l.source.hash),
   ...(q.supplierLimits??[]).map(c=>c.hash),...flow.inventory.map(i=>i.hash),
   ...(flow.disposal??[]).map(d=>d.hash),...(flow.storage??[]).flatMap(s=>[s.hash,s.settlement?.hash])])
@@ -245,7 +278,13 @@ function movementTerms(flow,windows,line,plan){
    t.basis==='per lot on receipt and per lot per shipment, paid on movement'&&
    t.incrementalOnly===true&&t.separateMinutes===true&&day(t.validThrough)&&t.validThrough>=flow.until&&
    typeof t.hash==='string'&&/^[a-f0-9]{64}$/.test(t.hash)&&!used.has(t.hash))
-  for(const fee of [t.receiving,t.shipping]){
+  for(const key of ['receiving','shipping']){
+   const fee=t[key]
+   if(coverage.get(t.lot).has(key)){
+    requireInput(supported(fee)&&fee.included===true&&uint(fee.minutes)&&
+     Object.keys(fee).every(k=>['included','minutes','verified','evidence'].includes(k)))
+    continue
+   }
    requireInput(supported(fee)&&Object.keys(fee).every(k=>['fixedCents','eachCents','minutes','verified','evidence'].includes(k))&&
     uint(fee.fixedCents)&&uint(fee.eachCents)&&uint(fee.minutes)&&
     (fee.fixedCents>0||fee.eachCents>0))
@@ -256,23 +295,28 @@ function movementTerms(flow,windows,line,plan){
  return rates
 }
 function movements(o,selected,windows,rates,expense){
- let receivingCents=0,shippingCents=0,handlingMinutes=0
+ let receivingCents=0,shippingCents=0,handlingMinutes=0,includedReceipts=0,includedDispatches=0
  const shipped=new Map()
- function apply(fee,at,each){
+ function apply(fee,at,each,receipt=false){
+  handlingMinutes=sum(handlingMinutes,fee.minutes)
+  if(fee.included===true){
+   if(receipt)includedReceipts++
+   else includedDispatches++
+   return 0
+  }
   const cents=sum(fee.fixedCents,checked(BigInt(fee.eachCents)*BigInt(each)))
   expense(at,cents)
-  handlingMinutes=sum(handlingMinutes,fee.minutes)
   return cents
  }
  for(const [id,lot] of selected)
-  receivingCents=sum(receivingCents,apply(rates.get(id).receiving,lot.stockOn,lot.each))
+  receivingCents=sum(receivingCents,apply(rates.get(id).receiving,lot.stockOn,lot.each,true))
  for(const r of o.releases)for(const a of r.allocations){
   const each=checked(BigInt(a.units)*BigInt(windows.get(a.lot).buyerPack))
   shipped.set(a.lot,sum(shipped.get(a.lot)??0,each))
   shippingCents=sum(shippingCents,apply(rates.get(a.lot).shipping,r.on,each))
  }
  for(const [id,lot] of selected)requireInput((shipped.get(id)??0)===lot.each-lot.left)
- return {receivingCents,shippingCents,handlingCents:sum(receivingCents,shippingCents),handlingMinutes}
+ return {receivingCents,shippingCents,includedReceipts,includedDispatches,handlingCents:sum(receivingCents,shippingCents),handlingMinutes}
 }
 function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
  const noOverride=x=>!['handling','handlingCents','handlingMinutes','receivingCents','shippingCents'].some(k=>Object.hasOwn(x,k))
@@ -443,7 +487,7 @@ export function releaseCash({line,plan,basis}){
   const outcomes=flow.outcomes.map(o=>outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}))
   requireInput(outcomes.reduce((s,o)=>s+o.bps,0)===10000)
   const result={route:plan.route,path:plan.path,until:flow.until,outcomes,cashAtRiskCents:Math.max(...outcomes.map(o=>o.peakCents))}
-  if(windows)result.handlingTreatment=rates?'incremental per lot movement':'not separately estimated'
+  if(windows)result.handlingTreatment=rates?handlingBasis(flow.handling):'not separately estimated'
   if(storage)result.storageTreatment='priced overnight per lot'
   if(windows)result.expiryTreatment=terms?'priced removal':'held without disposal estimate'
   if(outcomes.some(o=>o.shortOn))return {...result,status:'cash shortfall'}
