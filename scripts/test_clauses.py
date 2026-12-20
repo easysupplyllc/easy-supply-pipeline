@@ -288,6 +288,79 @@ class Clauses(unittest.TestCase):
         self.assertFalse(self.run_check()['blockers'])
         self.assertNotEqual(self.run_check()['digest'],result['digest'])
 
+    def test_stacked_scans_require_all_panels_and_separate_text_review(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        excerpt='Synthetic clause for bidder'
+        def panel(text):
+            with fitz.open() as doc:
+                page=doc.new_page(width=480,height=120)
+                page.insert_text((32,72),text,fontsize=18)
+                return page.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        top=panel('Review all printed terms')
+        bottom=panel(excerpt)
+        with fitz.open() as doc:
+            page=doc.new_page(width=480,height=340)
+            page.insert_image(fitz.Rect(0,210,480,330),stream=bottom)
+            page.insert_image(fitz.Rect(0,60,480,180),stream=top)
+            plain=se.read_page(page)
+            first=se.locate(plain,excerpt)
+            self.assertNotIn('adjacentTextConfirmed',first)
+            self.assertFalse(first['allPanelsConfirmed'])
+            self.assertEqual(first['panel'],2)
+            page.insert_text((32,32),'Review entire document',fontsize=15)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            result=se.read_page(doc[0])
+        row=self.install_office(data,'pdf',pages=1)
+        candidate=se.locate(result,excerpt)
+        self.assertEqual(candidate['panelBoxes'],[[0,180,1440,540],[0,630,1440,990]])
+        self.assertEqual(candidate['imageBox'],candidate['panelBoxes'][1])
+        self.assertFalse(candidate['adjacentTextConfirmed'])
+        candidate.update(visualConfirmed=True,transcriptionConfirmed=True,
+                         adjacentTextConfirmed=True,allPanelsConfirmed=True)
+        row.update(page=1,scan=candidate)
+        checked=self.run_check()
+        self.assertFalse(checked['blockers'])
+        self.assertNotIn(excerpt,json.dumps(checked))
+        with patch('scan_evidence.read_page',return_value=result):
+            for change in [dict(panel=1),dict(panelBoxes=candidate['panelBoxes'][1:]),
+                           dict(allPanelsConfirmed=1),dict(adjacentTextConfirmed=False),
+                           dict(allPanelsConfirmed=False),dict(imageBox=candidate['panelBoxes'][0]),
+                           dict(renderHash=first['renderHash'])]:
+                row['scan']=dict(candidate,**change)
+                self.assertIn('bidder',self.run_check()['missing'])
+        digest,lines,regions=result
+        with self.assertRaises(ValueError):
+            se.locate((digest,lines+lines,regions),excerpt)
+        with self.assertRaises(ValueError):
+            se.locate((digest,[[(excerpt,99,32,520,1080,660)]],regions),excerpt)
+
+    def test_scan_geometry_rejects_annotation_links_overlays_and_ambiguous_panels_before_ocr(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        with fitz.open() as doc:
+            p=doc.new_page(width=100,height=100)
+            png=p.get_pixmap().tobytes('png')
+        with patch('scan_evidence.subprocess.run') as ocr:
+            for action in [lambda p:p.set_rotation(180),
+                           lambda p:p.insert_image(fitz.Rect(0,90,100,190),stream=png),
+                           lambda p:p.insert_image(fitz.Rect(0,101,100,201),stream=png),
+                           lambda p:p.insert_text((10,80),'Conflicting'),
+                           lambda p:p.draw_rect(fitz.Rect(2,2,40,40)),
+                           lambda p:p.add_text_annot((20,20),'Review exception'),
+                           lambda p:p.insert_link(dict(kind=fitz.LINK_URI,uri='https://example.org/',
+                                                       **{'from':fitz.Rect(2,2,40,40)}))]:
+                with fitz.open() as doc:
+                    page=doc.new_page(width=100,height=220)
+                    page.insert_image(fitz.Rect(0,0,100,100),stream=png)
+                    action(page)
+                    data=doc.tobytes()
+                with fitz.open(stream=data,filetype='pdf') as doc:
+                    with self.assertRaises(ValueError):
+                        se.read_page(doc[0])
+            ocr.assert_not_called()
+
     def test_scan_separate_printed_header_requires_review_and_exact_bounds(self):
         import scan_evidence
         excerpt='Synthetic clause for bidder'
@@ -306,7 +379,7 @@ class Clauses(unittest.TestCase):
                 scan_evidence.locate(result,header)
             p.set_rotation(90)
             with self.assertRaises(ValueError):
-                scan_evidence.image_region(p)
+                scan_evidence.image_regions(p)
             p.set_rotation(0)
             p.insert_text((32,140),'Conflict',fontsize=12)
             with self.assertRaises(ValueError):

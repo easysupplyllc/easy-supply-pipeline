@@ -3,7 +3,8 @@ Page numbers start at 1. Output is an unreviewed scan locator. Review the
 whole original page and transcript, including adjacent qualifiers, before
 setting visualConfirmed and transcriptionConfirmed on a clause's scan.
 On mixed pages, review the entire separate header/footer before setting
-adjacentTextConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
+adjacentTextConfirmed. For stacked scans confirm all panels, order and
+neighboring qualifiers with allPanelsConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
 """
 import csv
 from hashlib import sha256
@@ -16,38 +17,46 @@ import sys
 import fitz
 
 
-def image_region(page):
-    """One visible, axis-aligned scan plus separate printed header/footer.
+def image_regions(page):
+    """Allow up to eight vertically separated upright scan panels.
 
-    Keep the entire page for visual review. Reject overlapping text layers,
-    crops, rotated pages, multiple images and undetectable glyphs. Never
-    promote OCR of a printed header to an image-backed citation.
+    Only printed headers and footers may accompany the stack. Keep the
+    original reading order unambiguous, with no overlaid text or drawings.
     """
     if page.rotation or page.cropbox!=page.mediabox:
         raise ValueError('review page geometry')
-    image,=page.get_image_info()
-    rect=fitz.Rect(image['bbox'])
-    a,b,c,d,_,_=image['transform']
-    if not (a>0 and d>0 and b==c==0 and not rect.is_empty and page.rect.contains(rect)):
-        raise ValueError('review image placement')
+    images=page.get_image_info()
+    if not 1<=len(images)<=8 or page.get_drawings():
+        raise ValueError('review scan panels')
+    boxes=[]
+    for image in images:
+        rect=fitz.Rect(image['bbox'])
+        a,b,c,d,_,_=image['transform']
+        if not (a>0 and d>0 and b==c==0 and not rect.is_empty and page.rect.contains(rect)):
+            raise ValueError('review image placement')
+        boxes.append(rect)
+    boxes.sort(key=lambda rect:rect.y0)
+    if any(top.y1+2>bottom.y0 for top,bottom in zip(boxes,boxes[1:])):
+        raise ValueError('review overlapping panels')
     glyphs=0
     for span in page.get_texttrace():
         if span['type']!=0 or span['opacity']!=1:
             raise ValueError('review text layer')
         for code,_,_,box in span['chars']:
             if (code in (0,65533) or not page.rect.contains(fitz.Rect(box))
-                    or not (box[3]+2<=rect.y0 or box[1]>=rect.y1+2)):
+                    or not (box[3]+2<=boxes[0].y0 or box[1]>=boxes[-1].y1+2)):
                 raise ValueError('review text overlap')
             glyphs+=1
-    if not glyphs:
+    mixed=bool(page.get_text().strip())
+    if bool(glyphs)!=mixed:
         raise ValueError('review text layer')
-    return rect
+    return boxes,mixed
 
 
 def read_page(page):
-    if not page.get_images() or page.first_annot or page.first_widget:
+    if not page.get_images() or page.first_annot or page.first_widget or page.annot_xrefs():
         raise ValueError('review original page')
-    region=image_region(page) if page.get_text().strip() else None
+    regions,mixed=image_regions(page)
     zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
     pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
     png=pix.tobytes('png')
@@ -67,10 +76,15 @@ def read_page(page):
             raise ValueError('review scan')
         key=tuple(row[k] for k in ('page_num','block_num','par_num','line_num'))
         lines.setdefault(key,[]).append((row['text'],score,x,y,x+w,y+h))
-    if region is not None:
-        # Only wholly contained lines. Do not trim off neighboring qualifiers.
-        bounds=region*fitz.Matrix(zoom,zoom)
-        return digest,list(lines.values()),list(bounds)
+    bounds=[list(r*fitz.Matrix(zoom,zoom)) for r in regions]
+    if len(bounds)>1:
+        return digest,list(lines.values()),dict(panels=bounds,mixed=mixed)
+    if mixed:
+        return digest,list(lines.values()),bounds[0]
+    # Preserve the original single-image locator shape. Require complete
+    # coverage here, otherwise explicitly check the citation coordinates.
+    if regions[0]!=page.rect:
+        return digest,list(lines.values()),dict(panels=bounds,mixed=False)
     return digest,list(lines.values())
 
 
@@ -86,9 +100,18 @@ def locate(result,excerpt):
     extra={}
     if regions:
         bounds,=regions
-        if not fitz.Rect(bounds).contains(fitz.Rect(box)):
-            raise ValueError('check image citation')
-        extra=dict(imageBox=bounds,adjacentTextConfirmed=False)
+        if isinstance(bounds,dict):
+            panels=bounds['panels']
+            index,=[i for i,r in enumerate(panels) if fitz.Rect(r).contains(fitz.Rect(box))]
+            extra=dict(imageBox=panels[index])
+            if len(panels)>1:
+                extra.update(panel=index+1,panelBoxes=panels,allPanelsConfirmed=False)
+            if bounds['mixed']:
+                extra.update(adjacentTextConfirmed=False)
+        else:
+            if not fitz.Rect(bounds).contains(fitz.Rect(box)):
+                raise ValueError('check image citation')
+            extra=dict(imageBox=bounds,adjacentTextConfirmed=False)
     return dict(**extra,renderHash=digest,pixelBox=box,excerptHash=sha256(value.encode()).hexdigest(),
                 visualConfirmed=False,transcriptionConfirmed=False)
 
@@ -96,7 +119,9 @@ def locate(result,excerpt):
 def confirmed(result,excerpt,scan):
     try:
         expected=locate(result,excerpt)
-        if 'imageBox' in expected:
+        if 'allPanelsConfirmed' in expected:
+            expected['allPanelsConfirmed']=True
+        if 'adjacentTextConfirmed' in expected:
             expected['adjacentTextConfirmed']=True
         expected.update(visualConfirmed=True,transcriptionConfirmed=True)
         return json.dumps(expected,sort_keys=True)==json.dumps(scan,sort_keys=True)
