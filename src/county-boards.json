@@ -59,6 +59,66 @@
    "slot": 7,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county39023",
+   "name": "Clark County, OH",
+   "state": "OH",
+   "url": "https://www.clarkcountyohio.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T08:34:30.295Z",
+   "fips": "39023",
+   "sourceHash": "46c45d3dbf54a78e9fc300386e7ff83f4feb370aa39c067a39c8f51a7ad4f5ee",
+   "shard": 23,
+   "slot": 4,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county39057",
+   "name": "Greene County, OH",
+   "state": "OH",
+   "url": "https://www.greenecountyohio.gov/bids",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T08:34:30.615Z",
+   "fips": "39057",
+   "sourceHash": "04269594ccea642972b70bb0e58249c66f84bcf84620b54391f7bc8869eef34e",
+   "shard": 22,
+   "slot": 5,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county13303",
+   "name": "Washington County, GA",
+   "state": "GA",
+   "url": "https://washingtoncountyga.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T08:34:30.867Z",
+   "fips": "13303",
+   "sourceHash": "1533fb6f06925f9e1a6fe6e23cda100d9a4cf7b45c30b1adda485548f7e1b1df",
+   "shard": 23,
+   "slot": 6,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county13223",
+   "name": "Paulding County, GA",
+   "state": "GA",
+   "url": "https://www.paulding.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T08:34:31.295Z",
+   "fips": "13223",
+   "sourceHash": "7a5a49725578fb75623528462d6c23afaf656fce962c960e22fcd779add3869a",
+   "shard": 25,
+   "slot": 7,
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -172,6 +232,62 @@
      "2:00 PM"
     ]
    ],
+   "omitted": 0
+  },
+  "county39023": {
+   "checked": "2026-12-20T08:34:30.295Z",
+   "rows": [
+    [
+     "county39023-509",
+     "Online Auction",
+     "Clark County, OH",
+     "",
+     "https://www.clarkcountyohio.gov/bids.aspx?bidID=509",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county39057": {
+   "checked": "2026-12-20T08:34:30.615Z",
+   "rows": [
+    [
+     "county39057-358",
+     "Food Service Contract for the Greene County Jail, MVJRC, and Juvenile Detention Center",
+     "Greene County, OH",
+     "",
+     "https://www.greenecountyohio.gov/bids.aspx?bidID=358",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county13303": {
+   "checked": "2026-12-20T08:34:30.867Z",
+   "rows": [
+    [
+     "county13303-33",
+     "REQUEST FOR QUALIFICATIONS ARCHITECTURAL SERVICES",
+     "Washington County, GA",
+     "2026-12-21",
+     "https://washingtoncountyga.gov/bids.aspx?bidID=33",
+     0,
+     "",
+     "",
+     "4:30 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county13223": {
+   "checked": "2026-12-20T08:34:31.295Z",
+   "rows": [],
    "omitted": 0
   }
  }

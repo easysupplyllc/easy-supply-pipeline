@@ -35,7 +35,7 @@ test('Bonfire stores the public URL, numeric id and local closing date only',()=
 test('catalog mirrors remain discoverable without competing with original events',async()=>{
  const data=await (await directory({})).json()
  const rows=prepare(data,new Date(now))
- assert.equal(data.sources,645)
+ assert.equal(data.sources,649)
  assert.equal(rows.filter(x=>x.id==='IFB 219991').length,1)
  assert.equal(rows.find(x=>x.id==='IFB 219991').platform,'Bonfire')
  const q=await plan(combine(slots,Date.parse(now)),{records:[]},[],snapshot.records,now,{})

@@ -53,31 +53,69 @@ export function address(b,at){
  if(b.format==='nywide')return b.url.replaceAll('2026-12-19',date)
  return b.url
 }
+// Bound decoded response bytes even without Content-Length (chunked or compressed).
+// Only fixed diagnostics leave the fetch path. Never store titles, headers or body text.
+const byteLimit=2200000
+async function listingBody(res,info){
+ info.status=res.status
+ const type=(res.headers.get('content-type')||'').split(';')[0].trim().toLowerCase()
+ info.media=({'text/html':'html','application/json':'json','text/plain':'text','application/xhtml+xml':'html'})[type]
+ if(!['html','json','text'].includes(info.media))info.media=type?'other':'unknown'
+ info.stage='headers'
+ if(res.status!==200||+res.headers.get('content-length')>byteLimit){
+  await res.body?.cancel().catch(()=>{})
+  checkResponse(res)
+  throw Error(res.status===200?'large':'HTTP '+res.status)
+ }
+ info.stage='body'
+ info.bytes=0
+ const reader=res.body?.getReader(),decoder=new TextDecoder()
+ let body=''
+ if(reader)try{
+  while(true){
+   const {done,value}=await reader.read()
+   if(done)break
+   if(info.bytes+value.byteLength>byteLimit){
+    info.overLimit=true
+    await reader.cancel().catch(()=>{})
+    throw Error('large')
+   }
+   info.bytes+=value.byteLength
+   body+=decoder.decode(value,{stream:true})
+  }
+  body+=decoder.decode()
+ }finally{reader.releaseLock()}
+ info.stage='listing'
+ const title=body.slice(0,65536).match(/<title[^>]*>([^<]{1,300})<\/title>/i)?.[1]?.trim()
+ info.title=!title?'none':/^bid postings\b/i.test(title)?'postings':
+  /^(?:sign in|log ?in|public login)\b/i.test(title)?'login':
+  /^(?:error|page not found|service unavailable)\b/i.test(title)?'error':'other'
+ checkListing(body)
+ return body
+}
 export async function refresh(b,prev,at,fetcher=fetch,log){
  const prior=prev||b
+ let diagnostic={page:1,stage:'request'}
  try{
   const url=address(b,at)
-  const conditional=prev?.etag&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
+  const conditional=prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await fetcher(url,{headers,redirect:'manual',signal:AbortSignal.timeout(16000)})
   if(res.status===304&&conditional){
    return {...prev,checked:at,attempted:at,unchanged:true,missing:retain(prev.missing,prev,prev,at)}
   }
-  checkResponse(res)
-  if(+res.headers.get('content-length')>2200000)throw Error('large')
-  let body=await res.text()
-  checkListing(body)
+  let body=await listingBody(res,diagnostic)
   if(b.format==='ion'){
+   diagnostic.stage='navigation'
    const path=body.match(/<a href="(SourcingEvents\.aspx\?e=[\w~-]+)"[^>]*aria-label="Current Bids"/i)?.[1]
    if(!path)throw Error('layout')
+   diagnostic={page:2,stage:'request'}
    const page=await fetcher(new URL(path,b.url).href,{redirect:'manual',signal:AbortSignal.timeout(16000)})
-   checkResponse(page)
-   if(+page.headers.get('content-length')>2200000)throw Error('large')
-   body=await page.text()
-   checkListing(body)
+   body=await listingBody(page,diagnostic)
   }
-  if(body.length>2200000)throw Error('large')
+  diagnostic.stage='parser'
   const next=parseBoard(b,body,false,log)
+  diagnostic.stage='snapshot'
   const delta=noticeChanges(prior.items,next.items)
   const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]
   const result={...next,checked:at,attempted:at,changes,missing:retain(prior.missing,prior,next,at)}
@@ -92,7 +130,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  }catch(e){
   const failure=/^(HTTP \d+|large|layout|capacity|challenge)$/.test(e.message)?e.message:e.name==='SyntaxError'?'layout':'unavailable'
   return {read:prior.read,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
-   attempted:at,failure,...cooldown(failure,prev,at,e.retry)}
+   attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry)}
  }
 }
 export async function boardObject(req,store,env){
@@ -165,9 +203,32 @@ async function group(env,i,write){
   return {...b,...saved}
  })
 }
+// Do not start another shard for a shared origin until the preceding
+// object has had time to persist any hold. Preserve object IDs and slots.
+export async function dispatchShards(tick,send){
+ const pending=new Map()
+ for(const b of slots){
+  if(!dueAt(b,tick))continue
+  if(!pending.has(b.shard))pending.set(b.shard,new Set())
+  pending.get(b.shard).add(b.format==='bonfire'?'bonfirehub.com':new URL(b.url).hostname)
+ }
+ const active=new Set(),failures=[]
+ async function consume(){
+  while(pending.size){
+   const entry=[...pending].find(([,hosts])=>![...hosts].some(h=>active.has(h)))
+   if(!entry)return // A busy consumer will pick up deferred shards on release.
+   const [id,hosts]=entry
+   pending.delete(id)
+   for(const h of hosts)active.add(h)
+   try{await send(id)}catch(e){failures.push(e)}
+   finally{for(const h of hosts)active.delete(h)}
+  }
+ }
+ await Promise.all(Array.from({length:6},consume))
+ if(failures.length)throw new AggregateError(failures,'Incomplete board refresh')
+}
 export async function scheduleBoards(env){
- const results=await Promise.allSettled(Array.from({length:shards},(_,i)=>group(env,i,true)))
- if(results.some(r=>r.status==='rejected'))throw Error('Incomplete board refresh')
+ await dispatchShards(Math.floor(Date.now()/hour),i=>group(env,i,true))
 }
 export function combine(boards,now){
  const sources=new Map()
@@ -189,7 +250,7 @@ export function combine(boards,now){
    if(health.retryAt&&(!h.retryAt||health.retryAt>h.retryAt))h.retryAt=health.retryAt
    if(health.condition!==h.condition)h.condition='mixed'
   }
-  if(b.failure)(s.failuresByPage??=[]).push({key:b.key,...health})
+  if(b.failure)(s.failuresByPage??=[]).push({key:b.key,...health,diagnostic:b.diagnostic})
   s.pages++
   if(b.attempted&&!b.failure)s.refreshed++
   if(b.failure){s.status='failed';s.error=b.failure}

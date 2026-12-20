@@ -51,3 +51,9 @@ test('official alternate preserves county and rotation, ignores validators from 
  assert.equal(s.originVerified,true)
  assert.equal(s.health.condition,'empty')
 })
+test('one Civic posting in two categories counts once and distinct IDs survive',()=>{
+ const repeat=html+html+html.replace('bidID=7','bidID=8')
+ const {boards,seed}=onboard([{...input,bytes:Buffer.from(repeat)}],[],new Map())
+ assert.equal(boards[0].read,2)
+ assert.equal(seed.county51139.rows.length,2)
+})

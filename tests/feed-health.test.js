@@ -111,3 +111,54 @@ test('shared origin denial pauses a separate scheduled object, never shortens ho
  assert.equal(held.retryAt,pause)
  assert.equal(await hostGate(env,'https://www.txsmartbuy.gov/')(),null)
 })
+test('only fixed diagnostics survive a bad listing, with page and stage attribution',async()=>{
+ const ion=slots.find(x=>x.format==='ion')
+ const text='<title>Login confidential</title> confidential'
+ const next=await refresh(ion,null,at,async url=>url===ion.url?
+  new Response('<a href="SourcingEvents.aspx?e=confidential" aria-label="Current Bids">'):
+  new Response(text,{headers:{'content-type':'text/html; confidential'}}))
+ const [s]=combine([{...ion,...next}],start)
+ assert.deepEqual(s.failuresByPage[0].diagnostic,{status:200,page:2,stage:'parser',media:'html',title:'login',bytes:Buffer.byteLength(text)})
+ assert.doesNotMatch(JSON.stringify(next),/confidential/)
+ assert.equal(next.failure,'layout')
+ const ok=await refresh(b,next,later(8),async()=>new Response('There are no open bid postings at this time.'))
+ assert.equal(ok.diagnostic,undefined)
+ assert.equal(ok.failure,undefined)
+})
+test('chunked oversized or partial listings never advance a successful check',async()=>{
+ let cancelled=false
+ const data=new ReadableStream({pull(c){c.enqueue(new Uint8Array(500000))},cancel(){cancelled=true}})
+ const bad=await refresh(b,null,at,async()=>new Response(data))
+ assert.equal(bad.failure,'large')
+ assert.equal(bad.diagnostic.bytes,2000000)
+ assert.equal(bad.diagnostic.overLimit,true)
+ assert.ok(cancelled)
+ const partial=await refresh(b,null,at,async()=>new Response('There are no open bid postings at this time.',{status:206}))
+ assert.equal(partial.failure,'HTTP 206')
+ assert.equal(partial.checked,b.checked)
+ assert.equal(partial.diagnostic.stage,'headers')
+ const redirect=await refresh(b,null,at,async()=>new Response(null,{status:302,headers:{location:'https://example.org/private'}}))
+ assert.equal(redirect.diagnostic.status,302)
+ assert.doesNotMatch(JSON.stringify(redirect),/example.org/)
+})
+test('rotating shards bound fanout, serialize shared origins and drain after a shard failure',async()=>{
+ const {dispatchShards,dueAt}=await import('../src/network.js')
+ for(let h=0;h<8;h++){
+  const due=slots.filter(b=>dueAt(b,h))
+  const hosts=new Set(),seen=new Set()
+  let running=0,peak=0
+  await assert.rejects(dispatchShards(h,async id=>{
+   assert.ok(!seen.has(id))
+   seen.add(id)
+   const group=new Set(due.filter(b=>b.shard===id).map(b=>new URL(b.url).hostname))
+   for(const host of group){assert.ok(!hosts.has(host));hosts.add(host)}
+   peak=Math.max(peak,++running)
+   await new Promise(resolve=>setTimeout(resolve,1))
+   running--
+   for(const host of group)hosts.delete(host)
+   if(id===due[0].shard)throw Error('outage')
+  }),e=>e.errors?.length===1&&e.errors[0].message==='outage')
+  assert.deepEqual(seen,new Set(due.map(b=>b.shard)))
+  assert.ok(peak>1&&peak<=6)
+ }
+})

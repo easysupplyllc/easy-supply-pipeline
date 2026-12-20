@@ -11,6 +11,7 @@ function day(s){
 const scrub=(x,fallback)=>x&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(x)?x.slice(0,145):fallback
 export function parseBoard(b,html,all=false,log){
  const raw=[]
+ const seenCivic=new Set()
  const rows=new Map()
  let count=0
  function add(id,label,due,link,buyer,posted,rev,close,state){
@@ -25,6 +26,13 @@ export function parseBoard(b,html,all=false,log){
   if(b.format==='civic')item.close=item.rev
   if(close)item.close=close
   if(state)item.state=state
+  if(b.format==='civic'){
+   // A buyer may list the same posting under several categories. Keep
+   // distinct URLs, dates and revisions even when the bid number repeats.
+   const identity=JSON.stringify(item)
+   if(seenCivic.has(identity))return
+   seenCivic.add(identity)
+  }
   count++
   if(b.format==='gc'&&rows.has(code))return
   if(log)raw.push(item)
