@@ -1,5 +1,5 @@
 {
-  "version": 120,
+  "version": 121,
   "asOf": "Dec 20, 2026 · 1:40 pm ET",
   "changes": {
     "ES-010": {
@@ -4989,20 +4989,133 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-068": {
+      "agency": "St. Charles County, Missouri",
+      "code": "IFB 27-016",
+      "name": "Work boots — approximate 100-pair annual program",
+      "due": "2027-01-06T11:30:00-05:00",
+      "local": "Jan 6, 2027 · 10:30 am CT / 11:30 am ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": true,
+      "route": "Sealed hard copy only: one signed original plus one signed copy, blue-ink signatures, envelope marked 27-016 Work Boots with opening date and time, received in Room 541 before the deadline. No portal submission.",
+      "detail": "Approximate 100-pair, as-needed, 12-month program for Red Wing 1412, 914 and 606 boots or documented equals, plus arch supports. The successful vendor must provide a local fitting site and enough stock that special orders are generally unnecessary.",
+      "action": "Review the matching R01 decision packet and choose Produce or Pass. Produce requires human confirmation of E-Verify status plus a committed local fitting and fulfillment partner using the neutral RFQ.",
+      "owner": "",
+      "basis": "No minimum purchase is guaranteed and model mix is unstated. Current manufacturer retail references are 359.99 for 1412, 344.99 for 914 and 269.99 for 606. An even 100-pair mix is about 32,500 before arch supports; internal 20%-below planning is about 26,000. Actual revenue and gross profit remain unknown until model mix, partner cost and award share are known.",
+      "check": "Require exact make/model evidence, all 14 feature checks, sizes and widths, stock, local fitting workflow, exchanges, warranty, origin by model, firm price validity, FOB destination cost and exceptions. Complete E-Verify, notarization and domestic-products forms only from verified human and supplier evidence.",
+      "blocker": "Human: confirm Easy Supply E-Verify MOU status and notary path. Partner: confirm a local fitting site, adequate stock, line-by-line pricing, origin support and contract-year fulfillment. No final pricing or certifications until both close.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-28",
+      "milestone": "Internal · partner quote Dec 28 at 3:00 pm ET; reconciliation Dec 29 at noon ET; questions Dec 30 at 4:00 pm ET; human prerequisites Jan 2; receipt target Jan 5; official close Jan 6 at 11:30 am ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official County event",
+          "url": "https://www.sccmo.org/bids.aspx?bidID=1960"
+        },
+        {
+          "name": "Official 14-page bid packet",
+          "url": "https://www.sccmo.org/DocumentCenter/View/29289"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-068/ES-068-St-Charles-Work-Boots-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral partner RFQ",
+          "url": "/files/ES-068/ES-068-Work-Boots-Neutral-Partner-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "Red Wing 1412 8-inch insulated waterproof boot or documented equal · price per pair"
+        ],
+        [
+          2,
+          "Red Wing 914 8-inch waterproof boot or documented equal · price per pair"
+        ],
+        [
+          3,
+          "Red Wing 606 6-inch work boot or documented equal · price per pair"
+        ],
+        [
+          4,
+          "Compatible arch support · price per pair"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed the live event and sole listed buyer packet: 14/14 pages extracted and visually inspected, including every form and checkbox.",
+          "done": true
+        },
+        {
+          "label": "Company · confirm E-Verify MOU evidence, notary path, applicable anti-boycott path, entity fields and required representations",
+          "done": false
+        },
+        {
+          "label": "Partner · confirm local fitting site, hours, stock by size and width, ordering, exchange, warranty and contract-year capacity",
+          "done": false
+        },
+        {
+          "label": "Partner · return line prices, exact model evidence, origin support, FOB destination cost, validity and deviations",
+          "done": false
+        },
+        {
+          "label": "Research · reconcile quote against all 14 features and recheck event, addenda, Q&A and deadline before release",
+          "done": false
+        },
+        {
+          "label": "Company · approve products and prices, sign in blue ink, assemble two copies, deliver sealed and retain Room 541 receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "E-Verify participation, notary execution and a committed local fitting partner remain human or supplier confirmations. Final economics and certifications are unapproved. The local partner model is not prohibited; p.11 expressly applies audit requirements to subcontractors.",
+        "terms": "Approximate 12-month term; orders as needed; lowest responsive responsible bidder with possible item or group award; FOB destination; taxes excluded; 90-day bid guarantee; equivalents require complete proof; blue-ink sealed response. See pp.2, 4, 7-11.",
+        "delivery": "The successful vendor must operate a local try-on site and normally avoid special orders through sufficient stock (p.8). One signed original and one signed copy must be physically received in Finance Room 541 before Jan. 6 at 10:30 am CT (p.2).",
+        "value": "Approximate 100-pair total with no guaranteed minimum or model mix. Current exact-model retail reference is 269.99-359.99 per pair; an even-mix retail scenario is about 32,500 before arch supports. Internal 20%-below planning is about 26,000; actual award share and revenue are unknown.",
+        "volume": "About 100 pairs across three boot lines plus optional arch supports, ordered individually as needed during the contract year. Quantity is expressly approximate and can be adjusted; no minimum release or per-model allocation is stated (pp.4, 7-8).",
+        "evidence": "Official event inspected Dec. 20, 2026 ET. Sole listed packet SHA-256 b8c0082459726f9d6dd371d42d45177b1328c6a0373d1c1cd28069f1b7a99441; all 14/14 pages extracted and visually inspected. No separate addendum or Q&A was listed. Prior 2016 County bid approved all five bidders and provides historical, not current, pricing evidence."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-068/ES-068-St-Charles-Work-Boots-Decision-R01.pdf",
+          "size": 8912,
+          "sha256": "3119f906172fce62020fd30bca873c8b5941bd87e8cdc4220029d17b1703ec84",
+          "pages": 3,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral partner RFQ",
+          "path": "/files/ES-068/ES-068-Work-Boots-Neutral-Partner-RFQ-R01.pdf",
+          "size": 5532,
+          "sha256": "94fe1499afa56234ed1658f54410c4509decadbcab804ca19c0fbbe0e2276ae5",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Official IFB 27-016 buyer packet",
+          "path": "/files/ES-068/27-016-Work-Boots-Original-R01.pdf",
+          "size": 340362,
+          "sha256": "b8c0082459726f9d6dd371d42d45177b1328c6a0373d1c1cd28069f1b7a99441",
+          "pages": 14,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
-  "workUntil": {
-    "c4a022022fe57c4272764f87": "2026-12-20T03:00:00Z",
-    "d2ef4f99d53c19be314b9c4f": "2026-12-20T03:00:00Z",
-    "c501607f5d4f52b27526b630": "2026-12-20T03:00:00Z",
-    "768186512629bb2a956055e0": "2026-12-20T03:00:00Z",
-    "8b2206bc7988769e6f40b895": "2026-12-20T03:00:00Z",
-    "b527fb026e93d8d3a6a29cd4": "2026-12-20T03:00:00Z",
-    "a724c6f3635832eac8bdb9b6": "2026-12-20T03:00:00Z",
-    "eb6b79edcb2bcb9571bb8461": "2026-12-20T03:00:00Z",
-    "25495bdcabc845c35aa17167": "2026-12-20T03:00:00Z"
-  },
+  "workUntil": {},
   "deliveries": {
     "2026-12-18": [],
     "2026-12-19": [
@@ -5074,6 +5187,10 @@
       },
       {
         "id": "ES-065",
+        "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-068",
         "revision": "2026-12-20-R01"
       }
     ]
