@@ -84,6 +84,11 @@ class Schedules(unittest.TestCase):
             doc.new_page()
             doc.save(self.path)
         words=[(x,y,x+len(t)*4,y+8,t,62.5) for x,y,t in sample()]
+        with patch('pdf_schedule.recognize',return_value=words[9:]):
+            failed=inspect(self.path)['pages'][0]
+            self.assertEqual(failed['reviewWords'][0]['text'],'11111')
+            self.assertEqual(failed['rows'],[])
+        words[0]=(*words[0][:4],'ltem/',62.5)
         with patch('pdf_schedule.recognize',return_value=words):
             doc=inspect(self.path)
         row=doc['pages'][0]['rows'][0]
@@ -91,6 +96,7 @@ class Schedules(unittest.TestCase):
         self.assertEqual(row['quantity']['minConfidence'],62.5)
         self.assertIsNone(row['value'])
         self.assertIn('verify layout',parse(words[9:],2)['flags'])
+        words[0]=(*words[0][:4],'Item/',62.5)
         self.assertIsNone(parse(words+[words[-2]],2)['rows'][0]['value'])
 
 

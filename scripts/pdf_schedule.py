@@ -56,7 +56,10 @@ def parse(words,number,ocr=False):
         for d in near('description'):
             for p in near('price'):
                 units=[w for w in near('unit') if q[2]<w[0]<p[0]-5]
-                ids=[w for w in near('item/') if w[0]<d[0]]
+                # OCR may confuse uppercase I with lowercase l. Never
+                # normalize identifiers or quantities on this basis.
+                labels=near('item/')+(near('ltem/') if ocr else [])
+                ids=[w for w in labels if w[0]<d[0]]
                 if (len(units)==len(ids)==1 and d[2]<q[0] and near('whse/') and
                         any(abs(w[0]-q[0])<30 for w in near('to')) and near('bid')):
                     headers.append((ids[0],d,q,units[0],p))
@@ -201,7 +204,12 @@ def inspect(path):
             elif sparse:
                 remaining-=1
                 try:
-                    entry=parse(recognize(page),n,True)
+                    words=recognize(page)
+                    entry=parse(words,n,True)
+                    if not entry['rows']:
+                        entry['reviewWords']=[cell([w],True) for w in words[:500]]
+                        if len(words)>500:
+                            entry['flags'].append('word preview truncated')
                 except (OSError,ValueError,KeyError,subprocess.SubprocessError):
                     entry=dict(page=n,flags=['unreadable scan'],rows=[])
             else:
