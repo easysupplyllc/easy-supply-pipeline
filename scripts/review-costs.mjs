@@ -1,10 +1,13 @@
-// Local only. node scripts/review-costs.mjs < private.json
+// Local only. node scripts/review-costs.mjs EVENT_FOLDER < private.json
 // Compare mutually exclusive alternatives for ONE line and quantity using
 // revisions.py output. No summation, approval, price release or probability inference.
 // reviewDigest pins submitted evidence and economics, not reviewer identity.
 // Regenerate it only when independently reviewing a changed scenario.
 import {createHash} from 'node:crypto'
-import {readFileSync} from 'node:fs'
+import {readFileSync,openSync,closeSync,fstatSync,lstatSync,constants} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {pathToFileURL} from 'node:url'
 import {rank} from './contribution.mjs'
 
@@ -71,5 +74,52 @@ export function compareReviewed({context,alternatives}){
  out.modeled.sort((a,b)=>b.conservativeCentsPerHour-a.conservativeCentsPerHour||a.index-b.index)
  return out
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
- console.log(JSON.stringify(compareReviewed(JSON.parse(readFileSync(0,'utf8')))))
+// No file path from scenario data. Require the private event directory explicitly.
+// Quotes are unmodified evidence files at quotes/<sha256> (no extension).
+// A matching digest establishes byte identity only. Review and eligibility still apply.
+function localBytes(path){
+ if(!lstatSync(path).isFile())throw Error('Missing local evidence')
+ const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK)
+ try{
+  const stat=fstatSync(fd)
+  if(!stat.isFile()||!stat.size||stat.size>12000000)throw Error('Invalid local evidence')
+  const bytes=readFileSync(fd)
+  if(bytes.length!==stat.size)throw Error('Changed evidence')
+  return bytes
+ }finally{closeSync(fd)}
+}
+export function compareLocal(folder,input){
+ const {context,alternatives}=input
+ const reject=status=>({reviewRequired:true,exclusive:true,modeled:[],unranked:alternatives.map((_,index)=>({index,status}))})
+ try{
+  if(!folder||!lstatSync(folder).isDirectory())throw Error()
+  const issuer=localBytes(join(folder,'issuer.json'))
+  const receipt=localBytes(join(folder,'manifest.json'))
+  if(!receipt.equals(localBytes(join(folder,'attempt.json'))))throw Error()
+  const script=fileURLToPath(new URL('./revisions.py',import.meta.url))
+  const result=execFileSync('python3',['-I',script,folder],{input:issuer,timeout:15000,
+   maxBuffer:2000000,stdio:['pipe','pipe','pipe']})
+  const matrix=JSON.parse(result)
+  if(JSON.stringify(canonical(matrix))!==JSON.stringify(canonical(context.matrix))||
+    !issuer.equals(localBytes(join(folder,'issuer.json')))||
+    !receipt.equals(localBytes(join(folder,'manifest.json')))||
+    !receipt.equals(localBytes(join(folder,'attempt.json'))))throw Error()
+ }catch{return reject('refresh local issuer matrix')}
+ const result=compareReviewed(input)
+ const dir=join(folder,'quotes')
+ result.modeled=result.modeled.filter(row=>{
+  try{
+   const expected=alternatives[row.index].evidence.quoteHash
+   if(hash(expected)&&lstatSync(dir).isDirectory()&&
+      createHash('sha256').update(localBytes(join(dir,expected))).digest('hex')===expected)return true
+  }catch{}
+  result.unranked.push({index:row.index,status:'verify local quote bytes'})
+  return false
+ })
+ result.unranked.sort((a,b)=>a.index-b.index)
+ return result
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const input=JSON.parse(readFileSync(0,'utf8'))
+ console.log(JSON.stringify(compareLocal(process.argv[2],input)))
+}

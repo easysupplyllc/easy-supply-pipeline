@@ -16,6 +16,43 @@ function floor(n,d){
  if(!Number.isSafeInteger(value))throw Error('range')
  return value
 }
+// One optional award commitment. This is the portion of the delivered cost
+// payable even without a release, not an incremental cost on fulfilled orders.
+// Both probabilities are unconditional and refer to the same review horizon.
+// No-order recovery is net of disposal and cannot exceed the amount committed.
+function awardRange({out,basis,line,plan,p,gross,cost}){
+ const c=plan.commitment
+ const day=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s)
+ if(!supported(c)||['revision','sku','destination','release','buyerPack','buyerUom','route','path','asOf','quote'].some(k=>c[k]!==plan[k])||
+    ![c.minutes,c.committedCents,c.recoveryCents,c.lowBps,c.highBps].every(valid)||
+    c.committedCents>basis.deliveredCents||c.recoveryCents>c.committedCents||
+    c.lowBps>c.highBps||c.highBps>10000||c.highBps<p.lowBps||
+    ![c.committedOn,c.balanceOn,c.collectedOn,c.recoveredOn].every(day)||
+    c.committedOn<line.asOf||c.committedOn>line.order||c.balanceOn<line.order||
+    c.collectedOn<line.requiredBy||c.collectedOn<c.balanceOn||c.recoveredOn<c.committedOn)
+  return {...out,status:'verify commitment'}
+ const loss=BigInt(c.committedCents-c.recoveryCents)
+ const days=(from,to)=>BigInt((Date.parse(to)-Date.parse(from))/86400000)
+ const committed=BigInt(c.committedCents)
+ const rest=BigInt(basis.deliveredCents)-committed
+ // Exposure before recovery excludes pursuit, returns and finance charges.
+ const paidDays=committed*days(c.committedOn,c.collectedOn)+rest*days(c.balanceOn,c.collectedOn)
+ const noOrderDays=committed*days(c.committedOn,c.recoveredOn)
+ // Linear-fractional rates with positive minutes attain extrema at vertices.
+ // Intersect the rectangle with paid <= awarded, including diagonal endpoints.
+ const points=[]
+ for(const paid of new Set([p.lowBps,p.highBps,c.lowBps,c.highBps])){
+  if(paid<p.lowBps||paid>p.highBps||paid>c.highBps)continue
+  for(const award of new Set([Math.max(paid,c.lowBps),c.highBps])){
+   const net=gross*BigInt(paid)-loss*BigInt(award-paid)-cost*scale
+   const minutes=BigInt(plan.pursuitMinutes)*scale+BigInt(plan.fulfillmentMinutes)*BigInt(paid)+BigInt(c.minutes)*BigInt(award)
+   points.push({paidBps:paid,awardBps:award,netCents:floor(net,scale),centsPerHour:floor(net*60n,minutes)})
+  }
+ }
+ return {...out,status:'modeled',breakEvenBps:null,awardOnlyNetCents:floor(-cost-loss,1n),
+  paidInventoryCentDays:floor(paidDays,1n),awardOnlyInventoryCentDays:floor(noOrderDays,1n),
+  points,conservativeCentsPerHour:Math.min(...points.map(x=>x.centsPerHour))}
+}
 function assess({line,route,plan}){
  if(!['domestic','import'].includes(route))return {status:'verify route'}
  const q=compare(line)
@@ -38,6 +75,7 @@ function assess({line,route,plan}){
  if(!supported(p)||['revision','sku','destination','release','buyerPack','buyerUom','route','path','asOf'].some(k=>p[k]!==plan[k])||
     ![p.lowBps,p.highBps].every(valid)||p.lowBps>p.highBps||p.highBps>10000)
   return {...out,status:'unknown odds'}
+ if(Object.hasOwn(plan,'commitment'))return awardRange({out,basis,line,plan,p,gross,cost})
  function at(bps){
   const net=gross*BigInt(bps)-cost*scale
   const minutes=BigInt(plan.pursuitMinutes)*scale+BigInt(plan.fulfillmentMinutes)*BigInt(bps)

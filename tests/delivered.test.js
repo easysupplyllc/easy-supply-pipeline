@@ -144,3 +144,75 @@ test('bad issuer state, wrong entity, expired evidence or a different quantity c
   assert.equal(compareOptions([reviewed(option(),c)],c).modeled.length,0)
  }
 })
+
+import {compareLocal} from '../scripts/review-costs.mjs'
+import {createHash} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync,writeFileSync,symlinkSync,mkdirSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+test('private review binds recomputed issuer, cached originals and each alternative quote to exact bytes',t=>{
+ const folder=mkdtempSync(join(tmpdir(),'local-review-'))
+ t.after(()=>rmSync(folder,{recursive:true,force:true}))
+ const write=(name,data)=>writeFileSync(join(folder,name),data)
+ const sha=s=>createHash('sha256').update(s).digest('hex')
+ const h=sha('issuer'),page='https://example.org/notice'
+ const manifest={event,key,code:'123',page,status:'new',documents:[{file:h+'.pdf',size:6,sha256:h}]}
+ write(h+'.pdf','issuer')
+ for(const name of ['manifest','attempt'])write(name+'.json',JSON.stringify(manifest))
+ const issuer={event,key,code:'123',page,status:'open',inventoryChecked:true,listingHash:sha('table'),
+  references:[{id:'notice',sha256:h,kind:'notice',controlling:true,locator:page}]}
+ write('issuer.json',JSON.stringify(issuer))
+ const matrix=JSON.parse(execFileSync('python3',['-I','scripts/revisions.py',folder],{input:JSON.stringify(issuer)}))
+ const c={...context,matrix}
+ const input={context:c,alternatives:['direct','partner'].map(path=>{
+  const o=JSON.parse(JSON.stringify(option(path)).replaceAll(revision,matrix.revision))
+  o.evidence.quoteHash=sha(path)
+  return reviewed(o,c)
+ })}
+ const run=()=>compareLocal(folder,input)
+ assert.equal(compareLocal(undefined,input).modeled.length,0)
+ mkdirSync(join(folder,'quotes'))
+ write('quotes/'+sha('direct'),'direct')
+ const partner='quotes/'+sha('partner')
+ write(partner,'partner')
+ assert.equal(run().modeled.length,2)
+ write(partner,'changed')
+ const changed=run()
+ assert.deepEqual(changed.modeled.map(x=>x.index),[0])
+ assert.equal(changed.unranked[0].status,'verify local quote bytes')
+ rmSync(join(folder,partner))
+ write('alias','partner')
+ symlinkSync(join(folder,'alias'),join(folder,partner))
+ assert.equal(run().modeled.length,1)
+ assert.doesNotMatch(JSON.stringify(run()),/alias|local-review-|Factory|example.org|quote A/)
+ write('issuer.json',JSON.stringify({...issuer,listingHash:sha('different listing')}))
+ assert.equal(run().modeled.length,0)
+ write('issuer.json',JSON.stringify(issuer))
+ write(h+'.pdf','broken')
+ assert.equal(run().modeled.length,0)
+ write(h+'.pdf','issuer')
+ write('attempt.json','{}')
+ assert.equal(run().modeled.length,0)
+})
+
+test('award without an order loses committed capital net of recovery and counts award labor once',()=>{
+ const commitment={...plan.paidRelease,quote:plan.quote,lowBps:2000,highBps:4000,minutes:60,
+  committedCents:10000,recoveryCents:2000,committedOn:'2026-12-31',balanceOn:'2027-01-01',
+  collectedOn:'2027-02-01',recoveredOn:'2027-01-10',evidence:'synthetic award and payment evidence'}
+ const evaluate=c=>rank([{...sample,plan:{...plan,commitment:c}}])
+ const [x]=evaluate(commitment).modeled
+ assert.equal(x.awardOnlyNetCents,-9500)
+ assert.equal(x.paidInventoryCentDays,10000*32+11000*31)
+ assert.equal(x.awardOnlyInventoryCentDays,10000*10)
+ assert.equal(x.breakEvenBps,null)
+ assert.ok(x.points.every(p=>p.paidBps<=p.awardBps))
+ assert.ok(x.points.some(p=>p.paidBps===2000&&p.awardBps===2000))
+ assert.ok(x.points.some(p=>p.paidBps===4000&&p.netCents===6900))
+ assert.equal(x.conservativeCentsPerHour,-1125)
+ for(const change of [{committedCents:21001},{recoveryCents:10001},{quote:'other'},{minutes:null},
+  {lowBps:100,highBps:900},{collectedOn:'2027-02-29'},{balanceOn:'2026-12-31'},{path:'partner'},{verified:false}]){
+  assert.equal(evaluate({...commitment,...change}).unranked[0].status,'verify commitment')
+ }
+ assert.equal(evaluate(null).modeled.length,0)
+})
