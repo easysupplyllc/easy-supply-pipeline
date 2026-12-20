@@ -209,6 +209,9 @@ function texasWindow(pages,now){
  const end=Math.max(...sample.map(pageNumber))
  const byNumber=new Map(pages.map(b=>[pageNumber(b),b]))
  const missing=[],unavailable=[],unmeasured=[],overlap=[],known=new Set()
+ // Links on different pages are observed at different times. A highest link
+ // is evidence of a navigation target only, never proof of a total or an end.
+ const navigation={inspected:0,withLinks:0,highestLinked:null,beyondSample:[]}
  let measured=0,tail=null
  for(let n=1;n<=end;n++){
   const b=byNumber.get(n)
@@ -221,6 +224,17 @@ function texasWindow(pages,now){
    measured++
    if(n===end)tail={listed:b.listed,eligible:b.read,previousListed:b.previousListed??null}
   }else unmeasured.push(n)
+  if(b.pageLinks){
+   const linked=b.pageLinks.highest
+   if(linked===null||Number.isSafeInteger(linked)&&linked>0&&linked<100000){
+    navigation.inspected++
+    if(linked!==null){
+     navigation.withLinks++
+     navigation.highestLinked=Math.max(linked,navigation.highestLinked??0)
+     if(linked>end)navigation.beyondSample.push({page:n,linked,checked:b.checked})
+    }
+   }
+  }
   if(!identifiedPage(b))continue
   const ids=new Set(b.listingKeys.map(k=>JSON.stringify(k)))
   let repeated=0
@@ -230,7 +244,7 @@ function texasWindow(pages,now){
   }
   if(repeated)overlap.push({page:n,repeated,distinct:ids.size})
  }
- return {end,missing,unavailable,unmeasured,measured,tail,overlap}
+ return {end,missing,unavailable,unmeasured,measured,tail,overlap,navigation}
 }
 function identifiedPage(b){
  return Array.isArray(b.listingKeys)&&b.listingKeys.length===b.read&&

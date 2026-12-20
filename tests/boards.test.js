@@ -208,3 +208,26 @@ test('Texas samples distinguish unfiltered tail changes, page gaps, overlap and 
  assert.doesNotMatch(JSON.stringify(window(restored)),/ONE|School Supplies/)
  assert.deepEqual(window([{...b,...first,listed:undefined}]).unmeasured,[40])
 })
+test('scheduled ESBD navigation observes strictly scoped links without expanding the sample',async()=>{
+ const b=slots.find(x=>x.key==='tx40')
+ const block='<div class="esbd-result-title"><a href="/esbd/ONE">School Supplies</a>'+
+  ' Solicitation ID: ONE Due Date: 01/12/2027 Due Time: 12:00 PM Agency/Texas SmartBuy Member Number: A'+
+  ' Status: Posted Posting Date: 12/10/2026</div>'
+ const bad='<a data-href="?page=79"><a href="//other.org/esbd?page=60"><a href="?page=65&foo=x">'+
+  '<script>var x=\'<a href="?page=70">\'</script><!-- <a href="?page=75"> -->'+
+  '<a title="see href=\'?page=85\'" href="/path?page=65"><a href="?page=999999">'
+ let calls=0
+ const read=extra=>refresh(b,null,at,async url=>{
+  calls++;assert.equal(url,b.url);return new Response(block+extra+bad,{headers:{etag:'"1"'}})
+ })
+ const report=s=>combine([{...b,...s}],Date.parse(at))[0].sampleWindow.navigation
+ const old=await read('')
+ assert.deepEqual(report(old),{inspected:1,withLinks:0,highestLinked:null,beyondSample:[]})
+ const live=await read('<a href="/esbd?page=39"><link rel="next" href="?page=41"><a href="https://www.txsmartbuy.gov/esbd?page=45">')
+ assert.equal(calls,2)
+ assert.deepEqual(report(live),{inspected:1,withLinks:1,highestLinked:45,beyondSample:[{page:40,linked:45,checked:at}]})
+ const same=await refresh(b,live,at,async()=>new Response(null,{status:304}))
+ assert.deepEqual(report(same),report(live))
+ for(const x of [{...live,failure:'HTTP 403'},{...live,checked:'2025-01-01'},{...live,pageLinks:undefined},{...live,pageLinks:{highest:'text'}}])
+  assert.equal(report(x).inspected,0)
+})

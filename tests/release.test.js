@@ -68,3 +68,24 @@ test('only exact existing public originals can supply alternate Git blobs',async
  other.path='/files/../x'
  await assert.rejects(get(async()=>bytes),/Invalid/)
 })
+test('large attachment transport stays bounded, SHA pinned and lossless across base64 boundaries',async()=>{
+ const {describe,part}=await import('../scripts/stage-attachment.mjs')
+ for(const size of [179999,180000,180001,786445,2064731]){
+  const b=Buffer.alloc(size,0xfe)
+  b.write('%PDF-1.7\n')
+  b.write('%%EOF',size-5)
+  const file={...f,size,sha256:createHash('sha256').update(b).digest('hex')}
+  const plan=describe(file,b)
+  const encoded=plan.parts.map(({index,length,sha256})=>{
+   const s=part(file,b,plan.sha,index)
+   assert.equal(s.length,length)
+   assert.ok(length<=240000)
+   assert.equal(createHash('sha256').update(Buffer.from(s,'base64')).digest('hex'),sha256)
+   return s
+  })
+  assert.deepEqual(Buffer.from(encoded.join(''),'base64'),b)
+  assert.throws(()=>part(file,b,plan.sha,encoded.length),/invalid/)
+  assert.throws(()=>part(file,b,'old',0),/Changed/)
+  assert.throws(()=>part(file,b.subarray(1),plan.sha,0),/Corrupt/)
+ }
+})

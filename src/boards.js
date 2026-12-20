@@ -1,3 +1,4 @@
+import {pageLinks} from './esbd-pages.js'
 import {platform} from './platforms.js'
 // Fixed public procurement listings only. No contact fields or off-site redirects.
 import {classify,structured,scbo} from './markets.js'
@@ -185,5 +186,5 @@ export function parseBoard(b,html,all=false,log){
  }
  if(!count&&!['civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
- return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed}:{})}
+ return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed,pageLinks:pageLinks(html)}:{})}
 }

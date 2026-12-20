@@ -45,7 +45,7 @@ export function verifyStaged(blobs,receipts){
  const remaining=new Map([...blobs].map(([path,sha])=>['public'+path,sha]))
  for(const {path,sha} of receipts){
   if(!remaining.has(path))throw Error('Unexpected or repeated attachment')
-  if(remaining.get(path)!==sha)throw Error('Staged blob differs for '+path)
+  if(remaining.get(path)!==sha)throw Error('Staged blob differs for '+path+' — re-read with node scripts/stage-attachment.mjs ID '+path+' then append SHA INDEX for each part')
   remaining.delete(path)
  }
  if(remaining.size)throw Error('Missing staged attachment '+remaining.keys().next().value)
