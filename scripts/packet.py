@@ -75,7 +75,7 @@ def extract(src, folder):
         raise ValueError('Review large file separately')
     key = digest(src)
     folder.mkdir(parents=True, exist_ok=True)
-    dst = folder / (key + '.v4.json')
+    dst = folder / (key + ('.xlsx.v5.json' if src.suffix.lower()=='.xlsx' else '.v4.json'))
     if dst.exists():
         cached = json.loads(dst.read_text())
         if cached['sha256'] == key and not cached.get('incomplete'):
@@ -136,15 +136,18 @@ def extract(src, folder):
         data.update(word(src))
     elif src.suffix.lower() == '.xlsx':
         import openpyxl
+        from schedules import schedule, preflight
         with ZipFile(src) as archive:
-            if sum(i.file_size for i in archive.infolist()) > 80_000_000:
-                raise ValueError('Review large workbook separately')
+            preflight(archive)
         book = openpyxl.load_workbook(src, keep_links=False, data_only=False)
         data['sheets'] = []
+        budget = 500000
         for sheet in book.worksheets:
-            if sheet.max_row * sheet.max_column > 500000:
+            budget -= sheet.max_row * sheet.max_column
+            if budget < 0 or len(sheet.merged_cells.ranges)>2000:
                 raise ValueError('Check sheet bounds separately')
             data['sheets'].append(dict(name=sheet.title, state=sheet.sheet_state,
+                schedule=schedule(sheet,key), mergedRanges=sorted(map(str,sheet.merged_cells.ranges)),
                 cells={c.coordinate:c.value for row in sheet for c in row if c.value is not None},
                 hiddenRows=[n for n,v in sheet.row_dimensions.items() if v.hidden],
                 hiddenColumns=[n for n,v in sheet.column_dimensions.items() if v.hidden]))

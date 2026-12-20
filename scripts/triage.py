@@ -48,6 +48,7 @@ def screen(root):
                 blocks.append((part,' '.join(lines)))
             if d.get('media'):out['inspectMedia']=d['media']
             for sheet in d.get('sheets',[]):
+                out.setdefault('schedules',[]).append(sheet['schedule'])
                 for k,v in sheet['cells'].items():
                     blocks.append((sheet['name']+'!'+k,str(v)))
             for where,value in blocks:
