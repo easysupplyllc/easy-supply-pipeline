@@ -92,3 +92,55 @@ test('partner and low-take scenarios need their own odds and charge all excess i
  assert.equal(x.modeled[0].breakEvenBps,null)
  assert.ok(x.modeled[0].conservativeCentsPerHour<0)
 })
+
+import {compareReviewed,reviewDigest} from '../scripts/review-costs.mjs'
+const event='1'.repeat(64),key='2'.repeat(24),revision='3'.repeat(64)
+const context={sku:basis.sku,destination:basis.destination,buyerPack:basis.buyerPack,buyerUom:basis.buyerUom,release:basis.release,
+ reference:line.reference.evidence,referenceCents:line.reference.cents,order:line.order,requiredBy:line.requiredBy,lineId:'L1',bidder:'Bidder',
+ reviewedAt:'2026-12-20T12:00:00Z',deadline:'2026-12-26T14:30:00Z',deadlineEvidence:'page 2',
+ deadlineSource:'notice',lineSource:'notice',
+ matrix:{event,key,revision,blockers:[],stale:[],unclassified:[],controls:['notice'],
+ rows:[{id:'notice',sha256:'4'.repeat(64),state:'matched',controlling:true}]}}
+function option(path='direct'){
+ const scenario=JSON.parse(JSON.stringify(sample).replaceAll('"R1"','"'+revision+'"'))
+ scenario.plan.path=scenario.plan.paidRelease.path=path
+ const evidence={event,key,revision,path,route:'domestic',lineId:'L1',line:line.evidence,
+  quote:quote.evidence,quoteHash:'5'.repeat(64),reference:line.reference.evidence,
+  bidder:context.bidder,bidderEligible:true,bidderEvidence:'bidder check',
+  skuEligible:true,skuEvidence:'sku check',validUntil:context.deadline}
+ if(path==='partner')Object.assign(evidence,{partner:'Factory',partnerEligible:true,partnerAllowed:true,
+  partnerEvidence:'partner check',permissionSource:'notice'})
+ return {scenario,evidence}
+}
+function reviewed(o,c=context){
+ return {...o,review:{verified:true,digest:reviewDigest(c,o),at:c.reviewedAt,evidence:'review'}}
+}
+const compareOptions=(alternatives,c=context)=>compareReviewed({context:c,alternatives})
+test('one issuer line ranks reviewed alternatives separately without leaking evidence or summing',()=>{
+ const result=compareOptions([reviewed(option()),reviewed(option('partner'))])
+ assert.equal(result.exclusive,true)
+ assert.deepEqual(result.modeled.map(x=>x.conservativeCentsPerHour),[500,500])
+ assert.doesNotMatch(JSON.stringify(result),/Factory|quote A|Bidder|Depot A|evidence|total/i)
+ const o=reviewed(option())
+ o.scenario.line.domestic.packCents++
+ assert.equal(compareOptions([o]).unranked[0].status,'renew review')
+ assert.equal(compareOptions([reviewed(option())],{...context,reviewedAt:'2026-12-20T13:00:00Z'}).modeled.length,0)
+})
+test('bad issuer state, wrong entity, expired evidence or a different quantity cannot enter rankings',()=>{
+ for(const change of [{blockers:['verify status']},{stale:['out']},{controls:[]},{revision:'b'.repeat(64)},
+  {rows:[]},{unclassified:['x']}]){
+  const c={...context,matrix:{...context.matrix,...change}}
+  assert.equal(compareOptions([reviewed(option(),c)],c).modeled.length,0)
+ }
+ for(const change of [{partnerAllowed:false},{partnerEligible:false},{bidderEligible:false},{partner:'Bidder'},
+  {permissionSource:'other'},{skuEligible:false},{quoteHash:null},{validUntil:'2026-12-25T12:00:00Z'},
+  {revision:'b'.repeat(64)},{event:key},{lineId:'L2'}]){
+  const o=option('partner')
+  Object.assign(o.evidence,change)
+  assert.equal(compareOptions([reviewed(o)]).modeled.length,0)
+ }
+ for(const change of [{release:1},{referenceCents:528},{deadline:context.reviewedAt},{reviewedAt:'2026-02-31T00:00:00Z'}]){
+  const c={...context,...change}
+  assert.equal(compareOptions([reviewed(option(),c)],c).modeled.length,0)
+ }
+})
