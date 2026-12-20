@@ -44,6 +44,12 @@ function check(c,option){
     review.at!==c.reviewedAt||!valid(review.evidence))return 'renew review'
  const {plan,line,route}=s
  const q=line[route]
+ // A point-weighted cash schedule and a paid-release interval are different
+ // bases. Every compared path must share the same explicit review horizon.
+ if(Object.hasOwn(c,'cashUntil')||Object.hasOwn(plan,'cashFlow')){
+  if(!Object.hasOwn(c,'cashUntil')||!plan.cashFlow||plan.cashFlow.until!==c.cashUntil||
+     line.order<c.deadline.slice(0,10))return 'verify cash horizon'
+ }
  if(line.revision!==c.matrix.revision||line.asOf!==c.reviewedAt.slice(0,10)||
     ['sku','destination','buyerPack','buyerUom','release','order','requiredBy'].some(k=>line[k]!==c[k])||
     e.lineId!==c.lineId||e.event!==c.matrix.event||e.key!==c.matrix.key||e.revision!==c.matrix.revision||

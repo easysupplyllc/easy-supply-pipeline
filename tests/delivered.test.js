@@ -216,3 +216,81 @@ test('award without an order loses committed capital net of recovery and counts 
  }
  assert.equal(evaluate(null).modeled.length,0)
 })
+
+const horizon={...context,cashUntil:'2027-02-04'}
+const cashReview=o=>compareOptions([reviewed(o,horizon)],horizon)
+function phased(){
+ const o=option()
+ const {line,plan}=o.scenario
+ delete plan.paidRelease
+ line.domestic.calendarDays=4
+ const proof={verified:true,evidence:'synthetic terms'}
+ const amount=(on,cents)=>({...proof,on,cents})
+ const release=(id,on,units,receipts,unpaidCents)=>({...proof,id,on,units,receipts,unpaidCents})
+ const loss={...proof,bps:5000,purchase:false,extraMinutes:0,finance:[],financeCents:0,payments:[],releases:[]}
+ const win={...proof,bps:4000,purchase:true,extraMinutes:20,finance:[amount('2027-01-10',200)],financeCents:200,
+  payments:[amount('2027-01-01',10000),amount('2027-01-15',11000)],
+  releases:[release('first','2027-01-05',50,[amount('2027-01-10',10000),amount('2027-01-20',11050)],0),
+   release('second','2027-01-15',50,[amount('2027-02-02',21050)],0)]}
+ const partial={...win,bps:1000,extraMinutes:60,releases:[release('first','2027-01-05',50,[],21050)]}
+ plan.cashFlow={...basis,...proof,revision,path:plan.path,route:plan.route,quote:plan.quote,asOf:line.asOf,
+  order:line.order,requiredBy:line.requiredBy,reference:line.reference.evidence,
+  stockOn:'2027-01-05',pursuitOn:line.asOf,returnOn:'2027-02-03',until:'2027-02-04',outcomes:[loss,win,partial]}
+ return o
+}
+test('single purchase funds split releases without credit for failed collections or excess stock',()=>{
+ const o=phased()
+ const [x]=cashReview(o).modeled
+ const [loss,win,partial]=x.outcomes
+ assert.equal(loss.netCents,-1500)
+ assert.equal(win.netCents,19300)
+ assert.equal(win.peakCents,12700)
+ assert.equal(win.inventoryEachDays,1200*10)
+ assert.equal(win.remainingEach,0)
+ assert.equal(partial.remainingEach,1200)
+ assert.equal(partial.inventoryEachDays,1200*30)
+ assert.equal(partial.netCents,-22800)
+ assert.equal(partial.unpaidCents,21050)
+ assert.equal(x.expectedNetCents,4690)
+ assert.equal(x.conservativeCentsPerHour,2100)
+ assert.doesNotMatch(JSON.stringify(x),/synthetic|quote A|Depot|first/)
+ const approved=reviewed(o,horizon)
+ o.scenario.plan.cashFlow.outcomes[1].extraMinutes++
+ assert.equal(compareOptions([approved],horizon).unranked[0].status,'renew review')
+})
+test('debits precede same-day receipts, gaps block ranking even on a low-probability path',()=>{
+ const {scenario:s}=phased()
+ s.plan.availableCents=12700
+ const [x]=rank([s]).unranked
+ assert.equal(x.status,'cash shortfall')
+ assert.equal(x.outcomes[2].shortOn,'2027-01-15')
+ assert.equal(x.outcomes[2].shortfallCents,10100)
+ const [loss,win]=s.plan.cashFlow.outcomes
+ win.bps=5000
+ s.plan.cashFlow.outcomes=[loss,win]
+ assert.equal(rank([s]).modeled[0].cashAtRiskCents,12700)
+ win.releases[0].receipts[0].on='2027-01-15'
+ assert.equal(rank([s]).unranked[0].outcomes[1].peakCents,22700)
+})
+test('no inferred weights, free financing, unverified shipments or receipt overstatement',()=>{
+ for(const change of [
+  (f,w)=>w.bps++,(f,w)=>w.payments.pop(),(f,w)=>w.finance.pop(),(f,w)=>w.releases[0].receipts[0].cents++,
+  (f,w)=>w.releases[1].id='first',(f,w)=>w.releases[1].units++,(f,w)=>w.releases[1].verified=false,
+  (f,w)=>w.releases[1].receipts[0].on='2027-01-10',f=>f.returnOn='2027-02-29',f=>f.stockOn='2027-01-02',
+  f=>f.reference='other',f=>f.path='partner',f=>f.quote='wrong',f=>f.outcomes[2].releases[0].unpaidCents=0,
+  (f,w,p)=>p.paidRelease={},(f,w,p)=>p.commitment={},(f,w)=>w.finance[0].evidence='',
+  (f,w)=>w.extraMinutes=Number.MAX_SAFE_INTEGER]){
+  const o=phased(),p=o.scenario.plan,f=p.cashFlow
+  change(f,f.outcomes[1],p)
+  assert.equal(cashReview(o).unranked[0].status,'verify cash schedule')
+ }
+})
+test('comparison cannot mix different horizons, probability bases or orders before the bid',()=>{
+ const o=phased()
+ assert.equal(compareOptions([reviewed(o)]).unranked[0].status,'verify cash horizon')
+ assert.equal(cashReview(option()).unranked[0].status,'verify cash horizon')
+ o.scenario.plan.cashFlow.until='2027-02-05'
+ assert.equal(cashReview(o).unranked[0].status,'verify cash horizon')
+ const c={...horizon,deadline:'2027-01-02T00:00:00Z'}
+ assert.equal(compareOptions([reviewed(phased(),c)],c).unranked[0].status,'verify cash horizon')
+})

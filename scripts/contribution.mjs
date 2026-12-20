@@ -1,3 +1,4 @@
+import {releaseCash} from './release-cash.mjs'
 // Local-only sensitivity analysis. No bid price, release, award or revenue posting.
 // node scripts/contribution.mjs < private.json (array of scenarios as in delivered.test.js)
 // Each scenario is one conditional first release. Probability is of that paid
@@ -64,6 +65,7 @@ function assess({line,route,plan}){
     !['direct','partner'].includes(plan.path)||
     !['pursuitMinutes','fulfillmentMinutes','returnLossCents','availableCents'].every(k=>valid(plan[k]))||
     !plan.pursuitMinutes)return {status:'verify assumptions'}
+ if(Object.hasOwn(plan,'cashFlow'))return releaseCash({line,plan,basis})
  const gross=BigInt(basis.planningGrossCents)-BigInt(plan.returnLossCents)
  const cost=BigInt(basis.sampleCents)+BigInt(basis.bidCents)
  const outlay=BigInt(basis.firstReleaseOutlayCents)+BigInt(plan.returnLossCents)
