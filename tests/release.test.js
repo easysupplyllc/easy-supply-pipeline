@@ -49,3 +49,22 @@ test('prepublish attachment receipts must cover exact bytes once per path',async
  const sha=createHash('sha1').update('blob '+prefix.length+'\0').update(prefix).digest('hex')
  assert.throws(()=>verifyStaged(blobs,[{...receipt,sha}]),/differs/)
 })
+test('only exact existing public originals can supply alternate Git blobs',async()=>{
+ const {sources}=await import('../scripts/source-reuse.mjs')
+ const target={...f,sourceCopy:true}
+ const other={...target,path:'/files/ES-902/b.pdf'}
+ const pair=[{...record,files:[target]},{id:'ES-902',files:[other]}]
+ const get=read=>sources([record.id],pair,read)
+ const result=await get(async path=>{assert.equal(path,other.path);return bytes})
+ assert.deepEqual(result.available,[{path:'public'+target.path,from:'public'+other.path,sha:verifyFile(f,bytes)}])
+ assert.deepEqual((await get(async()=>bytes.subarray(1))).missing,['public'+target.path])
+ other.sourceCopy=false
+ assert.equal((await get(async()=>bytes)).available.length,0)
+ other.sourceCopy=true
+ other.path=target.path
+ assert.equal((await get(async()=>bytes)).available.length,0)
+ other.size++
+ await assert.rejects(get(async()=>bytes),/Conflicting/)
+ other.path='/files/../x'
+ await assert.rejects(get(async()=>bytes),/Invalid/)
+})
