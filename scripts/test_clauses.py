@@ -176,3 +176,51 @@ class Clauses(unittest.TestCase):
         req['response']['method']=req['clauses'][-2]['response']['method']='email'
         self.assertFalse(self.run_check()['blockers'])
         self.assertNotEqual(self.run_check()['digest'],result['digest'])
+
+    def test_scan_requires_unique_render_and_independent_confirmation(self):
+        import scan_evidence
+        from unittest.mock import patch
+        excerpt='Synthetic clause for bidder'
+        with fitz.open() as canvas:
+            p=canvas.new_page(width=480,height=220)
+            p.insert_text((32,80),excerpt,fontsize=18)
+            png=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        with fitz.open() as scan:
+            p=scan.new_page(width=480,height=220)
+            p.insert_image(p.rect,stream=png)
+            data=scan.tobytes()
+        row=self.install_office(data,'pdf',pages=1)
+        row.update(page=1)
+        self.assertIn('bidder',self.run_check()['missing'])
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            original=scan_evidence.read_page(doc[0])
+        candidate=scan_evidence.locate(original,excerpt)
+        self.assertFalse(candidate['visualConfirmed'])
+        with patch('scan_evidence.read_page',return_value=original):
+            row['scan']=candidate
+            self.assertIn('bidder',self.run_check()['missing'])
+            candidate.update(visualConfirmed=True,transcriptionConfirmed=True)
+            self.assertFalse(self.run_check()['blockers'])
+            for change in [dict(renderHash='0'*64),dict(visualConfirmed=1),dict(transcriptionConfirmed=False),
+                           dict(pixelBox=[0,0,0,0]),dict(excerptHash='0'*64)]:
+                row['scan']=dict(candidate,**change)
+                self.assertIn('bidder',self.run_check()['missing'])
+        row['scan']=candidate
+        self.assertFalse(self.run_check()['blockers'])
+        digest,lines=original
+        self.assertFalse(scan_evidence.confirmed((digest,lines+lines),excerpt,candidate))
+        self.assertFalse(scan_evidence.confirmed(original,'Synthetic clause',candidate))
+        lines[0][0]=(lines[0][0][0],84,*lines[0][0][2:])
+        self.assertFalse(scan_evidence.confirmed(original,excerpt,candidate))
+        self.request['clauses'][1]['scan']=candidate
+        self.assertIn('partner',self.run_check()['missing'])
+
+    def test_ogs_response_must_match_stated_local_deadline_not_opening(self):
+        facts=self.request['response']
+        now=datetime(2026,12,20,tzinfo=timezone.utc)
+        data=dict(opening='2027-03-16',submissionLocal='2027-03-15 11:00 AM',zone=None)
+        manifest=dict(suggestedInventory=dict(issuerDates=data))
+        self.assertEqual(clauses.response_cutoff(self.request,{},manifest,now),facts['utc'])
+        data['submissionLocal']='2027-03-15 11:30 AM'
+        with self.assertRaises(ValueError):
+            clauses.response_cutoff(self.request,{},manifest,now)

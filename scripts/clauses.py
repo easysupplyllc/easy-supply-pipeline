@@ -15,6 +15,7 @@ from pathlib import Path
 
 import fitz
 import revisions
+import scan_evidence
 
 scopes=('bidder','partner','sku','manufacturer','samples','domestic','approvals','special','deadline','route')
 parties=scopes[:4]
@@ -58,6 +59,9 @@ def response_cutoff(request,issuer,manifest,now):
     if (due.strftime('%Y-%m-%dT%H:%M:%SZ')!=facts['utc'] or now>=due or
             ('civicClose' in manifest and datetime.strptime(manifest['civicClose'],'%m/%d/%Y %I:%M %p')!=local)):
         raise ValueError()
+    dates=manifest.get('suggestedInventory',{}).get('issuerDates')
+    if dates and datetime.strptime(dates['submissionLocal'],'%Y-%m-%d %I:%M %p')!=local:
+        raise ValueError()
     return facts['utc']
 
 
@@ -89,6 +93,12 @@ def check(folder,request,now=None):
     counts=Counter(c.get('id') for c in clauses)
     controls={r['id']:r['sha256'] for r in current['rows'] if r['controlling']}
     pages={}
+    scans={}
+    # Bound expensive OCR to explicitly cited image-only pages.
+    wanted_scans={(c.get('source'),c.get('page')) for c in clauses if 'scan' in c}
+    if len(wanted_scans)>12:
+        issues.append('review scan volume')
+        return result
     office={}
     manifest=json.loads((folder/'manifest.json').read_bytes())
     try:
@@ -123,11 +133,15 @@ def check(folder,request,now=None):
                     raise ValueError()
                 for n in {c.get('page') for c in clauses if c.get('source')==source}:
                     if type(n) is int and 1<=n<=len(doc):
-                        pages[source,n]=normalized(doc[n-1].get_text(sort=True))
+                        page=doc[n-1]
+                        pages[source,n]=normalized(page.get_text(sort=True))
+                        if (source,n) in wanted_scans and not pages[source,n]:
+                            scans[source,n]=scan_evidence.read_page(page)
                 if fitz.TOOLS.mupdf_warnings().strip():
                     raise ValueError()
         except Exception:
             issues.append('verify PDF evidence' if path.suffix=='.pdf' else 'verify Office evidence')
+            scans={k:v for k,v in scans.items() if k[0]!=source}
             pages={k:v for k,v in pages.items() if k[0]!=source}
     seen=set()
     for c in clauses:
@@ -138,8 +152,13 @@ def check(folder,request,now=None):
             ext=Path(filenames[controls[source]]).suffix
             locator={'page','table','row','column','sheet','cell'}.intersection(c)
             if ext=='.pdf' and locator=={'page'} and type(n) is int:
-                reading=pages.get((source,n),'')
-            elif ((ext=='.xlsx' and locator=={'sheet','cell'}) or
+                if 'scan' in c:
+                    result_page=scans.get((source,n))
+                    if result_page and scan_evidence.confirmed(result_page,excerpt,c['scan']):
+                        reading=normalized(excerpt)
+                else:
+                    reading=pages.get((source,n),'')
+            elif 'scan' not in c and ((ext=='.xlsx' and locator=={'sheet','cell'}) or
                   (ext=='.docx' and locator=={'table','row','column'})):
                 reading=normalized(office.get(source,{}).get(ident,''))
 
