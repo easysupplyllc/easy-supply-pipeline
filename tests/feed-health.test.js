@@ -291,3 +291,19 @@ test('delayed public listing failures preserve data and distinguish request and 
   }
  }finally{Date.now=clock}
 })
+test('HTTP 200 bot interstitial preserves last success and respects longer issuer holds',async()=>{
+ const empty='There are no open bid postings at this time.'
+ for(const mark of ['&#39;',"'","’",'&apos;','&#x27;']){
+  const title='Making sure you'+mark+'re not a bot!'
+  const r=await refresh(b,null,at,async()=>new Response('<title>'+title+'</title>PRIVATE'+empty,
+   {headers:{'retry-after':'172800'}}))
+  assert.equal(r.failure,'challenge')
+  assert.equal(r.retryAt,later(48))
+  assert.equal(r.checked,b.checked)
+  assert.deepEqual(r.items,b.items)
+  assert.equal(r.diagnostic.stage,'listing')
+  assert.doesNotMatch(JSON.stringify(r),/PRIVATE|Making sure/)
+  const ok=await refresh(b,null,at,async()=>new Response('<title>Bid Postings</title>'+title+empty))
+  assert.equal(ok.failure,undefined)
+ }
+})

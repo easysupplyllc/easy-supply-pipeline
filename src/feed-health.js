@@ -3,8 +3,10 @@ const hour=3600000
 export function checkResponse(res){
  if(!res.ok)throw Object.assign(Error('HTTP '+res.status),{retry:res.headers.get('retry-after')})
 }
-export function checkListing(body){
- if(/<title[^>]*>\s*(?:just a moment|access denied|attention required|verify you are human|robot check)|\/cdn-cgi\/challenge-platform\/[^"' ]*orchestrate|id=["']challenge-form["']/i.test(body.slice(0,65536)))throw Error('challenge')
+export function checkListing(body,retry){
+ // Interstitials can arrive with HTTP 200. Require a title, never
+ // infer a challenge from page size or a mention inside a notice.
+ if(/<title[^>]*>\s*(?:just a moment|access denied|attention required|verify you are human|robot check|making sure you(?:['’]|&#0*39;|&#x0*27;|&apos;)re not a bot[!]?\s*<\/title>)|\/cdn-cgi\/challenge-platform\/[^"' ]*orchestrate|id=["']challenge-form["']/i.test(body.slice(0,65536)))throw Object.assign(Error('challenge'),{retry})
 }
 // Bound decoded response bytes even without Content-Length (chunked or compressed).
 // Only fixed diagnostics leave the fetch path. Never store titles, headers or body text.
@@ -42,7 +44,7 @@ export async function listingBody(res,info={},byteLimit=2200000){
  info.title=!title?'none':/^bid postings\b/i.test(title)?'postings':
   /^(?:sign in|log ?in|public login)\b/i.test(title)?'login':
   /^(?:error|page not found|service unavailable)\b/i.test(title)?'error':'other'
- checkListing(body)
+ checkListing(body,res.headers.get('retry-after'))
  if(info.title==='login')throw Error('login')
  return body
 }
