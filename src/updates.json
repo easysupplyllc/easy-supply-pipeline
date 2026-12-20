@@ -1,6 +1,6 @@
 {
-  "version": 112,
-  "asOf": "Dec 20, 2026 · 9:10 am ET",
+  "version": 113,
+  "asOf": "Dec 20, 2026 · 10:26 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -4452,6 +4452,121 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-064": {
+      "agency": "City of Edmond",
+      "code": "Q27-108",
+      "name": "Print Edmond Start Here Stickers — three lot options",
+      "due": "2026-12-21T15:00",
+      "local": "2:00 pm CT / 3:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic response through the City of Edmond IonWave event. Active supplier response access, acknowledgments, company fields, price approval, authorization to bind and final submission remain human actions.",
+      "detail": "Three alternative lot lines: 1,000, 2,000 or 3,000 outdoor-quality 3-inch round vinyl stickers, equally split across four designs. Full color with bleeds, permanent split backing, individual circle die cuts, digital proof and delivery within 15 business days after artwork.",
+      "action": "Review the matching private R01 decision packet and choose Produce or Pass. If Produce, use the neutral supplier RFQ immediately and confirm IonWave plus Mastercard acceptance.",
+      "owner": "",
+      "basis": "Buyer budget, selected quantity and award value are not published. Public retail comparisons place 1,000 generally comparable pieces near $199–$362; one exact split-back multi-design listing is $229. Guaranteed revenue is $0 and expected sales/gross profit remain unknown until a matched delivered quote and award.",
+      "check": "Quote all three total lot prices. Require four-art setup, outdoor vinyl, split/crack-and-peel liner, full bleed, individual circle die cuts, four digital proofs, delivered freight and 15-business-day arrival. Rolls and sheets are prohibited.",
+      "blocker": "Confirm active Edmond IonWave response access and Mastercard acceptance with no convenience fee charged to the City. Obtain a compliant delivered quote for all three lot options before final pricing.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-21",
+      "milestone": "Internal · supplier evidence Dec 20 at 5:00 pm ET; access and price review Dec 21 at 9:00 am ET; official close Dec 21 at 3:00 pm ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official City of Edmond IonWave event",
+          "url": "https://edmondok.ionwave.net/PublicDetail.aspx?e=hn3nkSW7X0ilEfhRXz8DWG97B2~vfkS5WIcdE9mD9iwadk8CgVvVueD0yO8Xv4TJ"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-064/ES-064-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-064/ES-064-Factory-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "1 LOT · 1,000 total stickers · 250 each of four designs"
+        ],
+        [
+          2,
+          "1 LOT · 2,000 total stickers · 500 each of four designs"
+        ],
+        [
+          3,
+          "1 LOT · 3,000 total stickers · 750 each of four designs"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed the official listing and complete four-page Bid Invitation, including visual checkboxes and signature fields.",
+          "done": true
+        },
+        {
+          "label": "Company · confirm active IonWave response access, legal entity fields, Mastercard acceptance and authority to bind",
+          "done": false
+        },
+        {
+          "label": "Supplier · quote all three delivered lot totals with four-design setup, proofing, split-back construction and outdoor durability",
+          "done": false
+        },
+        {
+          "label": "Supplier · confirm individual die cuts, no rolls/sheets, packaging, defect/reprint policy and 15-business-day arrival",
+          "done": false
+        },
+        {
+          "label": "Research · compare returned evidence and build the line-price approval table under the standing economics",
+          "done": false
+        },
+        {
+          "label": "Company · approve product and figures, complete the response and retain the accepted time stamp",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Active IonWave response access and Mastercard acceptance remain unverified human actions. Final economics require a matched delivered supplier quote; no buyer budget or guaranteed award quantity is published.",
+        "terms": "Each lot price must be firm and include material, setup, imprinting and delivery. Digital proof before production. The response certifies authority to represent and bind the company. The City may pay by Mastercard and will not pay convenience fees.",
+        "delivery": "One destination at 22 E Main, Edmond, Oklahoma 73034. Complete delivered arrival is required within 15 business days after the awarded supplier receives logo artwork.",
+        "value": "Buyer value is unknown. Third-party estimate $1,500–$4,500 is not issuer evidence. Public retail checks show roughly $199–$362 for 1,000 comparable pieces. Guaranteed revenue is $0; expected sales and gross profit remain unknown.",
+        "volume": "The buyer requests prices for three alternative lots of 1,000, 2,000 and 3,000 total pieces. Each lot is evenly divided among four designs. The selected quantity is not stated or guaranteed.",
+        "evidence": "Official Edmond IonWave listing inspected Dec. 20, 2026 ET. Bid Invitation 4/4 pages reviewed by text and visual; SHA-256 2020973d81129e2d10d40c0d8a24a9022a4241888fce4a1a350f094961ec8ff5. No separate addendum or Q&A was posted."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-064/ES-064-Decision-R01.pdf",
+          "size": 5694,
+          "sha256": "79b274e0a8c20278865463e1f6d63d5d309543a12ca0cb4fc58b7a6c7a8dd934",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-064/ES-064-Factory-RFQ-R01.pdf",
+          "size": 4443,
+          "sha256": "90011caeb0ff2c1512dfc184d35947d8915438b8d80c5978e52f8d0d5d13bf3d",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Official Q27-108 Bid Invitation",
+          "path": "/files/ES-064/Q27-108-Bid-Invitation.pdf",
+          "size": 136253,
+          "sha256": "2020973d81129e2d10d40c0d8a24a9022a4241888fce4a1a350f094961ec8ff5",
+          "pages": 4,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -4529,6 +4644,10 @@
       },
       {
         "id": "ES-063",
+        "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-064",
         "revision": "2026-12-20-R01"
       }
     ]
