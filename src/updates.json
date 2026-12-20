@@ -1,6 +1,6 @@
 {
-  "version": 102,
-  "asOf": "Dec 20, 2026 · 4:02 am ET",
+  "version": 103,
+  "asOf": "Dec 20, 2026 · 5:31 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -1626,86 +1626,147 @@
       "parked": false
     },
     "ES-023": {
-      "check": "JSU vendor setup requires a W-9 and affidavit with E-Verify ID for new federal-ID vendors. RFP p. 12 lists original disclosure and MOU with bid. Verify pp. 10, 14 and 16 enrollment and staffing certifications; sample count and timing unresolved.",
-      "action": "Resolve employee-form, E-Verify and sample requirements",
-      "lines": [
-        [
-          167,
-          "RFP pp. 10, 12, 18–19: sealed original plus copy. Check disclosure timing and notarization against differing public instructions. Verify the ten-employee statement on p. 16, E-Verify, licensing, sample terms and approvals. Licensing regulations: both sellers and producers of marked products need coverage. Check CLC artwork approval before production."
-        ]
-      ],
+      "agency": "Jacksonville State University",
+      "code": "JSU-27-0004",
+      "name": "Promotional products, apparel and related items",
+      "due": "2027-01-07T15:00",
+      "local": "2 pm CST / 3 pm ET",
+      "stage": "Ready to decide",
+      "rank": 5,
+      "strict": true,
+      "uncertain": true,
+      "route": "Sealed paper response only: one signed original and one unbound copy received at Procurement & Fixed Assets, 324 Angle Hall. Hand, FedEx or UPS; no electronic bids.",
+      "detail": "Multiple nonexclusive awards by eight catalog-discount categories. Two-year initial term plus three possible one-year renewals. Normal delivery is 2–3 weeks after licensing and artwork approval.",
+      "action": "Review the matching private R02 decision packet and choose Produce or Pass. If Produce, resolve Alabama qualification, E-Verify and certificate applicability before pricing or shipment.",
+      "owner": "",
+      "basis": "JSU guarantees no quantity, amount or supplier share. Its procurement page says like or similar goods of $25,000 or more annually are competitively bid; this supports recurring pooled demand but Easy Supply revenue remains unknown.",
+      "check": "Price only categories supported by a current published basis and delivered supplier economics. Confirm Alabama qualification, E-Verify evidence and truthful treatment of the 10-full-time-employee certificate.",
+      "blocker": "Confirm Alabama qualification and E-Verify evidence; resolve the 10-employee certificate before signing.",
+      "parked": false,
+      "revision": "2026-12-20-R02",
+      "next": "2026-12-22",
+      "milestone": "Internal · qualification/E-Verify facts by Dec 22; supplier category evidence by Dec 23 noon ET; buyer questions no later than Dec 31 at 3 pm ET",
+      "comparison": "Other",
       "links": [
         {
-          "name": "Source listing",
-          "url": "https://www.jsu.edu/purchasing/current-bids.html",
-          "unavailable": false
+          "name": "Official current-bids page",
+          "url": "https://www.jsu.edu/purchasing/current-bids.html/current-bids.html"
         },
         {
-          "name": "RFP",
-          "url": "https://www.jsu.edu/purchasing/pdf/rfp_for_promo_products.pdf",
-          "unavailable": false
+          "name": "Official RFP",
+          "url": "https://www.jsu.edu/purchasing/pdf/rfp_for_promo_products.pdf"
         },
         {
-          "name": "bid-list request",
-          "url": "https://jsuweb.wufoo.com/forms/k1ehh1ej1mc83uk/",
-          "unavailable": false
+          "name": "Current approved promotional vendors",
+          "url": "https://finaid.jsu.edu/purchasing/promotional-product-vendors.html"
         },
         {
-          "name": "Closure",
-          "url": "https://www.jsu.edu/news/closures.html",
-          "unavailable": false
+          "name": "Decision brief",
+          "url": "/files/ES-023/ES-023-JSU-Decision-Brief-R02.pdf"
         },
         {
-          "name": "Prior 22-12-16-0005",
-          "url": "https://www.jsu.edu/purchasing/promotional-product-vendors.html",
-          "unavailable": false
-        },
-        {
-          "name": "Licensing",
-          "url": "https://www.jsu.edu/designlicensing/licensing.html",
-          "unavailable": false
-        },
-        {
-          "name": "AL SB261 enrolled",
-          "url": "https://alison.legislature.state.al.us/files/pdf/SearchableInstruments/2023RS/SB261-enr.pdf",
-          "unavailable": false
-        },
-        {
-          "name": "Act 2023-409 §2 / 41-16-161",
-          "url": "https://law.justia.com/codes/alabama/title-41/chapter-16/article-8/section-41-16-161/",
-          "unavailable": false
-        },
-        {
-          "name": "31-13-9(a)–(d)",
-          "url": "https://law.justia.com/codes/alabama/title-31/chapter-13/section-31-13-9/",
-          "unavailable": false
-        },
-        {
-          "name": "31-13-3(2)–(6),(16)",
-          "url": "https://law.justia.com/codes/alabama/title-31/chapter-13/section-31-13-3/",
-          "unavailable": false
-        },
-        {
-          "name": "AL Revenue comparison",
-          "url": "https://www.revenue.alabama.gov/wp-content/uploads/2022/05/vendor_everify.pdf",
-          "unavailable": false
-        },
-        {
-          "name": "JSU E-Verify",
-          "url": "https://www.jsu.edu/purchasing/everify.html"
-        },
-        {
-          "name": "JSU vendor forms",
-          "url": "https://www.jsu.edu/purchasing/vendors.html"
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-023/ES-023-Neutral-Supplier-RFQ-R02.pdf"
         }
       ],
-      "route": "Sealed hard copy · original and one unbound copy",
-      "parked": false,
-      "blocker": "Confirm whether the 10-full-time-employee statement is accurate and E-Verify enrollment exists. No IDs needed.",
-      "next": "2026-12-31",
-      "milestone": "Questions · 3 pm ET / 2 pm CT",
-      "basis": "Multiple vendors intended; two-year base. No minimum volume or assured share; value unknown.",
-      "detail": "Page 16 requires a signed statement of at least 10 full-time employees and has no exemption box. Page 12 lists the E-Verify MOU with the bid. Verify applicability and sample scope before the Dec 31 question cutoff."
+      "lines": [
+        [
+          1,
+          "A.1 · Drinkware and specialty items"
+        ],
+        [
+          2,
+          "A.2 · Desk and office accessories"
+        ],
+        [
+          3,
+          "A.3 · Promotional giveaways"
+        ],
+        [
+          4,
+          "A.4 · Event and outdoor promotional items"
+        ],
+        [
+          5,
+          "A.5 · Writing and educational supplies"
+        ],
+        [
+          6,
+          "A.6 · Technology and mobile accessories"
+        ],
+        [
+          7,
+          "B.1 · Blank apparel and textile products"
+        ],
+        [
+          8,
+          "C.1 · Decorated apparel and textile products"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed and visually inspected the complete 19-page official RFP, all included forms and certifications, official listing and current vendor page.",
+          "done": true
+        },
+        {
+          "label": "Company · confirm acceptable Alabama foreign-entity qualification or business-license evidence",
+          "done": false
+        },
+        {
+          "label": "Company · confirm E-Verify enrollment/MOU and truthful treatment of the 10-employee certificate",
+          "done": false
+        },
+        {
+          "label": "Supplier · return category catalog bases, delivered costs, decoration/setup, freight, MOQ, stock, lead, warranty and price validity",
+          "done": false
+        },
+        {
+          "label": "Research · recheck the official event and any written answers before final pricing and shipment",
+          "done": false
+        },
+        {
+          "label": "Company · approve category discounts, complete human certifications and retain confirmed delivery receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R02",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No electronic bid. Administrative release remains conditional on Alabama qualification, E-Verify evidence and truthful resolution of the Ala. Code 41-16-160 form for a respondent with fewer than 10 full-time employees.",
+        "terms": "Multiple nonexclusive awards by category discount. Two-year base with three possible one-year renewals. Current published catalog or online basis; firm discount; PO controls; collegiate licensing, artwork approval, warranties and returns apply.",
+        "delivery": "One original plus one unbound copy must be physically received by Jan. 7, 2027 at 2 pm CST / 3 pm ET. Ordinary orders are due in 2–3 weeks after signed licensing proof; larger or special orders may be adjusted in writing.",
+        "value": "Guaranteed revenue is $0. No budget, order quantity or supplier allocation is published. JSU's $25,000 annual competitive-bid threshold supports recurring pooled demand, but Easy Supply sales and gross profit remain unknown.",
+        "volume": "Eight catalog-discount categories; no SKU quantities or minimum releases are stated. Departments may choose among multiple awarded vendors.",
+        "evidence": "Official RFP 19/19 pages and all included forms visually inspected; official current-bids and approved-vendor pages checked Dec. 20, 2026. Buyer-original SHA-256 da9f9cfbcb46f8a444118532c11f84030545a2bdaecc979f595dd7be9e38421f."
+      },
+      "files": [
+        {
+          "name": "Public decision record",
+          "path": "/files/ES-023/ES-023-JSU-Decision-Brief-R02.pdf",
+          "size": 4669,
+          "sha256": "c422b6c8d84317c728fe730ecfec4233e7d324eafc17c46da1e4ab0038e307f0",
+          "pages": 1,
+          "revision": "2026-12-20-R02"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-023/ES-023-Neutral-Supplier-RFQ-R02.pdf",
+          "size": 7042,
+          "sha256": "4f209e1d47b2bc4af66a0fd5e24ce8f7d4b0ef69face5a655c1f240f5c5bdab3",
+          "pages": 2,
+          "revision": "2026-12-20-R02"
+        },
+        {
+          "name": "Official JSU RFP JSU-27-0004",
+          "path": "/files/ES-023/ES-023-JSU-Official-RFP-JSU-27-0004.pdf",
+          "size": 820064,
+          "sha256": "da9f9cfbcb46f8a444118532c11f84030545a2bdaecc979f595dd7be9e38421f",
+          "pages": 19,
+          "revision": "2026-12-20-R02",
+          "sourceCopy": true
+        }
+      ]
     },
     "ES-025": {
       "check": "A public mirror identifies 12 files and major commercial terms, but its deadline display conflicts internally. Do not rely on the fee, insurance, intent or question clocks until every issuer original and workbook tab is reviewed.",
@@ -3835,6 +3896,10 @@
       {
         "id": "ES-059",
         "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-023",
+        "revision": "2026-12-20-R02"
       }
     ]
   }
