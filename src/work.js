@@ -1,3 +1,4 @@
+import {reviewVersions} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {noticeKey,listingIdentity,civicPosting,issuerIndex,secondaryKey} from '../public/notice-key.js'
@@ -90,6 +91,16 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }:{}
    jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
+ }
+ const grouped=await reviewVersions(jobs,sources,fingerprint)
+ jobs.length=0
+ for(const job of grouped){
+  if(job.indexChecks){
+   const until=receipts[job.key]
+   if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
+   job.screeningRank=rank(job,'updated',day)
+  }
+  jobs.push(job)
  }
  const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??4)
  jobs.sort((a,b)=>priority(a)-priority(b)||(b.screeningRank?.score??0)-(a.screeningRank?.score??0)||(b.fit||0)-(a.fit||0)||(a.due||'').localeCompare(b.due||'')||String(a.id||a.project).localeCompare(String(b.id||b.project)))

@@ -89,3 +89,33 @@ test('numbered supplements survive same-day rotation drift and form one review w
  const prior={agency:'County, TX',code:'ABC123',stage:'No bid',id:'ES-998',due:'2027-01-05'}
  assert.equal((await jobs([],first,[prior]))[0].project,undefined)
 })
+test('JCPS review keeps the district date and links superseded dates and addenda once',async()=>{
+ const id='JCPS-1000',label=id+' Custodial supplies'
+ const primary={...item,id,label,state:'KY',href:'https://example.org/bids#'+id}
+ const older={...index,id,label,state:'KY',buyer:'Kentucky · verify issuer',due:'2027-01-05'}
+ const extra={...older,label:'ADDENDUM #1: '+label,href:'https://example.org/add',due:item.due}
+ const run=(items,status='updated',receipts={})=>plan([{...feed('kyjcps',[primary]),status},feed('gc',items)],{records:[]},[],[],at,receipts)
+ const [j]= (await run([older,extra])).jobs
+ assert.equal(j.feed,'kyjcps')
+ assert.equal(j.due,item.due)
+ assert.equal(j.indexChecks.length,2)
+ assert.equal((await run([extra,older])).jobs[0].key,j.key)
+ assert.equal((await run([older,extra],'updated',{[j.key]:'2026-12-21T00:00:00Z'})).total,0)
+ assert.equal((await run([older,extra],'failed')).total,3)
+ for(const change of [{label:label+' Lot 1'},{label:'Canceled '+label},{buyer:'Maryland · verify issuer',state:'MD'}])
+  assert.equal((await run([{...older,...change},extra])).total,2)
+})
+test('Indiana project rechecks group only behind a unique exact state observation',async()=>{
+ const id='000900000001234',label='00090 DOR PAPER BAGS'
+ const primary={...item,id,label,buyer:'Revenue',href:'https://example.org/shared'}
+ const project={id:'ES-999',links:[{url:primary.href}],code:id,agency:'Indiana DOR',stage:'Research hold',due:item.due}
+ const a={...index,id,label:label+' ('+id+')',state:'IN',buyer:'Indiana · verify issuer'}
+ const b={...a,label:'PAPER BAGS ('+id+')',due:'2027-01-05',href:'https://example.org/old'}
+ const run=async items=>(await plan([feed('in',items),{...feed('gc',[a,b]),changes:[{at,revised:[id],added:[]}]}],{records:[]},[],[project],at)).jobs
+ const list=await run([primary])
+ assert.equal(list.length,1)
+ assert.equal(list[0].project,project.id)
+ assert.equal(list[0].due,item.due)
+ assert.equal(list[0].indexChecks[0].due,b.due)
+ assert.equal((await run([])).length,2)
+})
