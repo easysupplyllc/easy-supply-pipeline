@@ -37,6 +37,26 @@ def matrix(folder,issuer):
             if not source or source in bound:
                 blockers.append('verify file identity')
             bound[source]=d.get('sha256')
+    # Prior-pass files need independent issuer confirmation for this exact
+    # receipt. Inventory signoff alone does not settle changes behind aliases.
+    if 'resumedFrom' in manifest or any('carriedFrom' in d for d in manifest['documents']):
+        carried={d['sourceId']:d['sha256'] for d in manifest['documents'] if 'carriedFrom' in d}
+        check=dict(receipt=manifest.get('resumedFrom'),files=carried)
+        ref=check['receipt']
+        if not valid_hash(ref) or issuer.get('verifiedContinuation')!=check:
+            blockers.append('verify carried files at issuer')
+        if valid_hash(ref):
+            archive=folder/(ref+'.receipt.json')
+            if archive.is_symlink() or not archive.is_file():
+                blockers.append('missing continuation receipt')
+            else:
+                prior=json.loads(archive.read_bytes())
+                originals={d['sourceId']:d['sha256'] for d in prior['documents']}
+                if (sha256(json.dumps(prior,sort_keys=True).encode()).hexdigest()!=ref
+                        or any(prior.get(k)!=manifest.get(k) for k in ('event','page','code','key','listingHash'))
+                        or any(originals.get(i)!=h for i,h in carried.items())
+                        or not 0<=manifest['checked']-prior['checked']<=10800):
+                    blockers.append('continuation mismatch')
     docs={}
     for d in manifest['documents']:
         h=d.get('sha256')

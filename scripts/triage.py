@@ -18,6 +18,9 @@ def screen(root):
     report={'code':manifest['code'],'reviewRequired':True,'documents':[]}
     for item in manifest['documents']:
         out={'label':item['label'],'evidence':[]}
+        if 'carriedFrom' in item:
+            out['recheckAtIssuer']=True
+            out['carriedFrom']=item['carriedFrom']
         report['documents'].append(out)
         try:
             path=root/item['file']

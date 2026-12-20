@@ -81,3 +81,78 @@ class Inventory(unittest.TestCase):
             self.assertEqual(m['status'],'incomplete')
             self.assertNotIn('suggestedInventory',m)
             self.assertFalse((root/m['event']/'manifest.json').exists())
+
+    @patch('batch.time.sleep')
+    def test_two_pass_inventory_binds_to_receipt_and_requires_independent_recheck(self,sleep):
+        large=html.replace('(2)','(20)').replace('</table>',''.join(
+            row.format('attachment-'+str(n)) for n in range(1,19))+'</table>')
+        for case in ('ok','listing','final listing','revision','cache','hold','receipt','expired','key','denied'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                calls=[]
+                def get(url):
+                    calls.append(url)
+                    if url==page:
+                        changed=second and (case=='listing' or case=='final listing' and calls.count(page)==2)
+                        return large.encode()+(b' ' if changed else b'')
+                    if url.startswith(ogs.origin+'/bid-'):
+                        if second and case=='denied':
+                            raise HTTPError(url,429,'slow',{'Retry-After':'90000'},None)
+                        dest=target.replace('p1_update',url.split('12345-')[1])
+                        raise HTTPError(url,301,'Redirect',{'Location':dest},None)
+                    body=url+(' changed' if second and case=='revision' else '')
+                    return b'%PDF-1.4\n'+body.encode()+b'\n%%EOF'
+                second=False
+                work=dict(jobs=[job],issues=[])
+                a=Batch(root,get)
+                first,=a.run(work)
+                folder=root/first['event']
+                self.assertTrue(first['budgetStop'])
+                self.assertEqual(len(first['documents']),17)
+                self.assertEqual(a.requests,36)
+                self.assertFalse((folder/'manifest.json').exists())
+                if case=='receipt':
+                    next(folder.glob('*.receipt.json')).unlink()
+                if case=='cache':
+                    (folder/first['documents'][3]['file']).write_bytes(b'bad')
+                if case=='key':
+                    work['jobs']=[dict(job,key='c'*24)]
+                second=True
+                calls.clear()
+                b=Batch(root,get)
+                if case=='hold':
+                    b.retry['ogs.ny.gov']=first['next']+3600
+                with patch('batch.time.time',return_value=first['next']+(12000 if case=='expired' else 1)):
+                    m,=b.run(work)
+                self.assertLessEqual(b.requests,36)
+                if case!='ok':
+                    self.assertEqual(m['status'],'incomplete')
+                    self.assertNotIn('suggestedInventory',m)
+                    self.assertFalse((folder/'manifest.json').exists())
+                    if case=='hold':self.assertFalse(calls)
+                    if case=='denied':self.assertEqual(m['error'],'HTTP 429')
+                    if case in ('key','listing','expired'):self.assertNotIn('resumedFrom',m)
+                    continue
+                self.assertEqual(calls[0],page)
+                self.assertEqual(calls[-1],page)
+                self.assertEqual(b.requests,12)
+                self.assertIn(alias,calls)
+                self.assertIn(alias.removesuffix('-update'),calls)
+                self.assertEqual(len(m['documents']),20)
+                self.assertEqual(m['status'],'new')
+                refs=m['suggestedInventory']
+                refs.update(status='open',inventoryChecked=True)
+                for r in refs['references']:r['controlling']=True
+                verify='verify carried files at issuer'
+                self.assertEqual(matrix(folder,refs)['blockers'],[verify])
+                carried={r['sourceId']:r['sha256'] for r in m['documents'] if 'carriedFrom' in r}
+                self.assertEqual(len(carried),15)
+                refs['verifiedContinuation']=dict(receipt=m['resumedFrom'],files=carried)
+                self.assertFalse(matrix(folder,refs)['blockers'])
+                archive=folder/(m['resumedFrom']+'.receipt.json')
+                archive.write_text(json.dumps(dict(first,checked=0)))
+                self.assertIn('continuation mismatch',matrix(folder,refs)['blockers'])
+                archive.unlink()
+                self.assertIn('missing continuation receipt',matrix(folder,refs)['blockers'])
+                carried.popitem()
+                self.assertIn(verify,matrix(folder,refs)['blockers'])

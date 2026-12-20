@@ -1,5 +1,9 @@
 """Private queue retrieval. python scripts/batch.py /tmp/private-dir < work-all.json
 Only configured public JAGGAER, IonWave and NY OGS notices. Review all results manually.
+A NY OGS budget stop permits one later pass after cooldown within three hours.
+For each carried file, verify the current issuer alias and bytes independently.
+Only then supply verifiedContinuation in issuer.json with receipt (resumedFrom)
+and files (sourceId to checked sha256 for each carriedFrom document).
 """
 import argparse, fcntl, hashlib, json, os, re, sys, tempfile, time
 from email.utils import parsedate_to_datetime
@@ -44,6 +48,45 @@ def write(path,value):
     save(path,json.dumps(value,sort_keys=True,indent=2).encode())
 
 
+class BudgetReached(ValueError):
+    pass
+
+
+def continuation(folder,receipt,rows):
+    # Only an intact, recent, first-pass budget stop may carry forward files.
+    # Do not reuse revisions or the solicitation. Never trust cached routes.
+    prior=load(folder/'attempt.json')
+    if (not prior.get('budgetStop') or prior.get('status')!='incomplete' or 'resumedFrom' in prior
+            or any(receipt[k]!=prior.get(k) for k in ('event','key','code','page','listingHash'))
+            or not 0<=receipt['checked']-prior.get('checked',0)<=10800):
+        return {}
+    ref=digest(json.dumps(prior,sort_keys=True).encode())
+    archive=folder/(ref+'.receipt.json')
+    if archive.is_symlink() or load(archive)!=prior:
+        raise ValueError('missing original receipt')
+    docs=prior['documents']
+    if not docs or len(docs)>=len(rows):
+        return {}
+    if [d['sourceId'] for d in docs]!=[row['id'] for row in rows[:len(docs)]]:
+        raise ValueError('inventory changed')
+    receipt['resumedFrom']=ref
+    receipt['started']=prior['checked']
+    return {d['sourceId']:d for d in docs}
+
+
+def cached_bytes(folder,doc):
+    h=doc['sha256']
+    if not re.fullmatch('[a-f0-9]{64}',h) or not re.fullmatch(h+r'\.(pdf|xlsx|docx)',doc['file']):
+        raise ValueError('bad cache identity')
+    path=folder/doc['file']
+    if path.is_symlink() or not path.is_file() or not 0<path.stat().st_size==doc['size']<=12000000:
+        raise ValueError('missing cache')
+    data=path.read_bytes()
+    if digest(data)!=h:
+        raise ValueError('corrupt cache')
+    return data
+
+
 class Batch:
     def __init__(self,root,fetch=retrieve.download):
         self.root,self.fetch=root,fetch
@@ -56,7 +99,7 @@ class Batch:
         if self.retry.get(host,0)>time.time():
             raise ValueError('hold')
         if self.requests>=36 or self.used+12_000_000>60_000_000:
-            raise ValueError('budget')
+            raise BudgetReached('budget')
         if self.requests:
             time.sleep(2)
         self.requests+=1
@@ -103,6 +146,7 @@ class Batch:
         if kind=='nyogs':
             rows=ogs.inventory(page,code,html)
             receipt['listingHash']=digest(html.encode())
+            previous=continuation(folder,receipt,rows)
             links={r['locator']:r['id'] for r in rows}
         else:
             links=retrieve.discover(page,code,html)
@@ -113,6 +157,8 @@ class Batch:
         def record(data,label,parent=None):
             name=digest(data)+'.'+retrieve.format_of(data)
             path=folder/name
+            if path.is_symlink():
+                raise ValueError('invalid cache')
             if path.exists():
                 if digest(path.read_bytes())!=name[:64]:
                     raise ValueError('corrupt cache')
@@ -128,8 +174,15 @@ class Batch:
         for n,(url,label) in enumerate(links.items(),1):
             if kind=='nyogs':
                 row=rows[n-1]
-                record(ogs.read_file(url,code,self.get),('Revision reference ' if row['revised'] else 'Document ')+str(n))
+                old=previous.get(row['id'])
+                carry=old is not None and not row['revised'] and row['kind']!='notice'
+                data=cached_bytes(folder,old) if carry else ogs.read_file(url,code,self.get)
+                if old and digest(data)!=old['sha256']:
+                    raise ValueError('revision changed between passes')
+                record(data,('Revision reference ' if row['revised'] else 'Document ')+str(n))
                 receipt['documents'][-1]['sourceId']=row['id']
+                if carry:
+                    receipt['documents'][-1]['carriedFrom']=receipt['started']
                 continue
             amendment=bool(re.search(r'addend|amend|revis',label,re.I))
             path=record(retrieve.read(url,self.get),('Revision reference ' if amendment else 'Document ')+str(n))
@@ -142,6 +195,8 @@ class Batch:
                     record(retrieve.read_child(link,event,self.get),prefix+str(k),(path.name,number))
 
         if kind=='nyogs':
+            if previous and digest(self.get(page))!=receipt['listingHash']:
+                raise ValueError('listing changed during retrieval')
             receipt['suggestedInventory']=ogs.references(receipt,html)
 
     def run(self,work,limit=3,only=None):
@@ -177,6 +232,8 @@ class Batch:
             except Exception as exc:
                 r['error']='HTTP '+str(exc.code) if isinstance(exc,HTTPError) else type(exc).__name__
                 r['status']='incomplete'
+                if kind=='nyogs' and isinstance(exc,BudgetReached):
+                    r['budgetStop']=True
                 r['next']=int(time.time())+1800
             else:
                 hashes=lambda m:sorted(d['sha256'] for d in m.get('documents',[]))

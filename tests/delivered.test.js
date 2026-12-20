@@ -42,3 +42,53 @@ test('unknown inputs and out-of-range amounts are never filled or rounded into a
  assert.equal(compare({...line,domestic:{...quote,costs:{...quote.costs,fees:cost(Number.MAX_SAFE_INTEGER)}}}).domestic.status,'verify range')
  assert.equal(compare({...line,domestic:{...quote,costs:{...quote.costs,fees:cost(1)}}}).domestic.meetsMargin,false)
 })
+
+import {rank} from '../scripts/contribution.mjs'
+const plan={...basis,evidence:'reviewed time and liquidity',asOf:line.asOf,route:'domestic',
+ quote:quote.evidence,path:'direct',pursuitMinutes:60,fulfillmentMinutes:120,
+ availableCents:23000,returnLossCents:100,
+ paidRelease:{...basis,route:'domestic',path:'direct',asOf:line.asOf,evidence:'reviewed paid-release history',lowBps:1000,highBps:5000}}
+const sample={line,route:'domestic',plan}
+test('paid-release sensitivity charges pursuit on losses and fulfillment time only on wins',()=>{
+ const r=rank([sample,{...sample,plan:{...plan,pursuitMinutes:30}}])
+ assert.deepEqual(r.modeled.map(x=>x.index),[1,0])
+ const x=r.modeled[1]
+ assert.equal(x.breakEvenBps,715)
+ assert.equal(x.cashAtRiskCents,22600)
+ assert.deepEqual(x.low,{bps:1000,netCents:600,centsPerHour:500})
+ assert.deepEqual(x.high,{bps:5000,netCents:9000,centsPerHour:4500})
+ assert.doesNotMatch(JSON.stringify(r),/history|quote A|Depot A/)
+})
+test('unknown odds, unsupported effort, late supply and capital gaps stay out of rankings',()=>{
+ const cases=[{paidRelease:null},{paidRelease:{...plan.paidRelease,lowBps:6000}},
+  {paidRelease:{...plan.paidRelease,evidence:''}},{availableCents:22599},{revision:'R2'},
+  {path:'other'},{quote:'stale'},{pursuitMinutes:0},{returnLossCents:null},{release:50}]
+ const x=rank([...cases.map(change=>({...sample,plan:{...plan,...change}})),
+  {...sample,line:{...line,requiredBy:'2027-01-30'}},{...sample,line:{...line,reference:null}}])
+ assert.deepEqual(x.modeled,[])
+ assert.equal(x.unranked[0].status,'unknown odds')
+ assert.equal(x.unranked[3].status,'cash shortfall')
+ assert.equal(x.unranked.at(-2).status,'late')
+ assert.equal(x.unranked.at(-1).status,'verify comparable')
+})
+test('loss sensitivity uses the worse endpoint and negative fractional cents round down',()=>{
+ const [x]=rank([{...sample,plan:{...plan,returnLossCents:25001,availableCents:50000,
+   paidRelease:{...plan.paidRelease,lowBps:0}}}]).modeled
+ assert.equal(x.low.netCents,-1500)
+ assert.equal(x.high.netCents,-3451)
+ assert.equal(x.breakEvenBps,null)
+ assert.equal(x.conservativeCentsPerHour,-1726)
+})
+test('partner and low-take scenarios need their own odds and charge all excess inventory',()=>{
+ const small={...line,release:10,reference:{...line.reference,release:10},
+  import:{...line.import,release:10}}
+ const partner={...plan,path:'partner',route:'import',release:10,availableCents:50000}
+ const option={line:small,route:'import',plan:partner}
+ const x=rank([option,{...option,plan:{...partner,paidRelease:{...plan.paidRelease,
+  path:'partner',route:'import',release:10}}}])
+ assert.equal(x.unranked[0].status,'unknown odds')
+ assert.equal(x.modeled[0].excessEach,2260)
+ assert.equal(x.modeled[0].cashAtRiskCents,24100)
+ assert.equal(x.modeled[0].breakEvenBps,null)
+ assert.ok(x.modeled[0].conservativeCentsPerHour<0)
+})
