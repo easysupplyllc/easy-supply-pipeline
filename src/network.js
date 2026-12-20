@@ -59,11 +59,19 @@ export function address(b,at){
 export async function refresh(b,prev,at,fetcher=fetch,log){
  const prior=prev||b
  let diagnostic={page:1,stage:'request'}
+ // The shard timestamp is shared by serialized pages. Track a fixed
+ // duration band per actual request, without retaining exception text.
+ let started=Date.now(),signal
+ function request(url,headers){
+  started=Date.now()
+  signal=AbortSignal.timeout(16000)
+  return fetcher(url,{...(headers?{headers}:{}),redirect:'manual',signal})
+ }
  try{
   const url=address(b,at)
   const conditional=(b.format!=='tx'||identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
   const headers=conditional?{'If-None-Match':prev.etag}:{}
-  const res=await fetcher(url,{headers,redirect:'manual',signal:AbortSignal.timeout(16000)})
+  const res=await request(url,headers)
   if(res.status===304&&conditional){
    return {...prev,checked:at,attempted:at,unchanged:true,missing:retain(prev.missing,prev,prev,at)}
   }
@@ -73,7 +81,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    const path=body.match(/<a href="(SourcingEvents\.aspx\?e=[\w~-]+)"[^>]*aria-label="Current Bids"/i)?.[1]
    if(!path)throw Error('layout')
    diagnostic={page:2,stage:'request'}
-   const page=await fetcher(new URL(path,b.url).href,{redirect:'manual',signal:AbortSignal.timeout(16000)})
+   const page=await request(new URL(path,b.url).href)
    body=await listingBody(page,diagnostic)
   }
   diagnostic.stage='parser'
@@ -93,6 +101,12 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   return result
  }catch(e){
   const failure=/^(HTTP \d+|large|layout|capacity|challenge|login|successor portal)$/.test(e.message)?e.message:e.name==='SyntaxError'?'layout':'unavailable'
+  if(failure==='unavailable'&&['request','body'].includes(diagnostic.stage)){
+   const elapsed=Date.now()-started
+   diagnostic.duration=elapsed>=15000?'15s+':elapsed>=5000?'5-15s':elapsed>=1000?'1-5s':'under 1s'
+   diagnostic.transport=signal?.aborted||e.name==='TimeoutError'?'timeout':
+    e.name==='AbortError'?'aborted':'unknown'
+  }
   return {read:prior.read,listingKeys:prior.listingKeys,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry)}
  }

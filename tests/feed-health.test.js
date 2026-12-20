@@ -263,3 +263,31 @@ test('coverage page detail is opt-in and cannot credit a retained listing after 
  assert.ok(!b.identified&&!b.measured&&!b.navigation)
  assert.doesNotMatch(JSON.stringify([a,b]),/private test|listingKeys|etag|items|https:/)
 })
+test('delayed public listing failures preserve data and distinguish request and body timeouts without logging messages',async()=>{
+ const board=slots.find(x=>x.format==='gc')
+ const clock=Date.now
+ let now=start
+ Date.now=()=>now
+ try{
+  for(const stage of ['request','body']){
+   for(const [name,transport] of [['TimeoutError','timeout'],['AbortError','aborted'],['TypeError','unknown']]){
+    let calls=0
+    const next=await refresh(board,board,at,async()=>{
+     calls++
+     now+=16000
+     const error=Object.assign(Error('private detail'),{name})
+     if(stage==='request')throw error
+     return new Response(new ReadableStream({start(controller){controller.error(error)}}))
+    })
+    assert.equal(calls,1)
+    assert.equal(next.failure,'unavailable')
+    assert.equal(next.diagnostic.stage,stage)
+    assert.equal(next.diagnostic.duration,'15s+')
+    assert.equal(next.diagnostic.transport,transport)
+    assert.equal(next.retryAt,later(.5))
+    assert.deepEqual(next.items,board.items)
+    assert.doesNotMatch(JSON.stringify(next.diagnostic),/private detail/)
+   }
+  }
+ }finally{Date.now=clock}
+})
