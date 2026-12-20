@@ -1,6 +1,6 @@
 {
-  "version": 101,
-  "asOf": "Dec 20, 2026 · 3:58 am ET",
+  "version": 102,
+  "asOf": "Dec 20, 2026 · 4:02 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -3623,6 +3623,160 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-059": {
+      "agency": "Montana Department of Transportation",
+      "code": "MDT-316732-KB",
+      "name": "Reflective sheeting and film",
+      "due": "2027-01-05T16:00",
+      "local": "2 pm MST / 4 pm ET",
+      "stage": "Ready to decide",
+      "rank": 3,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic response in Montana eMACS only; enter prices for supported lines, upload warranty, product literature and company contact file, answer required questions, certify and submit. Authorized responder access remains to be verified.",
+      "detail": "Four traffic-safety product groups and 26 roll-width price lines, all 50-yard rolls. As-needed releases to one Helena delivery point; the public event does not guarantee volume.",
+      "action": "Review the matching private R01 decision packet and choose Produce or Pass. Produce only if a manufacturer supplies the exact HP Latex certification and warranty without a no-cost printer obligation.",
+      "owner": "",
+      "basis": "No budget, historical usage, minimum quantity or incumbent award is published. Each portal line shows one roll as an evaluation unit, not committed demand. Expected revenue and gross profit are unknown pending compliant delivered quotes.",
+      "check": "Do not price or release until manufacturer evidence covers both HP Latex 365 and 730, the required printed warranty and matched components. Resolve included consumable quantities and the partial-award basis.",
+      "blocker": "Confirm eMACS response access. Manufacturer certification and warranty are mandatory; buyer guidance is needed on consumable quantities and partial awards.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-22",
+      "milestone": "Internal · eMACS access and buyer questions by Dec 22; manufacturer evidence and delivered quotes by Dec 23 noon ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official eMACS public listing",
+          "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=StateOfMontana"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-059/ES-059-MDT-Reflective-Sheeting-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-059/RF-26-Supplier-RFQ-R01.pdf"
+        },
+        {
+          "name": "MDT bidding procedure",
+          "url": "https://www.mdt.mt.gov/business/contracting/bidprocedure.aspx"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "ASTM Type IV high-intensity reflective sheeting · 3M 3930 / Avery T-6000 or equal · 6 widths · 6 colors · 10-year warranty"
+        ],
+        [
+          2,
+          "Transparent electronic-cut overlay film · 3M 1170 / Avery OL-2000 or equal · 4 widths · 7 colors · matched-system warranty"
+        ],
+        [
+          3,
+          "ASTM Type XI diamond-grade sheeting · 3M 4000 / Avery T-11000 or equal · 8 widths · 5 colors · 12-year unprinted / 10-year printed warranty"
+        ],
+        [
+          4,
+          "ASTM Type XI fluorescent sheeting · 3M 4081/4083/4084 / Avery T-11000 or equal · 8 widths · 3 colors · 10-year yellow/yellow-green / 3-year orange warranty"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed and visually inspected public event 8/8, specifications 6/6, IFB General 2/2 and State Terms 5/5; MDT procedure checked.",
+          "done": true
+        },
+        {
+          "label": "Company · confirm Montana eMACS vendor entity, authorized responder and event access by Dec 22 ET",
+          "done": false
+        },
+        {
+          "label": "Company · if Q&A is open, post the three packet questions and retain the written answer",
+          "done": false
+        },
+        {
+          "label": "Supplier · quote supported groups, exact models, stock, 15-working-day delivery, freight and price validity by Dec 23 noon ET",
+          "done": false
+        },
+        {
+          "label": "Supplier · manufacturer letter covering both HP printers, printed warranty, matched components and included consumables by Dec 23 noon ET",
+          "done": false
+        },
+        {
+          "label": "Research · recheck official event, Q&A, addenda and source hashes before price work and Jan 4",
+          "done": false
+        },
+        {
+          "label": "Company · approve final economics, answer company questions, certify and retain the eMACS Accepted timestamp",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Electronic eMACS access remains unverified. Pursue only through a manufacturer-backed construction with written HP Latex 365 and 730 certification, the required printed warranty and no no-cost-printer exposure. Hold pricing until consumable and award-basis ambiguities are controlled.",
+        "terms": "Lowest responsive/responsible price. Initial term through Dec. 31, 2027 with four possible one-year mutual renewals. Net 30; FOB destination; renewal adjustments require documentation and negotiation.",
+        "delivery": "One delivery point at the MDT Sign Shop in Helena, Montana 59601. Written as-needed releases must arrive within 15 working days; unit prices include packing, freight and delivery.",
+        "value": "Guaranteed revenue is $0. No official budget, usage or prior award was found. Expected sales and gross profit remain unknown until compliant delivered quotes and release history are obtained.",
+        "volume": "Twenty-six 50-yard roll-width price lines across four groups. Portal quantities of one roll are evaluation units; the specifications state orders are as needed with no commitment.",
+        "evidence": "Official eMACS event 8/8 pages; specifications 6/6 rendered pages; IFB General 2/2; State Terms 5/5; MDT bidding procedure inspected Dec. 20, 2026 ET."
+      },
+      "files": [
+        {
+          "name": "Decision brief and internal checklist",
+          "path": "/files/ES-059/ES-059-MDT-Reflective-Sheeting-Decision-R01.pdf",
+          "size": 16252,
+          "sha256": "7979d0c4a248439276f0a3c439e72708f008ad72d7d0044ed245fb98425979cf",
+          "pages": 4,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-059/RF-26-Supplier-RFQ-R01.pdf",
+          "size": 10303,
+          "sha256": "638519503c9ed962a5f43482a5d088002a0008a5edfdfc4ff4a1cee3b595d6ef",
+          "pages": 3,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Official eMACS public event PDF",
+          "path": "/files/ES-059/MDT-316732-KB-Public-Event.pdf",
+          "size": 1100197,
+          "sha256": "427c190f920108fd1ab8e2b21545b9c730296d97ed67069913bfab7808704717",
+          "pages": 8,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Reflective Sheeting and Film specifications",
+          "path": "/files/ES-059/Reflective-Sheeting-and-Film-Specifications.docx",
+          "size": 31532,
+          "sha256": "84ed08532b2cfb8ae6e55fbf1b9c853e41dc0d288ca92921836b6b1975288212",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Montana IFB General Information",
+          "path": "/files/ES-059/IFB-General-Information.docx",
+          "size": 29601,
+          "sha256": "47447d3cc8a0930103fbb4447a0e94d68bdbd224291f0d93f977cd9dbad29316",
+          "pages": 2,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Montana Standard Terms and Conditions - IFB",
+          "path": "/files/ES-059/State-Standard-Terms-IFB.docx",
+          "size": 1140577,
+          "sha256": "59292da9fac3e693d4aee8d92ff47614c7c37557565551808e56b02fe554bfba",
+          "pages": 5,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -3676,6 +3830,10 @@
       },
       {
         "id": "ES-058",
+        "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-059",
         "revision": "2026-12-20-R01"
       }
     ]
