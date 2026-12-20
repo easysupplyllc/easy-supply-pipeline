@@ -17,7 +17,7 @@ export function parseBoard(b,html,all=false,log){
  // at different hours. Do not store page content or tracking parameters.
  const listingKeys=b.format==='tx'?[]:null
  const rows=new Map()
- let count=0
+ let count=0,listed
  function add(id,label,due,link,buyer,posted,rev,close,state){
   const title=clean(label),code=scrub(clean(id),'')
   if(!code||!title)return
@@ -86,6 +86,7 @@ export function parseBoard(b,html,all=false,log){
   }
  }else if(b.format==='civic'){
   if(b.fips&&clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()!=='bid postings • '+b.name.toLowerCase()+' • civicengage')throw Error('layout')
+  if(b.fips&&/new eprocurement portal|has (?:moved|transitioned) to (?:a new )?(?:eprocurement|opengov)/i.test(html))throw Error('successor portal')
   const parts=html.split(/class="bidTitle"/i).slice(1)
   if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw Error('layout')
   for(const x of parts){
@@ -142,6 +143,7 @@ export function parseBoard(b,html,all=false,log){
   if(!seen.size)throw Error('layout')
  }else if(b.format==='tx'){
   const blocks=html.split('class="esbd-result-title"').slice(1)
+  listed=blocks.length
   for(const x of blocks){
    const a=x.match(/href="(\/esbd\/[^"]+)"[^>]*>([^<]*)</i),s=clean(x)
    const info=s.match(/Solicitation ID:\s*(.*?) Due Date:\s*(.*?) Due Time:\s*(.*?) Agency\/Texas SmartBuy Member Number:\s*(.*?) Status:\s*(.*?) Posting Date:\s*([^ ]+)/)
@@ -175,5 +177,5 @@ export function parseBoard(b,html,all=false,log){
  }
  if(!count&&!['civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
- return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys}:{})}
+ return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed}:{})}
 }

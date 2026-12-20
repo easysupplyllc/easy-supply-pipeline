@@ -59,7 +59,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  let diagnostic={page:1,stage:'request'}
  try{
   const url=address(b,at)
-  const conditional=(b.format!=='tx'||prev?.listingKeys?.length===prev?.read)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
+  const conditional=(b.format!=='tx'||identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await fetcher(url,{headers,redirect:'manual',signal:AbortSignal.timeout(16000)})
   if(res.status===304&&conditional){
@@ -80,6 +80,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   const delta=noticeChanges(prior.items,next.items)
   const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]
   const result={...next,checked:at,attempted:at,changes,missing:retain(prior.missing,prior,next,at)}
+  if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
   const tag=b.format!=='ion'&&res.headers.get('etag')
   if(url===b.url&&tag&&/^(?:W\/)?"[!#-~]{1,160}"$/.test(tag)){
@@ -89,8 +90,8 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
   return result
  }catch(e){
-  const failure=/^(HTTP \d+|large|layout|capacity|challenge|login)$/.test(e.message)?e.message:e.name==='SyntaxError'?'layout':'unavailable'
-  return {read:prior.read,listingKeys:prior.listingKeys,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+  const failure=/^(HTTP \d+|large|layout|capacity|challenge|login|successor portal)$/.test(e.message)?e.message:e.name==='SyntaxError'?'layout':'unavailable'
+  return {read:prior.read,listingKeys:prior.listingKeys,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry)}
  }
 }
@@ -120,7 +121,7 @@ export async function boardObject(req,store,env){
    let rows
    const last=prior||b
    const next=hold?{
-    read:last.read,listingKeys:last.listingKeys,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
+    read:last.read,listingKeys:last.listingKeys,listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
    }:await refresh(b,prior,at,fetch,r=>{rows=r})
    const writes={[k]:next}
@@ -199,12 +200,47 @@ export async function scheduleBoards(env,core=[],refreshCore){
 // Texas listings move between numbered pages. Use the freshest observation
 // per solicitation and agency, independent of shard order. A missing or legacy
 // snapshot cannot establish the unique count for the whole sampled window.
-function reconcileTexas(source,pages){
+// Empty after filtering is not a missing page. Count all result blocks
+// separately from eligible rows. Never project a total beyond the sample.
+const sample=slots.filter(b=>b.format==='tx')
+const pageNumber=b=>Number(new URL(b.url).searchParams.get('page')||1)
+function texasWindow(pages,now){
+ const end=Math.max(...sample.map(pageNumber))
+ const byNumber=new Map(pages.map(b=>[pageNumber(b),b]))
+ const missing=[],unavailable=[],unmeasured=[],overlap=[],known=new Set()
+ let measured=0,tail=null
+ for(let n=1;n<=end;n++){
+  const b=byNumber.get(n)
+  if(!b){missing.push(n);continue}
+  if(!['current','empty'].includes(boardHealth(b,now).condition)){
+   unavailable.push(n)
+   continue
+  }
+  if(Number.isSafeInteger(b.listed)&&b.listed>0&&b.listed>=b.read){
+   measured++
+   if(n===end)tail={listed:b.listed,eligible:b.read,previousListed:b.previousListed??null}
+  }else unmeasured.push(n)
+  if(!identifiedPage(b))continue
+  const ids=new Set(b.listingKeys.map(k=>JSON.stringify(k)))
+  let repeated=0
+  for(const id of ids){
+   if(known.has(id))repeated++
+   known.add(id)
+  }
+  if(repeated)overlap.push({page:n,repeated,distinct:ids.size})
+ }
+ return {end,missing,unavailable,unmeasured,measured,tail,overlap}
+}
+function identifiedPage(b){
+ return Array.isArray(b.listingKeys)&&b.listingKeys.length===b.read&&
+  b.listingKeys.every(k=>Array.isArray(k)&&k.length===2&&k.every(v=>typeof v==='string'&&v))
+}
+function reconcileTexas(source,pages,now){
+ source.sampleWindow=texasWindow(pages,now)
  const keys=new Set(),matches=new Map()
  let identified=0
  for(const b of pages){
-  if(Array.isArray(b.listingKeys)&&b.listingKeys.length===b.read&&
-     b.listingKeys.every(k=>Array.isArray(k)&&k.length===2&&k.every(v=>typeof v==='string'&&v))){
+  if(identifiedPage(b)){
    identified++
    for(const key of b.listingKeys)keys.add(JSON.stringify(key))
   }
@@ -262,7 +298,7 @@ export function combine(boards,now){
   if(s.health.condition==='mixed'&&Object.keys(s.pageConditions).every(k=>k==='empty'||k==='current'))s.health.condition='current'
   s.changes.sort((a,b)=>b.at.localeCompare(a.at))
   if(s.key==='gc')s.items.sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
-  if(s.key==='tx')reconcileTexas(s,boards.filter(b=>b.format==='tx'))
+  if(s.key==='tx')reconcileTexas(s,boards.filter(b=>b.format==='tx'),now)
   else s.items=[...new Map(s.items.map(i=>[s.key==='gc'?i.state+'|'+i.id:i.id,i])).values()]
  }
  return [...sources.values()]

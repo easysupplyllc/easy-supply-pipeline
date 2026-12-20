@@ -79,3 +79,22 @@ test('saturate the fixed shard pool without moving a single existing page',async
  function inputWithShard(shard){return {shard,slot:1,url:input.url}}
  assert.throws(()=>verifyRotation(Array.from({length:3},()=>({...inputWithShard(1),format:'ion'}))),/budget/)
 })
+test('county exceptions are bound to reviewed domains and official successors require review',async()=>{
+ const url='https://www.hokecounty.net/bids.aspx'
+ assert.throws(()=>onboard([{...input,url}],[],new Map()),/unsupported portal/)
+ const hoke={...input,state:'NC',fips:'37093',url,bytes:Buffer.from(html.replace('Page County, VA','Hoke County, NC'))}
+ const [b]=onboard([hoke],[],new Map()).boards
+ assert.equal(b.fips,hoke.fips)
+ const moved=Buffer.from(hoke.bytes+'<span>NEW eProcurement Portal</span>')
+ assert.throws(()=>onboard([{...hoke,bytes:moved}],[],new Map()),/successor portal/)
+ const {refresh,combine}=await import('../src/network.js')
+ const now='2026-12-20T12:00:00.000Z'
+ const next=await refresh(b,b,now,async()=>new Response(moved))
+ assert.equal(next.failure,'successor portal')
+ assert.equal(next.checked,b.checked)
+ assert.deepEqual(next.items,b.items)
+ assert.equal(next.retryAt,'2026-12-21T12:00:00.000Z')
+ const source=combine([{...b,...next}],Date.parse(now))[0]
+ assert.equal(source.status,'failed')
+ assert.equal(source.health.condition,'moved')
+})

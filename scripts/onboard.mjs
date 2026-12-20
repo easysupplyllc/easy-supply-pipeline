@@ -11,6 +11,13 @@ import {parseBoard} from '../src/boards.js'
 import {register} from '../src/register.js'
 
 const normalize=s=>s.replaceAll('&#39;',"'").replace(/\s+/g,' ').trim().toLowerCase()
+// Official county domains outside .gov must be reviewed individually.
+const countyHosts=new Map([
+ ['www.alleganygov.org','24001'],['www.burkenc.org','37023'],
+ ['www.hokecounty.net','37093'],['www.washingtongov.org','39167'],
+ ['www.fultoncountyoh.com','39051'],['www.clearcreekcounty.us','08019'],
+ ['www.co.calumet.wi.us','55015']
+])
 function portal(url){
  const u=new URL(url)
  return u.hostname.replace(/^www\./,'')+u.pathname.toLowerCase().replace(/\/bids(?:\.aspx)?\/?$/,'/bids')
@@ -23,7 +30,9 @@ export function onboard(inputs,existing=slots,known=countyFeeds){
   const county=Object.hasOwn(counties,state)&&counties[state].find(([id])=>id===fips)?.[1]
   if(!county||!county.endsWith(' County')||verifiedCounty!==true)throw Error('Verify direct county scope')
   const name=county+', '+state
-  if(!/^https:\/\/(?:[a-z0-9.-]+\.gov|www\.(?:burkenc|alleganygov)\.org)\/(?:bids(?:\.aspx)?)\/?$/i.test(url)||used.has(portal(url))||areas.has(fips))throw Error('Duplicate or unsupported portal')
+  if(!/^https:\/\/[a-z0-9.-]+\/bids(?:\.aspx)?\/?$/i.test(url))throw Error('Unsupported portal')
+  const host=new URL(url).hostname
+  if((!host.endsWith('.gov')&&countyHosts.get(host)!==fips)||used.has(portal(url))||areas.has(fips))throw Error('Duplicate or unsupported portal')
   if(!Buffer.isBuffer(bytes)||bytes.length>2200000||new Date(checked).toISOString()!==checked)throw Error('Invalid snapshot')
   const html=bytes.toString('utf8')
   const title=normalize(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]||'')

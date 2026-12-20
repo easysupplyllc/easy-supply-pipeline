@@ -41,7 +41,19 @@ export class ReviewLog {
   await this.storage.setAlarm(Date.now()+3500)
   await this.storage.put('recovery',{key,attempted,pending:true})
  }
- async alarm(){
+ // Storage input gates do not cover time spent awaiting an issuer. Serialize
+ // refreshes with recovery in this object only. A queued cron must re-read
+ // the committed attempt/hold, even if its predecessor failed. Reads stay live.
+ serializeRefresh(task){
+  const work=(this.refreshTail||Promise.resolve()).then(task)
+  const tail=work.catch(()=>{}).finally(()=>{
+   if(this.refreshTail===tail)this.refreshTail=null
+  })
+  this.refreshTail=tail
+  return work
+ }
+ alarm(){return this.serializeRefresh(()=>this.recover())}
+ async recover(){
   const job=await this.storage.get('recovery')
   if(!job?.pending)return
   const f=feeds.find(f=>f.key===job.key)
@@ -59,6 +71,11 @@ export class ReviewLog {
  }
  async fetch(req){
   const u=new URL(req.url)
+  if(req.method==='POST'&&(u.hostname==='market.internal'||u.hostname==='watch.internal'))
+   return this.serializeRefresh(()=>this.handle(req,u))
+  return this.handle(req,u)
+ }
+ async handle(req,u){
   if(u.hostname==='holds.internal')return holdObject(req,this.storage)
   if(u.hostname==='boards.internal'){
    if(req.method!=='POST')return boardObject(req,this.storage,this.env)

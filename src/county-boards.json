@@ -119,6 +119,96 @@
    "slot": 7,
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county37093",
+   "name": "Hoke County, NC",
+   "state": "NC",
+   "url": "https://www.hokecounty.net/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T10:39:42.101Z",
+   "fips": "37093",
+   "sourceHash": "9102d74383af20cd5d6d695637fb2c5bd06b3bf94bfdbd855010380a9c482044",
+   "slot": 7,
+   "shard": 22,
+   "read": 0,
+   "items": []
+  },
+  {
+   "key": "county39167",
+   "name": "Washington County, OH",
+   "state": "OH",
+   "url": "https://www.washingtongov.org/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T10:39:42.129Z",
+   "fips": "39167",
+   "sourceHash": "2cee7290262820d9e21dce42ac598c3b4a28c1800aa7ec0996fc2fff664fb609",
+   "slot": 3,
+   "shard": 23,
+   "read": 0,
+   "items": []
+  },
+  {
+   "key": "county39051",
+   "name": "Fulton County, OH",
+   "state": "OH",
+   "url": "https://www.fultoncountyoh.com/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T10:39:43.201Z",
+   "fips": "39051",
+   "sourceHash": "814a6a82043815e7e39d28fdd14dadbe8a2f490b97cae8626c1d92e9c6cca312",
+   "slot": 4,
+   "shard": 22,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county36053",
+   "name": "Madison County, NY",
+   "state": "NY",
+   "url": "https://www.madisoncounty.ny.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T10:40:17.670Z",
+   "fips": "36053",
+   "sourceHash": "4771a692048274450e932fa2395bd3a4bfe12b494d0ace68e946109a02b7b852",
+   "slot": 5,
+   "shard": 23,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county08019",
+   "name": "Clear Creek County, CO",
+   "state": "CO",
+   "url": "https://www.clearcreekcounty.us/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T10:40:37.970Z",
+   "fips": "08019",
+   "sourceHash": "4e199225647797f75172c0308e643da4ccf0dd36d75444b07089f618ba92fdae",
+   "slot": 6,
+   "shard": 22,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county55015",
+   "name": "Calumet County, WI",
+   "state": "WI",
+   "url": "https://www.co.calumet.wi.us/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T10:40:37.798Z",
+   "fips": "55015",
+   "sourceHash": "daa015c4588889186468265c7a231c346910c31c07f26b1b6507b784c5a0fcfc",
+   "slot": 7,
+   "shard": 23,
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -287,6 +377,72 @@
   },
   "county13223": {
    "checked": "2026-12-20T08:34:31.295Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county37093": {
+   "checked": "2026-12-20T10:39:42.101Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county39167": {
+   "checked": "2026-12-20T10:39:42.129Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county39051": {
+   "checked": "2026-12-20T10:39:43.201Z",
+   "rows": [
+    [
+     "county39051-380",
+     "Public Hearing- Zoning Amendment",
+     "Fulton County, OH",
+     "2026-12-28",
+     "https://www.fultoncountyoh.com/bids.aspx?bidID=380",
+     0,
+     "",
+     "",
+     "9:15 AM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county36053": {
+   "checked": "2026-12-20T10:40:17.670Z",
+   "rows": [
+    [
+     "county36053-390",
+     "Memo- Public Work and Subcontractor Registry- 220-i",
+     "Madison County, NY",
+     "",
+     "https://www.madisoncounty.ny.gov/bids.aspx?bidID=390",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county08019": {
+   "checked": "2026-12-20T10:40:37.970Z",
+   "rows": [
+    [
+     "county08019-391",
+     "TRANSPORTATION LOBBYING SERVICES",
+     "Clear Creek County, CO",
+     "2027-01-04",
+     "https://www.clearcreekcounty.us/bids.aspx?bidID=391",
+     0,
+     "",
+     "",
+     "4:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county55015": {
+   "checked": "2026-12-20T10:40:37.798Z",
    "rows": [],
    "omitted": 0
   }

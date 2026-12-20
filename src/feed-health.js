@@ -48,6 +48,7 @@ export async function listingBody(res,info={},byteLimit=2200000){
 }
 export function category(error){
  if(!error)return null
+ if(error==='successor portal')return 'moved'
  if(error==='host cooldown')return 'deferred'
  if(error==='HTTP 429')return 'rate_limit'
  if(error==='login'||error==='HTTP 403'||error==='HTTP 401')return 'restricted'
@@ -60,7 +61,7 @@ export function category(error){
 export function cooldown(reason,previous,at,retry){
  const failures=Math.min(32,(previous?.failures||0)+1)
  const kind=category(reason),now=Date.parse(at)
- const base=({restricted:24,challenge:24,rate_limit:4,http:8})[kind]||0.5
+ const base=({moved:24,restricted:24,challenge:24,rate_limit:4,http:8})[kind]||0.5
  const backoff=Math.min(168,base*2**(failures-1))*hour
  const request=retry&&/^\d+$/.test(retry)?Number(retry)*1000:
   retry?.endsWith('GMT')?Date.parse(retry)-now:0

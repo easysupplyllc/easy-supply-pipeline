@@ -182,3 +182,29 @@ test('Texas page drift prefers the freshest agency-specific notice and never gue
   assert.equal(legacy.identifiedPages,1)
  }
 })
+test('Texas samples distinguish unfiltered tail changes, page gaps, overlap and failed snapshots',async()=>{
+ const pages=slots.filter(b=>b.format==='tx')
+ const b=pages.find(x=>x.key==='tx40')
+ const block=status=>'<div class="esbd-result-title"><a href="/esbd/ONE">School Supplies</a>'+
+  ' Solicitation ID: ONE Due Date: 01/12/2027 Due Time: 12:00 PM Agency/Texas SmartBuy Member Number: A'+
+  ' Status: '+status+' Posting Date: 12/10/2026</div>'
+ const read=(old,body)=>refresh(b,old,at,async()=>new Response(body))
+ const first=await read(null,block('Closed')+block('Awarded'))
+ const full=pages.map(p=>({...p,...first}))
+ const window=rows=>combine(rows,Date.parse(at))[0].sampleWindow
+ assert.deepEqual(window(full).tail,{listed:2,eligible:0,previousListed:null})
+ assert.equal(window(full).measured,40)
+ const failed=await read(first,'No results')
+ assert.equal(failed.listed,2)
+ const partial=full.filter(p=>p.key!=='tx2').map(p=>p.key==='tx40'?{...p,...failed}:p)
+ const w=window(partial)
+ assert.deepEqual(w.missing,[2])
+ assert.deepEqual(w.unavailable,[40])
+ assert.equal(w.tail,null)
+ const next=await read(failed,block('Posted'))
+ const restored=full.map(p=>['tx3','tx40'].includes(p.key)?{...p,...next}:p)
+ assert.deepEqual(window(restored).tail,{listed:1,eligible:1,previousListed:2})
+ assert.deepEqual(window(restored.reverse()).overlap,[{page:40,repeated:1,distinct:1}])
+ assert.doesNotMatch(JSON.stringify(window(restored)),/ONE|School Supplies/)
+ assert.deepEqual(window([{...b,...first,listed:undefined}]).unmeasured,[40])
+})
