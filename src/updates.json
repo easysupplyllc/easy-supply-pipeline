@@ -1,6 +1,6 @@
 {
-  "version": 108,
-  "asOf": "Dec 20, 2026 · 7:59 am ET",
+  "version": 109,
+  "asOf": "Dec 20, 2026 · 8:10 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -4109,6 +4109,201 @@
           "path": "/files/ES-061/LGBTQ-Applicant-Data-Form.pdf",
           "size": 2064731,
           "sha256": "489b95c1276db4f20402a989eafaa3546b5dccaf03bffb46ddf2e325623bc290",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-062": {
+      "agency": "City of Philadelphia",
+      "code": "B2728636",
+      "name": "Baby items — towels, bottles, bath kits, gates and sippy cups",
+      "due": "2026-12-23T08:30",
+      "local": "8:30 am ET",
+      "stage": "Ready to decide",
+      "rank": 2,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic quote through PHLContracts only. Authorized Seller response access, accepted Consent and Authorization Agreement, any applicable fee status, live fields, unit prices, terms acceptance and final submission remain human actions.",
+      "detail": "Five simple-goods lines totaling 275 stated units for one Philadelphia destination. Buyer-supplied reference images show the intended towel, bottle, bath-kit examples, gate and sippy-cup pack.",
+      "action": "Review the matching private R01 decision packet and choose Produce or Pass. If Produce, verify PHLContracts response access and send the neutral supplier RFQ for one exact, delivered product per line.",
+      "owner": "",
+      "basis": "Lowest responsive and responsible; award may be whole or by line, but all five lines must be quoted. Current advertised matched comparisons broadly place the basket at $5,781.35–$8,906.85. Guaranteed revenue is $0 and expected sales/gross profit remain unknown pending compliant delivered quotes.",
+      "check": "Resolve the buyer text/reference-image conflicts before release: towel personalization, 8 oz bottle text versus pictured 9 oz NUK bottle, complete bath-kit contents, exact gate model/safety standard and sippy-cup cup-versus-two-pack UOM. Include all freight.",
+      "blocker": "Confirm authorized PHLContracts response access, accepted Consent and any applicable fee status. Obtain matched delivered quotes for all five lines with explicit pack/UOM and conflict reconciliation.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-21",
+      "milestone": "Internal · matched supplier evidence and portal access by Dec 21; official close Dec 23 at 8:30 am ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official PHLContracts event",
+          "url": "https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728636&external=true&parentUrl=close"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-062/ES-062-Philadelphia-Baby-Items-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-062/BI-275-Neutral-Supplier-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "60 EA · hooded baby towels · reference image shows name embroidery; specifications and personalization assumption required"
+        ],
+        [
+          2,
+          "100 EA · plastic baby bottles · line says 8 oz; reference image identifies First Essentials by NUK Clear View 9 oz"
+        ],
+        [
+          3,
+          "60 EA · baby bath kits · identify one complete brand/model kit and every component/size"
+        ],
+        [
+          4,
+          "25 EA · gray pressure-mounted walk-through baby gates · exact model, fit, latch and safety evidence required"
+        ],
+        [
+          5,
+          "30 EA · Nuby-style 8 oz no-spill sippy cups · state one-cup versus pictured two-pack UOM"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed official event, five reference images and all four buyer PDFs: 16/16 buyer-document pages plus event page.",
+          "done": true
+        },
+        {
+          "label": "Company · confirm PHLContracts Seller role, response access, accepted Consent, applicable fee status and every live mandatory field",
+          "done": false
+        },
+        {
+          "label": "Supplier · quote all five lines by exact product and pack with stock, warranty/returns, freight, lead and 60-day validity",
+          "done": false
+        },
+        {
+          "label": "Supplier · reconcile all line-text/reference-image conflicts in writing; no silent substitutions or UOM assumptions",
+          "done": false
+        },
+        {
+          "label": "Research · recheck event, images, attachments, amendments and effective micro-purchase limit before release",
+          "done": false
+        },
+        {
+          "label": "Company · approve supported line pricing, submit electronically and retain the accepted time stamp",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Authorized PHLContracts response access, accepted Consent, fee applicability and live mandatory fields remain unverified. Product details conflict or remain underspecified on several lines; every conflict must be disclosed and matched before release.",
+        "terms": "Lowest responsive and responsible; award may be whole or by line; all items must be quoted; price firm 60 days; alternates require complete descriptions; FOB destination; no order or delivery before purchase order. Philadelphia tax, debt, insurance, inspection and replacement terms apply.",
+        "delivery": "One Philadelphia destination in ZIP 19102. Supplier pricing must include all freight and disclose pack, color/assortment, setup/personalization, carrier and delivery assumptions.",
+        "value": "Five lines totaling 275 stated units. Current matched comparisons broadly indicate $5,781.35–$8,906.85. Guaranteed revenue is $0; expected sales and gross profit are unknown until compliant delivered quotes and award.",
+        "volume": "60 hooded towels, 100 bottles, 60 bath kits, 25 gates and 30 sippy-cup units as posted. The sippy-cup image shows a two-pack; quote UOM must be reconciled.",
+        "evidence": "Official PHLContracts event inspected Dec. 20, 2026 ET; five buyer reference images 5/5; Micro Purchase Terms 6/6; Consent instructions/agreement 6/6; Seller checklist 3/3; LGBTQ form 1/1, all text and visual."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-062/ES-062-Philadelphia-Baby-Items-Decision-R01.pdf",
+          "size": 4095,
+          "sha256": "d97c8c1826905e4f96ac467780df49824246fb074c982b57433171b9d8ea6236",
+          "pages": 1,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-062/BI-275-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 6757,
+          "sha256": "8ab6ad4912605fa37573f0be34d5ea7d6c7e6c0374df2391bba8d54b6c016107",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Hooded baby towel reference image",
+          "path": "/files/ES-062/01-Hooded-Baby-Towel-Reference.png",
+          "size": 197357,
+          "sha256": "474c2f35e0fd8e2a2988d0ecd57665cbe396feec3f96f303d7439a2aa19274b2",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Baby bottle reference image",
+          "path": "/files/ES-062/02-Baby-Bottle-Reference.png",
+          "size": 38341,
+          "sha256": "362dfa47cf18099d2931e1957bf872adbc139951c228c4e6e36f5ec723d91cab",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Baby bath-kit reference image",
+          "path": "/files/ES-062/03-Baby-Bath-Kits-Reference.png",
+          "size": 300514,
+          "sha256": "75aa1ec1a6c4c175abf7408f608362bb8a45274c2af90b6c56494a3898681150",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Baby gate reference image",
+          "path": "/files/ES-062/04-Baby-Gate-Reference.png",
+          "size": 137422,
+          "sha256": "f45c13e106fbfc2d635c30c6e1fea1535b9c532b5ab6e08b379cdac2abe60516",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Sippy-cup reference image",
+          "path": "/files/ES-062/05-Sippy-Cups-Reference.png",
+          "size": 130590,
+          "sha256": "e10c21591ec20edd2815b3a7eb4b3650474f2b8f20ffc0b4cb206ab479e7a3c1",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "PHLContracts Consent and Authorization",
+          "path": "/files/ES-062/PHLContracts-Consent-and-Authorization.pdf",
+          "size": 181509,
+          "sha256": "7286ebf362f7a9a84667e26b1004aecc624f5b45d588e4a9a7cca63fca689f6e",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Micro Purchase Terms and Conditions",
+          "path": "/files/ES-062/Micro-Purchase-Terms-and-Conditions.pdf",
+          "size": 509913,
+          "sha256": "5dd8644db926e0721f5e0f3ab9614017ece2e4c187184e392792c6e6635cfdce",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "PHLContracts Seller checklist",
+          "path": "/files/ES-062/PHLContracts-Seller-Checklist.pdf",
+          "size": 178805,
+          "sha256": "e9e2ef9ab0f43dc2aa6b92ee7b0c379761fbc32e789a3cf79dc4e45dfc8cd36c",
+          "pages": 3,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "LGBTQ applicant data form",
+          "path": "/files/ES-062/LGBTQ-Applicant-Data-Form.pdf",
+          "size": 2471810,
+          "sha256": "91c195daa45f4a4a0f0a830977920898dcd7e505b0fb2e86b70024598f9cb956",
           "pages": 1,
           "revision": "2026-12-20-R01",
           "sourceCopy": true
