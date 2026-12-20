@@ -138,7 +138,54 @@ function disposalTerms(flow,windows,line,plan){
  return terms
 }
 
-function outcome(o,{line,plan,basis,flow,windows,terms}){
+// Documented per-lot USD storage settled at the horizon. One minimum
+// for a purchased lot with positive overnight stock only. No pooling
+// across lots, no unquoted monthly accrual, bill through removal or exit.
+function storageTerms(flow,windows,line,plan){
+ if(!Object.hasOwn(flow,'storage'))return
+ requireInput(windows&&Array.isArray(flow.storage)&&flow.storage.length===windows.size)
+ const q=line[plan.route],terms=new Map()
+ const used=new Set([flow.facility?.hash,...q.lots.map(l=>l.source.hash),
+  ...(q.supplierLimits??[]).map(c=>c.hash),...flow.inventory.map(i=>i.hash),
+  ...(flow.disposal??[]).map(d=>d.hash)])
+ for(const s of flow.storage){
+  const w=windows.get(s.lot)
+  requireInput(w&&!terms.has(s.lot)&&supported(s)&&
+   Object.keys(s).every(k=>['lot','inventoryHash','from','until','payOn','currency','basis','minimumCents',
+    'centsPerThousandEachDays','hash','verified','evidence','validThrough'].includes(k))&&
+   s.inventoryHash===w.hash&&s.from===w.stockOn&&s.until===flow.until&&s.payOn===flow.until&&
+   day(s.validThrough)&&s.validThrough>=s.payOn&&s.currency==='USD'&&
+   s.basis==='overnight per lot ceiling, minimum on use'&&
+   uint(s.minimumCents)&&uint(s.centsPerThousandEachDays)&&
+   typeof s.hash==='string'&&/^[a-f0-9]{64}$/.test(s.hash)&&!used.has(s.hash))
+  used.add(s.hash)
+  terms.set(s.lot,s)
+ }
+ return terms
+}
+function warehouse(o,selected,windows,terms,storage,expense){
+ const held=new Map()
+ for(const [id,lot] of selected){
+  const end=terms?.get(id)?.on??storage.get(id).until
+  held.set(id,BigInt(lot.left)*days(lot.stockOn,end))
+ }
+ for(const r of o.releases)for(const part of r.allocations){
+  const proof=windows.get(part.lot)
+  held.set(part.lot,held.get(part.lot)+BigInt(part.units)*BigInt(proof.buyerPack)*days(proof.stockOn,r.on))
+ }
+ let cents=0,eachDays=0n
+ for(const [id,volume] of held){
+  if(!volume)continue
+  const s=storage.get(id)
+  const charge=Math.max(s.minimumCents,checked((volume*BigInt(s.centsPerThousandEachDays)+999n)/1000n))
+  expense(s.payOn,charge)
+  cents=sum(cents,charge)
+  eachDays+=volume
+ }
+ return {cents,eachDays}
+}
+function outcome(o,{line,plan,basis,flow,windows,terms,storage}){
+ requireInput(!Object.hasOwn(o,'storage')&&!Object.hasOwn(o,'storageCents'))
  requireInput(!Object.hasOwn(o,'disposal')&&!Object.hasOwn(o,'disposalCents'))
  requireInput(supported(o)&&uint(o.bps)&&o.bps>0&&o.bps<=10000&&uint(o.extraMinutes)&&
   (basis.lots?bounded(o.purchases)&&!('purchase' in o):typeof o.purchase==='boolean'&&!('purchases' in o))&&bounded(o.releases)&&bounded(o.payments)&&bounded(o.finance))
@@ -209,6 +256,7 @@ function outcome(o,{line,plan,basis,flow,windows,terms}){
   missed=sum(missed,r.unpaidCents)
   collected=sum(collected,paid)
  }
+ const bill=storage&&warehouse(o,selected,windows,terms,storage,expense)
  let disposed=0,fees=0,handling=0
  if(terms)for(const [id,d] of terms){
   const lot=selected.get(id)
@@ -243,6 +291,10 @@ function outcome(o,{line,plan,basis,flow,windows,terms}){
  }
  requireInput(debt===0)
  const inventory={}
+ if(bill){
+  requireInput(bill.eachDays===carry)
+  inventory.storageCents=bill.cents
+ }
  if(windows){
   let held=0,expired=0,unavailable=0
   for(const [id,lot] of selected){
@@ -273,9 +325,11 @@ export function releaseCash({line,plan,basis}){
    flow.returnOn>=line.requiredBy&&flow.until>=flow.returnOn&&Array.isArray(flow.outcomes)&&flow.outcomes.length<=24)
   const windows=eligibility(line,plan,basis,flow)
   const terms=disposalTerms(flow,windows,line,plan)
-  const outcomes=flow.outcomes.map(o=>outcome(o,{line,plan,basis,flow,windows,terms}))
+  const storage=storageTerms(flow,windows,line,plan)
+  const outcomes=flow.outcomes.map(o=>outcome(o,{line,plan,basis,flow,windows,terms,storage}))
   requireInput(outcomes.reduce((s,o)=>s+o.bps,0)===10000)
   const result={route:plan.route,path:plan.path,until:flow.until,outcomes,cashAtRiskCents:Math.max(...outcomes.map(o=>o.peakCents))}
+  if(storage)result.storageTreatment='priced overnight per lot'
   if(windows)result.expiryTreatment=terms?'priced removal':'held without disposal estimate'
   if(outcomes.some(o=>o.shortOn))return {...result,status:'cash shortfall'}
   const weighted=k=>outcomes.reduce((s,o)=>s+BigInt(o.bps)*BigInt(o[k]),0n)

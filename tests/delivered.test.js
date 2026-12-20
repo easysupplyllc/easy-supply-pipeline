@@ -220,6 +220,14 @@ test('private review binds recomputed issuer, cached originals and each alternat
  write('quotes/'+sha('pickup'),'changed')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write('quotes/'+sha('pickup'),'pickup')
+ capital.storageTreatment='priced overnight per lot'
+ stored(multiple)
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
+ for(const v of ['storage 0','storage 1'])write('quotes/'+sha(v),v)
+ assert.equal(localLots().modeled.length,1)
+ write('quotes/'+sha('storage 1'),'other')
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
+ write('quotes/'+sha('storage 1'),'storage 1')
  write('quotes/'+sha('original 0'),'substituted')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write(partner,'changed')
@@ -654,4 +662,57 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
  }
  writeFileSync(join(entries[1].folder,'quotes',sha('spec')),'changed')
  assert.equal(run().shared.length,0)
+})
+
+function stored(o=removal()){
+ const f=o.scenario.plan.cashFlow
+ f.storage=f.inventory.map((w,i)=>({lot:w.lot,inventoryHash:w.hash,from:w.stockOn,until:f.until,
+  payOn:f.until,validThrough:f.until,currency:'USD',basis:'overnight per lot ceiling, minimum on use',
+  minimumCents:50,centsPerThousandEachDays:101,verified:true,evidence:'warehouse terms',
+  hash:createHash('sha256').update('storage '+i).digest('hex')}))
+ return o
+}
+const storageContext={...disposalContext,storageTreatment:'priced overnight per lot'}
+const rent=(o,c=storageContext)=>compareOptions([reviewed(o,c)],c)
+test('overnight stock reconciles by lot and event, stops at disposal and charges one minimum per used lot',()=>{
+ const [a]=priced(removal()).modeled,[b]=rent(stored()).modeled
+ // A: 20 * 8 days, minimum 50. B: 1200 * 1 day at 101 per thousand, rounded up.
+ assert.deepEqual(b.outcomes.map(w=>[w.inventoryEachDays,w.storageCents]),[[0,0],[1360,172],[160,50]])
+ assert.equal(b.expectedNetCents,a.expectedNetCents-74)
+ assert.ok(b.conservativeCentsPerHour<a.conservativeCentsPerHour)
+ for(const [i,w] of b.outcomes.entries()){
+  assert.equal(w.netCents,a.outcomes[i].netCents-w.storageCents)
+  assert.equal(w.timeline.at(-1).outCents,w.storageCents)
+ }
+ const held=rent(stored(perishable()),{...horizon,storageTreatment:storageContext.storageTreatment})
+ assert.equal(held.modeled[0].outcomes[1].storageCents,61+122)
+ const same=stored()
+ same.scenario.plan.cashFlow.outcomes[1].releases[1].on='2027-01-14'
+ assert.equal(rent(same).modeled[0].outcomes[1].storageCents,50)
+ assert.doesNotMatch(JSON.stringify(b),/warehouse terms|inventoryHash|centsPerThousand/)
+})
+test('storage rejects mixed pricing bases, unauthenticated lots, stale terms, overrides and unsafe amounts',()=>{
+ assert.equal(priced(stored()).modeled.length,0)
+ assert.equal(rent(removal()).modeled.length,0)
+ for(const change of [
+  (a,b,f)=>f.storage.pop(),(a,b)=>b.lot=a.lot,(a,b)=>a.hash=b.hash,
+  (a,b,f)=>a.hash=f.disposal[0].hash,a=>a.hash=a.inventoryHash,(a,b)=>a.inventoryHash=b.inventoryHash,
+  a=>a.centsPerThousandEachDays=-1,a=>a.minimumCents=0.25,a=>a.validThrough='2027-01-31',
+  a=>a.currency='CAD',a=>a.from='2027-01-04',a=>a.payOn='2027-01-31',a=>a.verified=false,
+  (a,b)=>b.centsPerThousandEachDays=Number.MAX_SAFE_INTEGER,a=>a.monthly=true,
+  (a,b,f)=>f.outcomes[0].storageCents=0,(a,b,f,o)=>a.hash=o.evidence.quoteHash]){
+  const o=stored(),f=o.scenario.plan.cashFlow
+  change(...f.storage,f,o)
+  assert.equal(rent(o).modeled.length,0,String(change))
+ }
+ const o=stored(),approved=reviewed(o,storageContext)
+ o.scenario.plan.cashFlow.storage[0].minimumCents++
+ assert.equal(compareOptions([approved],storageContext).unranked[0].status,'renew review')
+})
+test('a warehouse minimum can exhaust cash even on a partial release and prevents ranking',()=>{
+ const o=stored(),p=o.scenario.plan
+ p.availableCents=13000
+ assert.equal(rent(o).modeled.length,1)
+ p.cashFlow.storage[0].minimumCents=5000
+ assert.equal(rent(o).unranked[0].status,'cash shortfall')
 })
