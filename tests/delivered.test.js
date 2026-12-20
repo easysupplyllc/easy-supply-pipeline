@@ -228,6 +228,13 @@ test('private review binds recomputed issuer, cached originals and each alternat
  write('quotes/'+sha('storage 1'),'other')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write('quotes/'+sha('storage 1'),'storage 1')
+ periodic(multiple)
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
+ write('quotes/'+sha('calendar A'),'calendar A')
+ assert.equal(localLots().modeled.length,1)
+ write('quotes/'+sha('calendar A'),'changed')
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
+ write('quotes/'+sha('calendar A'),'calendar A')
  write('quotes/'+sha('original 0'),'substituted')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write(partner,'changed')
@@ -715,4 +722,59 @@ test('a warehouse minimum can exhaust cash even on a partial release and prevent
  assert.equal(rent(o).modeled.length,1)
  p.cashFlow.storage[0].minimumCents=5000
  assert.equal(rent(o).unranked[0].status,'cash shortfall')
+})
+
+function periodic(o=stored()){
+ const f=o.scenario.plan.cashFlow,s=f.storage[0]
+ delete s.payOn
+ s.settlement={lot:s.lot,storageHash:s.hash,verified:true,evidence:'calendar review',
+  hash:createHash('sha256').update('calendar A').digest('hex'),validThrough:f.until,
+  basis:'reset minimum and ceiling per used period',
+  periods:['2027-01-10','2027-01-13',f.until].map(endExclusive=>({endExclusive,payOn:endExclusive}))}
+ return o
+}
+test('warehouse cutoffs debit before receipts, reset only on used periods and stop at pickup',()=>{
+ const [base]=rent(stored()).modeled,[result]=rent(periodic()).modeled
+ assert.deepEqual(result.outcomes.map(r=>r.storageCents),[0,222,100])
+ const [,win,partial]=result.outcomes
+ assert.equal(win.inventoryEachDays,1360)
+ assert.equal(win.timeline.find(t=>t.on==='2027-01-10').outCents,250)
+ assert.equal(win.timeline.find(t=>t.on==='2027-01-13').outCents,210)
+ assert.equal(win.timeline.at(-1).outCents,122)
+ assert.equal(partial.timeline.at(-1).outCents,0)
+ assert.equal(win.peakCents,base.outcomes[1].peakCents+100)
+ assert.equal(result.expectedNetCents,base.expectedNetCents-25)
+ assert.doesNotMatch(JSON.stringify(result),/calendar review|storageHash|endExclusive/)
+ const o=periodic()
+ o.scenario.plan.availableCents=base.cashAtRiskCents
+ assert.equal(rent(o).unranked[0].status,'cash shortfall')
+})
+test('warehouse invoices round fractional cents independently, allow deferred settlement and reconcile carry',()=>{
+ const o=periodic(),s=o.scenario.plan.cashFlow.storage[0]
+ s.minimumCents=0
+ s.settlement.periods[0].payOn='2027-01-13'
+ // 100 each-days at 101/1000 rounds to 11. The next 60 round to 7.
+ const partial=rent(o).modeled[0].outcomes[2]
+ assert.equal(partial.storageCents,18)
+ assert.equal(partial.timeline.find(t=>t.on==='2027-01-13').outCents,178)
+ assert.equal(partial.inventoryEachDays,160)
+})
+test('periodic schedules require independent current evidence and complete ordered boundaries',()=>{
+ for(const change of [
+  t=>t.verified=false,t=>t.lot='B',t=>t.basis='monthly',t=>t.hash=t.storageHash,
+  (t,f)=>t.hash=f.storage[1].hash,(t,f)=>t.hash=f.inventory[0].hash,
+  (t,f,o)=>t.hash=o.evidence.quoteHash,(t,f)=>t.storageHash=f.storage[1].hash,
+  (t,f)=>f.storage[0].payOn=f.until,(t,f)=>f.outcomes[1].settlement={},
+  t=>t.periods.pop(),t=>t.periods.reverse(),t=>t.periods[0].payOn='2027-01-09',
+  t=>t.periods[0].payOn='2027-01-14',t=>t.periods[1].endExclusive='2027-01-10',
+  t=>t.periods[0].endExclusive='2027-01-05',t=>t.periods[2].payOn='2027-02-05',
+  t=>t.periods[0].minimumCents=0,t=>t.validThrough='2027-02-03',t=>t.periods[2].payOn='2027-02-30'
+ ]){
+  const o=periodic(),f=o.scenario.plan.cashFlow
+  change(f.storage[0].settlement,f,o)
+  assert.equal(rent(o).modeled.length,0,String(change))
+ }
+ const o=periodic(),approved=reviewed(o,storageContext)
+ o.scenario.plan.cashFlow.storage[0].settlement.periods[0].payOn='2027-01-11'
+ assert.equal(compareOptions([approved],storageContext).unranked[0].status,'renew review')
 })

@@ -138,9 +138,33 @@ function disposalTerms(flow,windows,line,plan){
  return terms
 }
 
-// Documented per-lot USD storage settled at the horizon. One minimum
-// for a purchased lot with positive overnight stock only. No pooling
-// across lots, no unquoted monthly accrual, bill through removal or exit.
+// The legacy contract settles once at horizon. An independently reviewed
+// calendar can instead reset the minimum and rounding at each cutoff.
+// Days are [start, endExclusive). No partial calendars or guessed cycles.
+function calendar(s,used){
+ if(!Object.hasOwn(s,'settlement')){
+  requireInput(s.payOn===s.until)
+  return [{endExclusive:s.until,payOn:s.until}]
+ }
+ const t=s.settlement
+ requireInput(!Object.hasOwn(s,'payOn')&&supported(t)&&
+  Object.keys(t).every(k=>['lot','storageHash','basis','periods','hash','verified','evidence','validThrough'].includes(k))&&
+  t.lot===s.lot&&t.storageHash===s.hash&&t.basis==='reset minimum and ceiling per used period'&&
+  day(t.validThrough)&&t.validThrough>=s.until&&
+  typeof t.hash==='string'&&/^[a-f0-9]{64}$/.test(t.hash)&&!used.has(t.hash)&&
+  Array.isArray(t.periods)&&t.periods.length>=2&&t.periods.length<=36)
+ used.add(t.hash)
+ let from=s.from,previous=s.from
+ for(const p of t.periods){
+  requireInput(Object.keys(p).every(k=>k==='endExclusive'||k==='payOn')&&
+   day(p.endExclusive)&&day(p.payOn)&&p.endExclusive>from&&p.payOn>=p.endExclusive&&
+   p.payOn<=s.until&&p.payOn>=previous)
+  from=p.endExclusive
+  previous=p.payOn
+ }
+ requireInput(from===s.until)
+ return t.periods
+}
 function storageTerms(flow,windows,line,plan){
  if(!Object.hasOwn(flow,'storage'))return
  requireInput(windows&&Array.isArray(flow.storage)&&flow.storage.length===windows.size)
@@ -151,41 +175,51 @@ function storageTerms(flow,windows,line,plan){
  for(const s of flow.storage){
   const w=windows.get(s.lot)
   requireInput(w&&!terms.has(s.lot)&&supported(s)&&
-   Object.keys(s).every(k=>['lot','inventoryHash','from','until','payOn','currency','basis','minimumCents',
+   Object.keys(s).every(k=>['lot','inventoryHash','from','until','payOn','settlement','currency','basis','minimumCents',
     'centsPerThousandEachDays','hash','verified','evidence','validThrough'].includes(k))&&
-   s.inventoryHash===w.hash&&s.from===w.stockOn&&s.until===flow.until&&s.payOn===flow.until&&
-   day(s.validThrough)&&s.validThrough>=s.payOn&&s.currency==='USD'&&
+   s.inventoryHash===w.hash&&s.from===w.stockOn&&s.until===flow.until&&
+   day(s.validThrough)&&s.validThrough>=s.until&&s.currency==='USD'&&
    s.basis==='overnight per lot ceiling, minimum on use'&&
    uint(s.minimumCents)&&uint(s.centsPerThousandEachDays)&&
    typeof s.hash==='string'&&/^[a-f0-9]{64}$/.test(s.hash)&&!used.has(s.hash))
   used.add(s.hash)
-  terms.set(s.lot,s)
+  terms.set(s.lot,{...s,periods:calendar(s,used)})
  }
  return terms
 }
 function warehouse(o,selected,windows,terms,storage,expense){
  const held=new Map()
- for(const [id,lot] of selected){
-  const end=terms?.get(id)?.on??storage.get(id).until
-  held.set(id,BigInt(lot.left)*days(lot.stockOn,end))
+ for(const id of selected.keys())held.set(id,storage.get(id).periods.map(()=>0n))
+ // Accrue each quantity up to its exit, whether shipped, removed or held.
+ function accrue(id,each,exit){
+  const s=storage.get(id),volumes=held.get(id)
+  let from=s.from
+  for(const [i,p] of s.periods.entries()){
+   if(exit<=from)break
+   const end=exit<p.endExclusive?exit:p.endExclusive
+   volumes[i]+=each*days(from,end)
+   from=end
+  }
  }
- for(const r of o.releases)for(const part of r.allocations){
-  const proof=windows.get(part.lot)
-  held.set(part.lot,held.get(part.lot)+BigInt(part.units)*BigInt(proof.buyerPack)*days(proof.stockOn,r.on))
- }
+ for(const [id,lot] of selected)
+  accrue(id,BigInt(lot.left),terms?.get(id)?.on??storage.get(id).until)
+ for(const r of o.releases)for(const part of r.allocations)
+  accrue(part.lot,BigInt(part.units)*BigInt(windows.get(part.lot).buyerPack),r.on)
  let cents=0,eachDays=0n
- for(const [id,volume] of held){
-  if(!volume)continue
+ for(const [id,volumes] of held){
   const s=storage.get(id)
-  const charge=Math.max(s.minimumCents,checked((volume*BigInt(s.centsPerThousandEachDays)+999n)/1000n))
-  expense(s.payOn,charge)
-  cents=sum(cents,charge)
-  eachDays+=volume
+  for(const [i,volume] of volumes.entries()){
+   if(!volume)continue
+   const charge=Math.max(s.minimumCents,checked((volume*BigInt(s.centsPerThousandEachDays)+999n)/1000n))
+   expense(s.periods[i].payOn,charge)
+   cents=sum(cents,charge)
+   eachDays+=volume
+  }
  }
  return {cents,eachDays}
 }
 function outcome(o,{line,plan,basis,flow,windows,terms,storage}){
- requireInput(!Object.hasOwn(o,'storage')&&!Object.hasOwn(o,'storageCents'))
+ requireInput(!Object.hasOwn(o,'settlement')&&!Object.hasOwn(o,'storage')&&!Object.hasOwn(o,'storageCents'))
  requireInput(!Object.hasOwn(o,'disposal')&&!Object.hasOwn(o,'disposalCents'))
  requireInput(supported(o)&&uint(o.bps)&&o.bps>0&&o.bps<=10000&&uint(o.extraMinutes)&&
   (basis.lots?bounded(o.purchases)&&!('purchase' in o):typeof o.purchase==='boolean'&&!('purchases' in o))&&bounded(o.releases)&&bounded(o.payments)&&bounded(o.finance))

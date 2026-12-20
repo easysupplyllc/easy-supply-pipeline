@@ -37,10 +37,17 @@ test('catalog mirrors remain discoverable without competing with original events
  assert.equal(data.sources,combine(slots,Date.parse(now)).length+4)
  assert.equal(rows.filter(x=>x.id==='IFB 219991').length,1)
  assert.equal(rows.find(x=>x.id==='IFB 219991').platform,'Bonfire')
- const q=await plan(combine(slots,Date.parse(now)),{records:[]},[],snapshot.records,now,{})
+ // Exercise both sides of intake independently of the current tracker stage.
+ const sources=combine(slots,Date.parse(now))
+ const q=await plan(sources,{records:[]},[],[],now,{})
  assert.equal(q.jobs.filter(j=>j.id==='IFB 219991').length,1)
  assert.equal(q.jobs.find(j=>j.id==='IFB 219991').feed,'bfmetra')
- assert.ok(!q.jobs.some(j=>j.id==='7133.13'))
+ assert.deepEqual(q.jobs.filter(j=>j.id==='7133.13').map(j=>j.feed),['mdmcps'])
+ const tracked=await plan(sources,{records:[]},[],snapshot.records,now,{})
+ for(const code of ['7133.13','IFB 219991']){
+  assert.ok(snapshot.records.some(p=>p.code===code))
+  assert.ok(!tracked.jobs.some(j=>j.id===code))
+ }
 })
 test('count first deliveries once, reject missing evidence and exclude today from streak',()=>{
  const d='2026-12-19',ids=updates.deliveries[d],docs=snapshot.records

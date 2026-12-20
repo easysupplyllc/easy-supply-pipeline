@@ -734,6 +734,21 @@
    "shard": 23,
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county34029",
+   "name": "Ocean County, NJ",
+   "state": "NJ",
+   "url": "https://www.co.ocean.nj.us/frmPublicNotices.aspx",
+   "format": "ocean",
+   "limited": true,
+   "checked": "2026-12-20T21:28:07.855Z",
+   "fips": "34029",
+   "sourceHash": "4fc6744db560d92d81c54a16426027e8d4bf968b16efea4cba3b24cff442e7b4",
+   "slot": 1,
+   "shard": 23,
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -1935,6 +1950,56 @@
   "iwchristiancountymo": {
    "checked": "2026-12-20T20:38:18.619Z",
    "rows": [],
+   "omitted": 0
+  },
+  "county34029": {
+   "checked": "2026-12-20T21:28:07.855Z",
+   "rows": [
+    [
+     "OC-089E8EF0-22EF-4005-9A9A-9525C46E3508",
+     "Bid notice · Opening 2027-01-12 · Check individual listings",
+     "Ocean County, NJ",
+     "",
+     "https://www.co.ocean.nj.us/frmPubNoticeDetail.aspx?ID=089E8EF0-22EF-4005-9A9A-9525C46E3508",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "OC-BC451DD3-3945-4DA8-95E0-DCDC596ED1F6",
+     "Bid notice · Opening 2027-01-05 · Check individual listings",
+     "Ocean County, NJ",
+     "",
+     "https://www.co.ocean.nj.us/frmPubNoticeDetail.aspx?ID=BC451DD3-3945-4DA8-95E0-DCDC596ED1F6",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "OC-34D2D872-3F0A-4585-828A-C0BF26D00708",
+     "Bid notice · Opening 2027-01-26 · Check individual listings",
+     "Ocean County, NJ",
+     "",
+     "https://www.co.ocean.nj.us/frmPubNoticeDetail.aspx?ID=34D2D872-3F0A-4585-828A-C0BF26D00708",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "OC-B8890675-11BD-4977-8F6C-F5040842AAA5",
+     "Bid notice · Opening 2027-01-20 · Check individual listings",
+     "Ocean County, NJ",
+     "",
+     "https://www.co.ocean.nj.us/frmPubNoticeDetail.aspx?ID=B8890675-11BD-4977-8F6C-F5040842AAA5",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
    "omitted": 0
   }
  }
