@@ -1,6 +1,6 @@
 {
-  "version": 113,
-  "asOf": "Dec 20, 2026 · 10:26 am ET",
+  "version": 114,
+  "asOf": "Dec 20, 2026 · 10:40 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -4567,6 +4567,140 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-065": {
+      "agency": "City of Philadelphia",
+      "code": "B2728610",
+      "name": "Acoustic self-adhesive panels — 1,300 square feet",
+      "due": "2026-12-28T00:00",
+      "local": "12:00 am ET (midnight at start of Dec 28; internal target Dec 27 at 6:00 pm ET)",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic quote through PHLContracts only. Authorized Seller response access, accepted Consent, live fields, LBE response, exact offered model, price approval, certifications and final submission remain human actions.",
+      "detail": "One lot for 1,300 square feet of exact 12 x 12 inch self-adhesive acoustic panels in silver, gray or charcoal, equivalent to 1,300 one-square-foot panels, for one Philadelphia destination.",
+      "action": "Review the matching private R01 decision packet and choose Produce or Pass. If Produce, use the neutral supplier RFQ to obtain one evidence-complete delivered quote.",
+      "owner": "",
+      "basis": "Buyer budget and prior award are unknown. Current exact-size retail comparables support a median matched benchmark near $4.30 per panel / $5,583.50 total. Internal 20%-below planning is $3.44 per panel / $4,466.80 total. Guaranteed revenue is $0; expected sales and gross profit remain unknown until a compliant delivered quote and award.",
+      "check": "Require one exact model with dimensions, material, thickness, density, adhesive, permitted color, acoustic data, available flame data, product photos, single color lot, case packing, warranty, delivered freight, 60-day validity and delivery timing. Do not call an absorption panel structurally soundproof without supporting test evidence.",
+      "blocker": "Confirm authorized PHLContracts response access, Seller role and Consent Received = Yes. Obtain exact-model evidence and a delivered quote that passes the standing economics before final pricing.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-22",
+      "milestone": "Internal · supplier evidence Dec 22 at noon ET; portal review Dec 23; conservative submission target Dec 27 at 6:00 pm ET; official display Dec 28 at 12:00 am ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official PHLContracts event",
+          "url": "https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728610&external=true&parentUrl=close"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-065/ES-065-Philadelphia-Acoustic-Panels-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-065/ES-065-Acoustic-Panels-Neutral-Factory-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "1 LOT · 1,300 square feet · 1,300 exact 12 x 12 inch self-adhesive panels · silver, gray or charcoal"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed official event and all four listed attachments: 15/15 PDF pages plus event page, including visuals and scanned checklist pages.",
+          "done": true
+        },
+        {
+          "label": "Company · confirm PHLContracts Seller role, response access, Consent Received = Yes, LBE response and every live mandatory field",
+          "done": false
+        },
+        {
+          "label": "Supplier · return exact model, data sheet, photos, acoustic and available flame data, packing, warranty and written deviations",
+          "done": false
+        },
+        {
+          "label": "Supplier · provide all-in delivered cost, 60-day validity, stock or production schedule and replacement timing",
+          "done": false
+        },
+        {
+          "label": "Research · compare evidence line by line and recheck event, addenda, Q&A and deadline before release",
+          "done": false
+        },
+        {
+          "label": "Company · approve supported model and price, submit electronically and retain accepted timestamp",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Authorized PHLContracts response access, accepted Consent, live fields and supplier product evidence remain unverified. The event does not state thickness, density, NRC, flame classification or delivery date; final product must be fully disclosed without inventing buyer requirements.",
+        "terms": "One lot; lowest responsive and responsible; electronic quote; 60-day price validity; complete alternate description; FOB destination; no delivery before purchase order. Philadelphia tax, insurance, inspection, ethics and replacement terms apply.",
+        "delivery": "One Risk Management destination in Philadelphia, Pennsylvania 19102. Delivered price must include all 1,300 panels, packing, duty or brokerage if any, freight, rejects and replacements. Buyer delivery date is not stated.",
+        "value": "Posted quantity is 1,300 one-square-foot panels. Median exact-size retail comparison is about $5,583.50; internal 20%-below planning is $4,466.80. Guaranteed revenue is $0; buyer budget and award value are unknown.",
+        "volume": "One firm posted lot of 1,300 square feet, equivalent to 1,300 exact 12 x 12 inch panels, in one permitted color and one destination. No term, estimate or minimum-release structure is stated.",
+        "evidence": "Official PHLContracts event inspected Dec. 20, 2026 ET. Consent 6/6 pages; Micro Purchase Terms 6/6; Seller checklist 2/2; voluntary LGBTQ form 1/1; all text and visual/OCR reviewed. No addendum or Q&A listed."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-065/ES-065-Philadelphia-Acoustic-Panels-Decision-R01.pdf",
+          "size": 3392,
+          "sha256": "12fde474d7c56a385521d132346f0698021b3965c3f0ec9dc316c04c2ae11e8c",
+          "pages": 1,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-065/ES-065-Acoustic-Panels-Neutral-Factory-RFQ-R01.pdf",
+          "size": 4618,
+          "sha256": "e0c1a0286b611e72374c14db677dc65e5d59dce932e39b4caf938bc5e164a209",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Consent and Authorization Agreement",
+          "path": "/files/ES-065/B2728610-Consent-and-Authorization.pdf",
+          "size": 182016,
+          "sha256": "a471566d6eab06876c4661a93a41bb60596f42f1d9485e6a7fb89bfcfb3b18cd",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Voluntary LGBTQ applicant data form",
+          "path": "/files/ES-065/B2728610-LGBTQ-Applicant-Data-Form.pdf",
+          "size": 1059266,
+          "sha256": "130fe7d1e3956e5606d480e050605e395be865b23b0e4b3b06eb8d15df75133e",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Micro Purchase Terms revision 6/2023",
+          "path": "/files/ES-065/B2728610-Micro-Purchase-Terms.pdf",
+          "size": 268769,
+          "sha256": "e5d330a6f1f23b16f08515857ae8783292511f1989888cb83fb490418cfe11e0",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "PHLContracts Seller checklist",
+          "path": "/files/ES-065/B2728610-Seller-Checklist.pdf",
+          "size": 193062,
+          "sha256": "c8cf2eb336aed938027e00b1ddc3861fee8b846f1bc34353ba59f517cae0558f",
+          "pages": 2,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -4648,6 +4782,10 @@
       },
       {
         "id": "ES-064",
+        "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-065",
         "revision": "2026-12-20-R01"
       }
     ]
