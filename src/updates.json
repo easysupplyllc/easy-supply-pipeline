@@ -1,6 +1,6 @@
 {
-  "version": 103,
-  "asOf": "Dec 20, 2026 · 5:31 am ET",
+  "version": 104,
+  "asOf": "Dec 20, 2026 · 5:39 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -1637,15 +1637,15 @@
       "uncertain": true,
       "route": "Sealed paper response only: one signed original and one unbound copy received at Procurement & Fixed Assets, 324 Angle Hall. Hand, FedEx or UPS; no electronic bids.",
       "detail": "Multiple nonexclusive awards by eight catalog-discount categories. Two-year initial term plus three possible one-year renewals. Normal delivery is 2–3 weeks after licensing and artwork approval.",
-      "action": "Review the matching private R02 decision packet and choose Produce or Pass. If Produce, resolve Alabama qualification, E-Verify and certificate applicability before pricing or shipment.",
+      "action": "Review the matching private R02 decision packet and choose Produce or Pass. If Produce, complete Alabama qualification, E-Verify and certificate-applicability controls before pricing or shipment.",
       "owner": "",
       "basis": "JSU guarantees no quantity, amount or supplier share. Its procurement page says like or similar goods of $25,000 or more annually are competitively bid; this supports recurring pooled demand but Easy Supply revenue remains unknown.",
       "check": "Price only categories supported by a current published basis and delivered supplier economics. Confirm Alabama qualification, E-Verify evidence and truthful treatment of the 10-full-time-employee certificate.",
-      "blocker": "Confirm Alabama qualification and E-Verify evidence; resolve the 10-employee certificate before signing.",
+      "blocker": null,
       "parked": false,
       "revision": "2026-12-20-R02",
       "next": "2026-12-22",
-      "milestone": "Internal · qualification/E-Verify facts by Dec 22; supplier category evidence by Dec 23 noon ET; buyer questions no later than Dec 31 at 3 pm ET",
+      "milestone": "Decision ready · supplier category evidence target Dec 23 noon ET; buyer questions no later than Dec 31 at 3 pm ET",
       "comparison": "Other",
       "links": [
         {
