@@ -1,6 +1,6 @@
 {
-  "version": 97,
-  "asOf": "Dec 19, 2026 · ET",
+  "version": 98,
+  "asOf": "Dec 20, 2026 · 1:13 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -3163,6 +3163,139 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-056": {
+      "agency": "Francis Marion University, SC",
+      "code": "IFB-2498",
+      "name": "Diplomas and personalized diploma covers",
+      "due": "2027-01-07T14:00",
+      "local": "2 pm ET",
+      "stage": "Ready to decide",
+      "rank": 2,
+      "strict": false,
+      "uncertain": false,
+      "route": "One signed original hard copy plus one labeled USB in a sealed package; received by FMU Purchasing/Central Receiving. No electronic bid route.",
+      "detail": "Five-year estimated program: 750 diplomas and 750 personalized covers annually in three releases. Domestic production only. Subcontractor qualifications may support responsibility if identified and explained.",
+      "action": "Review the matching private R01 packet and choose Produce or Pass. If Produce, use the neutral RFQ to qualify a U.S. diploma printer and obtain the representative sample by Dec 29 ET.",
+      "owner": "",
+      "basis": "Estimated 3,750 diplomas plus 3,750 covers over five years. Quantities are not guaranteed. $325,000 is a contract ceiling, not expected revenue; no prior award or realized spend was verified.",
+      "check": "Qualified U.S. printer must document current capability, 3+ years of comparable institutional work, three recent references, exact sample, insurance and all-in pricing. Subcontracting needs prior written approval. No offshore performance or student data in AI.",
+      "links": [
+        {
+          "name": "Official solicitation and award page",
+          "url": "https://www.fmarion.edu/procurement/solicitationsawards/"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-056/ES-056-FMU-Diplomas-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral factory RFQ",
+          "url": "/files/ES-056/DP-3750-Diploma-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "3,750 estimated diplomas over five years · 11 × 14 portrait · American Parchment · engraved gold-leaf state seal · PMS 294 lithographed university seal · individualized text"
+        ],
+        [
+          2,
+          "3,750 estimated personalized covers over five years · 14 × 11 padded blue calf-grain leatherette · gold-leaf seal and Gothic student name"
+        ],
+        [
+          3,
+          "Three estimated annual releases: 375 spring, 50 summer and 325 fall; one Florence SC destination"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed IFB 39/39, printing manual 57/57 and FMU terms 4/4; no current addendum listed.",
+          "done": true
+        },
+        {
+          "label": "Michael · choose Produce or Pass from the matching R01 decision packet",
+          "done": false
+        },
+        {
+          "label": "Dylan · return U.S. printer quote, qualification evidence, references, insurance and sample plan by Dec 23 noon ET",
+          "done": false
+        },
+        {
+          "label": "Dylan · representative diploma sample received by Dec 29 ET",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile quote, recheck amendments and build landed cost before Dec 30",
+          "done": false
+        },
+        {
+          "label": "Michael · approve pricing, sign and assemble sealed original + USB; target receipt Jan 6",
+          "done": false
+        }
+      ],
+      "next": "2026-12-23",
+      "milestone": "Internal · domestic printer evidence and quote by Dec 23 noon ET",
+      "comparison": "Other",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Domestic production only. Mandatory responsibility depends on an identified qualified U.S. printer; no offshore work. Questions closed Dec 14. Subcontracting requires prior written approval.",
+        "terms": "One lowest responsive responsible award. Initial one-year term with renewals through an estimated Jan 26 2032. Net 30. First-term prices firm; renewal increases require 90-day documented request and approval.",
+        "delivery": "FOB destination to Florence SC in three estimated annual releases: 375 by Apr 15, 50 by Aug 20 and 325 by Nov 15. Exact representative diploma sample travels with the sealed bid.",
+        "value": "Contract ceiling $325,000; expected sales unknown. Estimated schedule is 3,750 diplomas and 3,750 covers over five years with no guaranteed purchases.",
+        "volume": "750 diplomas and 750 covers estimated annually across three releases; individual and small-lot optional items may be ordered.",
+        "evidence": "IFB-2498 39/39 pages, SC printing manual 57/57 pages and FMU terms 4/4 pages read and visually inspected; no current addendum listed on the official page Dec 20 2026 ET."
+      },
+      "files": [
+        {
+          "name": "Decision brief and internal checklist",
+          "path": "/files/ES-056/ES-056-FMU-Diplomas-Decision-R01.pdf",
+          "size": 11259,
+          "sha256": "d5d5432ba74bc3faa07d6d5c40513f0c35ea43af6cb16191de89ca1b7cf32eb1",
+          "pages": 3,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral factory RFQ",
+          "path": "/files/ES-056/DP-3750-Diploma-RFQ-R01.pdf",
+          "size": 11567,
+          "sha256": "96c3d5b3ba4e330177da676abc44546d657d3c3622d815ffdeb01a8aafbcc559",
+          "pages": 3,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Buyer invitation and forms",
+          "path": "/files/ES-056/IFB-2498-Original.pdf",
+          "size": 1119271,
+          "sha256": "ea3cfa28dfc268a8dcc9adeee722037c6f2eff3968ad0d5855a3fde0e707c5bc",
+          "pages": 39,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "South Carolina Government Printing Services Manual",
+          "path": "/files/ES-056/SC-Government-Printing-Services-Manual.doc",
+          "size": 320000,
+          "sha256": "d415b04a2a62ab2a0557ea741a49406ef69bcc684653e7fa5355783106c51913",
+          "pages": 57,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "FMU General Terms and Conditions",
+          "path": "/files/ES-056/FMU-General-Terms-and-Conditions.pdf",
+          "size": 85949,
+          "sha256": "d20cd27d56c16d3956435f43ab5bbed79d9bfed244f28888b076bd9c6ee2c82d",
+          "pages": 4,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -3203,6 +3336,12 @@
       {
         "id": "ES-055",
         "revision": "2026-12-18-A1"
+      }
+    ],
+    "2026-12-20": [
+      {
+        "id": "ES-056",
+        "revision": "2026-12-20-R01"
       }
     ]
   }
