@@ -1,6 +1,6 @@
 {
-  "version": 126,
-  "asOf": "Dec 20, 2026 · 3:23 pm ET",
+  "version": 127,
+  "asOf": "Dec 20, 2026 · 4:17 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -5368,6 +5368,285 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-071": {
+      "agency": "Northeast Illinois Regional Commuter Railroad Corporation (Metra)",
+      "code": "IFB 219991",
+      "name": "Promotional Items — Catalog Contract",
+      "due": "2027-01-20T15:00:00-05:00",
+      "local": "Jan 20, 2027 · 2:00 pm CT / 3:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": false,
+      "uncertain": true,
+      "route": "Electronic response only through Metra Procurement's Bonfire project 267627. Free Bonfire vendor registration, an authorized user, event enrollment and response-workspace access must be confirmed separately; retain the final Accepted timestamp or equivalent receipt.",
+      "detail": "Three-year, one-lot promotional catalog program covering 29 sample-priced items and 12 categories. All rows and category discounts are required; products are customized order by order and delivered FOB destination.",
+      "action": "Matching R01 decision brief and neutral supplier RFQ are delivered. Choose Produce or Pass. If Produce, confirm Bonfire event access and the online-catalog workflow, then release the supplier RFQ; no prices or submission are approved.",
+      "owner": "",
+      "basis": "The contract is not to exceed $675,000 over three years and guarantees no purchases. Metra's public procurement plans independently estimated the program at about $670,000-$675,000 for three years. Evaluated sample volume is 27,020 units across 29 rows; actual offer and revenue remain unknown until matched quotes and releases exist.",
+      "check": "Price all 29 rows and 12 category discounts; reconcile published catalog price to discount; include all freight; no minimum order; quote, markup and ship estimate within 3 business days per request; confirm new goods, models, customization, proofs, origin, warranty, returns, lead time, small-release economics and supplier certificates.",
+      "blocker": "Release gates: Bonfire event access; online catalog and published-price source; full delivered supplier quote/evidence for all rows; category discounts; applicable supplier debarment form; clarification of line 21, Bags subtotal, catalog wording and delivery trigger; human pricing, notary, signatures and submission approval.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-22",
+      "milestone": "Internal · Bonfire access Dec 22; supplier quote Dec 29 at 5 pm ET; agency questions Jan 5 at 4 pm CT / 5 pm ET; human form and price approval Jan 18; official close Jan 20 at 2 pm CT / 3 pm ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official Metra Bonfire event",
+          "url": "https://metra.bonfirehub.com/opportunities/267627"
+        },
+        {
+          "name": "Official Metra procurement plan value evidence",
+          "url": "https://assets.metra.com/s3fs-public/2025-04/Annual-Procurement-Plan-Period-2Q-2025-1Q-2026_0.pdf"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-071/ES-071-Metra-IFB-219991-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-071/ES-071-Metra-IFB-219991-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official bid package",
+          "url": "/files/ES-071/IFB-219991-Bid-Package-Original-R01.pdf"
+        },
+        {
+          "name": "Official Exhibits 1-G through 1-J",
+          "url": "/files/ES-071/IFB-219991-Exhibits-G-J-Original-R01.pdf"
+        },
+        {
+          "name": "Official Exhibit 1-M",
+          "url": "/files/ES-071/IFB-219991-Exhibit-M-Original-R01.pdf"
+        },
+        {
+          "name": "Official Exhibit 1-N",
+          "url": "/files/ES-071/IFB-219991-Exhibit-N-Original-R01.pdf"
+        },
+        {
+          "name": "Official Exhibit 1-O price list",
+          "url": "/files/ES-071/IFB-219991-Exhibit-O-Price-List-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "1,000 · Dri-Fit T-shirt · two-location screen printing · S-XL"
+        ],
+        [
+          2,
+          "1,000 · polo shirt · two-location embroidery · S-XL"
+        ],
+        [
+          3,
+          "1,000 · waffle-knit beanie"
+        ],
+        [
+          4,
+          "1,000 · flashlight keychain · one-color imprint"
+        ],
+        [
+          5,
+          "1,000 · ice scraper · one-color imprint"
+        ],
+        [
+          6,
+          "1,000 · drawstring sportpack"
+        ],
+        [
+          7,
+          "1,000 · RFID backpack"
+        ],
+        [
+          8,
+          "1,000 · cooler bag"
+        ],
+        [
+          9,
+          "1,000 · vacuum water bottle"
+        ],
+        [
+          10,
+          "1,000 · 15 oz ceramic coffee mug"
+        ],
+        [
+          11,
+          "1,000 · 20 oz travel tumbler"
+        ],
+        [
+          12,
+          "1,000 · stress ball"
+        ],
+        [
+          13,
+          "1,000 · 1.25-inch soft-enamel lapel pin"
+        ],
+        [
+          14,
+          "1,000 · plush blanket · 300 gsm"
+        ],
+        [
+          15,
+          "1,000 · golf umbrella"
+        ],
+        [
+          16,
+          "1,000 · Igloo cooler 9.25 x 7 x 7.5 inches or approved equal"
+        ],
+        [
+          17,
+          "1,000 · 92-sheet journal 5.75 x 8.375 inches · debossed"
+        ],
+        [
+          18,
+          "1,000 · padfolio · debossed"
+        ],
+        [
+          19,
+          "1,000 · 4 GB USB drive"
+        ],
+        [
+          20,
+          "1,000 · black phone wallet · white imprint"
+        ],
+        [
+          22,
+          "1,000 · fidget popper"
+        ],
+        [
+          23,
+          "1,000 · flashing light clip"
+        ],
+        [
+          24,
+          "1,000 · 8-page coloring book"
+        ],
+        [
+          25,
+          "10 · table throw"
+        ],
+        [
+          26,
+          "10 · pull-up banner"
+        ],
+        [
+          27,
+          "1,000 · 2 oz hand sanitizer with carabiner"
+        ],
+        [
+          28,
+          "1,000 · first-aid kit"
+        ],
+        [
+          29,
+          "1,000 · satin pen"
+        ],
+        [
+          30,
+          "1,000 · mechanical pencil"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed live official event and all 54 pages across the five current buyer files, including visuals, checkboxes, forms and price rows",
+          "done": true
+        },
+        {
+          "label": "Company · confirm Bonfire registration, authorized user/MFA, event enrollment and response-workspace access",
+          "done": false
+        },
+        {
+          "label": "Supplier · return complete matched quote and evidence for all 29 rows and all delivered costs",
+          "done": false
+        },
+        {
+          "label": "Company · select and implement the published-price online catalog and guaranteed discount workflow",
+          "done": false
+        },
+        {
+          "label": "Company · decide whether to post the five clarification questions before Jan 5 at 5 pm ET",
+          "done": false
+        },
+        {
+          "label": "Company · approve prices, execute/notarize applicable forms, upload the complete response and retain receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No bid-time samples, bid bond, DBE goal, minimum entity age, required past-contract count or Buy America requirement appears. Supplier pricing/evidence, catalog implementation, Bonfire access, clarifications, applicable subcontractor certification, human signatures/notary, pricing approval and submission remain unresolved release gates.",
+        "terms": "Three-year one-lot IFB; lowest responsive, responsible bid; all 29 rows and 12 category discounts required; 90-day irrevocable bid; net 30; seven-day termination; one-year goods warranty; no minimum order; zero guaranteed purchases. See Exhibit 1-A, 1-B, 1-C, 1-D, 1-M, 1-N and 1-O.",
+        "delivery": "FOB destination with all freight included. Per request, quote, markup image and ship estimate are due within 3 business days; ship only after release. Detailed specification names 547 W. Jackson Blvd., Chicago 60661 and delivery within 5 business days of shipping notification; six-county wording and trigger need clarification.",
+        "value": "Not-to-exceed ceiling is $675,000 over three years, not guaranteed revenue. Official planning documents estimate about $670,000-$675,000. Actual base offer is unknown pending quotes; options are not stated.",
+        "volume": "29 sample-priced rows totaling 27,020 estimated units: 27 rows at 1,000 each and two display rows at 10 each. Quantities are estimates only and do not commit Metra to purchase; no minimum order may be imposed.",
+        "evidence": "Official Bonfire project 267627 is open. Five buyer files totaling 54 pages were textually and visually reviewed Dec. 20, 2026 ET. Source SHA-256 values are recorded in the files array. Exhibit 1-K expressly says no Buy America requirement. Official procurement-plan evidence corroborates program scale."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-071/ES-071-Metra-IFB-219991-Decision-R01.pdf",
+          "size": 11112,
+          "sha256": "dbb9bba581aad08258d72f6217c21750f32115bb363fc9bb9540171e69d7e9bb",
+          "pages": 3,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-071/ES-071-Metra-IFB-219991-Factory-RFQ-R01.pdf",
+          "size": 11522,
+          "sha256": "f91b5a007f750d01d488c2033944279896df9743f78b533547b389d3f8d1912f",
+          "pages": 4,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Official bid package",
+          "path": "/files/ES-071/IFB-219991-Bid-Package-Original-R01.pdf",
+          "size": 2905094,
+          "sha256": "e036a4bb2ff9f33090ace84daf9bdeab5814bca833ba0d6db0afbc957c95d364",
+          "pages": 44,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Exhibits 1-G through 1-J",
+          "path": "/files/ES-071/IFB-219991-Exhibits-G-J-Original-R01.pdf",
+          "size": 321877,
+          "sha256": "c4bf9b27e5e785ea150fa5557cd2f550feee6bd963aa9ff0f44a7d2208928072",
+          "pages": 5,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Exhibit 1-M",
+          "path": "/files/ES-071/IFB-219991-Exhibit-M-Original-R01.pdf",
+          "size": 363946,
+          "sha256": "1d8657fb1406eb442ca979dc3f13a13c82ed4f2bd3b2afa0f16e5c4ed0eb4d71",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Exhibit 1-N",
+          "path": "/files/ES-071/IFB-219991-Exhibit-N-Original-R01.pdf",
+          "size": 61873,
+          "sha256": "53660d1d8f6567a4faf32d8b481ff397844c375560fa91b5fd4971729118eb2b",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Exhibit 1-O price list",
+          "path": "/files/ES-071/IFB-219991-Exhibit-O-Price-List-Original-R01.pdf",
+          "size": 367142,
+          "sha256": "b66d0aa3161b551b94cb51c3c7b04366d68c8a5fe9ed3f7972e4be5909772397",
+          "pages": 3,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -5459,6 +5738,10 @@
       },
       {
         "id": "ES-070",
+        "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-071",
         "revision": "2026-12-20-R01"
       }
     ]
