@@ -1,5 +1,5 @@
 {
-  "version": 121,
+  "version": 122,
   "asOf": "Dec 20, 2026 · 1:40 pm ET",
   "changes": {
     "ES-010": {
@@ -5002,7 +5002,7 @@
       "uncertain": true,
       "route": "Sealed hard copy only: one signed original plus one signed copy, blue-ink signatures, envelope marked 27-016 Work Boots with opening date and time, received in Room 541 before the deadline. No portal submission.",
       "detail": "Approximate 100-pair, as-needed, 12-month program for Red Wing 1412, 914 and 606 boots or documented equals, plus arch supports. The successful vendor must provide a local fitting site and enough stock that special orders are generally unnecessary.",
-      "action": "Review the matching R01 decision packet and choose Produce or Pass. Produce requires human confirmation of E-Verify status plus a committed local fitting and fulfillment partner using the neutral RFQ.",
+      "action": "Matching private R01 decision packet and neutral partner RFQ are delivered. Choose Produce or Pass. Produce requires human confirmation of E-Verify status plus a committed local fitting and fulfillment partner.",
       "owner": "",
       "basis": "No minimum purchase is guaranteed and model mix is unstated. Current manufacturer retail references are 359.99 for 1412, 344.99 for 914 and 269.99 for 606. An even 100-pair mix is about 32,500 before arch supports; internal 20%-below planning is about 26,000. Actual revenue and gross profit remain unknown until model mix, partner cost and award share are known.",
       "check": "Require exact make/model evidence, all 14 feature checks, sizes and widths, stock, local fitting workflow, exchanges, warranty, origin by model, firm price validity, FOB destination cost and exceptions. Complete E-Verify, notarization and domestic-products forms only from verified human and supplier evidence.",
@@ -5187,10 +5187,6 @@
       },
       {
         "id": "ES-065",
-        "revision": "2026-12-20-R01"
-      },
-      {
-        "id": "ES-068",
         "revision": "2026-12-20-R01"
       }
     ]
