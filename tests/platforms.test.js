@@ -34,7 +34,7 @@ test('Bonfire stores the public URL, numeric id and local closing date only',()=
 test('catalog mirrors remain discoverable without competing with original events',async()=>{
  const data=await (await directory({})).json()
  const rows=prepare(data,new Date(now))
- assert.equal(data.sources,650)
+ assert.equal(data.sources,combine(slots,Date.parse(now)).length+4)
  assert.equal(rows.filter(x=>x.id==='IFB 219991').length,1)
  assert.equal(rows.find(x=>x.id==='IFB 219991').platform,'Bonfire')
  const q=await plan(combine(slots,Date.parse(now)),{records:[]},[],snapshot.records,now,{})
@@ -152,4 +152,30 @@ test('Arkansas OSP separates response deadlines from awards, contact data and ot
  assert.equal(boardSeed.arosp.rows.length,8)
  assert.equal(new Set(boardSeed.arosp.rows.map(r=>r[4])).size,8)
  assert.equal(jurisdictionReport([{key:b.key,pages:1,refreshed:0,status:'updated',checked:b.checked}],'AR').states[0].portal.status,'check')
+})
+test('NY OGS calendar preserves buyer links and distinguishes openings from deadlines',async()=>{
+ const b=slots.find(x=>x.key==='nyogs')
+ const {jurisdictionReport}=await import('../src/jurisdictions.js')
+ const row='<tr><td><a href="/procurement/biddocument/12345BID">Work uniforms</a></td><td>2027-02-01</td><td>12345</td><td>01010</td></tr>'
+ const table=body=>'<table><caption>Bid Calendar</caption><tbody><tr><td>Description</td><td>Bid Opening Date</td><td>Bid #</td><td>Group #</td></tr>'+body+'</tbody></table>'
+ const extra='<tr><td><a href="https://ogs.ny.gov/ifb-1234">Other services</a></td><td>*Continuous Recruitment*</td><td>1234</td><td>&nbsp;</td></tr>'
+ let rows
+ const next=parseBoard(b,table(row+extra),false,data=>{rows=data})
+ assert.equal(next.read,2)
+ assert.equal(next.items.length,1)
+ assert.equal(next.items[0].due,null)
+ assert.equal(next.items[0].rev,'Bid opening 2027-02-01')
+ assert.equal(rows[1].due,null)
+ assert.equal(rows[1].rev,'Continuous recruitment')
+ assert.equal(rows[0].href,'https://ogs.ny.gov/procurement/biddocument/12345BID')
+ for(const bad of [row+row,row.replace('02-01','02-30'),row.replace('12345BID','44444BID'),
+    row.replace('/procurement','//example.org/procurement'),row.replace('BID','BID?session=x'),row.replace('2027-02-01','TBD')]){
+  assert.throws(()=>parseBoard(b,table(bad)),/layout/)
+ }
+ assert.throws(()=>parseBoard(b,table(row).replace('Opening','Award')))
+ assert.equal(b.limited,true)
+ assert.equal(boardSeed.nyogs.rows.length,b.read)
+ assert.ok(boardSeed.nyogs.rows.every(r=>!r[3]&&r[4].startsWith('https://ogs.ny.gov/')))
+ const [s]=combine([b],Date.parse(b.checked))
+ assert.equal(jurisdictionReport([s],'NY').states[0].portal.feeds[0].status,'initial')
 })

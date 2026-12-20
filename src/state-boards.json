@@ -13,6 +13,20 @@
    "slot": 2,
    "read": 8,
    "items": []
+  },
+  {
+   "key": "nyogs",
+   "name": "New York OGS Procurement Services",
+   "state": "NY",
+   "url": "https://ogs.ny.gov/procurement/bid-opportunities",
+   "format": "nyogs",
+   "limited": true,
+   "checked": "2026-12-20T09:42:51.975Z",
+   "sourceHash": "d7cb372e3eea54aea77a146fe8bb10edfc23a48a9daaaa40dc17801fce621a74",
+   "slot": 6,
+   "shard": 25,
+   "read": 12,
+   "items": []
   }
  ],
  "seed": {
@@ -105,6 +119,144 @@
      0,
      "",
      "2026-12-15",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "nyogs": {
+   "checked": "2026-12-20T09:42:51.975Z",
+   "rows": [
+    [
+     "23457",
+     "Bid opening 2027-01-06 · Motor Oil, Hydraulic Oil, and Diesel Exhaust Fluid (Statewide)",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/procurement/biddocument/23457BID",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3188",
+     "Bid opening 2027-01-07 · Communications Firm for the New York State Community Commission on Reparations Remedies",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/rfq-3188-communications-firm-new-york-state-community-commission-reparations-remedies",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3149",
+     "Bid opening 2027-01-11 · Distribution of USDA Foods from Brentwood Distribution Center in Brentwood, NY",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/ifb-3149",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "23462",
+     "Bid opening 2027-01-13 · Comprehensive Bituminous Concrete (Asphalt Mix & Cold Patch) (Statewide)",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/bid-document-files-comprehensive-bituminous-concrete-asphalt-mix-cold-patch-statewide",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3045",
+     "Bid opening 2027-01-19 · Document Reproduction",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/bid-3045",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3084",
+     "Bid opening 2027-01-20 · Rental of Outdoor Main Stage Concert Backline Equipment, Concert Sound System, and Concert Lighting System, for the Summer at the Plaza Events he",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/ifb-3084",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3159",
+     "Bid opening 2027-01-20 · Editorial Project Management for the New York State Community Commission on Reparations Remedies",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/rfq-3159-editorial-project-management-new-york-state-community-commission-reparations-remedies",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3180",
+     "Bid opening 2027-01-27 · Terrazzo Floor Maintenance at the Empire State Plaza",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/ifb-3180",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3174",
+     "Bid opening 2027-01-27 · Stage Roof System at the Empire State Plaza",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/bid-3174",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3144",
+     "Bid opening 2027-01-29 · Two-Dimensional Art Conservation",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/rfp-3144-two-dimensional-art-conservation",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3131",
+     "Bid opening 2027-02-02 · Building System Operation and Maintenance at Adam Clayton Powell Jr. State Office Building",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/bid-3131",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "23166",
+     "Vehicles, Class 1 – 8 (Statewide) (23166) (*Continuous Recruitment*)",
+     "New York OGS Procurement Services",
+     "",
+     "https://ogs.ny.gov/procurement/biddocument/23166CRBID",
+     0,
+     "",
+     "",
      ""
     ]
    ],

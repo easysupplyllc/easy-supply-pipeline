@@ -28,6 +28,7 @@ export function parseBoard(b,html,all=false,log){
   const groups=classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
     label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
+  if(b.format==='nyogs'&&rev.startsWith('Bid opening '))item.directoryTitle=rev+' · '+item.label
   if(b.format==='civic')item.close=item.rev
   if(close)item.close=close
   if(state)item.state=state
@@ -97,6 +98,28 @@ export function parseBoard(b,html,all=false,log){
    add(code||b.key+'-'+a[1],a[2],day(status),'/bids.aspx?bidID='+a[1],null,null,status.match(/\d+:\d+\s*[AP]M/i)?.[0])
   }
   
+ }else if(b.format==='nyogs'){
+  // Centralized contracts only. Opening dates are not submission deadlines.
+  if(b.url!=='https://ogs.ny.gov/procurement/bid-opportunities')throw Error('layout')
+  const tables=[...html.matchAll(/<table\b[^>]*>\s*<caption>Bid Calendar<\/caption>\s*<tbody>([\s\S]*?)<\/tbody>\s*<\/table>/gi)]
+  if(tables.length!==1)throw Error('layout')
+  const entries=[...tables[0][1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+  if(clean(entries.shift()?.[1])!=='Description Bid Opening Date Bid # Group #')throw Error('layout')
+  const unique=new Set()
+  for(const [,row] of entries){
+   const cells=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>m[1])
+   const [title,opening,id,group]=cells.map(clean)
+   const anchor=cells[0]?.match(/^\s*<a href="(?:https:\/\/ogs\.ny\.gov)?(\/[A-Za-z0-9-]+(?:\/[A-Za-z0-9-]+)*)"[^>]*>([\s\S]+?)<\/a>\s*$/i)
+   if(cells.length!==4||!anchor||!title||!/^\d{4,5}$/.test(id)||unique.has(id)||group&&!/^\d{5}$/.test(group))throw Error('layout')
+   if(!/^\/(?:procurement\/biddocument\/\d{4,5}(?:CR)?BID|(?:bid|rfq|rfp|ifb)-[a-z0-9-]+)$/i.test(anchor[1]))throw Error('layout')
+   const ref=anchor[1].match(/(?:biddocument\/|^\/[a-z]+-)(\d{4,5})(?!\d)/i)
+   if(ref&&ref[1]!==id)throw Error('layout')
+   const continuous=opening==='*Continuous Recruitment*'
+   if(!continuous&&(!/^\d{4}-\d\d-\d\d$/.test(opening)||!Number.isFinite(Date.parse(opening))||
+      !new Date(opening).toISOString().startsWith(opening)))throw Error('layout')
+   unique.add(id)
+   add(id,title,null,anchor[1],b.name,null,continuous?'Continuous recruitment':'Bid opening '+opening)
+  }
  }else if(b.format==='arosp'){
   // The OSP site also lists awards and other agencies' opening dates. Only
   // published rows in the Response Deadline table have this contract.
