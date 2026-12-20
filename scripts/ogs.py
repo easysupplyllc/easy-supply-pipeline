@@ -1,5 +1,6 @@
 """New York OGS centralized IFB inventory. No authentication or arbitrary redirects."""
 import re
+from datetime import datetime
 from hashlib import sha256
 from html import unescape
 from html.parser import HTMLParser
@@ -26,13 +27,49 @@ class FileLinks(HTMLParser):
             self.refs.append(href[0])
 
 
+def submission(html,code):
+    """A stated submission time is independent of the opening. No zone inference."""
+    if '<main' in html:
+        mains=re.findall(r'<main\b[^>]*>(.*?)</main>',html,re.S)
+        if len(mains)!=1 or not re.search(r'\bIFB\s+'+code+r'\b',mains[0]):
+            raise ValueError('review issuer body')
+        html=mains[0]
+    body=' '.join(unescape(re.sub('<[^>]*>',' ',html)).split())
+    if not re.search(r'no later than|bid opening|submit completed responses',body,re.I):
+        return None
+    head=re.findall(r'\bIFB '+code+r' Bid Opening [–-] ([A-Za-z]+ \d{1,2}, 20\d\d)\b',body)
+    deadlines=re.findall(r'submit completed responses no later than ([A-Za-z]+ \d{1,2}, 20\d\d) at ((?:[1-9]|1[012]):[0-5]\d) ([ap])\.m\. to:',body)
+    if (len(head)!=1 or len(deadlines)!=1 or len(re.findall('no later than',body,re.I))!=1
+            or len(re.findall('bid opening',body,re.I))!=1):
+        raise ValueError('review submission instructions')
+    date,clock,period=deadlines[0]
+    def iso(value):
+        return datetime.strptime(value,'%B %d, %Y').date().isoformat()
+    return dict(opening=iso(head[0]),submissionLocal=iso(date)+' '+clock+' '+period.upper()+'M',zone=None)
+
+
+def revision_date(row):
+    text=' '.join(unescape(re.sub('<[^>]*>',' ',row)).split())
+    marks=re.findall(r'\((Revised|New): (\d\d-\d\d-20\d\d)\)',text,re.I)
+    if len(marks)!=len(re.findall(r'\b(?:Revised|New)\s*:',text,re.I)) or len(marks)>1:
+        raise ValueError('review document date')
+    if marks:
+        label,value=marks[0]
+        return dict(action=label.lower(),date=datetime.strptime(value,'%m-%d-%Y').date().isoformat())
+
+
 def inventory(page,code,html):
     if not accepts(page,code) or not re.search(r'\bIFB\s+'+code+r'\b',html):
         raise ValueError('wrong IFB')
-    count=re.search(r'total of [^<()]{1,50}\(([0-9]+)\) files',html,re.I)
+    submission(html,code)
+    counts=re.findall(r'total of [^<()]{1,50}\(([0-9]+)\) files',html,re.I)
     tables=re.findall(r'<table\b[^>]*>(.*?)</table>',html,re.S|re.I)
-    if len(tables)!=1 or not count or not 1<=int(count[1])<=24:
+    if len(tables)!=1 or len(counts)!=1 or not 1<=int(counts[0])<=24:
         raise ValueError('verify inventory')
+    # A new alias outside the declared table can be an uncounted supplement.
+    outside=re.sub(r'<tr\b[^>]*>.*?</tr>','',tables[0],flags=re.S|re.I)
+    if re.search(r'/bid-'+code+'-',unescape(html.replace(tables[0],'',1)),re.I) or re.search(r'<a\b',outside,re.I):
+        raise ValueError('unlisted bid link')
     rows=[]
     for row in re.findall(r'<tr\b[^>]*>(.*?)</tr>',tables[0],re.S|re.I):
         links=FileLinks()
@@ -48,11 +85,14 @@ def inventory(page,code,html):
             raise ValueError('unknown document role')
         role='amendment' if re.search('addend|amend|update|redline|inquiries',slug) else (
             'notice' if slug=='solicitation' else 'terms' if slug.startswith('appendix') else 'attachment')
-        revised=role=='amendment' or bool(re.search('revised|revision|amendment|addendum',unescape(row),re.I))
+        stamp=revision_date(row)
+        revised=stamp is not None or role=='amendment' or bool(re.search('revised|revision|amendment|addendum',unescape(row),re.I))
         extension={'PDF':'pdf','EXCEL':'xlsx','WORD':'docx'}[formats[0].upper()]
         rows.append(dict(id=slug,kind=role,extension=extension,revised=revised,locator=origin+refs[0]))
+        if stamp:
+            rows[-1]['issuerUpdate']=stamp
     ids={r['id'] for r in rows}
-    if len(ids)!=len(rows) or len(rows)!=int(count[1]) or 'solicitation' not in ids:
+    if len(ids)!=len(rows) or len(rows)!=int(counts[0]) or 'solicitation' not in ids:
         raise ValueError('incomplete or duplicate inventory')
     return sorted(rows,key=lambda r:(r['kind']!='amendment',not r['revised']))
 
@@ -84,4 +124,5 @@ def references(manifest,html):
     if len(docs)!=len(manifest['documents']) or set(docs)!={r['id'] for r in rows}:
         raise ValueError('inventory mismatch')
     return dict(event=manifest['event'],code=manifest['code'],key=manifest['key'],page=manifest['page'],
-                listingHash=listing,inventoryChecked=False,deadlineChecked=False,references=[dict(r,sha256=docs[r['id']]) for r in rows])
+                listingHash=listing,inventoryChecked=False,deadlineChecked=False,supplementsChecked=False,
+                issuerDates=submission(html,manifest['code']),references=[dict(r,sha256=docs[r['id']]) for r in rows])

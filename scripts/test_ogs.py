@@ -53,7 +53,7 @@ class Inventory(unittest.TestCase):
             self.assertEqual(refs,ogs.references(m,html))
             folder=root/m['event']
             self.assertIn('verify issuer inventory',matrix(folder,refs)['blockers'])
-            refs.update(status='open',inventoryChecked=True,deadlineChecked=True,deadlineEvidence='Notice p. 1')
+            refs.update(status='open',inventoryChecked=True,supplementsChecked=True,deadlineChecked=True,deadlineEvidence='Notice p. 1')
             for r in refs['references']:r['controlling']=True
             self.assertFalse(matrix(folder,refs)['blockers'])
             self.assertEqual(calls[-1],page)
@@ -147,7 +147,7 @@ class Inventory(unittest.TestCase):
                 self.assertEqual(len(m['documents']),20)
                 self.assertEqual(m['status'],'new')
                 refs=m['suggestedInventory']
-                refs.update(status='open',inventoryChecked=True,deadlineChecked=True,deadlineEvidence='Notice p. 1')
+                refs.update(status='open',inventoryChecked=True,supplementsChecked=True,deadlineChecked=True,deadlineEvidence='Notice p. 1')
                 for r in refs['references']:r['controlling']=True
                 verify='verify carried files at issuer'
                 self.assertEqual(matrix(folder,refs)['blockers'],[verify])
@@ -212,3 +212,37 @@ class Inventory(unittest.TestCase):
             self.assertEqual(b['recheckedHash'],b['listingHash'])
             self.assertEqual(b['status'],'new')
             self.assertIn('verify carried files at issuer',matrix(root/a['event'],b['suggestedInventory'])['blockers'])
+
+    @patch('batch.time.sleep')
+    def test_explicit_dates_bound_to_issuer_review_and_new_files_never_carried(self,_):
+        dated=html.replace('IFB 12345','IFB 12345<br>Bid Opening – January 7, 2027</h6>'
+            '<p>submit completed responses <strong>no later than January 6, 2027 at 1:30 p.m. to:</strong></p>')
+        dated=dated.replace('</table>',row.format('attachment-8').replace('</a>','</a> (New: 12-07-2026)')+
+                            '</table>').replace('(2)','(3)')
+        dated='<nav>Bid Opening Results</nav><main>'+dated+'</main>'
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            def get(url):
+                return dated.encode() if url==page else b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+            m,=Batch(root,get).run(dict(jobs=[job],issues=[]))
+            refs=m['suggestedInventory']
+            folder=root/m['event']
+            self.assertEqual(refs['issuerDates'],dict(opening='2027-01-07',submissionLocal='2027-01-06 1:30 PM',zone=None))
+            attachment=next(r for r in refs['references'] if r['id']=='attachment-8')
+            self.assertTrue(attachment['revised'])
+            self.assertEqual(attachment['issuerUpdate'],dict(action='new',date='2026-12-07'))
+            refs.update(status='open',inventoryChecked=True,deadlineChecked=True,deadlineEvidence='Notice p.1')
+            for r in refs['references']:r['controlling']=True
+            self.assertEqual(matrix(folder,refs)['blockers'],['verify issuer supplements'])
+            refs['supplementsChecked']=True
+            self.assertFalse(matrix(folder,refs)['blockers'])
+            self.assertIn('verify issuer dates',matrix(folder,dict(refs,issuerDates=None))['blockers'])
+            attachment['issuerUpdate']['date']='2026-12-08'
+            self.assertIn('verify issuer file links',matrix(folder,refs)['blockers'])
+        for bad in (dated.replace('</main>',' no later than</main>'),dated+'<main></main>',
+                    dated.replace('</table>','<a href="/extra">More</a></table>'),dated.replace('January 6','February 30'),
+                    dated.replace('1:30','13:30'),dated.replace('12-07','02-30'),
+                    dated.replace('New: 12','New: xx'),dated+'<a href="/bid-12345-addendum-1">Extra</a>'):
+            with self.assertRaises(ValueError):
+                ogs.inventory(page,'12345',bad)
+        self.assertIsNone(ogs.submission(html,'12345'))

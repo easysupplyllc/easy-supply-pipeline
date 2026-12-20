@@ -28,17 +28,22 @@ def matrix(folder,issuer):
         blockers.append('verify issuer inventory')
     ogs=manifest['page'].startswith('https://ogs.ny.gov/procurement/biddocument/')
     civic='civicClose' in manifest
-    if civic:
+    if civic or ogs:
         if issuer.get('supplementsChecked') is not True:
             blockers.append('verify issuer supplements')
+    if civic:
         if issuer.get('civicClose')!=manifest['civicClose']:
             blockers.append('verify issuer deadline')
     if ogs or civic:
         if not valid_hash(manifest.get('recheckedHash')) or manifest['recheckedHash']!=manifest.get('listingHash'):
             blockers.append('recheck issuer listing')
         expected=manifest.get('suggestedInventory',{}).get('references',[])
+        if ogs:
+            suggested=manifest.get('suggestedInventory',{})
+            if 'issuerDates' not in suggested or issuer.get('issuerDates')!=suggested['issuerDates']:
+                blockers.append('verify issuer dates')
         def routes(rows):
-            return {r['id']:(r.get('locator'),r.get('kind'),r.get('revised'),r.get('extension')) for r in rows}
+            return {r['id']:(r.get('locator'),r.get('kind'),r.get('revised'),r.get('extension'),r.get('issuerUpdate')) for r in rows}
         if not expected or routes(expected)!=routes(issuer.get('references',[])):
             blockers.append('verify issuer file links')
         if (issuer.get('deadlineChecked') is not True or not isinstance(issuer.get('deadlineEvidence'),str)
