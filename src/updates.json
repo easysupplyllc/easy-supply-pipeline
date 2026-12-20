@@ -1,6 +1,6 @@
 {
-  "version": 124,
-  "asOf": "Dec 20, 2026 · 3:18 pm ET",
+  "version": 125,
+  "asOf": "Dec 20, 2026 · 3:21 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -4846,21 +4846,21 @@
       "name": "Commercial hanging exercise mats — 70 units",
       "due": "2027-01-04T08:00:00-05:00",
       "local": "Jan 4, 2027 · 8:00 am ET",
-      "stage": "Ready to decide",
-      "rank": 1,
+      "stage": "Screened out",
+      "rank": 0,
       "strict": true,
       "uncertain": true,
       "route": "Electronic quote through PHLContracts only. Authorized Seller response access, Consent status, LBE response, live item fields, human price approval, certifications and final submission remain human actions.",
       "detail": "One-time purchase of 70 commercial hanging exercise or yoga mats, exactly 23 x 56 inches and at least 15 millimeters thick, with high-density closed-cell foam and reinforced plastic non-rusting hanging grommets. One Philadelphia destination; no partial deliveries.",
-      "action": "Review the matching private R01 decision packet and choose Produce or Pass. If Produce, use the neutral RFQ to obtain one exact-model, evidence-complete delivered quote.",
+      "action": "Duplicate of ES-055. Use ES-055 for the decision; these files are historical only.",
       "owner": "",
       "basis": "Buyer budget and prior award are unknown. Current exact-dimension public references support a matched median benchmark of $54.99 each / $3,849.30 total. Internal 20%-below planning is $43.99 each / $3,079.30 total. Guaranteed revenue is $0; expected sales and gross profit remain unknown until a compliant delivered quote and award.",
       "check": "Require exact finished dimensions, minimum thickness, closed-cell foam evidence, reinforced plastic non-rusting grommets, current photos, case packing, warranty, 70-unit availability, written deviations, all-in freight, 60-day validity and delivery within 30 calendar days after purchase order.",
-      "blocker": "Confirm authorized PHLContracts Seller response access and Consent status. Obtain exact-model evidence and a delivered quote that passes the standing economics before final pricing.",
-      "parked": false,
+      "blocker": null,
+      "parked": true,
       "revision": "2026-12-20-R01",
-      "next": "2026-12-28",
-      "milestone": "Internal · supplier evidence Dec 28 at noon ET; portal review Dec 28; final approval target Jan 3 at 3:00 pm ET; official close Jan 4 at 8:00 am ET",
+      "next": null,
+      "milestone": "Archived duplicate · ES-055",
       "comparison": "Other",
       "links": [
         {
@@ -4908,17 +4908,7 @@
           "done": false
         }
       ],
-      "review": {
-        "version": "2026-12-20-R01",
-        "complete": true,
-        "viable": true,
-        "exclusions": "Authorized PHLContracts response access, Consent status and live fields remain human checks. Final economics require an exact-model delivered quote. Product specifications and current photographs must accompany the electronic quote.",
-        "terms": "One line; lowest responsive and responsible seller; electronic quote; 60-day validity; FOB destination; no partial delivery; no delivery before purchase order. Philadelphia tax, insurance, inspection, ethics and replacement terms apply.",
-        "delivery": "One Philadelphia destination, 19136. Delivered unit price must include all 70 mats, packing, duty or brokerage if any, freight, rejects and replacements. Delivery is required within 30 calendar days after purchase order.",
-        "value": "Posted quantity is 70 mats. Matched exact-dimension retail median is $54.99 each / $3,849.30 total; internal 20%-below planning is $43.99 each / $3,079.30 total. Guaranteed revenue is $0; buyer budget and award value are unknown.",
-        "volume": "One firm posted line of 70 units for a one-time delivery. This is not an annual estimate, term ceiling or release contract, and partial deliveries are barred.",
-        "evidence": "Official PHLContracts event and Amendment 1 inspected Dec. 20, 2026 ET. Controlling DOCX reviewed in full with embedded image. Consent 6/6 pages; Micro Purchase Terms rev. 6/2026 6/6; Seller checklist 2/2; voluntary LGBTQ form 1/1; all text and visuals reviewed."
-      },
+      "review": null,
       "files": [
         {
           "name": "Decision brief and public checklist",
