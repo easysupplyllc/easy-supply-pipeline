@@ -1,6 +1,6 @@
 {
-  "version": 99,
-  "asOf": "Dec 20, 2026 · 2:15 am ET",
+  "version": 100,
+  "asOf": "Dec 20, 2026 · 3:52 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -3440,6 +3440,189 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-058": {
+      "agency": "Montana Department of Transportation",
+      "code": "MDT-316735-AB",
+      "name": "Broom fillers and sweeper-broom components",
+      "due": "2027-01-05T16:00",
+      "local": "2 pm MST / 4 pm ET",
+      "stage": "Ready to decide",
+      "rank": 2,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic response in Montana eMACS only; enter line prices, upload the completed price sheet, certify and submit. Authorized responder access remains to be verified.",
+      "detail": "Item-by-item IFB for 11 product groups and 4,003 requested line units. Approved equals are permitted. Delivery is FOB destination to line-specific Montana facilities by May 31, 2027.",
+      "action": "Review the matching private R01 decision packet and choose Produce or Pass. If Produce, verify eMACS response access and use the neutral RFQ for supported lines.",
+      "owner": "",
+      "basis": "Buyer requests 4,003 line units, including 1,809 polypropylene fillers, 1,296 wire fillers and 842 sets of five gutter-broom segments. Quantities are requested units, not guaranteed revenue. Current value is unknown pending delivered quotes.",
+      "check": "Hold line 6 Kalispell and line 11 until the buyer resolves two part-number conflicts. Bid only lines with exact/equal evidence, set-unit confirmation, warranty, capacity, origin, lead time and delivered freight.",
+      "blocker": "Confirm eMACS response access. Buyer clarification is required before pricing line 6 Kalispell or line 11.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-22",
+      "milestone": "Internal · eMACS access by Dec 22; supplier evidence and quotes by Dec 23 noon ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official eMACS public listing",
+          "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=StateOfMontana"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-058/ES-058-MDT-Broom-Fillers-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-058/BF-4003-Supplier-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "1,809 EA · 4 lb polypropylene spacerless/convoluted fillers · 32 in segmented · 10 in hole"
+        ],
+        [
+          2,
+          "17 sets · D-strip broom assembly · Elgin 7970068 or approved equal · one set contains 18 pieces"
+        ],
+        [
+          3,
+          "9 EA · 60 in heavy-duty rear double-wrap broom · Elgin 7873205 or approved equal"
+        ],
+        [
+          4,
+          "1,296 EA · wire spacerless/convoluted fillers · 32 in segmented · 10 in hole"
+        ],
+        [
+          5,
+          "2 EA · complete gutter broom for Elgin Whirlwind MV · 1011533 or approved equal"
+        ],
+        [
+          6,
+          "842 sets · five 21-wire segments per set · Elgin 7873223 or approved equal; Kalispell part-number conflict held"
+        ],
+        [
+          7,
+          "7 EA · Athey M-9D rear broom · 21.083658 or approved equal"
+        ],
+        [
+          8,
+          "13 EA · Broom Bear F1142H pickup tube broom · 5710445 or approved equal"
+        ],
+        [
+          9,
+          "1 EA · Elgin Whirlwind MV center broom · 1063242 or approved equal"
+        ],
+        [
+          10,
+          "1 EA · Elgin Eagle Waterless rear broom · 7199068 or approved equal"
+        ],
+        [
+          11,
+          "6 EA · truck-mounted broom refill kits · 907-168127 versus 907-168527 conflict held"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed and visually inspected public event 10/10, price workbook A1:G107 and 6/6 visual pages, specifications 2/2, IFB General 2/2 and State Terms 5/5.",
+          "done": true
+        },
+        {
+          "label": "Company · confirm eMACS vendor entity, authorized responder and event access by Dec 22 ET",
+          "done": false
+        },
+        {
+          "label": "Company · if Q&A remains open, post the two exact part-number questions and retain the written answer",
+          "done": false
+        },
+        {
+          "label": "Supplier · line quotes, literature, warranty, set basis, MOQ, origin, capacity, lead and delivered freight by Dec 23 noon ET",
+          "done": false
+        },
+        {
+          "label": "Research · recheck official event, Q&A, addenda and source hashes before price work and Jan 4",
+          "done": false
+        },
+        {
+          "label": "Company · approve selected lines and pricing, complete human certification and retain eMACS Accepted timestamp",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Electronic eMACS access remains unverified. Hold line 6 Kalispell because one portal row says 78732238 while all other sources say 7873223. Hold line 11 because the portal/workbook say 907-168127 while the specification says 907-168527.",
+        "terms": "Item-by-item lowest responsive/responsible award; approved equals allowed. Net 30. Bid firm 30 days. New/current products, descriptive literature, warranty, inspection/rejection, FOB destination and delivered freight apply.",
+        "delivery": "Line-specific deliveries to ten Montana facilities on or before May 31, 2027. Unit prices include packing, freight and delivery.",
+        "value": "Current expected revenue is unknown until delivered supplier quotes are received. Buyer quantities are requested one-time units, not guaranteed spend or a ceiling.",
+        "volume": "4,003 line units across 11 groups; lines 2 and 6 are sets of 18 and 5 pieces respectively, so this is not a piece count.",
+        "evidence": "Official eMACS event 10/10 pages; one-sheet price workbook A1:G107 plus 6/6 visual pages; specifications 2/2; IFB General 2/2; State Terms 5/5; MDT bid procedure inspected Dec 20 2026 ET."
+      },
+      "files": [
+        {
+          "name": "Decision brief and internal checklist",
+          "path": "/files/ES-058/ES-058-MDT-Broom-Fillers-Decision-R01.pdf",
+          "size": 15695,
+          "sha256": "34b8af5eb895aa963d07e110a6904bc54a87fad213171f0969d28d1f72a2af50",
+          "pages": 4,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-058/BF-4003-Supplier-RFQ-R01.pdf",
+          "size": 10953,
+          "sha256": "c98c9054335012e1a80dff20f6478de77986858acb3ef9d20a3361f8b875afe9",
+          "pages": 3,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Official eMACS public event PDF",
+          "path": "/files/ES-058/MDT-316735-AB-Public-Event.pdf",
+          "size": 825463,
+          "sha256": "9eb11416604f623fc6bc3febdad00a2b11952bc9b18df895d579941a7f8e2abc",
+          "pages": 10,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Buyer broom-filler specifications",
+          "path": "/files/ES-058/Broom-Filler-Specifications.docx",
+          "size": 27496,
+          "sha256": "ef1477837dab80eda9b3b9485b5dd138a73df848aac56b49c7fc5b7b836de006",
+          "pages": 2,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Buyer price sheet",
+          "path": "/files/ES-058/Price-Sheet.xlsx",
+          "size": 16233,
+          "sha256": "6ae5d642690919d4575bdb3f83b7923611000dcc1f7e3699c3a9bbb95018df7c",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Montana IFB General Information",
+          "path": "/files/ES-058/IFB-General-Information.docx",
+          "size": 29601,
+          "sha256": "47447d3cc8a0930103fbb4447a0e94d68bdbd224291f0d93f977cd9dbad29316",
+          "pages": 2,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Montana Standard Terms and Conditions - IFB",
+          "path": "/files/ES-058/State-Standard-Terms-IFB.docx",
+          "size": 1140577,
+          "sha256": "59292da9fac3e693d4aee8d92ff47614c7c37557565551808e56b02fe554bfba",
+          "pages": 5,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -3489,6 +3672,10 @@
       },
       {
         "id": "ES-057",
+        "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-058",
         "revision": "2026-12-20-R01"
       }
     ]
