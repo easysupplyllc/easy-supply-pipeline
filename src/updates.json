@@ -1,6 +1,6 @@
 {
-  "version": 123,
-  "asOf": "Dec 20, 2026 · 2:20 pm ET",
+  "version": 124,
+  "asOf": "Dec 20, 2026 · 3:18 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -5255,6 +5255,125 @@
           "size": 548110,
           "sha256": "099804e5209835c6edc986fef9077efe4a07b0346d36e9eb8185abe8940a4460",
           "pages": 28,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-070": {
+      "agency": "Erie County, New York",
+      "code": "260241-002",
+      "name": "Rethermalizer / holding cabinet — FWE RH-18 or approved equal",
+      "due": "2026-12-30T14:30:00-05:00",
+      "local": "Dec 30, 2026 · 2:30 pm ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": false,
+      "uncertain": true,
+      "route": "Complete County response may be emailed to the official informal-bid address printed on page 1, faxed, or physically delivered before the deadline. No response portal or registration is stated; retain sent attachment and receipt evidence.",
+      "detail": "One 208-volt FWE RH-18 rethermalization and holding cabinet or documented equal, one compatible product probe, and one FOB-destination inside delivery-and-set-in-place service to a single Buffalo facility.",
+      "action": "Matching private R01 decision packet and neutral supplier RFQ are delivered. Choose Produce or Pass after exact configuration, warranty, local service, set-in-place logistics, firm delivery date and delivered economics are confirmed.",
+      "owner": "",
+      "basis": "Current public 208-volt RH-18 comparables are about 13,600 to 14,300 dollars before the separate probe and set-in-place service. Erie classifies the event as an informal bid projected below 20,000 dollars. Planning value is about 14,000 to 16,000 dollars delivered; the actual offer value is unknown until a matched quote exists. Generic terms call quantities estimates and guarantee no exact quantity or minimum.",
+      "check": "Require exact RH-18 option and 208-volt configuration, compatible probe part, cULus and UL EPH evidence, written two-year-parts and one-year-labor warranty, local service, packed dimensions and weight, inside set-in-place plan, destination date, firm delivered price, quote validity and explicit deviations.",
+      "blocker": "Supplier: matched dealer quote, exact configuration and probe, warranty and local service, production slot, packed data, set-in-place plan and firm destination date. Company: profitability approval, truthful certifications, signer, final route and retained receipt. No release until both paths close.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-22",
+      "milestone": "Internal · supplier quote Dec 22 noon ET; company decision Dec 22 at 3 pm ET; reconcile Dec 23; approve and assemble Dec 28; official close Dec 30 at 2:30 pm ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official Erie County bid listing",
+          "url": "https://www3.erie.gov/purchasing/retrieve-bids"
+        },
+        {
+          "name": "Official 9-page bid packet",
+          "url": "https://www3.erie.gov/purchasing/sites/www3.erie.gov.purchasing/files/bids/2026-12/260241-002-rethermalizerholdingcabinet.pdf"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-070/ES-070-Erie-Rethermalizer-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-070/ES-070-Erie-Rethermalizer-Neutral-Supplier-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "1 EA · FWE RH-18 rethermalization and holding cabinet or documented approved equal · 208 V / 1 phase / 40.4 A / 8,410 W / NEMA 6-50P"
+        ],
+        [
+          2,
+          "1 EA · compatible product probe · exact part and cabinet-control compatibility required"
+        ],
+        [
+          3,
+          "1 service · FOB-destination inside delivery and set-in-place · all freight, handling and rigging included"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed live listing and complete 9-page original packet textually and visually; no addendum listed at check",
+          "done": true
+        },
+        {
+          "label": "Supplier · return exact cabinet configuration, probe, specifications, certifications, warranty, service coverage and delivered pricing",
+          "done": false
+        },
+        {
+          "label": "Supplier · confirm production slot, packed data, inside set-in-place method, access assumptions and firm destination date",
+          "done": false
+        },
+        {
+          "label": "Company · confirm profitability floor, truthful Equal Pay and non-collusion certifications, signer and submission route",
+          "done": false
+        },
+        {
+          "label": "Research · reconcile quote, voltage, temperature, warranty, service, delivery, extensions and deviations; recheck addenda before release",
+          "done": false
+        },
+        {
+          "label": "Company · approve products and prices, complete and sign the intact packet, transmit, and retain sent attachment and receipt evidence",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Matched supplier economics, exact probe, 340-versus-350-degree reconciliation, warranty and local service, production slot, set-in-place access, firm delivery date, human certifications, pricing approval and transmission remain unresolved release gates. No bid bond, insurance exhibit, experience threshold, references, pre-bid meeting, local-office rule or bid-time sample is stated.",
+        "terms": "Informal one-time equipment purchase; return intact 9-page County packet; 45-day irrevocable offer; firm delivered prices; award may consider suitability, total cost and delivery. Exhibits A, B, EP and G are checked. See pp. 1-9.",
+        "delivery": "FOB-destination inside delivery and set-in-place at one Buffalo facility, all freight and handling included; tailgate delivery barred. Electrical connection and utility work are not stated. Firm destination date must be offered. See pp. 3-5.",
+        "value": "One cabinet, one probe and one set-in-place service. Public cabinet comparables are about 13,600-14,300 dollars before probe and service; Erie informal events are projected below 20,000 dollars. Planning value is about 14,000-16,000 dollars, actual value unknown.",
+        "volume": "Stated 1 EA cabinet, 1 EA product probe and 1 delivery/set-in-place service. Generic clause says quantities are estimates that may increase or decrease and guarantees no exact quantity or minimum. No recurring term or option volume is stated.",
+        "evidence": "Official live listing inspected Dec. 20, 2026 ET. Original SHA-256 d96f00672927ceeca7d5e0b55166205a9dd77fdf1c163ac093c9b2752e6a0e3b; all 9/9 pages extracted and visually inspected. One current packet and no listed addendum. Manufacturer and public distributor sources support configuration and market basis."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-070/ES-070-Erie-Rethermalizer-Decision-R01.pdf",
+          "size": 5018,
+          "sha256": "fc945c26676698447cf36640f97eeedf157f5b1096fb567307969a195eefa2ac",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-070/ES-070-Erie-Rethermalizer-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 7291,
+          "sha256": "471a0faa78a8ef9f54be649f2b51950448e101902b741fafbcfd41a7750a9d6b",
+          "pages": 3,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Official bid packet",
+          "path": "/files/ES-070/260241-002-Rethermalizer-Holding-Cabinet-Original-R01.pdf",
+          "size": 371018,
+          "sha256": "d96f00672927ceeca7d5e0b55166205a9dd77fdf1c163ac093c9b2752e6a0e3b",
+          "pages": 9,
           "revision": "2026-12-20-R01",
           "sourceCopy": true
         }
