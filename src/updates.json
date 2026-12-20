@@ -1,6 +1,6 @@
 {
-  "version": 122,
-  "asOf": "Dec 20, 2026 · 1:40 pm ET",
+  "version": 123,
+  "asOf": "Dec 20, 2026 · 2:20 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -5108,6 +5108,153 @@
           "size": 340362,
           "sha256": "b8c0082459726f9d6dd371d42d45177b1328c6a0373d1c1cd28069f1b7a99441",
           "pages": 14,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-069": {
+      "agency": "Erie County, New York",
+      "code": "270068-005",
+      "name": "Paper — first-quarter mill-brand bond requirements",
+      "due": "2026-12-29T14:30:00-05:00",
+      "local": "Dec 29, 2026 · 2:30 pm ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": true,
+      "route": "Sealed original on County forms, physically received at 95 Franklin Street, Room 1254, Buffalo, New York 14202-3967 before the deadline. Fax and email bids are prohibited; no response portal is stated.",
+      "detail": "Estimated 25.904 million sheets across eight white and color bond-paper lines for January through March 2027. Mill brands only. Orders may be as small as one carton and require FOB-destination inside delivery within 10 days.",
+      "action": "Matching private R01 decision packet and neutral supplier RFQ are delivered. Choose Produce or Pass. Produce requires a compliant regional distribution quote and a supportable MBE/WBE/SDVOB utilization or waiver path.",
+      "owner": "",
+      "basis": "No minimum purchase is guaranteed. The stated estimate is 25,904 units of 1,000 sheets, roughly 5,328 cartons at the posted packs. The prior official first-quarter packet used the same quantities. No public award price was found; the County classifies the event as a formal bid projected above 20,000 dollars. Actual value remains unknown.",
+      "check": "Require mill-brand SKUs, manufacturer and brand for recycled and virgin 20-pound and 24-pound bond, colors, recycled-content and forestry evidence, carton packs, punching surcharges, one-carton inside delivery, Social Services handling, firm quarterly pricing, samples, and explicit deviations.",
+      "blocker": "Supplier: compliant mill-brand pricing and regional one-carton inside-delivery performance. Company: truthful utilization or waiver evidence, New York authority response, notarization, certifications and final pricing approval. No release until both paths close.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-22",
+      "milestone": "Internal · supplier quote Dec 22 noon ET; compliance path Dec 22 at 3 pm ET; reconcile Dec 23; assemble Dec 26; receipt target Dec 28; official close Dec 29 at 2:30 pm ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official Erie County bid listing",
+          "url": "https://www3.erie.gov/purchasing/retrieve-bids"
+        },
+        {
+          "name": "Official 28-page bid packet",
+          "url": "https://www3.erie.gov/purchasing/sites/www3.erie.gov.purchasing/files/bids/2026-12/270068-005-paper-1st-quarter.pdf"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-069/ES-069-Erie-Quarterly-Paper-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-069/ES-069-Quarterly-Paper-Neutral-Supplier-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "22,490 T · 20-pound 8.5 x 11 white bond · recycled and virgin alternatives · 5 T/carton"
+        ],
+        [
+          2,
+          "680 T · 20-pound 8.5 x 14 white bond · recycled and virgin alternatives · 5 T/carton"
+        ],
+        [
+          3,
+          "307 T · 20-pound 11 x 17 white bond · recycled and virgin alternatives · 2.5 T/carton"
+        ],
+        [
+          4,
+          "1,620 T · 20-pound 8.5 x 11 standard-color bond · recycled and virgin alternatives · 5 T/carton"
+        ],
+        [
+          5,
+          "375 T · 20-pound 8.5 x 14 standard-color bond · recycled and virgin alternatives · 5 T/carton"
+        ],
+        [
+          6,
+          "430 T · 20-pound 11 x 17 standard-color bond · recycled and virgin alternatives · 2.5 T/carton"
+        ],
+        [
+          7,
+          "1 T · 24-pound 8.5 x 11 color bond · recycled and virgin alternatives · stated 4 T/carton"
+        ],
+        [
+          8,
+          "1 T · 24-pound 11 x 17 color bond · recycled and virgin alternatives · stated 2.5 T/carton"
+        ],
+        [
+          9,
+          "Additional per-T cost for three-hole punching · 8.5 x 11 and 8.5 x 14"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed live listing and the complete 28-page original packet textually and visually; no addendum listed at check",
+          "done": true
+        },
+        {
+          "label": "Supplier · return exact mill brands, all line prices, certifications, pack data, sample capability and three-month price firmness",
+          "done": false
+        },
+        {
+          "label": "Supplier · confirm one-carton inside delivery across County locations and the Social Services sub-basement pallet workflow",
+          "done": false
+        },
+        {
+          "label": "Company · document MBE/WBE/SDVOB participation or a supportable good-faith waiver path",
+          "done": false
+        },
+        {
+          "label": "Company · verify New York authority response, postaward insurance path, notarization and all certifications",
+          "done": false
+        },
+        {
+          "label": "Research · reconcile every quote line, extension and deviation; recheck listing and addenda before release",
+          "done": false
+        },
+        {
+          "label": "Company · approve products and prices, sign and notarize, dispatch sealed, and retain confirmed receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Final supplier economics, utilization or waiver evidence, New York authority response, postaward insurance planning, notarization and human certifications are unresolved release gates. No bid bond, experience threshold, references, local office, pre-bid meeting or bid-time sample is stated.",
+        "terms": "Quarterly requirements contract, Jan. 1-Mar. 31, 2027; estimated quantities only; one-carton minimum release; mill brands only; full County forms; 45-day offer; firm unit prices; possible two equal-period mutual extensions. See pp. 3-13.",
+        "delivery": "FOB-destination inside delivery within 10 days after each order to separate County departments; no added freight. Social Services requires prescribed shrink-wrapped pallets, 48-hour notice, morning appointment and dock-to-sub-basement delivery. See pp. 3-5.",
+        "value": "25,904 T where T equals 1,000 sheets, about 5,328 cartons under posted packs. No exact quantity or minimum is guaranteed. The prior official first-quarter packet used the same lines and quantities; no public award price was found. Formal-bid threshold is above 20,000 dollars.",
+        "volume": "22,490 T letter white, 680 T legal white, 307 T ledger white, 1,620 T letter color, 375 T legal color, 430 T ledger color, and two 1-T 24-pound color lines. Recycled and virgin alternatives are priced separately.",
+        "evidence": "Official live listing inspected Dec. 20, 2026 ET. Current original SHA-256 099804e5209835c6edc986fef9077efe4a07b0346d36e9eb8185abe8940a4460; all 28/28 pages extracted and visually inspected. No listed addendum. Prior official packet SHA-256 891ba4f15c913a4228e06287e8b2dc350e948ef2e6240d5891f03be3d86276e7 supports repeat demand."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-069/ES-069-Erie-Quarterly-Paper-Decision-R01.pdf",
+          "size": 5708,
+          "sha256": "4c57a05cb534a5351f50e0aa33d2ea48c715578d3925af823b2ef450a4a0f2f4",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-069/ES-069-Quarterly-Paper-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 7149,
+          "sha256": "299e81572253671255c5f36729f0d639ff49fbc9a8e1e84d8026c8078661a4cd",
+          "pages": 3,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Official bid packet",
+          "path": "/files/ES-069/270068-005-Paper-1st-Quarter-Original-R01.pdf",
+          "size": 548110,
+          "sha256": "099804e5209835c6edc986fef9077efe4a07b0346d36e9eb8185abe8940a4460",
+          "pages": 28,
           "revision": "2026-12-20-R01",
           "sourceCopy": true
         }
