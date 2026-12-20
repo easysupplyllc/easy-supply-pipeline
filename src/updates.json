@@ -1,6 +1,6 @@
 {
-  "version": 105,
-  "asOf": "Dec 20, 2026 · 5:43 am ET",
+  "version": 106,
+  "asOf": "Dec 20, 2026 · 6:39 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -3838,6 +3838,140 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-060": {
+      "agency": "City of Philadelphia",
+      "code": "B2728662",
+      "name": "Presentation folders — 5,000 preassembled",
+      "due": "2026-12-23T23:59:59",
+      "local": "11:59:59 pm ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic quote through PHLContracts only. Seller registration, authorized access, accepted Consent and Authorization Agreement, live mandatory questions, terms acceptance and final submission remain to be verified by an authorized human.",
+      "detail": "One exact line: 5,000 #100 Neenah #507 Patriot Blue linen folders, 11 3/4 × 19 inches flat and scored, with an adhered gold metallic 8.75 × 11.25 inch insert and dark-blue ribbon corners, delivered preassembled.",
+      "action": "Review the matching private R01 decision packet and choose Produce or Pass. If Produce, verify PHLContracts response access and use the neutral supplier RFQ for an exact delivered quote.",
+      "owner": "",
+      "basis": "The buyer specifies 5,000 EA if awarded and ordered. The quote must stay below the City’s effective micro-purchase limit; the attached terms state $45,000 plus any certified CPI-U adjustment. The ceiling is not expected revenue. Current sales value and gross profit are unknown pending a delivered quote.",
+      "check": "Use the stricter 10-business-day delivery standard because Amendment 1 changed TEN (10) to the contradictory TEN (20). Do not price a substitute or release without exact stock, construction, freight and written schedule evidence.",
+      "blocker": "Confirm authorized PHLContracts response access, accepted Consent status and every live mandatory question. Obtain exact construction, delivered pricing and a written 10-business-day arrival commitment.",
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-21",
+      "milestone": "Internal · portal and exact delivered supplier evidence by Dec 21; official close Dec 23 at 11:59:59 pm ET",
+      "comparison": "Other",
+      "links": [
+        {
+          "name": "Official PHLContracts event",
+          "url": "https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728662&external=true&parentUrl=close"
+        },
+        {
+          "name": "Decision brief",
+          "url": "/files/ES-060/ES-060-Philadelphia-Presentation-Folders-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-060/PF-5000-Neutral-Supplier-RFQ-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          1,
+          "5,000 EA · #100 Neenah #507 Patriot Blue linen · 11 3/4 × 19 in flat/scored · gold metallic 8.75 × 11.25 in insert · dark-blue ribbon corners · preassembled · no print specified"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed the official event, Amendment 1 and all four attachments: 15/15 buyer-document pages plus the event page.",
+          "done": true
+        },
+        {
+          "label": "Company · confirm PHLContracts Seller role, event response access and accepted Consent and Authorization Agreement",
+          "done": false
+        },
+        {
+          "label": "Company · inspect all live mandatory questions and approve the delivered unit and total price",
+          "done": false
+        },
+        {
+          "label": "Supplier · exact Neenah stock, construction, 5,000-unit availability, packing, freight and 10-business-day arrival evidence",
+          "done": false
+        },
+        {
+          "label": "Research · recheck the event, amendment, attachments and effective micro-purchase limit before release",
+          "done": false
+        },
+        {
+          "label": "Company · complete human certification and retain the timed electronic submission receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Authorized PHLContracts response access, accepted Consent status and live mandatory questions remain unverified. The Amendment 1 delivery phrase conflicts internally; use the stricter 10-business-day standard unless the buyer confirms otherwise.",
+        "terms": "Lowest responsive and responsible seller; one line; price firm 60 days; FOB destination; no delivery before purchase order. Business-tax, debt, insurance, inspection, rejection and replacement terms apply.",
+        "delivery": "One Philadelphia destination. The item must be delivered preassembled. Release only with written supplier ability to arrive within 10 business days after purchase order.",
+        "value": "5,000 EA if awarded and ordered. Quote total must remain below the effective micro-purchase limit. Expected sales and gross profit are unknown pending a compliant delivered quote.",
+        "volume": "One award line for 5,000 finished folders; no recurring releases or option quantities are stated.",
+        "evidence": "Official PHLContracts event page and Amendment 1 inspected Dec. 20, 2026 ET; Micro Purchase Terms 6/6; Consent instructions/agreement 6/6; Seller checklist 2/2; LGBTQ form 1/1, all text and visual."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-060/ES-060-Philadelphia-Presentation-Folders-Decision-R01.pdf",
+          "size": 4897,
+          "sha256": "37332d2fe2771e00a86cc6b95996712f803a68efdcb395fe04ec6862dece8be1",
+          "pages": 1,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-060/PF-5000-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 6266,
+          "sha256": "04fcb0479d8859590d7b6ad5fc8424b6636fb64e89f69e4cbb8b3afa2bc262ec",
+          "pages": 2,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "City Micro Purchase Terms and Conditions FY27",
+          "path": "/files/ES-060/Micro-Purchase-Terms-and-Conditions-FY27.pdf",
+          "size": 1364096,
+          "sha256": "f3f34706b188f59597debba0014d3656f3117514ada54320c947cadf746f4196",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "PHLContracts Consent and Authorization",
+          "path": "/files/ES-060/PHLContracts-Consent-and-Authorization.pdf",
+          "size": 181509,
+          "sha256": "7286ebf362f7a9a84667e26b1004aecc624f5b45d588e4a9a7cca63fca689f6e",
+          "pages": 6,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "PHLContracts Seller checklist",
+          "path": "/files/ES-060/Seller-SOP-Checklist.pdf",
+          "size": 236368,
+          "sha256": "d948889c2143195f3d001fd42e64cb5a71fc1f4426af960a79babefec16f567d",
+          "pages": 2,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "LGBTQ applicant data form",
+          "path": "/files/ES-060/LGBTQ-Applicant-Data-Form.pdf",
+          "size": 2471810,
+          "sha256": "91c195daa45f4a4a0f0a830977920898dcd7e505b0fb2e86b70024598f9cb956",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -3900,6 +4034,10 @@
       {
         "id": "ES-023",
         "revision": "2026-12-20-R02"
+      },
+      {
+        "id": "ES-060",
+        "revision": "2026-12-20-R01"
       }
     ]
   }
