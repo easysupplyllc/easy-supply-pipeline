@@ -1,6 +1,6 @@
 {
-  "version": 104,
-  "asOf": "Dec 20, 2026 · 5:39 am ET",
+  "version": 105,
+  "asOf": "Dec 20, 2026 · 5:43 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -1634,7 +1634,7 @@
       "stage": "Ready to decide",
       "rank": 5,
       "strict": true,
-      "uncertain": true,
+      "uncertain": false,
       "route": "Sealed paper response only: one signed original and one unbound copy received at Procurement & Fixed Assets, 324 Angle Hall. Hand, FedEx or UPS; no electronic bids.",
       "detail": "Multiple nonexclusive awards by eight catalog-discount categories. Two-year initial term plus three possible one-year renewals. Normal delivery is 2–3 weeks after licensing and artwork approval.",
       "action": "Review the matching private R02 decision packet and choose Produce or Pass. If Produce, complete Alabama qualification, E-Verify and certificate-applicability controls before pricing or shipment.",
