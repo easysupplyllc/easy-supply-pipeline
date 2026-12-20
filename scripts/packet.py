@@ -13,6 +13,26 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def glyph_reading(page):
+    """Keep genuine double digits. Drop only an identical zero-width echo."""
+    import fitz
+    raw = page.get_text('rawdict', flags=fitz.TEXTFLAGS_RAWDICT & ~fitz.TEXT_PRESERVE_IMAGES)
+    lines = []
+    echoes = 0
+    for block in raw['blocks']:
+        for line in block.get('lines', []):
+            chars = []
+            for span in line['spans']:
+                for ch in span['chars']:
+                    x0, _, x1, _ = ch['bbox']
+                    if chars and ch['c'] == chars[-1] and abs(x1-x0) < .001 and line['dir'] == (1.,0.):
+                        echoes += 1
+                        continue
+                    chars.append(ch['c'])
+            lines.append(''.join(chars))
+    return '\n'.join(lines), echoes
+
+
 def scan(page):
     import subprocess
     import fitz
@@ -55,13 +75,14 @@ def extract(src, folder):
         raise ValueError('Review large file separately')
     key = digest(src)
     folder.mkdir(parents=True, exist_ok=True)
-    dst = folder / (key + '.v2.json')
+    dst = folder / (key + '.v4.json')
     if dst.exists():
         cached = json.loads(dst.read_text())
         if cached['sha256'] == key and not cached.get('incomplete'):
             return dst
     data = dict(sha256=key, visualReviewRequired=True)
     if src.suffix.lower() == '.pdf':
+        fitz.TOOLS.mupdf_warnings()  # Clear the previous document's diagnostics.
         with fitz.open(src) as doc:
             if doc.needs_pass or not doc.is_pdf or not len(doc):
                 raise ValueError('Inaccessible PDF')
@@ -71,6 +92,11 @@ def extract(src, folder):
                 text = page.get_text(sort=True)
                 row = dict(page=page.number+1, text=text, sparse=len(text.strip())<60,
                     images=len(page.get_images()), controls=[w.field_name for w in page.widgets()])
+                if re.search(r'(\d)\1',text):
+                    reading, echoes = glyph_reading(page)
+                    if echoes:
+                        row.update(glyphText=reading, zeroWidthEchoes=echoes)
+                        data.setdefault('checkStructure', []).append(page.number+1)
                 if row['sparse']:
                     row['ocr'] = 'page limit'
                     if attempts < 24:
@@ -85,7 +111,27 @@ def extract(src, folder):
                 row['reviewLines'] = [s.strip()[:250] for s in
                     (text+'\n'+row.get('ocrText','')).splitlines() if re.search(
                     r'\b(?:exact model|references?|samples?|mandatory|bid bond|domestic|minimum|quantit\w+|cases?|cartons?|delivery|estimated|[1-9]\d{0,2}(?:,\d{3})+)\b',s,re.I)]
+                if fitz.TOOLS.mupdf_warnings().strip() and 'glyphText' not in row:
+                    data.setdefault('checkStructure', []).append(page.number+1)
                 data['pages'].append(row)
+            if doc.is_repaired or data.get('checkStructure'):
+                # A native reader can return partial text without raising. Preserve
+                # both readings for review, never silently replace or certify one.
+                data['checkStructure'] = data.get('checkStructure') or ['document']
+                try:
+                    second = subprocess.run(['pdftotext', '-layout', str(src.resolve()), '-'],
+                        timeout=30, capture_output=True, check=True)
+                    pages = second.stdout.decode('utf8','replace').split('\f')
+                    if pages and not pages[-1].strip():
+                        pages.pop()
+                    if len(pages)!=len(doc) or second.stderr.strip():
+                        raise ValueError('Verify PDF manually')
+                    for row,other in zip(data['pages'], pages):
+                        row['alternateText'] = other
+                    data['secondReader'] = 'compare'
+                except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                    data['secondReader'] = type(exc).__name__
+                    data['incomplete'] = True
     elif src.suffix.lower() == '.docx':
         data.update(word(src))
     elif src.suffix.lower() == '.xlsx':

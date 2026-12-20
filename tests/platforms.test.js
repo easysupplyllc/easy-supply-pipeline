@@ -15,10 +15,11 @@ test('bounded shared-host schedules with independent buyer coverage',()=>{
   const due=slots.filter(b=>dueAt(b,h))
   for(let i=0;i<shards;i++)assert.ok(due.filter(b=>b.shard===i).length<=4)
   assert.equal(due.filter(b=>b.format==='gc').length,7)
+  assert.ok(due.filter(b=>b.format==='jaggaer').length<=2)
   assert.equal(due.filter(b=>b.format==='syndication').length,1)
  }
  const meta=JSON.stringify([slots,boardSeed])
- assert.doesNotMatch(meta,/AuthToken|PrivateProjectID/i)
+ assert.doesNotMatch(meta,/AuthToken|PrivateProjectID|X-Amz-Signature|X-Amz-Credential/i)
  assert.deepEqual(classify('Bedding plants purchase'),[])
 })
 test('Bonfire stores the public URL, numeric id and local closing date only',()=>{
@@ -34,7 +35,7 @@ test('Bonfire stores the public URL, numeric id and local closing date only',()=
 test('catalog mirrors remain discoverable without competing with original events',async()=>{
  const data=await (await directory({})).json()
  const rows=prepare(data,new Date(now))
- assert.equal(data.sources,634)
+ assert.equal(data.sources,641)
  assert.equal(rows.filter(x=>x.id==='IFB 219991').length,1)
  assert.equal(rows.find(x=>x.id==='IFB 219991').platform,'Bonfire')
  const q=await plan(combine(slots,Date.parse(now)),{records:[]},[],snapshot.records,now,{})
@@ -122,4 +123,13 @@ test('short codes require matching titles and missing issuer rows keep mirror ev
  assert.equal(jobs.length,1)
  assert.equal(jobs[0].type,'missing')
  assert.equal(jobs[0].mirror,gc.items[0].href)
+})
+test('state listings retain stable issuer links and no per-session download data',()=>{
+ const mt=slots.find(b=>b.key==='jgStateOfMontana')
+ const sample='<title>StateOfMontana Public Bid Opportunities</title><tr><span>Open</span><a class="btn-link-header" href="https://example.org/?AuthToken=private">Broom Fillers</a><div id="SourcingPublicSite_LABEL_NUMBER"><div class="phx data-row-content">MDT-1</div><div id="SourcingPublicSite_LABEL_CLOSE"><div class="phx data-row-content">1/5/2027, 2:00 PM MST</div></tr>'
+ const row=parseBoard(mt,sample).items[0]
+ assert.equal(row.href,mt.url)
+ assert.equal(row.due,'2027-01-05')
+ assert.doesNotMatch(JSON.stringify(row),/AuthToken/)
+ assert.throws(()=>parseBoard(mt,sample.replace('1/5/2027','unknown')))
 })

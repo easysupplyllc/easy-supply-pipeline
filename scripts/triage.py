@@ -22,9 +22,22 @@ def screen(root):
                 raise ValueError('Verify original')
             d=json.loads(extract(path,root/'cache').read_text())
             out['sha256']=d['sha256']
+            if d.get('checkStructure'):
+                out['checkStructure']=d['checkStructure']
+                out['secondReader']=d['secondReader']
+            if d.get('incomplete'):
+                out['incomplete']=True
             blocks=[]
             for p in d.get('pages',[]):
                 blocks.append(('p'+str(p['page']),p['text']))
+                if p.get('glyphText'):
+                    out.setdefault('verifyDigits',[]).append(p['page'])
+                    blocks.append(('glyphs p'+str(p['page']),p['glyphText']))
+                if p.get('alternateText'):
+                    a=set(re.findall(r'\w+',p['text'].lower()))
+                    b=set(re.findall(r'\w+',p['alternateText'].lower()))
+                    if a!=b:out.setdefault('compareText',[]).append(p['page'])
+                    if b-a:blocks.append(('second p'+str(p['page']),p['alternateText']))
                 if p['sparse']:
                     out.setdefault('checkScans',[]).append([p['page'],p['ocr']])
                     blocks.append(('OCR p'+str(p['page']),p.get('ocrText','')))

@@ -12,19 +12,110 @@ HOSTS={'evp.nc.gov','www.phlcontracts.phila.gov','www.citiboces.org','files.smar
        'procurement.montgomeryschoolsmd.org','ww2.montgomeryschoolsmd.org'}
 ION={k+'.ionwave.net' for k in ('aliefisd','ccsdpurchasing','mckinney','esc11','pearlandisd','pascok12')}
 HOSTS.update(ION)
+JAG='bids.sciquest.com'
+JAG_DOC='solutions-selectsite-documents.s3.amazonaws.com'
+HOSTS.update([JAG,JAG_DOC])
+def public_event(page,code,html):
+ # Never follow Respond, authenticated detail URLs, or a neighboring event.
+ matches=[]
+ for row in re.findall(r'<tr\b.*?</tr>',html,re.S|re.I):
+  if not re.search(r'>Open</span>',row):continue
+  number=re.search(r'id="SourcingPublicSite_LABEL_NUMBER(?:_\d+)?"[^>]*>[^<]*</div>.*?class="phx data-row-content">\s*([^<]+?)\s*</div>',row,re.S)
+  if not number or number[1].strip()!=code:continue
+  anchors=Anchors();anchors.feed(row)
+  for link,title in anchors.items:
+   if ' '.join(title.split()).lower()!='view as pdf':continue
+   absolute=urllib.parse.urljoin(page,link)
+   u=urllib.parse.urlsplit(absolute)
+   if u.scheme=='https' and u.netloc==JAG_DOC and re.fullmatch(r'/Sourcingevent/\d+-event\.pdf',u.path):
+    matches.append(absolute)
+ if len(matches)!=1:raise ValueError('Missing or ambiguous public event PDF')
+ return {matches[0]:code+' public event PDF (inspect embedded attachment references)'}
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*args): return None
 def read(url):
  u=urllib.parse.urlsplit(url)
  if u.scheme!='https' or u.hostname not in HOSTS or u.username or u.password or u.port not in (443,None):
   raise ValueError('unsupported origin')
+ if u.hostname==JAG and (u.path!='/apps/Router/PublicEvent' or not re.fullmatch('CustomerOrg=[A-Za-z0-9_-]+',u.query)):
+  raise ValueError('unsupported listing')
+ if u.hostname==JAG_DOC and not re.fullmatch(r'/Sourcingevent/\d+-event\.pdf',u.path):
+  raise ValueError('unsupported document')
  if u.hostname in ION and not re.fullmatch(r'(?:/PublicDetail\.aspx\?bidID=\d+&SourceType=1|/extract\.aspx\?e=[\w~-]+)',u.path+'?'+u.query,re.I):
   raise ValueError('unsupported public path')
+ return download(url)
+def download(url):
  with urllib.request.build_opener(NoRedirect()).open(url,timeout=25) as r:
   if r.status!=200:raise ValueError('partial')
   b=r.read(12_000_001)
   if len(b)>12_000_000:raise ValueError('oversize')
   return b
+def is_event_download(url):
+ u=urllib.parse.urlsplit(url)
+ return (u.scheme=='https' and u.netloc=='bids01.jaggaer.com'
+         and u.path=='/apps/Router/PublicEventDownload' and not u.fragment
+         and set(urllib.parse.parse_qs(u.query))=={'file','auth'})
+
+def event_child(url,event):
+ u=urllib.parse.urlsplit(url)
+ path=urllib.parse.unquote(u.path)
+ return bool(u.scheme=='https' and u.netloc==JAG_DOC and not u.fragment and re.fullmatch(r'\d+',event)
+             and re.fullmatch(r'/Sourcingevent/'+event+r'-\d+[\w .(),&+-]{1,230}\.(?:pdf|docx|xlsx)',path,re.I))
+
+def read_child(url,event):
+ if not is_event_download(url):raise ValueError('unexpected event link')
+ try:
+  return download(url)
+ except urllib.error.HTTPError as e:
+  redirect=e.headers.get('Location','')
+  if e.code not in (302,303) or not event_child(redirect,event):raise
+ # No generic redirect support. Permit only one matching buyer attachment.
+ return download(redirect)
+
+def attachments(path,code):
+ import fitz
+ links={}
+ with fitz.open(path) as doc:
+  if not doc.is_pdf or not len(doc) or len(doc)>300:raise ValueError('review page count')
+  from packet import glyph_reading
+  exact=r'(?<![\w-])'+re.escape(code)+r'(?![\w-])'
+  if not any(re.search(exact,glyph_reading(doc[i])[0],re.I) for i in range(min(3,len(doc)))):
+   raise ValueError('confirm event number in original')
+  for page in doc:
+   for link in page.get_links():
+    url=link.get('uri','')
+    if not is_event_download(url):continue
+    label=' '.join(page.get_textbox(link['from']).split())[:100]
+    if not re.fullmatch(r'[\w .(),&+-]+',label):label='Attachment'
+    links.setdefault(url,(page.number+1,label))
+    if len(links)>24:raise ValueError('large packet')
+ return links
+
+def related_documents(path,code,event_url,listing,folder):
+ event=urllib.parse.urlsplit(event_url).path.split('/')[-1].split('-')[0]
+ try:links=attachments(path,code)
+ except Exception as e:return [dict(label='Inspect attachment references',error=type(e).__name__)]
+ rows=[]
+ blocked=False
+ for link,(page,label) in links.items():
+  row=dict(url=listing,label=label,parentPage=page,parentFile=path.name)
+  rows.append(row)
+  if blocked:
+   row.update(error='Deferred after denial or rate limit')
+   continue
+  try:
+   b=read_child(link,event)
+   h=hashlib.sha256(b).hexdigest()
+   name=h+'.'+format_of(b)
+   (folder/name).write_bytes(b)
+   row.update(file=name,size=len(b),sha256=h)
+  except urllib.error.HTTPError as e:
+   row.update(error='HTTP '+str(e.code))
+   blocked=e.code in (403,429)
+  except Exception as e:row.update(error=type(e).__name__)
+ return rows
+
 class Anchors(HTMLParser):
  def __init__(self):
   super().__init__();self.items=[];self.href=None
@@ -36,6 +127,7 @@ class Anchors(HTMLParser):
   if tag=='a' and self.href:
    self.items.append((self.href,self.label.strip()));self.href=None
 def discover(page,code,html):
+ if urllib.parse.urlsplit(page).hostname==JAG:return public_event(page,code,html)
  a=Anchors();a.feed(html)
  if code.lower() not in html.lower():raise ValueError('event absent')
  if urllib.parse.urlsplit(page).hostname in ION:
@@ -81,7 +173,9 @@ def main():
  else:found=discover(a.page,a.code,html)
  if not 1<=len(found)<=40:raise SystemExit('Incomplete listing. Review manually.')
  def save(url):
-  entry=dict(url=url,label=found[url])
+  # Reduce volatile download references to the stable buyer listing.
+  host=urllib.parse.urlsplit(url).hostname
+  entry=dict(url=a.page if host in ION or host==JAG_DOC else url,label=found[url])
   try:
    b=read(url);h=hashlib.sha256(b).hexdigest();name=h+'.'+format_of(b)
    (out/name).write_bytes(b);entry.update(file=name,size=len(b),sha256=h)
@@ -98,6 +192,8 @@ def main():
     break
  else:
   with concurrent.futures.ThreadPoolExecutor(3) as ex:docs=list(ex.map(save,found))
+ if urllib.parse.urlsplit(a.page).hostname==JAG and 'file' in docs[0]:
+  docs.extend(related_documents(out/docs[0]['file'],a.code,next(iter(found)),a.page,out))
  manifest=dict(page=a.page,code=a.code,reviewRequired=True,documents=docs)
  (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
  print(len(docs),'candidates',sum('file' in r for r in docs),'saved')
