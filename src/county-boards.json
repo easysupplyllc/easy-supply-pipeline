@@ -718,6 +718,22 @@
    "slot": 5,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "iwchristiancountymo",
+   "name": "Christian County, MO · public bid portal",
+   "state": "MO",
+   "url": "https://christiancountymo.ionwave.net/SourcingEvents.aspx?SourceType=1",
+   "referral": "https://www.christiancountymo.gov/bidding-opportunities/",
+   "format": "ion",
+   "limited": true,
+   "checked": "2026-12-20T20:38:18.619Z",
+   "fips": "29043",
+   "sourceHash": "9fc1135cd5c2f529087feb3ba7d473f79adb325b827e901251e021149798aaec",
+   "slot": 0,
+   "shard": 23,
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -1914,6 +1930,11 @@
      "TX"
     ]
    ],
+   "omitted": 0
+  },
+  "iwchristiancountymo": {
+   "checked": "2026-12-20T20:38:18.619Z",
+   "rows": [],
    "omitted": 0
   }
  }

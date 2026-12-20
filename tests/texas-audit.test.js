@@ -1,0 +1,42 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {slots,combine} from '../src/network.js'
+import {texasFrame,compareTexas} from '../scripts/texas-audit.mjs'
+
+function fixture(shift=0){
+ const blocks=[]
+ const boards=slots.filter(b=>b.format==='tx').map(b=>{
+  const checked=new Date(Date.UTC(2026,11,20,shift+b.slot%8,47,53)).toISOString()
+  const ids=({tx:['a','b','c'],tx2:shift?['b','a']:['a','b'],tx3:shift?['b']:['a'],
+   tx4:shift?['fresh']:['c'],tx5:shift?['a']:['old'],tx6:shift?[]:['mobile'],
+   tx40:shift?['mobile','b']:[]})[b.key]||[]
+  const listingKeys=ids.map(id=>[id,'Agency'])
+  blocks.push({key:b.key,state:'TX',checked,stale:false,initial:false,omitted:0,
+   rows:[...listingKeys.map(([id,buyer])=>[id,'',buyer,'','',0,'']),['removed','','Agency','','',0,'2026-12-19']]})
+  return {...b,checked,attempted:checked,read:ids.length,items:[],listingKeys,listed:shift?12:10}
+ })
+ return [combine(boards,Date.UTC(2026,11,20,shift+8),true),{blocks:blocks.reverse()}]
+}
+test('Texas compares consecutive complete samples by code and agency, including moving identities and empty tail',()=>{
+ const a=texasFrame(...fixture()),b=texasFrame(...fixture(8))
+ assert.deepEqual(compareTexas(a,b),{persistent:[2],changed:[3],newFull:[5],cleared:[4],appeared:1,absent:1,
+  relocated:1,changedMembership:3,tailDelta:{listed:2,eligible:2}})
+ assert.throws(()=>compareTexas(a,a),/consecutive/)
+ assert.throws(()=>compareTexas(b,a),/consecutive/)
+ assert.throws(()=>compareTexas(a,texasFrame(...fixture(16))),/consecutive/)
+ b.ticks[0]-=8
+ assert.throws(()=>compareTexas(a,b),/gap/)
+})
+test('Texas rejects incomplete, stale, duplicate, misaligned and contradictory samples',()=>{
+ const [coverage,dir]=fixture()
+ const tx=coverage[0],block=dir.blocks.find(b=>b.key==='tx')
+ for(const patch of [{refreshed:39},{uniqueRows:999},{pages:41},{observations:tx.observations.slice(1)},
+  {sampleWindow:{...tx.sampleWindow,overlap:[]}}]){
+  assert.throws(()=>texasFrame([{...tx,...patch}],dir))
+ }
+ for(const patch of [{checked:'2026-12-19T00:00:00.000Z'},{stale:true},{omitted:1},{initial:true},
+  {rows:block.rows.slice(1)},{rows:[block.rows[0],block.rows[0],block.rows[2]]}]){
+  assert.throws(()=>texasFrame(coverage,{blocks:dir.blocks.map(b=>b===block?{...b,...patch}:b)}))
+ }
+ assert.throws(()=>texasFrame(coverage,{blocks:[...dir.blocks,block]}))
+})

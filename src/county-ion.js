@@ -1,6 +1,8 @@
 // Public Current Bids only. The county's referral establishes portal
 // scope. A shared portal can also carry school and agency purchases.
 const portals=new Map([
+ ['iwchristiancountymo',['29043','MO','christiancountymo','Christian County Purchasing',
+  'https://www.christiancountymo.gov/bidding-opportunities/','/SourcingEvents.aspx?SourceType=1']],
  ['iwlexingtoncounty',['45063','SC','lexingtoncounty','Lexington E-Procurement',
   'https://lex-co.sc.gov/procurement-department']],
  ['iwblounttn',['47009','TN','blounttn','Blount County Bids and Contracts',
@@ -11,10 +13,13 @@ const portals=new Map([
 export function countyIonCode(b){
  const entry=portals.get(b.key)
  if(!entry)return
- const [code,state,tenant,,source]=entry
+ const [code,state,tenant,,source,path='/Login.aspx']=entry
  if(b.format==='ion'&&b.fips===code&&b.state===state&&b.referral===source&&
-    b.url==='https://'+tenant+'.ionwave.net/Login.aspx')return code
+    b.url==='https://'+tenant+'.ionwave.net'+path)return code
 }
+// Some counties publish a stable direct Current Bid Opportunities link.
+// Only an exact configured referral may skip the usual landing request.
+export const directGrid=b=>!!countyIonCode(b)&&!!portals.get(b.key)[5]
 function check(ok){if(!ok)throw Error('layout')}
 export function countyGrid(b,body){
  if(!portals.has(b.key))return
@@ -27,6 +32,21 @@ export function countyGrid(b,body){
  const totals=[...body.matchAll(/class="rgWrap rgInfoPart">\s*&nbsp;<strong>(\d+)<\/strong> items in <strong>(\d+)<\/strong> pages/g)]
  check(totals.length===1&&+totals[0][2]===1)
  const count=+totals[0][1]
+ if(count===0){
+  // A blank page or a zero counter alone cannot erase the last grid.
+  check((body.match(/id="ctl00_mainContent_rgBidList_ctl00"/g)||[]).length===1&&
+   (body.match(/"_currentPageIndex":0,/g)||[]).length===1&&
+   !/_clientKeyValues|"BidID"|rgBidList_ctl00__|width="25%"/i.test(body))
+  const match=body.match(/<table class="rgMasterTable"[^>]* id="ctl00_mainContent_rgBidList_ctl00"[^>]*>([^]*?)<\/table>/)
+  check(match)
+  const table=match[1]
+  check((table.match(/<tbody\b/gi)||[]).length===1&&
+   (body.match(/"_currentPageIndex":/g)||[]).length===1)
+  check(table.includes(totals[0][0])&&table.includes('>Bid Number</a>')&&table.includes('>Bid Close Date/Time</a>')&&
+   /<\/tfoot>\s*<tbody>\s*<tr class="rgNoRecords">\s*<td colspan="6"[^>]*><div>No records to display\.<\/div><\/td>\s*<\/tr>\s*<\/tbody>\s*$/.test(table))
+  return {count,row(){check(false)}}
+ }
+ check(!body.includes('rgNoRecords'))
  const grids=[...body.matchAll(/"_clientKeyValues":\{([^\n]{0,10000}?)\},"_controlToFocus":"","_currentPageIndex":0,/g)]
  check(grids.length===1&&count>0&&count<=100)
  const keys=grids[0][1].split(','),ids=new Set(),codes=new Set()

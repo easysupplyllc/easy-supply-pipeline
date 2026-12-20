@@ -319,3 +319,52 @@ test('county public grids are limited, linked by displayed ordinal and checked i
   }
  }
 })
+
+test('direct public Missouri county referral accepts only a complete empty grid and retains prior notices on damage',async()=>{
+ const {slots,refresh,combine}=await import('../src/network.js')
+ const {countyCode}=await import('../src/jurisdictions.js')
+ const {directGrid}=await import('../src/county-ion.js')
+ const b=slots.find(b=>b.key==='iwchristiancountymo')
+ assert.equal(countyCode(b),'29043')
+ assert.equal(directGrid(b),true)
+ assert.equal(combine([b],Date.parse(b.checked))[0].originVerified,false)
+ const title='<title>Christian County Purchasing</title><span id="ctl00_mainContent_lblPageHeader">Current Bid Opportunities</span>'
+ const total='<div class="rgWrap rgInfoPart">&nbsp;<strong>0</strong> items in <strong>1</strong> pages</div>'
+ const empty=title+'<table class="rgMasterTable" id="ctl00_mainContent_rgBidList_ctl00"><thead>'+
+  '<a>Bid Number</a><a>Bid Close Date/Time</a></thead><tfoot>'+total+'</tfoot>'+
+  '<tbody><tr class="rgNoRecords"><td colspan="6"><div>No records to display.</div></td></tr></tbody></table>'+
+  '"_currentPageIndex":0,'
+ const open=title+total.replace('0</strong>','1</strong>')+'<tr id="ctl00_mainContent_rgBidList_ctl00__0">'+
+  ['','TEST','Plastic bags','ITB','Procurement','12/18/2026','1/5/2027 02:00:00 PM (CT)']
+   .map(v=>'<td width="25%">'+v+'</td>').join('')+'</tr>'+
+  '"_clientKeyValues":{"0":{"BidID":"18"}},"_controlToFocus":"","_currentPageIndex":0,'
+ async function run(html,prior,h){
+  const calls=[]
+  const next=await refresh(b,prior,new Date(Date.parse(b.checked)+h*3600000).toISOString(),async(url,opts)=>{
+   calls.push(url)
+   assert.equal(opts.redirect,'manual')
+   return new Response(html)
+  })
+  assert.deepEqual(calls,[b.url])
+  return next
+ }
+ const first=await run(empty,b,8)
+ assert.equal(first.read,0)
+ assert.equal(first.confirmedUrl,b.url)
+ const next=await run(open,first,16)
+ assert.equal(next.items[0].id,'TEST')
+ assert.equal((await run(empty,next,24)).missing.items[0].id,'TEST')
+ for(const patch of [{url:b.url.replace('=1','=2')},{referral:b.url},{fips:'29041'},{state:'KS'}]){
+  assert.equal(directGrid({...b,...patch}),false)
+  assert.throws(()=>parseBoard({...b,...patch},empty))
+ }
+ for(const html of [empty+'"_clientKeyValues":{}',empty+'"BidID":"18"',empty.replace('0</strong>','1</strong>'),
+  empty.replace('Current Bid','Previous Bid'),empty.replace('County','City'),empty.replace('rgNoRecords','rgRow'),
+  empty.replace('Bid Number','Number'),empty.replace('</table>',''),empty.replace('Index":0','Index":1'),
+  empty.replace('<tbody>','<tbody><tr></tr></tbody><tbody>'),empty.replace('1</strong> pages','2</strong> pages')]){
+  const failed=await run(html,next,24)
+  assert.equal(failed.failure,'layout')
+  assert.deepEqual(failed.items,next.items)
+  assert.equal(failed.checked,next.checked)
+ }
+})

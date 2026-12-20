@@ -145,7 +145,10 @@ test('same Philadelphia detail across tracker revisions holds both projects inde
  assert.ok(q.jobs.every(j=>j.type==='check source'&&j.duplicateMirrors[0].href===notice.href))
  assert.deepEqual(q.jobs.map(j=>[j.project,j.sequence,j.relatedProjects]),[[a.id,4,[b.id]],[b.id,0,[a.id]]])
  assert.ok(q.issues.some(x=>x.includes('duplicate issuer event')))
- assert.ok(q.issues.includes(b.id+' verify Eastern cutoff'))
+ assert.ok(!q.issues.includes(b.id+' verify Eastern cutoff'))
+ const wrong=await build(s,[approve],[a,{...b,due:a.due+':00-04:00'}])
+ assert.ok(wrong.issues.includes(b.id+' verify Eastern cutoff'))
+ assert.ok(wrong.jobs.every(j=>j.type==='check source'))
  const pass=await build(s,[{...approve,choice:'pass'}],[a,b])
  assert.ok(!pass.jobs.some(j=>j.project===a.id))
  assert.ok(pass.jobs.some(j=>j.project===b.id&&j.type==='check source'))
@@ -245,4 +248,28 @@ test('explicit parked duplicate resolves only a consistent unchanged PA mirror w
  }
  const revised=await build({...s,changes:[{at:now,revised:[code],added:[]}]},[],[a,b])
  assert.ok(revised.jobs.some(j=>j.feed==='gc'))
+})
+test('offset-bearing tracker values must corroborate a unique Eastern instant and cannot release uncertainty',async()=>{
+ for(const [due,instant,clock] of [
+  ['2027-01-06T11:30:00-05:00','2027-01-06T16:30:00Z','11:30 AM'],
+  ['2027-06-06T14:30-04:00','2027-06-06T18:30:00Z','2:30 PM'],
+  ['2027-06-06T23:59:59-04:00','2027-06-07T03:59:59Z','11:59:59 PM']]){
+  const stop=Date.parse(instant)
+  assert.equal(easternCutoff(due),stop)
+  assert.equal(cutoffClock(due),clock)
+  assert.equal(beforeCutoff(due,stop-1),true)
+  assert.equal(beforeCutoff(due,stop),false)
+  const p={...project,due,uncertain:true}
+  const vote={id:p.id,revision:p.revision,sequence:2,choice:'produce'}
+  const q=await plan([],{records:[]},[vote],[p],now)
+  assert.equal(q.jobs[0].type,'check source')
+  assert.ok(q.issues.includes(p.id+' verify issuer deadline'))
+  assert.equal((await plan([],{records:[]},[{...vote,choice:'pass'}],[p],now)).total,0)
+ }
+ for(const due of ['2027-11-07T01:30-04:00','2027-11-07T01:30-05:00','2027-03-14T02:00-05:00',
+  '2027-02-29T12:00-05:00','2027-01-01T12:00-04:00','2027-08-01T12:00-05:00',
+  '2027-01-01T12:00Z','2027-01-01T12:00+05:00','2027-01-01T12:00-06:00']){
+  assert.equal(easternCutoff(due),null)
+  assert.equal(cutoffClock(due),'Verify time')
+ }
 })

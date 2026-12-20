@@ -1,3 +1,4 @@
+import {directGrid} from './county-ion.js'
 import {indexVersions} from './index-versions.js'
 import {listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
@@ -76,7 +77,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    return {...prev,checked:at,attempted:at,unchanged:true,missing:retain(prev.missing,prev,prev,at)}
   }
   let body=await listingBody(res,diagnostic)
-  if(b.format==='ion'){
+  if(b.format==='ion'&&!directGrid(b)){
    diagnostic.stage='navigation'
    const path=body.match(/<a href="(SourcingEvents\.aspx\?e=[\w~-]+)"[^>]*aria-label="Current Bids"/i)?.[1]
    if(!path)throw Error('layout')

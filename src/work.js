@@ -80,8 +80,7 @@ function archivedMirrors(records,live){
   if(end===null)continue
   if(rows.every(r=>r===p||r.parked===true&&r.stage==='Screened out'&&
      r.milestone==='Archived duplicate · '+p.id&&
-     (r.due===p.due||/^20\d\d-\d\d-\d\dT\d\d:\d\d:00-0[45]:00$/.test(r.due)&&
-      r.due.slice(0,16)===p.due.slice(0,16)&&Date.parse(r.due)===end)))resolved.set(code,p)
+     easternCutoff(r.due)===end))resolved.set(code,p)
  }
  return resolved
 }
@@ -154,6 +153,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const c=choices?.find(x=>x.id===p.id&&x.revision===p.revision)
   if(unresolved(p)){
    issues.push(p.id+' verify Eastern cutoff')
+   holds.add(p.id)
+  }
+  // Parsing a newly supported offset does not confirm an uncertain
+  // issuer deadline or release an existing verification hold.
+  if(!unresolved(p)&&p.uncertain&&(/-0[45]:00$/.test(p.due)||c?.choice==='produce')){
+   issues.push(p.id+' verify issuer deadline')
    holds.add(p.id)
   }
   const hours=p.due?(easternCutoff(p.due)-at)/3600000:Infinity

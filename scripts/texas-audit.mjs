@@ -1,0 +1,104 @@
+// Offline only. node scripts/texas-audit.mjs coverage.json directory.json [previous.json]
+// Retain "frame" privately for the matching slot eight hours later. A rolling
+// sample is not a contiguous listing, even if every page passed inspection.
+import {readFileSync} from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import {slots,dueAt} from '../src/network.js'
+const pages=slots.filter(b=>b.format==='tx').sort((a,b)=>number(a)-number(b))
+function number(b){return Number(new URL(b.url).searchParams.get('page')||1)}
+function requireThat(ok,msg){if(!ok)throw Error(msg)}
+const natural=n=>Number.isSafeInteger(n)&&n>=0
+const valid=s=>typeof s==='string'&&s.trim()!==''&&s.length<=170
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+const hour=3600000,offset=47*60000
+function inspect(frame){
+ const {ticks,rows,listed}=frame
+ requireThat(ticks?.length===pages.length&&Array.isArray(rows)&&rows.length===pages.length&&
+  natural(listed)&&listed>0,'Incomplete frame')
+ const end=Math.max(...ticks)
+ const locations=new Map(),overlap=[],full=[]
+ let count=0
+ for(const [i,b] of pages.entries()){
+  const tick=ticks[i],page=i+1
+  requireThat(number(b)===page&&natural(tick)&&dueAt(b,tick)&&end-tick<8,'Wrong slot or gap')
+  requireThat(Array.isArray(rows[i])&&rows[i].length<=3000,'Invalid page')
+  const keys=new Set()
+  let repeated=0
+  for(const pair of rows[i]){
+   requireThat(Array.isArray(pair)&&pair.length===2&&pair.every(valid),'Invalid identity')
+   const key=JSON.stringify(pair)
+   requireThat(!keys.has(key),'Duplicate directory identity')
+   keys.add(key)
+   if(locations.has(key))repeated++
+   else locations.set(key,[])
+   locations.get(key).push(page)
+  }
+  count+=keys.size
+  if(repeated)overlap.push({page,repeated,distinct:keys.size})
+  if(repeated&&repeated===keys.size)full.push(page)
+ }
+ const eligible=rows.at(-1).length
+ requireThat(eligible<=listed,'Tail mismatch')
+ return {locations,summary:{end:new Date(end*hour+offset).toISOString(),count,unique:locations.size,
+  full,overlap,tail:{listed,eligible}}}
+}
+export function texasFrame(coverage,directory){
+ const samples=coverage.filter(r=>r.key==='tx'),s=samples[0],w=s?.sampleWindow,n=pages.length
+ requireThat(samples.length===1&&s.url===pages[0].url&&s.pages===n&&s.refreshed===n&&
+  s.status==='updated'&&w?.end===n&&w.measured===n&&s.identifiedPages===n&&
+  [w.missing,w.unavailable,w.unmeasured].every(a=>equal(a,[]))&&
+  s.observations?.length===n&&Array.isArray(directory?.blocks),'Incomplete sample')
+ const frame={ticks:[],rows:[],listed:w.tail?.listed}
+ for(const b of pages){
+  const obs=s.observations.filter(o=>o.key===b.key)
+  const blocks=directory.blocks.filter(r=>r.key===b.key)
+  const o=obs[0],h=o?.health,d=blocks[0]
+  requireThat(obs.length===1&&blocks.length===1&&o.page===number(b)&&o.identified===true&&o.measured===true&&
+   h?.host===new URL(b.url).hostname&&h.stale===false&&h.lastAttempt===h.lastSuccess&&
+   h.condition===(o.read?'current':'empty')&&d.state==='TX'&&d.initial===false&&d.stale===false&&d.omitted===0&&
+   d.checked===h.lastAttempt&&Number.isFinite(Date.parse(d.checked))&&new Date(d.checked).toISOString()===d.checked&&
+   Array.isArray(d.rows),'Mismatched or stale page '+b.key)
+  const current=[]
+  for(const r of d.rows){
+   requireThat(Array.isArray(r)&&typeof r[6]==='string'&&(!r[6]||/^20\d\d-\d\d-\d\d$/.test(r[6])),'Invalid retention')
+   if(!r[6])current.push([r[0],r[2]])
+  }
+  requireThat(current.length===o.read,'Directory count mismatch')
+  frame.ticks.push(Math.floor((Date.parse(d.checked)-offset)/hour))
+  frame.rows.push(current)
+ }
+ const {summary}=inspect(frame)
+ requireThat(summary.count===s.pageRows&&summary.unique===s.uniqueRows&&s.read===summary.unique&&
+  summary.tail.eligible===w.tail.eligible&&equal(summary.overlap,w.overlap),'Coverage disagreement')
+ return frame
+}
+export function compareTexas(previous,frame){
+ const a=inspect(previous),b=inspect(frame)
+ requireThat(frame.ticks.every((t,i)=>t-previous.ticks[i]===8),'Need consecutive full rotations')
+ const persistent=[],changed=[],newFull=[],cleared=[]
+ for(const page of b.summary.full){
+  if(!a.summary.full.includes(page))newFull.push(page)
+  else{
+   const identities=f=>f.rows[page-1].map(pair=>JSON.stringify(pair)).sort()
+   ;(equal(identities(previous),identities(frame))?persistent:changed).push(page)
+  }
+ }
+ for(const page of a.summary.full)if(!b.summary.full.includes(page))cleared.push(page)
+ let appeared=0,absent=0,relocated=0,changedMembership=0
+ for(const [id,now] of b.locations){
+  const old=a.locations.get(id)
+  if(!old)appeared++
+  else if(!old.some(page=>now.includes(page)))relocated++
+  else if(!equal(old,now))changedMembership++
+ }
+ for(const id of a.locations.keys())if(!b.locations.has(id))absent++
+ return {persistent,changed,newFull,cleared,appeared,absent,relocated,changedMembership,
+  tailDelta:{listed:frame.listed-previous.listed,eligible:b.summary.tail.eligible-a.summary.tail.eligible}}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const read=p=>JSON.parse(readFileSync(p,'utf8'))
+ const [coverage,directory,prior]=process.argv.slice(2)
+ const frame=texasFrame(read(coverage),read(directory))
+ const delta=prior?compareTexas(read(prior).frame,frame):undefined
+ console.log(JSON.stringify({frame,summary:inspect(frame).summary,delta}))
+}
