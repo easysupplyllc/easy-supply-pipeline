@@ -62,6 +62,7 @@ function scope(keys,sources){
   if(r?.health?.stale&&!conditions.includes('stale'))conditions.push('stale')
   return {key,status,checked:r?.checked,limited:!!r?.limited,error:r?.error,conditions,
    empty:status==='current'&&r?.read===0,
+   ...(key==='iwcol'?{sharedOffice:'Lincoln / Lancaster County',verifyBuyer:true}:{}),
    ...(key==='nyscr'?{packetAccess:'login'}:{})}
  })
  const live=feeds.filter(f=>f.status==='current')

@@ -749,6 +749,40 @@
    "shard": 23,
    "read": 4,
    "items": []
+  },
+  {
+   "key": "iwcol",
+   "name": "Lincoln / Lancaster County, NE · shared bid portal",
+   "state": "NE",
+   "fips": "31109",
+   "url": "https://col.ionwave.net/SourcingEvents.aspx?SourceType=1",
+   "referral": "https://www.lincoln.ne.gov/City/Departments/Finance/Purchasing",
+   "checked": "2026-12-20T22:27:08.021Z",
+   "limited": true,
+   "format": "ion",
+   "slot": 2,
+   "shard": 23,
+   "sourceHash": "7fd454cdf1da9ef00bc753772739879f9cb43dfa619f285239ae5c896762dfa1",
+   "referralHash": "81a7ec8fbbb6fbdca6b448c4d87f96d085e24b04d550791ed0bb56a1e9d633bc",
+   "read": 15,
+   "items": []
+  },
+  {
+   "key": "iwbocomobids",
+   "name": "Boone County, MO · public bid portal",
+   "state": "MO",
+   "fips": "29019",
+   "url": "https://bocomobids.ionwave.net/SourcingEvents.aspx?SourceType=1",
+   "referral": "https://www.boonemo.gov/purchasing/",
+   "checked": "2026-12-20T22:27:21.337Z",
+   "limited": true,
+   "format": "ion",
+   "slot": 3,
+   "shard": 23,
+   "sourceHash": "14641c84b6215221a4ff8c4b0a1242373da37ef1dd968a97c35997c35f2365cb",
+   "referralHash": "c8672e6a601491d7c5b1bf9cfeefa6e34d2ddb936cc12c107431f5103a794226",
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -2000,6 +2034,197 @@
      ""
     ]
    ],
+   "omitted": 0
+  },
+  "iwcol": {
+   "checked": "2026-12-20T22:27:08.021Z",
+   "rows": [
+    [
+     "26-215",
+     "Cornhusker Garage Replacement Ramp and Stairs",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2026-12-22",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17819&SourceType=1",
+     0,
+     "",
+     "2026-12-08",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "26-232",
+     "Articulating Boom Lift - StarTran",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2026-12-22",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17796&SourceType=1",
+     0,
+     "",
+     "2026-12-01",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "26-197",
+     "Lincoln Transportation and Utilities and Parks and Recreation Asset Management Software",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2026-12-23",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17812&SourceType=1",
+     0,
+     "",
+     "2026-11-20",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "26-233",
+     "The Woodlands at Yankee Hill &#8211; 48th Addition - Water Main Project No. 705422 (LTU - Eng. Services)",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2026-12-23",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17798&SourceType=1",
+     0,
+     "",
+     "2026-12-04",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "26-234",
+     "2027 Turf Fertilizer and Chemicals",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2026-12-30",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17822&SourceType=1",
+     0,
+     "",
+     "2026-12-14",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "26-235",
+     "South Street Sewer Repair Project 705077",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2026-12-30",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17807&SourceType=1",
+     0,
+     "",
+     "2026-12-11",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "27-018",
+     "Trench Drain Replacement Projects 3810 South Street and 3200 Baldwin Avenue (LTU - Eng. Services)",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2027-01-06",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17821&SourceType=1",
+     0,
+     "",
+     "2026-12-04",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "27-025",
+     "Water Main Replacement W. Seward Avenue, NW 48th to NW 42nd Project No. 705095 (LTU - Eng. Services)",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2027-01-06",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17800&SourceType=1",
+     0,
+     "",
+     "2026-12-11",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "26-229",
+     "Satellite Lift Station Emergency Generator Improvements",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2027-01-15",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17806&SourceType=1",
+     0,
+     "",
+     "2026-12-09",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "24-098",
+     "Master Agreement for General Construction Services",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2027-05-29",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17624&SourceType=1",
+     0,
+     "",
+     "2024-05-15",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "25-126",
+     "Master Agreement - Right-of-Way Pruning of Street Trees",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2027-06-11",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17216&SourceType=1",
+     0,
+     "",
+     "2025-06-13",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "25-143",
+     "Master Agreement for Hydro Excavation, Grease & Debris Removal and Pumping Services",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2027-07-22",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17477&SourceType=1",
+     0,
+     "",
+     "2025-07-21",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "25-028",
+     "Security and Surveillance Installation, Maintenance, Service and Repair",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2027-07-30",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17682&SourceType=1",
+     0,
+     "",
+     "2025-06-04",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "26-184",
+     "Master Agreement - Tree Pruning, and Removal Services",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2027-09-30",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=17760&SourceType=1",
+     0,
+     "",
+     "2026-10-26",
+     "02:00:00 PM (CT)",
+     "NE"
+    ],
+    [
+     "24-156",
+     "Master Agreement - Temporary Traffic Control Services",
+     "Lincoln / Lancaster County, NE · shared bid portal",
+     "2027-10-15",
+     "https://col.ionwave.net/PublicDetail.aspx?bidID=16876&SourceType=1",
+     0,
+     "",
+     "2024-09-17",
+     "02:00:00 PM (CT)",
+     "NE"
+    ]
+   ],
+   "omitted": 0
+  },
+  "iwbocomobids": {
+   "checked": "2026-12-20T22:27:21.337Z",
+   "rows": [],
    "omitted": 0
   }
  }
