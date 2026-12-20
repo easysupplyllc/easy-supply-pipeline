@@ -496,6 +496,38 @@
    "shard": 23,
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county55027",
+   "name": "Dodge County, WI",
+   "state": "WI",
+   "url": "https://www.co.dodge.wi.gov/businesses/doing-business/rfp",
+   "referral": "https://www.co.dodge.wi.gov/businesses/doing-business/purchasing-division",
+   "format": "dodge",
+   "limited": true,
+   "checked": "2026-12-20T15:28:18.244Z",
+   "fips": "55027",
+   "sourceHash": "dea32dc0f4f109ecc49dac6c74180a18bfd1ddc7a4420ade8bda1bc4833de1c4",
+   "slot": 2,
+   "shard": 25,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county48415",
+   "name": "Scurry County, TX",
+   "state": "TX",
+   "url": "https://www.co.scurry.tx.us/page/CountyBids",
+   "referral": "https://www.co.scurry.tx.us/",
+   "format": "scurry",
+   "limited": true,
+   "checked": "2026-12-20T15:28:45.411Z",
+   "fips": "48415",
+   "sourceHash": "c8cfb68bfea3d3c5d1cde61cbcc6e2b0828c3ddd66606583ca9641eccef3a483",
+   "slot": 3,
+   "shard": 25,
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -1372,6 +1404,73 @@
   "county13045": {
    "checked": "2026-12-20T14:31:04.820Z",
    "rows": [],
+   "omitted": 0
+  },
+  "county55027": {
+   "checked": "2026-12-20T15:28:18.244Z",
+   "rows": [
+    [
+     "#80 26-05",
+     "RFP #80 26-05 - Architectural Design and Engineering Services",
+     "Dodge County, WI",
+     "2027-01-07",
+     "https://www.co.dodge.wi.gov/p-clone/~board/rfp/post/rfp-80-26-05-architectural-design-and-engineering-services",
+     0,
+     "",
+     "2026-12-08",
+     "11:00 am"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county48415": {
+   "checked": "2026-12-20T15:28:45.411Z",
+   "rows": [
+    [
+     "Scurry 2027 AD FOR SEALCOATING GRAVEL",
+     "SEALCOATING GRAVEL",
+     "Scurry County, TX",
+     "2027-01-26",
+     "https://www.co.scurry.tx.us/page/CountyBids",
+     0,
+     "",
+     "",
+     "10:00 AM"
+    ],
+    [
+     "Scurry 2027 AD FOR SEALCOATING ASPHALT",
+     "SEALCOATING ASPHALT",
+     "Scurry County, TX",
+     "2027-01-26",
+     "https://www.co.scurry.tx.us/page/CountyBids",
+     0,
+     "",
+     "",
+     "10:00 AM"
+    ],
+    [
+     "Scurry 2027 AD FOR FUEL OIL and GREASE",
+     "FUEL AND BULK OIL",
+     "Scurry County, TX",
+     "2027-01-26",
+     "https://www.co.scurry.tx.us/page/CountyBids",
+     0,
+     "",
+     "",
+     "10:00 AM"
+    ],
+    [
+     "Scurry 2027 AD BID FOR HAULING OF ROAD MATERIALS",
+     "HAULING OF ROAD MATERIALS",
+     "Scurry County, TX",
+     "2027-01-26",
+     "https://www.co.scurry.tx.us/page/CountyBids",
+     0,
+     "",
+     "",
+     "10:00 AM"
+    ]
+   ],
    "omitted": 0
   }
  }

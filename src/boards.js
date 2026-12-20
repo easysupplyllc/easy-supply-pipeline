@@ -1,3 +1,4 @@
+import {countyPosts} from './county-posts.js'
 import {monroe} from './monroe.js'
 import {secondaryKey,supplement} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
@@ -67,6 +68,7 @@ export function parseBoard(b,html,all=false,log){
   if(all||groups.length)rows.set(b.format==='civic'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
+ else if(['dodge','scurry'].includes(b.format))countyPosts(b,html,add)
  else if(b.format==='monroe')monroe(b,html,add)
  else if(['erie','mobile'].includes(b.format))countyTable(b,html,add)
  else if(b.format==='vt'){
@@ -201,7 +203,7 @@ export function parseBoard(b,html,all=false,log){
   }
   if(!count)throw Error('layout')
  }
- if(!count&&!['civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ if(!count&&!['dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed,pageLinks:pageLinks(html)}:{})}
 }
