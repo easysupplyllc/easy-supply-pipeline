@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from copy import deepcopy
+from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
 
@@ -35,11 +36,17 @@ class Clauses(unittest.TestCase):
         rows=[dict(binding,id=str(i),scope=s,subject=entities.get(s),source='notice',sha256=h,page=i,
                    excerpt='Synthetic clause for '+s,reviewed=True,basis='Private evidence',
                    status='not applicable' if s=='approvals' else 'supported') for i,s in enumerate(clauses.scopes,1)]
-        self.request=dict(binding,event=base['event'],key=base['key'],inventoryChecked=True,clauses=rows,
+        facts=dict(event=base['event'],revision=matrix['revision'],verified=True,method='portal',rule='by',
+                   kind='response deadline',local='2027-03-15T11:00:00',zone='America/New_York',
+                   utc='2027-03-15T15:00:00Z',destinationEvidence='Private instructions',
+                   deadlineEvidence='Private closing clause',timezoneEvidence='Private zone clause')
+        for row in rows:
+            if row['scope'] in ('deadline','route'):row['response']=deepcopy(facts)
+        self.request=dict(binding,response=facts,event=base['event'],key=base['key'],inventoryChecked=True,clauses=rows,
                           reviewedSources=dict(notice=dict(sha256=h,pages=len(rows),visual=True,fullText=True)))
 
     def run_check(self,request=None):
-        return clauses.check(self.folder,request or self.request)
+        return clauses.check(self.folder,request or self.request,datetime(2026,12,20,tzinfo=timezone.utc))
 
     def test_all_scopes_private_and_digest_bound(self):
         result=self.run_check()
@@ -89,7 +96,10 @@ class Clauses(unittest.TestCase):
         self.assertIn('stale clause inventory',self.run_check()['blockers'])
         q=self.request
         q['revision']=revisions.matrix(self.folder,issuer)['revision']
-        for c in q['clauses']:c['revision']=q['revision']
+        q['response']['revision']=q['revision']
+        for c in q['clauses']:
+            c['revision']=q['revision']
+            if 'response' in c:c['response']['revision']=q['revision']
         q['reviewedSources']['form']=dict(sha256=h,visual=True,fullText=True,**review)
         row=q['clauses'][0]
         row.pop('page')
@@ -143,3 +153,26 @@ class Clauses(unittest.TestCase):
             q=deepcopy(self.request)
             q['clauses'][0].update(change)
             self.assertIn('bidder',self.run_check(q)['missing'])
+
+    def test_response_instant_and_channel_require_matching_reviewed_terms(self):
+        req=self.request
+        result=self.run_check()
+        self.assertEqual(result['responseUTC'],'2027-03-15T15:00:00Z')
+        for edit in [dict(zone='EST'),dict(zone='America/Chicago'),dict(zone='America/Unknown'),
+                     dict(zone='../bad'),dict(timezoneEvidence=''),dict(method='unknown'),
+                     dict(destinationEvidence=''),dict(kind='opening'),dict(verified=False),
+                     dict(local='2027-03-14T02:30:00',utc='2027-03-14T07:30:00Z'),
+                     dict(local='2027-11-07T01:30:00',utc='2027-11-07T05:30:00Z'),
+                     dict(local='2027-03-15'),dict(utc='2027-03-15T16:00:00Z')]:
+            q=deepcopy(req)
+            q['response'].update(edit)
+            for c in q['clauses']:
+                if 'response' in c:c['response'].update(edit)
+            self.assertIn('verify response route and deadline',self.run_check(q)['blockers'])
+        due=datetime(2027,3,15,15,tzinfo=timezone.utc)
+        self.assertIn('deadline',clauses.check(self.folder,req,due)['missing'])
+        req['clauses'][-1]['response']['method']='email'
+        self.assertIn('route',self.run_check()['missing'])
+        req['response']['method']=req['clauses'][-2]['response']['method']='email'
+        self.assertFalse(self.run_check()['blockers'])
+        self.assertNotEqual(self.run_check()['digest'],result['digest'])

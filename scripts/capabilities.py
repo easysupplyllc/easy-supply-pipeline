@@ -1,0 +1,120 @@
+"""Private evidence reuse only. python scripts/capabilities.py EVENT_FOLDER PRIVATE_STORE < request.json
+
+Use clauses.py inputs in request.clauses. Each supported bidder, partner, SKU
+and manufacturer clause needs one explicit binding. The private store holds
+records.json and evidence/<sha256>. Records can support more than one event
+only with explicit permission for each. Never signs, releases or sends files.
+"""
+import json
+import os
+import stat
+import sys
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+
+import clauses
+from revisions import valid_hash
+
+
+def read(path):
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError()
+    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as stream:
+        data=stream.read(12000001)
+    if not data or len(data)>12000000:
+        raise ValueError()
+    return data
+
+
+def instant(value):
+    t=datetime.strptime(value,'%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+    if t.strftime('%Y-%m-%dT%H:%M:%SZ')!=value:
+        raise ValueError()
+    return t
+
+
+def match(record,binding,row,q,now,due):
+    role=binding['role']
+    scope=row['scope']
+    entities=q['entities']
+    allowed={'bidder':('bidder',),'partner':('partner',),'manufacturer':('manufacturer',),
+             'sku':('bidder','partner','manufacturer')}
+    if (role not in allowed[scope] or not clauses.text(entities[role]) or
+            binding['entity']!=entities[role] or record['entity']!=entities[role] or
+            record['role']!=role or record['sku']!=entities['sku'] or
+            record['manufacturer']!=entities['manufacturer'] or
+            binding['verified'] is not True or binding['revision']!=q['revision'] or
+            not clauses.text(binding['requirement']) or binding['requirement']!=record['requirement'] or
+            binding['clauseDigest']!=sha256(json.dumps(row,sort_keys=True).encode()).hexdigest()):
+        return False
+    if binding['bidderOnly'] is True:
+        if role!='bidder':
+            return False
+    elif binding['bidderOnly'] is not False or not clauses.text(binding.get('permissionEvidence')):
+        return False
+    required=instant(binding['requiredThrough'])
+    if not (due<=required<=instant(record['expires']) and
+            instant(record['effective'])<=now and instant(record['authenticatedAt'])<=now and
+            record['authenticated'] is True and record['revoked'] is False and
+            clauses.text(record['origin']) and clauses.text(record['authenticationEvidence'])):
+        return False
+    permission=dict(event=q['event'],bidder=entities['bidder'],path=q['path'],use='private review')
+    return (permission in record['permissions'] and clauses.text(record['permissionEvidence']) and
+            valid_hash(record['sha256']) and record['sha256']==binding['sha256'])
+
+
+def evaluate(folder,store,request,now):
+    q=request['clauses']
+    report=clauses.check(folder,q,now)
+    result=dict(reviewRequired=True,blockers=report['blockers'][:],matched=0)
+    if result['blockers']:
+        return result
+    if not all(stat.S_ISDIR(p.lstat().st_mode) for p in (store,store/'evidence')):
+        raise ValueError()
+    raw=read(store/'records.json')
+    records=json.loads(raw)
+    if not isinstance(records,list) or len(records)>5000:
+        raise ValueError()
+    by_id={r['id']:r for r in records}
+    bindings=request['bindings']
+    rows={c['id']:c for c in q['clauses'] if c['scope'] in clauses.parties and c['status']=='supported'}
+    if (len(by_id)!=len(records) or len(bindings)!=len(rows) or
+            {b['clause'] for b in bindings}!=set(rows) or not rows):
+        raise ValueError()
+    due=instant(report['responseUTC'])
+    hashes=set()
+    used=[]
+    for b in bindings:
+        record=by_id[b['record']]
+        if not clauses.text(record['id']) or not match(record,b,rows[b['clause']],q,now,due):
+            result['blockers'].append('verify capability terms')
+            continue
+        h=record['sha256']
+        if h not in hashes:
+            if len(hashes)>=64 or sha256(read(store/'evidence'/h)).hexdigest()!=h:
+                raise ValueError()
+            hashes.add(h)
+        used.append(record)
+        result['matched']+=1
+    if result['blockers']:
+        result['blockers']=sorted(set(result['blockers']))
+        return result
+    if (read(store/'records.json')!=raw or any(sha256(read(store/'evidence'/h)).hexdigest()!=h for h in hashes)
+            or clauses.check(folder,q,now)!=report):
+        raise ValueError()
+    result['digest']=sha256(json.dumps([report['digest'],bindings,used],sort_keys=True,allow_nan=False).encode()).hexdigest()
+    return result
+
+
+def check(folder,store,request,now=None):
+    try:
+        return evaluate(folder,store,request,now or datetime.now(timezone.utc))
+    except Exception:
+        return dict(reviewRequired=True,blockers=['verify private records'],matched=0)
+
+
+if __name__=='__main__':
+    result=check(Path(sys.argv[1]),Path(sys.argv[2]),json.load(sys.stdin))
+    print(json.dumps(result))
+    sys.exit(bool(result['blockers']))

@@ -6,6 +6,9 @@ Word table cells. Scan-only pages require separate review. See test_clauses.py.
 """
 import json
 import sys
+import re
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -25,7 +28,40 @@ def normalized(value):
     return ' '.join(value.split())
 
 
-def check(folder,request):
+def response_cutoff(request,issuer,manifest,now):
+    """Only an explicit reviewed response deadline, separate from openings or sample dates.
+    Each route/deadline row must use the same verified facts. No inferred timezone.
+    """
+    facts=request.get('response')
+    if (not isinstance(facts,dict) or facts.get('verified') is not True or
+            facts.get('revision')!=request['revision'] or facts.get('event')!=request['event'] or
+            facts.get('kind')!='response deadline' or facts.get('method') not in ('portal','email','physical') or
+            facts.get('rule') not in ('before','by') or not text(facts.get('destinationEvidence')) or
+            not text(facts.get('timezoneEvidence')) or not text(facts.get('deadlineEvidence')) or
+            ('deadlineEvidence' in issuer and facts['deadlineEvidence']!=issuer['deadlineEvidence'])):
+        raise ValueError()
+    zone=facts['zone']
+    if not re.fullmatch(r'(?:America|Pacific)/[A-Za-z_]+(?:/[A-Za-z_]+)?|UTC',zone):
+        raise ValueError()
+    tz=ZoneInfo(zone)
+    stamp=facts['local']
+    local=datetime.fromisoformat(stamp)
+    if local.tzinfo or local.isoformat(timespec='seconds')!=stamp:
+        raise ValueError()
+    possibilities=set()
+    for fold in (0,1):
+        instant=local.replace(tzinfo=tz,fold=fold).astimezone(timezone.utc)
+        if instant.astimezone(tz).replace(tzinfo=None)==local:
+            possibilities.add(instant)
+    # Zero matches is a spring gap. Two matches is an unresolved fall fold.
+    due,=possibilities
+    if (due.strftime('%Y-%m-%dT%H:%M:%SZ')!=facts['utc'] or now>=due or
+            ('civicClose' in manifest and datetime.strptime(manifest['civicClose'],'%m/%d/%Y %I:%M %p')!=local)):
+        raise ValueError()
+    return facts['utc']
+
+
+def check(folder,request,now=None):
     issuer=json.loads((folder/'issuer.json').read_bytes())
     current=revisions.matrix(folder,issuer)
     result={k:current[k] for k in ('event','key','revision')}
@@ -55,6 +91,10 @@ def check(folder,request):
     pages={}
     office={}
     manifest=json.loads((folder/'manifest.json').read_bytes())
+    try:
+        result['responseUTC']=response_cutoff(request,issuer,manifest,now or datetime.now(timezone.utc))
+    except (TypeError,ValueError,KeyError,OverflowError,AttributeError):
+        issues.append('verify response route and deadline')
     filenames={d['sha256']:d['file'] for d in manifest['documents']}
     reviewed=request.get('reviewedSources')
     if (request.get('inventoryChecked') is not True or not isinstance(reviewed,dict)
@@ -117,6 +157,8 @@ def check(folder,request):
             reason='verify required party'
         elif scope in ('deadline','route','bidder','sku') and c.get('status')!='supported':
             reason='resolve mandatory scope'
+        elif scope in ('route','deadline') and (not result.get('responseUTC') or c.get('response')!=request['response']):
+            reason='reconcile response terms'
         elif scope=='approvals' and c.get('status')!='not applicable':
             reason='human approval required'
         elif c.get('status') not in ('supported','not applicable') or not text(c.get('basis')):
