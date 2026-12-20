@@ -58,6 +58,21 @@ function check(c,option){
     e.route!==route||e.path!==plan.path)return 'verify evidence'
  if(!instant(e.validUntil)||e.validUntil<c.deadline||!valid(e.bidderEvidence)||
     e.bidder!==c.bidder||e.bidderEligible!==true||e.skuEligible!==true||!valid(e.skuEvidence))return 'verify eligibility'
+ // With separate originals, quoteHash pins the allocation document.
+ // Each lot has a distinct, independently reviewed source. A supplier
+ // cannot silently become a second qualifying partner or a credit line.
+ if(q.separateQuotes){
+  if(!Array.isArray(q.lots)||!plan.cashFlow)return 'verify lot sources'
+  for(const lot of q.lots){
+   const a=lot?.source
+   if(!a||a.hash===e.quoteHash||a.hash===plan.cashFlow.facility?.hash||
+      a.route!==route||a.path!==plan.path||a.bidder!==c.bidder||a.lineId!==c.lineId||
+      a.event!==c.matrix.event||a.key!==c.matrix.key||a.sku!==line.sku||
+      a.destination!==line.destination||a.buyerPack!==line.buyerPack||a.buyerUom!==line.buyerUom||
+      a.partner!==e.partner||a.interchangeable!==true||!valid(a.interchangeabilityEvidence))
+    return 'verify lot sources'
+  }
+ }
  if(plan.cashFlow?.facility&&plan.cashFlow.facility.borrower!==c.bidder)return 'verify borrower'
  if(plan.path==='partner'&&(!valid(e.partner)||e.partner===c.bidder||!valid(e.partnerEvidence)||
     e.partnerEligible!==true||e.partnerAllowed!==true||!c.matrix.controls.includes(e.permissionSource)))return 'verify partner'
@@ -118,7 +133,9 @@ export function compareLocal(folder,input){
   try{
    const option=alternatives[row.index]
    const proofs=[option.evidence.quoteHash]
-   const facility=option.scenario.plan.cashFlow?.facility
+   const {line,route,plan}=option.scenario
+   if(line[route].separateQuotes)for(const lot of line[route].lots)proofs.push(lot.source.hash)
+   const facility=plan.cashFlow?.facility
    if(facility)proofs.push(facility.hash)
    if(lstatSync(dir).isDirectory()&&proofs.every(expected=>hash(expected)&&
       createHash('sha256').update(localBytes(join(dir,expected))).digest('hex')===expected))return true

@@ -187,6 +187,17 @@ test('private review binds recomputed issuer, cached originals and each alternat
  assert.equal(cash().modeled.length,1)
  write('quotes/'+sha('terms'),'substituted')
  assert.equal(cash().modeled.length,0)
+ const multiple=JSON.parse(JSON.stringify(separatelySourced()).replaceAll(revision,matrix.revision))
+ multiple.evidence.quoteHash=sha('allocation')
+ const localLots=()=>compareLocal(folder,{context:capital,alternatives:[reviewed(multiple,capital)]})
+ write('quotes/'+sha('allocation'),'allocation')
+ for(const name of ['original 0','original 1']){
+  assert.equal(localLots().modeled.length,0)
+  write('quotes/'+sha(name),name)
+ }
+ assert.equal(localLots().modeled.length,1)
+ write('quotes/'+sha('original 0'),'substituted')
+ assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write(partner,'changed')
  const changed=run()
  assert.deepEqual(changed.modeled.map(x=>x.index),[0])
@@ -375,4 +386,39 @@ test('only available draws offset cash, repay in full and count interest without
   change(flow.facility,flow.outcomes[1])
   assert.equal(cashReview(a).modeled.length,0)
  }
+})
+
+function separatelySourced(){
+ const o=splitLots(),q=o.scenario.line.domestic
+ q.separateQuotes=true
+ for(const [i,lot] of q.lots.entries()){
+  const {sku,destination,buyerPack,buyerUom,release}=lot.quote
+  lot.source={lot:lot.id,order:lot.order,release,quote:lot.quote.evidence,supplier:'Supplier '+i,
+   hash:createHash('sha256').update('original '+i).digest('hex'),eligible:true,verified:true,
+   eligibility:'vendor reviewed',event,key,revision,lineId:'L1',bidder:context.bidder,
+   sku,destination,buyerPack,buyerUom,route:'domestic',path:'direct',interchangeable:true,
+   interchangeabilityEvidence:'reviewed spec and buyer permission'}
+ }
+ return o
+}
+test('separate quote originals pin allocation, party, SKU, route and interchangeability independently',()=>{
+ const o=separatelySourced()
+ assert.deepEqual(cashReview(o),cashReview(splitLots()))
+ assert.doesNotMatch(JSON.stringify(cashReview(o)),/Supplier|permission|hash|original/)
+ for(const change of [
+  (s,q)=>delete s.hash,(s,q)=>s.hash=q.lots[0].source.hash,s=>s.hash=o.evidence.quoteHash,
+  s=>s.lot='A',s=>s.release++,s=>s.order='2027-01-12',s=>s.quote='schedule A',
+  s=>s.verified=false,s=>s.eligible=false,s=>s.supplier='',s=>s.eligibility='',
+  s=>s.revision=key,s=>s.event=revision,s=>s.key='other',s=>s.lineId='L2',s=>s.sku='other',
+  s=>s.destination='other',s=>s.buyerPack++,s=>s.buyerUom='case change',
+  s=>s.route='import',s=>s.path='partner',s=>s.bidder='other',s=>s.partner='Factory',
+  s=>s.interchangeable=false,s=>s.interchangeabilityEvidence='',(s,q)=>delete q.separateQuotes,
+  (s,q)=>delete q.lots[0].source]){
+  const alt=separatelySourced(),q=alt.scenario.line.domestic
+  change(q.lots[1].source,q)
+  assert.equal(cashReview(alt).modeled.length,0,String(change))
+ }
+ const reviewedOption=reviewed(o,horizon)
+ o.scenario.line.domestic.lots[1].source.supplier='Other'
+ assert.equal(compareOptions([reviewedOption],horizon).unranked[0].status,'renew review')
 })

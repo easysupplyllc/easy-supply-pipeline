@@ -12,20 +12,29 @@ const checked=x=>{
  if(!Number.isSafeInteger(x))throw Error('Amount out of range')
  return x
 }
-// A single reviewed schedule can quote independent lots. Reprice each
+// One reviewed allocation can combine independent quote originals. Reprice each
 // allocation including MOQ, freight, extras and lead time. The comparable
 // belongs to the whole buyer release. Never scale it into a new reference.
 function schedule(line,q){
- if(!Array.isArray(q.lots)||q.lots.length<2||q.lots.length>24||q.independent!==true||
-    Object.keys(q).some(k=>!['lots','evidence','verified','independent','currency','sku','revision',
+ if(Object.hasOwn(q,'separateQuotes')&&q.separateQuotes!==true||!Array.isArray(q.lots)||q.lots.length<2||q.lots.length>24||q.independent!==true||
+    Object.keys(q).some(k=>!['lots','separateQuotes','evidence','verified','independent','currency','sku','revision',
      'destination','release','buyerPack','buyerUom'].includes(k)))return {status:'verify lot schedule'}
- const ids=new Set(),quotes=new Set(),lots=[]
+ const ids=new Set(),quotes=new Set(),proofs=new Set(),lots=[]
  let total=0,allocated=0,sample=0,bid=0,excess=0
  for(const lot of q.lots){
   const price=lot?.quote
   if(!id(lot?.id)||ids.has(lot.id)||!price||quotes.has(price.evidence)||'lots' in price||
      !count(price.release)||!date(lot.order)||!date(lot.stockOn)||lot.order<line.order||
      lot.stockOn<lot.order||lot.stockOn>line.requiredBy)return {status:'verify lot schedule'}
+  if(q.separateQuotes){
+   const source=lot.source
+   if(!id(source?.supplier)||!id(source.eligibility)||source.verified!==true||source.eligible!==true||
+      source.quote!==price.evidence||source.quote===q.evidence||source.lot!==lot.id||
+      source.release!==price.release||source.order!==lot.order||source.revision!==line.revision||
+      typeof source.hash!=='string'||!/^[a-f0-9]{64}$/.test(source.hash)||proofs.has(source.hash))
+    return {status:'verify lot sources'}
+   proofs.add(source.hash)
+  }else if(Object.hasOwn(lot,'source'))return {status:'verify lot sources'}
   const cost=scenario({...line,release:price.release,order:lot.order,requiredBy:lot.stockOn,reference:null},price)
   if(cost.status!=='costed')return {status:cost.status}
   ids.add(lot.id)
@@ -46,6 +55,7 @@ function scenario(line,q){
  if(!q||q.verified!==true||!id(q.evidence)||q.currency!=='USD'||
     ['sku','revision','destination','release','buyerPack','buyerUom'].some(k=>q[k]!==line[k]))return {status:'verify basis'}
  if(Object.hasOwn(q,'lots'))return schedule(line,q)
+ if(Object.hasOwn(q,'separateQuotes'))return {status:'verify lot schedule'}
  if(!date(q.expires)||q.expires<line.asOf||q.expires<line.order)return {status:'refresh price'}
  if(!count(q.pack)||!count(q.minimumPacks)||!count(q.packCents)||!id(q.packUom)||
     !count(q.maxPacks)||!Number.isSafeInteger(q.calendarDays)||q.calendarDays<0||q.calendarDays>3650)
