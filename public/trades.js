@@ -1,4 +1,4 @@
-import {noticeKey} from './notice-key.js'
+import {noticeKey,compatibleBuyer} from './notice-key.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -89,10 +89,11 @@ export function prepare(data,now=new Date()){
   const ref=byCode.get(code(id))
   // Shared portals can identify an agency by number instead of the tracker name.
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
-  const sameAgency=ref&&code(buyer)&&code(ref.agency).includes(code(buyer))
-  const p=(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||sameDeadline)?ref:null)
+  const compatible=ref&&compatibleBuyer({id,buyer,href:url,due,state},ref)
+  const sameAgency=compatible&&!secondary&&code(buyer)
+  const p=(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||compatible&&sameDeadline)?ref:null)
   if(p)linked.add(p.id)
-  const key=p?p.id:secondary&&identity?'GC|'+identity:url+'|'+id
+  const key=p?p.id:secondary&&identity?'GC|'+identity:JSON.stringify([url,id,buyer])
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    phase:p?.stage==='Canceled'?'Removed':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
  }

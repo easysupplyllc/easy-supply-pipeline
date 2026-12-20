@@ -1,6 +1,6 @@
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {noticeKey} from '../public/notice-key.js'
+import {noticeKey,listingIdentity,civicPosting} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {network} from './network.js'
@@ -50,10 +50,17 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='gc'&&primary.has(identity(s,i)))continue
    if(i.due&&i.due<day){past++;continue}
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
-   if(seen.has(id))continue
-   seen.add(id)
+   // Preserve existing receipt fingerprints. href already participates below.
+   const occurrence=s.key+'|'+listingIdentity(i)
+   if(seen.has(occurrence))continue
+   seen.add(occurrence)
    const p=recordFor(i,records)
-   const changed=(s.changes||[]).find(x=>x.revised.includes(i.id)||x.added.includes(i.id))
+   const posting=civicPosting(i.href)
+   const changed=(s.changes||[]).find(x=>{
+    if(!x.revised.includes(i.id)&&!x.added.includes(i.id))return false
+    // Older change records carry only the code. Retain those alerts conservatively.
+    return !posting||!x.postings||x.postings.some(([code,n])=>code===i.id&&n===posting.split('=')[1])
+   })
    if(p){
     known++
     if(!live.includes(p)||(!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue

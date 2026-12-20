@@ -1,5 +1,5 @@
 // Keep missing listings separate from live offers. Never interpret disappearance as a cancellation.
-const identity=i=>JSON.stringify([i.event||i.id,i.buyer])
+import {listingIdentity as identity} from '../public/notice-key.js'
 export function retain(old,prior,current,at){
  const rows=new Map(),today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
  for(const i of old?.items||[])rows.set(identity(i),i)

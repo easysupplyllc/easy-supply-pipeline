@@ -1,4 +1,5 @@
 // Triage only. Source listings are never admission to the pipeline.
+import {listingIdentity as noticeKey,compatibleBuyer,civicPosting} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -20,20 +21,25 @@ export const recordFor=(i,records)=>{
   if(/\.(?:pdf|xlsx?|docx?)$/i.test(url.pathname)||/[?&](?:bidID|docId|eventId|a)=/i.test(url.search)||/\/(?:opportunities|Bid_Record|Details)\/\d+/i.test(url.pathname))return canonical(byLink[0])
  }
  if(code.length<4)return
- const same=[...new Set(records.filter(p=>tidy(p.code)===code).map(canonical))]
+ const same=[...new Set(records.filter(p=>tidy(p.code)===code&&compatibleBuyer(i,p)).map(canonical))]
  if(same.length===1)return same[0]
 }
-const noticeKey=i=>[i.event||i.id,i.buyer].join('|')
 export function noticeChanges(before,after){
  const map=list=>new Map(list.filter(i=>i.kind==='Solicitation').map(i=>[noticeKey(i),i]))
  const old=map(before),next=map(after)
- const added=[],revised=[],removed=[]
+ const added=[],revised=[],removed=[],postings=[]
+ function flag(list,row){
+  if(list.length>=50)return
+  list.push(row.id)
+  const href=civicPosting(row.href)
+  if(href)postings.push([row.id,href.split('=')[1]])
+ }
  for(const [k,row] of next){
-  if(!old.has(k))added.push(row.id)
-  else if(['due','posted','label','href','rev'].some(x=>old.get(k)[x]!==row[x]))revised.push(row.id)
+  if(!old.has(k))flag(added,row)
+  else if(['due','posted','label','href','rev','close'].some(x=>old.get(k)[x]!==row[x]))flag(revised,row)
  }
  for(const [k,row] of old)if(!next.has(k))removed.push(row.id)
- return {added:added.slice(0,50),revised:revised.slice(0,50),removed:removed.slice(0,50)}
+ return {added,revised,removed:removed.slice(0,50),...(postings.length?{postings}:{})}
 }
 export function review(sources,records,now,today,horizon,choices){
  const queue=[],known=[],expiry=[],buyers=new Map(),events=new Set(),updates=[]
