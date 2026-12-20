@@ -66,6 +66,7 @@ function assess({line,route,plan}){
     !['pursuitMinutes','fulfillmentMinutes','returnLossCents','availableCents'].every(k=>valid(plan[k]))||
     !plan.pursuitMinutes)return {status:'verify assumptions'}
  if(Object.hasOwn(plan,'cashFlow'))return releaseCash({line,plan,basis})
+ if(basis.lots)return {status:'verify cash schedule'}
  const gross=BigInt(basis.planningGrossCents)-BigInt(plan.returnLossCents)
  const cost=BigInt(basis.sampleCents)+BigInt(basis.bidCents)
  const outlay=BigInt(basis.firstReleaseOutlayCents)+BigInt(plan.returnLossCents)

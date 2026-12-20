@@ -177,6 +177,16 @@ test('private review binds recomputed issuer, cached originals and each alternat
  const partner='quotes/'+sha('partner')
  write(partner,'partner')
  assert.equal(run().modeled.length,2)
+ const f=JSON.parse(JSON.stringify(financed()).replaceAll(revision,matrix.revision))
+ f.evidence.quoteHash=sha('direct')
+ f.scenario.plan.cashFlow.facility.hash=sha('terms')
+ const capital={...horizon,matrix}
+ const cash=()=>compareLocal(folder,{context:capital,alternatives:[reviewed(f,capital)]})
+ assert.equal(cash().modeled.length,0)
+ write('quotes/'+sha('terms'),'terms')
+ assert.equal(cash().modeled.length,1)
+ write('quotes/'+sha('terms'),'substituted')
+ assert.equal(cash().modeled.length,0)
  write(partner,'changed')
  const changed=run()
  assert.deepEqual(changed.modeled.map(x=>x.index),[0])
@@ -293,4 +303,76 @@ test('comparison cannot mix different horizons, probability bases or orders befo
  assert.equal(cashReview(o).unranked[0].status,'verify cash horizon')
  const c={...horizon,deadline:'2027-01-02T00:00:00Z'}
  assert.equal(compareOptions([reviewed(phased(),c)],c).unranked[0].status,'verify cash horizon')
+})
+
+function splitLots(){
+ const o=phased(),{line,plan}=o.scenario,f=plan.cashFlow,q=line.domestic
+ const lot=(id,order,stockOn,packCents,pack,freight)=>({id,order,stockOn,
+  quote:{...q,evidence:'schedule '+id,release:50,expires:order,pack,packCents,costedPacks:20,
+   costs:{...q.costs,freight:cost(freight),delivery:cost(0),sample:cost(id==='A'?500:0),bid:cost(id==='A'?1000:0)}}})
+ line.domestic={...basis,revision,independent:true,currency:'USD',evidence:plan.quote,
+  lots:[lot('A','2027-01-01','2027-01-05',500,61,0),lot('B','2027-01-10','2027-01-14',530,60,400)]}
+ delete f.stockOn
+ for(const [i,w] of f.outcomes.entries()){
+  delete w.purchase
+  w.purchases=[[],['A','B'],['A']][i]
+  w.payments=w.payments.slice(0,w.purchases.length).map((p,j)=>({...p,lot:w.purchases[j]}))
+ }
+ return o
+}
+test('independent lot terms reconcile per purchase, charge pursuit once and carry excess until horizon',()=>{
+ const o=splitLots(),[x]=cashReview(o).modeled
+ const [loss,win,partial]=x.outcomes
+ assert.equal(loss.netCents,-1500)
+ assert.equal(win.netCents,19300)
+ assert.equal(win.remainingEach,20)
+ assert.equal(win.inventoryEachDays,20*30+1200)
+ assert.equal(partial.remainingEach,20)
+ assert.equal(partial.netCents,-11800)
+ assert.equal(x.expectedNetCents,5790)
+ assert.equal(x.cashAtRiskCents,12700)
+ assert.doesNotMatch(JSON.stringify(x),/schedule A|Depot A|synthetic/)
+ for(const change of [
+  (a,b,w)=>w.payments[1].lot='A',(a,b,w)=>w.releases[1].on='2027-01-13',
+  (a,b,w)=>w.purchases.push('A'),(a,b,w)=>w.payments[1].on='2027-01-09',
+  (a,b)=>b.quote.expires='2027-01-09',(a,b)=>b.quote.calendarDays=5,
+  (a,b)=>b.quote.sku='other',(a,b)=>b.quote.release=49,(a,b)=>b.quote.minimumPacks=21,
+  (a,b)=>b.quote.costs.freight=cost(0),(a,b)=>b.quote.evidence=a.quote.evidence,
+  (a,b)=>b.quote.buyerPack=23,(a,b)=>b.id=a.id]){
+  const alt=splitLots(),s=alt.scenario
+  change(...s.line.domestic.lots,s.plan.cashFlow.outcomes[1])
+  assert.equal(cashReview(alt).modeled.length,0)
+ }
+})
+function financed(){
+ const o=splitLots(),p=o.scenario.plan,f=p.cashFlow
+ const proof={verified:true,evidence:'private facility terms'}
+ f.facility={...proof,borrower:context.bidder,eligible:true,hash:'6'.repeat(64),path:p.path,route:p.route,
+  revision,quote:p.quote,terms:'USD simple bullet per draw ceiling',limitCents:10000,annualBps:1000,dayBasis:365,
+  from:'2026-12-30',lastDraw:'2027-01-15',due:'2027-02-03'}
+ for(const x of f.outcomes)x.draws=[]
+ const win=f.outcomes[1]
+ win.draws=[{...proof,id:'d1',on:'2026-12-31',cents:6000},{...proof,id:'d2',on:'2027-01-12',cents:4000}]
+ // 34 and 22 days, rounded up independently to 56 and 25 cents.
+ win.financeCents+=81
+ return o
+}
+test('only available draws offset cash, repay in full and count interest without inflating proceeds',()=>{
+ const o=financed(),[x]=cashReview(o).modeled,w=x.outcomes[1]
+ assert.equal(w.netCents,19300-81)
+ assert.equal(w.interestCents,81)
+ assert.equal(w.drawnCents,10000)
+ assert.equal(w.peakCents,5700)
+ assert.equal(w.timeline.at(-1).principalCents,0)
+ assert.equal(w.timeline.find(t=>t.on==='2027-02-03').outCents,10181)
+ assert.equal(w.collectedCents,42100)
+ assert.doesNotMatch(JSON.stringify(x),/facility terms|Bidder/)
+ for(const change of [(f,w)=>w.draws[0].verified=false,(f,w)=>w.draws[1].id='d1',
+  (f,w)=>w.financeCents--,f=>f.limitCents--,f=>f.eligible=false,f=>f.borrower='Factory',
+  f=>f.lastDraw='2027-01-10',f=>f.from='2027-01-01',f=>f.due='2027-02-05',
+  f=>f.terms='revolving',f=>f.quote='new',f=>f.path='partner',f=>f.hash=null]){
+  const a=financed(),flow=a.scenario.plan.cashFlow
+  change(flow.facility,flow.outcomes[1])
+  assert.equal(cashReview(a).modeled.length,0)
+ }
 })

@@ -58,6 +58,7 @@ function check(c,option){
     e.route!==route||e.path!==plan.path)return 'verify evidence'
  if(!instant(e.validUntil)||e.validUntil<c.deadline||!valid(e.bidderEvidence)||
     e.bidder!==c.bidder||e.bidderEligible!==true||e.skuEligible!==true||!valid(e.skuEvidence))return 'verify eligibility'
+ if(plan.cashFlow?.facility&&plan.cashFlow.facility.borrower!==c.bidder)return 'verify borrower'
  if(plan.path==='partner'&&(!valid(e.partner)||e.partner===c.bidder||!valid(e.partnerEvidence)||
     e.partnerEligible!==true||e.partnerAllowed!==true||!c.matrix.controls.includes(e.permissionSource)))return 'verify partner'
  if(plan.path==='direct'&&e.partner!=null)return 'verify direct path'
@@ -115,9 +116,12 @@ export function compareLocal(folder,input){
  const dir=join(folder,'quotes')
  result.modeled=result.modeled.filter(row=>{
   try{
-   const expected=alternatives[row.index].evidence.quoteHash
-   if(hash(expected)&&lstatSync(dir).isDirectory()&&
-      createHash('sha256').update(localBytes(join(dir,expected))).digest('hex')===expected)return true
+   const option=alternatives[row.index]
+   const proofs=[option.evidence.quoteHash]
+   const facility=option.scenario.plan.cashFlow?.facility
+   if(facility)proofs.push(facility.hash)
+   if(lstatSync(dir).isDirectory()&&proofs.every(expected=>hash(expected)&&
+      createHash('sha256').update(localBytes(join(dir,expected))).digest('hex')===expected))return true
   }catch{}
   result.unranked.push({index:row.index,status:'verify local quote bytes'})
   return false

@@ -12,9 +12,40 @@ const checked=x=>{
  if(!Number.isSafeInteger(x))throw Error('Amount out of range')
  return x
 }
+// A single reviewed schedule can quote independent lots. Reprice each
+// allocation including MOQ, freight, extras and lead time. The comparable
+// belongs to the whole buyer release. Never scale it into a new reference.
+function schedule(line,q){
+ if(!Array.isArray(q.lots)||q.lots.length<2||q.lots.length>24||q.independent!==true||
+    Object.keys(q).some(k=>!['lots','evidence','verified','independent','currency','sku','revision',
+     'destination','release','buyerPack','buyerUom'].includes(k)))return {status:'verify lot schedule'}
+ const ids=new Set(),quotes=new Set(),lots=[]
+ let total=0,allocated=0,sample=0,bid=0,excess=0
+ for(const lot of q.lots){
+  const price=lot?.quote
+  if(!id(lot?.id)||ids.has(lot.id)||!price||quotes.has(price.evidence)||'lots' in price||
+     !count(price.release)||!date(lot.order)||!date(lot.stockOn)||lot.order<line.order||
+     lot.stockOn<lot.order||lot.stockOn>line.requiredBy)return {status:'verify lot schedule'}
+  const cost=scenario({...line,release:price.release,order:lot.order,requiredBy:lot.stockOn,reference:null},price)
+  if(cost.status!=='costed')return {status:cost.status}
+  ids.add(lot.id)
+  quotes.add(price.evidence)
+  allocated=checked(allocated+price.release)
+  total=checked(total+cost.deliveredCents)
+  excess=checked(excess+cost.excessEach)
+  sample=checked(sample+cost.sampleCents)
+  bid=checked(bid+cost.bidCents)
+  lots.push({order:lot.order,stockOn:lot.stockOn,each:checked(cost.packs*price.pack),deliveredCents:cost.deliveredCents})
+ }
+ if(allocated!==line.release)return {status:'verify lot allocation'}
+ return withReference(line,{status:'costed',lots,excessEach:excess,deliveredCents:total,
+  perBuyerUnitCeilingCents:Math.ceil(total/line.release),sampleCents:sample,bidCents:bid,
+  firstReleaseOutlayCents:checked(total+sample+bid)})
+}
 function scenario(line,q){
  if(!q||q.verified!==true||!id(q.evidence)||q.currency!=='USD'||
     ['sku','revision','destination','release','buyerPack','buyerUom'].some(k=>q[k]!==line[k]))return {status:'verify basis'}
+ if(Object.hasOwn(q,'lots'))return schedule(line,q)
  if(!date(q.expires)||q.expires<line.asOf||q.expires<line.order)return {status:'refresh price'}
  if(!count(q.pack)||!count(q.minimumPacks)||!count(q.packCents)||!id(q.packUom)||
     !count(q.maxPacks)||!Number.isSafeInteger(q.calendarDays)||q.calendarDays<0||q.calendarDays>3650)
@@ -38,6 +69,10 @@ function scenario(line,q){
  const result={status:slackDays<0?'late':'costed',slackDays,packs,excessEach:checked(packs*q.pack)-required,
   deliveredCents:total,perBuyerUnitCeilingCents:Math.ceil(total/line.release),
   sampleCents:q.costs.sample.cents,bidCents:q.costs.bid.cents,firstReleaseOutlayCents:checked(total+preAward)}
+ return withReference(line,result)
+}
+function withReference(line,result){
+ const total=result.deliveredCents
  // A reference must be for the same buyer unit, destination, release and revision.
  const r=line.reference
  if(r?.verified===true&&id(r.evidence)&&count(r.cents)&&r.currency==='USD'&&
