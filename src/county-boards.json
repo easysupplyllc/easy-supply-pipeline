@@ -269,6 +269,51 @@
    "shard": 22,
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county39123",
+   "name": "Ottawa County, OH",
+   "state": "OH",
+   "url": "https://www.co.ottawa.oh.us/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T11:43:35.826Z",
+   "fips": "39123",
+   "sourceHash": "b55c4c830b071a5ecf55525cbc21aeaf6983a4cc5ac96751d555d00dc376476b",
+   "slot": 4,
+   "shard": 23,
+   "read": 2,
+   "items": []
+  },
+  {
+   "key": "county24035",
+   "name": "Queen Anne's County, MD",
+   "state": "MD",
+   "url": "https://qac.org/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T11:43:54.390Z",
+   "fips": "24035",
+   "sourceHash": "3c5b82d1d507817d3c8846376deab5415690faa240cc4a2da4c28891f7d66f7d",
+   "slot": 5,
+   "shard": 22,
+   "read": 0,
+   "items": []
+  },
+  {
+   "key": "county20057",
+   "name": "Ford County, KS",
+   "state": "KS",
+   "url": "https://www.fordcounty.net/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-20T11:43:54.614Z",
+   "fips": "20057",
+   "sourceHash": "f53998cfb111963fedf700bfd385d7dc48bc59aeeaa8a39002376a2150e81ffe",
+   "slot": 6,
+   "shard": 23,
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -602,6 +647,44 @@
   },
   "county12075": {
    "checked": "2026-12-20T11:37:39.825Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county39123": {
+   "checked": "2026-12-20T11:43:35.826Z",
+   "rows": [
+    [
+     "county39123-320",
+     "Chemical Supplies 2027",
+     "Ottawa County, OH",
+     "",
+     "https://www.co.ottawa.oh.us/bids.aspx?bidID=320",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "county39123-299",
+     "Request for Qualifications PY2026 CHIP",
+     "Ottawa County, OH",
+     "",
+     "https://www.co.ottawa.oh.us/bids.aspx?bidID=299",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county24035": {
+   "checked": "2026-12-20T11:43:54.390Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county20057": {
+   "checked": "2026-12-20T11:43:54.614Z",
    "rows": [],
    "omitted": 0
   }

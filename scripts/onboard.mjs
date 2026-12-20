@@ -12,6 +12,7 @@ import {register} from '../src/register.js'
 
 // Official county domains outside .gov must be reviewed individually.
 const countyHosts=new Map([
+ ['www.co.ottawa.oh.us','39123'],['qac.org','24035'],['www.fordcounty.net','20057'],
  ['humboldtgov.org','06023'],['www.levycounty.org','12075'],
  ['www.alleganygov.org','24001'],['www.burkenc.org','37023'],
  ['www.hokecounty.net','37093'],['www.washingtongov.org','39167'],

@@ -111,3 +111,11 @@ test('Tuolumne-style portal transition cannot masquerade as open solicitations',
  assert.throws(()=>onboard([{...input,bytes:Buffer.from(notice)}],[],new Map()),/successor portal/)
  assert.throws(()=>parseBoard({format:'civic'},notice),/successor portal/)
 })
+test('county scope survives encoded apostrophes and noncalendar close fields',()=>{
+ const queen=additions.boards.find(b=>b.fips==='24035')
+ const body=html.replace('Page County, VA','Queen Anne&#39;s County, MD').replace('1/4/2027 11:00 AM','Upon Contract')
+ assert.equal(parseBoard(queen,body,true).items[0].due,null)
+ assert.throws(()=>onboard([{...input,url:queen.url}],[],new Map()),/unsupported portal/)
+ const ottawa=additions.seed.county39123
+ assert.ok(ottawa.rows.length>0&&ottawa.rows.every(row=>row[3]===''&&row[5]===0))
+})
