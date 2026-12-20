@@ -50,3 +50,14 @@ test('keep distinct rounds, states and changed dates through index parsing, merg
  assert.equal(s.items.length,4)
  assert.equal((await jobs([],s.items)).length,4)
 })
+test('a dated UPDATED hit supersedes only the older matching index task, leaving both directory references',()=>{
+ const board=slots.find(x=>x.format==='gc')
+ const a={...index,posted:'2026-11-12'}
+ const b={...index,href:'https://example.org/updated',label:'Paper towels - UPDATED (ABC123)',posted:'2026-11-19'}
+ const get=items=>combine([{...board,items}],Date.parse(at))[0].items
+ assert.deepEqual(get([b,a]),[b])
+ assert.deepEqual(get([a,b]),[b])
+ assert.equal(rows([],[a,b]).length,2)
+ for(const change of [{due:'2027-01-13'},{state:'TX'},{posted:'2026-11-19'},{posted:null},{label:'Paper towels Lot 2'},{label:'Paper towels cancelled'}])
+  assert.equal(get([{...a,...change},b]).length,2)
+})

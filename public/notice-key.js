@@ -92,3 +92,18 @@ export function issuerIndex(){
   }
  }
 }
+
+// Collapse a superseded secondary hit only when the explicit update is newer
+// and the entire remaining subject, jurisdiction, date and code still agree.
+// Keep both directory records for review. Never infer a cancellation.
+export function currentIndexRows(items){
+ const updated=new Map()
+ const key=(i,title)=>JSON.stringify([i.state,i.id,i.due,title])
+ for(const i of items){
+  const title=subject(i.label)
+  if(!i.state||!i.due||!i.posted||!title.endsWith(' updated')||statusAlert(title))continue
+  const k=key(i,title.slice(0,-8))
+  if(!updated.has(k)||updated.get(k)<i.posted)updated.set(k,i.posted)
+ }
+ return items.filter(i=>!i.posted||!(updated.get(key(i,subject(i.label)))>i.posted))
+}
