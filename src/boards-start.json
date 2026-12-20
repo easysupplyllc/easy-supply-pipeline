@@ -2744,13 +2744,17 @@
  {
   "key": "comoorecountync",
   "name": "Moore County, NC",
-  "url": "https://www.moorecountync.gov/bids.aspx",
+  "url": "https://nc-moorecounty.civicplus.com/bids.aspx",
+  "fips": "37125",
+  "referral": "https://www.moorecountync.gov/262/Purchasing",
+  "referralHash": "683eb832bf50a445fdcc0a122f1bf46fb97ddd6287f774bdfbbb7d352d7f0237",
+  "sourceHash": "b21ebcdad6867e3584c679ef656e0d835eb09a952d39ccdf4a2becef35da85bb",
   "format": "civic",
-  "limited": false,
+  "limited": true,
   "state": "NC",
   "read": 0,
   "items": [],
-  "checked": "2026-12-19T21:14:47.063Z"
+  "checked": "2026-12-20T07:45:52.446Z"
  },
  {
   "key": "conashcountync",

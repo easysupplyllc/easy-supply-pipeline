@@ -31,3 +31,23 @@ test('regional batch adds unique mappings and bounded seed records',()=>{
   assert.equal(b.limited,true)
  }
 })
+test('official alternate preserves county and rotation, ignores validators from the broken origin',async()=>{
+ const {slots,refresh,combine}=await import('../src/network.js')
+ const b=slots.find(x=>x.key==='comoorecountync')
+ assert.equal(b.shard,17)
+ assert.equal(b.slot,4)
+ assert.ok(countyFeeds.get('37125').includes(b.key))
+ assert.equal(b.referral,'https://www.moorecountync.gov/262/Purchasing')
+ const old={...b,etag:'"old"',downloaded:b.checked}
+ const now='2026-12-20T09:00:00Z'
+ const next=await refresh(b,old,now,async(url,opts)=>{
+  assert.deepEqual(opts.headers,{})
+  assert.equal(url,'https://nc-moorecounty.civicplus.com/bids.aspx')
+  assert.equal(opts.redirect,'manual')
+  return new Response('<title>Bid Postings • Moore County, NC • CivicEngage</title>There are no open bid postings at this time.')
+ })
+ assert.equal(next.confirmedUrl,b.url)
+ const [s]=combine([{...b,...next}],Date.parse(now))
+ assert.equal(s.originVerified,true)
+ assert.equal(s.health.condition,'empty')
+})

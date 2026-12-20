@@ -57,7 +57,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  const prior=prev||b
  try{
   const url=address(b,at)
-  const conditional=prev?.etag&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
+  const conditional=prev?.etag&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await fetcher(url,{headers,redirect:'manual',signal:AbortSignal.timeout(16000)})
   if(res.status===304&&conditional){
@@ -81,6 +81,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   const delta=noticeChanges(prior.items,next.items)
   const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]
   const result={...next,checked:at,attempted:at,changes,missing:retain(prior.missing,prior,next,at)}
+  if(b.referral)result.confirmedUrl=url
   const tag=b.format!=='ion'&&res.headers.get('etag')
   if(url===b.url&&tag&&/^(?:W\/)?"[!#-~]{1,160}"$/.test(tag)){
    result.etag=tag
@@ -159,6 +160,8 @@ async function group(env,i,write){
   const saved=payload.updates['board:'+b.key]
   if(!saved)return b
   if(!Array.isArray(saved.items)||!Number.isFinite(saved.read))return {...b,failure:'invalid snapshot'}
+  // A persisted check on a former origin cannot validate its replacement.
+  if(b.referral&&saved.confirmedUrl!==b.url&&!saved.failure)return {...b,...saved,failure:'pending origin'}
   return {...b,...saved}
  })
 }
@@ -173,6 +176,7 @@ export function combine(boards,now){
   const s=sources.get(key)||{name:key==='scmore'?'SCBO · additional categories':key==='nywide'?'NYC · services and construction':b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
    url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
   const health=boardHealth(b,now)
+  if(b.referral){s.referral=b.referral;s.originVerified=b.confirmedUrl===b.url}
   if(!s.health)s.health={...health}
   else{
    const h=s.health
