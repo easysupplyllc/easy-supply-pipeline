@@ -48,7 +48,13 @@ export function compatibleBuyer(item,project){
 
 // State, number and day locate candidates. They cannot select a buyer or lot.
 // Strip the index's trailing reference, but retain lot and cancellation text.
+export function supplement(label){
+ const m=label?.match(/^(.*\()([^()]{1,50}\d[^()]{0,48}?)\s+addendum\s+([1-9]\d{0,4})\)\s*$/i)
+ if(m)return {base:m[1]+m[2]+')',number:Number(m[3])}
+}
 function subject(label){
+ const extra=supplement(label)
+ if(extra)return subject(extra.base)+' addendum '+extra.number
  return (label||'').replace(/\s+\((?!(?:lot|round|phase|group|package|district|addendum|revision|amendment)\b)[^()]*\d[^()]*\)\s*$/i,'').toLowerCase()
   .replace(/[^a-z0-9]+/g,' ').replace(/\baccesories\b/g,'accessories').trim()
 }

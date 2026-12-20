@@ -1,3 +1,4 @@
+import {indexVersions} from './index-versions.js'
 import {listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
 import countyBoards from './county-boards.json' with {type:'json'}
@@ -312,7 +313,15 @@ export function combine(boards,now){
  for(const s of sources.values()){
   if(s.health.condition==='mixed'&&Object.keys(s.pageConditions).every(k=>k==='empty'||k==='current'))s.health.condition='current'
   s.changes.sort((a,b)=>b.at.localeCompare(a.at))
-  if(s.key==='gc')s.items=currentIndexRows(s.items).sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
+  if(s.key==='gc'){
+   s.items=indexVersions(currentIndexRows(s.items)).sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
+   // One search page may have lost a still-visible supplemental link.
+   // Never suppress a different lot, deadline, or absent URL.
+   const visible=new Set()
+   const occurrence=i=>JSON.stringify([secondaryKey(i),i.href])
+   for(const i of s.items)for(const v of i.indexVersions||[])visible.add(occurrence({...i,...v}))
+   s.missing.items=s.missing.items.filter(i=>!visible.has(occurrence(i)))
+  }
   if(s.key==='tx')reconcileTexas(s,boards.filter(b=>b.format==='tx'),now)
   else s.items=[...new Map(s.items.map(i=>[s.key==='gc'?secondaryKey(i):listingIdentity(i),i])).values()]
  }

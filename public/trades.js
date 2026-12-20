@@ -1,4 +1,4 @@
-import {noticeKey,compatibleBuyer,issuerIndex,secondaryKey} from './notice-key.js'
+import {noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -98,7 +98,7 @@ export function prepare(data,now=new Date()){
   const sameAgency=compatible&&!secondary&&code(buyer)
   const p=resolution.conflict?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||compatible&&sameDeadline)?ref:null)
   if(p)linked.add(p.id)
-  const key=p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
+  const key=secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    phase:p?.stage==='Canceled'?'Removed':resolution.conflict&&!removed?'Verify date':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
  }

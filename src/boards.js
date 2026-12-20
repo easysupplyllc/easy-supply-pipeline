@@ -1,5 +1,5 @@
 import {monroe} from './monroe.js'
-import {secondaryKey} from '../public/notice-key.js'
+import {secondaryKey,supplement} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
 import {pageLinks} from './esbd-pages.js'
 import {platform} from './platforms.js'
@@ -58,7 +58,7 @@ export function parseBoard(b,html,all=false,log){
    seenCivic.add(identity)
   }
   count++
-  const rowKey=b.format==='gc'?secondaryKey(item):code
+  const rowKey=b.format==='gc'?JSON.stringify([secondaryKey(item),supplement(item.label)?item.href:null]):code
   if(b.format==='gc'&&rows.has(rowKey))return
   if(log)raw.push(item)
   if(listingKeys)listingKeys.push([code,item.buyer])

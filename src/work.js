@@ -43,6 +43,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   for(const i of [...(s.missing?.items||[]),...s.items])primary.add(identity(s,i),i)
  }
  for(const s of sources)if(s.key==='gc')for(const i of s.items){
+  if(i.indexVersions)continue
   const {target,yearPeer}=primary.resolve(identity(s,i),i.label)
   if(yearPeer)yearChecks.set(yearPeer,{label:i.label,href:i.href})
   if(target?.missingSince)mirrors.set(target,i.href)
@@ -54,7 +55,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   rows+=s.read||0
   for(const i of [...s.items,...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation')continue
-   const match=s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
+   const match=i.indexVersions?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
    if(match.target||match.yearPeer&&yearChecks.has(match.yearPeer))continue
    if(i.due&&i.due<day){past++;continue}
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
@@ -74,7 +75,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     if(!live.includes(p)||(!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue
    }
    const type=i.missingSince?'missing':p?'recheck':match.conflict||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
-   const key=await fingerprint([id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at])
+   const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at]
+   if(i.indexVersions)binding.push(i.indexVersions)
+   const key=await fingerprint(binding)
    const until=receipts[key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
    const promo=!!i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
@@ -85,7 +88,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     opening:i.opening,
     inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
    }:{}
-   jobs.push({type,key,fit,screeningRank,...listing,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
  }
  const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??4)

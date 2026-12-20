@@ -61,3 +61,31 @@ test('a dated UPDATED hit supersedes only the older matching index task, leaving
  for(const change of [{due:'2027-01-13'},{state:'TX'},{posted:'2026-11-19'},{posted:null},{label:'Paper towels Lot 2'},{label:'Paper towels cancelled'}])
   assert.equal(get([{...a,...change},b]).length,2)
 })
+test('numbered supplements survive same-day rotation drift and form one review with stable evidence',async()=>{
+ const b=slots.find(x=>x.format==='gc')
+ const row=(n,extra,subject='Trash bags',day='05')=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+n+'.htm">'+subject+' (ABC123'+extra+')</a><strong>Texas</strong>Posted:</span> 12/20/2026< Due:</span> 01/'+day+'/2027<'
+ const a=row(1,''),one=row(2,' Addendum 1'),two=row(3,' Addendum 2'),alt=row(4,' Addendum 2')
+ const read=(...pages)=>combine(pages.map(html=>({...b,...parseBoard(b,html)})),Date.parse(at))[0].items
+ const first=read(a+one,two+one)
+ assert.equal(first.length,1)
+ assert.deepEqual(first,read(two,one+a))
+ assert.equal(first[0].indexVersions.length,3)
+ const [job]=await jobs([],first)
+ assert.equal(job.type,'verify date')
+ assert.equal(job.indexVersions.length,3)
+ assert.equal(job.key,(await jobs([],read(two+one+a)))[0].key)
+ assert.notEqual(job.key,(await jobs([],read(a+two)))[0].key)
+ assert.equal(read(a+two+alt)[0].indexVersions.length,3)
+ assert.equal(read(a+one+row(5,' Addendum 1','Trash bags Lot 2')+row(6,' Addendum 1','Trash bags','06')).length,3)
+ const parsed=parseBoard(b,a+one+two).items
+ assert.equal(rows([],parsed).length,3)
+ const gone={...parsed[1],href:'https://example.org/gone'}
+ const [combined]=combine([{...b,items:parsed,missing:{items:[...parsed,gone]}}],Date.parse(at))
+ assert.deepEqual(combined.missing.items,[gone])
+ const primary={...parsed[0],buyer:'County',label:'Trash bags',href:item.href}
+ const list=await jobs([primary],parsed.slice(1,2))
+ assert.equal(list.length,2)
+ assert.equal(list.find(x=>x.feed==='gc').type,'verify date')
+ const prior={agency:'County, TX',code:'ABC123',stage:'No bid',id:'ES-998',due:'2027-01-05'}
+ assert.equal((await jobs([],first,[prior]))[0].project,undefined)
+})
