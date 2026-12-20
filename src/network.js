@@ -314,15 +314,14 @@ export async function network(env){
  return combine(boards,Date.now())
 }
 
-export async function boardDirectory(env){
- const out=await Promise.all(Array.from({length:shards},async(_,i)=>{
-  try{
-   const stub=env.REVIEW_LOG.getByName('notice-batches-v2-'+i)
-   const res=await stub.fetch('https://boards.internal/'+i+'?directory',{method:'GET'})
-   const data=await res.json()
-   if(data.shard!==i||!data.updates)throw Error('invalid')
-   return data.updates
-  }catch{return null}
- }))
- return slots.map(b=>[b.key,out[b.shard]?.['dir:'+b.key],!out[b.shard]])
+// Return just one shard so a slow client never pins all retained directories.
+export async function boardDirectory(env,i){
+ try{
+  const stub=env.REVIEW_LOG.getByName('notice-batches-v2-'+i)
+  const res=await stub.fetch('https://boards.internal/'+i+'?directory',{method:'GET'})
+  if(!res.ok){await res.body?.cancel();return null}
+  const data=await res.json()
+  if(data.shard===i&&data.updates&&typeof data.updates==='object'&&!Array.isArray(data.updates))return data.updates
+ }catch{}
+ return null
 }

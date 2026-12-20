@@ -43,6 +43,20 @@ for(const path of ['coverage','work/all','directory']){
  const before=process.memoryUsage()
  const response=await worker.fetch(new Request('https://example.org/api/'+path),env)
  assert.equal(response.status,200)
+ if(path==='directory'&&process.argv.includes('--drain')){
+  // Model downstream consumption without collecting a second full copy for the client.
+  let bytes=0,chunks=0,largest=0
+  for await(const chunk of response.body){
+   bytes+=chunk.byteLength
+   chunks++
+   largest=Math.max(largest,chunk.byteLength)
+  }
+  const after=process.memoryUsage()
+  assert.ok(chunks>1&&largest<bytes)
+  console.log({path,bytes,chunks,largest,heapDelta:after.heapUsed-before.heapUsed,
+   externalDelta:after.external-before.external,processPeakKiB:process.resourceUsage().maxRSS})
+  continue
+ }
  const bytes=await response.arrayBuffer()
  const after=process.memoryUsage()
  const body=JSON.parse(new TextDecoder().decode(bytes))

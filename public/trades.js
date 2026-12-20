@@ -79,7 +79,9 @@ export function prepare(data,now=new Date()){
   rows.set(k,r)
  }
  const primary=new Set(data.blocks.filter(b=>b.platform!=='GovernmentContracts.us').flatMap(b=>b.rows.map(r=>!r[6]&&noticeKey(r[0],r[9]||b.state,r[3],r[1]))).filter(Boolean))
- for(const b of data.blocks)for(const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state] of b.rows){
+ // Restore listing precedence when the server streams in storage order.
+ const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks
+ for(const b of ordered)for(const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state] of b.rows){
   const secondary=b.platform==='GovernmentContracts.us'
   const identity=noticeKey(id,state,due,label)
   if(secondary&&primary.has(identity))continue

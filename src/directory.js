@@ -1,29 +1,68 @@
-import {boardSeed as seed,boardDirectory,slots} from './network.js'
+import {boardSeed as seed,boardDirectory,slots,shards} from './network.js'
 import {coreDirectory} from './market-store.js'
 import {feeds} from './markets.js'
 import {snapshot} from './pipeline.js'
 
 const states={ny:'NY',sc:'SC',ia:'IA',mdopen:'MD',la:'CA',de:'DE'}
-export async function directory(env){
- const [extra,core,choices]=await Promise.all([boardDirectory(env),coreDirectory(env),
-  Promise.resolve().then(async()=>{
-   const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')
-   return res.ok?(await res.json()).choices:null
-  }).catch(()=>null)])
- const pages=new Map([...slots,...feeds].map(f=>[f.key,f]))
- const blocks=[]
- for(const [key,data,offline] of [...extra,...core]){
-  const b=pages.get(key),d=data||seed[key]
-  if(!d||!b)continue
-  blocks.push({key,platform:({ion:'IonWave',bonfire:'Bonfire',jaggaer:'JAGGAER',gc:'GovernmentContracts.us',syndication:'BidAuthor'})[b.format],name:b.name,state:b.state||states[key],checked:d.checked,initial:!data,
-   stale:!!offline||!!d.failed||Date.now()-Date.parse(d.checked)>(states[key]?3:(b.every||8)+3)*3600000,
-   omitted:d.omitted,rows:d.rows})
+const boards=Array.from({length:shards},()=>[])
+slots.forEach((b,order)=>boards[b.shard].push([b,order]))
+const platforms={ion:'IonWave',bonfire:'Bonfire',jaggaer:'JAGGAER',gc:'GovernmentContracts.us',syndication:'BidAuthor'}
+function block(b,order,value,offline,now){
+ const key=b.key
+ const data=Array.isArray(value?.rows)&&Number.isFinite(Date.parse(value.checked))?value:null
+ const d=data||seed[key]
+ if(!d)return
+ return {key,order,platform:platforms[b.format],name:b.name,state:b.state||states[key],checked:d.checked,initial:!data,
+  stale:!!offline||!data||!!d.failed||now-Date.parse(d.checked)>(states[key]?3:(b.every||8)+3)*3600000,
+  omitted:d.omitted,rows:d.rows}
+}
+async function* pages(env,now){
+ // Two reads per window. Release both objects before requesting the next pair.
+ for(let i=0;i<shards;i+=2){
+  const pair=await Promise.all(boards.slice(i,i+2).map((_,j)=>boardDirectory(env,i+j)))
+  for(const [j,map] of pair.entries())for(const [b,order] of boards[i+j])
+   yield block(b,order,map?.['dir:'+b.key],!map,now)
  }
+ for(const [key,value] of await coreDirectory(env)){
+  const i=feeds.findIndex(f=>f.key===key)
+  if(i!==-1)yield block(feeds[i],slots.length+i,value,false,now)
+ }
+}
+async function* chunks(env){
+ const now=Date.now(),sources=new Set()
+ let chunk='{"blocks":[',comma=''
+ for await(const b of pages(env,now)){
+  if(!b)continue
+  sources.add(b.platform==='GovernmentContracts.us'?'gc':b.key==='nywide'?'ny':/^sc\d+$/.test(b.key)?'sc':/^tx\d+$/.test(b.key)?'tx':b.key)
+  chunk+=comma+JSON.stringify(b)
+  comma=','
+  if(chunk.length>=32768){yield chunk;chunk=''}
+ }
+ let choices=null
+ try{
+  const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/read')
+  if(res.ok){
+   const log=await res.json()
+   if(Array.isArray(log.choices))choices=log.choices
+  }
+ }catch{}
  const tracker=snapshot.records.map(p=>{
   const vote=choices?.find(c=>c.id===p.id&&c.revision===p.revision)
   return {id:p.id,stage:p.stage,choice:vote?.choice,at:vote?.at,name:p.name,agency:p.agency,code:p.code,due:p.due,
    url:p.links?.find(l=>l.url?.startsWith('https://'))?.url}
  })
- const sources=new Set(blocks.map(b=>b.platform==='GovernmentContracts.us'?'gc':b.key==='nywide'?'ny':/^sc\d+$/.test(b.key)?'sc':/^tx\d+$/.test(b.key)?'tx':b.key)).size
- return Response.json({sources,blocks,tracker,decisions:Array.isArray(choices),version:snapshot.version})
+ const meta={sources:sources.size,tracker,decisions:Array.isArray(choices),version:snapshot.version}
+ yield chunk+'],'+JSON.stringify(meta).slice(1)
+}
+export function directory(env){
+ const iterator=chunks(env),encoder=new TextEncoder()
+ const stream=new ReadableStream({
+  async pull(controller){
+   const {value,done}=await iterator.next()
+   if(done)controller.close()
+   else controller.enqueue(encoder.encode(value))
+  },
+  cancel(){return iterator.return()}
+ },{highWaterMark:0})
+ return new Response(stream,{headers:{'Content-Type':'application/json','X-Directory-Format':'sharded-v1'}})
 }
