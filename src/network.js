@@ -273,7 +273,7 @@ function reconcileTexas(source,pages,now){
  source.uniqueRows=identified===pages.length?keys.size:null
  if(source.uniqueRows!==null)source.read=source.uniqueRows
 }
-export function combine(boards,now){
+export function combine(boards,now,details=false){
  const sources=new Map()
  for(const b of boards){
   const key=b.format==='gc'?'gc':b.format==='tx'?'tx':b.format==='scmore'?'scmore':b.key
@@ -281,6 +281,20 @@ export function combine(boards,now){
    url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
   const health=boardHealth(b,now)
   if(b.referral){s.referral=b.referral;s.originVerified=b.confirmedUrl===b.url}
+  // Opt-in coverage observations. A group timestamp cannot establish
+  // which pages refreshed. Keep the source paths, validators and rows out.
+  if(details&&['gc','tx','scmore'].includes(b.format)){
+   const observation={key:b.key,health,read:b.read}
+   if(b.format==='tx'){
+    observation.page=pageNumber(b)
+    const live=health.condition==='current'||health.condition==='empty'
+    const linked=b.pageLinks?.highest
+    observation.identified=live&&identifiedPage(b)
+    observation.measured=live&&Number.isSafeInteger(b.listed)&&b.listed>0&&b.listed>=b.read
+    observation.navigation=live&&(linked===null||Number.isSafeInteger(linked)&&linked>0&&linked<100000)
+   }
+   ;(s.observations??=[]).push(observation)
+  }
   if(!s.health)s.health={...health}
   else{
    const h=s.health
@@ -327,7 +341,7 @@ export function combine(boards,now){
  }
  return [...sources.values()]
 }
-export async function network(env){
+export async function network(env,details=false){
  const results=await Promise.allSettled(Array.from({length:shards},(_,i)=>group(env,i,false)))
  const boards=[]
  for(let i=0;i<shards;i++){
@@ -335,7 +349,7 @@ export async function network(env){
   if(r.status==='fulfilled')boards.push(...r.value)
   else for(const b of slots)if(b.shard===i)boards.push({...b,failure:r.reason?.message==='unexpected snapshot'?'version mismatch':'storage unavailable'})
  }
- return combine(boards,Date.now())
+ return combine(boards,Date.now(),details)
 }
 
 // Return just one shard so a slow client never pins all retained directories.

@@ -1,6 +1,8 @@
 // Offline only. node scripts/cycle-audit.mjs UTC_TICK before.json after.json
 // Input snapshots are unmodified GET /api/coverage arrays bracketing one tick.
-// Aggregated pages expose the latest attempt only. Never credit every page
+// Include ?pages=1 in both requests for a separate pageAudit with individual
+// page health and same-slot comparisons. Without it, aggregated pages expose
+// the latest attempt only. Never credit every page
 // from one observation, or treat an attempted check as a successful refresh.
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
@@ -16,12 +18,34 @@ function index(data){
  return result
 }
 const fresh=row=>row.status==='updated'&&['current','empty'].includes(row.health.condition)&&!row.health.stale
+function expand(data){
+ const pages=[]
+ for(const group of data){
+  if(group.pages===1){pages.push(group);continue}
+  if(!Array.isArray(group.observations)||group.observations.length!==group.pages)
+   throw Error('Missing individual observations')
+  for(const {key,health,page} of group.observations){
+   if(!key||!health||!health.host)throw Error('Invalid page observation')
+   const ok=['current','empty'].includes(health.condition)&&!health.stale
+   pages.push({key:group.key+'/'+key,health,url:JSON.stringify([group.url,health.host,page]),
+    pages:1,status:ok?'updated':'failed',refreshed:ok?1:0})
+  }
+ }
+ return pages
+}
 export function auditTick(tick,before,after){
+ const result=compareTick(tick,before,after)
+ if([...before,...after].some(r=>r.pages>1&&r.observations))
+  result.pageAudit=compareTick(tick,expand(before),expand(after))
+ return result
+}
+function compareTick(tick,before,after){
  const start=Date.parse(tick)
  if(!Number.isFinite(start)||new Date(start).toISOString()!==tick||!tick.endsWith(':47:00.000Z'))
   throw Error('Expected scheduled UTC tick')
  const prior=index(before),next=index(after)
- const out={tick,expected:0,observed:0,missing:[],changed:[],held:[],healthy:[],recovered:[],
+ const rotation={healthy:[],regressed:[],recovered:[],failedAgain:[],first:[],otherInterval:[]}
+ const out={tick,rotation,expected:0,observed:0,missing:[],changed:[],held:[],healthy:[],recovered:[],
   failed:[],aggregated:[],holdViolations:[],unexpected:[],added:[...next.keys()].filter(k=>!prior.has(k))}
  for(const [key,a] of prior){
   const b=next.get(key)
@@ -45,9 +69,19 @@ export function auditTick(tick,before,after){
   }
   out.observed++
   if(b.pages>1){out.aggregated.push({key,pages:b.pages,refreshed:b.refreshed,conditions:b.pageConditions});continue}
-  if(fresh(b)&&Date.parse(b.health.lastSuccess)===at&&b.refreshed===1){
+  const success=fresh(b)&&Date.parse(b.health.lastSuccess)===at&&b.refreshed===1
+  const last=Date.parse(a.health.lastAttempt)
+  // A rotation is eight UTC ticks. Neither a seed nor a recent attempt
+  // outside the matching slot counts as a previous successful cycle.
+  if(!a.health.lastAttempt)rotation.first.push(key)
+  else if(!(last>=start-8*3600000&&last<start-7*3600000))rotation.otherInterval.push(key)
+  else{
+   const was=fresh(a)&&Date.parse(a.health.lastSuccess)===last&&a.refreshed===1
+   rotation[success?(was?'healthy':'recovered'):(was?'regressed':'failedAgain')].push(key)
+  }
+  if(success){
    out.healthy.push(key)
-   if(!fresh(a))out.recovered.push(key)
+   if(!fresh(a)&&a.health.condition!=='initial')out.recovered.push(key)
   }else out.failed.push({key,condition:b.health.condition,diagnostic:b.failuresByPage?.[0]?.diagnostic})
  }
  return out

@@ -25,3 +25,20 @@ test('aggregated pages receive one observation without individual page credit',(
  assert.equal(r.healthy.length,0)
  assert.equal(auditTick(tick,[{...a,health:{...a.health,lastAttempt:stamp}}],[b]).observed,0)
 })
+test('only corresponding pages can earn two successful rotations or report a regression',()=>{
+ const previous='2026-12-20T04:47:53Z'
+ const page=(key,condition,at)=>({key,health:{condition,host:'example.org',nextCheck:tick,
+  lastAttempt:at,lastSuccess:condition==='current'?at:null}})
+ const group=observations=>[{...ok,pages:observations.length,observations}]
+ const a=group([page('a','current',previous),page('b','layout',previous),page('c','current',previous),
+  page('d','initial',null),page('e','current','2026-12-20T05:47:53Z')])
+ const b=group([page('b','current',stamp),page('a','layout',stamp),page('c','current',stamp),
+  page('d','current',stamp),page('e','current',stamp)])
+ const audit=auditTick(tick,a,b).pageAudit
+ assert.equal(audit.observed,5)
+ assert.deepEqual(audit.rotation,{healthy:['one/c'],regressed:['one/a'],recovered:['one/b'],
+  failedAgain:[],first:['one/d'],otherInterval:['one/e']})
+ assert.deepEqual(audit.recovered,['one/b'])
+ assert.throws(()=>auditTick(tick,a,[{...b[0],observations:[]}]))
+ assert.throws(()=>auditTick(tick,a,group([...b[0].observations,b[0].observations[0]])))
+})

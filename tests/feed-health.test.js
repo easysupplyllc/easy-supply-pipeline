@@ -253,3 +253,13 @@ test('page freshness is independent of listing counts and initial or stale pages
  pair[1].checked=later(-12)
  assert.equal(combine(pair,start)[0].pageConditions.stale,1)
 })
+test('coverage page detail is opt-in and cannot credit a retained listing after failure',()=>{
+ const pair=slots.filter(b=>b.format==='tx').slice(0,2).map((b,i)=>({...b,read:1,checked:at,attempted:at,
+  failure:i?'HTTP 403':undefined,listingKeys:[['private test','agency']],listed:4,pageLinks:{highest:null},etag:'private test'}))
+ assert.equal(combine(pair,start)[0].observations,undefined)
+ const [a,b]=combine(pair,start,true)[0].observations
+ assert.ok(a.page>0&&a.identified&&a.measured&&a.navigation)
+ assert.equal(b.health.condition,'restricted')
+ assert.ok(!b.identified&&!b.measured&&!b.navigation)
+ assert.doesNotMatch(JSON.stringify([a,b]),/private test|listingKeys|etag|items|https:/)
+})
