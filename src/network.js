@@ -1,3 +1,4 @@
+import stateBoards from './state-boards.json' with {type:'json'}
 import countyBoards from './county-boards.json' with {type:'json'}
 import {checkResponse,checkListing,cooldown,paused,boardHealth,hostGate,hostFailure} from './feed-health.js'
 import platforms from './platform-pages.json' with {type:'json'}
@@ -12,7 +13,7 @@ import {parseBoard} from './boards.js'
 import {retain} from './backlog.js'
 import {noticeChanges} from './review.js'
 
-export const boardSeed={...baseline,...additions,...platformSeed,...countyBoards.seed}
+export const boardSeed={...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed}
 
 // Keep the original object keys and schedules. Bound I/O per object and serialize shared hosts.
 export async function runBatch(jobs,task,width=4){
@@ -45,7 +46,7 @@ while(tx.length||others.length){
 export const slots=ordered.map((b,i)=>({...b,shard:i%12,slot:Math.floor(i/12)}))
 const extra=inventory.slice(182)
 extra.forEach((b,i)=>slots.push({...b,shard:12+Math.floor(i/8)%8,slot:i%8+8*Math.floor(i/64)}))
-slots.push(...expansion,...platforms,...countyBoards.boards)
+slots.push(...expansion,...platforms,...countyBoards.boards,...stateBoards.boards)
 export function address(b,at){
  if(!['scmore','nywide'].includes(b.format))return b.url
  const date=eastern(at).slice(0,10)

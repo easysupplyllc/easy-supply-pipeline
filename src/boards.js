@@ -9,6 +9,7 @@ function day(s){
  return Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString().startsWith(iso)?iso:null
 }
 const scrub=(x,fallback)=>x&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(x)?x.slice(0,145):fallback
+const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/public\/appext\/comsapsbncdiscoveryui#\/RfxEvent\/preview\/[0-9]{6,16}\?anId=ANONYMOUS$/.test(url)
 export function parseBoard(b,html,all=false,log){
  const raw=[]
  const seenCivic=new Set()
@@ -18,7 +19,8 @@ export function parseBoard(b,html,all=false,log){
   const title=clean(label),code=scrub(clean(id),'')
   if(!code||!title)return
   const href=new URL(link||b.url,b.url)
-  if(href.origin!==new URL(b.url).origin||href.username||href.password)return
+  const preview=b.key==='arosp'&&b.format==='arosp'&&b.url==='https://sas.arkansas.gov/procurement/bid-opportunities/'&&arPreview(link)
+  if((!preview&&href.origin!==new URL(b.url).origin)||href.username||href.password)return
   if(/^(?:notice of (?:emergency )?award|intent to award|award notification|sole source award|RFI\b)/i.test(title+' '+code)||/^RFI\b/i.test(code))return
   const groups=classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
@@ -91,6 +93,26 @@ export function parseBoard(b,html,all=false,log){
    add(code||b.key+'-'+a[1],a[2],day(status),'/bids.aspx?bidID='+a[1],null,null,status.match(/\d+:\d+\s*[AP]M/i)?.[0])
   }
   
+ }else if(b.format==='arosp'){
+  // The OSP site also lists awards and other agencies' opening dates. Only
+  // published rows in the Response Deadline table have this contract.
+  const tables=[...html.matchAll(/<table\b[^>]*>[\s\S]*?<\/table>/gi)].map(m=>m[0])
+  const select=tables.filter(t=>clean(t.split(/<\/thead>/i)[0]).includes('Status RFP Name Description Posting Date Response Deadline Department Details'))
+  if(select.length!==1)throw Error('layout')
+  const body=select[0].match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i)?.[1]
+  if(!body)throw Error('layout')
+  const seen=new Set()
+  for(const [row] of body.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
+   const cells=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>m[1])
+   const [status,name,,posted,due,agency]=cells.slice(0,6).map(clean)
+   const link=cells[6]?.match(/href="([^"]+)"/i)?.[1]
+   if(status!=='publish'||!name||!agency||!day(posted)||!day(due)||!arPreview(link)||seen.has(link))throw Error('layout')
+   seen.add(link)
+   const code=name.match(/^([A-Z]{2,8}-\d\d-[0-9A-Z]+-[A-Z]+)\s+/i)
+   const id=code?.[1]||'AR-'+link.split('/').pop().split('?')[0]
+   add(id,code?name.slice(code[0].length):name,day(due),link,agency,day(posted),id+' '+day(due))
+  }
+  if(!seen.size)throw Error('layout')
  }else if(b.format==='tx'){
   const blocks=html.split('class="esbd-result-title"').slice(1)
   for(const x of blocks){

@@ -35,7 +35,7 @@ test('Bonfire stores the public URL, numeric id and local closing date only',()=
 test('catalog mirrors remain discoverable without competing with original events',async()=>{
  const data=await (await directory({})).json()
  const rows=prepare(data,new Date(now))
- assert.equal(data.sources,649)
+ assert.equal(data.sources,650)
  assert.equal(rows.filter(x=>x.id==='IFB 219991').length,1)
  assert.equal(rows.find(x=>x.id==='IFB 219991').platform,'Bonfire')
  const q=await plan(combine(slots,Date.parse(now)),{records:[]},[],snapshot.records,now,{})
@@ -132,4 +132,25 @@ test('state listings retain stable issuer links and no per-session download data
  assert.equal(row.due,'2027-01-05')
  assert.doesNotMatch(JSON.stringify(row),/AuthToken/)
  assert.throws(()=>parseBoard(mt,sample.replace('1/5/2027','unknown')))
+})
+
+test('Arkansas OSP separates response deadlines from awards, contact data and other opening dates',async()=>{
+ const {jurisdictionReport}=await import('../src/jurisdictions.js')
+ const b=slots.find(x=>x.key==='arosp')
+ const url='https://portal.us.bn.cloud.ariba.com/dashboard/public/appext/comsapsbncdiscoveryui#/RfxEvent/preview/1234567890?anId=ANONYMOUS'
+ const cells=['publish','SP-27-007-IFB Disposable paper products','private@example.org','12/10/2026','01/14/2027','State of Arkansas','<a href="'+url+'">View</a>','unrelated']
+ const html='<table><thead>Successful Bid</thead><tbody>Other</tbody></table><table><thead>Status RFP Name Description Posting Date Response Deadline Department Details</thead><tbody><tr>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr></tbody></table>'
+ const data=parseBoard(b,html)
+ assert.equal(data.read,1)
+ assert.equal(data.items[0].due,'2027-01-14')
+ assert.equal(data.items[0].href,url)
+ assert.equal(data.items[0].id,'SP-27-007-IFB')
+ assert.doesNotMatch(JSON.stringify(data),/private|unrelated/)
+ for(const change of ['https://example.org/',url+'&session=1',url.replace('ANONYMOUS','user'),url.replace('ariba.com','ariba.com.invalid')])
+  assert.throws(()=>parseBoard(b,html.replace(url,change)),/layout/)
+ assert.throws(()=>parseBoard(b,html.replace('Response Deadline','Opening Date')))
+ assert.throws(()=>parseBoard(b,html.replace('01/14','02/31')))
+ assert.equal(boardSeed.arosp.rows.length,8)
+ assert.equal(new Set(boardSeed.arosp.rows.map(r=>r[4])).size,8)
+ assert.equal(jurisdictionReport([{key:b.key,pages:1,refreshed:0,status:'updated',checked:b.checked}],'AR').states[0].portal.status,'check')
 })

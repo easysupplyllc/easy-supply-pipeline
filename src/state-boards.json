@@ -1,0 +1,114 @@
+{
+ "boards": [
+  {
+   "key": "arosp",
+   "name": "Arkansas Office of State Procurement",
+   "state": "AR",
+   "url": "https://sas.arkansas.gov/procurement/bid-opportunities/",
+   "format": "arosp",
+   "limited": true,
+   "checked": "2026-12-20T08:43:28.778Z",
+   "sourceHash": "8ec04b73e7c9256a0bd05835fcd1dd100e7bcbba78f21f8f2436b13fb5c6ab0c",
+   "shard": 23,
+   "slot": 2,
+   "read": 8,
+   "items": []
+  }
+ ],
+ "seed": {
+  "arosp": {
+   "checked": "2026-12-20T08:43:28.778Z",
+   "rows": [
+    [
+     "SP-27-009R-RFP",
+     "Telehealth Mental Health Services for Public School Students",
+     "State of Arkansas",
+     "2027-01-05",
+     "https://portal.us.bn.cloud.ariba.com/dashboard/public/appext/comsapsbncdiscoveryui#/RfxEvent/preview/1110027994?anId=ANONYMOUS",
+     0,
+     "",
+     "2026-10-12",
+     ""
+    ],
+    [
+     "SP-27-061-IFB",
+     "Internet for K12 Schools",
+     "State of Arkansas",
+     "2027-01-13",
+     "https://portal.us.bn.cloud.ariba.com/dashboard/public/appext/comsapsbncdiscoveryui#/RfxEvent/preview/1110031456?anId=ANONYMOUS",
+     0,
+     "",
+     "2026-11-13",
+     ""
+    ],
+    [
+     "SP-27-038-IFB",
+     "Advanced Practice Registered Nurses",
+     "State of Arkansas",
+     "2026-12-23",
+     "https://portal.us.bn.cloud.ariba.com/dashboard/public/appext/comsapsbncdiscoveryui#/RfxEvent/preview/1110023303?anId=ANONYMOUS",
+     0,
+     "",
+     "2026-11-19",
+     ""
+    ],
+    [
+     "SP-27-077-IFB",
+     "Searchlight System and Avionics Upgrade",
+     "State of Arkansas",
+     "2026-12-21",
+     "https://portal.us.bn.cloud.ariba.com/dashboard/public/appext/comsapsbncdiscoveryui#/RfxEvent/preview/1110031854?anId=ANONYMOUS",
+     0,
+     "",
+     "2026-11-19",
+     ""
+    ],
+    [
+     "SP-27-037-IFB",
+     "Behavioral Health Clinician",
+     "State of Arkansas",
+     "2026-12-21",
+     "https://portal.us.bn.cloud.ariba.com/dashboard/public/appext/comsapsbncdiscoveryui#/RfxEvent/preview/1110031867?anId=ANONYMOUS",
+     0,
+     "",
+     "2026-11-20",
+     ""
+    ],
+    [
+     "SP-27-087-IFB",
+     "Stroke Nurse Quality Improvement Services",
+     "State of Arkansas",
+     "2027-01-20",
+     "https://portal.us.bn.cloud.ariba.com/dashboard/public/appext/comsapsbncdiscoveryui#/RfxEvent/preview/1110032435?anId=ANONYMOUS",
+     0,
+     "",
+     "2026-11-25",
+     ""
+    ],
+    [
+     "SP-27-076-IFB",
+     "Comprehensive Election Services for Mail-In Ballot Voting",
+     "State of Arkansas",
+     "2027-01-11",
+     "https://portal.us.bn.cloud.ariba.com/dashboard/public/appext/comsapsbncdiscoveryui#/RfxEvent/preview/1110033303?anId=ANONYMOUS",
+     0,
+     "",
+     "2026-12-10",
+     ""
+    ],
+    [
+     "SP-27-065-RFQ",
+     "Community Based Services",
+     "State of Arkansas",
+     "2027-01-27",
+     "https://portal.us.bn.cloud.ariba.com/dashboard/public/appext/comsapsbncdiscoveryui#/RfxEvent/preview/1110034100?anId=ANONYMOUS",
+     0,
+     "",
+     "2026-12-15",
+     ""
+    ]
+   ],
+   "omitted": 0
+  }
+ }
+}
