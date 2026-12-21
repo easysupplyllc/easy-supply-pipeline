@@ -244,6 +244,43 @@ test('private review binds recomputed issuer, cached originals and each alternat
   assert.equal(rejected.conditional.length,0)
   assert.equal(rejected.held.length,2)
  }
+ // Review the whole dated price grid or hold the path. Actual lender
+ // schedules remain on the separate cashFlow model.
+ const dated={...grid,settleThrough:'2027-02-28'}
+ const timed={...variable,points:variable.points.map((p,i)=>({...p,settlement:{
+  verified:true,evidence:'private payment review',price:p.price,source:'notice',
+  basis:'single full USD receipt, own cash',availableCents:i?2000:22599,
+  pursuitOn:'2026-12-22',supplierOn:i?'2027-02-02':'2027-01-01',returnOn:'2027-01-31',
+  collectedOn:'2027-01-31',receiptCents:i?41729:22622}}))}
+ const timedReport=sensitivity(stress(dated,timed))
+ assert.equal(timedReport.release,false)
+ assert.deepEqual(timedReport.held,[])
+ assert.doesNotMatch(JSON.stringify(timedReport),/private|quote A|Bidder|Factory|probability|Bps/)
+ const [a,b]=timedReport.conditional[0].points
+ assert.equal(a.totalOutCents,22600)
+ assert.ok(!('cashRequiredCents' in a)&&!('cashRoomCents' in a))
+ assert.deepEqual(a.settlement,{until:dated.settleThrough,collectedOn:'2027-01-31',availableCents:22599,
+  peakCents:22600,cashRoomCents:-1,shortOn:'2027-01-31',shortfallCents:1,
+  exposureCentDays:1500*10+22500*30,endingCashCents:22621})
+ assert.equal(b.totalOutCents,23800)
+ assert.deepEqual(b.settlement,{until:dated.settleThrough,collectedOn:'2027-01-31',availableCents:2000,
+  peakCents:1600,cashRoomCents:400,shortOn:null,shortfallCents:0,exposureCentDays:1500*40,endingCashCents:19929})
+ const [early,later]=timed.points
+ for(const change of [{availableCents:23001},{availableCents:-1},{availableCents:0.5},
+  {supplierOn:'2026-12-31'},{supplierOn:'2027-03-01'},{collectedOn:'2027-01-30'},{collectedOn:'2027-02-29'},
+  {collectedOn:'2027-03-01'},{returnOn:'2027-01-30'},{pursuitOn:'2026-12-27'},{receiptCents:41728},
+  {basis:'net 30'},{source:'unmatched'},{verified:false},{price:early.price},{evidence:''},{draws:[]}]){
+  const x=sensitivity(stress(dated,{...timed,points:[early,{...later,settlement:{...later.settlement,...change}}]}))
+  assert.equal(x.conditional.length,0)
+  assert.equal(x.held.length,2)
+ }
+ for(const x of [stress(dated),stress(grid,timed),stress(dated,variable),
+  stress(dated,{...timed,points:[early,high]}),stress(dated,{...timed,facility:{}}),
+  stress({...dated,settleThrough:'2027-02-30'},timed)])assert.equal(sensitivity(x).conditional.length,0)
+ const changedTiming=stress(dated,timed)
+ const hashTiming=changedTiming.alternatives[0].evidence.stress.hash
+ write('quotes/'+hashTiming,'changed settlement')
+ assert.deepEqual(sensitivity(changedTiming).conditional.map(x=>x.index),[1])
  const replaced=stress(grid,variable)
  write('quotes/'+replaced.alternatives[0].evidence.stress.hash,'changed price inputs')
  assert.deepEqual(sensitivity(replaced).conditional.map(r=>r.index),[1])

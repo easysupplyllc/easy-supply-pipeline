@@ -1,3 +1,4 @@
+import {monmouth} from './monmouth.js'
 import {ocean} from './ocean.js'
 import {reporterRows} from './nyscr.js'
 import {countyPosts,salem,berkeley} from './county-posts.js'
@@ -86,6 +87,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='salem')salem(b,html,add,eastern(at).slice(0,10))
  else if(['dodge','scurry'].includes(b.format))countyPosts(b,html,add)
  else if(b.format==='ocean')ocean(b,html,add)
+ else if(b.format==='monmouth')monmouth(b,html,add,day)
  else if(b.format==='monroe')monroe(b,html,add)
  else if(['erie','mobile'].includes(b.format))countyTable(b,html,add)
  else if(b.format==='vt'){

@@ -71,8 +71,19 @@ export function compareTick(tick,before,after){
    if(advanced)out.unexpected.push(key)
    continue
   }
+  // nextCheck advances with wall time even if a dispatch never ran.
+  // A persisted host cooldown cannot by itself explain another missed
+  // check. Require a new hold or an extended retry beyond this tick.
+  const deferred=a.health.condition==='deferred'
+  const held=b.health.condition==='deferred'&&(!deferred||
+   b.health.manualHold&&!a.health.manualHold||
+   Date.parse(b.health.retryAt)>Math.max(start,Date.parse(a.health.retryAt)||0))
+  // Track the return of previously deferred pages independently from
+  // ordinary rotation health. A timeout is service, never a recovery.
+  const follow=deferred?(out.deferrals??={resumed:[],failed:[],heldAgain:[],missed:[]}):null
   if(!advanced){
-   if(b.health.condition==='deferred')out.held.push(key)
+   if(follow)follow[held?'heldAgain':'missed'].push(key)
+   if(held)out.held.push(key)
    else out.missing.push(key)
    continue
   }
@@ -90,6 +101,7 @@ export function compareTick(tick,before,after){
   if(b.pages>1){out.aggregated.push({key,pages:b.pages,refreshed:b.refreshed,conditions:b.pageConditions});continue}
   // An anomalous attempt during a hold must not earn coverage credit.
   const success=!out.holdViolations.includes(key)&&fresh(b)&&Date.parse(b.health.lastSuccess)===at&&b.refreshed===1
+  if(follow)follow[success?'resumed':'failed'].push(key)
   const last=Date.parse(a.health.lastAttempt)
   // A rotation is eight UTC ticks. Neither a seed nor a recent attempt
   // outside the matching slot counts as a previous successful cycle.

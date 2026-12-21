@@ -294,12 +294,55 @@ export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z
  return {reviewRequired:true,release:false,shared,held:held.sort((a,b)=>a.index-b.index)}
 }
 
+// Single paid release only. Same horizon for every price and route. Each
+// allocation is a reviewed subset of available cash, never assumed credit.
+// Model every debit before any same-day collection. No financing, deposits,
+// partial receipts, revenue recognition or reuse of baseline probabilities.
+const calendarDay=d=>typeof d==='string'&&instant(d+'T00:00:00Z')
+function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
+ const s=point.settlement,until=context.priceGrid.settleThrough
+ if(!s||s.verified!==true||!valid(s.evidence)||s.price!==point.price||
+    !context.matrix.controls.includes(s.source)||s.basis!=='single full USD receipt, own cash'||
+    Object.keys(s).some(k=>!['verified','evidence','price','source','basis','availableCents',
+     'pursuitOn','supplierOn','returnOn','collectedOn','receiptCents'].includes(k))||
+    !Number.isSafeInteger(s.availableCents)||s.availableCents<0||s.availableCents>plan.availableCents||
+    s.receiptCents!==safe(revenue)||
+    ![s.pursuitOn,s.supplierOn,s.returnOn,s.collectedOn,until].every(calendarDay)||
+    s.pursuitOn<line.asOf||s.pursuitOn>context.deadline.slice(0,10)||
+    s.supplierOn<line.order||s.supplierOn>until||s.returnOn<line.requiredBy||s.returnOn>until||
+    s.collectedOn<line.requiredBy||s.collectedOn>until)throw Error()
+ const debits=new Map()
+ for(const [date,cents] of [[s.pursuitOn,BigInt(basis.sampleCents)+BigInt(basis.bidCents)],
+  [s.supplierOn,BigInt(cost.deliveredCents)],[s.returnOn,BigInt(plan.returnLossCents)]]){
+  debits.set(date,(debits.get(date)??0n)+cents)
+ }
+ const funds=BigInt(s.availableCents)
+ let previous=line.asOf,balance=0n,peak=0n,exposure=0n,shortOn=null
+ for(const date of [...new Set([...debits.keys(),s.collectedOn,until])].sort()){
+  if(balance<0n)exposure-=balance*BigInt((Date.parse(date)-Date.parse(previous))/86400000)
+  previous=date
+  balance-=debits.get(date)??0n
+  if(-balance>peak)peak=-balance
+  if(peak>funds)shortOn??=date
+  if(date===s.collectedOn)balance+=revenue
+ }
+ if(balance!==revenue-BigInt(cost.cashRequiredCents))throw Error()
+ return {until,collectedOn:s.collectedOn,availableCents:s.availableCents,peakCents:safe(peak),
+  cashRoomCents:safe(funds-peak),shortOn,shortfallCents:safe(peak>funds?peak-funds:0n),
+  exposureCentDays:safe(exposure),endingCashCents:safe(funds+balance)}
+}
+
 // Per-price terms are additive to the reviewed baseline. No interpolation,
 // inherited defaults, mixed fixed terms or partial grids. All points refer to
 // the same release. Every increment (including zero) needs explicit review.
 function priceCosts(t,grid){
  const validCosts=x=>[x.additionalDeliveredCents,x.additionalMinutes].every(v=>Number.isSafeInteger(v)&&v>=0)
+ const timed=Object.hasOwn(grid,'settleThrough')
+ if(Object.keys(t).some(k=>!['verified','event','revision','lineId','at','route','path','partner','bidder',
+    'quoteHash','fixedAcrossPrices','prices','baseline','additionalDeliveredCents','additionalMinutes',
+    'evidence','points'].includes(k)))throw Error()
  if(t.fixedAcrossPrices===true){
+  if(timed)throw Error()
   if('points' in t||!validCosts(t))throw Error()
   return grid.prices.map(()=>t)
  }
@@ -307,7 +350,7 @@ function priceCosts(t,grid){
     !Array.isArray(t.points)||t.points.length!==grid.prices.length)throw Error()
  for(const [i,p] of t.points.entries()){
   if(p?.verified!==true||!valid(p.evidence)||p.price!==grid.prices[i]||
-     Object.keys(p).length!==5||!validCosts(p))throw Error()
+     Object.hasOwn(p,'settlement')!==timed||Object.keys(p).length!==(timed?6:5)||!validCosts(p))throw Error()
  }
  return t.points
 }
@@ -345,7 +388,8 @@ export function sensitivityLocal(folder,input,now=new Date().toISOString().slice
   try{
    const {scenario:{line,plan},evidence:e}=alternatives[index]
    const q=line[route],s=e.stress
-   if('commitment' in plan||'cashFlow' in plan||'lots' in q||!hash(s?.hash)||s.hash===e.quoteHash||
+   if(['settlement','facility','financing','draws','financeCents'].some(k=>k in plan||k in q||k in grid)||
+      'commitment' in plan||'cashFlow' in plan||'lots' in q||!hash(s?.hash)||s.hash===e.quoteHash||
       c.matrix.rows.some(r=>[s.hash,e.quoteHash].includes(r.sha256)))throw Error()
    const bytes=localBytes(join(folder,'quotes',s.hash))
    if(createHash('sha256').update(bytes).digest('hex')!==s.hash)throw Error()
@@ -375,10 +419,17 @@ export function sensitivityLocal(folder,input,now=new Date().toISOString().slice
     const amount=BigInt(price.replace('.',''))*BigInt(line.release)
     const revenue=(amount+(grid.extension==='half up'?divisor/2n:0n))/divisor
     if(!revenue)throw Error()
+    // Keep legacy undated outputs unchanged. A dated point distinguishes
+    // total expenses from peak cash required after earlier collections.
+    let amounts=fixed?{}:cost
+    if(Object.hasOwn(grid,'settleThrough')){
+     const settlement=settlementAt(costs[point],c,line,plan,basis,cost,revenue,safe)
+     amounts={minutes:cost.minutes,deliveredCents:cost.deliveredCents,totalOutCents:cost.cashRequiredCents,settlement}
+    }
     const net=revenue-cash
     // Round only the extended line. Floor negative hourly rates as well.
     const rate=net*60n
-    return {point,...(fixed?{}:cost),extendedCents:safe(revenue),grossCents:safe(revenue-landed),
+    return {point,...amounts,extendedCents:safe(revenue),grossCents:safe(revenue-landed),
      marginRoomCents:safe(revenue/2n-landed),netCents:safe(net),
      centsPerHour:safe(rate/minutes-(rate%minutes<0n?1n:0n))}
    })

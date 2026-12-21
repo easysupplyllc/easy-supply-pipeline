@@ -133,3 +133,28 @@ test('changed origins, unverified successors and attempts during a hold earn no 
  after[1].failuresByPage=[{key:'absent'}]
  assert.throws(run,/Unmatched/)
 })
+
+test('a stale deferral cannot mask a missing dispatch when nextCheck rolls forward',()=>{
+ const before=samples(true),after=samples(false)
+ const previous=before[1].observations
+ const expired='2026-12-20T05:03:02.000Z'
+ for(const row of previous)Object.assign(row.health,{condition:'deferred',retryAt:expired})
+ const [a,b]=after[1].observations
+ const nextCheck=a.health.nextCheck
+ for(const row of [a,b])row.health={...previous[0].health,nextCheck}
+ const run=()=>cycleWindow(after,readAt,cycleWindow(before,savedAt).window).audit
+ b.health.retryAt='2026-12-20T13:03:02.000Z'
+ assert.deepEqual(run().missing,['tx/a'])
+ assert.deepEqual(run().held,['tx/b'])
+ assert.deepEqual(run().deferrals,{missed:['tx/a'],heldAgain:['tx/b'],resumed:[],failed:[]})
+ a.health.retryAt=tick
+ assert.deepEqual(run().missing,['tx/a'])
+ Object.assign(a.health,{manualHold:true,retryAt:null,nextCheck:null})
+ assert.deepEqual(run().held,['tx/a','tx/b'])
+ Object.assign(a.health,{manualHold:false,nextCheck,condition:'current',lastAttempt:stamp,lastSuccess:stamp})
+ Object.assign(b.health,{condition:'transient',lastAttempt:stamp})
+ assert.deepEqual(run().deferrals,{resumed:['tx/a'],failed:['tx/b'],missed:[],heldAgain:[]})
+ previous[0].health.retryAt=readAt
+ assert.deepEqual(run().holdViolations,['tx/a'])
+ assert.deepEqual(run().deferrals.resumed,[])
+})

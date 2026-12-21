@@ -933,6 +933,51 @@
    },
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county34025",
+   "name": "Monmouth County, NJ · RFB",
+   "state": "NJ",
+   "url": "https://pol.co.monmouth.nj.us/UpcomingRFB",
+   "format": "monmouth",
+   "limited": true,
+   "checked": "2026-12-21T03:37:34.602Z",
+   "fips": "34025",
+   "sourceHash": "d5e7670002e4dfae806feb7da23037c49fd4e8252746375a0da2c9bec06ebbdc",
+   "shard": 0,
+   "slot": 4,
+   "read": 4,
+   "items": []
+  },
+  {
+   "key": "county34025rfp",
+   "name": "Monmouth County, NJ · RFP",
+   "state": "NJ",
+   "url": "https://pol.co.monmouth.nj.us/UpcomingRFP",
+   "format": "monmouth",
+   "limited": true,
+   "checked": "2026-12-21T03:37:48.606Z",
+   "fips": "34025",
+   "sourceHash": "535c0be114f99cf7acd6096ab09cd9a045c7a9114137b8d64bdd023e307e424b",
+   "shard": 0,
+   "slot": 0,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county34025cc",
+   "name": "Monmouth County, NJ · CC",
+   "state": "NJ",
+   "url": "https://pol.co.monmouth.nj.us/UpcomingCC",
+   "format": "monmouth",
+   "limited": true,
+   "checked": "2026-12-21T03:40:38.737Z",
+   "fips": "34025",
+   "sourceHash": "2a75f30dbb23c6ff6c7efe579207bdaabd8442483cc703edaecb738d360f4f3e",
+   "shard": 0,
+   "slot": 6,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -2483,6 +2528,101 @@
   "county20175": {
    "checked": "2026-12-21T02:36:16.387Z",
    "rows": [],
+   "omitted": 0
+  },
+  "county34025": {
+   "checked": "2026-12-21T03:37:34.602Z",
+   "rows": [
+    [
+     "F-149-2026",
+     "MODERNIZATION AND UPGRADES TO THE ELECTRICAL AND HVAC SYSTEMS AT THE HUMAN SERVICES BUILDING IN THE TOWNSHIP OF FREEHOLD",
+     "Monmouth County, NJ",
+     "2027-01-06",
+     "https://pol.co.monmouth.nj.us/BidDetails?ID=F-149-2026&BidType=0",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "F-51-2027",
+     "FURNISH SWIMMING POOL/SPRAYGROUND CHEMICALS AND SUPPLIES, ON-CALL, AS NEEDED FOR THE MONMOUTH COUNTY PARK SYSTEM FOR THE PERIOD MARCH 1, 2027 THR",
+     "Monmouth County, NJ",
+     "2027-01-06",
+     "https://pol.co.monmouth.nj.us/BidDetails?ID=F-51-2027&BidType=0",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "F-65-2027",
+     "FURNISH AND DELIVER ON-CALL SWIMMING POOL SERVICES AND REPAIRS FOR THE MONMOUTH COUNTY PARK SYSTEM FOR THE PERIOD MARCH 1, 2027, THROUGH DECEMBER",
+     "Monmouth County, NJ",
+     "2027-01-06",
+     "https://pol.co.monmouth.nj.us/BidDetails?ID=F-65-2027&BidType=0",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "F-85-2026",
+     "FURNISH, DELIVER & INSTALL A PAVILION AT FORT MONMOUTH RECREATION AREA FOR THE MONMOUTH COUNTY PARK SYSTEM (ADDENDUM #1 ISSUED)(ADDENDUM #2 ISSUE",
+     "Monmouth County, NJ",
+     "2027-01-06",
+     "https://pol.co.monmouth.nj.us/BidDetails?ID=F-85-2026&BidType=0",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county34025rfp": {
+   "checked": "2026-12-21T03:37:48.606Z",
+   "rows": [
+    [
+     "P-32-2027",
+     "VARIOUS PROFESSIONALS FOR THE MONMOUTH COUNTY IMPROVEMENT AUTHORITY (AUDITOR; COUNSEL – BOND; COUNSEL GENERAL; BOND UNDERWRITER; FINANCIAL ADVISO",
+     "Monmouth County, NJ",
+     "2027-01-12",
+     "https://pol.co.monmouth.nj.us/BidDetails?ID=P-32-2027&BidType=3",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county34025cc": {
+   "checked": "2026-12-21T03:40:38.737Z",
+   "rows": [
+    [
+     "CC-1-2027",
+     "PROVIDE GOLF COURSE CONCESSIONS, CATERING, AND EVENT MANAGEMENT SERVICES FOR THE HOMINY HILL GOLF COURSE, COLTS NECK, NEW JERSEY, FOR THE PERIOD",
+     "Monmouth County, NJ",
+     "2026-12-22",
+     "https://pol.co.monmouth.nj.us/BidDetails?ID=CC-1-2027&BidType=5",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "CC-15-2027",
+     "PROVIDE ELECTRONIC HEALTH RECORD SOFTWARE FOR CAMP PARTICIPANTS AND FAMILIES FOR MONMOUTH COUNTY PARK SYSTEM SUMMER CAMPS FOR THE PERIOD OF JANUA",
+     "Monmouth County, NJ",
+     "2026-12-29",
+     "https://pol.co.monmouth.nj.us/BidDetails?ID=CC-15-2027&BidType=5",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
    "omitted": 0
   }
  }

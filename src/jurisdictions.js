@@ -1,3 +1,4 @@
+import {monmouthCode} from './monmouth.js'
 import {oceanCode} from './ocean.js'
 import {countyIonCode} from './county-ion.js'
 import counties from './counties.json' with {type:'json'}
@@ -26,6 +27,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.format==='monmouth')return monmouthCode(b)
  if(b.format==='ocean')return oceanCode(b)
  if(b.format==='ion')return countyIonCode(b)
  if(Object.hasOwn(direct,b.key))return direct[b.key]
