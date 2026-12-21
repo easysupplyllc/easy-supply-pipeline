@@ -323,6 +323,45 @@ test('private review binds recomputed issuer, cached originals and each alternat
    peakCents:13800,cashRoomCents:-11800,shortOn:'2027-02-02',shortfallCents:11800,
    exposureCentDays:1500*40+13800*3}})
  }
+ // The optional downside must remain separate from the paid comparison.
+ const reduction=(r,collectedCents)=>({verified:true,evidence:'private downside',id:r.id,on:r.on,
+  scheduledCents:r.cents,collectedCents})
+ const downside={verified:true,evidence:'private analysis',price:later.price,source:'notice',
+  until:dated.settleThrough,rows:[reduction(last,0),reduction(first,5000)]}
+ const reduced=(d=downside,rows=[first,last])=>stress(dated,collect(rows,{collectionDownside:d}))
+ const analysis=reduced(),loss=sensitivity(analysis)
+ assert.equal(loss.release,false)
+ assert.doesNotMatch(JSON.stringify(loss),/private|Bps|odds|R1|R2|probability|quoteHash/)
+ assert.equal(loss.conditional.length,2)
+ for(const x of loss.conditional){
+  const {collectionDownside:r,...paidTerms}=x.points[1].settlement
+  assert.deepEqual(paidTerms,paid.conditional[x.index].points[1].settlement)
+  assert.equal(r.collectedCents,5000)
+  assert.equal(r.uncollectedCents,36729)
+  assert.equal(r.collectedOn,first.on)
+  assert.equal(r.shortfallCents,16800)
+  assert.equal(r.netCashCents,-18800)
+  assert.equal(r.cashCentsPerHour,Math.floor(-18800*60/x.points[1].minutes))
+  assert.equal(r.exposureCentDays,1500*40+18800*26)
+  assert.equal(r.endingCashCents,-16800)
+ }
+ const zero=sensitivity(reduced({...downside,rows:[reduction(first,0),reduction(last,0)]}))
+ const none=zero.conditional[0].points[1].settlement.collectionDownside
+ assert.equal(none.collectedOn,null)
+ assert.equal(none.peakCents,23800)
+ assert.equal(none.exposureCentDays,1500*40+1600*2+23800*26)
+ const sameReceiptDay={...last,on:first.on}
+ const together=sensitivity(reduced({...downside,rows:[reduction(first,500),reduction(sameReceiptDay,22000)]},[first,sameReceiptDay]))
+ assert.equal(together.conditional[0].points[1].settlement.collectionDownside.peakCents,1600)
+ for(const change of [{source:'other'},{until:first.on},{price:early.price},{verified:false},{evidence:''},
+  {recoveryCents:1},{odds:1},{rows:[downside.rows[0]]},{rows:[reduction(last,last.cents),reduction(first,first.cents)]},
+  ...[{id:'R1'},{on:first.on},{scheduledCents:1},{verified:false},{evidence:' '},{collectedCents:31730},
+      {collectedCents:-1},{collectedCents:0.2},{draws:[]},{probability:1}].map(diff=>({
+       rows:[{...downside.rows[0],...diff},downside.rows[1]]}))]){
+  assert.equal(sensitivity(reduced({...downside,...change})).conditional.length,0)
+ }
+ write('quotes/'+analysis.alternatives[0].evidence.stress.hash,'changed downside')
+ assert.deepEqual(sensitivity(analysis).conditional.map(x=>x.index),[1])
  const concurrent=sensitivity(stress(dated,collect([first,{...last,on:first.on}])))
  assert.deepEqual(concurrent.conditional[0].points[1].settlement,{...b.settlement,installments:2})
  const splitBoth=sensitivity(stress(dated,collect([first,last],{supplierOn:undefined,supplierDebits:[balance,final,deposit]})))

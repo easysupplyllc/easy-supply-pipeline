@@ -369,7 +369,7 @@ function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
  if(!s||s.verified!==true||!valid(s.evidence)||s.price!==point.price||
     !context.matrix.controls.includes(s.source)||
     Object.keys(s).some(k=>!['verified','evidence','price','source','basis','availableCents',
-     'pursuitOn','supplierOn','supplierDebits','returnOn','collectedOn','receiptCents','buyerReceipts'].includes(k))||
+     'pursuitOn','supplierOn','supplierDebits','returnOn','collectedOn','receiptCents','buyerReceipts','collectionDownside'].includes(k))||
     !Number.isSafeInteger(s.availableCents)||s.availableCents<0||s.availableCents>plan.availableCents||
     s.receiptCents!==safe(revenue)||
     ![s.pursuitOn,s.returnOn,until].every(calendarDay)||
@@ -381,6 +381,36 @@ function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
   ...supplierPayments(s,line,plan,basis,point,until),[s.returnOn,BigInt(plan.returnLossCents)]]){
   debits.set(date,(debits.get(date)??0n)+cents)
  }
+ const base=liquidity(s,line,credits,debits,until,revenue,cost,safe)
+ if(!Object.hasOwn(s,'collectionDownside'))return base
+ // A second, mutually exclusive view of the same reviewed installments.
+ // Every receipt must be accounted for, even when unchanged or fully lost.
+ // Never offset uncollected balances with a later recovery or a loan.
+ const d=s.collectionDownside
+ if(!s.buyerReceipts||d?.verified!==true||!valid(d.evidence)||d.source!==s.source||
+    d.price!==s.price||d.until!==until||!Array.isArray(d.rows)||d.rows.length!==s.buyerReceipts.length||
+    Object.keys(d).some(k=>!['verified','evidence','price','source','until','rows'].includes(k)))throw Error()
+ const due=new Map(s.buyerReceipts.map(r=>[r.id,r])),reduced=new Map()
+ let collected=0n
+ for(const r of d.rows){
+  const scheduled=due.get(r?.id)
+  if(!scheduled||r.verified!==true||!valid(r.evidence)||r.on!==scheduled.on||
+     r.scheduledCents!==scheduled.cents||!Number.isSafeInteger(r.collectedCents)||
+     r.collectedCents<0||r.collectedCents>scheduled.cents||
+     Object.keys(r).some(k=>!['id','verified','evidence','on','scheduledCents','collectedCents'].includes(k)))throw Error()
+  due.delete(r.id)
+  const cents=BigInt(r.collectedCents)
+  if(cents)reduced.set(r.on,(reduced.get(r.on)??0n)+cents)
+  collected+=cents
+ }
+ if(due.size||collected>=revenue)throw Error()
+ const net=collected-BigInt(cost.cashRequiredCents),rate=net*60n,minutes=BigInt(cost.minutes)
+ return {...base,collectionDownside:{
+  ...liquidity(s,line,reduced,debits,until,collected,cost,safe),
+  collectedCents:safe(collected),uncollectedCents:safe(revenue-collected),
+  netCashCents:safe(net),cashCentsPerHour:safe(rate/minutes-(rate%minutes<0n?1n:0n))}}
+}
+function liquidity(s,line,credits,debits,until,revenue,cost,safe){
  const funds=BigInt(s.availableCents)
  let previous=line.asOf,balance=0n,peak=0n,exposure=0n,shortOn=null
  for(const date of [...new Set([...debits.keys(),...credits.keys(),until])].sort()){
@@ -392,7 +422,7 @@ function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
   balance+=credits.get(date)??0n
  }
  if(balance!==revenue-BigInt(cost.cashRequiredCents))throw Error()
- return {until,collectedOn:[...credits.keys()].sort().at(-1),
+ return {until,collectedOn:[...credits.keys()].sort().at(-1)??null,
   ...(s.buyerReceipts?{installments:s.buyerReceipts.length}:{}),availableCents:s.availableCents,peakCents:safe(peak),
   cashRoomCents:safe(funds-peak),shortOn,shortfallCents:safe(peak>funds?peak-funds:0n),
   exposureCentDays:safe(exposure),endingCashCents:safe(funds+balance)}
@@ -454,7 +484,7 @@ export function sensitivityLocal(folder,input,now=new Date().toISOString().slice
   try{
    const {scenario:{line,plan},evidence:e}=alternatives[index]
    const q=line[route],s=e.stress
-   if(['settlement','supplierDebits','supplierOn','buyerReceipts','collectedOn','receiptCents','facility','financing','draws','financeCents'].some(k=>k in plan||k in q||k in grid)||
+   if(['settlement','collectionDownside','supplierDebits','supplierOn','buyerReceipts','collectedOn','receiptCents','facility','financing','draws','financeCents'].some(k=>k in plan||k in q||k in grid)||
       'commitment' in plan||'cashFlow' in plan||'lots' in q||!hash(s?.hash)||s.hash===e.quoteHash||
       c.matrix.rows.some(r=>[s.hash,e.quoteHash].includes(r.sha256)))throw Error()
    const bytes=localBytes(join(folder,'quotes',s.hash))

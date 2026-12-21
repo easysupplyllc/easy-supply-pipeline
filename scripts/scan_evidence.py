@@ -1,5 +1,5 @@
 """Local scan corroboration only. python scripts/scan_evidence.py ORIGINAL.pdf PAGE < excerpt.txt
-For two full scans or matching scans with verified printed footers use ORIGINAL.pdf PAGE --continuation and a form feed between
+For two full scans or matching scans with verified printed headers or footers use ORIGINAL.pdf PAGE --continuation and a form feed between
 complete boundary paragraphs. Set nextPage to PAGE+1 in the clause. Confirm each
 page independently, original sequence, continuity and all surrounding qualifiers.
 Page numbers start at 1. Output is an unreviewed scan locator. Review the
@@ -150,7 +150,7 @@ def read_page(page):
         lines.setdefault(key,[]).append((row['text'],score,x,y,x+w,y+h,order))
     bounds=[list(r*fitz.Matrix(zoom,zoom)) for r in regions]
     if pagination:
-        # A different footer cannot turn duplicate scan bodies into distinct pages.
+        # A different counter cannot turn duplicate scan bodies into distinct pages.
         body=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),clip=regions[0],colorspace=fitz.csRGB,alpha=False)
         return digest,list(lines.values()),dict(panels=bounds,mixed=True,pagination=pagination,
                                                 bodyHash=sha256(body.samples_mv).hexdigest())
@@ -267,32 +267,39 @@ def confirmed(result,excerpt,scan):
 
 
 
-def footer_body(result,size,number):
+def numbered_body(result,size,number):
     # read_page has already reconstructed and checked the inert annotation.
     # Exclude only its exact, isolated OCR line from boundary selection.
     _,lines,bounds=result
     if not isinstance(bounds,dict) or not bounds.get('pagination') or len(lines)<2:
-        raise ValueError('review printed footer')
+        raise ValueError('review printed counter')
     panel,=bounds['panels']
     counter=bounds['pagination']
     w,h,width,height=size
     zoom=min(3,3000/max(w,h,1))
     rect=fitz.Rect(counter['rect'])*fitz.Matrix(zoom,zoom)
     box=fitz.Rect(panel)
-    footer=lines[-1]
+    header=rect.y1+4*zoom<=box.y0
+    if header:
+        marker,body=lines[0],lines[1:]
+        margins=box.y0<=height*.2 and box.y1>=height*.9
+    else:
+        marker,body=lines[-1],lines[:-1]
+        margins=rect.y0>=box.y1+4*zoom and box.y0<=height*.1 and box.y1>=height*.8
     text=f"Page {number} of {counter['total']}"
     if (not bounds['mixed'] or counter['page']!=number or not number<=counter['total']<=1000
-            or box.x0!=0 or abs(box.x1-width)>=1 or box.y0>height*.1 or box.y1<height*.8
-            or rect.y0<=box.y1 or not rect.contains(fitz.Rect(pixel_box(footer)))
-            or [word[0] for word in footer]!=text.split()
-            or transcript(lines,text)[0]!=footer
-            or any(not box.contains(fitz.Rect(pixel_box(line))) for line in lines[:-1])):
-        raise ValueError('review printed footer')
-    return lines[:-1],(panel,counter['total'],counter['rect']),bounds['bodyHash']
+            or box.x0!=0 or abs(box.x1-width)>=1 or not margins
+            or not rect.contains(fitz.Rect(pixel_box(marker)))
+            or [word[0] for word in marker]!=text.split()
+            or transcript(lines,text)[0]!=marker
+            or any(b[2]<a[4] or max(a[3],b[3])>=min(a[5],b[5]) for a,b in zip(marker,marker[1:]))
+            or any(not box.contains(fitz.Rect(pixel_box(line))) for line in body)):
+        raise ValueError('review printed counter')
+    return body,(header,panel,counter['total'],counter['rect']),bounds['bodyHash']
 
 
 def continuation(pages,number,excerpt):
-    """Two consecutive scans, optionally with validated printed footers, one explicit form feed in the quote.
+    """Two consecutive scans, optionally with validated printed headers or footers, one explicit form feed in the quote.
     Require complete paragraphs at the bottom and top of one aligned column.
     Nothing here determines whether two paragraphs form a single requirement.
     """
@@ -307,8 +314,8 @@ def continuation(pages,number,excerpt):
     if len(second[0])!=len(first[0]):
         raise ValueError('review pagination sequence')
     if numbered:
-        left_body,layout,left_hash=footer_body(first[0],first[1],number)
-        right_body,other,right_hash=footer_body(second[0],second[1],number+1)
+        left_body,layout,left_hash=numbered_body(first[0],first[1],number)
+        right_body,other,right_hash=numbered_body(second[0],second[1],number+1)
         if layout!=other or left_hash==right_hash:
             raise ValueError('review printed sequence')
     locators=[]

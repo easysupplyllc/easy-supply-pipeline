@@ -610,17 +610,25 @@ class Clauses(unittest.TestCase):
             se.continuation(pair,1,bottom+'\f'+top)
 
     def test_continuation_with_verified_printed_footers(self):
+        self.check_printed_sequence(False)
+
+    def test_continuation_with_verified_printed_headers(self):
+        self.check_printed_sequence(True)
+
+    def check_printed_sequence(self,header):
         import scan_evidence as se
         excerpt='Synthetic clause for bidder\funless waived in writing'
         with fitz.open() as doc:
-            for i,(y,part) in enumerate(zip((214,45),excerpt.split('\f')),1):
+            for i,(y,part) in enumerate(zip((214,30) if header else (214,45),excerpt.split('\f')),1):
                 with fitz.open() as tmp:
                     p=tmp.new_page(width=480,height=250)
                     p.insert_text((32,y),part,fontsize=18)
                     image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
                 page=doc.new_page(width=480,height=300)
-                page.insert_image(fitz.Rect(0,15,480,265),stream=image)
-                page.add_freetext_annot(fitz.Rect(180,272,300,294),f'Page {i} of 2',fontsize=11)
+                box=fitz.Rect(0,35,480,285) if header else fitz.Rect(0,15,480,265)
+                page.insert_image(box,stream=image)
+                margin=fitz.Rect(180,6,300,28) if header else fitz.Rect(180,272,300,294)
+                page.add_freetext_annot(margin,f'Page {i} of 2',fontsize=11)
             data=doc.tobytes()
         with fitz.open(stream=data,filetype='pdf') as doc:
             pair=[(se.read_page(p),se.scan_size(p)) for p in doc]
@@ -642,10 +650,19 @@ class Clauses(unittest.TestCase):
                 changed=deepcopy(candidate)
                 changed['pages'][i][field]=1
                 self.assertFalse(se.confirmed_continuation(pair,1,excerpt,changed))
-        for change in ('total','page','panel','duplicate','extra','counter','uncertain','offset'):
+        for change in ('total','page','panel','duplicate','extra','counter','uncertain','offset','order','overlap','joined','skipped'):
             bad=deepcopy(pair)
             _,lines,bounds=bad[1][0]
-            if change in ('total','page'):
+            marker=lines[0 if header else -1]
+            if change=='order':
+                lines.reverse()
+            elif change=='overlap':
+                marker[1]=(*marker[1][:2],marker[0][2],*marker[1][3:])
+            elif change=='joined':
+                marker[0]=(*marker[0][:6],lines[-1 if header else 0][0][6])
+            elif change=='skipped':
+                lines.insert(1,[('unless',98,96,112,180,138,(1,3,1,1,1))])
+            elif change in ('total','page'):
                 bounds['pagination'][change]+=1
             elif change=='panel':
                 bounds['panels'].append(bounds['panels'][0])
@@ -656,9 +673,9 @@ class Clauses(unittest.TestCase):
             elif change=='offset':
                 bounds['pagination']['rect'][0]+=2
             elif change=='uncertain':
-                lines[-1][0]=('Page',84,*lines[-1][0][2:])
+                marker[0]=('Page',84,*marker[0][2:])
             else:
-                lines[-1][1]=('1',*lines[-1][1][1:])
+                marker[1]=('1',*marker[1][1:])
             with self.assertRaises(ValueError):
                 se.continuation(bad,1,excerpt)
         with self.assertRaises(ValueError):
