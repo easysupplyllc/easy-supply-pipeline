@@ -7,16 +7,21 @@ const data=(checked,ids)=>({checked,attempted:checked,listed:ids.length+1,read:i
 const rows=pages.map(b=>{
  const tick=Date.parse(at)/3600000
  const time=h=>new Date((tick-(tick-b.slot)%8-h)*3600000).toISOString()
- return {...b,...data(time(0),[]),priorSample:data(time(8),[])}
+ const confirmed=Number(new URL(b.url).searchParams.get('page')||1)
+ return {...b,...data(time(0),[]),pageLinks:{confirmed},priorSample:{...data(time(8),[]),confirmed}}
 })
 const drift=xs=>combine(xs,Date.parse(at))[0].sampleWindow.drift
 test('compare distinct notices, moves, persistent overlaps and tail, not unobserved pages',()=>{
  const xs=structuredClone(rows)
  for(const [key,a,b] of [['tx',['A','B'],['B','C']],['tx2',['B'],['B']],['tx40',['D'],['A','E']]])
-  {const r=xs.find(r=>r.key===key);Object.assign(r,data(r.checked,b),{priorSample:data(r.priorSample.checked,a)})}
+  {const r=xs.find(r=>r.key===key);Object.assign(r,data(r.checked,b),{priorSample:{...data(r.priorSample.checked,a),confirmed:r.pageLinks.confirmed}})}
  assert.deepEqual(drift(xs.reverse()),{comparable:true,entered:2,left:1,moved:1,repeatedBoth:1,recurringPages:[1,2],tailIn:2,tailOut:1,tailListedDelta:1})
  assert.equal(drift(xs.slice(1)).comparable,false)
  assert.equal(drift(xs.map((x,i)=>i?x:{...x,failure:'layout'})).comparable,false)
+ for(const patch of [{pageLinks:undefined},{pageLinks:{confirmed:999}},
+   {priorSample:{...xs[0].priorSample,confirmed:undefined}},{attempted:old}]){
+  assert.equal(drift([{...xs[0],...patch},...xs.slice(1)]).comparable,false)
+ }
  delete xs[0].priorSample
  assert.equal(drift(xs).comparable,false)
 })
@@ -26,5 +31,28 @@ test('304 rolls prior evidence forward once; missed rotations discard it',async(
  const r=await refresh(b,prev,at,same)
  assert.deepEqual(r.priorSample.listingKeys,[['A','buyer']])
  assert.equal(r.priorSample.priorSample,undefined)
+ assert.equal(r.priorSample.confirmed,prev.pageLinks.confirmed)
  assert.equal((await refresh(b,prev,'2026-12-21T01:47:00Z',same)).priorSample,undefined)
+})
+test('count distinct identities only on fully bound pages and preserve retained totals',()=>{
+ const sample=structuredClone(rows).sort((a,b)=>a.pageLinks.confirmed-b.pageLinks.confirmed)
+ const set=(n,ids,patch={})=>Object.assign(sample[n-1],data(sample[n-1].checked,ids),patch)
+ set(1,['A','B'])
+ set(2,['A','C'])
+ set(3,['D'],{pageLinks:undefined})
+ set(4,['E'],{pageLinks:{confirmed:5}})
+ set(5,['F'],{failure:'layout'})
+ set(6,['G','G'])
+ set(7,['H'],{listed:0})
+ set(8,['I'],{listingKeys:undefined})
+ set(9,['J'],{attempted:old})
+ const [tx]=combine(sample.slice(0,10).reverse(),Date.parse(at),true)
+ const w=tx.sampleWindow
+ assert.deepEqual(w.verified,{pages:[1,2,10],unbound:[3,4,6,7,8,9],uniqueRows:3})
+ assert.deepEqual(w.unavailable,[5])
+ assert.equal(w.current.uniqueRows,8)
+ assert.equal(tx.pageRows,12)
+ assert.equal(tx.status,'failed')
+ assert.deepEqual(tx.observations.filter(o=>o.confirmed).map(o=>o.page),[10,8,7,6,2,1])
+ assert.equal(combine(sample,Date.parse(at))[0].observations,undefined)
 })

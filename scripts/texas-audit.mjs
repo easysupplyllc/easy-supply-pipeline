@@ -13,7 +13,7 @@ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const hour=3600000,offset=47*60000
 function inspect(frame){
  const {ticks,rows,listed}=frame
- requireThat(ticks?.length===pages.length&&Array.isArray(rows)&&rows.length===pages.length&&
+ requireThat(frame.confirmedPages===pages.length&&ticks?.length===pages.length&&Array.isArray(rows)&&rows.length===pages.length&&
   natural(listed)&&listed>0,'Incomplete frame')
  const end=Math.max(...ticks)
  const locations=new Map(),overlap=[],full=[]
@@ -48,12 +48,15 @@ export function texasFrame(coverage,directory){
   s.status==='updated'&&w?.end===n&&w.measured===n&&s.identifiedPages===n&&
   [w.missing,w.unavailable,w.unmeasured].every(a=>equal(a,[]))&&
   s.observations?.length===n&&Array.isArray(directory?.blocks),'Incomplete sample')
- const frame={ticks:[],rows:[],listed:w.tail?.listed}
+ requireThat(w.current?.confirmedPages===n&&w.current.identifiedPages===n&&
+  w.current.uniqueRows===s.uniqueRows&&w.verified?.uniqueRows===s.uniqueRows&&
+  equal(w.verified.pages,pages.map(number))&&equal(w.verified.unbound,[]),'Unconfirmed sample')
+ const frame={ticks:[],rows:[],listed:w.tail?.listed,confirmedPages:n}
  for(const b of pages){
   const obs=s.observations.filter(o=>o.key===b.key)
   const blocks=directory.blocks.filter(r=>r.key===b.key)
   const o=obs[0],h=o?.health,d=blocks[0]
-  requireThat(obs.length===1&&blocks.length===1&&o.page===number(b)&&o.identified===true&&o.measured===true&&
+  requireThat(obs.length===1&&blocks.length===1&&o.page===number(b)&&o.confirmed===true&&o.identified===true&&o.measured===true&&
    h?.host===new URL(b.url).hostname&&h.stale===false&&h.lastAttempt===h.lastSuccess&&
    h.condition===(o.read?'current':'empty')&&d.state==='TX'&&d.initial===false&&d.stale===false&&d.omitted===0&&
    d.checked===h.lastAttempt&&Number.isFinite(Date.parse(d.checked))&&new Date(d.checked).toISOString()===d.checked&&

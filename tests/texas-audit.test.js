@@ -13,7 +13,7 @@ function fixture(shift=0){
   const listingKeys=ids.map(id=>[id,'Agency'])
   blocks.push({key:b.key,state:'TX',checked,stale:false,initial:false,omitted:0,
    rows:[...listingKeys.map(([id,buyer])=>[id,'',buyer,'','',0,'']),['removed','','Agency','','',0,'2026-12-19']]})
-  return {...b,checked,attempted:checked,read:ids.length,items:[],listingKeys,listed:shift?12:10}
+  return {...b,pageLinks:{confirmed:Number(new URL(b.url).searchParams.get('page')||1)},checked,attempted:checked,read:ids.length,items:[],listingKeys,listed:shift?12:10}
  })
  return [combine(boards,Date.UTC(2026,11,20,shift+8),true),{blocks:blocks.reverse()}]
 }
@@ -39,4 +39,17 @@ test('Texas rejects incomplete, stale, duplicate, misaligned and contradictory s
   assert.throws(()=>texasFrame(coverage,{blocks:dir.blocks.map(b=>b===block?{...b,...patch}:b)}))
  }
  assert.throws(()=>texasFrame(coverage,{blocks:[...dir.blocks,block]}))
+})
+test('legacy pages cannot establish comparable Texas frames even with identical directory counts',()=>{
+ const [coverage,dir]=fixture()
+ const tx=coverage[0],a=texasFrame(coverage,dir),b=texasFrame(...fixture(8))
+ assert.equal(tx.sampleWindow.current.confirmedPages,40)
+ assert.throws(()=>compareTexas({...a,confirmedPages:undefined},b),/Incomplete/)
+ for(const confirmed of [false,undefined,1]){
+  tx.observations[0].confirmed=confirmed
+  assert.throws(()=>texasFrame(coverage,dir),/Mismatched/)
+ }
+ tx.observations[0].confirmed=true
+ tx.sampleWindow.current.confirmedPages--
+ assert.throws(()=>texasFrame(coverage,dir),/Unconfirmed/)
 })

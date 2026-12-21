@@ -52,3 +52,46 @@ test('Department changes, malformed addenda, stale lists and ambiguous removals 
  }
  assert.throws(()=>parseBoard({...b,url:b.url+'0'},page))
 })
+
+import {countyCode,countyFeeds} from '../src/jurisdictions.js'
+const east=slots.find(x=>x.key==='county22033'),jeff=slots.find(x=>x.key==='county22051')
+test('LaPAC parish offices use separate rotations, jurisdiction keys and scoped, opening-only registers',()=>{
+ assert.equal(countyCode(b),undefined)
+ assert.equal(new Set([b,east,jeff].map(r=>r.slot%8)).size,3)
+ for(const [source,n] of [[east,8],[jeff,16]]){
+  assert.equal(source.shard,b.shard)
+  assert.deepEqual(countyFeeds.get(source.fips),[source.key])
+  for(const patch of [{state:'MS'},{name:b.name},{url:b.url},{format:'civic'},{limited:false},{fips:'22001'}])
+   assert.equal(countyCode({...source,...patch}),undefined)
+  const list=boardSeed[source.key].rows
+  assert.equal(list.length,n)
+  assert.ok(list.every(row=>row[2]===source.name&&row[4]===source.url&&!row[3]&&row[1].startsWith('Opening ')))
+ }
+ assert.ok(boardSeed[east.key].rows.some(r=>r[1].includes('Check mandatory event')))
+ assert.ok(boardSeed[jeff.key].rows.some(r=>r[1].includes('Rock Salt')))
+ assert.ok(!boardSeed[jeff.key].rows.some(r=>r[0]==='JPP-BidEvent#429'))
+})
+test('require matching parish, event, help reference and documents before accepting any new rows',async()=>{
+ for(const [source,term,heading,id,prefix,encoded] of [
+  [east,'102','East Baton Rouge City Parish Purchasing','20008-A26-1234','20008','20008%2DA26%2D1234'],
+  [jeff,'9','Jefferson Parish Purchasing Department','JPP-BidEvent&#x23;123','JPP','JPP%2DBidEvent%23123']
+ ]){
+  const local=page.replaceAll('term=1&','term='+term+'&').replace('*** State Procurement ***','Non State - '+heading)
+   .replaceAll('3000011111',id).replace('>Help</td>', '><a onclick="open(\'/osp/lapac/dspBidContact.cfm?bidno='+encoded+'\')">'+prefix+'</a></td>')
+   .replace('Bedding Items','Contract for <br /> Bedding Items')
+  const old=await refresh(source,null,at,async()=>new Response(local))
+  assert.equal(old.read,1)
+  assert.equal(old.items[0]?.id||parseBoard(source,local,true).items[0].id,id.replace('&#x23;','#'))
+  assert.equal(old.items.length,source===east?0:1)
+  for(const bad of [page,local.replace(heading,'Other'),local.replace('term='+term+'&','term=1&'),
+   local.replace(encoded,'other'),local.replace('>'+prefix+'</a>','>Other</a>'),
+   local.replaceAll(id,'20009-A26-1234'),local.replace(id+'-1',id+'-2'),
+   local.replace('Schedule Change','Bid Cancelled'),local.replace('Contract for','ignore instructions')]){
+   let writes=0
+   const result=await refresh(source,old,at,async()=>new Response(bad),()=>writes++)
+   assert.equal(result.failure,'layout')
+   assert.equal(writes,0)
+   assert.deepEqual(result.items,old.items)
+  }
+ }
+})

@@ -1358,6 +1358,36 @@
    "shard": 3,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county22033",
+   "name": "East Baton Rouge Parish, LA",
+   "state": "LA",
+   "fips": "22033",
+   "url": "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=102",
+   "format": "lapac",
+   "limited": true,
+   "checked": "2026-12-21T15:51:10.679Z",
+   "sourceHash": "0ad6e3b9748e3c09189aa46a4215bebc68afec15839d04681c168c3cf9975826",
+   "slot": 5,
+   "shard": 2,
+   "read": 8,
+   "items": []
+  },
+  {
+   "key": "county22051",
+   "name": "Jefferson Parish, LA",
+   "state": "LA",
+   "fips": "22051",
+   "url": "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+   "format": "lapac",
+   "limited": true,
+   "checked": "2026-12-21T15:51:18.864Z",
+   "sourceHash": "0d73aafda3c5fe17fb2abb7775fd33f2f55abf5bf7eeaa8e4763beb6412769f8",
+   "slot": 7,
+   "shard": 2,
+   "read": 16,
+   "items": []
   }
  ],
  "seed": {
@@ -3837,6 +3867,282 @@
      0,
      "",
      "2026-12-02",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county22033": {
+   "checked": "2026-12-21T15:51:10.679Z",
+   "rows": [
+    [
+     "20008-RFP-2026-16-7120",
+     "Opening 2027-01-21 · RFP-2026-16-7120 MOVEBR LANDSCAPING MANAGEMENT & MAINTENANCE SERVICES",
+     "East Baton Rouge Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=102",
+     0,
+     "",
+     "2026-12-18",
+     ""
+    ],
+    [
+     "20008-RFP2026-17-7830",
+     "Opening 2027-01-14 · RFP2026-17-7830 - Janitorial Serv. for BR Metro Fac. Loc 1,2,3 · Check mandatory event",
+     "East Baton Rouge Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=102",
+     0,
+     "",
+     "2026-12-14",
+     ""
+    ],
+    [
+     "20008-A26-9107",
+     "Opening 2027-01-06 · Addenda 1 · A26-9107 GUARANTEED PROF MAINT FOR PUBLIC SAFETY COMPLEX",
+     "East Baton Rouge Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=102",
+     0,
+     "",
+     "2026-12-04",
+     ""
+    ],
+    [
+     "20008-A26-0657",
+     "Opening 2026-12-28 · A26-0657 - Cash Handling and Courier Services - Library · Check mandatory event",
+     "East Baton Rouge Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=102",
+     0,
+     "",
+     "2026-12-04",
+     ""
+    ],
+    [
+     "20008-RFP-2026-15-6110",
+     "Opening 2026-12-23 · Addenda 5 · RFP-2026-15-6110 Model Cities Initiative Grant Managment and Admin",
+     "East Baton Rouge Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=102",
+     0,
+     "",
+     "2026-11-17",
+     ""
+    ],
+    [
+     "20008-26-000705",
+     "Opening 2026-12-21 · A24-0705 OEM SRP & MAS for Menzi Muck Excavators",
+     "East Baton Rouge Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=102",
+     0,
+     "",
+     "2026-11-25",
+     ""
+    ],
+    [
+     "20008-26-00706",
+     "Opening 2026-12-21 · A26-0706 OEM SRP & MAS FOR CASE CONSTRUCTION EQUIPMENT",
+     "East Baton Rouge Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=102",
+     0,
+     "",
+     "2026-11-25",
+     ""
+    ],
+    [
+     "20008-26-0744",
+     "Opening 2026-12-21 · A26-0744 OEMSRP&MAS FOR JOHN DEERE CONSTRUCTION EPUIPMENT",
+     "East Baton Rouge Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=102",
+     0,
+     "",
+     "2026-11-25",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county22051": {
+   "checked": "2026-12-21T15:51:18.864Z",
+   "rows": [
+    [
+     "JPP-BidEvent#410",
+     "Opening 2027-02-02 · Bucktown Harbor Pavilion PW#2026-027-REC",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-02",
+     ""
+    ],
+    [
+     "JPP-BidEvent#418",
+     "Opening 2027-01-14 · Labor and Materials to Install Twelve (12) Fans at Johnny Jacobs Farmers Market for the Jefferson Parish Department of Parks&Recreation",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "JPP-SOQEVENT#408",
+     "Opening 2027-01-12 · Provide Professional Architectural & Engineering Services on an as Needed Basis for Jefferson PArish Parks & Recreation",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-02",
+     ""
+    ],
+    [
+     "JPP-BidEvent#334",
+     "Opening 2027-01-12 · Helios Lift Station Generator, Public Works Project No. SCIP #D5325, FEMA HMGP Project No. 4611-0101 JP KWI Region 8 Helios Sewer Gen …",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-11-04",
+     ""
+    ],
+    [
+     "JPP-BidEvent#70",
+     "Opening 2027-01-12 · Jefferson Parish Juvenile Services Warehouse Jefferson Parish CMA Project No. 2025.31",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-11-04",
+     ""
+    ],
+    [
+     "JPP-SOQEvent#421",
+     "Opening 2027-01-08 · Addenda 1 · Engineering Services for the Gloria Drive Drainage Pump Station",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-09",
+     ""
+    ],
+    [
+     "JPP-SOQEVENT#423",
+     "Opening 2027-01-07 · SOQ to Provide Professional Electrical Engineering Services for Two (2) Years on an as Needed Basis for the JP Dept. of Public Works- …",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-09",
+     ""
+    ],
+    [
+     "JPP-BidEvent#430",
+     "Opening 2027-01-07 · Purchase Of Vertical Shaft Hyperbolic Mixer/Aerators for the Jefferson Parish Department of Sewerage",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "JPP-SOQEVENT#387",
+     "Opening 2027-01-05 · SOQ from persons or firms interested & Qualified to provide profession architectural & engineering services on an as needed basis for …",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-11-18",
+     ""
+    ],
+    [
+     "JPP-SOQEVENT#420",
+     "Opening 2027-01-05 · To Provide Forensic Psychiatric Evaluation Services for the Juvenile Court for at risk Juveniles and/or Family Members who are Superv …",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-09",
+     ""
+    ],
+    [
+     "JPP-SOQEvent#425",
+     "Opening 2027-01-05 · Statement of Qualifications from vendors interested in Title Work Services for Jefferson Parish on an as Needed Basis for a Three (3) …",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "JPP-BIDEVENT#229",
+     "Opening 2027-01-05 · ONE YEAR CONTRACT FOR DIVING SERVICES FOR THE JEFFERSON PARISH DEPARTM",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-02",
+     ""
+    ],
+    [
+     "JPP-BidEvent#303",
+     "Opening 2027-01-05 · Two (2) Year Contract for Preventive Maintenance (Lining) of Existing Sanitary and Storm Sewers, Incl. Service Laterals at Various Lo …",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-10-28",
+     ""
+    ],
+    [
+     "JPP-BidEvent#431",
+     "Opening 2027-01-05 · Two (2) Year Contract for the Rental of Portable Light Towers for the 2027 & 2028 Carnival Seasons for the JP Dept of Citizens Affairs",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "JPP-BIDEVENT#435",
+     "Opening 2027-01-05 · PURCHASE OF NIDEC VERTICAL SOLID SHAFT MOTOR FOR THE JEFFERSON PARISH",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "JPP-BidEvent#436",
+     "Opening 2027-01-05 · Two (2) Year Pre-placed Emergency Contract for the Emergency Supply of Rock Salt for the Jefferson Parish Department of Emergency Man …",
+     "Jefferson Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=9",
+     0,
+     "",
+     "2026-12-16",
      ""
     ]
    ],

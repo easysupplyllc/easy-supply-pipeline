@@ -100,6 +100,16 @@ export function cycleWindow(data,at,previous){
  if(elapsed<0)return {window:pack(at,rows,waiting(before,rows,streaks)),status:'same interval'}
  if(elapsed>=hour)return {window:pack(at,rows),status:'skipped interval'}
  const audit=compareTick(previous.tick,before,rows)
+ // At :47 the projected nextCheck advances before the scheduled shards
+ // have finished writing. Don't consume the only pre-tick checkpoint on
+ // a partial read. No provisional successes, misses or streak changes.
+ // Bound the grace period so a genuinely missed dispatch stays visible.
+ const grace=3*60000
+ if(elapsed<grace&&audit.missing.length){
+  return {window:previous,status:'settling',tick:previous.tick,
+   recheckAt:new Date(Date.parse(previous.tick)+grace).toISOString(),
+   pending:audit.missing.length,holdViolations:audit.holdViolations,unexpected:audit.unexpected}
+ }
  return {window:pack(at,rows,waiting(before,rows,streaks,audit)),status:'compared',audit}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

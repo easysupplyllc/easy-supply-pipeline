@@ -287,9 +287,9 @@ const pageNumber=b=>Number(new URL(b.url).searchParams.get('page')||1)
 function remember(b,prev,result){
  if(b.format!=='tx')return result
  delete result.priorSample
- if(prev&&prev.attempted===prev.checked&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
+ if(prev?.pageLinks?.confirmed===pageNumber(b)&&prev.attempted===prev.checked&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
    Math.floor(Date.parse(result.checked)/3600000)-Math.floor(Date.parse(prev.checked)/3600000)===8){
-  result.priorSample={listingKeys:prev.listingKeys,read:prev.read,listed:prev.listed,checked:prev.checked}
+  result.priorSample={confirmed:prev.pageLinks.confirmed,listingKeys:prev.listingKeys,read:prev.read,listed:prev.listed,checked:prev.checked}
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)delete result.priorSample
  }
  return result
@@ -305,7 +305,10 @@ function rotationDrift(byNumber,end){
  }
  for(let n=1;n<=end;n++){
   const b=byNumber.get(n),p=b.priorSample
-  if(!dueAt(b,Math.floor(Date.parse(b.checked)/3600000))||!p||!identifiedPage(p)||!identifiedPage(b)||!Number.isSafeInteger(p.listed)||p.listed<Math.max(1,p.read)||
+  // Older samples recorded where we requested a listing, not which
+  // page was actually returned. Require evidence on both rotations.
+  if(b.pageLinks?.confirmed!==n||p?.confirmed!==n||b.checked!==b.attempted||
+   !dueAt(b,Math.floor(Date.parse(b.checked)/3600000))||!identifiedPage(p)||!identifiedPage(b)||!Number.isSafeInteger(p.listed)||p.listed<Math.max(1,p.read)||
    Math.floor(Date.parse(b.checked)/3600000)-Math.floor(Date.parse(p.checked)/3600000)!==8){
    gaps.push(n);continue
   }
@@ -344,6 +347,9 @@ function texasWindow(pages,now){
  // Links on different pages are observed at different times. A highest link
  // is evidence of a navigation target only, never proof of a total or an end.
  const navigation={inspected:0,withLinks:0,highestLinked:null,beyondSample:[]}
+ // Keep the legacy identified counts separate from evidence bound to
+ // an actual returned page. Never extrapolate beyond this rolling sample.
+ const verifiedIds=new Set(),verifiedPages=[],unbound=[]
  let measured=0,tail=null,confirmedPages=0,identified=0
  for(let n=1;n<=end;n++){
   const b=byNumber.get(n)
@@ -356,7 +362,7 @@ function texasWindow(pages,now){
    measured++
    if(n===end)tail={listed:b.listed,eligible:b.read,previousListed:b.previousListed??null}
   }else unmeasured.push(n)
-  if(b.pageLinks?.confirmed===n)confirmedPages++
+  if(confirmedTexas(b,n))confirmedPages++
   if(b.pageLinks){
    const linked=b.pageLinks.highest
    if(linked===null||Number.isSafeInteger(linked)&&linked>0&&linked<100000){
@@ -368,9 +374,13 @@ function texasWindow(pages,now){
     }
    }
   }
-  if(!identifiedPage(b))continue
+  if(!identifiedPage(b)){unbound.push(n);continue}
   identified++
   const ids=new Set(b.listingKeys.map(k=>JSON.stringify(k)))
+  if(confirmedTexas(b,n)&&ids.size===b.read&&Number.isSafeInteger(b.listed)&&b.listed>=Math.max(1,b.read)){
+   verifiedPages.push(n)
+   for(const id of ids)verifiedIds.add(id)
+  }else unbound.push(n)
   let repeated=0
   for(const id of ids){
    if(known.has(id))repeated++
@@ -382,7 +392,11 @@ function texasWindow(pages,now){
  // Legacy source.read includes retained identities after an outage.
  // Expose current evidence separately, deduplicated across healthy pages.
  const current={confirmedPages,identifiedPages:identified,uniqueRows:known.size}
- return {end,missing,unavailable,unmeasured,measured,current,tail,overlap,navigation,drift}
+ const verified={pages:verifiedPages,unbound,uniqueRows:verifiedIds.size}
+ return {end,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
+}
+function confirmedTexas(b,n){
+ return Number.isSafeInteger(n)&&n>0&&b.pageLinks?.confirmed===n&&b.checked===b.attempted
 }
 function identifiedPage(b){
  return Array.isArray(b.listingKeys)&&b.listingKeys.length===b.read&&
@@ -429,6 +443,7 @@ export function combine(boards,now,details=false){
     observation.page=pageNumber(b)
     const live=health.condition==='current'||health.condition==='empty'
     const linked=b.pageLinks?.highest
+    observation.confirmed=live&&confirmedTexas(b,observation.page)
     observation.identified=live&&identifiedPage(b)
     observation.measured=live&&Number.isSafeInteger(b.listed)&&b.listed>0&&b.listed>=b.read
     observation.navigation=live&&(linked===null||Number.isSafeInteger(linked)&&linked>0&&linked<100000)

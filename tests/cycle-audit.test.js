@@ -209,3 +209,37 @@ test('same-slot retry after expiry is separate from scheduled credit and hold vi
    run(at,{}, {url:'https://other.gov/'}),run('2026-12-21T08:00:00.000Z')])
   assert.deepEqual(r.unexpected,[b.key])
 })
+test('an in-flight rotation can settle across reads without losing its checkpoint or crediting partial work',()=>{
+ const before=samples(true),after=samples(false)
+ const saved=cycleWindow(before,savedAt).window
+ const early=structuredClone(after)
+ for(const page of early[1].observations)Object.assign(page.health,{lastAttempt:priorAttempt,lastSuccess:priorAttempt})
+ const first=cycleWindow(early,stamp,saved)
+ assert.equal(first.status,'settling')
+ assert.equal(first.pending,2)
+ assert.equal(first.audit,undefined)
+ assert.deepEqual(first.window,saved)
+ assert.equal(first.recheckAt,'2026-12-20T12:50:00.000Z')
+ early[1].observations[0]=after[1].observations[0]
+ const partial=cycleWindow(early,'2026-12-20T12:49:59.999Z',first.window)
+ assert.equal(partial.pending,1)
+ const done=cycleWindow(after,first.recheckAt,partial.window)
+ assert.deepEqual(done.audit,auditTick(tick,before,after).pageAudit)
+ assert.equal(cycleWindow(after,readAt,done.window).status,'same interval')
+ assert.deepEqual(cycleWindow(early,first.recheckAt,saved).audit.missing,['tx/b'])
+ before[0].health.manualHold=true
+ before[0].health.nextCheck=null
+ const warning=cycleWindow(early,stamp,cycleWindow(before,savedAt).window)
+ assert.deepEqual(warning.holdViolations,['one'])
+ assert.deepEqual(warning.unexpected,['one'])
+})
+test('Texas page binding changes need explicit evidence on both observations',()=>{
+ const before=samples(true),after=samples(false)
+ const run=()=>cycleWindow(after,readAt,cycleWindow(before,savedAt).window).audit.sampling
+ after[1].observations[0].confirmed=true
+ assert.equal(run().confirmed,undefined)
+ before[1].observations[0].confirmed=false
+ before[1].observations[1].confirmed=true
+ after[1].observations[1].confirmed=false
+ assert.deepEqual(run().confirmed,{gained:['tx/a'],lost:['tx/b']})
+})

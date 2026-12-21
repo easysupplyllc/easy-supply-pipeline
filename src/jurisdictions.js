@@ -1,3 +1,4 @@
+import {lapacCode} from './lapac.js'
 import {clarkCode} from './clark-wa.js'
 import {skagitCode} from './skagit.js'
 import {sbCode} from './sbcounty.js'
@@ -37,6 +38,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.format==='lapac'||b.key==='county22033'||b.key==='county22051'||b.key==='lapac')return lapacCode(b)
  if(b.key==='county06071'||b.format==='sbcounty')return sbCode(b)
  if(b.key==='county53011'||b.format==='clarkRfp')return clarkCode(b)
  if(b.key==='county53057'||b.format==='skagit')return skagitCode(b)

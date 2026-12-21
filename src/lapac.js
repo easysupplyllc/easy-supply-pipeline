@@ -1,7 +1,18 @@
 // LaPAC department 1 is State Procurement, not every Louisiana agency.
 // Keep the official list as the source, including its amendment context.
 // Never navigate Help popups or interpret bid opening as a response cutoff.
-const url='https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1'
+const root='https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term='
+const offices=new Map([
+ ['lapac',{term:1,name:'Louisiana State Procurement',heading:'*** State Procurement ***',code:/^(?:Doc)?\d{10}$/}],
+ ['county22033',{term:102,fips:'22033',name:'East Baton Rouge Parish, LA',heading:'Non State - East Baton Rouge City Parish Purchasing',code:/^20008-[A-Z0-9]+(?:-[A-Z0-9]+){0,6}$/}],
+ ['county22051',{term:9,fips:'22051',name:'Jefferson Parish, LA',heading:'Non State - Jefferson Parish Purchasing Department',code:/^JPP-(?:Bid|SOQ)Event#\d{1,7}$/i}]
+])
+function office(b){
+ const o=offices.get(b.key)
+ if(o&&b.url===root+o.term&&b.fips===o.fips&&b.format==='lapac'&&
+    b.state==='LA'&&b.limited===true&&b.name===o.name)return o
+}
+export function lapacCode(b){return office(b)?.fips}
 function check(value){if(!value)throw Error('layout')}
 function date(s){
  const m=s.match(/^(\d\d)\/(\d\d)\/(20\d\d)$/)
@@ -10,26 +21,39 @@ function date(s){
  check(Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString().startsWith(iso))
  return iso
 }
+function description(s,o){
+ const first=title(s)
+ // Jefferson wraps the commodity onto a second line. East Baton Rouge
+ // uses that space for conditions, which must not become a deadline.
+ const extra=s.split('<strong>Original:')[0].split(/<br\s*\/>/i).slice(1).map(x=>x.trim()).filter(Boolean)
+ if(o.term===102&&extra.some(x=>/mandatory/i.test(x)))return first+' · Check mandatory event'
+ if(o.term!==9||!extra.length||/cancel/i.test(s))return first
+ check(extra.length===1)
+ const full=first+' '+title(extra[0])
+ return full.length<=135?full:full.slice(0,133)+' …'
+}
 function title(s){
  const value=s.split(/<br\s*\/>/i)[0].replace(/^<span class="TC">([^<]+)<\/span>$/,'$1')
-  .replace(/&#x(2a|2f|27|28|29|3a);/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)))
+  .replace(/&#x(23|2a|2f|27|28|29|3a);/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)))
   .replaceAll('&ndash;','–').replaceAll('&quot;','"').replaceAll('&amp;','&').replaceAll('&rsquo;',"'").trim()
  check(value&&value.length<=120&&!/[<>@�]|&(?:#?\w+);|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}/i.test(value))
  return value
 }
 export function lapac(b,html,add,at){
- check(b.url===url&&b.key==='lapac'&&b.state==='LA'&&b.limited===true&&b.name==='Louisiana State Procurement')
+ const o=office(b)
+ check(o)
+ const url=b.url
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date(at))
  const page=html.replace(/<!--[^]*?-->|<(script|style|template)\b[^>]*>[^]*?<\/\1>/gi,'')
   .replace(/\s+/g,' ').replace(/> </g,'><').trim()
  check(page.endsWith('</html>')&&page.includes('<title>LaPAC Solicitations</title>')&&
   page.includes('Louisiana Procurement and Contract Network (LaPAC)')&&
-  page.includes('>*** State Procurement ***</h3>')&&!/<base\b/i.test(page))
+  page.includes('>'+o.heading+'</h3>')&&(page.match(/<h3\b/gi)||[]).length===1&&!/<base\b/i.test(page))
  const tables=[...page.matchAll(/<table class="bid">(.*?)<\/table>/g)]
  check(tables.length===1)
  const body=tables[0][1],header=body.slice(0,body.indexOf('</tr>')+5)
  check(header.replace(/<[^>]*>/g,' ' ).replace(/ +/g,' ').trim()==='Bid Number Description Date Issued Bid Open Date/Time Help')
- for(const key of ['bidno','opendate'])check(header.includes('href="/osp/lapac/dspBid.cfm?search=department&amp;term=1&amp;order=ascending&amp;sort='+key+'"'))
+ for(const key of ['bidno','opendate'])check(header.includes('href="/osp/lapac/dspBid.cfm?search=department&amp;term='+o.term+'&amp;order=ascending&amp;sort='+key+'"'))
  const data=body.slice(header.length)
  const rows=[...data.matchAll(/<tr class="(odd|even)Row">(.*?)<\/tr>/g)]
  check(rows.length>0&&rows.length<=750&&rows.map(r=>r[0]).join('')===data&&
@@ -45,9 +69,15 @@ export function lapac(b,html,add,at){
   const text=v[start?1:0],issued=date(v[start?2:1])
   check(issued<=today)
   if(start){
-   const id=v[0].replace(/<[^>]*>/g,'').trim()
-   check(/^(?:Doc)?\d{10}$/.test(id)&&!seen.has(id))
-   seen.add(id)
+   const raw=v[0].replace(/<[^>]*>/g,'').trim()
+   const id=raw.replace('&#x23;','#')
+   check(o.code.test(id)&&id.length<=45&&!seen.has(id.toUpperCase()))
+   if(o.fips){
+    const encoded=id.replaceAll('-','%2D').replace('#','%23')
+    check(v[4].endsWith('>'+id.split('-')[0]+'</a>')&&
+     v[4].includes("/osp/lapac/dspBidContact.cfm?bidno="+encoded+"'"))
+   }
+   seen.add(id.toUpperCase())
    const span=cells[0][1]
    check(span===cells[3][1]&&span===cells[4][1]&&(!span||/^ rowspan="[1-9]\d?"$/.test(span)))
    const opening=v[3].match(/^(\d\d\/\d\d\/20\d\d)\s*<br \/>\s*(?:[1-9]|1[012]):[0-5]\d:00 [AP]M CT$/)
@@ -55,7 +85,7 @@ export function lapac(b,html,add,at){
    const day=date(opening[1])
    check(day>=issued&&day<=previous)
    previous=day
-   entry={id,band,issued,day,name:title(text),left:span?Number(span.split('"')[1])-1:0,n:0,held:false}
+   entry={id,raw,band,issued,day,name:description(text,o),left:span?Number(span.split('"')[1])-1:0,n:0,held:false}
   }else{
    check(entry.band===band&&issued>=entry.issued)
    entry.left--
@@ -64,7 +94,7 @@ export function lapac(b,html,add,at){
   const marker=start?'Original':'Addendum '+entry.n
   const anchors=[...text.matchAll(/<a [^>]*?href="([^"]+)"[^>]*>([^<>]*)<\/a>/gi)]
   check(anchors.length&&anchors.length===(text.match(/<a /gi)||[]).length&&text.includes('<strong>'+marker+':</strong>')&&
-   anchors[0][2].trim()===entry.id+(start?'':'-'+entry.n)&&(!start||anchors[0][1].endsWith('.pdf')))
+   anchors[0][2].trim()===entry.raw+(start?'':'-'+entry.n)&&(!start||anchors[0][1].endsWith('.pdf')))
   for(const [,link] of anchors){
    check(/^\/osp\/lapac\/agency\/pdf\/\d{7}(?:-\d\d)?\.(?:pdf|docx|xlsx)$/.test(link)&&!docs.has(link))
    docs.add(link)
