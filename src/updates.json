@@ -1,6 +1,6 @@
 {
-  "version": 133,
-  "asOf": "Dec 20, 2026 · 9:10 pm ET",
+  "version": 134,
+  "asOf": "Dec 20, 2026 · 9:22 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -6339,6 +6339,129 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-075": {
+      "agency": "Erie County, New York",
+      "code": "A260233-002",
+      "name": "Binoculars & Spotting Scope",
+      "due": "2027-01-07T14:30:00-05:00",
+      "local": "Jan 7, 2027 · 2:30 pm ET",
+      "stage": "Ready to decide",
+      "rank": 2,
+      "strict": false,
+      "uncertain": false,
+      "route": "Email, fax or physical delivery is permitted by the official packet. No portal registration, account, pre-bid meeting or intent notice is stated.",
+      "detail": "Informal six-line purchase of Vortex field optics and accessories plus Pelican V600 cases; exact models are current, partial award and approved equals are permitted, and delivery is to one Buffalo address.",
+      "action": "Matching R01 decision brief and neutral supplier RFQ are delivered. Choose Produce or Pass after exact-model delivered quotes are reconciled line by line.",
+      "owner": "",
+      "basis": "Sixteen total units are estimated, not guaranteed. Reviewed exact-model public comparables total 4,439.68 dollars; the preliminary 80-percent planning ceiling totals 3,551.72 dollars before final freight reconciliation.",
+      "check": "Confirm exact SKU and authorization, stock, compatibility, delivered cost, arrival date, warranty and returns for each line; quote only lines that pass the landed-cost test.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-28",
+      "milestone": "Internal · supplier quotes Dec 28 at 5 pm ET; human go/no-go and form review Jan 5 at noon ET; official close Jan 7 at 2:30 pm ET",
+      "comparison": "Field optics and protective cases",
+      "links": [
+        {
+          "name": "Official Erie County bid listing",
+          "url": "https://www3.erie.gov/purchasing/retrieve-bids"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-075/ES-075-Erie-A260233-002-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-075/ES-075-Erie-A260233-002-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official solicitation packet",
+          "url": "/files/ES-075/A260233-002-Binoculars-Spotting-Scope-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "00010",
+          "4 EA Vortex Viper HD 10x50 binocular, V202"
+        ],
+        [
+          "00020",
+          "2 EA Vortex Viper HD 20-60x85 straight spotting scope, V503"
+        ],
+        [
+          "00030",
+          "2 EA Vortex padded spotting-scope case, C77-82"
+        ],
+        [
+          "00040",
+          "2 EA Vortex Pro Car Window Mount, CWM2"
+        ],
+        [
+          "00050",
+          "2 EA Vortex OPMOD High Country II tripod, TR-HCY-OP-KIT2023"
+        ],
+        [
+          "00060",
+          "4 EA Pelican Vault V600 case with foam, VCV600-0000-BLK"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 10 official pages, cover checkboxes, both quote pages, incorporated exhibits and live addendum state",
+          "done": true
+        },
+        {
+          "label": "Supplier · confirm exact SKUs, authorization, stock, compatibility, delivered costs, arrival dates and warranty by line",
+          "done": false
+        },
+        {
+          "label": "Company · choose Produce or Pass and quoted lines; approve facts, prices, certifications, signer and submission",
+          "done": false
+        },
+        {
+          "label": "Human · retain final sent timestamp and receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No bid bond, performance bond, insurance exhibit, MBE/WBE commitment, prevailing-wage exhibit or sample is checked on solicitation p.1; Equal Pay and non-collusion certifications are required.",
+        "terms": "Price is firm, FOB destination and delivered inside with freight included; offer remains firm 45 days; approved equals and partial award are allowed (instructions pp.5-6).",
+        "delivery": "Sixteen total units across six lines to the Erie County Sheriff at 45 Elm Street, Buffalo NY 14203; supplier must state a firm arrival date. Tailgate delivery is not accepted (RFQ pp.3-4; instructions p.5).",
+        "value": "No guaranteed value. Reviewed exact-model public comparables total 4,439.68 dollars; Erie classifies informal bids as projected below 20,000 dollars.",
+        "volume": "Quantities are 4, 2, 2, 2, 2 and 4 each on RFQ pp.3-4; instructions p.6 state quantities are estimates and may change.",
+        "evidence": "Official 10-page packet fully reviewed; official listing current with no addendum on 20 Dec 2026; manufacturer sources and current distributors confirm exact-model identity and availability."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-075/ES-075-Erie-A260233-002-Decision-R01.pdf",
+          "size": 8261,
+          "sha256": "ea0381069d15772aef566d0a6e31390b894497bf8e163858f23907736c4e942e",
+          "revision": "2026-12-20-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-075/ES-075-Erie-A260233-002-Factory-RFQ-R01.pdf",
+          "size": 5258,
+          "sha256": "a617037cfc907116952117b1da5ff3e8b47e222e926474ea186971109c9c01ce",
+          "revision": "2026-12-20-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official solicitation packet",
+          "path": "/files/ES-075/A260233-002-Binoculars-Spotting-Scope-Original-R01.pdf",
+          "size": 410703,
+          "sha256": "87a9bfca57635f7fac9076f0266514ace4a7a4087dd0fb3760f2813aedbde8bb",
+          "revision": "2026-12-20-R01",
+          "pages": 10,
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -6446,6 +6569,10 @@
       },
       {
         "id": "ES-074",
+        "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-075",
         "revision": "2026-12-20-R01"
       }
     ]
