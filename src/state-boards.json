@@ -84,6 +84,20 @@
      "state": "NY"
     }
    ]
+  },
+  {
+   "key": "lapac",
+   "name": "Louisiana State Procurement",
+   "state": "LA",
+   "url": "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+   "format": "lapac",
+   "limited": true,
+   "checked": "2026-12-21T15:45:31.000Z",
+   "sourceHash": "32fc807ed23d98a228f7c96fc88cbffba8e28b8d88f1f7bb5c78c4ab7e075517",
+   "slot": 1,
+   "shard": 2,
+   "read": 32,
+   "items": []
   }
  ],
  "seed": {
@@ -921,6 +935,364 @@
      "2026-12-11",
      "",
      "NY"
+    ]
+   ],
+   "omitted": 0
+  },
+  "lapac": {
+   "checked": "2026-12-21T15:45:31.000Z",
+   "rows": [
+    [
+     "Doc2432603533",
+     "Opening 2027-01-21 · Medical Needs Shelter Staff and Services for LDH",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-09",
+     ""
+    ],
+    [
+     "Doc2480730827",
+     "Opening 2027-01-21 · Removal Actions, Remedial Actions, and Support Services for DEQ",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-10",
+     ""
+    ],
+    [
+     "Doc2344177804",
+     "Opening 2027-01-20 · Addenda 4 · RFP for HCBS Waiver Program Data Management Solution for LDH-BHSF",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-09-10",
+     ""
+    ],
+    [
+     "3000026996",
+     "Opening 2027-01-14 · Fencing Installation - OJJ",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-17",
+     ""
+    ],
+    [
+     "Doc2490626246",
+     "Opening 2027-01-14 · Alligator Marketing and Consulting Services for LDWF",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-04",
+     ""
+    ],
+    [
+     "3000026981",
+     "Opening 2027-01-12 · Catamaran and Trailer - LDWF",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-17",
+     ""
+    ],
+    [
+     "3000026983",
+     "Opening 2027-01-12 · DOTD Buy Back - Motor Grader, Large",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-18",
+     ""
+    ],
+    [
+     "3000027001",
+     "Opening 2027-01-12 · Cold Planer 48\" - DOTD",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-17",
+     ""
+    ],
+    [
+     "3000027003",
+     "Opening 2027-01-12 · Airboat and Trailer - WLF",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-15",
+     ""
+    ],
+    [
+     "3000027021",
+     "Opening 2027-01-12 · Addenda 1 · Unarmed Guard Services - DOTD",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-17",
+     ""
+    ],
+    [
+     "Doc2447050054",
+     "Opening 2027-01-12 · RFP for TMC Management and Operations for DOTD",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-12",
+     ""
+    ],
+    [
+     "Doc2455096256",
+     "Opening 2027-01-12 · Addenda 2 · Technical Assistance for Recovery Programs for GOHSEP",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-10-29",
+     ""
+    ],
+    [
+     "3000026995",
+     "Opening 2027-01-06 · Painting and Building Renovation - DPS",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "3000027002",
+     "Opening 2027-01-06 · *Rebid*Referral Lab Testing for CLSH-LDH",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-14",
+     ""
+    ],
+    [
+     "Doc1992947864",
+     "Opening 2027-01-05 · External Quality Review Organization (EQRO) for LDH",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-18",
+     ""
+    ],
+    [
+     "Doc2183429780",
+     "Opening 2027-01-05 · Addenda 8 · RFP for Family Support and Youth Transition Services for OJJ",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-08-11",
+     ""
+    ],
+    [
+     "3000026833",
+     "Opening 2026-12-29 · Addenda 2 · Workboat and Trailer - LDWF",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-17",
+     ""
+    ],
+    [
+     "3000026845",
+     "Opening 2026-12-29 · DOTD Buy Back - Medium Excavator",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-02",
+     ""
+    ],
+    [
+     "3000026848",
+     "Opening 2026-12-29 · Addenda 3 · Pharma., Hygiene and Grooming – DOC/PE",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-10",
+     ""
+    ],
+    [
+     "3000026907",
+     "Opening 2026-12-29 · *Proprietary* Scotts Air Paks - FETA",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-03",
+     ""
+    ],
+    [
+     "3000026921",
+     "Opening 2026-12-29 · Addenda 2 · Vertical Turbine Pump Assembly for LDWF",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-18",
+     ""
+    ],
+    [
+     "3000026930",
+     "Opening 2026-12-29 · Alamo BN Agricultural Equipment - SW",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-08",
+     ""
+    ],
+    [
+     "3000026980",
+     "Opening 2026-12-29 · Addenda 1 · *Proprietary* Tractor Rental Lease - DOC",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-03",
+     ""
+    ],
+    [
+     "Doc2466264580",
+     "Opening 2026-12-29 · RFP for Pregnancy and Baby Care Initiative for DCFS",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-10",
+     ""
+    ],
+    [
+     "3000026869",
+     "Opening 2026-12-22 · Seating Fabric - DOC-PE",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-30",
+     ""
+    ],
+    [
+     "3000026890",
+     "Opening 2026-12-22 · *REBID* Small Sign Truck - DOTD",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-24",
+     ""
+    ],
+    [
+     "3000026891",
+     "Opening 2026-12-22 · *REBID* Sign Truck - DOTD",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-24",
+     ""
+    ],
+    [
+     "3000026908",
+     "Opening 2026-12-22 · Re-Bid Pye-Barker BN Surveillance-SW",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-30",
+     ""
+    ],
+    [
+     "3000026916",
+     "Opening 2026-12-22 · Addenda 1 · Generator Installation - SOS",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-12-01",
+     ""
+    ],
+    [
+     "3000026923",
+     "Opening 2026-12-22 · Addenda 1 · Airboat and Trailer - CPRA",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-23",
+     ""
+    ],
+    [
+     "3000026928",
+     "Opening 2026-12-22 · Aquarium Salt for LDWF",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-24",
+     ""
+    ],
+    [
+     "3000026955",
+     "Opening 2026-12-22 · *REBID* Striping Machine - DOTD",
+     "Louisiana State Procurement",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1",
+     0,
+     "",
+     "2026-11-30",
+     ""
     ]
    ],
    "omitted": 0

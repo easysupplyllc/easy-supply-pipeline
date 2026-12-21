@@ -1,3 +1,4 @@
+import {lapac} from './lapac.js'
 import {clarkRfp} from './clark-wa.js'
 import {skagit} from './skagit.js'
 import {sbCounty} from './sbcounty.js'
@@ -176,7 +177,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    item.fileCheck=listing.verified
    item.directoryTitle='Opening '+listing.opening+' · '+(listing.verified?'':'Check files · ')+item.label
   }
-  if(b.format==='nyogs'&&rev.startsWith('Bid opening '))item.directoryTitle=rev+' · '+item.label
+  if(b.format==='lapac'||b.format==='nyogs'&&rev.startsWith('Bid opening '))item.directoryTitle=rev+' · '+item.label
   if(b.format==='civic')item.close=item.rev
   if(close)item.close=close
   if(state)item.state=state
@@ -200,6 +201,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   if(all||groups.length)rows.set(b.format==='civic'||b.format==='bonfire'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
+ else if(b.format==='lapac')lapac(b,html,add,at)
  else if(b.format==='nyscr')reporterRows(b,html,add)
  else if(b.format==='berkeley')berkeley(b,html,add)
  else if(b.format==='salem')salem(b,html,add,eastern(at).slice(0,10))

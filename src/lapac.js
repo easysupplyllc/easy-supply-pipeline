@@ -1,0 +1,80 @@
+// LaPAC department 1 is State Procurement, not every Louisiana agency.
+// Keep the official list as the source, including its amendment context.
+// Never navigate Help popups or interpret bid opening as a response cutoff.
+const url='https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=1'
+function check(value){if(!value)throw Error('layout')}
+function date(s){
+ const m=s.match(/^(\d\d)\/(\d\d)\/(20\d\d)$/)
+ check(m)
+ const iso=m[3]+'-'+m[1]+'-'+m[2]
+ check(Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString().startsWith(iso))
+ return iso
+}
+function title(s){
+ const value=s.split(/<br\s*\/>/i)[0].replace(/^<span class="TC">([^<]+)<\/span>$/,'$1')
+  .replace(/&#x(2a|2f|27|28|29|3a);/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)))
+  .replaceAll('&ndash;','–').replaceAll('&quot;','"').replaceAll('&amp;','&').replaceAll('&rsquo;',"'").trim()
+ check(value&&value.length<=120&&!/[<>@�]|&(?:#?\w+);|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}/i.test(value))
+ return value
+}
+export function lapac(b,html,add,at){
+ check(b.url===url&&b.key==='lapac'&&b.state==='LA'&&b.limited===true&&b.name==='Louisiana State Procurement')
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date(at))
+ const page=html.replace(/<!--[^]*?-->|<(script|style|template)\b[^>]*>[^]*?<\/\1>/gi,'')
+  .replace(/\s+/g,' ').replace(/> </g,'><').trim()
+ check(page.endsWith('</html>')&&page.includes('<title>LaPAC Solicitations</title>')&&
+  page.includes('Louisiana Procurement and Contract Network (LaPAC)')&&
+  page.includes('>*** State Procurement ***</h3>')&&!/<base\b/i.test(page))
+ const tables=[...page.matchAll(/<table class="bid">(.*?)<\/table>/g)]
+ check(tables.length===1)
+ const body=tables[0][1],header=body.slice(0,body.indexOf('</tr>')+5)
+ check(header.replace(/<[^>]*>/g,' ' ).replace(/ +/g,' ').trim()==='Bid Number Description Date Issued Bid Open Date/Time Help')
+ for(const key of ['bidno','opendate'])check(header.includes('href="/osp/lapac/dspBid.cfm?search=department&amp;term=1&amp;order=ascending&amp;sort='+key+'"'))
+ const data=body.slice(header.length)
+ const rows=[...data.matchAll(/<tr class="(odd|even)Row">(.*?)<\/tr>/g)]
+ check(rows.length>0&&rows.length<=750&&rows.map(r=>r[0]).join('')===data&&
+  !/\bhidden\b|display\s*:\s*none|visibility\s*:\s*hidden/i.test(data))
+ const seen=new Set(),active=[],docs=new Set()
+ let previous='9999-12-31',entry
+ for(const [,band,row] of rows){
+  const cells=[...row.matchAll(/<td( rowspan="\d+"| class="txt")?>(.*?)<\/td>/g)]
+  check(cells.map(c=>c[0]).join('')===row)
+  const start=!entry?.left
+  check(cells.length===(start?5:2))
+  const v=cells.map(c=>c[2].trim())
+  const text=v[start?1:0],issued=date(v[start?2:1])
+  check(issued<=today)
+  if(start){
+   const id=v[0].replace(/<[^>]*>/g,'').trim()
+   check(/^(?:Doc)?\d{10}$/.test(id)&&!seen.has(id))
+   seen.add(id)
+   const span=cells[0][1]
+   check(span===cells[3][1]&&span===cells[4][1]&&(!span||/^ rowspan="[1-9]\d?"$/.test(span)))
+   const opening=v[3].match(/^(\d\d\/\d\d\/20\d\d)\s*<br \/>\s*(?:[1-9]|1[012]):[0-5]\d:00 [AP]M CT$/)
+   check(opening)
+   const day=date(opening[1])
+   check(day>=issued&&day<=previous)
+   previous=day
+   entry={id,band,issued,day,name:title(text),left:span?Number(span.split('"')[1])-1:0,n:0,held:false}
+  }else{
+   check(entry.band===band&&issued>=entry.issued)
+   entry.left--
+   entry.n++
+  }
+  const marker=start?'Original':'Addendum '+entry.n
+  const anchors=[...text.matchAll(/<a [^>]*?href="([^"]+)"[^>]*>([^<>]*)<\/a>/gi)]
+  check(anchors.length&&anchors.length===(text.match(/<a /gi)||[]).length&&text.includes('<strong>'+marker+':</strong>')&&
+   anchors[0][2].trim()===entry.id+(start?'':'-'+entry.n)&&(!start||anchors[0][1].endsWith('.pdf')))
+  for(const [,link] of anchors){
+   check(/^\/osp\/lapac\/agency\/pdf\/\d{7}(?:-\d\d)?\.(?:pdf|docx|xlsx)$/.test(link)&&!docs.has(link))
+   docs.add(link)
+  }
+  entry.held||=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i.test(text)
+  if(!entry.left&&!entry.held&&entry.day>=today){
+   const rev='Opening '+entry.day+(entry.n?' · Addenda '+entry.n:'')
+   active.push([entry.id,entry.name,null,url,b.name,entry.issued,rev])
+  }
+ }
+ check(!entry.left&&active.length&&seen.size===(body.match(/<strong>Original:<\/strong>/g)||[]).length)
+ for(const args of active)add(...args)
+}
