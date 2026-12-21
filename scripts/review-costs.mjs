@@ -788,7 +788,9 @@ export function reconcileExpensesLocal(folders,input,folder,now){
 }
 // --outside additionally requires a separately reviewed, statement-bound
 // record for every original obligation, including explicit cancellations.
-// Only single cleared expenses and full principal holds are supported.
+// One debit per obligation. Legacy single returns must still be full.
+// Each split return references the exact principal debit and has its own
+// unique cleared proof. No pooling, credit to selections or revenue.
 // A hold still outstanding at the cutoff cannot be treated as returned.
 function compareOutside(input,statement,pool,proof,ids){
  if(!exactKeys(input,['report','review']))throw Error()
@@ -801,6 +803,10 @@ function compareOutside(input,statement,pool,proof,ids){
  proof(r.hash)
  const pending=new Map(pool.obligations.map(o=>[o.id,o]))
  const inPeriod=on=>calendarDay(on)&&on>=pool.at.slice(0,10)&&on<=statement.through
+ // Sum daily closing principal through the statement date, inclusive.
+ // A same-day return contributes zero nights. No intraday liquidity inference.
+ const nights=on=>1n+BigInt((Date.parse(statement.through)-Date.parse(on))/86400000)
+ let heldCentDays=0n,partialHolds=0,parts=0
  let added=0,cancelled=0,changed=0,paid=0n,placed=0n,returned=0n,scheduled=0n
  for(const row of r.rows){
   if(!exactKeys(row,['id','originalHash','hash','outsideSelections','kind','disposition','debit','return'])||
@@ -821,8 +827,8 @@ function compareOutside(input,statement,pool,proof,ids){
    cancelled++
    continue
   }
-  const movement=p=>{
-   if(!exactKeys(p,['id','on','cents','hash','cleared'])||p.cleared!==true||!inPeriod(p.on)||
+  const movement=(p,split=false)=>{
+   if(!exactKeys(p,['id','on','cents','hash','cleared',...(split?['principalId','principalHash']:[])])||p.cleared!==true||!inPeriod(p.on)||
       !Number.isSafeInteger(p.cents)||p.cents<=0||typeof p.id!=='string'||
       !/^[A-Z0-9][A-Z0-9-]{0,47}$/.test(p.id)||ids.has(p.id))throw Error()
    ids.add(p.id)
@@ -830,22 +836,35 @@ function compareOutside(input,statement,pool,proof,ids){
    return BigInt(p.cents)
   }
   const amount=movement(row.debit)
+  let datesChanged=false
   if(row.kind==='expense'){
    if(row.disposition!=='paid'||row.return!==null)throw Error()
    paid+=amount
   }else{
-   if(row.disposition!==(row.return===null?'held':'returned'))throw Error()
+   const split=Array.isArray(row.return)
+   const refunds=split?row.return:row.return===null?[]:[row.return]
+   if((split&&!refunds.length)||refunds.length>32||(parts+=refunds.length)>128)throw Error()
    placed+=amount
-   if(row.return!==null){
-    if(movement(row.return)!==amount||row.return.on<row.debit.on)throw Error()
-    returned+=amount
+   heldCentDays+=amount*nights(row.debit.on)
+   let back=0n
+   for(const p of refunds){
+    if(split&&(p.principalId!==row.debit.id||p.principalHash!==row.debit.hash))throw Error()
+    const cents=movement(p,split)
+    back+=cents
+    if(p.on<row.debit.on||back>amount||(!split&&back!==amount))throw Error()
+    heldCentDays-=cents*nights(p.on)
+    if(old&&p.on!==old.releaseOn)datesChanged=true
    }
+   const status=back===0n?'held':back===amount?'returned':'partial'
+   if(row.disposition!==status)throw Error()
+   if(status==='partial')partialHolds++
+   if(old&&old.releaseOn<=statement.through&&back!==amount)datesChanged=true
+   returned+=back
   }
-  if(old&&(old.on!==row.debit.on||old.cents!==row.debit.cents||
-      (old.releaseOn&&old.releaseOn<=statement.through?old.releaseOn:null)!==(row.return?.on??null)))changed++
+  if(old&&(old.on!==row.debit.on||old.cents!==row.debit.cents||datesChanged))changed++
  }
- if(pending.size||![paid,placed,returned,scheduled,paid+placed-returned].every(n=>Number.isSafeInteger(Number(n))))throw Error()
- return {added,cancelled,changed,paidCents:Number(paid),placedCents:Number(placed),
+ if(pending.size||![paid,placed,returned,scheduled,paid+placed-returned,heldCentDays].every(n=>Number.isSafeInteger(Number(n))))throw Error()
+ return {added,cancelled,changed,partialHolds,heldCentDays:Number(heldCentDays),paidCents:Number(paid),placedCents:Number(placed),
   returnedCents:Number(returned),heldCents:Number(placed-returned),
   scheduledEndingCents:Number(scheduled),observedEndingCents:Number(paid+placed-returned)}
 }

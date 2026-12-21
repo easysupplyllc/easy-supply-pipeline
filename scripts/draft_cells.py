@@ -31,6 +31,41 @@ def require(ok):
         raise ValueError()
 
 
+def table_labels(sheet,cells,mapping):
+    """One exact reviewed item in a simple three-column product schedule.
+    Never infer a line from its position, copy into sibling lines, or
+    accept mixed side labels and header references.
+    """
+    fields=mapping['fields']
+    if not any('header' in entry for entry in fields):
+        return None
+    require(len(fields)==2 and {e['role'] for e in fields}==set(LABELS))
+    require(2<=sheet.max_row<=501 and sheet.max_column==3 and
+            set(cells)=={col+str(i) for i in range(1,sheet.max_row+1) for col in 'ABC'})
+    def literal(ref):
+        c=sheet[ref]
+        require(c.data_type=='s' and c.protection.locked is True and c.value)
+        return c.value
+    require(literal('A1') in ('Line','Line Number','Item Number'))
+    lines=[literal('A'+str(i)) for i in range(2,sheet.max_row+1)]
+    require(all(re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]{0,49}',v) for v in lines))
+    require(len({v.casefold() for v in lines})==len(lines))
+    row=str(2+lines.index(mapping['line']))
+    for i in range(2,sheet.max_row+1):
+        for col in 'BC':
+            c=sheet[col+str(i)]
+            require(c.value is None and c.protection.locked is False)
+    headers={}
+    for entry in fields:
+        require(set(entry)=={'role','cell','label','header'})
+        head=entry['header']
+        require(head in ('B1','C1') and entry['cell']==head[0]+row)
+        require(literal(head)==entry['label'] and entry['label'] in LABELS[entry['role']])
+        headers[entry['cell']]=head
+    require(len(headers)==2)
+    return headers
+
+
 def patch(data,mapping,entities):
     with ZipFile(BytesIO(data)) as src:
         names=src.namelist()
@@ -76,17 +111,18 @@ def patch(data,mapping,entities):
             not any(d.hidden or d.height==0 for d in sheet.row_dimensions.values()) and
             not book.security.lockStructure and book.calculation.calcMode!='manual' and
             book.calculation.fullCalcOnLoad is True)
+    headers=table_labels(sheet,cells,mapping)
     targets={}
     for entry in mapping['fields']:
         role,ref=entry['role'],entry['cell']
-        require(set(entry)=={'role','cell','label'} and ref in cells and ref not in targets)
+        require((headers is not None or set(entry)=={'role','cell','label'}) and ref in cells and ref not in targets)
         value=entities[role]
         require(role in LABELS and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 &.,()/#_-]{0,99}',value)
                 and value==value.strip() and not re.search(r'_x[0-9A-Fa-f]{4}_',value))
         cell=sheet[ref]
         require(cell.column>1 and cell.column<=16384 and cell.value is None and
                 cell.protection.locked is False and cell.number_format in ("General","@"))
-        label=cell.offset(column=-1)
+        label=sheet[headers[ref]] if headers is not None else cell.offset(column=-1)
         require(label.data_type=='s' and label.value==entry['label'] and label.value in LABELS[role])
         node=cells[ref]
         require(len(node)==0 and not node.text and node.get('t')=='n')

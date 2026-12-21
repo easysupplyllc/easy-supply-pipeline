@@ -1,0 +1,70 @@
+import json
+import unittest
+from hashlib import sha256
+from unittest.mock import Mock,patch
+
+import private_handoff as handoff
+import test_draft_cells
+
+
+class HandoffTests(unittest.TestCase):
+    def setUp(self):
+        self.case=c=test_draft_cells.DraftTests()
+        self.addCleanup(c.doCleanups)
+        c.setUp()
+        self.receipt,self.staged=c.run_draft()
+        q=c.request['capabilities']['clauses']
+        self.event=q['event']
+        self.recipient='e'*64
+        self.fields={'purpose':'private workbook review v1','event':self.event,'recipient':self.recipient,
+                     'revision':q['revision'],'line':q['line'],'path':q['path'],
+                     'requestHash':handoff.digest(c.request),'receiptHash':handoff.digest(self.receipt),
+                     'workbookHash':sha256(self.staged).hexdigest(),
+                     'from':'2026-12-20T00:00:00Z','until':'2026-12-22T00:00:00Z'}
+        self.manifest=json.dumps(self.fields).encode()
+        self.pin=sha256(self.manifest).hexdigest()
+
+    def verify(self,**changes):
+        c=self.case
+        inputs=dict(folder=c.folder,store=c.store,request=c.request,receipt=self.receipt,
+                    staged=self.staged,manifest=self.manifest,event=self.event,recipient=self.recipient,
+                    current_pin=lambda:self.pin,now=c.now)
+        result=handoff.verify(**dict(inputs,**changes))
+        self.assertEqual(result,dict(matched=True,filled=2,release=False,reviewRequired=True,blockers=[])
+                         if result['matched'] else dict(matched=False,release=False,reviewRequired=True,
+                         blockers=['renew independent private handoff']))
+        return result['matched']
+
+    def test_independent_authority_checked_on_both_sides_of_rebuild(self):
+        reader=Mock(return_value=self.pin)
+        self.assertTrue(self.verify(current_pin=reader))
+        self.assertEqual(reader.call_args_list,[unittest.mock.call(),unittest.mock.call()])
+        for value in [None,True,'a'*64,RuntimeError('private detail')]:
+            self.assertFalse(self.verify(current_pin=Mock(side_effect=[self.pin,value])))
+        with patch('private_handoff.compare_staged') as build:
+            for change in [dict(current_pin=None),dict(current_pin=lambda:True),dict(event='f'*64),
+                           dict(recipient='f'*64),dict(staged=self.staged+b'!'),dict(manifest=self.manifest+b' '),
+                           dict(receipt=dict(self.receipt,verified=True)),dict(request=dict(self.case.request,pin=self.pin))]:
+                self.assertFalse(self.verify(**change))
+            build.assert_not_called()
+
+    def test_even_pinned_invalid_scope_expiry_and_ambiguous_json_fail(self):
+        for change in [{'from':'2026-12-20T00:00:01Z'},{'until':'2026-12-20T00:00:00Z'},
+                       {'until':'2027-04-01T00:00:00Z'},dict(purpose='submit'),dict(line='line2'),
+                       dict(path='direct'),dict(revision='c'*64),dict(verified=True),
+                       dict(event='f'*64),dict(recipient='f'*64),dict(requestHash='e'*64)]:
+            data=json.dumps(dict(self.fields,**change)).encode()
+            self.assertFalse(self.verify(manifest=data,current_pin=lambda:sha256(data).hexdigest()))
+        data=b'{"line":"other",'+self.manifest[1:]
+        self.assertFalse(self.verify(manifest=data,current_pin=lambda:sha256(data).hexdigest()))
+
+    def test_pinned_bundle_cannot_overrule_changed_permission(self):
+        path=self.case.store/'records.json'
+        records=json.loads(path.read_bytes())
+        records[0]['permissions'][0]['event']='f'*64
+        path.write_text(json.dumps(records))
+        self.assertFalse(self.verify())
+
+
+if __name__=='__main__':
+    unittest.main()

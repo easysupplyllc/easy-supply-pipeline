@@ -1,0 +1,62 @@
+"""Offline verification of a private workbook handoff. No release authority.
+
+The trusted application supplies its own event, recipient and current_pin()
+from an independent authenticated channel. Never derive those arguments from
+the bundle, its sender, or the evidence store. current_pin takes no arguments
+and returns the single currently authorized manifest digest or None on
+withdrawal. No implicit trust store, issuance, signing, account access or CLI.
+Without that channel the handoff stays blocked. A match authenticates the
+pinned content for review only. It does not establish the truth of a proof.
+"""
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+
+import capabilities
+from draft_cells import compare_staged, require
+from revisions import valid_hash
+
+
+def digest(value):
+    return sha256(json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+
+
+def unique(pairs):
+    result=dict(pairs)
+    require(len(result)==len(pairs))
+    return result
+
+
+def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,current_pin,now=None):
+    result=dict(reviewRequired=True,release=False,matched=False,blockers=[])
+    try:
+        require(type(manifest) is bytes and 0<len(manifest)<=4096)
+        pin=sha256(manifest).hexdigest()
+        require(valid_hash(event) and valid_hash(recipient) and event!=recipient and callable(current_pin))
+        def authorize():
+            trusted=current_pin()
+            require(type(trusted) is str and trusted==pin)
+            t=now if now is not None else datetime.now(timezone.utc)
+            require(start<=t<end)
+        m=json.loads(manifest.decode('utf8'),object_pairs_hook=unique)
+        start,end=map(capabilities.instant,(m['from'],m['until']))
+        authorize()
+        require(type(staged) is bytes and 0<len(staged)<=12000000)
+        require(set(request)=={'capabilities','mapping'})
+        q=request['capabilities']['clauses']
+        require(q['event']==event and end<=capabilities.instant(q['response']['utc']))
+        # Include every reviewed binding, grant lineage via evidenceDigest,
+        # field coordinate, and the bytes themselves. No external identifiers
+        # or sensitive file contents are passed to the pin provider.
+        require(m==dict(purpose='private workbook review v1',event=event,recipient=recipient,
+                        revision=q['revision'],line=q['line'],path=q['path'],
+                        requestHash=digest(request),receiptHash=digest(receipt),
+                        workbookHash=sha256(staged).hexdigest(),until=m['until'],**{'from':m['from']}))
+        checked=compare_staged(folder,store,request,receipt,staged,now)
+        require(checked['matched'] is True and checked['release'] is False and not checked['blockers'])
+        require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
+        authorize()
+        result.update(matched=True,filled=checked['filled'])
+    except Exception:
+        result['blockers'].append('renew independent private handoff')
+    return result

@@ -1638,16 +1638,53 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   review:{verified:true,at:now,evidence:'private separate review',digest:poolDigest(report)}}})
  const outsideAudit=(req=withOutside())=>reconcileOutsideLocal(folders,req,bank,now)
  const all={...both,status:'historical expenses, receipts and outside obligations',outside:{
-  added:1,cancelled:1,changed:1,paidCents:2600,placedCents:1000,returnedCents:1000,
+  added:1,cancelled:1,changed:1,partialHolds:0,heldCentDays:2000,paidCents:2600,placedCents:1000,returnedCents:1000,
   heldCents:0,scheduledEndingCents:2601,observedEndingCents:2600}}
  assert.deepEqual(outsideAudit(),all)
  assert.deepEqual(cli(['--outside',bank,...folders],withOutside(),now),all)
  const outstanding=structuredClone(actual)
  outstanding.rows[0].return=null
  outstanding.rows[0].disposition='held'
- assert.deepEqual(outsideAudit(withOutside(outstanding)).outside,{...all.outside,returnedCents:0,heldCents:1000,
+ assert.deepEqual(outsideAudit(withOutside(outstanding)).outside,{...all.outside,returnedCents:0,heldCents:1000,heldCentDays:30000,
   observedEndingCents:3600})
  const outsideHold={reviewRequired:true,release:false,status:'verify outside evidence'}
+ const partial=structuredClone(actual)
+ const part=(id,on,cents)=>({...debit(id,on,cents),principalId:'D9',principalHash:partial.rows[0].debit.hash})
+ partial.rows[0].disposition='partial'
+ partial.rows[0].return=[part('RT1','2027-01-31',300),part('RT2','2027-02-01',200)]
+ // 300 for one night, 200 for two, 500 for 30. All purchase and
+ // receipt comparisons stay independent of the returned principal.
+ const half={...all,outside:{...all.outside,partialHolds:1,heldCentDays:15700,returnedCents:500,
+  heldCents:500,observedEndingCents:3100}}
+ assert.deepEqual(outsideAudit(withOutside(partial)),half)
+ assert.deepEqual(cli(['--outside',bank,...folders],withOutside(partial),now),half)
+ const repaid=structuredClone(partial)
+ repaid.rows[0].return.unshift(part('RT3','2027-02-28',500))
+ repaid.rows[0].disposition='returned'
+ assert.deepEqual(outsideAudit(withOutside(repaid)),{...all,outside:{...all.outside,heldCentDays:15200}})
+ const sameDay=structuredClone(repaid)
+ for(const p of sameDay.rows[0].return)p.on='2027-01-30'
+ assert.equal(outsideAudit(withOutside(sameDay)).outside.heldCentDays,0)
+ for(const edit of [
+  r=>r.disposition='returned',r=>r.disposition='held',r=>r.return=[],r=>r.return.push(r.return[0]),
+  r=>r.return[1].principalId='D11',r=>r.return[0].principalHash=reserve.hash,
+  r=>delete r.return[0].principalId,r=>r.return[0].hash=r.return[1].hash,
+  r=>r.return[0].on='2027-01-29',r=>r.return[0].on='2027-03-01',r=>r.return[0].cleared=false,
+  r=>r.return[0].cents=801,r=>r.return[0].id='P1',r=>r.return[0].cents=0,
+  r=>r.debit.cents=Number.MAX_SAFE_INTEGER
+ ]){
+  const bad=structuredClone(partial)
+  edit(bad.rows[0])
+  assert.deepEqual(outsideAudit(withOutside(bad)),outsideHold)
+ }
+ const second=structuredClone(partial)
+ second.rows.push({...second.rows[0],id:'HOLD2',originalHash:null,hash:proof('another hold'),
+  debit:debit('D12','2027-02-02',800),return:[part('RT4','2027-02-03',50)]})
+ assert.deepEqual(outsideAudit(withOutside(second)),outsideHold)
+ const other=second.rows.at(-1)
+ Object.assign(other.return[0],{principalId:'D12',principalHash:other.debit.hash})
+ assert.deepEqual(outsideAudit(withOutside(second)).outside,{...half.outside,added:2,partialHolds:2,
+  placedCents:1800,returnedCents:550,heldCents:1250,observedEndingCents:3850,heldCentDays:36000})
  for(const mutate of [
   r=>r[0].return=null,r=>r[1].disposition='paid',r=>r[2].disposition='held',
   r=>r.shift(),r=>r.push(r[1]),r=>r[0].return.cents--,r=>r[0].return.on='2027-01-29',

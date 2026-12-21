@@ -31,6 +31,19 @@ def template(change=None):
     return data.getvalue()
 
 
+def schedule():
+    book=Workbook()
+    s=book.active
+    s.append(['Line','Manufacturer','SKU'])
+    for i,line in enumerate(['line2','line1','line3'],2):
+        s['A'+str(i)]=line
+        for col in 'BC':
+            s[col+str(i)].protection=Protection(locked=False)
+    data=BytesIO()
+    book.save(data)
+    return data.getvalue()
+
+
 class DraftTests(unittest.TestCase):
     def setUp(self):
         case=test_capabilities.CapabilityTests()
@@ -40,7 +53,7 @@ class DraftTests(unittest.TestCase):
         self.store=case.store
         self.now=datetime(2026,12,20,tzinfo=timezone.utc)
         q=case.request['clauses']
-        data=template()
+        data=getattr(self,'source_data',template)()
         h=sha256(data).hexdigest()
         self.source=folder/(h+'.xlsx')
         self.source.write_bytes(data)
@@ -72,6 +85,36 @@ class DraftTests(unittest.TestCase):
 
     def run_draft(self):
         return draft_cells.prepare(self.folder,self.store,self.request,self.now)
+
+    def test_header_pair_bound_to_exact_reviewed_line(self):
+        case=DraftTests()
+        case.source_data=schedule
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        fields=case.mapping['fields']
+        fields[0].update(header='C1',cell='C3')
+        fields[1].update(header='B1',cell='B3')
+        receipt,data=case.run_draft()
+        self.assertFalse(receipt['blockers'])
+        self.assertFalse(receipt['release'])
+        self.assertTrue(draft_cells.compare_staged(case.folder,case.store,case.request,receipt,data,case.now)['matched'])
+        sheet=load_workbook(BytesIO(data)).active
+        self.assertEqual(list(sheet.values),[('Line','Manufacturer','SKU'),('line2',None,None),
+                         ('line1','Private maker','Private product'),('line3',None,None)])
+        for edit in [dict(header='B1'),dict(cell='C2'),dict(cell='C4'),dict(label='Product SKU')]:
+            case.mapping['fields']=[dict(fields[0],**edit),fields[1]]
+            self.assertIsNone(case.run_draft()[1])
+        case.mapping['fields']=fields[:1]
+        self.assertIsNone(case.run_draft()[1])
+        case.mapping['fields']=fields
+        for ref,value in [('A2','LINE1'),('A3','line4'),('A1','Signature'),('A3','=A2'),('B4','Existing'),
+                          ('D3','Approval'),('C1','Name'),('A2','line1')]:
+            book=load_workbook(case.source)
+            book.active[ref]=value
+            buf=BytesIO()
+            book.save(buf)
+            with self.assertRaises(ValueError):
+                draft_cells.patch(buf.getvalue(),case.mapping,case.request['capabilities']['clauses']['entities'])
 
     def test_literal_draft_no_original_mutation_or_authority(self):
         original=self.source.read_bytes()
