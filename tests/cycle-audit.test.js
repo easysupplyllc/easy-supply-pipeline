@@ -158,3 +158,30 @@ test('a stale deferral cannot mask a missing dispatch when nextCheck rolls forwa
  assert.deepEqual(run().holdViolations,['tx/a'])
  assert.deepEqual(run().deferrals.resumed,[])
 })
+
+test('audit four actual eligible deferrals, never age an unchanged hold into an incident',()=>{
+ const time=(n,minutes=0)=>new Date(Date.parse(tick)+3600000*n+60000*minutes).toISOString()
+ const run=(edit=()=>{})=>{
+  const h={host:'www.governmentcontracts.us',lastAttempt:priorAttempt,lastSuccess:priorAttempt,
+   condition:'current',manualHold:false,stale:false,retryAt:null,nextCheck:tick}
+  const input=[{key:'gc',url:'https://www.governmentcontracts.us/government-contracts/',health:h,pages:2,
+   observations:[{key:'gc1',health:h},{key:'gc2',health:{...h,manualHold:true,nextCheck:null,condition:'restricted'}}]}]
+  let w=cycleWindow(input,savedAt).window,result
+  for(let i=0;i<=24;i++){
+   if(i%8===0)Object.assign(h,{condition:'deferred',retryAt:time(i,16),nextCheck:time(i+8)})
+   if(edit(h,i,input)==='skip')continue
+   result=cycleWindow(input,time(i,25),w)
+   w=cycleWindow(input,time(i,30),result.window).window
+  }
+  return result.audit
+ }
+ const x=run()
+ assert.deepEqual(x.serviceReview,[{key:'gc/gc1',rotations:4}])
+ assert.equal(x.observed,0)
+ assert.deepEqual(x.healthy,[])
+ assert.equal(run((h,i)=>i===3?'skip':null).waiting[0].rotations,3)
+ assert.equal(run((h,i,g)=>{if(i===9)g[0].url+='changed'}).serviceReview,undefined)
+ assert.equal(run((h,i)=>{if(i===8)h.retryAt=time(0,16)}).serviceReview,undefined)
+ assert.equal(run((h,i)=>{if(i===16)Object.assign(h,{condition:'transient',lastAttempt:time(i,1)})}).waiting[0].rotations,1)
+ assert.equal(run((h,i)=>{if(i===24)Object.assign(h,{manualHold:true,nextCheck:null})}).serviceReview,undefined)
+})

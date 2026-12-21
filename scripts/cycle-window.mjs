@@ -31,38 +31,76 @@ function validate(rows,at){
 }
 // Keep exactly the inputs to the prior side of compareTick. Exclude full
 // request/response metadata, notice text, candidate rows and diagnostics.
-function pack(at,rows){
+function pack(at,rows,streaks=[]){
  const data=JSON.stringify([at,rows.map(r=>{
   const {host,condition,stale,lastSuccess,lastAttempt,nextCheck,retryAt,manualHold}=r.health
   return [r.key,r.url,r.referral,r.originVerified,r.status,r.refreshed,r.sample,
    host,condition,stale,lastSuccess,lastAttempt,nextCheck,retryAt,manualHold]
- })])
+ }),streaks])
  return {at,tick:next(at),count:rows.length,sha256:digest(data),gzip:gzipSync(data,{level:9}).toString('base64')}
 }
 function unpack(w){
  check(typeof w.gzip==='string'&&w.gzip.length<1000000&&w.tick===next(w.at))
  const data=gunzipSync(Buffer.from(w.gzip,'base64'),{maxOutputLength:4000000})
  check(digest(data)===w.sha256)
- const [at,rows]=JSON.parse(data)
+ const [at,rows,streaks=[]]=JSON.parse(data)
  check(at===w.at&&rows.length===w.count)
- return validate(rows.map(([key,url,referral,originVerified,status,refreshed,sample,
+ check(Array.isArray(streaks)&&streaks.length<=rows.length)
+ const seen=new Set()
+ for(const [key,tick,count] of streaks){
+  check(typeof key==='string'&&key.startsWith('gc/')&&!seen.has(key)&&iso(tick)&&tick.endsWith(':47:00.000Z')&&
+   tick<w.tick&&Date.parse(w.tick)-Date.parse(tick)<=8*hour&&Number.isSafeInteger(count)&&count>=1)
+  seen.add(key)
+ }
+ return {streaks,before:validate(rows.map(([key,url,referral,originVerified,status,refreshed,sample,
   host,condition,stale,lastSuccess,lastAttempt,nextCheck,retryAt,manualHold])=>({
    key,url,pages:1,referral:referral??undefined,originVerified:originVerified??undefined,status,refreshed,sample,
    health:{host,condition,stale,lastSuccess,lastAttempt,nextCheck,retryAt,manualHold}
- })),at)
+ })),at)}
+}
+// Both serialized search shards should serve every continuously eligible
+// page within four rotations under the two-timeout gate. Flag longer waits
+// for investigation only. No request, retry or coverage credit follows.
+// Keep a streak only through adjacent observations at the same origin,
+// with no intervening attempt, skipped eligibility or extended prior hold.
+function waiting(before,rows,streaks,audit){
+ const old=new Map(before.map(r=>[r.key,r])),prior=new Map(streaks.map(r=>[r[0],r]))
+ const held=new Set(audit?.held),retained=[],alerts=[]
+ for(const b of rows){
+  if(!b.key.startsWith('gc/')||b.health.host!=='www.governmentcontracts.us')continue
+  const a=old.get(b.key),h=b.health
+  if(!a||a.url!==b.url||a.referral!==b.referral||a.health.host!==h.host||
+     a.health.lastAttempt!==h.lastAttempt||a.health.lastSuccess!==h.lastSuccess||
+     h.condition!=='deferred'||h.manualHold)continue
+  const last=prior.get(b.key)
+  const consecutive=last&&a.health.condition==='deferred'&&
+   Date.parse(a.health.nextCheck)-Date.parse(last[1])===8*hour
+  if(!held.has(b.key)){
+   if(consecutive&&a.health.nextCheck===h.nextCheck&&a.health.retryAt===h.retryAt)retained.push(last)
+   continue
+  }
+  const tick=audit.tick
+  if(a.health.manualHold||Date.parse(a.health.retryAt)>Date.parse(tick)||
+     !(Date.parse(h.retryAt)>Date.parse(tick)))continue
+  const count=consecutive?last[2]+1:1
+  if(count>=4)alerts.push({key:b.key,rotations:count})
+  if(Date.parse(h.nextCheck)-Date.parse(tick)===8*hour)retained.push([b.key,tick,count])
+ }
+ if(audit&&retained.length)audit.waiting=retained.map(([key,since,rotations])=>({key,lastHeld:since,rotations}))
+ if(alerts.length)audit.serviceReview=alerts
+ return retained
 }
 export function cycleWindow(data,at,previous){
  hostIncidents(data)
  const rows=validate(expand(data),at)
- const result={window:pack(at,rows),status:'baseline'}
- if(!previous)return result
- const before=unpack(previous)
+ if(!previous)return {window:pack(at,rows),status:'baseline'}
+ const {before,streaks}=unpack(previous)
  check(at>previous.at)
  const elapsed=Date.parse(at)-Date.parse(previous.tick)
- if(elapsed<0)return {...result,status:'same interval'}
- if(elapsed>=hour)return {...result,status:'skipped interval'}
+ if(elapsed<0)return {window:pack(at,rows,waiting(before,rows,streaks)),status:'same interval'}
+ if(elapsed>=hour)return {window:pack(at,rows),status:'skipped interval'}
  const audit=compareTick(previous.tick,before,rows)
- return {...result,status:'compared',audit}
+ return {window:pack(at,rows,waiting(before,rows,streaks,audit)),status:'compared',audit}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [capture,at,prior]=process.argv.slice(2)
