@@ -1,6 +1,6 @@
 {
-  "version": 165,
-  "asOf": "Dec 21, 2026 · 2:17 pm ET",
+  "version": 166,
+  "asOf": "Dec 21, 2026 · 3:13 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -8597,6 +8597,173 @@
           "path": "/files/ES-089/ES-089-Reviewed-Source-Manifest-R01.json",
           "size": 1678,
           "sha256": "8993df35c3dfebeb26bbf81d4ae052aa75df2bf66940818f479008c8d89aadb1",
+          "revision": "2026-12-21-R01"
+        }
+      ]
+    },
+    "ES-090": {
+      "agency": "Skagit County, Washington",
+      "code": "Custodial Supplies",
+      "name": "Custodial Paper Supplies, Trash Bags, and Disposable Gloves",
+      "due": "2026-12-23T14:00:00-08:00",
+      "local": "Dec 23, 2026 · 5:00 pm ET",
+      "stage": "Do not pursue",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Email response or physical delivery to Skagit County Facilities. Complete response requires the signed proposal, completed price workbook and signed Addendum 1. MRSC roster eligibility is required before the due date. No outreach, registration, signature, purchase or submission is authorized.",
+      "detail": "Eleven all-or-none custodial consumable lines for one Mount Vernon delivery point, generally ordered monthly. The County estimates $40,000 annually, but quantities are estimates and guaranteed volume and revenue are zero.",
+      "action": "DO NOT PURSUE. Normalized prior County pricing is $24,447.19 annually; the required 20%-below sale ceiling is $19,557.75 and the required 50%-margin maximum delivered landed cost is $9,778.88. No verified full-bundle supplier quote meets the line ceilings, and MRSC eligibility is unverified.",
+      "owner": "Dot",
+      "basis": "The County's 2026 public award provides close delivered comparables. Current package normalization gives landed ceilings of $13.592 for hardwound towels, $20.236 for coreless tissue, $13.4095 for household towels, $2.888 for 200 nitrile gloves, $9.536 for 500 waxed bags, $14.52 for 100 large liners, $14.016 for 200 medium liners and $8.10 for 500 small liners.",
+      "check": "Final no-go for current evidence. Reopen only if Easy Supply is already eligible on the required MRSC roster and one verified delivered supplier bundle covers all 11 lines at or below every landed ceiling. Recheck the official page and amendments before any new revision.",
+      "blocker": "The required delivered landed cost is only 40% of normalized prior County sale pricing before monthly release, freight, replacement and sample risk. MRSC roster status is also unverified.",
+      "parked": true,
+      "revision": "2026-12-21-R01",
+      "next": "",
+      "milestone": "Final no-go decision · Dec 21, 2026",
+      "comparison": "Skagit County 2026 delivered award normalized to the current package sizes",
+      "links": [
+        {
+          "name": "Official Skagit County event page",
+          "url": "https://www.skagitcountywa.gov/government/public-notices-and-bids/request-for-proposal/2026-archive/invitation-to-bid-mrsc-roster-custodial-supplies/"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-090/ES-090-Skagit-Custodial-Supplies-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-090/ES-090-Custodial-Bundle-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official call for bids",
+          "url": "/files/ES-090/Skagit-2027-Custodial-Call-for-Bids-Official.pdf"
+        },
+        {
+          "name": "Official unfilled bid proposal",
+          "url": "/files/ES-090/Skagit-2027-Custodial-Bid-Proposal-Official.pdf"
+        },
+        {
+          "name": "Official unfilled price workbook",
+          "url": "/files/ES-090/Skagit-2027-Custodial-Supplies-Official.xlsx"
+        },
+        {
+          "name": "Official Addendum 1",
+          "url": "/files/ES-090/Skagit-2027-Custodial-Addendum-1-Official.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-090/ES-090-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "PAPER",
+          "Hardwound towels, coreless tissue and household towels"
+        ],
+        [
+          "GLOVES",
+          "Nitrile gloves in XL, L, M and S; 200-count packages"
+        ],
+        [
+          "RESTROOM",
+          "Waxed sanitary disposal bags"
+        ],
+        [
+          "LINERS",
+          "Large, medium and small black can liners"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Retrieved and triaged every current official buyer attachment",
+          "done": true
+        },
+        {
+          "label": "Visually inspected 8 invitation pages, 1 bid-form page, the workbook, 2 addendum pages and 33 prior-award pages",
+          "done": true
+        },
+        {
+          "label": "Normalized prior package sizes and applied the 20%-below and 50%-margin tests",
+          "done": true
+        },
+        {
+          "label": "Recorded the final no-go and preserved only public-safe source copies on the tracker",
+          "done": true
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": false,
+        "materialBuyerGap": false,
+        "termsReconciled": true,
+        "exclusions": "Final no-go under current economics. Reopen only with verified MRSC eligibility and one full-bundle delivered quote meeting every landed ceiling.",
+        "terms": "One contractor must provide all items. Bid package requires the signed proposal, completed workbook and signed Addendum 1. Comparable products and normalized alternate packs are allowed. $1 million CGL and Washington UBI are required before contract.",
+        "delivery": "One Mount Vernon destination; pricing includes delivery and handling; orders generally monthly; minimum orders may be considered up to the County-stated four-week cap.",
+        "value": "Guaranteed revenue is $0. Normalized annual comparable is $24,447.19; sale ceiling $19,557.75; maximum delivered landed cost $9,778.88.",
+        "volume": "Eleven base lines with annual estimated package quantities; County states approximately $40,000 in annual purchases, but estimates are not guarantees.",
+        "evidence": "Official invitation 8 pages, bid form 1 page, workbook, Addendum 1 two pages and prior award 33 pages; all locally retrieved, triaged where applicable and visually inspected on Dec. 21, 2026 ET. Exact hashes and source-copy status are in the reviewed manifest."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-090/ES-090-Skagit-Custodial-Supplies-Decision-R01.pdf",
+          "size": 6548,
+          "sha256": "9646734fa26477675b2129958dadceedc9562137d4f86ce0aa0f0b8ffc3b9a20",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-090/ES-090-Custodial-Bundle-RFQ-R01.pdf",
+          "size": 3189,
+          "sha256": "fc5ebe4564581705d5e25c164ce89f5b353b75d08d439fd504563255da8620df",
+          "revision": "2026-12-21-R01",
+          "pages": 1
+        },
+        {
+          "name": "Official call for bids and sample agreement",
+          "path": "/files/ES-090/Skagit-2027-Custodial-Call-for-Bids-Official.pdf",
+          "size": 347114,
+          "sha256": "c2efc0efa86eec43040def834b8a1ce7578ff99b5c95f61db855373d5d74e490",
+          "revision": "2026-12-21-R01",
+          "pages": 8,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official unfilled bid proposal form",
+          "path": "/files/ES-090/Skagit-2027-Custodial-Bid-Proposal-Official.pdf",
+          "size": 181472,
+          "sha256": "171125965a6033045035e8943500f25b82fd43a84a03b3fb119791d1a334fd61",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official unfilled price workbook",
+          "path": "/files/ES-090/Skagit-2027-Custodial-Supplies-Official.xlsx",
+          "size": 16769,
+          "sha256": "cad6fa61005b5ce9ca9333a089ef8a6bb887c51e80ee41ee1d8aaadeadc11413",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Addendum 1",
+          "path": "/files/ES-090/Skagit-2027-Custodial-Addendum-1-Official.pdf",
+          "size": 179008,
+          "sha256": "e93a36a5bc6f994760910b5938df60fca70fc192018c36f0f3d334be3af34469",
+          "revision": "2026-12-21-R01",
+          "pages": 2,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-090/ES-090-Reviewed-Source-Manifest-R01.json",
+          "size": 3838,
+          "sha256": "96733d19b37742f0a09df5ba5ccea1c075acebf22ac6bbd8d93549c7e8400d5e",
           "revision": "2026-12-21-R01"
         }
       ]

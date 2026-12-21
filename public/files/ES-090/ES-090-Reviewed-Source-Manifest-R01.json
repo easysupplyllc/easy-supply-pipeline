@@ -1,0 +1,83 @@
+{
+  "id": "ES-090",
+  "revision": "2026-12-21-R01",
+  "issuer": "Skagit County, Washington",
+  "event": "Custodial Paper Supplies, Trash Bags, and Disposable Gloves",
+  "officialListingUrl": "https://www.skagitcountywa.gov/government/public-notices-and-bids/request-for-proposal/2026-archive/invitation-to-bid-mrsc-roster-custodial-supplies/",
+  "retrievalMethod": "The current official listing and all four buyer attachments were retrieved with scripts/retrieve.py and processed with scripts/triage.py. The prior award was retrieved from the official public contract record as price evidence.",
+  "review": "The 8-page invitation, 1-page bid form, spreadsheet, 2-page Addendum 1 and 33-page prior award were locally extracted and visually inspected page by page on December 21, 2026 ET.",
+  "files": [
+    {
+      "filename": "Skagit-2027-Custodial-Call-for-Bids-Official.pdf",
+      "label": "Complete invitation and sample agreement",
+      "sourceUrl": "https://www.skagitcountywa.gov/media/lhxd0zim/invitationtobid_custodialsupplies.pdf",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "c2efc0efa86eec43040def834b8a1ce7578ff99b5c95f61db855373d5d74e490",
+      "size": 347114,
+      "reviewedPages": 8
+    },
+    {
+      "filename": "Skagit-2027-Custodial-Bid-Proposal-Official.pdf",
+      "label": "Official unfilled bid proposal form",
+      "sourceUrl": "https://www.skagitcountywa.gov/media/mdnhsmqj/bid-proposal-form_custodial.pdf",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "171125965a6033045035e8943500f25b82fd43a84a03b3fb119791d1a334fd61",
+      "size": 181472,
+      "reviewedPages": 1
+    },
+    {
+      "filename": "Skagit-2027-Custodial-Supplies-Official.xlsx",
+      "label": "Official unfilled price workbook",
+      "sourceUrl": "https://www.skagitcountywa.gov/media/cn5dn53d/skagitcountycustodialsupplieslist.xlsx",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "cad6fa61005b5ce9ca9333a089ef8a6bb887c51e80ee41ee1d8aaadeadc11413",
+      "size": 16769,
+      "reviewedPages": 1
+    },
+    {
+      "filename": "Skagit-2027-Custodial-Addendum-1-Official.pdf",
+      "label": "Official Addendum 1",
+      "sourceUrl": "https://www.skagitcountywa.gov/media/dtnfxoct/custodial-bid-addendum.pdf",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "e93a36a5bc6f994760910b5938df60fca70fc192018c36f0f3d334be3af34469",
+      "size": 179008,
+      "reviewedPages": 2
+    },
+    {
+      "filename": "Skagit-C20250622-WCP-2026-Award-Private-Review.pdf",
+      "label": "Prior public award retained privately because it includes vendor contact and insurance fields",
+      "sourceUrl": "https://classic.skagitcountywa.gov/Common/Documents/LFDocs/COMMISSIONERS000037/00/00/03/00000313.pdf",
+      "sourceCopy": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "bdf53781ebf037b4347f0ae5fc49ae862bc7d577bc4d8126ddac2cdf192e2c71",
+      "size": 17685476,
+      "reviewedPages": 33
+    }
+  ],
+  "priceEvidence": {
+    "normalizedPriorAnnual": 24447.19,
+    "saleCeilingAnnual": 19557.75,
+    "landedCeilingAnnual": 9778.88,
+    "note": "Prior award prices were normalized to the current package sizes before applying the 20%-below and 50%-margin rules."
+  },
+  "authoredFiles": [
+    {
+      "filename": "ES-090-Skagit-Custodial-Supplies-Decision-R01.pdf",
+      "label": "Final decision brief",
+      "revision": "2026-12-21-R01",
+      "sha256": "9646734fa26477675b2129958dadceedc9562137d4f86ce0aa0f0b8ffc3b9a20",
+      "size": 6548
+    },
+    {
+      "filename": "ES-090-Custodial-Bundle-RFQ-R01.pdf",
+      "label": "Neutral supplier-screen RFQ",
+      "revision": "2026-12-21-R01",
+      "sha256": "fc5ebe4564581705d5e25c164ce89f5b353b75d08d439fd504563255da8620df",
+      "size": 3189
+    }
+  ]
+}
