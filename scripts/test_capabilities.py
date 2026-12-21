@@ -181,3 +181,37 @@ class CapabilityTests(unittest.TestCase):
             del part['skuRevision']
             self.assertTrue(self.run_check()['blockers'])
             part['skuRevision']='design B'
+
+    def test_dispute_requires_distinct_current_private_review_and_no_alias_escape(self):
+        r=self.records[0]
+        b=self.request['bindings'][0]
+        q=self.request['clauses']
+        dispute=sha256(b'private conflict').hexdigest()
+        r['conflicts']=[dispute]
+        self.assertTrue(self.run_check()['blockers'])
+        raw=b'private reviewed disposition'
+        h=sha256(raw).hexdigest()
+        b['adjudication']=dict(event=q['event'],revision=q['revision'],line=q['line'],path=q['path'],
+            bidder=q['entities']['bidder'],clause=b['clause'],clauseDigest=b['clauseDigest'],role=b['role'],
+            recordDigest=sha256(json.dumps(r,sort_keys=True).encode()).hexdigest(),through=b['requiredThrough'],
+            decision='retain for private review',verified=True,at='2026-12-19T11:00:00Z',reviewer='private reviewer',hash=h)
+        self.assertTrue(self.run_check()['blockers'])
+        (self.proofs/h).write_bytes(raw)
+        result=self.run_check()
+        self.assertFalse(result['blockers'])
+        self.assertTrue(result['reviewRequired'])
+        self.assertNotIn('private',json.dumps(result))
+        self.assertNotIn(dispute,json.dumps(result))
+        for change in [dict(hash=r['sha256']),dict(hash=dispute),dict(role='other'),dict(verified=False),
+                       dict(event='other'),dict(line='other'),dict(reviewer=''),dict(through='later'),
+                       dict(at='2026-11-29T12:00:00Z'),dict(at='2026-12-21T00:00:00Z'),dict(decision='release')]:
+            req=deepcopy(self.request)
+            req['bindings'][0]['adjudication'].update(change)
+            self.assertTrue(self.run_check(request=req)['blockers'])
+        for patch in [dict(revoked=True),dict(permissions=[]),dict(conflicts=[h]),dict(authenticationEvidence='new')]:
+            self.assertTrue(self.run_check([dict(r,**patch)]+self.records[1:])['blockers'])
+        alias=dict(r,id='different',requirement='other')
+        del alias['conflicts']
+        self.assertTrue(self.run_check(self.records+[alias])['blockers'])
+        (self.proofs/h).write_bytes(b'changed')
+        self.assertTrue(self.run_check()['blockers'])
