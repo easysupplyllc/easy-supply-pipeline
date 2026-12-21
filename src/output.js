@@ -3,7 +3,8 @@ import {canonicalId} from './review.js'
 // Explicit first-delivery evidence only. A missing calendar day breaks a verified streak.
 export function output(day,records,ledger={}){
  const entries=new Map(),seen=new Set(),events=new Set()
- const issuerEvents=overlappingEvents(records),credited=new Set()
+ const issuerEvents=new Map(),credited=new Set()
+ for(const group of overlappingEvents(records).values())for(const record of group)issuerEvents.set(record,group)
  const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')
  for(const d of Object.keys(ledger).sort()){
   if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>day||!Number.isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d||!Array.isArray(ledger[d]))continue
@@ -12,12 +13,13 @@ export function output(day,records,ledger={}){
    const p=records.find(x=>x.id===entry?.id)
    if(!p||seen.has(canonicalId(p.id))||!entry.revision||!p.code||!p.agency)continue
    const k=norm(p.agency)+'|'+norm(p.code)
-   if(events.has(k)||credited.has(p.code)&&issuerEvents.get(p.code)?.includes(p))continue
+   const group=issuerEvents.get(p)
+   if(events.has(k)||group&&credited.has(group))continue
    const files=p.files.filter(x=>x.revision===entry.revision&&x.sha256)
    if(!files.some(x=>/decision/i.test(x.path))||!files.some(x=>/rfq/i.test(x.path)))continue
    seen.add(canonicalId(p.id))
    events.add(k)
-   if(issuerEvents.get(p.code)?.includes(p))credited.add(p.code)
+   if(group)credited.add(group)
    ids.push(p.id)
   }
   entries.set(d,ids)

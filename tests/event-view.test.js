@@ -99,3 +99,58 @@ test('PHL public detail with or without the close hint shares one event and keep
   assert.ok(pair({links:[{url:other}]}).every(p=>!p.relatedProjects&&!p.groupedUnder))
  }
 })
+
+function wflPair(){
+ const agency='Wayne-Finger Lakes BOCES',code='WFL 2027-62'
+ const detail='https://wflboces.ionwave.net/PublicDetail.aspx?'
+ const files=[
+  {sha256:'f8b88a059819a87e9b3902e94b02dd57b9f58629de7cf4c7a7b6b7ce41c2fa9c',size:684701},
+  {sha256:'572e136277c050a1f2bb71642f94714142696adb61fad888b43ae4e0c3c719ec',size:528028}
+ ]
+ const a={...first,agency,code:code+' Add. 1',files,revision:undefined,stage:'Research hold',
+  links:[{url:detail+'SourceType=1&bidID=358'}]}
+ const b={...second,agency,code,files,uncertain:true,
+  links:[{url:detail+'e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5'}]}
+ return [a,b]
+}
+test('reviewed WFL aliases share a display row, retaining both jobs, revisions and independent deadline checks',async()=>{
+ const [a,b]=wflPair()
+ for(const records of [[a,b],[b,a]]){
+  const view=eventView({records}).records
+  assert.deepEqual(view.filter(x=>!x.groupedUnder).map(x=>x.id),[b.id])
+  assert.deepEqual(view.map(p=>p.relatedProjects),[[records[1].id],[records[0].id]])
+  assert.ok(records.every(p=>!p.relatedProjects))
+  const choices=[{id:b.id,revision:b.revision,choice:'produce',sequence:7}]
+  const q=await plan([],{records:[]},choices,records,'2027-01-19T15:00:00Z')
+  assert.deepEqual(q.jobs.map(j=>[j.project,j.type,j.sequence]).sort(),[[a.id,'check source',0],[b.id,'check source',7]])
+  assert.ok(q.issues.includes(b.id+' verify issuer deadline'))
+ }
+ const conflicting=eventView({records:[a,{...b,due:'2027-01-20T13:30'}]})
+ assert.ok(conflicting.records.every(p=>!p.groupedUnder&&p.relatedProjects.length===1))
+})
+test('WFL requires exact tenant detail, issuer, code and both original file bindings',()=>{
+ const [a,b]=wflPair()
+ for(const patch of [{code:b.code+' Add. 2'},{agency:'Other'},{links:[]},{links:[...a.links,...b.links]},
+  {links:[{url:a.links[0].url+'0'}]},{links:[{url:b.links[0].url+'#'}]},
+  {files:a.files.slice(1)},{files:a.files.slice(0,1)},{files:[a.files[0],{...a.files[1],size:1}]},
+  {files:[{...a.files[0],sha256:'a'.repeat(64)},a.files[1]]}]){
+  const other={...a,...patch}
+  assert.deepEqual(eventView({records:[other,b]}).records,[other,b])
+ }
+ const archived={...a,parked:true,stage:'Screened out',milestone:'Archived duplicate · '+b.id}
+ const [old,current]=eventView({records:[archived,b]}).records
+ assert.equal(old.archiveOf,b.id)
+ assert.deepEqual(current.archivedProjects,[a.id])
+ assert.equal(current.uncertain,true)
+ assert.equal(current.relatedProjects,undefined)
+})
+test('reviewed addendum aliases never double count valid deliveries or consume credit without evidence',()=>{
+ const records=wflPair().map((p,i)=>{
+  const revision='rev'+i
+  return {...p,revision,files:p.files.concat(['decision','rfq'].map(path=>({path,revision,sha256:'test'})))}
+ })
+ const ledger={'2027-01-10':[records[0]],'2027-01-11':[records[1]]}
+ assert.equal(output('2027-01-11',records,ledger).pace.firstDeliveries,1)
+ records[0].files.pop()
+ assert.deepEqual(output('2027-01-11',records,ledger).ids,[records[1].id])
+})
