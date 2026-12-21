@@ -1,6 +1,6 @@
 {
-  "version": 137,
-  "asOf": "Dec 20, 2026 · 10:16 pm ET",
+  "version": 138,
+  "asOf": "Dec 20, 2026 · 10:27 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -6459,6 +6459,129 @@
           "sha256": "87a9bfca57635f7fac9076f0266514ace4a7a4087dd0fb3760f2813aedbde8bb",
           "revision": "2026-12-20-R01",
           "pages": 10,
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-076": {
+      "agency": "Erie County, New York",
+      "code": "260288-004",
+      "name": "Sign Post Material",
+      "due": "2026-12-21T10:00:00-05:00",
+      "local": "Dec 21, 2026 · 10:00 am ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": false,
+      "uncertain": false,
+      "route": "Email or sealed physical delivery is permitted by the official packet. No portal registration, account, pre-bid meeting or intent notice is stated.",
+      "detail": "Informal exact-model purchase on two separate requisition schedules: 200 Telespar posts, 200 Telespar bases and 3,000 drive rivets total, delivered to one Cheektowaga address.",
+      "action": "Matching R01 decision brief and neutral supplier RFQ are delivered. Time-critical: choose Produce or Pass after exact-model delivered quotes are reconciled on both schedules.",
+      "owner": "",
+      "basis": "Quantities are estimated, not guaranteed. The event is informal; current delivered post/base pricing is unknown and requires a supplier quote. Public rivet benchmarks are market context only.",
+      "check": "Confirm exact part numbers, authorization, stock, normalized each units, delivered costs, freight assumptions and firm arrival dates for both requisitions.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-21",
+      "milestone": "Internal · supplier quote 7:30 am ET; human go/no-go and form review 8:45 am ET; official close 10:00 am ET",
+      "comparison": "Telespar sign-post material",
+      "links": [
+        {
+          "name": "Official Erie County bid listing",
+          "url": "https://www3.erie.gov/purchasing/retrieve-bids"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-076/ES-076-Erie-260288-004-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-076/ES-076-Erie-260288-004-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official solicitation packet",
+          "url": "/files/ES-076/260288-004-Sign-Post-Materials-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "A-00010",
+          "100 EA Telespar 16F12-11PG post"
+        ],
+        [
+          "A-00020",
+          "100 EA Telespar 20F12-03PG base"
+        ],
+        [
+          "A-00030",
+          "2,000 EA DRAS3878-06 drive rivet"
+        ],
+        [
+          "B-00010",
+          "100 EA Telespar 16F12-11PG post"
+        ],
+        [
+          "B-00020",
+          "100 EA Telespar 20F12-03PG base"
+        ],
+        [
+          "B-00030",
+          "1,000 EA DRAS3878-06 drive rivet"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 9 official pages, cover checkboxes, both requisition schedules, incorporated exhibits and live addendum state",
+          "done": true
+        },
+        {
+          "label": "Supplier · confirm exact models, authorization, stock, units, delivered costs, arrival dates and freight assumptions by schedule",
+          "done": false
+        },
+        {
+          "label": "Company · choose Produce or Pass; approve facts, prices, certifications, signer and submission",
+          "done": false
+        },
+        {
+          "label": "Human · retain final sent timestamp and receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No experience threshold, references, portal account, pre-bid meeting, bid bond, performance bond, insurance exhibit, MBE/WBE commitment, prevailing-wage exhibit or bid-time sample is checked or stated (cover p.1).",
+        "terms": "Price is firm, FOB destination and delivered inside with freight included; offer remains firm 45 days; approved equals and partial award are allowed (instructions pp.5-6).",
+        "delivery": "Two separate requisition schedules to DPW Highways, 1080 Harlem Road, Cheektowaga NY 14227. Tailgate delivery is not accepted; each schedule requires a stated delivery date (RFQ pp.3-4; instructions p.5).",
+        "value": "No guaranteed value. Event is informal and delivered post/base pricing remains unknown; exact delivered quotes are required before price approval.",
+        "volume": "RFQ pp.3-4 list 100 posts and 100 bases on each schedule plus 2,000 and 1,000 rivets; instructions p.6 state quantities are estimates and may change.",
+        "evidence": "Official 9-page packet fully text-read and visually inspected; official listing current with no addendum on 20 Dec 2026; manufacturer and public procurement sources confirm exact-model identity and rivet market context."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-076/ES-076-Erie-260288-004-Decision-R01.pdf",
+          "size": 8103,
+          "sha256": "95286e1af1a6bb862510e377602527272cfaa555cd21a49872a9f8f5eb0cc931",
+          "revision": "2026-12-20-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-076/ES-076-Erie-260288-004-Factory-RFQ-R01.pdf",
+          "size": 4913,
+          "sha256": "5e567ef3ade23d19f573b9c4996ec99ddd4764c564817b198582dc6cdeda4eae",
+          "revision": "2026-12-20-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official solicitation packet",
+          "path": "/files/ES-076/260288-004-Sign-Post-Materials-Original-R01.pdf",
+          "size": 395298,
+          "sha256": "94955a76ae2c93352220ad5ea34b1c97f1926a8bea109d0284646e5ba3a06498",
+          "revision": "2026-12-20-R01",
+          "pages": 9,
           "sourceCopy": true
         }
       ]
