@@ -961,21 +961,32 @@ function combinedClosing(pool,deltas,expected){
 // cash evidence. The final step to actual closes isolates clearance lag.
 // Apply the recovery cap before summing, including later expenses.
 function releaseBridges(schedules,statement){
- const scheduled=new Map(),clearedDue=new Map()
+ const scheduled=new Map(),clearedDue=new Map(),chargeDue=new Map()
  for(const [i,r] of statement.releases.entries()){
   const {credits,installments}=schedules[i]
   const due=new Map(installments.map(p=>[p.id,p.on]))
   const paid=new Map(),received=new Map()
   const add=(m,on,cents)=>m.set(on,(m.get(on)??0n)+BigInt(cents))
-  for(const e of r.expenses)for(const p of e.payments)add(paid,p.on,p.cents)
+  // Reprice each validated charge with just its cleared portions. Keep
+  // original charge dates and customer credits to isolate amount effects.
+  // Zero clearances do not imply settlement or cancellation.
+  const repriced=new Map()
+  for(const e of r.expenses)for(const p of e.payments){
+   add(paid,p.on,p.cents)
+   add(repriced,e.on,p.cents)
+  }
   for(const p of r.payments)add(received,due.get(p.installment),p.cents)
-  const dates=[...new Set([...credits.keys(),...paid.keys()])].sort()
-  let cost=0n,face=0n,cleared=0n,prior=0n,priorDue=0n
+  const dates=[...new Set([...credits.keys(),...paid.keys(),...repriced.keys()])].sort()
+  let cost=0n,face=0n,cleared=0n,prior=0n,priorDue=0n,priced=0n,priorCharge=0n
   for(const on of dates){
    cost+=paid.get(on)??0n
    face+=credits.get(on)??0n
    cleared+=received.get(on)??0n
    if(cleared>face)throw Error()
+   priced+=repriced.get(on)??0n
+   const atCharge=priced>face?priced-face:0n
+   add(chargeDue,on,atCharge-priorCharge)
+   priorCharge=atCharge
    const full=cost>face?cost-face:0n
    const partial=cost>cleared?cost-cleared:0n
    add(scheduled,on,full-prior)
@@ -984,7 +995,7 @@ function releaseBridges(schedules,statement){
    priorDue=partial
   }
  }
- return {scheduled,clearedDue}
+ return {scheduled,clearedDue,chargeDue}
 }
 
 // Compare shortages on matching dates. A later recovery cannot erase an
@@ -1000,7 +1011,9 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges){
  const variance=pair()
  const components=()=>({expenses:pair(),uncollected:pair(),clearanceLag:pair()})
  const releaseDrivers={exposure:components(),shortfall:{...components(),interaction:pair()}}
- let atFace=0n,atDue=0n
+ const expenseParts=()=>({clearedAmount:pair(),paymentTiming:pair()})
+ const expenseDrivers={exposure:expenseParts(),shortfall:{...expenseParts(),interaction:pair()}}
+ let atFace=0n,atDue=0n,atCharge=0n
  const exposure={outside:pair(),releases:pair()}
  const shortfall={outside:pair(),releases:pair(),interaction:pair()}
  for(const [i,on] of dates.entries()){
@@ -1037,6 +1050,19 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges){
   atFace+=bridges.scheduled.get(on)??0n
   atDue+=bridges.clearedDue.get(on)??0n
   if(atFace<0n||atFace>atDue||atDue>paidRelease||on===pool.until&&atDue!==paidRelease)throw Error()
+  atCharge+=bridges.chargeDue.get(on)??0n
+  if(atCharge<0n||on===pool.until&&atCharge!==atFace)throw Error()
+  // These two drivers subdivide expenses only. Each threshold effect
+  // uses the original scheduled close, keeping nonadditivity explicit.
+  let expenseResidual=shortage(plannedOutside+atFace)-base
+  const amounts={clearedAmount:atCharge-(planned-plannedOutside),paymentTiming:atFace-atCharge}
+  for(const [key,change] of Object.entries(amounts)){
+   record(expenseDrivers.exposure[key],change)
+   const effect=shortage(planned+change)-base
+   record(expenseDrivers.shortfall[key],effect)
+   expenseResidual-=effect
+  }
+  record(expenseDrivers.shortfall.interaction,expenseResidual)
   const changes={expenses:atFace-(planned-plannedOutside),uncollected:atDue-atFace,clearanceLag:paidRelease-atDue}
   let residual=internal
   for(const [key,change] of Object.entries(changes)){
@@ -1051,7 +1077,7 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges){
   record(shortfall.releases,internal)
   record(shortfall.interaction,total-external-internal)
  }
- return {modeledClosing,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
+ return {modeledClosing,expenseDrivers,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
 }
 
 function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false){

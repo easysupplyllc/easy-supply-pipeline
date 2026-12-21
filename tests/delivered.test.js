@@ -1699,7 +1699,14 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    clearanceLag:{above:gap('2027-02-20',1,1000,1000),below:none}},
   shortfall:{expenses:{above:gap('2027-02-08',12,60,720),below:none},uncollected:flat,clearanceLag:flat,
    interaction:{above:gap('2027-02-20',1,61,61),below:none}}}
- const all={...both,releaseDrivers,closingDrivers,combinedClosing,modeledClosing,closingShortfallVariance:{above:none,below},status:'historical expenses, receipts and outside obligations',outside:{
+ // Cleared amounts at their charge dates change the model by 100,
+ // 140, 100 and 60 cents for 10, 30, 2 and 18 days. The split supplier
+ // debit moves 11040 cents two days later, not its full invoice.
+ const expenseDrivers={
+  exposure:{clearedAmount:{above:gap('2026-12-22',60,140,6480,'2027-01-01'),below:none},
+   paymentTiming:{above:gap('2026-12-21',1,1500,1500),below:gap('2027-01-01',2,11040,22080)}},
+  shortfall:{clearedAmount:releaseDrivers.shortfall.expenses,paymentTiming:flat,interaction:flat}}
+ const all={...both,expenseDrivers,releaseDrivers,closingDrivers,combinedClosing,modeledClosing,closingShortfallVariance:{above:none,below},status:'historical expenses, receipts and outside obligations',outside:{
   added:1,cancelled:1,changed:1,partialHolds:0,heldCentDays:2000,paidCents:2600,placedCents:1000,returnedCents:1000,
   heldCents:0,scheduledEndingCents:2601,observedEndingCents:2600}}
  assert.deepEqual(outsideAudit(),all)
@@ -1754,6 +1761,33 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.deepEqual(v.releaseDrivers,releaseDrivers)
   assert.equal(v.release,false)
  }
+ const expenseReplay=s=>{
+  const report={...actual,statementDigest:poolDigest(s)}
+  const v=outsideAudit({...withOutside(report),...receipts(s)})
+  assert.equal(v.release,false)
+  assert.equal(v.reviewRequired,true)
+  for(const key of ['exposure','shortfall'])
+   assert.equal(net(v.expenseDrivers[key]),signed(v.releaseDrivers[key].expenses))
+  return v.expenseDrivers
+ }
+ const shifted=structuredClone(closed)
+ shifted.releases[1].expenses[1].payments[0].on='2027-02-21'
+ const shiftedResult=expenseReplay(shifted)
+ assert.deepEqual(shiftedResult.exposure.clearedAmount,expenseDrivers.exposure.clearedAmount)
+ // Original customer credit on the 20th fully absorbs this debit.
+ // The timing change cancels the incremental shortfall as well.
+ assert.deepEqual(shiftedResult.shortfall.paymentTiming,{above:none,below})
+ assert.deepEqual(shiftedResult.shortfall.interaction,{above:none,below:gap('2027-02-08',12,60,720)})
+ shifted.releases[0].expenses[0].payments.reverse()
+ shifted.releases[1].expenses.reverse()
+ assert.deepEqual(expenseReplay(shifted),shiftedResult)
+ for(const r of shifted.releases)for(const e of r.expenses)for(const p of e.payments)p.on=e.on
+ assert.deepEqual(expenseReplay(shifted).exposure.paymentTiming,flat)
+ for(const r of shifted.releases)for(const e of r.expenses)e.payments=[]
+ const emptySpend=expenseReplay(shifted)
+ assert.deepEqual(emptySpend.exposure.paymentTiming,flat)
+ assert.deepEqual(emptySpend.shortfall.paymentTiming,flat)
+ assert.equal(emptySpend.exposure.clearedAmount.above.centDays,0)
  // Late installments on the same release restore only the cost still tied.
  // A larger balance may be outstanding on paper after full cost recovery.
  const replayPayments=(payments)=>{
