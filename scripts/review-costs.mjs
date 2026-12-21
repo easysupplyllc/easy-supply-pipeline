@@ -426,12 +426,18 @@ function settlementAt(point,context,line,plan,basis,cost,revenue,safe,record){
     s.pursuitOn<line.asOf||s.pursuitOn>context.deadline.slice(0,10)||
     s.returnOn<line.requiredBy||s.returnOn>until)throw Error()
  const credits=buyerPayments(s,line,until,revenue)
- const debits=new Map()
- for(const [date,cents] of [[s.pursuitOn,BigInt(basis.sampleCents)+BigInt(basis.bidCents)],
-  ...supplierPayments(s,line,plan,basis,point,until),[s.returnOn,BigInt(plan.returnLossCents)]]){
-  debits.set(date,(debits.get(date)??0n)+cents)
+ // Preserve the reviewed debit identities before aggregating same-day cash.
+ const debits=new Map(),charges=[]
+ function charge(id,on,cents){
+  charges.push({id,on,cents})
+  debits.set(on,(debits.get(on)??0n)+cents)
  }
- record?.({debits,scheduled:credits,installments:s.buyerReceipts})
+ charge('pursuit',s.pursuitOn,BigInt(basis.sampleCents)+BigInt(basis.bidCents))
+ for(const [i,[on,cents]] of supplierPayments(s,line,plan,basis,point,until).entries()){
+  charge(s.supplierDebits?'supplier:'+s.supplierDebits[i].id:'supplier',on,cents)
+ }
+ charge('returns',s.returnOn,BigInt(plan.returnLossCents))
+ record?.({debits,charges,scheduled:credits,installments:s.buyerReceipts})
  const base=liquidity(s,line,credits,debits,until,revenue,cost,safe)
  if(Object.hasOwn(s,'collectionDelay')){
   const {credits:late,...delay}=delayedReceipts(s,until,safe)
@@ -710,7 +716,7 @@ function runPool(folders,input,now,cashFolder,capture){
    if(outcome.shortfallCents)lineHolds.push(i)
    const credits=flows[pick.collection],debits=flows.debits
    for(const map of [credits,debits])for(const date of map.keys())dates.add(date)
-   schedules.push({credits,debits,balance:0n,installments:flows.installments})
+   schedules.push({credits,debits,balance:0n,charges:flows.charges,installments:flows.installments})
   }
   const outside=reserved?outsideSchedule(cashFolder,pool,seen,dates):null
   if(outside)schedules.push(outside)
@@ -738,12 +744,50 @@ function runPool(folders,input,now,cashFolder,capture){
  }catch{return hold}
 }
 
-// Closed-horizon audit only. Recheck the historical selection at its original
-// instant. Replace only scheduled installments with evidenced cleared cash.
-// Costs and outside obligations remain the reviewed model, never actuals.
-// No money above a release's own costs is made available to another release.
-export function reconcileCashLocal(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z'){
- const hold={reviewRequired:true,release:false,status:'verify receipt evidence'}
+// Closed-horizon comparisons only. Outside obligations are still modeled.
+// --expenses requires a complete set of dated charge matches in each reviewed
+// release, including explicit empty arrays for zero spend. Unmatched expenses,
+// refunds and pooled transfers need separate review. Below schedule is neither
+// savings nor evidence that a liability is settled. Never pool cash or infer sales.
+function compareExpenses(rows,charges,pool,proof,ids,totals){
+ if(!Array.isArray(rows)||rows.length!==charges.length)throw Error()
+ const remaining=new Map(charges.map(c=>[c.id,c]))
+ let count=0
+ for(const row of rows){
+  const c=remaining.get(row.id)
+  if(!c||!exactKeys(row,['id','on','scheduledCents','payments'])||
+     row.on!==c.on||!Number.isSafeInteger(row.scheduledCents)||BigInt(row.scheduledCents)!==c.cents||
+     !Array.isArray(row.payments)||(count+=row.payments.length)>96)throw Error()
+  remaining.delete(row.id)
+  let actual=0n
+  for(const p of row.payments){
+   if(!exactKeys(p,['id','on','cents','hash','cleared'])||p.cleared!==true||
+      typeof p.id!=='string'||!/^[A-Z0-9][A-Z0-9-]{0,47}$/.test(p.id)||ids.has(p.id)||
+      !calendarDay(p.on)||p.on<pool.at.slice(0,10)||p.on>pool.until||
+      !Number.isSafeInteger(p.cents)||p.cents<=0)throw Error()
+   proof(p.hash)
+   ids.add(p.id)
+   const cents=BigInt(p.cents)
+   actual+=cents
+   const delta=BigInt((Date.parse(p.on)-Date.parse(c.on))/86400000)
+   if(delta<0n)totals.earlyCentDays-=delta*cents
+   else totals.lateCentDays+=delta*cents
+  }
+  totals.scheduledCents+=c.cents
+  totals.clearedCents+=actual
+  if(actual>c.cents)totals.aboveScheduleCents+=actual-c.cents
+  else totals.belowScheduleCents+=c.cents-actual
+ }
+ if(remaining.size)throw Error()
+}
+export function reconcileCashLocal(folders,input,folder,now){
+ return closedCash(folders,input,folder,now,false)
+}
+export function reconcileExpensesLocal(folders,input,folder,now){
+ return closedCash(folders,input,folder,now,true)
+}
+function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses){
+ const hold={reviewRequired:true,release:false,status:expenses?'verify expense and receipt evidence':'verify receipt evidence'}
  try{
   if(!exactKeys(input,['original','statement','review']))return hold
   const {original,statement:s,review}=input
@@ -762,14 +806,18 @@ export function reconcileCashLocal(folders,input,folder,now=new Date().toISOStri
     seen.add(h)
    }
    proof(s.hash)
+   const totals={scheduledCents:0n,clearedCents:0n,aboveScheduleCents:0n,belowScheduleCents:0n,
+    earlyCentDays:0n,lateCentDays:0n}
+   if(expenses)for(const row of pool.obligations)ids.add(row.id)
    let cleared=0n,unpaid=0n,restored=0n,excess=0n,late=0n
    for(const [i,r] of s.releases.entries()){
     const pick=pool.selections[i],schedule=schedules[i]
     if(pick.collection!=='scheduled'||!Array.isArray(schedule.installments)||
-       !exactKeys(r,['digest','event','revision','price','complete','payments'])||
+       !exactKeys(r,['digest','event','revision','price','complete','payments',...(expenses?['expenses']:[])])||
        r.digest!==pick.digest||r.price!==pick.price||r.complete!==true||
        r.event!==original.entries[i].context.matrix.event||r.revision!==original.entries[i].context.matrix.revision||
        !Array.isArray(r.payments)||r.payments.length>48)throw Error()
+    if(expenses)compareExpenses(r.expenses,schedule.charges,pool,proof,ids,totals)
     const due=new Map(schedule.installments.map(p=>[p.id,{on:p.on,left:BigInt(p.cents)}]))
     let collected=0n
     for(const p of r.payments){
@@ -796,6 +844,11 @@ export function reconcileCashLocal(folders,input,folder,now=new Date().toISOStri
    result={...hold,status:'historical receipt comparison',through:s.through,
     clearedCents:Number(cleared),uncollectedCents:Number(unpaid),clearedLateCentDays:Number(late),
     modeledCostRecoveredCents:Number(restored),aboveModeledCostCents:Number(excess)}
+   if(expenses){
+    if(!Object.values(totals).every(n=>Number.isSafeInteger(Number(n))))throw Error()
+    result.status='historical expense and receipt comparison'
+    result.expenses=Object.fromEntries(Object.entries(totals).map(([k,v])=>[k,Number(v)]))
+   }
   })
   return result&&base.status!=='verify concurrent cash'?result:hold
  }catch{return hold}
@@ -805,7 +858,8 @@ export function reconcileCashLocal(folders,input,folder,now=new Date().toISOStri
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--receipts')console.log(JSON.stringify(reconcileCashLocal(process.argv.slice(4),input,process.argv[3])))
+ if(process.argv[2]==='--expenses')console.log(JSON.stringify(reconcileExpensesLocal(process.argv.slice(4),input,process.argv[3])))
+ else if(process.argv[2]==='--receipts')console.log(JSON.stringify(reconcileCashLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--reserved')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(4),input,undefined,process.argv[3])))
  else if(process.argv[2]==='--concurrent')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(3),input)))
  else{

@@ -871,6 +871,50 @@ class Clauses(unittest.TestCase):
                     se.margin_columns(p,p.get_pixmap(matrix=fitz.Matrix(3,3)),3,region,lines,digest)
                 doc.update_stream(stream,original)
 
+    def test_short_body_between_native_margins_needs_every_line_and_pixel(self):
+        import scan_evidence as se
+        for body in ('Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
+                     'Each bidder must submit a product sample\nfor evaluation before the stated deadline\nunless the buyer grants a written waiver.'):
+            with self.subTest(body=body), fitz.open() as tmp, fitz.open() as doc:
+                src=tmp.new_page(width=520,height=420)
+                src.insert_text((30,70),body,fontsize=17)
+                p=doc.new_page(width=520,height=520)
+                region=fitz.Rect(0,50,520,470)
+                p.insert_image(region,stream=src.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
+                p.insert_text((30,34),'General Conditions',fontsize=16)
+                p.insert_text((285,504),'Additional Terms',fontsize=16)
+                result=se.read_page(p)
+                digest,lines,bounds=result
+                scan=se.locate(result,body)
+                self.assertEqual(scan['paragraphBoxes'],[[scan['pixelBox']]])
+                self.assertEqual(scan['bodyParagraph'],1)
+                review={k:True if k.endswith('Confirmed') else v for k,v in scan.items()}
+                self.assertTrue(se.confirmed(result,body,review))
+                for k in ('headerConfirmed','footerConfirmed','singleColumnConfirmed','visualConfirmed',
+                          'qualifiersConfirmed','transcriptionConfirmed','paragraphBoundariesConfirmed'):
+                    self.assertFalse(scan[k])
+                    self.assertFalse(se.confirmed(result,body,dict(review,**{k:False})))
+                for excerpt in (body.rsplit('\n',1)[0],body.split('\n',1)[1],'General Conditions','Additional Terms'):
+                    with self.assertRaises(ValueError):
+                        se.locate(result,excerpt)
+                pix=p.get_pixmap(matrix=fitz.Matrix(3,3))
+                for i in range(len(lines)):
+                    with self.assertRaises(ValueError):
+                        se.margin_columns(p,pix,3,region,lines[:i]+lines[i+1:],digest)
+                for label,score in [('waiver',96),('waiver.',84)]:
+                    changed=deepcopy(lines)
+                    changed[-2][-1]=(label,score,*changed[-2][-1][2:])
+                    proof=se.margin_columns(p,pix,3,region,changed,digest)
+                    excerpt=' '.join(w[0] for line in changed[1:-1] for w in line)
+                    with self.assertRaises(ValueError):
+                        se.locate((digest,changed,proof),excerpt)
+                for stream,clip in zip(p.get_contents(),[b'0 394 520 126',b'0 0 520 492',b'0 20 520 500']):
+                    saved=doc.xref_stream(stream)
+                    doc.update_stream(stream,b'q '+clip+b' re W n '+saved+b' Q')
+                    with self.assertRaises(ValueError):
+                        se.margin_columns(p,p.get_pixmap(matrix=fitz.Matrix(3,3)),3,region,lines,digest)
+                    doc.update_stream(stream,saved)
+
     def test_merged_columns_never_become_a_single_line_citation(self):
         import scan_evidence as se
         line=[('Require',96,10,20,120,45,(1,1,1,1,1)),('exceptions',95,360,20,490,45,(1,1,1,1,2))]

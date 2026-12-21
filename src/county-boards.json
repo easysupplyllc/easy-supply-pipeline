@@ -1267,6 +1267,22 @@
    "read": 1,
    "items": [],
    "officeScope": "Public Services and County Roads only"
+  },
+  {
+   "key": "county42127",
+   "name": "Wayne County, PA",
+   "state": "PA",
+   "url": "https://waynecountypa.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T12:31:34.957Z",
+   "fips": "42127",
+   "sourceHash": "9a5059f451c4814b4a6e461999d32ee57c9e47e0cfe8884a0c884231933c8f9f",
+   "countedGrid": true,
+   "slot": 4,
+   "shard": 2,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -3387,6 +3403,34 @@
      "",
      "",
      "1:59 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county42127": {
+   "checked": "2026-12-21T12:31:34.957Z",
+   "rows": [
+    [
+     "county42127-92",
+     "Wayne County Walk-In Crisis Center – Anti-Ligature Upgrades",
+     "Wayne County, PA",
+     "2027-01-27",
+     "https://waynecountypa.gov/bids.aspx?bidID=92",
+     0,
+     "",
+     "",
+     "4:00 PM"
+    ],
+    [
+     "county42127-91",
+     "Wayne County EMS Services Analysis",
+     "Wayne County, PA",
+     "2026-12-28",
+     "https://waynecountypa.gov/bids.aspx?bidID=91",
+     0,
+     "",
+     "",
+     "12:00 PM"
     ]
    ],
    "omitted": 0

@@ -211,7 +211,10 @@ def margin_columns(page,pix,zoom,region,rows,digest):
     require(source.n==3 and not source.alpha and source.stride==pix.stride and
             source.samples_mv==pix.samples_mv[int(box.y0)*pix.stride:int(box.y1)*pix.stride])
     traces=page.get_texttrace()
-    require(len(traces)==int(header)+int(footer) and len(rows)>=len(traces)+4)
+    # Only two independently reproduced native margins can frame a
+    # short body. A column pair still needs two full lines on each side.
+    minimum=2 if header and footer else 4
+    require(len(traces)==int(header)+int(footer) and len(rows)>=len(traces)+minimum)
     body=rows[int(header):len(rows)-int(footer)]
     texts=[''.join(chr(c[0]) for c in trace['chars']) for trace in traces]
     require(page.get_text().strip().splitlines()==texts)
@@ -340,7 +343,8 @@ def column_context(lines,words,regions,ink=False,offset=0,dual_margin=False):
     single=all(a[3]<=b[1] for a,b in zip(boxes,boxes[1:]))
     if single and not dual_margin:
         return {}
-    if regions or not 4<=len(lines)<=16:
+    minimum=2 if single and dual_margin and ink else 4
+    if regions or not minimum<=len(lines)<=16:
         raise ValueError('review page layout')
     # One vertical restart, left-to-right OCR order. Never reorder TSV
     # blocks to make a side-by-side table resemble prose.

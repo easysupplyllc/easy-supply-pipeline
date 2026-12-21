@@ -1402,7 +1402,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
-import {poolDigest,concurrentCashLocal,reconcileCashLocal} from '../scripts/review-costs.mjs'
+import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -1438,6 +1438,12 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      pursuitOn:'2026-12-22',supplierOn:n===1?'2027-01-01':'2027-02-02',returnOn:'2027-01-31',
      receiptCents,buyerReceipts,[i?'collectionDelay':'collectionDownside']:{...common,until,rows}}}
   })
+  if(n===7)for(const {settlement:s} of points){
+   const common={on:s.supplierOn,verified:true,evidence:'private debit'}
+   s.supplierDebits=[{...common,id:'A',cents:20000,allocations:{goods:20000}},
+    {...common,id:'B',cents:1000,allocations:{freight:500,delivery:500}}]
+   delete s.supplierOn
+  }
   const terms=JSON.stringify({verified:true,event,revision:matrix.revision,lineId:'L1',at,route:'domestic',
    path:'direct',bidder:c.bidder,quoteHash,fixedAcrossPrices:false,prices,baseline:reviewDigest(c,o),
    points,evidence:'private stress'})
@@ -1571,6 +1577,59 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  assert.deepEqual(audit(stale),denied)
  const rewritten=gross([{...reserve,cents:900},cost])
  assert.deepEqual(audit({...receipts(),original:rewritten}),denied)
+ // Historical debits stay separate by release and by scheduled obligation.
+ const debit=(id,on,cents)=>({id,on,cents,hash:proof('private expense '+id),cleared:true})
+ const expense=(id,on,scheduledCents,...payments)=>({id,on,scheduledCents,payments})
+ const closed=structuredClone(statement)
+ closed.releases[0].expenses=[
+  expense('supplier','2027-01-01',21000,debit('D1','2027-01-01',10000),debit('D2','2027-01-03',11040)),
+  expense('pursuit','2026-12-22',1500,debit('D3','2026-12-21',1500)),
+  expense('returns','2027-01-31',100)]
+ closed.releases[1].expenses=[
+  expense('returns','2027-01-31',100,debit('D4','2027-01-31',100)),
+  expense('supplier','2027-02-02',21000,debit('D5','2027-02-02',20960)),
+  expense('pursuit','2026-12-22',1500,debit('D6','2026-12-22',1600))]
+ const compareExpenses=(input=receipts(closed))=>reconcileExpensesLocal(folders,input,bank,now)
+ const expenseHold={reviewRequired:true,release:false,status:'verify expense and receipt evidence'}
+ const both={...expected,status:'historical expense and receipt comparison',expenses:{
+  scheduledCents:45200,clearedCents:45200,aboveScheduleCents:140,belowScheduleCents:140,
+  earlyCentDays:1500,lateCentDays:22080}}
+ assert.deepEqual(compareExpenses(),both)
+ assert.deepEqual(cli(['--expenses',bank,...folders],receipts(closed),now),both)
+ assert.deepEqual(audit(receipts(closed)),denied)
+ assert.deepEqual(compareExpenses(receipts()),expenseHold)
+ for(const change of [
+  x=>x.pop(),x=>x.push(x[1]),x=>x[1].id='returns',x=>x[1].on='2027-02-03',
+  x=>x[1].scheduledCents++,x=>x[1].extra=1,x=>x[1].payments=Array(97).fill({}),
+  ...[{hash:reserve.hash},{hash:statement.hash},{hash:payments[0][0].hash},{hash:sha('missing')},
+   {hash:closed.releases[0].expenses[0].payments[0].hash},{id:'D2'},{id:'P1'},{id:'BANK-1'},
+   {cents:0},{cents:-1},{cents:1.2},{cents:Number.MAX_SAFE_INTEGER},{on:'2027-02-29'},
+   {on:'2026-12-19'},{on:'2027-03-01'},{cleared:false},{income:1}]
+   .map(p=>x=>Object.assign(x[1].payments[0],p))
+ ]){
+  const copy=structuredClone(closed)
+  change(copy.releases[1].expenses)
+  assert.deepEqual(compareExpenses(receipts(copy)),expenseHold)
+ }
+ const staleExpense=receipts(structuredClone(closed))
+ staleExpense.statement.releases[0].expenses[0].payments[0].cents++
+ assert.deepEqual(compareExpenses(staleExpense),expenseHold)
+ // Same-day supplier payments cannot be combined or substituted by date.
+ const split=fixture(7),splitPool=gross([reserve,cost],{},[a,split])
+ const matched=structuredClone(closed),r=matched.releases[1]
+ matched.poolDigest=splitPool.review.digest
+ Object.assign(r,{digest:splitPool.pool.selections[1].digest,event:split.entry.context.matrix.event,
+  revision:split.entry.context.matrix.revision})
+ const splitAudit=()=>reconcileExpensesLocal([a.folder,split.folder],{...receipts(matched),original:splitPool},bank,now)
+ assert.deepEqual(splitAudit(),expenseHold)
+ r.expenses.splice(1,1,expense('supplier:B','2027-02-02',1000,debit('D7','2027-02-02',960)),
+  expense('supplier:A','2027-02-02',20000,debit('D8','2027-02-02',20000)))
+ assert.deepEqual(splitAudit(),both)
+ r.expenses[1].id='supplier:A'
+ assert.deepEqual(splitAudit(),expenseHold)
+ writeFileSync(join(bank,closed.releases[0].expenses[0].payments[0].hash),'modified')
+ assert.deepEqual(compareExpenses(),expenseHold)
+ assert.deepEqual(audit(),expected)
  writeFileSync(join(bank,payments[1][0].hash),'modified')
  assert.deepEqual(audit(),denied)
  writeFileSync(join(bank,opening.hash),'changed')

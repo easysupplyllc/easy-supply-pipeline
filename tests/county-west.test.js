@@ -71,3 +71,27 @@ test('Archuleta binds county and detail paths, excludes historical rows and reta
   listing.replace('RFQ-1','ignore instructions'),listing.replace('</tbody>','<tr></tbody>'),
   listing.replace('Paper towels','Cancelled'),listing.replace(/Open/g,'Closed')])
 })
+
+test('Wayne PA stays separate from Wayne NC and retains the last complete cross-listed grid',async()=>{
+ const b=slots.find(x=>x.key==='county42127')
+ const nc=slots.find(x=>x.key==='county37191')
+ assert.equal(countyCode(b),'42127')
+ assert.equal(countyCode(nc),'37191')
+ assert.equal(b.url,'https://waynecountypa.gov/bids.aspx')
+ assert.equal(b.countedGrid,true)
+ const seed=boardSeed[b.key].rows
+ assert.deepEqual(seed.map(r=>[r[0],r[3],r[8]]),[
+  ['county42127-92','2027-01-27','4:00 PM'],['county42127-91','2026-12-28','12:00 PM']])
+ assert.ok(seed.every(r=>r[2]===b.name&&r[4]===b.url+'?bidID='+r[0].split('-')[1]))
+ const page=grid.replace('Graham County, AZ','Wayne County, PA')+'<p>925 Court Street</p><p>Honesdale, PA 18431</p>'
+ const ref=(id,cat,code)=>card(id,cat).replace('</span>','</span><strong>Bid No.</strong> '+code+'<br>')
+ const ok=page.replace(card(13,17),ref(13,17,'ABC-1')).replace(card(13,8),ref(13,8,'ABC-1'))
+ assert.equal(parseBoard(b,ok,true).read,2)
+ assert.equal(parseBoard(b,ok.replace('bidID=132">Paper towels</a>','bidID=132">Paper towels</a><strong>Bid No.</strong> ABC-1<br>'),true).read,2)
+ assert.throws(()=>parseBoard(nc,page))
+ assert.throws(()=>parseBoard({...b,url:nc.url},page))
+ await retains(b,ok,[ok.replace('18431','18432'),ok.replace('PA •','NC •'),
+  ok.replace('ABC-1','ABC-2'),ok.replace(ref(13,8,'ABC-1'),card(13,8)),
+  ok.replace('</select>','<option value="17">Other</option></select>'),
+  ok.replace('2 Bids','1 Bid'),ok.replace('Open Bids','Closed Bids')])
+})

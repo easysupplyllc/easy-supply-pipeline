@@ -61,9 +61,10 @@ export function countedCivic(html,total,selector,scope,archive=false){
   if(fields.length!==1||!fields[0].includes('name="'+key+'" value="'+value+'"'))throw Error('layout')
  }
  const sections=html.split('class="bidsHeader listHeader"').slice(1)
- const categories=new Set(),options=new Map()
+ const categories=new Set(),options=new Map(),optionIds=new Set()
  for(const [,id,name] of selector.matchAll(/<option value="([1-9]\d*)">([^<>]+)<\/option>/g)){
-  if(options.has(name)||scope&&scope.categories[id]?.[0]!==name)throw Error('layout')
+  if(optionIds.has(id)||options.has(name)||scope&&scope.categories[id]?.[0]!==name)throw Error('layout')
+  optionIds.add(id)
   options.set(name,id)
  }
  let count=0
@@ -98,8 +99,9 @@ export function countedCivic(html,total,selector,scope,archive=false){
  if(count!==total||count!==(html.match(/class="listItemsRow bid(?: alt)?"/g)||[]).length)throw Error('layout')
  return roles
 }
-// Non-.gov county grids need a local address even on an empty refresh.
+// Bind reviewed county grids to a local address even on an empty refresh.
 const addressGrids=new Map([
+ ['42127',['PA','Wayne','waynecountypa.gov','925 Court Street Honesdale, PA 18431']],
  ['53077',['WA','Yakima','www.yakimacounty.us','Yakima County 128 North 2nd Street Yakima, WA 98901']],
  ['13185',['GA','Lowndes','www.lowndescounty.com','P.O. Box 1349 Valdosta, GA 31603']],
  ['37191',['NC','Wayne','www.waynegov.com','224 E Walnut Street Goldsboro, NC 27530']],
@@ -177,7 +179,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   if(b.format==='civic'){
    // A buyer may list the same posting under several categories. Keep
    // distinct detail URLs even when the bid number repeats.
-   const identity=cityScopes.has(b.fips)?item.href:JSON.stringify([code,item.href])
+   const identity=b.countedGrid||cityScopes.has(b.fips)?item.href:JSON.stringify([code,item.href])
    // Contradictory repeated cards were previously last-write-wins.
    // Fail the snapshot so the prior verified data survives both orders.
    if(seenCivic.has(identity)){
