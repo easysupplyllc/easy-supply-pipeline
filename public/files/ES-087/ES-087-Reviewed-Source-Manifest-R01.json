@@ -1,0 +1,28 @@
+{
+  "project": "ES-087",
+  "revision": "2026-12-21-R01",
+  "sourceCopy": true,
+  "reviewedAt": "2026-12-21T12:22:00-05:00",
+  "documents": [
+    {
+      "file": "Iowa-645-RFQ-3264-2027-Official.pdf",
+      "label": "Official IMPACS public event PDF",
+      "source": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=DASIowa",
+      "sourceCopy": true,
+      "revision": "Public event export 2026-12-21",
+      "size": 506811,
+      "sha256": "05a1ba1fad0ece31c69647753b308ff1dd007c2d34fea3943a470759fa38f1cf",
+      "pages": 8
+    },
+    {
+      "file": "Iowa-Fence-T-Post-Specification-Official.pdf",
+      "label": "Official DOT buyer specification",
+      "source": "https://bids01.jaggaer.com/apps/Router/PublicEventDownload",
+      "sourceCopy": true,
+      "revision": "Buyer attachment 2026-12-21",
+      "size": 43630,
+      "sha256": "56a1d6cc10b80b483cfb129cfe5737d18d3b1502297e3b232811b48df781bc2b",
+      "pages": 1
+    }
+  ]
+}

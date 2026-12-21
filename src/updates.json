@@ -1,6 +1,6 @@
 {
-  "version": 162,
-  "asOf": "Dec 21, 2026 · 11:16 am ET",
+  "version": 163,
+  "asOf": "Dec 21, 2026 · 12:35 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -8102,6 +8102,147 @@
           "revision": "2026-12-21-R01"
         }
       ]
+    },
+    "ES-087": {
+      "agency": "Iowa Department of Transportation",
+      "code": "645-RFQ-3264-2027",
+      "name": "Fence T-Post Plastic Tube Sleeves",
+      "due": "2026-12-29T14:00:00-05:00",
+      "local": "Dec 29, 2026 · 2:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 9,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic response through the State of Iowa IMPACS/JAGGAER event. Michael must capture the portal-only prerequisite texts, live Q&A cutoff, amendments and response fields before bid assembly. No acceptance, certification, signature or submission is authorized.",
+      "detail": "One tied award for 5,500 exact-color HDPE sleeves delivered FOB destination to one Iowa DOT site in Ames: 2,000 blue 48-inch, 3,000 red/orange 48-inch and 500 yellow 72-inch. Pack 50 per bag on skids. Approved equivalents require manufacturer specifications.",
+      "action": "PURSUE CONDITIONALLY FOR SOURCING. The public buyer scope is complete and the neutral factory RFQ is ready. Obtain an exact-spec extrusion quote and sample plan, while Michael captures the three portal prerequisite texts. Do not approve pricing or assemble a bid until both gates reconcile.",
+      "owner": "Michael / Dylan / Dot",
+      "basis": "No buyer estimate or guaranteed revenue was found. Third-party market listings place the event in rough $25,000-$60,000 and $30,000-$70,000 bands. Using only the lowest band floor as a provisional comparable, the 20%-below planning ceiling is $20,000 total. At the 50% gross-margin target, fully delivered supplier cost must not exceed $10,000 total. These are sourcing gates, not an approved bid or agency budget.",
+      "check": "Factory identity and production site; HDPE resin and exact dimensions; blue/red-orange/yellow color evidence; 50-per-bag skid packing; Ames freight; country of origin; goods/tariff breakdown; lead time; sample dispatch inside a possible five-day request; three portal prerequisite texts; live Q&A cutoff and amendments; all response fields; final human pursuit and pricing authority.",
+      "blocker": "READY FOR FACTORY RFQ; BLOCKED FOR BID ASSEMBLY until the three prerequisite acceptances and their underlying portal texts, live Q&A cutoff, current amendments and response fields are captured and reviewed.",
+      "parked": false,
+      "revision": "2026-12-21-R01",
+      "next": "2026-12-23",
+      "milestone": "Decision packet delivered · Dec 21, 2026",
+      "comparison": "Simple manufactured plastic goods; one destination; exact dimensions and colors; electronic response; tied award",
+      "links": [
+        {
+          "name": "Official Iowa listing",
+          "url": "https://bidopportunities.iowa.gov/Home/BidInfo?bidId=f819999e-d534-43ba-ac3f-4f1c7b4524aa"
+        },
+        {
+          "name": "Official public IMPACS event",
+          "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=DASIowa"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-087/ES-087-Iowa-DOT-HDPE-Sleeves-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-087/ES-087-HDPE-Sleeves-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official event PDF",
+          "url": "/files/ES-087/Iowa-DOT-645-RFQ-3264-2027-Official-Event.pdf"
+        },
+        {
+          "name": "Official DOT specification",
+          "url": "/files/ES-087/Iowa-DOT-Fence-T-Post-Specification-Official.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-087/ES-087-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "BLUE-48",
+          "2,000 blue HDPE sleeves; 48 inches; ID 1.750 ±0.010 inch; OD 1.880 ±0.010 inch; 50 per bag on skids"
+        ],
+        [
+          "REDORANGE-48",
+          "3,000 red/orange HDPE sleeves; 48 inches; same diameters and packing"
+        ],
+        [
+          "YELLOW-72",
+          "500 yellow HDPE sleeves; 72 inches; same diameters and packing"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed the official eight-page event PDF and one-page buyer specification; visually inspected all nine pages and reconciled the public listing and event table",
+          "done": true
+        },
+        {
+          "label": "Dylan · obtain one tied exact-spec factory or trusted manufacturing-partner quote, manufacturer-controlled evidence, delivered Ames cost, tariff/origin disclosures and sample plan",
+          "done": false
+        },
+        {
+          "label": "Michael · open the existing IMPACS event and capture the full prerequisite texts, live Q&A cutoff, amendments and required response fields without accepting, certifying, signing or submitting",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile factory evidence, portal terms, all landed costs, sample timing and the 20%-below / 50%-margin gates before any Produce decision",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": true,
+        "materialBuyerGap": true,
+        "termsReconciled": false,
+        "exclusions": "No public set-aside, bidder-tenure, local-presence, bond, bid-time insurance, mandatory meeting or manufacturer-only gate was found. The three portal prerequisite texts remain a material bid-assembly gap. Exact factory evidence, quote, sample feasibility, live event capture and human approval remain controls.",
+        "terms": "One tied award for all three lines. Approved equivalents require specifications proving same or higher performance. Buyer may request free samples from the apparent low bidder within five days. Net 60 appears in the event. Tariff yes/no, goods-versus-tariff breakdown, formal tariff letter when applicable and country of origin per line are requested.",
+        "delivery": "FOB destination to Iowa DOT, 931 South 4th Street, Ames, Iowa 50010. Pack exactly 50 sleeves per bag and bags on skids. No requested delivery date appears in the public line table; factory production and transit lead time must be established.",
+        "value": "Guaranteed revenue is $0 until award and purchase order. No official estimate or bid tab was found. Provisional total sale ceiling is $20,000 from the lowest third-party estimate-band floor; provisional fully delivered supplier ceiling is $10,000 at the 50% gross-margin target. Recompute on verified comparable or supplier quote.",
+        "volume": "5,500 sleeves total: 2,000 blue 48-inch, 3,000 red/orange 48-inch and 500 yellow 72-inch. All are HDPE with 1.750 ±0.010 inch ID and 1.880 ±0.010 inch OD.",
+        "evidence": "Official public event PDF reviewed 8/8 pages, SHA-256 05a1ba1fad0ece31c69647753b308ff1dd007c2d34fea3943a470759fa38f1cf. Linked buyer specification reviewed 1/1 page, SHA-256 56a1d6cc10b80b483cfb129cfe5737d18d3b1502297e3b232811b48df781bc2b. Both originals were text-read with cached OCR/triage support and visually checked on Dec. 21, 2026 ET. Public event showed no Q&A entries."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-087/ES-087-Iowa-DOT-HDPE-Sleeves-Decision-R01.pdf",
+          "size": 9074,
+          "sha256": "575d3d2591a09579f1431046824ae4c9678b1ab0140938442ff388348fbab984",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-087/ES-087-HDPE-Sleeves-Factory-RFQ-R01.pdf",
+          "size": 5030,
+          "sha256": "1c90bd536e67259e5f1355a51b9738d8381cd57dbdab57f8fdf0065aaaa933af",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official event PDF",
+          "path": "/files/ES-087/Iowa-DOT-645-RFQ-3264-2027-Official-Event.pdf",
+          "size": 506811,
+          "sha256": "05a1ba1fad0ece31c69647753b308ff1dd007c2d34fea3943a470759fa38f1cf",
+          "revision": "2026-12-21-R01",
+          "pages": 8,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official DOT specification",
+          "path": "/files/ES-087/Iowa-DOT-Fence-T-Post-Specification-Official.pdf",
+          "size": 43630,
+          "sha256": "56a1d6cc10b80b483cfb129cfe5737d18d3b1502297e3b232811b48df781bc2b",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-087/ES-087-Reviewed-Source-Manifest-R01.json",
+          "size": 953,
+          "sha256": "28ec0265539b85bce80599d34e99a5aa5b943226eec6180d73b40f219611f481",
+          "revision": "2026-12-21-R01"
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -8255,6 +8396,10 @@
       },
       {
         "id": "ES-086",
+        "revision": "2026-12-21-R01"
+      },
+      {
+        "id": "ES-087",
         "revision": "2026-12-21-R01"
       }
     ]
