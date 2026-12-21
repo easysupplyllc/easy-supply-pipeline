@@ -1,6 +1,6 @@
 {
-  "version": 150,
-  "asOf": "Dec 21, 2026 · 1:13 am ET",
+  "version": 151,
+  "asOf": "Dec 21, 2026 · 2:07 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -7012,6 +7012,138 @@
           "path": "/files/ES-079/10062025LCCF1-Bedding-Bid-Tab-Original-R01.pdf",
           "size": 68164,
           "sha256": "2d2f093ed98329e9350ea328a4a586e8bfec41519739ea669a28d384a6a83e22",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-080": {
+      "agency": "Luzerne County, Pennsylvania",
+      "code": "12072026BLCCF1",
+      "name": "Mattresses",
+      "due": "2026-12-29T10:30:00-05:00",
+      "local": "Dec 29, 2026 · 10:30 am ET; samples due 4:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": false,
+      "route": "Sealed physical delivery only: one original and one copy must be received at Penn Place, Suite 223A. One separately labeled exact sample for each offered line must reach the same Purchasing office by 4:00 pm ET.",
+      "detail": "Two correctional mattress lines for a one-year term: 50 standard mattresses and 250 secure-seam mattresses with integrated pillows. Quantities are estimates with no minimum; frequent controlled-facility deliveries are required.",
+      "action": "Matching R01 decision brief and neutral supplier RFQ are delivered. Choose Produce or Pass only after both exact samples, products, permitted service structure and all-in economics are reconciled.",
+      "owner": "",
+      "basis": "No guaranteed value. The official 2025 bid tab shows total bids of $24,516.00, $29,599.50 and $30,487.00, but it does not establish award or confirm quantities comparable to the current estimate.",
+      "check": "Confirm exact models and construction, both exact samples, no-minimum twice-weekly delivery, cleared personnel, sally-port unloading, five-day recovery, references/resume, partner approval, performance bond, insurance and complete sealed forms.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-21-R01",
+      "next": "2026-12-22",
+      "milestone": "Internal · supplier evidence and quote Dec 22 at noon ET; reconciliation Dec 22 at 5:00 pm ET; human Produce/Pass Dec 23 at noon ET; internal receipt target Dec 28; official bid close Dec 29 at 10:30 am ET and samples at 4:00 pm ET",
+      "comparison": "Correctional mattresses and institutional detention bedding",
+      "links": [
+        {
+          "name": "Official listing",
+          "url": "https://www.luzernecounty.org/bids.aspx?bidID=1117"
+        },
+        {
+          "name": "Official current solicitation packet",
+          "url": "https://www.luzernecounty.org/DocumentCenter/View/49581"
+        },
+        {
+          "name": "Official 2025 prior-cycle bid tabulation",
+          "url": "https://www.luzernecounty.org/DocumentCenter/View/46175/Bid-Tab--Mattresses--Ref-10062025LCCF2"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-080/ES-080-Luzerne-12072026BLCCF1-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-080/ES-080-Correctional-Mattresses-Neutral-Supplier-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official solicitation packet",
+          "url": "/files/ES-080/12072026BLCCF1-Mattresses-Original-R01.pdf"
+        },
+        {
+          "name": "Official 2025 prior-cycle bid tabulation",
+          "url": "/files/ES-080/10062025LCCF2-Mattresses-Bid-Tab-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "1",
+          "50 EA standard mattresses; 30 × 75 × 6 in; dark green; 3-ply vinyl laminate; double-needle lock-stitch seams; 7 in / 14 oz densified polyester core compressed to 6 in; flame, bacteria, moisture and mildew resistant; hypoallergenic; odor free; exact sample"
+        ],
+        [
+          "2",
+          "250 EA secure-seam mattresses with integrated pillow; 30 × 75 × 4.5 in; dark blue or dark green; 3- or 1-ply heavy-duty vinyl; bonded seams reinforced internally; 5 in / 14 oz densified polyester fiber core compressed to 4.5 in; flame, bacteria, moisture and mildew resistant; hypoallergenic; odor free; exact sample"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 20 current packet pages and the complete public source set; visually inspected every page, checkbox, form and the official prior-cycle tab",
+          "done": true
+        },
+        {
+          "label": "Supplier · return exact models, technical and test evidence, construction details, exact samples, landed quotes, service support and deviations for both lines",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile exact construction, samples, public comparison, delivery/service costs, insurance/bond/payment and margin tests",
+          "done": false
+        },
+        {
+          "label": "Michael · choose Produce or Pass; confirm partner/subletting structure, references, resume, LLC age, facts, price, signer/notary, bond and insurance plan",
+          "done": false
+        },
+        {
+          "label": "Human · if Produce, dispatch both labeled samples and sealed original plus copy; retain separate bid and sample delivery receipts",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No bid security, set-aside, local-office, domestic-origin, minimum entity-age or explicit minimum-years threshold appears. Exact samples for both lines, two current references, a government-supply resume, postaward performance bond above $10,000, insurance, notarization and complete forms are required.",
+        "terms": "One-year anticipated term Jan 1-Dec 31, 2027; estimated quantities with no minimum; award may go to one or more responders and is controlled by service and price; no mileage or fuel surcharge; card payment without surcharge.",
+        "delivery": "At least twice weekly with possible extra and Saturday drops, no minimum delivery amount, arrival before 11:00 am, background-checked personnel, inside unloading through a 35-foot sally port and five-day shortage recovery.",
+        "value": "No guaranteed value. Official 2025 total bids were $24,516.00, $29,599.50 and $30,487.00; the tab does not establish an award or confirm quantities comparable to the current estimate.",
+        "volume": "Two estimated lines: 50 standard mattresses and 250 sealed secure-seam mattresses with integrated pillows. No minimum purchase.",
+        "evidence": "Current 20-page packet fully text-read and visually inspected; current SHA-256 230dc2f2520c4415683dbfc043f06f60c322a71fbd5f573e6d3990b0716ae75d. Official 2025 bid tab reviewed and visually inspected. Official listing showed Open, one related document and no separate addendum on Dec 21, 2026 ET."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-080/ES-080-Luzerne-12072026BLCCF1-Decision-R01.pdf",
+          "size": 10303,
+          "sha256": "a922ad19fcf5a1815e11a6a49bad1e74714afab51be8595c5607372c9db58a76",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-080/ES-080-Correctional-Mattresses-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 4308,
+          "sha256": "0881b3d3a9e8031307fbfc0123b79ffe09751aa93151dfe77977b04a59261edb",
+          "revision": "2026-12-21-R01",
+          "pages": 1
+        },
+        {
+          "name": "Official solicitation packet",
+          "path": "/files/ES-080/12072026BLCCF1-Mattresses-Original-R01.pdf",
+          "size": 399456,
+          "sha256": "230dc2f2520c4415683dbfc043f06f60c322a71fbd5f573e6d3990b0716ae75d",
+          "revision": "2026-12-21-R01",
+          "pages": 20,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official 2025 prior-cycle bid tabulation",
+          "path": "/files/ES-080/10062025LCCF2-Mattresses-Bid-Tab-Original-R01.pdf",
+          "size": 64005,
+          "sha256": "ff93f679f6e57cc717cd1936da91d4f8bce0933f508a556a3ef61847dce737aa",
           "revision": "2026-12-21-R01",
           "pages": 1,
           "sourceCopy": true
