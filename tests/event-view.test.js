@@ -154,3 +154,21 @@ test('reviewed addendum aliases never double count valid deliveries or consume c
  records[0].files.pop()
  assert.deepEqual(output('2027-01-11',records,ledger).ids,[records[1].id])
 })
+test('an earlier disputed cutoff cannot silently release the later sibling for preparation',async()=>{
+ for(const [a,b] of [[first,second],wflPair()]){
+  const expired={...a,due:'2027-01-19T09:00'}
+  const current={...b,uncertain:false}
+  const choices=[{id:b.id,revision:b.revision,choice:'produce',sequence:8}]
+  const records=[expired,current]
+  assert.ok(eventView({records}).records.every(p=>p.relatedProjects&&!p.groupedUnder))
+  const queue=(now,pair=records)=>plan([],{records:[]},choices,pair,now)
+  const at='2027-01-19T14:00:00Z'
+  const q=await queue(at)
+  assert.deepEqual(q.jobs.map(j=>[j.project,j.type,j.sequence,j.relatedProjects]),[[b.id,'check source',8,[a.id]]])
+  const past=await queue('2027-01-20T18:00:00Z')
+  assert.equal(past.total,0)
+  assert.ok(!past.issues.some(s=>s.includes('duplicate issuer event')))
+  const separate=await queue(at,[{...expired,links:[]},current])
+  assert.deepEqual(separate.jobs.map(j=>[j.project,j.type]),[[b.id,'prepare']])
+ }
+})

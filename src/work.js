@@ -80,7 +80,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  for(const id of issuerStatus.keys())holds.add(id)
  const extensions=new Map()
  const clocks=new Map()
- const overlaps=overlappingEvents(active)
+ // Match the dashboard before applying time filters. An expired sibling
+ // with a conflicting cutoff still blocks a live production choice. Never
+ // create a new job solely for the expired row or hide a fresh index alert.
+ const overlaps=overlappingEvents(tracked)
+ for(const [key,rows] of overlaps)if(!rows.some(p=>active.includes(p)))overlaps.delete(key)
  const resolved=archivedMirrors(records,live)
  const duplicateJobs=new Map()
  for(const rows of overlaps.values()){
