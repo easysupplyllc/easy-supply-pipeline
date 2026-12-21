@@ -1,6 +1,6 @@
 {
-  "version": 152,
-  "asOf": "Dec 21, 2026 · 2:11 am ET",
+  "version": 153,
+  "asOf": "Dec 21, 2026 · 3:46 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -7149,6 +7149,152 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-081": {
+      "agency": "City of Philadelphia",
+      "code": "B2728662",
+      "name": "Presentation folders",
+      "due": "2026-12-23T23:59:59-05:00",
+      "local": "Dec 23, 2026 · 11:59:59 pm ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic quote through PHLContracts. Public viewing does not establish Seller response access; verify the correct entity, authorized Seller role, Consent status, mandatory questions and accepted timestamp.",
+      "detail": "One line for 5,000 fully assembled citation folders: scored Neenah CLASSIC Linen Patriot Blue 100 lb cover, one gold metallic insert and dark-blue corner ribbons, delivered to one Philadelphia destination.",
+      "action": "Matching R01 decision checklist and neutral factory RFQ are delivered. Choose Produce or Pass after the exact factory quote, 10-day capacity, live Seller route and all-in delivered economics are reconciled.",
+      "owner": "",
+      "basis": "No guaranteed value. The portal posts 5,000 each, but the incorporated terms make quantities estimates that may increase, decrease or fall to zero. Buyer budget, paid unit price and prior award were not published.",
+      "check": "Confirm exact Neenah stock, metallic insert, ribbon assembly, blank exterior, sample/proof, 10-business-day capacity, packing, freight, warranty, every deviation, authorized Seller access, Consent status and human price approval.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-21-R01",
+      "next": "2026-12-21",
+      "milestone": "Internal · exact factory quote and evidence Dec 21 at 2:00 pm ET; portal/entity and human approval check Dec 21 at 6:00 pm ET; event recheck Dec 22 at noon ET; human submission target Dec 23 at 4:00 pm ET; official close Dec 23 at 11:59:59 pm ET",
+      "comparison": "Custom presentation, citation and award folders",
+      "links": [
+        {
+          "name": "Official event",
+          "url": "https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728662&external=true&parentUrl=close"
+        },
+        {
+          "name": "Decision checklist",
+          "url": "/files/ES-081/ES-081-Philadelphia-B2728662-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral factory RFQ",
+          "url": "/files/ES-081/ES-081-Presentation-Folders-Neutral-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official FY27 LGBTQ applicant data form",
+          "url": "/files/ES-081/LGBTQ-Applicant-Data-Form-FY27-B2728662.pdf"
+        },
+        {
+          "name": "Official micro-purchase terms",
+          "url": "/files/ES-081/Micro-Purchase-Terms-and-Conditions-FY27-B2728662.pdf"
+        },
+        {
+          "name": "Official Consent and Authorization agreement",
+          "url": "/files/ES-081/PHLContracts-Consent-Authorization-B2728662.pdf"
+        },
+        {
+          "name": "Official Seller SOP checklist",
+          "url": "/files/ES-081/Seller-SOP-Checklist-B2728662.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "1",
+          "5,000 EA preassembled citation folders; 11.75 × 19 in scored outer blank; Neenah CLASSIC Linen Patriot Blue 100 lb cover; one gold metallic 8.75 × 11.25 in sheet adhered inside; dark-blue ribbons at insert corners; no imprint or artwork listed"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed the live event, amendment table, route, line, quantity, destination and every posted attachment; text-read and visually inspected all 15 pages",
+          "done": true
+        },
+        {
+          "label": "Factory · return exact material evidence, complete delivered quote, sample/proof, 10-day capacity, packing, warranty and every deviation",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile factory response, delivery wording, live event, all delivered costs and price model",
+          "done": false
+        },
+        {
+          "label": "Michael · verify Seller access, correct entity, Consent status, mandatory questions and human product/price decision",
+          "done": false
+        },
+        {
+          "label": "Human · if Produce, submit through PHLContracts before close and retain the accepted timestamp",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No physical sample, bid bond, references, set-aside, local-office, domestic-origin or bidder-tenure threshold appears in the public event. Exact factory evidence, live Seller access, Consent status and human price approval remain pre-submission gates.",
+        "terms": "One micro-purchase line; quote validity 60 days; FOB destination; lowest responsive and responsible seller; estimated quantities; City tax/no-debt and electronic-payment controls; $500,000 occurrence-form general liability after award.",
+        "delivery": "One Philadelphia destination. Amendment 1 changed the wording to the internally inconsistent “within ten (20) business days” after purchase order; the stricter 10-business-day case controls planning unless the City confirms 20.",
+        "value": "No guaranteed value. The portal posts 5,000 each, but quantities may increase, decrease or fall to zero. Buyer budget, prior award value, paid unit price and bidder count were not published.",
+        "volume": "One estimated line for 5,000 fully assembled folders. No minimum purchase or release schedule is stated.",
+        "evidence": "Live PHLContracts event, Amendment 1 and four posted original PDFs reviewed; 15/15 pages text-read and visually inspected on Dec 21, 2026 ET. No additional posted attachment, Q&A, meeting, AI restriction or disclosure clause was listed."
+      },
+      "files": [
+        {
+          "name": "Decision checklist",
+          "path": "/files/ES-081/ES-081-Philadelphia-B2728662-Decision-R01.pdf",
+          "size": 6197,
+          "sha256": "9c9211243625d34cb4bed404e31d71077d43985d218b094e43a281bf409d2ef0",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Neutral factory RFQ",
+          "path": "/files/ES-081/ES-081-Presentation-Folders-Neutral-Factory-RFQ-R01.pdf",
+          "size": 4698,
+          "sha256": "f93e0150f64aaae19fc12e611b774754fc4cc9353a1f77cf3cfdf36f78c6a70b",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official FY27 LGBTQ applicant data form",
+          "path": "/files/ES-081/LGBTQ-Applicant-Data-Form-FY27-B2728662.pdf",
+          "size": 2471810,
+          "sha256": "91c195daa45f4a4a0f0a830977920898dcd7e505b0fb2e86b70024598f9cb956",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official micro-purchase terms",
+          "path": "/files/ES-081/Micro-Purchase-Terms-and-Conditions-FY27-B2728662.pdf",
+          "size": 1364096,
+          "sha256": "f3f34706b188f59597debba0014d3656f3117514ada54320c947cadf746f4196",
+          "revision": "2026-12-21-R01",
+          "pages": 6,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Consent and Authorization agreement",
+          "path": "/files/ES-081/PHLContracts-Consent-Authorization-B2728662.pdf",
+          "size": 181509,
+          "sha256": "7286ebf362f7a9a84667e26b1004aecc624f5b45d588e4a9a7cca63fca689f6e",
+          "revision": "2026-12-21-R01",
+          "pages": 6,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Seller SOP checklist",
+          "path": "/files/ES-081/Seller-SOP-Checklist-B2728662.pdf",
+          "size": 236368,
+          "sha256": "d948889c2143195f3d001fd42e64cb5a71fc1f4426af960a79babefec16f567d",
+          "revision": "2026-12-21-R01",
+          "pages": 2,
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -7282,6 +7428,10 @@
       },
       {
         "id": "ES-080",
+        "revision": "2026-12-21-R01"
+      },
+      {
+        "id": "ES-081",
         "revision": "2026-12-21-R01"
       }
     ]
