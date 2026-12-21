@@ -33,3 +33,22 @@ test('protect action tiers, preserve original fit and do not drop failed feeds',
  assert.equal(q.jobs[1].fit,q.jobs[2].fit)
  assert.equal(q.jobs[1].screeningRank.score-q.jobs[2].screeningRank.score,20)
 })
+test('seeded, stale and unverified origin listings retain identity but need a fresh issuer check',async()=>{
+ const source={key:'countyTest',status:'updated',items:[{id:'A',buyer:'Sample County',kind:'Solicitation',
+  due:job.due,label:'Cleaning supplies',href:'https://example.gov/list',groups:['Cleaning supplies']}]}
+ const queue=(patch,receipts)=>plan([{...source,...patch}],{records:[]},[],[],day+'T12:00:00Z',receipts)
+ const current=(await queue({health:{condition:'current'},originVerified:true})).jobs[0]
+ assert.equal(current.type,'screen')
+ assert.deepEqual(current.screeningRank.factors,{})
+ for(const patch of [{health:{condition:'initial',stale:false}},{health:{stale:true}},
+  {health:{manualHold:true}},{originVerified:false}]){
+  const q=await queue(patch)
+  assert.equal(q.total,1)
+  const [row]=q.jobs
+  assert.equal(row.key,current.key)
+  assert.equal(row.fit,current.fit)
+  assert.equal(row.screeningRank.score,current.fit-20)
+  assert.deepEqual(row.screeningRank.factors,{recheckFeed:-20})
+  assert.equal((await queue(patch,{[current.key]:'2026-12-21T00:00:00Z'})).deferred,1)
+ }
+})

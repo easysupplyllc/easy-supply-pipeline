@@ -871,6 +871,54 @@ function compareOutside(input,statement,pool,proof,ids){
 export function reconcileOutsideLocal(folders,input,folder,now){
  return closedCash(folders,input,folder,now,true,true)
 }
+// Historical daily closing balances only. Each change applies through
+// the day before the next change, or through the statement cutoff inclusive.
+// Index by reviewed selection order. No raw IDs, transfer of surplus between
+// releases, assumed intraday ordering, outside cash, or recognized revenue.
+function actualExposure(statement){
+ const safe=n=>{
+  if(!Number.isSafeInteger(Number(n)))throw Error()
+  return Number(n)
+ }
+ const deltas=new Map()
+ let total=0n,recovered=0n,excess=0n
+ const releases=statement.releases.map((r,index)=>{
+  const days=new Map()
+  function record(p,kind){
+   if(!days.has(p.on))days.set(p.on,{paid:0n,received:0n})
+   days.get(p.on)[kind]+=BigInt(p.cents)
+  }
+  for(const e of r.expenses)for(const p of e.payments)record(p,'paid')
+  for(const p of r.payments)record(p,'received')
+  let paid=0n,received=0n,tied=0n,area=0n,peak=0n,peakOn=null
+  const dates=[...days.keys()].sort()
+  const changes=dates.map((on,i)=>{
+   const d=days.get(on)
+   paid+=d.paid
+   received+=d.received
+   const closing=paid>received?paid-received:0n
+   deltas.set(on,(deltas.get(on)??0n)+closing-tied)
+   tied=closing
+   if(tied>peak){peak=tied;peakOn=on}
+   const end=dates[i+1]?Date.parse(dates[i+1]):Date.parse(statement.through)+86400000
+   area+=tied*BigInt((end-Date.parse(on))/86400000)
+   return {on,paidCents:safe(d.paid),receivedCents:safe(d.received),closingTiedCents:safe(tied)}
+  })
+  total+=area
+  recovered+=paid-tied
+  excess+=received-(paid-tied)
+  return {index,changes,peakClosingCents:safe(peak),peakOn,exposureCentDays:safe(area),
+   endingTiedCents:safe(tied),recoveredCents:safe(paid-tied),excessCents:safe(received-(paid-tied))}
+ })
+ let tied=0n,peak=0n,peakOn=null
+ for(const on of [...deltas.keys()].sort()){
+  tied+=deltas.get(on)
+  if(tied>peak){peak=tied;peakOn=on}
+ }
+ return {releases,peakClosingCents:safe(peak),peakOn,exposureCentDays:safe(total),
+  endingTiedCents:safe(tied),recoveredCents:safe(recovered),excessCents:safe(excess)}
+}
+
 function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false){
  const hold={reviewRequired:true,release:false,status:outside?'verify outside evidence':expenses?'verify expense and receipt evidence':'verify receipt evidence'}
  try{
@@ -931,6 +979,7 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
     modeledCostRecoveredCents:Number(restored),aboveModeledCostCents:Number(excess)}
    if(expenses){
     if(!Object.values(totals).every(n=>Number.isSafeInteger(Number(n))))throw Error()
+    result.actualExposure=actualExposure(s)
     result.status='historical expense and receipt comparison'
     result.expenses=Object.fromEntries(Object.entries(totals).map(([k,v])=>[k,Number(v)]))
    }

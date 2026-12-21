@@ -1591,7 +1591,42 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   expense('pursuit','2026-12-22',1500,debit('D6','2026-12-22',1600))]
  const compareExpenses=(input=receipts(closed))=>reconcileExpensesLocal(folders,input,bank,now)
  const expenseHold={reviewRequired:true,release:false,status:'verify expense and receipt evidence'}
- const both={...expected,status:'historical expense and receipt comparison',expenses:{
+ const change=(on,paidCents,receivedCents,closingTiedCents)=>({on,paidCents,receivedCents,closingTiedCents})
+ const actualExposure={peakClosingCents:24140,peakOn:'2027-01-03',exposureCentDays:1341840,
+  endingTiedCents:21660,recoveredCents:23540,excessCents:19560,releases:[
+   {index:0,peakClosingCents:22540,peakOn:'2027-01-03',exposureCentDays:670620,
+    endingTiedCents:0,recoveredCents:22540,excessCents:19560,changes:[
+     change('2026-12-21',1500,0,1500),change('2027-01-01',10000,0,11500),
+     change('2027-01-03',11040,0,22540),change('2027-01-31',0,40100,0),change('2027-02-02',0,2000,0)]},
+   {index:1,peakClosingCents:22660,peakOn:'2027-02-02',exposureCentDays:671220,
+    endingTiedCents:21660,recoveredCents:1000,excessCents:0,changes:[
+     change('2026-12-22',1600,0,1600),change('2027-01-31',100,0,1700),
+     change('2027-02-02',20960,0,22660),change('2027-02-21',0,1000,21660)]}
+  ]}
+ // Daily close counts the cutoff. No transfer of the first release's
+ // excess even when it clears before a second release pays its supplier.
+ const edge=structuredClone(closed)
+ for(const r of edge.releases)for(const e of r.expenses)e.payments=[]
+ edge.releases[1].expenses[0].payments=[debit('D20','2027-02-21',1000),debit('D21',until,42)]
+ const end=compareExpenses(receipts(edge)).actualExposure
+ assert.deepEqual(end.releases[1].changes,[change('2027-02-21',1000,1000,0),change(until,42,0,42)])
+ assert.equal(end.peakOn,until)
+ assert.equal(end.exposureCentDays,42)
+ assert.equal(end.excessCents,42100)
+ assert.equal(end.recoveredCents,1000)
+ edge.releases[1].expenses[0].payments[0].on=until
+ assert.equal(compareExpenses(receipts(edge)).actualExposure.exposureCentDays,42)
+ edge.releases[1].expenses[0].payments=[]
+ edge.releases[1].payments=[]
+ const zero=compareExpenses(receipts(edge)).actualExposure
+ assert.equal(zero.peakOn,null)
+ assert.equal(zero.exposureCentDays,0)
+ assert.deepEqual(zero.releases[1].changes,[])
+ const overflow=structuredClone(closed)
+ overflow.releases[0].expenses[0].payments[0].cents=200000000000000
+ overflow.releases[0].expenses[0].payments[0].on='2026-12-21'
+ assert.deepEqual(compareExpenses(receipts(overflow)),expenseHold)
+ const both={...expected,actualExposure,status:'historical expense and receipt comparison',expenses:{
   scheduledCents:45200,clearedCents:45200,aboveScheduleCents:140,belowScheduleCents:140,
   earlyCentDays:1500,lateCentDays:22080}}
  assert.deepEqual(compareExpenses(),both)

@@ -70,6 +70,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // production, overwrite a pass, or change the recorded deadline.
  const expired=tracked.filter(p=>p.due&&!unresolved(p)&&easternCutoff(p.due)<=at&&
   !choices?.some(c=>c.id===p.id&&c.revision===p.revision&&c.choice==='pass'))
+ // An onboarding snapshot may be recent and still lack a scheduled
+ // issuer check. Retain the listing and its exact receipt identity, but
+ // apply the existing recheck rule even after index-version grouping.
+ const rankStatus=new Map(sources.map(s=>[s.key,
+  s.health?.condition==='initial'||s.health?.stale||s.health?.manualHold||s.originVerified===false
+   ?'recheck':s.status]))
  const issuerStatus=statusChecks(sources,live)
  for(const id of issuerStatus.keys())holds.add(id)
  const extensions=new Map()
@@ -198,7 +204,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const promo=!!i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
    const fit=Math.max(0,fitScore(i,day)-(['gc','syndication'].includes(s.key)?15:0))
 
-   const screeningRank=rank({key,type,feed:s.key,fit,due:i.due},s.status,day)
+   const screeningRank=rank({key,type,feed:s.key,fit,due:i.due},rankStatus.get(s.key),day)
    const listing=s.key==='county48113'?{anticipated:i.anticipated,addenda:i.addenda}:s.key==='county34007'?{opening:i.opening}:s.key==='nyscr'?{packetAccess:'login',reference:'CR#'}:['county36055','county36055plans'].includes(s.key)?{opening:i.opening,requestRequired:true}:s.key==='county36029'?{
     opening:i.opening,
     inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
@@ -225,7 +231,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   if(job.indexChecks||job.deadlineChecks){
    const until=receipts[job.key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
-   job.screeningRank=rank(job,'updated',day)
+   job.screeningRank=rank(job,rankStatus.get(job.feed),day)
   }
   jobs.push(job)
  }
