@@ -307,6 +307,48 @@ test('private review binds recomputed issuer, cached originals and each alternat
  for(const x of [stress(dated),stress(grid,timed),stress(dated,variable),
   stress(dated,{...timed,points:[early,high]}),stress(dated,{...timed,facility:{}}),
   stress({...dated,settleThrough:'2027-02-30'},timed)])assert.equal(sensitivity(x).conditional.length,0)
+ // An installment can cover later expenses, never earlier or same-day debits.
+ const first={id:'R1',price:later.price,source:'notice',verified:true,evidence:'private receipt',
+  on:'2027-01-31',cents:10000}
+ const last={...first,id:'R2',on:'2027-02-05',cents:31729}
+ const collect=(buyerReceipts,extra={})=>({...timed,points:[early,{...later,
+  settlement:{...later.settlement,basis:'full USD installments, own cash',collectedOn:undefined,buyerReceipts,...extra}}]})
+ const paid=sensitivity(stress(dated,collect([last,first])))
+ assert.deepEqual(paid.held,[])
+ assert.equal(paid.conditional.length,2)
+ assert.equal(paid.release,false)
+ assert.doesNotMatch(JSON.stringify(paid),/private|buyerReceipts|probability|Bps|R1|R2/)
+ for(const path of paid.conditional){
+  assert.deepEqual(path.points[1],{...b,settlement:{...b.settlement,collectedOn:last.on,installments:2,
+   peakCents:13800,cashRoomCents:-11800,shortOn:'2027-02-02',shortfallCents:11800,
+   exposureCentDays:1500*40+13800*3}})
+ }
+ const concurrent=sensitivity(stress(dated,collect([first,{...last,on:first.on}])))
+ assert.deepEqual(concurrent.conditional[0].points[1].settlement,{...b.settlement,installments:2})
+ const splitBoth=sensitivity(stress(dated,collect([first,last],{supplierOn:undefined,supplierDebits:[balance,final,deposit]})))
+ assert.deepEqual(splitBoth.conditional[0].points[1].settlement,{...b.settlement,collectedOn:last.on,installments:2,
+  peakCents:22100,cashRoomCents:-20100,shortOn:'2027-01-01',shortfallCents:20100,
+  exposureCentDays:1500*10+7500*30+12100*2+13800*3})
+ const many=Array.from({length:25},(_,i)=>({...first,id:'P'+i,cents:i===24?41705:1}))
+ const maximum=many.slice(1)
+ maximum[maximum.length-1]={...last,id:'P24',on:dated.settleThrough,cents:41706}
+ const endOfTerm=stress(dated,collect(maximum))
+ const full=sensitivity(endOfTerm)
+ assert.equal(full.conditional[0].points[1].settlement.installments,24)
+ assert.equal(full.conditional[0].points[1].settlement.collectedOn,dated.settleThrough)
+ write('quotes/'+endOfTerm.alternatives[0].evidence.stress.hash,'changed receipt')
+ assert.deepEqual(sensitivity(endOfTerm).conditional.map(x=>x.index),[1])
+ for(const bad of [collect([]),collect([{...first,cents:41729}]),collect(many),
+  collect([first,last],{collectedOn:first.on}),collect([first,last],{basis:later.settlement.basis}),
+  collect([first,last],{receiptCents:41728}),collect([{...first,cents:0},{...last,cents:41729}]),
+  collect([{...first,cents:-1},{...last,cents:41730}]),
+  ...[{verified:false},{evidence:' '},{id:'R1'},{id:'r2'},{price:early.price},{source:'other'},
+   {on:'2027-01-30'},{on:'2027-03-01'},{on:'2027-02-29'},{cents:31728},{cents:31730},
+   {cents:31729.5},{odds:1},{financing:true},{deposit:true}].map(change=>collect([first,{...last,...change}]))]){
+  const held=sensitivity(stress(dated,bad))
+  assert.deepEqual(held.conditional,[])
+  assert.equal(held.held.length,2)
+ }
  const changedTiming=stress(dated,timed)
  const hashTiming=changedTiming.alternatives[0].evidence.stress.hash
  write('quotes/'+hashTiming,'changed settlement')
