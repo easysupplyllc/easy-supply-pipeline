@@ -1,3 +1,4 @@
+import {overlappingEvents} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
 import {reviewVersions} from './index-versions.js'
@@ -52,21 +53,6 @@ async function fingerprint(value){
  const bytes=new TextEncoder().encode(JSON.stringify(value))
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
  return [...hash.slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('')
-}
-// Repeated tracker rows on the very same issuer detail page are a
-// reconciliation hold. Never pick a winner, merge decisions, or transfer
-// a receipt. A common buyer homepage or an index match is insufficient.
-function overlappingEvents(records){
- const byCode=new Map()
- for(const p of records){
-  if(!/^B[0-9]{7}$/.test(p.code)||!/^City of Philadelphia(?:, PA)?$/.test(p.agency))continue
-  const url='https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId='+p.code+'&external=true&parentUrl=close'
-  if(!p.links?.some(l=>l.url===url))continue
-  if(!byCode.has(p.code))byCode.set(p.code,[])
-  byCode.get(p.code).push(p)
- }
- for(const [code,rows] of byCode)if(rows.length<2)byCode.delete(code)
- return byCode
 }
 // An explicit archive marker resolves a repeated index hit only. Require
 // the same detail URL, code, Eastern instant and one remaining live project.

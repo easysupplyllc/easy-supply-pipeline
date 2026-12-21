@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import {snapshot} from '../src/pipeline.js'
+import {projects as snapshot} from '../src/pipeline.js'
 const read=name=>readFileSync('public/'+name,'utf8')
 const encode=path=>readFileSync('public'+path).toString('base64')
 const files={}

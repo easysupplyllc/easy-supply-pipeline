@@ -8,8 +8,8 @@ import {documentObject,releaseHold,watch} from './market-watch.js'
 import {createRemoteJWKSet,jwtVerify} from 'jose'
 import {feeds} from './markets.js'
 import {markets,marketObject,runFeed,scheduledFeeds,refreshMarket} from './market-store.js'
-import {snapshot,index,byId} from './pipeline.js'
-const tag='W/"pipeline-'+snapshot.version+'-3"'
+import {projects as snapshot,index,projectById as byId} from './pipeline.js'
+const tag='W/"pipeline-'+snapshot.version+'-4"'
 function data(req,path){
  if(path==='/api/index'){
   if(req.headers.get('If-None-Match')===tag)return new Response(null,{status:304,headers:{ETag:tag}})
@@ -127,7 +127,7 @@ async function review(req,env,u){
  if(!req.headers.has('content-length')||Number(req.headers.get('content-length'))>512)return send({},413)
  const input=await req.json().catch(()=>null)
  const p=byId.get(input?.id)
- if(!p||input.version!==snapshot.version||input.revision!==p.revision||!eligible(p)||!beforeCutoff(p.due))return send({},409)
+ if(!p||p.relatedProjects?.length||input.version!==snapshot.version||input.revision!==p.revision||!eligible(p)||!beforeCutoff(p.due))return send({},409)
  if(!['produce','pass','reset'].includes(input.choice)||!Number.isSafeInteger(input.previous)||input.previous<0)return send({},400)
  if(input.choice==='produce'&&await releaseHold(env,p))return send({reason:'Verify current documents and listings'},409)
  const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/write',{method:'POST',body:JSON.stringify({id:p.id,revision:p.revision,choice:input.choice,previous:input.previous})})

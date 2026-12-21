@@ -12,7 +12,14 @@ function validLink(s){
 import {snapshot,index} from '../src/pipeline.js'
 const {records}=snapshot
 test('snapshot is deduplicated, aluminum bids inactive, dollar history not offered',()=>{
- assert.equal(new Set(records.map(identity)).size,records.length)
+ const events=index.records.filter(p=>!p.groupedUnder)
+ assert.equal(new Set(events.map(identity)).size,events.length)
+ assert.deepEqual(index.records.map(p=>p.id),records.map(p=>p.id))
+ for(const p of index.records.filter(p=>p.groupedUnder)){
+  const root=events.find(q=>q.id===p.groupedUnder)
+  assert.equal(identity(root),identity(p))
+  assert.ok(root.relatedProjects.includes(p.id)&&p.relatedProjects.includes(root.id))
+ }
  assert.equal(new Set(records.map(p=>p.id)).size,records.length)
  assert.ok(records.every(p=>/^ES-\d{3,}$/.test(p.id)&&p.stage&&p.agency&&p.code&&p.name))
  for(const id of ['ES-037','ES-038','ES-039']){

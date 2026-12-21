@@ -1,3 +1,4 @@
+import {eventView} from './event-view.js'
 import {publicAsset} from './asset-lengths.js'
 import original from './snapshot.json' with {type:'json'}
 import current from './updates.json' with {type:'json'}
@@ -16,7 +17,11 @@ for(const [id,patch] of Object.entries(current.changes)){
 }
 const {version,asOf}=current
 export const snapshot={version,asOf,records:[...byId.values()]}
-export const index={version,asOf,records:snapshot.records.map(p=>{
+// Keep the full snapshot for auditing and independent source checks.
+export const projects=eventView(snapshot)
+export const projectById=new Map(projects.records.map(p=>[p.id,p]))
+function summary(p){
  const {id,agency,code,name,stage,rank,due,local,strict,uncertain,action,owner,basis,detail,next,milestone,comparison,route,blocker,revision,review,parked}=p
- return {id,agency,code,name,stage,rank,due,local,strict,uncertain,action,owner,basis,detail,next,milestone,comparison,route,blocker,revision,review,parked,fileCount:p.files.length}
-})}
+ return {relatedProjects:p.relatedProjects,groupedUnder:p.groupedUnder,id,agency,code,name,stage,rank,due,local,strict,uncertain,action,owner,basis,detail,next,milestone,comparison,route,blocker,revision,review,parked,fileCount:p.files.length}
+}
+export const index={version,asOf,records:projects.records.map(summary)}

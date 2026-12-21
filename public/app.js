@@ -8,7 +8,7 @@ const ic=(name,n=17)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill=
 const validText=x=>typeof x==='string'&&x.trim().length>0
 function eligible(p){
  const r=p.review
- return ['Research hold','Active review'].includes(p.stage)&&!p.parked&&!p.blocker&&!p.uncertain&&p.due&&
+ return ['Research hold','Active review'].includes(p.stage)&&!p.relatedProjects?.length&&!p.parked&&!p.blocker&&!p.uncertain&&p.due&&
  r?.complete===true&&r.viable===true&&r.version===p.revision&&
  [p.revision,p.route,p.basis,r.exclusions,r.delivery,r.terms,r.value,r.volume,r.evidence].every(validText)
 }
@@ -18,7 +18,7 @@ const choice=p=>{
  const c=ledger.get(p.id)
  return eligible(p)&&c&&c.revision===p.revision?c.choice:''
 }
-const lane=p=>p.parked?'Parked':p.blocker?'Blockers':!eligible(p)||!beforeCutoff(p.due)?'Research':choice(p)==='pass'?'Passed':choice(p)==='produce'?'Production':'Decide'
+const lane=p=>p.relatedProjects?.length?'Research':p.parked?'Parked':p.blocker?'Blockers':!eligible(p)||!beforeCutoff(p.due)?'Research':choice(p)==='pass'?'Passed':choice(p)==='produce'?'Production':'Decide'
 const badge=p=>['Research hold','Active review'].includes(p.stage)?'<span class="pill '+({Blockers:'tone3',Decide:'tone1',Production:'tone2',Passed:'tone7'}[lane(p)]||'tone0')+'">'+({Decide:'Your call',Blockers:'Needs input',Production:'Bid production'}[lane(p)]||lane(p))+'</span>':dot(p)
 async function choices(){
  if(snapshot)return
@@ -38,6 +38,9 @@ async function post(body){
  return r.json()
 }
 function decision(p){
+ if(p.relatedProjects?.length)return section('Duplicate event review',
+  '<p>Decisions are paused while the records for this event are reconciled. Compare '+
+  p.relatedProjects.map(id=>'<a href="#'+esc(id)+'">'+esc(id)+'</a>').join(', ')+'.</p>')
  if(!working(p)&&choice(p)!=='pass')return ''
  if(p.parked)return section('Parked','<p>No current action.</p>')
  if(p.blocker)return section('Access needed','<h3>'+esc(p.blocker)+'</h3><p>In our Easy Supply chat, mention '+esc(p.id)+' and confirm portal access or attach the public, blank bid documents. Keep passwords and private data out of chat.</p><button class="btn primary" data-do="sub" data-v="Files &amp; links">Open source links</button>')
@@ -66,7 +69,7 @@ async function control(btn){
  }
 }
 
-const production=p=>working(p)&&!p.blocker&&!p.parked&&(lane(p)==='Production'||['Sourcing','Preparing'].includes(p.stage))
+const production=p=>!p.relatedProjects?.length&&working(p)&&!p.blocker&&!p.parked&&(lane(p)==='Production'||['Sourcing','Preparing'].includes(p.stage))
 const stages=['Research hold','Active review','Sourcing','Preparing','Submitted','Won','Lost','No bid','Screened out','RFI only','Canceled']
 const closed=p=>stages.indexOf(p.stage)>4||choice(p)==='pass', working=p=>!closed(p)&&p.stage!=='Submitted'
 const dates=d=>new Date(d.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
@@ -79,6 +82,7 @@ const dueBadge=p=>p.due&&working(p)?`<span class="time ${delta(p.due)<8?'hot':''
 const state={records:[],who:'',q:'',sort:'Priority',tab:'Open',st:'',mode:'list',sub:'Overview'}
 let back='',timer
 function toast(msg){$('#toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3900)}
+const eventRows=()=>state.records.filter(p=>!p.groupedUnder)
 function get(){return state.records.find(r=>r.id===location.hash.slice(1))}
 function opts(a,v){return a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}
 function go(hash){if(location.hash==='#'+hash)render();else location.hash=hash}
@@ -169,7 +173,7 @@ function bulkWatch(archive=false){
  return `<section class="sheet"><a class="event" href="/nc-bags/">${ic('folder-open',24)}<div>North Carolina · 1.35 million drawstring bags estimated<small>Research · Exact-model references required · Dec 30, 2026 at 2 pm ET</small></div><span>Bid + addendum →</span></a></section>`
 }
 function home(){
- const a=state.records,n=f=>a.filter(f).length
+ const a=eventRows(),n=f=>a.filter(f).length
  const metrics=[['Open','Open opportunities',n(working),'layers'],['Blockers','Your blockers',n(p=>working(p)&&lane(p)==='Blockers'),'circle-dashed'],['Decide','Ready to decide',n(p=>working(p)&&lane(p)==='Decide'),'circle-dot'],['Production','Bid production',n(production),'files']]
  return `<div class="title"><div><h1>Bid pipeline</h1><div class="subtle">${a.length} opportunities · All times Eastern</div></div><div class="buttons"><span class="snapshot">${ic('calendar-days',16)}${esc(state.asOf)} · v${esc(state.version)}</span>${snapshot?'':'<button class="btn small" data-do="refresh" aria-label="Refresh snapshot">'+ic('refresh-cw')+'</button>'}</div></div>
  <div class="stats">${metrics.map(([tab,label,count,icon],i)=>`<button class="stat s${i} ${state.tab===tab?'active':''}" data-do="tab" data-v="${tab}"><span class="symbol">${ic(icon,20)}</span><span><b>${count}</b>${label}</span></button>`).join('')}</div>
@@ -186,7 +190,7 @@ const sizes=['Annual pool','Partial comparison','Prior benchmark','Other']
 const comparators={'Size basis':p=>String(sizes.indexOf(p.comparison||'Other')),'Due date':p=>p.due||'Z','Next step':p=>p.next||p.due||'Z','Agency':p=>p.agency,'Stage':p=>p.stage}
 function results(){
  const f={Blockers:p=>working(p)&&lane(p)==='Blockers',Decide:p=>working(p)&&lane(p)==='Decide',Production:production,Open:working,'Due soon':dueSoon,Archive:closed,All:()=>true}
- const a=state.records.filter(p=>(f[state.tab]||((x)=>x.stage===state.tab))(p)&&(!state.st||state.st===p.stage)&&[p.agency,p.name,p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
+ const a=eventRows().filter(p=>(f[state.tab]||((x)=>x.stage===state.tab))(p)&&(!state.st||state.st===p.stage)&&[p.agency,p.name,p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,...(p.relatedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
  const by=comparators[state.sort]
  a.sort((p,q)=>(by?by(p).localeCompare(by(q)):(p.rank||1e5)-(q.rank||1e5))||(p.due||'Z').localeCompare(q.due||'Z'))
  const marked=state.st||!['All','Open','Archive','Submitted'].includes(state.tab)
@@ -197,8 +201,9 @@ function results(){
  else html+='<div class="board">'+stages.filter(s=>a.some(p=>p.stage===s)).map(s=>`<div>${dot({stage:s})}${a.filter(p=>p.stage===s).map(p=>row(p,true)).join('')}</div>`).join('')+'</div>'
  $('#results').innerHTML=html
 }
+const nextAction=p=>p.relatedProjects?.length?'Reconcile duplicate event records before proceeding.':p.action
 function row(p,mini=false){
- return `<a class="grid row ${mini?'mini':''}" href="#${p.id}"><span class="rank ${p.rank?'ranked':''}">${p.rank||'–'}</span><div class="name"><b>${esc(p.name)}</b><small>${esc(p.agency)}</small></div>${badge(p)}<div class="todo">${esc(state.sort==='Size basis'?p.basis||'Unpriced':choice(p)==='pass'?'Passed':choice(p)==='produce'?'Private preparation selected':p.blocker||p.action||'Set next action')}${state.sort==='Size basis'?'<small>'+esc(p.comparison||'Other')+'</small>':'<small>'+esc(p.review?.value||p.basis||'Unpriced')+'</small>'}</div><div class="when">${deadline(p)}${dueBadge(p)}</div>${ic('chevron-right')}</a>`
+ return `<a class="grid row ${mini?'mini':''}" href="#${p.id}"><span class="rank ${p.rank?'ranked':''}">${p.rank||'–'}</span><div class="name"><b>${esc(p.name)}</b><small>${esc(p.agency)}</small></div>${badge(p)}<div class="todo">${esc(state.sort==='Size basis'?p.basis||'Unpriced':choice(p)==='pass'?'Passed':choice(p)==='produce'?'Private preparation selected':p.blocker||nextAction(p)||'Set next action')}${state.sort==='Size basis'?'<small>'+esc(p.comparison||'Other')+'</small>':'<small>'+esc(p.review?.value||p.basis||'Unpriced')+'</small>'}</div><div class="when">${deadline(p)}${dueBadge(p)}</div>${ic('chevron-right')}</a>`
 }
 
 const section=(title,body,extra='')=>`<section class="box"><div class="heading"><h2>${title}</h2>${extra}</div>${body}</section>`
@@ -234,7 +239,7 @@ function project(p){
  const review=section('Review notes',`<p>${esc(p.detail||'No details recorded.')}</p><p>${esc(p.check)}</p>`)
  const info=section('Bid details',`<dl>${[['Submission',p.route],['Owner',p.owner||'Unassigned'],['Review rank',p.rank||'Unranked'],['Value basis',p.basis||'Unpriced'],['Register',state.asOf+' · v'+state.version]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v||'Unconfirmed')}</dd>`).join('')}</dl>`+(p.links.length?external(p.links[0].url,'View source'):''))
  let content
- if(state.sub===tabs[0])content=`<div class="columns"><div>${section('Next action',`<h3>${esc(p.action||'No action recorded')}</h3>${p.next&&working(p)?'<p>'+dates(p.next)+' · '+esc(p.milestone)+'</p>':''}`)}${checks}</div><div>${info}${review}</div></div>`
+ if(state.sub===tabs[0])content=`<div class="columns"><div>${section('Next action',`<h3>${esc(nextAction(p)||'No action recorded')}</h3>${p.next&&working(p)?'<p>'+dates(p.next)+' · '+esc(p.milestone)+'</p>':''}`)}${checks}</div><div>${info}${review}</div></div>`
  if(state.sub===tabs[0])content=packet(p)+decision(p)+content
  if(state.sub===tabs[1])content=checks+review+section('Source evidence',sourceLines(p.update||[],23)+`<p>Earlier register entries are historical. Check the latest revision before relying on requirements.</p>`+sourceLines(p.lines,22))
  if(state.sub===tabs[2])content=resources(p)
@@ -244,7 +249,7 @@ function project(p){
 }
 function agenda(){
  const entries=[]
- for(let p of state.records.filter(p=>working(p)&&!p.parked)){
+ for(let p of eventRows().filter(p=>working(p)&&!p.parked)){
   if(p.next)entries.push([p.next,p,p.milestone||p.action])
   if(p.due)entries.push([p.due,p,'Bid close · '+deadline(p,true)+local(p)])
  }
@@ -253,7 +258,7 @@ function agenda(){
 function filesPage(){
  const count=p=>p.fileCount??p.files.length
  const a=state.records.filter(p=>count(p)).sort((a,b)=>Number(lane(b)==='Decide')-Number(lane(a)==='Decide'))
- return `<div class="title"><div><h1>Project files</h1><div class="subtle">${a.reduce((n,p)=>n+count(p),0)} files across ${a.length} opportunities</div></div></div>${bulkWatch(true)}<section class="sheet">${a.map(p=>`<a class="event" data-files href="#${p.id}">${ic('folder-open',24)}<div>${esc(p.name)}<small>${esc(p.agency)}</small></div><span>${count(p)} files</span>${ic('chevron-right')}</a>`).join('')}</section>`
+ return `<div class="title"><div><h1>Project files</h1><div class="subtle">${a.reduce((n,p)=>n+count(p),0)} files across ${a.length} project records</div></div></div>${bulkWatch(true)}<section class="sheet">${a.map(p=>`<a class="event" data-files href="#${p.id}">${ic('folder-open',24)}<div>${esc(p.name)}<small>${esc(p.agency)}</small></div><span>${count(p)} files</span>${ic('chevron-right')}</a>`).join('')}</section>`
 }
 
 function filterDialog(){
