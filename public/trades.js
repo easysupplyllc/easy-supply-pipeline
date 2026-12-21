@@ -8,7 +8,7 @@ const groups=[
  ['Grounds & landscaping',/\b(?:landscap\w*|mowing|turf|trees?|irrigation|grounds|snow removal|arborist\w*)\b/i],
  ['Cleaning & waste',/\b(?:cleaning|janitorial|custodial|waste|trash|refuse|recycling|sanitation|dumpsters?|debris|laundry|pest control)\b/i],
  ['Apparel & textiles',/\b(?:shirts?|uniforms?|apparel|clothing|garments?|mattresses|bedding|blankets?|linen\w*|work boots|towels?|gloves?)\b/i],
- ['Promotional & print',/\b(?:print\w*|promotional|branded|totes?|decals?|signage|banners?|signs|imprinted|key[ -]?(?:tags?|chains?|rings?|fobs?)|embroidery|giveaways?|awards?|lanyards?)\b/i],
+ ['Promotional & print',/\b(?:print\w*|promotional|branded|totes?|decals?|(?:envelope|bumper|custom|vinyl|promotional|die[ -]cut|logo|adhesive|printed) stickers?(?! (?:machines?|printers?|applicators?|remov(?:er|al)|dispensers?))|signage|banners?|signs|imprinted|key[ -]?(?:tags?|chains?|rings?|fobs?)|embroidery|giveaways?|awards?|lanyards?)\b/i],
  ['Supplies & equipment',/\b(?:supplies|supply|equipment|furniture|furnishings|tools|consumables|materials?|kits?|bags?|disposables?|personal care|trays?|cutlery)\b/i],
  ['Roads & utilities',/\b(?:roads?|streets?|bridges?|asphalt|concrete|pav\w*|sidewalks?|traffic|storm\w*|wastewater|sewer|water main|drainage|utilities|pipeline\w*)\b/i],
  ['Building & construction',/\b(?:construction|buildings?|repairs?|demolition|renovat\w*|remodel\w*|improvements?|floors?|flooring|doors?|windows?|carpentr\w*|masonry|fenc\w*|drywall|facilities)\b/i],

@@ -1,6 +1,6 @@
 import {sampleOcean} from './ocean.js'
 import {directGrid} from './county-ion.js'
-import {indexVersions} from './index-versions.js'
+import {indexVersions,indexOccurrence} from './index-versions.js'
 import {listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
 import countyBoards from './county-boards.json' with {type:'json'}
@@ -84,7 +84,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  }
  try{
   const url=address(b,at)
-  const conditional=b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
+  const conditional=b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
   if(res.status===304&&conditional){
@@ -495,7 +495,7 @@ export function combine(boards,now,details=false){
    s.missing.items=s.missing.items.filter(i=>!visible.has(occurrence(i)))
   }
   if(s.key==='tx')reconcileTexas(s,boards.filter(b=>b.format==='tx'),now)
-  else s.items=[...new Map(s.items.map(i=>[s.key==='gc'?secondaryKey(i):listingIdentity(i),i])).values()]
+  else s.items=[...new Map(s.items.map(i=>[s.key==='gc'?indexOccurrence(i):listingIdentity(i),i])).values()]
  }
  return [...sources.values()]
 }

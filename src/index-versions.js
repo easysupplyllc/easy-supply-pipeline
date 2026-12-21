@@ -4,6 +4,16 @@
 import {additions} from './opportunities.js'
 import {secondaryKey,statusAlert,supplement} from '../public/notice-key.js'
 
+export function indexOccurrence(i){
+ const key=secondaryKey(i)
+ // Montgomery open data has no issuer link per index hit. Preserve the
+ // observed URLs through parsing, page combination and missing reviews.
+ if(i.state==='MD'&&i.buyer==='Maryland · verify issuer'&&/^\d{7}$/.test(i.id)&&
+    /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(i.href))
+  return JSON.stringify([key,i.href])
+ return key
+}
+
 export function indexVersions(items){
  const groups=new Map(),other=[]
  for(const i of items){
@@ -92,6 +102,7 @@ export async function reviewVersions(jobs,sources,fingerprint){
  // both dates unresolved. Never infer an extension from the newer link.
  const md=current('mdopen')||sources.find(s=>s.key==='mdopen'&&s.status==='failed')
  const endpoint=additions.find(x=>x.key==='mdopen').url
+ const indexSet=new Set(indexed)
  const retained=j=>j.type==='missing'&&typeof j.missingSince==='string'&&Number.isFinite(Date.parse(j.missingSince))
  if(md)for(const target of jobs){
   if(target.feed!=='mdopen'||(target.type!=='screen'&&!retained(target))||target.project||!target.due||
@@ -104,19 +115,38 @@ export async function reviewVersions(jobs,sources,fingerprint){
      official[0].label!==target.label||official[0].due!==target.due||
      official[0].missingSince!==target.missingSince)continue
   const peers=jobs.filter(j=>j!==target&&same(j))
-  if(![1,2].includes(peers.length)||!peers.every(j=>indexed.includes(j)&&!merged.has(j)&&
+  if(!peers.length||!peers.every(j=>indexSet.has(j)&&!merged.has(j)&&
      (j.type==='screen'||retained(j))&&!j.project&&j.buyer==='Maryland · verify issuer'&&
      j.label===target.label+' ('+target.id+')'&&
      /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(j.href))||
      !peers.some(j=>j.due!==target.due))continue
   const incomplete=peers.length===1
-  if(!incomplete&&(peers[0].href===peers[1].href||!peers.some(j=>j.due===target.due)))continue
+  // A second URL on the same date does not corroborate the issuer.
+  // More than two observations or a reused URL require separate checks.
+  const ambiguous=!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
+   !peers.some(j=>j.due===target.due))
   const unavailable=md.status==='failed'||md.originVerified===false||md.health&&(
    md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
-  const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href))]
+  const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.due.localeCompare(b.due))]
   const evidence=checks.map(({feed,href,due,indexEvidence,missingSince})=>({
    feed,href,due,indexEvidence,...(missingSince?{missingSince}:{})
   }))
+  // Avoid duplicating a large source list on every job. Keep all
+  // observations on the county check, each URL on its own task and
+  // bind every receipt to the entire ordered set, even during outages.
+  if(peers.length>8){
+   const group=await fingerprint(['Maryland date set',!!unavailable,checks.map(j=>j.key)])
+   for(const [pos,job] of checks.entries()){
+    job.key=await fingerprint([group,job.key])
+    job.deadlineChecks=pos?[evidence[0],evidence[pos]]:evidence
+    job.deadlineGroup={group,observations:checks.length}
+    if(!retained(job))job.type='verify date'
+    job.due=null
+    job.note=(unavailable?'County feed unavailable. ':'')+
+     'Multiple dates. Verify every listing against the county source before using a deadline.'
+   }
+   continue
+  }
   if(checks.some(retained)){
    // Disappearance is not cancellation or corroboration. Keep every
    // surviving check separate and retain the original missing tier.
@@ -131,10 +161,10 @@ export async function reviewVersions(jobs,sources,fingerprint){
    }
    continue
   }
-  if(unavailable||incomplete){
+  if(unavailable||incomplete||ambiguous){
    // A lone secondary listing is only a possible match. Never merge it
    // or allow a receipt from the full conflict to defer either check.
-   const reason=incomplete?(unavailable?'incomplete unavailable county date conflict':
+   const reason=ambiguous?('ambiguous Maryland index dates '+!!unavailable):incomplete?(unavailable?'incomplete unavailable county date conflict':
     'incomplete county date conflict'):'unavailable county date conflict'
    // Retained data cannot justify merging jobs, but an outage does
    // not resolve a date conflict. Bind each review to its own source
@@ -145,7 +175,8 @@ export async function reviewVersions(jobs,sources,fingerprint){
     job.deadlineChecks=evidence
     job.type='verify date'
     job.due=null
-    job.note=incomplete?(unavailable?'County feed unavailable. ':'')+
+    job.note=ambiguous?(unavailable?'County feed unavailable. ':'')+
+     'Conflicting index listings. Check each source, lot and deadline separately.':incomplete?(unavailable?'County feed unavailable. ':'')+
      'Possible index match with a different date. Verify the issuer, lot and deadline separately.':
      'County feed unavailable. Retained dates disagree. Verify the issuer deadline and amendments.'
    }

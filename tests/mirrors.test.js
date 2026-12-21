@@ -310,3 +310,49 @@ test('missing Maryland evidence cannot corroborate a date, clear a conflict or r
  assert.equal((await run([issuer],[expired])).total,1)
  assert.equal((await run([issuer],[b],prior)).total,2)
 })
+
+test('Maryland same-day URLs remain independent through parsing, disappearance and conflicting receipts',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const id='7654012',label='Reusable bags for schools Lot 1'
+ const issuer={...item,id,label,state:undefined,buyer:'Example Department',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const board=slots.find(x=>x.format==='gc')
+ const row=(n,day='11',title=label)=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+n+'.htm">'+title+' ('+id+')</a><strong>Maryland</strong>Posted:</span> 12/20/2026< Due:</span> 01/'+day+'/2027<'
+ const a=row(101),b=row(102),c=row(103,'12')
+ const run=(visible,missing='',receipts={})=>{
+  const lost=missing?parseBoard(board,missing).items.map(i=>({...i,missingSince:at})):[]
+  const [gc]=combine(visible.map(html=>({...board,...parseBoard(board,html),missing:{items:lost}})),Date.parse(at))
+  return plan([feed('mdopen',[issuer]),gc],{records:[]},[],[],at,receipts)
+ }
+ const pair=await run([a+c])
+ assert.equal(pair.total,1)
+ const prior={[pair.jobs[0].key]:'2026-12-22T00:00:00Z'}
+ for(const [visible,missing,n] of [[[a+b+a],'',3],[[a,b,c],'',4],[[b+c],a,4],[[a],b,3],[[c],a+b,4]]){
+  const out=await run(visible,missing,prior)
+  assert.equal(out.total,n)
+  assert.equal(new Set(out.jobs.map(j=>j.key)).size,n)
+  for(const j of out.jobs){
+   assert.equal(j.due,null)
+   assert.equal(j.type,j.missingSince?'missing':'verify date')
+   assert.equal(j.deadlineChecks.length,n)
+   assert.equal(new Set(j.deadlineChecks.map(x=>x.href)).size,n)
+   assert.deepEqual(j.deadlineChecks.slice(1,3).map(x=>x.due),['2027-01-11','2027-01-11'])
+  }
+  const receipt={[out.jobs[0].key]:'2026-12-22T00:00:00Z'}
+  const rem=await run(visible.slice().reverse(),missing,receipt)
+  assert.deepEqual(rem.jobs.map(x=>x.key).sort(),out.jobs.slice(1).map(x=>x.key).sort())
+  assert.deepEqual((await run([c+a],'',receipt)).jobs,pair.jobs)
+ }
+ const many=Array.from({length:10},(_,i)=>row(200+i))
+ const large=await run(many)
+ assert.equal(large.total,11)
+ assert.equal(new Set(large.jobs.map(x=>x.deadlineGroup.group)).size,1)
+ assert.equal(new Set(large.jobs.map(x=>x.key)).size,11)
+ assert.ok(large.jobs.every(j=>j.due===null&&j.type==='verify date'&&j.deadlineChecks.length===(j.feed==='gc'?2:11)))
+ const done=Object.fromEntries(large.jobs.map(j=>[j.key,'2026-12-22T00:00:00Z']))
+ assert.equal((await run(many.slice().reverse(),'',done)).total,0)
+ assert.equal((await run(many.slice(1),'',done)).total,10)
+ const lot=await run([a+row(104,'11',label.replace('Lot 1','Lot 2'))])
+ assert.equal(lot.total,3)
+ assert.ok(lot.jobs.every(j=>!j.deadlineChecks))
+})

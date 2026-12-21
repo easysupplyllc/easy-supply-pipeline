@@ -1013,6 +1013,9 @@ function outsideBridges(pool,rows){
  // A missed return window gives a zero-length modeled hold at placement.
  // Actual settlement still uses only verified cleared principal movements.
  const placement=new Map()
+ // Classify each cleared tranche against its own placement-safe date
+ // before aggregating. Opposite directions may cancel across obligations.
+ const directions={accelerated:new Map(),delayed:new Map()}
  const returns={clearedTiming:new Map(),outstanding:new Map(),earlyBeyondHorizon:new Map()}
  const parts={matchedAmount:new Map(),matchedTiming:new Map(),added:new Map(),cancelled:new Map()}
  const post=(map,on,cents)=>map.set(on,(map.get(on)??0n)+cents)
@@ -1049,14 +1052,19 @@ function outsideBridges(pool,rows){
    if(safe<=pool.until){
     post(returns.clearedTiming,safe,cents)
     post(returns.clearedTiming,p.on,-cents)
+    if(p.on!==safe){
+     const lane=p.on<safe?directions.accelerated:directions.delayed
+     post(lane,safe,cents)
+     post(lane,p.on,-cents)
+    }
    }else post(returns.earlyBeyondHorizon,p.on,-cents)
   }
   if(safe&&safe<=pool.until)post(returns.outstanding,safe,outstanding)
  }
- return {parts,placement,returns}
+ return {parts,placement,returns,directions}
 }
 function compareCloses(pool,model,actual,expected,outside,release,bridges,split){
- const {parts,placement,returns}=split||{}
+ const {parts,placement,returns,directions}=split||{}
  const modeledClosing=combinedClosing(pool,model,expected)
  const funds=BigInt(pool.opening.cents)
  const shortage=n=>n>funds?n-funds:0n
@@ -1075,6 +1083,9 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,split)
  const timingDrivers={exposure:timingParts(),shortfall:{...timingParts(),interaction:pair()}}
  const returnParts=()=>({clearedTiming:pair(),outstanding:pair(),earlyBeyondHorizon:pair()})
  const returnDrivers={exposure:returnParts(),shortfall:{...returnParts(),interaction:pair()}}
+ const clearanceDrivers={exposure:{accelerated:pair(),delayed:pair()},
+  shortfall:{accelerated:pair(),delayed:pair(),interaction:pair()}}
+ let accelerated=0n,delayed=0n
  const returnBalance={}
  let placementDelta=0n
  const outsideDrivers={exposure:{},shortfall:{interaction:pair()}}
@@ -1154,6 +1165,19 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,split)
    }
    if(residual!==0n)throw Error()
    record(returnDrivers.shortfall.interaction,joint)
+   // Subdivide clearedTiming only. Both gross effects use the original
+   // shortage threshold. No outstanding or beyond-window principal here.
+   accelerated+=directions.accelerated.get(on)??0n
+   delayed+=directions.delayed.get(on)??0n
+   if(accelerated>0n||delayed<0n||accelerated+delayed!==returnBalance.clearedTiming)throw Error()
+   let overlap=shortage(planned+returnBalance.clearedTiming)-base
+   for(const [key,change] of Object.entries({accelerated,delayed})){
+    record(clearanceDrivers.exposure[key],change)
+    const effect=shortage(planned+change)-base
+    record(clearanceDrivers.shortfall[key],effect)
+    overlap-=effect
+   }
+   record(clearanceDrivers.shortfall.interaction,overlap)
   }
   // Exposure follows the ordered comparisons above. Measure each
   // shortage effect in isolation against the original scheduled close.
@@ -1187,7 +1211,8 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,split)
   record(shortfall.releases,internal)
   record(shortfall.interaction,total-external-internal)
  }
- return {modeledClosing,...(parts?{outsideDrivers,timingDrivers,returnDrivers}:{}),expenseDrivers,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
+ if(accelerated||delayed)throw Error()
+ return {modeledClosing,...(parts?{outsideDrivers,timingDrivers,returnDrivers,clearanceDrivers}:{}),expenseDrivers,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
 }
 
 export function outsideDriversLocal(folders,input,folder,now){

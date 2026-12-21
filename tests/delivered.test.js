@@ -1843,7 +1843,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  // Returned principal is never credited to a different obligation.
  const explain=report=>outsideDriversLocal(folders,withOutside(report),bank,now)
  const explained=explain(partial)
- const {outsideDrivers:breakdown,timingDrivers,returnDrivers,...legacy}=explained
+ const {outsideDrivers:breakdown,timingDrivers,returnDrivers,clearanceDrivers,...legacy}=explained
  assert.deepEqual(timingDrivers.exposure,{debitPlacement:flat,principalReturn:breakdown.exposure.matchedTiming})
  assert.deepEqual(timingDrivers.shortfall,{debitPlacement:flat,principalReturn:breakdown.shortfall.matchedTiming,interaction:flat})
  assert.deepEqual(returnDrivers.exposure,{
@@ -1873,6 +1873,8 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  const jointClose=outsideDriversLocal(folders,{...withOutside(jointReport),...receipts(spikeStatement),original:spikePool},bank,now)
  assert.deepEqual(jointClose.returnDrivers.shortfall.interaction,
   {above:gap('2027-01-30',1,800,800),below:none})
+ assert.deepEqual(clearanceDrivers.exposure,{accelerated:flat,delayed:returnDrivers.exposure.clearedTiming})
+ assert.deepEqual(nextClose.clearanceDrivers.exposure,{accelerated:flat,delayed:flat})
  assert.deepEqual(legacy,half)
  assert.deepEqual(cli(['--outside-drivers',bank,...folders],withOutside(partial),now),explained)
  assert.deepEqual(breakdown.exposure,{
@@ -1917,6 +1919,8 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  for(const report of [partial,repaid,changedHold,actual,paid,outstanding,overlap,earlyDebit,delayedDebit]){
   const result=explain(report)
   for(const k of ['exposure','shortfall']){
+   const cleared=Object.values(result.clearanceDrivers[k]).reduce((sum,x)=>sum+netCentDays(x),0)
+   assert.equal(cleared,netCentDays(result.returnDrivers[k].clearedTiming))
    const returned=Object.values(result.returnDrivers[k]).reduce((sum,x)=>sum+netCentDays(x),0)
    assert.equal(returned,netCentDays(result.timingDrivers[k].principalReturn))
    const timed=Object.values(result.timingDrivers[k]).reduce((sum,x)=>sum+netCentDays(x),0)
@@ -1932,6 +1936,41 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.doesNotMatch(JSON.stringify(result.outsideDrivers),/BANK-1|D12|private/i)
  }
  assert.deepEqual(explain(paid).outsideDrivers.exposure.matchedAmount,{above:none,below:gap('2027-02-08',21,601,12621)})
+ // Identical balances on every close can conceal offsetting late and
+ // early refunds. The original shortage is 500 cents on both dates.
+ {
+  const start='2027-02-08',end='2027-02-10'
+  const late={...reserve,releaseOn:start,hash:proof('late schedule')}
+  const early={...reserve,id:'BANK-2',releaseOn:end,hash:proof('early schedule')}
+  const bill={...cost,cents:2100,hash:proof('scheduled bill')}
+  const paired=gross([late,early,bill])
+  const statement2={...closed,poolDigest:paired.review.digest}
+  const changes=structuredClone(actual)
+  changes.statementDigest=poolDigest(statement2)
+  changes.rows[0].originalHash=late.hash
+  changes.rows[0].return.on=end
+  changes.rows[1].originalHash=bill.hash
+  changes.rows[2]={...changes.rows[0],id:early.id,originalHash:early.hash,hash:proof('second hold'),
+   debit:debit('D13',early.on,1000),return:debit('D14',start,1000)}
+  const comparePair=()=>outsideDriversLocal(folders,{...withOutside(changes),...receipts(statement2),original:paired},bank,now)
+  const pairedClose=comparePair()
+  assert.deepEqual(pairedClose.returnDrivers.exposure.clearedTiming,flat)
+  assert.deepEqual(pairedClose.returnDrivers.shortfall.clearedTiming,flat)
+  const grossShift=gap(start,2,1000,2000),threshold=gap(start,2,500,1000)
+  assert.deepEqual(pairedClose.clearanceDrivers,{
+   exposure:{accelerated:{above:none,below:grossShift},delayed:{above:grossShift,below:none}},
+   shortfall:{accelerated:{above:none,below:threshold},delayed:{above:grossShift,below:none},interaction:{above:none,below:threshold}}})
+  assert.equal(pairedClose.release,false)
+  assert.doesNotMatch(JSON.stringify(pairedClose.clearanceDrivers),/BANK|D13|D14|private/)
+  changes.rows.reverse()
+  assert.deepEqual(comparePair(),pairedClose)
+  changes.rows[0].return.on='2027-02-09'
+  const staggered=comparePair()
+  assert.deepEqual(staggered.returnDrivers.exposure.clearedTiming,{above:gap(start,1,1000,1000),below:none})
+  assert.deepEqual(staggered.clearanceDrivers.exposure.accelerated,{above:none,below:gap('2027-02-09',1,1000,1000)})
+  changes.rows[0].return.cleared=false
+  assert.deepEqual(comparePair(),outsideHold)
+ }
  const sameDay=structuredClone(repaid)
  for(const p of sameDay.rows[0].return)p.on='2027-01-30'
  assert.equal(outsideAudit(withOutside(sameDay)).outside.heldCentDays,0)

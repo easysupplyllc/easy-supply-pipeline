@@ -98,6 +98,37 @@
    "shard": 2,
    "read": 32,
    "items": []
+  },
+  {
+   "key": "mnosp",
+   "name": "Minnesota OSP · Goods and Services",
+   "state": "MN",
+   "url": "https://osp.admin.mn.gov/GS-auto",
+   "format": "mnosp",
+   "limited": true,
+   "referral": "https://mn.gov/admin/osp/vendors/solicitations-and-contract-opportunities/goods-and-services-solicitation-opportunities/",
+   "referralHash": "079d0b918a97e823fd6d53429e184038ce359d93ded2f08b9f529cabf2346442",
+   "checked": "2026-12-21T23:34:48.905Z",
+   "sourceHash": "70df02f852ef685a74c81d48a82c791e9bab9e4db65e6800f1fc546607060397",
+   "slot": 3,
+   "shard": 4,
+   "read": 34,
+   "items": [
+    {
+     "id": "MN OSP 37957",
+     "buyer": "MN Lottery",
+     "kind": "Solicitation",
+     "groups": [
+      "Labels & tags"
+     ],
+     "due": "2026-12-23",
+     "label": "POP Kit Envelope Stickers 2027 - dated 12/14/26",
+     "posted": "2026-12-14",
+     "href": "https://osp.admin.mn.gov/GS-auto",
+     "rev": "2:00pm Central",
+     "close": "2:00pm"
+    }
+   ]
   }
  ],
  "seed": {
@@ -1293,6 +1324,386 @@
      "",
      "2026-11-30",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "mnosp": {
+   "checked": "2026-12-21T23:34:48.905Z",
+   "rows": [
+    [
+     "MN OSP 37989",
+     "Trailers & Accessories Contract Release T-603(5)",
+     "Admin/State Procurement",
+     "2027-02-02",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-21",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37988",
+     "Pavement Marking Materials",
+     "Admin/State Procurement",
+     "2027-01-19",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-21",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37987",
+     "PSS RoadQuake Temporary Rumble Strip (RQ2F)Systems",
+     "Transportation Department",
+     "2027-01-06",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-21",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37986",
+     "Microwave Radio Upgrade and Replacement for OSRC",
+     "Admin/State Procurement",
+     "2027-01-08",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-21",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37985",
+     "Hamm Electric Tandem Roller",
+     "Transportation Department",
+     "2026-12-30",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-21",
+     "4:00pm"
+    ],
+    [
+     "MN OSP 37980",
+     "Wastewater Treatment Basic",
+     "Pollution Control Agency",
+     "2027-01-11",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-18",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37979",
+     "DNR RFB FY27 Baudette Winter Brush Mow",
+     "Natural Resources Department",
+     "2026-12-29",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-18",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37976",
+     "MnDOT Portable Resistive Load Bank",
+     "Transportation Department",
+     "2026-12-28",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-17",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37973",
+     "Computer and Storage Equipment",
+     "Administration, Office of State Procurement",
+     "2027-02-04",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-17",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37972",
+     "DNR Hartzell Propellor, HC-C2YR-1N/N8301-3, No Sub",
+     "Natural Resources Department",
+     "2026-12-23",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-17",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37970",
+     "Fire Alarm Monitoring for Military Affairs",
+     "Admin/State Procurement",
+     "2027-01-05",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-16",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37968",
+     "MN DNR Radio and Digital Ads for Wildfire",
+     "Natural Resources Department",
+     "2026-12-29",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-16",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37965",
+     "DNR RFB Thief River Falls Winter Brush Mowing FY27",
+     "Natural Resources Department",
+     "2027-01-05",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-16",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37964",
+     "DNR Post with Anchor Plate Purchase",
+     "Natural Resources Department",
+     "2026-12-23",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-15",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37963",
+     "DNR RFB Bemidji Area Right of Way Brushing-Pruning",
+     "Natural Resources Department",
+     "2026-12-29",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-15",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37962",
+     "Waste and Recycling Services - BCA Mankato",
+     "Admin - Facilities Management",
+     "2027-01-08",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-15",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37961",
+     "MCF- Oak Park Heights Trane Chiller Overhaul",
+     "Admin/State Procurement",
+     "2027-01-07",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-15",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37960",
+     "Four-Color Digital Printing Press for MINNCOR",
+     "Admin/State Procurement",
+     "2027-01-08",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-14",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37959",
+     "REBID Shoes and Boots: Correctional Emphasis",
+     "Admin/State Procurement",
+     "2027-01-05",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-14",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37957",
+     "POP Kit Envelope Stickers 2027 - dated 12/14/26",
+     "MN Lottery",
+     "2026-12-23",
+     "https://osp.admin.mn.gov/GS-auto",
+     1,
+     "",
+     "2026-12-14",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37956",
+     "Tower Toppers 2027 - dated 12/14/26",
+     "MN Lottery",
+     "2026-12-29",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-14",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37955",
+     "Pavement Marking Materials:Preformed Thermoplastic",
+     "Admin/State Procurement",
+     "2026-12-28",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-14",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37951",
+     "DNR RFB Brownsville & Caledonia NPB Woody Removal",
+     "Natural Resources Department",
+     "2026-12-29",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-11",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37950",
+     "DNR RFB 2027-487: Aitkin Area South Mowing Rebid",
+     "Natural Resources Department",
+     "2027-01-07",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-11",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37947",
+     "Reissue Air Handler Media: Inspection & Replacemen",
+     "Admin/State Procurement",
+     "2027-01-05",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-10",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37943",
+     "Prefabricated Small Sheds",
+     "Admin/State Procurement",
+     "2027-01-06",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-09",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37938",
+     "HVAC and BAS Maintenance Services for the CABHH",
+     "Human Services Department",
+     "2027-01-07",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-09",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37925",
+     "DNR RFB White Bear WMA Wetland Restoration",
+     "Natural Resources Department",
+     "2026-12-23",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-03",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37920",
+     "Firearms and Accessories",
+     "Admin/State Procurement",
+     "2027-01-29",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-03",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37917",
+     "Pavement Repair Equipment P-961(5)",
+     "Admin/State Procurement",
+     "2026-12-30",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-12-02",
+     "2:00pm"
+    ],
+    [
+     "MN OSP 37901",
+     "Central Station Alarm Monitoring for Dept of Admin",
+     "Admin/State Procurement",
+     "2027-01-04",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-11-25",
+     "3:00pm"
+    ],
+    [
+     "MN OSP 37880",
+     "NASPO ValuePoint RFP - Office Furniture and Related Services",
+     "NASPO ValuePoint – State of Utah",
+     "2027-01-07",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-11-19",
+     "1:00pm"
+    ],
+    [
+     "MN OSP 37693",
+     "Currency Exchange Concession MSP Airport",
+     "Metropolitan Airports Commission",
+     "2027-01-12",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-09-28",
+     "4:00pm"
+    ],
+    [
+     "MN OSP 37692",
+     "Financial Institution Branch - MSP Airport",
+     "Metropolitan Airports Commission",
+     "2027-01-12",
+     "https://osp.admin.mn.gov/GS-auto",
+     0,
+     "",
+     "2026-09-28",
+     "4:00pm"
     ]
    ],
    "omitted": 0

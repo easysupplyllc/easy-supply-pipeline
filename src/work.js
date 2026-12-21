@@ -1,7 +1,7 @@
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
-import {reviewVersions} from './index-versions.js'
+import {reviewVersions,indexOccurrence} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
@@ -152,6 +152,16 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  for(const s of sources)if(s.key==='mdopen'){
   for(const i of [...s.items,...(s.missing?.items||[])])if(/^\d{7}$/.test(i.id)&&i.due>=day)countyIds.add(i.id)
  }
+ // Preserve individual index URLs only for a possible date conflict.
+ // Same-day agreement keeps its existing single screening task.
+ const countyDates=new Map()
+ for(const s of sources)if(s.key==='mdopen'||s.key==='gc'){
+  for(const i of [...s.items,...(s.missing?.items||[])]){
+   if(!countyIds.has(i.id)||!i.due||i.due<day||s.key==='gc'&&i.state!=='MD')continue
+   if(!countyDates.has(i.id))countyDates.set(i.id,new Set())
+   countyDates.get(i.id).add(i.due)
+  }
+ }
  const lateReceipts=new Set()
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
@@ -177,7 +187,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(i.due&&i.due<day&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;continue}
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
    // Preserve existing receipt fingerprints. href already participates below.
-   const occurrence=s.key+'|'+(s.key==='gc'?secondaryKey(i):listingIdentity(i))
+   const occurrence=s.key+'|'+(s.key!=='gc'?listingIdentity(i):countyDates.get(i.id)?.size>1?indexOccurrence(i):secondaryKey(i))
    if(seen.has(occurrence))continue
    seen.add(occurrence)
    const p=match.conflict?undefined:recordFor(i,records)

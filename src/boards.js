@@ -1,3 +1,4 @@
+import {minnesota} from './minnesota.js'
 import {howard} from './howard.js'
 import {highland} from './highland.js'
 import {anderson} from './anderson.js'
@@ -19,7 +20,8 @@ import {ocean} from './ocean.js'
 import {reporterRows} from './nyscr.js'
 import {countyPosts,salem,berkeley} from './county-posts.js'
 import {monroe} from './monroe.js'
-import {secondaryKey,supplement} from '../public/notice-key.js'
+import {indexOccurrence} from './index-versions.js'
+import {supplement} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
 import {esbdPage} from './esbd-pages.js'
 import {platform} from './platforms.js'
@@ -201,13 +203,14 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    seenCivic.set(identity,JSON.stringify(item))
   }
   count++
-  const rowKey=b.format==='gc'?JSON.stringify([secondaryKey(item),supplement(item.label)?item.href:null]):code
+  const rowKey=b.format==='gc'?JSON.stringify([indexOccurrence(item),supplement(item.label)?item.href:null]):code
   if(b.format==='gc'&&rows.has(rowKey))return
   if(log)raw.push(item)
   if(listingKeys)listingKeys.push([code,item.buyer])
   if(all||groups.length)rows.set(b.format==='civic'||b.format==='bonfire'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
+ else if(b.format==='mnosp')minnesota(b,html,add,at)
  else if(b.format==='lapac')lapac(b,html,add,at)
  else if(b.format==='nyscr')reporterRows(b,html,add)
  else if(b.format==='berkeley')berkeley(b,html,add)
