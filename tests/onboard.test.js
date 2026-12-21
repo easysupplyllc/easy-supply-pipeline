@@ -604,3 +604,30 @@ test('Sierra County archive evidence requires a matching, complete county grid a
   assert.throws(()=>admit(closed.replace(from,to)))
  assert.throws(()=>parseBoard(b,closed))
 })
+
+test('Yakima public works is a limited office feed with separate purchasing and no inferred broad scope',async()=>{
+ const {refresh,combine}=await import('../src/network.js')
+ const {jurisdictionReport}=await import('../src/jurisdictions.js')
+ const b=additions.boards.find(x=>x.fips==='53077')
+ assert.deepEqual(countyFeeds.get(b.fips),[b.key])
+ assert.equal(b.items.length,0)
+ assert.equal(additions.seed[b.key].rows[0][3],'2027-01-06')
+ assert.equal(additions.seed[b.key].rows[0][4],b.url+'?bidID=208')
+ const page='<title>Bid Postings • Yakima County, WA • CivicEngage</title>Yakima County 128 North 2nd Street Yakima, WA 98901 '+
+  'The bid openings below are for <strong>Yakima County Public Services &amp; County Roads projects ONLY.</strong>'+
+  '<a href="https://www.yakimacounty.us/2540/Current-Bid-Openings">Current Bid Openings</a>'+
+  openFilter+emptyBanner+'<form id="frmCategories"><input name="Status" value="open">'+
+  '<input name="CatID" value=""><input name="showAllBids" value=""></form>'
+ const now='2026-12-21T19:47:00.000Z'
+ const current=await refresh(b,null,now,async()=>new Response(page))
+ assert.equal(current.read,0)
+ const feeds=combine([{...b,...current}],Date.parse(now))
+ const row=jurisdictionReport(feeds,'WA').states[0].counties.find(x=>x.code===b.fips)
+ assert.equal(row.feeds[0].officeScope,'Public Services and County Roads only')
+ assert.ok(row.quality.sampledOnly&&row.quality.emptyOnly)
+ for(const phrase of ['98901','County Roads','Current-Bid-Openings','ONLY.','Yakima County, WA']){
+  const held=await refresh(b,current,'2026-12-22T03:47:00.000Z',async()=>new Response(page.replace(phrase,'Other')))
+  assert.equal(held.failure,'layout')
+  assert.equal(held.checked,current.checked)
+ }
+})

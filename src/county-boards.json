@@ -1250,6 +1250,23 @@
    "items": [],
    "referral": "https://www.sierracounty.ca.gov/",
    "referralHash": "e9ebeb56477286d84174acc966097a4d70979c77f2cc7243df10a72280f856d8"
+  },
+  {
+   "key": "county53077",
+   "name": "Yakima County, WA",
+   "state": "WA",
+   "url": "https://www.yakimacounty.us/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T11:43:39.357Z",
+   "fips": "53077",
+   "sourceHash": "2255ece7fb41281c709b20d469a44fd177ecea553e994fd749b33d5b16ca9f97",
+   "countedGrid": true,
+   "slot": 3,
+   "shard": 2,
+   "read": 1,
+   "items": [],
+   "officeScope": "Public Services and County Roads only"
   }
  ],
  "seed": {
@@ -3355,6 +3372,23 @@
   "county06091": {
    "checked": "2026-12-21T11:37:15.320Z",
    "rows": [],
+   "omitted": 0
+  },
+  "county53077": {
+   "checked": "2026-12-21T11:43:39.357Z",
+   "rows": [
+    [
+     "county53077-208",
+     "2027 Material Purchase for Hot Mix Asphalt and Gravel",
+     "Yakima County, WA",
+     "2027-01-06",
+     "https://www.yakimacounty.us/bids.aspx?bidID=208",
+     0,
+     "",
+     "",
+     "1:59 PM"
+    ]
+   ],
    "omitted": 0
   }
  }

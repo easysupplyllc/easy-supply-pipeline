@@ -100,6 +100,7 @@ export function countedCivic(html,total,selector,scope,archive=false){
 }
 // Non-.gov county grids need a local address even on an empty refresh.
 const addressGrids=new Map([
+ ['53077',['WA','Yakima','www.yakimacounty.us','Yakima County 128 North 2nd Street Yakima, WA 98901']],
  ['13185',['GA','Lowndes','www.lowndescounty.com','P.O. Box 1349 Valdosta, GA 31603']],
  ['37191',['NC','Wayne','www.waynegov.com','224 E Walnut Street Goldsboro, NC 27530']],
  ['37193',['NC','Wilkes','www.wilkescounty.net','298 County Office Dr. Wilkesboro, NC 28697']],
@@ -109,6 +110,8 @@ const addressGrids=new Map([
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(b.fips==='53077'&&(!clean(html).includes('The bid openings below are for Yakima County Public Services & County Roads projects ONLY.')||
+    !html.includes('href="https://www.yakimacounty.us/2540/Current-Bid-Openings"')))return false
  if(addressGrids.has(b.fips)){
   const [state,county,host,address]=addressGrids.get(b.fips)
   return b.state===state&&b.key==='county'+b.fips&&b.countedGrid===true&&

@@ -410,6 +410,7 @@ export function combine(boards,now,details=false){
    url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
   const health=boardHealth(b,now)
   if(b.pendingScope)health.condition='initial'
+  if(b.officeScope){s.officeScope=b.officeScope;s.name=b.name+' · '+b.officeScope}
   if(b.format==='ocean')s.subjectReview={limit:1,scope:'directory only',...(health.condition==='current'&&b.subjectReview||{status:'pending'})}
   if(b.referral){s.referral=b.referral;s.originVerified=b.confirmedUrl===b.url}
   // Opt-in coverage observations. A group timestamp cannot establish
