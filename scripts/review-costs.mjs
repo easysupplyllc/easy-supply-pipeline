@@ -955,9 +955,41 @@ function combinedClosing(pool,deltas,expected){
   shortfallCents:Number(peak>funds?peak-funds:0n),shortfallCentDays:Number(shortArea)}
 }
 
+// Two historical comparisons using actual expenses on each release.
+// First keep the original receipt schedule. Then put only the portions
+// proven cleared by the horizon on their installment dates. Neither is
+// cash evidence. The final step to actual closes isolates clearance lag.
+// Apply the recovery cap before summing, including later expenses.
+function releaseBridges(schedules,statement){
+ const scheduled=new Map(),clearedDue=new Map()
+ for(const [i,r] of statement.releases.entries()){
+  const {credits,installments}=schedules[i]
+  const due=new Map(installments.map(p=>[p.id,p.on]))
+  const paid=new Map(),received=new Map()
+  const add=(m,on,cents)=>m.set(on,(m.get(on)??0n)+BigInt(cents))
+  for(const e of r.expenses)for(const p of e.payments)add(paid,p.on,p.cents)
+  for(const p of r.payments)add(received,due.get(p.installment),p.cents)
+  const dates=[...new Set([...credits.keys(),...paid.keys()])].sort()
+  let cost=0n,face=0n,cleared=0n,prior=0n,priorDue=0n
+  for(const on of dates){
+   cost+=paid.get(on)??0n
+   face+=credits.get(on)??0n
+   cleared+=received.get(on)??0n
+   if(cleared>face)throw Error()
+   const full=cost>face?cost-face:0n
+   const partial=cost>cleared?cost-cleared:0n
+   add(scheduled,on,full-prior)
+   add(clearedDue,on,partial-priorDue)
+   prior=full
+   priorDue=partial
+  }
+ }
+ return {scheduled,clearedDue}
+}
+
 // Compare shortages on matching dates. A later recovery cannot erase an
 // earlier miss. Intraday modeled needs remain separate in --reserved.
-function compareCloses(pool,model,actual,expected,outside,release){
+function compareCloses(pool,model,actual,expected,outside,release,bridges){
  const modeledClosing=combinedClosing(pool,model,expected)
  const funds=BigInt(pool.opening.cents)
  const shortage=n=>n>funds?n-funds:0n
@@ -966,6 +998,9 @@ function compareCloses(pool,model,actual,expected,outside,release){
  const gap=()=>({firstOn:null,days:0,peakCents:0,peakOn:null,centDays:0})
  const pair=()=>({above:gap(),below:gap()})
  const variance=pair()
+ const components=()=>({expenses:pair(),uncollected:pair(),clearanceLag:pair()})
+ const releaseDrivers={exposure:components(),shortfall:{...components(),interaction:pair()}}
+ let atFace=0n,atDue=0n
  const exposure={outside:pair(),releases:pair()}
  const shortfall={outside:pair(),releases:pair(),interaction:pair()}
  for(const [i,on] of dates.entries()){
@@ -997,12 +1032,26 @@ function compareCloses(pool,model,actual,expected,outside,release){
   const total=shortage(observed)-base
   const external=shortage(planned+outsideDelta)-base
   const internal=shortage(planned+releaseDelta)-base
+  // Exposure follows the ordered comparisons above. Measure each
+  // shortage effect in isolation against the original scheduled close.
+  atFace+=bridges.scheduled.get(on)??0n
+  atDue+=bridges.clearedDue.get(on)??0n
+  if(atFace<0n||atFace>atDue||atDue>paidRelease||on===pool.until&&atDue!==paidRelease)throw Error()
+  const changes={expenses:atFace-(planned-plannedOutside),uncollected:atDue-atFace,clearanceLag:paidRelease-atDue}
+  let residual=internal
+  for(const [key,change] of Object.entries(changes)){
+   record(releaseDrivers.exposure[key],change)
+   const effect=shortage(planned+change)-base
+   record(releaseDrivers.shortfall[key],effect)
+   residual-=effect
+  }
+  record(releaseDrivers.shortfall.interaction,residual)
   record(variance,total)
   record(shortfall.outside,external)
   record(shortfall.releases,internal)
   record(shortfall.interaction,total-external-internal)
  }
- return {modeledClosing,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
+ return {modeledClosing,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
 }
 
 function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false){
@@ -1075,7 +1124,7 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
     result.outside=compareOutside(input.outside,s,pool,proof,ids,deltas)
     const ending=BigInt(result.actualExposure.endingTiedCents)+BigInt(result.outside.observedEndingCents)
     result.combinedClosing=combinedClosing(pool,deltas,ending)
-    Object.assign(result,compareCloses(pool,closes,deltas,last,schedules.at(-1),release))
+    Object.assign(result,compareCloses(pool,closes,deltas,last,schedules.at(-1),release,releaseBridges(schedules,s)))
     result.status='historical expenses, receipts and outside obligations'
    }
   })

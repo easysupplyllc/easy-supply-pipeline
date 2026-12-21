@@ -1690,7 +1690,16 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   exposure:{outside:{above,below:less},releases},
   shortfall:{outside:{above:none,below},releases:{above:releaseRisk,below:none},interaction}})
  const closingDrivers=drivers(gap('2027-01-31',1,1000,1000),gap('2027-02-08',21,2601,52021))
- const all={...both,closingDrivers,combinedClosing,modeledClosing,closingShortfallVariance:{above:none,below},status:'historical expenses, receipts and outside obligations',outside:{
+ // Release 1 already collected beyond cost before its final payment.
+ // Only the second release has a lag that actually ties up more cash.
+ const flat={above:none,below:none}
+ const releaseDrivers={
+  exposure:{expenses:{above:gap('2026-12-21',59,1500,7700),below:releases.below},
+   uncollected:{above:gap('2027-02-20',9,21660,194940),below:none},
+   clearanceLag:{above:gap('2027-02-20',1,1000,1000),below:none}},
+  shortfall:{expenses:{above:gap('2027-02-08',12,60,720),below:none},uncollected:flat,clearanceLag:flat,
+   interaction:{above:gap('2027-02-20',1,61,61),below:none}}}
+ const all={...both,releaseDrivers,closingDrivers,combinedClosing,modeledClosing,closingShortfallVariance:{above:none,below},status:'historical expenses, receipts and outside obligations',outside:{
   added:1,cancelled:1,changed:1,partialHolds:0,heldCentDays:2000,paidCents:2600,placedCents:1000,returnedCents:1000,
   heldCents:0,scheduledEndingCents:2601,observedEndingCents:2600}}
  assert.deepEqual(outsideAudit(),all)
@@ -1740,7 +1749,38 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.equal(net(v.closingDrivers.shortfall),signed(v.closingShortfallVariance))
   assert.equal(net(v.closingDrivers.exposure),v.combinedClosing.exposureCentDays-v.modeledClosing.exposureCentDays)
   assert.deepEqual(v.closingDrivers.exposure.releases,releases)
+  for(const key of ['exposure','shortfall'])
+   assert.equal(net(v.releaseDrivers[key]),signed(v.closingDrivers[key].releases))
+  assert.deepEqual(v.releaseDrivers,releaseDrivers)
   assert.equal(v.release,false)
+ }
+ // Late installments on the same release restore only the cost still tied.
+ // A larger balance may be outstanding on paper after full cost recovery.
+ const replayPayments=(payments)=>{
+  const s=structuredClone(closed)
+  s.releases[1].payments=payments
+  const report={...actual,statementDigest:poolDigest(s)}
+  return outsideAudit({...withOutside(report),...receipts(s)})
+ }
+ const delayed=[payment('P5','A','2027-02-20',5000),payment('P6','B','2027-02-22',15000),
+  payment('P7','B',until,5000)]
+ const lateClose=replayPayments(delayed)
+ assert.equal(lateClose.uncollectedCents,17100)
+ assert.deepEqual(lateClose.releaseDrivers.exposure.uncollected,flat)
+ assert.deepEqual(lateClose.releaseDrivers.exposure.clearanceLag,
+  {above:gap('2027-02-20',8,17660,17660*2+2660*6),below:none})
+ assert.deepEqual(replayPayments(delayed.slice().reverse()),lateClose)
+ const onTime=replayPayments(delayed.map(p=>({...p,on:'2027-02-20'})))
+ assert.deepEqual(onTime.releaseDrivers.exposure.clearanceLag,flat)
+ const unpaid=replayPayments([])
+ assert.deepEqual(unpaid.releaseDrivers.exposure.clearanceLag,flat)
+ assert.deepEqual(unpaid.releaseDrivers.exposure.uncollected,
+  {above:gap('2027-02-20',9,22660,22660*9),below:none})
+ for(const result of [lateClose,onTime,unpaid]){
+  assert.equal(result.release,false)
+  assert.equal(result.reviewRequired,true)
+  for(const key of ['exposure','shortfall'])
+   assert.equal(net(result.releaseDrivers[key]),signed(result.closingDrivers[key].releases))
  }
  const outsideHold={reviewRequired:true,release:false,status:'verify outside evidence'}
  const excessive=structuredClone(actual)
