@@ -858,6 +858,41 @@
    },
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county27141",
+   "name": "Sherburne County, MN",
+   "state": "MN",
+   "url": "https://www.co.sherburne.mn.us/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T01:34:29.560Z",
+   "fips": "27141",
+   "sourceHash": "f66127701c581cee208557892af3d0189b5fd9494dfe7c1004f77aa98450a551",
+   "slot": 3,
+   "shard": 25,
+   "read": 2,
+   "items": []
+  },
+  {
+   "key": "county27017",
+   "name": "Carlton County, MN",
+   "state": "MN",
+   "url": "https://www.carltoncountymn.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T01:33:48.500Z",
+   "fips": "27017",
+   "sourceHash": "d5bc5eb249a0ae08d04fbdc79120540e12ae51bb74023c626634e87eb992087b",
+   "slot": 4,
+   "shard": 25,
+   "archiveProof": {
+    "id": "104",
+    "date": "2026-07-10",
+    "sha256": "ad2941fb4f3d0511db2993d7bd8610136981c2d43c1276cf92b815c9191fab16"
+   },
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -2364,6 +2399,39 @@
   },
   "county53031": {
    "checked": "2026-12-21T00:33:13.917Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county27141": {
+   "checked": "2026-12-21T01:34:29.560Z",
+   "rows": [
+    [
+     "county27141-69",
+     "Adult Foster Care Providers",
+     "Sherburne County, MN",
+     "",
+     "https://www.co.sherburne.mn.us/bids.aspx?bidID=69",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "75001154301",
+     "Proposal for a billboard",
+     "Sherburne County, MN",
+     "2027-01-06",
+     "https://www.co.sherburne.mn.us/bids.aspx?bidID=100",
+     0,
+     "",
+     "",
+     "12:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county27017": {
+   "checked": "2026-12-21T01:33:48.500Z",
    "rows": [],
    "omitted": 0
   }

@@ -519,3 +519,71 @@ class Clauses(unittest.TestCase):
         data['submissionLocal']='2027-03-15 11:30 AM'
         with self.assertRaises(ValueError):
             clauses.response_cutoff(self.request,{},manifest,now)
+
+    def test_wrapped_scan_replays_private_qualification_with_adjacent_review(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        excerpt='Synthetic clause for bidder\nunless waived in writing'
+        with fitz.open() as doc:
+            p=doc.new_page(width=480,height=200)
+            p.insert_text((32,75),excerpt,fontsize=18)
+            image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        with fitz.open() as doc:
+            p=doc.new_page(width=480,height=260)
+            p.insert_text((32,30),'Review all conditions')
+            p.insert_image(fitz.Rect(0,50,480,250),stream=image)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            result=se.read_page(doc[0])
+        row=self.install_office(data,'pdf',pages=1)
+        candidate=se.locate(result,excerpt)
+        self.assertEqual(len(candidate['lineBoxes']),2)
+        self.assertFalse(candidate['wrappedTextConfirmed'])
+        self.assertFalse(candidate['qualifiersConfirmed'])
+        self.assertNotIn('unless',json.dumps(candidate))
+        row.update(page=1,excerpt=excerpt,scan=candidate)
+        candidate.update(visualConfirmed=True,transcriptionConfirmed=True,wrappedTextConfirmed=True,
+                         adjacentTextConfirmed=True,qualifiersConfirmed=True)
+        checked=self.run_check()
+        self.assertFalse(checked['blockers'])
+        self.assertTrue(checked['reviewRequired'])
+        self.assertNotIn('unless',json.dumps(checked))
+        with patch('scan_evidence.read_page',return_value=result):
+            for change in [dict(wrappedTextConfirmed=1),dict(qualifiersConfirmed=False),dict(adjacentTextConfirmed=False),
+                           dict(lineBoxes=[]),dict(contextHash='a'*64),dict(transcriptionConfirmed=False)]:
+                row['scan']=dict(candidate,**change)
+                self.assertIn('bidder',self.run_check()['missing'])
+        for bad in [*excerpt.splitlines(),excerpt.replace('unless','if'),excerpt.replace(' in ',' ')]:
+            with self.assertRaises(ValueError):
+                se.locate(result,bad)
+
+    def test_wrap_requires_contiguous_unambiguous_single_panel_paragraph(self):
+        import scan_evidence as se
+        def line(n,y,label,x=10,score=99,para=1):
+            return [(label,score,x,y,x+100,y+20,(1,1,para,n,1))]
+        a=line(1,10,'Check every sample')
+        b=line(2,35,'before award')
+        c=line(3,60,'unless exempt')
+        excerpt='Check every sample before award unless exempt'
+        def locate(lines,*bounds):
+            return se.locate(('d'*64,lines,*bounds),excerpt)
+        panels=dict(panels=[[0,0,125,85],[0,90,125,140]],mixed=False)
+        ok=locate([a,b,c],panels)
+        self.assertEqual(ok['panel'],1)
+        self.assertFalse(ok['allPanelsConfirmed'])
+        self.assertEqual(ok['pixelBox'],[10,10,110,80])
+        before=line(1,95,'Applies to all',para=2)
+        after=line(1,95,'Exceptions below',para=2)
+        self.assertNotEqual(locate([a,b,c,before])['contextHash'],locate([a,b,c,after])['contextHash'])
+        repeated=[line(i+1,100+25*i,word,para=2) for i,word in enumerate(excerpt.split())]
+        with self.assertRaises(ValueError):
+            locate([a,b,c]+repeated)
+        for lines in [[a,b,c]*2,[a,b,c,line(1,95,excerpt,para=2)],[a,c,b],
+                      [a,b,c,line(4,85,'except as noted')],[a,b,c,line(1,31,'not',para=2)],
+                      [a,b,line(3,60,'unless exempt',score=84)],[a,b,line(3,60,'unless exempt',para=2)],
+                      [a,b,line(4,60,'unless exempt')],[a,b,line(3,60,'unless exempt',x=80)],
+                      [a,b,line(3,53,'unless exempt')],[a,b,line(3,90,'unless exempt')]]:
+            with self.assertRaises(ValueError):
+                locate(lines)
+        with self.assertRaises(ValueError):
+            locate([a,b,c],dict(panels=[[0,0,125,56],[0,59,125,110]],mixed=False))

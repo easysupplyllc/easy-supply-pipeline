@@ -146,6 +146,11 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    const a=x.match(/href="(?:\/)?bids\.aspx\?bidID=(\d+)"[^>]*>([\s\S]*?)<\/a>/i)
    const status=clean(x.split(/class="bidStatus"/i)[1]).slice(0,180)
    if(!a||!status.includes('Closes:'))throw Error('layout')
+   // A standing redirect can itself be an "Open" posting in several categories.
+   // Require an explicit migration statement within the card, not a vendor
+   // mention, a single bid's delivery instructions or a link in the footer.
+   const card=clean(x.split(/class="bidStatus"/i)[0])
+   if(/\b(?:all (?:new |future |current )?(?:solicitations|bids|bid opportunities) (?:are|will be) (?:available|posted|listed) (?:only )?(?:on|through|via)|(?:purchasing division|purchasing department|procurement office|county) has (?:moved|transitioned) to) (?:public purchase|bidnet direct|opengov|bonfire)\b/i.test(card))throw Error('successor portal')
    if(!/Closes:\s*Open\b/i.test(status)){if(b.archiveProof)throw Error('layout');continue}
    // Never borrow dates or times from a following meeting, script or footer.
    const field=status.match(/Closes:\s*Open\s+(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))\b(?:\s+((?:1[0-2]|0?[1-9]):[0-5]\d\s*[AP]M)\b)?/i)

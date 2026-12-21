@@ -232,7 +232,8 @@ export function compareLocal(folder,input){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- console.log(JSON.stringify(compareLocal(process.argv[2],input)))
+ const run=process.argv[3]==='--sensitivity'?sensitivityLocal:compareLocal
+ console.log(JSON.stringify(run(process.argv[2],input)))
 }
 
 // Offline comparison of already reviewed SINGLE releases. Call with local
@@ -291,4 +292,80 @@ export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z
   }else shared.push(rows.map(({index,slackDays,packHeadroomCents})=>({index,slackDays,packHeadroomCents})))
  }
  return {reviewRequired:true,release:false,shared,held:held.sort((a,b)=>a.index-b.index)}
+}
+
+// Private conditional sensitivity, separate from the default probability ranking.
+// node scripts/review-costs.mjs EVENT_FOLDER --sensitivity < private.json
+// Existing same-day reviewed baseline required. One paid release, no partial
+// settlement, lots or financing. Never project baseline odds to other prices.
+// context.priceGrid and evidence.stress are pinned by each reviewDigest.
+// Each stress original is the exact UTF-8 JSON of its terms, in quotes/<hash>.
+export function sensitivityLocal(folder,input,now=new Date().toISOString().slice(0,19)+'Z'){
+ const {context:c,alternatives}=input
+ if(!Array.isArray(alternatives)||!alternatives.length||alternatives.length>24)throw Error('Review alternatives')
+ const out={reviewRequired:true,release:false,exclusive:true,conditional:[],held:[]}
+ const grid=c?.priceGrid
+ const reject=()=>({...out,held:alternatives.map((_,index)=>({index,status:'review buyer rule'}))})
+ if(!instant(now)||!instant(c?.reviewedAt)||!instant(c.deadline)||now<c.reviewedAt||now>=c.deadline||
+    now.slice(0,10)!==c.reviewedAt.slice(0,10)||c.order<c.deadline.slice(0,10)||
+    grid?.verified!==true||grid.currency!=='USD'||!valid(grid.evidence)||
+    !Array.isArray(c.matrix?.controls)||!c.matrix.controls.includes(grid.source)||
+    ![2,3,4].includes(grid.decimals)||!['half up','truncate'].includes(grid.extension)||
+    !Array.isArray(grid.prices)||grid.prices.length<2||grid.prices.length>16||
+    new Set(grid.prices).size!==grid.prices.length)return reject()
+ const divisor=10n**BigInt(grid.decimals-2)
+ const syntax=new RegExp('^(?:0|[1-9][0-9]{0,8})\\.[0-9]{'+grid.decimals+'}$')
+ if(grid.prices.some(p=>typeof p!=='string'||!syntax.test(p)||!BigInt(p.replace('.',''))))return reject()
+ const base=compareLocal(folder,input)
+ out.held.push(...base.unranked)
+ const quotes=new Map(),conflicts=new Set()
+ const safe=n=>{
+  if(!Number.isSafeInteger(Number(n)))throw Error()
+  return Number(n)
+ }
+ for(const {index,route,path} of base.modeled){
+  try{
+   const {scenario:{line,plan},evidence:e}=alternatives[index]
+   const q=line[route],s=e.stress
+   if('commitment' in plan||'cashFlow' in plan||'lots' in q||!hash(s?.hash)||s.hash===e.quoteHash||
+      c.matrix.rows.some(r=>[s.hash,e.quoteHash].includes(r.sha256)))throw Error()
+   const bytes=localBytes(join(folder,'quotes',s.hash))
+   if(createHash('sha256').update(bytes).digest('hex')!==s.hash)throw Error()
+   const t=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes))
+   const {stress,...evidence}=e
+   if(t.baseline!==reviewDigest(c,{scenario:alternatives[index].scenario,evidence}))throw Error()
+   if(t.verified!==true||!valid(t.evidence)||t.at!==c.reviewedAt||t.event!==c.matrix.event||
+      t.revision!==c.matrix.revision||t.lineId!==c.lineId||t.route!==route||t.path!==path||
+      t.partner!==e.partner||t.quoteHash!==e.quoteHash||t.bidder!==c.bidder||
+      t.fixedAcrossPrices!==true||JSON.stringify(t.prices)!==JSON.stringify(grid.prices)||
+      ![t.additionalDeliveredCents,t.additionalMinutes].every(x=>Number.isSafeInteger(x)&&x>=0))throw Error()
+   const original=JSON.stringify(canonical(q))
+   if(quotes.has(e.quoteHash)&&quotes.get(e.quoteHash)!==original)conflicts.add(e.quoteHash)
+   quotes.set(e.quoteHash,original)
+   const basis=compare(line)[route]
+   const landed=BigInt(basis.deliveredCents)+BigInt(t.additionalDeliveredCents)
+   const cash=landed+BigInt(plan.returnLossCents)+BigInt(basis.sampleCents)+BigInt(basis.bidCents)
+   const minutes=BigInt(plan.pursuitMinutes)+BigInt(plan.fulfillmentMinutes)+BigInt(t.additionalMinutes)
+   const points=grid.prices.map((price,point)=>{
+    const amount=BigInt(price.replace('.',''))*BigInt(line.release)
+    const revenue=(amount+(grid.extension==='half up'?divisor/2n:0n))/divisor
+    if(!revenue)throw Error()
+    const net=revenue-cash
+    // Round only the extended line. Floor negative hourly rates as well.
+    const rate=net*60n
+    return {point,extendedCents:safe(revenue),grossCents:safe(revenue-landed),
+     marginRoomCents:safe(revenue/2n-landed),netCents:safe(net),
+     centsPerHour:safe(rate/minutes-(rate%minutes<0n?1n:0n))}
+   })
+   out.conditional.push({index,route,path,minutes:safe(minutes),deliveredCents:safe(landed),
+    cashRequiredCents:safe(cash),cashRoomCents:safe(BigInt(plan.availableCents)-cash),points})
+  }catch{out.held.push({index,status:'verify sensitivity inputs'})}
+ }
+ out.conditional=out.conditional.filter(({index})=>{
+  if(!conflicts.has(alternatives[index].evidence.quoteHash))return true
+  out.held.push({index,status:'resolve quote conflict'})
+  return false
+ })
+ for(const list of [out.conditional,out.held])list.sort((a,b)=>a.index-b.index)
+ return out
 }

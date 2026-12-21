@@ -145,10 +145,10 @@ test('bad issuer state, wrong entity, expired evidence or a different quantity c
  }
 })
 
-import {compareLocal} from '../scripts/review-costs.mjs'
+import {compareLocal,sensitivityLocal} from '../scripts/review-costs.mjs'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync,writeFileSync,symlinkSync,mkdirSync,rmSync} from 'node:fs'
+import {readFileSync,mkdtempSync,writeFileSync,symlinkSync,mkdirSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 test('private review binds recomputed issuer, cached originals and each alternative quote to exact bytes',t=>{
@@ -177,6 +177,72 @@ test('private review binds recomputed issuer, cached originals and each alternat
  const partner='quotes/'+sha('partner')
  write(partner,'partner')
  assert.equal(run().modeled.length,2)
+ // One paid release. The same buyer prices apply to both paths, without
+ // reusing probabilities or adding the two alternatives.
+ const grid={verified:true,source:'notice',currency:'USD',evidence:'private schedule',
+  decimals:4,extension:'half up',prices:['2.2850','4.2150']}
+ const stress=(rule=grid,change={},mutate=()=>{})=>{
+  const ctx={...c,release:99,priceGrid:rule}
+  const alternatives=input.alternatives.map(raw=>{
+   const o=structuredClone(raw)
+   const {line,plan}=o.scenario,e=o.evidence
+   for(const x of [line,line.domestic,line.reference,plan,plan.paidRelease])x.release=99
+   const term=JSON.stringify({verified:true,event,revision:matrix.revision,lineId:'L1',at:ctx.reviewedAt,
+    route:e.route,path:e.path,partner:e.partner,bidder:e.bidder,quoteHash:e.quoteHash,
+    fixedAcrossPrices:true,prices:rule.prices,baseline:reviewDigest(ctx,o),
+    additionalDeliveredCents:e.partner?600:100,additionalMinutes:10,evidence:'private stress',...change})
+   e.stress={hash:sha(term)}
+   write('quotes/'+sha(term),term)
+   mutate(o)
+   return reviewed(o,ctx)
+  })
+  return {context:ctx,alternatives}
+ }
+ const sensitivity=(x=stress(),at=c.reviewedAt)=>sensitivityLocal(folder,x,at)
+ const report=sensitivity()
+ assert.deepEqual(report.held,[])
+ assert.equal(report.release,false)
+ assert.equal(report.reviewRequired,true)
+ assert.doesNotMatch(JSON.stringify(report),/private|Factory|Bidder|quote A|Bps|probability|Depot A/)
+ const [direct,via]=report.conditional
+ assert.equal(direct.minutes,190)
+ assert.equal(direct.cashRoomCents,300)
+ assert.equal(via.cashRoomCents,-200)
+ assert.equal(direct.points[0].extendedCents,22622)
+ assert.equal(direct.points[0].netCents,-78)
+ assert.equal(direct.points[0].centsPerHour,-25)
+ assert.equal(direct.points[1].marginRoomCents,Math.floor(41729/2)-21100)
+ assert.equal(via.points[1].netCents,direct.points[1].netCents-500)
+ assert.equal(sensitivity(stress({...grid,extension:'truncate'})).conditional[0].points[0].extendedCents,22621)
+ for(const change of [{prices:['1.1111','1.1111']},{prices:[1.2,'2.3400']},{decimals:3},{verified:false},
+  {source:'unknown'},{extension:'unknown'},{currency:'CAD'}])assert.equal(sensitivity(stress({...grid,...change})).conditional.length,0)
+ for(const change of [{at:'yesterday'},{additionalMinutes:-1},{additionalDeliveredCents:null},
+  {verified:false},{fixedAcrossPrices:false},{prices:grid.prices.toReversed()},{lineId:'other'}])
+  assert.equal(sensitivity(stress(grid,change)).conditional.length,0)
+ assert.equal(sensitivity(stress(grid,{},o=>o.scenario.plan.pursuitMinutes++)).conditional.length,0)
+ assert.equal(sensitivity(stress(),c.deadline).conditional.length,0)
+ const distinct=stress()
+ const conflicting=stress()
+ const copy=structuredClone(distinct.alternatives[0])
+ copy.scenario.line.domestic.packCents++
+ const oldTerm=JSON.parse(readFileSync(join(folder,'quotes',copy.evidence.stress.hash)))
+ delete copy.evidence.stress
+ oldTerm.baseline=reviewDigest(distinct.context,copy)
+ const file=JSON.stringify(oldTerm)
+ write('quotes/'+sha(file),file)
+ copy.evidence.stress={hash:sha(file)}
+ conflicting.alternatives.push(reviewed(copy,distinct.context))
+ for(const order of [conflicting.alternatives,conflicting.alternatives.toReversed()]){
+  const result=sensitivity({...conflicting,alternatives:order})
+  assert.deepEqual(result.conditional.map(r=>r.path),['partner'])
+  assert.deepEqual(result.held.map(r=>r.status),['resolve quote conflict','resolve quote conflict'])
+ }
+ const stale=stress()
+ write('quotes/'+stale.alternatives[0].evidence.stress.hash,'changed terms')
+ assert.deepEqual(sensitivity(stale).conditional.map(r=>r.index),[1])
+ stale.context.priceGrid={...grid,extension:'truncate'}
+ assert.equal(sensitivity(stale).conditional.length,0)
+
  const f=JSON.parse(JSON.stringify(financed()).replaceAll(revision,matrix.revision))
  f.evidence.quoteHash=sha('direct')
  f.scenario.plan.cashFlow.facility.hash=sha('terms')

@@ -2,6 +2,8 @@
 Page numbers start at 1. Output is an unreviewed scan locator. Review the
 whole original page and transcript, including adjacent qualifiers, before
 setting visualConfirmed and transcriptionConfirmed on a clause's scan.
+For wrapped text confirm the complete paragraph and reading order with
+wrappedTextConfirmed and review surrounding qualifiers with qualifiersConfirmed.
 On mixed pages, review the entire separate header/footer before setting
 adjacentTextConfirmed. For stacked scans confirm all panels, order and
 neighboring qualifiers with allPanelsConfirmed. Independently check printed
@@ -139,7 +141,10 @@ def read_page(page):
                 or not 0<=y<y+h<=pix.height):
             raise ValueError('review scan')
         key=tuple(row[k] for k in ('page_num','block_num','par_num','line_num'))
-        lines.setdefault(key,[]).append((row['text'],score,x,y,x+w,y+h))
+        order=tuple(int(v) for v in (*key,row['word_num']))
+        if min(order)<1 or order[0]!=1 or (key in lines and key!=next(reversed(lines))):
+            raise ValueError('review OCR order')
+        lines.setdefault(key,[]).append((row['text'],score,x,y,x+w,y+h,order))
     bounds=[list(r*fitz.Matrix(zoom,zoom)) for r in regions]
     if pagination:
         return digest,list(lines.values()),dict(panels=bounds,mixed=True,pagination=pagination)
@@ -154,22 +159,76 @@ def read_page(page):
     return digest,list(lines.values())
 
 
+def pixel_box(words):
+    return [fn(w[i] for w in words) for i,fn in enumerate([min,min,max,max],2)]
+
+
+def transcript(lines,value):
+    """Match once across complete lines. Never repair spelling or hyphenation."""
+    labels=[' '.join(w[0] for w in line) for line in lines]
+    matches=[]
+    for start,label in enumerate(labels):
+        if not label or not value.startswith(label):
+            continue
+        remaining=value
+        for i in range(start,len(lines)):
+            if labels[i]==remaining:
+                matches.append((start,i+1))
+                break
+            if not remaining.startswith(labels[i]+' '):
+                break
+            remaining=remaining[len(labels[i])+1:]
+    (start,end),=matches
+    if end-start>4:
+        raise ValueError('review long passage')
+    selected=lines[start:end]
+    words=[w for line in selected for w in line]
+    if not all(85<=w[1]<=100 for w in words):
+        raise ValueError('review transcription')
+    # The TSV paragraph must be complete, even when only its first
+    # line was requested. Legacy single-line test locators have no IDs.
+    if len(words[0])==6 and len(selected)==1:
+        return words,{}
+    paragraph=words[0][6][:3]
+    if [i for i,line in enumerate(lines) if line[0][6][:3]==paragraph]!=list(range(start,end)):
+        raise ValueError('review complete paragraph')
+    for n,line in enumerate(selected,1):
+        if any(w[6]!=(*paragraph,n,j) for j,w in enumerate(line,1)):
+            raise ValueError('review reading order')
+    if len(selected)==1:
+        return words,{}
+    boxes=list(map(pixel_box,selected))
+    for line,(x,y,right,bottom) in zip(selected,boxes):
+        height=bottom-y
+        if any(b[2]<a[4] or b[2]-a[4]>2*height or max(a[3],b[3])>=min(a[5],b[5])
+               for a,b in zip(line,line[1:])):
+            raise ValueError('review columns')
+    for a,b in zip(boxes,boxes[1:]):
+        unit=min(a[3]-a[1],b[3]-b[1])
+        if not (0<b[1]-a[3]<=unit and abs(a[0]-b[0])<=unit and max(a[0],b[0])<min(a[2],b[2])):
+            raise ValueError('review line wrap')
+    extent=fitz.Rect(pixel_box(words))
+    if any(extent.intersects(fitz.Rect(pixel_box(line))) for i,line in enumerate(lines) if not start<=i<end):
+        raise ValueError('review intervening text')
+    # Bind neighboring OCR and line breaks without emitting private text.
+    context=json.dumps([[w[:1]+w[2:] for w in line] for line in lines],separators=(',',':'))
+    return words,dict(lineBoxes=boxes,contextHash=sha256(context.encode()).hexdigest(),
+                      wrappedTextConfirmed=False,qualifiersConfirmed=False)
+
+
 def locate(result,excerpt):
     digest,lines,*regions=result
     value=' '.join(excerpt.split())
     if not 16<=len(value)<=1000:
         raise ValueError('review transcription')
-    words,=[line for line in lines if ' '.join(w[0] for w in line)==value]
-    if min(w[1] for w in words)<85:
-        raise ValueError('review transcription')
-    box=[fn(w[i] for w in words) for i,fn in enumerate([min,min,max,max],2)]
-    extra={}
+    words,extra=transcript(lines,value)
+    box=pixel_box(words)
     if regions:
         bounds,=regions
         if isinstance(bounds,dict):
             panels=bounds['panels']
             index,=[i for i,r in enumerate(panels) if fitz.Rect(r).contains(fitz.Rect(box))]
-            extra=dict(imageBox=panels[index])
+            extra.update(imageBox=panels[index])
             if len(panels)>1:
                 extra.update(panel=index+1,panelBoxes=panels,allPanelsConfirmed=False)
             if 'pagination' in bounds:
@@ -179,7 +238,7 @@ def locate(result,excerpt):
         else:
             if not fitz.Rect(bounds).contains(fitz.Rect(box)):
                 raise ValueError('check image citation')
-            extra=dict(imageBox=bounds,adjacentTextConfirmed=False)
+            extra.update(imageBox=bounds,adjacentTextConfirmed=False)
     return dict(**extra,renderHash=digest,pixelBox=box,excerptHash=sha256(value.encode()).hexdigest(),
                 visualConfirmed=False,transcriptionConfirmed=False)
 
@@ -187,6 +246,8 @@ def locate(result,excerpt):
 def confirmed(result,excerpt,scan):
     try:
         expected=locate(result,excerpt)
+        if 'wrappedTextConfirmed' in expected:
+            expected.update(wrappedTextConfirmed=True,qualifiersConfirmed=True)
         if 'printedCounterConfirmed' in expected:
             expected['printedCounterConfirmed']=True
         if 'allPanelsConfirmed' in expected:
@@ -195,7 +256,7 @@ def confirmed(result,excerpt,scan):
             expected['adjacentTextConfirmed']=True
         expected.update(visualConfirmed=True,transcriptionConfirmed=True)
         return json.dumps(expected,sort_keys=True)==json.dumps(scan,sort_keys=True)
-    except (TypeError,ValueError,AttributeError):
+    except (TypeError,ValueError,AttributeError,IndexError):
         return False
 
 
@@ -209,7 +270,10 @@ if __name__=='__main__':
             n=int(sys.argv[2])
             if not doc.is_pdf or doc.is_repaired or doc.needs_pass or not 1<=n<=len(doc)<=1000:
                 raise ValueError()
-            candidate=locate(read_page(doc[n-1]),sys.stdin.read(4096))
+            excerpt=sys.stdin.read(4097)
+            if len(excerpt)>4096:
+                raise ValueError()
+            candidate=locate(read_page(doc[n-1]),excerpt)
             if fitz.TOOLS.mupdf_warnings().strip():
                 raise ValueError()
             print(json.dumps(candidate))

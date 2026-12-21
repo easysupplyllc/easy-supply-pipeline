@@ -419,3 +419,39 @@ test('Washington boards keep undated and closed notices separate and reject exch
   assert.throws(()=>parseBoard(first,html.replace('Page County, VA',other.name)))
  }
 })
+test('Minnesota county sources separate current, undated and historical posting evidence',()=>{
+ const [s,c]=['27141','27017'].map(id=>additions.boards.find(b=>b.fips===id))
+ const rows=additions.seed[s.key].rows
+ assert.deepEqual(rows.map(r=>[r[3],r[8]]),[['',''],['2027-01-06','12:00 PM']])
+ assert.equal(c.archiveProof.id,'104')
+ assert.deepEqual(additions.seed[c.key].rows,[])
+ assert.throws(()=>onboard([{...input,url:s.url}],[],new Map()),/unsupported portal/)
+ for(const b of [s,c]){
+  assert.throws(()=>parseBoard(b,html))
+  const sample=html.replace('Page County, VA',b.name)+openFilter
+  assert.equal(parseBoard(b,sample).read,1)
+ }
+})
+test('explicit platform referrals hold the entire Civic snapshot without following links',async()=>{
+ const {refresh,combine}=await import('../src/network.js')
+ const b=additions.boards.find(b=>b.fips==='27141')
+ const card=title=>html.replace('Page County, VA',b.name).replace('Interior painting',title)
+ const valid=card('Paper towels').replace('bidID=7','bidID=8')
+ const old=await refresh(b,null,'2026-12-21T03:47:00.000Z',async()=>new Response(valid))
+ assert.equal(old.read,1)
+ for(const title of ['For Example County, all solicitations are available on Public Purchase',
+  'Purchasing Division has moved  to <b>Public Purchase</b>', 'All future bids will be posted only through BidNet Direct']){
+  const notice=card(title)
+  assert.throws(()=>onboard([{...b,verifiedCounty:true,bytes:Buffer.from(notice)}],[],new Map()),/successor portal/)
+  let calls=0,logged=false
+  const at='2026-12-21T11:47:00.000Z'
+  const held=await refresh(b,old,at,async()=>{calls++;return new Response(valid+notice+notice)},()=>{logged=true})
+  assert.equal(calls,1)
+  assert.equal(logged,false)
+  assert.equal(held.failure,'successor portal')
+  assert.equal(held.checked,old.checked)
+  assert.deepEqual(held.items,old.items)
+  assert.equal(combine([{...b,...held}],Date.parse(at))[0].health.condition,'moved')
+ }
+ assert.equal(parseBoard(b,card('Submit bids through Public Purchase')+'County has moved to Bonfire').read,1)
+})
