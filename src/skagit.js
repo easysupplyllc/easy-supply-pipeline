@@ -27,6 +27,7 @@ export function skagit(b,html,add,at,day){
  const rows=[...body.matchAll(row)]
  check(body.startsWith(header)&&rows.length&&rows.length<=150&&body.replace(row,'')===header)
  const seen=new Set(),active=[]
+ let latest=''
  for(const [,path,label,start,end,results] of rows){
   const posted=day(start),due=day(end)
   check(posted&&due&&posted<=due&&/^\d{1,2}\/\d{1,2}\/(?:20)?\d\d$/.test(start)&&
@@ -39,6 +40,7 @@ export function skagit(b,html,add,at,day){
   const slug=path.slice(prefix.length,-1)
   check(path===prefix+slug+'/'&&/^[a-z0-9-]{1,300}$/.test(slug)&&!seen.has(path))
   seen.add(path)
+  if(posted<=today&&due>latest)latest=due
   if(due<today||posted>today)continue
   const title=label.replace(/&amp;/g,'&').replace(/&#39;/g,"'").trim()
   check(!results&&title&&title.length<=135&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|cancel|withdraw|postpon|rescinded|\b(?:closed|award|RFI|NOFA)\b|&(?:#\w+|\w+);/i.test(title))
@@ -46,6 +48,6 @@ export function skagit(b,html,add,at,day){
   check(id.length<=145&&!active.some(a=>a[0]===id))
   active.push([id,title,due,path,b.name,posted,'Listed close '+due])
  }
- check(seen.size)
+ check(seen.size&&(active.length||Date.parse(today)-Date.parse(latest)<=90*86400000))
  for(const args of active)add(...args)
 }

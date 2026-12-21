@@ -20,6 +20,8 @@ const page='<title>Requests for Proposals | Skagit County</title><link rel="cano
 const at='2026-12-22T07:59:00Z'
 test('Skagit monitors the direct RFP table, excluding grants and past results, with no inferred clock',()=>{
  verifyRotation(slots)
+ assert.equal(parseBoard(b,page,true,null,'2027-01-10T12:00:00Z').read,0)
+ assert.throws(()=>parseBoard(b,page,true,null,'2027-05-10T12:00:00Z'),/layout/)
  assert.deepEqual(countyFeeds.get('53057'),[b.key])
  assert.equal(boardSeed[b.key].rows.length,2)
  assert.ok(boardSeed[b.key].rows.every(r=>r[4].startsWith(b.url)&&r[7]&&!r[8]))

@@ -1,3 +1,4 @@
+import {clarkCode} from './clark-wa.js'
 import {skagitCode} from './skagit.js'
 import {sbCode} from './sbcounty.js'
 import {miamiCode} from './miami.js'
@@ -37,6 +38,7 @@ for(const [state,rows] of Object.entries(counties)){
 }
 export function countyCode(b){
  if(b.key==='county06071'||b.format==='sbcounty')return sbCode(b)
+ if(b.key==='county53011'||b.format==='clarkRfp')return clarkCode(b)
  if(b.key==='county53057'||b.format==='skagit')return skagitCode(b)
  if(b.key==='county39109'||b.format==='miami')return miamiCode(b)
  if(b.key==='county08117'||b.format==='summit')return summitCode(b)
