@@ -1,6 +1,6 @@
 {
-  "version": 148,
-  "asOf": "Dec 21, 2026 · 1:01 am ET",
+  "version": 149,
+  "asOf": "Dec 21, 2026 · 1:10 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -6857,6 +6857,163 @@
           "sha256": "7e9e53e1246e8a49099f4ab344266aaad23b72dadf2d0cb7ea98f29a810c1da0",
           "revision": "2026-12-21-R01",
           "pages": 2,
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-079": {
+      "agency": "Luzerne County, Pennsylvania",
+      "code": "12072026BLCCF2",
+      "name": "Bedding Items",
+      "due": "2026-12-29T10:30:00-05:00",
+      "local": "Dec 29, 2026 · 10:30 am ET; samples due 4:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": false,
+      "route": "Sealed physical delivery only: one original and one copy must be received at Penn Place, Suite 223A. One separately labeled exact sample for every offered line must reach the same Purchasing office by 4:00 pm ET.",
+      "detail": "Four correctional bedding lines for a one-year term: flat sheets, thermal blankets, vinyl-cover pillows and pillowcases. Quantities are estimates with no minimum; frequent controlled-facility deliveries are required.",
+      "action": "Matching R01 decision brief and neutral supplier RFQ are delivered. Choose Produce or Pass only after all four exact samples, products, local service, permitted partner structure and all-in economics are reconciled.",
+      "owner": "",
+      "basis": "No guaranteed value. Official 2024 line bids applied to current estimated quantities span about $7,070 to $13,921.13. Official 2025 total bids span $20,304 to $23,720, but that tab does not establish comparable quantities or an award.",
+      "check": "Confirm exact construction for all four lines, one sample per line, no-minimum twice-weekly delivery, cleared personnel, sally-port unloading, five-day recovery, references/resume, partner approval, performance bond, insurance and complete sealed forms.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-21-R01",
+      "next": "2026-12-22",
+      "milestone": "Internal · supplier evidence and quote Dec 22 at noon ET; reconciliation Dec 22 at 5:00 pm ET; human Produce/Pass Dec 23 at noon ET; internal receipt target Dec 28; official bid close Dec 29 at 10:30 am ET and samples at 4:00 pm ET",
+      "comparison": "Correctional bedding and institutional textile supplies",
+      "links": [
+        {
+          "name": "Official listing",
+          "url": "https://www.luzernecounty.org/bids.aspx?bidID=1118"
+        },
+        {
+          "name": "Official current solicitation packet",
+          "url": "https://www.luzernecounty.org/DocumentCenter/View/49582"
+        },
+        {
+          "name": "Official 2024 prior-cycle bid tabulation",
+          "url": "https://www.luzernecounty.org/DocumentCenter/View/41262/BID-TAB--BEDDING--REF-09252024BLCCF1"
+        },
+        {
+          "name": "Official 2025 prior-cycle bid tabulation",
+          "url": "https://www.luzernecounty.org/DocumentCenter/View/46173/Bid-Tab--Bedding--Ref-10062025LCCF1"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-079/ES-079-Luzerne-12072026BLCCF2-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-079/ES-079-Correctional-Bedding-Neutral-Supplier-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official solicitation packet",
+          "url": "/files/ES-079/12072026BLCCF2-Bedding-Original-R01.pdf"
+        },
+        {
+          "name": "Official 2024 prior-cycle bid tabulation",
+          "url": "/files/ES-079/09252024BLCCF1-Bedding-Bid-Tab-Original-R01.pdf"
+        },
+        {
+          "name": "Official 2025 prior-cycle bid tabulation",
+          "url": "/files/ES-079/10062025LCCF1-Bedding-Bid-Tab-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "1",
+          "1,500 EA brown flat sheets; 65/35 polyester/cotton; 66 × 104 in; single-needle locking stitch; heavy cotton-wrapped polyester thread; 1/2 in double-turned hems; no color substitution"
+        ],
+        [
+          "2",
+          "300 EA blue snag-free thermal blankets; 100% cotton; woven strong-block pattern; nonallergenic; 74 × 108 in; 3.5 lb; no color substitution"
+        ],
+        [
+          "3",
+          "150 EA green vinyl-cover pillows; 100% virgin garneted polyester core; antifungal, antibacterial and flame resistant; breathable multilayer vinyl/nylon laminate; 18 oz fill; 20 × 26 in; no color substitution"
+        ],
+        [
+          "4",
+          "250 EA brown pillowcases; cotton/polyester blend; T-130; standard-pillow fit; 1 in hem; no color substitution"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 20 current packet pages and the complete public source set; visually inspected all pages, checkboxes, forms and both official prior-cycle tabs",
+          "done": true
+        },
+        {
+          "label": "Supplier · return exact products, data sheets, certifications, case packs, samples, landed quotes, service support and deviations for all four lines",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile exact construction, samples, public comparisons, delivery/service costs, insurance/bond/payment and margin tests",
+          "done": false
+        },
+        {
+          "label": "Michael · choose Produce or Pass; confirm partner/subletting structure, references, resume, facts, price, signer/notary, bond and insurance plan",
+          "done": false
+        },
+        {
+          "label": "Human · if Produce, dispatch labeled samples and sealed original plus copy; retain separate bid and sample delivery receipts",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No bid security, set-aside, local-office, domestic-origin, minimum entity-age or explicit minimum-years threshold appears. Exact samples for all lines, two current references, a government-supply resume, postaward performance bond above $10,000, insurance, notarization and complete forms are required.",
+        "terms": "One-year anticipated term Jan 1-Dec 31, 2027; estimated quantities with no minimum; award may go to one or more responders and is controlled by service and price; no mileage or fuel surcharge; card payment without surcharge.",
+        "delivery": "At least twice weekly with possible extra and Saturday drops, no minimum delivery amount, arrival before 11:00 am, background-checked personnel, inside unloading through a 35-foot sally port and five-day shortage recovery.",
+        "value": "No guaranteed value. Official 2024 line bids scaled to current quantities span about $7,070-$13,921.13. Official 2025 total bids span $20,304-$23,720, but quantities were not confirmed comparable. Tabs are bid responses, not award records.",
+        "volume": "Four estimated lines: 1,500 flat sheets, 300 thermal blankets, 150 vinyl-cover pillows and 250 pillowcases. No minimum purchase.",
+        "evidence": "Current 20-page packet fully text-read and visually inspected; current SHA-256 01a45f6ceae59df528ed41c119a1bcd3f8b0bb640e65a54c086c1978c521c3fd. Official 2024 and 2025 bid tabs each reviewed and visually inspected. Official listing showed Open, one related document and no separate addendum on Dec 21, 2026 ET."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-079/ES-079-Luzerne-12072026BLCCF2-Decision-R01.pdf",
+          "size": 10214,
+          "sha256": "681364e500761e9886205c8962deba54821d3cb8731420beb1214991e9a89667",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-079/ES-079-Correctional-Bedding-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 4500,
+          "sha256": "39186574d0f799f16ac2587b4b3b74e6ec228c0578b061198d142304d9784882",
+          "revision": "2026-12-21-R01",
+          "pages": 1
+        },
+        {
+          "name": "Official solicitation packet",
+          "path": "/files/ES-079/12072026BLCCF2-Bedding-Original-R01.pdf",
+          "size": 350407,
+          "sha256": "01a45f6ceae59df528ed41c119a1bcd3f8b0bb640e65a54c086c1978c521c3fd",
+          "revision": "2026-12-21-R01",
+          "pages": 20,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official 2024 prior-cycle bid tabulation",
+          "path": "/files/ES-079/09252024BLCCF1-Bedding-Bid-Tab-Original-R01.pdf",
+          "size": 77446,
+          "sha256": "a7d7f3855fda3f919c4662111170239db8aeae512ac184fb70759bd37547b83e",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official 2025 prior-cycle bid tabulation",
+          "path": "/files/ES-079/10062025LCCF1-Bedding-Bid-Tab-Original-R01.pdf",
+          "size": 68164,
+          "sha256": "2d2f093ed98329e9350ea328a4a586e8bfec41519739ea669a28d384a6a83e22",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
           "sourceCopy": true
         }
       ]
