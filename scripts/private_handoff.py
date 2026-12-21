@@ -42,20 +42,32 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         start,end=map(capabilities.instant,(m['from'],m['until']))
         authorize()
         require(type(staged) is bytes and 0<len(staged)<=12000000)
-        require(set(request)=={'capabilities','mapping'})
-        q=request['capabilities']['clauses']
+        batch=type(request) is list
+        inputs=request if batch else [request]
+        require(not batch or 2<=len(inputs)<=12)
+        require(all(set(item)=={'capabilities','mapping'} for item in inputs))
+        rows=[item['capabilities']['clauses'] for item in inputs]
+        q=rows[0]
+        # One independently pinned scope for the entire ordered selection.
+        # A single-line grant or a set of previously pinned drafts cannot
+        # authorize a different selection, even for the same recipient.
+        if batch:
+            scope=dict(purpose='private workbook review v2',lines=[row['line'] for row in rows])
+        else:
+            scope=dict(purpose='private workbook review v1',line=q['line'])
         require(q['event']==event and end<=capabilities.instant(q['response']['utc']))
         # Include every reviewed binding, grant lineage via evidenceDigest,
         # field coordinate, and the bytes themselves. No external identifiers
         # or sensitive file contents are passed to the pin provider.
-        require(m==dict(purpose='private workbook review v1',event=event,recipient=recipient,
-                        revision=q['revision'],line=q['line'],path=q['path'],
+        require(m==dict(scope,event=event,recipient=recipient,
+                        revision=q['revision'],path=q['path'],
                         requestHash=digest(request),receiptHash=digest(receipt),
                         workbookHash=sha256(staged).hexdigest(),until=m['until'],**{'from':m['from']}))
         checked=compare_staged(folder,store,request,receipt,staged,now)
         require(checked['matched'] is True and checked['release'] is False and not checked['blockers'])
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         authorize()
+        require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         result.update(matched=True,filled=checked['filled'])
     except Exception:
         result['blockers'].append('renew independent private handoff')

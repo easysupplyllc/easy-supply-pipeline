@@ -1,6 +1,7 @@
 """Private, in-memory draft of reviewed literal SKU and manufacturer cells.
 
 prepare(folder, store, request) returns (redacted exceptions, optional XLSX bytes).
+A list of 2–12 independently reviewed versioned lines targets one table.
 See test_draft_cells for the intentionally narrow input contract. Bind to a
 fresh capabilities review and an independently reviewed map of empty unlocked
 cells in a single-sheet form. No free-form values, prices, signature fields,
@@ -10,6 +11,7 @@ from hashlib import sha256
 from io import BytesIO
 import json
 import re
+import stat
 import warnings
 from xml.etree.ElementTree import fromstring
 from xml.sax.saxutils import escape
@@ -67,6 +69,10 @@ def table_labels(sheet,cells,mapping):
 
 
 def patch(data,mapping,entities):
+    return _patch(data,[(mapping,entities)])
+
+
+def _patch(data,lines):
     with ZipFile(BytesIO(data)) as src:
         names=src.namelist()
         require(len(set(names))==len(names) and set(names)<=PARTS)
@@ -105,33 +111,35 @@ def patch(data,mapping,entities):
         warnings.simplefilter('error')
         book=openpyxl.load_workbook(BytesIO(data),keep_links=False)
     sheet=book.active
-    require(book.sheetnames==[mapping['sheet']] and sheet.sheet_state=='visible' and
+    require(book.sheetnames==[lines[0][0]['sheet']] and sheet.sheet_state=='visible' and
             not sheet.sheet_format.zeroHeight and not sheet.protection.sheet and
             not any(d.hidden or d.width==0 for d in sheet.column_dimensions.values()) and
             not any(d.hidden or d.height==0 for d in sheet.row_dimensions.values()) and
             not book.security.lockStructure and book.calculation.calcMode!='manual' and
             book.calculation.fullCalcOnLoad is True)
-    headers=table_labels(sheet,cells,mapping)
     targets={}
-    for entry in mapping['fields']:
-        role,ref=entry['role'],entry['cell']
-        require((headers is not None or set(entry)=={'role','cell','label'}) and ref in cells and ref not in targets)
-        value=entities[role]
-        require(role in LABELS and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 &.,()/#_-]{0,99}',value)
-                and value==value.strip() and not re.search(r'_x[0-9A-Fa-f]{4}_',value))
-        cell=sheet[ref]
-        require(cell.column>1 and cell.column<=16384 and cell.value is None and
-                cell.protection.locked is False and cell.number_format in ("General","@"))
-        label=sheet[headers[ref]] if headers is not None else cell.offset(column=-1)
-        require(label.data_type=='s' and label.value==entry['label'] and label.value in LABELS[role])
-        node=cells[ref]
-        require(len(node)==0 and not node.text and node.get('t')=='n')
-        pattern=rb'<c r="'+ref.encode()+rb'" s="([1-9][0-9]{0,5})" t="n"(?:/>|></c>)'
-        match,=re.finditer(pattern,raw)
-        require(match[1].decode()==node.get('s'))
-        replacement=b'<c r="'+ref.encode()+b'" s="'+match[1]+b'" t="inlineStr"><is><t>'+escape(value).encode()+b'</t></is></c>'
-        raw=raw[:match.start()]+replacement+raw[match.end():]
-        targets[ref]=value
+    for mapping,entities in lines:
+        headers=table_labels(sheet,cells,mapping)
+        require(len(lines)==1 or headers is not None)
+        for entry in mapping['fields']:
+            role,ref=entry['role'],entry['cell']
+            require((headers is not None or set(entry)=={'role','cell','label'}) and ref in cells and ref not in targets)
+            value=entities[role]
+            require(role in LABELS and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 &.,()/#_-]{0,99}',value)
+                    and value==value.strip() and not re.search(r'_x[0-9A-Fa-f]{4}_',value))
+            cell=sheet[ref]
+            require(cell.column>1 and cell.column<=16384 and cell.value is None and
+                    cell.protection.locked is False and cell.number_format in ("General","@"))
+            label=sheet[headers[ref]] if headers is not None else cell.offset(column=-1)
+            require(label.data_type=='s' and label.value==entry['label'] and label.value in LABELS[role])
+            node=cells[ref]
+            require(len(node)==0 and not node.text and node.get('t')=='n')
+            pattern=rb'<c r="'+ref.encode()+rb'" s="([1-9][0-9]{0,5})" t="n"(?:/>|></c>)'
+            match,=re.finditer(pattern,raw)
+            require(match[1].decode()==node.get('s'))
+            replacement=b'<c r="'+ref.encode()+b'" s="'+match[1]+b'" t="inlineStr"><is><t>'+escape(value).encode()+b'</t></is></c>'
+            raw=raw[:match.start()]+replacement+raw[match.end():]
+            targets[ref]=value
     require(0<len(targets)<=100)
     parts[SHEET]=raw
     out=BytesIO()
@@ -152,23 +160,48 @@ def prepare(folder,store,request,now=None):
     report=dict(reviewRequired=True,release=False,blockers=[],filled=0)
     reason='refresh private evidence'
     try:
-        proof=request['capabilities']
-        review=capabilities.check(folder,store,proof,now)
-        require(not review['blockers'])
-        q=proof['clauses']
-        m=request['mapping']
-        reason='review field mapping'
-        require(set(m)=={'event','revision','line','source','sha256','sheet','fields','verified','evidenceDigest'})
-        require(m['verified'] is True and m['evidenceDigest']==review['digest'] and
-                all(m[k]==q[k] for k in ('event','revision','line')) and
-                isinstance(m['fields'],list) and 0<len(m['fields'])<=100)
-        # Only approved values already bound to party proofs are eligible.
-        supported={r['scope'] for r in q['clauses'] if r['status']=='supported'}
-        for i,field in enumerate(m['fields']):
-            if field.get('role') not in LABELS or field['role'] not in supported:
-                report['blockers'].append('manual field '+str(i+1))
-        if report['blockers']:
-            return report,None
+        batch=type(request) is list
+        requests=request if batch else [request]
+        require(not batch or 2<=len(requests)<=12)
+        # Bind all lines to one unchanged private store. A versioned SKU
+        # requires explicit line, clause, role and revision grants.
+        if batch:
+            require(stat.S_ISDIR(store.lstat().st_mode))
+            selection=json.dumps(requests,sort_keys=True,allow_nan=False)
+            baseline=capabilities.read(store/'records.json')
+        lines=[]
+        checks=[]
+        seen=set()
+        for item in requests:
+            reason='refresh private evidence'
+            proof=item['capabilities']
+            if batch:
+                require(set(item)=={'capabilities','mapping'} and 'skuRevision' in proof)
+            review=capabilities.check(folder,store,proof,now)
+            require(not review['blockers'])
+            q=proof['clauses']
+            m=item['mapping']
+            reason='review field mapping'
+            require(set(m)=={'event','revision','line','source','sha256','sheet','fields','verified','evidenceDigest'})
+            require(m['verified'] is True and m['evidenceDigest']==review['digest'] and
+                    all(m[k]==q[k] for k in ('event','revision','line')) and
+                    isinstance(m['fields'],list) and 0<len(m['fields'])<=100)
+            # Only approved values already bound to party proofs are eligible.
+            supported={r['scope'] for r in q['clauses'] if r['status']=='supported'}
+            for i,field in enumerate(m['fields']):
+                if field.get('role') not in LABELS or field['role'] not in supported:
+                    report['blockers'].append('manual field '+str(i+1))
+            if report['blockers']:
+                return report,None
+            if batch:
+                scope=(m['event'],m['revision'],m['source'],m['sha256'],m['sheet'],
+                       q['path'],q['entities']['bidder'],q['entities']['partner'],q['response'],q['reviewedSources'])
+                if not lines:
+                    first=scope
+                require(scope==first and m['line'] not in seen and len(m['fields'])==2)
+                seen.add(m['line'])
+            checks.append((proof,review))
+            lines.append((m,q['entities']))
         reason='verify controlling workbook'
         issuer=json.loads(capabilities.read(folder/'issuer.json'))
         ref,=[r for r in issuer['references'] if r['id']==m['source']]
@@ -179,11 +212,17 @@ def prepare(folder,store,request,now=None):
         data=capabilities.read(folder/(h+'.xlsx'))
         require(sha256(data).hexdigest()==h)
         reason='verify workbook layout and literal values'
-        draft=patch(data,m,q['entities'])
+        draft=_patch(data,lines)
         reason='renew review after change'
-        require(capabilities.check(folder,store,proof,now)==review)
-        report.update(filled=len(m['fields']),draftHash=sha256(draft).hexdigest(),
-                      mappingHash=sha256(json.dumps(m,sort_keys=True,allow_nan=False).encode()).hexdigest())
+        for proof,review in checks:
+            require(capabilities.check(folder,store,proof,now)==review)
+        if batch:
+            require(selection==json.dumps(requests,sort_keys=True,allow_nan=False) and
+                    capabilities.read(store/'records.json')==baseline and
+                    capabilities.read(folder/(h+'.xlsx'))==data)
+        mapping=[entry[0] for entry in lines] if batch else m
+        report.update(filled=sum(len(entry[0]['fields']) for entry in lines),draftHash=sha256(draft).hexdigest(),
+                      mappingHash=sha256(json.dumps(mapping,sort_keys=True,allow_nan=False).encode()).hexdigest())
         return report,draft
     except Exception:
         report['blockers'].append(reason)
@@ -207,7 +246,12 @@ def compare_staged(folder,store,request,receipt,staged,now=None):
                 set(receipt)=={'reviewRequired','release','blockers','filled','draftHash','mappingHash'})
         require(sha256(staged).hexdigest()==receipt['draftHash'])
         reason='renew field review'
-        mapping=sha256(json.dumps(request['mapping'],sort_keys=True,allow_nan=False).encode()).hexdigest()
+        if type(request) is list:
+            require(2<=len(request)<=12)
+            maps=[r['mapping'] for r in request]
+        else:
+            maps=request['mapping']
+        mapping=sha256(json.dumps(maps,sort_keys=True,allow_nan=False).encode()).hexdigest()
         require(mapping==receipt['mappingHash'])
         reason='recheck private sources'
         current,expected=prepare(folder,store,request,now)
