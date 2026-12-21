@@ -1,0 +1,34 @@
+[
+ {
+  "id": "ES-078",
+  "path": "/files/ES-078/ES-078-Campbell-27-008-Decision-R01.pdf",
+  "revision": "2026-12-21-R01",
+  "sha256": "a368104b2c6b6ea88bd2b359b664180558de13f905c66b0937e692ef14f8b429",
+  "declared": 32340,
+  "size": 7382
+ },
+ {
+  "id": "ES-078",
+  "path": "/files/ES-078/ES-078-Exact-Towel-Tissue-Neutral-Supplier-RFQ-R01.pdf",
+  "revision": "2026-12-21-R01",
+  "sha256": "9d14216f7058b3549448f5bac81f45d096f77b91a4d503ad4bf5111f9076d00d",
+  "declared": 30203,
+  "size": 5245
+ },
+ {
+  "id": "ES-078",
+  "path": "/files/ES-078/27-008-Bid-Invitation-Original-R01.pdf",
+  "revision": "2026-12-21-R01",
+  "sha256": "7ddf58f08369c791fb722c3063dfdb9ce45a76b3bdfbec591da1c484d818d6c1",
+  "declared": 93136,
+  "size": 139614
+ },
+ {
+  "id": "ES-078",
+  "path": "/files/ES-078/27-008-Public-QA-Original-R01.pdf",
+  "revision": "2026-12-21-R01",
+  "sha256": "7e9e53e1246e8a49099f4ab344266aaad23b72dadf2d0cb7ea98f29a810c1da0",
+  "declared": 36741,
+  "size": 84691
+ }
+]
