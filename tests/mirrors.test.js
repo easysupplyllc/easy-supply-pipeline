@@ -197,7 +197,24 @@ test('Montgomery date discrepancies retain both index links and the county listi
  const receipts={[j.key]:'2026-12-22T00:00:00Z'}
  assert.equal((await run([b,a],[issuer],'updated',receipts)).total,0)
  assert.equal((await run([a,{...b,rev:'changed'}],[issuer],'updated',receipts)).total,1)
- assert.equal((await run([a,b],[issuer],'failed')).total,3)
+ const failed=await run([a,b],[issuer],'failed',receipts)
+ assert.equal(failed.total,3)
+ assert.equal(new Set(failed.jobs.map(x=>x.key)).size,3)
+ for(const x of failed.jobs){
+  assert.equal(x.type,'verify date')
+  assert.equal(x.due,null)
+  assert.match(x.note,/unavailable/)
+  assert.deepEqual(x.deadlineChecks,j.deadlineChecks)
+  assert.notEqual(x.key,j.key)
+ }
+ const one={[failed.jobs[0].key]:'2026-12-22T00:00:00Z'}
+ const rest=await run([b,a],[issuer],'failed',one)
+ assert.deepEqual(rest.jobs.map(x=>x.key).sort(),failed.jobs.slice(1).map(x=>x.key).sort())
+ assert.equal((await run([a,{...b,rev:'changed'}],[issuer],'failed',one)).total,3)
+ assert.deepEqual((await run([a,b],[issuer],'updated',one)).jobs,[j])
+ const unrelated=await run([a,{...b,label:b.label.replace('Lot 1','Lot 2')}],[issuer],'failed')
+ assert.equal(unrelated.total,3)
+ assert.ok(unrelated.jobs.every(x=>!x.deadlineChecks))
  assert.equal((await run([a,b],[issuer,{...issuer,buyer:'Other Department'}])).total,4)
  for(const patch of [{label:a.label.replace('Lot 1','Lot 2')},{label:'Canceled '+b.label},
   {buyer:'Ohio · verify issuer',state:'OH'},{href:'https://other.example.org'}])

@@ -90,7 +90,7 @@ export async function reviewVersions(jobs,sources,fingerprint){
  // Require one active official record and two independent index links
  // with the exact full title, one corroborating the county's date. Keep
  // both dates unresolved. Never infer an extension from the newer link.
- const md=current('mdopen')
+ const md=current('mdopen')||sources.find(s=>s.key==='mdopen'&&s.status==='failed')
  const endpoint=additions.find(x=>x.key==='mdopen').url
  if(md)for(const target of jobs){
   if(target.feed!=='mdopen'||target.type!=='screen'||target.project||!target.due||
@@ -109,7 +109,22 @@ export async function reviewVersions(jobs,sources,fingerprint){
      /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(j.href))||
      peers[0].href===peers[1].href||peers[0].due===peers[1].due||!peers.some(j=>j.due===target.due))continue
   const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href))]
-  target.deadlineChecks=checks.map(({feed,href,due,indexEvidence})=>({feed,href,due,indexEvidence}))
+  const evidence=checks.map(({feed,href,due,indexEvidence})=>({feed,href,due,indexEvidence}))
+  if(md.status==='failed'){
+   // Retained data cannot justify merging jobs, but an outage does
+   // not resolve a date conflict. Bind each review to its own source
+   // as well as all conflicting evidence. A receipt covers only one.
+   const keys=checks.map(j=>j.key)
+   for(const job of checks){
+    job.key=await fingerprint(['unavailable county date conflict',job.key,keys])
+    job.deadlineChecks=evidence
+    job.type='verify date'
+    job.due=null
+    job.note='County feed unavailable. Retained dates disagree. Verify the issuer deadline and amendments.'
+   }
+   continue
+  }
+  target.deadlineChecks=evidence
   target.key=await fingerprint(['county index date conflict',checks.map(j=>j.key)])
   target.type='verify date'
   target.due=null
