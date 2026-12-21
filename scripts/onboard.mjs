@@ -7,7 +7,7 @@ import counties from '../src/counties.json' with {type:'json'}
 import {placeCounty,verifyRotation} from './rotation.mjs'
 import {slots} from '../src/network.js'
 import {countyCode,countyFeeds} from '../src/jurisdictions.js'
-import {parseBoard,countyTitle} from '../src/boards.js'
+import {parseBoard,countyTitle,countedCivic} from '../src/boards.js'
 import {checkListing} from '../src/feed-health.js'
 import {register} from '../src/register.js'
 
@@ -40,12 +40,24 @@ function recentActivity(b,archive){
  checkListing(html)
  if(!countyTitle(b,html)||!html.includes('<option value="All" selected>All Bids</option>')||
     !html.includes('name="showAllBids" checked'))throw Error('Check archive scope')
+ const cards=html.split('class="bidTitle"').slice(1)
+ if(b.countedGrid){
+  const selectors=html.match(/<select\b[^>]*id="CatID"[^>]*>[^]*?<\/select>/gi)||[]
+  const toggles=html.match(/<input\b[^>]*id="showAllBids"[^>]*>/gi)||[]
+  if(selectors.length!==1||!selectors[0].includes('<option value="All" selected>All Bids</option>')||
+     selectors[0].match(/<option\b[^>]*\bselected\b/gi)?.length!==1||toggles.length!==1||
+     !toggles[0].includes('name="showAllBids" checked'))throw Error('Check archive controls')
+  countedCivic(html,cards.length,selectors[0],null,true)
+ }
  const rows=[]
- for(const x of html.split('class="bidTitle"').slice(1)){
+ for(const x of cards){
   const id=x.match(/href="bids\.aspx\?bidID=([1-9]\d*)"/i)?.[1]
   const status=x.split('class="bidStatus"')[1]
   if(!id||!status||/<span>Open<\/span>/i.test(status))throw Error('Reconcile archive')
-  const m=status.match(/<span>(?:Closed|Awarded)<\/span><br>\s*<span>(\d{1,2})\/(\d{1,2})\/(20\d\d) /)
+  // Never borrow a date from a footer or second status block.
+  const field=status.split('</div>').slice(0,b.countedGrid?2:1).join('</div>')
+  if(b.countedGrid&&(field.match(/<span>(?:Closed|Awarded|Cancelled)<\/span>/g)||[]).length!==1)throw Error('Check archive status')
+  const m=field.match(/<span>(?:Closed|Awarded)<\/span><br>\s*<span>(\d{1,2})\/(\d{1,2})\/(20\d\d) /)
   if(!m)continue
   const date=m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')
   const age=Date.parse(b.checked)-Date.parse(date)

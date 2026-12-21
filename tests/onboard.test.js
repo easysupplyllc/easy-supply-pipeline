@@ -578,3 +578,29 @@ test('GA and NC county grids bind each empty and active refresh to its own offic
   assert.equal(parseBoard(b,empty).read,0)
  }
 })
+test('Sierra County archive evidence requires a matching, complete county grid and never seeds closed work',()=>{
+ const b=additions.boards.find(b=>b.fips==='06091')
+ assert.deepEqual(countyFeeds.get(b.fips),[b.key])
+ assert.equal(b.referral,'https://www.sierracounty.ca.gov/')
+ assert.equal(b.url,b.referral+'bids.aspx')
+ assert.equal(b.archiveProof.id,'134')
+ assert.equal(b.archiveProof.date,'2026-11-02')
+ assert.deepEqual(additions.seed[b.key].rows,[])
+ const title='<title>Bid Postings • Sierra County, CA • CivicEngage</title>'
+ const form=(status,all)=>'<form id="frmCategories"><input name="Status" value="'+status+'">'+
+  '<input name="CatID" value=""><input name="showAllBids" value="'+all+'"></form>'
+ const bytes=Buffer.from(title+openFilter+emptyBanner+form('open',''))
+ const closed=title+archiveFilter.replace('</select>','<option value="17">Supplies</option></select>')+
+  '<div class="bidsHeader listHeader"><span>Supplies</span><span>1 Bid</span></div>'+
+  '<div class="listItemsRow bid"><div class="bidTitle"><span><a href="bids.aspx?bidID=31">Paper</a></span></div>'+
+  '<div class="bidStatus"><div><span id="BidStatus3117">Status:</span><br><span id="BidCloses3117">Closes:</span></div>'+
+  '<div><span>Closed</span><br> <span>12/3/2026 10:00 AM</span></div></div></div>'+form('','on')
+ const admit=s=>onboard([{...b,bytes,verifiedCounty:true,archive:Buffer.from(s)}],[],new Map())
+ assert.equal(admit(closed).boards[0].archiveProof.id,'31')
+ assert.equal(admit(closed.replace('Closed','Awarded')).boards[0].archiveProof.date,'2026-12-03')
+ for(const [from,to] of [['Closed','Open'],['Closed','Cancelled'],['1 Bid','2 Bids'],['bidID=31','bidID=32'],
+  ['BidCloses3117','BidCloses3118'],['value="17"','value="16"'],['value="on"','value=""'],
+  ['value="17"','value="17" selected'],['<span>12/3','</div><div><span>12/3']])
+  assert.throws(()=>admit(closed.replace(from,to)))
+ assert.throws(()=>parseBoard(b,closed))
+})

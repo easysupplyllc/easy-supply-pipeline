@@ -1227,6 +1227,29 @@
    "items": [],
    "referral": "https://www.lowndescounty.com/363/Bids",
    "referralHash": "9191054ef2850cfedf59f830d8903c7201c7d48a3ec6dde3789b9fc056e5289c"
+  },
+  {
+   "key": "county06091",
+   "name": "Sierra County, CA",
+   "state": "CA",
+   "url": "https://www.sierracounty.ca.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T11:37:15.320Z",
+   "fips": "06091",
+   "sourceHash": "3a86a7db6053d6afd7277526e4f49e49cb36d8d266f42db3f623ee0fb94150d4",
+   "countedGrid": true,
+   "slot": 2,
+   "shard": 2,
+   "archiveProof": {
+    "id": "134",
+    "date": "2026-11-02",
+    "sha256": "cd4d33d30a2181a1b0fde1b2bfed2f12bf19b995abe3eac87a1038adea6160f3"
+   },
+   "read": 0,
+   "items": [],
+   "referral": "https://www.sierracounty.ca.gov/",
+   "referralHash": "e9ebeb56477286d84174acc966097a4d70979c77f2cc7243df10a72280f856d8"
   }
  ],
  "seed": {
@@ -3326,6 +3349,11 @@
   },
   "county13185": {
    "checked": "2026-12-21T10:42:52.654Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county06091": {
+   "checked": "2026-12-21T11:37:15.320Z",
    "rows": [],
    "omitted": 0
   }

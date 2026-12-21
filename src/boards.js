@@ -52,11 +52,14 @@ const cityScopes=new Map([
 ])
 // Civic category totals count cards, including cross-listed notices. Verify
 // each section before deduplication so a truncated page cannot retire rows.
-function countedCivic(html,total,selector,scope){
+export function countedCivic(html,total,selector,scope,archive=false){
  const roles=[],active=new Set(),closed=new Set()
  const forms=html.match(/<form\b[^>]*id="frmCategories"[^>]*>[^]*?<\/form>/gi)||[]
- if(forms.length!==1||!forms[0].includes('name="Status" value="open"')||
-    !forms[0].includes('name="CatID" value=""')||!forms[0].includes('name="showAllBids" value=""'))throw Error('layout')
+ if(forms.length!==1)throw Error('layout')
+ for(const [key,value] of [['Status',archive?'':'open'],['CatID',''],['showAllBids',archive?'on':'']]){
+  const fields=forms[0].match(new RegExp('<input\\b[^>]*\\bname="'+key+'"[^>]*>','gi'))||[]
+  if(fields.length!==1||!fields[0].includes('name="'+key+'" value="'+value+'"'))throw Error('layout')
+ }
  const sections=html.split('class="bidsHeader listHeader"').slice(1)
  const categories=new Set(),options=new Map()
  for(const [,id,name] of selector.matchAll(/<option value="([1-9]\d*)">([^<>]+)<\/option>/g)){
@@ -76,6 +79,11 @@ function countedCivic(html,total,selector,scope){
    const status=card.match(/id="BidStatus(\d+)">Status:<\/span>\s*<br>\s*<span id="BidCloses(\d+)">Closes:<\/span>/)
    if(!id||seen.has(id)||!status||status[1]!==status[2]||status[1]!==id+options.get(header[1])||
       [...card.matchAll(/bids\.aspx\?bidID=(\d+)/gi)].some(m=>m[1]!==id))throw Error('layout')
+   if(archive){
+    const parts=card.split('class="bidStatus"')
+    if(parts.length!==2||parts[0].split('class="bidTitle"').length!==2||
+       !parts[1].includes(status[0])||!/^\s*<\/div>\s*<div>\s*<span>(?:Closed|Awarded|Cancelled)<\/span><br>/.test(parts[1].split(status[0])[1]))throw Error('layout')
+   }
    if(scope){
     const role=scope.categories[options.get(header[1])][1]
     if(role==='bid')active.add(id)
