@@ -14,7 +14,7 @@ import {countyPosts,salem,berkeley} from './county-posts.js'
 import {monroe} from './monroe.js'
 import {secondaryKey,supplement} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
-import {pageLinks} from './esbd-pages.js'
+import {esbdPage} from './esbd-pages.js'
 import {platform} from './platforms.js'
 // Fixed public procurement listings only. No contact fields or off-site redirects.
 import {classify,structured,scbo,eastern} from './markets.js'
@@ -154,7 +154,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  // at different hours. Do not store page content or tracking parameters.
  const listingKeys=b.format==='tx'?[]:null
  const rows=new Map()
- let count=0,listed
+ let count=0,listed,pageLinks
  function add(id,label,due,link,buyer,posted,rev,close,state,listing){
   const title=clean(label),code=b.format==='dallas'&&/^20\d\d-\d{3}-\d{4}$/.test(id)?id:scrub(clean(id),'')
   if(!code||!title)return
@@ -343,7 +343,9 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   }
   if(!seen.size)throw Error('layout')
  }else if(b.format==='tx'){
-  const blocks=html.split('class="esbd-result-title"').slice(1)
+  const page=esbdPage(html,Number(new URL(b.url).searchParams.get('page')||1))
+  const {blocks}=page
+  pageLinks=page.pageLinks
   listed=blocks.length
   for(const x of blocks){
    const a=x.match(/href="(\/esbd\/[^"]+)"[^>]*>([^<]*)</i),s=clean(x)
@@ -378,5 +380,5 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  }
  if(!count&&!['clarkRfp','skagit','summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
- return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed,pageLinks:pageLinks(html)}:{})}
+ return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed,pageLinks}:{})}
 }

@@ -73,15 +73,18 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  let diagnostic={page:1,stage:'request'}
  // The shard timestamp is shared by serialized pages. Track a fixed
  // duration band per actual request, without retaining exception text.
- let started=Date.now(),signal,attempts
- function request(url,headers){
+ let started=Date.now(),signal,attempts,retry
+ async function request(url,headers){
+  retry=undefined
   started=Date.now()
   signal=AbortSignal.timeout(16000)
-  return fetcher(url,{...(headers?{headers}:{}),redirect:'manual',signal})
+  const res=await fetcher(url,{...(headers?{headers}:{}),redirect:'manual',signal})
+  retry=res.headers.get('retry-after')
+  return res
  }
  try{
   const url=address(b,at)
-  const conditional=b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
+  const conditional=b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
   if(res.status===304&&conditional){
@@ -132,7 +135,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
     e.name==='AbortError'?'aborted':'unknown'
   }
   return {...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
-   attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry)}
+   attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry??retry)}
  }
 }
 export async function boardObject(req,store,env){
@@ -341,7 +344,7 @@ function texasWindow(pages,now){
  // Links on different pages are observed at different times. A highest link
  // is evidence of a navigation target only, never proof of a total or an end.
  const navigation={inspected:0,withLinks:0,highestLinked:null,beyondSample:[]}
- let measured=0,tail=null
+ let measured=0,tail=null,confirmedPages=0,identified=0
  for(let n=1;n<=end;n++){
   const b=byNumber.get(n)
   if(!b){missing.push(n);continue}
@@ -353,6 +356,7 @@ function texasWindow(pages,now){
    measured++
    if(n===end)tail={listed:b.listed,eligible:b.read,previousListed:b.previousListed??null}
   }else unmeasured.push(n)
+  if(b.pageLinks?.confirmed===n)confirmedPages++
   if(b.pageLinks){
    const linked=b.pageLinks.highest
    if(linked===null||Number.isSafeInteger(linked)&&linked>0&&linked<100000){
@@ -365,6 +369,7 @@ function texasWindow(pages,now){
    }
   }
   if(!identifiedPage(b))continue
+  identified++
   const ids=new Set(b.listingKeys.map(k=>JSON.stringify(k)))
   let repeated=0
   for(const id of ids){
@@ -374,7 +379,10 @@ function texasWindow(pages,now){
   if(repeated)overlap.push({page:n,repeated,distinct:ids.size})
  }
  const drift=missing.length||unavailable.length||unmeasured.length?{comparable:false,reason:'incomplete window'}:rotationDrift(byNumber,end)
- return {end,missing,unavailable,unmeasured,measured,tail,overlap,navigation,drift}
+ // Legacy source.read includes retained identities after an outage.
+ // Expose current evidence separately, deduplicated across healthy pages.
+ const current={confirmedPages,identifiedPages:identified,uniqueRows:known.size}
+ return {end,missing,unavailable,unmeasured,measured,current,tail,overlap,navigation,drift}
 }
 function identifiedPage(b){
  return Array.isArray(b.listingKeys)&&b.listingKeys.length===b.read&&

@@ -21,7 +21,7 @@ test('compare distinct notices, moves, persistent overlaps and tail, not unobser
  assert.equal(drift(xs).comparable,false)
 })
 test('304 rolls prior evidence forward once; missed rotations discard it',async()=>{
- const b=pages[0],prev={...data(old,['A']),etag:'"one"',downloaded:old,priorSample:data(old,['B'])}
+ const b=pages[0],prev={...data(old,['A']),pageLinks:{confirmed:Number(new URL(b.url).searchParams.get('page')||1)},etag:'"one"',downloaded:old,priorSample:data(old,['B'])}
  const same=()=>new Response(null,{status:304})
  const r=await refresh(b,prev,at,same)
  assert.deepEqual(r.priorSample.listingKeys,[['A','buyer']])

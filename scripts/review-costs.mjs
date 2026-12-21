@@ -792,7 +792,7 @@ export function reconcileExpensesLocal(folders,input,folder,now){
 // Each split return references the exact principal debit and has its own
 // unique cleared proof. No pooling, credit to selections or revenue.
 // A hold still outstanding at the cutoff cannot be treated as returned.
-function compareOutside(input,statement,pool,proof,ids){
+function compareOutside(input,statement,pool,proof,ids,changes){
  if(!exactKeys(input,['report','review']))throw Error()
  const {report:r,review:v}=input
  if(!exactKeys(r,['at','statementDigest','complete','hash','rows'])||
@@ -836,6 +836,7 @@ function compareOutside(input,statement,pool,proof,ids){
    return BigInt(p.cents)
   }
   const amount=movement(row.debit)
+  changes.set(row.debit.on,(changes.get(row.debit.on)??0n)+amount)
   let datesChanged=false
   if(row.kind==='expense'){
    if(row.disposition!=='paid'||row.return!==null)throw Error()
@@ -850,6 +851,7 @@ function compareOutside(input,statement,pool,proof,ids){
    for(const p of refunds){
     if(split&&(p.principalId!==row.debit.id||p.principalHash!==row.debit.hash))throw Error()
     const cents=movement(p,split)
+    changes.set(p.on,(changes.get(p.on)??0n)-cents)
     back+=cents
     if(p.on<row.debit.on||back>amount||(!split&&back!==amount))throw Error()
     heldCentDays-=cents*nights(p.on)
@@ -875,12 +877,11 @@ export function reconcileOutsideLocal(folders,input,folder,now){
 // the day before the next change, or through the statement cutoff inclusive.
 // Index by reviewed selection order. No raw IDs, transfer of surplus between
 // releases, assumed intraday ordering, outside cash, or recognized revenue.
-function actualExposure(statement){
+function actualExposure(statement,deltas){
  const safe=n=>{
   if(!Number.isSafeInteger(Number(n)))throw Error()
   return Number(n)
  }
- const deltas=new Map()
  let total=0n,recovered=0n,excess=0n
  const releases=statement.releases.map((r,index)=>{
   const days=new Map()
@@ -917,6 +918,34 @@ function actualExposure(statement){
  }
  return {releases,peakClosingCents:safe(peak),peakOn,exposureCentDays:safe(total),
   endingTiedCents:safe(tied),recoveredCents:safe(recovered),excessCents:safe(excess)}
+}
+
+// Combine verified changes only after both independent comparisons pass.
+// Release deltas already cap recovery at that release's own paid costs.
+// Compare daily closes with opening principal. This does not reconstruct
+// the bank balance or assume funds were available earlier in the day.
+function combinedClosing(pool,deltas,actual,outside){
+ const funds=BigInt(pool.opening.cents)
+ const dates=[...deltas.keys()].sort()
+ let tied=0n,peak=0n,area=0n,shortArea=0n,shortDays=0,peakOn=null,shortOn=null
+ for(const [i,on] of dates.entries()){
+  tied+=deltas.get(on)
+  if(tied<0n||on<pool.at.slice(0,10)||on>pool.until)throw Error()
+  const end=dates[i+1]?Date.parse(dates[i+1]):Date.parse(pool.until)+86400000
+  const days=(end-Date.parse(on))/86400000
+  area+=tied*BigInt(days)
+  if(tied>peak){peak=tied;peakOn=on}
+  if(tied>funds){
+   shortOn??=on
+   shortDays+=days
+   shortArea+=(tied-funds)*BigInt(days)
+  }
+ }
+ if(tied!==BigInt(actual.endingTiedCents)+BigInt(outside.observedEndingCents)||
+    ![peak,area,shortArea].every(x=>Number.isSafeInteger(Number(x))))throw Error()
+ return {openingCents:pool.opening.cents,peakClosingCents:Number(peak),peakOn,
+  exposureCentDays:Number(area),endingTiedCents:Number(tied),shortOn,shortDays,
+  shortfallCents:Number(peak>funds?peak-funds:0n),shortfallCentDays:Number(shortArea)}
 }
 
 function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false){
@@ -977,14 +1006,16 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
    result={...hold,status:'historical receipt comparison',through:s.through,
     clearedCents:Number(cleared),uncollectedCents:Number(unpaid),clearedLateCentDays:Number(late),
     modeledCostRecoveredCents:Number(restored),aboveModeledCostCents:Number(excess)}
+   const deltas=new Map()
    if(expenses){
     if(!Object.values(totals).every(n=>Number.isSafeInteger(Number(n))))throw Error()
-    result.actualExposure=actualExposure(s)
+    result.actualExposure=actualExposure(s,deltas)
     result.status='historical expense and receipt comparison'
     result.expenses=Object.fromEntries(Object.entries(totals).map(([k,v])=>[k,Number(v)]))
    }
    if(outside){
-    result.outside=compareOutside(input.outside,s,pool,proof,ids)
+    result.outside=compareOutside(input.outside,s,pool,proof,ids,deltas)
+    result.combinedClosing=combinedClosing(pool,deltas,result.actualExposure,result.outside)
     result.status='historical expenses, receipts and outside obligations'
    }
   })

@@ -1672,7 +1672,9 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  const withOutside=(report=actual)=>({...receipts(closed),outside:{report,
   review:{verified:true,at:now,evidence:'private separate review',digest:poolDigest(report)}}})
  const outsideAudit=(req=withOutside())=>reconcileOutsideLocal(folders,req,bank,now)
- const all={...both,status:'historical expenses, receipts and outside obligations',outside:{
+ const combinedClosing={openingCents:25200,peakClosingCents:25140,peakOn:'2027-01-30',
+  exposureCentDays:1346440,endingTiedCents:24260,shortOn:null,shortDays:0,shortfallCents:0,shortfallCentDays:0}
+ const all={...both,combinedClosing,status:'historical expenses, receipts and outside obligations',outside:{
   added:1,cancelled:1,changed:1,partialHolds:0,heldCentDays:2000,paidCents:2600,placedCents:1000,returnedCents:1000,
   heldCents:0,scheduledEndingCents:2601,observedEndingCents:2600}}
  assert.deepEqual(outsideAudit(),all)
@@ -1682,24 +1684,42 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  outstanding.rows[0].disposition='held'
  assert.deepEqual(outsideAudit(withOutside(outstanding)).outside,{...all.outside,returnedCents:0,heldCents:1000,heldCentDays:30000,
   observedEndingCents:3600})
+ // Final-day expense crosses the opening amount by 60, despite
+ // excess receipts in release zero. No unreviewed principal return.
+ assert.deepEqual(outsideAudit(withOutside(outstanding)).combinedClosing,{...combinedClosing,
+  peakClosingCents:25260,peakOn:until,exposureCentDays:1374440,endingTiedCents:25260,
+  shortOn:until,shortDays:1,shortfallCents:60,shortfallCentDays:60})
+ const overlap=structuredClone(actual)
+ overlap.rows[2].debit.on='2027-01-29'
+ // Jan 29-30, Feb 2-20. Jan 31 and Feb 1 stay below opening.
+ assert.deepEqual(outsideAudit(withOutside(overlap)).combinedClosing,{...combinedClosing,
+  peakClosingCents:27740,peakOn:'2027-01-30',exposureCentDays:1424440,
+  shortOn:'2027-01-29',shortDays:21,shortfallCents:2540,shortfallCentDays:5220})
+ overlap.rows.reverse()
+ assert.equal(outsideAudit(withOutside(overlap)).combinedClosing.shortDays,21)
  const outsideHold={reviewRequired:true,release:false,status:'verify outside evidence'}
+ const excessive=structuredClone(actual)
+ excessive.rows[2].debit.cents=Number.MAX_SAFE_INTEGER-1000
+ assert.deepEqual(outsideAudit(withOutside(excessive)),outsideHold)
  const partial=structuredClone(actual)
  const part=(id,on,cents)=>({...debit(id,on,cents),principalId:'D9',principalHash:partial.rows[0].debit.hash})
  partial.rows[0].disposition='partial'
  partial.rows[0].return=[part('RT1','2027-01-31',300),part('RT2','2027-02-01',200)]
  // 300 for one night, 200 for two, 500 for 30. All purchase and
  // receipt comparisons stay independent of the returned principal.
- const half={...all,outside:{...all.outside,partialHolds:1,heldCentDays:15700,returnedCents:500,
+ const half={...all,combinedClosing:{...combinedClosing,exposureCentDays:1360140,endingTiedCents:24760},outside:{...all.outside,partialHolds:1,heldCentDays:15700,returnedCents:500,
   heldCents:500,observedEndingCents:3100}}
  assert.deepEqual(outsideAudit(withOutside(partial)),half)
  assert.deepEqual(cli(['--outside',bank,...folders],withOutside(partial),now),half)
  const repaid=structuredClone(partial)
  repaid.rows[0].return.unshift(part('RT3','2027-02-28',500))
  repaid.rows[0].disposition='returned'
- assert.deepEqual(outsideAudit(withOutside(repaid)),{...all,outside:{...all.outside,heldCentDays:15200}})
+ assert.deepEqual(outsideAudit(withOutside(repaid)),{...all,combinedClosing:{...combinedClosing,exposureCentDays:1359640},outside:{...all.outside,heldCentDays:15200}})
  const sameDay=structuredClone(repaid)
  for(const p of sameDay.rows[0].return)p.on='2027-01-30'
  assert.equal(outsideAudit(withOutside(sameDay)).outside.heldCentDays,0)
+ assert.deepEqual(outsideAudit(withOutside(sameDay)).combinedClosing,{...combinedClosing,
+  peakClosingCents:24260,peakOn:until,exposureCentDays:1344440})
  for(const edit of [
   r=>r.disposition='returned',r=>r.disposition='held',r=>r.return=[],r=>r.return.push(r.return[0]),
   r=>r.return[1].principalId='D11',r=>r.return[0].principalHash=reserve.hash,

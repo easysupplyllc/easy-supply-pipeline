@@ -153,13 +153,18 @@ test('overlapping scheduler retries share work and commit directory with the sou
   assert.equal(pair['dir:'+b.key].checked,pair['board:'+b.key].checked)
  }finally{globalThis.fetch=prior;Date.now=clock}
 })
+function esbd(b,body){
+ const n=new URL(b.url).searchParams.get('page')||1
+ return '<html><body><p class="global-views-pagination-count">Page '+n+' of 2545 Pages</p>'+
+  '<div data-view="ESBD.CollectionView">'+body.replaceAll('<div class="esbd-result-title">','<div class="esbd-result-row"><div class="esbd-result-title">')+'</div></body></html>'
+}
 test('Texas page drift prefers the freshest agency-specific notice and never guesses missing page counts',async()=>{
  const [a,b]=slots.filter(b=>b.format==='tx')
  const block=(agency,due)=>'<div class="esbd-result-title"><a href="/esbd/ONE">School Supplies</a>'+
   ' Solicitation ID: ONE Due Date: '+due+' Due Time: 12:00 PM Agency/Texas SmartBuy Member Number: '+agency+
   ' Status: Addendum Posted Posting Date: 12/10/2026 Last Updated: 12/15/2026</div>'
- const fresh={...a,...parseBoard(a,block('A','01/12/2027')+block('B','01/13/2027')),checked:at}
- const old={...b,...parseBoard(b,block('A','01/02/2027')),checked:'2026-12-19T15:00:00Z'}
+ const fresh={...a,...parseBoard(a,esbd(a,block('A','01/12/2027')+block('B','01/13/2027'))),checked:at}
+ const old={...b,...parseBoard(b,esbd(b,block('A','01/02/2027'))),checked:'2026-12-19T15:00:00Z'}
  const summarize=pages=>combine(pages,Date.parse(at))[0]
  for(const pair of [[fresh,old],[old,fresh]]){
   const s=summarize(pair)
@@ -188,7 +193,7 @@ test('Texas samples distinguish unfiltered tail changes, page gaps, overlap and 
  const block=status=>'<div class="esbd-result-title"><a href="/esbd/ONE">School Supplies</a>'+
   ' Solicitation ID: ONE Due Date: 01/12/2027 Due Time: 12:00 PM Agency/Texas SmartBuy Member Number: A'+
   ' Status: '+status+' Posting Date: 12/10/2026</div>'
- const read=(old,body)=>refresh(b,old,at,async()=>new Response(body))
+ const read=(old,body)=>refresh(b,old,at,async()=>new Response(esbd(b,body)))
  const first=await read(null,block('Closed')+block('Awarded'))
  const full=pages.map(p=>({...p,...first}))
  const window=rows=>combine(rows,Date.parse(at))[0].sampleWindow
@@ -218,7 +223,7 @@ test('scheduled ESBD navigation observes strictly scoped links without expanding
   '<a title="see href=\'?page=85\'" href="/path?page=65"><a href="?page=999999">'
  let calls=0
  const read=extra=>refresh(b,null,at,async url=>{
-  calls++;assert.equal(url,b.url);return new Response(block+extra+bad,{headers:{etag:'"1"'}})
+  calls++;assert.equal(url,b.url);return new Response(esbd(b,block+extra+bad),{headers:{etag:'"1"'}})
  })
  const report=s=>combine([{...b,...s}],Date.parse(at))[0].sampleWindow.navigation
  const old=await read('')
@@ -248,4 +253,32 @@ test('commodity-first wording survives listing and directory without creating an
  for(const other of ['Paper Bag Making Machine','Paper Bag Tax','Bag Claim Expansion','Art Paper Shredder',
   'BAG - PLASTIC PIPE','Towels, Paper Dispenser','Uniform formulary','Sanitary Sewer Liner','Janitorial Services',
   'Non-Food Consumables Software','Mechanics tools and equipment'])assert.deepEqual(classify(other),[],other)
+})
+test('ESBD binds the returned page, rejects truncated or substituted listings and drops old validators',async()=>{
+ const b=slots.find(x=>x.key==='tx9')
+ const block='<div class="esbd-result-title"><a href="/esbd/ONE">School Supplies</a>'+
+  ' Solicitation ID: ONE Due Date: 01/12/2027 Due Time: 12:00 PM Agency/Texas SmartBuy Member Number: A'+
+  ' Status: Posted Posting Date: 12/10/2026</div>'
+ const page=esbd(b,'<a href="esbd?page=2545">Last</a>'+block+'<script><a href="esbd?page=8888"></script>')
+ const prev=await refresh(b,null,at,async()=>new Response(page,{headers:{etag:'"old"'}}))
+ assert.deepEqual(prev.pageLinks,{confirmed:9,highest:2545})
+ const current=r=>combine([{...b,...r}],Date.parse(at))[0].sampleWindow.current
+ assert.deepEqual(current(prev),{confirmedPages:1,identifiedPages:1,uniqueRows:1})
+ const legacy=await refresh(b,{...prev,pageLinks:{highest:null}},at,async(url,opts)=>{
+  assert.equal(opts.headers['If-None-Match'],undefined)
+  return new Response(page)
+ })
+ assert.equal(legacy.pageLinks.confirmed,9)
+ for(const body of [page.replace('Page 9','Page 1'),page.replace('2545 Pages','8 Pages'),
+   page.replace('</html>',''),page.replace('<body>','<body><base href="/">'),
+   page+page,page.replace('esbd-result-row','other'),page.replace('esbd-result-title','missing'),
+   page.replace(/<p.*?<\/p>/,'<!--$&-->')]){
+  let writes=0
+  const r=await refresh(b,prev,at,async()=>new Response(body,{headers:{'retry-after':'90000'}}),()=>writes++)
+  assert.equal(r.failure,'layout')
+  assert.equal(Date.parse(r.retryAt)-Date.parse(at),90000000)
+  assert.equal(writes,0)
+  assert.deepEqual(r.items,prev.items)
+  assert.deepEqual(current(r),{confirmedPages:0,identifiedPages:0,uniqueRows:0})
+ }
 })
