@@ -10,7 +10,8 @@ wrappedTextConfirmed and review surrounding qualifiers with qualifiersConfirmed.
 For two columns, confirm the entire reading order with columnOrderConfirmed
 and independentProseConfirmed only after verifying these are separate complete
 prose paragraphs, not a table, parallel versions or a continued clause.
-On mixed pages, review the entire separate header/footer before setting
+For two paragraphs per column review every boundary and exception before
+setting paragraphBoundariesConfirmed. On mixed pages, review the entire separate header/footer before setting
 adjacentTextConfirmed. For stacked scans confirm all panels, order and
 neighboring qualifiers with allPanelsConfirmed. Independently check printed
 pagination against the original and page count before setting printedCounterConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
@@ -232,35 +233,59 @@ def column_context(lines,words,regions):
     boxes=list(map(pixel_box,lines))
     if all(a[3]<=b[1] for a,b in zip(boxes,boxes[1:])):
         return {}
-    if regions or not 4<=len(lines)<=8:
+    if regions or not 4<=len(lines)<=16:
         raise ValueError('review page layout')
-    # Require exactly one vertical restart, in left-to-right OCR order.
+    # One vertical restart, left-to-right OCR order. Never reorder TSV
+    # blocks to make a side-by-side table resemble prose.
     split,=[i for i in range(1,len(lines)) if boxes[i][1]<boxes[i-1][3]]
     columns=[lines[:split],lines[split:]]
-    bounds=[]
-    for block,group in enumerate(columns,1):
-        if not 2<=len(group)<=4:
-            raise ValueError('review column length')
-        for n,line in enumerate(group,1):
-            if len(line)<2 or any(len(w)!=7 or w[6]!=(1,block,1,n,j)
-                                  for j,w in enumerate(line,1)):
-                raise ValueError('review column sequence')
-        # Both blocks must independently satisfy the complete paragraph,
-        # confidence, word separation, wrap and uniqueness checks.
-        text=' '.join(w[0] for line in group for w in line)
-        if not 16<=len(text)<=1000 or not text.endswith(('.', '?', '!')):
-            raise ValueError('review column continuation')
-        body,_=transcript(lines,text)
-        bounds.append(pixel_box(body))
-    left,right=bounds
     unit=max(b-y for x,y,r,b in boxes)
-    # Synchronized rows could be a table or parallel translations.
-    if (not unit/3<=abs(left[1]-right[1])<=unit or right[0]-left[2]<3*unit
-            or min(left[3],right[3])-max(left[1],right[1])<unit
+    bounds=[]
+    passages=[]
+    block=0
+    for group in columns:
+        parts=[]
+        for line in group:
+            if len(line)<2 or any(len(w)!=7 for w in line):
+                raise ValueError('review column sequence')
+            if not parts or line[0][6][1]!=block:
+                block+=1
+                parts.append([])
+            n=len(parts[-1])+1
+            if any(w[6]!=(1,block,1,n,j) for j,w in enumerate(line,1)):
+                raise ValueError('review column sequence')
+            parts[-1].append(line)
+        if len(parts)>2:
+            raise ValueError('review column length')
+        rects=[]
+        for part in parts:
+            if not 2<=len(part)<=4:
+                raise ValueError('review column length')
+            text=' '.join(w[0] for line in part for w in line)
+            if not 16<=len(text)<=1000 or not text.endswith(('.', '?', '!')):
+                raise ValueError('review column continuation')
+            body,_=transcript(lines,text)
+            rects.append(pixel_box(body))
+        if len(rects)==2:
+            a,b=rects
+            if not 2*unit<=b[1]-a[3]<=6*unit or abs(a[0]-b[0])>unit:
+                raise ValueError('review paragraph separation')
+        passages.append(rects)
+        bounds.append(pixel_box([w for line in group for w in line]))
+    left,right=bounds
+    if (len(passages[0])!=len(passages[1]) or right[0]-left[2]<3*unit
             or any(r-x<4*unit or (b-y)*2<unit for x,y,r,b in boxes)):
         raise ValueError('review gutter or table')
-    return dict(column=words[0][6][1],columnBoxes=bounds,columnOrderConfirmed=False,
-                independentProseConfirmed=False)
+    # Check the stagger and overlap independently at every paragraph.
+    for a,b in zip(*passages):
+        if not unit/3<=abs(a[1]-b[1])<=unit or min(a[3],b[3])-max(a[1],b[1])<unit:
+            raise ValueError('review gutter or table')
+    column,paragraph=divmod(words[0][6][1]-1,len(passages[0]))
+    extra={}
+    if len(passages[0])==2:
+        extra=dict(columnParagraph=paragraph+1,paragraphBoxes=passages,paragraphBoundariesConfirmed=False)
+    return dict(column=column+1,columnBoxes=bounds,columnOrderConfirmed=False,
+                independentProseConfirmed=False,**extra)
 
 
 def locate(result,excerpt):
@@ -294,6 +319,8 @@ def locate(result,excerpt):
 def confirmed(result,excerpt,scan):
     try:
         expected=locate(result,excerpt)
+        if 'paragraphBoxes' in expected:
+            expected['paragraphBoundariesConfirmed']=True
         if 'columnBoxes' in expected:
             expected.update(columnOrderConfirmed=True,independentProseConfirmed=True)
         if 'wrappedTextConfirmed' in expected:

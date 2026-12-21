@@ -610,6 +610,66 @@ class Clauses(unittest.TestCase):
         with self.assertRaises(ValueError):
             se.locate((digest,lines,[0,0,2040,1080]),right)
 
+    def test_four_distinct_column_paragraphs_require_boundary_review(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        paragraphs=['Each bidder must submit\na complete product sample\nfor evaluation and testing\nbefore the stated deadline.',
+        'The sample must include\na printed list of materials\nand handling instructions.',
+        'The supplier must deliver\nall goods to the warehouse\non the required date\nunless waived in writing.',
+        'All cartons must contain\nthe stated quantity of goods\nfor the receiving office.']
+        with fitz.open() as tmp:
+            p=tmp.new_page(width=680,height=420)
+            for i,para in enumerate(paragraphs):
+                p.insert_text((30+355*(i//2),70+9*(i//2)+130*(i%2)),para,fontsize=17)
+            image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        with fitz.open() as doc:
+            p=doc.new_page(width=680,height=420)
+            p.insert_image(p.rect,stream=image)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            result=se.read_page(doc[0])
+        digest,lines=result
+        for i,excerpt in enumerate(paragraphs):
+            candidate=se.locate(result,excerpt)
+            col,n=divmod(i,2)
+            self.assertEqual(candidate['column'],col+1)
+            self.assertEqual(candidate['columnParagraph'],n+1)
+            self.assertEqual(candidate['paragraphBoxes'][col][n],candidate['pixelBox'])
+            self.assertFalse(candidate['paragraphBoundariesConfirmed'])
+            self.assertNotIn('cartons',json.dumps(candidate))
+        row=self.install_office(data,'pdf',pages=1)
+        row.update(excerpt=excerpt,page=1,scan=candidate)
+        candidate.update(wrappedTextConfirmed=True,qualifiersConfirmed=True,visualConfirmed=True,
+                         transcriptionConfirmed=True,independentProseConfirmed=True,columnOrderConfirmed=True)
+        with patch('scan_evidence.read_page',return_value=result):
+            self.assertIn('bidder',self.run_check()['missing'])
+            candidate['paragraphBoundariesConfirmed']=True
+            self.assertFalse(self.run_check()['blockers'])
+            for change in [dict(column=1),dict(columnParagraph=1),dict(paragraphBoxes=[]),
+                           dict(paragraphBoundariesConfirmed=1),dict(qualifiersConfirmed=False)]:
+                row['scan']=dict(candidate,**change)
+                self.assertIn('bidder',self.run_check()['missing'])
+        row['scan']=candidate
+        checked=self.run_check()
+        self.assertFalse(checked['blockers'])
+        self.assertTrue(checked['reviewRequired'])
+        for bad in [paragraphs[1].splitlines()[0],paragraphs[1]+' '+paragraphs[2],excerpt.splitlines()[-1]]:
+            with self.assertRaises(ValueError):
+                se.locate(result,bad)
+        def move(group,x=0,y=0):
+            return [[(t,s,a+x,b+y,r+x,d+y,key) for t,s,a,b,r,d,key in line] for line in group]
+        a,b,c,d=lines[:4],lines[4:7],lines[7:11],lines[11:]
+        incomplete=deepcopy(b)
+        last=incomplete[-1][-1]
+        incomplete[-1][-1]=(last[0][:-1],*last[1:])
+        for bad in [a+b+c,a+c+d,a+c+b+d,a+b+move(d,y=-27)+c,a+incomplete+c+d,
+                    a+move(b,y=-90)+c+d,a+move(b,x=100)+c+d,a+b+c+move(d,y=-27)]:
+            with self.assertRaises(ValueError):
+                se.locate((digest,bad),paragraphs[0])
+        changed=deepcopy(lines)
+        changed[0][0]=('Other',*changed[0][0][1:])
+        self.assertFalse(se.confirmed((digest,changed),excerpt,candidate))
+
     def test_merged_columns_never_become_a_single_line_citation(self):
         import scan_evidence as se
         line=[('Require',96,10,20,120,45,(1,1,1,1,1)),('exceptions',95,360,20,490,45,(1,1,1,1,2))]
