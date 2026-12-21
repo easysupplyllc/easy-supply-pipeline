@@ -1,6 +1,6 @@
 {
-  "version": 166,
-  "asOf": "Dec 21, 2026 · 3:13 pm ET",
+  "version": 167,
+  "asOf": "Dec 21, 2026 · 4:02 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -8764,6 +8764,130 @@
           "path": "/files/ES-090/ES-090-Reviewed-Source-Manifest-R01.json",
           "size": 3838,
           "sha256": "96733d19b37742f0a09df5ba5ccea1c075acebf22ac6bbd8d93549c7e8400d5e",
+          "revision": "2026-12-21-R01"
+        }
+      ]
+    },
+    "ES-091": {
+      "agency": "Luzerne County Division of Corrections, Pennsylvania",
+      "code": "12072026BLCCF3",
+      "name": "Personal Care Items",
+      "due": "2026-12-29T10:30:00-05:00",
+      "local": "Dec 29, 2026 · 10:30 am ET",
+      "stage": "Do not pursue",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Hard copy only: original plus one copy with the required outer label. Samples for every offered line must separately reach County Purchasing by 4:00 pm ET on Dec 29. No outreach, registration, signature, purchase or submission is authorized.",
+      "detail": "Nine estimated personal-care and facility lines for a one-year corrections contract. The County requires at least two deliveries every week, possible additional trips and Saturdays, no order minimum, pre-11:00 am sally-port unloading and background-checked delivery personnel.",
+      "action": "DO NOT PURSUE under the current public packet. The goods fit Easy Supply, but no verified program clears the sample, recurring delivery, performance-bond, insurance and shortage-risk burden, and no official comparable or delivered supplier economics supports the 20%-below / 50%-margin rule.",
+      "owner": "Dot",
+      "basis": "Estimated annual demand includes 2,000 towels, 200,000 soap bars, 40,000 boxed maxi pads, 20,000 boxed tampons, 100 mesh bags, 200 laundry nets, 360 bathmats and 460 hookless shower curtains. Guaranteed revenue is zero and releases have no minimum.",
+      "check": "Reopen only with exact compliant samples, verified twice-weekly correctional delivery capacity, written bond and insurance feasibility, a complete delivered supplier quote and verified current comparables that clear every line's sale and landed ceiling.",
+      "blocker": "No verified supplier program, samples, bond cost, insurance feasibility, correctional-delivery cost or defensible comparable. The economics gate cannot be cleared.",
+      "parked": true,
+      "revision": "2026-12-21-R01",
+      "next": "",
+      "milestone": "Final no-go decision · Dec 21, 2026",
+      "comparison": "No defensible current comparable in the public packet",
+      "links": [
+        {
+          "name": "Official Luzerne County event page",
+          "url": "https://www.luzernecounty.org/bids.aspx?bidID=1119"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-091/ES-091-Luzerne-Personal-Care-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-091/ES-091-Personal-Care-Neutral-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official complete buyer packet",
+          "url": "/files/ES-091/Luzerne-12072026BLCCF3-Personal-Care-Official.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-091/ES-091-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "TEXTILES",
+          "2,000 six-pound-per-dozen 22 x 44 white cotton towels"
+        ],
+        [
+          "CONSUMABLES",
+          "200 cases of 1,000 soap bars; 40,000 boxed maxi pads; 10,000 regular plus 10,000 super boxed tampons"
+        ],
+        [
+          "LAUNDRY",
+          "100 lockable mesh storage bags and 200 open-weave laundry nets"
+        ],
+        [
+          "BATH",
+          "360 suction bathmats and 460 hookless shower curtains"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Retrieved, triaged, text-read and visually inspected all 27 pages of the official buyer packet",
+          "done": true
+        },
+        {
+          "label": "Rechecked the live official listing and reconciled the sole related document and absence of posted amendments",
+          "done": true
+        },
+        {
+          "label": "Applied the operational, guarantee, 20%-below and 50%-margin gates; recorded the final no-go",
+          "done": true
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": false,
+        "materialBuyerGap": false,
+        "termsReconciled": true,
+        "exclusions": "Final no-go under current evidence. Reopen only if exact goods, samples, recurring correctional delivery, bond, insurance, verified comparables and delivered economics all clear.",
+        "terms": "Hard copy original plus one copy; all packet pages; Appendix A-1; bid sheets; questionnaire; two references; government-goods experience summary; notarized non-collusion affidavit; signed certification; full-value performance bond above $10,000; broad checked insurance.",
+        "delivery": "At least two trips weekly, possible additional trips and Saturdays, no minimum order, before 11:00 am, vehicle must unload inside a 35-foot sally port, delivery personnel subject to background checks, shortages cured within five days, no added freight or fuel.",
+        "value": "Guaranteed revenue is $0. No official award, budget, unit price or acceptable comparable is in the packet; no price is approved.",
+        "volume": "Nine lines with estimated annual quantities; quantities may increase or decrease and may be reordered throughout the one-year term.",
+        "evidence": "Official 27-page buyer packet retrieved from the issuer, triaged, text-read and visually inspected on Dec 21, 2026 ET. Live listing rechecked open with one related document and no posted amendment."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-091/ES-091-Luzerne-Personal-Care-Decision-R01.pdf",
+          "size": 5929,
+          "sha256": "6ddcdaff0d4970e8163cf6f0d1384f576e9f9711986af4857159f0c3b2312400",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-091/ES-091-Personal-Care-Neutral-RFQ-R01.pdf",
+          "size": 4431,
+          "sha256": "d02507342a2e6cb60f7445f28a8ba522b3f9c20a2264c4637e33b99af09fd530",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official complete buyer packet",
+          "path": "/files/ES-091/Luzerne-12072026BLCCF3-Personal-Care-Official.pdf",
+          "size": 415715,
+          "sha256": "7f7c243866abf0234b736c32115ba506d9e29610ad080c9e3c223766d081a2b2",
+          "revision": "2026-12-21-R01",
+          "pages": 27,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-091/ES-091-Reviewed-Source-Manifest-R01.json",
+          "size": 1003,
+          "sha256": "24e895e027a23ee19a3858ba618e523f42f9d6c161e433725a7bcf8c436b364a",
           "revision": "2026-12-21-R01"
         }
       ]
