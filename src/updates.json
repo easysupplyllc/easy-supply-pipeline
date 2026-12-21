@@ -1,6 +1,6 @@
 {
-  "version": 145,
-  "asOf": "Dec 20, 2026 · 11:31 pm ET",
+  "version": 146,
+  "asOf": "Dec 21, 2026 · 12:25 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -6725,6 +6725,138 @@
           "sha256": "7f7c243866abf0234b736c32115ba506d9e29610ad080c9e3c223766d081a2b2",
           "revision": "2026-12-20-R01",
           "pages": 27,
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-078": {
+      "agency": "Campbell County School District No. 1, Wyoming",
+      "code": "ITB 27-008",
+      "name": "Towel & Tissue Paper Products",
+      "due": "2027-03-31T12:00:00-06:00",
+      "local": "Mar 31, 2027 · noon MT / 2:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": false,
+      "route": "Electronic response through the district's IonWave event. Public viewing does not confirm authorized company access; Michael must verify the live response form, legal entity and authorized role.",
+      "detail": "Five exact current Tork consumable lines totaling 1,975 estimated cases annually. The exact-product route avoids dispenser conversion, installation and alternate-sample approval.",
+      "action": "Matching R01 decision brief and neutral supplier RFQ are delivered. Choose Produce or Pass after exact-model authorization, availability, delivered economics and portal access are reconciled.",
+      "owner": "",
+      "basis": "No guaranteed value. Applying the lowest cited 2024 exact-model public unit references to current estimated quantities gives about $63,052 annual comparable value. Historical tabs are bid responses, not an award or incumbent record.",
+      "check": "Confirm exact models, case packs, authorized channel, stock, price validity, pallet and minimum-shipment terms, freight to Gillette, replacement terms and live IonWave access before any price approval.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-21-R01",
+      "next": "2027-01-04",
+      "milestone": "Internal · supplier quote and evidence Jan 11, 2027 at 5:00 pm ET; questions Mar 17, 2027 at noon MT / 2:00 pm ET; response Mar 31 at noon MT / 2:00 pm ET",
+      "comparison": "Exact Tork towel and tissue case goods",
+      "links": [
+        {
+          "name": "Official event",
+          "url": "https://ccsdpurchasing.ionwave.net/PublicDetail.aspx?bidID=363&SourceType=1"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-078/ES-078-Campbell-27-008-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-078/ES-078-Exact-Towel-Tissue-Neutral-Supplier-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official invitation",
+          "url": "/files/ES-078/27-008-Bid-Invitation-Original-R01.pdf"
+        },
+        {
+          "name": "Official public Q&A",
+          "url": "/files/ES-078/27-008-Public-QA-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "1",
+          "400 cases · Tork 8030630 · white 1-ply 8 in × 600 ft · 6 rolls/case"
+        ],
+        [
+          "2",
+          "550 cases · Tork 8031000 · natural 1-ply 8 in × 1,000 ft · 6 rolls/case"
+        ],
+        [
+          "3",
+          "75 cases · Tork 8634550 · natural 1-ply 8 in × 450 ft · 12 rolls/case"
+        ],
+        [
+          "4",
+          "250 cases · Tork 161990 · 2-ply tissue · 36 rolls/case · 665 sheets · 4 × 3.75 in"
+        ],
+        [
+          "5",
+          "700 cases · Tork TJ0922A · 2-ply jumbo tissue · 3.5 in width · 12 rolls/case"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 6 invitation pages, all 2 public Q&A pages and all four tabs in each of two prior workbooks; visually inspected every page and tab",
+          "done": true
+        },
+        {
+          "label": "Supplier · confirm exact models, authorization, stock, case packs, landed quotes, freight/minimums, lead times, validity and deviations",
+          "done": false
+        },
+        {
+          "label": "Michael · verify legal-entity IonWave access, event enrollment, live response fields, certifications, price, signer and final submission",
+          "done": false
+        },
+        {
+          "label": "Dot · monitor amendments and Q&A; reconcile supplier evidence and prepare unsigned official returns only after Produce selection",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No bid bond, performance bond, pre-bid meeting, set-aside, local-office requirement, experience threshold or bid-time sample applies to the exact current-product route. Alternate systems require buyer-approved full-case samples before bidding.",
+        "terms": "Estimated annual quantities with no guaranteed minimum; 90-day irrevocable response; fixed pricing preferred for a contemplated three-or-more-year contract; disclose minimum shipment and freight. Award may be split and is not automatic low bid.",
+        "delivery": "FOB-inclusive case prices to one central warehouse at 1000 West 8th Street, Gillette WY 82717. Orders and invoices begin after July 1, 2027; release cadence is not stated.",
+        "value": "No guaranteed value. Lowest cited 2024 exact-model public unit references applied to current estimates equal about $63,052 annually; prior tabs identify bids, not an award.",
+        "volume": "Invitation lines 1-5 total 1,975 estimated cases annually: 400, 550, 75, 250 and 700. Conversion-only lines 6-8 are excluded from the exact-product route.",
+        "evidence": "Invitation pp.1-6 and public Q&A pp.1-2 fully reviewed; all four tabs in each 23-087 and 24-037 prior workbook reviewed and visually inspected. Official listing shows Issued and no addendum on Dec 21, 2026 ET."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-078/ES-078-Campbell-27-008-Decision-R01.pdf",
+          "size": 32340,
+          "sha256": "a368104b2c6b6ea88bd2b359b664180558de13f905c66b0937e692ef14f8b429",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-078/ES-078-Exact-Towel-Tissue-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 30203,
+          "sha256": "9d14216f7058b3549448f5bac81f45d096f77b91a4d503ad4bf5111f9076d00d",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official invitation",
+          "path": "/files/ES-078/27-008-Bid-Invitation-Original-R01.pdf",
+          "size": 93136,
+          "sha256": "7ddf58f08369c791fb722c3063dfdb9ce45a76b3bdfbec591da1c484d818d6c1",
+          "revision": "2026-12-21-R01",
+          "pages": 6,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official public Q&A",
+          "path": "/files/ES-078/27-008-Public-QA-Original-R01.pdf",
+          "size": 36741,
+          "sha256": "7e9e53e1246e8a49099f4ab344266aaad23b72dadf2d0cb7ea98f29a810c1da0",
+          "revision": "2026-12-21-R01",
+          "pages": 2,
           "sourceCopy": true
         }
       ]
