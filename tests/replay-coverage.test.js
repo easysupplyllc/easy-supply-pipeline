@@ -31,3 +31,30 @@ test('partial geographies and duplicate source captures cannot pass replay',()=>
   [[{...row,refreshed:2}],markets,prev]
  ])assert.throws(()=>replayCoverage(boards,core,geo))
 })
+test('exact state replay identifies a county feed swap hidden by unchanged aggregate totals',()=>{
+ const d=jurisdictionReport([...markets.sources,row],'SC')
+ const run=(...args)=>replayCoverage([row],markets,prev,...args)
+ const dc=jurisdictionReport([...markets.sources,row],'DC')
+ const audit=run(d,dc).detail
+ assert.equal(audit.length,2)
+ for(const x of audit)assert.deepEqual(x,{state:x.state,areas:x.areas,changed:[],portalChanged:false,qualityChanged:false,totalsChanged:false})
+ const copy=structuredClone(d),list=copy.states[0].counties
+ const [a,b]=list.filter(r=>r.feeds)
+ const key=a.feeds[0].key
+ a.feeds[0].key=b.feeds[0].key
+ b.feeds[0].key=key
+ const diff=run(copy)
+ assert.deepEqual(diff.delta,[])
+ assert.deepEqual(diff.detail[0].changed,[a.code,b.code])
+ const quality=structuredClone(d)
+ quality.quality.direct.stale++
+ assert.equal(run(quality).detail[0].qualityChanged,true)
+ const totals=structuredClone(d)
+ totals.totals.direct++
+ assert.equal(run(totals).detail[0].totalsChanged,true)
+ const wrong=structuredClone(d)
+ wrong.states[0].counties.pop()
+ for(const args of [[d,d],[wrong],[prev],[{...d,vintage:2000}],[{...d,states:[{...d.states[0],areas:1}]}]])
+  assert.throws(()=>run(...args))
+ assert.throws(()=>replayCoverage([row],markets,{...prev,totals:{...prev.totals,statePortals:0}}))
+})
