@@ -1174,6 +1174,21 @@
    },
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county39089",
+   "name": "Licking County, OH",
+   "state": "OH",
+   "format": "licking",
+   "url": "https://lickingcounty.gov/bids_n_contracts/default.htm",
+   "fips": "39089",
+   "limited": true,
+   "checked": "2026-12-21T09:56:26.613Z",
+   "sourceHash": "9513d3c1f9fc83f546ebd785461a67266718db2528a1ddccbdf7b97666091842",
+   "slot": 7,
+   "shard": 0,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -3191,6 +3206,34 @@
   "county37165": {
    "checked": "2026-12-21T09:40:21.831Z",
    "rows": [],
+   "omitted": 0
+  },
+  "county39089": {
+   "checked": "2026-12-21T09:56:26.613Z",
+   "rows": [
+    [
+     "Licking listing 360",
+     "Transit Development Plan Update",
+     "Licking County, OH",
+     "",
+     "https://lickingcounty.gov/bids_n_contracts/rfpDetailView.htm?pageID=360",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Licking listing 363",
+     "Transportation Service For The Licking County Veterans' Service Commission 2027-2028",
+     "Licking County, OH",
+     "",
+     "https://lickingcounty.gov/bids_n_contracts/rfpDetailView.htm?pageID=363",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
    "omitted": 0
   }
  }

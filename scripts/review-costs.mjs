@@ -230,12 +230,6 @@ export function compareLocal(folder,input){
  result.unranked.sort((a,b)=>a.index-b.index)
  return result
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const input=JSON.parse(readFileSync(0,'utf8'))
- const run=process.argv[3]==='--sensitivity'?sensitivityLocal:compareLocal
- console.log(JSON.stringify(run(process.argv[2],input)))
-}
-
 // Offline comparison of already reviewed SINGLE releases. Call with local
 // event directories selected by the operator. Each line requires its own
 // reviewed reuse grant. Never pool quantities, infer concurrent supply,
@@ -420,7 +414,7 @@ function delayedReceipts(s,until,safe){
  if(due.size||!delayed)throw Error()
  return {credits,...(split?{trancheCount:ids.size}:{}),delayedCents:safe(delayed),delayCentDays:safe(centDays)}
 }
-function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
+function settlementAt(point,context,line,plan,basis,cost,revenue,safe,record){
  const s=point.settlement,until=context.priceGrid.settleThrough
  if(!s||s.verified!==true||!valid(s.evidence)||s.price!==point.price||
     !context.matrix.controls.includes(s.source)||
@@ -437,9 +431,11 @@ function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
   ...supplierPayments(s,line,plan,basis,point,until),[s.returnOn,BigInt(plan.returnLossCents)]]){
   debits.set(date,(debits.get(date)??0n)+cents)
  }
+ record?.({debits,scheduled:credits})
  const base=liquidity(s,line,credits,debits,until,revenue,cost,safe)
  if(Object.hasOwn(s,'collectionDelay')){
   const {credits:late,...delay}=delayedReceipts(s,until,safe)
+  record?.({delay:late})
   return {...base,collectionDelay:{...liquidity(s,line,late,debits,until,revenue,cost,safe),...delay}}
  }
  if(!Object.hasOwn(s,'collectionDownside'))return base
@@ -472,6 +468,7 @@ function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
  }
  if(due.size||collected>=revenue)throw Error()
  const net=collected-BigInt(cost.cashRequiredCents),rate=net*60n,minutes=BigInt(cost.minutes)
+ record?.({downside:reduced})
  return {...base,collectionDownside:{
   ...liquidity(s,line,reduced,debits,until,collected,cost,safe),
   ...(dated?{trancheCount:ids.size,delayCentDays:safe(centDays)}:{}),
@@ -526,6 +523,9 @@ function priceCosts(t,grid){
 // context.priceGrid and evidence.stress are pinned by each reviewDigest.
 // Each stress original is the exact UTF-8 JSON of its terms, in quotes/<hash>.
 export function sensitivityLocal(folder,input,now=new Date().toISOString().slice(0,19)+'Z'){
+ return evaluateSensitivity(folder,input,now)
+}
+function evaluateSensitivity(folder,input,now,capture){
  const {context:c,alternatives}=input
  if(!Array.isArray(alternatives)||!alternatives.length||alternatives.length>24)throw Error('Review alternatives')
  const out={reviewRequired:true,release:false,exclusive:true,conditional:[],held:[]}
@@ -587,7 +587,8 @@ export function sensitivityLocal(folder,input,now=new Date().toISOString().slice
     // total expenses from peak cash required after earlier collections.
     let amounts=fixed?{}:cost
     if(Object.hasOwn(grid,'settleThrough')){
-     const settlement=settlementAt(costs[point],c,line,plan,basis,cost,revenue,safe)
+     const settlement=settlementAt(costs[point],c,line,plan,basis,cost,revenue,safe,
+      capture&&((flows)=>capture(index,point,flows)))
      amounts={minutes:cost.minutes,deliveredCents:cost.deliveredCents,totalOutCents:cost.cashRequiredCents,settlement}
     }
     const net=revenue-cash
@@ -607,4 +608,93 @@ export function sensitivityLocal(folder,input,now=new Date().toISOString().slice
  })
  for(const list of [out.conditional,out.held])list.sort((a,b)=>a.index-b.index)
  return out
+}
+
+// Offline only. One independently reviewed price and collection case per
+// distinct event. Pass trusted event directories separately, in review order.
+// The shared balance is unencumbered own cash after outside commitments.
+// A receipt can restore deployed capital but its surplus stays with that event.
+// The digest covers the pool and ordered selections, never reviewer identity.
+export function poolDigest(pool){
+ return createHash('sha256').update(JSON.stringify(canonical(pool))).digest('hex')
+}
+export function concurrentCashLocal(folders,input,now=new Date().toISOString().slice(0,19)+'Z'){
+ const hold={reviewRequired:true,release:false,status:'verify concurrent cash'}
+ const exact=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
+ try{
+  if(!exact(input,['pool','review','entries']))return hold
+  const {pool,review,entries}=input
+  if(!Array.isArray(entries)||entries.length<2||entries.length>12||
+     !Array.isArray(folders)||folders.length!==entries.length||
+     !exact(pool,['bidder','currency','at','until','availableCents','evidence','selections','basis'])||
+     pool.basis!=='unencumbered own cash, independent releases'||!valid(pool.bidder)||!valid(pool.evidence)||
+     pool.currency!=='USD'||!Number.isSafeInteger(pool.availableCents)||pool.availableCents<0||
+     !instant(now)||!instant(pool.at)||pool.at>now||pool.at.slice(0,10)!==now.slice(0,10)||
+     !calendarDay(pool.until)||!Array.isArray(pool.selections)||pool.selections.length!==entries.length||
+     !exact(review,['verified','evidence','at','digest'])||review.verified!==true||
+     review.at!==pool.at||!valid(review.evidence)||review.digest!==poolDigest(pool))return hold
+  const seen=new Set(),schedules=[],dates=new Set([pool.until]),lineHolds=[]
+  for(const [i,entry] of entries.entries()){
+   const pick=pool.selections[i]
+   if(!exact(pick,['digest','price','collection'])||!hash(pick.digest)||
+      !['scheduled','delay','downside'].includes(pick.collection))return hold
+   const {context:c,alternatives}=entry
+   if(c.bidder!==pool.bidder||c.reviewedAt>pool.at||c.priceGrid.settleThrough!==pool.until||
+      !Array.isArray(alternatives)||alternatives.length>24||
+      alternatives.filter(a=>a.review.digest===pick.digest).length!==1)return hold
+   const index=alternatives.findIndex(a=>a.review.digest===pick.digest)
+   const point=c.priceGrid.prices.indexOf(pick.price)
+   const flows={}
+   const result=evaluateSensitivity(folders[i],entry,now,(a,p,part)=>{
+    if(a===index&&p===point)Object.assign(flows,part)
+   })
+   const selected=result.conditional.find(x=>x.index===index)?.points[point]
+   if(!selected?.settlement||!flows[pick.collection])return hold
+   const {evidence:e,scenario:{plan,line,route}}=alternatives[index]
+   if('reuse' in e||[c,plan,line,line[route],c.priceGrid].some(obj=>
+    ['options','optionVolume','sharedEstimate','facility','financing','revenue','recognizedRevenue','draws'].some(k=>k in obj)))return hold
+   // Hold repeated event aliases, controlling originals, supplier quotes
+   // and stress schedules, even if line numbers or paths differ.
+   for(const id of [c.matrix.event,c.matrix.key,e.quoteHash,e.stress.hash,
+    ...c.matrix.rows.filter(r=>r.controlling).map(r=>r.sha256)]){
+    if(seen.has(id))return hold
+    seen.add(id)
+   }
+   const terms=selected.settlement
+   const outcome=pick.collection==='scheduled'?terms:
+    pick.collection==='delay'?terms.collectionDelay:terms.collectionDownside
+   if(outcome.shortfallCents)lineHolds.push(i)
+   const credits=flows[pick.collection],debits=flows.debits
+   for(const map of [credits,debits])for(const date of map.keys())dates.add(date)
+   schedules.push({credits,debits,balance:0n})
+  }
+  const funds=BigInt(pool.availableCents)
+  const tied=()=>schedules.reduce((n,s)=>s.balance<0n?n-s.balance:n,0n)
+  let peak=0n,shortOn=null,peakOn=null,exposure=0n,previous=pool.at.slice(0,10)
+  for(const date of [...dates].sort()){
+   exposure+=tied()*BigInt((Date.parse(date)-Date.parse(previous))/86400000)
+   previous=date
+   for(const s of schedules)s.balance-=s.debits.get(date)??0n
+   const required=tied()
+   if(required>peak){peak=required;peakOn=date}
+   if(required>funds)shortOn??=date
+   for(const s of schedules)s.balance+=s.credits.get(date)??0n
+  }
+  if(![peak,exposure].every(x=>Number.isSafeInteger(Number(x))))return hold
+  return {...hold,status:shortOn?'shared cash shortfall':lineHolds.length?'allocation shortfall':'modeled',
+   releases:entries.length,until:pool.until,availableCents:pool.availableCents,peakCents:Number(peak),
+   peakOn,shortOn,shortfallCents:Number(peak>funds?peak-funds:0n),lineHolds,
+   exposureCentDays:Number(exposure),endingTiedCents:Number(tied())}
+ }catch{return hold}
+}
+
+// Run after all module constants have initialized, including calendarDay.
+// node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const input=JSON.parse(readFileSync(0,'utf8'))
+ if(process.argv[2]==='--concurrent')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(3),input)))
+ else{
+  const run=process.argv[3]==='--sensitivity'?sensitivityLocal:compareLocal
+  console.log(JSON.stringify(run(process.argv[2],input)))
+ }
 }

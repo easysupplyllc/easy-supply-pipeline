@@ -1,3 +1,4 @@
+import {lickingCode} from './licking.js'
 import {archuletaCode} from './archuleta.js'
 import {dallasCode} from './dallas.js'
 import {sussexCode} from './sussex.js'
@@ -31,6 +32,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county39089'||b.format==='licking')return lickingCode(b)
  if(b.format==='archuleta')return archuletaCode(b)
  if(b.key==='bfsussex')return sussexCode(b)
  if(b.key==='county48113')return dallasCode(b)

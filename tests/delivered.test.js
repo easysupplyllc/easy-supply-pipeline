@@ -1401,3 +1401,95 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  inputs[1].review=inputs[0].review
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
+
+import {poolDigest,concurrentCashLocal} from '../scripts/review-costs.mjs'
+test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
+ const root=mkdtempSync(join(tmpdir(),'concurrent-'))
+ t.after(()=>rmSync(root,{recursive:true,force:true}))
+ const sha=s=>createHash('sha256').update(s).digest('hex')
+ const at=context.reviewedAt,until='2027-02-28',price='4.2100'
+ function fixture(n,quoteId=n,allocation=23000){
+  const folder=join(root,String(n)),page='https://example.org/event/'+n
+  mkdirSync(join(folder,'quotes'),{recursive:true})
+  const write=(file,value)=>writeFileSync(join(folder,file),value)
+  const original='issuer '+n,h=sha(original),event=sha('event '+n),key=sha(page).slice(0,24)
+  const manifest={event,key,code:'E'+n,page,status:'new',documents:[{file:h+'.pdf',size:original.length,sha256:h}]}
+  write(h+'.pdf',original)
+  for(const name of ['manifest','attempt'])write(name+'.json',JSON.stringify(manifest))
+  const issuer={event,key,code:manifest.code,page,status:'open',inventoryChecked:true,listingHash:sha('table '+n),
+   references:[{id:'notice',sha256:h,kind:'notice',controlling:true,locator:page}]}
+  write('issuer.json',JSON.stringify(issuer))
+  const matrix=JSON.parse(execFileSync('python3',['-I','scripts/revisions.py',folder],{input:JSON.stringify(issuer)}))
+  const prices=['2.2500',price]
+  const c={...context,matrix,priceGrid:{verified:true,source:'notice',currency:'USD',evidence:'private schedule',
+   decimals:4,extension:'half up',prices,settleThrough:until}}
+  const o=JSON.parse(JSON.stringify(option()).replaceAll(revision,matrix.revision))
+  const proof='private supplier '+quoteId,quoteHash=sha(proof)
+  Object.assign(o.evidence,{event,key,quoteHash})
+  write('quotes/'+quoteHash,proof)
+  const points=prices.map((p,i)=>{
+   const receiptCents=i?42100:22500,on=n===1?'2027-01-31':'2027-02-20'
+   const common={verified:true,evidence:'private terms',price:p,source:'notice'}
+   const buyerReceipts=[{...common,id:'A',on,cents:10000},{...common,id:'B',on,cents:receiptCents-10000}]
+   const rows=buyerReceipts.map(({id,cents})=>({id,verified:true,evidence:'private history',on,
+    scheduledCents:cents,...(i?{receivedOn:'2027-02-23'}:{collectedCents:0})}))
+   return {price:p,verified:true,evidence:'private costs',additionalDeliveredCents:0,additionalMinutes:0,
+    settlement:{...common,basis:'full USD installments, own cash',availableCents:allocation,
+     pursuitOn:'2026-12-22',supplierOn:n===1?'2027-01-01':'2027-02-02',returnOn:'2027-01-31',
+     receiptCents,buyerReceipts,[i?'collectionDelay':'collectionDownside']:{...common,until,rows}}}
+  })
+  const terms=JSON.stringify({verified:true,event,revision:matrix.revision,lineId:'L1',at,route:'domestic',
+   path:'direct',bidder:c.bidder,quoteHash,fixedAcrossPrices:false,prices,baseline:reviewDigest(c,o),
+   points,evidence:'private stress'})
+  o.evidence.stress={hash:sha(terms)}
+  write('quotes/'+sha(terms),terms)
+  return {folder,entry:{context:c,alternatives:[reviewed(o,c)]}}
+ }
+ const a=fixture(1),b=fixture(2)
+ function request(list=[a,b],change={},first={}){
+  const entries=list.map(x=>x.entry)
+  const pool={bidder:context.bidder,currency:'USD',at,until,availableCents:24200,evidence:'private bank',
+   basis:'unencumbered own cash, independent releases',selections:entries.map((e,i)=>({
+    digest:e.alternatives[0].review.digest,price,collection:'scheduled',...(!i?first:{})})),...change}
+  return {pool,entries,review:{at,verified:true,evidence:'private review',digest:poolDigest(pool)}}
+ }
+ const run=(list=[a,b],change={},first={})=>concurrentCashLocal(list.map(x=>x.folder),request(list,change,first),at)
+ const result=run()
+ assert.deepEqual(result,{status:'modeled',release:false,reviewRequired:true,releases:2,until,availableCents:24200,
+  peakCents:24200,peakOn:'2027-01-31',shortOn:null,shortfallCents:0,lineHolds:[],endingTiedCents:0,
+  exposureCentDays:3000*10+24000*30+1600*2+22600*18})
+ assert.deepEqual(run([b,a]),result)
+ const tight=run([a,b],{availableCents:24199})
+ assert.equal(tight.shortfallCents,1)
+ assert.equal(tight.shortOn,'2027-01-31')
+ const late=run([a,b],{},{collection:'delay'})
+ assert.equal(late.status,'shared cash shortfall')
+ assert.equal(late.peakCents,45200)
+ assert.equal(late.shortOn,'2027-02-02')
+ const lost=run([a,b],{},{price:'2.2500',collection:'downside'})
+ assert.equal(lost.endingTiedCents,22600)
+ assert.equal(lost.peakCents,45200)
+ assert.doesNotMatch(JSON.stringify(lost),/private|Bidder|event|quote|digest|probability/i)
+ const small=run([a,fixture(3,3,22599)])
+ assert.deepEqual(small.lineHolds,[1])
+ assert.equal(small.status,'allocation shortfall')
+ const held={status:'verify concurrent cash',release:false,reviewRequired:true}
+ assert.deepEqual(run([a,a]),held)
+ assert.deepEqual(run([a,fixture(4,1)]),held)
+ for(const change of [{availableCents:1.5},{until:'2027-03-01'},{currency:'EUR'},{bidder:'Other'},
+  {facility:1},{revenue:1},{options:1},{evidence:''}])assert.deepEqual(run([a,b],change),held)
+ for(const pick of [{price:'4.21'},{collection:'downside'},{collection:'other'},{odds:1}])
+  assert.deepEqual(run([a,b],{},pick),held)
+ const data=request(),folders=[a.folder,b.folder]
+ // Exercise actual CLI initialization at a fixed fixture time.
+ const cli=(args,value)=>JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',
+  "const Real=Date; globalThis.Date=class extends Real{constructor(...a){super(...(a.length?a:['"+at+"']))}};"+
+  "await import('./scripts/review-costs.mjs')",'scripts/review-costs.mjs',...args],{input:JSON.stringify(value)}))
+ assert.deepEqual(cli(['--concurrent',...folders],data),result)
+ assert.equal(cli([a.folder,'--sensitivity'],a.entry).conditional[0].points[1].settlement.peakCents,22600)
+ assert.deepEqual(concurrentCashLocal(folders,data,context.deadline),held)
+ data.pool.availableCents++
+ assert.deepEqual(concurrentCashLocal(folders,data,at),held)
+ writeFileSync(join(b.folder,'quotes',sha('private supplier 2')),'changed')
+ assert.deepEqual(run(),held)
+})
