@@ -1843,9 +1843,36 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  // Returned principal is never credited to a different obligation.
  const explain=report=>outsideDriversLocal(folders,withOutside(report),bank,now)
  const explained=explain(partial)
- const {outsideDrivers:breakdown,timingDrivers,...legacy}=explained
+ const {outsideDrivers:breakdown,timingDrivers,returnDrivers,...legacy}=explained
  assert.deepEqual(timingDrivers.exposure,{debitPlacement:flat,principalReturn:breakdown.exposure.matchedTiming})
  assert.deepEqual(timingDrivers.shortfall,{debitPlacement:flat,principalReturn:breakdown.shortfall.matchedTiming,interaction:flat})
+ assert.deepEqual(returnDrivers.exposure,{
+  clearedTiming:{above:gap('2027-01-31',1,200,200),below:none},
+  outstanding:{above:gap('2027-01-31',29,500,14500),below:none},earlyBeyondHorizon:flat})
+ assert.deepEqual(returnDrivers.shortfall.outstanding,timingDrivers.shortfall.principalReturn)
+ assert.deepEqual(returnDrivers.shortfall.clearedTiming,flat)
+ assert.deepEqual(returnDrivers.shortfall.interaction,flat)
+ // A future planned return creates no shortfall for the unreturned
+ // balance within this window. Only the early clearances affect closes.
+ const nextHold={...reserve,releaseOn:'2027-03-01',hash:proof('next month hold')}
+ const nextPool=gross([nextHold,cost])
+ const nextStatement={...closed,poolDigest:nextPool.review.digest}
+ const nextReport=structuredClone(partial)
+ nextReport.statementDigest=poolDigest(nextStatement)
+ nextReport.rows[0].originalHash=nextHold.hash
+ const nextClose=outsideDriversLocal(folders,{...withOutside(nextReport),...receipts(nextStatement),original:nextPool},bank,now)
+ assert.equal(nextClose.outside.heldCents,500)
+ assert.deepEqual(nextClose.returnDrivers.exposure,{clearedTiming:flat,outstanding:flat,
+  earlyBeyondHorizon:{above:none,below:gap('2027-01-31',29,500,14300,'2027-02-01')}})
+ assert.deepEqual(nextClose.returnDrivers.shortfall.earlyBeyondHorizon,nextClose.timingDrivers.shortfall.principalReturn)
+ // Neither half alone consumes the 1200 cents of headroom on Jan 30.
+ const jointReport=structuredClone(spikeReport)
+ jointReport.rows[0].debit.cents=2000
+ jointReport.rows[0].disposition='partial'
+ jointReport.rows[0].return=[part('RT1','2027-01-31',1000)]
+ const jointClose=outsideDriversLocal(folders,{...withOutside(jointReport),...receipts(spikeStatement),original:spikePool},bank,now)
+ assert.deepEqual(jointClose.returnDrivers.shortfall.interaction,
+  {above:gap('2027-01-30',1,800,800),below:none})
  assert.deepEqual(legacy,half)
  assert.deepEqual(cli(['--outside-drivers',bank,...folders],withOutside(partial),now),explained)
  assert.deepEqual(breakdown.exposure,{
@@ -1876,6 +1903,8 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   debitPlacement:{above:none,below:gap('2027-01-30',1,1000,1000)},
   principalReturn:{above:gap('2027-02-09',20,700,10200),below:none}})
  assert.equal(lateDebit.outside.heldCents,500)
+ assert.deepEqual(lateDebit.returnDrivers.exposure.outstanding,{above:gap('2027-02-09',20,500,10000),below:none})
+ assert.deepEqual(lateDebit.returnDrivers.exposure.clearedTiming,{above:gap('2027-02-09',1,200,200),below:none})
  const earlyDebit=structuredClone(actual)
  earlyDebit.rows[0].debit.on='2027-01-28'
  earlyDebit.rows[0].return.on='2027-01-29'
@@ -1888,6 +1917,8 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  for(const report of [partial,repaid,changedHold,actual,paid,outstanding,overlap,earlyDebit,delayedDebit]){
   const result=explain(report)
   for(const k of ['exposure','shortfall']){
+   const returned=Object.values(result.returnDrivers[k]).reduce((sum,x)=>sum+netCentDays(x),0)
+   assert.equal(returned,netCentDays(result.timingDrivers[k].principalReturn))
    const timed=Object.values(result.timingDrivers[k]).reduce((sum,x)=>sum+netCentDays(x),0)
    assert.equal(timed,netCentDays(result.outsideDrivers[k].matchedTiming))
    const total=Object.values(result.outsideDrivers[k]).reduce((sum,x)=>sum+netCentDays(x),0)

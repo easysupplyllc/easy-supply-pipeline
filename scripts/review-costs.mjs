@@ -1013,6 +1013,7 @@ function outsideBridges(pool,rows){
  // A missed return window gives a zero-length modeled hold at placement.
  // Actual settlement still uses only verified cleared principal movements.
  const placement=new Map()
+ const returns={clearedTiming:new Map(),outstanding:new Map(),earlyBeyondHorizon:new Map()}
  const parts={matchedAmount:new Map(),matchedTiming:new Map(),added:new Map(),cancelled:new Map()}
  const post=(map,on,cents)=>map.set(on,(map.get(on)??0n)+cents)
  function schedule(map,old,amount){
@@ -1026,22 +1027,36 @@ function outsideBridges(pool,rows){
    continue
   }
   const amount=BigInt(row.debit.cents)
+  const on=row.debit.on
+  const safe=old?.releaseOn&&old.releaseOn<on?on:old?.releaseOn
   if(old){
    schedule(parts.matchedAmount,old,amount-BigInt(old.cents))
    schedule(parts.matchedTiming,old,-amount)
    schedule(placement,old,-amount)
-   const on=row.debit.on
-   const releaseOn=old.releaseOn&&old.releaseOn<on?on:old.releaseOn
-   schedule(placement,{on,releaseOn},amount)
+   schedule(placement,{on,releaseOn:safe},amount)
   }
   const map=old?parts.matchedTiming:parts.added
   post(map,row.debit.on,amount)
-  for(const p of Array.isArray(row.return)?row.return:row.return?[row.return]:[])post(map,p.on,-BigInt(p.cents))
+  // Attribute only matched holds. At the safe planned return, split
+  // principal by what actually cleared through the statement date.
+  // The remainder is still tied up, never classified as a loss.
+  let outstanding=amount
+  for(const p of Array.isArray(row.return)?row.return:row.return?[row.return]:[]){
+   const cents=BigInt(p.cents)
+   post(map,p.on,-cents)
+   if(!safe)continue
+   outstanding-=cents
+   if(safe<=pool.until){
+    post(returns.clearedTiming,safe,cents)
+    post(returns.clearedTiming,p.on,-cents)
+   }else post(returns.earlyBeyondHorizon,p.on,-cents)
+  }
+  if(safe&&safe<=pool.until)post(returns.outstanding,safe,outstanding)
  }
- return {parts,placement}
+ return {parts,placement,returns}
 }
 function compareCloses(pool,model,actual,expected,outside,release,bridges,split){
- const {parts,placement}=split||{}
+ const {parts,placement,returns}=split||{}
  const modeledClosing=combinedClosing(pool,model,expected)
  const funds=BigInt(pool.opening.cents)
  const shortage=n=>n>funds?n-funds:0n
@@ -1058,6 +1073,9 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,split)
  const running={}
  const timingParts=()=>({debitPlacement:pair(),principalReturn:pair()})
  const timingDrivers={exposure:timingParts(),shortfall:{...timingParts(),interaction:pair()}}
+ const returnParts=()=>({clearedTiming:pair(),outstanding:pair(),earlyBeyondHorizon:pair()})
+ const returnDrivers={exposure:returnParts(),shortfall:{...returnParts(),interaction:pair()}}
+ const returnBalance={}
  let placementDelta=0n
  const outsideDrivers={exposure:{},shortfall:{interaction:pair()}}
  for(const key of Object.keys(parts||{})){
@@ -1122,6 +1140,20 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,split)
     shared-=effect
    }
    record(timingDrivers.shortfall.interaction,shared)
+   // Reconcile each close against principalReturn alone, with all
+   // isolated shortage effects evaluated at the same scheduled balance.
+   let residual=timing.principalReturn
+   let joint=shortage(planned+residual)-base
+   for(const [key,map] of Object.entries(returns)){
+    const change=returnBalance[key]=(returnBalance[key]??0n)+(map.get(on)??0n)
+    residual-=change
+    record(returnDrivers.exposure[key],change)
+    const effect=shortage(planned+change)-base
+    record(returnDrivers.shortfall[key],effect)
+    joint-=effect
+   }
+   if(residual!==0n)throw Error()
+   record(returnDrivers.shortfall.interaction,joint)
   }
   // Exposure follows the ordered comparisons above. Measure each
   // shortage effect in isolation against the original scheduled close.
@@ -1155,7 +1187,7 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,split)
   record(shortfall.releases,internal)
   record(shortfall.interaction,total-external-internal)
  }
- return {modeledClosing,...(parts?{outsideDrivers,timingDrivers}:{}),expenseDrivers,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
+ return {modeledClosing,...(parts?{outsideDrivers,timingDrivers,returnDrivers}:{}),expenseDrivers,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
 }
 
 export function outsideDriversLocal(folders,input,folder,now){
