@@ -1,6 +1,6 @@
 {
-  "version": 158,
-  "asOf": "Dec 21, 2026 · 7:24 am ET",
+  "version": 159,
+  "asOf": "Dec 21, 2026 · 7:42 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -7501,6 +7501,125 @@
       ],
       "archiveOf": "ES-061",
       "groupedUnder": "ES-061"
+    },
+    "ES-083": {
+      "agency": "St. Tammany Parish School Board",
+      "code": "Bid 1901",
+      "name": "Paper",
+      "due": "2027-01-08T15:00:00-05:00",
+      "local": "Jan 8, 2027 · 2:00 pm CT / 3:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 5,
+      "strict": true,
+      "uncertain": true,
+      "route": "Sealed physical bid to 321 N. Theard Street, Covington, Louisiana, or electronic through Central Bidding. Electronic bids require a copied fully executed bid bond in the response and the original bond received within 48 hours after opening. Public viewing does not prove response access.",
+      "detail": "All-or-none Items 1-3: approximately 5,000 cases letter-size white paper, 100 cases legal-size white paper and 65 cases colored paper. Monthly/as-needed 10-case mixed releases with inside delivery to 72 listed sites.",
+      "action": "Review the matching private ChatGPT packet; confirm exact models, three samples, 72-site inside delivery, driver/vehicle identification, security, insurance and economics before Produce or Pass.",
+      "owner": "Michael / Dylan / Dot",
+      "basis": "No guaranteed value. Official Item 1 volume is about 5,000 cases. A separate 2025 public school award priced comparable white paper at $28.05/case; the standing 20%-below Item 1 planning scenario is $112,200, with a 50% all-in landed ceiling of $56,100. Legal and colored-paper value remains unknown. No price is approved.",
+      "check": "Exact offered reams and manufacturer literature for all three items; smallest 10-case mixed-release economics; inside placement at all 72 sites; branded drivers/vehicles; price hold through June 30; 5% bid and performance security; postaward insurance; Act 581 truth; authorized submission access and receipts.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-21-R01",
+      "next": "2026-12-22",
+      "milestone": "Decision packet delivered · Dec 21, 2026",
+      "comparison": "Recurring school-system copy paper with distributed inside delivery",
+      "links": [
+        {
+          "name": "Official bids page",
+          "url": "https://www.stpsb.org/our-district/departments-and-services/finance/purchasing-dept-bids"
+        },
+        {
+          "name": "Official Bid 1901 packet",
+          "url": "https://resources.finalsite.net/images/v1797378667/stpsborg/w7nxltuojfdcuipx0mdh/BID1901-PAPER.pdf"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-083/ES-083-St-Tammany-Bid-1901-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral partner RFQ",
+          "url": "/files/ES-083/ES-083-Paper-Supply-Neutral-Partner-RFQ-R01.pdf"
+        },
+        {
+          "name": "Reviewed official packet copy",
+          "url": "/files/ES-083/BID1901-PAPER-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "1",
+          "Approximately 5,000 cases · 8.5 x 11 in · 20 lb · 92 brightness · white · No. 1 grade xerographic or multipurpose · factory wrapped"
+        ],
+        [
+          "2",
+          "Approximately 100 cases · 8.5 x 14 in · 20 lb · 92 brightness · white · No. 1 grade xerographic · factory wrapped"
+        ],
+        [
+          "3",
+          "Approximately 65 cases · 8.5 x 11 in · 20 lb · colored · No. 1 grade xerographic · blue, green, pink, canary and goldenrod main colors"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 10 packet pages, every form, price table, 72-site attachment and Act 581 disclosure; visually inspected the original and checked the live official listing",
+          "done": true
+        },
+        {
+          "label": "Dylan · return exact models, three samples, literature, delivered quotes, 10-case release economics, route plan, security/insurance capability and deviations",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile samples, models, all 72 sites, freight, bond, insurance, rejects and the complete landed-cost model",
+          "done": false
+        },
+        {
+          "label": "Michael · choose Produce or Pass and verify submission route, authorized access, signer, Act 581 facts, security and final price approval",
+          "done": false
+        },
+        {
+          "label": "Human · if Produce, deliver bid and three exact samples before the official deadline and retain separate receipts",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No bidder-tenure, reference, set-aside, local-office or manufacturer-only threshold was found. Louisiana material preference is a preference only. Exact product, samples, partner, route, security, insurance, access and human approvals remain pre-submission gates.",
+        "terms": "All-or-none Items 1-3; estimated quantities; monthly/as-needed 10-case mixed releases; firm prices through June 30, 2027; optional mutual extension through December 31; 5% bid and performance security; postaward insurance; Act 581 disclosure.",
+        "delivery": "Delivered pricing includes inside placement at 72 listed schools/offices; locations may change. Drivers need bidder-identifying badge/uniform/logo shirt and vehicles need removable bidder identification. State realistic lead times.",
+        "value": "No guaranteed value. A separate 2025 public school award supports a $28.05 comparable white-paper case price; applying the standing model to 5,000 estimated Item 1 cases gives a $112,200 planning sale and $56,100 fully landed ceiling. Legal/color value is unknown.",
+        "volume": "Approximately 5,000 letter-white cases, 100 legal-white cases and 65 colored cases. Actual volume may be higher or lower; releases are monthly or as needed with a 10-case combined minimum.",
+        "evidence": "Official Bid 1901 PDF reviewed 10/10 pages and visually inspected on Dec. 21, 2026 ET; SHA-256 b017347ba83f5a870f72921a5b394b2ade636b2e5d95d441ff5f301e1adad110. The live official page showed the packet and no separate Bid 1901 addendum or Q&A."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-083/ES-083-St-Tammany-Bid-1901-Decision-R01.pdf",
+          "size": 11106,
+          "sha256": "2cac9bdd856ce5a318902655028577cca4a3867ab0a8ec2d1527a1edd342fcf9",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral partner RFQ",
+          "path": "/files/ES-083/ES-083-Paper-Supply-Neutral-Partner-RFQ-R01.pdf",
+          "size": 6886,
+          "sha256": "8a61f172571ec3fd78466091f91c632768f81496cf0484f981d497dc8d400e5a",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official Bid 1901 packet",
+          "path": "/files/ES-083/BID1901-PAPER-Original-R01.pdf",
+          "size": 766231,
+          "sha256": "b017347ba83f5a870f72921a5b394b2ade636b2e5d95d441ff5f301e1adad110",
+          "revision": "2026-12-21-R01",
+          "pages": 10,
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -7638,6 +7757,10 @@
       },
       {
         "id": "ES-018",
+        "revision": "2026-12-21-R01"
+      },
+      {
+        "id": "ES-083",
         "revision": "2026-12-21-R01"
       }
     ]
