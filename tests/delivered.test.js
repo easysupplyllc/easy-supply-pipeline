@@ -1402,7 +1402,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
-import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal} from '../scripts/review-costs.mjs'
+import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -1839,6 +1839,43 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  repaid.rows[0].disposition='returned'
  assert.deepEqual(outsideAudit(withOutside(repaid)),{...all,
   closingDrivers:drivers(gap('2027-01-31',8,700,4200),gap('2027-02-08',21,2101,42021)),combinedClosing:{...combinedClosing,exposureCentDays:1359640},outside:{...all.outside,heldCentDays:15200}})
+ // Compare amount on the original schedule, then actual timing.
+ // Returned principal is never credited to a different obligation.
+ const explain=report=>outsideDriversLocal(folders,withOutside(report),bank,now)
+ const explained=explain(partial)
+ const {outsideDrivers:breakdown,...legacy}=explained
+ assert.deepEqual(legacy,half)
+ assert.deepEqual(cli(['--outside-drivers',bank,...folders],withOutside(partial),now),explained)
+ assert.deepEqual(breakdown.exposure,{
+  matchedAmount:flat,matchedTiming:{above:gap('2027-01-31',29,700,14700),below:none},
+  added:{above:gap(until,1,2600,2600),below:none},
+  cancelled:{above:none,below:gap('2027-02-08',21,2601,54621)}})
+ assert.deepEqual(breakdown.shortfall.cancelled,{above:none,below})
+ assert.deepEqual(breakdown.shortfall.matchedTiming,{above:gap('2027-02-08',12,500,6000),below:none})
+ assert.deepEqual(breakdown.shortfall.interaction,{above:none,below:gap('2027-02-08',12,500,6000)})
+ const changedHold=structuredClone(partial)
+ changedHold.rows[0].debit.cents=1200
+ changedHold.rows[0].debit.on='2027-01-31'
+ const holdVariance=explain(changedHold).outsideDrivers.exposure
+ assert.deepEqual(holdVariance.matchedAmount,{above:gap('2027-01-30',1,200,200),below:none})
+ assert.deepEqual(holdVariance.matchedTiming,{above:gap('2027-01-31',29,900,20500),below:gap('2027-01-30',1,1200,1200)})
+ const paid=structuredClone(partial)
+ Object.assign(paid.rows[1],{disposition:'paid',debit:debit('D12','2027-02-10',2000)})
+ const netCentDays=p=>p.above.centDays-p.below.centDays
+ for(const report of [partial,repaid,changedHold,actual,paid,outstanding,overlap]){
+  const result=explain(report)
+  for(const k of ['exposure','shortfall']){
+   const total=Object.values(result.outsideDrivers[k]).reduce((sum,x)=>sum+netCentDays(x),0)
+   assert.equal(total,netCentDays(result.closingDrivers[k].outside))
+  }
+  const shuffled=structuredClone(report)
+  shuffled.rows.reverse()
+  for(const row of shuffled.rows)if(Array.isArray(row.return))row.return.reverse()
+  assert.deepEqual(explain(shuffled),result)
+  assert.equal(result.release,false)
+  assert.doesNotMatch(JSON.stringify(result.outsideDrivers),/BANK-1|D12|private/i)
+ }
+ assert.deepEqual(explain(paid).outsideDrivers.exposure.matchedAmount,{above:none,below:gap('2027-02-08',21,601,12621)})
  const sameDay=structuredClone(repaid)
  for(const p of sameDay.rows[0].return)p.on='2027-01-30'
  assert.equal(outsideAudit(withOutside(sameDay)).outside.heldCentDays,0)
@@ -1855,6 +1892,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   const bad=structuredClone(partial)
   edit(bad.rows[0])
   assert.deepEqual(outsideAudit(withOutside(bad)),outsideHold)
+  assert.deepEqual(explain(bad),outsideHold)
  }
  const second=structuredClone(partial)
  second.rows.push({...second.rows[0],id:'HOLD2',originalHash:null,hash:proof('another hold'),
@@ -1880,6 +1918,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  const staleOutside=withOutside(structuredClone(actual))
  staleOutside.outside.report.rows[0].return=null
  assert.deepEqual(outsideAudit(staleOutside),outsideHold)
+ assert.deepEqual(outsideDriversLocal(folders,staleOutside,bank,now),outsideHold)
  assert.deepEqual(outsideAudit(withOutside({...actual,statementDigest:poolDigest(statement)})),outsideHold)
  assert.deepEqual(outsideAudit(withOutside({...actual,complete:false})),outsideHold)
  writeFileSync(join(bank,actual.rows[1].hash),'modified')

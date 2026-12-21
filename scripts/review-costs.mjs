@@ -1000,7 +1000,38 @@ function releaseBridges(schedules,statement){
 
 // Compare shortages on matching dates. A later recovery cannot erase an
 // earlier miss. Intraday modeled needs remain separate in --reserved.
-function compareCloses(pool,model,actual,expected,outside,release,bridges){
+// Only called on statement-bound rows after compareOutside has verified
+// their completeness, identities, proofs and every cleared movement.
+// Compare matched principal at scheduled dates first. Then move that
+// amount to the cleared dates, including each actual return. Treat a
+// later debit and earlier planned refund as a single timing change,
+// so no intermediate schedule borrows against unplaced principal.
+function outsideBridges(pool,rows){
+ const planned=new Map(pool.obligations.map(o=>[o.id,o]))
+ const parts={matchedAmount:new Map(),matchedTiming:new Map(),added:new Map(),cancelled:new Map()}
+ const post=(map,on,cents)=>map.set(on,(map.get(on)??0n)+cents)
+ function schedule(map,old,amount){
+  post(map,old.on,amount)
+  if(old.releaseOn&&old.releaseOn<=pool.until)post(map,old.releaseOn,-amount)
+ }
+ for(const row of rows){
+  const old=planned.get(row.id)
+  if(!row.debit){
+   schedule(parts.cancelled,old,-BigInt(old.cents))
+   continue
+  }
+  const amount=BigInt(row.debit.cents)
+  if(old){
+   schedule(parts.matchedAmount,old,amount-BigInt(old.cents))
+   schedule(parts.matchedTiming,old,-amount)
+  }
+  const map=old?parts.matchedTiming:parts.added
+  post(map,row.debit.on,amount)
+  for(const p of Array.isArray(row.return)?row.return:row.return?[row.return]:[])post(map,p.on,-BigInt(p.cents))
+ }
+ return parts
+}
+function compareCloses(pool,model,actual,expected,outside,release,bridges,parts){
  const modeledClosing=combinedClosing(pool,model,expected)
  const funds=BigInt(pool.opening.cents)
  const shortage=n=>n>funds?n-funds:0n
@@ -1014,6 +1045,13 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges){
  const expenseParts=()=>({clearedAmount:pair(),paymentTiming:pair()})
  const expenseDrivers={exposure:expenseParts(),shortfall:{...expenseParts(),interaction:pair()}}
  let atFace=0n,atDue=0n,atCharge=0n
+ const running={}
+ const outsideDrivers={exposure:{},shortfall:{interaction:pair()}}
+ for(const key of Object.keys(parts||{})){
+  running[key]=0n
+  outsideDrivers.exposure[key]=pair()
+  outsideDrivers.shortfall[key]=pair()
+ }
  const exposure={outside:pair(),releases:pair()}
  const shortfall={outside:pair(),releases:pair(),interaction:pair()}
  for(const [i,on] of dates.entries()){
@@ -1045,6 +1083,19 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges){
   const total=shortage(observed)-base
   const external=shortage(planned+outsideDelta)-base
   const internal=shortage(planned+releaseDelta)-base
+  if(parts){
+   let remaining=outsideDelta,interaction=external
+   for(const [key,map] of Object.entries(parts)){
+    const diff=running[key]+=map.get(on)??0n
+    remaining-=diff
+    record(outsideDrivers.exposure[key],diff)
+    const effect=shortage(planned+diff)-base
+    record(outsideDrivers.shortfall[key],effect)
+    interaction-=effect
+   }
+   if(remaining!==0n)throw Error()
+   record(outsideDrivers.shortfall.interaction,interaction)
+  }
   // Exposure follows the ordered comparisons above. Measure each
   // shortage effect in isolation against the original scheduled close.
   atFace+=bridges.scheduled.get(on)??0n
@@ -1077,10 +1128,13 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges){
   record(shortfall.releases,internal)
   record(shortfall.interaction,total-external-internal)
  }
- return {modeledClosing,expenseDrivers,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
+ return {modeledClosing,...(parts?{outsideDrivers}:{}),expenseDrivers,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
 }
 
-function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false){
+export function outsideDriversLocal(folders,input,folder,now){
+ return closedCash(folders,input,folder,now,true,true,true)
+}
+function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false,drivers=false){
  const hold={reviewRequired:true,release:false,status:outside?'verify outside evidence':expenses?'verify expense and receipt evidence':'verify receipt evidence'}
  try{
   if(!exactKeys(input,['original','statement','review',...(outside?['outside']:[])]))return hold
@@ -1150,7 +1204,8 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
     result.outside=compareOutside(input.outside,s,pool,proof,ids,deltas)
     const ending=BigInt(result.actualExposure.endingTiedCents)+BigInt(result.outside.observedEndingCents)
     result.combinedClosing=combinedClosing(pool,deltas,ending)
-    Object.assign(result,compareCloses(pool,closes,deltas,last,schedules.at(-1),release,releaseBridges(schedules,s)))
+    const parts=drivers?outsideBridges(pool,input.outside.report.rows):null
+    Object.assign(result,compareCloses(pool,closes,deltas,last,schedules.at(-1),release,releaseBridges(schedules,s),parts))
     result.status='historical expenses, receipts and outside obligations'
    }
   })
@@ -1162,7 +1217,8 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--outside')console.log(JSON.stringify(reconcileOutsideLocal(process.argv.slice(4),input,process.argv[3])))
+ if(process.argv[2]==='--outside-drivers')console.log(JSON.stringify(outsideDriversLocal(process.argv.slice(4),input,process.argv[3])))
+ else if(process.argv[2]==='--outside')console.log(JSON.stringify(reconcileOutsideLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--expenses')console.log(JSON.stringify(reconcileExpensesLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--receipts')console.log(JSON.stringify(reconcileCashLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--reserved')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(4),input,undefined,process.argv[3])))

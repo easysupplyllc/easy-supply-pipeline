@@ -1463,6 +1463,23 @@
    "shard": 4,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "bfharfordmd",
+   "name": "Harford County, MD",
+   "format": "bonfire",
+   "fips": "24025",
+   "state": "MD",
+   "url": "https://harfordcountymd.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData",
+   "referral": "https://harfordcountymd.gov/1540/Bid-Board-and-Results",
+   "shard": 21,
+   "slot": 5,
+   "limited": true,
+   "checked": "2026-12-21T20:35:00.466Z",
+   "referralHash": "27c980de69a34ebde6d34e27565006ff1d14289d55022a7487be03d6cd96d367",
+   "sourceHash": "0009bbbf862577ffae61277bdc14d0dca630baf71df0acbfadb353f78091de60",
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -4359,6 +4376,60 @@
      "",
      "",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "bfharfordmd": {
+   "checked": "2026-12-21T20:35:00.466Z",
+   "rows": [
+    [
+     "26-278",
+     "Bank Building Renovation & Courthouse Restrooms",
+     "Harford County, MD",
+     "",
+     "https://harfordcountymd.bonfirehub.com/opportunities/256085",
+     0,
+     "",
+     "",
+     "",
+     "MD"
+    ],
+    [
+     "28-002",
+     "Janitorial Services",
+     "Harford County, MD",
+     "",
+     "https://harfordcountymd.bonfirehub.com/opportunities/258648",
+     0,
+     "",
+     "",
+     "",
+     "MD"
+    ],
+    [
+     "27-146",
+     "On Call Outfall Stabilization and Stream Repairs",
+     "Harford County, MD",
+     "",
+     "https://harfordcountymd.bonfirehub.com/opportunities/262382",
+     0,
+     "",
+     "",
+     "",
+     "MD"
+    ],
+    [
+     "27-186",
+     "Mariner Point Park Pier 4",
+     "Harford County, MD",
+     "",
+     "https://harfordcountymd.bonfirehub.com/opportunities/267016",
+     0,
+     "",
+     "",
+     "",
+     "MD"
     ]
    ],
    "omitted": 0
