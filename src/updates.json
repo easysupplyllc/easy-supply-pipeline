@@ -1,6 +1,6 @@
 {
-  "version": 132,
-  "asOf": "Dec 20, 2026 · 8:27 pm ET",
+  "version": 133,
+  "asOf": "Dec 20, 2026 · 9:10 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -6236,6 +6236,109 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-074": {
+      "agency": "Erie County, New York",
+      "code": "A260229-002",
+      "name": "Bulldog Controller",
+      "due": "2026-12-31T14:30:00-05:00",
+      "local": "Dec 31, 2026 · 2:30 pm ET",
+      "stage": "Ready to decide",
+      "rank": 2,
+      "strict": false,
+      "uncertain": false,
+      "route": "Email, fax or physical delivery is permitted by the official packet. No portal registration, account, pre-bid meeting or intent notice is stated.",
+      "detail": "Informal one-line purchase for eight Mercoid by Dwyer MPCJR-RC pump controllers or an approved equal, FOB destination and delivered inside.",
+      "action": "Matching R01 decision brief and neutral supplier RFQ are delivered. Choose Produce or Pass after an exact-model quote reconciles the County's 402015 catalog reference with MPCJR-RC.",
+      "owner": "",
+      "basis": "Eight units are estimated, not guaranteed. Current exact-model public comparables range from $886.83 to $1,437.95 each; eight at the lowest comparable equal $7,094.64 before County-specific delivery cost.",
+      "check": "Confirm exact MPCJR-RC manufacturer part, current production and datasheet, distributor authorization, 4-20 mA retransmission, alternation, lead time, inside delivery, fully landed cost, warranty and the 402015/402016 catalog mapping.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-23",
+      "milestone": "Internal · supplier quote Dec 23 at 5 pm ET; human go/no-go and form review Dec 29 at noon ET; official close Dec 31 at 2:30 pm ET",
+      "comparison": "Industrial controls",
+      "links": [
+        {
+          "name": "Official Erie County bid listing",
+          "url": "https://www3.erie.gov/purchasing/retrieve-bids"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-074/ES-074-Erie-A260229-002-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-074/ES-074-Erie-A260229-002-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official solicitation packet",
+          "url": "/files/ES-074/A260229-002-Bulldog-Controller-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "00010",
+          "8 EA Mercoid by Dwyer MPCJR-RC pump controller with 4-20 mA retransmission and built-in alternation, or approved equal"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 10 official pages, cover checkboxes, forms, line specification, incorporated exhibits and live addendum state",
+          "done": true
+        },
+        {
+          "label": "Supplier · confirm exact MPCJR-RC, current datasheet, authorization, 402015/402016 mapping, delivered cost and arrival date",
+          "done": false
+        },
+        {
+          "label": "Company · choose Produce or Pass; approve final price, facts, certifications, signer and submission",
+          "done": false
+        },
+        {
+          "label": "Human · retain the final sent timestamp and receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No bid bond, performance bond, insurance exhibit, MBE/WBE commitment, prevailing-wage exhibit or sample is checked on solicitation p.1; Equal Pay and non-collusion certifications are required.",
+        "terms": "Price is firm, FOB destination and delivered inside with freight included; offer remains firm 45 days; standard packet permits approved equals and estimated quantities may vary (pp.4-5).",
+        "delivery": "Eight each to Buffalo NY 14219; supplier must state a firm arrival date. Tailgate delivery is not accepted (RFQ p.1; instructions p.4).",
+        "value": "No guaranteed value. Eight units at the lowest reviewed exact-model public comparable of $886.83 equal $7,094.64 before County-specific delivery cost.",
+        "volume": "Eight each are listed on RFQ p.1; standard instructions p.5 state quantities are estimates and may increase or decrease.",
+        "evidence": "Official 10-page packet fully reviewed; official listing current with no addendum on 20 Dec 2026; current manufacturer and distributor evidence confirms active MPCJR-RC availability."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-074/ES-074-Erie-A260229-002-Decision-R01.pdf",
+          "size": 7460,
+          "sha256": "254a96ff764802ef2c2bf889e36c81234673df7ecb5662935ab07f9c7e0ba1b2",
+          "revision": "2026-12-20-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-074/ES-074-Erie-A260229-002-Factory-RFQ-R01.pdf",
+          "size": 4789,
+          "sha256": "fc4fae68f5006f897fd35dcb049ea39a0948a178f6c5da4945506d7e32fbe1e8",
+          "revision": "2026-12-20-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official solicitation packet",
+          "path": "/files/ES-074/A260229-002-Bulldog-Controller-Original-R01.pdf",
+          "size": 387065,
+          "sha256": "be0dc6d5f492ee5ad339fc9369f78968019d3b48ef9a8c0de54e5aac242d1827",
+          "revision": "2026-12-20-R01",
+          "pages": 10,
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -6339,6 +6442,10 @@
       },
       {
         "id": "ES-073",
+        "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-074",
         "revision": "2026-12-20-R01"
       }
     ]
