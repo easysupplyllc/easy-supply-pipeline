@@ -34,16 +34,31 @@ function cassTitle(title,card,due,clock){
   Number(hour)+':'+minute+period.toUpperCase()+'M')throw Error('layout')
  return scrub(subject,'')?'Request for proposals - '+subject:title
 }
+// Virginia independent cities are county equivalents. Some "Open Bids"
+// filters include closed results with future dates and bidder rosters.
+// Verify every card before discarding these categories, even duplicates.
+const cityScopes=new Map([
+ ['51590',{name:'City of Danville, VA',url:'https://www.danvilleva.gov/bids.aspx',
+  title:'city of danville',address:'427 Patton Street Danville, VA 24541',
+  categories:{
+   8:['Construction Services Bids','bid'],12:['Professional Services Bids','bid'],
+   16:['Purchasing Miscellaneous Bids','bid'],18:['Plan Holders and Pre-bid Attendees','roster'],
+   17:['x Bid Results - Closed','closed'],20:['x RFP Responders - Closed','closed']}}],
+ ['51830',{name:'City of Williamsburg, VA',url:'https://www.williamsburgva.gov/bids.aspx',
+  title:'williamsburg, va',address:'401 Lafayette Street Williamsburg, VA 23185',
+  categories:{17:['Emergency Purchases','emergency'],19:['RFP - Request for Proposal','bid']}}]
+])
 // Civic category totals count cards, including cross-listed notices. Verify
 // each section before deduplication so a truncated page cannot retire rows.
-function countedCivic(html,total,selector){
+function countedCivic(html,total,selector,scope){
+ const roles=[],active=new Set(),closed=new Set()
  const forms=html.match(/<form\b[^>]*id="frmCategories"[^>]*>[^]*?<\/form>/gi)||[]
  if(forms.length!==1||!forms[0].includes('name="Status" value="open"')||
     !forms[0].includes('name="CatID" value=""')||!forms[0].includes('name="showAllBids" value=""'))throw Error('layout')
  const sections=html.split('class="bidsHeader listHeader"').slice(1)
  const categories=new Set(),options=new Map()
  for(const [,id,name] of selector.matchAll(/<option value="([1-9]\d*)">([^<>]+)<\/option>/g)){
-  if(options.has(name))throw Error('layout')
+  if(options.has(name)||scope&&scope.categories[id]?.[0]!==name)throw Error('layout')
   options.set(name,id)
  }
  let count=0
@@ -59,16 +74,28 @@ function countedCivic(html,total,selector){
    const status=card.match(/id="BidStatus(\d+)">Status:<\/span>\s*<br>\s*<span id="BidCloses(\d+)">Closes:<\/span>/)
    if(!id||seen.has(id)||!status||status[1]!==status[2]||status[1]!==id+options.get(header[1])||
       [...card.matchAll(/bids\.aspx\?bidID=(\d+)/gi)].some(m=>m[1]!==id))throw Error('layout')
+   if(scope){
+    const role=scope.categories[options.get(header[1])][1]
+    if(role==='bid')active.add(id)
+    if(role==='closed'||role==='emergency')closed.add(id)
+    if(active.has(id)&&closed.has(id))throw Error('layout')
+    roles.push({id,role})
+   }
    seen.add(id)
    count++
   }
  }
  if(count!==total||count!==(html.match(/class="listItemsRow bid(?: alt)?"/g)||[]).length)throw Error('layout')
+ return roles
 }
 // Some official county templates omit the state. Require an exact origin,
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ const scope=cityScopes.get(b.fips)
+ if(scope||b.state==='VA'&&b.fips&&b.name.startsWith('City of '))return !!scope&&b.state==='VA'&&
+  b.key==='county'+b.fips&&b.name===scope.name&&b.url===scope.url&&b.countedGrid===true&&
+  title==='bid postings • '+scope.title+' • civicengage'&&clean(html).includes(scope.address)
  if(b.fips==='29037')return b.url==='https://www.casscounty.com/bids.aspx'&&b.name==='Cass County, MO'&&
   b.countedGrid===true&&title==='bid postings • cass county, mo • civicengage'&&
   html.includes('102 E. Wall Street, Harrisonville, Missouri 64701')
@@ -124,7 +151,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   if(b.format==='civic'){
    // A buyer may list the same posting under several categories. Keep
    // distinct detail URLs even when the bid number repeats.
-   const identity=JSON.stringify([code,item.href])
+   const identity=cityScopes.has(b.fips)?item.href:JSON.stringify([code,item.href])
    // Contradictory repeated cards were previously last-write-wins.
    // Fail the snapshot so the prior verified data survives both orders.
    if(seenCivic.has(identity)){
@@ -197,6 +224,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw Error('layout')
   // Boards admitted from a verified empty grid must remain on Open Bids.
   // A filtered page, a stray empty banner or a template change cannot clear prior rows.
+  let roles=[]
   if(b.archiveProof||b.countedGrid){
    const ids=new Set(parts.map(x=>x.match(/href="\/?bids\.aspx\?bidID=(\d+)"/i)?.[1]))
    if((html.match(/class="bidStatus"/gi)||[]).length!==parts.length||
@@ -207,9 +235,9 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    if(selectors.length!==1||!selectors[0].includes('<option value="showStatus" selected>Open Bids</option>')||
     selectors[0].match(/<option\b[^>]*\bselected\b/gi)?.length!==1||toggles.length!==1||/\bchecked\b/i.test(toggles[0])||
     empty.length!==(parts.length?0:1)||(!parts.length&&/bidID=\d|class="bidStatus"/i.test(html)))throw Error('layout')
-   if(b.countedGrid)countedCivic(html,parts.length,selectors[0])
+   if(b.countedGrid)roles=countedCivic(html,parts.length,selectors[0],cityScopes.get(b.fips))
   }
-  for(const x of parts){
+  for(const [index,x] of parts.entries()){
    const a=x.match(/href="(?:\/)?bids\.aspx\?bidID=(\d+)"[^>]*>([\s\S]*?)<\/a>/i)
    const status=clean(x.split(/class="bidStatus"/i)[1]).slice(0,180)
    if(!a||!status.includes('Closes:'))throw Error('layout')
@@ -218,6 +246,11 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    // mention, a single bid's delivery instructions or a link in the footer.
    const card=clean(x.split(/class="bidStatus"/i)[0])
    if(/\b(?:all (?:new |future |current )?(?:solicitations|bids|bid opportunities) (?:are|will be) (?:available|posted|listed) (?:only )?(?:on|through|via)|(?:purchasing division|purchasing department|procurement office|county) has (?:moved|transitioned) to) (?:public purchase|bidnet direct|opengov|bonfire)\b/i.test(card))throw Error('successor portal')
+   if(roles.length){
+    if(roles[index].id!==a[1])throw Error('layout')
+    if(roles[index].role!=='bid')continue
+    if(/\b(?:bid tab(?:ulation)?|responders list|notice of intent|sole source|attendee sheet|emergency procurement)\b/i.test(clean(a[2])))throw Error('layout')
+   }
    if(!/Closes:\s*Open\b/i.test(status)){if(b.archiveProof||b.countedGrid)throw Error('layout');continue}
    // Never borrow dates or times from a following meeting, script or footer.
    const field=status.match(/Closes:\s*Open\s+(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))\b(?:\s+((?:1[0-2]|0?[1-9]):[0-5]\d\s*[AP]M)\b)?/i)

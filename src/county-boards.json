@@ -1089,6 +1089,38 @@
    "shard": 0,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county51590",
+   "name": "City of Danville, VA",
+   "state": "VA",
+   "url": "https://www.danvilleva.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T08:39:25.804Z",
+   "fips": "51590",
+   "sourceHash": "574278ed1160799af46a537df5deb0f79c8e09bf0f6f35ba05b039e6bdaeadd6",
+   "countedGrid": true,
+   "slot": 2,
+   "shard": 1,
+   "read": 4,
+   "items": []
+  },
+  {
+   "key": "county51830",
+   "name": "City of Williamsburg, VA",
+   "state": "VA",
+   "url": "https://www.williamsburgva.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T08:39:13.412Z",
+   "fips": "51830",
+   "sourceHash": "b2eab407b7d348cc9697699baaf89a2aa5266d450f5b7162f33e61fe3e488e44",
+   "countedGrid": true,
+   "slot": 3,
+   "shard": 1,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -2998,6 +3030,73 @@
      "",
      "",
      "10:00 AM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county51590": {
+   "checked": "2026-12-21T08:39:25.804Z",
+   "rows": [
+    [
+     "26-27-028",
+     "IFB-26-27-028-AA-Demolition 7 Properties",
+     "City of Danville, VA",
+     "2026-12-29",
+     "https://www.danvilleva.gov/bids.aspx?bidID=4274",
+     0,
+     "",
+     "",
+     "11:00 AM"
+    ],
+    [
+     "26-27-034",
+     "IFB-26-27-034-Pumpkin Creek Park Improvements",
+     "City of Danville, VA",
+     "2027-01-07",
+     "https://www.danvilleva.gov/bids.aspx?bidID=4278",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ],
+    [
+     "26-27-030",
+     "QB-26-27-030-Cable Trench for Swedwood Substation",
+     "City of Danville, VA",
+     "2027-01-07",
+     "https://www.danvilleva.gov/bids.aspx?bidID=4285",
+     0,
+     "",
+     "",
+     "4:00 PM"
+    ],
+    [
+     "26-27-033",
+     "RFP-26-27-033 Redevelopment for 230 South Ridge Street",
+     "City of Danville, VA",
+     "2027-01-06",
+     "https://www.danvilleva.gov/bids.aspx?bidID=4271",
+     0,
+     "",
+     "",
+     "4:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county51830": {
+   "checked": "2026-12-21T08:39:13.412Z",
+   "rows": [
+    [
+     "RFP 01 1214 27",
+     "CITY OF WILLIAMSBURG AUDIT AND OTHER SERVICES",
+     "City of Williamsburg, VA",
+     "2027-01-15",
+     "https://www.williamsburgva.gov/bids.aspx?bidID=95",
+     0,
+     "",
+     "",
+     "12:00 PM"
     ]
    ],
    "omitted": 0

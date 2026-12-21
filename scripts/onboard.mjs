@@ -57,8 +57,9 @@ export function onboard(inputs,existing=slots,known=countyFeeds){
  const areas=new Set(known.keys())
  for(const {state,fips,url,verifiedCounty,bytes,checked,archive,countedGrid} of inputs){
   const county=Object.hasOwn(counties,state)&&counties[state].find(([id])=>id===fips)?.[1]
-  if(!county||!county.endsWith(' County')||verifiedCounty!==true)throw Error('Verify direct county scope')
-  const name=county+', '+state
+  const city=state==='VA'&&county?.endsWith(' city')
+  if(!county||!(county.endsWith(' County')||city&&countedGrid===true)||verifiedCounty!==true)throw Error('Verify direct county scope')
+  const name=(city?'City of '+county.slice(0,-5):county)+', '+state
   if(!/^https:\/\/[a-z0-9.-]+\/bids(?:\.aspx)?\/?$/i.test(url))throw Error('Unsupported portal')
   const host=new URL(url).hostname
   if((!host.endsWith('.gov')&&countyHosts.get(host)!==fips)||used.has(portal(url))||areas.has(fips))throw Error('Duplicate or unsupported portal')

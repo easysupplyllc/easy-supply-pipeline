@@ -499,3 +499,45 @@ test('Cass Commission generic titles use same-card subjects only with a matching
   assert.deepEqual(held.items,prior.items)
  }
 })
+test('independent Virginia cities exclude closed category cards even when marked open with future dates',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const [d,w]=['51590','51830'].map(id=>additions.boards.find(b=>b.fips===id))
+ assert.deepEqual(additions.seed[d.key].rows.map(r=>r[4].split('=')[1]),['4274','4278','4285','4271'])
+ assert.deepEqual(additions.seed[w.key].rows.map(r=>r[0]),['RFP 01 1214 27'])
+ const grid=(title,address,cats)=>'<title>Bid Postings • '+title+' • CivicEngage</title>'+address+
+  '<select id="CatID"><option value="showStatus" selected>Open Bids</option>'+
+  cats.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+
+  '</select><input id="showAllBids">'+cats.map(([id,name,n])=>
+   '<div class="bidsHeader listHeader"><span>'+name+'</span><span>1 Bid</span></div>'+
+   '<div class="listItemsRow bid"><div class="bidTitle"><span><a href="bids.aspx?bidID='+n+'">Paper towels</a></span></div>'+
+   '<div class="bidStatus"><span id="BidStatus'+n+id+'">Status:</span><br><span id="BidCloses'+n+id+
+   '">Closes:</span> Open 1/4/2027 9:15 AM</div></div>').join('')+
+  '<form id="frmCategories"><input name="Status" value="open"><input name="CatID" value=""><input name="showAllBids" value=""></form>'
+ const cats=[[20,'x RFP Responders - Closed',1],[16,'Purchasing Miscellaneous Bids',2],
+  [18,'Plan Holders and Pre-bid Attendees',2],[17,'x Bid Results - Closed',3],[8,'Construction Services Bids',2]]
+ const danville=rows=>grid('City of Danville','427 Patton Street Danville, VA 24541',rows)
+ const audit=grid('Williamsburg, VA','401 Lafayette Street Williamsburg, VA 23185',
+  [[17,'Emergency Purchases',1],[19,'RFP - Request for Proposal',2]])
+ for(const [board,body,other] of [[d,danville(cats),w],[w,audit,d]]){
+  const input={...board,verifiedCounty:true,bytes:Buffer.from(body)}
+  assert.deepEqual(countyFeeds.get(board.fips),[board.key])
+  const {seed}=onboard([input],[],new Map())
+  assert.deepEqual(seed[board.key].rows.map(r=>r[4]),[board.url+'?bidID=2'])
+  for(const change of [{url:other.url},{countedGrid:false},{fips:'51710'},{state:'NC'}])
+   assert.throws(()=>onboard([{...input,...change}],[],new Map()))
+  assert.throws(()=>parseBoard(other,body))
+ }
+ assert.equal(parseBoard(d,danville([cats[0],cats[2]])).read,0)
+ const good=danville(cats)
+ const previous=await refresh(d,null,d.checked,async()=>new Response(good))
+ assert.equal(previous.items.length,1)
+ for(const bad of [danville([...cats,[9,'Unknown',5]]),danville([cats[1],[17,cats[3][1],2]]),
+  danville([[17,cats[3][1],2],cats[1]]),good.replace('24541','24542'),good.replace('1 Bid','2 Bids'),
+  good.replace('BidStatus120','BidStatus119'),good.replaceAll('Paper towels','Notice of Intent'),
+  good.replace('9:15 AM','9:16 AM').replace('BidStatus216','BidStatus215'),
+  good.replace('bidID=2">Paper towels','bidID=2">Other goods')]){
+  const held=await refresh(d,previous,'2026-12-22T02:47:00Z',async()=>new Response(bad))
+  assert.equal(held.failure,'layout')
+  assert.deepEqual(held.items,previous.items)
+ }
+})
