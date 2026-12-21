@@ -225,3 +225,43 @@ test('Montgomery date discrepancies retain both index links and the county listi
  assert.equal((await run([{...a,due:'2027-01-09'},b])).total,3)
  assert.equal((await run([a,b],[{...issuer,href:issuer.href+'0'}])).total,3)
 })
+
+test('one conflicting Maryland link or a stale county snapshot cannot settle a date or inherit a receipt',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const id='7654321',label='Paper towels and dispensers'
+ const issuer={...item,id,label,state:undefined,buyer:'County Department',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const link='https://www.governmentcontracts.us/government-contracts/opportunity-details/'
+ const a={...index,state:'MD',buyer:'Maryland · verify issuer',label:label+' ('+id+')',id,href:link+'1.htm'}
+ const b={...a,href:link+'2.htm',due:'2027-01-11'}
+ const run=(rows,patch={},receipts={})=>
+  plan([{...feed('mdopen',[issuer]),...patch},feed('gc',rows)],{records:[]},[],[],at,receipts)
+ const full=await run([a,b])
+ assert.equal(full.total,1)
+ const until='2026-12-22T00:00:00Z'
+ const old={[full.jobs[0].key]:until}
+ const pair=await run([b],{},old)
+ assert.equal(pair.total,2)
+ assert.equal(new Set(pair.jobs.map(x=>x.key)).size,2)
+ for(const j of pair.jobs){
+  assert.equal(j.type,'verify date')
+  assert.equal(j.due,null)
+  assert.match(j.note,/Possible index match/)
+  assert.deepEqual(j.deadlineChecks.map(x=>x.href),[issuer.href,b.href])
+ }
+ const one={[pair.jobs[0].key]:until}
+ assert.deepEqual((await run([b],{},one)).jobs,pair.jobs.slice(1))
+ assert.deepEqual((await run([b,a],{},one)).jobs,full.jobs)
+ for(const patch of [{health:{stale:true,condition:'current'}},{health:{condition:'initial'}},
+  {originVerified:false},{status:'failed'},{pages:2,refreshed:1}]){
+  const split=await run([b,a],patch,old)
+  assert.equal(split.total,3)
+  assert.ok(split.jobs.every(j=>j.deadlineChecks.length===3&&j.due===null&&/unavailable/.test(j.note)))
+  const short=await run([b],patch,one)
+  assert.equal(short.total,2)
+  assert.ok(short.jobs.every(j=>j.deadlineChecks.length===2&&j.due===null&&/unavailable/.test(j.note)))
+ }
+ for(const row of [a,{...b,href:link+'x.htm'},{...b,label:b.label+' Lot 2'},{...b,label:'Cancelled '+b.label}]){
+  assert.ok((await run([row])).jobs.every(j=>!j.deadlineChecks))
+ }
+})

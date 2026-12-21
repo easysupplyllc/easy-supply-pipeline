@@ -1433,6 +1433,21 @@
    "shard": 3,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county39025",
+   "name": "Clermont County, OH",
+   "state": "OH",
+   "url": "https://clermontcountyohio.gov/bids-proposals",
+   "format": "clermont",
+   "limited": true,
+   "checked": "2026-12-21T17:35:22.695Z",
+   "fips": "39025",
+   "sourceHash": "ad7fb9529323054898ee426935a17d02a54b0092e822f58fa8e4e1309f8e893c",
+   "slot": 4,
+   "shard": 3,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -4283,6 +4298,23 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county39025": {
+   "checked": "2026-12-21T17:35:22.695Z",
+   "rows": [
+    [
+     "Clermont OH pub-water-treatment-plant-well-field-rehabilitation-wells-10-16-17-19-project",
+     "PUB Water Treatment Plant Well Field Rehabilitation - Wells 10, 16, 17, & 19 Project",
+     "Clermont County, OH",
+     "2027-01-07",
+     "https://clermontcountyohio.gov/pub-water-treatment-plant-well-field-rehabilitation-wells-10-16-17-19-project",
+     0,
+     "",
+     "2026-12-03",
      ""
     ]
    ],

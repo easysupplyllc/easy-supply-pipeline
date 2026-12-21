@@ -103,24 +103,34 @@ export async function reviewVersions(jobs,sources,fingerprint){
      official[0].label!==target.label||official[0].due!==target.due||
      md.missing?.items?.some(same))continue
   const peers=jobs.filter(j=>j!==target&&same(j))
-  if(peers.length!==2||!peers.every(j=>indexed.includes(j)&&!merged.has(j)&&
+  if(![1,2].includes(peers.length)||!peers.every(j=>indexed.includes(j)&&!merged.has(j)&&
      j.type==='screen'&&!j.project&&j.buyer==='Maryland · verify issuer'&&
      j.label===target.label+' ('+target.id+')'&&
      /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(j.href))||
-     peers[0].href===peers[1].href||peers[0].due===peers[1].due||!peers.some(j=>j.due===target.due))continue
+     !peers.some(j=>j.due!==target.due))continue
+  const incomplete=peers.length===1
+  if(!incomplete&&(peers[0].href===peers[1].href||!peers.some(j=>j.due===target.due)))continue
+  const unavailable=md.status==='failed'||md.originVerified===false||md.health&&(
+   md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
   const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href))]
   const evidence=checks.map(({feed,href,due,indexEvidence})=>({feed,href,due,indexEvidence}))
-  if(md.status==='failed'){
+  if(unavailable||incomplete){
+   // A lone secondary listing is only a possible match. Never merge it
+   // or allow a receipt from the full conflict to defer either check.
+   const reason=incomplete?(unavailable?'incomplete unavailable county date conflict':
+    'incomplete county date conflict'):'unavailable county date conflict'
    // Retained data cannot justify merging jobs, but an outage does
    // not resolve a date conflict. Bind each review to its own source
    // as well as all conflicting evidence. A receipt covers only one.
    const keys=checks.map(j=>j.key)
    for(const job of checks){
-    job.key=await fingerprint(['unavailable county date conflict',job.key,keys])
+    job.key=await fingerprint([reason,job.key,keys])
     job.deadlineChecks=evidence
     job.type='verify date'
     job.due=null
-    job.note='County feed unavailable. Retained dates disagree. Verify the issuer deadline and amendments.'
+    job.note=incomplete?(unavailable?'County feed unavailable. ':'')+
+     'Possible index match with a different date. Verify the issuer, lot and deadline separately.':
+     'County feed unavailable. Retained dates disagree. Verify the issuer deadline and amendments.'
    }
    continue
   }

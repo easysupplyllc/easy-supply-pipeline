@@ -175,12 +175,36 @@ class CapabilityTests(unittest.TestCase):
             self.assertTrue(self.run_check()['blockers'])
             r['permissions']=[grant]
         self.assertFalse(self.run_check()['blockers'])
+        for owner in (old,current):
+            for edit in [dict(entity='Alias'),dict(sku='Other'),dict(manufacturer='Other'),
+                         dict(role='partner'),dict(skuRevision='design C')]:
+                alias=dict(owner,id='untrusted',requirement='other',**edit)
+                for records in [self.records+[alias],[alias]+self.records]:
+                    blocked=self.run_check(records)
+                    self.assertEqual(blocked,dict(reviewRequired=True,blockers=['verify private records'],matched=0))
+        grant=current['permissions'][0]
+        for edit in [dict(skuRevision='design C'),dict(role='partner'),dict(through='2027-01-01T00:00:00Z')]:
+            current['permissions']=[grant,dict(grant,**edit)]
+            self.assertTrue(self.run_check()['blockers'])
+        current['permissions']=[grant,dict(grant,line='other'),dict(grant,revision='other')]
+        self.assertFalse(self.run_check()['blockers'])
+        current['permissions']=[grant]
         current['skuChangeEvidence']='new source'
         self.assertNotEqual(result['digest'],self.run_check()['digest'])
         for part in (self.request,self.request['bindings'][0],self.records[0]):
             del part['skuRevision']
             self.assertTrue(self.run_check()['blockers'])
             part['skuRevision']='design B'
+
+    def test_repeated_store_keys_are_never_last_write_wins(self):
+        original=json.dumps(self.records)
+        for name in ['entity','permissions','event','revoked']:
+            token=json.dumps(name)+':'
+            raw=original.replace(token,token+'"hidden",'+token,1)
+            self.assertEqual(json.loads(raw),self.records)
+            (self.store/'records.json').write_text(raw)
+            self.assertEqual(capabilities.check(self.folder,self.store,self.request,datetime(2026,12,20,tzinfo=timezone.utc)),
+                             dict(reviewRequired=True,blockers=['verify private records'],matched=0))
 
     def test_dispute_requires_distinct_current_private_review_and_no_alias_escape(self):
         r=self.records[0]

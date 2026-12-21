@@ -1,5 +1,5 @@
 """Synthetic private schedules. No trust provider or real procurement data."""
-from copy import deepcopy
+from copy import copy,deepcopy
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -150,6 +150,104 @@ class LineTests(unittest.TestCase):
         for edit in [dict(lines=['line2','line1']),dict(lines=['line1']),dict(recipient='b'*64),
                      dict(purpose='private workbook review v1')]:
             self.assertFalse(check(edit))
+        # An unchecked alias does not alter the selected record digest.
+        # Revalidate the whole chain even with an otherwise valid pin.
+        last=self.records[-1]
+        alias=dict(last,id='shadow',requirement='another',skuRevision='stale')
+        for rows in [self.records+[alias],[alias]+self.records]:
+            self.path.write_text(json.dumps(rows))
+            self.assertFalse(check())
+            held,data=self.build()
+            self.assertIsNone(data)
+            self.assertEqual(held,dict(reviewRequired=True,release=False,filled=0,blockers=['refresh private evidence']))
+        self.path.write_text(json.dumps(self.records))
+        self.assertTrue(check())
         self.records[-1]['revoked']=True
         self.path.write_text(json.dumps(self.records))
         self.assertFalse(check())
+
+
+def described(change=None):
+    from openpyxl import Workbook
+    from openpyxl.styles import Protection
+    book=Workbook()
+    sheet=book.active
+    sheet.append(['Line','Item Description','Manufacturer','SKU'])
+    for row,line in enumerate(('line2','line1','line3'),2):
+        sheet.append([line,'Private item & size – '+line])
+        for col in 'CD':
+            sheet[col+str(row)].protection=Protection(locked=False)
+    if change:
+        change(sheet)
+    data=BytesIO()
+    book.save(data)
+    return data.getvalue()
+
+
+class DescriptionTests(unittest.TestCase):
+    def setUp(self):
+        case=self.case=LineTests()
+        self.addCleanup(case.doCleanups)
+        with patch('test_draft_cells.schedule',described):
+            case.setUp()
+        for item in case.requests:
+            m=item['mapping']
+            row=m['fields'][0]['cell'][1:]
+            m['fields'][0].update(cell='D'+row,header='D1')
+            m['fields'][1].update(cell='C'+row,header='C1')
+            m['description']=dict(header='B1',label='Item Description',cell='B'+row,
+                sha256=sha256(('Private item & size – '+m['line']).encode()).hexdigest())
+
+    def test_bound_descriptions_survive_in_order_and_are_never_written(self):
+        case=self.case
+        c=case.c
+        receipt,data=case.build()
+        self.assertEqual(receipt['filled'],4)
+        self.assertFalse(receipt['release'])
+        self.assertNotIn('Private',json.dumps(receipt))
+        self.assertEqual(data,case.build(case.requests[::-1])[1])
+        sheet=load_workbook(BytesIO(data)).active
+        self.assertEqual(list(sheet.values),[
+            ('Line','Item Description','Manufacturer','SKU'),
+            ('line2','Private item & size – line2','Private maker','Product line2'),
+            ('line1','Private item & size – line1','Private maker','Product line1'),
+            ('line3','Private item & size – line3',None,None)])
+        def check():
+            return draft_cells.compare_staged(c.folder,c.store,case.requests,receipt,data,c.now)['matched']
+        self.assertTrue(check())
+        self.assertEqual(case.build(case.requests[0])[0]['filled'],2)
+        case.requests[1]['mapping']['description']['sha256']=case.requests[0]['mapping']['description']['sha256']
+        self.assertFalse(check())
+        self.assertIsNone(case.build()[1])
+
+    def test_shifted_hidden_and_borrowed_description_fail_closed(self):
+        case=self.case
+        item=case.requests[0]
+        m=item['mapping']
+        entities=item['capabilities']['clauses']['entities']
+        for edit in [dict(header='B2'),dict(cell='B2'),dict(label='Description'),dict(value='free text')]:
+            changed=deepcopy(case.requests)
+            changed[0]['mapping']['description'].update(edit)
+            self.assertIsNone(case.build(changed)[1])
+        bad=deepcopy(case.requests)
+        del bad[1]['mapping']['description']
+        self.assertIsNone(case.build(bad)[1])
+        for change in [lambda s:setattr(s.column_dimensions['B'],'hidden',True),
+                       lambda s:setattr(s.row_dimensions[3],'height',0),
+                       lambda s:setattr(s.sheet_format,'defaultColWidth',0),
+                       lambda s:s.column_dimensions.group('A','B',hidden=True),
+                       lambda s:setattr(s['B4'],'protection',copy(s["C4"].protection)),
+                       lambda s:setattr(s['B4'],'value',None),
+                       lambda s:setattr(s['B2'],'value','=B3'),
+                       lambda s:setattr(s['B3'],'number_format',';;;'),
+                       lambda s:setattr(s['B3'],'value','Different'),
+                       lambda s:setattr(s['A3'],'value','line2'),
+                       lambda s:setattr(s['B1'],'value','Signature')]:
+            with self.subTest(line=change.__code__.co_firstlineno),self.assertRaises(ValueError):
+                draft_cells.patch(described(change),m,entities)
+
+    def test_description_cannot_be_used_as_a_side_label(self):
+        m=dict(sheet='Sheet',fields=[dict(role='sku',label='SKU',cell='C3')])
+        data=described(lambda s:setattr(s['B3'],'value','SKU'))
+        with self.assertRaises(ValueError):
+            draft_cells.patch(data,m,{'sku':'Secret'})

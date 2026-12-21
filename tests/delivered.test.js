@@ -1681,7 +1681,16 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   shortOn:'2027-02-08',shortDays:12,shortfallCents:1,shortfallCentDays:12}
  const none={firstOn:null,days:0,peakCents:0,peakOn:null,centDays:0}
  const below={firstOn:'2027-02-08',days:12,peakCents:1,peakOn:'2027-02-08',centDays:12}
- const all={...both,combinedClosing,modeledClosing,closingShortfallVariance:{above:none,below},status:'historical expenses, receipts and outside obligations',outside:{
+ const gap=(firstOn,days,peakCents,centDays,peakOn=firstOn)=>({firstOn,days,peakCents,peakOn,centDays})
+ const releases={above:gap('2026-12-21',68,22660,203640,'2027-02-20'),below:gap('2027-01-01',2,10900,21800)}
+ const releaseRisk=gap('2027-02-08',13,61,781,'2027-02-20')
+ // Replacing release payments alone would add 60 for twelve days
+ // and 61 for one. Cancellation absorbs all of that extra shortage.
+ const drivers=(above,less,interaction={above:none,below:releaseRisk})=>({
+  exposure:{outside:{above,below:less},releases},
+  shortfall:{outside:{above:none,below},releases:{above:releaseRisk,below:none},interaction}})
+ const closingDrivers=drivers(gap('2027-01-31',1,1000,1000),gap('2027-02-08',21,2601,52021))
+ const all={...both,closingDrivers,combinedClosing,modeledClosing,closingShortfallVariance:{above:none,below},status:'historical expenses, receipts and outside obligations',outside:{
   added:1,cancelled:1,changed:1,partialHolds:0,heldCentDays:2000,paidCents:2600,placedCents:1000,returnedCents:1000,
   heldCents:0,scheduledEndingCents:2601,observedEndingCents:2600}}
  assert.deepEqual(outsideAudit(),all)
@@ -1722,6 +1731,17 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  overlap.rows.reverse()
  assert.deepEqual(outsideAudit(withOutside(overlap)).closingShortfallVariance,variance)
  assert.equal(outsideAudit(withOutside(overlap)).combinedClosing.shortDays,21)
+ // Across either direction, the independent effects plus one residual
+ // must reconcile to the same-date variance, including the last close.
+ const signed=x=>x.above.centDays-x.below.centDays
+ const net=x=>Object.values(x).reduce((v,y)=>v+signed(y),0)
+ for(const report of [actual,overlap,outstanding]){
+  const v=outsideAudit(withOutside(report))
+  assert.equal(net(v.closingDrivers.shortfall),signed(v.closingShortfallVariance))
+  assert.equal(net(v.closingDrivers.exposure),v.combinedClosing.exposureCentDays-v.modeledClosing.exposureCentDays)
+  assert.deepEqual(v.closingDrivers.exposure.releases,releases)
+  assert.equal(v.release,false)
+ }
  const outsideHold={reviewRequired:true,release:false,status:'verify outside evidence'}
  const excessive=structuredClone(actual)
  excessive.rows[2].debit.cents=Number.MAX_SAFE_INTEGER-1000
@@ -1732,14 +1752,19 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  partial.rows[0].return=[part('RT1','2027-01-31',300),part('RT2','2027-02-01',200)]
  // 300 for one night, 200 for two, 500 for 30. All purchase and
  // receipt comparisons stay independent of the returned principal.
- const half={...all,combinedClosing:{...combinedClosing,exposureCentDays:1360140,endingTiedCents:24760},outside:{...all.outside,partialHolds:1,heldCentDays:15700,returnedCents:500,
+ // The outstanding hold plus late receipts crosses the threshold
+ // on the final close. Neither change alone does so on that day.
+ assert.deepEqual(outsideAudit(withOutside(outstanding)).closingDrivers.shortfall.interaction,
+  {above:gap(until,1,60,60),below:releaseRisk})
+ const half={...all,closingDrivers:drivers(gap('2027-01-31',9,700,4699),gap('2027-02-08',20,2101,42020)),combinedClosing:{...combinedClosing,exposureCentDays:1360140,endingTiedCents:24760},outside:{...all.outside,partialHolds:1,heldCentDays:15700,returnedCents:500,
   heldCents:500,observedEndingCents:3100}}
  assert.deepEqual(outsideAudit(withOutside(partial)),half)
  assert.deepEqual(cli(['--outside',bank,...folders],withOutside(partial),now),half)
  const repaid=structuredClone(partial)
  repaid.rows[0].return.unshift(part('RT3','2027-02-28',500))
  repaid.rows[0].disposition='returned'
- assert.deepEqual(outsideAudit(withOutside(repaid)),{...all,combinedClosing:{...combinedClosing,exposureCentDays:1359640},outside:{...all.outside,heldCentDays:15200}})
+ assert.deepEqual(outsideAudit(withOutside(repaid)),{...all,
+  closingDrivers:drivers(gap('2027-01-31',8,700,4200),gap('2027-02-08',21,2101,42021)),combinedClosing:{...combinedClosing,exposureCentDays:1359640},outside:{...all.outside,heldCentDays:15200}})
  const sameDay=structuredClone(repaid)
  for(const p of sameDay.rows[0].return)p.on='2027-01-30'
  assert.equal(outsideAudit(withOutside(sameDay)).outside.heldCentDays,0)

@@ -40,10 +40,33 @@ def instant(value):
     return t
 
 
-def lineage(selected,records):
+def unique_fields(pairs):
+    # Duplicate keys can otherwise hide a contradictory identity or expiry.
+    obj=dict(pairs)
+    if len(obj)!=len(pairs):
+        raise ValueError()
+    return obj
+
+
+def proof_identities(records):
+    """Index aliases privately. Only identities on a selected chain gate it.
+    One document may back multiple requirements. It cannot independently
+    authenticate different parties or SKU designs under another record ID.
+    """
+    aliases={}
+    for r in records:
+        identity=tuple(r[k] for k in ('role','entity','sku','manufacturer'))
+        identity+=('skuRevision' in r,r.get('skuRevision'))
+        aliases.setdefault(r['sha256'],set()).add(identity)
+    return aliases
+
+
+def lineage(selected,records,aliases=None):
     """One reviewed successor chain for a requirement. Do not pick by date.
     Expiry or revocation of a replacement never revives the earlier proof.
     """
+    if aliases is None:
+        aliases=proof_identities(records)
     fields=('role','entity','sku','manufacturer','requirement')
     def group(r):
         return tuple(r[k] for k in fields)
@@ -56,6 +79,8 @@ def lineage(selected,records):
     chain=[]
     while True:
         del family[current['id']]
+        if len(aliases[current['sha256']])!=1:
+            raise ValueError()
         chain.append(current)
         if 'skuRevision' in current and not clauses.text(current['skuRevision']):
             raise ValueError()
@@ -100,6 +125,12 @@ def permitted(record,binding,row,q,required):
     scope=dict(base,line=q['line'],revision=q['revision'],clause=row['id'],role=binding['role'])
     if 'skuRevision' in record:
         scope['skuRevision']=record['skuRevision']
+    # No alternate role or design grant for this same reviewed clause.
+    # Keep distinct lines and packet revisions independently permissioned.
+    if any(p.get('role')!=record['role'] or
+           ('skuRevision' in p)!=('skuRevision' in record) or
+           p.get('skuRevision')!=record.get('skuRevision') for p in matches):
+        return False
     scoped=[p for p in matches if all(p.get(k)==v for k,v in scope.items())]
     if len(scoped)!=1 or any(set(p)!=set(scope)|{'through'} for p in matches):
         return False
@@ -176,9 +207,10 @@ def evaluate(folder,store,request,now):
     if not all(stat.S_ISDIR(p.lstat().st_mode) for p in (store,store/'evidence')):
         raise ValueError()
     raw=read(store/'records.json')
-    records=json.loads(raw)
+    records=json.loads(raw,object_pairs_hook=unique_fields)
     if not isinstance(records,list) or len(records)>5000:
         raise ValueError()
+    aliases=proof_identities(records)
     by_id={r['id']:r for r in records}
     bindings=request['bindings']
     rows={c['id']:c for c in q['clauses'] if c['scope'] in clauses.parties and c['status']=='supported'}
@@ -212,7 +244,7 @@ def evaluate(folder,store,request,now):
                     raise ValueError()
                 hashes.add(h)
         if record['id'] not in used:
-            used[record['id']]=lineage(record,records)
+            used[record['id']]=lineage(record,records,aliases)
         result['matched']+=1
     if result['blockers']:
         result['blockers']=sorted(set(result['blockers']))

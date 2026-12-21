@@ -957,30 +957,52 @@ function combinedClosing(pool,deltas,expected){
 
 // Compare shortages on matching dates. A later recovery cannot erase an
 // earlier miss. Intraday modeled needs remain separate in --reserved.
-function compareCloses(pool,model,actual,expected){
+function compareCloses(pool,model,actual,expected,outside,release){
  const modeledClosing=combinedClosing(pool,model,expected)
  const funds=BigInt(pool.opening.cents)
  const shortage=n=>n>funds?n-funds:0n
- const dates=[...new Set([...model.keys(),...actual.keys()])].sort()
- let planned=0n,observed=0n
+ const dates=[...new Set([...model.keys(),...actual.keys(),...release.keys()])].sort()
+ let planned=0n,observed=0n,plannedOutside=0n,paidRelease=0n
  const gap=()=>({firstOn:null,days:0,peakCents:0,peakOn:null,centDays:0})
- const above=gap(),below=gap()
+ const pair=()=>({above:gap(),below:gap()})
+ const variance=pair()
+ const exposure={outside:pair(),releases:pair()}
+ const shortfall={outside:pair(),releases:pair(),interaction:pair()}
  for(const [i,on] of dates.entries()){
   planned+=model.get(on)??0n
   observed+=actual.get(on)??0n
-  const diff=shortage(observed)-shortage(planned)
-  if(!diff)continue
-  const side=diff>0n?above:below
-  const cents=Number(diff>0n?diff:-diff)
+  plannedOutside+=(outside.debits.get(on)??0n)-(outside.credits.get(on)??0n)
+  paidRelease+=release.get(on)??0n
+  if(plannedOutside<0n||plannedOutside>planned||paidRelease<0n||paidRelease>observed)throw Error()
   const end=dates[i+1]?Date.parse(dates[i+1]):Date.parse(pool.until)+86400000
   const days=(end-Date.parse(on))/86400000
-  side.firstOn??=on
-  side.days+=days
-  if(cents>side.peakCents){side.peakCents=cents;side.peakOn=on}
-  side.centDays+=days*cents
-  if(!Number.isSafeInteger(side.centDays))throw Error()
+  function record(target,diff){
+   if(!diff)return
+   const side=diff>0n?target.above:target.below
+   const cents=Number(diff>0n?diff:-diff)
+   side.firstOn??=on
+   side.days+=days
+   if(cents>side.peakCents){side.peakCents=cents;side.peakOn=on}
+   side.centDays+=days*cents
+   if(!Number.isSafeInteger(side.centDays))throw Error()
+  }
+  // Replace each component alone against the same scheduled close.
+  // Threshold effects shared by the two changes stay in interaction.
+  // Only signed cent-days add across components, never peak values.
+  const outsideDelta=observed-paidRelease-plannedOutside
+  const releaseDelta=paidRelease-(planned-plannedOutside)
+  record(exposure.outside,outsideDelta)
+  record(exposure.releases,releaseDelta)
+  const base=shortage(planned)
+  const total=shortage(observed)-base
+  const external=shortage(planned+outsideDelta)-base
+  const internal=shortage(planned+releaseDelta)-base
+  record(variance,total)
+  record(shortfall.outside,external)
+  record(shortfall.releases,internal)
+  record(shortfall.interaction,total-external-internal)
  }
- return {modeledClosing,closingShortfallVariance:{above,below}}
+ return {modeledClosing,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
 }
 
 function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false){
@@ -1049,10 +1071,11 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
     result.expenses=Object.fromEntries(Object.entries(totals).map(([k,v])=>[k,Number(v)]))
    }
    if(outside){
+    const release=new Map(deltas)
     result.outside=compareOutside(input.outside,s,pool,proof,ids,deltas)
     const ending=BigInt(result.actualExposure.endingTiedCents)+BigInt(result.outside.observedEndingCents)
     result.combinedClosing=combinedClosing(pool,deltas,ending)
-    Object.assign(result,compareCloses(pool,closes,deltas,last))
+    Object.assign(result,compareCloses(pool,closes,deltas,last,schedules.at(-1),release))
     result.status='historical expenses, receipts and outside obligations'
    }
   })

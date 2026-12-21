@@ -34,34 +34,53 @@ def require(ok):
 
 
 def table_labels(sheet,cells,mapping):
-    """One exact reviewed item in a simple three-column product schedule.
+    """One exact reviewed item in a three- or four-column product schedule.
+    A locked B description requires its own reviewed header, coordinate and
+    SHA-256 of the exact UTF-8 text. Only C/D then accept draft values.
     Never infer a line from its position, copy into sibling lines, or
     accept mixed side labels and header references.
     """
     fields=mapping['fields']
-    if not any('header' in entry for entry in fields):
+    described='description' in mapping
+    if not described and not any('header' in entry for entry in fields):
+        # A description reading 'SKU' is not a side label.
+        require(sheet['A1'].value not in ('Line','Line Number','Item Number'))
         return None
     require(len(fields)==2 and {e['role'] for e in fields}==set(LABELS))
-    require(2<=sheet.max_row<=501 and sheet.max_column==3 and
-            set(cells)=={col+str(i) for i in range(1,sheet.max_row+1) for col in 'ABC'})
+    cols='ABCD' if described else 'ABC'
+    targets=cols[-2:]
+    require(2<=sheet.max_row<=501 and sheet.max_column==len(cols))
+    expected=[col+str(i) for i in range(1,sheet.max_row+1) for col in cols]
+    require(list(cells)==expected if described else set(cells)==set(expected))
     def literal(ref):
         c=sheet[ref]
         require(c.data_type=='s' and c.protection.locked is True and c.value)
+        if described:
+            require(c.number_format in ('General','@') and not c.protection.hidden and
+                    not re.search(r'_x[0-9a-fA-F]{4}_',c.value))
         return c.value
     require(literal('A1') in ('Line','Line Number','Item Number'))
     lines=[literal('A'+str(i)) for i in range(2,sheet.max_row+1)]
     require(all(re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]{0,49}',v) for v in lines))
     require(len({v.casefold() for v in lines})==len(lines))
     row=str(2+lines.index(mapping['line']))
+    if described:
+        label=literal('B1')
+        require(label in ('Description','Item Description','Product Description'))
+        for i in range(2,sheet.max_row+1):
+            text=literal('B'+str(i))
+            require(0<len(text)<=500 and text==text.strip() and text.isprintable())
+        require(mapping['description']==dict(cell='B'+row,header='B1',label=label,
+                sha256=sha256(literal('B'+row).encode('utf-8')).hexdigest()))
     for i in range(2,sheet.max_row+1):
-        for col in 'BC':
+        for col in targets:
             c=sheet[col+str(i)]
             require(c.value is None and c.protection.locked is False)
     headers={}
     for entry in fields:
         require(set(entry)=={'role','cell','label','header'})
         head=entry['header']
-        require(head in ('B1','C1') and entry['cell']==head[0]+row)
+        require(head in [col+'1' for col in targets] and entry['cell']==head[0]+row)
         require(literal(head)==entry['label'] and entry['label'] in LABELS[entry['role']])
         headers[entry['cell']]=head
     require(len(headers)==2)
@@ -92,6 +111,25 @@ def _patch(data,lines):
     require(root.tag==NS+'worksheet' and len(root.findall(NS+'sheetData'))==1)
     require(all(n.tag in {NS+k for k in ('sheetPr','dimension','sheetViews','sheetFormatPr',
                 'cols','sheetData','pageMargins','pageSetup','printOptions','headerFooter')} for n in root))
+    if any('description' in m for m,_ in lines):
+        require(all('description' in m for m,_ in lines))
+        # Check raw dimensions too. Overlapping ranges or duplicate rows
+        # can be collapsed by the workbook reader.
+        rows=root.find(NS+'sheetData')
+        require(2<=len(rows)<=501)
+        for i,r in enumerate(rows,1):
+            require(r.get('r')==str(i) and len(r)==4 and 0<float(r.get('ht','15'))<=409 and
+                    ('ht' in r.attrib or r.get('customHeight','0') in ('0','false')) and
+                    not set(r.attrib).intersection(('collapsed','outlineLevel','s','customFormat')))
+        require(len(root.findall(NS+'cols'))<=1 and len(root.findall(NS+'sheetFormatPr'))<=1)
+        for fmt in root.findall(NS+'sheetFormatPr'):
+            require(float(fmt.get('defaultColWidth','8'))>0 and float(fmt.get('defaultRowHeight','15'))>0)
+        right=0
+        for col in root.findall(NS+'cols/'+NS+'col'):
+            require(right<int(col.get('min'))<=int(col.get('max'))<=16384 and
+                    0<float(col.get('width','8'))<=255 and ('width' in col.attrib or col.get('customWidth','0') in ('0','false')) and col.get('hidden','0') in ('0','false') and
+                    not set(col.attrib).intersection(('collapsed','outlineLevel','style')))
+            right=int(col.get('max'))
     cells={}
     for row in root.find(NS+'sheetData'):
         require(row.tag==NS+'row' and row.get('hidden','0') in ('0','false'))
@@ -182,7 +220,8 @@ def prepare(folder,store,request,now=None):
             q=proof['clauses']
             m=item['mapping']
             reason='review field mapping'
-            require(set(m)=={'event','revision','line','source','sha256','sheet','fields','verified','evidenceDigest'})
+            keys={'event','revision','line','source','sha256','sheet','fields','verified','evidenceDigest'}
+            require(set(m) in (keys,keys|{'description'}))
             require(m['verified'] is True and m['evidenceDigest']==review['digest'] and
                     all(m[k]==q[k] for k in ('event','revision','line')) and
                     isinstance(m['fields'],list) and 0<len(m['fields'])<=100)
