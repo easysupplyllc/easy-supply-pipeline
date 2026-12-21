@@ -1,3 +1,4 @@
+import {sbCounty} from './sbcounty.js'
 import {miami} from './miami.js'
 import {summit} from './summit.js'
 import {licking} from './licking.js'
@@ -167,7 +168,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    item.directoryTitle='Anticipated '+listing.anticipated+' · '+item.label
   }
   if(b.format==='camden'){item.opening=listing.opening;item.directoryTitle='Opening '+listing.opening+' · '+item.label}
-  if(b.format==='monroe'){item.opening=listing.opening;item.directoryTitle=rev+' · '+item.label}
+  if(b.format==='monroe'||b.format==='sbcounty'){item.opening=listing.opening;item.directoryTitle=rev+' · '+item.label}
   if(b.format==='erie'){
    item.opening=listing.opening
    item.fileCheck=listing.verified
@@ -204,6 +205,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='ocean')ocean(b,html,add)
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='miami')miami(b,html,add,eastern(at))
+ else if(b.format==='sbcounty')sbCounty(b,html,add)
  else if(b.format==='summit')summit(b,html,add,at)
  else if(b.format==='archuleta')archuleta(b,html,add,day)
  else if(b.format==='dallas')dallas(b,html,add,day)

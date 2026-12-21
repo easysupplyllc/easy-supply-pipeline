@@ -9,7 +9,7 @@ const ca=['BA-517260b322cc','Private fixture','COUNTY OF SAN BERNARDINO','2027-0
 const entry={key:'nyscr',state:'NY',rows:[ny],checked:at,initial:false,stale:false,omitted:0}
 const secondary={...entry,key:'syndication',state:'US',platform:'BidAuthor',rows:[ca]}
 const edit=(row,i,v)=>row.map((x,j)=>j===i?v:x)
-const run=(...blocks)=>officeLeads({blocks},at)
+const run=(...blocks)=>officeLeads({blocks},at,new Map([['36059',true]]))
 test('unmapped offices only, separating historical references and sampled IDs without creating access',()=>{
  const old=edit(edit(ny,0,'2141861'),6,'2026-12-21')
  const result=run({...entry,rows:[ny,ny,old,edit(old,0,'2141862')]},secondary)
@@ -42,4 +42,8 @@ test('identity changes in retained history block both versions even across diffe
  }
  assert.throws(()=>run(entry,entry))
  assert.deepEqual(run({...entry,checked:'2026-12-21T02:29:00.000Z'}).excluded,['nyscr'])
+})
+test('commissioning a verified county removes its secondary lead without suppressing other offices',()=>{
+ assert.deepEqual(officeLeads({blocks:[entry,secondary]},at,new Map([['06071',true]])).offices.map(x=>x.fips),['36073'])
+ assert.deepEqual(officeLeads({blocks:[secondary]},at).offices,[])
 })

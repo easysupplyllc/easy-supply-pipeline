@@ -1298,6 +1298,22 @@
    "shard": 1,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county06071",
+   "name": "San Bernardino County, CA",
+   "state": "CA",
+   "format": "sbcounty",
+   "referral": "https://wp.sbcounty.gov/purchasing/",
+   "url": "https://epro.sbcounty.gov/bso/view/search/external/advancedSearchBid.xhtml?openBids=true",
+   "fips": "06071",
+   "limited": true,
+   "checked": "2026-12-21T13:41:46.651Z",
+   "sourceHash": "9a9499d4d06df076278a25d5c05522099ea454cab9b3715d0af81952911ce801",
+   "slot": 6,
+   "shard": 1,
+   "read": 23,
+   "items": []
   }
  ],
  "seed": {
@@ -3470,6 +3486,265 @@
      "Miami County, OH",
      "",
      "https://www.miamicountyohio.gov/view-bid/?bid=18",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county06071": {
+   "checked": "2026-12-21T13:41:46.651Z",
+   "rows": [
+    [
+     "AGENCY27-PURC-6641",
+     "Opening 01/19/2027 4:00 PM · Rubber Stamps and Nameplates",
+     "San Bernardino County, CA · Purchasing Department",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=AGENCY27-PURC-6641&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RMG127-RMADM-6635",
+     "Opening 01/27/2027 4:00 PM · Request for Proposal for Safety Training Services",
+     "San Bernardino County, CA · Risk Management",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=RMG127-RMADM-6635&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "ARMC127-ARMC-6633",
+     "Opening 01/11/2027 2:00 PM · JAMF",
+     "San Bernardino County, CA · Arrowhead Regional Medical Center",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=ARMC127-ARMC-6633&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "HSSA27-HSSA-6631",
+     "Opening 01/04/2027 9:00 AM · HP Laptops and Docks for PDD",
+     "San Bernardino County, CA · HS - Administration",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=HSSA27-HSSA-6631&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "HSSA27-HSSA-6630",
+     "Opening 01/04/2027 9:00 AM · HPE Hard Drives",
+     "San Bernardino County, CA · HS - Administration",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=HSSA27-HSSA-6630&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PWG127-OPERA-6627",
+     "Opening 12/22/2026 3:29 PM · CLASS 5 REGULAR CAB 4X4 STAKEBED TRUCK",
+     "San Bernardino County, CA · Public Works",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=PWG127-OPERA-6627&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "LIBR27-LIBR-6625",
+     "Opening 01/13/2027 4:00 PM · E-Rate FY2027-28",
+     "San Bernardino County, CA · Library",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=LIBR27-LIBR-6625&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "AGENCY27-PURC-6624",
+     "Opening 01/15/2027 4:00 PM · Armored Car Services",
+     "San Bernardino County, CA · Purchasing Department",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=AGENCY27-PURC-6624&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "DPHE27-ACC-6615",
+     "Opening 01/18/2027 12:00 PM · Animal Feed Supply and Related Supplies",
+     "San Bernardino County, CA · Public Health",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=DPHE27-ACC-6615&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "SPD127-SPDAD-6610",
+     "Opening 12/22/2026 11:00 AM · Cedar Avenue and Santa Ana Avenue Streetlight Project",
+     "San Bernardino County, CA · Special Districts",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=SPD127-SPDAD-6610&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RMG127-RMADM-6609",
+     "Opening 01/13/2027 4:00 PM · Request for Proposal for Industrial Hygiene and Ergonomics",
+     "San Bernardino County, CA · Risk Management",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=RMG127-RMADM-6609&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "ANE227-ANE2C-6608",
+     "Opening 01/12/2027 2:00 PM · 1656 - MOJAVE NARROWS BOATHOUSE/SNACK BAR REMODEL",
+     "San Bernardino County, CA · Architecture and Engineering 2 (CIP)",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=ANE227-ANE2C-6608&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "EDA127-WDD-6603",
+     "Opening 01/29/2027 3:00 PM · Workforce Innovation and Opportunity Act (WIOA) And Related Youth Program Services",
+     "San Bernardino County, CA · Economic Development Agency",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=EDA127-WDD-6603&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "SHR127-ADMSR-6602",
+     "Opening 12/22/2026 3:00 PM · Patrol Boat and Equipment",
+     "San Bernardino County, CA · Sheriff",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=SHR127-ADMSR-6602&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PARKS27-PARKS-6593",
+     "Opening 01/06/2027 4:30 PM · Seasonal and on-call pool, splash pad, and waterslide maintenance",
+     "San Bernardino County, CA · Parks",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=PARKS27-PARKS-6593&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PARKS27-PARKS-6592",
+     "Opening 01/06/2027 4:30 PM · On Call Electrical and Plumbing Maintenance Repair",
+     "San Bernardino County, CA · Parks",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=PARKS27-PARKS-6592&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "ARMC127-ARMC-6560",
+     "Opening 01/25/2027 5:00 PM · Natural Gas",
+     "San Bernardino County, CA · Arrowhead Regional Medical Center",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=ARMC127-ARMC-6560&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "EDA127-OHS02-6557",
+     "Opening 01/13/2027 4:00 PM · Janitorial Services for Interim Housing Sites serving individuals experiencing or at risk of homeles",
+     "San Bernardino County, CA · Economic Development Agency",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=EDA127-OHS02-6557&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "SHR127-ADMSR-6556",
+     "Opening 01/19/2027 12:00 PM · Transportation Services for Recently Released Individuals from the High Desert Detention Center",
+     "San Bernardino County, CA · Sheriff",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=SHR127-ADMSR-6556&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "AGENCY27-PURC-6554",
+     "Opening 01/11/2027 10:00 AM · Laboratory Services",
+     "San Bernardino County, CA · Purchasing Department",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=AGENCY27-PURC-6554&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "DBHE26-ADMN-6470",
+     "Opening 01/11/2027 4:00 PM · Mental Health Rehabilitation Center",
+     "San Bernardino County, CA · Behavioral Health",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=DBHE26-ADMN-6470&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PSSD26-ADMIN-6268",
+     "Opening 01/25/2027 4:00 PM · Custodial Services",
+     "San Bernardino County, CA · Preschool Services",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=PSSD26-ADMIN-6268&external=true&parentUrl=close",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "ARMC126-ARMC-6235",
+     "Opening 01/15/2027 12:00 PM · Shuttle Service",
+     "San Bernardino County, CA · Arrowhead Regional Medical Center",
+     "",
+     "https://epro.sbcounty.gov/bso/external/bidDetail.sda?docId=ARMC126-ARMC-6235&external=true&parentUrl=close",
      0,
      "",
      "",

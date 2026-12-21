@@ -21,7 +21,7 @@ for(const [state,areas] of Object.entries(counties)){
 }
 const stamp=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString()===t
 const day=d=>typeof d==='string'&&/^20\d\d-\d\d-\d\d$/.test(d)&&stamp(d+'T00:00:00.000Z')
-export function officeLeads(directory,at){
+export function officeLeads(directory,at,known=countyFeeds){
  if(!stamp(at)||!Array.isArray(directory?.blocks))throw Error('Dated directory required')
  const today=eastern(at).slice(0,10)
  const leads=new Map(),excluded=[],conflicts=[],absent=[]
@@ -52,7 +52,7 @@ export function officeLeads(directory,at){
       !day(posted)||posted>last||!day(due)||posted>due||
       (removed!==''&&(!day(removed)||removed<posted||removed>last)))continue
    const office=county.get(key+'/'+state+'/'+agency)
-   if(!office||countyFeeds.has(office.fips))continue
+   if(!office||known.has(office.fips))continue
    if(ny){
     if(url!==reporter)continue
    }else{
