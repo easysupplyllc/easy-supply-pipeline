@@ -1,6 +1,6 @@
 {
-  "version": 163,
-  "asOf": "Dec 21, 2026 · 12:35 pm ET",
+  "version": 164,
+  "asOf": "Dec 21, 2026 · 1:15 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -8243,6 +8243,204 @@
           "revision": "2026-12-21-R01"
         }
       ]
+    },
+    "ES-088": {
+      "agency": "Wayne-Finger Lakes BOCES",
+      "code": "WFL 2027-62",
+      "name": "Cooperative Trash Bags",
+      "due": "2027-01-07T15:00:00-05:00",
+      "local": "Jan 7, 2027 · 3:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 10,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic response through the official WFL BOCES IonWave event is preferred; sealed hard copy is also allowed. If both are submitted, the electronic response controls. No portal acceptance, certification, signature, sample shipment or submission is authorized.",
+      "detail": "Nineteen recurring can-liner lines across black HD, clear HD and LD categories; 5,363 estimated cases/cartons and no guaranteed minimum. Conservative compliance plan: at least 4 of 6 black-HD, 6 of 9 clear-HD and 3 of 4 LD lines. Five labeled samples are required for every offered line.",
+      "action": "PURSUE CONDITIONALLY FOR FACTORY SOURCING. Obtain an exact-model 13-line minimum quote, 65 labeled samples, catalog/spec evidence, a manufacturer or fulfillment-partner support letter, and fully delivered multi-site economics. Do not assemble or submit a bid until all gates reconcile.",
+      "owner": "Michael / Dylan / Dot",
+      "basis": "Guaranteed revenue is $0. Current Louisiana statewide contract prices provide exact or near-equivalent public references. Normalizing pack and adjacent gauge gives a provisional all-line sale ceiling of $77,862.01 at 20% below comparable and a $38,931.00 maximum fully delivered landed cost at the 50% gross-margin target. The volume-weighted 13-line illustration is $72,459.77 sale and $36,229.88 landed, but the final mix must satisfy every category floor and exact-model gate.",
+      "check": "Addenda 1 and 2; 13-line/category coverage; exact manufacturer item numbers; actual pack and case weight; catalog/spec evidence; 65 or more labeled samples; multi-year responsibility and partner support; 36 listed destinations; inside delivery; separate POs/invoices; 30-day lead; no fuel surcharge; W-9 and all return forms; human pricing, signature and submission authority.",
+      "blocker": "READY FOR FACTORY RFQ; NOT BID-READY until exact models, category coverage, samples, responsibility evidence, delivered cost and live IonWave fields are reconciled.",
+      "parked": false,
+      "revision": "2026-12-21-R01",
+      "next": "2026-12-23",
+      "milestone": "Decision packet delivered · Dec 21, 2026",
+      "comparison": "High-volume recurring consumables; public complete packet; approved equivalents; electronic response; multi-site delivery and mandatory samples",
+      "links": [
+        {
+          "name": "Official public event",
+          "url": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-088/ES-088-WFL-BOCES-Trash-Bags-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-088/ES-088-Can-Liners-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official line listing",
+          "url": "/files/ES-088/WFL-2027-62-Bid-Line-Listing-Addendum-2-Official.pdf"
+        },
+        {
+          "name": "Official final bid packet",
+          "url": "/files/ES-088/WFL-2027-62-Final-Bid-Official.pdf"
+        },
+        {
+          "name": "Official return forms",
+          "url": "/files/ES-088/WFL-2027-62-Bid-Packet-Official.pdf"
+        },
+        {
+          "name": "Official sample instructions",
+          "url": "/files/ES-088/WFL-2027-62-Samples-Required-Official.pdf"
+        },
+        {
+          "name": "Official Addendum 1",
+          "url": "/files/ES-088/WFL-2027-62-Addendum-1-Official.pdf"
+        },
+        {
+          "name": "Official Addendum 2",
+          "url": "/files/ES-088/WFL-2027-62-Addendum-2-Official.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-088/ES-088-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "BLACK-HD",
+          "6 lines; 470 estimated cases; 24 x 24 through 38 x 60; 6-22 micron; black coreless rolls"
+        ],
+        [
+          "CLEAR-HD",
+          "9 lines; 3,793 estimated cases; 24 x 24 through 38 x 60; 6-22 micron; clear coreless rolls"
+        ],
+        [
+          "LD",
+          "4 lines; 1,100 estimated cases/cartons; 24 x 32 through 40 x 46; 0.4-2 mil; black, clear and white"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed and visually inspected all seven official files and all 60 pages; reconciled Addenda 1 and 2 to the line listing and final bid",
+          "done": true
+        },
+        {
+          "label": "Dylan · return exact manufacturer/model quotes for at least 4 black-HD, 6 clear-HD and 3 LD lines, with specifications, samples, freight and responsibility support",
+          "done": false
+        },
+        {
+          "label": "Michael · open the existing IonWave response workflow and capture live fields, Q&A, addenda and attestations without accepting, signing or submitting",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile exact-model evidence, 65 or more samples, delivered multi-site economics and every form before any Produce decision",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": true,
+        "materialBuyerGap": true,
+        "termsReconciled": true,
+        "exclusions": "No public set-aside, local-presence, bond, mandatory meeting or manufacturer-only gate appears. Exact models, category coverage, samples, responsibility evidence, delivered cost, portal capture and human approval remain controls.",
+        "terms": "Category aggregate award to the lowest responsive and responsible bidder; conservative 65% plan is 4 of 6 black-HD, 6 of 9 clear-HD and 3 of 4 LD lines. Addendum 2 permits different case quantities with normalized evaluation and makes case weight non-determinative. Contract runs Apr. 1, 2027-Mar. 31, 2028 with optional extensions.",
+        "delivery": "FOB inside delivery to listed school and agency buildings across 25 component districts and 11 WFL BOCES locations. Separate orders and invoices; signed delivery tickets; 30-day delivery; no fuel surcharge. Orders of at least $100 to one destination carry no added freight.",
+        "value": "Guaranteed revenue is $0. Estimated usage is 5,363 cases/cartons. Provisional all-line sale ceiling is $77,862.01 and fully delivered landed ceiling is $38,931.00 using current public state-contract comparables, the 20%-below rule and 50% gross-margin target. Recompute line by line with exact-model quotes.",
+        "volume": "5,363 estimated cases/cartons: 470 black HD, 3,793 clear HD and 1,100 LD. Quantities are estimates only and create no minimum or maximum purchase commitment.",
+        "evidence": "Official line listing 12 pages, final bid 35, return packet 9, confirmation 1, sample instructions 1, Addendum 1 one page and Addendum 2 one page; 60/60 pages locally triaged, visually checked and reconciled on Dec. 21, 2026 ET. Exact hashes and source-copy status are in the reviewed manifest."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-088/ES-088-WFL-BOCES-Trash-Bags-Decision-R01.pdf",
+          "size": 8945,
+          "sha256": "bcdffc1da5af023b006d9daf0f637fe22dd1cab4c48c34d80457ffdaec4d89eb",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-088/ES-088-Can-Liners-Factory-RFQ-R01.pdf",
+          "size": 4858,
+          "sha256": "4c0efb17788cc56a6c41883cab9bf296467f319ae22d53ab271e7fe2872e5260",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official line listing",
+          "path": "/files/ES-088/WFL-2027-62-Bid-Line-Listing-Addendum-2-Official.pdf",
+          "size": 176331,
+          "sha256": "1fea2659f1f21edae74cbc4ab822d978bc03c9cdd1b6de1285ecb88cfcdbfa9a",
+          "revision": "2026-12-21-R01",
+          "pages": 12,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official final bid packet",
+          "path": "/files/ES-088/WFL-2027-62-Final-Bid-Official.pdf",
+          "size": 684701,
+          "sha256": "f8b88a059819a87e9b3902e94b02dd57b9f58629de7cf4c7a7b6b7ce41c2fa9c",
+          "revision": "2026-12-21-R01",
+          "pages": 35,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official confirmation receipt",
+          "path": "/files/ES-088/WFL-2027-62-Confirmation-Receipt-Official.pdf",
+          "size": 151378,
+          "sha256": "85346c9072592b9f7ec81381baf399fb9e2b3993583cc701fb02f272876a1947",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official return forms",
+          "path": "/files/ES-088/WFL-2027-62-Bid-Packet-Official.pdf",
+          "size": 326453,
+          "sha256": "24fe8e7c121e49c25d1d310855e9d391185fe41240ecc2f58a03bc4a484120bb",
+          "revision": "2026-12-21-R01",
+          "pages": 9,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official sample instructions",
+          "path": "/files/ES-088/WFL-2027-62-Samples-Required-Official.pdf",
+          "size": 320878,
+          "sha256": "8a4ddcd0554f663c910a8a6f4ef57917f7d0e27085c116bfe3947488bb2c3b3b",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Addendum 1",
+          "path": "/files/ES-088/WFL-2027-62-Addendum-1-Official.pdf",
+          "size": 528028,
+          "sha256": "572e136277c050a1f2bb71642f94714142696adb61fad888b43ae4e0c3c719ec",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Addendum 2",
+          "path": "/files/ES-088/WFL-2027-62-Addendum-2-Official.pdf",
+          "size": 663772,
+          "sha256": "a3eac8086f82082fc500499446c238469c6d0b18e83b4d526ab586a390c57b0a",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-088/ES-088-Reviewed-Source-Manifest-R01.json",
+          "size": 3810,
+          "sha256": "01c9ad62a8545eccbace84e2028ac3a6eb7619849ea43f22e0cd89de166adfa5",
+          "revision": "2026-12-21-R01"
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -8400,6 +8598,10 @@
       },
       {
         "id": "ES-087",
+        "revision": "2026-12-21-R01"
+      },
+      {
+        "id": "ES-088",
         "revision": "2026-12-21-R01"
       }
     ]

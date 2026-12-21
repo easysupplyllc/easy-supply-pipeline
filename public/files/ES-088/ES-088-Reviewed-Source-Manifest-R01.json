@@ -1,0 +1,81 @@
+{
+  "id": "ES-088",
+  "revision": "2026-12-21-R01",
+  "issuer": "Wayne-Finger Lakes BOCES",
+  "event": "Cooperative Trash Bags Bid WFL 2027-62",
+  "officialEventUrl": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
+  "retrievalMethod": "scripts/retrieve.py attempted first; the official host returned HTTP 403 to urllib, so the same public official links were retrieved directly and preserved byte-for-byte.",
+  "review": "All seven official files, 60 pages total, were extracted with the local triage workflow, visually inspected page by page, and reconciled with Addenda 1 and 2 on December 21, 2026 ET.",
+  "files": [
+    {
+      "filename": "WFL-2027-62-Bid-Line-Listing-Addendum-2-Official.pdf",
+      "label": "Vendor Bid Line Item Listing - Addendum 2",
+      "sourceUrl": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "1fea2659f1f21edae74cbc4ab822d978bc03c9cdd1b6de1285ecb88cfcdbfa9a",
+      "size": 176331,
+      "reviewedPages": 1
+    },
+    {
+      "filename": "WFL-2027-62-Final-Bid-Official.pdf",
+      "label": "Final bid terms, specifications and forms",
+      "sourceUrl": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "f8b88a059819a87e9b3902e94b02dd57b9f58629de7cf4c7a7b6b7ce41c2fa9c",
+      "size": 684701,
+      "reviewedPages": 1
+    },
+    {
+      "filename": "WFL-2027-62-Confirmation-Receipt-Official.pdf",
+      "label": "Confirmation receipt form",
+      "sourceUrl": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "85346c9072592b9f7ec81381baf399fb9e2b3993583cc701fb02f272876a1947",
+      "size": 151378,
+      "reviewedPages": 1
+    },
+    {
+      "filename": "WFL-2027-62-Bid-Packet-Official.pdf",
+      "label": "Return forms",
+      "sourceUrl": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "24fe8e7c121e49c25d1d310855e9d391185fe41240ecc2f58a03bc4a484120bb",
+      "size": 326453,
+      "reviewedPages": 1
+    },
+    {
+      "filename": "WFL-2027-62-Samples-Required-Official.pdf",
+      "label": "Sample instructions",
+      "sourceUrl": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "8a4ddcd0554f663c910a8a6f4ef57917f7d0e27085c116bfe3947488bb2c3b3b",
+      "size": 320878,
+      "reviewedPages": 1
+    },
+    {
+      "filename": "WFL-2027-62-Addendum-1-Official.pdf",
+      "label": "Addendum 1",
+      "sourceUrl": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "572e136277c050a1f2bb71642f94714142696adb61fad888b43ae4e0c3c719ec",
+      "size": 528028,
+      "reviewedPages": 1
+    },
+    {
+      "filename": "WFL-2027-62-Addendum-2-Official.pdf",
+      "label": "Addendum 2",
+      "sourceUrl": "https://wflboces.ionwave.net/PublicDetail.aspx?e=UTYlFWdJ6Kn-8u1N9Y8fQhY7dCuo6SriVwenoRcglG9fZ2Gp8QvcYAlrvPTIfcA5",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "a3eac8086f82082fc500499446c238469c6d0b18e83b4d526ab586a390c57b0a",
+      "size": 663772,
+      "reviewedPages": 1
+    }
+  ]
+}
