@@ -10,8 +10,11 @@ wrappedTextConfirmed and review surrounding qualifiers with qualifiersConfirmed.
 For two columns, confirm the entire reading order with columnOrderConfirmed
 and independentProseConfirmed only after verifying these are separate complete
 prose paragraphs, not a table, parallel versions or a continued clause.
-For two paragraphs per column review every boundary and exception before
-setting paragraphBoundariesConfirmed. On mixed pages, review the entire separate header/footer before setting
+For two paragraphs in either column review every boundary and exception before
+setting paragraphBoundariesConfirmed. With three blocks verify the shorter
+column actually ends and the lower space is blank before setting
+shortColumnConfirmed. Confirm singleLanguageConfirmed only for single-language
+prose after excluding parallel translations. On mixed pages, review the entire separate header/footer before setting
 adjacentTextConfirmed. For stacked scans confirm all panels, order and
 neighboring qualifiers with allPanelsConfirmed. Independently check printed
 pagination against the original and page count before setting printedCounterConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
@@ -166,7 +169,36 @@ def read_page(page):
     # coverage here, otherwise explicitly check the citation coordinates.
     if regions[0]!=page.rect:
         return digest,list(lines.values()),dict(panels=bounds,mixed=False)
-    return digest,list(lines.values())
+    rows=list(lines.values())
+    if 6<=len(rows)<=12 and len({w[6][1] for row in rows for w in row})==3:
+        boxes=list(map(pixel_box,rows))
+        if sum(a[3]>b[1] for a,b in zip(boxes,boxes[1:]))==1:
+            # Asymmetric columns can indicate a dropped OCR block. Only
+            # accept clean full-page images with no unexplained ink.
+            return digest,rows,dict(inkProof=ink_proof(pix,rows,digest))
+    return digest,rows
+
+
+def ink_proof(pix,rows,digest):
+    # Ignore a two-pixel antialiasing fringe around recognized words.
+    if sum(map(len,rows))>300 or pix.n!=3 or pix.stride!=3*pix.width:
+        return None
+    remaining=bytearray(pix.samples_mv)
+    for line in rows:
+        for _,_,x,y,r,b,_ in line:
+            start=3*max(0,x-2)
+            end=3*min(pix.width,r+2)
+            blank=b'\xff'*(end-start)
+            for top in range(max(0,y-2),min(pix.height,b+2)):
+                offset=top*pix.stride
+                remaining[offset+start:offset+end]=blank
+    if min(remaining)<245:
+        return None
+    return ink_binding(rows,digest)
+
+
+def ink_binding(rows,digest):
+    return sha256(json.dumps([digest,rows],separators=(',',':')).encode()).hexdigest()
 
 
 def pixel_box(words):
@@ -226,7 +258,7 @@ def transcript(lines,value):
                       wrappedTextConfirmed=False,qualifiersConfirmed=False)
 
 
-def column_context(lines,words,regions):
+def column_context(lines,words,regions,ink=False):
     """Two separate, top-aligned prose blocks only. Never split a TSV line,
     join columns, or infer an exception from an adjacent passage.
     """
@@ -273,17 +305,28 @@ def column_context(lines,words,regions):
         passages.append(rects)
         bounds.append(pixel_box([w for line in group for w in line]))
     left,right=bounds
-    if (len(passages[0])!=len(passages[1]) or right[0]-left[2]<3*unit
+    unequal=len(passages[0])!=len(passages[1])
+    if unequal:
+        long,short=sorted(passages,key=len,reverse=True)
+        if not ink or long[1][1]-short[0][3]<2*unit:
+            raise ValueError('review incomplete column')
+    if (right[0]-left[2]<3*unit
             or any(r-x<4*unit or (b-y)*2<unit for x,y,r,b in boxes)):
         raise ValueError('review gutter or table')
     # Check the stagger and overlap independently at every paragraph.
     for a,b in zip(*passages):
         if not unit/3<=abs(a[1]-b[1])<=unit or min(a[3],b[3])-max(a[1],b[1])<unit:
             raise ValueError('review gutter or table')
-    column,paragraph=divmod(words[0][6][1]-1,len(passages[0]))
+    index=words[0][6][1]-1
+    column=int(index>=len(passages[0]))
+    paragraph=index-column*len(passages[0])
     extra={}
-    if len(passages[0])==2:
+    if max(map(len,passages))==2:
         extra=dict(columnParagraph=paragraph+1,paragraphBoxes=passages,paragraphBoundariesConfirmed=False)
+    if unequal:
+        if any(not line[0][0][:1].isupper() for line in lines if line[0][6][3]==1):
+            raise ValueError('review possible continuation')
+        extra.update(shortColumnConfirmed=False,singleLanguageConfirmed=False)
     return dict(column=column+1,columnBoxes=bounds,columnOrderConfirmed=False,
                 independentProseConfirmed=False,**extra)
 
@@ -294,7 +337,13 @@ def locate(result,excerpt):
     if not 16<=len(value)<=1000:
         raise ValueError('review transcription')
     words,extra=transcript(lines,value)
-    extra.update(column_context(lines,words,regions))
+    ink=False
+    if len(regions)==1 and isinstance(regions[0],dict) and set(regions[0])=={'inkProof'}:
+        if regions[0]['inkProof']!=ink_binding(lines,digest):
+            raise ValueError('review unmatched scan ink')
+        regions=[]
+        ink=True
+    extra.update(column_context(lines,words,regions,ink))
     box=pixel_box(words)
     if regions:
         bounds,=regions
@@ -319,6 +368,8 @@ def locate(result,excerpt):
 def confirmed(result,excerpt,scan):
     try:
         expected=locate(result,excerpt)
+        if 'shortColumnConfirmed' in expected:
+            expected.update(shortColumnConfirmed=True,singleLanguageConfirmed=True)
         if 'paragraphBoxes' in expected:
             expected['paragraphBoundariesConfirmed']=True
         if 'columnBoxes' in expected:

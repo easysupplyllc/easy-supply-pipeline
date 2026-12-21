@@ -670,6 +670,52 @@ class Clauses(unittest.TestCase):
         changed[0][0]=('Other',*changed[0][0][1:])
         self.assertFalse(se.confirmed((digest,changed),excerpt,candidate))
 
+    def test_asymmetric_scan_needs_blank_space_and_explicit_short_column_review(self):
+        import scan_evidence as se
+        paragraphs=['Each bidder must submit\na complete product sample\nfor evaluation and testing\nbefore the stated deadline.',
+        'The sample must include\na printed list of materials\nand handling instructions.',
+        'The supplier must deliver\nall goods to the warehouse\non the required date\nunless waived in writing.',
+        'All cartons must contain\nthe stated quantity of goods\nfor the receiving office.']
+        for indices in [(0,1,2),(0,2,3)]:
+            with fitz.open() as tmp:
+                p=tmp.new_page(width=680,height=420)
+                for i in indices:
+                    p.insert_text((30+355*(i//2),70+9*(i//2)+130*(i%2)),paragraphs[i],fontsize=17)
+                image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+            with fitz.open() as doc:
+                p=doc.new_page(width=680,height=420)
+                p.insert_image(p.rect,stream=image)
+                data=doc.tobytes()
+            with fitz.open(stream=data,filetype='pdf') as doc:
+                result=se.read_page(doc[0])
+                pix=doc[0].get_pixmap(matrix=fitz.Matrix(3,3),colorspace=fitz.csRGB,alpha=False)
+            digest,lines,proof=result
+            self.assertTrue(proof['inkProof'])
+            for i in indices:
+                candidate=se.locate(result,paragraphs[i])
+                self.assertEqual((candidate['column'],candidate['columnParagraph']),(1+i//2,1+i%2))
+                self.assertFalse(candidate['shortColumnConfirmed'])
+                self.assertFalse(candidate['singleLanguageConfirmed'])
+                self.assertNotIn('warehouse',json.dumps(candidate))
+                review={k:True if k.endswith('Confirmed') else v for k,v in candidate.items()}
+                self.assertTrue(se.confirmed(result,paragraphs[i],review))
+                for key in ('shortColumnConfirmed','columnOrderConfirmed','independentProseConfirmed',
+                            'paragraphBoundariesConfirmed','singleLanguageConfirmed','qualifiersConfirmed'):
+                    self.assertFalse(se.confirmed(result,paragraphs[i],dict(review,**{key:False})))
+                self.assertFalse(se.confirmed((digest,lines),paragraphs[i],review))
+                self.assertFalse(se.confirmed(('0'*64,lines,proof),paragraphs[i],review))
+            # Dropping an entire block leaves unexplained ink even if OCR
+            # numbers the remaining paragraphs consecutively.
+            self.assertIsNone(se.ink_proof(pix,lines[:-3],digest))
+            x=1300 if indices[-1]==2 else 150
+            pix.set_rect(fitz.IRect(x,900,x+80,930),(0,0,0))
+            self.assertIsNone(se.ink_proof(pix,lines,digest))
+            for altered in [lines[1:]+lines[:1],lines[:-1],lines[::-1]]:
+                with self.assertRaises(ValueError):
+                    se.locate((digest,altered,proof),paragraphs[0])
+            with self.assertRaises(ValueError):
+                se.locate(result,paragraphs[indices[0]]+' '+paragraphs[indices[1]])
+
     def test_merged_columns_never_become_a_single_line_citation(self):
         import scan_evidence as se
         line=[('Require',96,10,20,120,45,(1,1,1,1,1)),('exceptions',95,360,20,490,45,(1,1,1,1,2))]
