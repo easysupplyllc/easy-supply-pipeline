@@ -557,6 +557,65 @@ class Clauses(unittest.TestCase):
             with self.assertRaises(ValueError):
                 se.locate(result,bad)
 
+    def test_two_prose_columns_require_full_context_and_explicit_order_review(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        left='Each bidder must submit\na complete product sample\nfor evaluation and testing\nbefore the stated deadline.'
+        right='The supplier must deliver\nall goods to the warehouse\non the required date\nunless waived in writing.'
+        with fitz.open() as tmp:
+            p=tmp.new_page(width=680,height=360)
+            p.insert_text((30,70),left,fontsize=17)
+            p.insert_text((385,79),right,fontsize=17)
+            image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        with fitz.open() as doc:
+            p=doc.new_page(width=680,height=360)
+            p.insert_image(p.rect,stream=image)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            result=se.read_page(doc[0])
+        self.assertEqual(se.locate(result,left)['column'],1)
+        candidate=se.locate(result,right)
+        self.assertEqual(candidate['column'],2)
+        self.assertFalse(candidate['independentProseConfirmed'])
+        self.assertFalse(candidate['columnOrderConfirmed'])
+        self.assertNotIn('supplier',json.dumps(candidate))
+        for short in [right.rsplit('\n',1)[0],left+' '+right,right.splitlines()[-1]]:
+            with self.assertRaises(ValueError):
+                se.locate(result,short)
+        row=self.install_office(data,'pdf',pages=1)
+        row.update(excerpt=right,page=1,scan=candidate)
+        candidate.update(wrappedTextConfirmed=True,qualifiersConfirmed=True,visualConfirmed=True,
+                         transcriptionConfirmed=True,independentProseConfirmed=True,columnOrderConfirmed=True)
+        checked=self.run_check()
+        self.assertFalse(checked['blockers'])
+        self.assertTrue(checked['reviewRequired'])
+        with patch('scan_evidence.read_page',return_value=result):
+            for change in [dict(column=1),dict(columnOrderConfirmed=1),dict(columnBoxes=[]),
+                           dict(qualifiersConfirmed=False),dict(independentProseConfirmed=False)]:
+                row['scan']=dict(candidate,**change)
+                self.assertIn('bidder',self.run_check()['missing'])
+        digest,lines=result
+        def shift(group,x=0,y=0):
+            return [[(t,s,a+x,b+y,r+x,d+y,key) for t,s,a,b,r,d,key in line] for line in group]
+        first,last=lines[:4],lines[4:]
+        bad=deepcopy(first)
+        bad[0][0]=('Other',*bad[0][0][1:])
+        self.assertFalse(se.confirmed((digest,bad+last),right,candidate))
+        bad[0][0]=('Other',84,*bad[0][0][2:])
+        for layout in [first+shift(last,y=-27),first+shift(last,x=-400),
+                       first+shift(last,x=-1400),first+shift(last,y=70),
+                       first[1:]+last,bad+last,[z for pair in zip(first,last) for z in pair]]:
+            with self.assertRaises(ValueError):
+                se.locate((digest,layout),right)
+        with self.assertRaises(ValueError):
+            se.locate((digest,lines,[0,0,2040,1080]),right)
+
+    def test_merged_columns_never_become_a_single_line_citation(self):
+        import scan_evidence as se
+        line=[('Require',96,10,20,120,45,(1,1,1,1,1)),('exceptions',95,360,20,490,45,(1,1,1,1,2))]
+        with self.assertRaises(ValueError):
+            se.locate(('d'*64,[line]),'Require exceptions')
+
     def test_wrap_requires_contiguous_unambiguous_single_panel_paragraph(self):
         import scan_evidence as se
         def line(n,y,label,x=10,score=99,para=1):

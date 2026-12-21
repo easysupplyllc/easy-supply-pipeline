@@ -7,6 +7,9 @@ whole original page and transcript, including adjacent qualifiers, before
 setting visualConfirmed and transcriptionConfirmed on a clause's scan.
 For wrapped text confirm the complete paragraph and reading order with
 wrappedTextConfirmed and review surrounding qualifiers with qualifiersConfirmed.
+For two columns, confirm the entire reading order with columnOrderConfirmed
+and independentProseConfirmed only after verifying these are separate complete
+prose paragraphs, not a table, parallel versions or a continued clause.
 On mixed pages, review the entire separate header/footer before setting
 adjacentTextConfirmed. For stacked scans confirm all panels, order and
 neighboring qualifiers with allPanelsConfirmed. Independently check printed
@@ -201,14 +204,14 @@ def transcript(lines,value):
     for n,line in enumerate(selected,1):
         if any(w[6]!=(*paragraph,n,j) for j,w in enumerate(line,1)):
             raise ValueError('review reading order')
-    if len(selected)==1:
-        return words,{}
     boxes=list(map(pixel_box,selected))
     for line,(x,y,right,bottom) in zip(selected,boxes):
         height=bottom-y
         if any(b[2]<a[4] or b[2]-a[4]>2*height or max(a[3],b[3])>=min(a[5],b[5])
                for a,b in zip(line,line[1:])):
             raise ValueError('review columns')
+    if len(selected)==1:
+        return words,{}
     for a,b in zip(boxes,boxes[1:]):
         unit=min(a[3]-a[1],b[3]-b[1])
         if not (0<b[1]-a[3]<=unit and abs(a[0]-b[0])<=unit and max(a[0],b[0])<min(a[2],b[2])):
@@ -222,12 +225,51 @@ def transcript(lines,value):
                       wrappedTextConfirmed=False,qualifiersConfirmed=False)
 
 
+def column_context(lines,words,regions):
+    """Two separate, top-aligned prose blocks only. Never split a TSV line,
+    join columns, or infer an exception from an adjacent passage.
+    """
+    boxes=list(map(pixel_box,lines))
+    if all(a[3]<=b[1] for a,b in zip(boxes,boxes[1:])):
+        return {}
+    if regions or not 4<=len(lines)<=8:
+        raise ValueError('review page layout')
+    # Require exactly one vertical restart, in left-to-right OCR order.
+    split,=[i for i in range(1,len(lines)) if boxes[i][1]<boxes[i-1][3]]
+    columns=[lines[:split],lines[split:]]
+    bounds=[]
+    for block,group in enumerate(columns,1):
+        if not 2<=len(group)<=4:
+            raise ValueError('review column length')
+        for n,line in enumerate(group,1):
+            if len(line)<2 or any(len(w)!=7 or w[6]!=(1,block,1,n,j)
+                                  for j,w in enumerate(line,1)):
+                raise ValueError('review column sequence')
+        # Both blocks must independently satisfy the complete paragraph,
+        # confidence, word separation, wrap and uniqueness checks.
+        text=' '.join(w[0] for line in group for w in line)
+        if not 16<=len(text)<=1000 or not text.endswith(('.', '?', '!')):
+            raise ValueError('review column continuation')
+        body,_=transcript(lines,text)
+        bounds.append(pixel_box(body))
+    left,right=bounds
+    unit=max(b-y for x,y,r,b in boxes)
+    # Synchronized rows could be a table or parallel translations.
+    if (not unit/3<=abs(left[1]-right[1])<=unit or right[0]-left[2]<3*unit
+            or min(left[3],right[3])-max(left[1],right[1])<unit
+            or any(r-x<4*unit or (b-y)*2<unit for x,y,r,b in boxes)):
+        raise ValueError('review gutter or table')
+    return dict(column=words[0][6][1],columnBoxes=bounds,columnOrderConfirmed=False,
+                independentProseConfirmed=False)
+
+
 def locate(result,excerpt):
     digest,lines,*regions=result
     value=' '.join(excerpt.split())
     if not 16<=len(value)<=1000:
         raise ValueError('review transcription')
     words,extra=transcript(lines,value)
+    extra.update(column_context(lines,words,regions))
     box=pixel_box(words)
     if regions:
         bounds,=regions
@@ -252,6 +294,8 @@ def locate(result,excerpt):
 def confirmed(result,excerpt,scan):
     try:
         expected=locate(result,excerpt)
+        if 'columnBoxes' in expected:
+            expected.update(columnOrderConfirmed=True,independentProseConfirmed=True)
         if 'wrappedTextConfirmed' in expected:
             expected.update(wrappedTextConfirmed=True,qualifiersConfirmed=True)
         if 'printedCounterConfirmed' in expected:
