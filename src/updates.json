@@ -1,6 +1,6 @@
 {
-  "version": 169,
-  "asOf": "Dec 21, 2026 · 4:17 pm ET",
+  "version": 170,
+  "asOf": "Dec 21, 2026 · 5:10 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -8905,6 +8905,217 @@
           "path": "/files/ES-091/ES-091-Reviewed-Source-Manifest-R01.json",
           "size": 1370,
           "sha256": "171196a7b3a5aa73658fed4c6d842572f942fd784f3151f53690f430fe2587ae",
+          "revision": "2026-12-21-R01"
+        }
+      ]
+    },
+    "ES-092": {
+      "agency": "Loudoun County, Virginia, Division of Procurement",
+      "code": "RFQ 695014",
+      "name": "Firefighter Personal Protective Equipment — Hoods and Gloves",
+      "due": "2027-01-04T16:00:00-05:00",
+      "local": "Jan 4, 2027 · 4:00 pm ET",
+      "stage": "Do not pursue",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Sealed physical original plus PDF on USB, or online iSupplier. Mandatory production-identical samples are delivered separately by the close. Email and fax are prohibited. No outreach, registration, signature, purchase or submission is authorized.",
+      "detail": "Estimated 800 particulate-blocking hoods plus 800 screen prints, 1,965 structural-firefighting glove pairs and 1,110 extrication-glove pairs. Quantities are estimated only. The award may be split by make and model.",
+      "action": "DO NOT PURSUE under the current public packet. No verified exact-model product program clears the NFPA 1970, PFAS, sample, wear-test, reference and delivered-economics gates.",
+      "owner": "Dot",
+      "basis": "The official prior hood award identifies PGI, Inc. Proposal E but publishes no unit or total price; the current packet publishes no budget. The required 20%-below comparable sale ceiling and 50%-margin landed-cost ceiling therefore cannot be calculated from public evidence.",
+      "check": "Reopen only with exact-model manufacturer or authorized-distributor support, current certification and PFAS evidence, production-identical samples, Phase 2 inventory, three current comparable references, a complete FOB-destination quote and a defensible pricing basis.",
+      "blocker": "No certified exact-model program, accredited PFAS evidence, sample set, wear-test inventory, supplier quote or public price comparable has been verified. The question deadline passed December 11, 2026.",
+      "parked": true,
+      "revision": "2026-12-21-R01",
+      "next": "",
+      "milestone": "Final no-go decision · Dec 21, 2026",
+      "comparison": "Official Loudoun County RFQ 341782 award notice; no price published",
+      "links": [
+        {
+          "name": "Official Loudoun County event page",
+          "url": "https://www.loudoun.gov/bids.aspx?bidID=1123"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-092/ES-092-Loudoun-Fire-PPE-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-092/ES-092-Fire-PPE-Neutral-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official RFP",
+          "url": "/files/ES-092/RFQ-695014-Official.pdf"
+        },
+        {
+          "name": "Official Addendum 1",
+          "url": "/files/ES-092/Addendum-1-Official.pdf"
+        },
+        {
+          "name": "Controlling revised pricing workbook",
+          "url": "/files/ES-092/Attachment-I-Revised-2026-12-18-Official.xlsx"
+        },
+        {
+          "name": "Official prior award notice",
+          "url": "/files/ES-092/Prior-Notice-of-Award-Official.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-092/ES-092-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "HOODS",
+          "800 NFPA 1970 (2025) particulate-blocking hoods plus 800 screen-printing services"
+        ],
+        [
+          "STRUCTURAL",
+          "1,965 glove pairs across regular and cadet finger lengths, sizes 2X-Small through 4X-Large"
+        ],
+        [
+          "EXTRICATION",
+          "1,110 glove pairs across regular and cadet finger lengths, sizes X-Small through 4X-Large"
+        ],
+        [
+          "CONTROL",
+          "Mandatory free initial samples; Phase 2 wear testing is 50 of 100 evaluation points"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Retrieved, triaged, text-read and visually inspected all 46 current official PDF pages",
+          "done": true
+        },
+        {
+          "label": "Reconciled the original and December 18 revised pricing workbooks, including formulas and 76 rows",
+          "done": true
+        },
+        {
+          "label": "Retrieved and reviewed all 39 pages of the official prior RFQ, addendum, opening and award notice",
+          "done": true
+        },
+        {
+          "label": "Rechecked the official listing, applied the full evidence and economics gates, and recorded the final no-go",
+          "done": true
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": false,
+        "materialBuyerGap": false,
+        "termsReconciled": true,
+        "exclusions": "Final no-go under current evidence. Reopen only after exact-model certifications, PFAS evidence, samples, references, supplier economics and a defensible public pricing basis are verified.",
+        "terms": "NFPA 1970 (2025), independent certification, PFAS controls, free initial samples, possible ten-sample Phase 2 wear test, revised pricing, signed addendum, W-9, COI, authority and three current comparable references.",
+        "delivery": "FOB destination to the LCFR Logistics Warehouse in Leesburg, Virginia, Monday-Friday 6:00 am-3:00 pm, with a definitive days-ARO commitment. Net 45.",
+        "value": "Guaranteed revenue is $0. Estimated 800 hoods, 1,965 structural pairs and 1,110 extrication pairs. No public budget or priced prior award; no price is approved.",
+        "volume": "Estimated quantities only; multiple awards may be made by make and model. Initial term June 1, 2027-May 31, 2028 with four one-year renewal options and preset 3% annual increases.",
+        "evidence": "Current 38-page RFP, five-page Addendum 1, three-page abstract, original and revised 76-row workbooks, official listing, and 39 pages of official prior-event evidence retrieved, triaged, text-read, reconciled and visually inspected on Dec 21, 2026 ET."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-092/ES-092-Loudoun-Fire-PPE-Decision-R01.pdf",
+          "size": 7307,
+          "sha256": "c53b7848548046b6880b5ebe3fe0687a7649530d959bda870b3aab555f749d3b",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-092/ES-092-Fire-PPE-Neutral-RFQ-R01.pdf",
+          "size": 5015,
+          "sha256": "d4e56b506cba9d1ea1b5fb2d50fe153282ab521b8529ea3a45bd02b4e88e0cf2",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official RFP",
+          "path": "/files/ES-092/RFQ-695014-Official.pdf",
+          "size": 498021,
+          "sha256": "0823e9f2f405594ce54144acf047c18fafaf6a2ca9692ecb22494a7f30bebc9c",
+          "revision": "2026-12-21-R01",
+          "pages": 38,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official solicitation abstract",
+          "path": "/files/ES-092/Solicitation-Abstract-Official.pdf",
+          "size": 256007,
+          "sha256": "94aef6e743f81798d49a26073a401b9e82f5793ccd26f5f801758b879e864cbf",
+          "revision": "2026-12-21-R01",
+          "pages": 3,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Addendum 1",
+          "path": "/files/ES-092/Addendum-1-Official.pdf",
+          "size": 168085,
+          "sha256": "4399e7f9c609dab1130d7c34aa4a8fb9111748559cc706a6a083318061eb340d",
+          "revision": "2026-12-21-R01",
+          "pages": 5,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official original pricing workbook",
+          "path": "/files/ES-092/Attachment-I-Original-Official.xlsx",
+          "size": 25861,
+          "sha256": "56e48f04a53398292f6893607cbb98786f2d231a19b0f07f034b087fc440e84d",
+          "revision": "2026-12-21-R01",
+          "sourceCopy": true,
+          "superseded": true
+        },
+        {
+          "name": "Official controlling revised pricing workbook",
+          "path": "/files/ES-092/Attachment-I-Revised-2026-12-18-Official.xlsx",
+          "size": 27246,
+          "sha256": "01b2cb4fa26d40c79443a24df300baf37d59499e5b8cc1f80ce101d4d90c2961",
+          "revision": "2026-12-21-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Official prior RFQ 341782",
+          "path": "/files/ES-092/Prior-RFQ-341782-Official.pdf",
+          "size": 765405,
+          "sha256": "33a6321a31f977070104af3af32dc42dfb86dbdc01aaa1904283929e85a4621d",
+          "revision": "2026-12-21-R01",
+          "pages": 34,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official prior addendum",
+          "path": "/files/ES-092/Prior-Addendum-1-Official.pdf",
+          "size": 172855,
+          "sha256": "bdb659697edd8b58e168e47d8f0c38eda7163b44d87c099ba0f3e5b6e815d6dd",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official prior proposal opening",
+          "path": "/files/ES-092/Prior-Proposal-Opening-Official.pdf",
+          "size": 33153,
+          "sha256": "3c755eee34d5f39fd8a3d9a7fed05443329835470c6c97a629f709ec753a000a",
+          "revision": "2026-12-21-R01",
+          "pages": 2,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official prior award notice",
+          "path": "/files/ES-092/Prior-Notice-of-Award-Official.pdf",
+          "size": 38522,
+          "sha256": "d27220eb080dd302867e50810ad8ca7816c894b0b17f0bbc8baeef18f4b9bfcd",
+          "revision": "2026-12-21-R01",
+          "pages": 2,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-092/ES-092-Reviewed-Source-Manifest-R01.json",
+          "size": 4082,
+          "sha256": "eb523c09d3ac9756ba0d5c8062302f3ebfc69b4ba225b9226c61b2ada2134c97",
           "revision": "2026-12-21-R01"
         }
       ]

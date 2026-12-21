@@ -1,0 +1,112 @@
+{
+  "id": "ES-092",
+  "revision": "2026-12-21-R01",
+  "reviewedAt": "2026-12-21 ET",
+  "buyer": "Loudoun County, Virginia",
+  "event": "RFQ 695014 \u2014 Firefighter Personal Protective Equipment \u2014 Hoods and Gloves",
+  "listingUrl": "https://www.loudoun.gov/bids.aspx?bidID=1123",
+  "priorListingUrl": "https://www.loudoun.gov/bids.aspx?bidID=708",
+  "sourceCopies": [
+    {
+      "file": "RFQ-695014-Official.pdf",
+      "role": "current solicitation",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "0823e9f2f405594ce54144acf047c18fafaf6a2ca9692ecb22494a7f30bebc9c",
+      "bytes": 498021,
+      "sourceUrl": "https://www.loudoun.gov/DocumentCenter/View/223202"
+    },
+    {
+      "file": "Solicitation-Abstract-Official.pdf",
+      "role": "current solicitation abstract",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "94aef6e743f81798d49a26073a401b9e82f5793ccd26f5f801758b879e864cbf",
+      "bytes": 256007,
+      "sourceUrl": "https://www.loudoun.gov/DocumentCenter/View/223201"
+    },
+    {
+      "file": "Addendum-1-Official.pdf",
+      "role": "current addendum",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "4399e7f9c609dab1130d7c34aa4a8fb9111748559cc706a6a083318061eb340d",
+      "bytes": 168085,
+      "sourceUrl": "https://www.loudoun.gov/DocumentCenter/View/223348"
+    },
+    {
+      "file": "Attachment-I-Original-Official.xlsx",
+      "role": "superseded original pricing workbook",
+      "sourceCopy": true,
+      "superseded": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "56e48f04a53398292f6893607cbb98786f2d231a19b0f07f034b087fc440e84d",
+      "bytes": 25861,
+      "sourceUrl": "https://www.loudoun.gov/DocumentCenter/View/223203"
+    },
+    {
+      "file": "Attachment-I-Revised-2026-12-18-Official.xlsx",
+      "role": "controlling revised pricing workbook",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "01b2cb4fa26d40c79443a24df300baf37d59499e5b8cc1f80ce101d4d90c2961",
+      "bytes": 27246,
+      "sourceUrl": "https://www.loudoun.gov/DocumentCenter/View/223347"
+    },
+    {
+      "file": "Prior-RFQ-341782-Official.pdf",
+      "role": "prior comparable solicitation",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "33a6321a31f977070104af3af32dc42dfb86dbdc01aaa1904283929e85a4621d",
+      "bytes": 765405,
+      "sourceUrl": "https://www.loudoun.gov/DocumentCenter/View/162968"
+    },
+    {
+      "file": "Prior-Addendum-1-Official.pdf",
+      "role": "prior comparable addendum",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "bdb659697edd8b58e168e47d8f0c38eda7163b44d87c099ba0f3e5b6e815d6dd",
+      "bytes": 172855,
+      "sourceUrl": "https://www.loudoun.gov/DocumentCenter/View/163046"
+    },
+    {
+      "file": "Prior-Proposal-Opening-Official.pdf",
+      "role": "prior comparable proposal opening",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "3c755eee34d5f39fd8a3d9a7fed05443329835470c6c97a629f709ec753a000a",
+      "bytes": 33153,
+      "sourceUrl": "https://www.loudoun.gov/DocumentCenter/View/163209"
+    },
+    {
+      "file": "Prior-Notice-of-Award-Official.pdf",
+      "role": "prior comparable award notice",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "d27220eb080dd302867e50810ad8ca7816c894b0b17f0bbc8baeef18f4b9bfcd",
+      "bytes": 38522,
+      "sourceUrl": "https://www.loudoun.gov/DocumentCenter/View/164314"
+    }
+  ],
+  "review": {
+    "currentPdfPages": 46,
+    "priorPdfPages": 39,
+    "workbooks": 2,
+    "triageComplete": true,
+    "visualReviewComplete": true,
+    "amendmentsReconciled": true,
+    "controllingPricing": "Attachment-I-Revised-2026-12-18-Official.xlsx",
+    "decision": "Do not pursue",
+    "viable": false
+  }
+}
