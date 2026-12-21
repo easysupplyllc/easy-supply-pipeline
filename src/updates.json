@@ -1,6 +1,6 @@
 {
-  "version": 134,
-  "asOf": "Dec 20, 2026 · 9:22 pm ET",
+  "version": 135,
+  "asOf": "Dec 20, 2026 · 10:11 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -6459,6 +6459,117 @@
           "sha256": "87a9bfca57635f7fac9076f0266514ace4a7a4087dd0fb3760f2813aedbde8bb",
           "revision": "2026-12-20-R01",
           "pages": 10,
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-076": {
+      "agency": "Erie County, New York",
+      "code": "260241-002",
+      "name": "Rethermalizer / Holding Cabinet",
+      "due": "2026-12-30T14:30:00-05:00",
+      "local": "Dec 30, 2026 · 2:30 pm ET",
+      "stage": "Ready to decide",
+      "rank": 2,
+      "strict": false,
+      "uncertain": false,
+      "route": "Email, fax or physical delivery is permitted by the official packet. No portal registration, account, pre-bid meeting or intent notice is stated.",
+      "detail": "Informal purchase for one exact FWE RH-18 208V/1PH rethermalization and holding cabinet, one compatible product probe, and inside delivery with set-in-place at one Buffalo destination.",
+      "action": "Matching R01 decision brief and neutral supplier RFQ are delivered. Choose Produce or Pass after an exact-configuration delivered-and-set-in-place quote is reconciled.",
+      "owner": "",
+      "basis": "No guaranteed value. The event is informal, which Erie describes as projected below 20,000 dollars. The lowest reviewed exact-model cabinet-plus-probe goods comparison is 13,733.31 dollars before set-in-place; the preliminary 80-percent planning ceiling is 10,986.64 dollars all-in.",
+      "check": "Confirm exact electrical configuration, probe compatibility, authorized source, stock or factory lead, warranty/service, all landed and set-in-place costs, access assumptions, arrival date and damage replacement.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-23",
+      "milestone": "Internal · supplier quote Dec 23 at 5 pm ET; human go/no-go and form review Dec 28 at noon ET; official close Dec 30 at 2:30 pm ET",
+      "comparison": "Commercial foodservice equipment",
+      "links": [
+        {
+          "name": "Official Erie County bid listing",
+          "url": "https://www3.erie.gov/purchasing/retrieve-bids"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-076/ES-076-Erie-260241-002-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-076/ES-076-Erie-260241-002-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official solicitation packet",
+          "url": "/files/ES-076/260241-002-Rethermalizer-Holding-Cabinet-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "00010",
+          "1 EA FWE RH-18, 208V/50-60Hz/1PH, 40.4A, 8,410W, NEMA 6-50P"
+        ],
+        [
+          "00020",
+          "1 EA compatible FWE product probe"
+        ],
+        [
+          "00030",
+          "1 DL inside delivery and set-in-place to Buffalo NY 14204"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 9 official pages, cover checkboxes, quote page, incorporated exhibits and live addendum state",
+          "done": true
+        },
+        {
+          "label": "Supplier · confirm exact configuration, probe, authorization, stock/lead, all-in set-in-place cost, arrival date, warranty and service",
+          "done": false
+        },
+        {
+          "label": "Company · choose Produce or Pass; approve model, price, delivery, facts, certifications, signer and submission",
+          "done": false
+        },
+        {
+          "label": "Human · retain final sent timestamp and receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No bid bond, performance bond, insurance exhibit, MBE/WBE commitment, prevailing-wage exhibit, sample, reference count or tenure threshold is checked on solicitation p.1; Equal Pay and non-collusion certifications are required.",
+        "terms": "Price is firm, FOB destination and delivered inside with freight and set-in-place costs included; offer remains firm 45 days; approved equals are allowed (instructions pp.4-5).",
+        "delivery": "One RH-18 cabinet, one compatible probe and one inside set-in-place service to Buffalo NY 14204; supplier must state a firm arrival date. Tailgate delivery is not accepted (RFQ p.3; instructions p.4).",
+        "value": "No guaranteed value. Erie classifies the event as informal, projected below 20,000 dollars; the lowest reviewed current cabinet-plus-probe goods comparison is 13,733.31 dollars before set-in-place.",
+        "volume": "RFQ p.3 lists 1 cabinet, 1 product probe and 1 delivery/set-in-place line; instructions p.5 state quantities are estimates and may change.",
+        "evidence": "Official 9-page packet fully reviewed; official listing current with no addendum on 20 Dec 2026; current manufacturer and distributor sources confirm exact model, configuration, probe option and public price basis."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-076/ES-076-Erie-260241-002-Decision-R01.pdf",
+          "size": 8586,
+          "sha256": "4a6b535c8988be44f5d2f20ae9ae24d797bfacb5238f81b1f465d9d1700d3602",
+          "revision": "2026-12-20-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-076/ES-076-Erie-260241-002-Factory-RFQ-R01.pdf",
+          "size": 5502,
+          "sha256": "6a97c0ba76f91eb6d8e66ae5ace4b16c864c090a609249991ebc77871faefc47",
+          "revision": "2026-12-20-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official solicitation packet",
+          "path": "/files/ES-076/260241-002-Rethermalizer-Holding-Cabinet-Original-R01.pdf",
+          "size": 371018,
+          "sha256": "d96f00672927ceeca7d5e0b55166205a9dd77fdf1c163ac093c9b2752e6a0e3b",
+          "revision": "2026-12-20-R01",
+          "pages": 9,
           "sourceCopy": true
         }
       ]
