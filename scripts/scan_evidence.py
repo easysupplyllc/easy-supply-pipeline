@@ -560,21 +560,28 @@ def continuation(pages,number,excerpt):
                for result,_ in pages)
     numbered=len(first[0])==3 and not framed
     if framed:
-        # Never mix a single edge with a double frame. For two frames,
-        # require identical raster boundaries and check all four lines.
+        # Both intervening lines must exist. An outer margin is optional
+        # only when the raster reaches that physical page edge. Compare
+        # every boundary with the same printed side on both pages.
         sides=[result[2].get('marginSide') for result,_ in pages]
-        double=sides==['both','both']
-        if double:
-            if first[0][2]['imageBox']!=second[0][2]['imageBox']:
-                raise ValueError('review scan alignment')
-            left_body,right_body=(result[1][1:-1] for result,_ in pages)
-            markers=[result[1][i] for result,_ in pages for i in (0,-1)]
-        elif sides==['footer','header']:
-            left_body=first[0][1][:-1]
-            right_body=second[0][1][1:]
-            markers=[first[0][1][-1],second[0][1][0]]
-        else:
+        if sides[0] not in ('footer','both') or sides[1] not in ('header','both'):
             raise ValueError('review intervening margins')
+        a,b=(fitz.Rect(result[2]['imageBox']) for result,_ in pages)
+        if ((sides[0]=='both' and a.y0!=b.y0) or
+                (sides[1]=='both' and a.y1!=b.y1)):
+            raise ValueError('review scan alignment')
+        markers=[]
+        bodies=[]
+        for (result,_),side in zip(pages,sides):
+            lines=result[1]
+            if side in ('header','both'):
+                markers.append(lines[0])
+                lines=lines[1:]
+            if side in ('footer','both'):
+                markers.append(lines[-1])
+                lines=lines[:-1]
+            bodies.append(lines)
+        left_body,right_body=bodies
         for marker in markers:
             if any(not w[0].isascii() or not w[0].isalpha() or w[0].lower() in ('page','pg')
                    for w in marker):
@@ -608,7 +615,7 @@ def continuation(pages,number,excerpt):
             gap=quote.y0-box.y0 if i else box.y1-quote.y1
             if ('singleColumnConfirmed' not in locator or 'wrappedTextConfirmed' not in locator or
                     not 6<=gap<=box.height*.15 or box.x0!=0 or box.x1!=width or
-                    (not double and (box.y1!=height if i else box.y0!=0))):
+                    (sides[i]!='both' and (box.y1!=height if i else box.y0!=0))):
                 raise ValueError('review intervening edge')
         count=len(locator.get('lineBoxes',[locator['pixelBox']]))
         edge=lines[:count] if i else lines[-count:]

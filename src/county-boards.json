@@ -1495,6 +1495,21 @@
    "shard": 3,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county24027",
+   "name": "Howard County, MD",
+   "state": "MD",
+   "url": "https://www.howardcountymd.gov/procurement-contract-administration/current-solicitations",
+   "format": "howard",
+   "limited": true,
+   "checked": "2026-12-21T22:41:00.889Z",
+   "fips": "24027",
+   "sourceHash": "e9d91f24522debdab97ee427e173d29314559d0589303e3783bb281bd31ade0b",
+   "slot": 2,
+   "shard": 4,
+   "read": 6,
+   "items": []
   }
  ],
  "seed": {
@@ -4458,6 +4473,78 @@
      "Highland County, OH",
      "",
      "https://co.highland.oh.us/33795_INVITATION%20TO%20BID.pdf",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county24027": {
+   "checked": "2026-12-21T22:41:00.889Z",
+   "rows": [
+    [
+     "EOI 01-2027",
+     "Opening 2027-01-27 · BLANDAIR SLAVE QUARTERS RECONSTRUCTION",
+     "Howard County, MD",
+     "",
+     "https://www.howardcountymd.gov/procurement-contract-administration/current-solicitations#eoi-01-2027-blandair-slave-quarters-reconstruction",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "IFB 2027-19",
+     "Opening 2026-12-23 · PATUXENT BRANCH TRAIL IMPROVEMENTS",
+     "Howard County, MD",
+     "",
+     "https://www.howardcountymd.gov/procurement-contract-administration/current-solicitations#ifb-2027-19-patuxent-branch-trail-improvements",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "IFB 2027-20",
+     "Opening 2026-12-30 · FUEL STORAGE TANK CLEANING SERVICES",
+     "Howard County, MD",
+     "",
+     "https://www.howardcountymd.gov/procurement-contract-administration/current-solicitations#ifb-2027-20-fuel-storage-tank-cleaning-services",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "IFB 2027-26",
+     "Opening 2027-01-13 · BIOMETRIC HANDGUN SAFES",
+     "Howard County, MD",
+     "",
+     "https://www.howardcountymd.gov/procurement-contract-administration/current-solicitations#ifb-2027-26-biometric-handgun-safes",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 05-2027",
+     "Opening 2026-12-23 · LANDSCAPE MAINTENANCE",
+     "Howard County, MD",
+     "",
+     "https://www.howardcountymd.gov/procurement-contract-administration/current-solicitations#rfp-05-2027-landscape-maintenance",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 08-2027",
+     "Opening 2027-02-03 · EMERGENCY SHELTER OPERATOR",
+     "Howard County, MD",
+     "",
+     "https://www.howardcountymd.gov/procurement-contract-administration/current-solicitations#rfp-08-2027-emergency-shelter-operator",
      0,
      "",
      "",

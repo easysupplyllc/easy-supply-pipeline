@@ -196,6 +196,46 @@ class CapabilityTests(unittest.TestCase):
             self.assertTrue(self.run_check()['blockers'])
             part['skuRevision']='design B'
 
+    def test_proof_alias_cannot_fork_permissions_or_revive_superseded_grants(self):
+        q=self.request['clauses']
+        b=self.request['bindings'][0]
+        b.update(authenticationNotBefore='2026-11-29T12:00:00Z',recencyEvidence='private policy')
+        first=self.records[0]
+        base=first['permissions'][0]
+        grant=dict(base,line=q['line'],revision=q['revision'],clause=b['clause'],
+                   role=b['role'],through=b['requiredThrough'])
+        other=dict(grant,line='separate line')
+        short=dict(grant,through='2027-03-01T12:00:00Z')
+        first['permissions']=[grant,other]
+        initial=self.run_check()
+        self.assertFalse(initial['blockers'])
+        for permissions in ([short],[base],[],[grant,short]):
+            alias=dict(first,id='alias',permissions=permissions)
+            for rows in (self.records+[alias],[alias]+self.records):
+                out=self.run_check(rows)
+                self.assertTrue(out['blockers'])
+                self.assertNotIn('digest',out)
+                self.assertNotIn('alias',json.dumps(out))
+            distinct=dict(alias,requirement='independent requirement')
+            self.assertEqual(initial,self.run_check(self.records+[distinct]))
+        proof=b'new private evidence'
+        h=sha256(proof).hexdigest()
+        (self.proofs/h).write_bytes(proof)
+        replacement=dict(first,id='current',sha256=h,supersedes=first['id'],
+                         supersessionEvidence='private replacement',authenticatedAt='2026-12-10T12:00:00Z')
+        self.records.append(replacement)
+        for permissions in ([short],[other],[]):
+            replacement['permissions']=permissions
+            self.assertTrue(self.run_check()['blockers'])
+            request=deepcopy(self.request)
+            request['bindings'][0].update(record='current',sha256=h)
+            self.assertTrue(self.run_check(request=request)['blockers'])
+        replacement['permissions']=[other,grant]
+        renewed=self.run_check(request=request)
+        self.assertFalse(renewed['blockers'])
+        self.assertTrue(renewed['reviewRequired'])
+        self.assertNotEqual(initial['digest'],renewed['digest'])
+
     def test_repeated_store_keys_are_never_last_write_wins(self):
         original=json.dumps(self.records)
         for name in ['entity','permissions','event','revoked']:

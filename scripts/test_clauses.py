@@ -1208,6 +1208,71 @@ class Clauses(unittest.TestCase):
         row['scan']['pages'][0]['headerConfirmed']=False
         self.assertTrue(self.run_check()['blockers'])
 
+    def test_mixed_native_margins_require_three_bound_lines_and_shared_raster_edges(self):
+        import scan_evidence as se
+        texts=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
+               'Only the buyer may grant an exception\nwhen a written waiver is provided.']
+        excerpt='\f'.join(texts)
+
+        def page(doc,i,both,drift=0):
+            top=50 if both or i else 0
+            bottom=470 if both or not i else 520
+            if both:
+                if i:
+                    bottom-=drift
+                else:
+                    top+=drift
+            with fitz.open() as tmp:
+                src=tmp.new_page(width=520,height=bottom-top)
+                src.insert_text((30,60 if i else bottom-top-65),texts[i],fontsize=17)
+                p=doc.new_page(width=520,height=520)
+                p.insert_image(fitz.Rect(0,top,520,bottom),
+                               stream=src.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
+                if top:
+                    p.insert_text((30,34),'General Conditions',fontsize=16)
+                if bottom<520:
+                    p.insert_text((250,504),'Additional Terms',fontsize=16)
+                return se.read_page(p),se.scan_size(p)
+
+        for double in (0,1):
+            with self.subTest(double=double),fitz.open() as doc:
+                pair=[page(doc,i,i==double) for i in (0,1)]
+                data=doc.tobytes(deflate=True)
+                review=se.continuation(pair,1,excerpt)
+                self.assertFalse(se.confirmed_continuation(pair,1,excerpt,review))
+                self.assertNotIn('waiver',json.dumps(review))
+                for part in [review]+review['pages']:
+                    for key in part:
+                        if key.endswith('Confirmed'):
+                            self.assertIs(part[key],False)
+                            part[key]=True
+                self.assertTrue(se.confirmed_continuation(pair,1,excerpt,review))
+                for i,part in enumerate(review['pages']):
+                    self.assertEqual(part['marginSide'],'both' if i==double else ('header' if i else 'footer'))
+                    for key in ('marginConfirmed','headerConfirmed','footerConfirmed','qualifiersConfirmed'):
+                        if key in part:
+                            bad=deepcopy(review)
+                            bad['pages'][i][key]=False
+                            self.assertFalse(se.confirmed_continuation(pair,1,excerpt,bad))
+                    for edge in ((0,-1) if i==double else (0 if i else -1,)):
+                        changed=deepcopy(pair)
+                        changed[i][0][1].pop(edge)
+                        self.assertFalse(se.confirmed_continuation(changed,1,excerpt,review))
+                shifted=pair.copy()
+                shifted[double]=page(doc,double,True,2)
+                with self.assertRaises(ValueError):
+                    se.continuation(shifted,1,excerpt)
+                with self.assertRaises(ValueError):
+                    se.continuation(pair[::-1],1,'\f'.join(reversed(texts)))
+                if double:
+                    row=self.install_office(data,'pdf',pages=2)
+                    row.update(page=1,nextPage=2,excerpt=excerpt,scan=review)
+                    out=self.run_check()
+                    self.assertFalse(out['blockers'])
+                    self.assertTrue(out['reviewRequired'])
+                    review['marginTransitionConfirmed']=False
+                    self.assertTrue(self.run_check()['blockers'])
+
     def test_reviewed_continuation_replays_both_full_pages(self):
         import scan_evidence as se
         from unittest.mock import patch

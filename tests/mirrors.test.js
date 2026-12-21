@@ -265,3 +265,48 @@ test('one conflicting Maryland link or a stale county snapshot cannot settle a d
   assert.ok((await run([row])).jobs.every(j=>!j.deadlineChecks))
  }
 })
+
+test('missing Maryland evidence cannot corroborate a date, clear a conflict or reuse a standalone receipt',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const id='3456789',label='Reusable shopping bags Lot 1'
+ const issuer={...item,id,label,state:undefined,buyer:'County Department',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const link='https://www.governmentcontracts.us/government-contracts/opportunity-details/'
+ const a={...index,state:'MD',buyer:'Maryland · verify issuer',label:label+' ('+id+')',id,href:link+'1.htm'}
+ const b={...a,href:link+'2.htm',due:'2027-01-11'}
+ const until='2026-12-22T00:00:00Z'
+ const run=(visible,missing=[],receipts={},status='updated')=>{
+  const src=(key,county)=>({...feed(key,visible.filter(i=>(i===issuer)===county)),
+   missing:{items:missing.filter(i=>(i===issuer)===county).map(i=>({...i,missingSince:at}))}})
+  return plan([{...src('mdopen',true),status},src('gc',false)],{records:[]},[],[],at,receipts)
+ }
+ const full=await run([issuer,a,b])
+ const solo=await run([issuer])
+ const prior={[full.jobs[0].key]:until,[solo.jobs[0].key]:until}
+ assert.equal((await run([issuer],[],prior)).total,0)
+ for(const lost of [a,b,issuer]){
+  const visible=[issuer,a,b].filter(i=>i!==lost)
+  const out=await run(visible,[lost],prior)
+  assert.equal(out.total,3)
+  assert.equal(new Set(out.jobs.map(j=>j.key)).size,3)
+  for(const j of out.jobs){
+   assert.equal(j.type,j.href===lost.href?'missing':'verify date')
+   assert.equal(j.due,null)
+   assert.deepEqual(j.deadlineChecks.map(c=>[c.href,c.due,c.missingSince]),
+    [issuer,a,b].map(r=>[r.href,r.due,r===lost?at:undefined]))
+  }
+  const done={[out.jobs[0].key]:until}
+  assert.deepEqual((await run(visible.reverse(),[lost],done)).jobs.map(j=>j.key).sort(),out.jobs.slice(1).map(j=>j.key).sort())
+  assert.deepEqual((await run([issuer,a,b],[],done)).jobs,full.jobs)
+  const failed=await run(visible,[lost],done,'failed')
+  assert.equal(failed.total,3)
+  assert.ok(failed.jobs.every(j=>/unavailable/.test(j.note)))
+ }
+ const expired={...b,due:'2026-12-19'}
+ for(const other of [expired,{...b,label:b.label.replace('Lot 1','Lot 2')},a]){
+  const out=await run([issuer],[other])
+  assert.ok(out.jobs.every(j=>!j.deadlineChecks))
+ }
+ assert.equal((await run([issuer],[expired])).total,1)
+ assert.equal((await run([issuer],[b],prior)).total,2)
+})

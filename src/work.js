@@ -146,6 +146,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   if(type)jobs.push({type,...duplicateJobs.get(p.id),statusChecks:issuerStatus.get(p.id),clockChecks:conflicts.get(p.id),project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
  }
  const identity=(s,i)=>noticeKey(i.id,i.state||(s.key==='tx'?'TX':undefined),i.due,i.label)
+ // A receipt on a standalone row must not hide a newly conflicting
+ // Maryland date. Evaluate these receipts after binding the evidence.
+ const countyIds=new Set()
+ for(const s of sources)if(s.key==='mdopen'){
+  for(const i of [...s.items,...(s.missing?.items||[])])if(/^\d{7}$/.test(i.id)&&i.due>=day)countyIds.add(i.id)
+ }
+ const lateReceipts=new Set()
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
   if(s.key==='nyscr'&&!observed(s))continue
@@ -203,7 +210,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at]
    if(i.indexVersions)binding.push(i.indexVersions)
    const key=await fingerprint(binding)
-   const until=receipts[key]
+   const countyReview=countyIds.has(i.id)&&!p&&(s.key==='mdopen'||s.key==='gc'&&i.buyer==='Maryland · verify issuer')
+   if(countyReview)lateReceipts.add(key)
+   const until=countyReview?null:receipts[key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
    const promo=!!i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
    const fit=Math.max(0,fitScore(i,day)-(['gc','syndication'].includes(s.key)?15:0))
@@ -213,6 +222,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     opening:i.opening,
     inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
    }:{}
+   if(countyReview&&i.missingSince)listing.missingSince=i.missingSince
    if(s.key==='gc'){
     // Diagnostics only. Never substitute this comparison for a receipt.
     // Exclude only the observation timestamp, keeping versions, posting
@@ -232,7 +242,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const grouped=await reviewVersions(jobs,sources,fingerprint)
  jobs.length=0
  for(const job of grouped){
-  if(job.indexChecks||job.deadlineChecks){
+  if(job.indexChecks||job.deadlineChecks||lateReceipts.has(job.key)){
    const until=receipts[job.key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
    job.screeningRank=rank(job,rankStatus.get(job.feed),day)
