@@ -1,6 +1,6 @@
 {
-  "version": 159,
-  "asOf": "Dec 21, 2026 · 7:42 am ET",
+  "version": 160,
+  "asOf": "Dec 21, 2026 · 8:27 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -7620,6 +7620,155 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-084": {
+      "agency": "Brockton Public Schools",
+      "code": "BPS-2027-001",
+      "name": "Classroom & Office Supplies — Lot 8 Batteries and Equipment",
+      "due": "2027-01-15T12:00:00-05:00",
+      "local": "Jan 15, 2027 · noon ET",
+      "stage": "Ready to decide",
+      "rank": 6,
+      "strict": true,
+      "uncertain": true,
+      "route": "One sealed physical package to the BPS Office of Procurement, 43 Crescent Street, Brockton, MA. Include native Excel on USB plus signed printed pricing pages, Section 9, Addendum 1 acknowledgment and any Attachment B equals. Email, fax and electronic quotes are barred.",
+      "detail": "Lot 8 is an eight-line complete-lot award. The demand concentration is 3,396 Koss CS195-USB headsets plus batteries, 12-pack noise-cancelling earmuffs and two sharpener lines. Initial deliveries Apr. 2 and May 14, 2027; later releases go to BPS locations in Brockton.",
+      "action": "Review the matching private ChatGPT packet; obtain one complete eight-line delivered quote and a 36-month firm-price plan before Produce or Pass. Reopen on the Jan. 6 final addendum.",
+      "owner": "Michael / Dylan / Dot",
+      "basis": "No guaranteed value. Koss lists the exact CS195-USB at $29.99. The standing 20%-below planning price is $23.99 each, or $81,470.04 on 3,396 estimated headsets; the corresponding 50% fully landed ceiling is $40,735.02. The complete Lot 8 value is higher but unknown pending seven supporting-line quotes. No price is approved.",
+      "check": "Every Lot 8 line must have a positive numeric price, exact model/SKU and exact pack/UOM. Confirm 36-month price protection, all delivered costs, April/May availability, later-release economics, approved-equal evidence, warranty, rejects/replacements, authorized signer, USB workflow and sealed receipt plan.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-18-A1",
+      "next": "2027-01-06",
+      "milestone": "Decision packet delivered · Dec 21, 2026",
+      "comparison": "Recurring school-district equipment and consumables with one concentrated headset line",
+      "links": [
+        {
+          "name": "Official BPS posting",
+          "url": "https://www.bpsma.org/apps/news/article/2264948?categoryId=24845"
+        },
+        {
+          "name": "Official COMMBUYS listing",
+          "url": "https://www.commbuys.com/bso/external/bidDetail.sda?docId=BD-27-1143-CBBPS-CBBPS-136101"
+        },
+        {
+          "name": "Koss CS195-USB official product page",
+          "url": "https://koss.com/products/cs195-usb"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-084/ES-084-Brockton-BPS-2027-001-Decision-A1.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-084/ES-084-Lot-8-Neutral-Supplier-RFQ-A1.pdf"
+        },
+        {
+          "name": "Reviewed official IFB",
+          "url": "/files/ES-084/BPS-2027-001-IFB-Original-A1.pdf"
+        },
+        {
+          "name": "Reviewed official Addendum 1",
+          "url": "/files/ES-084/BPS-2027-001-Addendum-1-Original.pdf"
+        },
+        {
+          "name": "Reviewed official pricing workbook",
+          "url": "/files/ES-084/BPS-2027-001-Pricing-Workbook-Original-A1.xlsx"
+        }
+      ],
+      "lines": [
+        [
+          "L8-001–004",
+          "AA 48-pack qty 45; AAA 36-pack qty 57; C 12-pack qty 12; D 12-pack qty 3"
+        ],
+        [
+          "L8-005",
+          "Koss CS195-USB single-sided on-ear communication headset · each · evaluated qty 3,396"
+        ],
+        [
+          "L8-006–008",
+          "Noise-cancelling earmuffs 12-pack qty 57; X-ACTO School Pro sharpener each qty 42; double-hole sharpeners 60-pack qty 24"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed and visually inspected IFB 11/11 pages, Addendum 1 1/1 page, all three workbook tabs, all 94 lines, formulas, merges, validation and hidden-state controls",
+          "done": true
+        },
+        {
+          "label": "Dylan · return all eight exact models/SKUs/packs, literature, delivered prices, availability, 36-month price protection, release economics and deviations",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile quote and literature to workbook rows 98-105, all delivered costs, April/May arrival and later releases",
+          "done": false
+        },
+        {
+          "label": "Michael · choose Produce or Pass; verify signer, native workbook/USB, sealed dispatch, receipt buffer and final price authority",
+          "done": false
+        },
+        {
+          "label": "Human · if Produce, acknowledge all addenda, complete and sign official returns, deliver sealed package and retain receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-18-A1",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No sample, bond, bidder-tenure, reference, set-aside, local-office, registration, intent or meeting gate appears in the current revision. All eight lines, firm-price evidence, supplier literature, access/signature facts and human approvals remain pre-submission controls.",
+        "terms": "Separate lot awards; lowest complete responsive lot total; every selected-lot line must be positive and unconditional; 36-month firm delivered pricing; quantities are estimates only; future years subject to appropriation; supported equals require Attachment B.",
+        "delivery": "Initial deliveries Apr. 2 and May 14, 2027; later releases only by written order to BPS-designated Brockton locations. Include packaging, freight, fuel, handling, liftgate and inside delivery. No unapproved substitutions, splits or date changes.",
+        "value": "No guaranteed value. The official Koss retail price of $29.99 supports an $81,470.04 standing-model planning sale and $40,735.02 fully landed ceiling for the 3,396-headset line. Seven supporting lines and the full lot value remain unknown pending quotes.",
+        "volume": "Lot 8 evaluation quantities: 45 AA packs, 57 AAA packs, 12 C packs, 3 D packs, 3,396 headsets, 57 earmuff packs, 42 electric sharpeners and 24 bulk manual-sharpener packs. Estimates are not purchase commitments.",
+        "evidence": "Official IFB reviewed 11/11 pages, Addendum 1 reviewed 1/1 page and all three native workbook tabs/94 lines visually inspected on Dec. 21, 2026 ET. Exact SHA-256: IFB 963e1660…936b9; Addendum db2b6232…f6cfa; workbook 2c2b1690…39e2e. Reopen on Jan. 6 final addendum or any earlier change."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-084/ES-084-Brockton-BPS-2027-001-Decision-A1.pdf",
+          "size": 6414,
+          "sha256": "9999058d45fb278cc8d7d0f989f11c810aafa33fa356e9a832ae613888a7dcc3",
+          "revision": "2026-12-18-A1",
+          "pages": 2
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-084/ES-084-Lot-8-Neutral-Supplier-RFQ-A1.pdf",
+          "size": 4847,
+          "sha256": "8c87a467cbc77fccc6ccbabe6b00c671fe42de50a40705b64b747139d0fabdef",
+          "revision": "2026-12-18-A1",
+          "pages": 2
+        },
+        {
+          "name": "Official IFB",
+          "path": "/files/ES-084/BPS-2027-001-IFB-Original-A1.pdf",
+          "size": 333406,
+          "sha256": "963e1660811527b76f8a7e676f7c51d18a93703cd80cf4e4ec83300e802936b9",
+          "revision": "2026-12-18-A1",
+          "pages": 11,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Addendum 1",
+          "path": "/files/ES-084/BPS-2027-001-Addendum-1-Original.pdf",
+          "size": 140845,
+          "sha256": "db2b6232a8f7a1e399d52ab7190aa5c4fef9fd1ec963d7024a24dcb72c7f6cfa",
+          "revision": "2026-12-18-A1",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official pricing workbook",
+          "path": "/files/ES-084/BPS-2027-001-Pricing-Workbook-Original-A1.xlsx",
+          "size": 73650,
+          "sha256": "2c2b1690c5e7d4f70496f1f3ac9ecf8e8288861a40d061f68fb28536d1e39e2e",
+          "revision": "2026-12-18-A1",
+          "tabs": 3,
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -7762,6 +7911,10 @@
       {
         "id": "ES-083",
         "revision": "2026-12-21-R01"
+      },
+      {
+        "id": "ES-084",
+        "revision": "2026-12-18-A1"
       }
     ]
   }
