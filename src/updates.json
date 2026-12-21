@@ -1,6 +1,6 @@
 {
-  "version": 153,
-  "asOf": "Dec 21, 2026 · 3:46 am ET",
+  "version": 154,
+  "asOf": "Dec 21, 2026 · 5:04 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -7156,21 +7156,21 @@
       "name": "Presentation folders",
       "due": "2026-12-23T23:59:59-05:00",
       "local": "Dec 23, 2026 · 11:59:59 pm ET",
-      "stage": "Ready to decide",
-      "rank": 1,
+      "stage": "Screened out",
+      "rank": 0,
       "strict": true,
       "uncertain": true,
       "route": "Electronic quote through PHLContracts. Public viewing does not establish Seller response access; verify the correct entity, authorized Seller role, Consent status, mandatory questions and accepted timestamp.",
       "detail": "One line for 5,000 fully assembled citation folders: scored Neenah CLASSIC Linen Patriot Blue 100 lb cover, one gold metallic insert and dark-blue corner ribbons, delivered to one Philadelphia destination.",
-      "action": "Matching R01 decision checklist and neutral factory RFQ are delivered. Choose Produce or Pass after the exact factory quote, 10-day capacity, live Seller route and all-in delivered economics are reconciled.",
+      "action": "Duplicate of ES-060. Use ES-060 for the decision; ES-081 files remain historical only.",
       "owner": "",
       "basis": "No guaranteed value. The portal posts 5,000 each, but the incorporated terms make quantities estimates that may increase, decrease or fall to zero. Buyer budget, paid unit price and prior award were not published.",
       "check": "Confirm exact Neenah stock, metallic insert, ribbon assembly, blank exterior, sample/proof, 10-business-day capacity, packing, freight, warranty, every deviation, authorized Seller access, Consent status and human price approval.",
       "blocker": null,
-      "parked": false,
+      "parked": true,
       "revision": "2026-12-21-R01",
-      "next": "2026-12-21",
-      "milestone": "Internal · exact factory quote and evidence Dec 21 at 2:00 pm ET; portal/entity and human approval check Dec 21 at 6:00 pm ET; event recheck Dec 22 at noon ET; human submission target Dec 23 at 4:00 pm ET; official close Dec 23 at 11:59:59 pm ET",
+      "next": null,
+      "milestone": "Archived duplicate · ES-060",
       "comparison": "Custom presentation, citation and award folders",
       "links": [
         {
@@ -7428,10 +7428,6 @@
       },
       {
         "id": "ES-080",
-        "revision": "2026-12-21-R01"
-      },
-      {
-        "id": "ES-081",
         "revision": "2026-12-21-R01"
       }
     ]
