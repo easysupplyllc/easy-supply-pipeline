@@ -1,0 +1,35 @@
+{
+  "id": "ES-086",
+  "revision": "2026-12-21-R01",
+  "reviewedAt": "2026-12-21T11:08:00-05:00",
+  "officialPage": "https://www.cityofmiddletown.org/bids.aspx?bidID=53",
+  "complete": true,
+  "visualReview": true,
+  "sources": [
+    {
+      "name": "City of Middletown Bid 26-01 Copy Paper base packet",
+      "url": "https://www.cityofmiddletown.org/DocumentCenter/View/8775",
+      "path": "/files/ES-086/City-of-Middletown-Bid-26-01-Copy-Paper-Base.pdf",
+      "revision": "2026-12-21-R01",
+      "pages": 12,
+      "read": 12,
+      "visual": 12,
+      "size": 219186,
+      "sha256": "bc1efcec50f76ae450f9c7d76922704f042eb930c8c2b4c3dae26ec4694511d7",
+      "sourceCopy": true
+    },
+    {
+      "name": "City of Middletown Bid 26-01 Addendum 1",
+      "url": "https://www.cityofmiddletown.org/DocumentCenter/View/8788",
+      "path": "/files/ES-086/City-of-Middletown-Bid-26-01-Addendum-1.pdf",
+      "revision": "2026-12-21-R01",
+      "pages": 1,
+      "read": 1,
+      "visual": 1,
+      "size": 362265,
+      "sha256": "0a939cc05d9befa4d076af993ec9d4988607f0a310434ff1fb3e6f58ee09e798",
+      "sourceCopy": true
+    }
+  ],
+  "notes": "The official listing showed exactly these two attachments at review. Recheck the issuer page before any human bid action."
+}

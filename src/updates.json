@@ -1,6 +1,6 @@
 {
-  "version": 161,
-  "asOf": "Dec 21, 2026 · 9:18 am ET",
+  "version": 162,
+  "asOf": "Dec 21, 2026 · 11:16 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -7963,6 +7963,145 @@
           "revision": "2026-12-21-R01"
         }
       ]
+    },
+    "ES-086": {
+      "agency": "City of Middletown, Ohio",
+      "code": "26-01",
+      "name": "Copy Paper - fixed-rate scheduled skid supply",
+      "due": "2027-01-06T13:00:00-05:00",
+      "local": "Jan 6, 2027 · 1:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 8,
+      "strict": true,
+      "uncertain": true,
+      "route": "One sealed paper proposal received at the City Purchasing Office, second floor, One Donham Plaza, Middletown, OH 45042. Envelope marked Copy Paper, Bid #26-01. Include one exact offered ream, intact packet, two notarized affidavits and written Addendum 1 acknowledgment.",
+      "detail": "Estimated 600 cases over about 24 months, generally one 40-case skid every one to two months. One low-total award. Accepted rate is fixed for the full term with no adjustment; 48 City-business-hour delivery after each release.",
+      "action": "Review the matching private ChatGPT packet. Confirm Produce or Pass only after an exact compliant model, one-ream sample, fixed delivered quote and full landed economics are in hand. No price is approved.",
+      "owner": "Michael / Dylan / Dot",
+      "basis": "Guaranteed base revenue is $0 because quantities are estimates. A current $83.19 exact-format retail comparable yields a planning sale of $66.55 per case, or $39,930 if all 600 cases are purchased. At the 50% margin target, fully delivered cost must not exceed $33.27 per case; scenario gross profit is $19,968 before unknown pursuit expense. No win probability or expected gross profit is invented.",
+      "check": "Exact manufacturer/model; ANSI Z39.48 permanent-paper evidence; 20 lb, grade 2, long-grain, 92 brightness, 88 opacity and workmanship match; 500/ream, 10 reams/case, 40 cases/skid; fixed 24-month rate; 40-case release freight and warehousing; one exact sample; signer, notarizations, addendum acknowledgment, final price authority, sealed receipt.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-21-R01",
+      "next": "2026-12-23",
+      "milestone": "Decision packet delivered · Dec 21, 2026",
+      "comparison": "High-volume simple consumable; one destination; permitted equal; physical sealed response",
+      "links": [
+        {
+          "name": "Official public event",
+          "url": "https://www.cityofmiddletown.org/bids.aspx?bidID=53"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-086/ES-086-Copy-Paper-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-086/ES-086-Copy-Paper-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official base packet",
+          "url": "/files/ES-086/City-of-Middletown-Bid-26-01-Copy-Paper-Base.pdf"
+        },
+        {
+          "name": "Official Addendum 1",
+          "url": "/files/ES-086/City-of-Middletown-Bid-26-01-Addendum-1.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-086/ES-086-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "PAPER-01",
+          "Estimated 600 cases; white 8.5 x 11, premium 20 lb, grade 2, long grain, smooth/laser, brightness 92+, opacity 88+, ANSI permanent paper; 500 sheets/ream, 10 reams/case, 40 cases/skid"
+        ],
+        [
+          "RELEASE",
+          "About 40 cases per order every one to two months; vendor warehouses inventory; single municipal destination; 48 City-business-hour delivery"
+        ],
+        [
+          "SAMPLE",
+          "One exact offered ream required with bid and consumed; supplied brand and grade must match it"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed and visually inspected all 12 base pages and the one-page Addendum 1; official listing showed exactly these two attachments",
+          "done": true
+        },
+        {
+          "label": "Dylan · return exact model, mill counterpart if private label, permanent-paper evidence, fixed 24-month delivered quote, warehouse/release plan, package/pallet data and matching sample",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile the quote and evidence, all delivered costs, fixed-price exposure, 600-case extension, planning ceiling and sample/model match",
+          "done": false
+        },
+        {
+          "label": "Michael · choose Produce or Pass; if Produce, confirm signer, actual affidavit facts, two notarizations, sealed dispatch and final pricing authority",
+          "done": false
+        },
+        {
+          "label": "Human · acknowledge Addendum 1, complete and sign only supported official fields, include the exact sample, deliver the sealed packet and retain physical receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No set-aside, local-presence, bidder-tenure, reference, manufacturer-only, bond, bid-time insurance, mandatory meeting, domestic-source or registration-at-bid gate appears. Exact model, full supplier evidence, sample, real quote, human pursuit/pricing approval, signatures, notarizations and physical receipt remain controls.",
+        "terms": "One low-total award; unit case rate controls; quote held 90 days; award in that window fixes the rate for the roughly 24-month term with no adjustment; estimated quantities and schedule only; optional pay-in-full-after-first-delivery discount is not approved.",
+        "delivery": "Warehouse inventory and release about one 40-case skid at a time to one Middletown site within 48 City business hours, 8 a.m.-5 p.m. ET Monday-Friday excluding communicated closures. Include all freight, packing and delivery cost.",
+        "value": "No guaranteed value. Current $83.19 retail comparable supports a $66.55 planning sale, $39,930 estimated full-usage revenue and $19,968 scenario gross profit at the rounded $33.27 landed-cost ceiling. These are estimates, not approved bid pricing; pursuit expense and human hours remain unknown.",
+        "volume": "Estimated 600 cases over about 24 months; 10 reams/5,000 sheets per case; 40 cases per skid; expected releases every one to two months. No minimum is promised.",
+        "evidence": "Official base packet reviewed 12/12 pages and Addendum 1 reviewed 1/1 page, including scans, fields, affidavits and clarification text, on Dec. 21, 2026 ET. SHA-256: base bc1efcec...511d7; addendum 0a939cc0...e798. Reopen on any official change."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-086/ES-086-Copy-Paper-Decision-R01.pdf",
+          "size": 8710,
+          "sha256": "1a05ad8e99e61442b8f0791f5a496724fa3857b31039fc15c9353afb8e6d1f8f",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-086/ES-086-Copy-Paper-Factory-RFQ-R01.pdf",
+          "size": 26526,
+          "sha256": "33b546490f194854429aa901552bcc1483ded41b16cec5febe4c0ac61d459512",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official base packet",
+          "path": "/files/ES-086/City-of-Middletown-Bid-26-01-Copy-Paper-Base.pdf",
+          "size": 219186,
+          "sha256": "bc1efcec50f76ae450f9c7d76922704f042eb930c8c2b4c3dae26ec4694511d7",
+          "revision": "2026-12-21-R01",
+          "pages": 12,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Addendum 1",
+          "path": "/files/ES-086/City-of-Middletown-Bid-26-01-Addendum-1.pdf",
+          "size": 362265,
+          "sha256": "0a939cc05d9befa4d076af993ec9d4988607f0a310434ff1fb3e6f58ee09e798",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-086/ES-086-Reviewed-Source-Manifest-R01.json",
+          "size": 1270,
+          "sha256": "386bb0ebb712db913584f268af621b35f5ca1af72175ac89f24cadea13b402c3",
+          "revision": "2026-12-21-R01"
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -8112,6 +8251,10 @@
       },
       {
         "id": "ES-085",
+        "revision": "2026-12-21-R01"
+      },
+      {
+        "id": "ES-086",
         "revision": "2026-12-21-R01"
       }
     ]
