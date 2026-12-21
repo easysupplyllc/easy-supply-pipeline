@@ -2,6 +2,8 @@
 For two full scans or matching scans with verified printed headers or footers use ORIGINAL.pdf PAGE --continuation and a form feed between
 complete boundary paragraphs. Set nextPage to PAGE+1 in the clause. Confirm each
 page independently, original sequence, continuity and all surrounding qualifiers.
+For scanned single columns separated by a native footer and header, compare
+both printed lines and their scope before setting marginTransitionConfirmed.
 Page numbers start at 1. Output is an unreviewed scan locator. Review the
 whole original page and transcript, including adjacent qualifiers, before
 setting visualConfirmed and transcriptionConfirmed on a clause's scan.
@@ -552,7 +554,25 @@ def continuation(pages,number,excerpt):
     if first[1]!=second[1] or first[0][0]==second[0][0]:
         raise ValueError('review page sequence')
     _,_,width,height=first[1]
-    numbered=len(first[0])==3
+    framed=all(len(result)==3 and isinstance(result[2],dict) and 'marginProof' in result[2]
+               for result,_ in pages)
+    numbered=len(first[0])==3 and not framed
+    if framed:
+        # Narrow transition only. Both edges at the break must be independently
+        # reconstructed. Never treat printed counters as arbitrary footnotes.
+        if [result[2].get('marginSide') for result,_ in pages]!=['footer','header']:
+            raise ValueError('review intervening margins')
+        left_body=first[0][1][:-1]
+        right_body=second[0][1][1:]
+        for marker in (first[0][1][-1],second[0][1][0]):
+            if any(not w[0].isascii() or not w[0].isalpha() or w[0].lower() in ('page','pg')
+                   for w in marker):
+                raise ValueError('review printed sequence')
+        def prose(body):
+            return ''.join(c for line in body for w in line for c in w[0].lower() if c.isalnum())
+        if prose(left_body)==prose(right_body):
+            raise ValueError('review duplicate scan')
+
     if len(second[0])!=len(first[0]):
         raise ValueError('review pagination sequence')
     if numbered:
@@ -563,11 +583,22 @@ def continuation(pages,number,excerpt):
     locators=[]
     column=None
     for i,((result,_),part) in enumerate(zip(pages,(left,right))):
-        if numbered:
+        if numbered or framed:
             lines=(left_body,right_body)[i]
         else:
             _,lines=result
         locator=locate(result,part)
+        if framed:
+            # locate replays the margin ink binding, block order, complete
+            # paragraph and qualifiers. Require proximity to the image edge
+            # as well as the physical page edge checked below.
+            box=fitz.Rect(locator['imageBox'])
+            quote=fitz.Rect(locator['pixelBox'])
+            gap=quote.y0-box.y0 if i else box.y1-quote.y1
+            if ('singleColumnConfirmed' not in locator or 'wrappedTextConfirmed' not in locator or
+                    not 6<=gap<=box.height*.15 or box.x0!=0 or box.x1!=width or
+                    (box.y1!=height if i else box.y0!=0)):
+                raise ValueError('review intervening edge')
         count=len(locator.get('lineBoxes',[locator['pixelBox']]))
         edge=lines[:count] if i else lines[-count:]
         if ' '.join(w[0] for line in edge for w in line)!=' '.join(part.split()):
@@ -590,6 +621,7 @@ def continuation(pages,number,excerpt):
                                                                   allow_nan=False).encode()).hexdigest())
         locators.append(locator)
     return dict(pages=locators,dimensions=list(first[1]),sequenceConfirmed=False,
+                **({'marginTransitionConfirmed':False} if framed else {}),
                 continuationConfirmed=False,qualifiersConfirmed=False)
 
 
@@ -603,7 +635,12 @@ def confirmed_continuation(pages,number,excerpt,scan):
     try:
         expected=continuation(pages,number,excerpt)
         expected.update(sequenceConfirmed=True,continuationConfirmed=True,qualifiersConfirmed=True)
+        if 'marginTransitionConfirmed' in expected:
+            expected['marginTransitionConfirmed']=True
         for part in expected['pages']:
+            if 'marginConfirmed' in part:
+                part.update(marginConfirmed=True,adjacentTextConfirmed=True,singleLanguageConfirmed=True,
+                            singleColumnConfirmed=True,paragraphBoundariesConfirmed=True)
             if 'printedCounterConfirmed' in part:
                 part.update(printedCounterConfirmed=True,adjacentTextConfirmed=True)
             part.update(visualConfirmed=True,transcriptionConfirmed=True)

@@ -1097,6 +1097,60 @@ class Clauses(unittest.TestCase):
         with self.assertRaises(ValueError):
             se.continuation([pair[0],(pair[1][0][:2],pair[1][1])],1,excerpt)
 
+    def test_continuation_with_intervening_native_footer_and_header(self):
+        import scan_evidence as se
+        texts=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
+               'Only the buyer may grant an exception\nwhen a written waiver is provided.']
+        excerpt='\f'.join(texts)
+        def page(doc,i,x=30,y=None,marker=None,body=None):
+            with fitz.open() as tmp:
+                src=tmp.new_page(width=520,height=420)
+                src.insert_text((x,y or (60 if i else 355)),body or texts[i],fontsize=17)
+                p=doc.new_page(width=520,height=480)
+                region=fitz.Rect(0,60,520,480) if i else fitz.Rect(0,0,520,420)
+                p.insert_image(region,stream=src.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
+                p.insert_text((30,36) if i else (250,456),
+                              marker or ('Sample Exceptions' if i else 'General Conditions'),fontsize=16)
+                return se.read_page(p),se.scan_size(p)
+        with fitz.open() as doc:
+            pair=[page(doc,0),page(doc,1)]
+            data=doc.tobytes()
+        candidate=se.continuation(pair,1,excerpt)
+        self.assertNotIn('waiver',json.dumps(candidate))
+        self.assertFalse(candidate['marginTransitionConfirmed'])
+        self.assertFalse(se.confirmed_continuation(pair,1,excerpt,candidate))
+        review=deepcopy(candidate)
+        for part in [review]+review['pages']:
+            for key in part:
+                if key.endswith('Confirmed'):
+                    self.assertIs(part[key],False)
+                    part[key]=True
+        self.assertTrue(se.confirmed_continuation(pair,1,excerpt,review))
+        for index,part in enumerate([review]+review['pages']):
+            for key in part:
+                if key.endswith('Confirmed'):
+                    copy=deepcopy(review)
+                    ([copy]+copy['pages'])[index][key]=False
+                    self.assertFalse(se.confirmed_continuation(pair,1,excerpt,copy))
+        row=self.install_office(data,'pdf',pages=2)
+        row.update(page=1,nextPage=2,excerpt=excerpt,scan=review)
+        checked=self.run_check()
+        self.assertFalse(checked['blockers'])
+        self.assertTrue(checked['reviewRequired'])
+        self.assertNotIn('waiver',json.dumps(checked))
+        changed=deepcopy(pair)
+        changed[0][0][1].pop()
+        for bad in [pair[::-1],changed,[pair[0],pair[0]]]:
+            self.assertFalse(se.confirmed_continuation(bad,1,excerpt,review))
+        with fitz.open() as doc:
+            for options in [dict(x=80),dict(y=110),dict(marker='Page Two'),dict(body=texts[0])]:
+                with self.subTest(options=options):
+                    other=page(doc,1,**options)
+                    with self.assertRaises(ValueError):
+                        se.continuation([pair[0],other],1,texts[0]+'\f'+options.get('body',texts[1]))
+            revised=page(doc,1,marker='Other Exceptions')
+            self.assertFalse(se.confirmed_continuation([pair[0],revised],1,excerpt,review))
+
     def test_reviewed_continuation_replays_both_full_pages(self):
         import scan_evidence as se
         from unittest.mock import patch
