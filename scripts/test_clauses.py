@@ -587,3 +587,55 @@ class Clauses(unittest.TestCase):
                 locate(lines)
         with self.assertRaises(ValueError):
             locate([a,b,c],dict(panels=[[0,0,125,56],[0,59,125,110]],mixed=False))
+
+    def test_reviewed_continuation_replays_both_full_pages(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        excerpt='Synthetic clause for bidder\funless waived in writing'
+        with fitz.open() as doc:
+            for y,part in zip((210,45),excerpt.split('\f')):
+                with fitz.open() as tmp:
+                    p=tmp.new_page(width=480,height=250)
+                    p.insert_text((32,y),part,fontsize=18)
+                    image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+                page=doc.new_page(width=480,height=250)
+                page.insert_image(page.rect,stream=image)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            pair=[(se.read_page(p),se.scan_size(p)) for p in doc]
+        row=self.install_office(data,'pdf',pages=2)
+        candidate=se.continuation(pair,1,excerpt)
+        import subprocess
+        import sys
+        cmd=[sys.executable,str(Path(se.__file__)),str(self.folder/(row['sha256']+'.pdf')),'1','--continuation']
+        preview=subprocess.run(cmd,input=excerpt.encode(),capture_output=True,check=True,timeout=45)
+        self.assertEqual(json.loads(preview.stdout),candidate)
+        self.assertNotIn('waived',json.dumps(candidate))
+        self.assertFalse(candidate['sequenceConfirmed'])
+        self.assertFalse(se.confirmed_continuation(pair,1,excerpt,candidate))
+        row.update(page=1,nextPage=2,excerpt=excerpt,scan=candidate)
+        for item in candidate['pages']:
+            item.update(visualConfirmed=True,transcriptionConfirmed=True)
+        candidate.update(sequenceConfirmed=True,continuationConfirmed=True,qualifiersConfirmed=True)
+        checked=self.run_check()
+        self.assertFalse(checked['blockers'])
+        self.assertTrue(checked['reviewRequired'])
+        self.assertEqual(checked['rows'][0]['nextPage'],2)
+        self.assertNotIn('waived',json.dumps(checked))
+        with patch('scan_evidence.read_page',side_effect=lambda page:pair[page.number][0]):
+            for change in [dict(page=2,nextPage=1),dict(nextPage=3),dict(nextPage=2.0),
+                           dict(excerpt=excerpt.replace('unless','if')),dict(excerpt=excerpt.replace('\f',' ')),
+                           dict(scan=dict(candidate,sequenceConfirmed=1)),dict(scan=dict(candidate,qualifiersConfirmed=False)),
+                           dict(scan=dict(candidate,continuationConfirmed=False)),dict(scan=dict(candidate,pages=candidate['pages'][::-1]))]:
+                q=deepcopy(self.request)
+                q['clauses'][0].update(change)
+                self.assertIn('bidder',self.run_check(q)['missing'])
+        first,second=pair
+        for bad in [pair[::-1],[first,first],[first,(second[0],(1440,900))],
+                    [first,((*second[0],[0,0,1440,750]),second[1])]]:
+            self.assertFalse(se.confirmed_continuation(bad,1,excerpt,candidate))
+        for extra in [('except',99,96,680,160,715,(1,2,1,1,1)),('column',99,800,635,945,681,(1,2,1,1,1))]:
+            other=deepcopy(pair)
+            other[0][0][1].append([extra])
+            with self.assertRaises(ValueError):
+                se.continuation(other,1,excerpt)

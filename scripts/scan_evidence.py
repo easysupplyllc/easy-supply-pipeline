@@ -1,4 +1,7 @@
 """Local scan corroboration only. python scripts/scan_evidence.py ORIGINAL.pdf PAGE < excerpt.txt
+For two full scans use ORIGINAL.pdf PAGE --continuation and a form feed between
+complete boundary paragraphs. Set nextPage to PAGE+1 in the clause. Confirm each
+page independently, original sequence, continuity and all surrounding qualifiers.
 Page numbers start at 1. Output is an unreviewed scan locator. Review the
 whole original page and transcript, including adjacent qualifiers, before
 setting visualConfirmed and transcriptionConfirmed on a clause's scan.
@@ -260,6 +263,68 @@ def confirmed(result,excerpt,scan):
         return False
 
 
+
+def continuation(pages,number,excerpt):
+    """Two consecutive, full-image pages, one explicit form feed in the quote.
+    Require complete paragraphs at the bottom and top of one aligned column.
+    Nothing here determines whether two paragraphs form a single requirement.
+    """
+    left,right=excerpt.split('\f')
+    if type(number) is not int or not 1<=number<1000 or len(' '.join(excerpt.split()))>1000:
+        raise ValueError('review page break')
+    first,second=pages
+    if first[1]!=second[1] or first[0][0]==second[0][0]:
+        raise ValueError('review page sequence')
+    _,_,width,height=first[1]
+    locators=[]
+    column=None
+    for i,((result,_),part) in enumerate(zip(pages,(left,right))):
+        digest,lines=result  # mixed layers, cropped images and stacks stay manual
+        locator=locate(result,part)
+        count=len(locator.get('lineBoxes',[locator['pixelBox']]))
+        edge=lines[:count] if i else lines[-count:]
+        if ' '.join(w[0] for line in edge for w in line)!=' '.join(part.split()):
+            raise ValueError('review boundary paragraph')
+        bottom=0
+        for line in lines:
+            x,y,r,b=pixel_box(line)
+            if column is None:
+                column=x
+            if (not 0<=x<r<=width or not bottom<y<b<=height or abs(column-x)>b-y
+                    or any(len(w)!=7 or not 85<=w[1]<=100 for w in line)
+                    or any(v[2]<u[4] or v[2]-u[4]>2*(b-y) or max(u[3],v[3])>=min(u[5],v[5])
+                           for u,v in zip(line,line[1:]))):
+                raise ValueError('review column order')
+            bottom=b
+        if (not i and (bottom<height*.75 or edge[-1][-1][0].endswith(('-', '‐', '‑','\xad')))) or (
+                i and pixel_box(edge[0])[1]>height*.25):
+            raise ValueError('review page margins')
+        locator.update(page=number+i,contextHash=sha256(json.dumps(lines,separators=(',',':'),
+                                                                  allow_nan=False).encode()).hexdigest())
+        locators.append(locator)
+    return dict(pages=locators,dimensions=list(first[1]),sequenceConfirmed=False,
+                continuationConfirmed=False,qualifiersConfirmed=False)
+
+
+def scan_size(page):
+    region=page.rect
+    zoom=min(3,3000/max(region.width,region.height,1))
+    return (region.width,region.height,*(region*fitz.Matrix(zoom,zoom)).irect[2:])
+
+
+def confirmed_continuation(pages,number,excerpt,scan):
+    try:
+        expected=continuation(pages,number,excerpt)
+        expected.update(sequenceConfirmed=True,continuationConfirmed=True,qualifiersConfirmed=True)
+        for part in expected['pages']:
+            part.update(visualConfirmed=True,transcriptionConfirmed=True)
+            if 'wrappedTextConfirmed' in part:
+                part.update(wrappedTextConfirmed=True,qualifiersConfirmed=True)
+        return json.dumps(expected,sort_keys=True)==json.dumps(scan,sort_keys=True)
+    except (TypeError,ValueError,AttributeError,IndexError):
+        return False
+
+
 if __name__=='__main__':
     try:
         path=Path(sys.argv[1])
@@ -273,7 +338,13 @@ if __name__=='__main__':
             excerpt=sys.stdin.read(4097)
             if len(excerpt)>4096:
                 raise ValueError()
-            candidate=locate(read_page(doc[n-1]),excerpt)
+            if sys.argv[3:]==['--continuation'] and n<len(doc):
+                pair=[(read_page(doc[i]),scan_size(doc[i])) for i in (n-1,n)]
+                candidate=continuation(pair,n,excerpt)
+            elif not sys.argv[3:] and '\f' not in excerpt:
+                candidate=locate(read_page(doc[n-1]),excerpt)
+            else:
+                raise ValueError()
             if fitz.TOOLS.mupdf_warnings().strip():
                 raise ValueError()
             print(json.dumps(candidate))

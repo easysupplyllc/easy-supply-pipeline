@@ -20,7 +20,7 @@ test('Ocean NJ active notice directory excludes awards and never infers due date
   assert.equal(countyCode({...b,...change}),undefined)
  let dir
  const read=(s,prev)=>refresh(b,prev,at,async(url,options)=>{
-  assert.equal(url,b.url)
+  assert.ok(url===b.url||url.endsWith('?ID='+id))
   assert.equal(options.redirect,'manual')
   return new Response(s)
  },rows=>{dir=register(rows,null,at)})
@@ -61,4 +61,77 @@ test('offline review binds notice to the active link, preserves line boundaries 
  assert.throws(()=>inspect(detail,detail))
  for(const token of [id,'JANUARY','January','Tuesday','2. Paint','1. Paper','11:00','Ocean County Government'])
   assert.throws(()=>inspect(detail.replace(token,'modified')))
+})
+
+import {verifyRotation} from '../scripts/rotation.mjs'
+const other=id.replace('A','F')
+const two=listing.replace(entry(id,title),entry(other,title)+entry(id,title))
+async function cycle(index,page,prev,when=at){
+ const seen=[]
+ let dir
+ const state=await refresh(b,prev,when,async (url,opts)=>{
+  seen.push(url)
+  assert.equal(opts.redirect,'manual')
+  assert.ok(!opts.headers?.['If-None-Match'])
+  if(seen.length===1)return new Response(index,{headers:{etag:'"index"'}})
+  return typeof page==='string'?new Response(page):page
+ },rows=>{dir=register(rows,null,when)})
+ return {state,dir,seen}
+}
+const hour=n=>new Date(Date.parse(at)+n*3600000).toISOString()
+test('one rotating subject sample, dated previews only, no queue entries or deadline credit',async()=>{
+ const config=verifyRotation(slots),before=verifyRotation(slots.filter(x=>x!==b))
+ assert.equal(config.daily-before.daily,6)
+ const first=await cycle(two,detail,{...b,etag:'"old"',downloaded:at})
+ const url=b.url.replace('frmPublicNotices.aspx','frmPubNoticeDetail.aspx?ID=')
+ assert.deepEqual(first.seen,[b.url,url+id])
+ assert.deepEqual(first.state.items,[])
+ assert.equal(first.state.read,2)
+ assert.equal(first.dir.rows.length,2)
+ const r=first.dir.rows.find(row=>row[4]===url+id)
+ assert.match(r[1],/Sample 2026-12-21 UTC · Paper towels \(1 of 2\)/)
+ assert.equal(r[3],'')
+ assert.equal(r[5],1)
+ assert.doesNotMatch(JSON.stringify(first),/PRIVATE|prevailing|End Date|11:00/)
+ const second=await cycle(two,detail.replace(id,other).replace('Paper towels','Desks').replace('Paint','Trash bags'),first.state,hour(8))
+ assert.deepEqual(second.seen,[b.url,url+other])
+ assert.match(second.dir.rows[0][1],/Trash bags/)
+ assert.equal(second.state.subjectReview.fit,2)
+ const publicRow=combine([{...b,...second.state}],Date.parse(hour(8)))[0]
+ assert.equal(publicRow.subjectReview.displayed,2)
+ assert.doesNotMatch(JSON.stringify(publicRow),/Paper towels|Trash bags|PRIVATE/)
+ const third=await cycle(two,detail.replace('Paper towels','Chairs'),second.state,hour(16))
+ assert.equal(third.state.subjectReview.fit,1)
+ assert.doesNotMatch(JSON.stringify(third),/Paper towels/)
+ const expired=await cycle(two,detail.replace(id,other),third.state,hour(64))
+ assert.equal(expired.state.subjectReview.displayed,1)
+ assert.doesNotMatch(JSON.stringify(expired),/Chairs/)
+ const old=await cycle(two,null,third.state,'2027-01-06T06:00:00.000Z')
+ assert.deepEqual(old.seen,[b.url])
+ assert.equal(old.state.subjectReview.displayed,0)
+})
+test('changed identity, malformed details, removals and host limits never refresh old subject evidence',async()=>{
+ const first=await cycle(two,detail)
+ for(const bad of [detail.replace(id,other),detail+'CANCELLED',detail.replace('Paint','contact 1234567890'),
+  detail.replace('Paint','<script>'),detail.replace('Tuesday','Friday'),detail.replace('Paint','x&commat;y')]){
+  const x=await cycle(listing,bad,first.state,hour(8))
+  assert.equal(x.state.subjectReview.status,'verify detail')
+  assert.equal(x.dir.rows[0][5],0)
+  assert.doesNotMatch(JSON.stringify(x),/Paper towels/)
+ }
+ const change=await cycle(two.replace('JANUARY 5','JANUARY 6').replaceAll('JANUARY 5','JANUARY 7'),detail,first.state,hour(8))
+ assert.equal(change.state.subjectReview.displayed,0)
+ const fail=await cycle(two,new Response('',{status:429,headers:{'Retry-After':'86400'}}),first.state,hour(8))
+ assert.equal(fail.state.failure,'HTTP 429')
+ assert.equal(fail.state.retryAt,hour(32))
+ assert.equal(fail.state.checked,at)
+ assert.equal(fail.state.diagnostic.page,2)
+ assert.equal(fail.dir,undefined)
+ assert.doesNotMatch(JSON.stringify(fail),/Paper towels/)
+ const recover=await cycle(two,detail,fail.state,hour(32))
+ assert.ok(recover.seen[1].endsWith(id))
+ assert.equal(recover.state.subjectReview.displayed,1)
+ const challenge=await cycle(two,'<title>Just a moment</title>')
+ assert.equal(challenge.state.failure,'challenge')
+ assert.equal(challenge.dir,undefined)
 })

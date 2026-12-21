@@ -221,6 +221,32 @@ test('private review binds recomputed issuer, cached originals and each alternat
   assert.equal(sensitivity(stress(grid,change)).conditional.length,0)
  assert.equal(sensitivity(stress(grid,{},o=>o.scenario.plan.pursuitMinutes++)).conditional.length,0)
  assert.equal(sensitivity(stress(),c.deadline).conditional.length,0)
+ // The signed-off local stress original must describe each price explicitly.
+ const variable={fixedAcrossPrices:false,additionalDeliveredCents:undefined,additionalMinutes:undefined,
+  points:grid.prices.map((price,i)=>({price,verified:true,evidence:'private worksheet '+i,
+   additionalDeliveredCents:i?1200:0,additionalMinutes:i?60:0}))}
+ const varying=sensitivity(stress(grid,variable))
+ assert.deepEqual(varying.held,[])
+ assert.equal(varying.release,false)
+ assert.doesNotMatch(JSON.stringify(varying),/private|worksheet|probability|Bps/)
+ const v=varying.conditional[0]
+ assert.equal(v.fixedAcrossPrices,false)
+ assert.ok(!('minutes' in v)&&!('cashRoomCents' in v))
+ assert.deepEqual(v.points.map(p=>[p.minutes,p.deliveredCents,p.cashRoomCents,p.netCents,p.centsPerHour]),
+  [[180,21000,400,22,7],[240,22200,-800,17929,4482]])
+ const [low,high]=variable.points
+ for(const change of [{fixedAcrossPrices:true},{additionalMinutes:0},{additionalDeliveredCents:0},
+  {points:[low]},{points:[high,low]},{points:[low,low]},{points:[low,high,low]},
+  ...[{verified:false},{evidence:' '},{price:4.215},{additionalMinutes:-1},{additionalDeliveredCents:1.1},
+      {additionalMinutes:Number.MAX_SAFE_INTEGER},{additionalDeliveredCents:Number.MAX_SAFE_INTEGER},
+      {odds:1}].map(p=>({points:[low,{...high,...p}]}))]){
+  const rejected=sensitivity(stress(grid,{...variable,...change}))
+  assert.equal(rejected.conditional.length,0)
+  assert.equal(rejected.held.length,2)
+ }
+ const replaced=stress(grid,variable)
+ write('quotes/'+replaced.alternatives[0].evidence.stress.hash,'changed price inputs')
+ assert.deepEqual(sensitivity(replaced).conditional.map(r=>r.index),[1])
  const distinct=stress()
  const conflicting=stress()
  const copy=structuredClone(distinct.alternatives[0])

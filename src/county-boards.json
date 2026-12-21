@@ -893,6 +893,46 @@
    },
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county20051",
+   "name": "Ellis County, KS",
+   "state": "KS",
+   "url": "https://www.ellisco.net/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T02:36:16.780Z",
+   "fips": "20051",
+   "sourceHash": "64fea75e5808f63df2810f567e3f7686614ec9ef1bfa490bc91d63da92020582",
+   "slot": 6,
+   "shard": 23,
+   "archiveProof": {
+    "id": "152",
+    "date": "2026-12-18",
+    "sha256": "7773f6f85f645772fb52c53156ee47efce03f47ac145a2ab2808c9e3ff716524"
+   },
+   "read": 0,
+   "items": []
+  },
+  {
+   "key": "county20175",
+   "name": "Seward County, KS",
+   "state": "KS",
+   "url": "https://www.sewardcountyks.org/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T02:36:16.387Z",
+   "fips": "20175",
+   "sourceHash": "8450ea7d936f4e4a72f209b85fd835c3de5b0c1499f71acf940516f7a9928f5b",
+   "slot": 7,
+   "shard": 25,
+   "archiveProof": {
+    "id": "158",
+    "date": "2026-11-17",
+    "sha256": "7a6e277aaa0997e35d5e6e0dec03931931f68767b45ae342aa7437e2336ec634"
+   },
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -2432,6 +2472,16 @@
   },
   "county27017": {
    "checked": "2026-12-21T01:33:48.500Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county20051": {
+   "checked": "2026-12-21T02:36:16.780Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county20175": {
+   "checked": "2026-12-21T02:36:16.387Z",
    "rows": [],
    "omitted": 0
   }

@@ -21,6 +21,8 @@ const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/p
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(b.fips==='20175'&&b.url==='https://www.sewardcountyks.org/bids.aspx'&&b.name==='Seward County, KS')
+  return title==='bid postings • seward county • civicengage'&&/Liberal, KS 67901\b/.test(html)
  if(b.fips==='13261'&&b.url==='https://www.sumtercountyga.us/bids.aspx'&&b.name==='Sumter County, GA')
   return title==='bid postings • sumter county • civicengage'&&/Americus, GA 31709\b/.test(html)
  if(b.fips==='19013'&&b.url==='https://www.blackhawkcounty.iowa.gov/Bids.aspx'&&b.name==='Black Hawk County, IA')

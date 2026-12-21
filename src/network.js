@@ -1,3 +1,4 @@
+import {sampleOcean} from './ocean.js'
 import {directGrid} from './county-ion.js'
 import {indexVersions} from './index-versions.js'
 import {listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
@@ -62,7 +63,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  let diagnostic={page:1,stage:'request'}
  // The shard timestamp is shared by serialized pages. Track a fixed
  // duration band per actual request, without retaining exception text.
- let started=Date.now(),signal
+ let started=Date.now(),signal,attempts
  function request(url,headers){
   started=Date.now()
   signal=AbortSignal.timeout(16000)
@@ -70,7 +71,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  }
  try{
   const url=address(b,at)
-  const conditional=b.format!=='salem'&&(b.format!=='tx'||identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
+  const conditional=b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
   if(res.status===304&&conditional){
@@ -86,14 +87,26 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    body=await listingBody(page,diagnostic)
   }
   diagnostic.stage='parser'
-  const next=parseBoard(b,body,false,log,at)
+  let oceanRows
+  const next=parseBoard(b,body,false,b.format==='ocean'?rows=>{oceanRows=rows}:log,at)
+  if(oceanRows){
+   Object.assign(next,await sampleOcean(body,oceanRows,prev?.samples,at,async (href,samples)=>{
+    // Preserve rotation order without reusing subject hints after an outage.
+    attempts=Object.fromEntries(Object.entries(samples).map(([id,{at,opening}])=>[id,{at,opening}]))
+    diagnostic={page:2,stage:'request'}
+    const page=await listingBody(await request(href),diagnostic)
+    diagnostic.stage='parser'
+    return page
+   }))
+   log?.(oceanRows)
+  }
   diagnostic.stage='snapshot'
   const delta=noticeChanges(prior.items,next.items)
   const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]
   const result={...next,checked:at,attempted:at,changes,missing:retain(prior.missing,prior,next,at)}
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
-  const tag=b.format!=='ion'&&res.headers.get('etag')
+  const tag=b.format!=='ocean'&&b.format!=='ion'&&res.headers.get('etag')
   if(url===b.url&&tag&&/^(?:W\/)?"[!#-~]{1,160}"$/.test(tag)){
    result.etag=tag
    result.downloaded=at
@@ -108,7 +121,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    diagnostic.transport=signal?.aborted||e.name==='TimeoutError'?'timeout':
     e.name==='AbortError'?'aborted':'unknown'
   }
-  return {read:prior.read,listingKeys:prior.listingKeys,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+  return {...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry)}
  }
 }
@@ -382,6 +395,7 @@ export function combine(boards,now,details=false){
   const s=sources.get(key)||{name:key==='scmore'?'SCBO · additional categories':key==='nywide'?'NYC · services and construction':b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
    url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
   const health=boardHealth(b,now)
+  if(b.format==='ocean')s.subjectReview={limit:1,scope:'directory only',...(health.condition==='current'&&b.subjectReview||{status:'pending'})}
   if(b.referral){s.referral=b.referral;s.originVerified=b.confirmedUrl===b.url}
   // Opt-in coverage observations. A group timestamp cannot establish
   // which pages refreshed. Keep the source paths, validators and rows out.

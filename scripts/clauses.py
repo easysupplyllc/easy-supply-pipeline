@@ -94,8 +94,11 @@ def check(folder,request,now=None):
     controls={r['id']:r['sha256'] for r in current['rows'] if r['controlling']}
     pages={}
     scans={}
+    sizes={}
     # Bound expensive OCR to explicitly cited pages with images.
     wanted_scans={(c.get('source'),c.get('page')) for c in clauses if 'scan' in c}
+    wanted_scans.update((c.get('source'),c['nextPage']) for c in clauses
+                        if 'scan' in c and type(c.get('nextPage')) is int)
     if len(wanted_scans)>12:
         issues.append('review scan volume')
         return result
@@ -131,12 +134,15 @@ def check(folder,request,now=None):
                 if (not doc.is_pdf or doc.needs_pass or doc.is_repaired or not 0<len(doc)<=1000 or
                         review.get('pages')!=len(doc) or type(review.get('pages')) is not int):
                     raise ValueError()
-                for n in {c.get('page') for c in clauses if c.get('source')==source}:
+                cited={c.get('page') for c in clauses if c.get('source')==source}
+                cited.update(n for key,n in wanted_scans if key==source)
+                for n in cited:
                     if type(n) is int and 1<=n<=len(doc):
                         page=doc[n-1]
                         pages[source,n]=normalized(page.get_text(sort=True))
                         if (source,n) in wanted_scans:
                             scans[source,n]=scan_evidence.read_page(page)
+                            sizes[source,n]=scan_evidence.scan_size(page)
                 if fitz.TOOLS.mupdf_warnings().strip():
                     raise ValueError()
         except Exception:
@@ -153,10 +159,17 @@ def check(folder,request,now=None):
             grid={'gridConfirmed','columnSpan','gridColumns'}
             word={'table','row','column'}
             locator=({'page','sheet','cell'}|word|grid|{'rowSpan'}).intersection(c)
-            if ext=='.pdf' and locator=={'page'} and type(n) is int:
+            if 'nextPage' in c:
+                if (ext=='.pdf' and locator=={'page'} and type(n) is int and
+                        type(c['nextPage']) is int and c['nextPage']==n+1 and 'scan' in c and
+                        (source,n) in scans and (source,n+1) in scans):
+                    pair=[(scans[source,i],sizes[source,i]) for i in (n,n+1)]
+                    if scan_evidence.confirmed_continuation(pair,n,excerpt,c['scan']):
+                        reading=normalized(excerpt)
+            elif ext=='.pdf' and locator=={'page'} and type(n) is int:
                 if 'scan' in c:
                     result_page=scans.get((source,n))
-                    if result_page and scan_evidence.confirmed(result_page,excerpt,c['scan']):
+                    if result_page and text(excerpt) and '\f' not in excerpt and scan_evidence.confirmed(result_page,excerpt,c['scan']):
                         reading=normalized(excerpt)
                 else:
                     reading=pages.get((source,n),'')
@@ -191,6 +204,8 @@ def check(folder,request,now=None):
         if reason:
             issues.append(reason)
         rows.append(dict(id=ident,scope=scope,source=source,page=n,status=state,blocker=reason))
+        if 'nextPage' in c and not reason:
+            rows[-1]['nextPage']=n+1
     # Do not keep a completed status if a new retrieval landed during review.
     if json.loads((folder/'issuer.json').read_bytes())!=issuer or revisions.matrix(folder,issuer)!=current:
         return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])

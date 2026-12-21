@@ -455,3 +455,18 @@ test('explicit platform referrals hold the entire Civic snapshot without followi
  }
  assert.equal(parseBoard(b,card('Submit bids through Public Purchase')+'County has moved to Bonfire').read,1)
 })
+test('Kansas empty listings require recent county history and cannot exchange identities',()=>{
+ const [ellis,seward]=['20051','20175'].map(id=>additions.boards.find(b=>b.fips===id))
+ for(const [b,other,closed] of [[ellis,seward,'2026-12-18'],[seward,ellis,'2026-11-17']]){
+  assert.equal(b.archiveProof.date,closed)
+  assert.equal(b.read,0)
+  assert.deepEqual(additions.seed[b.key].rows,[])
+  assert.deepEqual(countyFeeds.get(b.fips),[b.key])
+  const body=html.replace('Page County, VA',b===ellis?b.name:'Seward County')+openFilter+'Liberal, KS 67901'
+  assert.equal(parseBoard(b,body).read,1)
+  assert.throws(()=>parseBoard(other,body))
+  assert.throws(()=>onboard([{...b,verifiedCounty:true,url:other.url,bytes:Buffer.from(body)}],[],new Map()))
+  if(b===seward)assert.throws(()=>parseBoard(b,body.replace('67901','00000')))
+ }
+ assert.ok(!countyFeeds.get('48139').includes(ellis.key))
+})

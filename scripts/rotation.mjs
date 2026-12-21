@@ -1,12 +1,12 @@
 import {directGrid} from '../src/county-ion.js'
 // Offline admission limits, independent of whether a listing is held or returns 304.
 // Fixed shard count keeps directory and work reads constant. A fifth job waits
-// for a free lane in runBatch. Count both requests for a two-step IonWave page.
+// for a free lane in runBatch. Count both requests for two-step IonWave and sampled Ocean notices.
 import {dueAt,shards} from '../src/network.js'
 import {feeds} from '../src/markets.js'
 import {coordinated} from '../src/feed-health.js'
 export const limits={perHour:112,perDay:2688,perShard:5,dispatch:42}
-const cost=b=>b.format==='ion'&&!directGrid(b)?2:1
+const cost=b=>b.format==='ocean'||b.format==='ion'&&!directGrid(b)?2:1
 export function rotation(boards){
  const hours=Array.from({length:8},(_,h)=>{
   const load=Array(shards).fill(0)

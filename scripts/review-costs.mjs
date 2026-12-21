@@ -294,6 +294,24 @@ export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z
  return {reviewRequired:true,release:false,shared,held:held.sort((a,b)=>a.index-b.index)}
 }
 
+// Per-price terms are additive to the reviewed baseline. No interpolation,
+// inherited defaults, mixed fixed terms or partial grids. All points refer to
+// the same release. Every increment (including zero) needs explicit review.
+function priceCosts(t,grid){
+ const validCosts=x=>[x.additionalDeliveredCents,x.additionalMinutes].every(v=>Number.isSafeInteger(v)&&v>=0)
+ if(t.fixedAcrossPrices===true){
+  if('points' in t||!validCosts(t))throw Error()
+  return grid.prices.map(()=>t)
+ }
+ if(t.fixedAcrossPrices!==false||'additionalDeliveredCents' in t||'additionalMinutes' in t||
+    !Array.isArray(t.points)||t.points.length!==grid.prices.length)throw Error()
+ for(const [i,p] of t.points.entries()){
+  if(p?.verified!==true||!valid(p.evidence)||p.price!==grid.prices[i]||
+     Object.keys(p).length!==5||!validCosts(p))throw Error()
+ }
+ return t.points
+}
+
 // Private conditional sensitivity, separate from the default probability ranking.
 // node scripts/review-costs.mjs EVENT_FOLDER --sensitivity < private.json
 // Existing same-day reviewed baseline required. One paid release, no partial
@@ -337,28 +355,34 @@ export function sensitivityLocal(folder,input,now=new Date().toISOString().slice
    if(t.verified!==true||!valid(t.evidence)||t.at!==c.reviewedAt||t.event!==c.matrix.event||
       t.revision!==c.matrix.revision||t.lineId!==c.lineId||t.route!==route||t.path!==path||
       t.partner!==e.partner||t.quoteHash!==e.quoteHash||t.bidder!==c.bidder||
-      t.fixedAcrossPrices!==true||JSON.stringify(t.prices)!==JSON.stringify(grid.prices)||
-      ![t.additionalDeliveredCents,t.additionalMinutes].every(x=>Number.isSafeInteger(x)&&x>=0))throw Error()
+      JSON.stringify(t.prices)!==JSON.stringify(grid.prices))throw Error()
+   const costs=priceCosts(t,grid)
    const original=JSON.stringify(canonical(q))
    if(quotes.has(e.quoteHash)&&quotes.get(e.quoteHash)!==original)conflicts.add(e.quoteHash)
    quotes.set(e.quoteHash,original)
    const basis=compare(line)[route]
-   const landed=BigInt(basis.deliveredCents)+BigInt(t.additionalDeliveredCents)
-   const cash=landed+BigInt(plan.returnLossCents)+BigInt(basis.sampleCents)+BigInt(basis.bidCents)
-   const minutes=BigInt(plan.pursuitMinutes)+BigInt(plan.fulfillmentMinutes)+BigInt(t.additionalMinutes)
+   const burden=term=>{
+    const landed=BigInt(basis.deliveredCents)+BigInt(term.additionalDeliveredCents)
+    const cash=landed+BigInt(plan.returnLossCents)+BigInt(basis.sampleCents)+BigInt(basis.bidCents)
+    const minutes=BigInt(plan.pursuitMinutes)+BigInt(plan.fulfillmentMinutes)+BigInt(term.additionalMinutes)
+    return {minutes:safe(minutes),deliveredCents:safe(landed),cashRequiredCents:safe(cash),
+     cashRoomCents:safe(BigInt(plan.availableCents)-cash)}
+   }
+   const fixed=t.fixedAcrossPrices?burden(t):null
    const points=grid.prices.map((price,point)=>{
+    const cost=fixed??burden(costs[point])
+    const landed=BigInt(cost.deliveredCents),cash=BigInt(cost.cashRequiredCents),minutes=BigInt(cost.minutes)
     const amount=BigInt(price.replace('.',''))*BigInt(line.release)
     const revenue=(amount+(grid.extension==='half up'?divisor/2n:0n))/divisor
     if(!revenue)throw Error()
     const net=revenue-cash
     // Round only the extended line. Floor negative hourly rates as well.
     const rate=net*60n
-    return {point,extendedCents:safe(revenue),grossCents:safe(revenue-landed),
+    return {point,...(fixed?{}:cost),extendedCents:safe(revenue),grossCents:safe(revenue-landed),
      marginRoomCents:safe(revenue/2n-landed),netCents:safe(net),
      centsPerHour:safe(rate/minutes-(rate%minutes<0n?1n:0n))}
    })
-   out.conditional.push({index,route,path,minutes:safe(minutes),deliveredCents:safe(landed),
-    cashRequiredCents:safe(cash),cashRoomCents:safe(BigInt(plan.availableCents)-cash),points})
+   out.conditional.push({index,route,path,...(fixed??{fixedAcrossPrices:false}),points})
   }catch{out.held.push({index,status:'verify sensitivity inputs'})}
  }
  out.conditional=out.conditional.filter(({index})=>{

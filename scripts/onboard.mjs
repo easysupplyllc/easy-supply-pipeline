@@ -13,6 +13,7 @@ import {register} from '../src/register.js'
 
 // Official county domains outside .gov must be reviewed individually.
 const countyHosts=new Map([
+ ['www.ellisco.net','20051'],['www.sewardcountyks.org','20175'],
  ['www.co.sherburne.mn.us','27141'],
  ['www.co.cowlitz.wa.us','53015'],['www.co.jefferson.wa.us','53031'],
  ['www.laurenscoga.org','13175'],['www.sumtercountyga.us','13261'],
