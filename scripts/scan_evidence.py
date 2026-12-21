@@ -17,7 +17,8 @@ shortColumnConfirmed. Confirm singleLanguageConfirmed only for single-language
 prose after excluding parallel translations. On mixed pages, review the entire separate header/footer before setting
 adjacentTextConfirmed. For mixed columns also verify the full printed line,
 its scope and all image edges before setting marginConfirmed. For two margins, also check each line independently with
-headerConfirmed and footerConfirmed. For stacked scans confirm all panels, order and
+headerConfirmed and footerConfirmed. For a single column between two printed
+margins check singleColumnConfirmed, paragraph boundaries and all qualifiers. For stacked scans confirm all panels, order and
 neighboring qualifiers with allPanelsConfirmed. Independently check printed
 pagination against the original and page count before setting printedCounterConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
 """
@@ -331,19 +332,23 @@ def transcript(lines,value):
                       wrappedTextConfirmed=False,qualifiersConfirmed=False)
 
 
-def column_context(lines,words,regions,ink=False,offset=0):
-    """Two separate, top-aligned prose blocks only. Never split a TSV line,
+def column_context(lines,words,regions,ink=False,offset=0,dual_margin=False):
+    """Two aligned columns or a verified body between printed margins. Never split a TSV line,
     join columns, or infer an exception from an adjacent passage.
     """
     boxes=list(map(pixel_box,lines))
-    if all(a[3]<=b[1] for a,b in zip(boxes,boxes[1:])):
+    single=all(a[3]<=b[1] for a,b in zip(boxes,boxes[1:]))
+    if single and not dual_margin:
         return {}
     if regions or not 4<=len(lines)<=16:
         raise ValueError('review page layout')
     # One vertical restart, left-to-right OCR order. Never reorder TSV
     # blocks to make a side-by-side table resemble prose.
-    split,=[i for i in range(1,len(lines)) if boxes[i][1]<boxes[i-1][3]]
-    columns=[lines[:split],lines[split:]]
+    if single:
+        columns=[lines]
+    else:
+        split,=[i for i in range(1,len(lines)) if boxes[i][1]<boxes[i-1][3]]
+        columns=[lines[:split],lines[split:]]
     unit=max(b-y for x,y,r,b in boxes)
     bounds=[]
     passages=[]
@@ -377,6 +382,15 @@ def column_context(lines,words,regions,ink=False,offset=0):
                 raise ValueError('review paragraph separation')
         passages.append(rects)
         bounds.append(pixel_box([w for line in group for w in line]))
+    if single:
+        # The full image and both printed lines were matched before this call.
+        # Require a single left edge, prose widths and separate complete blocks.
+        left=min(x for x,_,_,_ in boxes)
+        if any(x-left>unit or r-x<6*unit or (b-y)*2<unit for x,y,r,b in boxes) or any(
+                not line[0][0][:1].isupper() for line in lines if line[0][6][3]==1):
+            raise ValueError('review single column')
+        return dict(singleColumnConfirmed=False,paragraphBoundariesConfirmed=False,
+                    paragraphBoxes=passages,bodyParagraph=words[0][6][1]-offset)
     left,right=bounds
     unequal=len(passages[0])!=len(passages[1])
     if unequal:
@@ -429,7 +443,7 @@ def locate(result,excerpt):
             extra.update(headerConfirmed=False,footerConfirmed=False)
         if not fitz.Rect(meta['imageBox']).contains(fitz.Rect(pixel_box(words))):
             raise ValueError('review margin citation')
-        columns=column_context(body,words,[],True,int(header))
+        columns=column_context(body,words,[],True,int(header),dual_margin=both)
         if not columns:
             raise ValueError('review column sequence')
         extra.update(columns)
@@ -467,6 +481,8 @@ def confirmed(result,excerpt,scan):
             expected.update(marginConfirmed=True,singleLanguageConfirmed=True)
         if 'shortColumnConfirmed' in expected:
             expected.update(shortColumnConfirmed=True,singleLanguageConfirmed=True)
+        if 'singleColumnConfirmed' in expected:
+            expected['singleColumnConfirmed']=True
         if 'paragraphBoxes' in expected:
             expected['paragraphBoundariesConfirmed']=True
         if 'columnBoxes' in expected:

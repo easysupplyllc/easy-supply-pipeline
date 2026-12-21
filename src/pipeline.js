@@ -1,3 +1,4 @@
+import {withHistory} from './asset-history.js'
 import {eventView} from './event-view.js'
 import {publicAsset} from './asset-lengths.js'
 import original from './snapshot.json' with {type:'json'}
@@ -15,6 +16,7 @@ for(const [id,patch] of Object.entries(current.changes)){
  record.links=record.links.filter(link=>!record.files.some(f=>f.path===link.url&&f.path.startsWith('/files/')))
  byId.set(id,record)
 }
+if(byId.has('ES-061'))byId.set('ES-061',withHistory(byId.get('ES-061'),byId.get('ES-082'),current.deliveries))
 const {version,asOf}=current
 export const snapshot={version,asOf,records:[...byId.values()]}
 // Keep the full snapshot for auditing and independent source checks.

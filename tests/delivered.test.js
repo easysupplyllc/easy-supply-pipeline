@@ -1402,7 +1402,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
-import {poolDigest,concurrentCashLocal} from '../scripts/review-costs.mjs'
+import {poolDigest,concurrentCashLocal,reconcileCashLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -1482,8 +1482,8 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.deepEqual(run([a,b],{},pick),held)
  const data=request(),folders=[a.folder,b.folder]
  // Exercise actual CLI initialization at a fixed fixture time.
- const cli=(args,value)=>JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',
-  "const Real=Date; globalThis.Date=class extends Real{constructor(...a){super(...(a.length?a:['"+at+"']))}};"+
+ const cli=(args,value,clock=at)=>JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',
+  "const Real=Date; globalThis.Date=class extends Real{constructor(...a){super(...(a.length?a:['"+clock+"']))}};"+
   "await import('./scripts/review-costs.mjs')",'scripts/review-costs.mjs',...args],{input:JSON.stringify(value)}))
  assert.deepEqual(cli(['--concurrent',...folders],data),result)
  assert.equal(cli([a.folder,'--sensitivity'],a.entry).conditional[0].points[1].settlement.peakCents,22600)
@@ -1533,6 +1533,46 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  changed.pool.obligations=[{...reserve,cents:1001}]
  assert.deepEqual(stress(changed),held)
  assert.deepEqual(concurrentCashLocal(folders,gross(),at),held)
+ // Historical only. One release collects above cost, another remains short.
+ // Their surpluses cannot be netted against each other.
+ const now='2027-03-01T13:00:00Z',original=gross()
+ const payment=(id,installment,on,cents)=>({id,installment,on,cents,cleared:true,hash:proof('private payment '+id)})
+ const payments=[[payment('P1','A','2027-01-31',8000),payment('P2','A','2027-02-02',2000),
+  payment('P3','B','2027-01-31',32100)],[payment('P4','A','2027-02-21',1000)]]
+ const statement={poolDigest:original.review.digest,at:now,through:until,currency:'USD',complete:true,
+  hash:proof('private closed statement'),releases:original.pool.selections.map(({digest,price},i)=>({
+   digest,price,event:original.entries[i].context.matrix.event,revision:original.entries[i].context.matrix.revision,
+   complete:true,payments:payments[i]}))}
+ const receipts=(s=statement)=>({original,statement:s,review:{verified:true,at:now,evidence:'private inspection',digest:poolDigest(s)}})
+ const audit=(x=receipts())=>reconcileCashLocal(folders,x,bank,now)
+ const denied={status:'verify receipt evidence',reviewRequired:true,release:false}
+ const expected={status:'historical receipt comparison',reviewRequired:true,release:false,through:until,
+  clearedCents:43100,uncollectedCents:41100,clearedLateCentDays:5000,modeledCostRecoveredCents:23600,aboveModeledCostCents:19500}
+ assert.deepEqual(audit(),expected)
+ assert.deepEqual(cli(['--receipts',bank,...folders],receipts(),now),expected)
+ assert.deepEqual(reconcileCashLocal(folders,receipts(),bank,at),denied)
+ assert.deepEqual(reconcileCashLocal(folders,receipts(),bank,'2027-03-02T00:00:01Z'),denied)
+ const alter=(patch={},row={},top={})=>{
+  const s=structuredClone(statement)
+  Object.assign(s.releases[1].payments[0],patch)
+  Object.assign(s.releases[1],row)
+  return receipts(Object.assign(s,top))
+ }
+ assert.equal(audit(alter({},{payments:[]})).uncollectedCents,42100)
+ for(const patch of [{id:'P1'},{installment:'X'},{on:'2027-02-19'},{on:'2027-03-01'},{cents:10001},
+  {cents:0},{cents:1.5},{cleared:false},{hash:reserve.hash},{hash:payments[0][0].hash},
+  {hash:statement.hash},{hash:sha('missing')},{revenue:1}])assert.deepEqual(audit(alter(patch)),denied)
+ for(const patch of [{event:statement.releases[0].event},{revision:'other'},{price:'4.21'},{complete:false},
+  {digest:statement.releases[0].digest}])assert.deepEqual(audit(alter({},patch)),denied)
+ for(const patch of [{poolDigest:'other'},{through:'2027-02-27'},{currency:'CAD'},{complete:false},
+  {hash:opening.hash},{releases:statement.releases.slice(1)}])assert.deepEqual(audit(alter({},{},patch)),denied)
+ const stale=alter()
+ stale.statement.releases[0].payments[0].cents--
+ assert.deepEqual(audit(stale),denied)
+ const rewritten=gross([{...reserve,cents:900},cost])
+ assert.deepEqual(audit({...receipts(),original:rewritten}),denied)
+ writeFileSync(join(bank,payments[1][0].hash),'modified')
+ assert.deepEqual(audit(),denied)
  writeFileSync(join(bank,opening.hash),'changed')
  assert.deepEqual(stress(),held)
  writeFileSync(join(b.folder,'quotes',sha('private supplier 2')),'changed')

@@ -818,6 +818,59 @@ class Clauses(unittest.TestCase):
                     se.margin_columns(p,clipped,3,region,lines,digest)
                 doc.update_stream(stream,original)
 
+    def test_single_column_between_exact_margins_requires_complete_body_and_qualifiers(self):
+        import scan_evidence as se
+        first=('Each bidder must submit a product sample\nfor evaluation before the stated deadline.\n'
+               'The supplier must deliver all goods on time\nunless the buyer grants a written waiver.')
+        second='The sample must include printed instructions\nfor handling and storage of the materials.'
+        with fitz.open() as tmp:
+            p=tmp.new_page(width=520,height=420)
+            p.insert_text((30,70),first,fontsize=17)
+            p.insert_text((30,210),second,fontsize=17)
+            image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        with fitz.open() as doc:
+            p=doc.new_page(width=520,height=520)
+            region=fitz.Rect(0,50,520,470)
+            p.insert_image(region,stream=image)
+            p.insert_text((30,34),'General Conditions',fontsize=16)
+            p.insert_text((285,504),'Additional Terms',fontsize=16)
+            result=se.read_page(p)
+            digest,lines,bounds=result
+            pix=p.get_pixmap(matrix=fitz.Matrix(3,3))
+            for i,text in enumerate((first,second),1):
+                scan=se.locate(result,text)
+                self.assertEqual(scan['bodyParagraph'],i)
+                self.assertEqual(len(scan['paragraphBoxes'][0]),2)
+                self.assertNotIn('columnBoxes',scan)
+                review={k:True if k.endswith('Confirmed') else v for k,v in scan.items()}
+                self.assertTrue(se.confirmed(result,text,review))
+                for flag in ('headerConfirmed','footerConfirmed','singleColumnConfirmed','marginConfirmed',
+                             'paragraphBoundariesConfirmed','qualifiersConfirmed','singleLanguageConfirmed',
+                             'wrappedTextConfirmed','adjacentTextConfirmed','transcriptionConfirmed'):
+                    self.assertFalse(scan[flag])
+                    self.assertFalse(se.confirmed(result,text,dict(review,**{flag:False})))
+            for text in (first.split('\nunless')[0],first+'\n'+second,'General Conditions','Additional Terms'):
+                with self.assertRaises(ValueError):
+                    se.locate(result,text)
+            for changed in (lines[:4]+lines[5:],lines[:5]+lines[-1:],lines[:-1],lines[1:]):
+                with self.assertRaises(ValueError):
+                    se.margin_columns(p,pix,3,region,changed,digest)
+            for label,score in [('unless',84),('unless',96)]:
+                changed=deepcopy(lines)
+                word=changed[4][-1]
+                changed[4][-1]=(word[0] if score<85 else label,score,*word[2:])
+                # Even an uncited neighboring paragraph must pass the prose tests.
+                proof=se.margin_columns(p,pix,3,region,changed,digest)
+                with self.assertRaises(ValueError):
+                    se.locate((digest,changed,proof),second)
+                self.assertFalse(se.confirmed((digest,changed,bounds),second,review))
+            for stream,clip in zip(p.get_contents(),[b'0 240 520 280',b'0 0 520 492',b'0 20 520 500']):
+                original=doc.xref_stream(stream)
+                doc.update_stream(stream,b'q '+clip+b' re W n '+original+b' Q')
+                with self.assertRaises(ValueError):
+                    se.margin_columns(p,p.get_pixmap(matrix=fitz.Matrix(3,3)),3,region,lines,digest)
+                doc.update_stream(stream,original)
+
     def test_merged_columns_never_become_a_single_line_citation(self):
         import scan_evidence as se
         line=[('Require',96,10,20,120,45,(1,1,1,1,1)),('exceptions',95,360,20,490,45,(1,1,1,1,2))]

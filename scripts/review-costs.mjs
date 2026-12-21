@@ -431,7 +431,7 @@ function settlementAt(point,context,line,plan,basis,cost,revenue,safe,record){
   ...supplierPayments(s,line,plan,basis,point,until),[s.returnOn,BigInt(plan.returnLossCents)]]){
   debits.set(date,(debits.get(date)??0n)+cents)
  }
- record?.({debits,scheduled:credits})
+ record?.({debits,scheduled:credits,installments:s.buyerReceipts})
  const base=liquidity(s,line,credits,debits,until,revenue,cost,safe)
  if(Object.hasOwn(s,'collectionDelay')){
   const {credits:late,...delay}=delayedReceipts(s,until,safe)
@@ -657,6 +657,9 @@ function outsideSchedule(folder,pool,seen,dates){
  return {credits,debits,balance:0n}
 }
 export function concurrentCashLocal(folders,input,now=new Date().toISOString().slice(0,19)+'Z',cashFolder){
+ return runPool(folders,input,now,cashFolder)
+}
+function runPool(folders,input,now,cashFolder,capture){
  const hold={reviewRequired:true,release:false,status:'verify concurrent cash'}
  const exact=exactKeys
  try{
@@ -707,7 +710,7 @@ export function concurrentCashLocal(folders,input,now=new Date().toISOString().s
    if(outcome.shortfallCents)lineHolds.push(i)
    const credits=flows[pick.collection],debits=flows.debits
    for(const map of [credits,debits])for(const date of map.keys())dates.add(date)
-   schedules.push({credits,debits,balance:0n})
+   schedules.push({credits,debits,balance:0n,installments:flows.installments})
   }
   const outside=reserved?outsideSchedule(cashFolder,pool,seen,dates):null
   if(outside)schedules.push(outside)
@@ -724,6 +727,7 @@ export function concurrentCashLocal(folders,input,now=new Date().toISOString().s
    for(const s of schedules)s.balance+=s.credits.get(date)??0n
   }
   if(![peak,exposure].every(x=>Number.isSafeInteger(Number(x))))return hold
+  capture?.({seen,schedules})
   return {...hold,status:shortOn?'shared cash shortfall':lineHolds.length?'allocation shortfall':'modeled',
    releases:entries.length,until:pool.until,
    ...(reserved?{openingCents:pool.opening.cents,endingOutsideCents:Number(-outside.balance),
@@ -734,11 +738,75 @@ export function concurrentCashLocal(folders,input,now=new Date().toISOString().s
  }catch{return hold}
 }
 
+// Closed-horizon audit only. Recheck the historical selection at its original
+// instant. Replace only scheduled installments with evidenced cleared cash.
+// Costs and outside obligations remain the reviewed model, never actuals.
+// No money above a release's own costs is made available to another release.
+export function reconcileCashLocal(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z'){
+ const hold={reviewRequired:true,release:false,status:'verify receipt evidence'}
+ try{
+  if(!exactKeys(input,['original','statement','review']))return hold
+  const {original,statement:s,review}=input
+  const {pool}=original
+  if(!instant(now)||!exactKeys(s,['poolDigest','at','through','currency','complete','hash','releases'])||
+     !instant(s.at)||s.at>now||s.at.slice(0,10)!==now.slice(0,10)||s.through!==pool.until||
+     !calendarDay(s.through)||s.through>=s.at.slice(0,10)||s.poolDigest!==poolDigest(pool)||
+     s.currency!=='USD'||s.complete!==true||!Array.isArray(s.releases)||s.releases.length!==folders.length||
+     !exactKeys(review,['verified','at','digest','evidence'])||review.verified!==true||review.at!==s.at||
+     review.digest!==poolDigest(s)||!valid(review.evidence)||!lstatSync(folder).isDirectory())return hold
+  let result
+  const base=runPool(folders,original,pool.at,folder,({seen,schedules})=>{
+   const ids=new Set()
+   function proof(h){
+    if(!hash(h)||seen.has(h)||createHash('sha256').update(localBytes(join(folder,h))).digest('hex')!==h)throw Error()
+    seen.add(h)
+   }
+   proof(s.hash)
+   let cleared=0n,unpaid=0n,restored=0n,excess=0n,late=0n
+   for(const [i,r] of s.releases.entries()){
+    const pick=pool.selections[i],schedule=schedules[i]
+    if(pick.collection!=='scheduled'||!Array.isArray(schedule.installments)||
+       !exactKeys(r,['digest','event','revision','price','complete','payments'])||
+       r.digest!==pick.digest||r.price!==pick.price||r.complete!==true||
+       r.event!==original.entries[i].context.matrix.event||r.revision!==original.entries[i].context.matrix.revision||
+       !Array.isArray(r.payments)||r.payments.length>48)throw Error()
+    const due=new Map(schedule.installments.map(p=>[p.id,{on:p.on,left:BigInt(p.cents)}]))
+    let collected=0n
+    for(const p of r.payments){
+     const d=due.get(p.installment)
+     if(!d||!exactKeys(p,['id','installment','on','cents','hash','cleared'])||p.cleared!==true||
+        !calendarDay(p.on)||p.on<d.on||p.on>s.through||typeof p.id!=='string'||
+        !/^[A-Z0-9][A-Z0-9-]{0,47}$/.test(p.id)||ids.has(p.id)||
+        !Number.isSafeInteger(p.cents)||p.cents<=0||BigInt(p.cents)>d.left)throw Error()
+     proof(p.hash)
+     ids.add(p.id)
+     const amount=BigInt(p.cents)
+     d.left-=amount
+     collected+=amount
+     late+=amount*BigInt((Date.parse(p.on)-Date.parse(d.on))/86400000)
+    }
+    for(const d of due.values())unpaid+=d.left
+    const cost=[...schedule.debits.values()].reduce((n,x)=>n+x,0n)
+    const recovered=cost<collected?cost:collected
+    restored+=recovered
+    excess+=collected-recovered
+    cleared+=collected
+   }
+   if(![cleared,unpaid,restored,excess,late].every(n=>Number.isSafeInteger(Number(n))))throw Error()
+   result={...hold,status:'historical receipt comparison',through:s.through,
+    clearedCents:Number(cleared),uncollectedCents:Number(unpaid),clearedLateCentDays:Number(late),
+    modeledCostRecoveredCents:Number(restored),aboveModeledCostCents:Number(excess)}
+  })
+  return result&&base.status!=='verify concurrent cash'?result:hold
+ }catch{return hold}
+}
+
 // Run after all module constants have initialized, including calendarDay.
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--reserved')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(4),input,undefined,process.argv[3])))
+ if(process.argv[2]==='--receipts')console.log(JSON.stringify(reconcileCashLocal(process.argv.slice(4),input,process.argv[3])))
+ else if(process.argv[2]==='--reserved')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(4),input,undefined,process.argv[3])))
  else if(process.argv[2]==='--concurrent')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(3),input)))
  else{
   const run=process.argv[3]==='--sensitivity'?sensitivityLocal:compareLocal

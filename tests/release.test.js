@@ -89,3 +89,26 @@ test('large attachment transport stays bounded, SHA pinned and lossless across b
   assert.throws(()=>part(file,b.subarray(1),plan.sha,0),/Corrupt/)
  }
 })
+
+import {withHistory} from '../src/asset-history.js'
+test('a retired issuer copy cannot displace or relabel the older delivery evidence',async()=>{
+ const id='ES-061',revision='2026-12-21-A1',old='2026-12-20-R01'
+ const files=Array.from({length:6},(_,i)=>({...f,path:'/files/ES-082/'+i+'.pdf',revision}))
+ const links=[{url:'https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728620&external=true'}]
+ const p={id,agency:'City of Philadelphia',code:'B2728620',due:'2026-12-22T12:00:00-05:00',revision,files,links}
+ const archive={...p,id:'ES-082',parked:true,stage:'Screened out',milestone:'Archived duplicate · '+id}
+ const ledger={'2026-12-20':[{id,revision:old}]}
+ const result=withHistory(p,archive,ledger)
+ const history=result.files.slice(6)
+ assert.equal(history.length,6)
+ assert.deepEqual(result.files.slice(0,6),files)
+ assert.equal(result.revision,revision)
+ assert.ok(history.every(x=>x.revision===old&&x.path.startsWith('/files/ES-061/')&&x.name.startsWith('Historical')))
+ assert.equal((await audit({records:[{...p,files:history}]})).size,6)
+ assert.equal(withHistory(result,archive,ledger),result)
+ for(const patch of [{revision:old},{links:[]},{due:null},{agency:'Other'},{parked:false},{code:'B1234567'},
+   {milestone:'Archived duplicate · ES-055'},{files:[{...f},...files.slice(1)]}])
+  assert.equal(withHistory(p,{...archive,...patch},ledger),p)
+ assert.equal(withHistory(p,archive,{}),p)
+ assert.equal(withHistory(p,archive,{'2026-12-20':[{id:archive.id,revision:old}]}),p)
+})
