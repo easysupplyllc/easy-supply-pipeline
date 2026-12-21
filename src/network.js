@@ -40,7 +40,7 @@ export const shards=26
 const hour=3600000
 export const dueAt=(b,tick)=>b.slot%(b.every||8)===tick%(b.every||8)
 // Spread the Texas page sample across all slots so it never hits one host with a burst.
-const standard=inventory.slice(0,182)
+const standard=inventory.slice(0,182).map(scopedBoard)
 const tx=standard.filter(b=>b.format==='tx')
 const others=standard.filter(b=>b.format!=='tx')
 const ordered=[]
@@ -48,7 +48,17 @@ while(tx.length||others.length){
  ordered.push(...tx.splice(0,1),...others.splice(0,8))
 }
 export const slots=ordered.map((b,i)=>({...b,shard:i%12,slot:Math.floor(i/12)}))
-const extra=inventory.slice(182)
+// Requalify an existing ambiguous city/county label in place. Require a
+// fresh county-specific parse before any prior success can count as current.
+function scopedBoard(b){
+ if(b.key!=='cobarnwellcountysc'||b.url!=='https://www.barnwellcountysc.gov/bids.aspx'||
+    b.state!=='SC'||b.format!=='civic')return b
+ return {...b,name:'Barnwell County, SC',fips:'45011',limited:true,
+  referral:'https://www.barnwellcountysc.gov/',
+  sourceHash:'90daec663aa779ec05b7e51a2bb83d95492566573af963e467353cae48d62376',
+  archiveProof:{id:'6',date:'2026-08-07',sha256:'181cf343be604b02c48d4934fa9b6e6f37412c17966741594c39c01b7edd2cec'}}
+}
+const extra=inventory.slice(182).map(scopedBoard)
 extra.forEach((b,i)=>slots.push({...b,shard:12+Math.floor(i/8)%8,slot:i%8+8*Math.floor(i/64)}))
 slots.push(...expansion,...platforms,...countyBoards.boards,...stateBoards.boards)
 export function address(b,at){
@@ -213,6 +223,10 @@ async function group(env,i,write){
   const saved=payload.updates['board:'+b.key]
   if(!saved)return b
   if(!Array.isArray(saved.items)||!Number.isFinite(saved.read))return {...b,failure:'invalid snapshot'}
+  // A previously valid empty grid at the same URL predates county
+  // verification. Preserve its timestamps and holds, without a false outage.
+  if(b.archiveProof&&b.referral&&!saved.confirmedUrl&&!saved.failure&&saved.read===0&&!saved.items.length)
+   return {...b,...saved,pendingScope:true}
   // A persisted check on a former origin cannot validate its replacement.
   if(b.referral&&saved.confirmedUrl!==b.url&&!saved.failure)return {...b,...saved,failure:'pending origin'}
   return {...b,...saved}
@@ -395,6 +409,7 @@ export function combine(boards,now,details=false){
   const s=sources.get(key)||{name:key==='scmore'?'SCBO · additional categories':key==='nywide'?'NYC · services and construction':b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
    url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
   const health=boardHealth(b,now)
+  if(b.pendingScope)health.condition='initial'
   if(b.format==='ocean')s.subjectReview={limit:1,scope:'directory only',...(health.condition==='current'&&b.subjectReview||{status:'pending'})}
   if(b.referral){s.referral=b.referral;s.originVerified=b.confirmedUrl===b.url}
   // Opt-in coverage observations. A group timestamp cannot establish
@@ -429,7 +444,7 @@ export function combine(boards,now,details=false){
   counts[health.condition]=(counts[health.condition]||0)+1
   if(b.failure)(s.failuresByPage??=[]).push({key:b.key,...health,diagnostic:b.diagnostic})
   s.pages++
-  if(b.attempted&&!b.failure)s.refreshed++
+  if(b.attempted&&!b.failure&&!b.pendingScope)s.refreshed++
   if(b.failure){s.status='failed';s.error=b.failure}
   else if(health.stale&&s.status==='updated')s.status='stale'
   if(b.checked<s.checked)s.checked=b.checked

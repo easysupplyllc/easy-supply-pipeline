@@ -23,6 +23,10 @@ const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/p
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(b.fips==='45011'&&b.url==='https://www.barnwellcountysc.gov/bids.aspx'&&b.name==='Barnwell County, SC')
+  return title==='bid postings • barnwell, sc • civicengage'&&
+   clean(html).includes('Barnwell County Administration Building 57 Wall Street Barnwell, SC 29812')&&
+   html.includes('href="/Bids.aspx"')
  if(b.fips==='20175'&&b.url==='https://www.sewardcountyks.org/bids.aspx'&&b.name==='Seward County, KS')
   return title==='bid postings • seward county • civicengage'&&/Liberal, KS 67901\b/.test(html)
  if(b.fips==='13261'&&b.url==='https://www.sumtercountyga.us/bids.aspx'&&b.name==='Sumter County, GA')
