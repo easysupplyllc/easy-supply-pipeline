@@ -21,6 +21,19 @@ function day(s){
 }
 const scrub=(x,fallback)=>x&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(x)?x.slice(0,145):fallback
 const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/public\/appext\/comsapsbncdiscoveryui#\/RfxEvent\/preview\/[0-9]{6,16}\?anId=ANONYMOUS$/.test(url)
+// The Commission uses the same generic headline for unrelated projects.
+// Only take a literal subject from its sealed proposal sentence on that
+// card, and only when the stated cutoff agrees with the status field.
+function cassTitle(title,card,due,clock){
+ if(clean(title).toUpperCase()!=='CASS COUNTY, MISSOURI REQUEST FOR PROPOSALS')return title
+ const m=card.match(/^Cass County, Missouri will accept sealed proposals for (?:the )?([A-Za-z0-9][A-Za-z0-9 &'()-]{2,105}?) until ([A-Z][a-z]+) (\d{1,2}), (20\d\d), at (1[0-2]|0?[1-9]):([0-5]\d) ([ap])\.m\./)
+ if(!m)return title
+ const [,subject,month,date,year,hour,minute,period]=m
+ const n='January February March April May June July August September October November December'.split(' ').indexOf(month)+1
+ if(day(n+'/'+date+'/'+year)!==due||clock.toUpperCase().replace(/\s/g,'').replace(/^0/,'')!==
+  Number(hour)+':'+minute+period.toUpperCase()+'M')throw Error('layout')
+ return scrub(subject,'')?'Request for proposals - '+subject:title
+}
 // Civic category totals count cards, including cross-listed notices. Verify
 // each section before deduplication so a truncated page cannot retire rows.
 function countedCivic(html,total,selector){
@@ -56,6 +69,9 @@ function countedCivic(html,total,selector){
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(b.fips==='29037')return b.url==='https://www.casscounty.com/bids.aspx'&&b.name==='Cass County, MO'&&
+  b.countedGrid===true&&title==='bid postings • cass county, mo • civicengage'&&
+  html.includes('102 E. Wall Street, Harrisonville, Missouri 64701')
  if(b.fips==='45011'&&b.url==='https://www.barnwellcountysc.gov/bids.aspx'&&b.name==='Barnwell County, SC')
   return title==='bid postings • barnwell, sc • civicengage'&&
    clean(html).includes('Barnwell County Administration Building 57 Wall Street Barnwell, SC 29812')&&
@@ -209,7 +225,8 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    if(b.countedGrid&&(!due||!field[2]))throw Error('layout')
    if(!due&&/Bid Opening:?\s*\d{1,2}\/\d{1,2}\/(?:20)?(?:1\d|2[0-5])\b/i.test(clean(x.split('class="bidStatus"')[0])))continue
    const code=clean(x.match(/Bid No\.<\/strong>([^<]+)/i)?.[1]).replace(/^Ref\.\s*#?/i,'')
-   add(code||b.key+'-'+a[1],a[2],due,'/bids.aspx?bidID='+a[1],null,null,due?field[2]:undefined)
+   const label=b.fips==='29037'?cassTitle(a[2],clean(x.slice(a.index+a[0].length).split(/class="bidStatus"/i)[0]),due,field[2]):a[2]
+   add(code||b.key+'-'+a[1],label,due,'/bids.aspx?bidID='+a[1],null,null,due?field[2]:undefined)
   }
   
  }else if(b.format==='nyogs'){

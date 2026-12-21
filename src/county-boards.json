@@ -1073,6 +1073,22 @@
    "shard": 1,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county29037",
+   "name": "Cass County, MO",
+   "state": "MO",
+   "url": "https://www.casscounty.com/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T08:33:04.847Z",
+   "fips": "29037",
+   "sourceHash": "d9b782afd344dd3ea117023ef4e73d092f9313af325afd93cf44a3bc81863644",
+   "countedGrid": true,
+   "slot": 1,
+   "shard": 0,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -2965,6 +2981,23 @@
      "",
      "",
      "6:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county29037": {
+   "checked": "2026-12-21T08:33:04.847Z",
+   "rows": [
+    [
+     "county29037-152",
+     "Request for proposals - Justice Center Elevator Modernization Project",
+     "Cass County, MO",
+     "2026-12-29",
+     "https://www.casscounty.com/bids.aspx?bidID=152",
+     0,
+     "",
+     "",
+     "10:00 AM"
     ]
    ],
    "omitted": 0

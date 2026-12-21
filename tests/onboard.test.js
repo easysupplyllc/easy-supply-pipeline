@@ -470,3 +470,32 @@ test('Kansas empty listings require recent county history and cannot exchange id
  }
  assert.ok(!countyFeeds.get('48139').includes(ellis.key))
 })
+test('Cass Commission generic titles use same-card subjects only with a matching cutoff',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const b=additions.boards.find(b=>b.fips==='29037')
+ const generic='CASS COUNTY, MISSOURI REQUEST FOR PROPOSALS'
+ const body='<title>Bid Postings • Cass County, MO • CivicEngage</title>102 E. Wall Street, Harrisonville, Missouri 64701'+
+  '<select id="CatID"><option value="showStatus" selected>Open Bids</option><option value="27">Commission</option></select><input id="showAllBids">'+
+  '<div class="bidsHeader listHeader"><span>Commission</span><span>1 Bid</span></div>'+
+  '<div class="listItemsRow bid"><div class="bidTitle" style="vertical-align: top"><span><a href="bids.aspx?bidID=45">'+generic+'</a></span><br>'+
+  '<span>Cass County, Missouri will accept sealed proposals for the Paper Towels until January 4, 2027, at 9:15 a.m. ...</span></div>'+
+  '<div class="bidStatus"><span id="BidStatus4527">Status:</span><br><span id="BidCloses4527">Closes:</span> Open 1/4/2027 9:15 AM</div></div>'+
+  '<form id="frmCategories"><input name="Status" value="open"><input name="CatID" value=""><input name="showAllBids" value=""></form>'
+ assert.deepEqual(countyFeeds.get(b.fips),[b.key])
+ assert.deepEqual(additions.seed[b.key].rows[0].slice(1,6),['Request for proposals - Justice Center Elevator Modernization Project',
+  b.name,'2026-12-29',b.url+'?bidID=152',0])
+ const input={...b,verifiedCounty:true,bytes:Buffer.from(body)}
+ assert.throws(()=>onboard([{...input,url:'https://www.example.gov/bids.aspx'}],[],new Map()))
+ const {seed}=onboard([input],[],new Map())
+ assert.equal(seed[b.key].rows[0][1],'Request for proposals - Paper Towels')
+ for(const bad of [body.replace('Paper Towels','instructions'),body.replace('until','by')])
+  assert.equal(parseBoard(b,bad,true).items[0].label,generic)
+ const prior=await refresh(b,null,b.checked,async()=>new Response(body))
+ assert.equal(prior.items.length,1)
+ for(const bad of [body.replace('January 4','January 5'),body.replace('9:15 a.m.','9:15 p.m.'),
+   body.replace('64701','64702'),body.replace('1 Bid','2 Bids'),body.replace('4527','4526')]){
+  const held=await refresh(b,prior,'2026-12-22T01:47:00Z',async()=>new Response(bad))
+  assert.equal(held.failure,'layout')
+  assert.deepEqual(held.items,prior.items)
+ }
+})

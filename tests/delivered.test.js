@@ -396,6 +396,44 @@ test('private review binds recomputed issuer, cached originals and each alternat
  assert.equal(sensitivity(stress({...dated,collectionDelay:delay},timed)).conditional.length,0)
  write('quotes/'+scenario.alternatives[0].evidence.stress.hash,'changed timing')
  assert.deepEqual(sensitivity(scenario).conditional.map(x=>x.index),[1])
+ // Explicit dated cash receipts under a loss cap, without netting installments.
+ const part=(id,installment,receivedOn,cents)=>({id,installment,receivedOn,cents,verified:true,evidence:'private tranche'})
+ const p1=part('T1','R1',first.on,1001),p2=part('T2','R1','2027-02-02',3999)
+ const p3=part('T3','R2',dated.settleThrough,10000)
+ const tranches=(a=[p2,p1],z=[p3])=>({...downside,rows:[
+  {...reduction(first,5000),tranches:a},{...reduction(last,10000),tranches:z}]})
+ const chunked=reduced(tranches()),splitLoss=sensitivity(chunked)
+ assert.equal(splitLoss.release,false)
+ assert.equal(splitLoss.conditional.length,2)
+ assert.doesNotMatch(JSON.stringify(splitLoss),/private|R1|R2|T1|T2|T3|quoteHash|probability/)
+ for(const path of splitLoss.conditional){
+  const {collectionDownside:r,...base}=path.points[1].settlement
+  assert.deepEqual(base,paid.conditional[path.index].points[1].settlement)
+  assert.equal(r.trancheCount,3)
+  assert.equal(r.collectedOn,dated.settleThrough)
+  assert.equal(r.delayCentDays,3999*2+10000*23)
+  assert.equal(r.peakCents,22799)
+  assert.equal(r.shortfallCents,20799)
+  assert.equal(r.exposureCentDays,1500*40+599*2+18800*26)
+  assert.equal(r.collectedCents,15000)
+  assert.equal(r.uncollectedCents,26729)
+  assert.equal(r.netCashCents,-8800)
+  assert.equal(r.endingCashCents,-6800)
+ }
+ const same=tranches([p1,{...p2,receivedOn:first.on}],[])
+ same.rows[1].collectedCents=0
+ assert.deepEqual(sensitivity(reduced(same)).conditional[0].points[1].settlement.collectionDownside,
+  {...loss.conditional[0].points[1].settlement.collectionDownside,trancheCount:2,delayCentDays:0})
+ for(const d of [tranches([]),tranches(null),tranches([p1,p2,p2]),tranches([p1,p2],[{...p3,id:p1.id}]),
+  tranches([{...p1,cents:1000},p2],[{...p3,cents:10001}]),
+  {...downside,rows:[tranches().rows[0],reduction(last,0)]},
+  ...[{verified:false},{evidence:' '},{installment:'R2'},{id:'T2'},{id:''},{cents:1001.5},{cents:0},
+   {receivedOn:'2027-01-30'},{receivedOn:'2027-02-29'},{receivedOn:'2027-03-01'},
+   {facility:{}},{recoveryCents:0},{probability:1}].map(diff=>tranches([{...p1,...diff},p2]))])
+  assert.equal(sensitivity(reduced(d)).conditional.length,0)
+ assert.equal(sensitivity(deferred(delay,{collectionDownside:tranches()})).conditional.length,0)
+ write('quotes/'+chunked.alternatives[0].evidence.stress.hash,'changed tranches')
+ assert.deepEqual(sensitivity(chunked).conditional.map(x=>x.index),[1])
  const concurrent=sensitivity(stress(dated,collect([first,{...last,on:first.on}])))
  assert.deepEqual(concurrent.conditional[0].points[1].settlement,{...b.settlement,installments:2})
  const splitBoth=sensitivity(stress(dated,collect([first,last],{supplierOn:undefined,supplierDebits:[balance,final,deposit]})))

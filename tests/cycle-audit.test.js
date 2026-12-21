@@ -185,3 +185,27 @@ test('audit four actual eligible deferrals, never age an unchanged hold into an 
  assert.equal(run((h,i)=>{if(i===16)Object.assign(h,{condition:'transient',lastAttempt:time(i,1)})}).waiting[0].rotations,1)
  assert.equal(run((h,i)=>{if(i===24)Object.assign(h,{manualHold:true,nextCheck:null})}).serviceReview,undefined)
 })
+test('same-slot retry after expiry is separate from scheduled credit and hold violations',async()=>{
+ const {slots}=await import('../src/network.js')
+ const b=slots.find(x=>x.key==='phl')
+ const t='2026-12-21T07:47:00.000Z',retryAt='2026-12-21T07:47:53.593Z'
+ const base={key:b.key,url:b.url,pages:1,status:'failed'}
+ const health={manualHold:false,condition:'restricted',host:new URL(b.url).hostname,retryAt,
+  nextCheck:'2026-12-21T15:47:00.000Z'}
+ const run=(at,changes={},extra={})=>auditTick(t,[{...base,...extra,health:{...health,...changes}}],
+  [{...base,...extra,health:{...health,lastAttempt:at}}])
+ const at='2026-12-21T07:47:53.872Z'
+ for(const attempt of [retryAt,at]){
+  const r=run(attempt)
+  assert.deepEqual(r.afterExpiry,[{key:b.key,retryAt,attempt,condition:'restricted'}])
+  assert.equal(r.expected+r.observed+r.healthy.length+r.unexpected.length+r.holdViolations.length,0)
+ }
+ for(const r of [run(t),run(at,{manualHold:true})]){
+  assert.deepEqual(r.holdViolations,[b.key])
+  assert.deepEqual(r.unexpected,[b.key])
+  assert.equal(r.afterExpiry,undefined)
+ }
+ for(const r of [run(at,{retryAt:null}),run(at,{nextCheck:null}),run(at,{}, {pages:2}),
+   run(at,{}, {url:'https://other.gov/'}),run('2026-12-21T08:00:00.000Z')])
+  assert.deepEqual(r.unexpected,[b.key])
+})

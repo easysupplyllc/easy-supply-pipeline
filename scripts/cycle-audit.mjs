@@ -4,9 +4,21 @@
 // page health and same-slot comparisons. Without it, aggregated pages expose
 // the latest attempt only. Never credit every page
 // from one observation, or treat an attempted check as a successful refresh.
+import {slots,dueAt} from '../src/network.js'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
+// nextCheck projects from the nominal :47:00 boundary. An actual dispatch
+// may start seconds later, after a hold expires. Record these observations
+// separately without changing the expected denominator or rotation credit.
+const boards=new Map(slots.map(b=>[b.key,b]))
+function afterExpiry(a,start,at){
+ const h=a.health,retry=Date.parse(h.retryAt),b=boards.get(a.key)
+ return a.pages===1&&b&&b.url===a.url&&new URL(b.url).hostname===h.host&&
+  !h.manualHold&&retry>start&&retry<=at&&at<start+13*60000&&
+  dueAt(b,Math.floor(start/3600000))&&
+  Date.parse(h.nextCheck)===start+(b.every||8)*3600000
+}
 function index(data){
  const result=new Map()
  for(const row of data){
@@ -68,7 +80,10 @@ export function compareTick(tick,before,after){
   const advanced=at>=start&&at<start+3600000&&at>(Date.parse(a.health.lastAttempt)||0)
   if(a.pages===1&&advanced&&(a.health.manualHold||at<Date.parse(a.health.retryAt)))out.holdViolations.push(key)
   if(!due){
-   if(advanced)out.unexpected.push(key)
+   if(advanced&&afterExpiry(a,start,at)){
+    (out.afterExpiry??=[]).push({key,retryAt:a.health.retryAt,attempt:b.health.lastAttempt,
+     condition:b.health.condition})
+   }else if(advanced)out.unexpected.push(key)
    continue
   }
   // nextCheck advances with wall time even if a dispatch never ran.

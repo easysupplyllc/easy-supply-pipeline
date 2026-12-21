@@ -422,22 +422,45 @@ function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
     d.price!==s.price||d.until!==until||!Array.isArray(d.rows)||d.rows.length!==s.buyerReceipts.length||
     Object.keys(d).some(k=>!['verified','evidence','price','source','until','rows'].includes(k)))throw Error()
  const due=new Map(s.buyerReceipts.map(r=>[r.id,r])),reduced=new Map()
- let collected=0n
+ // With dated collections every row must specify its own reviewed cash
+ // flows, including an explicit empty list for a total loss. Never fill
+ // gaps with the scheduled date or move money between installments.
+ const dated=d.rows.some(r=>r&&Object.hasOwn(r,'tranches'))
+ const ids=new Set()
+ let collected=0n,centDays=0n
  for(const r of d.rows){
   const scheduled=due.get(r?.id)
   if(!scheduled||r.verified!==true||!valid(r.evidence)||r.on!==scheduled.on||
      r.scheduledCents!==scheduled.cents||!Number.isSafeInteger(r.collectedCents)||
      r.collectedCents<0||r.collectedCents>scheduled.cents||
-     Object.keys(r).some(k=>!['id','verified','evidence','on','scheduledCents','collectedCents'].includes(k)))throw Error()
+     Object.keys(r).some(k=>!['id','verified','evidence','on','scheduledCents','collectedCents','tranches'].includes(k)))throw Error()
   due.delete(r.id)
   const cents=BigInt(r.collectedCents)
-  if(cents)reduced.set(r.on,(reduced.get(r.on)??0n)+cents)
+  if(dated){
+   if(!Array.isArray(r.tranches)||r.tranches.length>24)throw Error()
+   let remaining=cents
+   for(const t of r.tranches){
+    if(t?.verified!==true||!valid(t.evidence)||t.installment!==r.id||
+       typeof t.id!=='string'||!/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(t.id)||ids.has(t.id)||
+       !calendarDay(t.receivedOn)||t.receivedOn<r.on||t.receivedOn>until||
+       !Number.isSafeInteger(t.cents)||t.cents<=0||
+       Object.keys(t).some(k=>!['id','installment','verified','evidence','receivedOn','cents'].includes(k)))throw Error()
+    ids.add(t.id)
+    const amount=BigInt(t.cents)
+    remaining-=amount
+    if(remaining<0n)throw Error()
+    reduced.set(t.receivedOn,(reduced.get(t.receivedOn)??0n)+amount)
+    centDays+=amount*BigInt((Date.parse(t.receivedOn)-Date.parse(r.on))/86400000)
+   }
+   if(remaining!==0n)throw Error()
+  }else if(cents)reduced.set(r.on,(reduced.get(r.on)??0n)+cents)
   collected+=cents
  }
  if(due.size||collected>=revenue)throw Error()
  const net=collected-BigInt(cost.cashRequiredCents),rate=net*60n,minutes=BigInt(cost.minutes)
  return {...base,collectionDownside:{
   ...liquidity(s,line,reduced,debits,until,collected,cost,safe),
+  ...(dated?{trancheCount:ids.size,delayCentDays:safe(centDays)}:{}),
   collectedCents:safe(collected),uncollectedCents:safe(revenue-collected),
   netCashCents:safe(net),cashCentsPerHour:safe(rate/minutes-(rate%minutes<0n?1n:0n))}}
 }
@@ -515,7 +538,7 @@ export function sensitivityLocal(folder,input,now=new Date().toISOString().slice
   try{
    const {scenario:{line,plan},evidence:e}=alternatives[index]
    const q=line[route],s=e.stress
-   if(['settlement','collectionDownside','collectionDelay','supplierDebits','supplierOn','buyerReceipts','collectedOn','receiptCents','facility','financing','draws','financeCents'].some(k=>k in plan||k in q||k in grid)||
+   if(['settlement','collectionDownside','collectionDelay','tranches','supplierDebits','supplierOn','buyerReceipts','collectedOn','receiptCents','facility','financing','draws','financeCents'].some(k=>k in plan||k in q||k in grid)||
       'commitment' in plan||'cashFlow' in plan||'lots' in q||!hash(s?.hash)||s.hash===e.quoteHash||
       c.matrix.rows.some(r=>[s.hash,e.quoteHash].includes(r.sha256)))throw Error()
    const bytes=localBytes(join(folder,'quotes',s.hash))
