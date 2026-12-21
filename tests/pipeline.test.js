@@ -97,3 +97,36 @@ test('small index, conditional refresh and matching details',async()=>{
  }
  assert.equal((await get('projects/ES-missing')).status,404)
 })
+test('declared HTML originals resolve only their exact static alias and stay sandboxed',async()=>{
+ const origin='https://unit.example'
+ const path=records.flatMap(r=>r.files).find(f=>f.path.endsWith('.html')).path
+ const bytes=readFileSync('public'+path)
+ const clean=path.slice(0,-5)+'?audit=1'
+ async function run(location,route=path+'?audit=1',method='GET'){
+  const calls=[]
+  const env={PUBLIC_READ_ONLY:'true',ASSETS:{async fetch(req){
+   assert.equal(req.method,method)
+   calls.push(req.url)
+   if(req.url===origin+clean)return new Response(bytes,{headers:{'Content-Type':'text/html; charset=UTF-8'}})
+   return new Response(null,{status:307,headers:{location}})
+  }}}
+  const res=await worker.fetch(new Request(origin+route,{method}),env)
+  return {res,calls}
+ }
+ for(const location of [clean,origin+clean]){
+  const {res,calls}=await run(location)
+  assert.deepEqual(calls,[origin+path+'?audit=1',origin+clean])
+  assert.equal(res.status,200)
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()),bytes)
+  assert.match(res.headers.get('Content-Security-Policy'),/^sandbox; default-src 'none'/)
+  assert.equal(res.headers.get('Referrer-Policy'),'no-referrer')
+ }
+ assert.equal((await run(clean,clean)).calls.length,1)
+ assert.equal((await run(clean,path+'?audit=1','HEAD')).res.body,null)
+ for(const target of ['https://example.org'+clean,clean+'0','/api/index','//example.org'+clean]){
+  const {res,calls}=await run(target)
+  assert.equal(res.status,502)
+  assert.equal(calls.length,1)
+ }
+ assert.equal((await run(clean,'/files/other.html')).res.status,307)
+})

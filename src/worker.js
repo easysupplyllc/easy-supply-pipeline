@@ -149,6 +149,20 @@ async function user(req,env){
  const email=payload.email.toLowerCase()
  if(env.ALLOWED_EMAILS.toLowerCase().split(',').map(x=>x.trim()).includes(email))return email
 }
+// Static Assets canonicalizes .html paths. Keep the manifest URL and
+// original bytes stable for release checks. Never follow an arbitrary
+// redirect, including a different file on the same origin.
+const htmlFiles=new Set(snapshot.records.flatMap(r=>r.files.map(f=>f.path))
+ .filter(path=>/^\/files\/ES-\d+\/[A-Za-z0-9._-]+\.html$/.test(path)))
+async function asset(req,env,url){
+ const result=await env.ASSETS.fetch(req)
+ if(result.status!==307||!htmlFiles.has(url.pathname))return result
+ const clean=new URL(url)
+ clean.pathname=clean.pathname.slice(0,-5)
+ const target=result.headers.get('location')
+ if(target!==clean.href&&target!==clean.pathname+clean.search)return new Response(null,{status:502})
+ return env.ASSETS.fetch(new Request(clean.href,req))
+}
 export default {
  scheduled(event,env,ctx){ctx.waitUntil(scheduleBoards(env,scheduledFeeds(event.scheduledTime),refreshMarket));ctx.waitUntil(watch(env,true))},
  async fetch(req,env){
@@ -157,14 +171,17 @@ export default {
   if(u.pathname==='/api/decisions')return review(req,env,u).catch(()=>Response.json({},{status:503,headers:{'Cache-Control':'no-store'}}))
   if(!['GET','HEAD'].includes(req.method))return new Response('Read only',{status:405,headers:{Allow:'GET, HEAD'}})
   const r=u.pathname==='/api/jurisdictions'?await jurisdictions(env,u.searchParams):u.pathname==='/api/directory'?await directory(env):u.pathname==='/api/coverage'?Response.json((await network(env,u.searchParams.get('pages')==='1')).map(({items,changes,missing,...s})=>({...s,matches:items.length}))):
-   (u.pathname==='/api/work'||u.pathname==='/api/work/all')?await work(env,u.pathname.endsWith('/all')).catch(()=>Response.json({},{status:503})):u.pathname==='/api/market-watch'?await watch(env).catch(()=>Response.json({},{status:503})):u.pathname.startsWith('/api/markets')?await markets(u.pathname,env):u.pathname.startsWith('/api/')?data(req,u.pathname):await env.ASSETS.fetch(req)
+   (u.pathname==='/api/work'||u.pathname==='/api/work/all')?await work(env,u.pathname.endsWith('/all')).catch(()=>Response.json({},{status:503})):u.pathname==='/api/market-watch'?await watch(env).catch(()=>Response.json({},{status:503})):u.pathname.startsWith('/api/markets')?await markets(u.pathname,env):u.pathname.startsWith('/api/')?data(req,u.pathname):await asset(req,env,u)
   const out=new Response(req.method==='HEAD'?null:r.body,r)
   out.headers.set('X-Robots-Tag','noindex, nofollow, noarchive')
   const mayStore=who==='Public viewer' && (u.pathname==='/api/index'||['/app.js','/icons.js','/styles.css','/inter.woff2'].includes(u.pathname))
   out.headers.set('Cache-Control',mayStore?'private, no-cache':'private, no-store')
   out.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'")
+  if(u.pathname.startsWith('/files/')&&/^text\/html\b/i.test(out.headers.get('Content-Type')||'')){
+   out.headers.set('Content-Security-Policy',"sandbox; default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
+   out.headers.set('Referrer-Policy','no-referrer')
+  }else out.headers.set('Referrer-Policy','same-origin')
   out.headers.set('X-Content-Type-Options','nosniff')
-  out.headers.set('Referrer-Policy','same-origin')
   return out
  }
 }
