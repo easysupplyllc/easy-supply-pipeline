@@ -13,6 +13,7 @@ import {register} from '../src/register.js'
 
 // Official county domains outside .gov must be reviewed individually.
 const countyHosts=new Map([
+ ['www.lowndescounty.com','13185'],
  ['www.scotlandcounty.org','37165'],
  ['www.waynegov.com','37191'],['www.wilkescounty.net','37193'],
  ['www.casscounty.com','29037'],

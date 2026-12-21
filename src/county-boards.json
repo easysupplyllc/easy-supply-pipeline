@@ -1204,6 +1204,29 @@
    "shard": 2,
    "read": 4,
    "items": []
+  },
+  {
+   "key": "county13185",
+   "name": "Lowndes County, GA",
+   "state": "GA",
+   "url": "https://www.lowndescounty.com/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T10:42:52.654Z",
+   "fips": "13185",
+   "sourceHash": "310b55616b7a81cc472b9a32583ffe143bf1a298981066e4220a4f425d7cef9b",
+   "countedGrid": true,
+   "slot": 1,
+   "shard": 1,
+   "archiveProof": {
+    "id": "244",
+    "date": "2026-11-12",
+    "sha256": "7288194220158ff42512e9774e4b878079a40beb241101cf6e9f469f5c8e3be5"
+   },
+   "read": 0,
+   "items": [],
+   "referral": "https://www.lowndescounty.com/363/Bids",
+   "referralHash": "9191054ef2850cfedf59f830d8903c7201c7d48a3ec6dde3789b9fc056e5289c"
   }
  ],
  "seed": {
@@ -3299,6 +3322,11 @@
      ""
     ]
    ],
+   "omitted": 0
+  },
+  "county13185": {
+   "checked": "2026-12-21T10:42:52.654Z",
+   "rows": [],
    "omitted": 0
   }
  }

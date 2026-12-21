@@ -541,16 +541,23 @@ test('independent Virginia cities exclude closed category cards even when marked
   assert.deepEqual(held.items,previous.items)
  }
 })
-test('NC county grids bind each empty and active refresh to its own office and full open view',async()=>{
+test('GA and NC county grids bind each empty and active refresh to its own office and full open view',async()=>{
  const {refresh}=await import('../src/network.js')
  for(const [fips,address] of [
+  ['13185','P.O. Box 1349 Valdosta, GA 31603'],
   ['37191','224 E Walnut Street Goldsboro, NC 27530'],
   ['37193','298 County Office Dr. Wilkesboro, NC 28697'],
   ['37165','517 Peden Street Laurinburg, NC 28352']]){
   const b=additions.boards.find(x=>x.fips===fips)
   assert.deepEqual(countyFeeds.get(fips),[b.key])
   assert.equal(b.items.length,0)
-  assert.equal(b.read,fips==='37165'?0:1)
+  assert.equal(b.read,['13185','37165'].includes(fips)?0:1)
+  if(fips==='13185'){
+   assert.equal(b.archiveProof.date,'2026-11-12')
+   assert.equal(b.archiveProof.id,'244')
+   assert.deepEqual(additions.seed[b.key].rows,[])
+   assert.equal(b.referral,'https://www.lowndescounty.com/363/Bids')
+  }
   const wrap=body=>'<title>Bid Postings • '+b.name+' • CivicEngage</title>'+address+
    '<select id="CatID"><option value="showStatus" selected>Open Bids</option><option value="25">Supplies</option></select>'+
    '<input id="showAllBids">'+body+'<form id="frmCategories"><input name="Status" value="open">'+

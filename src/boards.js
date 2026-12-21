@@ -91,19 +91,20 @@ function countedCivic(html,total,selector,scope){
  return roles
 }
 // Non-.gov county grids need a local address even on an empty refresh.
-const ncGrids=new Map([
- ['37191',['Wayne','www.waynegov.com','224 E Walnut Street Goldsboro, NC 27530']],
- ['37193',['Wilkes','www.wilkescounty.net','298 County Office Dr. Wilkesboro, NC 28697']],
- ['37165',['Scotland','www.scotlandcounty.org','517 Peden Street Laurinburg, NC 28352']]
+const addressGrids=new Map([
+ ['13185',['GA','Lowndes','www.lowndescounty.com','P.O. Box 1349 Valdosta, GA 31603']],
+ ['37191',['NC','Wayne','www.waynegov.com','224 E Walnut Street Goldsboro, NC 27530']],
+ ['37193',['NC','Wilkes','www.wilkescounty.net','298 County Office Dr. Wilkesboro, NC 28697']],
+ ['37165',['NC','Scotland','www.scotlandcounty.org','517 Peden Street Laurinburg, NC 28352']]
 ])
 // Some official county templates omit the state. Require an exact origin,
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
- if(ncGrids.has(b.fips)){
-  const [county,host,address]=ncGrids.get(b.fips)
-  return b.state==='NC'&&b.key==='county'+b.fips&&b.countedGrid===true&&
-   b.url==='https://'+host+'/bids.aspx'&&b.name===county+' County, NC'&&
+ if(addressGrids.has(b.fips)){
+  const [state,county,host,address]=addressGrids.get(b.fips)
+  return b.state===state&&b.key==='county'+b.fips&&b.countedGrid===true&&
+   b.url==='https://'+host+'/bids.aspx'&&b.name===county+' County, '+state&&
    title==='bid postings • '+b.name.toLowerCase()+' • civicengage'&&clean(html).includes(address)
  }
  const scope=cityScopes.get(b.fips)
