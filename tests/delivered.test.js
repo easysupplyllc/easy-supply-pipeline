@@ -400,6 +400,38 @@ test('private review binds recomputed issuer, cached originals and each alternat
  const part=(id,installment,receivedOn,cents)=>({id,installment,receivedOn,cents,verified:true,evidence:'private tranche'})
  const p1=part('T1','R1',first.on,1001),p2=part('T2','R1','2027-02-02',3999)
  const p3=part('T3','R2',dated.settleThrough,10000)
+ // Delay alone requires every scheduled cent, even on rows paid on time.
+ const fullTiming=(r,tranches)=>({...late(r,undefined),tranches})
+ const a2={...p2,cents:8999},z2=part('T4','R2',last.on,21729)
+ const slices=(a=[a2,p1],z=[p3,z2])=>({...delay,rows:[fullTiming(first,a),fullTiming(last,z)]})
+ const stagedDelay=deferred(slices()),splitPaid=sensitivity(stagedDelay)
+ assert.equal(splitPaid.release,false)
+ assert.deepEqual(splitPaid.held,[])
+ assert.equal(splitPaid.conditional.length,2)
+ assert.doesNotMatch(JSON.stringify(splitPaid),/private|R1|R2|T1|T2|T3|T4|quoteHash|tranches/)
+ for(const path of splitPaid.conditional){
+  const {collectionDelay:r,...terms}=path.points[1].settlement
+  assert.deepEqual(terms,paid.conditional[path.index].points[1].settlement)
+  assert.deepEqual(r,{...terms,trancheCount:4,delayedCents:18999,delayCentDays:8999*2+10000*23,
+   collectedOn:dated.settleThrough,peakCents:22799,cashRoomCents:-20799,shortfallCents:20799,
+   exposureCentDays:1500*40+599*2+13800*3})
+ }
+ const onTime={...p1,cents:first.cents},lastFull={...z2,cents:last.cents}
+ const pairedCredits=sensitivity(deferred(slices([{...onTime,receivedOn:last.on}],[lastFull])))
+ assert.equal(pairedCredits.conditional[0].points[1].settlement.collectionDelay.exposureCentDays,1500*40+1600*2+23800*3)
+ for(const d of [slices([onTime],[lastFull]),slices([]),slices(null),slices([p1,a2,a2]),
+   slices([{...onTime,cents:9999}],[{...lastFull,cents:31730}]),
+   slices([onTime],[{...lastFull,id:onTime.id,receivedOn:dated.settleThrough}]),
+   slices(Array.from({length:25},(_,i)=>part('N'+i,'R1',last.on,400))),
+   {...delay,rows:[fullTiming(first,[p1,a2]),late(last,last.on)]},
+   {...delay,rows:[{...fullTiming(first,[p1,a2]),receivedOn:last.on},fullTiming(last,[lastFull])]},
+   ...[{verified:false},{evidence:''},{installment:'R2'},{cents:8998},{cents:8999.1},
+      {receivedOn:'2027-01-30'},{receivedOn:'2027-02-29'},{receivedOn:'2027-03-01'},
+      {collectedCents:8999},{recoveryCents:1},{facility:{}}].map(diff=>slices([p1,{...a2,...diff}]))])
+  assert.equal(sensitivity(deferred(d)).conditional.length,0)
+ assert.equal(sensitivity(deferred(slices(),{collectionDownside:downside})).conditional.length,0)
+ write('quotes/'+stagedDelay.alternatives[0].evidence.stress.hash,'changed installment timing')
+ assert.deepEqual(sensitivity(stagedDelay).conditional.map(x=>x.index),[1])
  const tranches=(a=[p2,p1],z=[p3])=>({...downside,rows:[
   {...reduction(first,5000),tranches:a},{...reduction(last,10000),tranches:z}]})
  const chunked=reduced(tranches()),splitLoss=sensitivity(chunked)

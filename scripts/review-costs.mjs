@@ -364,6 +364,28 @@ function buyerPayments(s,line,until,revenue){
  if(remaining!==0n)throw Error()
  return credits
 }
+// Reconcile each installment independently before combining same-day cash.
+// IDs are unique across the entire scenario, including on-time receipts.
+function datedCredits(r,cents,until,ids,credits){
+ if(!Array.isArray(r.tranches)||r.tranches.length>24)throw Error()
+ let remaining=cents,delayed=0n,centDays=0n
+ for(const t of r.tranches){
+  if(t?.verified!==true||!valid(t.evidence)||t.installment!==r.id||
+     typeof t.id!=='string'||!/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(t.id)||ids.has(t.id)||
+     !calendarDay(t.receivedOn)||t.receivedOn<r.on||t.receivedOn>until||
+     !Number.isSafeInteger(t.cents)||t.cents<=0||
+     Object.keys(t).some(k=>!['id','installment','verified','evidence','receivedOn','cents'].includes(k)))throw Error()
+  ids.add(t.id)
+  const amount=BigInt(t.cents)
+  remaining-=amount
+  if(remaining<0n)throw Error()
+  credits.set(t.receivedOn,(credits.get(t.receivedOn)??0n)+amount)
+  if(t.receivedOn!==r.on)delayed+=amount
+  centDays+=amount*BigInt((Date.parse(t.receivedOn)-Date.parse(r.on))/86400000)
+ }
+ if(remaining!==0n)throw Error()
+ return {delayed,centDays}
+}
 // Timing only. Bind every installment to its reviewed due date and cents.
 // A delay cannot alter face value, assume recovery of losses, or borrow funds.
 function delayedReceipts(s,until,safe){
@@ -373,15 +395,22 @@ function delayedReceipts(s,until,safe){
     !Array.isArray(d.rows)||d.rows.length!==s.buyerReceipts.length||
     Object.keys(d).some(k=>!['verified','evidence','price','source','until','rows'].includes(k)))throw Error()
  const due=new Map(s.buyerReceipts.map(r=>[r.id,r])),credits=new Map()
+ const split=d.rows.some(r=>r&&Object.hasOwn(r,'tranches')),ids=new Set()
+ const fields=['id','verified','evidence','on','scheduledCents',split?'tranches':'receivedOn']
  let delayed=0n,centDays=0n
  for(const r of d.rows){
   const original=due.get(r?.id)
   if(!original||r.verified!==true||!valid(r.evidence)||r.on!==original.on||
-     r.scheduledCents!==original.cents||!calendarDay(r.receivedOn)||
-     r.receivedOn<original.on||r.receivedOn>until||
-     Object.keys(r).some(k=>!['id','verified','evidence','on','scheduledCents','receivedOn'].includes(k)))throw Error()
+     r.scheduledCents!==original.cents||Object.keys(r).some(k=>!fields.includes(k)))throw Error()
   due.delete(r.id)
   const cents=BigInt(original.cents)
+  if(split){
+   const totals=datedCredits(r,cents,until,ids,credits)
+   delayed+=totals.delayed
+   centDays+=totals.centDays
+   continue
+  }
+  if(!calendarDay(r.receivedOn)||r.receivedOn<original.on||r.receivedOn>until)throw Error()
   credits.set(r.receivedOn,(credits.get(r.receivedOn)??0n)+cents)
   if(r.receivedOn!==original.on){
    delayed+=cents
@@ -389,7 +418,7 @@ function delayedReceipts(s,until,safe){
   }
  }
  if(due.size||!delayed)throw Error()
- return {credits,delayedCents:safe(delayed),delayCentDays:safe(centDays)}
+ return {credits,...(split?{trancheCount:ids.size}:{}),delayedCents:safe(delayed),delayCentDays:safe(centDays)}
 }
 function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
  const s=point.settlement,until=context.priceGrid.settleThrough
@@ -437,22 +466,7 @@ function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
   due.delete(r.id)
   const cents=BigInt(r.collectedCents)
   if(dated){
-   if(!Array.isArray(r.tranches)||r.tranches.length>24)throw Error()
-   let remaining=cents
-   for(const t of r.tranches){
-    if(t?.verified!==true||!valid(t.evidence)||t.installment!==r.id||
-       typeof t.id!=='string'||!/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(t.id)||ids.has(t.id)||
-       !calendarDay(t.receivedOn)||t.receivedOn<r.on||t.receivedOn>until||
-       !Number.isSafeInteger(t.cents)||t.cents<=0||
-       Object.keys(t).some(k=>!['id','installment','verified','evidence','receivedOn','cents'].includes(k)))throw Error()
-    ids.add(t.id)
-    const amount=BigInt(t.cents)
-    remaining-=amount
-    if(remaining<0n)throw Error()
-    reduced.set(t.receivedOn,(reduced.get(t.receivedOn)??0n)+amount)
-    centDays+=amount*BigInt((Date.parse(t.receivedOn)-Date.parse(r.on))/86400000)
-   }
-   if(remaining!==0n)throw Error()
+   centDays+=datedCredits(r,cents,until,ids,reduced).centDays
   }else if(cents)reduced.set(r.on,(reduced.get(r.on)??0n)+cents)
   collected+=cents
  }
