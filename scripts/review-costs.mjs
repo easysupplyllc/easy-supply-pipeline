@@ -40,6 +40,9 @@ function current(c){
   valid(c.reference)&&Number.isSafeInteger(c.referenceCents)&&c.referenceCents>0&&
   valid(c.deadlineEvidence)&&m.controls.includes(c.deadlineSource)&&m.controls.includes(c.lineSource)
 }
+// Explicit opt-in. Each option must name its own independently reviewed
+// movement basis, including when the supplier covers the whole shipment.
+const mixed='individually reviewed movement terms'
 function check(c,option){
  const {scenario:s,evidence:e,review}=option
  if(!hash(review?.digest)||review.digest!==reviewDigest(c,option)||review.verified!==true||
@@ -100,9 +103,11 @@ function check(c,option){
       .some(h=>!hash(h)||h===e.quoteHash||c.matrix.rows.some(r=>r.sha256===h))))
    return 'verify storage evidence'
  }
- if(Object.hasOwn(c,'handlingTreatment')||Object.hasOwn(plan.cashFlow??{},'handling')){
+ if(Object.hasOwn(c,'handlingTreatment')||Object.hasOwn(plan.cashFlow??{},'handling')||Object.hasOwn(e,'handlingTreatment')){
   const terms=plan.cashFlow?.handling
-  if(!Array.isArray(terms)||terms.length>24||c.handlingTreatment!==handlingBasis(terms)||
+  const basis=c.handlingTreatment===mixed?e.handlingTreatment:c.handlingTreatment
+  if(!Array.isArray(terms)||!terms.length||terms.length>24||basis!==handlingBasis(terms)||
+     Object.hasOwn(e,'handlingTreatment')&&e.handlingTreatment!==basis||
      terms.some(d=>!hash(d?.hash)||d.hash===e.quoteHash||c.matrix.rows.some(r=>r.sha256===d.hash)))
    return 'verify handling evidence'
  }
@@ -116,9 +121,28 @@ function check(c,option){
  if(plan.path==='direct'&&e.partner!=null)return 'verify direct path'
  return null
 }
+// Within a single line review, the same original cannot support different
+// service inclusions, rates, labor or lot bindings. Hold all affected options,
+// regardless of input order. Never serialize the conflicting terms in output.
+function movementProofs(option){
+ const {line,plan,route}=option.scenario
+ const q=line[route],f=plan.cashFlow
+ if(!f?.handling)return []
+ const entries=[[option.evidence.quoteHash,'allocation',q.lots.map(l=>[l.id,l.source.hash,l.order,l.stockOn,l.quote.release])]]
+ for(const lot of q.lots)entries.push([lot.source.hash,'quote',lot])
+ for(const group of ['inventory','disposal','storage','handling'])
+  for(const term of f[group]??[]){
+   entries.push([term.hash,group,term])
+   if(group==='storage'&&term.settlement)entries.push([term.settlement.hash,'calendar',term.settlement])
+  }
+ for(const cap of q.supplierLimits??[])entries.push([cap.hash,'capacity',cap])
+ if(f.facility)entries.push([f.facility.hash,'facility',f.facility])
+ return entries.map(([key,kind,value])=>[key,JSON.stringify(canonical([kind,value]))])
+}
 export function compareReviewed({context,alternatives}){
  if(!Array.isArray(alternatives))throw Error('Expected alternatives')
  const out={reviewRequired:true,exclusive:true,modeled:[],unranked:[]}
+ const evidence=new Map(),conflicts=new Set()
  let ready=false
  try{ready=current(context)}catch{}
  alternatives.forEach((option,index)=>{
@@ -126,10 +150,25 @@ export function compareReviewed({context,alternatives}){
    const status=ready?check(context,option):'refresh issuer matrix'
    if(status){out.unranked.push({index,status});return}
    const result=rank([option.scenario])
+   for(const [key,value] of movementProofs(option)){
+    if(!hash(key))throw Error('Missing evidence')
+    if(!evidence.has(key))evidence.set(key,{value,indices:[]})
+    const proof=evidence.get(key)
+    proof.indices.push(index)
+    if(proof.value!==value)conflicts.add(proof)
+   }
    if(result.modeled.length)out.modeled.push({...result.modeled[0],index})
    else out.unranked.push({index,status:result.unranked[0].status})
   }catch{out.unranked.push({index,status:'verify inputs'})}
  })
+ if(conflicts.size){
+  const held=new Set()
+  for(const proof of conflicts)for(const i of proof.indices)held.add(i)
+  out.modeled=out.modeled.filter(r=>!held.has(r.index))
+  out.unranked=out.unranked.filter(r=>!held.has(r.index))
+  for(const index of held)out.unranked.push({index,status:'resolve movement evidence conflict'})
+  out.unranked.sort((a,b)=>a.index-b.index)
+ }
  out.modeled.sort((a,b)=>b.conservativeCentsPerHour-a.conservativeCentsPerHour||a.index-b.index)
  return out
 }

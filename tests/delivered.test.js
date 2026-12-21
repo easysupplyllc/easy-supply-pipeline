@@ -243,9 +243,17 @@ test('private review binds recomputed issuer, cached originals and each alternat
  write('quotes/'+sha('handling 1'),'other')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write('quotes/'+sha('handling 1'),'handling 1')
+ const separate=structuredClone(multiple)
  prepaid(multiple,0,'shipping')
  capital.handlingTreatment=prepaidContext.handlingTreatment
  assert.equal(localLots().modeled.length,1)
+ const mixed={...mixedContext,matrix}
+ const both={context:mixed,alternatives:[mixedOption(separate,mixed),mixedOption(distinctOffer(multiple,write),mixed)]}
+ const combined=()=>compareLocal(folder,both)
+ assert.equal(combined().modeled.length,2)
+ write('quotes/'+sha('handling 0 alternative'),'substituted')
+ assert.deepEqual(combined().modeled.map(x=>x.index),[0])
+ assert.equal(combined().unranked[0].status,'verify local quote bytes')
  write('quotes/'+sha('original 0'),'substituted')
  assert.equal(localLots().unranked[0].status,'verify local quote bytes')
  write(partner,'changed')
@@ -983,4 +991,69 @@ test('no implicit coverage, cross-lot reuse, conflicting tariffs, missing hours 
  const o=make(),prior=reviewed(o,prepaidContext)
  o.scenario.line.domestic.lots[0].quote.includedMovements.shipping.evidence+=' changed'
  assert.equal(compareOptions([prior],prepaidContext).unranked[0].status,'renew review')
+})
+
+const mixedContext={...movingContext,handlingTreatment:'individually reviewed movement terms'}
+function distinctOffer(o,write=()=>{}){
+ let text=JSON.stringify(o)
+ const hash=s=>createHash('sha256').update(s).digest('hex')
+ for(const name of ['allocation','original 0','capacity 0','inventory 0','pickup','storage 0','calendar A','handling 0']){
+  const replacement=name+' alternative'
+  write('quotes/'+hash(replacement),replacement)
+  text=text.replaceAll(hash(name),hash(replacement))
+ }
+ const result=JSON.parse(text)
+ result.evidence.quoteHash=hash('allocation alternative')
+ return result
+}
+function mixedOption(o,c=mixedContext){
+ o.evidence.handlingTreatment=o.scenario.plan.cashFlow.handling.some(t=>t.shipping.included||t.receiving.included)
+  ?prepaidContext.handlingTreatment:movingContext.handlingTreatment
+ return reviewed(o,c)
+}
+test('one explicit comparison keeps different coverage, labor, ranking, private proofs and approvals separate',()=>{
+ const a=mixedOption(handled()),b=mixedOption(distinctOffer(prepaid(handled(),0,'shipping')))
+ const run=()=>compareOptions([a,b],mixedContext)
+ const result=run()
+ assert.deepEqual(result.modeled.map(x=>x.index),[1,0])
+ const [included,extra]=result.modeled
+ assert.equal(included.handlingTreatment,prepaidContext.handlingTreatment)
+ assert.equal(extra.handlingTreatment,movingContext.handlingTreatment)
+ assert.equal(included.outcomes[1].minutes,extra.outcomes[1].minutes)
+ assert.equal(included.outcomes[1].netCents-extra.outcomes[1].netCents,75)
+ assert.doesNotMatch(JSON.stringify(result),/paragraph|Supplier|quoteHash|original|appendix/)
+ b.evidence.handlingTreatment=movingContext.handlingTreatment
+ assert.equal(run().unranked[0].status,'renew review')
+ for(const value of [undefined,'',movingContext.handlingTreatment,mixedContext.handlingTreatment]){
+  b.evidence.handlingTreatment=value
+  assert.equal(compareOptions([reviewed(b,mixedContext)],mixedContext).modeled.length,0)
+ }
+})
+test('conflicting interpretations of identical bytes hold every affected alternative in either order',()=>{
+ for(const edit of [
+  o=>prepaid(o,0,'receiving'),
+  o=>o.scenario.plan.cashFlow.handling[0].shipping.minutes++,
+  o=>o.scenario.plan.cashFlow.handling[0].shipping.fixedCents++,
+  o=>o.scenario.line.domestic.lots[0].quote.packCents++,
+  o=>o.scenario.plan.cashFlow.handling[0].hash=o.scenario.line.domestic.lots[0].source.hash
+ ]){
+  const a=mixedOption(handled()),o=handled()
+  edit(o)
+  const b=mixedOption(o),c=mixedOption(distinctOffer(handled()))
+  for(const choices of [[a,b,c],[b,a,c]]){
+   const r=compareOptions(choices,mixedContext)
+   assert.deepEqual(r.modeled.map(x=>x.index),[2])
+   assert.deepEqual(r.unranked,[0,1].map(index=>({index,status:'resolve movement evidence conflict'})))
+  }
+ }
+})
+test('identical reviewed terms permit different pursuit efforts without transferring approval',()=>{
+ const a=handled(),b=structuredClone(a)
+ b.scenario.plan.pursuitMinutes+=45
+ const inputs=[a,b].map(o=>mixedOption(o))
+ const result=compareOptions(inputs,mixedContext)
+ assert.deepEqual(result.modeled.map(x=>x.index),[0,1])
+ assert.ok(result.modeled[0].conservativeCentsPerHour>result.modeled[1].conservativeCentsPerHour)
+ inputs[1].review=inputs[0].review
+ assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
