@@ -13,6 +13,7 @@ import {register} from '../src/register.js'
 
 // Official county domains outside .gov must be reviewed individually.
 const countyHosts=new Map([
+ ['www.co.cowlitz.wa.us','53015'],['www.co.jefferson.wa.us','53031'],
  ['www.laurenscoga.org','13175'],['www.sumtercountyga.us','13261'],
  ['www.coffeycountyks.org','20031'],
  ['www.co.ottawa.oh.us','39123'],['qac.org','24035'],['www.fordcounty.net','20057'],

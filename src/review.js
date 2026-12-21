@@ -1,6 +1,6 @@
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
-import {listingIdentity as noticeKey,compatibleBuyer,civicPosting} from '../public/notice-key.js'
+import {listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -33,8 +33,8 @@ export function noticeChanges(before,after){
  function flag(list,row){
   if(list.length>=50)return
   list.push(row.id)
-  const href=civicPosting(row.href)
-  if(href)postings.push([row.id,href.split('=')[1]])
+  const id=postingId(row.href)
+  if(id)postings.push([row.id,id])
  }
  for(const [k,row] of next){
   if(!old.has(k))flag(added,row)

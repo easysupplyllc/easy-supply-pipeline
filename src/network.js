@@ -129,6 +129,13 @@ export async function boardObject(req,store,env){
   const rateKey=b=>b.format==='bonfire'?'pause:bonfirehub.com':hostKey(b)
   const batch=await store.get([...new Set(selected.flatMap(b=>['board:'+b.key,hostKey(b),rateKey(b)]))])
   const due=selected.filter(b=>now-Date.parse(batch.get('board:'+b.key)?.attempted||'2000-01-01')>hour/2)
+  // A short incident used to consume the same two requests every
+  // rotation. Prefer previously deferred pages when eligible again.
+  // Use last attempt, not success, so an outage cannot monopolize a lane.
+  if(due.every(b=>b.format==='gc')){
+   const attempted=b=>Date.parse(batch.get('board:'+b.key)?.attempted)||0
+   due.sort((a,b)=>attempted(a)-attempted(b))
+  }
   // The secondary search index runs serially here and across shards.
   // Count only consecutive, fully timed-out requests in this dispatch.
   // A response (including a parsing failure) breaks the streak.
@@ -209,6 +216,15 @@ export async function dispatchShards(tick,send,core=[],inventory=slots){
   if(!dueAt(b,tick))continue
   if(!pending.has(b.shard))pending.set(b.shard,new Set())
   pending.get(b.shard).add(b.format==='bonfire'?'bonfirehub.com':new URL(b.url).hostname)
+ }
+ // Alternate the leading search shard per full rotation. Both shards
+ // still serialize behind the same coordinator and every existing hold.
+ const index=[...pending].filter(([id,hosts])=>typeof id==='number'&&
+  hosts.size===1&&hosts.has('www.governmentcontracts.us'))
+ if(index.length===2&&Math.floor(tick/8)%2){
+  const [id,hosts]=index[0]
+  pending.delete(id)
+  pending.set(id,hosts)
  }
  const active=new Set(),failures=[]
  async function consume(){

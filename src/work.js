@@ -3,7 +3,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {reviewVersions} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {noticeKey,listingIdentity,civicPosting,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -194,11 +194,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(seen.has(occurrence))continue
    seen.add(occurrence)
    const p=match.conflict?undefined:recordFor(i,records)
-   const posting=civicPosting(i.href)
+   const posting=postingId(i.href)
    const changed=(s.changes||[]).find(x=>{
     if(!x.revised.includes(i.id)&&!x.added.includes(i.id))return false
     // Older change records carry only the code. Retain those alerts conservatively.
-    return !posting||!x.postings||x.postings.some(([code,n])=>code===i.id&&n===posting.split('=')[1])
+    return !posting||!x.postings||x.postings.some(([code,n])=>code===i.id&&n===posting)
    })
    const duplicate=s.key==='gc'&&overlaps.get(i.id)
    const survivor=s.key==='gc'&&resolved.get(i.id)

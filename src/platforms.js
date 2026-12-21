@@ -88,8 +88,14 @@ export function platform(b,body,add,day){
  }else if(b.format==='bonfire'){
   const data=JSON.parse(body),projects=data?.payload?.projects
   if(!data.success||!projects||typeof projects!=='object')invalid()
+  const ids=new Set()
   for(const p of Object.values(projects)){
-   if(!/^\d+$/.test(p.ProjectID)||!p.ProjectName||!/^\d{4}-\d\d-\d\d /.test(p.DateClose))invalid()
+   // Conflicting visibility or dates for one public route must not
+   // erase a prior listing, even if a duplicate would be filtered.
+   if(!p||!['number','string'].includes(typeof p.ProjectID)||
+    !/^[1-9]\d*$/.test(p.ProjectID)||!Number.isSafeInteger(+p.ProjectID)||ids.has(String(p.ProjectID)))invalid()
+   ids.add(String(p.ProjectID))
+   if(!p.ProjectName||!/^\d{4}-\d\d-\d\d /.test(p.DateClose))invalid()
    if(String(p.ProjectVisibilityID)!=='1'||/^(?:planned procurement|request for information|notice of intent|sole source|RFI\b)/i.test(p.ProjectName)||/^(?:RFI|SS)\b/i.test(p.ReferenceID))continue
    const due=new Date(p.DateClose.replace(' ','T')+'Z')
    if(!Number.isFinite(+due))invalid()

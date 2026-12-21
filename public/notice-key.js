@@ -14,11 +14,17 @@ export function noticeKey(id,state,due,label){
 export function civicPosting(url){
  return /^https:\/\/[^/?#]+\/bids\.aspx\?bidID=\d+$/i.test(url)?url:''
 }
+// Bonfire reference numbers can recur across projects. Keep the public
+// project route in the identity, and scope changes to that posting.
+export function postingId(url){
+ if(civicPosting(url))return url.split('=')[1]
+ const id=/^https:\/\/[a-z0-9-]+\.bonfirehub\.com\/opportunities\/([1-9]\d*)$/.exec(url)?.[1]
+ return id?'bf-'+id:''
+}
 export function listingIdentity(i){
  const key=[i.event||i.id,i.buyer]
  if(/ · verify issuer$/.test(i.buyer))key.push(i.href)
- const posting=civicPosting(i.href)
- if(posting)key.push(posting)
+ if(postingId(i.href))key.push(i.href)
  return JSON.stringify(key)
 }
 
@@ -27,7 +33,7 @@ export function compatibleBuyer(item,project){
  const links=project.links?.map(l=>l.url)||[project.url]
  const {buyer,href,due}=item
  // Never attach a neighboring posting to the tracked lot just by number.
- if(civicPosting(href)&&!links.includes(href))return false
+ if(postingId(href)&&!links.includes(href))return false
  if(href&&links.includes(href)&&norm(item.event||item.id)===norm(project.code))return true
  if(!buyer||!project.agency)return true
  const agency=norm(project.agency),name=norm(buyer.replace(/ · (?:JAGGAER|Bonfire|IonWave)$/i,''))

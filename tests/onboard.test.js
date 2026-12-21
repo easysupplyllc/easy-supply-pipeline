@@ -408,3 +408,14 @@ test('Georgia archive-backed feeds accept new open postings, retain prior after 
   }
  }
 })
+test('Washington boards keep undated and closed notices separate and reject exchanged origins',()=>{
+ const [a,b]=['53015','53031'].map(id=>additions.boards.find(b=>b.fips===id))
+ assert.equal(additions.seed[a.key].rows.find(r=>r[4].endsWith('=279'))[3],'')
+ assert.equal(b.archiveProof.date,'2026-12-17')
+ assert.deepEqual(additions.seed[b.key].rows,[])
+ for(const [first,other] of [[a,b],[b,a]]){
+  const bytes=Buffer.from(html.replace('Page County, VA',first.name))
+  assert.throws(()=>onboard([{...first,verifiedCounty:true,bytes,url:other.url}],[],new Map()))
+  assert.throws(()=>parseBoard(first,html.replace('Page County, VA',other.name)))
+ }
+})

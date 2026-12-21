@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {boardObject,combine,slots,dueAt} from '../src/network.js'
+import {dispatchShards,boardObject,combine,slots,dueAt} from '../src/network.js'
 import {holdObject} from '../src/feed-health.js'
 import {auditTick} from '../scripts/cycle-audit.mjs'
 
@@ -32,7 +32,7 @@ function fixture(t){
    await boardObject(new Request('https://boards.internal/'+shard,{method:'POST'}),storage(db),env)
  }
  const snap=()=>combine(boards.map(b=>({...b,...db.get('board:'+b.key)})),now,true)
- return {db,calls,answers,run,snap,holds,advance:()=>{now=start+8*3600000}}
+ return {db,calls,answers,run,snap,holds,storage,env,setCycle:n=>{now=start+n*8*3600000},advance:()=>{now=start+8*3600000}}
 }
 test('slow index incident defers siblings across objects, retains pending records, resumes on rotation',async t=>{
  const {db,calls,answers,run,snap,advance,holds}=fixture(t)
@@ -85,4 +85,21 @@ test('server delay remains authoritative after an isolated timeout',async t=>{
  await run()
  assert.equal(calls.length,2)
  assert.equal(holds.get('pause').retryAt,new Date(start+99000000).toISOString())
+})
+
+test('eligible deferred searches get a turn across both serialized shards during recurring outages',async t=>{
+ const {calls,answers,storage,env,setCycle}=fixture(t)
+ // Separate storage per object. Only the host coordinator is shared.
+ const shards=new Map()
+ for(let cycle=0;cycle<4;cycle++){
+  setCycle(cycle)
+  answers.push('slow','slow')
+  await dispatchShards(Math.floor(Date.now()/3600000),async id=>{
+   if(!shards.has(id))shards.set(id,new Map())
+   await boardObject(new Request('https://boards.internal/'+id,{method:'POST'}),storage(shards.get(id)),env)
+  },[],boards)
+  assert.equal(calls.length,2*(cycle+1))
+ }
+ assert.deepEqual(new Set(calls),new Set(boards.map(b=>b.url)))
+ assert.equal(shards.size,2)
 })

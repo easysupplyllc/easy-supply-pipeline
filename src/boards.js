@@ -76,7 +76,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   if(b.format==='gc'&&rows.has(rowKey))return
   if(log)raw.push(item)
   if(listingKeys)listingKeys.push([code,item.buyer])
-  if(all||groups.length)rows.set(b.format==='civic'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
+  if(all||groups.length)rows.set(b.format==='civic'||b.format==='bonfire'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
  else if(b.format==='nyscr')reporterRows(b,html,add)

@@ -823,6 +823,41 @@
    },
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county53015",
+   "name": "Cowlitz County, WA",
+   "state": "WA",
+   "url": "https://www.co.cowlitz.wa.us/Bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T00:33:13.953Z",
+   "fips": "53015",
+   "sourceHash": "ee79555de39b162022583935d58d539813c5a713f773f21c6613420cb1ac88fa",
+   "slot": 1,
+   "shard": 25,
+   "read": 4,
+   "items": []
+  },
+  {
+   "key": "county53031",
+   "name": "Jefferson County, WA",
+   "state": "WA",
+   "url": "https://www.co.jefferson.wa.us/Bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T00:33:13.917Z",
+   "fips": "53031",
+   "sourceHash": "4698ad4b6bb6ae14788d667327ff9cc6bb3ff9da488dd8b89b3d53daed13fdba",
+   "slot": 2,
+   "shard": 25,
+   "archiveProof": {
+    "id": "112",
+    "date": "2026-12-17",
+    "sha256": "85d5878f56b708c39ad84b336a4f89a723d956c66bb5279951332a75f975af3a"
+   },
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -2274,6 +2309,61 @@
   },
   "county13261": {
    "checked": "2026-12-20T23:32:39.523Z",
+   "rows": [],
+   "omitted": 0
+  },
+  "county53015": {
+   "checked": "2026-12-21T00:33:13.953Z",
+   "rows": [
+    [
+     "county53015-503",
+     "RFQ - Diking Management 2026 CDID No. 3",
+     "Cowlitz County, WA",
+     "2026-12-28",
+     "https://www.co.cowlitz.wa.us/bids.aspx?bidID=503",
+     0,
+     "",
+     "",
+     "4:00 pm"
+    ],
+    [
+     "21-050",
+     "Developmental Disabilities RFQ",
+     "Cowlitz County, WA",
+     "",
+     "https://www.co.cowlitz.wa.us/bids.aspx?bidID=279",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "county53015-500",
+     "2027 Sign Materials",
+     "Cowlitz County, WA",
+     "2027-11-30",
+     "https://www.co.cowlitz.wa.us/bids.aspx?bidID=500",
+     0,
+     "",
+     "",
+     "1:35 pm"
+    ],
+    [
+     "county53015-504",
+     "Ryderwood Raw Water Reservoir",
+     "Cowlitz County, WA",
+     "2027-01-25",
+     "https://www.co.cowlitz.wa.us/bids.aspx?bidID=504",
+     0,
+     "",
+     "",
+     "1:30 pm"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county53031": {
+   "checked": "2026-12-21T00:33:13.917Z",
    "rows": [],
    "omitted": 0
   }

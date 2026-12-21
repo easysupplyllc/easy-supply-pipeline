@@ -68,3 +68,42 @@ test('verified aliases keep their buyer, date and code boundaries',()=>{
  const other={id:'RFP27-10',buyer:'Texas agency C0200',due:'2027-01-05'}
  assert.equal(recordFor(other,[{agency:'Arkansas University',code:'RFP 27-10',due:'2027-01-20'}]),undefined)
 })
+
+test('Bonfire repeated reference keeps project boundaries through removal, return and revision',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const project={ProjectID:'123',ProjectName:'Promotional items',ReferenceID:'ABC-123',ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'}
+ const other={...project,ProjectID:'124'}
+ const load=(prior,at,...projects)=>refresh(board,prior||{read:0,items:[]},at,async()=>new Response(JSON.stringify({success:1,payload:{projects}})))
+ const current=await load(null,now,project,other)
+ const sourceAt=row=>combine([{...board,...row}],Date.parse(row.checked))[0]
+ const [one,two]=current.items
+ assert.equal(current.read,2)
+ assert.equal(sourceAt(current).items.length,2)
+ const first=await build(sourceAt(current))
+ const tracked={...ref,agency:'Metra',links:[{url:one.href}],stage:'Preparing'}
+ assert.equal(recordFor(two,[tracked]),undefined)
+ const decision={choice:'produce',id:tracked.id,revision:tracked.revision,sequence:2}
+ const withVote=row=>plan([sourceAt(row)],{records:[]},[decision],[tracked],now,{})
+ const gone=await load(current,'2026-12-20T18:00:00Z',other)
+ const q=await withVote(gone)
+ assert.equal(q.jobs[0].type,'check source')
+ assert.equal(q.jobs[0].statusChecks[0].href,one.href)
+ const key=(v,row)=>v.jobs.find(j=>j.href===row.href).key
+ assert.equal(key(q,two),key(first,two))
+ const returned=await load(gone,'2026-12-21T02:00:00Z',other,{...project,ProjectName:'Reopened Promotional items'})
+ const check=await withVote(returned)
+ assert.equal(check.jobs[0].statusChecks[0].reason,'verify issuer status')
+ assert.ok(!check.jobs.some(j=>j.type==='prepare'))
+ assert.equal(returned.missing.items.length,0)
+ assert.equal(key(check,two),key(first,two))
+ const revised=await load(returned,'2026-12-21T10:00:00Z',project,{...other,DateClose:'2027-01-04 18:00:00'})
+ const after=await build(sourceAt(revised))
+ assert.notEqual(key(after,two),key(first,two))
+ assert.notEqual(key(after,one),key(first,one))
+ for(const conflict of [{...project,ProjectID:123,ProjectVisibilityID:2},{...project,ReferenceID:'ALT'}, {...project,ProjectID:['999']}]){
+  const failed=await load(current,now,project,conflict)
+  assert.equal(failed.failure,'layout')
+  assert.deepEqual(failed.items,current.items)
+ }
+})
