@@ -1,6 +1,6 @@
 {
-  "version": 129,
-  "asOf": "Dec 20, 2026 · 4:24 pm ET",
+  "version": 130,
+  "asOf": "Dec 20, 2026 · 7:19 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -5643,6 +5643,353 @@
           "size": 367142,
           "sha256": "b66d0aa3161b551b94cb51c3c7b04366d68c8a5fe9ed3f7972e4be5909772397",
           "pages": 3,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-072": {
+      "agency": "Cecil County, Maryland",
+      "code": "IFB B-27-021R",
+      "name": "Public Safety Uniforms and Equipment-Revised",
+      "due": "2027-01-28T12:00:00-05:00",
+      "local": "Jan 28, 2027 · 12:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 2,
+      "strict": false,
+      "uncertain": false,
+      "route": "Electronic response only through Cecil County OpenGov project 328947. Free registration, authorized-user access, event enrollment and the final successful receipt must be confirmed separately.",
+      "detail": "Term contract with 48 evaluation lines across seven uniform and duty-equipment groups. Partial, multiple, item-level and lump-sum awards are permitted; actual quantities are not guaranteed.",
+      "action": "Matching R01 decision brief and neutral supplier RFQ are delivered. Choose Produce or Pass. If Produce, confirm OpenGov response access and release only supported line subsets after supplier evidence and delivered economics clear.",
+      "owner": "",
+      "basis": "Every line uses quantity one for evaluation only; buyer spend, releases and guaranteed value are unknown. The canceled original had four bidders. Galls entered 58 nonzero quantity-one line prices totaling $3,332.95; this is unit-price evidence, not demand or award value.",
+      "check": "Reconcile exact Elbeco and duty-equipment models or fully documented equals; complete size ranges; patch sewing; CCCF embroidery; lawful controlled-item distribution; delivered cost; 30-day release delivery; five-business-day sample response; warranty; insurance; and the subcontracting cap.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2027-01-04",
+      "milestone": "Internal · OpenGov access Jan 4; supplier quote Jan 5 at 5 pm ET; agency questions Jan 13 at 3 pm ET; human model/price/form approval Jan 26; official close Jan 28 at noon ET",
+      "comparison": "Apparel",
+      "links": [
+        {
+          "name": "Official Cecil County OpenGov event",
+          "url": "https://procurement.opengov.com/portal/cecil/projects/328947"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-072/ES-072-Cecil-IFB-B-27-021R-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-072/ES-072-Cecil-IFB-B-27-021R-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official revised IFB",
+          "url": "/files/ES-072/IFB-B-27-021R-Bid-Package-Original-R01.pdf"
+        },
+        {
+          "name": "Official 2027 bid-opening schedule",
+          "url": "/files/ES-072/IFB-B-27-021R-Bid-Opening-Schedule-Original-R01.pdf"
+        },
+        {
+          "name": "Official sample contract",
+          "url": "/files/ES-072/IFB-B-27-021R-Sample-Contract-Original-R01.pdf"
+        },
+        {
+          "name": "Official Maryland tax attachment",
+          "url": "/files/ES-072/IFB-B-27-021R-Maryland-Tax-Original-R01.pdf"
+        },
+        {
+          "name": "Official County holiday attachment",
+          "url": "/files/ES-072/IFB-B-27-021R-County-Holidays-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "1A",
+          "Female Elbeco Midnight Navy Long Sleeve (Z9314LCN) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "2A ",
+          "Female Elbeco Midnight Navy Trousers (E9314) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "3A",
+          "Male Elbeco Midnight Navy Long Sleeve Shirt (Z314N) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "4A",
+          "Male Elbeco Midnight Navy Trouser Tex Troup 2 (E314RN) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "5A",
+          "Male Elbeco Midnight Navy Trouser Some Elastic on the Sides (7002NE) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "1B",
+          "Female Elbeco Midnight Navy Short Sleeve Shirt (Z9814LCN) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "2B",
+          "Male Elbeco Midnight Navy Short Sleeve (Z3314N) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "1C",
+          "Female Elbeco Midnight Navy Reflex Long Sleeve Shirt (4434LC) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "2C",
+          "Female Elbeco Midnight Navy Reflex Short Sleeve Shirt (4454LC) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "3C",
+          "Female Elbeco Midnight Navy Reflex Cargo Pants (E7374R) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "4C",
+          "Male Elbeco Midnight Navy Reflex Long Sleeve Shirt (4424) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "5C",
+          "Male Elbeco Midnight Navy Reflex Short Sleeve Shirt (4444) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "6C",
+          "Male Elbeco Midnight Navy Reflex Cargo Pants (7364) Or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "1D",
+          "Elbeco Midnight Navy Shield Duty Outer Jacket (SH3204) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "2D",
+          "Elbeco Midnight Navy Shield Performance Soft Shell Jacket (SH3504) or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "1E",
+          "Midnight Navy Winter Hat (Embroidered with \"CCCF\")"
+        ],
+        [
+          "2E",
+          "Black 39Thirty Baseball Style Hat (Embroidered with \"CCCF\") or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "3E",
+          "Midnight Navy Clip On Ties"
+        ],
+        [
+          "1F",
+          "Black Stab Resistant Search Gloves"
+        ],
+        [
+          "1G",
+          "Name Tags 5/8-inch X 21/2-inch One Line Engraving"
+        ],
+        [
+          "2G",
+          "Black Sam Duty Belt, Size 30-64 or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "3G",
+          "Tex Lok Belt Attachment or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "4G",
+          "Boston Belt Leather Single or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "5G",
+          "Boston Belt Leather Double or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "6G",
+          "Blackington Large Corporal Bars"
+        ],
+        [
+          "7G",
+          "Cecil County Deputy Sheriff 6 Point Star"
+        ],
+        [
+          "8G",
+          "Brass Collars"
+        ],
+        [
+          "9G",
+          "Narcan Black Nasal Case or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "10G",
+          "Hero's Pride Air Tek MK Pepper Spray Case or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "11G",
+          "First Defense MK9 Pepper Spray or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "12G",
+          "Key Clip Holder"
+        ],
+        [
+          "13G",
+          "CAT Black Tourniquet or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "14G",
+          "Rigid Combat G7 TQ Black Case or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "15G",
+          "Stainless Steel Belt Keeper or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "16G",
+          "Holster Speed Clips up to 2 1/4\""
+        ],
+        [
+          "17G",
+          "Boston Leather Radio Holder for Motorola APX6000 or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "18G",
+          "Surefire V70 Polymer Speed Holster or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "19G",
+          "Streamlight Protac HL-X Flashlight with USB Rechargeable Battery or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "20G",
+          "Air-Tek Flexible Double Glove Pouch or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "21G",
+          "ASP Envoy Rotating Baton Holder or Approved Equal, COMAR 21.04.01.02B"
+        ],
+        [
+          "22G",
+          "Baton"
+        ],
+        [
+          "23G",
+          "Top Closed Handcuff Case"
+        ],
+        [
+          "24G",
+          "Pepper Ball Holders"
+        ],
+        [
+          "25G",
+          "Taser Belt Attachment"
+        ],
+        [
+          "26G",
+          "Taser Holsters"
+        ],
+        [
+          "27G",
+          "Taser Vest Attachment"
+        ],
+        [
+          "28G",
+          "Magazine Cases"
+        ],
+        [
+          "29G",
+          "Duty Weapon Holster Left or Right"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 51 pages across the revised IFB and four current buyer attachments, including visuals, checkboxes, forms and all 48 price rows",
+          "done": true
+        },
+        {
+          "label": "Company · confirm OpenGov registration, authorized user, event enrollment and response-workspace access",
+          "done": false
+        },
+        {
+          "label": "Supplier · return supported exact models or documented equals, full sizes, delivered costs, sewing/embroidery, samples, warranty and deviations",
+          "done": false
+        },
+        {
+          "label": "Company · select only supported line subsets and confirm Maryland/Virginia status and postaward insurance plan",
+          "done": false
+        },
+        {
+          "label": "Company · approve final products, prices and certifications, submit electronically and retain the successful receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No experience/qualifications form, bid bond, pre-bid meeting, site visit or minimum company tenure is required. Supplier models/costs, lawful controlled-item evidence, OpenGov access, company status, insurance plan, human certifications, pricing approval and submission remain release gates.",
+        "terms": "Initial term through June 30, 2027 plus three mutual one-year renewals through June 30, 2030; net 30; 180-day bid validity; first-year fixed prices; later escalation is the lower of CPI-U or 3%; one-year warranty; multiple and partial awards permitted.",
+        "delivery": "FOB destination and inside delivery with all freight included. Every order must arrive within 30 days. Shirt prices include sewing County-supplied patches; hat prices include CCCF embroidery. No non-recyclable polystyrene packaging.",
+        "value": "Guaranteed value is zero. All 48 revised lines use quantity one for evaluation only, and actual releases are not guaranteed. Canceled original public pricing provides unit benchmarks only; annual and total contract value remain unknown.",
+        "volume": "Forty-eight line types across uniforms, outerwear, hats/ties, gloves and equipment; no committed unit count, minimum release or annual allocation. County may vary quantities and add vendors annually.",
+        "evidence": "Official OpenGov project 328947 is open with no posted addenda or public Q&A at the Dec. 20 review. Revised IFB 45 pages plus four attachments totaling 6 pages were textually and visually reviewed. The canceled original project 289765 was canceled Nov. 24 with no award and publicly listed four bidders and line prices."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-072/ES-072-Cecil-IFB-B-27-021R-Decision-R01.pdf",
+          "size": 7751,
+          "sha256": "6ed7d3a59a892112578405f8f15030e9428d8f14469eae28e0862b6b944072fa",
+          "pages": 3,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-072/ES-072-Cecil-IFB-B-27-021R-Factory-RFQ-R01.pdf",
+          "size": 8178,
+          "sha256": "3eac496886fc59c88b8808d8a7c0c0345a0a8656e7c0230e56e1283bccb08f6e",
+          "pages": 4,
+          "revision": "2026-12-20-R01"
+        },
+        {
+          "name": "Official revised IFB",
+          "path": "/files/ES-072/IFB-B-27-021R-Bid-Package-Original-R01.pdf",
+          "size": 730122,
+          "sha256": "23e34985847b3900ad4a0d62c1b63ed6607f611dccb1da55be8eadeb3e184e1a",
+          "pages": 45,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Official 2027 bid-opening schedule",
+          "path": "/files/ES-072/IFB-B-27-021R-Bid-Opening-Schedule-Original-R01.pdf",
+          "size": 168135,
+          "sha256": "abe3f96300ef9956d79620b156816e4c1f43d5535481e90498a71dd7cc293117",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Official sample contract",
+          "path": "/files/ES-072/IFB-B-27-021R-Sample-Contract-Original-R01.pdf",
+          "size": 670762,
+          "sha256": "9a6ec8943188e0ff9f59df2414af00c23e8ef2dfb36e435b34ac81ceb837c5c0",
+          "pages": 3,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Maryland tax attachment",
+          "path": "/files/ES-072/IFB-B-27-021R-Maryland-Tax-Original-R01.pdf",
+          "size": 110671,
+          "sha256": "18d552c9e139d82342ff6ac2627a47987fe03dc2e57e661de31ecd632776717a",
+          "pages": 1,
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Official County holiday attachment",
+          "path": "/files/ES-072/IFB-B-27-021R-County-Holidays-Original-R01.pdf",
+          "size": 113331,
+          "sha256": "1a7a870c2d0173475f5b10663b18b0050e3d2c7d4ec3f9f6375d0a0a97ffae58",
+          "pages": 1,
           "revision": "2026-12-20-R01",
           "sourceCopy": true
         }
