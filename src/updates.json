@@ -1,6 +1,6 @@
 {
-  "version": 168,
-  "asOf": "Dec 21, 2026 · 4:08 pm ET",
+  "version": 169,
+  "asOf": "Dec 21, 2026 · 4:17 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -8764,6 +8764,147 @@
           "path": "/files/ES-090/ES-090-Reviewed-Source-Manifest-R01.json",
           "size": 3838,
           "sha256": "96733d19b37742f0a09df5ba5ccea1c075acebf22ac6bbd8d93549c7e8400d5e",
+          "revision": "2026-12-21-R01"
+        }
+      ]
+    },
+    "ES-091": {
+      "agency": "Luzerne County Division of Corrections, Pennsylvania",
+      "code": "12072026BLCCF4",
+      "name": "Correctional Clothing",
+      "due": "2026-12-29T10:30:00-05:00",
+      "local": "Dec 29, 2026 · 10:30 am ET",
+      "stage": "Do not pursue",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Hard copy only: original plus one copy with the required outer label. Samples for all 12 categories must separately reach County Purchasing by 4:00 pm ET on Dec 29. No outreach, registration, signature, purchase or submission is authorized.",
+      "detail": "Twelve correctional clothing, undergarment and footwear categories over a one-year term, with sizes through 10XL and footwear sizes 3-17. The service model requires at least two deliveries every week, possible additional trips and Saturdays, no order minimum, sally-port unloading and background-checked delivery personnel.",
+      "action": "DO NOT PURSUE under the current public packet. No verified product and sample program clears the category, size, recurring delivery, performance-bond, insurance and shortage-risk burden at the required economics.",
+      "owner": "Dot",
+      "basis": "The official 2025 prior-cycle tab lists total bids of $20,763.00, $54,472.04, $89,469.39 and $90,504.30. Using the lowest as the controlling screen gives a 20%-below sale ceiling of $16,610.40 and a 50%-margin fully delivered landed ceiling of $8,305.20.",
+      "check": "Reopen only with exact production goods and samples for every intended category, official resolution of the quantity/unit conflicts, verified correctional-delivery capacity, written bond and insurance feasibility, and a complete delivered quote that clears line and total pricing controls.",
+      "blocker": "No complete supplier program, exact samples, current-size availability, delivery plan, bond/insurance feasibility or delivered economics meets the $8,305.20 screening landed ceiling. The already-passed question deadline leaves material schedule conflicts unresolved.",
+      "parked": true,
+      "revision": "2026-12-21-R01",
+      "next": "",
+      "milestone": "Final no-go decision · Dec 21, 2026",
+      "comparison": "Official 2025 Luzerne County correctional-clothing bid tab",
+      "links": [
+        {
+          "name": "Official Luzerne County event page",
+          "url": "https://www.luzernecounty.org/bids.aspx?bidID=1120"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-091/ES-091-Luzerne-Clothing-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-091/ES-091-Correctional-Clothing-Neutral-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official complete buyer packet",
+          "url": "/files/ES-091/Luzerne-12072026BLCCF4-Clothing-Official.pdf"
+        },
+        {
+          "name": "Official 2025 bid tab",
+          "url": "/files/ES-091/Luzerne-10062025LCCF4-Clothing-Bid-Tab-Official.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-091/ES-091-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "UNIFORMS",
+          "168 jackets, 1,500 shirts, 1,260 trousers and 744 jumpsuits across three colors"
+        ],
+        [
+          "UNDERGARMENTS",
+          "5,640 men's briefs, 1,980 women's panties, 1,260 sports bras and 750 dozen crew socks"
+        ],
+        [
+          "FOOTWEAR",
+          "1,932 orange canvas step-ins and 1,932 black Velcro leather work boots, sizes 3-17"
+        ],
+        [
+          "CONTROL",
+          "Samples for all 12 categories; at least twice-weekly controlled-facility delivery"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Retrieved, triaged, text-read and visually inspected all 35 pages of the official buyer packet",
+          "done": true
+        },
+        {
+          "label": "Retrieved, triaged, text-read and visually inspected the one-page official 2025 comparable bid tab",
+          "done": true
+        },
+        {
+          "label": "Rechecked the live official listing and reconciled the sole related document and absence of posted amendments",
+          "done": true
+        },
+        {
+          "label": "Applied the 20%-below and 50%-margin controls and recorded the final no-go",
+          "done": true
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": false,
+        "materialBuyerGap": true,
+        "termsReconciled": true,
+        "exclusions": "Final no-go under current evidence. Reopen only after an official correction of the quantity/unit conflicts and verified goods, samples, recurring delivery, bond, insurance and delivered economics.",
+        "terms": "Hard copy original plus one copy; all packet pages; Appendix A-1; cost sheets; questionnaire; two references; government-goods experience summary; notarized non-collusion affidavit; signed certification; full-value performance bond above $10,000; broad checked insurance.",
+        "delivery": "At least two trips weekly, possible additional trips and Saturdays, no minimum order, before 11:00 am, inside a 35-foot sally port, background-checked delivery personnel, shortages cured within five days, no added freight or fuel.",
+        "value": "Guaranteed revenue is $0. The conservative 20%-below screen is $16,610.40 sale and $8,305.20 fully delivered landed against the lowest official 2025 total. No price is approved.",
+        "volume": "Twelve estimated categories. Narrative estimates conflict with the schedules for briefs and both footwear families; quantities may increase or decrease and have no stated minimum.",
+        "evidence": "Official 35-page current packet and one-page 2025 bid tab retrieved from the issuer, triaged, text-read and visually inspected on Dec 21, 2026 ET. Live listing rechecked open with one related document and no posted amendment."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-091/ES-091-Luzerne-Clothing-Decision-R01.pdf",
+          "size": 5914,
+          "sha256": "ff263174535c6e20c6601916004f2b0e055cb2c58c2305f46c19e5649e6ec85c",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-091/ES-091-Correctional-Clothing-Neutral-RFQ-R01.pdf",
+          "size": 4684,
+          "sha256": "da381ba4eed997f93378fafd2efec24cad40d8709a2c56ff6e4d560fdd44ccab",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official complete buyer packet",
+          "path": "/files/ES-091/Luzerne-12072026BLCCF4-Clothing-Official.pdf",
+          "size": 613900,
+          "sha256": "5a7d53451667aba6aca5df7a0f9c3fd809356737c7f98ddb2ea8401b93337cb5",
+          "revision": "2026-12-21-R01",
+          "pages": 35,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official 2025 bid tab",
+          "path": "/files/ES-091/Luzerne-10062025LCCF4-Clothing-Bid-Tab-Official.pdf",
+          "size": 65461,
+          "sha256": "136286f641733726675e0eabc58b08c45aea8299c4af108e6ba25c06e2600192",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-091/ES-091-Reviewed-Source-Manifest-R01.json",
+          "size": 1370,
+          "sha256": "171196a7b3a5aa73658fed4c6d842572f942fd784f3151f53690f430fe2587ae",
           "revision": "2026-12-21-R01"
         }
       ]

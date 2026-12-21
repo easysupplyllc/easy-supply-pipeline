@@ -1,0 +1,45 @@
+{
+  "id": "ES-091",
+  "revision": "2026-12-21-R01",
+  "reviewedAt": "2026-12-21 ET",
+  "officialListing": "https://www.luzernecounty.org/bids.aspx?bidID=1120",
+  "listingVerification": {
+    "status": "Open",
+    "close": "2026-12-29T10:30:00-05:00",
+    "relatedDocuments": [
+      "Clothing Ref 12072026BLCCF4"
+    ],
+    "postedAmendments": [],
+    "verifiedAt": "2026-12-21 ET"
+  },
+  "documents": [
+    {
+      "name": "Official complete buyer packet",
+      "sourceUrl": "https://www.luzernecounty.org/DocumentCenter/View/49584",
+      "file": "Luzerne-12072026BLCCF4-Clothing-Official.pdf",
+      "size": 613900,
+      "sha256": "5a7d53451667aba6aca5df7a0f9c3fd809356737c7f98ddb2ea8401b93337cb5",
+      "pages": 35,
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01"
+    },
+    {
+      "name": "Official 2025 bid tab",
+      "sourceUrl": "https://www.luzernecounty.org/DocumentCenter/View/46174",
+      "file": "Luzerne-10062025LCCF4-Clothing-Bid-Tab-Official.pdf",
+      "size": 65461,
+      "sha256": "136286f641733726675e0eabc58b08c45aea8299c4af108e6ba25c06e2600192",
+      "pages": 1,
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01"
+    }
+  ],
+  "review": {
+    "retrieved": true,
+    "triaged": true,
+    "textReadPages": 36,
+    "visuallyInspectedPages": 36,
+    "amendmentsReconciled": true,
+    "completeOriginalReview": true
+  }
+}
