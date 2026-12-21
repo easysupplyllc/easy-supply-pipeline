@@ -5,6 +5,7 @@ const root='https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=depar
 const offices=new Map([
  ['lapac',{term:1,name:'Louisiana State Procurement',heading:'*** State Procurement ***',code:/^(?:Doc)?\d{10}$/}],
  ['county22033',{term:102,fips:'22033',name:'East Baton Rouge Parish, LA',heading:'Non State - East Baton Rouge City Parish Purchasing',code:/^20008-[A-Z0-9]+(?:-[A-Z0-9]+){0,6}$/}],
+ ['county22103',{term:185,fips:'22103',name:'St. Tammany Parish, LA',heading:'Non State - St. Tammany Parish Government',code:/^923456-\d{2}-\d{1,4}-\d{1,2}$/}],
  ['county22051',{term:9,fips:'22051',name:'Jefferson Parish, LA',heading:'Non State - Jefferson Parish Purchasing Department',code:/^JPP-(?:Bid|SOQ)Event#\d{1,7}$/i}]
 ])
 function office(b){

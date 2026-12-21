@@ -1388,6 +1388,21 @@
    "shard": 2,
    "read": 16,
    "items": []
+  },
+  {
+   "key": "county22103",
+   "name": "St. Tammany Parish, LA",
+   "state": "LA",
+   "fips": "22103",
+   "url": "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=185",
+   "format": "lapac",
+   "limited": true,
+   "checked": "2026-12-21T15:54:49.759Z",
+   "sourceHash": "9f782c8ac8dd91e8b5595cb3b68a01c143a687b36408e4ccc929f904c2f369cd",
+   "slot": 6,
+   "shard": 2,
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -4143,6 +4158,56 @@
      0,
      "",
      "2026-12-16",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county22103": {
+   "checked": "2026-12-21T15:54:49.759Z",
+   "rows": [
+    [
+     "923456-26-10-3",
+     "Opening 2027-01-14 · Addenda 1 · DPW Grass Cutting Services",
+     "St. Tammany Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=185",
+     0,
+     "",
+     "2026-12-02",
+     ""
+    ],
+    [
+     "923456-26-11-3",
+     "Opening 2027-01-14 · Addenda 1 · DPW Landscape Services",
+     "St. Tammany Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=185",
+     0,
+     "",
+     "2026-12-02",
+     ""
+    ],
+    [
+     "923456-26-48-2",
+     "Opening 2027-01-13 · Addenda 2 · Damiano Road & Willie Garrett Road Overlay",
+     "St. Tammany Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=185",
+     0,
+     "",
+     "2026-11-18",
+     ""
+    ],
+    [
+     "923456-26-38-1",
+     "Opening 2027-01-12 · JC Uninterruptible Power Supply (UPS)",
+     "St. Tammany Parish, LA",
+     "",
+     "https://wwwcfprd.doa.louisiana.gov/osp/lapac/dspBid.cfm?search=department&term=185",
+     0,
+     "",
+     "2026-12-10",
      ""
     ]
    ],
