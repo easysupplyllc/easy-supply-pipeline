@@ -1402,7 +1402,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
-import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal} from '../scripts/review-costs.mjs'
+import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -1627,6 +1627,47 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  assert.deepEqual(splitAudit(),both)
  r.expenses[1].id='supplier:A'
  assert.deepEqual(splitAudit(),expenseHold)
+ const actual={at:now,statementDigest:poolDigest(closed),hash:proof('private outside statement'),complete:true,
+  rows:[{id:reserve.id,kind:'hold',outsideSelections:true,originalHash:reserve.hash,hash:proof('hold history'),
+   disposition:'returned',debit:debit('D9','2027-01-30',1000),return:debit('D10','2027-02-01',1000)},
+  {id:cost.id,kind:'expense',outsideSelections:true,originalHash:cost.hash,hash:proof('cancelled expense'),
+   disposition:'cancelled',debit:null,return:null},
+  {id:'NEW',kind:'expense',outsideSelections:true,originalHash:null,hash:proof('new expense'),
+   disposition:'paid',debit:debit('D11','2027-02-28',2600),return:null}]}
+ const withOutside=(report=actual)=>({...receipts(closed),outside:{report,
+  review:{verified:true,at:now,evidence:'private separate review',digest:poolDigest(report)}}})
+ const outsideAudit=(req=withOutside())=>reconcileOutsideLocal(folders,req,bank,now)
+ const all={...both,status:'historical expenses, receipts and outside obligations',outside:{
+  added:1,cancelled:1,changed:1,paidCents:2600,placedCents:1000,returnedCents:1000,
+  heldCents:0,scheduledEndingCents:2601,observedEndingCents:2600}}
+ assert.deepEqual(outsideAudit(),all)
+ assert.deepEqual(cli(['--outside',bank,...folders],withOutside(),now),all)
+ const outstanding=structuredClone(actual)
+ outstanding.rows[0].return=null
+ outstanding.rows[0].disposition='held'
+ assert.deepEqual(outsideAudit(withOutside(outstanding)).outside,{...all.outside,returnedCents:0,heldCents:1000,
+  observedEndingCents:3600})
+ const outsideHold={reviewRequired:true,release:false,status:'verify outside evidence'}
+ for(const mutate of [
+  r=>r[0].return=null,r=>r[1].disposition='paid',r=>r[2].disposition='held',
+  r=>r.shift(),r=>r.push(r[1]),r=>r[0].return.cents--,r=>r[0].return.on='2027-01-29',
+  r=>r[0].return.id='D9',r=>r[0].return.hash=r[0].debit.hash,r=>r[1].originalHash=reserve.hash,
+  r=>r[1].outsideSelections=false,r=>r[1].kind='hold',r=>r[2].id='P1',r=>r[2].debit.id='D3',
+  r=>r[2].debit.hash=closed.releases[0].expenses[0].payments[0].hash,r=>r[2].debit.on='2027-03-01',
+  r=>r[2].originalHash=cost.hash,r=>r[2].debit=null,r=>r[2].return=r[0].return,
+  r=>r[2].hash=opening.hash,r=>r[2].hash=closed.hash,r=>r[2].debit.cleared=false
+ ]){
+  const copy=structuredClone(actual)
+  mutate(copy.rows)
+  assert.deepEqual(outsideAudit(withOutside(copy)),outsideHold)
+ }
+ const staleOutside=withOutside(structuredClone(actual))
+ staleOutside.outside.report.rows[0].return=null
+ assert.deepEqual(outsideAudit(staleOutside),outsideHold)
+ assert.deepEqual(outsideAudit(withOutside({...actual,statementDigest:poolDigest(statement)})),outsideHold)
+ assert.deepEqual(outsideAudit(withOutside({...actual,complete:false})),outsideHold)
+ writeFileSync(join(bank,actual.rows[1].hash),'modified')
+ assert.deepEqual(outsideAudit(),outsideHold)
  writeFileSync(join(bank,closed.releases[0].expenses[0].payments[0].hash),'modified')
  assert.deepEqual(compareExpenses(),expenseHold)
  assert.deepEqual(audit(),expected)

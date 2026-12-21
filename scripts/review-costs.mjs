@@ -744,7 +744,7 @@ function runPool(folders,input,now,cashFolder,capture){
  }catch{return hold}
 }
 
-// Closed-horizon comparisons only. Outside obligations are still modeled.
+// Closed-horizon comparisons only. Outside obligations stay modeled unless separately compared.
 // --expenses requires a complete set of dated charge matches in each reviewed
 // release, including explicit empty arrays for zero spend. Unmatched expenses,
 // refunds and pooled transfers need separate review. Below schedule is neither
@@ -786,10 +786,76 @@ export function reconcileCashLocal(folders,input,folder,now){
 export function reconcileExpensesLocal(folders,input,folder,now){
  return closedCash(folders,input,folder,now,true)
 }
-function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses){
- const hold={reviewRequired:true,release:false,status:expenses?'verify expense and receipt evidence':'verify receipt evidence'}
+// --outside additionally requires a separately reviewed, statement-bound
+// record for every original obligation, including explicit cancellations.
+// Only single cleared expenses and full principal holds are supported.
+// A hold still outstanding at the cutoff cannot be treated as returned.
+function compareOutside(input,statement,pool,proof,ids){
+ if(!exactKeys(input,['report','review']))throw Error()
+ const {report:r,review:v}=input
+ if(!exactKeys(r,['at','statementDigest','complete','hash','rows'])||
+    r.at!==statement.at||r.statementDigest!==poolDigest(statement)||r.complete!==true||
+    !Array.isArray(r.rows)||r.rows.length>64||
+    !exactKeys(v,['verified','at','digest','evidence'])||v.at!==r.at||v.verified!==true||
+    !valid(v.evidence)||v.digest!==poolDigest(r))throw Error()
+ proof(r.hash)
+ const pending=new Map(pool.obligations.map(o=>[o.id,o]))
+ const inPeriod=on=>calendarDay(on)&&on>=pool.at.slice(0,10)&&on<=statement.through
+ let added=0,cancelled=0,changed=0,paid=0n,placed=0n,returned=0n,scheduled=0n
+ for(const row of r.rows){
+  if(!exactKeys(row,['id','originalHash','hash','outsideSelections','kind','disposition','debit','return'])||
+     row.outsideSelections!==true||typeof row.id!=='string'||!/^[A-Z0-9][A-Z0-9-]{0,47}$/.test(row.id))throw Error()
+  const old=pending.get(row.id)
+  if(old){
+   if(row.originalHash!==old.hash||row.kind!==old.kind)throw Error()
+   pending.delete(row.id)
+   if(old.kind==='expense'||old.releaseOn>statement.through)scheduled+=BigInt(old.cents)
+  }else{
+   if(row.originalHash!==null||ids.has(row.id)||!['expense','hold'].includes(row.kind))throw Error()
+   ids.add(row.id)
+   added++
+  }
+  proof(row.hash)
+  if(row.debit===null){
+   if(!old||row.disposition!=='cancelled'||row.return!==null)throw Error()
+   cancelled++
+   continue
+  }
+  const movement=p=>{
+   if(!exactKeys(p,['id','on','cents','hash','cleared'])||p.cleared!==true||!inPeriod(p.on)||
+      !Number.isSafeInteger(p.cents)||p.cents<=0||typeof p.id!=='string'||
+      !/^[A-Z0-9][A-Z0-9-]{0,47}$/.test(p.id)||ids.has(p.id))throw Error()
+   ids.add(p.id)
+   proof(p.hash)
+   return BigInt(p.cents)
+  }
+  const amount=movement(row.debit)
+  if(row.kind==='expense'){
+   if(row.disposition!=='paid'||row.return!==null)throw Error()
+   paid+=amount
+  }else{
+   if(row.disposition!==(row.return===null?'held':'returned'))throw Error()
+   placed+=amount
+   if(row.return!==null){
+    if(movement(row.return)!==amount||row.return.on<row.debit.on)throw Error()
+    returned+=amount
+   }
+  }
+  if(old&&(old.on!==row.debit.on||old.cents!==row.debit.cents||
+      (old.releaseOn&&old.releaseOn<=statement.through?old.releaseOn:null)!==(row.return?.on??null)))changed++
+ }
+ if(pending.size||![paid,placed,returned,scheduled,paid+placed-returned].every(n=>Number.isSafeInteger(Number(n))))throw Error()
+ return {added,cancelled,changed,paidCents:Number(paid),placedCents:Number(placed),
+  returnedCents:Number(returned),heldCents:Number(placed-returned),
+  scheduledEndingCents:Number(scheduled),observedEndingCents:Number(paid+placed-returned)}
+}
+export function reconcileOutsideLocal(folders,input,folder,now){
+ return closedCash(folders,input,folder,now,true,true)
+}
+function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false){
+ const hold={reviewRequired:true,release:false,status:outside?'verify outside evidence':expenses?'verify expense and receipt evidence':'verify receipt evidence'}
  try{
-  if(!exactKeys(input,['original','statement','review']))return hold
+  if(!exactKeys(input,['original','statement','review',...(outside?['outside']:[])]))return hold
   const {original,statement:s,review}=input
   const {pool}=original
   if(!instant(now)||!exactKeys(s,['poolDigest','at','through','currency','complete','hash','releases'])||
@@ -849,6 +915,10 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
     result.status='historical expense and receipt comparison'
     result.expenses=Object.fromEntries(Object.entries(totals).map(([k,v])=>[k,Number(v)]))
    }
+   if(outside){
+    result.outside=compareOutside(input.outside,s,pool,proof,ids)
+    result.status='historical expenses, receipts and outside obligations'
+   }
   })
   return result&&base.status!=='verify concurrent cash'?result:hold
  }catch{return hold}
@@ -858,7 +928,8 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--expenses')console.log(JSON.stringify(reconcileExpensesLocal(process.argv.slice(4),input,process.argv[3])))
+ if(process.argv[2]==='--outside')console.log(JSON.stringify(reconcileOutsideLocal(process.argv.slice(4),input,process.argv[3])))
+ else if(process.argv[2]==='--expenses')console.log(JSON.stringify(reconcileExpensesLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--receipts')console.log(JSON.stringify(reconcileCashLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--reserved')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(4),input,undefined,process.argv[3])))
  else if(process.argv[2]==='--concurrent')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(3),input)))
