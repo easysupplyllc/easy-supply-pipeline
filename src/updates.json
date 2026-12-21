@@ -1,6 +1,6 @@
 {
-  "version": 170,
-  "asOf": "Dec 21, 2026 · 5:10 pm ET",
+  "version": 171,
+  "asOf": "Dec 21, 2026 · 6:20 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -9116,6 +9116,294 @@
           "path": "/files/ES-092/ES-092-Reviewed-Source-Manifest-R01.json",
           "size": 4082,
           "sha256": "eb523c09d3ac9756ba0d5c8062302f3ebfc69b4ba225b9226c61b2ada2134c97",
+          "revision": "2026-12-21-R01"
+        }
+      ]
+    },
+    "ES-093": {
+      "agency": "Pennsylvania Turnpike Commission",
+      "code": "RFQ 6000020997",
+      "name": "Towels Paper C-Fold D2 M",
+      "due": "2026-12-22T14:00:00-05:00",
+      "local": "Dec 22, 2026 · 2:00 pm ET",
+      "stage": "Do not pursue",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Electronic response through the Pennsylvania Turnpike Commission Vendor Portal. The submitting contact must already hold Administrator or Logistics authority. No outreach, account setup, signature, purchase or submission is authorized.",
+      "detail": "One awardable line for 432 cases of Kimberly-Clark 01500 C-fold towels or an approved equal, delivered to Everett, Pennsylvania by January 7, 2027.",
+      "action": "DO NOT PURSUE. The matched prior-award median is $32.00 per case, setting a $25.60 sale ceiling and $12.80 delivered landed-cost ceiling. Public exact-product pricing begins near $59.88 per case.",
+      "owner": "Dot",
+      "basis": "Three exact official prior awards at $34.07, $32.00 and $32.00 per case establish a $32.00 matched median. The required 20%-below sale ceiling is $25.60 per case and the 50%-margin landed ceiling is $12.80 per case.",
+      "check": "Reopen only with documentary evidence of a fully compliant delivered cost at or below $12.80 per case and confirmed existing portal and Vendor Master readiness before a safe internal deadline.",
+      "blocker": "No compliant public source meets the $12.80 delivered landed-cost ceiling. Existing portal authority and Vendor Master status are also unverified, but economics independently close the case.",
+      "parked": true,
+      "revision": "2026-12-21-R01",
+      "next": "",
+      "milestone": "Final no-go decision · Dec 21, 2026",
+      "comparison": "PTC RFQs 6100014625, 6100013777 and 6100011955; exact matched-award median $32.00 per case",
+      "links": [
+        {
+          "name": "Official Pennsylvania Turnpike event",
+          "url": "https://www.ptcvendorportal.com/#/rfx-details/6000020997"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-093/ES-093-PTC-C-Fold-Towels-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-093/ES-093-C-Fold-Towels-Neutral-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official current RFQ",
+          "url": "/files/ES-093/Current-RFQ-Official.pdf"
+        },
+        {
+          "name": "Official current prime specification",
+          "url": "/files/ES-093/Current-Prime-Specification-Official.pdf"
+        },
+        {
+          "name": "Official 2025 comparable bid tab",
+          "url": "/files/ES-093/Comparable-6100014625-Bid-Tabulation-Official.pdf"
+        },
+        {
+          "name": "Official 2025 comparable bid tab 2",
+          "url": "/files/ES-093/Comparable-6100013777-Bid-Tabulation-Official.pdf"
+        },
+        {
+          "name": "Official 2024 comparable bid tab",
+          "url": "/files/ES-093/Comparable-6100011955-Bid-Tabulation-Official.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-093/ES-093-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "SCOPE",
+          "432 cases; white one-ply C-fold; 2,400 sheets per case; prime Kimberly-Clark 01500 or approved equal"
+        ],
+        [
+          "DELIVERY",
+          "FOB destination to one Everett, Pennsylvania location by January 7, 2027"
+        ],
+        [
+          "CEILINGS",
+          "$25.60 sale per case; $12.80 maximum delivered landed cost per case"
+        ],
+        [
+          "CONTROL",
+          "Portal-only response; signature page and acknowledgment required; no bonds"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Retrieved and triaged all five unique current official PDFs",
+          "done": true
+        },
+        {
+          "label": "Text-read and visually inspected all 22 current pages and reconciled the December 17 prime specification",
+          "done": true
+        },
+        {
+          "label": "Retrieved, triaged and visually inspected all 52 pages across three exact official comparable events",
+          "done": true
+        },
+        {
+          "label": "Confirmed award highlights, rejection notes and the $32.00 matched median; applied the economics gate",
+          "done": true
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": false,
+        "materialBuyerGap": false,
+        "termsReconciled": true,
+        "exclusions": "Final no-go under current evidence. Reopen only after a compliant delivered source clears the $12.80 per-case landed ceiling and existing portal readiness is evidenced.",
+        "terms": "Portal RFx response, executed signature page and signed acknowledgment; 60-day firm price; FOB destination; freight and tolls included; no fuel surcharge; Net 30; one-year warranty; no bid, performance or payment bond.",
+        "delivery": "432 cases to Everett, Pennsylvania by January 7, 2027. Early delivery permitted. Packing slip must reference the purchase order.",
+        "value": "Matched official award median $32.00 per case. Required sale ceiling $25.60 and delivered landed ceiling $12.80 per case. Guaranteed revenue is $0 until award and purchase order. No price is approved.",
+        "volume": "One stated 432-case line, 2,400 sheets per case. Award and purchase order remain contingent; the Commission retains rejection and termination rights.",
+        "evidence": "Five unique current official PDFs totaling 22 pages plus 52 pages across three exact official prior events were retrieved, triaged, text-read and visually inspected on Dec 21, 2026 ET. The December 17 prime specification was reconciled; no public Q&A or addendum was shown."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-093/ES-093-PTC-C-Fold-Towels-Decision-R01.pdf",
+          "size": 6184,
+          "sha256": "09f93aa81109ed45b312294f6ac8af3ad9513459574e85d43980dc9acbd0fa44",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-093/ES-093-C-Fold-Towels-Neutral-RFQ-R01.pdf",
+          "size": 3150,
+          "sha256": "1056ad572c1707b03f5f9f9ad9bb65c0282e93a806902b8b9fb784bc1faba4a9",
+          "revision": "2026-12-21-R01",
+          "pages": 1
+        },
+        {
+          "name": "Official current signature page",
+          "path": "/files/ES-093/Current-Bid-Signature-Page-Official.pdf",
+          "size": 146488,
+          "sha256": "b622550b77acf0f0982b6de86685f0f6b94d7d9b44ec4db22d2d12864987acb1",
+          "revision": "2026-12-21-R01",
+          "pages": 2,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official current acknowledgment",
+          "path": "/files/ES-093/Current-Acknowledgment-Bid-Requirements-Official.pdf",
+          "size": 97131,
+          "sha256": "b6540daea82a37b69cb352b667cbebc54d6610fafd284f0e67c157247ee8dd42",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official current bid document",
+          "path": "/files/ES-093/Current-Bid-Document-Official.pdf",
+          "size": 483129,
+          "sha256": "eb9255a3173636bad1b13c77960d43e1446c86c1fd85b42b7ca1f9129bac492c",
+          "revision": "2026-12-21-R01",
+          "pages": 16,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official current prime specification",
+          "path": "/files/ES-093/Current-Prime-Specification-Official.pdf",
+          "size": 214872,
+          "sha256": "306ce454e069ba5daaa568f1a6724cf12fc5a05c07aceddc0dd62b0a15798aca",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official current RFQ",
+          "path": "/files/ES-093/Current-RFQ-Official.pdf",
+          "size": 108787,
+          "sha256": "b125b1ccea409f0f7643be8a4087f1ac2605b751340d36f34bcd130a123c40d9",
+          "revision": "2026-12-21-R01",
+          "pages": 2,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100014625 signature page",
+          "path": "/files/ES-093/Comparable-6100014625-Signature-Official.pdf",
+          "size": 146488,
+          "sha256": "b622550b77acf0f0982b6de86685f0f6b94d7d9b44ec4db22d2d12864987acb1",
+          "revision": "2026-12-21-R01",
+          "pages": 2,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100014625 terms",
+          "path": "/files/ES-093/Comparable-6100014625-Terms-Official.pdf",
+          "size": 352635,
+          "sha256": "045f327db6dae71b362f4f29047f6a02c1aa52521b21b77eb9c63ea834a2d48b",
+          "revision": "2026-12-21-R01",
+          "pages": 14,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100014625 RFQ",
+          "path": "/files/ES-093/Comparable-6100014625-RFQ-Official.pdf",
+          "size": 19188,
+          "sha256": "be2cc104b5b3d2b4fba59385b6bf1d63294d1da3ce2423f56d79819d10290db7",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100014625 bid tabulation",
+          "path": "/files/ES-093/Comparable-6100014625-Bid-Tabulation-Official.pdf",
+          "size": 268401,
+          "sha256": "f1900dd54b610e6fbecb89ce9a4a8e2b0197bb932445257992e0145edbcdaa8b",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100013777 signature page",
+          "path": "/files/ES-093/Comparable-6100013777-Signature-Official.pdf",
+          "size": 146488,
+          "sha256": "b622550b77acf0f0982b6de86685f0f6b94d7d9b44ec4db22d2d12864987acb1",
+          "revision": "2026-12-21-R01",
+          "pages": 2,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100013777 terms",
+          "path": "/files/ES-093/Comparable-6100013777-Terms-Official.pdf",
+          "size": 694870,
+          "sha256": "87dae22724f65bcbba058a16bd7651c8187781602f9072bfc7265f8662706041",
+          "revision": "2026-12-21-R01",
+          "pages": 13,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100013777 RFQ",
+          "path": "/files/ES-093/Comparable-6100013777-RFQ-Official.pdf",
+          "size": 18835,
+          "sha256": "0b121a8cf7da3647d2b2924e9950d4dd6f8dca4cb5d769d33d0fdf9e18d417e2",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100013777 bid tabulation",
+          "path": "/files/ES-093/Comparable-6100013777-Bid-Tabulation-Official.pdf",
+          "size": 267894,
+          "sha256": "56b4e096e722376469cd951ab2ba61e650a38a7b6b6fb74c06021b7bb7cbfcd7",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100011955 signature page",
+          "path": "/files/ES-093/Comparable-6100011955-Signature-Official.pdf",
+          "size": 146488,
+          "sha256": "b622550b77acf0f0982b6de86685f0f6b94d7d9b44ec4db22d2d12864987acb1",
+          "revision": "2026-12-21-R01",
+          "pages": 2,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100011955 terms",
+          "path": "/files/ES-093/Comparable-6100011955-Terms-Official.pdf",
+          "size": 260553,
+          "sha256": "753ee34682703053828fa4c87f8abbb9fdcfc6a8e548829c496e0b1dda511a1a",
+          "revision": "2026-12-21-R01",
+          "pages": 11,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100011955 RFQ",
+          "path": "/files/ES-093/Comparable-6100011955-RFQ-Official.pdf",
+          "size": 46464,
+          "sha256": "c7c58bab792a9c6913902ef702a022f63bed1578c0ae81e9e4ff2581df3a4765",
+          "revision": "2026-12-21-R01",
+          "pages": 3,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official comparable 6100011955 bid tabulation",
+          "path": "/files/ES-093/Comparable-6100011955-Bid-Tabulation-Official.pdf",
+          "size": 74474,
+          "sha256": "353de20d6cea2877f29be733e8a0be7365b7ee9d4fbb6e98c02e3f1e926f1d77",
+          "revision": "2026-12-21-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-093/ES-093-Reviewed-Source-Manifest-R01.json",
+          "size": 7624,
+          "sha256": "8b81e296bcc295842835170211c2537f2e4279d63570fbf98b749aa645742284",
           "revision": "2026-12-21-R01"
         }
       ]

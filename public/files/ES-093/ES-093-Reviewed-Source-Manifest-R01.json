@@ -1,0 +1,199 @@
+{
+  "id": "ES-093",
+  "revision": "2026-12-21-R01",
+  "reviewedAt": "2026-12-21 ET",
+  "buyer": "Pennsylvania Turnpike Commission",
+  "event": "RFQ 6000020997 - Towels Paper C-Fold D2 M",
+  "listingUrl": "https://www.ptcvendorportal.com/#/rfx-details/6000020997",
+  "comparableListingUrls": [
+    "https://www.ptcvendorportal.com/#/rfx-details/6100014625",
+    "https://www.ptcvendorportal.com/#/rfx-details/6100013777",
+    "https://www.ptcvendorportal.com/#/rfx-details/6100011955"
+  ],
+  "sourceCopies": [
+    {
+      "file": "Current-Bid-Signature-Page-Official.pdf",
+      "role": "current required signature page",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "b622550b77acf0f0982b6de86685f0f6b94d7d9b44ec4db22d2d12864987acb1",
+      "bytes": 146488,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6000020997"
+    },
+    {
+      "file": "Current-Acknowledgment-Bid-Requirements-Official.pdf",
+      "role": "current required acknowledgment",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "b6540daea82a37b69cb352b667cbebc54d6610fafd284f0e67c157247ee8dd42",
+      "bytes": 97131,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6000020997"
+    },
+    {
+      "file": "Current-Bid-Document-Official.pdf",
+      "role": "current bid document and terms",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "eb9255a3173636bad1b13c77960d43e1446c86c1fd85b42b7ca1f9129bac492c",
+      "bytes": 483129,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6000020997"
+    },
+    {
+      "file": "Current-Prime-Specification-Official.pdf",
+      "role": "current prime technical data sheet added December 17",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "306ce454e069ba5daaa568f1a6724cf12fc5a05c07aceddc0dd62b0a15798aca",
+      "bytes": 214872,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6000020997"
+    },
+    {
+      "file": "Current-RFQ-Official.pdf",
+      "role": "current official RFQ",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "b125b1ccea409f0f7643be8a4087f1ac2605b751340d36f34bcd130a123c40d9",
+      "bytes": 108787,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6000020997"
+    },
+    {
+      "file": "Comparable-6100014625-Signature-Official.pdf",
+      "role": "prior signature page",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "b622550b77acf0f0982b6de86685f0f6b94d7d9b44ec4db22d2d12864987acb1",
+      "bytes": 146488,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100014625"
+    },
+    {
+      "file": "Comparable-6100014625-Terms-Official.pdf",
+      "role": "prior terms and conditions",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "045f327db6dae71b362f4f29047f6a02c1aa52521b21b77eb9c63ea834a2d48b",
+      "bytes": 352635,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100014625"
+    },
+    {
+      "file": "Comparable-6100014625-RFQ-Official.pdf",
+      "role": "prior comparable RFQ",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "be2cc104b5b3d2b4fba59385b6bf1d63294d1da3ce2423f56d79819d10290db7",
+      "bytes": 19188,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100014625"
+    },
+    {
+      "file": "Comparable-6100014625-Bid-Tabulation-Official.pdf",
+      "role": "prior comparable award tabulation",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "f1900dd54b610e6fbecb89ce9a4a8e2b0197bb932445257992e0145edbcdaa8b",
+      "bytes": 268401,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100014625"
+    },
+    {
+      "file": "Comparable-6100013777-Signature-Official.pdf",
+      "role": "prior signature page",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "b622550b77acf0f0982b6de86685f0f6b94d7d9b44ec4db22d2d12864987acb1",
+      "bytes": 146488,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100013777"
+    },
+    {
+      "file": "Comparable-6100013777-Terms-Official.pdf",
+      "role": "prior terms and conditions",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "87dae22724f65bcbba058a16bd7651c8187781602f9072bfc7265f8662706041",
+      "bytes": 694870,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100013777"
+    },
+    {
+      "file": "Comparable-6100013777-RFQ-Official.pdf",
+      "role": "prior comparable RFQ",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "0b121a8cf7da3647d2b2924e9950d4dd6f8dca4cb5d769d33d0fdf9e18d417e2",
+      "bytes": 18835,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100013777"
+    },
+    {
+      "file": "Comparable-6100013777-Bid-Tabulation-Official.pdf",
+      "role": "prior comparable award tabulation",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "56b4e096e722376469cd951ab2ba61e650a38a7b6b6fb74c06021b7bb7cbfcd7",
+      "bytes": 267894,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100013777"
+    },
+    {
+      "file": "Comparable-6100011955-Signature-Official.pdf",
+      "role": "prior signature page",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "b622550b77acf0f0982b6de86685f0f6b94d7d9b44ec4db22d2d12864987acb1",
+      "bytes": 146488,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100011955"
+    },
+    {
+      "file": "Comparable-6100011955-Terms-Official.pdf",
+      "role": "prior terms and conditions",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "753ee34682703053828fa4c87f8abbb9fdcfc6a8e548829c496e0b1dda511a1a",
+      "bytes": 260553,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100011955"
+    },
+    {
+      "file": "Comparable-6100011955-RFQ-Official.pdf",
+      "role": "prior comparable RFQ",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "c7c58bab792a9c6913902ef702a022f63bed1578c0ae81e9e4ff2581df3a4765",
+      "bytes": 46464,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100011955"
+    },
+    {
+      "file": "Comparable-6100011955-Bid-Tabulation-Official.pdf",
+      "role": "prior comparable award tabulation",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "353de20d6cea2877f29be733e8a0be7365b7ee9d4fbb6e98c02e3f1e926f1d77",
+      "bytes": 74474,
+      "sourceUrl": "https://www.ptcvendorportal.com/#/rfx-details/6100011955"
+    }
+  ],
+  "review": {
+    "currentPdfPages": 22,
+    "priorPdfPages": 52,
+    "totalUniquePages": 74,
+    "triageComplete": true,
+    "visualReviewComplete": true,
+    "amendmentsReconciled": true,
+    "currentAttachmentAdded": "Current-Prime-Specification-Official.pdf - posted December 17, 2026",
+    "decision": "Do not pursue",
+    "viable": false,
+    "publicComparableMedianPerCase": 32.0,
+    "saleCeilingPerCase": 25.6,
+    "landedCostCeilingPerCase": 12.8
+  }
+}
