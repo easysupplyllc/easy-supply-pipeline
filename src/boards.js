@@ -88,10 +88,22 @@ function countedCivic(html,total,selector,scope){
  if(count!==total||count!==(html.match(/class="listItemsRow bid(?: alt)?"/g)||[]).length)throw Error('layout')
  return roles
 }
+// Non-.gov county grids need a local address even on an empty refresh.
+const ncGrids=new Map([
+ ['37191',['Wayne','www.waynegov.com','224 E Walnut Street Goldsboro, NC 27530']],
+ ['37193',['Wilkes','www.wilkescounty.net','298 County Office Dr. Wilkesboro, NC 28697']],
+ ['37165',['Scotland','www.scotlandcounty.org','517 Peden Street Laurinburg, NC 28352']]
+])
 // Some official county templates omit the state. Require an exact origin,
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(ncGrids.has(b.fips)){
+  const [county,host,address]=ncGrids.get(b.fips)
+  return b.state==='NC'&&b.key==='county'+b.fips&&b.countedGrid===true&&
+   b.url==='https://'+host+'/bids.aspx'&&b.name===county+' County, NC'&&
+   title==='bid postings • '+b.name.toLowerCase()+' • civicengage'&&clean(html).includes(address)
+ }
  const scope=cityScopes.get(b.fips)
  if(scope||b.state==='VA'&&b.fips&&b.name.startsWith('City of '))return !!scope&&b.state==='VA'&&
   b.key==='county'+b.fips&&b.name===scope.name&&b.url===scope.url&&b.countedGrid===true&&

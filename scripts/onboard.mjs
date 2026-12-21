@@ -13,6 +13,8 @@ import {register} from '../src/register.js'
 
 // Official county domains outside .gov must be reviewed individually.
 const countyHosts=new Map([
+ ['www.scotlandcounty.org','37165'],
+ ['www.waynegov.com','37191'],['www.wilkescounty.net','37193'],
  ['www.casscounty.com','29037'],
  ['www.ellisco.net','20051'],['www.sewardcountyks.org','20175'],
  ['www.co.sherburne.mn.us','27141'],

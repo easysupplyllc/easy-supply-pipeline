@@ -541,3 +541,33 @@ test('independent Virginia cities exclude closed category cards even when marked
   assert.deepEqual(held.items,previous.items)
  }
 })
+test('NC county grids bind each empty and active refresh to its own office and full open view',async()=>{
+ const {refresh}=await import('../src/network.js')
+ for(const [fips,address] of [
+  ['37191','224 E Walnut Street Goldsboro, NC 27530'],
+  ['37193','298 County Office Dr. Wilkesboro, NC 28697'],
+  ['37165','517 Peden Street Laurinburg, NC 28352']]){
+  const b=additions.boards.find(x=>x.fips===fips)
+  assert.deepEqual(countyFeeds.get(fips),[b.key])
+  assert.equal(b.items.length,0)
+  assert.equal(b.read,fips==='37165'?0:1)
+  const wrap=body=>'<title>Bid Postings • '+b.name+' • CivicEngage</title>'+address+
+   '<select id="CatID"><option value="showStatus" selected>Open Bids</option><option value="25">Supplies</option></select>'+
+   '<input id="showAllBids">'+body+'<form id="frmCategories"><input name="Status" value="open">'+
+   '<input name="CatID" value=""><input name="showAllBids" value=""></form>'
+  const empty=wrap('There are no open bid postings at this time.')
+  const open=wrap('<div class="bidsHeader listHeader"><span>Supplies</span><span>1 Bid</span></div>'+
+   '<div class="listItemsRow bid"><div class="bidTitle"><span><a href="bids.aspx?bidID=734">Paper Towels</a></span></div>'+
+   '<div class="bidStatus"><span id="BidStatus73425">Status:</span><br><span id="BidCloses73425">Closes:</span> Open 1/21/2027 4:00 PM</div></div>')
+  const current=await refresh(b,null,b.checked,async()=>new Response(open))
+  assert.equal(current.items[0].due,'2027-01-21')
+  for(const bad of [empty.replace(address,'Other office'),empty.replace('Open Bids','All Bids'),
+    open.replace('1 Bid','2 Bids'),open.replace(b.name,'Other County, NC')]){
+   const held=await refresh(b,current,'2026-12-22T01:47:00.000Z',async()=>new Response(bad))
+   assert.equal(held.failure,'layout')
+   assert.deepEqual(held.items,current.items)
+  }
+  assert.throws(()=>parseBoard({...b,url:'https://example.gov/bids.aspx'},open))
+  assert.equal(parseBoard(b,empty).read,0)
+ }
+})

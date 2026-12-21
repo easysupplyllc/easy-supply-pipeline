@@ -1121,6 +1121,59 @@
    "shard": 1,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county37191",
+   "name": "Wayne County, NC",
+   "state": "NC",
+   "url": "https://www.waynegov.com/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T09:39:50.986Z",
+   "fips": "37191",
+   "sourceHash": "d6542d71d355e5e64db1058f6d2536bdc9e2241a216c83ab72e183194f70ee2d",
+   "countedGrid": true,
+   "slot": 4,
+   "shard": 1,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county37193",
+   "name": "Wilkes County, NC",
+   "state": "NC",
+   "url": "https://www.wilkescounty.net/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T09:40:18.266Z",
+   "fips": "37193",
+   "sourceHash": "5258ce02518ae3bb0e1eb4df757d237311f762a4269edf992df12566531aa690",
+   "countedGrid": true,
+   "slot": 5,
+   "shard": 0,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "county37165",
+   "name": "Scotland County, NC",
+   "state": "NC",
+   "url": "https://www.scotlandcounty.org/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T09:40:21.831Z",
+   "fips": "37165",
+   "sourceHash": "404ee39808a0470fb862009cb764a4a61aa79c23640f2e26d5906e61386c36fd",
+   "countedGrid": true,
+   "slot": 6,
+   "shard": 25,
+   "archiveProof": {
+    "id": "44",
+    "date": "2026-08-14",
+    "sha256": "51b7b1ffcb60c64d98a91314fb5cae11bab450629c414ffb5935089c8b1a41aa"
+   },
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -3099,6 +3152,45 @@
      "12:00 PM"
     ]
    ],
+   "omitted": 0
+  },
+  "county37191": {
+   "checked": "2026-12-21T09:39:50.986Z",
+   "rows": [
+    [
+     "county37191-203",
+     "EMS Station 12",
+     "Wayne County, NC",
+     "2027-01-15",
+     "https://www.waynegov.com/bids.aspx?bidID=203",
+     0,
+     "",
+     "",
+     "2:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county37193": {
+   "checked": "2026-12-21T09:40:18.266Z",
+   "rows": [
+    [
+     "county37193-56",
+     "Juvenile Crime Prevention Council - Request for Proposals",
+     "Wilkes County, NC",
+     "2027-02-19",
+     "https://www.wilkescounty.net/bids.aspx?bidID=56",
+     0,
+     "",
+     "",
+     "5:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county37165": {
+   "checked": "2026-12-21T09:40:21.831Z",
+   "rows": [],
    "omitted": 0
   }
  }
