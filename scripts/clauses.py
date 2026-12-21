@@ -164,7 +164,7 @@ def check(folder,request,now=None):
                         type(c['nextPage']) is int and c['nextPage']==n+1 and 'scan' in c and
                         (source,n) in scans and (source,n+1) in scans):
                     pair=[(scans[source,i],sizes[source,i]) for i in (n,n+1)]
-                    if scan_evidence.confirmed_continuation(pair,n,excerpt,c['scan']):
+                    if scan_evidence.confirmed_continuation(pair,n,excerpt,c['scan'],reviewed[source]['pages']):
                         reading=normalized(excerpt)
             elif ext=='.pdf' and locator=={'page'} and type(n) is int:
                 if 'scan' in c:

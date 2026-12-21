@@ -119,6 +119,65 @@ class LineTests(unittest.TestCase):
                 self.assertEqual(report,dict(reviewRequired=True,release=False,filled=0,
                                              blockers=['renew review after change']))
 
+    def test_shared_proof_needs_separate_dispositions_across_clauses_and_lines(self):
+        c=self.c
+        decisions=[]
+        by_id={r['id']:r for r in self.records}
+        for request in self.requests:
+            proof=request['capabilities']
+            q=proof['clauses']
+            bindings=[b for b in proof['bindings'] if b['role']=='manufacturer']
+            self.assertEqual(len(bindings),2)
+            for b in bindings:
+                record=by_id[b['record']]
+                b['sha256']=record['sha256']=bindings[0]['sha256']
+                record['conflicts']=[sha256(b'disputed term').hexdigest()]
+                raw=('private decision '+record['id']).encode()
+                h=sha256(raw).hexdigest()
+                (c.store/'evidence'/h).write_bytes(raw)
+                b['adjudication']=dict(event=q['event'],revision=q['revision'],line=q['line'],path=q['path'],
+                    bidder=q['entities']['bidder'],clause=b['clause'],clauseDigest=b['clauseDigest'],role=b['role'],
+                    recordDigest=sha256(json.dumps(record,sort_keys=True).encode()).hexdigest(),
+                    through=b['requiredThrough'],decision='retain for private review',
+                    verified=True,at='2026-12-19T11:00:00Z',reviewer='private reviewer',hash=h)
+                decisions.append(b['adjudication'])
+        def renew():
+            self.path.write_text(json.dumps(self.records))
+            for request in self.requests:
+                checked=capabilities.check(c.folder,c.store,request['capabilities'],c.now)
+                self.assertFalse(checked['blockers'])
+                request['mapping']['evidenceDigest']=checked['digest']
+        renew()
+        report,staged=self.build()
+        self.assertEqual(report['filled'],4)
+        def matches():
+            out=draft_cells.compare_staged(c.folder,c.store,self.requests,report,staged,c.now)
+            self.assertTrue(out['reviewRequired'])
+            self.assertFalse(out['release'])
+            self.assertNotIn('private reviewer',json.dumps(out))
+            return out['matched']
+        self.assertTrue(matches())
+        original=decisions[-1]['hash']
+        decisions[-1]['hash']=decisions[0]['hash']
+        renew()  # Each line alone still passes. The combined batch must fail.
+        for rows in (self.requests,self.requests[::-1]):
+            held,data=self.build(rows)
+            self.assertIsNone(data)
+            self.assertEqual(held,dict(reviewRequired=True,release=False,filled=0,blockers=['refresh private evidence']))
+        decisions[-1]['hash']=original
+        renew()
+        self.assertTrue(matches())
+        target=next(r for r in self.records if r['role']=='manufacturer')
+        replacement=dict(target,id='new',supersedes=target['id'],sha256='c'*64,
+                         authenticatedAt='2026-12-19T12:00:00Z',supersessionEvidence='new')
+        for rows in [self.records+[replacement],self.records+[dict(target,id='alias',requirement='other',revoked=True)]]:
+            self.path.write_text(json.dumps(rows))
+            self.assertFalse(matches())
+        renew()
+        self.assertTrue(matches())
+        (c.store/'evidence'/original).write_bytes(b'changed decision')
+        self.assertFalse(matches())
+
     def test_one_pin_for_entire_review_and_no_partial_disclosure(self):
         receipt,staged=self.build()
         c=self.c

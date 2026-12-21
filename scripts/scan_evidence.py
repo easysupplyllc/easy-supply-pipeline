@@ -544,7 +544,7 @@ def numbered_body(result,size,number):
     return body,(header,panel,counter['total'],counter['rect']),bounds['bodyHash']
 
 
-def continuation(pages,number,excerpt):
+def continuation(pages,number,excerpt,page_count=None):
     """Two consecutive scans, optionally with validated printed headers or footers, one explicit form feed in the quote.
     Require complete paragraphs at the bottom and top of one aligned column.
     Nothing here determines whether two paragraphs form a single requirement.
@@ -559,6 +559,7 @@ def continuation(pages,number,excerpt):
     framed=all(len(result)==3 and isinstance(result[2],dict) and 'marginProof' in result[2]
                for result,_ in pages)
     numbered=len(first[0])==3 and not framed
+    counters=False
     if framed:
         # Both intervening lines must exist. An outer margin is optional
         # only when the raster reaches that physical page edge. Compare
@@ -582,7 +583,29 @@ def continuation(pages,number,excerpt):
                 lines=lines[:-1]
             bodies.append(lines)
         left_body,right_body=bodies
+        # Only the intervening footer and header can establish a pair of
+        # native counters. Every other printed line must remain plain.
+        inner=[first[0][1][-1],second[0][1][0]]
+        if any(line[0][0]=='Page' for line in inner):
+            if type(page_count) is not int or not number<page_count<=1000:
+                raise ValueError('review document length')
+            for i,line in enumerate(inner):
+                text=f'Page {number+i} of {page_count}'
+                if ([w[0] for w in line]!=text.split() or
+                        any(not 85<=w[1]<=100 for w in line) or
+                        any(v[2]<u[4] or max(u[3],v[3])>=min(u[5],v[5])
+                            for u,v in zip(line,line[1:]))):
+                    raise ValueError('review native page number')
+            # Compare ink in the local coordinates of equal printed
+            # strips, allowing the width of the page number to change.
+            boxes=[fitz.Rect(pixel_box(line)) for line in inner]
+            if (height-a.y1!=b.y0 or boxes[0].x0!=boxes[1].x0 or
+                    boxes[0].y0-a.y1!=boxes[1].y0 or boxes[0].height!=boxes[1].height):
+                raise ValueError('review native counter alignment')
+            counters=True
         for marker in markers:
+            if counters and any(marker is line for line in inner):
+                continue
             if any(not w[0].isascii() or not w[0].isalpha() or w[0].lower() in ('page','pg')
                    for w in marker):
                 raise ValueError('review printed sequence')
@@ -606,6 +629,9 @@ def continuation(pages,number,excerpt):
         else:
             _,lines=result
         locator=locate(result,part)
+        if counters:
+            locator.update(printedCounterConfirmed=False,nativeCounterSide='header' if i else 'footer',
+                           nativeCounterTotal=page_count)
         if framed:
             # locate replays the margin ink binding, block order, complete
             # paragraph and qualifiers. Require proximity to the image edge
@@ -649,9 +675,9 @@ def scan_size(page):
     return (region.width,region.height,*(region*fitz.Matrix(zoom,zoom)).irect[2:])
 
 
-def confirmed_continuation(pages,number,excerpt,scan):
+def confirmed_continuation(pages,number,excerpt,scan,page_count=None):
     try:
-        expected=continuation(pages,number,excerpt)
+        expected=continuation(pages,number,excerpt,page_count)
         expected.update(sequenceConfirmed=True,continuationConfirmed=True,qualifiersConfirmed=True)
         if 'marginTransitionConfirmed' in expected:
             expected['marginTransitionConfirmed']=True
@@ -686,7 +712,7 @@ if __name__=='__main__':
                 raise ValueError()
             if sys.argv[3:]==['--continuation'] and n<len(doc):
                 pair=[(read_page(doc[i]),scan_size(doc[i])) for i in (n-1,n)]
-                candidate=continuation(pair,n,excerpt)
+                candidate=continuation(pair,n,excerpt,len(doc))
             elif not sys.argv[3:] and '\f' not in excerpt:
                 candidate=locate(read_page(doc[n-1]),excerpt)
             else:

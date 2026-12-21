@@ -209,6 +209,7 @@ def prepare(folder,store,request,now=None):
             baseline=capabilities.read(store/'records.json')
         lines=[]
         checks=[]
+        dispositions=set()
         seen=set()
         for item in requests:
             reason='refresh private evidence'
@@ -217,6 +218,15 @@ def prepare(folder,store,request,now=None):
                 require(set(item)=={'capabilities','mapping'} and 'skuRevision' in proof)
             review=capabilities.check(folder,store,proof,now)
             require(not review['blockers'])
+            # The per-line capability review checks uniqueness within
+            # that line only. A disposition cannot authorize a second
+            # binding elsewhere in the combined private workbook.
+            if batch:
+                for binding in proof['bindings']:
+                    if 'adjudication' in binding:
+                        decision=binding['adjudication']['hash']
+                        require(decision not in dispositions)
+                        dispositions.add(decision)
             q=proof['clauses']
             m=item['mapping']
             reason='review field mapping'
