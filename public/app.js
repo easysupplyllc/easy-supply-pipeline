@@ -190,7 +190,7 @@ const sizes=['Annual pool','Partial comparison','Prior benchmark','Other']
 const comparators={'Size basis':p=>String(sizes.indexOf(p.comparison||'Other')),'Due date':p=>p.due||'Z','Next step':p=>p.next||p.due||'Z','Agency':p=>p.agency,'Stage':p=>p.stage}
 function results(){
  const f={Blockers:p=>working(p)&&lane(p)==='Blockers',Decide:p=>working(p)&&lane(p)==='Decide',Production:production,Open:working,'Due soon':dueSoon,Archive:closed,All:()=>true}
- const a=eventRows().filter(p=>(f[state.tab]||((x)=>x.stage===state.tab))(p)&&(!state.st||state.st===p.stage)&&[p.agency,p.name,p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,...(p.relatedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
+ const a=eventRows().filter(p=>(f[state.tab]||((x)=>x.stage===state.tab))(p)&&(!state.st||state.st===p.stage)&&[p.agency,p.name,p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,...(p.relatedProjects||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
  const by=comparators[state.sort]
  a.sort((p,q)=>(by?by(p).localeCompare(by(q)):(p.rank||1e5)-(q.rank||1e5))||(p.due||'Z').localeCompare(q.due||'Z'))
  const marked=state.st||!['All','Open','Archive','Submitted'].includes(state.tab)
@@ -232,6 +232,13 @@ function resources(p){
  const links=p.links.map(l=>external(l.url,ic('link-2')+'<div>'+esc(l.name)+'<small>'+esc(new URL(l.url).hostname)+(l.unavailable?' · Earlier link unavailable':'')+'</small></div>')).join('')
  return `<div class="columns"><div>${section('Documents · '+p.files.length,files||'<p>No local documents. Check source links.</p>')}${thumbs?section('Images & exhibits','<div class="pics">'+thumbs+'</div>'):''}</div>${section('Source links · '+p.links.length,links||'<p>No source linked.</p>')}</div>`
 }
+function historyLinks(p){
+ const ids=p.archiveOf?[p.archiveOf]:p.archivedProjects
+ if(!ids?.length)return ''
+ const links=ids.map(id=>'<a href="#'+esc(id)+'">'+esc(id)+'</a>').join(', ')
+ return section(p.archiveOf?'Archived duplicate':'Archived copies',
+  '<p>'+(p.archiveOf?'Historical files only. Open the current record at ':'View historical files at ')+links+'.</p>')
+}
 function project(p){
  const tabs=['Overview','Requirements','Files & links']
  const todo=p.tasks.map(t=>`<div class="task">${ic(t.done?'circle-check':'circle-dashed',17)}<span>${esc(t.label)}</span></div>`).join('')
@@ -245,7 +252,7 @@ function project(p){
  if(state.sub===tabs[2])content=resources(p)
  return `<div class="crumb"><button data-do="back">${ic('arrow-left',15)}${esc(back||'Pipeline')}</button></div>
  <div class="title detail"><div>${badge(p)}<h1>${esc(p.name)}</h1><div class="subtle">${esc(p.agency)} · ${esc(p.code)}</div></div><div class="dateblock"><small>Bid deadline</small>${deadline(p,true)}${local(p)}${p.uncertain?'<small>* Verify deadline</small>':''}</div></div>
- <div class="tabs sub">${tabs.map(t=>`<button class="${state.sub===t?'selected':''}" data-do="sub" data-v="${t}">${t}${t===tabs[2]?'<small>'+p.files.length+'</small>':''}</button>`).join('')}</div>${content}`
+ <div class="tabs sub">${tabs.map(t=>`<button class="${state.sub===t?'selected':''}" data-do="sub" data-v="${t}">${t}${t===tabs[2]?'<small>'+p.files.length+'</small>':''}</button>`).join('')}</div>${historyLinks(p)}${content}`
 }
 function agenda(){
  const entries=[]

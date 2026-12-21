@@ -1,4 +1,4 @@
-import {overlappingEvents} from './event-view.js'
+import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
 import {reviewVersions} from './index-versions.js'
@@ -53,22 +53,6 @@ async function fingerprint(value){
  const bytes=new TextEncoder().encode(JSON.stringify(value))
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
  return [...hash.slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('')
-}
-// An explicit archive marker resolves a repeated index hit only. Require
-// the same detail URL, code, Eastern instant and one remaining live project.
-// Never use this to alias votes, receipts, deliveries or audit records.
-function archivedMirrors(records,live){
- const resolved=new Map()
- for(const [code,rows] of overlappingEvents(records)){
-  const active=rows.filter(r=>live.includes(r))
-  if(active.length!==1||records.filter(r=>r.code===code).length!==rows.length)continue
-  const p=active[0],end=easternCutoff(p.due)
-  if(end===null)continue
-  if(rows.every(r=>r===p||r.parked===true&&r.stage==='Screened out'&&
-     r.milestone==='Archived duplicate · '+p.id&&
-     easternCutoff(r.due)===end))resolved.set(code,p)
- }
- return resolved
 }
 export async function plan(sources,docs,choices,records,now,receipts={}){
  const local=eastern(now),day=local.slice(0,10)

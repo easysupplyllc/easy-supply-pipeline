@@ -45,3 +45,40 @@ test('every linked detail keeps original assets and rejects direct decisions bef
   }
  }
 })
+test('only explicitly resolved issuer duplicates collapse into linked, independent history',()=>{
+ const archived={...second,stage:'Screened out',parked:true,milestone:'Archived duplicate · '+first.id,files:[{path:'history'}]}
+ const view=(...records)=>eventView({records}).records
+ const [copy,root]=view(archived,first)
+ assert.deepEqual(root,{...first,archivedProjects:[second.id]})
+ assert.deepEqual(copy,{...archived,groupedUnder:first.id,archiveOf:first.id})
+ assert.deepEqual(view(first,archived),[root,copy])
+ for(const patch of [{parked:false},{stage:'Research hold'},{links:[]},{milestone:'Archived duplicate · ES-999'},
+  {due:'2027-01-20T13:01'},{due:'2027-01-20T13:00-04:00'}]){
+  const other={...archived,...patch}
+  assert.deepEqual(view(first,other),[first,other])
+ }
+ for(const third of [{...first,id:'ES-942',links:[]},{...first,id:'ES-942'}]){
+  assert.ok(view(first,third,archived).every(p=>!p.archiveOf&&!p.archivedProjects))
+ }
+})
+test('resolved history remains addressable from the index and either detail with original evidence',async()=>{
+ for(const p of index.records.filter(r=>r.archiveOf||r.archivedProjects)){
+  const res=await worker.fetch(new Request('https://unit.example/api/projects/'+p.id),{PUBLIC_READ_ONLY:'true'})
+  const {record}=await res.json()
+  assert.deepEqual(record.files,snapshot.records.find(r=>r.id===p.id).files)
+  assert.deepEqual(record.archivedProjects,p.archivedProjects)
+  assert.equal(record.archiveOf,p.archiveOf)
+  assert.ok(!record.relatedProjects)
+ }
+})
+test('a verified issuer detail cannot earn a second delivery under the PA suffix',()=>{
+ const files=revision=>['decision','rfq'].map(path=>({revision,path,sha256:'test'}))
+ const a={...first,agency:'City of Philadelphia, PA',files:files(first.revision)}
+ const b={...second,files:files(second.revision)}
+ const ledger={'2027-01-10':[a],'2027-01-11':[b]}
+ const count=records=>output('2027-01-11',records,ledger)
+ assert.deepEqual(count([a,b]).ids,[])
+ assert.equal(count([a,b]).pace.firstDeliveries,1)
+ assert.deepEqual(count([{...a,files:[]},b]).ids,[b.id])
+ assert.deepEqual(count([{...a,agency:'Other'},b]).ids,[b.id])
+})

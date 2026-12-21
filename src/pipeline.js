@@ -22,6 +22,6 @@ export const projects=eventView(snapshot)
 export const projectById=new Map(projects.records.map(p=>[p.id,p]))
 function summary(p){
  const {id,agency,code,name,stage,rank,due,local,strict,uncertain,action,owner,basis,detail,next,milestone,comparison,route,blocker,revision,review,parked}=p
- return {relatedProjects:p.relatedProjects,groupedUnder:p.groupedUnder,id,agency,code,name,stage,rank,due,local,strict,uncertain,action,owner,basis,detail,next,milestone,comparison,route,blocker,revision,review,parked,fileCount:p.files.length}
+ return {archiveOf:p.archiveOf,archivedProjects:p.archivedProjects,relatedProjects:p.relatedProjects,groupedUnder:p.groupedUnder,id,agency,code,name,stage,rank,due,local,strict,uncertain,action,owner,basis,detail,next,milestone,comparison,route,blocker,revision,review,parked,fileCount:p.files.length}
 }
 export const index={version,asOf,records:projects.records.map(summary)}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import worker from '../src/worker.js'
-const identity=p=>(p.agency+':'+p.code.split(/ · v| Add\. | v\d+$/i)[0]).toLowerCase().replace(/[^a-z0-9:]/g,'')
+const identity=p=>(p.agency.replace(/^City of Philadelphia, PA$/,'City of Philadelphia')+':'+p.code.split(/ · v| Add\. | v\d+$/i)[0]).toLowerCase().replace(/[^a-z0-9:]/g,'')
 function validLink(s){
  const u=new URL(s)
  assert.equal(u.protocol,'https:')
@@ -18,7 +18,13 @@ test('snapshot is deduplicated, aluminum bids inactive, dollar history not offer
  for(const p of index.records.filter(p=>p.groupedUnder)){
   const root=events.find(q=>q.id===p.groupedUnder)
   assert.equal(identity(root),identity(p))
-  assert.ok(root.relatedProjects.includes(p.id)&&p.relatedProjects.includes(root.id))
+  if(p.archiveOf){
+   assert.equal(p.archiveOf,root.id)
+   assert.ok(root.archivedProjects.includes(p.id)&&p.parked&&!root.parked)
+   assert.equal(p.stage,'Screened out')
+   assert.equal(p.milestone,'Archived duplicate · '+root.id)
+   assert.ok(!root.relatedProjects&&!p.relatedProjects)
+  }else assert.ok(root.relatedProjects.includes(p.id)&&p.relatedProjects.includes(root.id))
  }
  assert.equal(new Set(records.map(p=>p.id)).size,records.length)
  assert.ok(records.every(p=>/^ES-\d{3,}$/.test(p.id)&&p.stage&&p.agency&&p.code&&p.name))

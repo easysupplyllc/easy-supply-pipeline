@@ -1189,6 +1189,21 @@
    "shard": 0,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county08117",
+   "name": "Summit County, CO",
+   "state": "CO",
+   "format": "summit",
+   "url": "https://www.summitcountyco.gov/how_do_i/apply_for/bid_postings.php",
+   "fips": "08117",
+   "limited": true,
+   "checked": "2026-12-21T10:33:12.003Z",
+   "sourceHash": "67691746072b94ca8b0ea95465adc838889cbd81668a31510331fc8ad1efe8d2",
+   "slot": 0,
+   "shard": 2,
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -3228,6 +3243,56 @@
      "Licking County, OH",
      "",
      "https://lickingcounty.gov/bids_n_contracts/rfpDetailView.htm?pageID=363",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county08117": {
+   "checked": "2026-12-21T10:33:12.003Z",
+   "rows": [
+    [
+     "Summit listing 156",
+     "ANIMAL CONTROL REPLACEMENT OF THE HANGING UNIT HEATER",
+     "Summit County, CO",
+     "2026-12-21",
+     "https://www.summitcountyco.gov/bid_detail_T28_R156.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Summit listing 158",
+     "EMERGENCY SERVICES FACILITY CURB STOP WATER VALVE REPLACEMENT",
+     "Summit County, CO",
+     "2026-12-21",
+     "https://www.summitcountyco.gov/bid_detail_T28_R158.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Summit listing 160",
+     "MEDICAL OFFICE BUILDING EAST PARKING LOT ASPHALT MILL AND OVERLAY",
+     "Summit County, CO",
+     "2026-12-21",
+     "https://www.summitcountyco.gov/bid_detail_T28_R160.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Summit listing 161",
+     "FACILITIES MATERIAL RECYCLING FACILITY DUCT CLEANING",
+     "Summit County, CO",
+     "2026-12-21",
+     "https://www.summitcountyco.gov/bid_detail_T28_R161.php",
      0,
      "",
      "",

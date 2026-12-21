@@ -1,3 +1,4 @@
+import {summit} from './summit.js'
 import {licking} from './licking.js'
 import {archuleta} from './archuleta.js'
 import {dallas} from './dallas.js'
@@ -187,6 +188,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(['dodge','scurry'].includes(b.format))countyPosts(b,html,add)
  else if(b.format==='ocean')ocean(b,html,add)
  else if(b.format==='licking')licking(b,html,add)
+ else if(b.format==='summit')summit(b,html,add,at)
  else if(b.format==='archuleta')archuleta(b,html,add,day)
  else if(b.format==='dallas')dallas(b,html,add,day)
  else if(b.format==='camden')camden(b,html,add,day)
@@ -352,7 +354,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   }
   if(!count)throw Error('layout')
  }
- if(!count&&!['salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ if(!count&&!['summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed,pageLinks:pageLinks(html)}:{})}
 }
