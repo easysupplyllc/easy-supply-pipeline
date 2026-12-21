@@ -1,6 +1,6 @@
 {
-  "version": 131,
-  "asOf": "Dec 20, 2026 · 7:23 pm ET",
+  "version": 132,
+  "asOf": "Dec 20, 2026 · 8:27 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -5994,6 +5994,248 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-073": {
+      "agency": "Kansas Department of Agriculture",
+      "code": "EVT0010998",
+      "name": "Decal/Label for Various Compliance Programs",
+      "due": "2027-01-19T15:00:00-05:00",
+      "local": "Jan 19, 2027 · 2:00 pm CT / 3:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 2,
+      "strict": false,
+      "uncertain": false,
+      "route": "Electronic submission to the central Kansas procurement inbox as separate technical and cost files, each below 20 MB; mailed or hand-delivered alternatives must be received by the same deadline. Kansas bidder registration and an official event invitation are mandatory and must be verified separately.",
+      "detail": "As-needed term contract for nine compliance-decal and label lines. Award may be by line or group. Eight lines are technically unambiguous; the fuel-pump label remains held because the RFP and cost workbook conflict on finished size.",
+      "action": "Matching R01 decision brief and neutral factory RFQ are delivered. Choose Produce or Pass. If Produce, confirm Kansas registration and official event invitation, obtain supported factory evidence and samples, and keep the fuel-pump line excluded until written clarification.",
+      "owner": "",
+      "basis": "Guaranteed value is zero. The only stated annual estimate is approximately 500–600 anhydrous-ammonia decals and is not guaranteed. Other roll counts are packaging, not demand. Total annual and contract value and prior prices are unknown.",
+      "check": "Reconcile face stock, adhesive, ink or print system, overlaminate, outdoor service life, variable numbering, Rewind Number 2, roll counts, setup and revision charges, delivered cost, mandatory physical samples, technical proposal, references, tax clearance, forms, invitation and final receipt.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-30",
+      "milestone": "Internal · Kansas registration/invitation and supplier quote Jan 5; sample receipt Jan 12; agency questions Dec 30 EOB CT; official close Jan 19 at 2 pm CT / 3 pm ET",
+      "comparison": "Labels and decals",
+      "links": [
+        {
+          "name": "Official Kansas bid-solicitations page",
+          "url": "https://admin.ks.gov/offices/procurement-contracts/bidding--contracts/bid-solicitations"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-073/ES-073-Kansas-EVT0010998-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-073/ES-073-Kansas-EVT0010998-Factory-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official RFP documents",
+          "url": "/files/ES-073/EVT0010998-RFP-Documents-Original-R01.pdf"
+        },
+        {
+          "name": "Official Event Details",
+          "url": "/files/ES-073/Decal-Label-Event-Details-Original-R01.pdf"
+        },
+        {
+          "name": "Official two-tab cost workbook",
+          "url": "/files/ES-073/EVT0010998-Cost-Sheet-Original-R01.xlsx"
+        },
+        {
+          "name": "Official Attachment A - Dairy Tanker",
+          "url": "/files/ES-073/Attachment-A-Dairy-Tanker-Original-R01.pdf"
+        },
+        {
+          "name": "Official Attachment B - Mobile Food Unit",
+          "url": "/files/ES-073/Attachment-B-Mobile-Food-Unit-Original-R01.pdf"
+        },
+        {
+          "name": "Official Attachment C - Egg Inspection",
+          "url": "/files/ES-073/Attachment-C-Egg-Inspection-Original-R01.pdf"
+        },
+        {
+          "name": "Official Attachment D - Anhydrous Ammonia",
+          "url": "/files/ES-073/Attachment-D-Anhydrous-Ammonia-Original-R01.pdf"
+        },
+        {
+          "name": "Official Attachment E - Weed-Free Forage",
+          "url": "/files/ES-073/Attachment-E-Weed-Free-Forage-Original-R01.pdf"
+        },
+        {
+          "name": "Official Attachment F - Weights and Measures",
+          "url": "/files/ES-073/Attachment-F-Weights-Measures-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "1",
+          "Dairy tanker decal · 4 x 4 inches · 1,000 per roll"
+        ],
+        [
+          "2",
+          "Mobile food unit decal · 2.5 x 2.5 inches · 1,000 per roll"
+        ],
+        [
+          "3",
+          "Egg inspection label · 1.5 x 3 inches · black"
+        ],
+        [
+          "4",
+          "Egg medium label · 1.5 x 3 inches · red"
+        ],
+        [
+          "5",
+          "Egg X-large label · 1.5 x 3 inches · navy"
+        ],
+        [
+          "6",
+          "Anhydrous-ammonia decal · 5.5 x 5.5 inches · estimated 500–600 annually"
+        ],
+        [
+          "7",
+          "Weed-free-forage label · 1.75 x 3.25 inches · 500 per roll · sequential"
+        ],
+        [
+          "8",
+          "Device-identification label · 2.75 x 1.375 inches · sequential"
+        ],
+        [
+          "9",
+          "Fuel-pump label · HOLD pending size clarification"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 51 PDF pages and both workbook tabs across the RFP, Event Details, six artwork attachments and cost workbook",
+          "done": true
+        },
+        {
+          "label": "Company · confirm Kansas bidder registration, official invitation and final submission route",
+          "done": false
+        },
+        {
+          "label": "Supplier · return supported material systems, delivered costs, samples, outdoor evidence, lead time and deviations",
+          "done": false
+        },
+        {
+          "label": "Company · confirm references, tax-clearance path, company facts, forms, certifications and sample authorization",
+          "done": false
+        },
+        {
+          "label": "Company · approve final supported lines and prices, submit and preserve the accepted receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Fuel-pump line excluded until Kansas resolves the RFP p.30 3 x 4 inch specification against the 5.5 x 5.5 inch cost-sheet entry. Registration, official invitation, supplier evidence, samples, references, tax clearance, human forms, signatures, prices and submission remain release gates.",
+        "terms": "Initial term through Dec. 31, 2027 plus up to four one-year renewals; renewal increases capped at 5%; award may be by line or group; no unlisted surcharges; defective or incorrectly numbered goods replaced at contractor cost.",
+        "delivery": "FOB destination, prepaid and allowed. Normal materials, printing, numbering, finishing, packaging and shipping are included. General delivery is 30 calendar days ARO unless a different accepted delivery time is offered.",
+        "value": "Guaranteed value is zero. The only stated annual estimate is 500–600 anhydrous-ammonia decals; total value and prior pricing are unknown.",
+        "volume": "Nine label/decal lines, ordered as needed with no minimum unless item-specific. Roll counts are packaging. Samples require at least three representatives for each materially different construction or finish.",
+        "evidence": "Official event EVT0010998, round 1 version 6: RFP 35 pages, Event Details 9 pages, six artwork attachments totaling 7 pages and both cost-workbook tabs were textually and visually reviewed. Current RFP questions close Dec. 30; bid closes Jan. 19 at 2 pm CT."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-073/ES-073-Kansas-EVT0010998-Decision-R01.pdf",
+          "size": 9066,
+          "sha256": "8acc5ce922c2c8ee8a47681ba1968a5074baa4daf93ea0a293a3f7b8b9c18f26",
+          "revision": "2026-12-20-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-073/ES-073-Kansas-EVT0010998-Factory-RFQ-R01.pdf",
+          "size": 6557,
+          "sha256": "203ebd4568b723bc94d448c3561d3013c6d254c382eae146d7523a63d8137661",
+          "revision": "2026-12-20-R01",
+          "pages": 3
+        },
+        {
+          "name": "Official RFP documents",
+          "path": "/files/ES-073/EVT0010998-RFP-Documents-Original-R01.pdf",
+          "size": 434415,
+          "sha256": "dda44b672586859073eb290c0bbc31da35775813a07660f7f8d64ae4e81071c7",
+          "revision": "2026-12-20-R01",
+          "pages": 35,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Event Details",
+          "path": "/files/ES-073/Decal-Label-Event-Details-Original-R01.pdf",
+          "size": 26786,
+          "sha256": "6022a960af2676333186acf2644ba93ce05f04d35a224a439f8b712b03959576",
+          "revision": "2026-12-20-R01",
+          "pages": 9,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official two-tab cost workbook",
+          "path": "/files/ES-073/EVT0010998-Cost-Sheet-Original-R01.xlsx",
+          "size": 23999,
+          "sha256": "a1250328ad0c01262ac0e88b6d0d6db959ad6935c5c3314ee18527eea3cd1f07",
+          "revision": "2026-12-20-R01",
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Attachment A - Dairy Tanker",
+          "path": "/files/ES-073/Attachment-A-Dairy-Tanker-Original-R01.pdf",
+          "size": 271500,
+          "sha256": "8962ce602716304e40a0c4b5754b349ed15640b490bce8798762c3e037e3ef26",
+          "revision": "2026-12-20-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Attachment B - Mobile Food Unit",
+          "path": "/files/ES-073/Attachment-B-Mobile-Food-Unit-Original-R01.pdf",
+          "size": 105952,
+          "sha256": "098c5d89472105700c56783ddb9bdf6bebf759923ba40e6cc31160b9ace6d2a1",
+          "revision": "2026-12-20-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Attachment C - Egg Inspection",
+          "path": "/files/ES-073/Attachment-C-Egg-Inspection-Original-R01.pdf",
+          "size": 104914,
+          "sha256": "5aaae629e947f4362fa4f3842ef35f0e3b192232ccb9e79c1ff3ab5343f6ccd0",
+          "revision": "2026-12-20-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Attachment D - Anhydrous Ammonia",
+          "path": "/files/ES-073/Attachment-D-Anhydrous-Ammonia-Original-R01.pdf",
+          "size": 126591,
+          "sha256": "aff0616816864bb940c23406b0b440647e95b00bd93e11a9ca9a9c4d86346d61",
+          "revision": "2026-12-20-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Attachment E - Weed-Free Forage",
+          "path": "/files/ES-073/Attachment-E-Weed-Free-Forage-Original-R01.pdf",
+          "size": 141023,
+          "sha256": "29e548251e82f522e6f80aa959ba332eef00897184051f09ac0451b699ef508e",
+          "revision": "2026-12-20-R01",
+          "pages": 1,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Attachment F - Weights and Measures",
+          "path": "/files/ES-073/Attachment-F-Weights-Measures-Original-R01.pdf",
+          "size": 234688,
+          "sha256": "23704bd48ebd3744df2c807ac7e8bde325abe47e630ce3607304f182968b3080",
+          "revision": "2026-12-20-R01",
+          "pages": 2,
+          "sourceCopy": true
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -6093,6 +6335,10 @@
       },
       {
         "id": "ES-072",
+        "revision": "2026-12-20-R01"
+      },
+      {
+        "id": "ES-073",
         "revision": "2026-12-20-R01"
       }
     ]
