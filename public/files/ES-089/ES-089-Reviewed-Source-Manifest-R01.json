@@ -1,0 +1,32 @@
+{
+  "id": "ES-089",
+  "revision": "2026-12-21-R01",
+  "issuer": "County of Erie, New York",
+  "event": "Paper 1st Quarter - Bid 270068-005",
+  "officialListingUrl": "https://www3.erie.gov/purchasing/retrieve-bids",
+  "officialBuyerPacketUrl": "https://www3.erie.gov/purchasing/sites/www3.erie.gov.purchasing/files/bids/2026-12/270068-005-paper-1st-quarter.pdf",
+  "retrievalMethod": "The current official Erie County listing and one complete buyer PDF were retrieved with scripts/retrieve.py. The current official Monmouth County award was retained as price evidence.",
+  "review": "The 28-page Erie buyer packet and 9-page current public award comparable were locally extracted, OCR checked where needed, and visually inspected page by page on December 21, 2026 ET.",
+  "files": [
+    {
+      "filename": "Erie-270068-005-Paper-Official.pdf",
+      "label": "Erie County complete invitation and return forms",
+      "sourceUrl": "https://www3.erie.gov/purchasing/sites/www3.erie.gov.purchasing/files/bids/2026-12/270068-005-paper-1st-quarter.pdf",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "099804e5209835c6edc986fef9077efe4a07b0346d36e9eb8185abe8940a4460",
+      "size": 548110,
+      "reviewedPages": 28
+    },
+    {
+      "filename": "Monmouth-F-21-2027-Sharda-Paper-Award-Official.pdf",
+      "label": "Current public comparable award",
+      "sourceUrl": "https://www.co.monmouth.nj.us/documents/11/F_21_2027_Sharda_Paper_Inc.pdf",
+      "sourceCopy": true,
+      "revision": "2026-12-21-R01",
+      "sha256": "4917f66ba5715aeb119fa1766a844374bfd751bb3f5812adef86c3904a341330",
+      "size": 478001,
+      "reviewedPages": 9
+    }
+  ]
+}

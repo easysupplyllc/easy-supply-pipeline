@@ -1,6 +1,6 @@
 {
-  "version": 164,
-  "asOf": "Dec 21, 2026 · 1:15 pm ET",
+  "version": 165,
+  "asOf": "Dec 21, 2026 · 2:17 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -504,9 +504,13 @@
       "rank": 8
     },
     "ES-024": {
-      "action": "Recover missing Attachment A. Verify bidder track record, partner stock and delivery capability, eligible lines and 95 samples. Written technical questions due five working days before opening.",
+      "action": "ARCHIVED DUPLICATE. Use ES-088 as the authoritative complete record for Wayne-Finger Lakes BOCES WFL 2027-62. Do not work, count or deliver this alias separately.",
       "check": "Live official bidID 358 verified issued with one invitation and five attachments. Addendum 1 was read visually: line 11 removes only the stray number 24025; the controlling line is 24 × 33 inches, 8 micron HD, clear coreless rolls, 16.63 lb/case, 1,000/case. All other terms remain unchanged. The official index still has no separate Attachment A referenced on packet p. 18. Section A pp. 13–14: at least 13/19 lines and 95 labeled nonreturnable samples even on partial A bids. Section B alone is allowed (p. 16); sample applicability unclear. No B minimum; quote list and net within one business day unless otherwise specified. Return p. 23 even if declining B.",
       "links": [
+        {
+          "name": "Authoritative complete record · ES-088",
+          "url": "/#ES-088"
+        },
         {
           "name": "Current event · Addendum 1",
           "url": "https://wflboces.ionwave.net/PublicDetail.aspx?SourceType=1&bidID=358",
@@ -652,13 +656,31 @@
           "|22/10|Linear LD white|30×36|1.10 mil|OPEN|100|500 CTN|"
         ]
       ],
-      "detail": "19 lines under Addendum 1. Attachment A not listed. Page 9 requires bidder history and proof of stock, delivery and account capability within three days of request.",
+      "detail": "Older partial record for the same issuer and event as ES-088. ES-088 contains the complete 60-page review, both addenda, current economics, same-revision Decision/RFQ and verified delivery proof. Historical ES-024 links and notes are preserved.",
       "next": "",
-      "milestone": "",
-      "parked": false,
+      "milestone": "Archived duplicate · Dec 21, 2026",
+      "parked": true,
       "basis": "4,563 cases + 800 CTN. Base value unpriced.",
-      "blocker": "Confirm qualifying comparable bidder experience under p. 9; separate manufacturer evidence from bidder history.",
-      "rank": 9
+      "blocker": "Duplicate of ES-088; excluded from active opportunity and delivery counts.",
+      "rank": 0,
+      "stage": "Archived duplicate",
+      "uncertain": false,
+      "strict": true,
+      "duplicateOf": "ES-088",
+      "revision": "2026-12-21-R01",
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": false,
+        "viable": false,
+        "materialBuyerGap": false,
+        "termsReconciled": true,
+        "exclusions": "Duplicate issuer/event alias. The complete review and all delivery evidence reside in ES-088.",
+        "terms": "See ES-088.",
+        "delivery": "See ES-088.",
+        "value": "Excluded as a duplicate; $0 separately countable value.",
+        "volume": "The same WFL 2027-62 volume is recorded once under ES-088.",
+        "evidence": "Alias reconciled to ES-088 on Dec. 21, 2026 ET."
+      }
     },
     "ES-045": {
       "agency": "Greenville County SC",
@@ -3011,10 +3033,10 @@
       "uncertain": false,
       "route": "Informal email quote to casey.beauston@gwinnettcounty.com per p. 1. Binding upon submission. No portal required.",
       "detail": "12,000 each of sheets, pillows and masks estimated. Actual orders and allocation unknown.",
-      "action": "Questions close Dec 21 at 3 pm ET. Review the decision brief and existing RFQ; verify comparable completed projects and available stock for sheets, pillows and masks.",
+      "action": "Official listing rechecked Dec. 21 at 2:17 pm ET before the 3:00 pm question cutoff. No addendum or material ambiguity requiring buyer outreach was identified; no question was sent. Continue exact-stock, comparable-work and delivered-cost checks before the Jan. 7 close.",
       "owner": "",
       "basis": "BL147-23 awarded $100,000 across two suppliers in 2023. Current test uses retail for line 1 and normalized prior low unit prices for 3 and 4.",
-      "check": "Check comparable completed work within five years on p. 7, Georgia certificate, affidavits, county eligibility and deviations. Conditional Georgia product preference above $100,000.",
+      "check": "Dec. 21 2:17 pm ET official recheck: PA002-27 remains listed for Jan. 7 at 3:00 pm ET and no addendum is shown. Invitation hash remains unchanged. No question was sent. Before any Produce decision verify comparable completed work, Georgia certificate, affidavits, county eligibility, stock, samples, freight and every deviation.",
       "links": [
         {
           "name": "Current county listing",
@@ -3069,8 +3091,8 @@
           "done": true
         },
         {
-          "label": "Questions due Dec 21 at 3 pm ET",
-          "done": false
+          "label": "Question cutoff checked Dec. 21 at 2:17 pm ET; no addendum and no buyer question warranted or sent",
+          "done": true
         },
         {
           "label": "Dylan · five-day samples and costs by Dec 28",
@@ -3081,8 +3103,8 @@
           "done": false
         }
       ],
-      "next": "2026-12-21",
-      "milestone": "Questions due Dec 21 at 3 pm ET",
+      "next": "2027-01-04",
+      "milestone": "Official quote due Jan 7, 2027 · 3:00 pm ET",
       "comparison": "Other",
       "blocker": null,
       "parked": false,
@@ -8438,6 +8460,143 @@
           "path": "/files/ES-088/ES-088-Reviewed-Source-Manifest-R01.json",
           "size": 3810,
           "sha256": "01c9ad62a8545eccbace84e2028ac3a6eb7619849ea43f22e0cd89de166adfa5",
+          "revision": "2026-12-21-R01"
+        }
+      ]
+    },
+    "ES-089": {
+      "agency": "County of Erie, New York",
+      "code": "270068-005",
+      "name": "Paper 1st Quarter",
+      "due": "2026-12-29T14:30:00-05:00",
+      "local": "Dec 29, 2026 · 2:30 pm ET",
+      "stage": "Do not pursue",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Sealed physical bid to Erie County Division of Purchase, 95 Franklin Street Room 1254, Buffalo NY 14202. Fax and email bids are unacceptable. No delivery, signature or submission is authorized.",
+      "detail": "Eight institutional bond-paper lines totaling 25.904 million estimated sheets, approximately 5,328.45 carton equivalents. Quantities are estimates only and guarantee no purchase, revenue or allocation. The dominant 8.5 x 11 white line is 4,498 estimated cartons.",
+      "action": "DO NOT PURSUE under the current pricing policy. Current public 2027 delivered contract pricing makes the dominant line fail the required 20%-below comparable sale rule and 50% gross-margin rule before freight and one-carton inside delivery. Reopen only on an independently received, verified mill-direct delivered quote at or below the landed ceilings.",
+      "owner": "Dot",
+      "basis": "Current Monmouth County 2027 awarded pricing is $32.40 per 5,000-sheet carton for virgin 20-pound 8.5 x 11 white paper and $33.40 for 30% recycled. The 20%-below sale ceilings are $25.92 and $26.72; the 50% gross-margin fully delivered landed ceilings are $12.96 and $13.36. For 4,498 estimated cartons, this is $116,588.16 sale / $58,294.08 landed for virgin or $120,186.56 / $60,093.28 for recycled.",
+      "check": "Final no-go for current evidence. If a qualifying mill-direct quote arrives independently, verify all eight line specifications, mill brand, post-consumer content, forestry certification, case packs, one-carton releases, multi-destination inside delivery, Social Services sub-basement handling, freight, samples, forms, utilization or waiver, notarization and the live official listing before a new revision.",
+      "blocker": "Commercial pricing fails the required sale and landed-cost ceilings before freight, inside delivery and small releases. No compliant profit path is evidenced.",
+      "parked": true,
+      "revision": "2026-12-21-R01",
+      "next": "",
+      "milestone": "Final no-go decision · Dec 21, 2026",
+      "comparison": "Current delivered public paper award; exact dominant stock size, weight and brightness",
+      "links": [
+        {
+          "name": "Official Erie County bid listing",
+          "url": "https://www3.erie.gov/purchasing/retrieve-bids"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-089/ES-089-Erie-County-Paper-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral mill-direct RFQ",
+          "url": "/files/ES-089/ES-089-Mill-Direct-Paper-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official buyer packet",
+          "url": "/files/ES-089/Erie-270068-005-Paper-Official.pdf"
+        },
+        {
+          "name": "Official current comparable award",
+          "url": "/files/ES-089/Monmouth-F-21-2027-Sharda-Paper-Award-Official.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-089/ES-089-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "WHITE-LETTER",
+          "22,490 thousand sheets; 20-pound 8.5 x 11 white; 5,000 sheets/carton; 4,498 estimated cartons"
+        ],
+        [
+          "WHITE-OTHER",
+          "987 thousand sheets across 8.5 x 14 and 11 x 17 white stock"
+        ],
+        [
+          "STANDARD-COLOR",
+          "2,425 thousand sheets across three 20-pound standard-color sizes"
+        ],
+        [
+          "24-LB-COLOR",
+          "Two nominal one-thousand-sheet color lines; verify buyer pack normalization"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Retrieved, triaged, text-read and visually inspected the complete 28-page official Erie packet",
+          "done": true
+        },
+        {
+          "label": "OCR checked and visually inspected the current nine-page public comparable award",
+          "done": true
+        },
+        {
+          "label": "Applied 20%-below and 50%-margin tests to guaranteed and estimated volume; final no-go recorded",
+          "done": true
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": false,
+        "materialBuyerGap": false,
+        "termsReconciled": true,
+        "exclusions": "Final no-go under current pricing. Reopen only with a verified mill-direct delivered quote that clears the landed ceiling and all delivery controls.",
+        "terms": "Award may be all, part or a combination of lines. Prices may be firm for one, two or three months. Return package includes non-collusion, Equal Pay, utilization or waiver, debarment, drug-free workplace and lobbying certifications. MBE/WBE/SDVOB goals are 10%, 2% and 6% for contracts over $20,000.",
+        "delivery": "FOB destination and inside delivery to separate County departments; one-carton minimum; 10 days after order; no separate freight. Social Services releases require pallet and shrink-wrap limits, 48-hour notice, restricted morning delivery and dock-to-sub-basement movement.",
+        "value": "Guaranteed revenue is $0. Dominant-line sale ceilings are $116,588.16 virgin or $120,186.56 recycled; corresponding fully delivered landed ceilings are $58,294.08 or $60,093.28. Current pricing does not support those ceilings.",
+        "volume": "25.904 million estimated sheets across eight lines, approximately 5,328.45 carton equivalents; quantities are estimates and may increase or decrease.",
+        "evidence": "Official Erie packet 28 pages and current Monmouth comparable award nine pages; 37/37 pages locally retrieved, OCR checked where needed and visually inspected on Dec. 21, 2026 ET. Exact source bytes, revision and SHA-256 values are preserved."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-089/ES-089-Erie-County-Paper-Decision-R01.pdf",
+          "size": 7493,
+          "sha256": "9ae4f7652cb7ce80f47484a4a5ab4d0961ada773dce5914b416412d3dc99525b",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral mill-direct RFQ",
+          "path": "/files/ES-089/ES-089-Mill-Direct-Paper-RFQ-R01.pdf",
+          "size": 3977,
+          "sha256": "7d68126e8e218f33e5c8c42640b22d4bbf085358d3c88b76f1bef5ac8f720f6d",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official Erie County invitation and return forms",
+          "path": "/files/ES-089/Erie-270068-005-Paper-Official.pdf",
+          "size": 548110,
+          "sha256": "099804e5209835c6edc986fef9077efe4a07b0346d36e9eb8185abe8940a4460",
+          "revision": "2026-12-21-R01",
+          "pages": 28,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official current Monmouth County comparable award",
+          "path": "/files/ES-089/Monmouth-F-21-2027-Sharda-Paper-Award-Official.pdf",
+          "size": 478001,
+          "sha256": "4917f66ba5715aeb119fa1766a844374bfd751bb3f5812adef86c3904a341330",
+          "revision": "2026-12-21-R01",
+          "pages": 9,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-089/ES-089-Reviewed-Source-Manifest-R01.json",
+          "size": 1678,
+          "sha256": "8993df35c3dfebeb26bbf81d4ae052aa75df2bf66940818f479008c8d89aadb1",
           "revision": "2026-12-21-R01"
         }
       ]
