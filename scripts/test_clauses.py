@@ -716,6 +716,54 @@ class Clauses(unittest.TestCase):
             with self.assertRaises(ValueError):
                 se.locate(result,paragraphs[indices[0]]+' '+paragraphs[indices[1]])
 
+    def test_mixed_columns_require_complete_pixels_and_matching_printed_margin(self):
+        import scan_evidence as se
+        paragraphs=['Each bidder must submit\na complete product sample\nfor evaluation and testing\nbefore the stated deadline.',
+                    'The sample must include\na printed list of materials\nand handling instructions.',
+                    'The supplier must deliver\nall goods to the warehouse\non the required date\nunless waived in writing.']
+        with fitz.open() as tmp:
+            p=tmp.new_page(width=680,height=420)
+            for i,text in enumerate(paragraphs):
+                p.insert_text((30+355*(i//2),70+9*(i//2)+130*(i%2)),text,fontsize=17)
+            image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        for header in (True,False):
+            with fitz.open() as doc:
+                p=doc.new_page(width=680,height=480)
+                region=fitz.Rect(0,60,680,480) if header else fitz.Rect(0,0,680,420)
+                p.insert_image(region,stream=image)
+                stream,=p.get_contents()
+                p.insert_text((30,36) if header else (250,456),'General Conditions',fontsize=16)
+                result=se.read_page(p)
+                digest,lines,bounds=result
+                for i,text in enumerate(paragraphs):
+                    scan=se.locate(result,text)
+                    self.assertEqual(scan['marginSide'],'header' if header else 'footer')
+                    self.assertEqual((scan['column'],scan['columnParagraph']),(1+i//2,1+i%2))
+                    self.assertNotIn('Conditions',json.dumps(scan))
+                    review={k:True if k.endswith('Confirmed') else v for k,v in scan.items()}
+                    self.assertTrue(se.confirmed(result,text,review))
+                    for key in ('marginConfirmed','adjacentTextConfirmed','singleLanguageConfirmed',
+                                'columnOrderConfirmed','shortColumnConfirmed','qualifiersConfirmed'):
+                        self.assertFalse(se.confirmed(result,text,dict(review,**{key:False})))
+                    self.assertFalse(se.confirmed((digest,lines,dict(bounds,marginBox=[])),text,review))
+                    self.assertFalse(se.confirmed((digest,lines[1:],bounds),text,review))
+                with self.assertRaises(ValueError):
+                    se.locate(result,'General Conditions')
+                marker=0 if header else -1
+                pix=p.get_pixmap(matrix=fitz.Matrix(3,3))
+                for changed in (lines[:marker] if marker else lines[1:],deepcopy(lines)):
+                    if len(changed)==len(lines):
+                        word=changed[marker][0]
+                        changed[marker][0]=('Special',*word[1:])
+                    with self.assertRaises(ValueError):
+                        se.margin_columns(p,pix,3,region,changed,digest)
+                # Clip only the lower paragraph. Placement stays unchanged.
+                doc.update_stream(stream,b'q 0 265 680 215 re W n '+doc.xref_stream(stream)+b' Q')
+                self.assertEqual(fitz.Rect(p.get_image_info()[0]['bbox']),region)
+                clipped=p.get_pixmap(matrix=fitz.Matrix(3,3))
+                with self.assertRaisesRegex(ValueError,'scan extent'):
+                    se.margin_columns(p,clipped,3,region,lines,digest)
+
     def test_merged_columns_never_become_a_single_line_citation(self):
         import scan_evidence as se
         line=[('Require',96,10,20,120,45,(1,1,1,1,1)),('exceptions',95,360,20,490,45,(1,1,1,1,2))]

@@ -15,7 +15,8 @@ setting paragraphBoundariesConfirmed. With three blocks verify the shorter
 column actually ends and the lower space is blank before setting
 shortColumnConfirmed. Confirm singleLanguageConfirmed only for single-language
 prose after excluding parallel translations. On mixed pages, review the entire separate header/footer before setting
-adjacentTextConfirmed. For stacked scans confirm all panels, order and
+adjacentTextConfirmed. For mixed columns also verify the full printed line,
+its scope and all image edges before setting marginConfirmed. For stacked scans confirm all panels, order and
 neighboring qualifiers with allPanelsConfirmed. Independently check printed
 pagination against the original and page count before setting printedCounterConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
 """
@@ -164,7 +165,11 @@ def read_page(page):
     if len(bounds)>1:
         return digest,list(lines.values()),dict(panels=bounds,mixed=mixed)
     if mixed:
-        return digest,list(lines.values()),bounds[0]
+        rows=list(lines.values())
+        boxes=list(map(pixel_box,rows))
+        if any(a[3]>b[1] for a,b in zip(boxes,boxes[1:])):
+            return digest,rows,margin_columns(page,pix,zoom,regions[0],rows,digest)
+        return digest,rows,bounds[0]
     # Preserve the original single-image locator shape. Require complete
     # coverage here, otherwise explicitly check the citation coordinates.
     if regions[0]!=page.rect:
@@ -177,6 +182,47 @@ def read_page(page):
             # accept clean full-page images with no unexplained ink.
             return digest,rows,dict(inkProof=ink_proof(pix,rows,digest))
     return digest,rows
+
+
+def margin_columns(page,pix,zoom,region,rows,digest):
+    """One complete native line above or below one unscaled RGB raster.
+    Require all the source pixels, including any OCR-omitted third block.
+    A placement bbox alone does not rule out clipping in a PDF stream.
+    """
+    def require(ok):
+        if not ok:
+            raise ValueError('review printed margin and scan extent')
+    require(page.rect==page.mediabox and region.width==page.rect.width and
+            region.height>=.8*page.rect.height and (region.y0==0 or region.y1==page.rect.height))
+    header=region.y0>0
+    box=region*fitz.Matrix(zoom,zoom)
+    require(box==fitz.Rect(box.irect) and box.x0==0 and box.x1==pix.width)
+    image,=page.get_images()
+    ref,mask,width,height,bits=image[:5]
+    require(ref>0 and not mask and bits==8 and (width,height)==(box.width,box.height))
+    source=fitz.Pixmap(page.parent,ref)
+    require(source.n==3 and not source.alpha and source.stride==pix.stride and
+            source.samples_mv==pix.samples_mv[int(box.y0)*pix.stride:int(box.y1)*pix.stride])
+    trace,=page.get_texttrace()
+    text=''.join(chr(c[0]) for c in trace['chars'])
+    require(trace['dir']==(1,0) and text.isascii() and text.isprintable() and
+            4<=len(text)<=120 and text==page.get_text().strip()==' '.join(text.split()))
+    marker=rows[0] if header else rows[-1]
+    body=rows[1:] if header else rows[:-1]
+    block=1 if header else body[-1][0][6][1]+1
+    require([w[0] for w in marker]==text.split() and
+            all(w[6]==(1,block,1,1,i) and w[1]>=85 for i,w in enumerate(marker,1)) and
+            transcript(rows,text)[0]==marker)
+    extent=fitz.Rect(trace['bbox'])*fitz.Matrix(zoom,zoom)
+    outer=fitz.Rect(pixel_box(marker))
+    require((extent+(-3,-3,3,3)).contains(outer) and
+            (outer.y1+4*zoom<=box.y0 if header else outer.y0>=box.y1+4*zoom))
+    # Keep a blank border on every side. No word or glyph cut at an edge.
+    inset=box+(6,6,-6,-6)
+    require(all(inset.contains(fitz.Rect(pixel_box(line))) for line in body) and
+            ink_proof(pix,rows,digest))
+    meta=dict(imageBox=list(box),marginBox=list(outer),marginSide='header' if header else 'footer')
+    return dict(meta,marginProof=ink_binding([rows,meta],digest))
 
 
 def ink_proof(pix,rows,digest):
@@ -258,7 +304,7 @@ def transcript(lines,value):
                       wrappedTextConfirmed=False,qualifiersConfirmed=False)
 
 
-def column_context(lines,words,regions,ink=False):
+def column_context(lines,words,regions,ink=False,offset=0):
     """Two separate, top-aligned prose blocks only. Never split a TSV line,
     join columns, or infer an exception from an adjacent passage.
     """
@@ -274,7 +320,7 @@ def column_context(lines,words,regions,ink=False):
     unit=max(b-y for x,y,r,b in boxes)
     bounds=[]
     passages=[]
-    block=0
+    block=offset
     for group in columns:
         parts=[]
         for line in group:
@@ -317,7 +363,7 @@ def column_context(lines,words,regions,ink=False):
     for a,b in zip(*passages):
         if not unit/3<=abs(a[1]-b[1])<=unit or min(a[3],b[3])-max(a[1],b[1])<unit:
             raise ValueError('review gutter or table')
-    index=words[0][6][1]-1
+    index=words[0][6][1]-1-offset
     column=int(index>=len(passages[0]))
     paragraph=index-column*len(passages[0])
     extra={}
@@ -343,7 +389,24 @@ def locate(result,excerpt):
             raise ValueError('review unmatched scan ink')
         regions=[]
         ink=True
-    extra.update(column_context(lines,words,regions,ink))
+    if len(regions)==1 and isinstance(regions[0],dict) and 'marginProof' in regions[0]:
+        meta=dict(regions[0])
+        proof=meta.pop('marginProof')
+        if (set(meta)!={'marginSide','imageBox','marginBox'} or
+                proof!=ink_binding([lines,meta],digest)):
+            raise ValueError('review margin binding')
+        header=meta['marginSide']=='header'
+        body=lines[1:] if header else lines[:-1]
+        if not fitz.Rect(meta['imageBox']).contains(fitz.Rect(pixel_box(words))):
+            raise ValueError('review margin citation')
+        columns=column_context(body,words,[],True,int(header))
+        if not columns:
+            raise ValueError('review column sequence')
+        extra.update(columns)
+        extra.update(meta,marginConfirmed=False,adjacentTextConfirmed=False,singleLanguageConfirmed=False)
+        regions=[]
+    else:
+        extra.update(column_context(lines,words,regions,ink))
     box=pixel_box(words)
     if regions:
         bounds,=regions
@@ -368,6 +431,8 @@ def locate(result,excerpt):
 def confirmed(result,excerpt,scan):
     try:
         expected=locate(result,excerpt)
+        if 'marginConfirmed' in expected:
+            expected.update(marginConfirmed=True,singleLanguageConfirmed=True)
         if 'shortColumnConfirmed' in expected:
             expected.update(shortColumnConfirmed=True,singleLanguageConfirmed=True)
         if 'paragraphBoxes' in expected:
