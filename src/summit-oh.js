@@ -1,0 +1,48 @@
+// Executive Office advertisements only. The separate VSS document portal
+// requires registration. No packet access or verified clock is implied.
+export function summitOhioCode(b){
+ if(b.key==='county39153'&&b.fips==='39153'&&b.state==='OH'&&b.limited===true&&
+    b.name==='Summit County, OH'&&b.format==='summitOhio'&&
+    b.url==='https://co.summitoh.net/departments/Purchasing.html')return b.fips
+}
+const months='January February March April May June July August September October November December'.split(' ')
+const weekdays='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ')
+const header='<div class="tab-pane fade" id="nav-custom2" role="tabpanel" aria-labelledby="nav-custom2-tab">'+
+ '<div class="container-fluid"><div class="container content-container tabContent"><div class="row deptCopy">'+
+ '<div class="col-md-10 offset-md-1"><ul class="theResources">'+
+ '<li><a href="/files-generic/20387/file/bid-submittal-guide-2023.pdf">Bid Submittal Guide 2023</a> (PDF, 481.6k) </li>'
+const footer='</ul></div></div></div></div></div><div class="tab-pane fade" id="nav-faqs"'
+const row=/<li><a href="(\/files-generic\/([1-9]\d{3,7})\/file\/bidnotice\d{6}\.pdf)">([^<>]+)<\/a> \(PDF, \d{1,5}(?:\.\d+)?k\) <span class="theDescription">Closing Date: ([A-Za-z]+), ([A-Za-z]+) (\d{1,2}), (20\d\d), at ((?:1[0-2]|[1-9]):[0-5]\d) ?([ap])\.m\.<\/span><\/li>/g
+function check(ok){if(!ok)throw Error('layout')}
+export function summitOhio(b,html,add,at){
+ check(summitOhioCode(b)&&Number.isFinite(Date.parse(at)))
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date(at))
+ const page=html.replace(/<!--[^]*?-->|<(script|style|template)\b[^>]*>[^]*?<\/\1>/gi,'')
+  .replace(/\s+/g,' ').replace(/> </g,'><').trim()
+ check(page.endsWith('</html>')&&page.includes('<title>Purchasing : Summit County, Ohio - Executive Office</title>')&&
+  page.includes('Akron, OH 44308')&&page.includes('<h1 class="dept-header-title">Purchasing</h1>')&&
+  page.includes('href="#nav-custom2" role="tab" aria-controls="nav-custom2" aria-selected="false"><span>Bidding Opportunities</span>')&&
+  !/<base\b|rel=["']next|\bpagination\b|next page|load more/i.test(page)&&
+  (page.match(/id="nav-custom2"/g)||[]).length===1)
+ const start=page.indexOf(header),end=page.indexOf(footer)
+ check(start>=0&&end>start)
+ const body=page.slice(start+header.length,end)
+ const rows=[...body.matchAll(row)]
+ check(rows.length&&rows.length<=100&&!body.replace(row,'')&&
+  (page.match(/\/bidnotice/gi)||[]).length===rows.length&&(page.match(/Closing Date:/gi)||[]).length===rows.length)
+ const seen=new Set(),active=[]
+ let latest=''
+ for(const [,path,id,label,weekday,month,day,year,time,suffix] of rows){
+  const due=year+'-'+String(months.indexOf(month)+1).padStart(2,'0')+'-'+day.padStart(2,'0')
+  const date=new Date(due)
+  check(!seen.has(id)&&Number.isFinite(+date)&&date.toISOString().startsWith(due)&&weekdays[date.getUTCDay()]===weekday)
+  seen.add(id)
+  if(due>latest)latest=due
+  if(due<today)continue
+  const title=label.replaceAll('&amp;','&').replaceAll('&#39;',"'").trim()
+  check(title&&title.length<=135&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|cancel|withdraw|postpon|rescinded|\b(?:closed|award|RFI|addendum)\b|&(?:#\w+|\w+);/i.test(title))
+  active.push(['Summit OH notice '+id,title,due,path,b.name,null,'Listed close '+due+' '+time+' '+suffix.toUpperCase()+'M'])
+ }
+ check(active.length||Date.parse(today)-Date.parse(latest)<=60*86400000)
+ for(const args of active)add(...args)
+}

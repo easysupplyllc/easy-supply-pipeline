@@ -1674,11 +1674,31 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  const outsideAudit=(req=withOutside())=>reconcileOutsideLocal(folders,req,bank,now)
  const combinedClosing={openingCents:25200,peakClosingCents:25140,peakOn:'2027-01-30',
   exposureCentDays:1346440,endingTiedCents:24260,shortOn:null,shortDays:0,shortfallCents:0,shortfallCentDays:0}
- const all={...both,combinedClosing,status:'historical expenses, receipts and outside obligations',outside:{
+ // Scheduled receipts clear before the close. Jan 31 intraday funding
+ // is higher than the close. Feb 8-19 are the only modeled short closes.
+ const modeledClosing={openingCents:25200,peakClosingCents:25201,peakOn:'2027-02-08',
+  exposureCentDays:combined.exposureCentDays+2601,endingTiedCents:2601,
+  shortOn:'2027-02-08',shortDays:12,shortfallCents:1,shortfallCentDays:12}
+ const none={firstOn:null,days:0,peakCents:0,peakOn:null,centDays:0}
+ const below={firstOn:'2027-02-08',days:12,peakCents:1,peakOn:'2027-02-08',centDays:12}
+ const all={...both,combinedClosing,modeledClosing,closingShortfallVariance:{above:none,below},status:'historical expenses, receipts and outside obligations',outside:{
   added:1,cancelled:1,changed:1,partialHolds:0,heldCentDays:2000,paidCents:2600,placedCents:1000,returnedCents:1000,
   heldCents:0,scheduledEndingCents:2601,observedEndingCents:2600}}
  assert.deepEqual(outsideAudit(),all)
  assert.deepEqual(cli(['--outside',bank,...folders],withOutside(),now),all)
+ // Intraday spike on the 30th clears that day. Only the 12-day
+ // shortage on the other scheduled obligation belongs in closing risk.
+ const instantHold={...reserve,cents:2000,releaseOn:reserve.on,hash:proof('same date terms')}
+ const spikePool=gross([instantHold,cost])
+ assert.equal(stress(spikePool).peakCents,26000)
+ const spikeStatement={...closed,poolDigest:spikePool.review.digest}
+ const spikeReport=structuredClone(actual)
+ spikeReport.statementDigest=poolDigest(spikeStatement)
+ spikeReport.rows[0].originalHash=instantHold.hash
+ const spike=outsideAudit({...withOutside(spikeReport),...receipts(spikeStatement),original:spikePool})
+ assert.deepEqual(spike.modeledClosing,{...modeledClosing,exposureCentDays:modeledClosing.exposureCentDays-1000})
+ assert.deepEqual(spike.closingShortfallVariance,all.closingShortfallVariance)
+ assert.equal(spike.release,false)
  const outstanding=structuredClone(actual)
  outstanding.rows[0].return=null
  outstanding.rows[0].disposition='held'
@@ -1695,7 +1715,12 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  assert.deepEqual(outsideAudit(withOutside(overlap)).combinedClosing,{...combinedClosing,
   peakClosingCents:27740,peakOn:'2027-01-30',exposureCentDays:1424440,
   shortOn:'2027-01-29',shortDays:21,shortfallCents:2540,shortfallCentDays:5220})
+ assert.deepEqual(outsideAudit(withOutside(outstanding)).closingShortfallVariance,{
+  above:{firstOn:until,days:1,peakCents:60,peakOn:until,centDays:60},below})
+ const variance={above:{firstOn:'2027-01-29',days:21,peakCents:2540,peakOn:'2027-01-30',centDays:5208},below:none}
+ assert.deepEqual(outsideAudit(withOutside(overlap)).closingShortfallVariance,variance)
  overlap.rows.reverse()
+ assert.deepEqual(outsideAudit(withOutside(overlap)).closingShortfallVariance,variance)
  assert.equal(outsideAudit(withOutside(overlap)).combinedClosing.shortDays,21)
  const outsideHold={reviewRequired:true,release:false,status:'verify outside evidence'}
  const excessive=structuredClone(actual)

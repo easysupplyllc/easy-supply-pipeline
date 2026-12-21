@@ -1403,6 +1403,21 @@
    "shard": 2,
    "read": 4,
    "items": []
+  },
+  {
+   "key": "county39153",
+   "name": "Summit County, OH",
+   "state": "OH",
+   "fips": "39153",
+   "url": "https://co.summitoh.net/departments/Purchasing.html",
+   "format": "summitOhio",
+   "limited": true,
+   "checked": "2026-12-21T16:39:02.122Z",
+   "sourceHash": "8ab7312e52d8432bb50cb79f73bae75bde0be553bd3f49979ed4fa03c989944e",
+   "slot": 2,
+   "shard": 3,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -4208,6 +4223,23 @@
      0,
      "",
      "2026-12-10",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county39153": {
+   "checked": "2026-12-21T16:39:02.122Z",
+   "rows": [
+    [
+     "Summit OH notice 25591",
+     "Re-Bid Summit County DSSS Project Q-186 Elimination of Hudson Sanitary Sewer Overflow Area L",
+     "Summit County, OH",
+     "2027-01-05",
+     "https://co.summitoh.net/files-generic/25591/file/bidnotice120226.pdf",
+     0,
+     "",
+     "",
      ""
     ]
    ],

@@ -1,3 +1,4 @@
+import {summitOhio} from './summit-oh.js'
 import {lapac} from './lapac.js'
 import {clarkRfp} from './clark-wa.js'
 import {skagit} from './skagit.js'
@@ -209,6 +210,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='ocean')ocean(b,html,add)
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
+ else if(b.format==='summitOhio')summitOhio(b,html,add,at)
  else if(b.format==='skagit')skagit(b,html,add,at,day)
  else if(b.format==='miami')miami(b,html,add,eastern(at))
  else if(b.format==='sbcounty')sbCounty(b,html,add)
@@ -380,7 +382,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   }
   if(!count)throw Error('layout')
  }
- if(!count&&!['clarkRfp','skagit','summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ if(!count&&!['summitOhio','clarkRfp','skagit','summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed,pageLinks}:{})}
 }

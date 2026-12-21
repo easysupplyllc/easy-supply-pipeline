@@ -723,6 +723,8 @@ function runPool(folders,input,now,cashFolder,capture){
   const funds=BigInt(reserved?pool.opening.cents:pool.availableCents)
   const tied=()=>schedules.reduce((n,s)=>s.balance<0n?n-s.balance:n,0n)
   let peak=0n,shortOn=null,peakOn=null,exposure=0n,previous=pool.at.slice(0,10)
+  const closes=new Map()
+  let last=0n
   for(const date of [...dates].sort()){
    exposure+=tied()*BigInt((Date.parse(date)-Date.parse(previous))/86400000)
    previous=date
@@ -731,9 +733,14 @@ function runPool(folders,input,now,cashFolder,capture){
    if(required>peak){peak=required;peakOn=date}
    if(required>funds)shortOn??=date
    for(const s of schedules)s.balance+=s.credits.get(date)??0n
+   if(capture){
+    const close=tied()
+    closes.set(date,close-last)
+    last=close
+   }
   }
   if(![peak,exposure].every(x=>Number.isSafeInteger(Number(x))))return hold
-  capture?.({seen,schedules})
+  capture?.({seen,schedules,closes,last})
   return {...hold,status:shortOn?'shared cash shortfall':lineHolds.length?'allocation shortfall':'modeled',
    releases:entries.length,until:pool.until,
    ...(reserved?{openingCents:pool.opening.cents,endingOutsideCents:Number(-outside.balance),
@@ -924,7 +931,7 @@ function actualExposure(statement,deltas){
 // Release deltas already cap recovery at that release's own paid costs.
 // Compare daily closes with opening principal. This does not reconstruct
 // the bank balance or assume funds were available earlier in the day.
-function combinedClosing(pool,deltas,actual,outside){
+function combinedClosing(pool,deltas,expected){
  const funds=BigInt(pool.opening.cents)
  const dates=[...deltas.keys()].sort()
  let tied=0n,peak=0n,area=0n,shortArea=0n,shortDays=0,peakOn=null,shortOn=null
@@ -941,11 +948,39 @@ function combinedClosing(pool,deltas,actual,outside){
    shortArea+=(tied-funds)*BigInt(days)
   }
  }
- if(tied!==BigInt(actual.endingTiedCents)+BigInt(outside.observedEndingCents)||
+ if(tied!==expected||
     ![peak,area,shortArea].every(x=>Number.isSafeInteger(Number(x))))throw Error()
  return {openingCents:pool.opening.cents,peakClosingCents:Number(peak),peakOn,
   exposureCentDays:Number(area),endingTiedCents:Number(tied),shortOn,shortDays,
   shortfallCents:Number(peak>funds?peak-funds:0n),shortfallCentDays:Number(shortArea)}
+}
+
+// Compare shortages on matching dates. A later recovery cannot erase an
+// earlier miss. Intraday modeled needs remain separate in --reserved.
+function compareCloses(pool,model,actual,expected){
+ const modeledClosing=combinedClosing(pool,model,expected)
+ const funds=BigInt(pool.opening.cents)
+ const shortage=n=>n>funds?n-funds:0n
+ const dates=[...new Set([...model.keys(),...actual.keys()])].sort()
+ let planned=0n,observed=0n
+ const gap=()=>({firstOn:null,days:0,peakCents:0,peakOn:null,centDays:0})
+ const above=gap(),below=gap()
+ for(const [i,on] of dates.entries()){
+  planned+=model.get(on)??0n
+  observed+=actual.get(on)??0n
+  const diff=shortage(observed)-shortage(planned)
+  if(!diff)continue
+  const side=diff>0n?above:below
+  const cents=Number(diff>0n?diff:-diff)
+  const end=dates[i+1]?Date.parse(dates[i+1]):Date.parse(pool.until)+86400000
+  const days=(end-Date.parse(on))/86400000
+  side.firstOn??=on
+  side.days+=days
+  if(cents>side.peakCents){side.peakCents=cents;side.peakOn=on}
+  side.centDays+=days*cents
+  if(!Number.isSafeInteger(side.centDays))throw Error()
+ }
+ return {modeledClosing,closingShortfallVariance:{above,below}}
 }
 
 function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false){
@@ -961,7 +996,7 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
      !exactKeys(review,['verified','at','digest','evidence'])||review.verified!==true||review.at!==s.at||
      review.digest!==poolDigest(s)||!valid(review.evidence)||!lstatSync(folder).isDirectory())return hold
   let result
-  const base=runPool(folders,original,pool.at,folder,({seen,schedules})=>{
+  const base=runPool(folders,original,pool.at,folder,({seen,schedules,closes,last})=>{
    const ids=new Set()
    function proof(h){
     if(!hash(h)||seen.has(h)||createHash('sha256').update(localBytes(join(folder,h))).digest('hex')!==h)throw Error()
@@ -1015,7 +1050,9 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
    }
    if(outside){
     result.outside=compareOutside(input.outside,s,pool,proof,ids,deltas)
-    result.combinedClosing=combinedClosing(pool,deltas,result.actualExposure,result.outside)
+    const ending=BigInt(result.actualExposure.endingTiedCents)+BigInt(result.outside.observedEndingCents)
+    result.combinedClosing=combinedClosing(pool,deltas,ending)
+    Object.assign(result,compareCloses(pool,closes,deltas,last))
     result.status='historical expenses, receipts and outside obligations'
    }
   })

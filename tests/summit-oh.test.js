@@ -1,0 +1,63 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {slots,boardSeed,refresh} from '../src/network.js'
+import {parseBoard} from '../src/boards.js'
+import {countyCode,countyFeeds} from '../src/jurisdictions.js'
+import {verifyRotation} from '../scripts/rotation.mjs'
+
+const b=slots.find(x=>x.key==='county39153')
+const at='2026-12-22T04:59:00.000Z',later='2026-12-22T05:00:00.000Z'
+const card='<li><a href="/files-generic/12345/file/bidnotice120126.pdf">Paper towels &amp; napkins</a> (PDF, 70.6k) '+
+ '<span class="theDescription">Closing Date: Monday, December 21, 2026, at 2:00 p.m.</span></li>'
+const page='<title>Purchasing : Summit County, Ohio - Executive Office</title><h1 class="dept-header-title">Purchasing</h1>'+
+ '<a href="#nav-custom2" role="tab" aria-controls="nav-custom2" aria-selected="false"><span>Bidding Opportunities</span></a>'+
+ '<div class="tab-pane fade" id="nav-custom2" role="tabpanel" aria-labelledby="nav-custom2-tab">'+
+ '<div class="container-fluid"><div class="container content-container tabContent"><div class="row deptCopy">'+
+ '<div class="col-md-10 offset-md-1"><ul class="theResources">'+
+ '<li><a href="/files-generic/20387/file/bid-submittal-guide-2023.pdf">Bid Submittal Guide 2023</a> (PDF, 481.6k) </li>'+
+ card+card.replace('12345','12346').replace('21,','14,').replace('00 p','00p')+
+ '</ul></div></div></div></div></div><div class="tab-pane fade" id="nav-faqs"></div>Akron, OH 44308</html>'
+
+test('Summit Ohio public ads stay separate from Colorado, guides and VSS',()=>{
+ verifyRotation(slots)
+ assert.deepEqual(countyFeeds.get('39153'),[b.key])
+ assert.equal(boardSeed[b.key].rows.length,1)
+ assert.equal(boardSeed[b.key].rows[0][3],'2027-01-05')
+ for(const patch of [{state:'CO'},{name:'Summit County, CO'},{limited:false},{fips:'08117'},
+  {key:'county08117'},{format:'civic'},{url:b.url+'?other'}])assert.equal(countyCode({...b,...patch}),undefined)
+ const result=parseBoard(b,page,true,null,at)
+ assert.equal(result.read,1)
+ const [item]=result.items
+ assert.equal(item.label,'Paper towels & napkins')
+ assert.equal(item.href,'https://co.summitoh.net/files-generic/12345/file/bidnotice120126.pdf')
+ assert.equal(item.due,'2026-12-21')
+ assert.equal(item.close,undefined)
+ assert.equal(item.posted,null)
+ assert.equal(parseBoard(b,page,true,null,later).read,0)
+ assert.throws(()=>parseBoard(b,page,true,null,'2027-03-01T12:00:00Z'),/layout/)
+})
+
+test('Summit Ohio refreshes on Eastern midnight, keeps prior data on malformed or incomplete ads',async()=>{
+ const run=(html,prev,time=at)=>refresh(b,prev,time,async(url,opt)=>{
+  assert.equal(url,b.url)
+  assert.equal(opt.redirect,'manual')
+  assert.deepEqual(opt.headers,{})
+  return new Response(html,{headers:{etag:'"summit"'}})
+ })
+ const first=await run(page,null)
+ assert.equal(first.items.length,1)
+ assert.equal((await run(page,first,later)).read,0)
+ const changed=await run(page.replace('Monday, December 21','Tuesday, December 22'),first,later)
+ assert.equal(changed.items[0].due,'2026-12-22')
+ for(const bad of [page.replace(card,card+card),page.replace('Akron','Denver'),page.replace('Bidding Opportunities','Results'),
+  page.replace('Monday','Tuesday'),page.replace('December 21','February 30'),page.replace('2:00','13:00'),
+  page.replace('Paper','Withdrawn'),page.replace('Paper','Prompt'),page.replace('Closing Date','Opening Date'),
+  page.replace(card,'<li>new</li>'+card),page.replace(card,'<div hidden>'+card+'</div>'),
+  page.replace('/files-generic/12345','//example.org/12345'),page.replace('</html>',''),
+  page.replace('</html>','Next page</html>'),page.replace('bidnotice','addendum')]){
+  const next=await run(bad,first,'2026-12-22T04:59:30.000Z')
+  assert.equal(next.failure,'layout')
+  assert.equal(next.checked,first.checked)
+  assert.deepEqual(next.items,first.items)
+ }
+})

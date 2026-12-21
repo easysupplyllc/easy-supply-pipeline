@@ -1,3 +1,4 @@
+import {summitOhioCode} from './summit-oh.js'
 import {lapacCode} from './lapac.js'
 import {clarkCode} from './clark-wa.js'
 import {skagitCode} from './skagit.js'
@@ -38,6 +39,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county39153'||b.format==='summitOhio')return summitOhioCode(b)
  if(b.format==='lapac'||b.key==='county22033'||b.key==='county22051'||b.key==='county22103'||b.key==='lapac')return lapacCode(b)
  if(b.key==='county06071'||b.format==='sbcounty')return sbCode(b)
  if(b.key==='county53011'||b.format==='clarkRfp')return clarkCode(b)
