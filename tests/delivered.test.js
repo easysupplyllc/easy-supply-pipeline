@@ -1843,7 +1843,9 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  // Returned principal is never credited to a different obligation.
  const explain=report=>outsideDriversLocal(folders,withOutside(report),bank,now)
  const explained=explain(partial)
- const {outsideDrivers:breakdown,...legacy}=explained
+ const {outsideDrivers:breakdown,timingDrivers,...legacy}=explained
+ assert.deepEqual(timingDrivers.exposure,{debitPlacement:flat,principalReturn:breakdown.exposure.matchedTiming})
+ assert.deepEqual(timingDrivers.shortfall,{debitPlacement:flat,principalReturn:breakdown.shortfall.matchedTiming,interaction:flat})
  assert.deepEqual(legacy,half)
  assert.deepEqual(cli(['--outside-drivers',bank,...folders],withOutside(partial),now),explained)
  assert.deepEqual(breakdown.exposure,{
@@ -1862,9 +1864,32 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  const paid=structuredClone(partial)
  Object.assign(paid.rows[1],{disposition:'paid',debit:debit('D12','2027-02-10',2000)})
  const netCentDays=p=>p.above.centDays-p.below.centDays
- for(const report of [partial,repaid,changedHold,actual,paid,outstanding,overlap]){
+ // A debit after its planned release cannot create a phantom credit.
+ // Only 300 returns on placement, leaving 700 outstanding until the
+ // next 200 clears. The remaining 500 persists through the horizon.
+ const delayedDebit=structuredClone(partial)
+ delayedDebit.rows[0].debit.on='2027-02-09'
+ delayedDebit.rows[0].return[0].on='2027-02-09'
+ delayedDebit.rows[0].return[1].on='2027-02-10'
+ const lateDebit=explain(delayedDebit)
+ assert.deepEqual(lateDebit.timingDrivers.exposure,{
+  debitPlacement:{above:none,below:gap('2027-01-30',1,1000,1000)},
+  principalReturn:{above:gap('2027-02-09',20,700,10200),below:none}})
+ assert.equal(lateDebit.outside.heldCents,500)
+ const earlyDebit=structuredClone(actual)
+ earlyDebit.rows[0].debit.on='2027-01-28'
+ earlyDebit.rows[0].return.on='2027-01-29'
+ assert.deepEqual(explain(earlyDebit).timingDrivers.exposure,{
+  debitPlacement:{above:gap('2027-01-28',2,1000,2000),below:none},
+  principalReturn:{above:none,below:gap('2027-01-29',2,1000,2000)}})
+ const paymentShift=explain(paid).timingDrivers
+ assert.deepEqual(paymentShift.exposure.debitPlacement,{above:none,below:gap('2027-02-08',2,2000,4000)})
+ assert.deepEqual(paymentShift.shortfall.interaction,{above:none,below:gap('2027-02-08',2,500,1000)})
+ for(const report of [partial,repaid,changedHold,actual,paid,outstanding,overlap,earlyDebit,delayedDebit]){
   const result=explain(report)
   for(const k of ['exposure','shortfall']){
+   const timed=Object.values(result.timingDrivers[k]).reduce((sum,x)=>sum+netCentDays(x),0)
+   assert.equal(timed,netCentDays(result.outsideDrivers[k].matchedTiming))
    const total=Object.values(result.outsideDrivers[k]).reduce((sum,x)=>sum+netCentDays(x),0)
    assert.equal(total,netCentDays(result.closingDrivers[k].outside))
   }

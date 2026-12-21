@@ -4,6 +4,8 @@ complete boundary paragraphs. Set nextPage to PAGE+1 in the clause. Confirm each
 page independently, original sequence, continuity and all surrounding qualifiers.
 For scanned single columns separated by a native footer and header, compare
 both printed lines and their scope before setting marginTransitionConfirmed.
+When both pages have headers and footers, review all four printed lines
+independently, including the outer lines, before confirming the transition.
 Page numbers start at 1. Output is an unreviewed scan locator. Review the
 whole original page and transcript, including adjacent qualifiers, before
 setting visualConfirmed and transcriptionConfirmed on a clause's scan.
@@ -558,13 +560,22 @@ def continuation(pages,number,excerpt):
                for result,_ in pages)
     numbered=len(first[0])==3 and not framed
     if framed:
-        # Narrow transition only. Both edges at the break must be independently
-        # reconstructed. Never treat printed counters as arbitrary footnotes.
-        if [result[2].get('marginSide') for result,_ in pages]!=['footer','header']:
+        # Never mix a single edge with a double frame. For two frames,
+        # require identical raster boundaries and check all four lines.
+        sides=[result[2].get('marginSide') for result,_ in pages]
+        double=sides==['both','both']
+        if double:
+            if first[0][2]['imageBox']!=second[0][2]['imageBox']:
+                raise ValueError('review scan alignment')
+            left_body,right_body=(result[1][1:-1] for result,_ in pages)
+            markers=[result[1][i] for result,_ in pages for i in (0,-1)]
+        elif sides==['footer','header']:
+            left_body=first[0][1][:-1]
+            right_body=second[0][1][1:]
+            markers=[first[0][1][-1],second[0][1][0]]
+        else:
             raise ValueError('review intervening margins')
-        left_body=first[0][1][:-1]
-        right_body=second[0][1][1:]
-        for marker in (first[0][1][-1],second[0][1][0]):
+        for marker in markers:
             if any(not w[0].isascii() or not w[0].isalpha() or w[0].lower() in ('page','pg')
                    for w in marker):
                 raise ValueError('review printed sequence')
@@ -597,7 +608,7 @@ def continuation(pages,number,excerpt):
             gap=quote.y0-box.y0 if i else box.y1-quote.y1
             if ('singleColumnConfirmed' not in locator or 'wrappedTextConfirmed' not in locator or
                     not 6<=gap<=box.height*.15 or box.x0!=0 or box.x1!=width or
-                    (box.y1!=height if i else box.y0!=0)):
+                    (not double and (box.y1!=height if i else box.y0!=0))):
                 raise ValueError('review intervening edge')
         count=len(locator.get('lineBoxes',[locator['pixelBox']]))
         edge=lines[:count] if i else lines[-count:]
@@ -641,6 +652,8 @@ def confirmed_continuation(pages,number,excerpt,scan):
             if 'marginConfirmed' in part:
                 part.update(marginConfirmed=True,adjacentTextConfirmed=True,singleLanguageConfirmed=True,
                             singleColumnConfirmed=True,paragraphBoundariesConfirmed=True)
+            if part.get('marginSide')=='both':
+                part.update(headerConfirmed=True,footerConfirmed=True)
             if 'printedCounterConfirmed' in part:
                 part.update(printedCounterConfirmed=True,adjacentTextConfirmed=True)
             part.update(visualConfirmed=True,transcriptionConfirmed=True)

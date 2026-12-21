@@ -1008,6 +1008,11 @@ function releaseBridges(schedules,statement){
 // so no intermediate schedule borrows against unplaced principal.
 function outsideBridges(pool,rows){
  const planned=new Map(pool.obligations.map(o=>[o.id,o]))
+ // Split timing through a counterfactual close: use the cleared debit
+ // date, retaining the planned return date but never before placement.
+ // A missed return window gives a zero-length modeled hold at placement.
+ // Actual settlement still uses only verified cleared principal movements.
+ const placement=new Map()
  const parts={matchedAmount:new Map(),matchedTiming:new Map(),added:new Map(),cancelled:new Map()}
  const post=(map,on,cents)=>map.set(on,(map.get(on)??0n)+cents)
  function schedule(map,old,amount){
@@ -1024,14 +1029,19 @@ function outsideBridges(pool,rows){
   if(old){
    schedule(parts.matchedAmount,old,amount-BigInt(old.cents))
    schedule(parts.matchedTiming,old,-amount)
+   schedule(placement,old,-amount)
+   const on=row.debit.on
+   const releaseOn=old.releaseOn&&old.releaseOn<on?on:old.releaseOn
+   schedule(placement,{on,releaseOn},amount)
   }
   const map=old?parts.matchedTiming:parts.added
   post(map,row.debit.on,amount)
   for(const p of Array.isArray(row.return)?row.return:row.return?[row.return]:[])post(map,p.on,-BigInt(p.cents))
  }
- return parts
+ return {parts,placement}
 }
-function compareCloses(pool,model,actual,expected,outside,release,bridges,parts){
+function compareCloses(pool,model,actual,expected,outside,release,bridges,split){
+ const {parts,placement}=split||{}
  const modeledClosing=combinedClosing(pool,model,expected)
  const funds=BigInt(pool.opening.cents)
  const shortage=n=>n>funds?n-funds:0n
@@ -1046,6 +1056,9 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,parts)
  const expenseDrivers={exposure:expenseParts(),shortfall:{...expenseParts(),interaction:pair()}}
  let atFace=0n,atDue=0n,atCharge=0n
  const running={}
+ const timingParts=()=>({debitPlacement:pair(),principalReturn:pair()})
+ const timingDrivers={exposure:timingParts(),shortfall:{...timingParts(),interaction:pair()}}
+ let placementDelta=0n
  const outsideDrivers={exposure:{},shortfall:{interaction:pair()}}
  for(const key of Object.keys(parts||{})){
   running[key]=0n
@@ -1095,6 +1108,20 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,parts)
    }
    if(remaining!==0n)throw Error()
    record(outsideDrivers.shortfall.interaction,interaction)
+   // Subdivide matchedTiming alone. Use the same original threshold as
+   // its parent. Never sum the detailed results with that parent.
+   placementDelta+=placement.get(on)??0n
+   const intermediate=plannedOutside+running.matchedAmount+placementDelta
+   if(intermediate<0n)throw Error()
+   const timing={debitPlacement:placementDelta,principalReturn:running.matchedTiming-placementDelta}
+   let shared=shortage(planned+running.matchedTiming)-base
+   for(const [key,change] of Object.entries(timing)){
+    record(timingDrivers.exposure[key],change)
+    const effect=shortage(planned+change)-base
+    record(timingDrivers.shortfall[key],effect)
+    shared-=effect
+   }
+   record(timingDrivers.shortfall.interaction,shared)
   }
   // Exposure follows the ordered comparisons above. Measure each
   // shortage effect in isolation against the original scheduled close.
@@ -1128,7 +1155,7 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,parts)
   record(shortfall.releases,internal)
   record(shortfall.interaction,total-external-internal)
  }
- return {modeledClosing,...(parts?{outsideDrivers}:{}),expenseDrivers,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
+ return {modeledClosing,...(parts?{outsideDrivers,timingDrivers}:{}),expenseDrivers,releaseDrivers,closingShortfallVariance:variance,closingDrivers:{exposure,shortfall}}
 }
 
 export function outsideDriversLocal(folders,input,folder,now){

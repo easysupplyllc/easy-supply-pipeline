@@ -1480,6 +1480,21 @@
    "sourceHash": "0009bbbf862577ffae61277bdc14d0dca630baf71df0acbfadb353f78091de60",
    "read": 4,
    "items": []
+  },
+  {
+   "key": "county39071",
+   "name": "Highland County, OH",
+   "state": "OH",
+   "url": "https://co.highland.oh.us/public-notices.html",
+   "format": "highland",
+   "limited": true,
+   "checked": "2026-12-21T21:31:55.567Z",
+   "fips": "39071",
+   "sourceHash": "f446d8c0a43a6420031f867dee3b1e0e05cec404d63bbb51abf3402a59366cff",
+   "slot": 1,
+   "shard": 3,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -4430,6 +4445,23 @@
      "",
      "",
      "MD"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county39071": {
+   "checked": "2026-12-21T21:31:55.567Z",
+   "rows": [
+    [
+     "Highland OH notice 33795",
+     "Opening 2027-01-20 · MARCS Communication Tower",
+     "Highland County, OH",
+     "",
+     "https://co.highland.oh.us/33795_INVITATION%20TO%20BID.pdf",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0
