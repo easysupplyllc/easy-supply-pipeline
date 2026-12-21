@@ -1,6 +1,6 @@
 {
-  "version": 143,
-  "asOf": "Dec 20, 2026 · 11:21 pm ET",
+  "version": 144,
+  "asOf": "Dec 20, 2026 · 11:28 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -6582,6 +6582,149 @@
           "sha256": "94955a76ae2c93352220ad5ea34b1c97f1926a8bea109d0284646e5ba3a06498",
           "revision": "2026-12-20-R01",
           "pages": 9,
+          "sourceCopy": true
+        }
+      ]
+    },
+    "ES-077": {
+      "agency": "Luzerne County, Pennsylvania",
+      "code": "12072026BLCCF3",
+      "name": "Personal Care Items",
+      "due": "2026-12-29T10:30:00-05:00",
+      "local": "Dec 29, 2026 · 10:30 am ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": false,
+      "route": "Sealed physical delivery only: one original and one copy must be received at Penn Place, Suite 223A. Matching samples for every offered item are due at the same address by 4:00 pm ET that day.",
+      "detail": "Nine correctional personal-care and institutional textile lines for a one-year term. Quantities are estimates with no minimum; the service model requires frequent releases, controlled-facility delivery and physical samples.",
+      "action": "Matching R01 decision brief and neutral supplier RFQ are delivered. Choose Produce or Pass by line only after exact products, samples, delivered service and all-in economics are reconciled.",
+      "owner": "",
+      "basis": "No guaranteed value. The official 2025 prior-cycle tabulation lists four total bids from $18,852.40 to $42,501.40. The standing 20%-below planning total is $15,081.92; the 50% gross-margin all-in landed-cost ceiling is $7,540.96, subject to line matching and all service costs.",
+      "check": "Confirm exact products and one sample per offered line, one-year price validity, no-minimum twice-weekly delivery, cleared drivers, sally-port unloading, insurance, performance bond, card payment and truthful reference/experience evidence.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-20-R01",
+      "next": "2026-12-22",
+      "milestone": "Internal · supplier response Dec 22 at noon ET; reconciliation Dec 22 at 5 pm ET; human Produce/Pass Dec 23 at noon ET; internal receipt target Dec 28; official bid close Dec 29 at 10:30 am ET and samples at 4:00 pm ET",
+      "comparison": "Correctional personal-care and institutional textile supplies",
+      "links": [
+        {
+          "name": "Official current solicitation packet",
+          "url": "https://www.luzernecounty.org/DocumentCenter/View/49583"
+        },
+        {
+          "name": "Official 2025 prior-cycle bid tabulation",
+          "url": "https://www.luzernecounty.org/DocumentCenter/View/46176/Bid-Tab--Personal-Care-Items--Ref-10062025LCCF3"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-077/ES-077-Luzerne-12072026BLCCF3-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-077/ES-077-Correctional-Personal-Care-Neutral-Supplier-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official solicitation packet",
+          "url": "/files/ES-077/12072026BLCCF3-Personal-Care-Original-R01.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "1",
+          "2,000 EA white 100% cotton towels, 22 × 44 in, 6 lb/dozen"
+        ],
+        [
+          "2",
+          "200 cases / 200,000 unwrapped 0.5 oz slightly fragranced biodegradable deodorant soap bars"
+        ],
+        [
+          "3",
+          "40,000 individually boxed unscented beltless adhesive maxi pads"
+        ],
+        [
+          "4",
+          "10,000 regular and 10,000 super individually boxed unscented tampons with cardboard applicators"
+        ],
+        [
+          "5",
+          "100 green lockable mesh storage bags, hanger, 25 × 30 × 8 in"
+        ],
+        [
+          "6",
+          "200 white open-weave laundry nets, string tie, 24 × 46 in"
+        ],
+        [
+          "7",
+          "360 suction-backed 21 × 21 in bath mats"
+        ],
+        [
+          "8",
+          "360 translucent-clear hookless shower curtains, snap closures, 36 × 77 in"
+        ],
+        [
+          "9",
+          "100 translucent-clear hookless shower curtains, snap closures, 36 × 77 in"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed all 27 official pages, price schedules, checkboxes, forms, signature fields, incorporated terms and live public source set",
+          "done": true
+        },
+        {
+          "label": "Supplier · return exact products, technical sheets, case packs, samples, one-year validity, all-in delivered costs, service plan and deviations",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile offered lines, samples, prior-cycle evidence, insurance/bond/payment/delivery costs and margin tests",
+          "done": false
+        },
+        {
+          "label": "Company · choose lines and Produce or Pass; approve supported references, resume, facts, prices, signer/notary, insurance and bond plan",
+          "done": false
+        },
+        {
+          "label": "Human · if Produce, dispatch labeled samples and sealed original plus copy; retain both delivery receipts",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-20-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No bid bond, set-aside, local-office or minimum entity-age threshold appears. A postaward performance bond applies above $10,000; samples, references, government-supply resume, insurance, notarized noncollusion and complete forms are required.",
+        "terms": "One-year anticipated term Jan 1-Dec 31, 2027; estimated quantities with no minimum; price and service may control award to one or more responders; offer firm 60 days; card payment without surcharge.",
+        "delivery": "At least twice weekly with possible extra and Saturday releases, arrival before 11:00 am, background-cleared delivery personnel, inside unloading through a 35-foot sally port, no mileage/fuel surcharge and five-day shortage recovery.",
+        "value": "No guaranteed value. Official 2025 prior-cycle bidder totals were $18,852.40, $24,356.00, $41,528.00 and $42,501.40; current award and line prices were not found.",
+        "volume": "Nine estimated line groups: 2,000 towels; 200 soap cases/200,000 bars; 40,000 maxi pads; 20,000 tampons; 100 mesh bags; 200 laundry nets; 360 bath mats; 460 shower curtains. No minimum purchase.",
+        "evidence": "Official 27-page packet fully text-read and visually inspected on Dec 20, 2026; current file SHA-256 7f7c243866abf0234b736c32115ba506d9e29610ad080c9e3c223766d081a2b2; no separate addendum located in the public source set."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-077/ES-077-Luzerne-12072026BLCCF3-Decision-R01.pdf",
+          "size": 10394,
+          "sha256": "a9c5101aaf0fa0bb45265111f1cf38816389993aba6ed3d21619406caa8b168e",
+          "revision": "2026-12-20-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-077/ES-077-Correctional-Personal-Care-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 7730,
+          "sha256": "dafe13e56805cfdfc81138c5d448ee08c731be2bc7579afc63343139dfeac6b5",
+          "revision": "2026-12-20-R01",
+          "pages": 3
+        },
+        {
+          "name": "Official solicitation packet",
+          "path": "/files/ES-077/12072026BLCCF3-Personal-Care-Original-R01.pdf",
+          "size": 415715,
+          "sha256": "7f7c243866abf0234b736c32115ba506d9e29610ad080c9e3c223766d081a2b2",
+          "revision": "2026-12-20-R01",
+          "pages": 27,
           "sourceCopy": true
         }
       ]
