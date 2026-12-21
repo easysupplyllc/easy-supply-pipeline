@@ -7,8 +7,10 @@ export function overlappingEvents(records){
  const byCode=new Map()
  for(const p of records){
   if(!/^B[0-9]{7}$/.test(p.code)||!/^City of Philadelphia(?:, PA)?$/.test(p.agency))continue
-  const url='https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId='+p.code+'&external=true&parentUrl=close'
-  if(!p.links?.some(l=>l.url===url))continue
+  const url='https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId='+p.code+'&external=true'
+  // The optional window-close hint does not identify the event. Accept only
+  // these two complete public links, never arbitrary query parameters.
+  if(!p.links?.some(l=>l.url===url||l.url===url+'&parentUrl=close'))continue
   if(!byCode.has(p.code))byCode.set(p.code,[])
   byCode.get(p.code).push(p)
  }

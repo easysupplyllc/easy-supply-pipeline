@@ -82,3 +82,20 @@ test('a verified issuer detail cannot earn a second delivery under the PA suffix
  assert.deepEqual(count([{...a,files:[]},b]).ids,[b.id])
  assert.deepEqual(count([{...a,agency:'Other'},b]).ids,[b.id])
 })
+test('PHL public detail with or without the close hint shares one event and keeps both holds',async()=>{
+ const url=first.links[0].url.replace('&parentUrl=close','')
+ const bare={...second,agency:'City of Philadelphia, PA',links:[{url}]}
+ for(const rows of [[first,bare],[bare,first]]){
+  const records=eventView({records:rows}).records
+  assert.deepEqual(records.map(r=>r.groupedUnder),[undefined,rows[0].id])
+  const jobs=(await plan([],{records:[]},[],records,'2027-01-19T15:00:00Z')).jobs
+  assert.deepEqual(jobs.map(j=>j.project).sort(),[first.id,second.id])
+  assert.ok(jobs.every(j=>j.type==='check source'))
+ }
+ const archived={...bare,stage:'Screened out',parked:true,milestone:'Archived duplicate · '+first.id}
+ assert.equal(pair(archived)[1].archiveOf,first.id)
+ for(const other of [url+'&parentUrl=other',url+'&docId=B1234568',url+'#other',
+  url.replace('true','false'),url.replace('phila.gov','example.org'),url.replace('4567','4568')]){
+  assert.ok(pair({links:[{url:other}]}).every(p=>!p.relatedProjects&&!p.groupedUnder))
+ }
+})
