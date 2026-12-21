@@ -42,6 +42,64 @@ function inspect(frame){
  return {locations,summary:{end:new Date(end*hour+offset).toISOString(),count,unique:locations.size,
   full,overlap,tail:{listed,eligible}}}
 }
+function directoryPage(directory,b,o){
+ const blocks=directory.blocks.filter(r=>r.key===b.key)
+ const h=o?.health,d=blocks[0]
+ requireThat(blocks.length===1&&o.page===number(b)&&o.identified===true&&
+  h?.host===new URL(b.url).hostname&&h.stale===false&&h.lastAttempt===h.lastSuccess&&
+  h.condition===(o.read?'current':'empty')&&d.state==='TX'&&d.initial===false&&d.stale===false&&d.omitted===0&&
+  d.checked===h.lastAttempt&&Number.isFinite(Date.parse(d.checked))&&new Date(d.checked).toISOString()===d.checked&&
+  Array.isArray(d.rows),'Mismatched or stale page '+b.key)
+ const current=[]
+ for(const r of d.rows){
+  requireThat(Array.isArray(r)&&typeof r[6]==='string'&&(!r[6]||/^20\d\d-\d\d-\d\d$/.test(r[6])),'Invalid retention')
+  if(!r[6])current.push([r[0],r[2]])
+ }
+ requireThat(current.length===o.read,'Directory count mismatch')
+ return {current,d}
+}
+
+// --partial reconciles current identities while page bindings roll in.
+// Never emits a frame or authorizes comparison between rotations. Validate
+// unbound counts independently so retained pages cannot grow either total.
+export function partialTexas(coverage,directory){
+ const samples=coverage.filter(r=>r.key==='tx'),s=samples[0],w=s?.sampleWindow,n=pages.length
+ requireThat(samples.length===1&&s.url===pages[0].url&&s.pages===n&&w?.end===n&&
+  equal(w.missing,[])&&s.observations?.length===n&&Array.isArray(directory?.blocks),'Incomplete observations')
+ const all=new Set(),bound=new Set(),verified=[],unbound=[],unavailable=[],unmeasured=[]
+ let confirmedPages=0,identifiedPages=0,rows=0
+ for(const b of pages){
+  const obs=s.observations.filter(o=>o.key===b.key),o=obs[0],page=number(b)
+  requireThat(obs.length===1&&o.page===page&&o.health?.host==='www.txsmartbuy.gov'&&natural(o.read)&&
+   [o.confirmed,o.identified,o.measured].every(x=>typeof x==='boolean'),'Invalid observation '+b.key)
+  if(!['current','empty'].includes(o.health.condition)){
+   requireThat(!o.confirmed&&!o.identified&&!o.measured,'Unavailable page claimed')
+   unavailable.push(page)
+   continue
+  }
+  if(o.confirmed)confirmedPages++
+  if(!o.measured)unmeasured.push(page)
+  if(!o.identified){unbound.push(page);continue}
+  identifiedPages++
+  const {current,d}=directoryPage(directory,b,o)
+  const tick=Math.floor((Date.parse(d.checked)-offset)/hour)
+  requireThat(dueAt(b,tick)&&current.length<=3000&&current.every(pair=>pair.every(valid)),'Invalid page '+b.key)
+  const keys=new Set(current.map(pair=>JSON.stringify(pair)))
+  requireThat(keys.size===current.length,'Duplicate identity '+b.key)
+  for(const key of keys)all.add(key)
+  if(!o.confirmed||!o.measured){unbound.push(page);continue}
+  verified.push(page)
+  rows+=keys.size
+  for(const key of keys)bound.add(key)
+ }
+ requireThat(equal(unavailable,w.unavailable)&&equal(unmeasured,w.unmeasured)&&
+  n-unavailable.length-unmeasured.length===w.measured&&
+  confirmedPages===w.current?.confirmedPages&&identifiedPages===w.current.identifiedPages&&all.size===w.current.uniqueRows&&
+  equal(verified,w.verified?.pages)&&equal(unbound,w.verified.unbound)&&bound.size===w.verified.uniqueRows,
+  'Partial coverage disagreement')
+ return {comparable:false,verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
+  repeated:rows-bound.size,onlyUnbound:all.size-bound.size}
+}
 export function texasFrame(coverage,directory){
  const samples=coverage.filter(r=>r.key==='tx'),s=samples[0],w=s?.sampleWindow,n=pages.length
  requireThat(samples.length===1&&s.url===pages[0].url&&s.pages===n&&s.refreshed===n&&
@@ -54,19 +112,8 @@ export function texasFrame(coverage,directory){
  const frame={ticks:[],rows:[],listed:w.tail?.listed,confirmedPages:n}
  for(const b of pages){
   const obs=s.observations.filter(o=>o.key===b.key)
-  const blocks=directory.blocks.filter(r=>r.key===b.key)
-  const o=obs[0],h=o?.health,d=blocks[0]
-  requireThat(obs.length===1&&blocks.length===1&&o.page===number(b)&&o.confirmed===true&&o.identified===true&&o.measured===true&&
-   h?.host===new URL(b.url).hostname&&h.stale===false&&h.lastAttempt===h.lastSuccess&&
-   h.condition===(o.read?'current':'empty')&&d.state==='TX'&&d.initial===false&&d.stale===false&&d.omitted===0&&
-   d.checked===h.lastAttempt&&Number.isFinite(Date.parse(d.checked))&&new Date(d.checked).toISOString()===d.checked&&
-   Array.isArray(d.rows),'Mismatched or stale page '+b.key)
-  const current=[]
-  for(const r of d.rows){
-   requireThat(Array.isArray(r)&&typeof r[6]==='string'&&(!r[6]||/^20\d\d-\d\d-\d\d$/.test(r[6])),'Invalid retention')
-   if(!r[6])current.push([r[0],r[2]])
-  }
-  requireThat(current.length===o.read,'Directory count mismatch')
+  requireThat(obs.length===1&&obs[0].confirmed===true&&obs[0].measured===true,'Mismatched page '+b.key)
+  const {current,d}=directoryPage(directory,b,obs[0])
   frame.ticks.push(Math.floor((Date.parse(d.checked)-offset)/hour))
   frame.rows.push(current)
  }
@@ -101,7 +148,12 @@ export function compareTexas(previous,frame){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const read=p=>JSON.parse(readFileSync(p,'utf8'))
  const [coverage,directory,prior]=process.argv.slice(2)
- const frame=texasFrame(read(coverage),read(directory))
- const delta=prior?compareTexas(read(prior).frame,frame):undefined
- console.log(JSON.stringify({frame,summary:inspect(frame).summary,delta}))
+ if(coverage==='--partial'){
+  requireThat(process.argv.length===5,'Expected coverage and directory only')
+  console.log(JSON.stringify(partialTexas(read(directory),read(prior))))
+ }else{
+  const frame=texasFrame(read(coverage),read(directory))
+  const delta=prior?compareTexas(read(prior).frame,frame):undefined
+  console.log(JSON.stringify({frame,summary:inspect(frame).summary,delta}))
+ }
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {slots,combine} from '../src/network.js'
-import {texasFrame,compareTexas} from '../scripts/texas-audit.mjs'
+import {texasFrame,compareTexas,partialTexas} from '../scripts/texas-audit.mjs'
 
 function fixture(shift=0){
  const blocks=[]
@@ -52,4 +52,39 @@ test('legacy pages cannot establish comparable Texas frames even with identical 
  tx.observations[0].confirmed=true
  tx.sampleWindow.current.confirmedPages--
  assert.throws(()=>texasFrame(coverage,dir),/Unconfirmed/)
+})
+
+test('partial Texas audit isolates unavailable and unbound pages, counts overlaps without drift credit',()=>{
+ const [coverage,dir]=fixture(),tx=coverage[0],w=tx.sampleWindow
+ const page=n=>tx.observations.find(o=>o.page===n)
+ const block=k=>dir.blocks.find(o=>o.key===k)
+ assert.equal(partialTexas(coverage,dir).uniqueRows,5)
+ // tx5 alone had old. tx6 retains mobile after a layout failure.
+ page(5).confirmed=false
+ Object.assign(page(6),{measured:false,identified:false,confirmed:false})
+ page(6).health.condition='layout'
+ block('tx6').stale=true
+ tx.refreshed--
+ tx.status='failed'
+ w.measured--
+ w.unavailable=[6]
+ w.current={confirmedPages:38,identifiedPages:39,uniqueRows:4}
+ w.verified={pages:w.verified.pages.filter(n=>n!==5&&n!==6),unbound:[5],uniqueRows:3}
+ const expected={comparable:false,verified:w.verified.pages,unbound:[5],unavailable:[6],
+  unmeasured:[],rows:7,uniqueRows:3,repeated:4,onlyUnbound:1}
+ assert.deepEqual(partialTexas(coverage,dir),expected)
+ assert.throws(()=>texasFrame(coverage,dir),/Incomplete/)
+ tx.observations.reverse()
+ assert.deepEqual(partialTexas(coverage,dir),expected)
+ for(const [target,key,value] of [[w.verified,'uniqueRows',4],[w,'unavailable',[]],[page(6),'confirmed',true],
+  [page(5),'page',6],[page(5),'confirmed',true],[block('tx5'),'omitted',1],[block('tx'),'initial',true],
+  [block('tx2').rows[1],0,'a'],[block('tx2').rows[1],2,'Other agency'],[page(3).health,'stale',true]]){
+  const before=target[key]
+  target[key]=value
+  assert.throws(()=>partialTexas(coverage,dir))
+  target[key]=before
+ }
+ const wrong=block('tx5'),off=new Date(Date.parse(wrong.checked)+3600000).toISOString()
+ wrong.checked=page(5).health.lastSuccess=page(5).health.lastAttempt=off
+ assert.throws(()=>partialTexas(coverage,dir),/Invalid page/)
 })
