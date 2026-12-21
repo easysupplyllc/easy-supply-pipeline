@@ -1314,6 +1314,35 @@
    "shard": 1,
    "read": 23,
    "items": []
+  },
+  {
+   "key": "county53057",
+   "name": "Skagit County, WA",
+   "state": "WA",
+   "format": "skagit",
+   "url": "https://www.skagitcountywa.gov/government/public-notices-and-bids/request-for-proposal/",
+   "fips": "53057",
+   "limited": true,
+   "checked": "2026-12-21T14:29:45.248Z",
+   "sourceHash": "3406afb2777818be90d63b750d11129bc593def80c25aaeadf5c34065bf7120b",
+   "slot": 7,
+   "shard": 1,
+   "read": 2,
+   "items": [
+    {
+     "id": "Skagit 2026 invitation-to-bid-mrsc-roster-custodial-supplies",
+     "buyer": "Skagit County, WA",
+     "kind": "Solicitation",
+     "groups": [
+      "Cleaning supplies"
+     ],
+     "due": "2026-12-23",
+     "label": "Invitation to bid: MRSC Roster: Custodial Supplies",
+     "posted": "2026-12-04",
+     "href": "https://www.skagitcountywa.gov/government/public-notices-and-bids/request-for-proposal/2026-archive/invitation-to-bid-mrsc-roster-custodial-supplies/",
+     "rev": "Listed close 2026-12-23"
+    }
+   ]
   }
  ],
  "seed": {
@@ -3748,6 +3777,34 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county53057": {
+   "checked": "2026-12-21T14:29:45.248Z",
+   "rows": [
+    [
+     "Skagit 2026 invitation-to-bid-mrsc-roster-custodial-supplies",
+     "Invitation to bid: MRSC Roster: Custodial Supplies",
+     "Skagit County, WA",
+     "2026-12-23",
+     "https://www.skagitcountywa.gov/government/public-notices-and-bids/request-for-proposal/2026-archive/invitation-to-bid-mrsc-roster-custodial-supplies/",
+     1,
+     "",
+     "2026-12-04",
+     ""
+    ],
+    [
+     "Skagit 2026 call-for-bids-for-the-2027-haul-out-and-maintenance-for-the-vehicle-and-passenger-ferry-mv-guemes-project-feho27-1",
+     "2027 Haul-Out and Maintenance for the Vehicle and Passenger Ferry M/V Guemes, Project #FEHO27-1",
+     "Skagit County, WA",
+     "2026-12-21",
+     "https://www.skagitcountywa.gov/government/public-notices-and-bids/request-for-proposal/2026-archive/call-for-bids-for-the-2027-haul-out-and-maintenance-for-the-vehicle-and-passenger-ferry-mv-guemes-project-feho27-1/",
+     0,
+     "",
+     "2026-12-03",
      ""
     ]
    ],

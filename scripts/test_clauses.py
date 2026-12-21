@@ -871,6 +871,54 @@ class Clauses(unittest.TestCase):
                     se.margin_columns(p,p.get_pixmap(matrix=fitz.Matrix(3,3)),3,region,lines,digest)
                 doc.update_stream(stream,original)
 
+    def test_short_single_margin_reconstructs_native_line_and_every_qualifier(self):
+        import scan_evidence as se
+        body=('Each bidder must submit a product sample\nfor evaluation before the stated deadline\n'
+              'unless the buyer grants a written waiver.')
+        with fitz.open() as tmp:
+            src=tmp.new_page(width=520,height=420)
+            src.insert_text((30,70),body,fontsize=17)
+            image=src.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        for header in (True,False):
+            with self.subTest(header=header), fitz.open() as doc:
+                p=doc.new_page(width=520,height=480)
+                region=fitz.Rect(0,60,520,480) if header else fitz.Rect(0,0,520,420)
+                p.insert_image(region,stream=image)
+                p.insert_text((30,36) if header else (250,456),'General Conditions',fontsize=16)
+                result=se.read_page(p)
+                digest,lines,bounds=result
+                scan=se.locate(result,body)
+                self.assertEqual(scan['marginSide'],'header' if header else 'footer')
+                self.assertEqual(scan['bodyParagraph'],1)
+                self.assertNotIn('waiver',json.dumps(scan))
+                review={k:True if k.endswith('Confirmed') else v for k,v in scan.items()}
+                self.assertTrue(se.confirmed(result,body,review))
+                for key in ('adjacentTextConfirmed','marginConfirmed','singleLanguageConfirmed',
+                            'qualifiersConfirmed','singleColumnConfirmed','paragraphBoundariesConfirmed',
+                            'visualConfirmed','transcriptionConfirmed','wrappedTextConfirmed'):
+                    self.assertFalse(scan[key])
+                    self.assertFalse(se.confirmed(result,body,dict(review,**{key:False})))
+                for excerpt in (body.rsplit('\n',1)[0],'General Conditions'):
+                    with self.assertRaises(ValueError):
+                        se.locate(result,excerpt)
+                pix=p.get_pixmap(matrix=fitz.Matrix(3,3))
+                for i in range(len(lines)):
+                    with self.assertRaises(ValueError):
+                        se.margin_columns(p,pix,3,region,lines[:i]+lines[i+1:],digest)
+                # Keep OCR unchanged, but remove part of the native line.
+                native=p.get_contents()[-1]
+                doc.update_stream(native,b'q 0 0 300 480 re W n '+doc.xref_stream(native)+b' Q'
+                                  if not header else b'q 0 0 110 480 re W n '+doc.xref_stream(native)+b' Q')
+                with self.assertRaises(ValueError):
+                    se.margin_columns(p,p.get_pixmap(matrix=fitz.Matrix(3,3)),3,region,lines,digest)
+        # A missing second native margin cannot use the single-margin path.
+        with fitz.open() as doc:
+            p=doc.new_page(width=520,height=520)
+            p.insert_image(fitz.Rect(0,50,520,470),stream=image)
+            p.insert_text((30,34),'General Conditions',fontsize=16)
+            with self.assertRaises(ValueError):
+                se.read_page(p)
+
     def test_short_body_between_native_margins_needs_every_line_and_pixel(self):
         import scan_evidence as se
         for body in ('Each bidder must submit a product sample\nfor evaluation before the stated deadline.',

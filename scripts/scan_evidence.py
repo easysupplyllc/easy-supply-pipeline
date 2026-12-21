@@ -17,7 +17,7 @@ shortColumnConfirmed. Confirm singleLanguageConfirmed only for single-language
 prose after excluding parallel translations. On mixed pages, review the entire separate header/footer before setting
 adjacentTextConfirmed. For mixed columns also verify the full printed line,
 its scope and all image edges before setting marginConfirmed. For two margins, also check each line independently with
-headerConfirmed and footerConfirmed. For a single column between two printed
+headerConfirmed and footerConfirmed. For a single column with one or two printed
 margins check singleColumnConfirmed, paragraph boundaries and all qualifiers. For stacked scans confirm all panels, order and
 neighboring qualifiers with allPanelsConfirmed. Independently check printed
 pagination against the original and page count before setting printedCounterConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
@@ -174,7 +174,10 @@ def read_page(page):
         traces=page.get_texttrace()
         both=(any(t['bbox'][3]<=regions[0].y0 for t in traces) and
               any(t['bbox'][1]>=regions[0].y1 for t in traces))
-        if both or any(a[3]>b[1] for a,b in zip(boxes,boxes[1:])):
+        # A full-width scan occupying at least 80% of the page must
+        # account for every unscanned edge, even if OCR dropped a line.
+        framed=regions[0].width==page.rect.width and regions[0].height>=.8*page.rect.height
+        if framed or both or any(a[3]>b[1] for a,b in zip(boxes,boxes[1:])):
             return digest,rows,margin_columns(page,pix,zoom,regions[0],rows,digest)
         return digest,rows,bounds[0]
     # Preserve the original single-image locator shape. Require complete
@@ -211,9 +214,9 @@ def margin_columns(page,pix,zoom,region,rows,digest):
     require(source.n==3 and not source.alpha and source.stride==pix.stride and
             source.samples_mv==pix.samples_mv[int(box.y0)*pix.stride:int(box.y1)*pix.stride])
     traces=page.get_texttrace()
-    # Only two independently reproduced native margins can frame a
-    # short body. A column pair still needs two full lines on each side.
-    minimum=2 if header and footer else 4
+    # Each open edge needs its own native line. Column pairs are
+    # independently checked for at least two lines per column below.
+    minimum=2
     require(len(traces)==int(header)+int(footer) and len(rows)>=len(traces)+minimum)
     body=rows[int(header):len(rows)-int(footer)]
     texts=[''.join(chr(c[0]) for c in trace['chars']) for trace in traces]
@@ -233,18 +236,17 @@ def margin_columns(page,pix,zoom,region,rows,digest):
         require((extent+(-3,-3,3,3)).contains(outer) and
                 (outer.y1+4*zoom<=box.y0 if above else outer.y0>=box.y1+4*zoom))
         boxes['header' if above else 'footer']=list(outer)
-    if header and footer:
-        # OCR may still read a partially clipped glyph. Reproduce both
-        # complete native lines and compare every exterior rendered pixel.
-        with fitz.open() as check_doc:
-            blank=check_doc.new_page(width=page.rect.width,height=page.rect.height)
-            for trace,text in zip(traces,texts):
-                require(trace['font']=='Helvetica' and 8<=trace['size']<=32)
-                blank.insert_text(trace['chars'][0][2],text,fontsize=trace['size'])
-            check_pix=blank.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
-            top,bottom=int(box.y0)*pix.stride,int(box.y1)*pix.stride
-            require(check_pix.samples_mv[:top]==pix.samples_mv[:top] and
-                    check_pix.samples_mv[bottom:]==pix.samples_mv[bottom:])
+    # OCR may still read a partially clipped glyph. Reproduce all
+    # complete native lines and compare every exterior rendered pixel.
+    with fitz.open() as check_doc:
+        blank=check_doc.new_page(width=page.rect.width,height=page.rect.height)
+        for trace,text in zip(traces,texts):
+            require(trace['font']=='Helvetica' and 8<=trace['size']<=32)
+            blank.insert_text(trace['chars'][0][2],text,fontsize=trace['size'])
+        check_pix=blank.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
+        top,bottom=int(box.y0)*pix.stride,int(box.y1)*pix.stride
+        require(check_pix.samples_mv[:top]==pix.samples_mv[:top] and
+                check_pix.samples_mv[bottom:]==pix.samples_mv[bottom:])
     # Keep a blank border on every side. No word or glyph cut at an edge.
     inset=box+(6,6,-6,-6)
     require(all(inset.contains(fitz.Rect(pixel_box(line))) for line in body) and
@@ -335,15 +337,15 @@ def transcript(lines,value):
                       wrappedTextConfirmed=False,qualifiersConfirmed=False)
 
 
-def column_context(lines,words,regions,ink=False,offset=0,dual_margin=False):
+def column_context(lines,words,regions,ink=False,offset=0,verified_margin=False):
     """Two aligned columns or a verified body between printed margins. Never split a TSV line,
     join columns, or infer an exception from an adjacent passage.
     """
     boxes=list(map(pixel_box,lines))
     single=all(a[3]<=b[1] for a,b in zip(boxes,boxes[1:]))
-    if single and not dual_margin:
+    if single and not verified_margin:
         return {}
-    minimum=2 if single and dual_margin and ink else 4
+    minimum=2 if single and verified_margin and ink else 4
     if regions or not minimum<=len(lines)<=16:
         raise ValueError('review page layout')
     # One vertical restart, left-to-right OCR order. Never reorder TSV
@@ -387,7 +389,7 @@ def column_context(lines,words,regions,ink=False,offset=0,dual_margin=False):
         passages.append(rects)
         bounds.append(pixel_box([w for line in group for w in line]))
     if single:
-        # The full image and both printed lines were matched before this call.
+        # The full image and all printed lines were matched before this call.
         # Require a single left edge, prose widths and separate complete blocks.
         left=min(x for x,_,_,_ in boxes)
         if any(x-left>unit or r-x<6*unit or (b-y)*2<unit for x,y,r,b in boxes) or any(
@@ -438,7 +440,8 @@ def locate(result,excerpt):
         meta=dict(regions[0])
         proof=meta.pop('marginProof')
         both=meta.get('marginSide')=='both'
-        if (set(meta)!={'marginSide','imageBox','marginBoxes' if both else 'marginBox'} or
+        if (meta.get('marginSide') not in ('header','footer','both') or
+                set(meta)!={'marginSide','imageBox','marginBoxes' if both else 'marginBox'} or
                 proof!=ink_binding([lines,meta],digest)):
             raise ValueError('review margin binding')
         header=both or meta['marginSide']=='header'
@@ -447,7 +450,7 @@ def locate(result,excerpt):
             extra.update(headerConfirmed=False,footerConfirmed=False)
         if not fitz.Rect(meta['imageBox']).contains(fitz.Rect(pixel_box(words))):
             raise ValueError('review margin citation')
-        columns=column_context(body,words,[],True,int(header),dual_margin=both)
+        columns=column_context(body,words,[],True,int(header),verified_margin=True)
         if not columns:
             raise ValueError('review column sequence')
         extra.update(columns)

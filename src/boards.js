@@ -1,3 +1,4 @@
+import {skagit} from './skagit.js'
 import {sbCounty} from './sbcounty.js'
 import {miami} from './miami.js'
 import {summit} from './summit.js'
@@ -204,6 +205,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(['dodge','scurry'].includes(b.format))countyPosts(b,html,add)
  else if(b.format==='ocean')ocean(b,html,add)
  else if(b.format==='licking')licking(b,html,add)
+ else if(b.format==='skagit')skagit(b,html,add,at,day)
  else if(b.format==='miami')miami(b,html,add,eastern(at))
  else if(b.format==='sbcounty')sbCounty(b,html,add)
  else if(b.format==='summit')summit(b,html,add,at)
