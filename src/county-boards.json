@@ -1448,6 +1448,21 @@
    "shard": 3,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county45007",
+   "name": "Anderson County, SC",
+   "state": "SC",
+   "url": "https://www.andersoncountysc.org/work-live/for-businesses/purchasing/",
+   "format": "anderson",
+   "limited": true,
+   "checked": "2026-12-21T19:34:34.000Z",
+   "fips": "45007",
+   "sourceHash": "9a2d9c3dd097018b5c92a5e40af7b7a95faf55f11e9561ee6e0a53423b94efc4",
+   "slot": 0,
+   "shard": 4,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -4315,6 +4330,34 @@
      0,
      "",
      "2026-12-03",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county45007": {
+   "checked": "2026-12-21T19:34:34.000Z",
+   "rows": [
+    [
+     "27-021",
+     "ACTC #158 & #160 Resurfacing Project",
+     "Anderson County, SC",
+     "2027-01-07",
+     "https://www.andersoncountysc.org/work-live/for-businesses/purchasing/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-020",
+     "ACTC #161 Reclamation Project",
+     "Anderson County, SC",
+     "2027-01-07",
+     "https://www.andersoncountysc.org/work-live/for-businesses/purchasing/",
+     0,
+     "",
+     "",
      ""
     ]
    ],
