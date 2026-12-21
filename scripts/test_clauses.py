@@ -588,6 +588,86 @@ class Clauses(unittest.TestCase):
         with self.assertRaises(ValueError):
             locate([a,b,c],dict(panels=[[0,0,125,56],[0,59,125,110]],mixed=False))
 
+    def test_distinct_counters_do_not_prove_distinct_scanned_content(self):
+        import scan_evidence as se
+        top,bottom='unless waived in writing','Synthetic clause for bidder'
+        with fitz.open() as tmp:
+            p=tmp.new_page(width=480,height=250)
+            for y,text in [(45,top),(214,bottom)]:
+                p.insert_text((32,y),text,fontsize=18)
+            image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        with fitz.open() as doc:
+            for n in (1,2):
+                page=doc.new_page(width=480,height=300)
+                page.insert_image(fitz.Rect(0,15,480,265),stream=image)
+                page.add_freetext_annot(fitz.Rect(180,272,300,294),f'Page {n} of 2',fontsize=11)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            pair=[(se.read_page(p),se.scan_size(p)) for p in doc]
+        self.assertNotEqual(pair[0][0][0],pair[1][0][0])
+        self.assertEqual(pair[0][0][2]['bodyHash'],pair[1][0][2]['bodyHash'])
+        with self.assertRaisesRegex(ValueError,'review printed sequence'):
+            se.continuation(pair,1,bottom+'\f'+top)
+
+    def test_continuation_with_verified_printed_footers(self):
+        import scan_evidence as se
+        excerpt='Synthetic clause for bidder\funless waived in writing'
+        with fitz.open() as doc:
+            for i,(y,part) in enumerate(zip((214,45),excerpt.split('\f')),1):
+                with fitz.open() as tmp:
+                    p=tmp.new_page(width=480,height=250)
+                    p.insert_text((32,y),part,fontsize=18)
+                    image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+                page=doc.new_page(width=480,height=300)
+                page.insert_image(fitz.Rect(0,15,480,265),stream=image)
+                page.add_freetext_annot(fitz.Rect(180,272,300,294),f'Page {i} of 2',fontsize=11)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            pair=[(se.read_page(p),se.scan_size(p)) for p in doc]
+        row=self.install_office(data,'pdf',pages=2)
+        candidate=se.continuation(pair,1,excerpt)
+        self.assertNotIn('waived',json.dumps(candidate))
+        self.assertFalse(se.confirmed_continuation(pair,1,excerpt,candidate))
+        candidate.update(sequenceConfirmed=True,continuationConfirmed=True,qualifiersConfirmed=True)
+        for item in candidate['pages']:
+            self.assertFalse(item['printedCounterConfirmed'])
+            item.update(printedCounterConfirmed=True,adjacentTextConfirmed=True,
+                        visualConfirmed=True,transcriptionConfirmed=True)
+        row.update(page=1,nextPage=2,excerpt=excerpt,scan=candidate)
+        checked=self.run_check()
+        self.assertFalse(checked['blockers'])
+        self.assertTrue(checked['reviewRequired'])
+        for i in (0,1):
+            for field in ('printedCounterConfirmed','adjacentTextConfirmed','visualConfirmed','transcriptionConfirmed'):
+                changed=deepcopy(candidate)
+                changed['pages'][i][field]=1
+                self.assertFalse(se.confirmed_continuation(pair,1,excerpt,changed))
+        for change in ('total','page','panel','duplicate','extra','counter','uncertain','offset'):
+            bad=deepcopy(pair)
+            _,lines,bounds=bad[1][0]
+            if change in ('total','page'):
+                bounds['pagination'][change]+=1
+            elif change=='panel':
+                bounds['panels'].append(bounds['panels'][0])
+            elif change=='duplicate':
+                bounds['bodyHash']=bad[0][0][2]['bodyHash']
+            elif change=='extra':
+                lines.append([('unless',99,550,820,580,840,(1,3,1,1,1))])
+            elif change=='offset':
+                bounds['pagination']['rect'][0]+=2
+            elif change=='uncertain':
+                lines[-1][0]=('Page',84,*lines[-1][0][2:])
+            else:
+                lines[-1][1]=('1',*lines[-1][1][1:])
+            with self.assertRaises(ValueError):
+                se.continuation(bad,1,excerpt)
+        with self.assertRaises(ValueError):
+            se.continuation(pair,2,excerpt)
+        with self.assertRaises(ValueError):
+            se.continuation(pair,1,excerpt.replace('unless ',''))
+        with self.assertRaises(ValueError):
+            se.continuation([pair[0],(pair[1][0][:2],pair[1][1])],1,excerpt)
+
     def test_reviewed_continuation_replays_both_full_pages(self):
         import scan_evidence as se
         from unittest.mock import patch

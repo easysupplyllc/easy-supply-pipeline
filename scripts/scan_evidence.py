@@ -1,5 +1,5 @@
 """Local scan corroboration only. python scripts/scan_evidence.py ORIGINAL.pdf PAGE < excerpt.txt
-For two full scans use ORIGINAL.pdf PAGE --continuation and a form feed between
+For two full scans or matching scans with verified printed footers use ORIGINAL.pdf PAGE --continuation and a form feed between
 complete boundary paragraphs. Set nextPage to PAGE+1 in the clause. Confirm each
 page independently, original sequence, continuity and all surrounding qualifiers.
 Page numbers start at 1. Output is an unreviewed scan locator. Review the
@@ -150,7 +150,10 @@ def read_page(page):
         lines.setdefault(key,[]).append((row['text'],score,x,y,x+w,y+h,order))
     bounds=[list(r*fitz.Matrix(zoom,zoom)) for r in regions]
     if pagination:
-        return digest,list(lines.values()),dict(panels=bounds,mixed=True,pagination=pagination)
+        # A different footer cannot turn duplicate scan bodies into distinct pages.
+        body=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),clip=regions[0],colorspace=fitz.csRGB,alpha=False)
+        return digest,list(lines.values()),dict(panels=bounds,mixed=True,pagination=pagination,
+                                                bodyHash=sha256(body.samples_mv).hexdigest())
     if len(bounds)>1:
         return digest,list(lines.values()),dict(panels=bounds,mixed=mixed)
     if mixed:
@@ -259,13 +262,37 @@ def confirmed(result,excerpt,scan):
             expected['adjacentTextConfirmed']=True
         expected.update(visualConfirmed=True,transcriptionConfirmed=True)
         return json.dumps(expected,sort_keys=True)==json.dumps(scan,sort_keys=True)
-    except (TypeError,ValueError,AttributeError,IndexError):
+    except (TypeError,ValueError,AttributeError,IndexError,KeyError):
         return False
 
 
 
+def footer_body(result,size,number):
+    # read_page has already reconstructed and checked the inert annotation.
+    # Exclude only its exact, isolated OCR line from boundary selection.
+    _,lines,bounds=result
+    if not isinstance(bounds,dict) or not bounds.get('pagination') or len(lines)<2:
+        raise ValueError('review printed footer')
+    panel,=bounds['panels']
+    counter=bounds['pagination']
+    w,h,width,height=size
+    zoom=min(3,3000/max(w,h,1))
+    rect=fitz.Rect(counter['rect'])*fitz.Matrix(zoom,zoom)
+    box=fitz.Rect(panel)
+    footer=lines[-1]
+    text=f"Page {number} of {counter['total']}"
+    if (not bounds['mixed'] or counter['page']!=number or not number<=counter['total']<=1000
+            or box.x0!=0 or abs(box.x1-width)>=1 or box.y0>height*.1 or box.y1<height*.8
+            or rect.y0<=box.y1 or not rect.contains(fitz.Rect(pixel_box(footer)))
+            or [word[0] for word in footer]!=text.split()
+            or transcript(lines,text)[0]!=footer
+            or any(not box.contains(fitz.Rect(pixel_box(line))) for line in lines[:-1])):
+        raise ValueError('review printed footer')
+    return lines[:-1],(panel,counter['total'],counter['rect']),bounds['bodyHash']
+
+
 def continuation(pages,number,excerpt):
-    """Two consecutive, full-image pages, one explicit form feed in the quote.
+    """Two consecutive scans, optionally with validated printed footers, one explicit form feed in the quote.
     Require complete paragraphs at the bottom and top of one aligned column.
     Nothing here determines whether two paragraphs form a single requirement.
     """
@@ -276,10 +303,21 @@ def continuation(pages,number,excerpt):
     if first[1]!=second[1] or first[0][0]==second[0][0]:
         raise ValueError('review page sequence')
     _,_,width,height=first[1]
+    numbered=len(first[0])==3
+    if len(second[0])!=len(first[0]):
+        raise ValueError('review pagination sequence')
+    if numbered:
+        left_body,layout,left_hash=footer_body(first[0],first[1],number)
+        right_body,other,right_hash=footer_body(second[0],second[1],number+1)
+        if layout!=other or left_hash==right_hash:
+            raise ValueError('review printed sequence')
     locators=[]
     column=None
     for i,((result,_),part) in enumerate(zip(pages,(left,right))):
-        digest,lines=result  # mixed layers, cropped images and stacks stay manual
+        if numbered:
+            lines=(left_body,right_body)[i]
+        else:
+            _,lines=result
         locator=locate(result,part)
         count=len(locator.get('lineBoxes',[locator['pixelBox']]))
         edge=lines[:count] if i else lines[-count:]
@@ -299,7 +337,7 @@ def continuation(pages,number,excerpt):
         if (not i and (bottom<height*.75 or edge[-1][-1][0].endswith(('-', '‐', '‑','\xad')))) or (
                 i and pixel_box(edge[0])[1]>height*.25):
             raise ValueError('review page margins')
-        locator.update(page=number+i,contextHash=sha256(json.dumps(lines,separators=(',',':'),
+        locator.update(page=number+i,contextHash=sha256(json.dumps(result[1],separators=(',',':'),
                                                                   allow_nan=False).encode()).hexdigest())
         locators.append(locator)
     return dict(pages=locators,dimensions=list(first[1]),sequenceConfirmed=False,
@@ -317,11 +355,13 @@ def confirmed_continuation(pages,number,excerpt,scan):
         expected=continuation(pages,number,excerpt)
         expected.update(sequenceConfirmed=True,continuationConfirmed=True,qualifiersConfirmed=True)
         for part in expected['pages']:
+            if 'printedCounterConfirmed' in part:
+                part.update(printedCounterConfirmed=True,adjacentTextConfirmed=True)
             part.update(visualConfirmed=True,transcriptionConfirmed=True)
             if 'wrappedTextConfirmed' in part:
                 part.update(wrappedTextConfirmed=True,qualifiersConfirmed=True)
         return json.dumps(expected,sort_keys=True)==json.dumps(scan,sort_keys=True)
-    except (TypeError,ValueError,AttributeError,IndexError):
+    except (TypeError,ValueError,AttributeError,IndexError,KeyError):
         return False
 
 
