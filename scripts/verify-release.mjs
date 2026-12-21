@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import {snapshot} from '../src/pipeline.js'
+import {eventView} from '../src/event-view.js'
 import changes from '../src/updates.json' with {type:'json'}
 
 const hash=(algo,b)=>createHash(algo).update(b).digest('hex')
@@ -16,7 +17,9 @@ export async function audit({records=snapshot.records,ids=[],read=async path=>re
  const selected=ids.length?new Set(ids):new Set(records.map(r=>r.id))
  if(!selected.size||[...selected].some(id=>!records.some(r=>r.id===id)))throw Error('Unknown or empty selection')
  const blobs=new Map()
- for(const p of records){
+ // Resolve verified archive navigation from the entire input before selection.
+ // Unresolved relative URLs still fail absolute source validation.
+ for(const p of eventView({records}).records){
   if(!selected.has(p.id))continue
   for(const link of p.links){
    const url=new URL(link.url)

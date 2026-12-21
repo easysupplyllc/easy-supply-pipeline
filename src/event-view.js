@@ -39,6 +39,23 @@ export function overlappingEvents(records){
  return byCode
 }
 
+// A dated retirement identifies its survivor in both a structured field
+// and local navigation. Neither is issuer evidence. Require the same
+// reviewed WFL originals and instant as for the legacy marker.
+function retired(r,p,code){
+ if(r.parked!==true||r.id===p.id||p.duplicateOf!=null)return false
+ if(r.stage==='Screened out')return r.milestone==='Archived duplicate · '+p.id&&
+  (r.duplicateOf===undefined||r.duplicateOf===p.id)
+ if(code!==wflKey||r.stage!=='Archived duplicate'||r.duplicateOf!==p.id||
+    !/^ES-\d{3,}$/.test(p.id)||r.review?.complete!==false||r.review.viable!==false||
+    r.review.version!==r.revision)return false
+ const date=/^(20\d\d-\d\d-\d\d)-R\d{2}$/.exec(r.revision)?.[1]
+ if(!date||!Number.isFinite(Date.parse(date))||!new Date(date).toISOString().startsWith(date))return false
+ const stamp=new Date(date).toLocaleDateString('en-US',{timeZone:'UTC',dateStyle:'medium'})
+ const local=r.links.filter(l=>l.url?.startsWith('/#'))
+ return r.milestone==='Archived duplicate · '+stamp&&local.length===1&&local[0].url==='/#'+p.id
+}
+
 // An explicit archive marker resolves an event listing only. Require
 // the same verified event, Eastern instant and one remaining live project.
 // Never use this to alias votes, receipts, deliveries or audit records.
@@ -49,8 +66,7 @@ export function archivedMirrors(records,live){
   if(active.length!==1||records.filter(r=>eventKey(r)===code).length!==rows.length)continue
   const p=active[0],end=easternCutoff(p.due)
   if(end===null)continue
-  if(rows.every(r=>r===p||r.parked===true&&r.stage==='Screened out'&&
-     r.milestone==='Archived duplicate · '+p.id&&
+  if(rows.every(r=>r===p||retired(r,p,code)&&
      easternCutoff(r.due)===end))resolved.set(code,p)
  }
  return resolved
@@ -84,7 +100,10 @@ export function eventView(source){
  }
  return {...source,records:source.records.map(p=>
   archives.has(p)?{...p,archivedProjects:archives.get(p)}:
-  resolved.has(eventKey(p))?{...p,groupedUnder:resolved.get(eventKey(p)).id,archiveOf:resolved.get(eventKey(p)).id}:
+  resolved.has(eventKey(p))?{...p,
+   // Local navigation renders through archiveOf, never as a buyer URL.
+   ...(p.stage==='Archived duplicate'?{links:p.links.filter(l=>l.url!=='/#'+p.duplicateOf)}:{}),
+   groupedUnder:resolved.get(eventKey(p)).id,archiveOf:resolved.get(eventKey(p)).id}:
   held.has(p)?
   {...p,relatedProjects:held.get(p),groupedUnder:related.get(p)}:p)}
 }

@@ -9,7 +9,7 @@ function validLink(s){
  assert.equal(u.protocol,'https:')
  assert.ok(!u.username&&!u.password)
 }
-import {snapshot,index} from '../src/pipeline.js'
+import {snapshot,index,projectById} from '../src/pipeline.js'
 const {records}=snapshot
 test('snapshot is deduplicated, aluminum bids inactive, dollar history not offered',()=>{
  const events=index.records.filter(p=>!p.groupedUnder)
@@ -21,8 +21,16 @@ test('snapshot is deduplicated, aluminum bids inactive, dollar history not offer
   if(p.archiveOf){
    assert.equal(p.archiveOf,root.id)
    assert.ok(root.archivedProjects.includes(p.id)&&p.parked&&!root.parked)
-   assert.equal(p.stage,'Screened out')
-   assert.equal(p.milestone,'Archived duplicate · '+root.id)
+   if(p.stage==='Archived duplicate'){
+    const raw=records.find(x=>x.id===p.id)
+    assert.equal(raw.duplicateOf,root.id)
+    assert.equal(raw.review.complete,false)
+    assert.equal(raw.review.viable,false)
+    assert.deepEqual(raw.links.filter(l=>l.url.startsWith('/#')).map(l=>l.url),['/#'+root.id])
+   }else{
+    assert.equal(p.stage,'Screened out')
+    assert.equal(p.milestone,'Archived duplicate · '+root.id)
+   }
    assert.ok(!root.relatedProjects&&!p.relatedProjects)
   }else assert.ok(root.relatedProjects.includes(p.id)&&p.relatedProjects.includes(root.id))
  }
@@ -35,7 +43,10 @@ test('snapshot is deduplicated, aluminum bids inactive, dollar history not offer
  }
  for(const p of records){
   assert.ok(p.links.length)
-  for(const l of p.links)validLink(l.url)
+  const detail=projectById.get(p.id)
+  assert.deepEqual(detail.links,p.links.filter(l=>!(detail.archiveOf&&l.url==='/#'+detail.archiveOf)))
+  assert.ok(detail.links.length)
+  for(const l of detail.links)validLink(l.url)
  }
 })
 test('bundled documents and images exist and hashes match',()=>{

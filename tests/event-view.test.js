@@ -172,3 +172,41 @@ test('an earlier disputed cutoff cannot silently release the later sibling for p
   assert.deepEqual(separate.jobs.map(j=>[j.project,j.type]),[[b.id,'prepare']])
  }
 })
+test('dated retirement requires explicit matching navigation, review, original pair and a unique live target',async()=>{
+ const [a,b]=wflPair()
+ const old={...a,stage:'Archived duplicate',parked:true,duplicateOf:b.id,
+  revision:'2027-01-10-R01',milestone:'Archived duplicate · Jan 10, 2027',
+  review:{version:'2027-01-10-R01',complete:false,viable:false},
+  links:[...a.links,{url:'/#'+b.id}]}
+ const view=(patch={},target={},extra=[])=>eventView({records:[{...old,...patch},{...b,...target},...extra]}).records
+ const [copy,current]=view()
+ assert.equal(copy.archiveOf,b.id)
+ assert.equal(copy.groupedUnder,b.id)
+ assert.deepEqual(copy.links,a.links)
+ assert.equal(old.links.length,2)
+ assert.deepEqual(current,{...b,archivedProjects:[a.id]})
+ for(const patch of [{duplicateOf:a.id},{duplicateOf:null},{parked:false},{stage:'Screened out'},
+  {milestone:'Archived duplicate · Jan 11, 2027'},{revision:undefined},{review:{...old.review,viable:true}},
+  {review:{...old.review,complete:true}},{review:{...old.review,version:'old'}},
+  {links:a.links},{links:[...old.links,{url:'/#ES-999'}]},{files:a.files.slice(1)},{due:'2027-01-20T13:01'}])
+  assert.ok(view(patch).every(p=>!p.groupedUnder&&!p.archivedProjects))
+ for(const target of [{parked:true},{duplicateOf:a.id},{links:[]},{id:old.id}])
+  assert.ok(view({},target).every(p=>!p.groupedUnder&&!p.archivedProjects))
+ assert.ok(view({},{},[{...b,id:'ES-942'}]).every(p=>!p.archiveOf&&!p.archivedProjects))
+ const decisions=[{id:a.id,revision:old.revision,choice:'produce',sequence:6}]
+ const q=await plan([],{records:[]},decisions,[old,b],'2027-01-19T15:00:00Z')
+ assert.deepEqual(q.jobs.map(j=>[j.project,j.type,j.sequence]),[[b.id,'check source',0]])
+})
+test('release gate separates resolved navigation only, even for a single selected archive',async()=>{
+ const {audit}=await import('../scripts/verify-release.mjs')
+ const [a,b]=wflPair()
+ const old={...a,stage:'Archived duplicate',parked:true,duplicateOf:b.id,
+  revision:'2027-01-10-R01',milestone:'Archived duplicate · Jan 10, 2027',
+  review:{version:'2027-01-10-R01',complete:false,viable:false},links:[...a.links,{url:'/#'+b.id}]}
+ for(const f of old.files)f.path='/unexpected'
+ const check=records=>audit({records,ids:[old.id]})
+ await assert.rejects(check([old,b]),/Unexpected location/)
+ for(const records of [[old],[old,{...b,due:null}],[{...old,links:[...old.links,{url:'/other'}]},b],
+  [{...old,links:[...old.links,{url:'http://example.org'}]},b]])
+  await assert.rejects(check(records),/Invalid URL|Invalid source/)
+})
