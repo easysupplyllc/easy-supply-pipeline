@@ -1283,6 +1283,21 @@
    "shard": 2,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county39109",
+   "name": "Miami County, OH",
+   "state": "OH",
+   "format": "miami",
+   "url": "https://www.miamicountyohio.gov/bid-openings/",
+   "fips": "39109",
+   "limited": true,
+   "checked": "2026-12-21T13:31:48.471Z",
+   "sourceHash": "590cf688e6fbc87a49e53790b2cba52eb8045ad5323a2ce3f50437a49f23a735",
+   "slot": 5,
+   "shard": 1,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -3431,6 +3446,34 @@
      "",
      "",
      "12:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county39109": {
+   "checked": "2026-12-21T13:31:48.471Z",
+   "rows": [
+    [
+     "Miami OH listing 17",
+     "Request for Statements of Qualifications (SOQs) for Professional Plans Examiner Services",
+     "Miami County, OH",
+     "",
+     "https://www.miamicountyohio.gov/view-bid/?bid=17",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Miami OH listing 18",
+     "Request for Proposals (RFP) for a Computer Assisted Mass Appraisal (CAMA) and Property Taxation System",
+     "Miami County, OH",
+     "",
+     "https://www.miamicountyohio.gov/view-bid/?bid=18",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

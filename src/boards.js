@@ -1,3 +1,4 @@
+import {miami} from './miami.js'
 import {summit} from './summit.js'
 import {licking} from './licking.js'
 import {archuleta} from './archuleta.js'
@@ -202,6 +203,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(['dodge','scurry'].includes(b.format))countyPosts(b,html,add)
  else if(b.format==='ocean')ocean(b,html,add)
  else if(b.format==='licking')licking(b,html,add)
+ else if(b.format==='miami')miami(b,html,add,eastern(at))
  else if(b.format==='summit')summit(b,html,add,at)
  else if(b.format==='archuleta')archuleta(b,html,add,day)
  else if(b.format==='dallas')dallas(b,html,add,day)

@@ -1,3 +1,4 @@
+import {miamiCode} from './miami.js'
 import {summitCode} from './summit.js'
 import {lickingCode} from './licking.js'
 import {archuletaCode} from './archuleta.js'
@@ -33,6 +34,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county39109'||b.format==='miami')return miamiCode(b)
  if(b.key==='county08117'||b.format==='summit')return summitCode(b)
  if(b.key==='county39089'||b.format==='licking')return lickingCode(b)
  if(b.format==='archuleta')return archuletaCode(b)
