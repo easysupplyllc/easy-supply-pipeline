@@ -1418,6 +1418,21 @@
    "shard": 3,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county39085",
+   "name": "Lake County, OH",
+   "state": "OH",
+   "fips": "39085",
+   "url": "https://www.lakecountyohio.gov/commissioners-office/legal-notices-to-bidders/",
+   "format": "lakeOhio",
+   "limited": true,
+   "checked": "2026-12-21T16:39:01.798Z",
+   "sourceHash": "91d5aa699adfbb6ab7e8e70945ed24dcb55783ac7d4462d62e55c7b5d6ea39d7",
+   "slot": 3,
+   "shard": 3,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -4237,6 +4252,34 @@
      "Summit County, OH",
      "2027-01-05",
      "https://co.summitoh.net/files-generic/25591/file/bidnotice120226.pdf",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county39085": {
+   "checked": "2026-12-21T16:39:01.798Z",
+   "rows": [
+    [
+     "Lake OH notice 20261218110815",
+     "Request for Qualifications to obtain professional engineering services for general landfill engineering services",
+     "Lake County, OH",
+     "2027-01-06",
+     "https://www.lakecountyohio.gov/commissioners-office/legal-notices-to-bidders/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Lake OH notice 20261218111053",
+     "Request for Qualifications for general landfill gas collection and control system (GCCS) engineering and air compliance services",
+     "Lake County, OH",
+     "2027-01-06",
+     "https://www.lakecountyohio.gov/commissioners-office/legal-notices-to-bidders/",
      0,
      "",
      "",
