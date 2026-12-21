@@ -362,6 +362,40 @@ test('private review binds recomputed issuer, cached originals and each alternat
  }
  write('quotes/'+analysis.alternatives[0].evidence.stress.hash,'changed downside')
  assert.deepEqual(sensitivity(analysis).conditional.map(x=>x.index),[1])
+ // Full collection delayed without changing the paid schedule or inferring recovery.
+ const late=(r,receivedOn)=>({verified:true,evidence:'private timing',id:r.id,on:r.on,scheduledCents:r.cents,receivedOn})
+ const delay={...downside,rows:[late(last,last.on),late(first,'2027-02-02')]}
+ const deferred=(d=delay,extra={})=>stress(dated,collect([last,first],{collectionDelay:d,...extra}))
+ const scenario=deferred(),result=sensitivity(scenario)
+ assert.equal(result.release,false)
+ assert.deepEqual(result.held,[])
+ assert.equal(result.conditional.length,2)
+ assert.doesNotMatch(JSON.stringify(result),/private|R1|R2|probability|Bps|quoteHash/)
+ for(const path of result.conditional){
+  const {collectionDelay:r,...terms}=path.points[1].settlement
+  assert.deepEqual(terms,paid.conditional[path.index].points[1].settlement)
+  assert.deepEqual(r,{...terms,delayedCents:10000,delayCentDays:20000,
+   peakCents:23800,cashRoomCents:-21800,shortfallCents:21800,
+   exposureCentDays:1500*40+1600*2+13800*3})
+ }
+ const coincident=sensitivity(deferred({...delay,rows:[late(first,last.on),late(last,last.on)]}))
+ assert.equal(coincident.conditional[0].points[1].settlement.collectionDelay.exposureCentDays,1500*40+1600*2+23800*3)
+ const boundary=sensitivity(deferred({...delay,rows:[late(first,dated.settleThrough),late(last,last.on)]}))
+ const moved=boundary.conditional[0].points[1].settlement.collectionDelay
+ assert.equal(moved.collectedOn,dated.settleThrough)
+ assert.equal(moved.delayCentDays,280000)
+ assert.equal(moved.endingCashCents,19929)
+ assert.equal(moved.exposureCentDays,1500*40+1600*2+23800*3)
+ for(const change of [{price:early.price},{source:'other'},{until:first.on},{verified:false},{evidence:' '},
+  {draws:[]},{probability:1},{rows:[late(last,last.on)]},{rows:[late(last,last.on),late(first,first.on)]},
+  ...[{id:first.id},{on:first.on},{scheduledCents:10000},{evidence:''},{verified:false},{receivedOn:'2027-02-04'},
+      {receivedOn:'2027-02-29'},{receivedOn:'2027-03-01'},{receivedOn:null},{collectedCents:1},
+      {facility:{}},{recoveryCents:0}].map(diff=>({rows:[{...delay.rows[0],...diff},delay.rows[1]]}))])
+  assert.equal(sensitivity(deferred({...delay,...change})).conditional.length,0)
+ assert.equal(sensitivity(deferred(delay,{collectionDownside:downside})).conditional.length,0)
+ assert.equal(sensitivity(stress({...dated,collectionDelay:delay},timed)).conditional.length,0)
+ write('quotes/'+scenario.alternatives[0].evidence.stress.hash,'changed timing')
+ assert.deepEqual(sensitivity(scenario).conditional.map(x=>x.index),[1])
  const concurrent=sensitivity(stress(dated,collect([first,{...last,on:first.on}])))
  assert.deepEqual(concurrent.conditional[0].points[1].settlement,{...b.settlement,installments:2})
  const splitBoth=sensitivity(stress(dated,collect([first,last],{supplierOn:undefined,supplierDebits:[balance,final,deposit]})))

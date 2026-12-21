@@ -364,12 +364,39 @@ function buyerPayments(s,line,until,revenue){
  if(remaining!==0n)throw Error()
  return credits
 }
+// Timing only. Bind every installment to its reviewed due date and cents.
+// A delay cannot alter face value, assume recovery of losses, or borrow funds.
+function delayedReceipts(s,until,safe){
+ const d=s.collectionDelay
+ if(!s.buyerReceipts||'collectionDownside' in s||d?.verified!==true||!valid(d.evidence)||
+    d.price!==s.price||d.source!==s.source||d.until!==until||
+    !Array.isArray(d.rows)||d.rows.length!==s.buyerReceipts.length||
+    Object.keys(d).some(k=>!['verified','evidence','price','source','until','rows'].includes(k)))throw Error()
+ const due=new Map(s.buyerReceipts.map(r=>[r.id,r])),credits=new Map()
+ let delayed=0n,centDays=0n
+ for(const r of d.rows){
+  const original=due.get(r?.id)
+  if(!original||r.verified!==true||!valid(r.evidence)||r.on!==original.on||
+     r.scheduledCents!==original.cents||!calendarDay(r.receivedOn)||
+     r.receivedOn<original.on||r.receivedOn>until||
+     Object.keys(r).some(k=>!['id','verified','evidence','on','scheduledCents','receivedOn'].includes(k)))throw Error()
+  due.delete(r.id)
+  const cents=BigInt(original.cents)
+  credits.set(r.receivedOn,(credits.get(r.receivedOn)??0n)+cents)
+  if(r.receivedOn!==original.on){
+   delayed+=cents
+   centDays+=cents*BigInt((Date.parse(r.receivedOn)-Date.parse(original.on))/86400000)
+  }
+ }
+ if(due.size||!delayed)throw Error()
+ return {credits,delayedCents:safe(delayed),delayCentDays:safe(centDays)}
+}
 function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
  const s=point.settlement,until=context.priceGrid.settleThrough
  if(!s||s.verified!==true||!valid(s.evidence)||s.price!==point.price||
     !context.matrix.controls.includes(s.source)||
     Object.keys(s).some(k=>!['verified','evidence','price','source','basis','availableCents',
-     'pursuitOn','supplierOn','supplierDebits','returnOn','collectedOn','receiptCents','buyerReceipts','collectionDownside'].includes(k))||
+     'pursuitOn','supplierOn','supplierDebits','returnOn','collectedOn','receiptCents','buyerReceipts','collectionDownside','collectionDelay'].includes(k))||
     !Number.isSafeInteger(s.availableCents)||s.availableCents<0||s.availableCents>plan.availableCents||
     s.receiptCents!==safe(revenue)||
     ![s.pursuitOn,s.returnOn,until].every(calendarDay)||
@@ -382,6 +409,10 @@ function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
   debits.set(date,(debits.get(date)??0n)+cents)
  }
  const base=liquidity(s,line,credits,debits,until,revenue,cost,safe)
+ if(Object.hasOwn(s,'collectionDelay')){
+  const {credits:late,...delay}=delayedReceipts(s,until,safe)
+  return {...base,collectionDelay:{...liquidity(s,line,late,debits,until,revenue,cost,safe),...delay}}
+ }
  if(!Object.hasOwn(s,'collectionDownside'))return base
  // A second, mutually exclusive view of the same reviewed installments.
  // Every receipt must be accounted for, even when unchanged or fully lost.
@@ -484,7 +515,7 @@ export function sensitivityLocal(folder,input,now=new Date().toISOString().slice
   try{
    const {scenario:{line,plan},evidence:e}=alternatives[index]
    const q=line[route],s=e.stress
-   if(['settlement','collectionDownside','supplierDebits','supplierOn','buyerReceipts','collectedOn','receiptCents','facility','financing','draws','financeCents'].some(k=>k in plan||k in q||k in grid)||
+   if(['settlement','collectionDownside','collectionDelay','supplierDebits','supplierOn','buyerReceipts','collectedOn','receiptCents','facility','financing','draws','financeCents'].some(k=>k in plan||k in q||k in grid)||
       'commitment' in plan||'cashFlow' in plan||'lots' in q||!hash(s?.hash)||s.hash===e.quoteHash||
       c.matrix.rows.some(r=>[s.hash,e.quoteHash].includes(r.sha256)))throw Error()
    const bytes=localBytes(join(folder,'quotes',s.hash))

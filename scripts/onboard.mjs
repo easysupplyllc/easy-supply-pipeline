@@ -54,7 +54,7 @@ export function onboard(inputs,existing=slots,known=countyFeeds){
  const boards=[],seed={}
  const used=new Set(existing.map(b=>portal(b.url)))
  const areas=new Set(known.keys())
- for(const {state,fips,url,verifiedCounty,bytes,checked,archive} of inputs){
+ for(const {state,fips,url,verifiedCounty,bytes,checked,archive,countedGrid} of inputs){
   const county=Object.hasOwn(counties,state)&&counties[state].find(([id])=>id===fips)?.[1]
   if(!county||!county.endsWith(' County')||verifiedCounty!==true)throw Error('Verify direct county scope')
   const name=county+', '+state
@@ -67,6 +67,7 @@ export function onboard(inputs,existing=slots,known=countyFeeds){
   const key='county'+fips
   if(existing.some(b=>b.key===key))throw Error('Reserved key')
   const b={key,name,state,url,format:'civic',limited:true,checked,fips,sourceHash:createHash('sha256').update(bytes).digest('hex')}
+  if(countedGrid===true)b.countedGrid=true
   if(!countyTitle(b,html))throw Error('County title mismatch')
   if(countyCode(b)!==fips)throw Error('FIPS mismatch')
   const pool=existing.concat(boards)

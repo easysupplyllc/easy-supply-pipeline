@@ -1042,6 +1042,37 @@
    "sourceHash": "15633c14378754a41193e203d6ad19a187354f52b3e2c0df051ae5a803dfc12a",
    "read": 0,
    "items": []
+  },
+  {
+   "key": "county04009",
+   "name": "Graham County, AZ",
+   "state": "AZ",
+   "url": "https://www.graham.az.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-21T07:34:34.858Z",
+   "fips": "04009",
+   "sourceHash": "37683d9d4141e649170621cca115c5be22744d142c2d2b6b778221bdd9a5518c",
+   "countedGrid": true,
+   "slot": 5,
+   "shard": 23,
+   "read": 8,
+   "items": []
+  },
+  {
+   "key": "county08007",
+   "name": "Archuleta County, CO",
+   "state": "CO",
+   "format": "archuleta",
+   "limited": true,
+   "fips": "08007",
+   "url": "https://www.archuletacounty.gov/bids-and-proposals/",
+   "checked": "2026-12-21T07:35:54.443Z",
+   "sourceHash": "432de781a9f51561cd42122db16dcc28df42a9d64bb3523df0e98f5877028d41",
+   "slot": 0,
+   "shard": 1,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -2825,6 +2856,117 @@
   "bfsussex": {
    "checked": "2026-12-21T06:35:23.914Z",
    "rows": [],
+   "omitted": 0
+  },
+  "county08007": {
+   "checked": "2026-12-21T07:35:54.443Z",
+   "rows": [
+    [
+     "2026-AIP-001",
+     "Airport Development Consulting Services For Archuleta County Airport",
+     "Archuleta County, CO",
+     "2027-01-18",
+     "https://www.archuletacounty.gov/bids-and-proposals/airport-development-consulting-services-for-archuleta-county-airport/",
+     0,
+     "",
+     "2026-12-07",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county04009": {
+   "checked": "2026-12-21T07:34:34.858Z",
+   "rows": [
+    [
+     "#A-2027-13",
+     "AB",
+     "Graham County, AZ",
+     "2027-01-14",
+     "https://www.graham.az.gov/bids.aspx?bidID=134",
+     0,
+     "",
+     "",
+     "6:00 PM"
+    ],
+    [
+     "#A-2027-04",
+     "ANNUAL CULVERT PIPE",
+     "Graham County, AZ",
+     "2027-01-14",
+     "https://www.graham.az.gov/bids.aspx?bidID=130",
+     0,
+     "",
+     "",
+     "6:00 PM"
+    ],
+    [
+     "#A-2027-12",
+     "ANNUAL GRADER BLADES",
+     "Graham County, AZ",
+     "2027-01-14",
+     "https://www.graham.az.gov/bids.aspx?bidID=133",
+     0,
+     "",
+     "",
+     "6:00 PM"
+    ],
+    [
+     "#A-2027-17",
+     "ANNUAL PERFORATED SIGN POSTS",
+     "Graham County, AZ",
+     "2027-01-14",
+     "https://www.graham.az.gov/bids.aspx?bidID=135",
+     0,
+     "",
+     "",
+     "6:00 PM"
+    ],
+    [
+     "#A-2027-18",
+     "COLD MIX",
+     "Graham County, AZ",
+     "2027-01-14",
+     "https://www.graham.az.gov/bids.aspx?bidID=136",
+     0,
+     "",
+     "",
+     "6:00 PM"
+    ],
+    [
+     "26/27-02",
+     "Construction Manager at Risk / General Contractor",
+     "Graham County, AZ",
+     "2027-01-20",
+     "https://www.graham.az.gov/bids.aspx?bidID=129",
+     0,
+     "",
+     "",
+     "6:00 PM"
+    ],
+    [
+     "#A-2027-05",
+     "Cover Material (CHIPS)",
+     "Graham County, AZ",
+     "2027-01-14",
+     "https://www.graham.az.gov/bids.aspx?bidID=131",
+     0,
+     "",
+     "",
+     "6:00 PM"
+    ],
+    [
+     "#A-2027-09",
+     "EMULSIFIED ASPHALT",
+     "Graham County, AZ",
+     "2027-01-14",
+     "https://www.graham.az.gov/bids.aspx?bidID=132",
+     0,
+     "",
+     "",
+     "6:00 PM"
+    ]
+   ],
    "omitted": 0
   }
  }

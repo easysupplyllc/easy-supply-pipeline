@@ -1,3 +1,4 @@
+import {archuleta} from './archuleta.js'
 import {dallas} from './dallas.js'
 import {camden} from './camden.js'
 import {monmouth} from './monmouth.js'
@@ -20,6 +21,37 @@ function day(s){
 }
 const scrub=(x,fallback)=>x&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(x)?x.slice(0,145):fallback
 const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/public\/appext\/comsapsbncdiscoveryui#\/RfxEvent\/preview\/[0-9]{6,16}\?anId=ANONYMOUS$/.test(url)
+// Civic category totals count cards, including cross-listed notices. Verify
+// each section before deduplication so a truncated page cannot retire rows.
+function countedCivic(html,total,selector){
+ const forms=html.match(/<form\b[^>]*id="frmCategories"[^>]*>[^]*?<\/form>/gi)||[]
+ if(forms.length!==1||!forms[0].includes('name="Status" value="open"')||
+    !forms[0].includes('name="CatID" value=""')||!forms[0].includes('name="showAllBids" value=""'))throw Error('layout')
+ const sections=html.split('class="bidsHeader listHeader"').slice(1)
+ const categories=new Set(),options=new Map()
+ for(const [,id,name] of selector.matchAll(/<option value="([1-9]\d*)">([^<>]+)<\/option>/g)){
+  if(options.has(name))throw Error('layout')
+  options.set(name,id)
+ }
+ let count=0
+ for(const section of sections){
+  const [head,...cards]=section.split(/class="listItemsRow bid(?: alt)?"/)
+  const header=head.match(/^>\s*<span>([^<]+)<\/span>\s*<span>([1-9]\d*) Bids?<\/span>\s*<\/div>/)
+  if(!header||categories.has(header[1])||cards.length!==Number(header[2]))throw Error('layout')
+  if(!options.has(header[1]))throw Error('layout')
+  categories.add(header[1])
+  const seen=new Set()
+  for(const card of cards){
+   const id=card.match(/class="bidTitle"[^>]*>\s*<span><a href="bids\.aspx\?bidID=([1-9]\d*)"/i)?.[1]
+   const status=card.match(/id="BidStatus(\d+)">Status:<\/span>\s*<br>\s*<span id="BidCloses(\d+)">Closes:<\/span>/)
+   if(!id||seen.has(id)||!status||status[1]!==status[2]||status[1]!==id+options.get(header[1])||
+      [...card.matchAll(/bids\.aspx\?bidID=(\d+)/gi)].some(m=>m[1]!==id))throw Error('layout')
+   seen.add(id)
+   count++
+  }
+ }
+ if(count!==total||count!==(html.match(/class="listItemsRow bid(?: alt)?"/g)||[]).length)throw Error('layout')
+}
 // Some official county templates omit the state. Require an exact origin,
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
@@ -98,6 +130,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='salem')salem(b,html,add,eastern(at).slice(0,10))
  else if(['dodge','scurry'].includes(b.format))countyPosts(b,html,add)
  else if(b.format==='ocean')ocean(b,html,add)
+ else if(b.format==='archuleta')archuleta(b,html,add,day)
  else if(b.format==='dallas')dallas(b,html,add,day)
  else if(b.format==='camden')camden(b,html,add,day)
  else if(b.format==='monmouth')monmouth(b,html,add,day)
@@ -148,7 +181,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw Error('layout')
   // Boards admitted from a verified empty grid must remain on Open Bids.
   // A filtered page, a stray empty banner or a template change cannot clear prior rows.
-  if(b.archiveProof){
+  if(b.archiveProof||b.countedGrid){
    const ids=new Set(parts.map(x=>x.match(/href="\/?bids\.aspx\?bidID=(\d+)"/i)?.[1]))
    if((html.match(/class="bidStatus"/gi)||[]).length!==parts.length||
     [...html.matchAll(/bids\.aspx\?bidID=(\d+)/gi)].some(m=>!ids.has(m[1])))throw Error('layout')
@@ -158,6 +191,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    if(selectors.length!==1||!selectors[0].includes('<option value="showStatus" selected>Open Bids</option>')||
     selectors[0].match(/<option\b[^>]*\bselected\b/gi)?.length!==1||toggles.length!==1||/\bchecked\b/i.test(toggles[0])||
     empty.length!==(parts.length?0:1)||(!parts.length&&/bidID=\d|class="bidStatus"/i.test(html)))throw Error('layout')
+   if(b.countedGrid)countedCivic(html,parts.length,selectors[0])
   }
   for(const x of parts){
    const a=x.match(/href="(?:\/)?bids\.aspx\?bidID=(\d+)"[^>]*>([\s\S]*?)<\/a>/i)
@@ -168,10 +202,11 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    // mention, a single bid's delivery instructions or a link in the footer.
    const card=clean(x.split(/class="bidStatus"/i)[0])
    if(/\b(?:all (?:new |future |current )?(?:solicitations|bids|bid opportunities) (?:are|will be) (?:available|posted|listed) (?:only )?(?:on|through|via)|(?:purchasing division|purchasing department|procurement office|county) has (?:moved|transitioned) to) (?:public purchase|bidnet direct|opengov|bonfire)\b/i.test(card))throw Error('successor portal')
-   if(!/Closes:\s*Open\b/i.test(status)){if(b.archiveProof)throw Error('layout');continue}
+   if(!/Closes:\s*Open\b/i.test(status)){if(b.archiveProof||b.countedGrid)throw Error('layout');continue}
    // Never borrow dates or times from a following meeting, script or footer.
    const field=status.match(/Closes:\s*Open\s+(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))\b(?:\s+((?:1[0-2]|0?[1-9]):[0-5]\d\s*[AP]M)\b)?/i)
    const due=field?day(field[1]):null
+   if(b.countedGrid&&(!due||!field[2]))throw Error('layout')
    if(!due&&/Bid Opening:?\s*\d{1,2}\/\d{1,2}\/(?:20)?(?:1\d|2[0-5])\b/i.test(clean(x.split('class="bidStatus"')[0])))continue
    const code=clean(x.match(/Bid No\.<\/strong>([^<]+)/i)?.[1]).replace(/^Ref\.\s*#?/i,'')
    add(code||b.key+'-'+a[1],a[2],due,'/bids.aspx?bidID='+a[1],null,null,due?field[2]:undefined)
