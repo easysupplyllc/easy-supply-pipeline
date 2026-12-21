@@ -1,6 +1,6 @@
 {
-  "version": 160,
-  "asOf": "Dec 21, 2026 · 8:27 am ET",
+  "version": 161,
+  "asOf": "Dec 21, 2026 · 9:18 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -7769,6 +7769,200 @@
           "sourceCopy": true
         }
       ]
+    },
+    "ES-085": {
+      "agency": "Nassau BOCES",
+      "code": "26/27-082",
+      "name": "Interscholastic Athletic Supplies — selective trainer consumables",
+      "due": "2027-01-13T12:00:00-05:00",
+      "local": "Jan 13, 2027 · noon ET",
+      "stage": "Ready to decide",
+      "rank": 7,
+      "strict": true,
+      "uncertain": true,
+      "route": "Electronic through Nassau BOCES IonWave by an authorized user, or sealed paper received at 71 Clinton Road, Garden City, NY 11530. Public viewing does not prove Easy Supply response access. Paper requires wet signatures; fax, email, oral and late responses are barred.",
+      "detail": "Item-level cooperative award for athletic supplies. Initial scope is seven exact, stocked athletic-trainer consumables. One base year with two possible one-year extensions; potential ordering by Nassau BOCES, 56 districts and participating political entities.",
+      "action": "Review the matching private ChatGPT packet; confirm Produce or Pass, submission route and the seven-line exact-model quote/evidence set by Jan 4. Recheck the issuer before the Jan 8 internal question cutoff.",
+      "owner": "Michael / Dylan / Dot",
+      "basis": "Official guaranteed value is unknown. The bid promises no release quantity. Defensible upside is repeat ordering across 56 districts and other participants for one year plus two possible extensions, with awards allowed by item. Revenue and gross profit remain unknown until exact quotes and release assumptions exist; no price is approved.",
+      "check": "Exact manufacturer/model, unit and pack, domestic stock, warranty, quote validity, 15-day inside delivery, small-order freight, one-year price hold, usage reporting, authorized route, certifications, signer, final pricing and receipt/timestamp.",
+      "blocker": null,
+      "parked": false,
+      "revision": "2026-12-21-R01",
+      "next": "2027-01-04",
+      "milestone": "Decision packet delivered · Dec 21, 2026",
+      "comparison": "Recurring cooperative athletic consumables with item-level awards",
+      "links": [
+        {
+          "name": "Official public event",
+          "url": "https://nboces.ionwave.net/PublicDetail.aspx?bidID=2728&SourceType=1"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-085/ES-085-Nassau-26-27-082-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-085/ES-085-Neutral-Supplier-RFQ-R01.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-085/ES-085-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "1–2",
+          "Thera-Band red 50-yard exercise band; Cover-Roll Stretch 2 in x 10 yd bandage, exact box"
+        ],
+        [
+          "5–7",
+          "Spenco 2nd Skin 3-in circles; heel/lace foam pads 2,000/case; Exoclear ice wrap 12 x 500-ft rolls/case"
+        ],
+        [
+          "9 and 12",
+          "Spenco 2nd Skin 1-in gel pads, 200/jar; tape-cutter blades 10/box subject to exact cutter compatibility"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Reviewed and visually inspected the complete public packet: 190-page Invitation, 20-page terms attachment, every line, certification and checkbox; live event showed no addendum or Q&A",
+          "done": true
+        },
+        {
+          "label": "Dylan · return exact models, units/packs, current domestic stock, delivered costs, warranty, quote validity, 15-day inside-delivery evidence and deviations for seven lines",
+          "done": false
+        },
+        {
+          "label": "Dot · reconcile the quote to lines 1, 2, 5, 6, 7, 9 and 12; model freight, small orders, price hold, margin and release risk",
+          "done": false
+        },
+        {
+          "label": "Michael · choose Produce or Pass and confirm authorized IonWave access or sealed-paper route, signer, entity facts and certifications",
+          "done": false
+        },
+        {
+          "label": "Human · if Produce, approve pricing and official returns, acknowledge all current files, submit by the chosen route and retain the accepted timestamp or receipt",
+          "done": false
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "No bidder-tenure, reference, bid-bond, set-aside, local-office or mandatory whole-schedule bar was found. Exclude bulky, installed, customized, obsolete, uncertain-unit and import-to-order lines; exact models, stock, access, prices and human approvals remain gates.",
+        "terms": "Item, class, whole or no award; one base year plus two possible one-year extensions; firm first-year prices; 25-dollar minimum; 200-dollar single-destination freight-free threshold; standard warranty; no substitution after award; usage reports on request.",
+        "delivery": "Inside delivery within 15 days after each participant purchase order, excluding weekends and holidays. Use evidenced domestic partner stock. Each participant issues and pays its own order; packing slips must identify contract, order and line details.",
+        "value": "No guaranteed value or official spend estimate. Repeatable upside spans Nassau BOCES, 56 districts and participating political entities. Revenue, win probability and gross profit are unknown until quotes and release assumptions are supported.",
+        "volume": "The portal shows one pricing unit for each line, not committed demand. Initial scope is seven selective trainer-consumable lines; actual quantities are driven by enrollment, need and available funds.",
+        "evidence": "Official 190-page Invitation SHA-256 d392f8367c51976df0b70093fe0867059d7e90cd2d50214af5849b96c21ea628 and 20-page terms SHA-256 89f6890e34cb7633014479f5e5d334d18c1445f4f4c09374657671256ff71bca reviewed and visually inspected 210/210 pages on Dec. 21, 2026 ET. Live event showed exactly two files and no addendum or Q&A."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-085/ES-085-Nassau-26-27-082-Decision-R01.pdf",
+          "size": 8121,
+          "sha256": "a3233a6a2c9457c3671a589a7029960d10b0f8fc4a11632e03ee8f379fff654f",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-085/ES-085-Neutral-Supplier-RFQ-R01.pdf",
+          "size": 4353,
+          "sha256": "ba867e6829158adbec155bc832cc4c0034d5308b2f8d2a42acd2ee6015d45639",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official Bid Invitation pages 1-38",
+          "path": "/files/ES-085/ES-085-Nassau-26-27-082-Invitation-Source-R01-p001-038.pdf",
+          "size": 354114,
+          "sha256": "df9c1c641bcb1632717d0eb0d57ee960138e420997369da836a46bddfa5848c5",
+          "revision": "2026-12-21-R01",
+          "pages": 38,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Bid Invitation pages 39-76",
+          "path": "/files/ES-085/ES-085-Nassau-26-27-082-Invitation-Source-R01-p039-076.pdf",
+          "size": 332433,
+          "sha256": "7a343a6ba99ee65e2ab7f083de579ed7c5f39ea200df9580061f1bd927781e3b",
+          "revision": "2026-12-21-R01",
+          "pages": 38,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Bid Invitation pages 77-114",
+          "path": "/files/ES-085/ES-085-Nassau-26-27-082-Invitation-Source-R01-p077-114.pdf",
+          "size": 330623,
+          "sha256": "412145b3f72b974bf87e4473ae2312d48e610c4dc4896c5debc7973e362968e0",
+          "revision": "2026-12-21-R01",
+          "pages": 38,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Bid Invitation pages 115-152",
+          "path": "/files/ES-085/ES-085-Nassau-26-27-082-Invitation-Source-R01-p115-152.pdf",
+          "size": 332976,
+          "sha256": "2416c3dcba0be4b63b0fe2fad1b1a71957133e57f4da7a6d15d59d22751a9824",
+          "revision": "2026-12-21-R01",
+          "pages": 38,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Bid Invitation pages 153-190",
+          "path": "/files/ES-085/ES-085-Nassau-26-27-082-Invitation-Source-R01-p153-190.pdf",
+          "size": 323624,
+          "sha256": "e05185c26ac59f7869838a52a465f6b43bdf740bf9148ca118e49d7fe2fc0cd6",
+          "revision": "2026-12-21-R01",
+          "pages": 38,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official terms pages 1-5",
+          "path": "/files/ES-085/ES-085-Nassau-26-27-082-Terms-Source-R01-p001-005.pdf",
+          "size": 325484,
+          "sha256": "23d0404c4b71492b6c0290b99b62a07cf115ae442143ae72e8fe386f8b835cb0",
+          "revision": "2026-12-21-R01",
+          "pages": 5,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official terms pages 6-10",
+          "path": "/files/ES-085/ES-085-Nassau-26-27-082-Terms-Source-R01-p006-010.pdf",
+          "size": 280342,
+          "sha256": "67a955c436d61f42aacf134f8d5142d25dc9b41dd7fd03c9e0d4115426a21a7f",
+          "revision": "2026-12-21-R01",
+          "pages": 5,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official terms pages 11-15",
+          "path": "/files/ES-085/ES-085-Nassau-26-27-082-Terms-Source-R01-p011-015.pdf",
+          "size": 291393,
+          "sha256": "10f47b66be38654bd5aa261daa9ab9daad720b33c11b02d3d7cc10e1683efbbe",
+          "revision": "2026-12-21-R01",
+          "pages": 5,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official terms pages 16-20",
+          "path": "/files/ES-085/ES-085-Nassau-26-27-082-Terms-Source-R01-p016-020.pdf",
+          "size": 364572,
+          "sha256": "cdfbdc70fc8e44ed635cd559e0b5ae9440296974d9527ccd807c84dccca21b77",
+          "revision": "2026-12-21-R01",
+          "pages": 5,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-085/ES-085-Reviewed-Source-Manifest-R01.json",
+          "size": 3161,
+          "sha256": "124719c22385754a1b1805cb6e534263a973397ef6996b94cf0cdc21511cca7c",
+          "revision": "2026-12-21-R01"
+        }
+      ]
     }
   },
   "workSequence": 2,
@@ -7915,6 +8109,10 @@
       {
         "id": "ES-084",
         "revision": "2026-12-18-A1"
+      },
+      {
+        "id": "ES-085",
+        "revision": "2026-12-21-R01"
       }
     ]
   }
