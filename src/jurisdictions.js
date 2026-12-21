@@ -1,3 +1,5 @@
+import {dallasCode} from './dallas.js'
+import {sussexCode} from './sussex.js'
 import {camdenCode} from './camden.js'
 import {monmouthCode} from './monmouth.js'
 import {oceanCode} from './ocean.js'
@@ -28,6 +30,8 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='bfsussex')return sussexCode(b)
+ if(b.key==='county48113')return dallasCode(b)
  if(b.format==='camden')return camdenCode(b)
  if(b.format==='monmouth')return monmouthCode(b)
  if(b.format==='ocean')return oceanCode(b)

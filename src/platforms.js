@@ -1,3 +1,4 @@
+import {checkSussex} from './sussex.js'
 import {countyGrid} from './county-ion.js'
 // Read public listing metadata only. Keep issuer records distinct from index search results.
 const abbr='AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split(' ')
@@ -87,6 +88,7 @@ export function platform(b,body,add,day){
   if(!n&&!/no (?:open )?(?:events|opportunities|results)/i.test(body))invalid()
  }else if(b.format==='bonfire'){
   const data=JSON.parse(body),projects=data?.payload?.projects
+  if(b.key==='bfsussex')checkSussex(b,data)
   if(!data.success||!projects||typeof projects!=='object')invalid()
   const ids=new Set()
   for(const p of Object.values(projects)){
@@ -97,6 +99,10 @@ export function platform(b,body,add,day){
    ids.add(String(p.ProjectID))
    if(!p.ProjectName||!/^\d{4}-\d\d-\d\d /.test(p.DateClose))invalid()
    if(String(p.ProjectVisibilityID)!=='1'||/^(?:planned procurement|request for information|notice of intent|sole source|RFI\b)/i.test(p.ProjectName)||/^(?:RFI|SS)\b/i.test(p.ReferenceID))continue
+   if(b.key==='bfsussex'){
+    add(p.ReferenceID.trim()||'BF-'+p.ProjectID,p.ProjectName,null,'/opportunities/'+p.ProjectID,b.name,null,p.DateClose,null,b.state)
+    continue
+   }
    const due=new Date(p.DateClose.replace(' ','T')+'Z')
    if(!Number.isFinite(+due))invalid()
    const local=due.toLocaleString('sv-SE',{timeZone:b.zone})

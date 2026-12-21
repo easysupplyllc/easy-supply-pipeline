@@ -993,6 +993,55 @@
    "shard": 0,
    "read": 9,
    "items": []
+  },
+  {
+   "key": "county48113",
+   "name": "Dallas County, TX",
+   "format": "dallas",
+   "fips": "48113",
+   "state": "TX",
+   "url": "https://dallascounty.org/departments/purchasing/current-business-ops.php",
+   "slot": 3,
+   "shard": 0,
+   "limited": true,
+   "checked": "2026-12-21T06:36:15.562Z",
+   "sourceHash": "7f8c0df78983335e0fd0588583ddd2b47661fd96744b21998b86799147e6d6d0",
+   "read": 2,
+   "items": [
+    {
+     "id": "2027-001-7135",
+     "buyer": "Dallas County, TX",
+     "kind": "Solicitation",
+     "groups": [
+      "Foodservice disposables"
+     ],
+     "due": null,
+     "label": "Kitchen Supplies, Paper and Plastic",
+     "posted": null,
+     "href": "https://dallascounty.org/departments/purchasing/current-business-ops.php",
+     "rev": "[\"2027-01-07\",[\"/Assets/uploads/docs/purchasing/Annual-Quotes-Bids-RFPs/IFB-RFP-RFQ/2027/2027-001-7135-%20Kitchen%20Related%20Supplies%20SAC%2011.19.26%20Contract.pdf\",\"/Assets/uploads/docs/purchasing/Annual-Quotes-Bids-RFPs/IFB-RFP-RFQ/2027/Addendum%20-1%202027-001-7135.pdf\",\"/Assets/uploads/docs/purchasing/Annual-Quotes-Bids-RFPs/IFB-RFP-RFQ/2027/Addendum%20-2%20IFB%202027-001-7135%2012.16.26.pdf\"]]",
+     "anticipated": "2027-01-07",
+     "addenda": 2,
+     "directoryTitle": "Anticipated 2027-01-07 · Kitchen Supplies, Paper and Plastic"
+    }
+   ]
+  },
+  {
+   "key": "bfsussex",
+   "name": "Sussex County, NJ",
+   "format": "bonfire",
+   "fips": "34037",
+   "state": "NJ",
+   "url": "https://sussex.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData",
+   "referral": "https://www.sussex.nj.us/285/Purchasing",
+   "referralHash": "ab8e9d711c260cb058e084af727485fcfa38b52e4b9917ae5efe6a6dd722db05",
+   "shard": 21,
+   "slot": 7,
+   "limited": true,
+   "checked": "2026-12-21T06:35:23.914Z",
+   "sourceHash": "15633c14378754a41193e203d6ad19a187354f52b3e2c0df051ae5a803dfc12a",
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -2743,6 +2792,39 @@
      ""
     ]
    ],
+   "omitted": 0
+  },
+  "county48113": {
+   "checked": "2026-12-21T06:36:15.562Z",
+   "rows": [
+    [
+     "2027-001-7135",
+     "Anticipated 2027-01-07 · Kitchen Supplies, Paper and Plastic",
+     "Dallas County, TX",
+     "",
+     "https://dallascounty.org/departments/purchasing/current-business-ops.php",
+     1,
+     "",
+     "",
+     ""
+    ],
+    [
+     "2027-004-7138",
+     "Anticipated 2027-01-28 · Animal Shelter and Veterinary Services for Unincorporated Areas of Dallas County",
+     "Dallas County, TX",
+     "",
+     "https://dallascounty.org/departments/purchasing/current-business-ops.php",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "bfsussex": {
+   "checked": "2026-12-21T06:35:23.914Z",
+   "rows": [],
    "omitted": 0
   }
  }

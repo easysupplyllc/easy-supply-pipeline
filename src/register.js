@@ -8,7 +8,11 @@ export function register(rows,prior,at){
  for(const row of rows){
   if(row.kind!=='Solicitation'||(row.due&&row.due<cut)||!row.href?.startsWith('https://'))continue
   const title=safe(row.directoryTitle||row.label)||row.groups?.join(', ')||'Title unavailable'
-  const r=[safe(row.id),title,safe(row.buyer),row.due||'',row.href,row.groups?.length?1:0,'',row.posted||'',row.close||'']
+  // Dallas solicitation numbers resemble phone numbers. Preserve only
+  // the exact public code at the verified county listing.
+  const code=row.buyer==='Dallas County, TX'&&row.href==='https://dallascounty.org/departments/purchasing/current-business-ops.php'&&
+   typeof row.id==='string'&&/^20\d\d-\d{3}-\d{4}$/.test(row.id)?row.id:safe(row.id)
+  const r=[code,title,safe(row.buyer),row.due||'',row.href,row.groups?.length?1:0,'',row.posted||'',row.close||'']
   if(row.state)r.push(row.state)
   if(r[0])map.set(key(r),r)
  }

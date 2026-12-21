@@ -1,3 +1,4 @@
+import {dallas} from './dallas.js'
 import {camden} from './camden.js'
 import {monmouth} from './monmouth.js'
 import {ocean} from './ocean.js'
@@ -48,7 +49,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  const rows=new Map()
  let count=0,listed
  function add(id,label,due,link,buyer,posted,rev,close,state,listing){
-  const title=clean(label),code=scrub(clean(id),'')
+  const title=clean(label),code=b.format==='dallas'&&/^20\d\d-\d{3}-\d{4}$/.test(id)?id:scrub(clean(id),'')
   if(!code||!title)return
   const href=new URL(link||b.url,b.url)
   const preview=b.key==='arosp'&&b.format==='arosp'&&b.url==='https://sas.arkansas.gov/procurement/bid-opportunities/'&&arPreview(link)
@@ -57,6 +58,10 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   const groups=classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
     label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
+  if(b.format==='dallas'){
+   Object.assign(item,listing)
+   item.directoryTitle='Anticipated '+listing.anticipated+' · '+item.label
+  }
   if(b.format==='camden'){item.opening=listing.opening;item.directoryTitle='Opening '+listing.opening+' · '+item.label}
   if(b.format==='monroe'){item.opening=listing.opening;item.directoryTitle=rev+' · '+item.label}
   if(b.format==='erie'){
@@ -93,6 +98,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='salem')salem(b,html,add,eastern(at).slice(0,10))
  else if(['dodge','scurry'].includes(b.format))countyPosts(b,html,add)
  else if(b.format==='ocean')ocean(b,html,add)
+ else if(b.format==='dallas')dallas(b,html,add,day)
  else if(b.format==='camden')camden(b,html,add,day)
  else if(b.format==='monmouth')monmouth(b,html,add,day)
  else if(b.format==='monroe')monroe(b,html,add)
