@@ -1,6 +1,6 @@
 {
-  "version": 157,
-  "asOf": "Dec 21, 2026 · 7:00 am ET",
+  "version": 158,
+  "asOf": "Dec 21, 2026 · 7:24 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -1309,99 +1309,152 @@
       "parked": false
     },
     "ES-018": {
+      "agency": "Guam Army National Guard",
+      "code": "W911YU27QA002",
+      "name": "Senior T-shirts",
+      "due": "2027-01-06T22:00:00-05:00",
+      "local": "Jan 7, 2027 · 1:00 pm ChST / Jan 6 · 10:00 pm ET",
+      "stage": "Ready to decide",
+      "rank": 1,
+      "strict": true,
+      "uncertain": false,
+      "route": "PIEE Solicitation Module only; authorized vendor Proposal Manager must upload the technical proposal and signed SF 1449.",
+      "detail": "Firm-fixed-price supply of 2,015 black cotton or cotton-blend T-shirts in seven size lines with six distinct full-color fronts and six backs, proof approval and one destination in Barrigada, Guam.",
+      "action": "Matching 2026-12-21-R01 Decision and neutral factory RFQ are delivered. Choose Produce or Pass after domestic/qualifying-country source evidence, sleeve clarification, landed Guam quote and authorized PIEE access are verified.",
+      "owner": "",
+      "basis": "No guaranteed revenue before award. A public prior-cycle award reference reports $19,917.15 for 2,145 shirts; quantity-adjusted comparison is about $18,708.04. This is secondary-source screening evidence, not an issuer estimate or approved price.",
+      "check": "RFI cutoff Dec 22 at 1:00 pm ChST / Dec 21 at 10:00 pm ET. Confirm whether any sleeve decoration is required, reconcile the origin certificate set, verify SAM/CAGE and PIEE Proposal Manager access, and obtain a compliant landed quote with proof and Feb 12 delivery evidence.",
       "blocker": null,
-      "check": "PIEE lists two Dec 8 originals. Pages 5–7: 25 XS, 1,900 S–XL and 90 XXL–3XL. Page 6 mentions sleeves; the three exhibit pages show fronts and backs. Pages 25–26 and 41 need origin reconciliation. Public access does not confer proposal rights. Verify certificate pairing and the applicable nonmanufacturer rule before relying on exclusions.",
+      "parked": false,
+      "revision": "2026-12-21-R01",
+      "next": "2026-12-21",
+      "milestone": "Official RFI cutoff Dec 22, 2026 at 1:00 pm ChST / Dec 21 at 10:00 pm ET; internal source and freight evidence Dec 22 at noon ET; human Produce/Pass Dec 28; official quote Jan 7, 2027 at 1:00 pm ChST / Jan 6 at 10:00 pm ET; delivery Feb 12, 2027",
+      "comparison": "Custom printed school T-shirts delivered to Guam",
       "links": [
         {
-          "name": "Source listing",
-          "url": "https://sam.gov/workspace/contract/opp/1258c9c6d5c44c04a8b3299f3898306b/view",
-          "unavailable": false
+          "name": "Official SAM notice",
+          "url": "https://sam.gov/workspace/contract/opp/1258c9c6d5c44c04a8b3299f3898306b/view"
         },
         {
-          "name": "public PIEE",
-          "url": "https://piee.eb.mil/sol/xhtml/unauth/search/oppMgmtLink.xhtml?noticeId=W911YU27QA002&noticeType=CombinedSynopsisSolicitation",
-          "unavailable": false
+          "name": "Official PIEE solicitation",
+          "url": "https://piee.eb.mil/sol/xhtml/unauth/search/oppMgmtLink.xhtml?noticeId=W911YU27QA002&noticeType=CombinedSynopsisSolicitation"
         },
         {
-          "name": "Proposal Manager",
-          "url": "https://www.acq.osd.mil/asda/dpc/ce/cap/docs/piee/PIEE_Solicitation_Module_Vendor_Access_Instructions.pdf#page=1",
-          "unavailable": false
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-018/ES-018-Guam-W911YU27QA002-Decision-R01.pdf"
         },
         {
-          "name": "SAM checklist",
-          "url": "https://sam.gov/sites/default/files/2024-11/entity-checklist.pdf#page=18",
-          "unavailable": false
+          "name": "Neutral factory RFQ",
+          "url": "/files/ES-018/ES-018-Printed-T-Shirts-Neutral-Factory-RFQ-R01.pdf"
         },
         {
-          "name": "PIEE",
-          "url": "https://piee.eb.mil/xhtml/unauth/web/homepage/vendorGettingStartedHelp.xhtml",
-          "unavailable": false
+          "name": "Reviewed solicitation copy",
+          "url": "/files/ES-018/Solicitation_W911YU27QA002_Reviewed-Optimized_R01.pdf"
         },
         {
-          "name": "Prior PO W911YU26PA001",
-          "url": "https://govtribe.com/award/federal-contract-award/purchase-order-w911yu26pa001",
-          "unavailable": false
-        },
-        {
-          "name": "PIEE workflow · pp. 4–5",
-          "url": "https://piee.eb.mil/wbt/sol/documents/SolicitationWorkflow.pdf",
-          "unavailable": false
-        },
-        {
-          "name": "DFARS Part 225",
-          "url": "https://www.acquisition.gov/dfars/part-225-foreign-acquisition"
-        },
-        {
-          "name": "FAR overhaul Part 19",
-          "url": "https://www.acquisition.gov/far-overhaul/far-part-deviation-guide/far-overhaul-part-19"
+          "name": "Official artwork exhibit",
+          "url": "/files/ES-018/HS_Senior_T_Shirt_Mock_Up_Original_R01.pdf"
         }
       ],
       "lines": [
         [
-          195,
-          "Official packet: 2,015 black cotton or cotton-blend shirts, seven size lines, six school front/back concepts, Government proof approval, FOB destination Guam and Feb 12 delivery. Technical approach plus signed SF1449; PIEE Proposal Manager upload only. Review remains incomplete pending incorporated-clause and origin/nonmanufacturer reconciliation."
+          "0001 / XS",
+          "25 shirts"
+        ],
+        [
+          "0002 / S",
+          "480 shirts"
+        ],
+        [
+          "0003 / M",
+          "595 shirts"
+        ],
+        [
+          "0004 / L",
+          "510 shirts"
+        ],
+        [
+          "0005 / XL",
+          "315 shirts"
+        ],
+        [
+          "0006 / XXL",
+          "80 shirts"
+        ],
+        [
+          "0007 / XXXL",
+          "10 shirts"
         ]
       ],
-      "action": "Hold for federal registration and PIEE access. Verify origin, sleeve scope and delivery separately.",
-      "detail": "Seven size lines total 2,015 shirts. Pages 5–7 resolve all front print sizes. Confirm sleeve scope, origin certification and nonmanufacturer rules before pricing.",
       "tasks": [
         {
-          "label": "Recover and review both official PIEE attachments",
+          "label": "Reviewed all 52 solicitation pages and all 3 artwork-exhibit pages; visually inspected every page, table, checkbox, clause and artwork panel",
           "done": true
         },
         {
-          "label": "Audit every incorporated FAR and DFARS clause and fill-in",
-          "done": false
-        },
-        {
-          "label": "Resolve origin, nonmanufacturer and Buy American controls",
-          "done": false
-        },
-        {
-          "label": "Reconcile Simon Sanchez print sizes against pp. 5–7",
+          "label": "Completed the incorporated FAR/DFARS audit and reconciled the current small-business nonmanufacturer threshold route",
           "done": true
         },
         {
-          "label": "Verify active SAM and CAGE status",
+          "label": "Supplier · return exact blank model, origin/component evidence, print method, proof plan, landed air/sea freight, lead time and every deviation",
           "done": false
         },
         {
-          "label": "Verify authorized PIEE Proposal Manager role and event response access",
+          "label": "Dot · reconcile source evidence, sleeve answer, all delivered costs, proof timing and Feb 12 arrival before any price decision",
           "done": false
         },
         {
-          "label": "Verify compliant production, proof and landed Guam delivery by Feb 12",
-          "done": false
-        },
-        {
-          "label": "Verify sleeve scope against p. 6 and the three-page exhibit",
+          "label": "Michael · verify active SAM/CAGE and authorized PIEE Proposal Manager access; choose Produce or Pass and approve any final model and price",
           "done": false
         }
       ],
-      "basis": "2,015 shirts across seven size lines. Current value unknown until delivered line prices are quoted.",
-      "fileCount": 2,
-      "route": "PIEE only · active Contractor Administrator and authorized Proposal Manager",
-      "parked": true
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": true,
+        "exclusions": "Total small-business set-aside. No bidder-tenure, reference, sample, bond or local-office threshold appears. The acquisition is expected below the current simplified acquisition threshold, so the nonmanufacturer rule does not apply; the offered product still needs documented domestic or qualifying-country treatment.",
+        "terms": "Firm-fixed-price, lowest-price technically acceptable evaluation; all seven lines; 60-day quote validity; signed SF 1449 plus technical proposal; PIEE-only response. Federal payment, invoicing, telecom, cybersecurity, forced-labor and transportation clauses apply.",
+        "delivery": "One FOB-destination delivery to Barrigada, Guam by Feb 12, 2027 after Government approval of an electronic or physical proof. Freight mode, carrier cutoffs, proof timing and arrival buffer must be evidenced.",
+        "value": "No guaranteed revenue before award. Public prior-cycle secondary evidence reports $19,917.15 for 2,145 shirts; quantity-adjusted comparison is about $18,708.04. Standing 20%-below planning is $14,966.43, subject to a $7,483.21 fully landed ceiling for a 50% gross-margin screen.",
+        "volume": "2,015 shirts across seven size lines and six school designs. The Government supplies six fronts and six backs; solicitation page 6 also mentions sleeves, while the three-page exhibit shows no sleeve art.",
+        "evidence": "Official solicitation 52/52 pages and artwork exhibit 3/3 pages text-read and visually inspected. No amendment was listed at review. Solicitation SHA-256 99d2f2d734eec766eef775360f69a1003f1c3e25f74c5a4a175b003dfbd2d2c9; artwork SHA-256 21e5afa366a3a62d78b97edbe909cbbf6d44752ede7ab27bba237f43780befab."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-018/ES-018-Guam-W911YU27QA002-Decision-R01.pdf",
+          "size": 12116,
+          "sha256": "c7b284d6ccf8d5560c1020cf1f2726845bfa64a6e56963072f9435e173978b46",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral factory RFQ",
+          "path": "/files/ES-018/ES-018-Printed-T-Shirts-Neutral-Factory-RFQ-R01.pdf",
+          "size": 8745,
+          "sha256": "12b0c1f59a1b7ea1715899b7481fc9204b2e7bfa56d65069369990332dffd215",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Reviewed solicitation copy (public optimized derivative)",
+          "path": "/files/ES-018/Solicitation_W911YU27QA002_Reviewed-Optimized_R01.pdf",
+          "size": 248078,
+          "sha256": "7e1bbe818bceed65923c34f895630dc3d1c3c32d2c3793e73b757289a13f75ab",
+          "revision": "2026-12-21-R01",
+          "pages": 52,
+          "sourceCopy": false
+        },
+        {
+          "name": "Official artwork exhibit",
+          "path": "/files/ES-018/HS_Senior_T_Shirt_Mock_Up_Original_R01.pdf",
+          "size": 366756,
+          "sha256": "21e5afa366a3a62d78b97edbe909cbbf6d44752ede7ab27bba237f43780befab",
+          "revision": "2026-12-21-R01",
+          "pages": 3,
+          "sourceCopy": true
+        }
+      ]
     },
     "ES-031": {
       "blocker": "Check any Euna approval deadline and intent requirements before responding. Do not declare intent.",
@@ -7581,6 +7634,10 @@
       },
       {
         "id": "ES-080",
+        "revision": "2026-12-21-R01"
+      },
+      {
+        "id": "ES-018",
         "revision": "2026-12-21-R01"
       }
     ]
