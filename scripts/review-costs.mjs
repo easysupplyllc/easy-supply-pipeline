@@ -296,24 +296,62 @@ export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z
 
 // Single paid release only. Same horizon for every price and route. Each
 // allocation is a reviewed subset of available cash, never assumed credit.
-// Model every debit before any same-day collection. No financing, deposits,
+// Model every debit before any same-day collection. No financing, buyer deposits,
 // partial receipts, revenue recognition or reuse of baseline probabilities.
 const calendarDay=d=>typeof d==='string'&&instant(d+'T00:00:00Z')
+// Either one payment of all delivered costs or a complete allocation of
+// each expense across reviewed supplier debits. The supplier schedule
+// cannot also include pursuit, returns, financing or a second receipt.
+function supplierPayments(s,line,plan,basis,point,until){
+ const split=Object.hasOwn(s,'supplierDebits')
+ if(split===Object.hasOwn(s,'supplierOn'))throw Error()
+ const eligible=d=>calendarDay(d)&&d>=line.order&&d<=until
+ if(!split){
+  if(!eligible(s.supplierOn))throw Error()
+  return [[s.supplierOn,BigInt(basis.deliveredCents)+BigInt(point.additionalDeliveredCents)]]
+ }
+ const rows=s.supplierDebits
+ if(!Array.isArray(rows)||rows.length<2||rows.length>24)throw Error()
+ const q=line[plan.route],remaining=new Map([
+  ['goods',BigInt(basis.packs)*BigInt(q.packCents)],
+  ['increment',BigInt(point.additionalDeliveredCents)]
+ ])
+ for(const [name,cost] of Object.entries(q.costs))
+  if(!['bid','sample'].includes(name)&&cost.basis==='additional')remaining.set(name,BigInt(cost.cents))
+ const ids=new Set(),payments=[]
+ for(const r of rows){
+  if(r?.verified!==true||!valid(r.evidence)||typeof r.id!=='string'||!/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(r.id)||
+     ids.has(r.id)||!eligible(r.on)||!Number.isSafeInteger(r.cents)||r.cents<=0||
+     !r.allocations||typeof r.allocations!=='object'||Array.isArray(r.allocations)||
+     Object.keys(r).some(k=>!['id','verified','evidence','on','cents','allocations'].includes(k)))throw Error()
+  ids.add(r.id)
+  let total=0n
+  for(const [name,value] of Object.entries(r.allocations)){
+   if(!remaining.has(name)||!Number.isSafeInteger(value)||value<=0||BigInt(value)>remaining.get(name))throw Error()
+   total+=BigInt(value)
+   remaining.set(name,remaining.get(name)-BigInt(value))
+  }
+  if(total!==BigInt(r.cents))throw Error()
+  payments.push([r.on,total])
+ }
+ if([...remaining.values()].some(n=>n!==0n))throw Error()
+ return payments
+}
 function settlementAt(point,context,line,plan,basis,cost,revenue,safe){
  const s=point.settlement,until=context.priceGrid.settleThrough
  if(!s||s.verified!==true||!valid(s.evidence)||s.price!==point.price||
     !context.matrix.controls.includes(s.source)||s.basis!=='single full USD receipt, own cash'||
     Object.keys(s).some(k=>!['verified','evidence','price','source','basis','availableCents',
-     'pursuitOn','supplierOn','returnOn','collectedOn','receiptCents'].includes(k))||
+     'pursuitOn','supplierOn','supplierDebits','returnOn','collectedOn','receiptCents'].includes(k))||
     !Number.isSafeInteger(s.availableCents)||s.availableCents<0||s.availableCents>plan.availableCents||
     s.receiptCents!==safe(revenue)||
-    ![s.pursuitOn,s.supplierOn,s.returnOn,s.collectedOn,until].every(calendarDay)||
+    ![s.pursuitOn,s.returnOn,s.collectedOn,until].every(calendarDay)||
     s.pursuitOn<line.asOf||s.pursuitOn>context.deadline.slice(0,10)||
-    s.supplierOn<line.order||s.supplierOn>until||s.returnOn<line.requiredBy||s.returnOn>until||
+    s.returnOn<line.requiredBy||s.returnOn>until||
     s.collectedOn<line.requiredBy||s.collectedOn>until)throw Error()
  const debits=new Map()
  for(const [date,cents] of [[s.pursuitOn,BigInt(basis.sampleCents)+BigInt(basis.bidCents)],
-  [s.supplierOn,BigInt(cost.deliveredCents)],[s.returnOn,BigInt(plan.returnLossCents)]]){
+  ...supplierPayments(s,line,plan,basis,point,until),[s.returnOn,BigInt(plan.returnLossCents)]]){
   debits.set(date,(debits.get(date)??0n)+cents)
  }
  const funds=BigInt(s.availableCents)
@@ -358,7 +396,7 @@ function priceCosts(t,grid){
 // Private conditional sensitivity, separate from the default probability ranking.
 // node scripts/review-costs.mjs EVENT_FOLDER --sensitivity < private.json
 // Existing same-day reviewed baseline required. One paid release, no partial
-// settlement, lots or financing. Never project baseline odds to other prices.
+// buyer receipt, lots or financing. Never project baseline odds to other prices.
 // context.priceGrid and evidence.stress are pinned by each reviewDigest.
 // Each stress original is the exact UTF-8 JSON of its terms, in quotes/<hash>.
 export function sensitivityLocal(folder,input,now=new Date().toISOString().slice(0,19)+'Z'){
@@ -388,7 +426,7 @@ export function sensitivityLocal(folder,input,now=new Date().toISOString().slice
   try{
    const {scenario:{line,plan},evidence:e}=alternatives[index]
    const q=line[route],s=e.stress
-   if(['settlement','facility','financing','draws','financeCents'].some(k=>k in plan||k in q||k in grid)||
+   if(['settlement','supplierDebits','supplierOn','facility','financing','draws','financeCents'].some(k=>k in plan||k in q||k in grid)||
       'commitment' in plan||'cashFlow' in plan||'lots' in q||!hash(s?.hash)||s.hash===e.quoteHash||
       c.matrix.rows.some(r=>[s.hash,e.quoteHash].includes(r.sha256)))throw Error()
    const bytes=localBytes(join(folder,'quotes',s.hash))

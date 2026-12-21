@@ -266,6 +266,36 @@ test('private review binds recomputed issuer, cached originals and each alternat
  assert.deepEqual(b.settlement,{until:dated.settleThrough,collectedOn:'2027-01-31',availableCents:2000,
   peakCents:1600,cashRoomCents:400,shortOn:null,shortfallCents:0,exposureCentDays:1500*40,endingCashCents:19929})
  const [early,later]=timed.points
+ // A supplier deposit, balance on collection day and later delivery
+ // charge. Each debit and each expense must reconcile independently.
+ const debit=(id,on,cents,allocations)=>({verified:true,evidence:'private schedule',id,on,cents,allocations})
+ const deposit=debit('A','2027-01-01',6000,{goods:6000})
+ const balance=debit('B','2027-01-31',14500,{goods:14000,freight:500})
+ const final=debit('C','2027-02-02',1700,{delivery:500,increment:1200})
+ const split=(supplierDebits,extra={})=>({...timed,points:[early,{...later,
+  settlement:{...later.settlement,supplierOn:undefined,supplierDebits,...extra}}]})
+ const splitReport=sensitivity(stress(dated,split([final,deposit,balance])))
+ assert.deepEqual(splitReport.held,[])
+ assert.equal(splitReport.release,false)
+ assert.doesNotMatch(JSON.stringify(splitReport),/private|supplierDebits|allocations|probability|Bps/)
+ for(const route of splitReport.conditional){
+  const point=route.points[1]
+  assert.deepEqual(point,{...b,settlement:{...b.settlement,peakCents:22100,cashRoomCents:-20100,
+   shortOn:'2027-01-01',shortfallCents:20100,exposureCentDays:1500*10+7500*30}})
+ }
+ const sameDay=[deposit,balance,final].map(d=>({...d,on:later.settlement.supplierOn}))
+ assert.deepEqual(sensitivity(stress(dated,split(sameDay))),timedReport)
+ for(const change of [{verified:false},{id:'A'},{evidence:''},{cents:1699},{on:'2027-02-29'},
+  {on:'2026-12-31'},{on:'2027-03-01'},{feeCents:0},{allocations:{delivery:501,increment:1199}},
+  {allocations:{goods:500,increment:1200}},{allocations:{sample:500,increment:1200}},
+  {allocations:{delivery:500,increment:1200,duty:0}},{allocations:{delivery:499.5,increment:1200.5}}]){
+  const bad=sensitivity(stress(dated,split([deposit,balance,{...final,...change}])))
+  assert.equal(bad.conditional.length,0)
+  assert.equal(bad.held.length,2)
+ }
+ for(const terms of [split([]),split([deposit,balance]),split([deposit,balance,final],{supplierOn:final.on}),
+  split([deposit,balance,final,final]),split([deposit,balance,{...final,cents:500,allocations:{delivery:500}}])])
+  assert.equal(sensitivity(stress(dated,terms)).conditional.length,0)
  for(const change of [{availableCents:23001},{availableCents:-1},{availableCents:0.5},
   {supplierOn:'2026-12-31'},{supplierOn:'2027-03-01'},{collectedOn:'2027-01-30'},{collectedOn:'2027-02-29'},
   {collectedOn:'2027-03-01'},{returnOn:'2027-01-30'},{pursuitOn:'2026-12-27'},{receiptCents:41728},

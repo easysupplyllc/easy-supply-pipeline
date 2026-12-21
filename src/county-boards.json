@@ -978,6 +978,21 @@
    "slot": 6,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county34007",
+   "name": "Camden County, NJ",
+   "state": "NJ",
+   "url": "https://procurements.camdencounty.com/?entity=Camden%20County",
+   "format": "camden",
+   "limited": true,
+   "checked": "2026-12-21T04:31:12.819Z",
+   "fips": "34007",
+   "sourceHash": "ad24ba3c2c273f69cebb76209a072d6886b44e791683d9cd640d281fa1482679",
+   "slot": 2,
+   "shard": 0,
+   "read": 9,
+   "items": []
   }
  ],
  "seed": {
@@ -2617,6 +2632,111 @@
      "Monmouth County, NJ",
      "2026-12-29",
      "https://pol.co.monmouth.nj.us/BidDetails?ID=CC-15-2027&BidType=5",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county34007": {
+   "checked": "2026-12-21T04:31:12.819Z",
+   "rows": [
+    [
+     "BID# B6-26",
+     "Opening 2027-01-20 2:00 PM · Camden City Port Access Truck Route Reconstruction, Camden City, Camden Count...",
+     "Camden County, NJ",
+     "",
+     "https://procurements.camdencounty.com/procurements/4153",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "BID# B15-26",
+     "Opening 2027-01-20 1:30 PM · Roadway & Streetscape Improvements Along Haddon Ave (Route 561), Borough of H...",
+     "Camden County, NJ",
+     "",
+     "https://procurements.camdencounty.com/procurements/4169",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP# 26-55",
+     "Opening 2027-01-20 12:00 PM · CONSTRUCTION MANAGEMENT / CONSTRUCTION INSPECTION SERVICES FOR CAMDEN CITY PO...",
+     "Camden County, NJ",
+     "",
+     "https://procurements.camdencounty.com/procurements/4158",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP# 26-62",
+     "Opening 2027-01-14 11:00 AM · Home Improvement Program for the County of Camden Office of Community Develop...",
+     "Camden County, NJ",
+     "",
+     "https://procurements.camdencounty.com/procurements/4174",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP# 26-63",
+     "Opening 2027-01-07 11:00 AM · POSITIVE YOUTH DEVELOPMENT and DETENTION ALTERNATIVE INNOVATION SERVICES, for...",
+     "Camden County, NJ",
+     "",
+     "https://procurements.camdencounty.com/procurements/4175",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP# 26-61",
+     "Opening 2027-01-05 11:30 AM · Legal Services for Camden County Veterans Will Clinic",
+     "Camden County, NJ",
+     "",
+     "https://procurements.camdencounty.com/procurements/4172",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP# 26-64",
+     "Opening 2027-01-05 11:00 AM · RECOVERY SUPPORT SERVICES IN HOMELESS SHELTERS PROGRAM for the County of Camd...",
+     "Camden County, NJ",
+     "",
+     "https://procurements.camdencounty.com/procurements/4176",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Camden listing 3999",
+     "Opening 2026-12-31 12:00 PM · Vending Services",
+     "Camden County, NJ",
+     "",
+     "https://procurements.camdencounty.com/procurements/3999",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "CCRFP#26-58",
+     "Opening 2026-12-29 11:00 AM · EXPEND FEDERAL HOME FUNDS TO CREATE AFFORDABLE HOUSING IN CAMDEN COUNTY",
+     "Camden County, NJ",
+     "",
+     "https://procurements.camdencounty.com/procurements/4166",
      0,
      "",
      "",

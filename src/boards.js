@@ -1,3 +1,4 @@
+import {camden} from './camden.js'
 import {monmouth} from './monmouth.js'
 import {ocean} from './ocean.js'
 import {reporterRows} from './nyscr.js'
@@ -52,6 +53,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   const groups=classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
     label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
+  if(b.format==='camden'){item.opening=listing.opening;item.directoryTitle='Opening '+listing.opening+' · '+item.label}
   if(b.format==='monroe'){item.opening=listing.opening;item.directoryTitle=rev+' · '+item.label}
   if(b.format==='erie'){
    item.opening=listing.opening
@@ -87,6 +89,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='salem')salem(b,html,add,eastern(at).slice(0,10))
  else if(['dodge','scurry'].includes(b.format))countyPosts(b,html,add)
  else if(b.format==='ocean')ocean(b,html,add)
+ else if(b.format==='camden')camden(b,html,add,day)
  else if(b.format==='monmouth')monmouth(b,html,add,day)
  else if(b.format==='monroe')monroe(b,html,add)
  else if(['erie','mobile'].includes(b.format))countyTable(b,html,add)
