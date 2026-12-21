@@ -1,6 +1,6 @@
 {
-  "version": 156,
-  "asOf": "Dec 21, 2026 · 6:50 am ET",
+  "version": 157,
+  "asOf": "Dec 21, 2026 · 7:00 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -3976,143 +3976,154 @@
     "ES-061": {
       "agency": "City of Philadelphia",
       "code": "B2728620",
-      "name": "Exam room equipment — five exam lights and two exam chairs",
-      "due": "2026-12-22T12:00",
-      "local": "noon ET",
+      "name": "Exam room equipment",
+      "due": "2026-12-22T12:00:00-05:00",
+      "local": "Dec 22, 2026 · noon ET",
       "stage": "Ready to decide",
-      "rank": 2,
+      "rank": 1,
       "strict": true,
       "uncertain": false,
-      "route": "Electronic quote through PHLContracts only. Authorized Seller response access, accepted Consent and Authorization Agreement, live mandatory questions, unit prices, terms acceptance and final submission remain human actions.",
-      "detail": "Two active exact-product lines after Amendment 1: five Welch Allyn GS 300 exam lights with mobile stands and two FusionFREEDOM model 3002 exam chairs. One prior exam-table line is cancelled.",
-      "action": "Review the matching private R01 decision packet and choose Produce or Pass. If Produce, verify PHLContracts response access and use the neutral supplier RFQ for exact-model, all-in delivered quotes.",
+      "route": "Electronic quote through PHLContracts. Public viewing does not establish correct-entity response access; verify an authorized Seller role, Consent status, all mandatory questions, Amendment 1 acknowledgment and the final Accepted timestamp.",
+      "detail": "Two active exact-model lines after Amendment 1: five Welch Allyn GS 300 general exam lights with mobile stands and two UMF FusionFREEDOM Model 3002 standard-feature exam chairs. Item 1 was canceled. This A1 review supersedes the earlier ES-061 R01 packet.",
+      "action": "Matching A1 decision brief and neutral exact-model RFQ are delivered under the authoritative ES-061 event record. Choose Produce or Pass only after both delivered quotes, model confirmation, access and landed economics are reconciled.",
       "owner": "",
-      "basis": "The City may award by line. Public exact/near-exact comparisons broadly place the seven active units around $12,646–$22,251.90 before exact configuration and freight reconciliation. The quote must stay below the effective micro-purchase limit; the attached terms state $45,000 plus any certified CPI-U adjustment. Expected sales and gross profit remain unknown pending compliant delivered quotes.",
-      "check": "Do not quote the cancelled line. Require genuine-new exact part/configuration evidence. The event states 30,000 lux at 12 inches for the GS 300 while common current 44400 literature states 20,000 lux; reconcile in writing or pass that line. Confirm chair options, freight and delivery access.",
+      "basis": "No official estimate or guaranteed value. Current public retail references total about $13,431.65 before destination extras; the internal 20%-below comparable planning sale is about $10,745.32. These are screening references, not Easy Supply quotes or approved prices.",
+      "check": "Confirm Welch Allyn part number, UMF 3002-to-3002-ACCESS mapping, upholstery, exact specs, warranty, stock, 60-day validity, freight and arrival; verify correct-entity Seller access, accepted Consent, human pursuit and pricing approval.",
       "blocker": null,
       "parked": false,
-      "revision": "2026-12-20-R01",
+      "revision": "2026-12-21-A1",
       "next": "2026-12-21",
-      "milestone": "Internal · exact supplier evidence and portal access by Dec 21; official close Dec 22 at noon ET",
-      "comparison": "Other",
+      "milestone": "Internal · exact-model supplier quote Dec 21 at 10:00 am ET; Seller access and Consent status by noon ET; official close Dec 22 at noon ET",
+      "comparison": "Exact-model medical exam equipment",
       "links": [
         {
-          "name": "Official PHLContracts event",
-          "url": "https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728620&external=true&parentUrl=close"
+          "name": "Official event",
+          "url": "https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728620&external=true"
         },
         {
-          "name": "Decision brief",
-          "url": "/files/ES-061/ES-061-Philadelphia-Exam-Room-Equipment-Decision-R01.pdf"
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-082/ES-082-Philadelphia-B2728620-Decision-A1.pdf"
         },
         {
-          "name": "Neutral supplier RFQ",
-          "url": "/files/ES-061/ER-7-Neutral-Supplier-RFQ-R01.pdf"
+          "name": "Neutral factory RFQ",
+          "url": "/files/ES-082/ES-082-Exam-Room-Equipment-Neutral-RFQ-A1.pdf"
+        },
+        {
+          "name": "Official Consent and Authorization agreement",
+          "url": "/files/ES-082/Source-Consent-Authorization.pdf"
+        },
+        {
+          "name": "Official micro-purchase terms",
+          "url": "/files/ES-082/Source-Micro-Purchase-Terms-Rev-6-2026.pdf"
+        },
+        {
+          "name": "Official Seller checklist",
+          "url": "/files/ES-082/Source-Seller-Checklist.pdf"
+        },
+        {
+          "name": "Official voluntary LGBTQ form",
+          "url": "/files/ES-082/Source-Voluntary-LGBTQ-Form.pdf"
         }
       ],
       "lines": [
         [
-          2,
-          "5 EA · Welch Allyn GS 300 general exam light with mobile stand · exact manufacturer part and light-output documentation required"
+          "2",
+          "5 EA · Welch Allyn GS 300 general exam light with mobile stand · 5,500 K · 30,000 lux at 12 in · 15,000 lux at 20 in · 50,000-hour LED · 100-240 V · one white LED"
         ],
         [
-          3,
-          "2 EA · FusionFREEDOM exam chair model 3002 · full configuration, upholstery, voltage, warranty and delivered freight required"
-        ],
-        [
-          1,
-          "CANCELLED by Amendment 1 · Power 100 exam tables · do not quote"
+          "3",
+          "2 EA · UMF FusionFREEDOM Model 3002 standard features · current orderable 3002-ACCESS mapping requires written confirmation · manual back · power hi-lo · 450-lb capacity · 17-in low seat · stirrups · standard base · classic upholstery"
         ]
       ],
       "tasks": [
         {
-          "label": "Reviewed the official event, Amendment 1 and all four buyer attachments: 15/15 buyer-document pages plus the event page.",
+          "label": "Reviewed the live event, Amendment 1, route, all active and canceled lines and every posted attachment; text-read and visually inspected all 15 attachment pages",
           "done": true
         },
         {
-          "label": "Company · confirm PHLContracts Seller role, event response access, accepted Consent and every live mandatory field",
+          "label": "Supplier · return exact delivered quotes, model/part confirmation, current literature, availability, freight, 60-day validity, warranty, arrival and every exception for both active lines",
           "done": false
         },
         {
-          "label": "Supplier · quote both active lines by exact part/configuration with stock, warranty, freight, delivery services and 60-day validity",
+          "label": "Dot · reconcile supplier evidence, all delivered costs, exact destinations, live event and final economics before any price decision",
           "done": false
         },
         {
-          "label": "Supplier · reconcile the GS 300 30,000-lux event text against manufacturer documentation; no silent deviation",
+          "label": "Michael · verify correct-entity Seller access, accepted Consent, pursuit decision and final product/price approval",
           "done": false
         },
         {
-          "label": "Research · recheck event, amendment, active lines, attachments and effective micro-purchase limit before release",
-          "done": false
-        },
-        {
-          "label": "Company · approve supported line pricing, submit electronically and retain the accepted time stamp",
+          "label": "Human · if Produce, acknowledge Amendment 1, complete both active-line prices and portal requirements, submit before close and retain the Accepted timestamp",
           "done": false
         }
       ],
       "review": {
-        "version": "2026-12-20-R01",
+        "version": "2026-12-21-A1",
         "complete": true,
         "viable": true,
-        "exclusions": "Authorized PHLContracts response access, accepted Consent status and live mandatory fields remain unverified. Line 1 is cancelled. No line may be released without exact product evidence; the GS 300 output conflict must be reconciled.",
-        "terms": "Lowest responsive and responsible seller; award may be by line; price firm 60 days; alternatives require full descriptions; FOB destination; no order or delivery before purchase order. Philadelphia tax, debt, insurance, inspection and replacement terms apply.",
-        "delivery": "One Philadelphia health-care destination in ZIP 19121. Supplier pricing must include freight and disclose appointment, liftgate, threshold or inside-delivery assumptions for the two exam chairs.",
-        "value": "Two active lines totaling seven units. Public comparisons broadly indicate $12,646–$22,251.90 before matched freight/configuration. Guaranteed revenue is $0; expected sales and gross profit are unknown until compliant delivered quotes and award.",
-        "volume": "Five GS 300 exam lights and two FusionFREEDOM model 3002 chairs. One two-unit Power 100 exam-table line was cancelled by Amendment 1 and is excluded.",
-        "evidence": "Official PHLContracts event and Amendment 1 inspected Dec. 20, 2026 ET; Micro Purchase Terms 6/6; Consent instructions/agreement 6/6; Seller checklist 2/2; LGBTQ form 1/1, all text and visual."
+        "exclusions": "No set-aside, bidder-tenure threshold, bid-time sample, bond, mandatory meeting, bidder reference, local-office or domestic-origin requirement appears in the public packet. Exact quotes, model confirmation, live Seller access, Consent status and human approvals remain pre-submission gates.",
+        "terms": "Quote all active items; award may be whole or by line; lowest responsive and responsible; exact items unless an acceptable alternate is fully described; 60-day validity; FOB destination; postaward insurance and electronic payment controls.",
+        "delivery": "Item 2 goes to 1900 N 20th St; Item 3 uses the header ship-to at 1101 Market St. Supplier must confirm freight, liftgate or inside delivery, receiving needs, lead time and arrival before pricing.",
+        "value": "No official estimate or guaranteed value. Current public retail references total about $13,431.65 before destination extras; the internal 20%-below comparable planning screen is about $10,745.32, with no price approved.",
+        "volume": "One release is indicated: five mobile exam lights and two exam chairs. Item 1 is canceled. No option quantity or recurring release schedule is stated.",
+        "evidence": "Live PHLContracts event, Amendment 1 and four posted original PDFs reviewed; 15/15 attachment pages text-read and visually inspected on Dec 21, 2026 ET. Baxter and UMF official product evidence confirms both product families are current."
       },
       "files": [
         {
           "name": "Decision brief and public checklist",
-          "path": "/files/ES-061/ES-061-Philadelphia-Exam-Room-Equipment-Decision-R01.pdf",
-          "size": 4401,
-          "sha256": "240ced2fb42e741d14cfb1a55cb8eeaa5ef9ec8644f8fd618f1e8a094c24036e",
-          "pages": 1,
-          "revision": "2026-12-20-R01"
+          "path": "/files/ES-082/ES-082-Philadelphia-B2728620-Decision-A1.pdf",
+          "size": 49892,
+          "sha256": "e7757e57c8b58fabe3f966bfd0a71544ec5b88d079ccb6a803506a7b58886846",
+          "revision": "2026-12-21-A1",
+          "pages": 2
         },
         {
-          "name": "Neutral supplier RFQ",
-          "path": "/files/ES-061/ER-7-Neutral-Supplier-RFQ-R01.pdf",
-          "size": 6846,
-          "sha256": "e4d415b9f2fa0c155b67a63cc5c0dbc0e9541b5afc227fc767c361e28280723f",
-          "pages": 2,
-          "revision": "2026-12-20-R01"
+          "name": "Neutral factory RFQ",
+          "path": "/files/ES-082/ES-082-Exam-Room-Equipment-Neutral-RFQ-A1.pdf",
+          "size": 27984,
+          "sha256": "b1911c7cf7fa60ce53e10dcf5024c43fcb008f233bfbdddab2a4b6014f48e1c5",
+          "revision": "2026-12-21-A1",
+          "pages": 3
         },
         {
-          "name": "City Micro Purchase Terms and Conditions FY27",
-          "path": "/files/ES-061/Micro-Purchase-Terms-and-Conditions-FY27.pdf",
-          "size": 1364096,
-          "sha256": "f3f34706b188f59597debba0014d3656f3117514ada54320c947cadf746f4196",
-          "pages": 6,
-          "revision": "2026-12-20-R01",
-          "sourceCopy": true
-        },
-        {
-          "name": "PHLContracts Consent and Authorization",
-          "path": "/files/ES-061/PHLContracts-Consent-and-Authorization.pdf",
+          "name": "Official Consent and Authorization agreement",
+          "path": "/files/ES-082/Source-Consent-Authorization.pdf",
           "size": 181509,
           "sha256": "7286ebf362f7a9a84667e26b1004aecc624f5b45d588e4a9a7cca63fca689f6e",
+          "revision": "2026-12-21-A1",
           "pages": 6,
-          "revision": "2026-12-20-R01",
           "sourceCopy": true
         },
         {
-          "name": "PHLContracts Seller checklist",
-          "path": "/files/ES-061/PHLContracts-Seller-Checklist.pdf",
+          "name": "Official micro-purchase terms",
+          "path": "/files/ES-082/Source-Micro-Purchase-Terms-Rev-6-2026.pdf",
+          "size": 1364096,
+          "sha256": "f3f34706b188f59597debba0014d3656f3117514ada54320c947cadf746f4196",
+          "revision": "2026-12-21-A1",
+          "pages": 6,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Seller checklist",
+          "path": "/files/ES-082/Source-Seller-Checklist.pdf",
           "size": 161187,
           "sha256": "27058f3dd9dfa3dab736475cf2c291e23ea00f63548384627362bf4c50cdfa7a",
+          "revision": "2026-12-21-A1",
           "pages": 2,
-          "revision": "2026-12-20-R01",
           "sourceCopy": true
         },
         {
-          "name": "LGBTQ applicant data form",
-          "path": "/files/ES-061/LGBTQ-Applicant-Data-Form.pdf",
+          "name": "Official voluntary LGBTQ form",
+          "path": "/files/ES-082/Source-Voluntary-LGBTQ-Form.pdf",
           "size": 2064731,
           "sha256": "489b95c1276db4f20402a989eafaa3546b5dccaf03bffb46ddf2e325623bc290",
+          "revision": "2026-12-21-A1",
           "pages": 1,
-          "revision": "2026-12-20-R01",
           "sourceCopy": true
         }
+      ],
+      "archivedProjects": [
+        "ES-082"
       ]
     },
     "ES-062": {
@@ -7302,21 +7313,21 @@
       "name": "Exam room equipment",
       "due": "2026-12-22T12:00:00-05:00",
       "local": "Dec 22, 2026 · noon ET",
-      "stage": "Ready to decide",
-      "rank": 1,
+      "stage": "Screened out",
+      "rank": 0,
       "strict": true,
-      "uncertain": false,
+      "uncertain": true,
       "route": "Electronic quote through PHLContracts. Public viewing does not establish correct-entity response access; verify an authorized Seller role, Consent status, all mandatory questions, Amendment 1 acknowledgment and the final Accepted timestamp.",
       "detail": "Two active exact-model lines after Amendment 1: five Welch Allyn GS 300 general exam lights with mobile stands and two UMF FusionFREEDOM Model 3002 standard-feature exam chairs. Item 1 was canceled.",
-      "action": "Matching A1 decision brief and neutral exact-model RFQ are delivered. Choose Produce or Pass only after both delivered quotes, model confirmation, access and landed economics are reconciled.",
+      "action": "Duplicate of ES-061. Use ES-061 for the decision; ES-082 files remain historical copies of the A1 review.",
       "owner": "",
       "basis": "No official estimate or guaranteed value. Current public retail references total about $13,431.65 before destination extras; the internal 20%-below comparable planning sale is about $10,745.32. These are screening references, not Easy Supply quotes or approved prices.",
       "check": "Confirm Welch Allyn part number, UMF 3002-to-3002-ACCESS mapping, upholstery, exact specs, warranty, stock, 60-day validity, freight and arrival; verify correct-entity Seller access, accepted Consent, human pursuit and pricing approval.",
       "blocker": null,
-      "parked": false,
+      "parked": true,
       "revision": "2026-12-21-A1",
-      "next": "2026-12-21",
-      "milestone": "Internal · exact-model supplier quote Dec 21 at 10:00 am ET; Seller access and Consent status by noon ET; official close Dec 22 at noon ET",
+      "next": null,
+      "milestone": "Archived duplicate · ES-061",
       "comparison": "Exact-model medical exam equipment",
       "links": [
         {
@@ -7380,17 +7391,7 @@
           "done": false
         }
       ],
-      "review": {
-        "version": "2026-12-21-A1",
-        "complete": true,
-        "viable": true,
-        "exclusions": "No set-aside, bidder-tenure threshold, bid-time sample, bond, mandatory meeting, bidder reference, local-office or domestic-origin requirement appears in the public packet. Exact quotes, model confirmation, live Seller access, Consent status and human approvals remain pre-submission gates.",
-        "terms": "Quote all active items; award may be whole or by line; lowest responsive and responsible; exact items unless an acceptable alternate is fully described; 60-day validity; FOB destination; postaward insurance and electronic payment controls.",
-        "delivery": "Item 2 goes to 1900 N 20th St; Item 3 uses the header ship-to at 1101 Market St. Supplier must confirm freight, liftgate or inside delivery, receiving needs, lead time and arrival before pricing.",
-        "value": "No official estimate or guaranteed value. Current public retail references total about $13,431.65 before destination extras; the internal 20%-below comparable planning screen is about $10,745.32, with no price approved.",
-        "volume": "One release is indicated: five mobile exam lights and two exam chairs. Item 1 is canceled. No option quantity or recurring release schedule is stated.",
-        "evidence": "Live PHLContracts event, Amendment 1 and four posted original PDFs reviewed; 15/15 attachment pages text-read and visually inspected on Dec 21, 2026 ET. Baxter and UMF official product evidence confirms both product families are current."
-      },
+      "review": null,
       "files": [
         {
           "name": "Decision brief and public checklist",
@@ -7444,7 +7445,9 @@
           "pages": 1,
           "sourceCopy": true
         }
-      ]
+      ],
+      "archiveOf": "ES-061",
+      "groupedUnder": "ES-061"
     }
   },
   "workSequence": 2,
@@ -7579,10 +7582,6 @@
       {
         "id": "ES-080",
         "revision": "2026-12-21-R01"
-      },
-      {
-        "id": "ES-082",
-        "revision": "2026-12-21-A1"
       }
     ]
   }
