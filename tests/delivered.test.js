@@ -1490,6 +1490,51 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  assert.deepEqual(concurrentCashLocal(folders,data,context.deadline),held)
  data.pool.availableCents++
  assert.deepEqual(concurrentCashLocal(folders,data,at),held)
+ // Opening cash precedes every listed obligation, including same-day holds.
+ const bank=join(root,'balance')
+ mkdirSync(bank)
+ function proof(value){
+  writeFileSync(join(bank,sha(value)),value)
+  return sha(value)
+ }
+ const opening={verified:true,at,cents:25200,hash:proof('private opening')}
+ const reserve={kind:'hold',verified:true,outsideSelections:true,id:'BANK-1',on:'2027-01-30',
+  cents:1000,releaseOn:'2027-01-31',hash:proof('private hold')}
+ const cost={...reserve,id:'PAY-2',kind:'expense',releaseOn:null,on:'2027-02-08',cents:2601,hash:proof('private expense')}
+ function gross(obligations=[reserve,cost],change={},list=[a,b]){
+  const x=request(list,{basis:'gross own cash before outside obligations',opening,obligations})
+  delete x.pool.availableCents
+  Object.assign(x.pool,change)
+  x.review.digest=poolDigest(x.pool)
+  return x
+ }
+ const stress=(x=gross())=>concurrentCashLocal(folders,x,at,bank)
+ const combined=stress()
+ assert.deepEqual(combined,{status:'shared cash shortfall',release:false,reviewRequired:true,releases:2,
+  until,openingCents:25200,obligations:2,endingOutsideCents:2601,endingTiedCents:2601,
+  peakCents:25201,peakOn:'2027-02-08',shortOn:'2027-02-08',shortfallCents:1,lineHolds:[],
+  exposureCentDays:result.exposureCentDays+1000+20*2601})
+ assert.deepEqual(cli(['--reserved',bank,...folders],gross([cost,reserve])),combined)
+ const only=stress(gross([reserve]))
+ assert.equal(only.peakCents,25200)
+ assert.equal(only.status,'modeled')
+ assert.equal(only.endingTiedCents,0)
+ assert.equal(stress(gross([{...reserve,releaseOn:'2027-03-01'}])).endingTiedCents,1000)
+ const allocated=fixture(6,6,22599)
+ assert.equal(concurrentCashLocal([a.folder,allocated.folder],gross([reserve],{},[a,allocated]),at,bank).status,'allocation shortfall')
+ for(const row of [{outsideSelections:false},{on:'2026-12-19'},{on:'2027-02-29'},{releaseOn:'2027-01-29'},
+  {releaseOn:null},{kind:'credit'},{verified:false},{cents:0},{cents:1.25},{income:1},
+  {hash:opening.hash},{hash:proof('private supplier 1')},{hash:sha('missing')}])
+  assert.deepEqual(stress(gross([{...reserve,...row}])),held)
+ for(const req of [gross([]),gross([reserve,{...cost,id:reserve.id}]),gross([reserve,{...cost,hash:reserve.hash}]),
+  gross([reserve],{availableCents:1}),gross([reserve],{opening:{...opening,at:'2026-12-19T12:00:00Z'}}),request()])
+  assert.deepEqual(stress(req),held)
+ const changed=gross()
+ changed.pool.obligations=[{...reserve,cents:1001}]
+ assert.deepEqual(stress(changed),held)
+ assert.deepEqual(concurrentCashLocal(folders,gross(),at),held)
+ writeFileSync(join(bank,opening.hash),'changed')
+ assert.deepEqual(stress(),held)
  writeFileSync(join(b.folder,'quotes',sha('private supplier 2')),'changed')
  assert.deepEqual(run(),held)
 })

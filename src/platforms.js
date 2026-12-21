@@ -1,3 +1,4 @@
+import {closeStamp,transitProjects,transitUrl} from './bonfire.js'
 import {checkSussex} from './sussex.js'
 import {countyGrid} from './county-ion.js'
 // Read public listing metadata only. Keep issuer records distinct from index search results.
@@ -88,6 +89,10 @@ export function platform(b,body,add,day){
   if(!n&&!/no (?:open )?(?:events|opportunities|results)/i.test(body))invalid()
  }else if(b.format==='bonfire'){
   const data=JSON.parse(body),projects=data?.payload?.projects
+  if(b.key==='bftransitchicago'){
+   if(b.url!==transitUrl||b.zone!=='America/Chicago')invalid()
+   transitProjects(data)
+  }
   if(b.key==='bfsussex')checkSussex(b,data)
   if(!data.success||!projects||typeof projects!=='object')invalid()
   const ids=new Set()
@@ -103,8 +108,7 @@ export function platform(b,body,add,day){
     add(p.ReferenceID.trim()||'BF-'+p.ProjectID,p.ProjectName,null,'/opportunities/'+p.ProjectID,b.name,null,p.DateClose,null,b.state)
     continue
    }
-   const due=new Date(p.DateClose.replace(' ','T')+'Z')
-   if(!Number.isFinite(+due))invalid()
+   const due=closeStamp(p.DateClose)
    const local=due.toLocaleString('sv-SE',{timeZone:b.zone})
    const close=due.toLocaleTimeString('en-US',{timeZone:b.zone,hour:'numeric',minute:'2-digit'}).replace(/\s+/g,' ')
    add(p.ReferenceID||'BF-'+p.ProjectID,p.ProjectName,local.slice(0,10),'/opportunities/'+p.ProjectID,b.name,null,p.DateClose,close,b.state)

@@ -16,7 +16,8 @@ column actually ends and the lower space is blank before setting
 shortColumnConfirmed. Confirm singleLanguageConfirmed only for single-language
 prose after excluding parallel translations. On mixed pages, review the entire separate header/footer before setting
 adjacentTextConfirmed. For mixed columns also verify the full printed line,
-its scope and all image edges before setting marginConfirmed. For stacked scans confirm all panels, order and
+its scope and all image edges before setting marginConfirmed. For two margins, also check each line independently with
+headerConfirmed and footerConfirmed. For stacked scans confirm all panels, order and
 neighboring qualifiers with allPanelsConfirmed. Independently check printed
 pagination against the original and page count before setting printedCounterConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
 """
@@ -167,7 +168,12 @@ def read_page(page):
     if mixed:
         rows=list(lines.values())
         boxes=list(map(pixel_box,rows))
-        if any(a[3]>b[1] for a,b in zip(boxes,boxes[1:])):
+        # A clipped or OCR-omitted column must not downgrade a page
+        # with two native margins into a simple single-panel citation.
+        traces=page.get_texttrace()
+        both=(any(t['bbox'][3]<=regions[0].y0 for t in traces) and
+              any(t['bbox'][1]>=regions[0].y1 for t in traces))
+        if both or any(a[3]>b[1] for a,b in zip(boxes,boxes[1:])):
             return digest,rows,margin_columns(page,pix,zoom,regions[0],rows,digest)
         return digest,rows,bounds[0]
     # Preserve the original single-image locator shape. Require complete
@@ -185,7 +191,7 @@ def read_page(page):
 
 
 def margin_columns(page,pix,zoom,region,rows,digest):
-    """One complete native line above or below one unscaled RGB raster.
+    """One complete native line above and/or below one unscaled RGB raster.
     Require all the source pixels, including any OCR-omitted third block.
     A placement bbox alone does not rule out clipping in a PDF stream.
     """
@@ -193,8 +199,8 @@ def margin_columns(page,pix,zoom,region,rows,digest):
         if not ok:
             raise ValueError('review printed margin and scan extent')
     require(page.rect==page.mediabox and region.width==page.rect.width and
-            region.height>=.8*page.rect.height and (region.y0==0 or region.y1==page.rect.height))
-    header=region.y0>0
+            region.height>=.8*page.rect.height and region!=page.rect)
+    header,footer=region.y0>0,region.y1<page.rect.height
     box=region*fitz.Matrix(zoom,zoom)
     require(box==fitz.Rect(box.irect) and box.x0==0 and box.x1==pix.width)
     image,=page.get_images()
@@ -203,25 +209,46 @@ def margin_columns(page,pix,zoom,region,rows,digest):
     source=fitz.Pixmap(page.parent,ref)
     require(source.n==3 and not source.alpha and source.stride==pix.stride and
             source.samples_mv==pix.samples_mv[int(box.y0)*pix.stride:int(box.y1)*pix.stride])
-    trace,=page.get_texttrace()
-    text=''.join(chr(c[0]) for c in trace['chars'])
-    require(trace['dir']==(1,0) and text.isascii() and text.isprintable() and
-            4<=len(text)<=120 and text==page.get_text().strip()==' '.join(text.split()))
-    marker=rows[0] if header else rows[-1]
-    body=rows[1:] if header else rows[:-1]
-    block=1 if header else body[-1][0][6][1]+1
-    require([w[0] for w in marker]==text.split() and
-            all(w[6]==(1,block,1,1,i) and w[1]>=85 for i,w in enumerate(marker,1)) and
-            transcript(rows,text)[0]==marker)
-    extent=fitz.Rect(trace['bbox'])*fitz.Matrix(zoom,zoom)
-    outer=fitz.Rect(pixel_box(marker))
-    require((extent+(-3,-3,3,3)).contains(outer) and
-            (outer.y1+4*zoom<=box.y0 if header else outer.y0>=box.y1+4*zoom))
+    traces=page.get_texttrace()
+    require(len(traces)==int(header)+int(footer) and len(rows)>=len(traces)+4)
+    body=rows[int(header):len(rows)-int(footer)]
+    texts=[''.join(chr(c[0]) for c in trace['chars']) for trace in traces]
+    require(page.get_text().strip().splitlines()==texts)
+    boxes={}
+    for i,(trace,text) in enumerate(zip(traces,texts)):
+        above=header and i==0
+        require(trace['dir']==(1,0) and text.isascii() and text.isprintable() and
+                4<=len(text)<=120 and text==' '.join(text.split()))
+        marker=rows[0] if above else rows[-1]
+        block=1 if above else body[-1][0][6][1]+1
+        require([w[0] for w in marker]==text.split() and
+                all(w[6]==(1,block,1,1,j) and w[1]>=85 for j,w in enumerate(marker,1)) and
+                transcript(rows,text)[0]==marker)
+        extent=fitz.Rect(trace['bbox'])*fitz.Matrix(zoom,zoom)
+        outer=fitz.Rect(pixel_box(marker))
+        require((extent+(-3,-3,3,3)).contains(outer) and
+                (outer.y1+4*zoom<=box.y0 if above else outer.y0>=box.y1+4*zoom))
+        boxes['header' if above else 'footer']=list(outer)
+    if header and footer:
+        # OCR may still read a partially clipped glyph. Reproduce both
+        # complete native lines and compare every exterior rendered pixel.
+        with fitz.open() as check_doc:
+            blank=check_doc.new_page(width=page.rect.width,height=page.rect.height)
+            for trace,text in zip(traces,texts):
+                require(trace['font']=='Helvetica' and 8<=trace['size']<=32)
+                blank.insert_text(trace['chars'][0][2],text,fontsize=trace['size'])
+            check_pix=blank.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
+            top,bottom=int(box.y0)*pix.stride,int(box.y1)*pix.stride
+            require(check_pix.samples_mv[:top]==pix.samples_mv[:top] and
+                    check_pix.samples_mv[bottom:]==pix.samples_mv[bottom:])
     # Keep a blank border on every side. No word or glyph cut at an edge.
     inset=box+(6,6,-6,-6)
     require(all(inset.contains(fitz.Rect(pixel_box(line))) for line in body) and
             ink_proof(pix,rows,digest))
-    meta=dict(imageBox=list(box),marginBox=list(outer),marginSide='header' if header else 'footer')
+    if header and footer:
+        meta=dict(imageBox=list(box),marginBoxes=boxes,marginSide='both')
+    else:
+        meta=dict(imageBox=list(box),marginBox=list(outer),marginSide='header' if header else 'footer')
     return dict(meta,marginProof=ink_binding([rows,meta],digest))
 
 
@@ -392,11 +419,14 @@ def locate(result,excerpt):
     if len(regions)==1 and isinstance(regions[0],dict) and 'marginProof' in regions[0]:
         meta=dict(regions[0])
         proof=meta.pop('marginProof')
-        if (set(meta)!={'marginSide','imageBox','marginBox'} or
+        both=meta.get('marginSide')=='both'
+        if (set(meta)!={'marginSide','imageBox','marginBoxes' if both else 'marginBox'} or
                 proof!=ink_binding([lines,meta],digest)):
             raise ValueError('review margin binding')
-        header=meta['marginSide']=='header'
-        body=lines[1:] if header else lines[:-1]
+        header=both or meta['marginSide']=='header'
+        body=lines[1:-1] if both else lines[1:] if header else lines[:-1]
+        if both:
+            extra.update(headerConfirmed=False,footerConfirmed=False)
         if not fitz.Rect(meta['imageBox']).contains(fitz.Rect(pixel_box(words))):
             raise ValueError('review margin citation')
         columns=column_context(body,words,[],True,int(header))
@@ -431,6 +461,8 @@ def locate(result,excerpt):
 def confirmed(result,excerpt,scan):
     try:
         expected=locate(result,excerpt)
+        if 'headerConfirmed' in expected:
+            expected.update(headerConfirmed=True,footerConfirmed=True)
         if 'marginConfirmed' in expected:
             expected.update(marginConfirmed=True,singleLanguageConfirmed=True)
         if 'shortColumnConfirmed' in expected:

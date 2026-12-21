@@ -618,17 +618,58 @@ function evaluateSensitivity(folder,input,now,capture){
 export function poolDigest(pool){
  return createHash('sha256').update(JSON.stringify(canonical(pool))).digest('hex')
 }
-export function concurrentCashLocal(folders,input,now=new Date().toISOString().slice(0,19)+'Z'){
+// --reserved CASH_FOLDER EVENT_FOLDER ... uses gross opening cash. Keep
+// statement and outside-obligation evidence in CASH_FOLDER/<sha256>.
+// An expense consumes funds through the horizon. A hold restores only its
+// original principal, after every debit on its documented release day.
+// Exact proof hashes bind reviewed facts, not reviewer identity or solvency.
+const exactKeys=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
+function outsideSchedule(folder,pool,seen,dates){
+ if(!lstatSync(folder).isDirectory())throw Error()
+ const proof=h=>{
+  if(!hash(h)||seen.has(h)||createHash('sha256').update(localBytes(join(folder,h))).digest('hex')!==h)throw Error()
+  seen.add(h)
+ }
+ const {opening,obligations}=pool
+ if(!exactKeys(opening,['verified','at','cents','hash'])||opening.verified!==true||opening.at!==pool.at||
+    !Number.isSafeInteger(opening.cents)||opening.cents<0||
+    !Array.isArray(obligations)||!obligations.length||obligations.length>32)throw Error()
+ proof(opening.hash)
+ const ids=new Set(),credits=new Map(),debits=new Map()
+ const post=(map,on,cents)=>{
+  if(!calendarDay(on)||on<pool.at.slice(0,10)||on>pool.until)throw Error()
+  dates.add(on)
+  map.set(on,(map.get(on)??0n)+BigInt(cents))
+ }
+ for(const row of obligations){
+  if(!exactKeys(row,['id','hash','on','cents','kind','releaseOn','verified','outsideSelections'])||
+     row.verified!==true||row.outsideSelections!==true||!Number.isSafeInteger(row.cents)||row.cents<=0||
+     typeof row.id!=='string'||!/^[A-Z0-9][A-Z0-9-]{0,47}$/.test(row.id)||ids.has(row.id))throw Error()
+  ids.add(row.id)
+  proof(row.hash)
+  post(debits,row.on,row.cents)
+  if(row.kind==='hold'){
+   if(!calendarDay(row.releaseOn)||row.releaseOn<row.on)throw Error()
+   // Beyond the modeled period no cash comes back.
+   if(row.releaseOn<=pool.until)post(credits,row.releaseOn,row.cents)
+  }else if(row.kind!=='expense'||row.releaseOn!==null)throw Error()
+ }
+ return {credits,debits,balance:0n}
+}
+export function concurrentCashLocal(folders,input,now=new Date().toISOString().slice(0,19)+'Z',cashFolder){
  const hold={reviewRequired:true,release:false,status:'verify concurrent cash'}
- const exact=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
+ const exact=exactKeys
  try{
   if(!exact(input,['pool','review','entries']))return hold
   const {pool,review,entries}=input
+  const reserved=cashFolder!==undefined
+  const funding=reserved?['opening','obligations']:['availableCents']
+  const basis=reserved?'gross own cash before outside obligations':'unencumbered own cash, independent releases'
   if(!Array.isArray(entries)||entries.length<2||entries.length>12||
      !Array.isArray(folders)||folders.length!==entries.length||
-     !exact(pool,['bidder','currency','at','until','availableCents','evidence','selections','basis'])||
-     pool.basis!=='unencumbered own cash, independent releases'||!valid(pool.bidder)||!valid(pool.evidence)||
-     pool.currency!=='USD'||!Number.isSafeInteger(pool.availableCents)||pool.availableCents<0||
+     !exact(pool,['bidder','currency','at','until',...funding,'evidence','selections','basis'])||
+     pool.basis!==basis||!valid(pool.bidder)||!valid(pool.evidence)||
+     pool.currency!=='USD'||(!reserved&&(!Number.isSafeInteger(pool.availableCents)||pool.availableCents<0))||
      !instant(now)||!instant(pool.at)||pool.at>now||pool.at.slice(0,10)!==now.slice(0,10)||
      !calendarDay(pool.until)||!Array.isArray(pool.selections)||pool.selections.length!==entries.length||
      !exact(review,['verified','evidence','at','digest'])||review.verified!==true||
@@ -668,7 +709,9 @@ export function concurrentCashLocal(folders,input,now=new Date().toISOString().s
    for(const map of [credits,debits])for(const date of map.keys())dates.add(date)
    schedules.push({credits,debits,balance:0n})
   }
-  const funds=BigInt(pool.availableCents)
+  const outside=reserved?outsideSchedule(cashFolder,pool,seen,dates):null
+  if(outside)schedules.push(outside)
+  const funds=BigInt(reserved?pool.opening.cents:pool.availableCents)
   const tied=()=>schedules.reduce((n,s)=>s.balance<0n?n-s.balance:n,0n)
   let peak=0n,shortOn=null,peakOn=null,exposure=0n,previous=pool.at.slice(0,10)
   for(const date of [...dates].sort()){
@@ -682,7 +725,10 @@ export function concurrentCashLocal(folders,input,now=new Date().toISOString().s
   }
   if(![peak,exposure].every(x=>Number.isSafeInteger(Number(x))))return hold
   return {...hold,status:shortOn?'shared cash shortfall':lineHolds.length?'allocation shortfall':'modeled',
-   releases:entries.length,until:pool.until,availableCents:pool.availableCents,peakCents:Number(peak),
+   releases:entries.length,until:pool.until,
+   ...(reserved?{openingCents:pool.opening.cents,endingOutsideCents:Number(-outside.balance),
+    obligations:pool.obligations.length}:{availableCents:pool.availableCents}),
+   peakCents:Number(peak),
    peakOn,shortOn,shortfallCents:Number(peak>funds?peak-funds:0n),lineHolds,
    exposureCentDays:Number(exposure),endingTiedCents:Number(tied())}
  }catch{return hold}
@@ -692,7 +738,8 @@ export function concurrentCashLocal(folders,input,now=new Date().toISOString().s
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--concurrent')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(3),input)))
+ if(process.argv[2]==='--reserved')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(4),input,undefined,process.argv[3])))
+ else if(process.argv[2]==='--concurrent')console.log(JSON.stringify(concurrentCashLocal(process.argv.slice(3),input)))
  else{
   const run=process.argv[3]==='--sensitivity'?sensitivityLocal:compareLocal
   console.log(JSON.stringify(run(process.argv[2],input)))

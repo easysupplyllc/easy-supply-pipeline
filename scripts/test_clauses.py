@@ -764,6 +764,60 @@ class Clauses(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'scan extent'):
                     se.margin_columns(p,clipped,3,region,lines,digest)
 
+    def test_native_header_and_footer_bind_both_complete_margins_and_column_order(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        paragraphs=['Each bidder must submit\na complete product sample\nfor evaluation and testing\nbefore the stated deadline.',
+                    'The sample must include\na printed list of materials\nand handling instructions.',
+                    'The supplier must deliver\nall goods to the warehouse\non the required date\nunless waived in writing.']
+        with fitz.open() as tmp:
+            p=tmp.new_page(width=680,height=420)
+            for i,text in enumerate(paragraphs):
+                p.insert_text((30+355*(i//2),70+9*(i//2)+130*(i%2)),text,fontsize=17)
+            image=p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        with fitz.open() as doc:
+            p=doc.new_page(width=680,height=520)
+            region=fitz.Rect(0,50,680,470)
+            p.insert_image(region,stream=image)
+            p.insert_text((30,34),'General Conditions',fontsize=16)
+            p.insert_text((285,504),'Additional Terms',fontsize=16)
+            result=se.read_page(p)
+            digest,lines,bounds=result
+            self.assertEqual(bounds['marginSide'],'both')
+            for text in paragraphs:
+                scan=se.locate(result,text)
+                self.assertEqual(set(scan['marginBoxes']),{'header','footer'})
+                review={k:True if k.endswith('Confirmed') else v for k,v in scan.items()}
+                self.assertTrue(se.confirmed(result,text,review))
+                for key in ('headerConfirmed','footerConfirmed','marginConfirmed','columnOrderConfirmed',
+                            'adjacentTextConfirmed','singleLanguageConfirmed','shortColumnConfirmed'):
+                    self.assertFalse(se.confirmed(result,text,dict(review,**{key:False})))
+            pix=p.get_pixmap(matrix=fitz.Matrix(3,3))
+            for text in ('General Conditions','Additional Terms'):
+                with self.assertRaises(ValueError):
+                    se.locate(result,text)
+            for changed in (lines[1:],lines[:-1],lines[::-1],lines[:1]+lines[2:3]+lines[1:2]+lines[3:]):
+                with self.assertRaises(ValueError):
+                    proof=se.margin_columns(p,pix,3,region,changed,digest)
+                    se.locate((digest,changed,proof),paragraphs[-1])
+            for side in (0,-1):
+                shifted=deepcopy(lines)
+                shifted[side][0]=('Changed',*shifted[side][0][1:])
+                with self.assertRaises(ValueError):
+                    se.margin_columns(p,pix,3,region,shifted,digest)
+                self.assertFalse(se.confirmed((digest,shifted,bounds),paragraphs[-1],review))
+            with patch('scan_evidence.subprocess.run') as run:
+                run.return_value.stdout=b'level\ttext\n'
+                with self.assertRaises(ValueError):
+                    se.read_page(p)
+            for stream,clip in zip(p.get_contents(),[b'0 240 680 280',b'0 0 680 492',b'0 20 680 500']):
+                original=doc.xref_stream(stream)
+                doc.update_stream(stream,b'q '+clip+b' re W n '+original+b' Q')
+                clipped=p.get_pixmap(matrix=fitz.Matrix(3,3))
+                with self.assertRaises(ValueError):
+                    se.margin_columns(p,clipped,3,region,lines,digest)
+                doc.update_stream(stream,original)
+
     def test_merged_columns_never_become_a_single_line_citation(self):
         import scan_evidence as se
         line=[('Require',96,10,20,120,45,(1,1,1,1,1)),('exceptions',95,360,20,490,45,(1,1,1,1,2))]
