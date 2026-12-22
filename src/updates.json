@@ -1,6 +1,6 @@
 {
-  "version": 171,
-  "asOf": "Dec 21, 2026 · 6:20 pm ET",
+  "version": 172,
+  "asOf": "Dec 21, 2026 · 7:05 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -9404,6 +9404,173 @@
           "path": "/files/ES-093/ES-093-Reviewed-Source-Manifest-R01.json",
           "size": 7624,
           "sha256": "8b81e296bcc295842835170211c2537f2e4279d63570fbf98b749aa645742284",
+          "revision": "2026-12-21-R01"
+        }
+      ]
+    },
+    "ES-094": {
+      "agency": "Minnesota State Lottery",
+      "code": "OSP 37957",
+      "name": "Printing: POP Kit Envelope Stickers 2027",
+      "due": "2026-12-31T15:00:00-05:00",
+      "local": "Dec 31, 2026 · 2:00 pm CT / 3:00 pm ET",
+      "stage": "Do not pursue",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Email response to the Lottery purchasing address. No portal account or physical offer package. No outreach, signature, purchase or submission is authorized.",
+      "detail": "One-year program for three sizes of full-color pressure-sensitive envelope stickers on 60-pound uncoated stock, ordered in eleven estimated jobs and delivered to Roseville, Minnesota.",
+      "action": "DO NOT PURSUE. The most lenient buyer-estimate screen permits $6,400 in fully delivered landed cost; the public 60-pound uncoated 4/0 parent-sheet baseline is $44,444.40 on the reported actual mix before buyer-specific finishing, proofs, freight and statutory security.",
+      "owner": "Dot",
+      "basis": "The buyer estimates $13,000 to $16,000 for one year. The required 20%-below sale screen is $10,400 to $12,800 and the 50%-margin all-in landed ceiling is $5,200 to $6,400. No exact prior award was found.",
+      "check": "Reopen only with a documented compliant annual delivered quote at or below $6,400, including standard proofs and every line, plus a priced post-award lottery-security path and approved production subcontractor.",
+      "blocker": "No compliant delivered quote meets the $6,400 ceiling. Public parent-sheet pricing alone is about 6.9 times the lenient landed ceiling, and the statutory security amount is not public.",
+      "parked": true,
+      "revision": "2026-12-21-R01",
+      "next": "",
+      "milestone": "Final no-go decision · Dec 21, 2026",
+      "comparison": "Buyer-authored one-year estimate $13,000-$16,000; public 11x17 60# uncoated 4/0 baseline $4.004 per parent sheet",
+      "links": [
+        {
+          "name": "Official Minnesota Lottery vendor opportunities",
+          "url": "https://www.mnlottery.com/vendor-opportunities/"
+        },
+        {
+          "name": "Decision brief and public checklist",
+          "url": "/files/ES-094/ES-094-MN-Lottery-POP-Kit-Stickers-Decision-R01.pdf"
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "url": "/files/ES-094/ES-094-Envelope-Sticker-Program-Neutral-RFQ-R01.pdf"
+        },
+        {
+          "name": "Official Version 2 RFB",
+          "url": "/files/ES-094/Official-RFB-V2.pdf"
+        },
+        {
+          "name": "Official response attachments",
+          "url": "/files/ES-094/Official-Attachments-Fillable.pdf"
+        },
+        {
+          "name": "Official Version 2 sample contract",
+          "url": "/files/ES-094/Official-Sample-Contract-V2-Fillable.pdf"
+        },
+        {
+          "name": "Official Addendum 1",
+          "url": "/files/ES-094/Official-Addendum-1.pdf"
+        },
+        {
+          "name": "Reviewed source manifest",
+          "url": "/files/ES-094/ES-094-Reviewed-Source-Manifest-R01.json"
+        }
+      ],
+      "lines": [
+        [
+          "SCOPE",
+          "Three sticker sizes; 41,200 prior-year actual stickers across eleven jobs; 44,000 highest planning quantity"
+        ],
+        [
+          "DEADLINE",
+          "December 31, 2026 at 2:00 pm CT / 3:00 pm ET under Addendum 1"
+        ],
+        [
+          "CEILINGS",
+          "$10,400-$12,800 sale screen; $5,200-$6,400 maximum all-in landed cost"
+        ],
+        [
+          "CONTROL",
+          "Specified stock avoids sample; email response; post-award lottery security amount not public"
+        ]
+      ],
+      "tasks": [
+        {
+          "label": "Retrieved and triaged all four current official PDFs",
+          "done": true
+        },
+        {
+          "label": "Text-read and visually inspected all 35 pages",
+          "done": true
+        },
+        {
+          "label": "Reconciled Addendum 1 against Version 2, including the new deadline and replacement quantity table",
+          "done": true
+        },
+        {
+          "label": "Checked current lottery statute, public parent-sheet baseline and complete economics",
+          "done": true
+        }
+      ],
+      "review": {
+        "version": "2026-12-21-R01",
+        "complete": true,
+        "viable": false,
+        "materialBuyerGap": false,
+        "termsReconciled": true,
+        "exclusions": "Final no-go under current public evidence. Reopen only after a compliant annual delivered quote clears the $6,400 ceiling and the statutory security path is priced.",
+        "terms": "Email response; signed Attachment A; Attachment D; Exhibit D price schedule; applicable subcontractor information; 90-day firm offer; Net 30; FOB destination; no insurance; approved subcontracting; statutory post-award security.",
+        "delivery": "Roseville, Minnesota, generally within 10 to 12 business days from print-ready art through proof approval and delivery. Carton labels and packing slip required.",
+        "value": "Buyer estimate $13,000-$16,000. Required sale screen $10,400-$12,800 and all-in landed ceiling $5,200-$6,400. Guaranteed revenue is $0 until award and order. No price is approved.",
+        "volume": "Prior 12 months: 25,200 11x4, 12,800 8x8 and 3,200 8.5x11 stickers, totaling 41,200 across eleven jobs. Addendum maximum planning total is 44,000. All quantities are estimates.",
+        "evidence": "Four current official PDFs totaling 35 pages were retrieved, triaged, text-read and visually inspected on Dec 21, 2026 ET. Addendum 1 was reconciled against Version 2. Official listing, Minnesota Statutes section 349A.07 and public parent-sheet pricing were checked separately."
+      },
+      "files": [
+        {
+          "name": "Decision brief and public checklist",
+          "path": "/files/ES-094/ES-094-MN-Lottery-POP-Kit-Stickers-Decision-R01.pdf",
+          "size": 7751,
+          "sha256": "227a4ff006ea7df16b74dce604ca360fa38bb41380793ad18f720a3e6639ade1",
+          "revision": "2026-12-21-R01",
+          "pages": 3
+        },
+        {
+          "name": "Neutral supplier RFQ",
+          "path": "/files/ES-094/ES-094-Envelope-Sticker-Program-Neutral-RFQ-R01.pdf",
+          "size": 4658,
+          "sha256": "99e7a4faac23428288d175bf39f36bba5f5bbe39126d235f7a1d4f54cee3e936",
+          "revision": "2026-12-21-R01",
+          "pages": 2
+        },
+        {
+          "name": "Official Version 2 request for bid",
+          "path": "/files/ES-094/Official-RFB-V2.pdf",
+          "size": 296821,
+          "sha256": "8be7f844a808b4202dbf97ab85e3f5155945d30553b4779051f2fb6b1f2f72f3",
+          "revision": "2026-12-21-R01",
+          "pages": 10,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official unfilled response attachments",
+          "path": "/files/ES-094/Official-Attachments-Fillable.pdf",
+          "size": 498956,
+          "sha256": "612b79562268b21d3224ca5f4232511ff3913efd154d20e011c31c0177b9c638",
+          "revision": "2026-12-21-R01",
+          "pages": 5,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official Version 2 unfilled sample contract",
+          "path": "/files/ES-094/Official-Sample-Contract-V2-Fillable.pdf",
+          "size": 486049,
+          "sha256": "6ad36ed7372e3e7de4de6a5a0fa7feb07b9de8ffdfc9056f75564b28c4a5bcad",
+          "revision": "2026-12-21-R01",
+          "pages": 17,
+          "sourceCopy": true
+        },
+        {
+          "name": "Official controlling Addendum 1",
+          "path": "/files/ES-094/Official-Addendum-1.pdf",
+          "size": 221779,
+          "sha256": "6a2c13a5bc3c72c4fa55a0be496803c1c4fbaa52ae0fab32e3123d8a99298764",
+          "revision": "2026-12-21-R01",
+          "pages": 3,
+          "sourceCopy": true
+        },
+        {
+          "name": "Reviewed source manifest",
+          "path": "/files/ES-094/ES-094-Reviewed-Source-Manifest-R01.json",
+          "size": 3843,
+          "sha256": "8477435dc10182ed12348047bb3be041525f850c927d1e57fc281bdf39ec86f3",
           "revision": "2026-12-21-R01"
         }
       ]

@@ -1,0 +1,101 @@
+{
+  "id": "ES-094",
+  "revision": "2026-12-21-R01",
+  "reviewedAt": "2026-12-21 ET",
+  "buyer": "Minnesota State Lottery",
+  "event": "OSP 37957 - Printing: POP Kit Envelope Stickers 2027",
+  "listingUrl": "https://www.mnlottery.com/vendor-opportunities/",
+  "sourceCopies": [
+    {
+      "file": "Official-RFB-V2.pdf",
+      "role": "current Version 2 request for bid",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "8be7f844a808b4202dbf97ab85e3f5155945d30553b4779051f2fb6b1f2f72f3",
+      "bytes": 296821,
+      "pages": 10,
+      "sourceUrl": "https://www.mnlottery.com/wp-content/uploads/2026/12/Printing-POP-Kit-Envelope-Stickers-2027-RFB-v2.pdf"
+    },
+    {
+      "file": "Official-Attachments-Fillable.pdf",
+      "role": "current unfilled response attachments",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "612b79562268b21d3224ca5f4232511ff3913efd154d20e011c31c0177b9c638",
+      "bytes": 498956,
+      "pages": 5,
+      "sourceUrl": "https://www.mnlottery.com/wp-content/uploads/2026/12/Printing-POP-Kit-Envelope-Stickers-2027-Attachments-fillable.pdf"
+    },
+    {
+      "file": "Official-Sample-Contract-V2-Fillable.pdf",
+      "role": "current Version 2 unfilled sample contract and exhibits",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "6ad36ed7372e3e7de4de6a5a0fa7feb07b9de8ffdfc9056f75564b28c4a5bcad",
+      "bytes": 486049,
+      "pages": 17,
+      "sourceUrl": "https://www.mnlottery.com/wp-content/uploads/2026/12/Printing-POP-Kit-Envelope-Stickers-2027-Sample-Contract-v2-fillable.pdf"
+    },
+    {
+      "file": "Official-Addendum-1.pdf",
+      "role": "controlling Addendum 1 dated December 21, 2026",
+      "sourceCopy": true,
+      "superseded": false,
+      "revision": "2026-12-21-R01",
+      "sha256": "6a2c13a5bc3c72c4fa55a0be496803c1c4fbaa52ae0fab32e3123d8a99298764",
+      "bytes": 221779,
+      "pages": 3,
+      "sourceUrl": "https://www.mnlottery.com/wp-content/uploads/2026/12/Addendum-1_Printing-POP-Kit-Envelope-Stickers-2027.pdf"
+    }
+  ],
+  "publicPriceChecks": [
+    {
+      "description": "11 by 17, 60-pound uncoated, 4/0 cut-sheet label baseline; 250 sheets",
+      "url": "https://design-elf.com/products/11x17-labels-cut-sheet-digital",
+      "observedAt": "2026-12-21 ET",
+      "price": 1001.0,
+      "quantity": 250,
+      "unitPerParentSheet": 4.004,
+      "complianceStatus": "screening baseline only; buyer-specific kiss cuts, recycled-content and soy-ink evidence, proofs, freight and security not established"
+    },
+    {
+      "description": "Minnesota lottery contract statute, investigation and security requirements",
+      "url": "https://www.revisor.mn.gov/statutes/cite/349A.07",
+      "observedAt": "2026-12-21 ET"
+    }
+  ],
+  "produced": [
+    {
+      "file": "ES-094-MN-Lottery-POP-Kit-Stickers-Decision-R01.pdf",
+      "revision": "2026-12-21-R01",
+      "sha256": "227a4ff006ea7df16b74dce604ca360fa38bb41380793ad18f720a3e6639ade1",
+      "bytes": 7751
+    },
+    {
+      "file": "ES-094-Envelope-Sticker-Program-Neutral-RFQ-R01.pdf",
+      "revision": "2026-12-21-R01",
+      "sha256": "99e7a4faac23428288d175bf39f36bba5f5bbe39126d235f7a1d4f54cee3e936",
+      "bytes": 4658
+    }
+  ],
+  "review": {
+    "currentPdfPages": 35,
+    "totalUniquePages": 35,
+    "triageComplete": true,
+    "visualReviewComplete": true,
+    "amendmentsReconciled": true,
+    "controllingAttachment": "Official-Addendum-1.pdf",
+    "decision": "Do not pursue",
+    "viable": false,
+    "buyerEstimateLow": 13000,
+    "buyerEstimateHigh": 16000,
+    "saleScreenLow": 10400,
+    "saleScreenHigh": 12800,
+    "landedCostCeilingLow": 5200,
+    "landedCostCeilingHigh": 6400,
+    "publicBaselineActualMix": 44444.4
+  }
+}
