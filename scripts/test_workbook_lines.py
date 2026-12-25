@@ -310,3 +310,73 @@ class DescriptionTests(unittest.TestCase):
         data=described(lambda s:setattr(s['B3'],'value','SKU'))
         with self.assertRaises(ValueError):
             draft_cells.patch(data,m,{'sku':'Secret'})
+
+
+def quantified(change=None):
+    def add(sheet):
+        sheet.insert_cols(3,2)
+        sheet['C1']='Quantity'
+        sheet['D1']='Unit of Measure'
+        for n in range(2,5):
+            sheet['C'+str(n)]=n*100
+            sheet['D'+str(n)]='EA'
+        if change:
+            change(sheet)
+    return described(add)
+
+
+class QuantityTests(unittest.TestCase):
+    def setUp(self):
+        case=self.case=LineTests()
+        self.addCleanup(case.doCleanups)
+        with patch('test_draft_cells.schedule',quantified):
+            case.setUp()
+        for item in case.requests:
+            m=item['mapping']
+            row=m['fields'][0]['cell'][1:]
+            m['fields'][0].update(cell='F'+row,header='F1')
+            m['fields'][1].update(cell='E'+row,header='E1')
+            m['description']=dict(header='B1',label='Item Description',cell='B'+row,
+                sha256=sha256(('Private item & size – '+m['line']).encode()).hexdigest())
+            m['quantity']=dict(header='C1',cell='C'+row,label='Quantity',value=int(row)*100)
+            m['unit']=dict(header='D1',cell='D'+row,label='Unit of Measure',value='EA')
+
+    def test_exact_quantity_and_unit_survive_and_bind_review_per_line(self):
+        case=self.case
+        c=case.c
+        report,data=case.build()
+        self.assertEqual(report['filled'],4)
+        self.assertTrue(report['reviewRequired'])
+        self.assertFalse(report['release'])
+        self.assertNotIn('Private',json.dumps(report))
+        self.assertEqual(data,case.build(case.requests[::-1])[1])
+        sheet=load_workbook(BytesIO(data)).active
+        self.assertEqual([r[2:] for r in list(sheet.values)[1:]],[
+            (200,'EA','Private maker','Product line2'),(300,'EA','Private maker','Product line1'),
+            (400,'EA',None,None)])
+        def matches():
+            return draft_cells.compare_staged(c.folder,c.store,case.requests,report,data,c.now)['matched']
+        self.assertTrue(matches())
+        for key,value in [('quantity',300.0),('quantity','300'),('quantity',200),('unit','Each'),('unit','case')]:
+            items=deepcopy(case.requests)
+            items[0]['mapping'][key]['value']=value
+            self.assertIsNone(case.build(items)[1])
+        del case.requests[0]['mapping']['unit']
+        self.assertFalse(matches())
+        self.assertIsNone(case.build()[1])
+
+    def test_reject_formulas_packs_shifted_rows_and_hidden_or_unlocked_counts(self):
+        item=self.case.requests[0]
+        m=item['mapping']
+        entities=item['capabilities']['clauses']['entities']
+        for change in [lambda s:s.insert_rows(2),lambda s:setattr(s['C3'],'value','=C2+100'),
+                       lambda s:setattr(s['C3'],'value','300'),lambda s:setattr(s['C4'],'value',0),
+                       lambda s:setattr(s['C4'],'value',True),lambda s:setattr(s['C4'],'value',3.5),
+                       lambda s:setattr(s['D4'],'value','CASE 12'),lambda s:setattr(s['D3'],'value','Each'),
+                       lambda s:setattr(s['C3'],'number_format','0%'),lambda s:setattr(s['C1'],'value','Unit Price'),
+                       lambda s:setattr(s['D2'],'protection',copy(s['F2'].protection)),
+                       lambda s:setattr(s['C2'],'protection',copy(s['E2'].protection)),
+                       lambda s:setattr(s.row_dimensions[3],'hidden',True),
+                       lambda s:setattr(s.column_dimensions['D'],'hidden',True)]:
+            with self.subTest(line=change.__code__.co_firstlineno),self.assertRaises(ValueError):
+                draft_cells.patch(quantified(change),m,entities)
