@@ -1218,7 +1218,7 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,split)
 export function outsideDriversLocal(folders,input,folder,now){
  return closedCash(folders,input,folder,now,true,true,true)
 }
-function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false,drivers=false){
+function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false,drivers=false,afterClose){
  const hold={reviewRequired:true,release:false,status:outside?'verify outside evidence':expenses?'verify expense and receipt evidence':'verify receipt evidence'}
  try{
   if(!exactKeys(input,['original','statement','review',...(outside?['outside']:[])]))return hold
@@ -1291,9 +1291,77 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
     const parts=drivers?outsideBridges(pool,input.outside.report.rows):null
     Object.assign(result,compareCloses(pool,closes,deltas,last,schedules.at(-1),release,releaseBridges(schedules,s),parts))
     result.status='historical expenses, receipts and outside obligations'
+    afterClose?.(result.outside,proof,ids)
    }
   })
   return result&&base.status!=='verify concurrent cash'?result:hold
+ }catch{return hold}
+}
+
+// --outside-recovery CASH_FOLDER EVENT_FOLDER ... < private.json
+// Replay the frozen close, then trace only the principal held at its cutoff.
+// Each consecutive statement binds the complete prior input (base, then
+// previous window). No inferred loss, revenue or revision of earlier closes.
+export function outsideRecoveryLocal(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z'){
+ const hold={reviewRequired:true,release:false,status:'verify recovery evidence'}
+ try{
+  if(!exactKeys(input,['base','windows'])||!instant(now))return hold
+  const {base,windows}=input
+  if(!Array.isArray(windows)||!windows.length||windows.length>24||base.statement.at>now)return hold
+  let outcome
+  const replay=closedCash(folders,base,folder,base.statement.at,true,true,false,(outside,proof,ids)=>{
+   const balances=new Map()
+   for(const row of base.outside.report.rows){
+    if(row.disposition!=='held'&&row.disposition!=='partial')continue
+    const back=(row.return||[]).reduce((n,p)=>n+p.cents,0)
+    balances.set(row.debit.id,{hash:row.debit.hash,left:row.debit.cents-back})
+   }
+   let through=base.statement.through,at=base.statement.at,prior=poolDigest(base)
+   let held=outside.heldCents,count=0
+   if(!held||[...balances.values()].reduce((n,x)=>n+x.left,0)!==held)throw Error()
+   const history=[]
+   for(const window of windows){
+    if(!exactKeys(window,['report','review']))throw Error()
+    const {report:r,review:v}=window
+    if(!exactKeys(r,['at','from','through','priorDigest','currency','complete','hash','rows'])||
+       !instant(r.at)||r.at<=at||r.at>now||!calendarDay(r.from)||!calendarDay(r.through)||
+       Date.parse(r.from)!==Date.parse(through)+86400000||r.through<r.from||r.through>=r.at.slice(0,10)||
+       r.priorDigest!==prior||r.currency!=='USD'||r.complete!==true||!Array.isArray(r.rows)||
+       !balances.size||r.rows.length!==balances.size||
+       !exactKeys(v,['at','verified','evidence','digest'])||v.at!==r.at||v.verified!==true||
+       !valid(v.evidence)||v.digest!==poolDigest(r))throw Error()
+    proof(r.hash)
+    const pending=new Set(balances.keys()),opening=held
+    for(const row of r.rows){
+     if(!exactKeys(row,['principalId','principalHash','openingCents','closingCents','returns'])||
+        !pending.delete(row.principalId)||!Array.isArray(row.returns)||row.returns.length>32||
+        (count+=row.returns.length)>256)throw Error()
+     const balance=balances.get(row.principalId)
+     if(row.principalHash!==balance.hash||row.openingCents!==balance.left)throw Error()
+     for(const p of row.returns){
+      if(!exactKeys(p,['id','on','hash','cents','cleared','principalId','principalHash'])||
+         p.principalId!==row.principalId||p.principalHash!==balance.hash||p.cleared!==true||
+         typeof p.id!=='string'||!/^[A-Z0-9][A-Z0-9-]{0,47}$/.test(p.id)||ids.has(p.id)||
+         !calendarDay(p.on)||p.on<r.from||p.on>r.through||
+         !Number.isSafeInteger(p.cents)||p.cents<=0||p.cents>balance.left)throw Error()
+      ids.add(p.id)
+      proof(p.hash)
+      balance.left-=p.cents
+      held-=p.cents
+     }
+     if(row.closingCents!==balance.left)throw Error()
+     if(!balance.left)balances.delete(row.principalId)
+    }
+    history.push({through:r.through,openingCents:opening,recoveredCents:opening-held,heldCents:held,openHolds:balances.size})
+    prior=poolDigest(window)
+    through=r.through
+    at=r.at
+   }
+   if(at.slice(0,10)!==now.slice(0,10))throw Error()
+   outcome={...hold,status:'historical principal recovery',cutoff:base.statement.through,
+    heldAtCutoffCents:outside.heldCents,recoveredAfterCutoffCents:outside.heldCents-held,heldCents:held,through,history}
+  })
+  return replay.outside&&outcome?outcome:hold
  }catch{return hold}
 }
 
@@ -1301,7 +1369,8 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--outside-drivers')console.log(JSON.stringify(outsideDriversLocal(process.argv.slice(4),input,process.argv[3])))
+ if(process.argv[2]==='--outside-recovery')console.log(JSON.stringify(outsideRecoveryLocal(process.argv.slice(4),input,process.argv[3])))
+ else if(process.argv[2]==='--outside-drivers')console.log(JSON.stringify(outsideDriversLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--outside')console.log(JSON.stringify(reconcileOutsideLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--expenses')console.log(JSON.stringify(reconcileExpensesLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--receipts')console.log(JSON.stringify(reconcileCashLocal(process.argv.slice(4),input,process.argv[3])))

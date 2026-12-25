@@ -279,3 +279,59 @@ class CapabilityTests(unittest.TestCase):
         self.assertTrue(self.run_check(self.records+[alias])['blockers'])
         (self.proofs/h).write_bytes(b'changed')
         self.assertTrue(self.run_check()['blockers'])
+
+    def test_clean_successor_cannot_silently_drop_predecessor_disputes(self):
+        q=self.request['clauses']
+        b=self.request['bindings'][0]
+        old=self.records[0]
+        def proof(raw):
+            h=sha256(raw).hexdigest()
+            (self.proofs/h).write_bytes(raw)
+            return h
+        def digest(x):
+            return sha256(json.dumps(x,sort_keys=True).encode()).hexdigest()
+        dispute=sha256(b'private historical conflict').hexdigest()
+        old['conflicts']=[dispute]
+        middle=dict(old,id='renewal',sha256=proof(b'first renewal'),supersedes=old['id'],
+                    supersessionEvidence='renewal terms',authenticatedAt='2026-12-01T12:00:00Z')
+        del middle['conflicts']
+        new=dict(middle,id='latest',sha256=proof(b'next renewal'),supersedes=middle['id'],
+                 authenticatedAt='2026-12-10T12:00:00Z')
+        self.records.extend([middle,new])
+        b.update(record=new['id'],sha256=new['sha256'])
+        self.assertTrue(self.run_check()['blockers'])
+        decision=b['adjudication']=dict(event=q['event'],revision=q['revision'],line=q['line'],path=q['path'],
+            bidder=q['entities']['bidder'],clause=b['clause'],clauseDigest=b['clauseDigest'],role=b['role'],
+            recordDigest=digest(new),through=b['requiredThrough'],decision='retain for private review',
+            verified=True,at='2026-12-19T11:00:00Z',reviewer='private reviewer',hash=proof(b'new disposition'))
+        self.assertTrue(self.run_check()['blockers'])
+        decision.update(lineageDigest=digest([new,middle,old]),resolvedConflicts=[dispute])
+        result=self.run_check()
+        self.assertFalse(result['blockers'])
+        self.assertTrue(result['reviewRequired'])
+        self.assertEqual(result,self.run_check(self.records[::-1]))
+        self.assertNotIn(dispute,json.dumps(result))
+        for change in [dict(resolvedConflicts=[]),dict(resolvedConflicts=[dispute,dispute]),
+                       dict(hash=dispute),dict(hash=old['sha256']),dict(at='2026-12-02T12:00:00Z'),
+                       dict(lineageDigest=digest([new,old])),dict(recordDigest=digest(old))]:
+            request=deepcopy(self.request)
+            request['bindings'][0]['adjudication'].update(change)
+            self.assertTrue(self.run_check(request=request)['blockers'])
+        alias=dict(old,id='alias',requirement='other')
+        self.assertFalse(self.run_check(self.records+[alias])['blockers'])
+        del alias['conflicts']
+        self.assertTrue(self.run_check(self.records+[alias])['blockers'])
+        for patch in [dict(revoked=True),dict(permissions=[])]:
+            updated=dict(new,**patch)
+            request=deepcopy(self.request)
+            request['bindings'][0]['adjudication'].update(recordDigest=digest(updated),
+                lineageDigest=digest([updated,middle,old]))
+            self.assertTrue(self.run_check(self.records[:-1]+[updated],request)['blockers'])
+        middle['conflicts']=[sha256(b'second dispute').hexdigest()]
+        self.assertTrue(self.run_check()['blockers'])
+        decision['lineageDigest']=digest([new,middle,old])
+        self.assertTrue(self.run_check()['blockers'])
+        decision['resolvedConflicts']=sorted([dispute,*middle['conflicts']])
+        self.assertFalse(self.run_check()['blockers'])
+        (self.proofs/decision['hash']).write_bytes(b'changed')
+        self.assertTrue(self.run_check()['blockers'])

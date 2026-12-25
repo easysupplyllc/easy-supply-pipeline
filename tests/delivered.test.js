@@ -1402,7 +1402,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
-import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal} from '../scripts/review-costs.mjs'
+import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -1834,6 +1834,74 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   heldCents:500,observedEndingCents:3100}}
  assert.deepEqual(outsideAudit(withOutside(partial)),half)
  assert.deepEqual(cli(['--outside',bank,...folders],withOutside(partial),now),half)
+ // Trace only the 500 still held at the original close. A subsequent
+ // statement with no cleared return must carry the entire balance.
+ {
+  const base=withOutside(partial)
+  const make=(prior,from,through,at,openingCents,closingCents,returns)=>{
+   const report={priorDigest:poolDigest(prior),from,through,at,currency:'USD',complete:true,
+    hash:proof('private follow-up '+through),rows:[{principalId:'D9',principalHash:partial.rows[0].debit.hash,
+     openingCents,closingCents,returns}]}
+   return {report,review:{at,verified:true,evidence:'private verification',digest:poolDigest(report)}}
+  }
+  const march=make(base,'2027-03-01','2027-03-31','2027-04-01T10:00:00Z',500,300,
+   [part('RT4','2027-03-01',80),part('RT5','2027-03-31',120)])
+  const april=make(march,'2027-04-01','2027-04-30','2027-05-01T10:00:00Z',300,300,[])
+  const may=make(april,'2027-05-01','2027-05-31','2027-06-01T10:00:00Z',300,0,[part('RT6','2027-05-05',300)])
+  const review=(windows,clock=windows.at(-1).report.at,source=base)=>
+   outsideRecoveryLocal(folders,{base:source,windows},bank,clock)
+  const hold={status:'verify recovery evidence',reviewRequired:true,release:false}
+  const series=[march,april,may]
+  const originalClose=structuredClone(base)
+  const outcome=review(series)
+  assert.deepEqual(outcome,{status:'historical principal recovery',reviewRequired:true,release:false,
+   cutoff:until,heldAtCutoffCents:500,recoveredAfterCutoffCents:500,heldCents:0,through:'2027-05-31',
+   history:[{through:'2027-03-31',openingCents:500,recoveredCents:200,heldCents:300,openHolds:1},
+    {through:'2027-04-30',openingCents:300,recoveredCents:0,heldCents:300,openHolds:1},
+    {through:'2027-05-31',openingCents:300,recoveredCents:300,heldCents:0,openHolds:0}]})
+  assert.deepEqual(base,originalClose)
+  assert.deepEqual(outsideAudit(base),half)
+  assert.deepEqual(cli(['--outside-recovery',bank,...folders],{base,windows:series},may.report.at),outcome)
+  assert.equal(review([march,april]).heldCents,300)
+  assert.deepEqual(review([march,may]),hold)
+  assert.deepEqual(review([march],may.report.at),hold)
+  assert.deepEqual(review(series,may.report.at,withOutside(actual)),hold)
+  for(const change of [
+   r=>r.from='2027-03-02',r=>r.through='2027-04-01',r=>r.priorDigest=closed.hash,
+   r=>r.complete=false,r=>r.hash=closed.hash,r=>r.rows=[],r=>r.rows.push(r.rows[0]),
+   (r,x)=>x.openingCents++,(r,x)=>x.closingCents--,(r,x)=>x.principalId='D11',
+   (r,x,p)=>p.principalHash=reserve.hash,(r,x,p)=>p.cents=501,(r,x,p)=>p.id='RT1',
+   (r,x,p)=>p.on=until,(r,x,p)=>p.cleared=false,(r,x,p)=>p.hash=partial.rows[0].return[0].hash
+  ]){
+   const copy=structuredClone(march),r=copy.report,x=r.rows[0]
+   change(r,x,x.returns[0])
+   copy.review.digest=poolDigest(r)
+   assert.deepEqual(review([copy]),hold)
+  }
+  const replay=structuredClone(may)
+  replay.report.rows[0].returns[0].hash=march.report.rows[0].returns[0].hash
+  replay.review.digest=poolDigest(replay.report)
+  assert.deepEqual(review([march,april,replay]),hold)
+  const other=structuredClone(partial)
+  const second=debit('D19','2027-02-28',500)
+  other.rows.push({id:'BANK-9',kind:'hold',outsideSelections:true,originalHash:null,
+   hash:proof('additional hold proof'),disposition:'held',debit:second,return:null})
+  const pair=withOutside(other),window=structuredClone(march)
+  window.report.priorDigest=poolDigest(pair)
+  const comparePair=()=>{
+   window.review.digest=poolDigest(window.report)
+   return review([window],window.report.at,pair)
+  }
+  assert.deepEqual(comparePair(),hold)
+  window.report.rows.unshift({principalId:second.id,principalHash:second.hash,openingCents:500,closingCents:500,returns:[]})
+  assert.deepEqual(comparePair().history,[{through:'2027-03-31',openingCents:1000,recoveredCents:200,heldCents:800,openHolds:2}])
+  // Offsetting the other hold can make the sum work without reconciling either debit.
+  window.report.rows[0].closingCents=300
+  window.report.rows[1].closingCents=500
+  assert.deepEqual(comparePair(),hold)
+  writeFileSync(join(bank,march.report.hash),'modified')
+  assert.deepEqual(review(series),hold)
+ }
  const repaid=structuredClone(partial)
  repaid.rows[0].return.unshift(part('RT3','2027-02-28',500))
  repaid.rows[0].disposition='returned'

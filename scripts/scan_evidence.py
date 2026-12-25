@@ -559,7 +559,7 @@ def continuation(pages,number,excerpt,page_count=None):
     framed=all(len(result)==3 and isinstance(result[2],dict) and 'marginProof' in result[2]
                for result,_ in pages)
     numbered=len(first[0])==3 and not framed
-    counters=False
+    counter_sides=None
     if framed:
         # Both intervening lines must exist. An outer margin is optional
         # only when the raster reaches that physical page edge. Compare
@@ -583,13 +583,21 @@ def continuation(pages,number,excerpt,page_count=None):
                 lines=lines[:-1]
             bodies.append(lines)
         left_body,right_body=bodies
-        # Only the intervening footer and header can establish a pair of
-        # native counters. Every other printed line must remain plain.
-        inner=[first[0][1][-1],second[0][1][0]]
-        if any(line[0][0]=='Page' for line in inner):
+        # Either the two intervening lines carry the counters, or both
+        # footers do. The latter requires two matching plain headers and
+        # identical raster placement. Never infer a missing page marker.
+        pair=[first[0][1][-1],second[0][1][0]]
+        footers=sides==['both','both'] and second[0][1][-1][0][0]=='Page'
+        if footers:
+            headers=[result[1][0] for result,_ in pages]
+            if (a!=b or pixel_box(headers[0])!=pixel_box(headers[1]) or
+                    [w[0] for w in headers[0]]!=[w[0] for w in headers[1]]):
+                raise ValueError('review matching headers')
+            pair[1]=second[0][1][-1]
+        if any(line[0][0]=='Page' for line in pair):
             if type(page_count) is not int or not number<page_count<=1000:
                 raise ValueError('review document length')
-            for i,line in enumerate(inner):
+            for i,line in enumerate(pair):
                 text=f'Page {number+i} of {page_count}'
                 if ([w[0] for w in line]!=text.split() or
                         any(not 85<=w[1]<=100 for w in line) or
@@ -598,13 +606,14 @@ def continuation(pages,number,excerpt,page_count=None):
                     raise ValueError('review native page number')
             # Compare ink in the local coordinates of equal printed
             # strips, allowing the width of the page number to change.
-            boxes=[fitz.Rect(pixel_box(line)) for line in inner]
-            if (height-a.y1!=b.y0 or boxes[0].x0!=boxes[1].x0 or
-                    boxes[0].y0-a.y1!=boxes[1].y0 or boxes[0].height!=boxes[1].height):
+            boxes=[fitz.Rect(pixel_box(line)) for line in pair]
+            if ((not footers and height-a.y1!=b.y0) or boxes[0].x0!=boxes[1].x0 or
+                    boxes[0].y0-a.y1!=boxes[1].y0-(b.y1 if footers else 0) or
+                    boxes[0].height!=boxes[1].height):
                 raise ValueError('review native counter alignment')
-            counters=True
+            counter_sides=('footer','footer' if footers else 'header')
         for marker in markers:
-            if counters and any(marker is line for line in inner):
+            if counter_sides and any(marker is line for line in pair):
                 continue
             if any(not w[0].isascii() or not w[0].isalpha() or w[0].lower() in ('page','pg')
                    for w in marker):
@@ -629,8 +638,8 @@ def continuation(pages,number,excerpt,page_count=None):
         else:
             _,lines=result
         locator=locate(result,part)
-        if counters:
-            locator.update(printedCounterConfirmed=False,nativeCounterSide='header' if i else 'footer',
+        if counter_sides:
+            locator.update(printedCounterConfirmed=False,nativeCounterSide=counter_sides[i],
                            nativeCounterTotal=page_count)
         if framed:
             # locate replays the margin ink binding, block order, complete

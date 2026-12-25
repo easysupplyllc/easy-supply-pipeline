@@ -7,7 +7,9 @@ only with explicit permission for each. For revisioned SKUs set skuRevision on
 the request, every binding, current record and exact scoped grant. A revision
 transition requires distinct authenticated proof and skuChangeEvidence on the successor.
 A record with declared conflicts needs an event-specific adjudication on each
-binding, backed by a distinct reviewed file in evidence/. A review flag and
+binding, backed by a distinct reviewed file in evidence/. If a predecessor
+declares a dispute, include lineageDigest (sorted-key JSON, current first)
+and resolvedConflicts (sorted distinct hashes across that chain). A review flag and
 digest bind content only. They do not authenticate the reviewer.
 Never signs, releases or sends files.
 """
@@ -167,21 +169,33 @@ def match(record,binding,row,q,now,due):
 
 
 
-def adjudication(record, records, binding, q, now):
-    """Known disputes follow a proof across aliases. An adjudication is
+def adjudication(chain, records, binding, q, now):
+    """Known disputes follow a proof across aliases and renewals. An adjudication is
     limited to this exact event, clause, role and current authorization.
     It never overrides supersession, a missing grant or a revoked record.
     """
-    aliases=[r for r in records if r['sha256']==record['sha256']]
-    if not any('conflicts' in r for r in aliases):
+    record=chain[0]
+    aliases={r['sha256']:[] for r in chain}
+    for r in records:
+        if r['sha256'] in aliases:
+            aliases[r['sha256']].append(r)
+    conflicts=set()
+    inherited=False
+    for entry in chain:
+        group=aliases[entry['sha256']]
+        if not any('conflicts' in r for r in group):
+            continue
+        declared=entry['conflicts']
+        if (not isinstance(declared,list) or not 1<=len(declared)<=32 or
+                not all(valid_hash(h) for h in declared) or len(set(declared))!=len(declared) or
+                entry['sha256'] in declared or any(r.get('conflicts')!=declared for r in group)):
+            raise ValueError()
+        conflicts.update(declared)
+        inherited |= entry is not record
+    if not conflicts:
         if 'adjudication' in binding:
             raise ValueError()
         return None
-    conflicts=record['conflicts']
-    if (not isinstance(conflicts,list) or not 1<=len(conflicts)<=32 or
-            not all(valid_hash(h) for h in conflicts) or len(set(conflicts))!=len(conflicts) or
-            record['sha256'] in conflicts or any(r.get('conflicts')!=conflicts for r in aliases)):
-        raise ValueError()
     # Bind to the reviewed declaration, not the contents of any third
     # party document for which the event has no access grant.
     a=binding['adjudication']
@@ -189,6 +203,9 @@ def adjudication(record, records, binding, q, now):
                   bidder=q['entities']['bidder'],clause=binding['clause'],clauseDigest=binding['clauseDigest'],
                   role=binding['role'],recordDigest=sha256(json.dumps(record,sort_keys=True,allow_nan=False).encode()).hexdigest(),
                   through=binding['requiredThrough'],decision='retain for private review')
+    if inherited:
+        expected.update(lineageDigest=sha256(json.dumps(chain,sort_keys=True,allow_nan=False).encode()).hexdigest(),
+                        resolvedConflicts=sorted(conflicts))
     if (set(a)!=set(expected)|{'verified','at','hash','reviewer'} or
             any(a[k]!=v for k,v in expected.items()) or a['verified'] is not True or
             not clauses.text(a['reviewer']) or not valid_hash(a['hash']) or a['hash'] in conflicts or
@@ -233,7 +250,9 @@ def evaluate(folder,store,request,now):
         if not clauses.text(record['id']) or not match(record,b,rows[b['clause']],q,now,due):
             result['blockers'].append('verify capability terms')
             continue
-        decision=adjudication(record,records,b,q,now)
+        if record['id'] not in used:
+            used[record['id']]=lineage(record,records,aliases)
+        decision=adjudication(used[record['id']],records,b,q,now)
         if decision:
             if decision in resolutions:
                 raise ValueError()
@@ -243,8 +262,6 @@ def evaluate(folder,store,request,now):
                 if len(hashes)>=64 or sha256(read(store/'evidence'/h)).hexdigest()!=h:
                     raise ValueError()
                 hashes.add(h)
-        if record['id'] not in used:
-            used[record['id']]=lineage(record,records,aliases)
         result['matched']+=1
     if result['blockers']:
         result['blockers']=sorted(set(result['blockers']))
