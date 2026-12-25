@@ -30,11 +30,14 @@ export function howard(b,html,add,at){
  for(const raw of rows){
   const row=raw.trim()
   check(row.endsWith(portal)&&!/(?:cancel|award|withdraw|postpon|reopen|reschedul|rescinded|extend|addend|amend|revis|closed|ignore |instructions|prompt|www\.|\d{3}[ .-]\d{3}[ .-]\d{4})/i.test(row))
-  const title=row.match(/<span class="accordion-item__title">((?:IFB 20\d\d-\d{2,3}|(?:EOI|RFP) \d{2,3}-20\d\d)) ([A-Z0-9][A-Z0-9 -]{2,112})<\/span>/)
+  const title=row.match(/<span class="accordion-item__title">((?:IFB 20\d\d-\d{2,3}|(?:EOI|RFP) \d{2,3}-20\d\d)) ([A-Z0-9][A-Z0-9 ,-]{2,112})<\/span>/)
   check(title&&!seen.has(title[1]))
   const [,id,label]=title
   seen.add(id)
-  const slug=(id+' '+label).toLowerCase().replaceAll(' ','-')
+  // Drupal drops the comma between subject phrases in both IDs.
+  // Preserve it in the display title and verify both anchors in full.
+  if(label.includes(','))check(label.split(', ').every(part=>/^[A-Z0-9](?:[A-Z0-9 -]*[A-Z0-9])?$/.test(part)))
+  const slug=(id+' '+label).toLowerCase().replaceAll(',','').replaceAll(' ','-')
   const panel=row.match(/aria-controls="([a-z0-9-]+)"/)?.[1]
   check(new RegExp('^'+slug+'-panel(?:--[1-9]\\d?)?$').test(panel))
   const header=`<h3 class="accordion-item__heading" id="${slug}"> `

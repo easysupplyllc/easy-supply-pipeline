@@ -68,6 +68,17 @@ export function address(b,at){
  if(b.format==='nywide')return b.url.replaceAll('2026-12-19',date)
  return b.url
 }
+// A redirect can indicate an access gate or a listing move. Do not follow
+// it or retain the target, query, credentials or any other header values.
+function redirectScope(url,res){
+ const location=res.headers.get('location')
+ if(!location)return 'absent'
+ try{
+  const target=new URL(location,url)
+  if(target.protocol!=='https:'||target.username||target.password)return 'invalid'
+  return target.origin===new URL(url).origin?'same origin':'other origin'
+ }catch{return 'invalid'}
+}
 export async function refresh(b,prev,at,fetcher=fetch,log){
  const prior=prev||b
  let diagnostic={page:1,stage:'request'}
@@ -79,6 +90,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   started=Date.now()
   signal=AbortSignal.timeout(16000)
   const res=await fetcher(url,{...(headers?{headers}:{}),redirect:'manual',signal})
+  if([301,302,303,307,308].includes(res.status))diagnostic.redirect=redirectScope(url,res)
   retry=res.headers.get('retry-after')
   return res
  }
@@ -424,13 +436,36 @@ function reconcileTexas(source,pages,now){
  source.uniqueRows=identified===pages.length?keys.size:null
  if(source.uniqueRows!==null)source.read=source.uniqueRows
 }
+// Triage common parser symptoms across distinct hosts. Matching byte
+// counts do not prove matching content, a shared cause or an access gate.
+// Only annotate the opt-in response. Never alter retries or source state.
+function parserPeers(boards,now){
+ const groups=new Map(),result=new Map()
+ for(const b of boards){
+  const d=b.diagnostic
+  if(b.format!=='civic'||b.failure!=='layout'||d?.page!==1||d.stage!=='parser'||
+     d.status!==200||d.media!=='html'||!['none','other','postings','error'].includes(d.title)||
+     !Number.isSafeInteger(d.bytes)||d.bytes<=0||!Number.isFinite(Date.parse(b.attempted))||
+     Date.parse(b.attempted)>now||now-Date.parse(b.attempted)>48*3600000)continue
+  const key=d.title+':'+d.bytes
+  if(!groups.has(key))groups.set(key,{hosts:new Set(),keys:[]})
+  const group=groups.get(key)
+  group.hosts.add(new URL(b.url).hostname)
+  group.keys.push(b.key)
+ }
+ for(const {hosts,keys} of groups.values())if(hosts.size>1)
+  for(const key of keys)result.set(key,hosts.size-1)
+ return result
+}
 export function combine(boards,now,details=false){
  const sources=new Map()
+ const peers=details?parserPeers(boards,now):null
  for(const b of boards){
   const key=b.format==='gc'?'gc':b.format==='tx'?'tx':b.format==='scmore'?'scmore':b.key
   const s=sources.get(key)||{name:key==='scmore'?'SCBO · additional categories':key==='nywide'?'NYC · services and construction':b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
    url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
   const health=boardHealth(b,now)
+  if(peers?.has(b.key))s.parserPeers={otherHosts:peers.get(b.key),windowHours:48,match:'Civic HTML title class and byte count'}
   if(b.pendingScope)health.condition='initial'
   if(b.officeScope){s.officeScope=b.officeScope;s.name=b.name+' · '+b.officeScope}
   if(b.format==='ocean')s.subjectReview={limit:1,scope:'directory only',...(health.condition==='current'&&b.subjectReview||{status:'pending'})}

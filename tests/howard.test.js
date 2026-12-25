@@ -68,3 +68,25 @@ test('Howard verifies scope and complete panels before replacing previous listin
  const changed=await run(page.replace('11:00','10:30'),saved)
  assert.notEqual(saved.items[0].rev,changed.items[0].rev)
 })
+test('Howard preserves comma-separated subjects only with exact unpunctuated anchors',async()=>{
+ const subject=page.replace('UNIFORM SHIRTS','UNIFORM SHIRTS, SHORT SLEEVE')
+  .replaceAll('uniform-shirts','uniform-shirts-short-sleeve')
+ const run=(html,prev)=>refresh(b,prev,at,async()=>new Response(html))
+ const saved=await run(subject)
+ assert.equal(saved.failure,undefined)
+ assert.equal(saved.items[0].label,'UNIFORM SHIRTS, SHORT SLEEVE')
+ assert.equal(saved.items[0].href,b.url+'#ifb-2027-10-uniform-shirts-short-sleeve')
+ assert.equal(saved.items[0].due,null)
+ const block=subject.slice(subject.indexOf('<div class="accordion accordion'),subject.indexOf(' </div> </div> </div> <div class="paragraph'))
+ const two=page.replace('<div class="accordion accordion',block.replaceAll('2027-10','2027-11')+' <div class="accordion accordion')
+ assert.equal((await run(two,saved)).read,2)
+ for(const bad of [subject.replace('SHIRTS,','SHIRTS,,'),subject.replace('SHIRTS, ','SHIRTS,'),
+  subject.replace('SHIRTS,','SHIRTS ,'),subject.replace('SLEEVE','SLEEVE,'),
+  subject.replace('shirts-short','shirts,-short'),subject.replaceAll('short-sleeve-panel','short-panel'),
+  two.replace('2027-11','2027-10'),two.replace('SHORT SLEEVE','CANCELLED'),
+  two.replace('SHIRTS,','SHIRTS;'),two.replace('SHIRTS,','SHIRTS<em>,</em>')]){
+  const failed=await run(bad,saved)
+  assert.equal(failed.failure,'layout')
+  assert.deepEqual(failed.items,saved.items)
+ }
+})

@@ -307,3 +307,39 @@ test('HTTP 200 bot interstitial preserves last success and respects longer issue
   assert.equal(ok.failure,undefined)
  }
 })
+test('Civic parser peers use distinct recent hosts and exact diagnostics only on detailed reads',()=>{
+ const diagnostic={page:1,stage:'parser',status:200,bytes:1072,title:'other',media:'html'}
+ const row=(key,patch={})=>({...b,key,url:'https://'+key+'.example.org/bids.aspx',
+  attempted:at,diagnostic,failure:'layout',...patch})
+ const boards=[row('a'),row('b'),row('c',{url:row('a').url}),row('d',{attempted:later(-1)}),
+  row('e',{failure:'challenge'}),row('f',{format:'howard'}),row('g',{attempted:later(49)}),
+  ...[{title:'postings'},{bytes:1071},{status:403},{stage:'listing'},{media:'text'},{page:2}]
+   .map((patch,i)=>row('p'+i,{diagnostic:{...diagnostic,...patch}}))]
+ const now=Date.parse(later(48))
+ const normal=combine(boards,now)
+ const result=combine(boards,now,true)
+ assert.deepEqual(result.map(x=>x.parserPeers?.otherHosts||0),boards.map((_,i)=>i<3?1:0))
+ assert.deepEqual(result.map(({parserPeers,...r})=>r),normal)
+ assert.equal(result[0].health.condition,'layout')
+ assert.equal(result[4].health.condition,'challenge')
+ assert.ok(combine(boards.slice(0,3),now+1,true).every(x=>!x.parserPeers))
+ assert.ok(!('parserPeers' in diagnostic))
+})
+test('redirect scope is bounded to a category, never followed, and retains previous data and holds',async()=>{
+ for(const [status,location,expected] of [[301,'/private?token=x','same origin'],[302,'//other.example.org/private','other origin'],
+  [303,'http://other.example.org/','invalid'],[307,'https://private@other.example.org','invalid'],
+  [308,'http:////[','invalid'],[302,'','absent']]){
+  let calls=0
+  const next=await refresh(b,null,at,async(url,options)=>{
+   assert.equal(++calls,1)
+   assert.equal(options.redirect,'manual')
+   return new Response(null,{status,headers:{location,'retry-after':'86400'}})
+  })
+  assert.equal(next.failure,'HTTP '+status)
+  assert.equal(next.diagnostic.redirect,expected)
+  assert.equal(next.retryAt,later(24))
+  assert.equal(next.checked,b.checked)
+  assert.deepEqual(next.items,b.items)
+  assert.doesNotMatch(JSON.stringify(next.diagnostic),/private|token|example/)
+ }
+})

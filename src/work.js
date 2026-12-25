@@ -179,9 +179,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   if(s.limited)limited.push(s.key)
   if(s.missing?.overflow)issues.push(s.key+' backlog truncated')
   rows+=s.read||0
-  for(const i of [...s.items,...(s.missing?.items||[])]){
+  // Same-day supplements ordinarily share one review. When the county
+  // and index disagree, bind each URL separately before any receipts.
+  const listings=s.key==='gc'?s.items.flatMap(i=>i.countyVersions&&countyDates.get(i.id)?.size>1?
+   i.countyVersions.map(row=>({...row,versionConflict:true})):i):s.items
+  for(const i of [...listings,...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation')continue
-   const match=i.indexVersions?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
+   const match=i.indexVersions||i.versionConflict?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
    if(match.target||match.yearPeer&&yearChecks.has(match.yearPeer))continue
    // A western issuer's evening deadline may still be open after ET midnight.
    if(i.due&&i.due<day&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;continue}

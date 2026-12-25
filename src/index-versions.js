@@ -40,7 +40,12 @@ export function indexVersions(items){
    (supplement(b.label)?.number||0)-(supplement(a.label)?.number||0)||
    a.href.localeCompare(b.href)||a.label.localeCompare(b.label))
   const evidence=rows.map(({href,label,posted})=>({href,label,posted}))
-  other.push({...rows[0],indexVersions:evidence})
+  // Work can discover a conflicting county date only after the issuer
+  // and index feeds meet. Keep the original parsed rows for that case,
+  // so a supplement never inherits another link's revision or groups.
+  const first=rows[0]
+  const county=first.state==='MD'&&first.buyer==='Maryland · verify issuer'&&/^\d{7}$/.test(first.id)
+  other.push({...first,indexVersions:evidence,...(county?{countyVersions:rows}:{})})
  }
  return other
 }
@@ -115,21 +120,23 @@ export async function reviewVersions(jobs,sources,fingerprint){
      official[0].label!==target.label||official[0].due!==target.due||
      official[0].missingSince!==target.missingSince)continue
   const peers=jobs.filter(j=>j!==target&&same(j))
+  const amended=peers.some(j=>supplement(j.label))
   if(!peers.length||!peers.every(j=>indexSet.has(j)&&!merged.has(j)&&
-     (j.type==='screen'||retained(j))&&!j.project&&j.buyer==='Maryland · verify issuer'&&
-     j.label===target.label+' ('+target.id+')'&&
+     (j.type==='screen'||amended&&j.type==='verify date'||retained(j))&&!j.project&&j.buyer==='Maryland · verify issuer'&&
+     (supplement(j.label)?.base||j.label)===target.label+' ('+target.id+')'&&
      /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(j.href))||
      !peers.some(j=>j.due!==target.due))continue
   const incomplete=peers.length===1
   // A second URL on the same date does not corroborate the issuer.
   // More than two observations or a reused URL require separate checks.
-  const ambiguous=!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
+  const ambiguous=amended||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
    !peers.some(j=>j.due===target.due))
   const unavailable=md.status==='failed'||md.originVerified===false||md.health&&(
    md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
-  const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.due.localeCompare(b.due))]
-  const evidence=checks.map(({feed,href,due,indexEvidence,missingSince})=>({
-   feed,href,due,indexEvidence,...(missingSince?{missingSince}:{})
+  const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.due.localeCompare(b.due)||a.label.localeCompare(b.label))]
+  const evidence=checks.map(({feed,href,due,indexEvidence,missingSince,label})=>({
+   feed,href,due,indexEvidence,...(missingSince?{missingSince}:{}),
+   ...(amended&&supplement(label)?{addendum:supplement(label).number}:{})
   }))
   // Avoid duplicating a large source list on every job. Keep all
   // observations on the county check, each URL on its own task and

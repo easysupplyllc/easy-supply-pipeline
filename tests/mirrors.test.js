@@ -356,3 +356,46 @@ test('Maryland same-day URLs remain independent through parsing, disappearance a
  assert.equal(lot.total,3)
  assert.ok(lot.jobs.every(j=>!j.deadlineChecks))
 })
+
+test('Maryland numbered addenda and missing links hold each conflicting date and bind separate reviews',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const id='7654012',label='Reusable bags for schools Lot 1'
+ const issuer={...item,id,label,state:undefined,buyer:'Example Department',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const board=slots.find(x=>x.format==='gc')
+ const row=(n,day,extra='',title=label)=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+n+'.htm">'+title+' ('+id+extra+')</a><strong>Maryland</strong>Posted:</span> 12/20/2026< Due:</span> 01/'+day+'/2027<'
+ const base=row(111,'11'),one=row(112,'11',' Addendum 1'),two=row(113,'11',' Addendum 2'),other=row(114,'12')
+ const run=(html,lost='',receipts={},failed=false)=>{
+  const missing=lost?parseBoard(board,lost).items.map(i=>({...i,missingSince:at})):[]
+  const [gc]=combine([{...board,...parseBoard(board,html),missing:{items:missing}}],Date.parse(at))
+  return plan([{...feed('mdopen',[issuer]),status:failed?'failed':'updated'},gc],{records:[]},[],[],at,receipts)
+ }
+ const original=await run(base+other)
+ const until='2026-12-22T00:00:00Z'
+ const first=await run(base+one+other,'',{[original.jobs[0].key]:until})
+ assert.equal(first.total,4)
+ assert.equal(new Set(first.jobs.map(j=>j.key)).size,4)
+ assert.ok(first.jobs.every(j=>j.due===null&&j.type==='verify date'&&j.deadlineChecks.length===4))
+ assert.deepEqual(first.jobs[0].deadlineChecks.map(c=>c.addendum),[undefined,undefined,1,undefined])
+ const simple=await run(one+other)
+ assert.equal(simple.total,3)
+ assert.ok(simple.jobs.every(j=>j.due===null&&j.deadlineChecks.length===3))
+ const done=Object.fromEntries(first.jobs.map(j=>[j.key,until]))
+ assert.equal((await run(other+one+base,'',done)).total,0)
+ for(const [current,missing] of [[base+one,other],[one+other,base],[other,base+one],[base+other,one],[base+two,one]]){
+  const out=await run(current,missing,done)
+  assert.equal(out.total,4)
+  assert.equal(out.jobs.filter(j=>j.type==='missing').length,parseBoard(board,missing).items.length)
+  assert.ok(out.jobs.every(j=>j.due===null&&new Set(j.deadlineChecks.map(c=>c.href)).size===4))
+  const receipt={[out.jobs[0].key]:until}
+  assert.equal((await run(current,missing,receipt)).total,3)
+  assert.equal((await run(current,missing,receipt,true)).total,4)
+ }
+ const changed=await run(base+two+other,'',done)
+ assert.equal(changed.total,4)
+ const ordinary=await run(other+row(115,'12',' Addendum 1'))
+ assert.equal(ordinary.jobs.find(j=>j.feed==='gc').indexVersions.length,2)
+ assert.ok(ordinary.jobs.every(j=>!j.deadlineChecks))
+ const unrelated=await run(base+row(116,'11',' Addendum 1',label+' Lot 2'))
+ assert.ok(unrelated.jobs.every(j=>!j.deadlineChecks))
+})
