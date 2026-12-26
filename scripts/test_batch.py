@@ -12,6 +12,47 @@ work=dict(jobs=[job,job],issues=[])
 
 
 class BatchTests(unittest.TestCase):
+    def test_ambiguous_cache_never_authorizes_a_network_attempt_or_file_replacement(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            uid=digest(json.dumps([job['feed'],job['id'],job['href']]).encode())
+            folder=root/uid
+            folder.mkdir()
+            calls=[]
+            for name in ('manifest.json','attempt.json'):
+                target=folder/name
+                for raw in (b'{"next":9999999999,"next":0}',b'{"a":{"id":"x","id":"y"}}',
+                            b'{"n":NaN}',b'{"n":1e999}',b'[]',b''):
+                    target.write_bytes(raw)
+                    result,=Batch(root,calls.append).run(work)
+                    self.assertEqual(result['error'],'verify local metadata')
+                    self.assertEqual(result['documents'],[])
+                    self.assertEqual(target.read_bytes(),raw)
+                    self.assertEqual(list(folder.iterdir()),[target])
+                    self.assertFalse(calls)
+                target.unlink()
+                target.symlink_to(root/'missing')
+                result,=Batch(root,calls.append).run(work)
+                self.assertEqual(result['status'],'incomplete')
+                self.assertTrue(target.is_symlink())
+                self.assertFalse(calls)
+                target.unlink()
+
+    def test_open_metadata_cannot_be_replaced_or_removed_during_check(self):
+        with tempfile.TemporaryDirectory() as d:
+            target=Path(d)/'attempt.json'
+            self.assertEqual(load(target),{})
+            original=Path.lstat
+            for deleted in (False,True):
+                target.write_bytes(b'{"next":99}')
+                def swap(path):
+                    path.unlink()
+                    if not deleted:
+                        path.write_bytes(b'{"next":98}')
+                    return original(path)
+                with patch.object(Path,'lstat',swap),self.assertRaises(ValueError):
+                    load(target)
+
     def test_configured_routes_only(self):
         self.assertEqual(route(job),'ion')
         for change in [dict(feed='gc'),dict(key='x'),dict(type='missing'),dict(id='../a'),

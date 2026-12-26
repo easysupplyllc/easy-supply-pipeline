@@ -66,7 +66,7 @@ def response_cutoff(request,issuer,manifest,now):
 
 
 def check(folder,request,now=None):
-    issuer=json.loads((folder/'issuer.json').read_bytes())
+    issuer=revisions.read_metadata(folder/'issuer.json')
     current=revisions.matrix(folder,issuer)
     result={k:current[k] for k in ('event','key','revision')}
     issues=list(current['blockers'])
@@ -103,7 +103,7 @@ def check(folder,request,now=None):
         issues.append('review scan volume')
         return result
     office={}
-    manifest=json.loads((folder/'manifest.json').read_bytes())
+    manifest=revisions.read_metadata(folder/'manifest.json')
     try:
         result['responseUTC']=response_cutoff(request,issuer,manifest,now or datetime.now(timezone.utc))
     except (TypeError,ValueError,KeyError,OverflowError,AttributeError):
@@ -207,7 +207,7 @@ def check(folder,request,now=None):
         if 'nextPage' in c and not reason:
             rows[-1]['nextPage']=n+1
     # Do not keep a completed status if a new retrieval landed during review.
-    if json.loads((folder/'issuer.json').read_bytes())!=issuer or revisions.matrix(folder,issuer)!=current:
+    if revisions.read_metadata(folder/'issuer.json')!=issuer or revisions.matrix(folder,issuer)!=current:
         return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
     result['missing']=[s for s in scopes if s not in seen]
     if result['missing']:

@@ -10,6 +10,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
+from revisions import read_metadata
 import civic, retrieve, ogs, mcps, subprocess
 
 config = {b['key']: b for b in json.loads((Path(__file__).resolve().parents[1]/'src/platform-pages.json').read_text())}
@@ -64,7 +65,10 @@ def save(path,data):
 
 
 def load(path):
-    return json.loads(path.read_bytes()) if path.exists() else {}
+    try:
+        return read_metadata(path)
+    except FileNotFoundError:
+        return {}
 
 
 def write(path,value):
@@ -85,7 +89,7 @@ def continuation(folder,receipt,rows):
         return {}
     ref=digest(json.dumps(prior,sort_keys=True).encode())
     archive=folder/(ref+'.receipt.json')
-    if archive.is_symlink() or load(archive)!=prior:
+    if archive.is_symlink() or digest(json.dumps(load(archive),sort_keys=True).encode())!=ref:
         raise ValueError('missing original receipt')
     docs=prior['documents']
     if not docs or len(docs)>len(rows):
@@ -304,8 +308,15 @@ class Batch:
             seen.add(uid)
             folder=self.root/uid
             folder.mkdir(mode=0o700,exist_ok=True)
-            before=load(folder/'manifest.json')
-            prior=load(folder/'attempt.json')
+            try:
+                before=load(folder/'manifest.json')
+                prior=load(folder/'attempt.json')
+            except (OSError,ValueError,RecursionError):
+                # Preserve all existing evidence, including cooldowns.
+                # A malformed file must not trigger a replacement fetch.
+                results.append(dict(event=uid,key=j['key'],reviewRequired=True,
+                                    status='incomplete',documents=[],error='verify local metadata'))
+                continue
             if prior.get('key')==j['key'] and prior.get('next',0)>time.time():
                 if prior.get('error'):
                     continue

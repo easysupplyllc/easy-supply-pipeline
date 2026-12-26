@@ -19,6 +19,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 import openpyxl
 import capabilities
+import revisions
 from schedules import preflight
 
 SHEET='xl/worksheets/sheet1.xml'
@@ -331,7 +332,7 @@ def prepare(folder,store,request,now=None):
             checks.append((proof,review))
             lines.append((m,q['entities']))
         reason='verify controlling workbook'
-        issuer=json.loads(capabilities.read(folder/'issuer.json'))
+        issuer=revisions.parse_metadata(capabilities.read(folder/'issuer.json'))
         ref,=[r for r in issuer['references'] if r['id']==m['source']]
         h=ref['sha256']
         require(ref['kind'] in ('form','schedule') and ref['controlling'] is True and

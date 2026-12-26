@@ -1,7 +1,7 @@
 """Read-only private reconciliation. python scripts/revisions.py EVENT_FOLDER < issuer.json
 Provide an independently checked listing and references. No automatic release.
 """
-import json, re, sys
+import json, math, os, re, stat, sys
 from hashlib import sha256
 from pathlib import Path
 
@@ -10,21 +10,48 @@ def valid_hash(h):
     return isinstance(h,str) and bool(re.fullmatch('[a-f0-9]{64}',h))
 
 
-def continuation_matches(archive,ref,manifest,carried):
-    # Match the single prior budget stop used by batch.continuation.
-    # Ambiguous JSON or repeated source IDs must not collapse into a
-    # different inventory with the same apparent canonical digest.
+def parse_metadata(raw):
+    # Reject ambiguous values before inventory reconciliation or cache reuse.
     def unique(pairs):
         obj=dict(pairs)
         if len(obj)!=len(pairs):
-            raise ValueError('ambiguous receipt')
+            raise ValueError('ambiguous metadata')
         return obj
+    def finite(value):
+        n=float(value)
+        if not math.isfinite(n):
+            raise ValueError('invalid metadata number')
+        return n
+    if len(raw)>12000000:
+        raise ValueError('oversize metadata')
+    data=json.loads(raw.decode('utf8'),object_pairs_hook=unique,parse_constant=finite,parse_float=finite)
+    if not isinstance(data,dict):
+        raise ValueError('invalid metadata')
+    return data
+
+
+def read_metadata(path):
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,'rb') as stream:
+        before=os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode) or not 0<before.st_size<=12000000:
+            raise ValueError('invalid metadata file')
+        raw=stream.read(before.st_size+1)
+        try:
+            after=path.lstat()
+        except FileNotFoundError as exc:
+            # A disappearance after opening is not a first retrieval.
+            raise ValueError('metadata disappeared') from exc
+        if (len(raw)!=before.st_size or not os.path.samestat(before,after) or
+                before.st_ctime_ns!=after.st_ctime_ns or before.st_size!=after.st_size):
+            raise ValueError('metadata changed')
+    return parse_metadata(raw)
+
+
+def continuation_matches(archive,ref,manifest,carried):
+    # Match the single prior budget stop used by batch.continuation.
     try:
-        with archive.open('rb') as stream:
-            raw=stream.read(12000001)
-        if len(raw)>12000000:
-            return False
-        prior=json.loads(raw,object_pairs_hook=unique)
+        prior=read_metadata(archive)
         if (sha256(json.dumps(prior,sort_keys=True,allow_nan=False).encode()).hexdigest()!=ref
                 or prior.get('budgetStop') is not True or prior.get('status')!='incomplete'
                 or 'resumedFrom' in prior or not valid_hash(prior.get('listingHash'))
@@ -69,14 +96,14 @@ def continuation_matches(archive,ref,manifest,carried):
 
 
 def matrix(folder,issuer):
-    manifest=json.loads((folder/'manifest.json').read_text())
-    attempt=json.loads((folder/'attempt.json').read_text())
+    manifest=read_metadata(folder/'manifest.json')
+    attempt=read_metadata(folder/'attempt.json')
     event=manifest['event']
     key=manifest['key']
     if not valid_hash(event) or not re.fullmatch('[0-9a-f]{24}',key):
         raise ValueError('Invalid identity')
     blockers=[]
-    if manifest!=attempt or manifest.get('status') not in ('new','changed','unchanged'):
+    if json.dumps(manifest,sort_keys=True)!=json.dumps(attempt,sort_keys=True) or manifest.get('status') not in ('new','changed','unchanged'):
         blockers.append('incomplete retrieval')
     if issuer.get('event')!=event or issuer.get('key')!=key or issuer.get('page')!=manifest['page'] or issuer.get('code')!=manifest['code']:
         blockers.append('listing mismatch')
@@ -215,7 +242,7 @@ def matrix(folder,issuer):
 
 
 if __name__=='__main__':
-    result=matrix(Path(sys.argv[1]),json.load(sys.stdin))
+    result=matrix(Path(sys.argv[1]),parse_metadata(sys.stdin.buffer.read(12000001)))
     print(json.dumps(result,indent=2))
     if result['blockers'] or result['stale']:
         sys.exit(1)

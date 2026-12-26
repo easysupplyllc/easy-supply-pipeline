@@ -65,6 +65,21 @@ class RevisionTests(unittest.TestCase):
         current['started']=1800.0
         self.assertIn('continuation mismatch',check(prior)['blockers'])
 
+    def test_ambiguous_attempt_or_nested_source_is_not_a_matching_manifest(self):
+        for name in ('attempt.json','manifest.json'):
+            path=self.folder/name
+            raw=path.read_bytes()
+            for change in [b'{"status":"withdrawn",'+raw[1:],
+                           raw.replace(b'"sha256":',b'"sha256":"other","sha256":',1)]:
+                path.write_bytes(change)
+                with self.assertRaises(ValueError):
+                    matrix(self.folder,self.issuer)
+            path.write_bytes(raw)
+        changed=dict(self.manifest,checked=1)
+        write(self.folder/'attempt.json',changed)
+        write(self.folder/'manifest.json',dict(changed,checked=True))
+        self.assertIn('incomplete retrieval',matrix(self.folder,self.issuer)['blockers'])
+
     def test_revision_scope_and_order(self):
         self.issuer['references'].reverse()
         check=matrix(self.folder,self.issuer)
