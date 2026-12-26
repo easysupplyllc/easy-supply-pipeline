@@ -63,11 +63,19 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
                         revision=q['revision'],path=q['path'],
                         requestHash=digest(request),receiptHash=digest(receipt),
                         workbookHash=sha256(staged).hexdigest(),until=m['until'],**{'from':m['from']}))
+        # The independent pin check can take time. A dispute against
+        # an earlier support record may arrive after the final rebuild
+        # without changing the workbook, manifest or selected bindings.
+        # Require the same private register throughout this check.
+        def register_digest():
+            return sha256(capabilities.read(store/'records.json')).digest()
+        register=register_digest()
         checked=compare_staged(folder,store,request,receipt,staged,now)
         require(checked['matched'] is True and checked['release'] is False and not checked['blockers'])
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         authorize()
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
+        require(register_digest()==register)
         result.update(matched=True,filled=checked['filled'])
     except Exception:
         result['blockers'].append('renew independent private handoff')

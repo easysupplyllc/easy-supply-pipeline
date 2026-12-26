@@ -1904,6 +1904,34 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   const continuity=(windows,prior,source=base)=>recoveryContinuityLocal(
    folders,{base:source,windows},bank,prior,windows.at(-1).report.at)
   const stop={reviewRequired:true,release:false,status:'verify recovery continuity'}
+  // A fully cleared close needs a separately pinned base, no invented
+  // March statement. Returns on placement and cutoff count 0 and 4 days.
+  const settled=structuredClone(actual)
+  for(const [id,on] of [['A','2027-02-24'],['B','2027-02-28']]){
+   settled.rows.push({id:'EARLY-'+id,kind:'hold',outsideSelections:true,originalHash:null,
+    hash:proof('closed hold '+id),disposition:'returned',debit:debit('FREEZE-'+id,'2027-02-24',375),
+    return:debit('BACK-'+id,on,375)})
+  }
+  const cleared=withOutside(settled),basePin=poolDigest(cleared)
+  const closeOnly=(source=cleared,key=basePin,at=now)=>
+   recoveryContinuityLocal(folders,{base:source,windows:[]},bank,key,at)
+  const terminal=closeOnly()
+  assert.deepEqual(terminal,{reviewRequired:true,release:false,status:'historical principal recovery',
+   cutoff:until,through:until,heldAtCutoffCents:0,recoveredAfterCutoffCents:0,heldCents:0,history:[],
+   principalBalances:[],heldAfterCutoffCentDays:0,windowsVerified:0,
+   continuityDigest:poolDigest({base:cleared,windows:[]}),
+   lifetime:{throughCutoffCentDays:3500,heldCentDays:3500,principals:[2000,0,1500].map((heldCentDays,i)=>({
+    position:i+1,openPosition:null,throughCutoffCentDays:heldCentDays,afterCutoffCentDays:0,heldCentDays}))}})
+  assert.deepEqual(cli(['--outside-continuity',basePin,bank,...folders],{base:cleared,windows:[]},now),terminal)
+  assert.deepEqual(review([],now,cleared),hold)
+  assert.deepEqual(closeOnly(cleared,'initial'),stop)
+  assert.deepEqual(closeOnly(cleared,basePin,march.report.at),stop)
+  assert.deepEqual(closeOnly(base,poolDigest(base)),stop)
+  assert.deepEqual(closeOnly(withOutside()),stop)
+  const alteredClose=structuredClone(settled)
+  alteredClose.rows.at(-1).return.cents--
+  const rechecked=withOutside(alteredClose)
+  assert.deepEqual(closeOnly(rechecked,poolDigest(rechecked)),stop)
   // Two independent debits start with identical balances. Settle the
   // second first, then attempt to transfer its evidence to the survivor.
   const firstPair=structuredClone(window)

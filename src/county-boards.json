@@ -1592,6 +1592,21 @@
    "shard": 4,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county34031",
+   "name": "Passaic County, NJ",
+   "state": "NJ",
+   "url": "https://www.passaicbids.com/",
+   "format": "passaic",
+   "limited": true,
+   "checked": "2026-12-26T04:37:19.097Z",
+   "fips": "34031",
+   "sourceHash": "6cb9f5240039f505690453525bb261f4a8f51d2d8905ed671de10175a0daa084",
+   "slot": 2,
+   "shard": 5,
+   "read": 6,
+   "items": []
   }
  ],
  "seed": {
@@ -4854,6 +4869,78 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county34031": {
+   "checked": "2026-12-26T04:37:19.097Z",
+   "rows": [
+    [
+     "RFQ-27-058",
+     "Expand the Pool Outside Legal Counsel",
+     "Passaic County, NJ",
+     "2027-01-05",
+     "https://www.passaicbids.com/",
+     0,
+     "",
+     "2026-12-23",
+     ""
+    ],
+    [
+     "SB-27-018",
+     "Big Belly Solar Compactors, Related Software and Accessories or Equivalent",
+     "Passaic County, NJ",
+     "2027-01-05",
+     "https://www.passaicbids.com/",
+     0,
+     "",
+     "2026-12-18",
+     ""
+    ],
+    [
+     "SB-27-033",
+     "Car Wash Service for Passaic County Vehicles",
+     "Passaic County, NJ",
+     "2027-01-05",
+     "https://www.passaicbids.com/",
+     0,
+     "",
+     "2026-12-18",
+     ""
+    ],
+    [
+     "SB-27-016",
+     "Time and Material, Catalog % Discount Pricing-Irrigation and Drainage Supplies for the County of Passaic Preakness Valley Golf Course",
+     "Passaic County, NJ",
+     "2026-12-30",
+     "https://www.passaicbids.com/",
+     0,
+     "",
+     "2026-12-17",
+     ""
+    ],
+    [
+     "RFP-27-009",
+     "Towing and Storage for Passaic County Departments and Institutions",
+     "Passaic County, NJ",
+     "2027-01-06",
+     "https://www.passaicbids.com/",
+     0,
+     "",
+     "2026-12-17",
+     ""
+    ],
+    [
+     "C-26-015",
+     "Morris Canal Greenway Peckman River Crossing Pedestrian Bridge No. 1600-625",
+     "Passaic County, NJ",
+     "2027-01-12",
+     "https://www.passaicbids.com/",
+     0,
+     "",
+     "2026-12-07",
      ""
     ]
    ],

@@ -152,11 +152,15 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const countyIds=new Set(),countyTitles=new Set(),elapsedCounty=new Set()
  // The issuer can also age out first. Keep only an exact, overlapping
  // subject within the same retention window, even on an unchanged feed.
+ // A grouping representative is the newest addendum, not necessarily
+ // the first date on which the two sources overlapped.
+ const indexTitle=i=>supplement(i.label)?.base||i.label
+ const dated=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
  const laterIndex=new Map()
  for(const s of sources)if(s.key==='gc'){
-  for(const i of [...s.items,...(s.missing?.items||[])]){
-   if(i.kind!=='Solicitation'||!marylandSubject(i)||!(i.due>=day)||!(i.posted<=day))continue
-   const title=supplement(i.label)?.base||i.label
+  for(const i of [...s.items.flatMap(x=>x.countyVersions||[x]),...(s.missing?.items||[])]){
+   if(i.kind!=='Solicitation'||!marylandSubject(i)||!dated(i.due)||i.due<day||!dated(i.posted)||i.posted>day)continue
+   const title=indexTitle(i)
    if(!laterIndex.has(title)||laterIndex.get(title)>i.posted)laterIndex.set(title,i.posted)
   }
  }
@@ -176,14 +180,17 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // Same-day agreement keeps its existing single screening task.
  // Require the dated observation from the index parser. Undated
  // historical fragments cannot establish that the dates ever overlapped.
- const earlier=i=>i.due<day&&i.posted<=i.due&&marylandSubject(i)&&
-  countyTitles.has(supplement(i.label)?.base||i.label)
+ const earlier=i=>i.due<day&&dated(i.due)&&dated(i.posted)&&i.posted<=i.due&&marylandSubject(i)&&
+  countyTitles.has(indexTitle(i))
  const countyDates=new Map()
  for(const s of sources)if(s.key==='mdopen'||s.key==='gc'){
-  for(const i of [...s.items,...(s.missing?.items||[])]){
+  const rows=s.key==='gc'?s.items.flatMap(x=>x.countyVersions||[x]):s.items
+  for(const i of [...rows,...(s.missing?.items||[])]){
    if(!countyIds.has(i.id)||!i.due||i.due<day&&!elapsedCounty.has(i)&&!(s.key==='gc'&&earlier(i))||s.key==='gc'&&i.state!=='MD')continue
-   if(!countyDates.has(i.id))countyDates.set(i.id,new Set())
-   countyDates.get(i.id).add(i.due)
+   // A disagreement for Lot 1 must not split or re-key Lot 2.
+   const title=s.key==='gc'?indexTitle(i):i.label+' ('+i.id+')'
+   if(!countyDates.has(title))countyDates.set(title,new Set())
+   countyDates.get(title).add(i.due)
   }
  }
  const reused=await reusedMaryland(sources,day,fingerprint)
@@ -206,7 +213,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   rows+=s.read||0
   // Same-day supplements ordinarily share one review. When the county
   // and index disagree, bind each URL separately before any receipts.
-  const listings=s.key==='gc'?s.items.flatMap(i=>i.countyVersions&&(countyDates.get(i.id)?.size>1||i.countyVersions.some(v=>reused.has(v.href)))?
+  const listings=s.key==='gc'?s.items.flatMap(i=>i.countyVersions&&(countyDates.get(indexTitle(i))?.size>1||i.countyVersions.some(v=>reused.has(v.href)))?
    i.countyVersions.map(row=>({...row,versionConflict:true})):i):s.items
   for(const i of [...listings,...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation')continue
@@ -218,7 +225,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(i.due&&i.due<day&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;if(!elapsed)continue}
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
    // Preserve existing receipt fingerprints. href already participates below.
-   const occurrence=s.key+'|'+(s.key!=='gc'?listingIdentity(i):shared||countyDates.get(i.id)?.size>1?indexOccurrence(i):secondaryKey(i))
+   const occurrence=s.key+'|'+(s.key!=='gc'?listingIdentity(i):shared||countyDates.get(indexTitle(i))?.size>1?indexOccurrence(i):secondaryKey(i))
    if(seen.has(occurrence))continue
    seen.add(occurrence)
    const p=elapsed||match.conflict?undefined:recordFor(i,records)
@@ -265,6 +272,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     opening:i.opening,
     inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
    }:{}
+   if(s.key==='county34031')listing.packetAccess='login'
    if(s.key==='county36105')listing.requestRequired=true
    if(elapsed)listing.elapsed=true
    if(shared)listing.reusedIndex=true
@@ -282,7 +290,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     }
    }
    if(clocks.has(i))listing.clock=clocks.get(i)
-   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county34031'?'Public listing only. Proposals require a county portal account. Verify status, amendments and cutoff separately.':s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
  }
  const grouped=await reviewVersions(jobs,sources,fingerprint)

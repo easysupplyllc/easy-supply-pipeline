@@ -29,11 +29,15 @@ function collect(rows,prior,at){
 export function register(rows,prior,at){
  return bounded(collect(rows,prior,at),at,115000)
 }
-function bounded(list,at,limit){
+function bounded(list,at,limit,prefix=false){
  let size=0
  const kept=list.filter(r=>{
   const bytes=encoder.encode(JSON.stringify(r)).length+1
-  if(size+bytes>limit)return false
+  if(size>=limit)return false
+  if(size+bytes>limit){
+   if(prefix)size=limit
+   return false
+  }
   size+=bytes
   return true
  })
@@ -91,15 +95,18 @@ export async function registerSecondary(rows,prior,at){
   previous.checked.slice(0,10):previous?.historyGap
  const cut=new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
  const flag=gap&&gap>=cut?{historyGap:gap}:{}
- const fallback={...bounded(list,at,115000),...flag}
- if(!fallback.omitted)return fallback
+ // Listed records always precede history. Within a removal day keep
+ // source order even at the limit: never leapfrog a long title with a
+ // shorter one. Apply the same priority if compression is unavailable.
  const current=list.filter(r=>!r[6]),old=list.filter(r=>r[6])
+ old.sort((a,b)=>b[6].localeCompare(a[6]))
+ const fallback={...bounded(current.concat(old),at,115000,true),...flag}
+ if(!fallback.omitted)return fallback
  const budget=114000-encoded(current).length
  if(budget<1000||!old.length)return fallback
  // Bound both compressed storage and expanded output. Prefer recent
  // removals when the history cannot fit. A partial archive stays partial.
- old.sort((a,b)=>b[6].localeCompare(a[6]))
- const archive=bounded(old,at,ceiling-2).rows.slice(0,3000)
+ const archive=bounded(old,at,ceiling-2,true).rows.slice(0,3000)
  if(!archive.length||!archive.every(archived))return fallback
  try{
   const removedGzip=await transform(encoded(archive),new CompressionStream('gzip'),budget)

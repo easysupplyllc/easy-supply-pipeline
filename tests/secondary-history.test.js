@@ -93,3 +93,46 @@ test('an unchanged capture cannot erase a known pre-upgrade gap before retention
  assert.equal((await capture('2027-01-25T23:59:59.000Z')).historyGap,stamp)
  assert.equal((await capture('2027-01-26T00:00:00.000Z')).historyGap,undefined)
 })
+
+test('at the expanded ceiling, smaller rows cannot jump earlier removals and churn cannot clear a gap',async()=>{
+ const prior={checked:at,rows:[],omitted:0}
+ // Fill to within one long record. The tail would fit after skipping
+ // its predecessor. Preserve source order, not the shortest title.
+ let size=2
+ for(let i=0;i<1800;i++){
+  const r=register([{...make(5000+i),label:'Large '+('x'.repeat(160))}],null,at).rows[0]
+  r[6]=stamp
+  const bytes=Buffer.byteLength(JSON.stringify(r))+1
+  if(size+bytes>300000){
+   const tail=register([{...make(9999),label:'Short'}],null,at).rows[0]
+   tail[6]=stamp
+   const adjustment=300000-size-Buffer.byteLength(JSON.stringify(tail))-2
+   // Change the preceding payload to leave only enough room for the short row.
+   const last=prior.rows.at(-1)
+   if(adjustment<0)last[1]=last[1].slice(0,adjustment)
+   prior.rows.push(r,tail)
+   break
+  }
+  size+=bytes
+  prior.rows.push(r)
+ }
+ assert.ok(Buffer.byteLength(JSON.stringify([...prior.rows.slice(0,-2),prior.rows.at(-1)]))<=300000)
+ assert.ok(Buffer.byteLength(JSON.stringify(prior.rows.slice(0,-1)))>300000)
+ const packed=await registerSecondary(current,prior,next)
+ const full=await unpackSecondary(packed)
+ assert.equal(full.omitted,2)
+ assert.deepEqual(full.rows.slice(current.length),prior.rows.slice(0,-2))
+ let saved=packed
+ for(let i=1;i<=30;i++){
+  const when=new Date(Date.parse(next)+86400000*i).toISOString()
+  const live=Array.from({length:40},(_,j)=>({...make(20000+40*i+j),due:'2027-03-01'}))
+  saved=await registerSecondary(live,saved,when)
+  const view=await unpackSecondary(saved)
+  assert.deepEqual(view.rows.filter(r=>!r[6]),register(live,null,when).rows)
+  assert.ok(view.historyGap>=stamp)
+  assert.equal(view.failed,undefined)
+  assert.ok(new Set(view.rows.map(r=>r[0])).size===view.rows.length)
+  assert.ok(Buffer.byteLength(JSON.stringify(view.rows.filter(r=>r[6])))<=300000)
+  assert.ok((saved.removedGzip?.length||0)+Buffer.byteLength(JSON.stringify(saved.rows))<=115000)
+ }
+})

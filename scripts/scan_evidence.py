@@ -567,17 +567,18 @@ def continuation(pages,number,excerpt,page_count=None):
         # every boundary with the same printed side on both pages.
         sides=[result[2].get('marginSide') for result,_ in pages]
         single_side=sides[0]==sides[1] and sides[0] in ('header','footer')
-        # A single numbered side may continue onto a page that adds a
-        # plain opposite margin. Distinguish a footer-to-header crossing
-        # from aligned footers before relaxing any image boundary.
-        added_strip=(sides[0] in ('header','footer') and sides[1]=='both' and
-                     all(result[1][0 if sides[0]=='header' else -1][0][0]=='Page'
-                         for result,_ in pages))
-        if not (single_side or added_strip) and (sides[0] not in ('footer','both') or sides[1] not in ('header','both')):
+        # A plain opposite strip may appear or disappear. Only treat
+        # that as an aligned pair if the shared side has both counters.
+        # Otherwise retain the original intervening-margin checks.
+        shared=sides[1] if sides[0]=='both' else sides[0]
+        transition=(sides.count('both')==1 and shared in ('header','footer') and
+                    all(result[1][0 if shared=='header' else -1][0][0]=='Page'
+                        for result,_ in pages))
+        if not (single_side or transition) and (sides[0] not in ('footer','both') or sides[1] not in ('header','both')):
             raise ValueError('review intervening margins')
         a,b=(fitz.Rect(result[2]['imageBox']) for result,_ in pages)
-        if ((sides[0]=='both' and a.y0!=b.y0) or
-                (sides[1]=='both' and not added_strip and a.y1!=b.y1)):
+        if not transition and ((sides[0]=='both' and a.y0!=b.y0) or
+                               (sides[1]=='both' and a.y1!=b.y1)):
             raise ValueError('review scan alignment')
         markers=[]
         bodies=[]
@@ -596,13 +597,14 @@ def continuation(pages,number,excerpt,page_count=None):
         # match in content and placement. Never infer a missing marker.
         pair=[first[0][1][-1],second[0][1][0]]
         positions=('footer','header')
-        if added_strip:
-            header=sides[0]=='header'
+        if transition:
+            header=shared=='header'
             pair=[result[1][0 if header else -1] for result,_ in pages]
-            positions=(sides[0],sides[0])
-            if ((a.y1!=height or a.y0!=b.y0 or b.y1>=height) if header else
-                    (a.y0!=0 or a.y1!=b.y1 or b.y0<=0)):
-                raise ValueError('review added printed margin')
+            positions=(shared,shared)
+            single,double=(a,b) if sides[1]=='both' else (b,a)
+            if ((single.y1!=height or single.y0!=double.y0 or double.y1>=height) if header else
+                    (single.y0!=0 or single.y1!=double.y1 or double.y0<=0)):
+                raise ValueError('review opposite printed margin')
         elif single_side:
             # With no opposite strip, both images must reach the same
             # physical edge. Equal inset boxes alone could hide a line.
@@ -681,7 +683,7 @@ def continuation(pages,number,excerpt,page_count=None):
             gap=quote.y0-box.y0 if i else box.y1-quote.y1
             if ('singleColumnConfirmed' not in locator or 'wrappedTextConfirmed' not in locator or
                     not 6<=gap<=box.height*.15 or box.x0!=0 or box.x1!=width or
-                    (not (single_side or added_strip) and sides[i]!='both' and (box.y1!=height if i else box.y0!=0))):
+                    (not (single_side or transition) and sides[i]!='both' and (box.y1!=height if i else box.y0!=0))):
                 raise ValueError('review intervening edge')
         count=len(locator.get('lineBoxes',[locator['pixelBox']]))
         edge=lines[:count] if i else lines[-count:]

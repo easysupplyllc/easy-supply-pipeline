@@ -1310,7 +1310,7 @@ function replayRecovery(folders,input,folder,now,frozen){
  try{
   if(!exactKeys(input,['base','windows'])||!instant(now))return hold
   const {base,windows}=input
-  if(!Array.isArray(windows)||!windows.length||windows.length>24||base.statement.at>now)return hold
+  if(!Array.isArray(windows)||(!windows.length&&!frozen)||windows.length>24||base.statement.at>now)return hold
   let outcome
   const replay=closedCash(folders,base,folder,base.statement.at,true,true,false,(outside,proof,ids)=>{
    const balances=new Map()
@@ -1321,7 +1321,10 @@ function replayRecovery(folders,input,folder,now,frozen){
    }
    let through=base.statement.through,at=base.statement.at,prior=poolDigest(base)
    let held=outside.heldCents,count=0
-   if(!held||[...balances.values()].reduce((n,x)=>n+x.left,0)!==held)throw Error()
+   // A frozen statement with fully cleared placements is terminal.
+   // Do not accept a vacuous period or invent a later reporting day.
+   if(!windows.length&&(balances.size||!outside.placedCents||outside.placedCents!==outside.returnedCents))throw Error()
+   if((!held&&windows.length)||[...balances.values()].reduce((n,x)=>n+x.left,0)!==held)throw Error()
    const history=[]
    for(const window of windows){
     if(!exactKeys(window,['report','review']))throw Error()
@@ -1374,14 +1377,18 @@ function replayRecovery(folders,input,folder,now,frozen){
 // Only one additional complete window may follow it. A fully re-reviewed
 // replacement can balance to the cent and still contradict an earlier
 // declaration. Never issue a successor digest for a correction or reversal.
+// For zero windows, supply poolDigest(base) independently instead of
+// "initial". Only a close with all placed principal returned is eligible.
 // Pinning establishes continuity only, not authorship or clearance.
 export function recoveryContinuityLocal(folders,input,folder,previous,now=new Date().toISOString().slice(0,19)+'Z'){
  const hold={reviewRequired:true,release:false,status:'verify recovery continuity'}
  try{
   if(!exactKeys(input,['base','windows'])||!Array.isArray(input.windows)||
-     !input.windows.length||input.windows.length>24)return hold
+     input.windows.length>24)return hold
   const {base,windows}=input
-  if(windows.length===1){
+  if(!windows.length){
+   if(!hash(previous)||previous!==poolDigest(base))return hold
+  }else if(windows.length===1){
    if(previous!=='initial')return hold
   }else if(!hash(previous)||previous!==poolDigest({base,windows:windows.slice(0,-1)}))return hold
   // Revalidate all original proof bytes, including earlier periods.

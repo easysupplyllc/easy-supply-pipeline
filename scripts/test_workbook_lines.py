@@ -192,6 +192,55 @@ class LineTests(unittest.TestCase):
         (c.store/'evidence'/original).write_bytes(b'changed decision')
         self.assertFalse(matches())
 
+    def test_final_pin_cannot_mask_incoming_dispute_against_renewed_predecessor(self):
+        c=self.c
+        old=self.records[0]
+        raw=b'current support'
+        h=sha256(raw).hexdigest()
+        (c.store/'evidence'/h).write_bytes(raw)
+        new=dict(old,id='renewed',sha256=h,supersedes=old['id'],supersessionEvidence='documented',
+                 authenticatedAt='2026-12-19T12:00:00Z')
+        self.records.append(new)
+        proof=self.requests[0]['capabilities']
+        proof['bindings'][0].update(record=new['id'],sha256=h)
+        self.path.write_text(json.dumps(self.records))
+        review=capabilities.check(c.folder,c.store,proof,c.now)
+        self.assertFalse(review['blockers'])
+        self.requests[0]['mapping']['evidenceDigest']=review['digest']
+        receipt,staged=self.build()
+        q=proof['clauses']
+        manifest=json.dumps({'purpose':'private workbook review v2','event':q['event'],'recipient':'e'*64,
+            'revision':q['revision'],'lines':['line1','line2'],'path':q['path'],
+            'requestHash':handoff.digest(self.requests),'receiptHash':handoff.digest(receipt),
+            'workbookHash':sha256(staged).hexdigest(),
+            'from':'2026-12-20T00:00:00Z','until':'2026-12-22T00:00:00Z'}).encode()
+        pin=sha256(manifest).hexdigest()
+        external=sha256(b'unselected').hexdigest()
+        other=dict(old,id='outside',requirement='other claim',permissions=[],sha256=external,
+                   conflicts=[old['sha256']])
+        def verify(records,late=False):
+            self.path.write_text(json.dumps(records))
+            calls=[]
+            def authority():
+                calls.append(True)
+                if late and len(calls)==2:
+                    self.path.write_text(json.dumps([other]+records))
+                return pin
+            result=handoff.verify(c.folder,c.store,self.requests,receipt,staged,manifest,event=q['event'],
+                                  recipient='e'*64,current_pin=authority,now=c.now)
+            self.assertFalse(result['release'])
+            if late:
+                self.assertEqual(len(calls),2)
+            if not result['matched']:
+                self.assertNotIn('filled',result)
+            return result['matched']
+        with patch('capabilities.read',wraps=capabilities.read) as read:
+            self.assertTrue(verify(self.records))
+            self.assertFalse(verify(self.records+[other]))
+            self.assertFalse(verify(self.records,True))
+            self.assertTrue(verify([dict(other,conflicts=['b'*64])]+self.records))
+            self.assertNotIn(c.store/'evidence'/external,[call.args[0] for call in read.call_args_list])
+
     def test_one_pin_for_entire_review_and_no_partial_disclosure(self):
         receipt,staged=self.build()
         c=self.c
@@ -354,6 +403,63 @@ class QuantityTests(unittest.TestCase):
                 sha256=sha256(('Private item & size – '+m['line']).encode()).hexdigest())
             m['quantity']=dict(header='C1',cell='C'+row,label='Quantity',value=int(row)*100)
             m['unit']=dict(header='D1',cell='D'+row,label='Unit of Measure',value='EA')
+
+    def test_each_only_delivery_cannot_be_reinterpreted_as_pack_or_shifted(self):
+        addresses=['East Dock – 1','West Dock – 2','North Dock – 3']
+        def routed(change=None):
+            def add(sheet):
+                sheet.insert_cols(5)
+                sheet['E1']='Ship To'
+                for i,address in enumerate(addresses,2):
+                    sheet['E'+str(i)]=address
+                if change:
+                    change(sheet)
+            return quantified(add)
+        case=LineTests()
+        self.addCleanup(case.doCleanups)
+        with patch('test_draft_cells.schedule',routed):
+            case.setUp()
+        for item,source in zip(case.requests,self.case.requests):
+            m=item['mapping']
+            m.update({k:deepcopy(source['mapping'][k]) for k in ('description','quantity','unit')})
+            row=m['quantity']['cell'][1:]
+            value=addresses[int(row)-2]
+            m['destination']=dict(header='E1',label='Ship To',cell='E'+row,value=value,
+                                  sha256=sha256(value.encode()).hexdigest())
+            m['fields'][0].update(header='G1',cell='G'+row)
+            m['fields'][1].update(header='F1',cell='F'+row)
+        receipt,data=case.build()
+        self.assertEqual(receipt['filled'],4)
+        self.assertTrue(receipt['reviewRequired'])
+        self.assertFalse(receipt['release'])
+        self.assertNotIn('Dock',json.dumps(receipt))
+        self.assertEqual(case.build(case.requests[::-1])[1],data)
+        self.assertEqual([r[2:] for r in list(load_workbook(BytesIO(data)).active.values)[1:]],[
+            (200,'EA',addresses[0],'Private maker','Product line2'),
+            (300,'EA',addresses[1],'Private maker','Product line1'),
+            (400,'EA',addresses[2],None,None)])
+        def matches():
+            c=case.c
+            return draft_cells.compare_staged(c.folder,c.store,case.requests,receipt,data,c.now)['matched']
+        self.assertTrue(matches())
+        m=case.requests[0]['mapping']
+        actual=m.pop('destination')
+        self.assertIsNone(case.build()[1])
+        for bad in [case.requests[1]['mapping']['destination'],dict(actual,header='F1'),
+                    dict(actual,value=addresses[0]),dict(actual,sha256='0'*64)]:
+            m['destination']=bad
+            self.assertFalse(matches())
+        m['destination']=actual
+        entities=case.requests[0]['capabilities']['clauses']['entities']
+        for edit in [lambda s:setattr(s['D4'],'value','Case'),lambda s:setattr(s['E1'],'value','Each per Case'),
+                     lambda s:setattr(s['E4'],'value','=E2'),lambda s:setattr(s['E3'],'value',addresses[0]),
+                     lambda s:setattr(s.column_dimensions['E'],'hidden',True)]:
+            with self.assertRaises(ValueError):
+                draft_cells.patch(routed(edit),m,entities)
+        self.assertTrue(matches())
+        case.records[0]['permissions'].clear()
+        case.path.write_text(json.dumps(case.records))
+        self.assertFalse(matches())
 
     def test_exact_quantity_and_unit_survive_and_bind_review_per_line(self):
         case=self.case

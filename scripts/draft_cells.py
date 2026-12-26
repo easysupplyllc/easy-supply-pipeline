@@ -40,6 +40,8 @@ def table_labels(sheet,cells,mapping):
     move the two draft fields to E/F. Case schedules additionally require
     a locked count in E (exactly 1 on each rows) and fill only F/G. The number
     of cases is never converted to a quantity, price or commitment.
+    An optional locked destination follows the last quantity field and
+    precedes both editable columns on each-only and packed forms.
     Never infer a line from its position, copy into sibling lines, or
     accept mixed side labels and header references.
     """
@@ -48,7 +50,7 @@ def table_labels(sheet,cells,mapping):
     quantified='quantity' in mapping
     cases='eachPerCase' in mapping
     destination='destination' in mapping
-    require(not destination or cases)
+    require(not destination or quantified)
     require(not cases or quantified)
     require(quantified==('unit' in mapping) and (not quantified or described))
     if not described and not any('header' in entry for entry in fields):
@@ -56,7 +58,7 @@ def table_labels(sheet,cells,mapping):
         require(sheet['A1'].value not in ('Line','Line Number','Item Number'))
         return None
     require(len(fields)==2 and {e['role'] for e in fields}==set(LABELS))
-    cols='ABCDEFGH' if destination else 'ABCDEFG' if cases else 'ABCDEF' if quantified else 'ABCD' if described else 'ABC'
+    cols='ABCDEFGH'[:6+cases+destination] if quantified else 'ABCD' if described else 'ABC'
     targets=cols[-2:]
     require(2<=sheet.max_row<=501 and sheet.max_column==len(cols))
     expected=[col+str(i) for i in range(1,sheet.max_row+1) for col in cols]
@@ -84,10 +86,11 @@ def table_labels(sheet,cells,mapping):
     if destination:
         # A reviewed delivery address is immutable issuer text, never
         # a fill target or a way to share approvals between line IDs.
-        label=literal('F1')
+        address='F' if cases else 'E'
+        label=literal(address+'1')
         require(label in ('Ship To','Delivery Address','Ship To Address'))
         for i in range(1,sheet.max_row+1):
-            ref='F'+str(i)
+            ref=address+str(i)
             text=literal(ref)
             node=cells[ref]
             require(node.get('t')=='inlineStr' and len(node)==1 and node[0].tag==NS+'is' and
@@ -95,8 +98,8 @@ def table_labels(sheet,cells,mapping):
                     node[0][0].text==text and not node[0][0].attrib and
                     1<=len(text)<=300 and text==text.strip() and text.isprintable() and
                     text[0].isalnum())
-        value=literal('F'+row)
-        require(mapping['destination']==dict(header='F1',label=label,cell='F'+row,value=value,
+        value=literal(address+row)
+        require(mapping['destination']==dict(header=address+'1',label=label,cell=address+row,value=value,
                                              sha256=sha256(value.encode('utf-8')).hexdigest()))
     if quantified:
         qty,unit=literal('C1'),literal('D1')
@@ -178,7 +181,7 @@ def _patch(data,lines):
         rows=root.find(NS+'sheetData')
         require(2<=len(rows)<=501)
         for i,r in enumerate(rows,1):
-            require(r.get('r')==str(i) and len(r)==(8 if destinations else 7 if cases else 6 if quantified else 4) and 0<float(r.get('ht','15'))<=409 and
+            require(r.get('r')==str(i) and len(r)==(6+cases+destinations if quantified else 4) and 0<float(r.get('ht','15'))<=409 and
                     ('ht' in r.attrib or r.get('customHeight','0') in ('0','false')) and
                     not set(r.attrib).intersection(('collapsed','outlineLevel','s','customFormat')))
         require(len(root.findall(NS+'cols'))<=1 and len(root.findall(NS+'sheetFormatPr'))<=1)
@@ -296,7 +299,7 @@ def prepare(folder,store,request,now=None):
             keys={'event','revision','line','source','sha256','sheet','fields','verified','evidenceDigest'}
             quantified=keys|{'description','quantity','unit'}
             packed=quantified|{'eachPerCase'}
-            require(set(m) in (keys,keys|{'description'},quantified,packed,packed|{'destination'}))
+            require(set(m) in (keys,keys|{'description'},quantified,quantified|{'destination'},packed,packed|{'destination'}))
             require(m['verified'] is True and m['evidenceDigest']==review['digest'] and
                     all(m[k]==q[k] for k in ('event','revision','line')) and
                     isinstance(m['fields'],list) and 0<len(m['fields'])<=100)

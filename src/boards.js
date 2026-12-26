@@ -1,3 +1,4 @@
+import {passaic} from './passaic.js'
 import {sullivanNy} from './sullivan.js'
 import {worcesterMd} from './worcester.js'
 import {kentMd} from './kent-md.js'
@@ -224,6 +225,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='passaic')passaic(b,html,add,eastern(at).slice(0,10))
  else if(b.format==='sullivanNy')sullivanNy(b,html,add,eastern(at).slice(0,10))
  else if(b.format==='worcesterMd')worcesterMd(b,html,add,at)
  else if(b.format==='kentMd')kentMd(b,html,add,at)

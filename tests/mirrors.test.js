@@ -597,3 +597,40 @@ test('A passed county deadline blocks a later index date without reviving the ex
  assert.ok(pair.jobs.every(j=>j.due===null&&j.deadlineChecks.length===3&&j.feed==='gc'))
  assert.equal((await run([county],{},defer(pair),after,[later,second])).total,0)
 })
+
+test('A later same-date addendum cannot hide the only overlapping index observation after county midnight',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const {indexVersions}=await import('../src/index-versions.js')
+ const id='1234567',label='Custom library card sets Lot 1'
+ const county={...item,id,label,state:undefined,buyer:'County Department',due:'2027-01-09',posted:'2026-12-19',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const base={...index,id,label:label+' ('+id+')',state:'MD',buyer:'Maryland · verify issuer',posted:'2027-01-09',
+  href:'https://www.governmentcontracts.us/government-contracts/opportunity-details/41.htm'}
+ const extra={...base,href:base.href.replace('41.htm','42.htm'),posted:'2027-01-10',label:label+' ('+id+' Addendum 1)'}
+ const lot=[base,extra].map(x=>({...x,href:x.href.replace('/4','/5'),label:x.label.replace('Lot 1','Lot 2')}))
+ const run=(rows,receipts={},official=[county],now='2027-01-10T05:00:00Z')=>
+  plan([feed('mdopen',official),feed('gc',indexVersions(rows))],{records:[]},[],[],now,receipts)
+ const defer=out=>Object.fromEntries(out.jobs.map(j=>[j.key,'2027-02-01T00:00:00Z']))
+ const solo=await run([extra,base],{},[])
+ const before=await run([extra,base],{},[county],'2027-01-10T04:59:59Z')
+ const held=await run([base,extra],{...defer(solo),...defer(before)})
+ assert.equal(held.total,2)
+ for(const j of held.jobs){
+  assert.equal(j.type,'verify date')
+  assert.equal(j.due,null)
+  assert.equal(j.feed,'gc')
+  assert.deepEqual(j.deadlineChecks.map(c=>[c.href,c.elapsed,c.addendum]),
+   [[county.href,true,undefined],[base.href,undefined,undefined],[extra.href,undefined,1]])
+ }
+ assert.equal((await run([extra,base],defer(held))).total,0)
+ assert.equal((await run([extra,{...base,rev:'new'}],defer(held))).total,2)
+ const unrelated=await run(lot,{},[])
+ const mixed=await run([...lot,base,extra],defer(unrelated))
+ assert.equal(mixed.total,2)
+ assert.ok(mixed.jobs.every(j=>j.deadlineChecks.length===3))
+ for(const posted of ['2027-01-10','2027-01-00','2026-12-32']){
+  const rows=[extra,{...base,posted}]
+  assert.deepEqual((await run(rows)).jobs,(await run(rows,{},[])).jobs)
+ }
+ assert.equal((await run([base,extra],{},[county],'2027-01-13T05:00:00Z')).total,0)
+})
