@@ -111,8 +111,9 @@ export function prepare(data,now=new Date()){
  const recycled=new Set([...history].map(i=>i.href))
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
-  for(const [id,label,buyer,due,href,,removed,,,state=b.state] of b.rows)
-   if(!removed)primary.add(noticeKey(id,state,due,label),{buyer,href,label})
+  for(const [id,label,buyer,due,href,,removed,posted,,state=b.state] of b.rows)
+   if(!removed)primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,
+    feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted})
  }
  // Restore listing precedence when the server streams in storage order.
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks
@@ -122,7 +123,7 @@ export function prepare(data,now=new Date()){
   const reused=shared.has(url)&&(countyListing({id,href:url})?label:secondary&&marylandSubject({id,label,buyer,href:url,state}))
   const contested=b.key==='mdopen'&&countyListing({id,href:url})?parallel.has(label+' ('+id+')'):
    secondary&&marylandSubject({id,label,buyer,href:url,state})&&parallel.has(supplement(label)?.base||label)
-  const resolution=reused||contested?{conflict:true}:secondary?primary.resolve(identity,label):{}
+  const resolution=reused||contested?{conflict:true}:secondary?primary.resolve(identity,label,{id,state,buyer,due,href:url,posted}):{}
   if(resolution.target)continue
   if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
   const ref=byCode.get(code(id))

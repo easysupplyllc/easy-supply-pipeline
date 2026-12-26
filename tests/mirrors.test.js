@@ -1052,3 +1052,33 @@ test('directory holds the live county date when an overlapping earlier mirror di
  assert.equal(view(county.with(7,'2026-12-20'),earlier).find(r=>r.url===href).phase,'Open')
  assert.equal(view(county,earlier,'2027-01-13T05:00:00Z').find(r=>r.url===href).phase,'Expired')
 })
+
+test('a matching Orangeburg public notice and SCBO ad do not create a spurious third date alert',()=>{
+ const id='FY27-0106',state='SC',posted='2026-12-14',due='2027-01-06'
+ const label='Printed totes – School outreach'
+ const direct={key:'county45075',state,checked:at,initial:true,stale:true,omitted:0,
+  rows:[[id,label,'Orangeburg County, SC',due,'https://sc-orangeburgcounty.civicplus.com/bids.aspx?bidID=218',0,'','','2:00 PM']]}
+ const ad={key:'sc',state,checked:at,initial:false,stale:false,omitted:0,
+  rows:[[id,label,'Orangeburg County',due,'https://scbo.sc.gov/printad?a=12345',0,'',posted]]}
+ const gc={key:'gc1',platform:'GovernmentContracts.us',checked:at,rows:[
+  [id,'Printed totes - School outreach ('+id+')','South Carolina · verify issuer',due,
+    'https://www.governmentcontracts.us/government-contracts/opportunity-details/123.htm',0,'',posted,'',state]]}
+ const view=blocks=>prepare({tracker:[],blocks},new Date(at))
+ for(const blocks of [[direct,ad,gc],[gc,ad,direct],[gc,{...direct,initial:false,stale:false},ad]]){
+  const rows=view(blocks)
+  assert.deepEqual(rows.map(r=>r.url).sort(),[ad.rows[0][4],direct.rows[0][4]].sort())
+ }
+ // A second county lot must survive. The original mirror still
+ // resolves to the single matching state advertisement.
+ const another=structuredClone(direct)
+ another.rows[0][1]+=' lot 2'
+ assert.deepEqual(view([another,ad,gc]).map(r=>r.label).sort(),[label,label+' lot 2'])
+ for(const edit of [(a,b,c)=>c.rows[0][7]='2026-12-15',(a,b)=>b.rows[0][2]='School District',
+   (a,b)=>b.rows[0][4]+='&a=1',a=>a.rows[0][4]+='0#other',a=>a.initial=false,
+   (a,b)=>b.stale=true,(a,b,c)=>c.rows[0][1]+=' Addendum 1',
+   (a,b,c)=>c.rows[0][0]='FY270106',a=>a.rows.push([...a.rows[0]])&& (a.rows[1][4]+='1')]){
+  const copy=structuredClone([direct,ad,gc])
+  edit(...copy)
+  assert.ok(view(copy).some(r=>r.platform===gc.platform),String(edit))
+ }
+})

@@ -101,6 +101,20 @@ function sameSubject(a,b){
  if(Math.min(a.length,b.length)>=24&&(a.includes(b)||b.includes(a)))return true
  return (a.length>=40&&b.length>=40)&&(a.includes(b.slice(0,40))||b.includes(a.slice(0,40)))
 }
+// A direct county card and its state advertisement can both match a
+// secondary directory hit. Keep both official links. Hide only the
+// exact index duplicate, without joining votes or changing work keys.
+function advertisedCounty(rows,copy,label){
+ if(!copy||copy.state!=='SC'||copy.buyer!=='South Carolina · verify issuer'||
+    !/^FY\d\d-\d{4}$/.test(copy.id)||!dayValue(copy.posted)||!dayValue(copy.due)||copy.posted>copy.due||
+    !/^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/[1-9]\d*\.htm$/.test(copy.href))return
+ const ad=rows.find(i=>i.feed==='sc'&&i.buyer==='Orangeburg County'&&i.posted===copy.posted&&
+  i.initial===false&&i.stale===false&&/^https:\/\/scbo\.sc\.gov\/printad\?a=[1-9]\d*$/.test(i.href))
+ const card=rows.find(i=>i.feed==='county45075'&&i.buyer==='Orangeburg County, SC'&&
+  (i.initial===true||i.stale===false)&&/^https:\/\/sc-orangeburgcounty\.civicplus\.com\/bids\.aspx\?bidID=[1-9]\d*$/.test(i.href))
+ if(!ad||!card||ad.label!==card.label||rows.some(i=>i.omitted!==0||i.state!=='SC'||i.id!==copy.id||i.due!==copy.due))return
+ if(label.replaceAll('–','-')===ad.label.replaceAll('–','-')+' ('+copy.id+')')return ad
+}
 export function issuerIndex(){
  const groups=new Map()
  return {
@@ -109,7 +123,7 @@ export function issuerIndex(){
    if(!groups.has(key))groups.set(key,new Map())
    groups.get(key).set(JSON.stringify([item.buyer,item.href]),item)
   },
-  resolve(key,label){
+  resolve(key,label,copy){
    const group=groups.get(key)
    if(statusAlert(label))return {conflict:true}
    if(!group)return {}
@@ -117,6 +131,10 @@ export function issuerIndex(){
    const candidates=[...group.values()].filter(i=>!statusAlert(i.label))
    const exact=candidates.filter(i=>title&&subject(i.label)===title)
    if(exact.length===1)return {target:exact[0]}
+   if(group.size===2&&exact.length===2){
+    const ad=advertisedCounty(exact,copy,label)
+    if(ad)return {target:ad}
+   }
    if(group.size===1&&candidates.length===1){
     const target=candidates[0],other=subject(target.label)
     // Keep a conflicting fiscal year visible alongside the issuer. This
