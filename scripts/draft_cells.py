@@ -22,6 +22,8 @@ import capabilities
 import revisions
 from schedules import preflight
 
+EACH_UNITS=('EA','Each','EACH')
+CASE_UNITS=('CS','Case','CASE')
 SHEET='xl/worksheets/sheet1.xml'
 NS='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 LABELS={'sku':{'SKU','Manufacturer SKU','Product SKU'},'manufacturer':{'Manufacturer','Manufacturer Name'}}
@@ -119,8 +121,8 @@ def table_labels(sheet,cells,mapping):
         for i in range(2,sheet.max_row+1):
             positive_integer('C'+str(i))
             uom=literal('D'+str(i))
-            each=uom in ('EA','Each','EACH')
-            require(each or (cases and uom in ('CS','CASE','Case')))
+            each=uom in EACH_UNITS
+            require(each or (cases and uom in CASE_UNITS))
             if cases:
                 positive_integer('E'+str(i))
                 if each:
@@ -325,7 +327,7 @@ def prepare(folder,store,request,now=None):
                     identity=tuple(q['entities'][k] for k in ('manufacturer','sku'))
                     key=tuple(' '.join(v.casefold().split()) for v in identity)
                     unit=m['unit']['value']
-                    each=unit in ('EA','Each','EACH')
+                    each=unit in EACH_UNITS
                     pack=m['eachPerCase']['value'] if 'eachPerCase' in m else 1
                     terms=(identity,proof['skuRevision'],each,pack)
                     require(products.setdefault(key,terms)==terms)

@@ -10,7 +10,7 @@ import platformSeed from './platform-seed.json' with {type:'json'}
 import baseline from './dir-seed.json' with {type:'json'}
 import additions from './expansion-seed.json' with {type:'json'}
 import expansion from './expansion.json' with {type:'json'}
-import {register,registerSecondary,unpackSecondary} from './register.js'
+import {register,registerSecondary,secondaryView} from './register.js'
 import {eastern} from './markets.js'
 import inventory from './boards-start.json' with {type:'json'}
 import {parseBoard} from './boards.js'
@@ -100,6 +100,10 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
   if(res.status===304&&conditional){
+   // A mismatched validator cannot confirm the retained feed. Preserve
+   // the previous bytes and request a full listing on the next rotation.
+   if(b.key==='syndication'&&res.headers.has('etag')&&
+      res.headers.get('etag').replace(/^W\//,'')!==prev.etag.replace(/^W\//,''))throw Error('layout')
    return remember(b,prev,{...prev,checked:at,attempted:at,unchanged:true,missing:retain(prev.missing,prev,prev,at)})
   }
   let body=await listingBody(res,diagnostic)
@@ -163,7 +167,7 @@ export async function boardObject(req,store,env){
  if(req.method!=='POST'){
   const batch=await store.list({prefix:directory?'dir:':'board:'})
   if(directory&&batch.has('dir:syndication'))
-   batch.set('dir:syndication',await unpackSecondary(batch.get('dir:syndication')))
+   batch.set('dir:syndication',await secondaryView(batch.get('dir:syndication')))
   return Response.json({shard:id,updates:Object.fromEntries(batch)})
  }
  const now=Date.now()
@@ -217,7 +221,13 @@ export async function boardObject(req,store,env){
    if(next.unchanged){
     const name='dir:'+b.key
     const old=await store.get(name)
-    if(old)writes[name]={...old,checked:at}
+    // A validator belongs to a specific listing, not to whatever
+    // directory happens to be on disk. A missing or unpaired archive
+    // needs a full refresh. Never promote a seed to a current capture.
+    if(b.key==='syndication'&&(!old||old.failed||old.checked!==prior.checked||!Array.isArray(old.rows))){
+     delete next.etag
+     writes[name]={...(Array.isArray(old?.rows)?old:boardSeed[b.key]),failed:true,historyGap:true}
+    }else if(old)writes[name]={...old,checked:at}
     else delete next.etag
    }else if(next.failure){
     const name='dir:'+b.key

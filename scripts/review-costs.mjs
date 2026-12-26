@@ -1883,7 +1883,15 @@ function cutoffPrincipals(rows,later,opening,frozen,end,left,right){
    if(!Number.isSafeInteger(returnedCents)||!Number.isSafeInteger(area)||area<0||
       BigInt(start)+BigInt(placedCents)-BigInt(returnedCents)!==BigInt(finish))
     throw Error('principal movement')
-   return {openingCents:start,placedCents,returns,returnedCents,sameDayReturns,sameDayReturnedCents,
+   // A placement and a full same-day reversal have no overnight
+   // balance. Distinguish that from a debit already closed before
+   // the interval, even when both sides of the cutoff end at zero.
+   const carriedFromPlacementCents=placedCents-sameDayReturnedCents
+   if(carriedFromPlacementCents<0)throw Error('placement')
+   return {openingCents:start,placements:Number(placed),placedCents,returns,returnedCents,
+    sameDayReturns,sameDayReturnedCents,carriedFromPlacementCents,
+    clearedPlacements:Number(placed&&!carriedFromPlacementCents),
+    partialPlacements:Number(sameDayReturnedCents>0&&carriedFromPlacementCents>0),
     closingCents:finish,intervalCentDays:area}
   }
   parts.push({position:mid.position,
@@ -1891,7 +1899,8 @@ function cutoffPrincipals(rows,later,opening,frozen,end,left,right){
    afterCutoff:portion(right,mid.heldCents,last.heldCents,last.intervalCentDays-mid.intervalCentDays)})
  }
  for(const [name,period] of [['throughCutoff',left],['afterCutoff',right]]){
-  for(const field of ['openingCents','placedCents','returns','returnedCents','sameDayReturns',
+  for(const field of ['openingCents','placements','placedCents','returns','returnedCents','sameDayReturns',
+    'clearedPlacements','partialPlacements','carriedFromPlacementCents',
     'sameDayReturnedCents','closingCents','intervalCentDays'])
    if(parts.reduce((sum,p)=>sum+BigInt(p[name][field]),0n)!==BigInt(period[field]))throw Error('split total')
  }

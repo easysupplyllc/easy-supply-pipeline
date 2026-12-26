@@ -1140,6 +1140,24 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
    Object.assign(o.evidence.reuse,{path:'partner',partner:'Factory'})
   }
   assert.deepEqual(evaluate(partnerNeeds,partnered),all)
+  // A single proof cannot support contradictory parties. With its
+  // own quote the partner remains separate from the two direct lines.
+  const splitNeeds=reqs.with(1,partnerNeeds[1])
+  const splitValues=values.with(1,structuredClone(partnered[1]))
+  const otherProof=sha('independent partner proof')
+  writeFileSync(join(folders[1],'quotes',otherProof),'independent partner proof')
+  for(const order of [[0,1,2],[1,2,0],[2,0,1]]){
+   const split=structuredClone(splitValues)
+   assert.deepEqual(evaluate(splitNeeds,split,order),{...all,shared:[],held:[0,1,2],
+    checks:[0,1,2].map(index=>({index,status:'resolve quote conflict'}))})
+   split[1].option.evidence.quoteHash=split[1].option.evidence.reuse.quoteHash=otherProof
+   const partner=order.indexOf(1)
+   const direct=[0,1,2].filter(n=>n!==partner)
+   assert.deepEqual(evaluate(splitNeeds,split,order),{...all,shared:[direct],separate:[partner]})
+   split[0].option.scenario.line.domestic.packCents--
+   assert.deepEqual(evaluate(splitNeeds,split,order),{...all,shared:[],separate:[partner],held:direct,
+    checks:direct.map(index=>({index,status:'resolve quote conflict'}))})
+  }
   partnered[0].option.evidence.partnerAllowed=false
   assert.deepEqual(evaluate(partnerNeeds,partnered),{...all,shared:[[1,2]],held:[0],
    checks:[{index:0,status:'refresh line and grant'}]})
@@ -2288,6 +2306,44 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    {position:2,openPosition:2,throughCutoffCentDays:500,afterCutoffCentDays:19200,heldCentDays:19700}]})
   assert.equal(firstPin.lifetime.heldCentDays,42300)
   assert.equal(secondPin.heldAfterCutoffCentDays,41100)
+  // A debit settled before the reporting interval and a same-day
+  // reversal both close at zero. Only the latter moves gross cash.
+  {
+   const mixed=structuredClone(other)
+   const [reversed,closedEarly]=structuredClone(settled.rows.slice(-2))
+   reversed.debit.on=until
+   reversed.return=[175,200].map((cents,n)=>({...debit('INSTANT-'+n,until,cents),
+    principalId:reversed.debit.id,principalHash:reversed.debit.hash}))
+   closedEarly.return.on='2027-02-25'
+   mixed.rows.unshift(closedEarly)
+   mixed.rows.push(reversed)
+   const evaluate=(pinned,reverse=false)=>{
+    const base=withOutside(mixed),one=structuredClone(firstPair)
+    if(reverse)one.report.rows.reverse()
+    one.report.priorDigest=poolDigest(base)
+    const x={base,windows:[sign(one)]},digest=poolDigest(x)
+    const result=recoveryAgingLocal(folders,x,bank,'initial',pinned??digest,
+     ['2027-02-26','2027-03-09','2027-03-31'],one.report.at)
+    return {result,digest}
+   }
+   const {result,digest}=evaluate()
+   assert.equal(result.status,'historical principal aging')
+   assert.equal(result.release,false)
+   const middle=result.intervals[1]
+   const summarize=p=>[p.placements,p.placedCents,p.returns,p.sameDayReturnedCents,p.clearedPlacements,
+    p.partialPlacements,p.carriedFromPlacementCents,p.closingCents,p.intervalCentDays]
+   assert.deepEqual(middle.cutoffPrincipals.map(p=>summarize(p.throughCutoff)),[
+    [0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,500,1000],
+    [1,500,0,0,0,0,500,500,500],[1,375,2,375,1,0,0,0,0]])
+   assert.deepEqual(middle.cutoffPrincipals.map(p=>p.afterCutoff.closingCents),[0,420,400,0])
+   assert.deepEqual(summarize(middle.cutoffSplit.throughCutoff),[2,875,2,375,1,0,500,1000,1500])
+   reversed.return.reverse()
+   assert.equal(evaluate(digest,true).result.intervals,undefined)
+   assert.deepEqual(evaluate(undefined,true).result,result)
+   reversed.return[1].hash=closedEarly.return.hash
+   assert.equal(evaluate().result.intervals,undefined)
+   assert.doesNotMatch(JSON.stringify(result),/INSTANT|principalHash|FREEZE|BANK-/)
+  }
   // Keep the exact same bank movements and vary the reporting boundary.
   // Independently enumerate every overnight balance, including the first
   // and last days, prior to placement and during a zero-return window.

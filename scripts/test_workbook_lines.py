@@ -764,6 +764,12 @@ def mixed_schedule(change=None):
 
 class MixedScheduleTests(unittest.TestCase):
     def test_three_equal_products_same_dock_keep_separate_grants_and_reviewed_positions(self):
+        self.same_dock(False)
+
+    def test_mixed_packs_same_dock_require_independent_unit_price_and_current_grants(self):
+        self.same_dock(True)
+
+    def same_dock(self,mixed):
         fixture=CaseScheduleTests()
         self.addCleanup(fixture.doCleanups)
         address='Private receiving dock'
@@ -774,11 +780,16 @@ class MixedScheduleTests(unittest.TestCase):
                 ws['C'+str(n)]=200
                 ws['E'+str(n)]=24
                 ws['F'+str(n)]=address
+            if mixed:
+                ws['D2']='Each'
+                ws['E2']=1
+                ws['D4']='CASE'
         fixture.schedule=lambda:case_schedule(setup)
         fixture.setUp()
         case=fixture.case
         c=case.c
-        case.share_product()
+        if not mixed:
+            case.share_product()
         third=deepcopy(case.requests[0])
         case.requests.append(third)
         proof=third['capabilities']
@@ -786,7 +797,8 @@ class MixedScheduleTests(unittest.TestCase):
         q['line']=third['mapping']['line']='line3'
         for clause in q['clauses']:
             clause['line']='line3'
-        for record,binding in zip(case.records,proof['bindings'],strict=True):
+        for binding in proof['bindings']:
+            record=next(r for r in case.records if r['id']==binding['record'])
             grant=deepcopy(record['permissions'][0])
             grant['line']='line3'
             record['permissions'].append(grant)
@@ -798,7 +810,9 @@ class MixedScheduleTests(unittest.TestCase):
         for item,row in zip(case.requests,'324',strict=True):
             m=item['mapping']
             m['quantity']['value']=200
-            m['eachPerCase']['value']=24
+            m['eachPerCase']['value']=1 if mixed and row=='2' else 24
+            if mixed:
+                m['unit']['value']={'2':'Each','3':'CS','4':'CASE'}[row]
             for field in ('quantity','unit','eachPerCase','description'):
                 m[field]['cell']=m[field]['cell'][0]+row
             m['description']['sha256']=sha256(('Private item & size – '+m['line']).encode()).hexdigest()
@@ -821,8 +835,8 @@ class MixedScheduleTests(unittest.TestCase):
             facts=dict(event=q['event'],revision=q['revision'],recipient=recipient,path='partner',
                 bidder='Private bidder',partner='Private partner',sourceHash=items[0]['mapping']['sha256'],
                 response=deepcopy(q['response']),workbookHash=sha256(staged).hexdigest(),
-                lines=[dict(line=m['line'],sku='Product line1',manufacturer='Private maker',quantity=200,
-                    unit='CS',eachPerCase=24,descriptionHash=m['description']['sha256'],
+                lines=[dict(line=m['line'],sku='Product line2' if mixed and m['line']=='line2' else 'Product line1',manufacturer='Private maker',quantity=200,
+                    unit=m['unit']['value'],eachPerCase=m['eachPerCase']['value'],descriptionHash=m['description']['sha256'],
                     destinationHash=m['destination']['sha256']) for m in [r['mapping'] for r in items]])
             return (items,receipt,staged,manifest),sha256(manifest).hexdigest(),facts
         data,pin,facts=make(case.requests)
@@ -853,12 +867,13 @@ class MixedScheduleTests(unittest.TestCase):
         stale['lines'][1]['Private price']=234
         stale['lines'][1].pop('destinationHash')
         self.assertCountEqual(verify(expected=stale)['differences'],['selection','line 2 fields',
-            'line 2 line','line 2 descriptionHash','line 2 destinationHash'])
+            'line 2 line','line 2 descriptionHash','line 2 destinationHash']+
+            (['line 2 sku','line 2 unit','line 2 eachPerCase'] if mixed else []))
         for pins in [(pin,newpin),(newpin,pin)]:
             self.assertFalse(verify(key=iter(pins).__next__)['matched'])
         def revoke():
             changed=deepcopy(case.records)
-            changed[-1]['permissions'].pop()
+            next(r for r in changed if r['id']==proof['bindings'][-1]['record'])['permissions'].pop()
             case.path.write_text(json.dumps(changed))
         for late in [True,False]:
             if not late:revoke()
@@ -872,7 +887,7 @@ class MixedScheduleTests(unittest.TestCase):
         from price_review import compare_price_form
         form=b'Private price form, synthetic version 1'
         schedule=dict(event=q['event'],revision=q['revision'],recipient=recipient,currency='USD',
-            lines=[dict(line=r['line'],quantity=200,unit='CS',eachPerCase=24,
+            lines=[dict(line=r['line'],quantity=200,unit=r['unit'],eachPerCase=r['eachPerCase'],
                         unitCents=price,extendedCents=price*200)
                    for r,price in zip(facts['lines'],[131,141,151])],totalCents=84600)
         def approve(transcript):
@@ -890,6 +905,32 @@ class MixedScheduleTests(unittest.TestCase):
             self.assertIn('verify signature, authorization and delivery',out['blockers'])
             self.assertNotRegex(json.dumps(out),'Private|84600|line3|unitCents|'+recipient)
             return out['matched']
+        if mixed:
+            self.assertEqual([(r['unit'],r['eachPerCase']) for r in schedule['lines']],
+                             [('CS',24),('Each',1),('CASE',24)])
+            def approved_late():
+                approved_late.calls+=1
+                if approved_late.calls==2:
+                    revoke()
+                return approve(schedule)
+            approved_late.calls=0
+            try:
+                self.assertFalse(check_price(authority=approved_late))
+                self.assertEqual(approved_late.calls,2)
+            finally:
+                case.path.write_bytes(original)
+            # Even an independently re-pinned transcript cannot normalize
+            # the issuer's unit wording or silently bill the inner count.
+            for pos,unit,pack in [(0,'CASE',24),(1,'EA',1),(1,'Each',24),(2,'CS',24)]:
+                wrong_unit=deepcopy(schedule)
+                wrong_unit['lines'][pos].update(unit=unit,eachPerCase=pack)
+                self.assertFalse(check_price(wrong_unit))
+            reduced=deepcopy(schedule)
+            reduced['lines'].pop(1)
+            reduced['totalCents']-=28200
+            self.assertFalse(check_price(reduced))
+            self.assertTrue(check_price())
+            return
         self.assertTrue(check_price())
         for edit in [lambda s:s.update(totalCents=84601),lambda s:s.update(totalCents=84600.0),
                      lambda s:s.update(currency='EUR'),lambda s:s.update(revision='c'*64),

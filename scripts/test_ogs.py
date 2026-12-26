@@ -16,6 +16,85 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_byte_reservation_includes_sentinel_on_alias_and_final_confirmation(self,sleep):
+        from batch import BudgetReached,write,digest
+        import retrieve
+        edge=60_000_000-retrieve.READ_LIMIT
+        with tempfile.TemporaryDirectory() as d:
+            def oversized(url):
+                raise ValueError('oversize')
+            budget=Batch(Path(d),oversized)
+            budget.used=edge+1
+            with self.assertRaises(BudgetReached):
+                budget.get(page)
+            self.assertEqual(budget.requests,0)
+            budget.used=edge
+            with self.assertRaisesRegex(ValueError,'oversize'):
+                budget.get(page)
+            self.assertEqual((budget.used,budget.requests),(60_000_000,1))
+        ordinary=alias.removesuffix('-update')
+        original=target.replace('p1_update','original')
+        pdf=lambda url:b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+        full=[page,alias,target,ordinary,original,page]
+        before_last=len(html.encode())+len(pdf(target))+len(pdf(original))
+        for stage in ('landing','alias','final','exact','paced hold'):
+            with self.subTest(stage=stage),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                calls=[]
+                def get(url):
+                    calls.append(url)
+                    if url in (alias,ordinary):
+                        dest=target if url==alias else original
+                        raise HTTPError(url,301,'redirect',{'Location':dest},None)
+                    return html.encode() if url==page else pdf(url)
+                def pace(_):
+                    if stage=='paced hold' and calls==full[:-1]:
+                        write(root/'holds.json',{'ogs.ny.gov':20000})
+                def run(now,used):
+                    calls.clear()
+                    with patch('batch.time.time',return_value=now):
+                        batch=Batch(root,get)
+                        batch.used=used
+                        result,=batch.run(dict(jobs=[job],issues=[]))
+                        self.assertEqual(batch.requests,len(calls))
+                        self.assertEqual(batch.used,used+sum(len(html.encode()) if u==page else
+                            0 if u in (alias,ordinary) else len(pdf(u)) for u in calls))
+                        self.assertLessEqual(batch.used,60_000_000)
+                        return result
+                sleep.side_effect=pace
+                offset={'landing':0,'alias':len(html.encode()),'final':before_last}.get(stage)
+                first=run(100,edge+1-offset if offset is not None else edge-before_last)
+                folder=root/first['event']
+                manifest=folder/'manifest.json'
+                if stage=='exact':
+                    self.assertEqual(calls,full)
+                    self.assertEqual(first['listingHash'],first['recheckedHash'])
+                    self.assertTrue(manifest.is_file())
+                    continue
+                self.assertEqual(calls,full[:{'landing':0,'alias':1}.get(stage,5)])
+                self.assertEqual(first['status'],'incomplete')
+                self.assertNotIn('suggestedInventory',first)
+                self.assertFalse(manifest.exists())
+                saved=(folder/'attempt.json').read_bytes()
+                archive=folder/(digest(json.dumps(first,sort_keys=True).encode())+'.receipt.json')
+                self.assertEqual(json.loads(archive.read_bytes()),first)
+                if stage=='paced hold':
+                    self.assertNotIn('budgetStop',first)
+                else:
+                    self.assertTrue(first['budgetStop'])
+                    write(root/'holds.json',{'ogs.ny.gov':20000})
+                sleep.side_effect=None
+                self.assertEqual(run(19999,0)['error'],'hold')
+                self.assertEqual(calls,[])
+                self.assertEqual((folder/'attempt.json').read_bytes(),saved)
+                fresh=run(20001,0)
+                self.assertEqual(calls,full)
+                self.assertEqual(fresh['listingHash'],fresh['recheckedHash'])
+                self.assertNotIn('resumedFrom',fresh)
+                self.assertTrue(manifest.is_file())
+                self.assertEqual(json.loads(archive.read_bytes()),first)
+
+    @patch('batch.time.sleep')
     def test_budget_redirect_rechecks_archives_before_each_paced_request(self,sleep):
         from batch import digest,write
         def archive(r):

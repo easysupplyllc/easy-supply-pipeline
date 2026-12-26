@@ -98,6 +98,19 @@ export async function unpackSecondary(data){
   return {...base,failed:true,historyGap:true}
  }
 }
+// A conditional hit can cross midnight without rebuilding the register.
+// Apply retention only to the decoded view. A failed read or missing codec
+// must never destroy a packed archive that could still be recovered.
+export async function secondaryView(data){
+ const view=await unpackSecondary(data)
+ if(!Array.isArray(view?.rows)||!Number.isFinite(Date.parse(view.checked)))return view
+ const cut=new Date(Date.parse(view.checked)-30*86400000).toISOString().slice(0,10)
+ const copy={...view,rows:view.rows.filter(r=>!r[6]||r[6]>=cut)}
+ if(typeof copy.historyGap==='string'&&/^20\d\d-\d\d-\d\d$/.test(copy.historyGap)&&copy.historyGap<cut)
+  delete copy.historyGap
+ return copy
+}
+
 export async function registerSecondary(rows,prior,at){
  const previous=await unpackSecondary(prior)
  const list=collect(rows,previous,at)

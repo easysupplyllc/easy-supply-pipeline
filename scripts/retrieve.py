@@ -45,11 +45,14 @@ def read(url,transport=None):
  if u.hostname in ION and not re.fullmatch(r'(?:/PublicDetail\.aspx\?(?:bidID=\d+&SourceType=1|SourceType=1&bidID=\d+)|/extract\.aspx\?e=[\w~-]+)',u.path+'?'+u.query,re.I):
   raise ValueError('unsupported public path')
  return (transport or download)(url)
+MAX_FILE_BYTES=12_000_000
+# An extra byte distinguishes an oversized body from an exact fit.
+READ_LIMIT=MAX_FILE_BYTES+1
 def download(url):
  with urllib.request.build_opener(NoRedirect()).open(url,timeout=25) as r:
   if r.status!=200:raise ValueError('partial')
-  b=r.read(12_000_001)
-  if len(b)>12_000_000:raise ValueError('oversize')
+  b=r.read(READ_LIMIT)
+  if len(b)>MAX_FILE_BYTES:raise ValueError('oversize')
   return b
 def is_event_download(url):
  u=urllib.parse.urlsplit(url)

@@ -33,6 +33,12 @@ def current_scan(scan,number,pair,excerpt,renders,doc):
     """Cheap rejection only. Every surviving locator still needs full replay."""
     if not isinstance(scan,dict) or not isinstance(excerpt,str):
         return False
+    # Every supplied confirmation must survive. This only rejects
+    # revoked evidence. Full locator replay still detects missing flags.
+    def revoked(locator):
+        return any(k.endswith('Confirmed') and v is not True for k,v in locator.items())
+    if revoked(scan):
+        return False
     quotes=excerpt.split('\f')
     parts=scan.get('pages') if pair else [scan]
     if (not isinstance(parts,list) or len(parts)!=(2 if pair else 1) or
@@ -43,7 +49,7 @@ def current_scan(scan,number,pair,excerpt,renders,doc):
         return False
     for page,(part,quote) in enumerate(zip(parts,quotes),number):
         words=normalized(quote)
-        if (not isinstance(part,dict) or part.get('renderHash')!=renders[page] or
+        if (not isinstance(part,dict) or revoked(part) or part.get('renderHash')!=renders[page] or
                 not 16<=len(words)<=1000 or part.get('excerptHash')!=sha256(words.encode()).hexdigest() or
                 part.get('visualConfirmed') is not True or part.get('transcriptionConfirmed') is not True or
                 pair and (type(part.get('page')) is not int or part['page']!=page)):
@@ -112,6 +118,10 @@ def check(folder,request,now=None):
     if not isinstance(clauses,list) or len(clauses)>500:
         issues.append('verify clause inventory')
         return result
+    def current_review(c):
+        return (c.get('revision')==current['revision'] and c.get('line')==request['line'] and
+                c.get('path')==route and c.get('entities')==entities and c.get('reviewed') is True)
+
     counts=Counter(c.get('id') for c in clauses)
     controls={r['id']:r['sha256'] for r in current['rows'] if r['controlling']}
     pages={}
@@ -177,7 +187,7 @@ def check(folder,request,now=None):
                         continue
                     n=c.get('page')
                     pair='nextPage' in c
-                    if current_scan(c['scan'],n,pair,c.get('excerpt'),renders,doc):
+                    if current_review(c) and current_scan(c['scan'],n,pair,c.get('excerpt'),renders,doc):
                         needed.add(n)
                         if pair:
                             needed.add(n+1)
@@ -225,12 +235,12 @@ def check(folder,request,now=None):
         if not text(ident) or counts[ident]!=1 or scope not in scopes:
             reason='ambiguous clause'
         elif (source not in controls or c.get('sha256')!=controls[source] or
-              not text(excerpt) or not 16<=len(normalized(excerpt))<=1000 or
-              normalized(excerpt) not in reading):
+              not text(excerpt) or not 16<=len(normalized(excerpt))<=1000):
             reason='verify source citation'
-        elif (c.get('revision')!=current['revision'] or c.get('line')!=request['line'] or
-              c.get('path')!=route or c.get('entities')!=entities or c.get('reviewed') is not True):
+        elif not current_review(c):
             reason='renew clause review'
+        elif normalized(excerpt) not in reading:
+            reason='verify source citation'
         elif (scope in parties and (c.get('subject')!=entities[scope] or
               (entities[scope] is None and c.get('status')!='not applicable'))):
             reason='verify required party'

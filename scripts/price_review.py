@@ -10,6 +10,7 @@ from datetime import datetime,timezone
 from hashlib import sha256
 import json
 from capabilities import instant
+from draft_cells import EACH_UNITS,CASE_UNITS
 from private_handoff import compare_approved,digest,require,unique
 
 
@@ -60,7 +61,7 @@ def compare_price_form(folder,store,request,receipt,staged,manifest,form,transcr
             for key in ('line','quantity','unit','eachPerCase'):
                 require(digest(row[key])==digest(line[key]))
             require(positive(row['quantity']) and positive(row['eachPerCase']) and
-                    row['unit'] in ('CS','Case','EA') and (row['unit']!='EA' or row['eachPerCase']==1))
+                    (row['unit'] in CASE_UNITS or (row['unit'] in EACH_UNITS and row['eachPerCase']==1)))
             require(positive(row['unitCents']) and positive(row['extendedCents']) and
                     row['quantity']*row['unitCents']==row['extendedCents'])
             total+=row['extendedCents']

@@ -1410,8 +1410,30 @@ class Clauses(unittest.TestCase):
                                          ['review' if mode else 'supported'])
                         self.assertNotIn(quote,json.dumps(out))
                     if not mode:
-                        row['scan']['printedCounterConfirmed']=False
-                        self.assertTrue(case.run_check()['blockers'])
+                        for flag in ('printedCounterConfirmed','allPanelsConfirmed','reviewed'):
+                            q=deepcopy(case.request)
+                            appendix=next(c for c in q['clauses'] if c['source']=='appendix')
+                            if flag=='reviewed':
+                                appendix[flag]=False
+                            else:
+                                appendix['scan'][flag]=False
+                            ocr.reset_mock()
+                            out=case.run_check(q)
+                            self.assertTrue(out['blockers'])
+                            self.assertEqual(ocr.call_count,3)
+                            self.assertTrue(all(r['status']!='review' for r in out['rows'] if r['source']=='form'))
+                            self.assertEqual([r['status'] for r in out['rows'] if r['source']=='appendix'],['review'])
+                        # Revoke both edges. The shared single and independent
+                        # stack must each use their own original, once.
+                        q=deepcopy(case.request)
+                        for c in q['clauses']:
+                            if 'nextPage' in c:
+                                c['reviewed']=False
+                        ocr.reset_mock()
+                        out=case.run_check(q)
+                        self.assertEqual(ocr.call_count,2)
+                        self.assertEqual(sum(r['blocker']=='renew clause review' for r in out['rows']),2)
+                        self.assertEqual([r['status'] for r in out['rows'] if r['source']=='appendix'],['supported'])
             return
         attach(self,data)
         with patch.object(se,'read_page',wraps=se.read_page) as ocr:
@@ -1420,9 +1442,15 @@ class Clauses(unittest.TestCase):
         if not separate:
             # A stale edge must not schedule either page by itself.
             # Keep OCR for a shared page only under an independent proof.
-            for reason in ('render','excerpt','order','page','dimensions','proof','original'):
+            for reason in ('render','excerpt','order','page','dimensions','proof','original','revoked','party','header'):
                 q=deepcopy(self.request)
                 left,right,single=q['clauses'][:3]
+                if reason=='revoked':
+                    left['reviewed']=1
+                if reason=='party':
+                    left['entities']=dict(left['entities'],manufacturer='replaced')
+                if reason=='header':
+                    left['scan']['pages'][1]['headerConfirmed']=False
                 if reason=='render':
                     left['scan']['pages'][1]['renderHash']='0'*64
                 if reason=='excerpt':

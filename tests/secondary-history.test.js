@@ -237,3 +237,63 @@ test('changing entropy and codec outages preserve the live prefix and age only t
  assert.equal(aged.historyGap,undefined)
  assert.deepEqual(aged,register(rows,null,day(39)))
 })
+
+test('conditional reads age removals but never renew a different or failed directory',async t=>{
+ const b=slots.find(b=>b.key==='syndication')
+ const board='board:'+b.key,dir='dir:'+b.key
+ const saved=await registerSecondary(current,{...old,omitted:9},next)
+ const previous='2027-01-25T22:47:00.000Z'
+ const body=JSON.stringify({items:current.map(i=>({tags:['open_bid','NY'],url:i.href,title:i.label,
+  date_published:i.posted,summary:i.buyer+' · Due Feb 12, 2027'}))})
+ const headers=[]
+ let now,reply
+ const db=new Map()
+ t.mock.method(Date,'now',()=>now)
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  assert.equal(url,b.url)
+  headers.push(opts.headers)
+  return reply
+ })
+ const store={
+  get:k=>Array.isArray(k)?new Map(k.map(key=>[key,key.startsWith('board:')&&key!==board?
+   {attempted:new Date(now).toISOString()}:db.get(key)])):db.get(k),
+  put:entries=>{for(const [key,v] of Object.entries(entries))db.set(key,structuredClone(v))}
+ }
+ async function run(step,status=304,etag='"old"'){
+  now=Date.parse(previous)+step*3600000
+  reply=new Response(status===200?body:null,{status,headers:{etag}})
+  const count=headers.length
+  await boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),store)
+  assert.equal(headers.length,count+1)
+  return decode(db.get(dir))
+ }
+ for(const packed of [true,false]){
+  const baseline=packed?saved:{...register(current,null,next),historyGap:stamp}
+  for(const mode of ['normal','missing','failed','mismatch','validator','outage']){
+   db.clear()
+   db.set(board,{checked:previous,attempted:previous,downloaded:previous,read:40,items:[],etag:'"old"'})
+   if(mode!=='missing')db.set(dir,{...baseline,checked:mode==='mismatch'?next:previous,failed:mode==='failed'})
+   const before=await run(1,mode==='outage'?503:304,mode==='validator'?'"other"':'W/"old"')
+   assert.deepEqual(headers.at(-1),{'If-None-Match':'"old"'})
+   if(mode==='normal'){
+    assert.equal(before.historyGap,stamp)
+    assert.equal(before.rows.length,packed?790:40)
+    const after=await run(2)
+    assert.equal(after.historyGap,undefined)
+    assert.deepEqual(after.rows,baseline.rows)
+    assert.deepEqual(db.get(dir).removedGzip,baseline.removedGzip)
+    continue
+   }
+   assert.equal(before.failed,true)
+   assert.notEqual(before.checked,new Date(now).toISOString())
+   assert.equal(db.get(board).etag,undefined)
+   if(mode!=='missing')assert.deepEqual(db.get(dir).removedGzip,baseline.removedGzip)
+   const recovered=await run(5,200,'"fresh"')
+   assert.deepEqual(headers.at(-1),{})
+   assert.equal(recovered.failed,undefined)
+   assert.equal(recovered.rows.filter(r=>!r[6]).length,40)
+   if(['failed','mismatch','missing'].includes(mode))assert.equal(recovered.historyGap,'2027-01-26')
+   assert.equal(db.get(board).etag,'"fresh"')
+  }
+ }
+})

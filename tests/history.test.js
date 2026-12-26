@@ -340,6 +340,46 @@ test('fixed shares close on the calendar day before a full leap-day replacement,
   assert.equal(out.award.guaranteedEach,null)
   assert.equal(out.release,false)
  }
+ // A second full replacement takes effect the day after leap day.
+ // The one-day middle schedule cannot license the following price,
+ // even if the selected party appears in all three instruments.
+ {
+  docs.push(Buffer.from('second substitute'))
+  const final=entry(2,'2028-03-01','2028-03-05','2028-03-06')
+  final.replaces=hash(docs[1])
+  versions.push(final)
+  const chain=r=>replacementHistory(body(),r,proof,docs,pins(r),'transition')
+  const denied={reviewRequired:true,release:false,status:'verify award replacements'}
+  let previous
+  for(const [i,day,end] of [[0,'2028-02-28','2028-02-28'],[1,'2028-02-29','2028-02-29'],[2,'2028-03-01','2028-03-05']]){
+   const current=select(day,i,0)
+   const trace=chain(current)
+   assert.equal(trace.activeDocument,i+1)
+   assert.equal(trace.window.through,end)
+   assert.equal(trace.award.guaranteedEach,null)
+   assert.equal(trace.release,false)
+   assert.doesNotMatch(JSON.stringify(trace),/party|cents|revenue|table [0-9]/)
+   if(i<2){
+    assert.equal(trace.window.transition.effective,versions[i+1].effective)
+    assert.equal(trace.window.transition.incumbent,'changed share')
+   }else assert.equal(trace.window.transition,undefined)
+   if(previous){
+    assert.deepEqual(run(current,pins(previous)),denied)
+    assert.deepEqual(chain(select(day,i-1,0)),denied)
+    assert.deepEqual(chain({...current,reference:previous.reference}),denied)
+   }
+   for(const edit of [
+    r=>delete r.award.cents,r=>delete r.reference.cents,r=>r.replacements[2].replaces=hash(docs[0]),
+    r=>r.replacements[1].schedule.rows[0].shareBps++,r=>r.replacements[2].schedule.rows[1].incumbent='party 0']){
+    const damaged=structuredClone(current)
+    edit(damaged)
+    assert.deepEqual(chain(damaged),denied)
+   }
+   previous=current
+  }
+  versions.pop()
+  docs.pop()
+ }
  const leap=select('2028-02-29',1,0)
  leap.reference.through='2028-03-01'
  assert.deepEqual(replacementHistory(body(),leap,proof,docs,pins(leap),true).window,

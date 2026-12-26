@@ -342,7 +342,7 @@ class Batch:
             self.retry[host]=max(until,self.retry.get(host,0))
 
     def exhausted(self):
-        return self.requests>=36 or self.used+12_000_000>60_000_000
+        return self.requests>=36 or self.used+retrieve.READ_LIMIT>60_000_000
 
     def get(self,url,*,before_dispatch=None):
         host=urlsplit(url).hostname
@@ -363,7 +363,7 @@ class Batch:
         try:
             data=self.fetch(url)
             self.used+=len(data)
-            if len(data)>12_000_000:
+            if len(data)>retrieve.MAX_FILE_BYTES:
                 raise ValueError('large')
             if re.search(br'<title[^>]*>\s*(?:Just a moment|Access Denied|Verify you are human|Attention Required)',data[:4096],re.I):
                 self.pause(host,86400)
@@ -371,7 +371,7 @@ class Batch:
             return data
         except ValueError as e:
             if str(e)=='oversize':
-                self.used+=12_000_001
+                self.used+=retrieve.READ_LIMIT
             raise
         except HTTPError as e:
             alias=host=='ogs.ny.gov' and e.code==301 and urlsplit(url).path.startswith('/bid-')
