@@ -10,7 +10,7 @@ import platformSeed from './platform-seed.json' with {type:'json'}
 import baseline from './dir-seed.json' with {type:'json'}
 import additions from './expansion-seed.json' with {type:'json'}
 import expansion from './expansion.json' with {type:'json'}
-import {register} from './register.js'
+import {register,registerSecondary,unpackSecondary} from './register.js'
 import {eastern} from './markets.js'
 import inventory from './boards-start.json' with {type:'json'}
 import {parseBoard} from './boards.js'
@@ -164,6 +164,8 @@ export async function boardObject(req,store,env){
  const directory=new URL(req.url).search==='?directory'
  if(req.method!=='POST'){
   const batch=await store.list({prefix:directory?'dir:':'board:'})
+  if(directory&&batch.has('dir:syndication'))
+   batch.set('dir:syndication',await unpackSecondary(batch.get('dir:syndication')))
   return Response.json({shard:id,updates:Object.fromEntries(batch)})
  }
  const now=Date.now()
@@ -225,7 +227,8 @@ export async function boardObject(req,store,env){
     if(old)writes[name]={...old,failed:true}
    }else if(rows){
     const name='dir:'+b.key
-    writes[name]=register(rows,await store.get(name)||boardSeed[b.key],at)
+    const previous=await store.get(name)||boardSeed[b.key]
+    writes[name]=b.key==='syndication'?await registerSecondary(rows,previous,at):register(rows,previous,at)
    }
    try{
     if(gate&&writes[host])await gate(writes[host])

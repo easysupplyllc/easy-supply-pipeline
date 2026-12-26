@@ -3,7 +3,7 @@ import {marylandSubject} from '../public/notice-key.js'
 const key=([id,label,buyer,,href,,,,,state])=>JSON.stringify([id,buyer,href,marylandSubject({id,label,buyer,href,state})])
 const plain=v=>String(v||'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim().slice(0,170)
 const safe=v=>/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(v)?'':plain(v)
-export function register(rows,prior,at){
+function collect(rows,prior,at){
  const today=at.slice(0,10),cut=new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
  const map=new Map()
  for(const row of rows){
@@ -23,14 +23,88 @@ export function register(rows,prior,at){
   old[6]||=today
   map.set(key(old),old)
  }
- const list=[...map.values()].sort((a,b)=>Number(!!a[6]||!!a[3]&&a[3]<today)-Number(!!b[6]||!!b[3]&&b[3]<today))
- const encoder=new TextEncoder()
+ return [...map.values()].sort((a,b)=>Number(!!a[6]||!!a[3]&&a[3]<today)-Number(!!b[6]||!!b[3]&&b[3]<today))
+}
+
+export function register(rows,prior,at){
+ return bounded(collect(rows,prior,at),at,115000)
+}
+function bounded(list,at,limit){
  let size=0
  const kept=list.filter(r=>{
   const bytes=encoder.encode(JSON.stringify(r)).length+1
-  if(size+bytes>115000)return false
+  if(size+bytes>limit)return false
   size+=bytes
   return true
  })
  return {checked:at,rows:kept,omitted:list.length-kept.length}
+}
+
+// The hourly secondary feed turns over rapidly. Keep every still-listed
+// row in the ordinary format, then pack only removed history in the same
+// storage key. A reader that predates this encoding still sees the current
+// rows and a conservative omission count. No new requests or storage keys.
+const encoder=new TextEncoder()
+const ceiling=300000
+const encoded=x=>encoder.encode(JSON.stringify(x))
+const archived=r=>Array.isArray(r)&&r.length===10&&r.every((v,i)=>i===5?v===1||v===0:typeof v==='string')&&
+ /^BA-[a-f0-9]{12}$/.test(r[0])&&/^https:\/\/bidauthor\.com\/bid\/[a-zA-Z0-9_-]+$/.test(r[4])&&
+ r[4].endsWith('-'+r[0].slice(3))&&/^20\d\d-\d\d-\d\d$/.test(r[6])
+async function transform(bytes,stream,limit){
+ const reader=new Response(bytes).body.pipeThrough(stream).getReader()
+ const chunks=[]
+ let length=0
+ for(;;){
+  const {done,value}=await reader.read()
+  if(done)break
+  length+=value.length
+  if(length>limit){await reader.cancel();throw Error('archive size')}
+  chunks.push(value)
+ }
+ const out=new Uint8Array(length)
+ let offset=0
+ for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.length}
+ return out
+}
+export async function unpackSecondary(data){
+ if(!data||!Object.hasOwn(data,'removedGzip'))return data
+ const {removedGzip,removedCount,...base}=data
+ try{
+  if(!(removedGzip instanceof Uint8Array)||removedGzip.length>115000||
+     !Number.isSafeInteger(removedCount)||removedCount<1||removedCount>3000||
+     !Number.isSafeInteger(base.omitted)||base.omitted<removedCount)throw Error()
+  const bytes=await transform(removedGzip,new DecompressionStream('gzip'),ceiling)
+  const old=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
+  if(!Array.isArray(old)||old.length!==removedCount||!old.every(archived))throw Error()
+  return {...base,rows:base.rows.concat(old),omitted:base.omitted-removedCount}
+ }catch{
+  // Never label a damaged archive as a complete directory capture.
+  return {...base,failed:true,historyGap:true}
+ }
+}
+export async function registerSecondary(rows,prior,at){
+ const previous=await unpackSecondary(prior)
+ const list=collect(rows,previous,at)
+ // Disclose a prior gap throughout the retention period, even if every
+ // row still present fits after compression. Never reconstruct lost IDs.
+ const gap=previous?.historyGap===true?at.slice(0,10):previous?.omitted?
+  previous.checked.slice(0,10):previous?.historyGap
+ const cut=new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
+ const flag=gap&&gap>=cut?{historyGap:gap}:{}
+ const fallback={...bounded(list,at,115000),...flag}
+ if(!fallback.omitted)return fallback
+ const current=list.filter(r=>!r[6]),old=list.filter(r=>r[6])
+ const budget=114000-encoded(current).length
+ if(budget<1000||!old.length)return fallback
+ // Bound both compressed storage and expanded output. Prefer recent
+ // removals when the history cannot fit. A partial archive stays partial.
+ old.sort((a,b)=>b[6].localeCompare(a[6]))
+ const archive=bounded(old,at,ceiling-2).rows.slice(0,3000)
+ if(!archive.length||!archive.every(archived))return fallback
+ try{
+  const removedGzip=await transform(encoded(archive),new CompressionStream('gzip'),budget)
+  if(current.length+archive.length>fallback.rows.length)
+   return {checked:at,rows:current,omitted:old.length,removedGzip,removedCount:archive.length,...flag}
+ }catch{} // Storage pressure or unavailable codec: use the bounded register.
+ return fallback
 }

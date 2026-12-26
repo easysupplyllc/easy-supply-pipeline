@@ -12,9 +12,14 @@ function block(b,order,value,offline,now){
  const data=Array.isArray(value?.rows)&&Number.isFinite(Date.parse(value.checked))?value:null
  const d=data||seed[key]
  if(!d)return
+ // The pre-upgrade 01:47 UTC BidAuthor snapshot omitted 33 rows.
+ // A subsequent identical sample reset the old counter to zero. Keep
+ // the gap visible until those removals age out of the 30-day register.
+ const observedLoss=key==='syndication'&&d.checked>='2026-12-26T01:47:58.177Z'&&d.checked<'2027-01-26'
+ const historyGap=d.historyGap||(observedLoss?'2026-12-26':null)
  return {key,order,platform:platforms[b.format],name:b.name,state:b.state||states[key],checked:d.checked,initial:!data,
   stale:!!offline||!data||!!d.failed||now-Date.parse(d.checked)>(states[key]?3:(b.every||8)+3)*3600000,
-  omitted:d.omitted,rows:d.rows}
+  omitted:d.omitted,...(historyGap?{historyGap}:{}),rows:d.rows}
 }
 async function* pages(env,now){
  // Two reads per window. Release both objects before requesting the next pair.

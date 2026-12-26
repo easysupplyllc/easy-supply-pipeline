@@ -35,7 +35,7 @@ test('identity changes in retained history block both versions even across diffe
   assert.deepEqual(result.offices,[])
  }
  for(const change of [{checked:'2026-12-21T10:29:59.000Z'},{platform:'Other'},{stale:true},{initial:true},
-  {omitted:1},{checked:'2026-12-21T13:30:00.001Z'}]){
+  {omitted:1},{historyGap:'2026-12-20'},{checked:'2026-12-21T13:30:00.001Z'}]){
   const r=run({...secondary,...change})
   assert.deepEqual(r.excluded,['syndication'])
   assert.deepEqual(r.offices,[])

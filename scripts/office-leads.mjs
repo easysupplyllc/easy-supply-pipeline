@@ -31,7 +31,7 @@ export function officeLeads(directory,at,known=countyFeeds){
   if(blocks.length!==1)throw Error('Duplicate source')
   const [b]=blocks
   if(!stamp(b.checked)||b.checked>at||Date.parse(at)-Date.parse(b.checked)>(ny?11:3)*3600000||
-     b.stale!==false||b.initial!==false||b.omitted!==0||b.state!==(ny?'NY':'US')||
+     b.stale!==false||b.initial!==false||b.omitted!==0||Object.hasOwn(b,'historyGap')||b.state!==(ny?'NY':'US')||
      (!ny&&b.platform!=='BidAuthor')||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>3000){
    excluded.push(key)
    continue
