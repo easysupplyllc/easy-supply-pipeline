@@ -181,11 +181,23 @@ def preflight_continuation(doc,number):
     # Native margins and inert FreeText annotations have different
     # evidence paths. Never let an OCR match bridge those layouts.
     printed=[printed_pagination(page) for page in pair]
-    if any(printed):
-        if not all(printed) or printed[0]['rect']!=printed[1]['rect']:
-            raise ValueError('review printed sequence')
-        if image_regions(pair[0])!=image_regions(pair[1]):
-            raise ValueError('review scan alignment')
+    if any(printed) and (not all(printed) or printed[0]['rect']!=printed[1]['rect']):
+        raise ValueError('review printed sequence')
+    layouts=[image_regions(page) for page in pair]
+    if any(printed) and layouts[0]!=layouts[1]:
+        raise ValueError('review scan alignment')
+    # A clipping path can suppress a final exception without changing
+    # the image bounds, OCR or page render. Check both source rasters
+    # now, retaining no pixmaps or OCR authority between calls.
+    for page,(regions,mixed),counter in zip(pair,layouts,printed):
+        region,=regions
+        zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
+        pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
+        if not counter and mixed and region.width==page.rect.width and region.height>=.8*page.rect.height:
+            verify_margin_raster(page,pix,zoom,region)
+        else:
+            verify_panels(page,pix,zoom,regions)
+        del pix
 
 
 def read_page(page):
@@ -237,8 +249,9 @@ def read_page(page):
         for region in regions[1:]:
             extent.include_rect(region)
         body=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),clip=extent,colorspace=fitz.csRGB,alpha=False)
-        return digest,list(lines.values()),dict(panels=bounds,mixed=True,pagination=pagination,
-                                                bodyHash=sha256(body.samples_mv).hexdigest())
+        rows=list(lines.values())
+        meta=dict(panels=bounds,mixed=True,pagination=pagination,bodyHash=sha256(body.samples_mv).hexdigest())
+        return digest,rows,dict(meta,panelProof=ink_binding([rows,meta],digest))
     if len(bounds)>1:
         return digest,list(lines.values()),dict(panels=bounds,mixed=mixed)
     if mixed:
@@ -268,17 +281,12 @@ def read_page(page):
     return digest,rows
 
 
-def margin_columns(page,pix,zoom,region,rows,digest):
-    """One complete native line above and/or below one unscaled RGB raster.
-    Require all the source pixels, including any OCR-omitted third block.
-    A placement bbox alone does not rule out clipping in a PDF stream.
-    """
+def verify_margin_raster(page,pix,zoom,region):
     def require(ok):
         if not ok:
             raise ValueError('review printed margin and scan extent')
     require(page.rect==page.mediabox and region.width==page.rect.width and
             region.height>=.8*page.rect.height and region!=page.rect)
-    header,footer=region.y0>0,region.y1<page.rect.height
     box=region*fitz.Matrix(zoom,zoom)
     require(box==fitz.Rect(box.irect) and box.x0==0 and box.x1==pix.width)
     image,=page.get_images()
@@ -287,6 +295,19 @@ def margin_columns(page,pix,zoom,region,rows,digest):
     source=fitz.Pixmap(page.parent,ref)
     require(source.n==3 and not source.alpha and source.stride==pix.stride and
             source.samples_mv==pix.samples_mv[int(box.y0)*pix.stride:int(box.y1)*pix.stride])
+    return box
+
+
+def margin_columns(page,pix,zoom,region,rows,digest):
+    """One complete native line above and/or below one unscaled RGB raster.
+    Require all the source pixels, including any OCR-omitted third block.
+    A placement bbox alone does not rule out clipping in a PDF stream.
+    """
+    def require(ok):
+        if not ok:
+            raise ValueError('review printed margin and scan extent')
+    box=verify_margin_raster(page,pix,zoom,region)
+    header,footer=region.y0>0,region.y1<page.rect.height
     traces=page.get_texttrace()
     # Each open edge needs its own native line. Column pairs are
     # independently checked for at least two lines per column below.
@@ -498,8 +519,20 @@ def column_context(lines,words,regions,ink=False,offset=0,verified_margin=False)
                 independentProseConfirmed=False,**extra)
 
 
+def verify_printed_binding(digest,lines,bounds):
+    # Bind the in-memory panel edges and body digest to this OCR pass.
+    # The locator stays unchanged. Confirmation replays the original.
+    meta=dict(bounds)
+    proof=meta.pop('panelProof',None)
+    if (set(meta)!={'panels','mixed','pagination','bodyHash'} or
+            proof!=ink_binding([lines,meta],digest)):
+        raise ValueError('review printed panel binding')
+
+
 def locate(result,excerpt):
     digest,lines,*regions=result
+    if regions and isinstance(regions[0],dict) and ('pagination' in regions[0] or 'panelProof' in regions[0]):
+        verify_printed_binding(digest,lines,regions[0])
     value=' '.join(excerpt.split())
     if not 16<=len(value)<=1000:
         raise ValueError('review transcription')
@@ -591,6 +624,7 @@ def numbered_body(result,size,number):
         raise ValueError('review printed counter')
     if len(bounds['panels'])!=1:
         raise ValueError('review continuation panels')
+    verify_printed_binding(result[0],lines,bounds)
     panel,=bounds['panels']
     counter=bounds['pagination']
     w,h,width,height=size

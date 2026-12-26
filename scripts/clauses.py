@@ -136,9 +136,15 @@ def check(folder,request,now=None):
                     raise ValueError()
                 cited={c.get('page') for c in clauses if c.get('source')==source}
                 cited.update(n for key,n in wanted_scans if key==source)
+                checked_pairs=set()
                 for c in clauses:
                     if c.get('source')==source and 'scan' in c and 'nextPage' in c:
-                        scan_evidence.preflight_continuation(doc,c.get('page'))
+                        n=c.get('page')
+                        if type(n) is not int or type(c['nextPage']) is not int or c['nextPage']!=n+1:
+                            raise ValueError('review page sequence')
+                        if n not in checked_pairs:
+                            scan_evidence.preflight_continuation(doc,n)
+                            checked_pairs.add(n)
                 for n in cited:
                     if type(n) is int and 1<=n<=len(doc):
                         page=doc[n-1]

@@ -1785,6 +1785,21 @@
    "shard": 4,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county48061",
+   "name": "Cameron County, TX",
+   "state": "TX",
+   "url": "https://www.cameroncountytx.gov/purchasing-bids-rfpq-addms-tabs/",
+   "format": "cameronTx",
+   "limited": true,
+   "checked": "2026-12-26T16:29:42.973Z",
+   "fips": "48061",
+   "sourceHash": "4ac85847ae520ff12d4e6fb65ed05c995d840f347bfb6133a768afeda9788e99",
+   "slot": 0,
+   "shard": 6,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -5730,6 +5745,34 @@
      "",
      "",
      "2:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county48061": {
+   "checked": "2026-12-26T16:29:42.973Z",
+   "rows": [
+    [
+     "BID 270104",
+     "OLMITO NATURE PARK PHASE III FOR CONSTRUCTION OF CAMPGROUND RV SITE COMPLEX",
+     "Cameron County, TX",
+     "2027-01-20",
+     "https://www.cameroncountytx.gov/purchasing-bids-rfpq-addms-tabs/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 1464",
+     "INSURANCE – PROPERTY & CASUALTY – EQUIPMENT BREAKDOWN, TERRORISM INSURANCE (TWO STEP RFP)",
+     "Cameron County, TX",
+     "2027-01-20",
+     "https://www.cameroncountytx.gov/purchasing-bids-rfpq-addms-tabs/",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

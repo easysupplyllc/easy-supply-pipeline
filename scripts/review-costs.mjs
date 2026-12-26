@@ -1706,6 +1706,62 @@ export function recoveryMovementsLocal(folders,input,folder,previous,current,day
  }catch{return hold}
 }
 
+// Cross-check every requested interval independently of the running
+// balance sweep. Weight each gross movement by its remaining closes.
+// Return counts are installments, including same-day returns even when
+// an entire placement nets to zero. Never count a refund as income.
+function agingMovements(closes,first,holds,later){
+ const day=t=>Date.parse(t)/86400000
+ const intervals=closes.map(({day:through},i)=>({
+  from:i?new Date(Date.parse(closes[i-1].day)+86400000).toISOString().slice(0,10):first,
+  through,openingCents:i?closes[i-1].heldCents:0,placements:0,placedCents:0,returns:0,
+  returnedCents:0,sameDayReturns:0,sameDayReturnedCents:0
+ }))
+ let index=0
+ for(const row of holds){
+  if(row.kind!=='hold'||!row.debit)continue
+  const debit=row.debit
+  const changes=intervals.map(()=>({net:0n,weighted:0n}))
+  function post({on,cents},placed){
+   const n=intervals.findIndex(x=>on<=x.through)
+   if(n<0)return // the last requested close can precede the final statement
+   const period=intervals[n]
+   if(on<period.from)throw Error('outside interval')
+   if(placed){
+    period.placements++
+    period.placedCents+=cents
+   }else{
+    period.returns++
+    period.returnedCents+=cents
+    if(on===debit.on){
+     period.sameDayReturns++
+     period.sameDayReturnedCents+=cents
+    }
+   }
+   const amount=placed?BigInt(cents):-BigInt(cents)
+   changes[n].net+=amount
+   changes[n].weighted+=amount*BigInt(day(period.through)-day(on)+1)
+  }
+  post(debit,true)
+  for(const p of [row.return].flat())if(p)post(p,false)
+  for(const p of later.get(debit.id)||[])post(p,false)
+  let opening=0n
+  for(const [n,{from,through}] of intervals.entries()){
+   const close=closes[n].principals[index]
+   const area=opening*BigInt(day(through)-day(from)+1)+changes[n].weighted
+   opening+=changes[n].net
+   if(area!==BigInt(close.intervalCentDays)||opening!==BigInt(close.heldCents))throw Error('interval mismatch')
+  }
+  index++
+ }
+ for(const [n,r] of intervals.entries()){
+  if(![r.placedCents,r.returnedCents,r.sameDayReturnedCents].every(Number.isSafeInteger)||
+     BigInt(r.openingCents)+BigInt(r.placedCents)-BigInt(r.returnedCents)!==BigInt(closes[n].heldCents))
+   throw Error('gross amount')
+ }
+ return intervals
+}
+
 // --outside-aging PREVIOUS CURRENT_DIGEST DAY[,DAY...] CASH_FOLDER EVENT_FOLDER ...
 // One proof replay for a series of closing dates. Age counts inclusive
 // overnight balances since placement, not days since the last refund.
@@ -1770,7 +1826,8 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
    if(i!==refunds.length)return hold
   }
   if(count!==result.lifetime.principals.length||poolDigest(input)!==current)return hold
-  return {...hold,status:'historical principal aging',through:result.through,closes}
+  const intervals=agingMovements(closes,input.base.original.pool.at.slice(0,10),input.base.outside.report.rows,later)
+  return {...hold,status:'historical principal aging',through:result.through,closes,intervals}
  }catch{return hold}
 }
 

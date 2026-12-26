@@ -1216,6 +1216,57 @@ class Clauses(unittest.TestCase):
                     self.assertIn('bidder',case.run_check()['missing'])
                     ocr.assert_not_called()
 
+    def test_second_page_clipped_final_term_blocks_both_pages_before_ocr(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        import subprocess
+        import sys
+        excerpt='Synthetic clause for bidder\funless waived in writing'
+        scale=fitz.Matrix(3,3)
+        def make(style,clip):
+            with fitz.open() as doc:
+                for i,part in enumerate(excerpt.split('\f')):
+                    top,bottom=(0,300) if style=='plain' else (15,265) if style=='printed' else (0,260)
+                    page=doc.new_page(width=480,height=300)
+                    with fitz.open() as src:
+                        raster=src.new_page(width=480,height=bottom-top)
+                        raster.insert_text((32,44 if i else 225),part,fontsize=16)
+                        if clip and i:
+                            raster.insert_text((32,bottom-top-8),'Except for sealed cartons.',fontsize=14)
+                        page.insert_image(fitz.Rect(0,top,480,bottom),stream=raster.get_pixmap(matrix=scale).tobytes('png'))
+                    if clip and i:
+                        ref=page.get_contents()[0]
+                        rect=('0 %d 480 300 re W n '%(300-bottom+36)).encode()
+                        doc.update_stream(ref,b'q '+rect+doc.xref_stream(ref)+b' Q')
+                    if style=='printed':
+                        page.add_freetext_annot(fitz.Rect(180,272,300,294),f'Page {i+1} of 2',fontsize=11)
+                    if style=='native':
+                        page.insert_text((180,288),f'Page {i+1} of 2',fontsize=11)
+                return doc.tobytes()
+        for style in ('plain','printed','native'):
+            with self.subTest(style=style):
+                data=make(style,True)
+                with fitz.open(stream=data,filetype='pdf') as doc,fitz.open(stream=make(style,False),filetype='pdf') as clean:
+                    se.preflight_continuation(clean,1)
+                    self.assertEqual(doc[1].get_pixmap(matrix=scale).samples,clean[1].get_pixmap(matrix=scale).samples)
+                    self.assertEqual(doc[1].get_image_info()[0]['bbox'],clean[1].get_image_info()[0]['bbox'])
+                    with self.assertRaises(ValueError):
+                        se.preflight_continuation(doc,1)
+                case=Clauses()
+                self.addCleanup(case.doCleanups)
+                case.setUp()
+                row=case.install_office(data,'pdf',pages=2)
+                row.update(page=1,nextPage=2,excerpt=excerpt,scan={})
+                with patch('scan_evidence.subprocess.run') as ocr:
+                    self.assertIn('bidder',case.run_check()['missing'])
+                    ocr.assert_not_called()
+                path=case.folder/(row['sha256']+'.pdf')
+                result=subprocess.run([sys.executable,str(Path(se.__file__)),str(path),'1','--continuation'],
+                                      input=excerpt.encode(),capture_output=True,timeout=30)
+                self.assertNotEqual(result.returncode,0)
+                self.assertFalse(result.stdout)
+                self.assertEqual(result.stderr.strip(),b'Review original scan manually')
+
     def test_stacked_printed_pages_bind_every_panel_but_never_continue(self):
         import scan_evidence as se
         from unittest.mock import patch
@@ -1297,6 +1348,22 @@ class Clauses(unittest.TestCase):
                 changed=deepcopy(candidate)
                 changed['pages'][i][field]=1
                 self.assertFalse(se.confirmed_continuation(pair,1,excerpt,changed))
+        # Replacing the lower edge or body digest of a cached second
+        # page must not produce a fresh locator for identical OCR words.
+        for change in ('edge','body','same edges'):
+            altered=deepcopy(pair)
+            bounds=altered[1][0][2]
+            if change=='body':
+                bounds['bodyHash']='0'*64
+            else:
+                bounds['panels'][0][3]-=3
+                if change=='same edges':
+                    altered[0][0][2]['panels'][0][3]-=3
+            with self.assertRaises(ValueError):
+                se.locate(altered[1][0],excerpt.split('\f')[1])
+            with self.assertRaises(ValueError):
+                se.continuation(altered,1,excerpt)
+            self.assertFalse(se.confirmed_continuation(altered,1,excerpt,candidate))
         for change in ('total','page','panel','duplicate','extra','counter','uncertain','offset','order','overlap','joined','skipped'):
             bad=deepcopy(pair)
             _,lines,bounds=bad[1][0]

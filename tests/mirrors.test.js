@@ -1082,3 +1082,44 @@ test('a matching Orangeburg public notice and SCBO ad do not create a spurious t
   assert.ok(view(copy).some(r=>r.platform===gc.platform),String(edit))
  }
 })
+
+test('an aged-out Maryland detail URL cannot transfer a decision to another code',async()=>{
+ const {register}=await import('../src/register.js')
+ const href='https://www.governmentcontracts.us/government-contracts/opportunity-details/44444.htm'
+ const copy={...item,state:'MD',buyer:'Maryland · verify issuer',id:'7391002',label:'Paper towels (7391002)',href,posted:'2026-12-18'}
+ const older={...copy,id:'7391001',label:'Paper towels (7391001)',posted:'2026-10-14',due:'2026-11-01'}
+ const prior=register([older],null,'2026-10-18T12:00:00.000Z')
+ const gc={platform:'GovernmentContracts.us',...register([copy],prior,at)}
+ assert.equal(gc.rows.length,1)
+ const old={id:'ES-900',agency:'First County, MD',code:older.id,url:href,links:[{url:href}],stage:'No bid',name:'Former purchase'}
+ const current={...old,id:'ES-901',code:copy.id,due:copy.due,name:'Current purchase'}
+ const view=(tracker,block=gc)=>prepare({tracker,blocks:[block]},new Date(at))
+ for(const due of [undefined,copy.due,'2027-01-20']){
+  const tracker=[{...old,due}]
+  const [j]=await jobs([],[copy],tracker)
+  assert.deepEqual([j.id,j.project,j.type],[copy.id,undefined,'screen'])
+  const rows=view(tracker)
+  assert.equal(rows.length,2)
+  assert.deepEqual(rows.filter(r=>r.project).map(r=>r.id),[old.code])
+  assert.equal(rows.find(r=>r.id===copy.id).status,'Import match')
+ }
+ for(const tracker of [[current],[old,current],[current,old]]){
+  assert.equal((await jobs([],[copy],tracker)).length,0)
+  const hit=view(tracker).find(r=>r.id===copy.id)
+  assert.equal(hit.project,current.id)
+  assert.equal(hit.platform,gc.platform)
+ }
+ const other={...current,agency:'Other County, MD',url:item.href,links:[{url:item.href}]}
+ assert.equal((await jobs([],[copy],[old,other])).length,1)
+ assert.equal(view([old,other]).find(r=>r.platform===gc.platform)?.project,undefined)
+ const changed={...current,stage:'Active review',due:'2027-01-10'}
+ const recheck=await jobs([],[copy],[old,changed])
+ assert.deepEqual(recheck.map(j=>[j.project,j.type]),[[changed.id,'check source'],[changed.id,'recheck']])
+ const sameCode={...current,id:'ES-902'}
+ assert.equal(view([sameCode,current]).find(r=>r.platform===gc.platform).project,undefined)
+ assert.equal((await jobs([],[copy],[sameCode,current]))[0].project,undefined)
+ const retained={...older,due:'2026-12-19'}
+ const live={...gc,...register([copy],register([retained],null,at),at)}
+ assert.equal(live.rows.length,2)
+ assert.equal(view([old],live).find(r=>r.id===copy.id).phase,'Verify date')
+})

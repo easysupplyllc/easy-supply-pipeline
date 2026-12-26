@@ -64,11 +64,18 @@ export function prepare(data,now=new Date()){
   if(!local.has(zone))local.set(zone,now.toLocaleString('sv-SE',{timeZone:zone}))
   return local.get(zone)
  }
- const byURL=new Map(),byCode=new Map()
+ const byURL=new Map(),byCode=new Map(),byNotice=new Map()
+ // Some board links are shared or reassigned after a listing ages out.
+ // The URL alone cannot carry a previous pass to the next notice.
+ const notice=(url,id)=>JSON.stringify([url,code(id)])
  for(const p of data.tracker){
   const key=code(p.code)
   if(key.length>=5)byCode.set(key,byCode.has(key)?null:p)
-  if(p.url)byURL.set(p.url,byURL.has(p.url)?null:p)
+  if(p.url){
+   byURL.set(p.url,byURL.has(p.url)?null:p)
+   const k=notice(p.url,p.code)
+   byNotice.set(k,byNotice.has(k)?null:p)
+  }
  }
  const status=(p,match)=>p?.choice==='pass'?'Passed':p?.stage==='No bid'?'No bid':p?.stage==='Screened out'?'Screened out':p?'Tracked':match?'Import match':'Other trade'
  const put=(k,r)=>{
@@ -131,7 +138,9 @@ export function prepare(data,now=new Date()){
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
   const compatible=ref&&compatibleBuyer({id,label,buyer,href:url,due,state},ref)
   const sameAgency=compatible&&!secondary&&code(buyer)
-  const candidate=resolution.conflict?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||compatible&&sameDeadline)?ref:null)
+  const requireCode=b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
+  const candidate=resolution.conflict?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||((sameAgency||compatible&&sameDeadline)?ref:null)
   const p=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
    (afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
   if(p)linked.add(p.id)

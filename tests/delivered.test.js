@@ -2224,6 +2224,56 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     assert.deepEqual(row.principals.map(r=>[r.carriedCents,r.throughDayCentDays,r.afterDayCentDays]),
      [[held===1000?500:held,area-183000,381900-area],[held===1000?500:0,183000,0]])
    }
+   // Two partially refunded placements on one day, then three
+   // installments in reverse principal order on the next leap day.
+   // Blank intervals still accrue all overnight balances.
+   {
+    const both=structuredClone(other),placed='2027-01-30'
+    const a=both.rows[0],b=both.rows.at(-1)
+    for(const p of a.return)p.on=placed
+    Object.assign(b.debit,{on:placed,cents:700})
+    b.disposition='partial'
+    b.return=[2,1].map(n=>({...debit('SPLIT-'+n,placed,100),principalId:b.debit.id,principalHash:b.debit.hash}))
+    const base=withOutside(both),[one,two]=structuredClone([feb,march])
+    one.report.priorDigest=poolDigest(base)
+    two.report.priorDigest=poolDigest(sign(one))
+    const prior=poolDigest({base,windows:[one]})
+    const input={base,windows:[one,sign(two)]},digest=poolDigest(input)
+    const cuts=['2027-01-29',placed,until,'2028-02-28',leap,'2028-03-02']
+    const run=(days=cuts,x=input,prev=prior,key=digest)=>recoveryAgingLocal(folders,x,bank,prev,key,days,now)
+    const verified=run()
+    assert.equal(verified.status,'historical principal aging')
+    assert.equal(verified.release,false)
+    assert.deepEqual(verified.closes.map(r=>[r.heldCents,r.intervalCentDays,r.oldestDays]),[
+     [0,0,0],[1000,1000,1],[1000,29000,30],[1000,365000,395],[300,300,396],[200,400,398]])
+    assert.deepEqual(verified.closes[4].principals.map(p=>[p.ageDays,p.heldCents]),[[396,300],[null,0]])
+    const gross=r=>[r.openingCents,r.placements,r.placedCents,r.returns,r.returnedCents,r.sameDayReturns,r.sameDayReturnedCents]
+    assert.deepEqual(verified.intervals.map(gross),[
+     [0,0,0,0,0,0,0],[0,2,1700,4,700,4,700],[1000,0,0,0,0,0,0],
+     [1000,0,0,0,0,0,0],[1000,0,0,3,700,0,0],[300,0,0,1,100,0,0]])
+    const merged=run([leap])
+    assert.deepEqual(gross(merged.intervals[0]),[0,2,1700,7,1400,4,700])
+    assert.equal(merged.closes[0].intervalCentDays,395300)
+    for(const n of [1,4]){
+     const daily=recoveryMovementsLocal(folders,input,bank,prior,digest,cuts[n],now)
+     assert.deepEqual(gross(verified.intervals[n]),gross(daily))
+     assert.equal(verified.closes[n].heldCents,daily.closingCents)
+    }
+    assert.doesNotMatch(JSON.stringify(verified),/SPLIT-|LEAP-|principalId|principalHash|private/)
+    const stop={reviewRequired:true,release:false,status:'verify principal aging'}
+    for(const p of [a.return[0],one.report.rows[0].returns[0],two.report.rows[0].returns[0]]){
+     const path=join(bank,p.hash),saved=readFileSync(path)
+     try{writeFileSync(path,'substitution');assert.deepEqual(run([placed]),stop)}
+     finally{writeFileSync(path,saved)}
+    }
+    const changed=structuredClone(input),[start,end]=changed.windows
+    start.report.rows[1].returns[0].on='2028-02-28'
+    end.report.priorDigest=poolDigest(sign(start))
+    sign(end)
+    assert.deepEqual(run(cuts,changed,prior,poolDigest(changed)),stop)
+    assert.deepEqual(run(cuts,input,prior,pin),stop)
+    assert.deepEqual(run(),verified)
+   }
    // The window rows are reversed and one debit has two returns.
    // Group by opening principal, never by row or proof count.
    const movements=(day,x=chain)=>recoveryMovementsLocal(folders,x,bank,pin,poolDigest(x),day,now)
