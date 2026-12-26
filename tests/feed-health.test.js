@@ -51,20 +51,26 @@ test('durable host hold survives next rotation without synthetic attempts',async
  const db=new Map(),old=globalThis.fetch,clock=Date.now
  const store={get:k=>Array.isArray(k)?new Map(k.map(key=>[key,db.get(key)])):db.get(k),put:data=>Object.entries(data).forEach(([k,v])=>db.set(k,v))}
  const run=()=>boardObject(new Request('https://boards.internal/21',{method:'POST'}),store)
- let calls=0
+ const calls=[]
  try{
   Date.now=()=>start
-  globalThis.fetch=async()=>{calls++;return new Response(null,{status:429,headers:{'Retry-After':'90000'}})}
+  globalThis.fetch=async url=>{calls.push(new URL(url).hostname);return new Response(null,{status:429,headers:{'Retry-After':'90000'}})}
   await run()
   Date.now=()=>start+3600000
   await run()
-  assert.equal(calls,1)
+  assert.equal(calls.length,1)
+  assert.match(calls[0],/\.bonfirehub\.com$/)
   const deferred=[...db.values()].find(r=>r.failure==='host cooldown')
   assert.equal(deferred.attempted,null)
   assert.equal(deferred.retryAt,later(25))
   Date.now=()=>start+26*3600000
   await run()
-  assert.equal(calls,2)
+  // Slot two also serves Tarrant. Its independent 429 must not
+  // count against Bonfire or share the platform's durable hold.
+  assert.equal(calls.filter(host=>host.endsWith('.bonfirehub.com')).length,2)
+  assert.deepEqual(calls.filter(host=>!host.endsWith('.bonfirehub.com')),['tarrantcountytx.ionwave.net'])
+  for(const host of ['bonfirehub.com','tarrantcountytx.ionwave.net'])
+   assert.equal(db.get('pause:'+host).retryAt,later(51))
  }finally{Date.now=clock;globalThis.fetch=old}
 })
 test('core delayed retries and scheduled retries respect the same hold and then recover',async()=>{

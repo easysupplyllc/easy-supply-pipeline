@@ -1569,15 +1569,19 @@ export function recoveryMovementsLocal(folders,input,folder,previous,current,day
    const r=rows.get(id),value=BigInt(cents)
    if(on<day)r.openingCents+=placed?value:-value
    if(on===day){
-    if(placed)r.placedCents+=value
-    else{r.returnedCents+=value;r.returns++}
+    if(placed){r.placedCents+=value;r.placements++}
+    else{
+     r.returnedCents+=value;r.returns++
+     if(r.placedCents){r.sameDayReturnedCents+=value;r.sameDayReturns++}
+    }
    }
    if(on>day){
     if(placed)r.laterPlacedCents+=value
     else r.laterReturnedCents+=value
    }
   }
-  const blank=()=>({openingCents:0n,placedCents:0n,returns:0n,returnedCents:0n,
+  const blank=()=>({openingCents:0n,placements:0n,placedCents:0n,returns:0n,returnedCents:0n,
+   sameDayReturns:0n,sameDayReturnedCents:0n,
    closingCents:0n,laterPlacedCents:0n,laterReturnedCents:0n,endingCents:0n})
   for(const row of input.base.outside.report.rows){
    if(row.kind!=='hold'||!row.debit)continue
@@ -1597,7 +1601,10 @@ export function recoveryMovementsLocal(folders,input,folder,previous,current,day
    const trace=cut.principals[principals.length]
    row.closingCents=row.openingCents+row.placedCents-row.returnedCents
    row.endingCents=row.closingCents+row.laterPlacedCents-row.laterReturnedCents
-   if(row.closingCents!==BigInt(trace.carriedCents))return hold
+   // A clearance of older principal must not offset a different
+   // placement in the same-day subtotal. Every debit is a separate proof.
+   if(row.placements>1n||row.sameDayReturnedCents>row.placedCents||
+      row.closingCents!==BigInt(trace.carriedCents))return hold
    for(const k of Object.keys(totals))totals[k]+=row[k]
    principals.push({...trace,...numeric(row)})
   }

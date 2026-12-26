@@ -1,5 +1,5 @@
 // Compact per-listing rows, separate from the import queue. Retain at most 30 days of history.
-import {countyListing,marylandSubject} from '../public/notice-key.js'
+import {parallelCounty,countyListing,marylandSubject} from '../public/notice-key.js'
 function key([id,label,buyer,due,href,,,posted,,state],versions=false){
  if(!countyListing({id,href})&&!marylandSubject({id,label,buyer,href,state}))return JSON.stringify([id,buyer,href])
  return JSON.stringify(versions?[id,buyer,href,label,due,posted]:[id,buyer,href,label])
@@ -20,8 +20,9 @@ function collect(rows,prior,at){
   if(row.state)r.push(row.state)
   if(r[0]){live.add(key(r));map.set(key(r,true),r)}
  }
+ const parallel=parallelCounty((prior?.rows||[]).filter(r=>countyListing({id:r[0],href:r[4]})).map(([id,label,buyer,due,href,,,posted])=>({id,label,buyer,due,href,posted})))
  for(const r of prior?.rows||[]){
-  if(live.has(key(r))||map.has(key(r,true))||r[3]&&r[3]<cut||r[6]&&r[6]<cut)continue
+  if(live.has(key(r))&&!parallel.has(r[1]+' ('+r[0]+')')||map.has(key(r,true))||r[3]&&r[3]<cut||r[6]&&r[6]<cut)continue
   const old=r.slice()
   old[6]||=today
   map.set(key(old,true),old)

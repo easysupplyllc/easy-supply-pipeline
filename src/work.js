@@ -2,10 +2,10 @@ import {recentCounty} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
-import {matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
+import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {parallelCounty,countyTitle,countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -78,6 +78,22 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const rankStatus=new Map(sources.map(s=>[s.key,
   s.health?.condition==='initial'||s.health?.stale||s.health?.manualHold||s.originVerified===false
    ?'recheck':s.status]))
+ const md=sources.find(s=>s.key==='mdopen')
+ const official=md?[...md.items,...(md.missing?.items||[])].filter(countyListing):[]
+ const parallel=parallelCounty(official),disputes=new Map()
+ const dispute=(s,i)=>{
+  if(!parallel.size)return
+  const title=s.key==='mdopen'&&countyListing(i)?countyTitle(i):
+   s.key==='gc'&&marylandSubject(i)?indexTitle(i):null
+  if(parallel.has(title))return title
+ }
+ // A produced choice on the shared county query must not suppress
+ // conflicting postings or allow the preparation task to continue.
+ for(const p of live)if(official.some(i=>parallel.has(countyTitle(i))&&
+    p.code===i.id&&(p.url===i.href||p.links?.some(l=>l.url===i.href)))){
+  holds.add(p.id)
+  issues.push(p.id+' verify county listings')
+ }
  const issuerStatus=statusChecks(sources,live)
  for(const id of issuerStatus.keys())holds.add(id)
  const extensions=new Map()
@@ -157,16 +173,23 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // the first date on which the two sources overlapped.
  const indexTitle=i=>supplement(i.label)?.base||i.label
  const dated=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
- const laterIndex=new Map()
+ const earliestPosting=new Map()
  for(const s of sources)if(s.key==='gc'){
   for(const i of [...s.items.flatMap(x=>x.countyVersions||[x]),...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation'||!marylandSubject(i)||!dated(i.due)||i.due<day)continue
    const title=indexTitle(i)
    for(const posted of i.indexPostings||[i.posted]){
     if(!dated(posted)||posted>day)continue
-    if(!laterIndex.has(title)||laterIndex.get(title)>posted)laterIndex.set(title,posted)
+    if(!earliestPosting.has(title)||earliestPosting.get(title)>posted)earliestPosting.set(title,posted)
    }
   }
+ }
+ // Keep an elapsed official date only as evidence where the posting
+ // intervals intersect. Never resurrect it as a separate live task.
+ for(const i of official){
+  if(!parallel.has(countyTitle(i))||!dated(i.due)||i.due<day||!dated(i.posted)||i.posted>day)continue
+  const title=countyTitle(i)
+  if(!earliestPosting.has(title)||earliestPosting.get(title)>i.posted)earliestPosting.set(title,i.posted)
  }
  // A date passing on the secondary index cannot resolve an existing
  // disagreement. Keep that row only as evidence for an exact, still
@@ -175,7 +198,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   for(const i of [...s.items,...(s.missing?.items||[])])if(/^\d{7}$/.test(i.id)&&i.due>=day){
    countyIds.add(i.id)
    countyTitles.add(i.label+' ('+i.id+')')
-  }else if(recentCounty(i,day)&&laterIndex.get(i.label+' ('+i.id+')')<=i.due){
+  }else if(recentCounty(i,day)&&earliestPosting.get(i.label+' ('+i.id+')')<=i.due){
    countyIds.add(i.id)
    elapsedCounty.add(i)
   }
@@ -213,7 +236,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   for(const i of [...(s.missing?.items||[]),...s.items])primary.add(identity(s,i),i)
  }
  for(const s of sources)if(s.key==='gc')for(const i of s.items){
-  if(i.indexVersions||reused.has(i.href))continue
+  if(dispute(s,i)||i.indexVersions||reused.has(i.href))continue
   const {target,yearPeer}=primary.resolve(identity(s,i),i.label)
   if(yearPeer)yearChecks.set(yearPeer,{label:i.label,href:i.href})
   if(target?.missingSince||target?.href===reporter)mirrors.set(target,i.href)
@@ -225,13 +248,14 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   rows+=s.read||0
   // Same-day supplements ordinarily share one review. When the county
   // and index disagree, bind each URL separately before any receipts.
-  const listings=s.key==='gc'?s.items.flatMap(i=>i.countyVersions&&(countyDates.get(indexTitle(i))?.size>1||i.countyVersions.some(v=>reused.has(v.href)))?
+  const listings=s.key==='gc'?s.items.flatMap(i=>i.countyVersions&&(dispute(s,i)||countyDates.get(indexTitle(i))?.size>1||i.countyVersions.some(v=>reused.has(v.href)))?
    i.countyVersions.map(row=>({...row,versionConflict:true})):i):s.items
   for(const i of [...listings,...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation')continue
    const shared=s.key==='gc'&&reused.get(i.href)
    const elapsed=elapsedCounty.has(i)||s.key==='gc'&&!!i.due&&earlier(i)
-   const match=elapsed?{}:shared||i.indexVersions||i.versionConflict?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
+   const contested=dispute(s,i)
+   const match=elapsed?{}:contested||shared||i.indexVersions||i.versionConflict?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
    if(match.target||match.yearPeer&&yearChecks.has(match.yearPeer))continue
    // A western issuer's evening deadline may still be open after ET midnight.
    if(i.due&&i.due<day&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;if(!elapsed)continue}
@@ -241,11 +265,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // A normalized subject can cover several distinct exact county
    // titles. Distinguish them after matching, including retained rows.
    const literal=s.key==='gc'&&marylandSubject(i)&&countyDates.has(indexTitle(i))
-   const distinct=literal?JSON.stringify([occurrence,i.label]):occurrence
+   const distinct=contested?JSON.stringify([occurrence,i.label,i.href,i.due,i.posted]):literal?JSON.stringify([occurrence,i.label]):occurrence
    if(seen.has(distinct))continue
    seen.add(distinct)
    const multiple=countyLabels.get(i.id)?.size>1&&(s.key==='mdopen'||s.key==='gc'&&marylandSubject(i))
-   const p=elapsed||match.conflict||multiple?undefined:recordFor(i,records)
+   const p=contested||elapsed||match.conflict||multiple?undefined:recordFor(i,records)
    const posting=postingId(i.href)
    const changed=(s.changes||[]).find(x=>{
     if(!x.revised.includes(i.id)&&!x.added.includes(i.id))return false
@@ -281,7 +305,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(unavailable)binding.push(['retained Maryland index evidence',i.indexUnavailable])
    else if(variants)binding.push(['different Maryland index copies',i.indexVariants])
    const key=await fingerprint(binding)
-   const countyReview=countyIds.has(i.id)&&!p&&(s.key==='mdopen'||s.key==='gc'&&i.buyer==='Maryland · verify issuer')
+   const countyReview=!!contested||countyIds.has(i.id)&&!p&&(s.key==='mdopen'||s.key==='gc'&&i.buyer==='Maryland · verify issuer')
    if(countyReview)lateReceipts.add(key)
    const until=countyReview?null:receipts[key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
@@ -315,8 +339,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }
    if(clocks.has(i))listing.clock=clocks.get(i)
    jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county36111'?'County legal notice only. Check the solicitation, amendments and receipt cutoff separately.':s.key==='county34031'?'Public listing only. Proposals require a county portal account. Verify status, amendments and cutoff separately.':s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   if(contested){
+    if(!disputes.has(contested))disputes.set(contested,[])
+    disputes.get(contested).push({job:jobs.at(-1),posted:i.posted})
+   }
   }
  }
+ if(disputes.size)await disputedCountyDates(disputes,fingerprint,!observed(md))
  const grouped=await reviewVersions(jobs,sources,fingerprint)
  jobs.length=0
  for(const job of grouped){

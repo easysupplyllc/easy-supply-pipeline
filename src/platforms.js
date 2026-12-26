@@ -58,7 +58,7 @@ export function platform(b,body,add,day){
     // bids. Preserve the distinction in the directory and receipt.
     const notice=b.key==='iwleegov'&&id.startsWith('SS')?c[3]+' · ':''
     pending.push([id.replace(/ Addendum \d+$/i,''),notice+label,day(close),'/PublicDetail.aspx?bidID='+ids[n]+'&SourceType=1',
-     b.name,day(posted),(b.key==='iwdouglasne'?c[3]+' · ':notice)+id+' '+close,close.split(' ').slice(1).join(' '),b.state])
+     b.name,day(posted),(b.key==='iwdouglasne'||b.key==='iwtarranttx'?c[3]+' · ':notice)+id+' '+close,close.split(' ').slice(1).join(' '),b.state])
    }else if(b.format==='mcps'){
     const link=row.match(/href="(\/Home\/Bid_Record\/\d+)"/i)?.[1]
     if(!link||!day(c[3]))continue

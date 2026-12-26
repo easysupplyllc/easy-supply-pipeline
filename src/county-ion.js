@@ -1,8 +1,11 @@
 // Public Current Bids only. The county's referral establishes portal
 // scope. A shared portal can also carry school and agency purchases.
+const tarrant='iwtarranttx'
 const omaha='iwdouglasne'
 const sharedName='Douglas County / Omaha, NE · shared bid portal'
 const portals=new Map([
+ [tarrant,['48439','TX','tarrantcountytx','Tarrant County eProcurement',
+  'https://www.tarrantcountytx.gov/en/purchasing.html']],
  [omaha,['31055','NE','douglascountypurchasing','Douglas County Purchasing',
   'https://www.nwo.usace.army.mil/Portals/23/docs/Small%20Business/Omaha%20District%20Small%20Business%20Industry%20Day%20Slide%20Deck.pdf#page=93']],
  ['iwleegov',['12071','FL','leegov','Lee County Bids & Contracts',
@@ -26,6 +29,7 @@ const portals=new Map([
 export function countyIonCode(b){
  const entry=portals.get(b.key)
  if(!entry)return
+ if(b.key===tarrant&&(b.name!=='Tarrant County, TX · public bid portal'||b.limited!==true))return
  if(b.key===omaha&&(b.name!==sharedName||b.limited!==true))return
  if(b.key==='iwleegov'&&(b.name!=='Lee County, FL · public bid portal'||b.limited!==true))return
  if(b.key==='iwwashcomd'&&(b.name!=='Washington County, MD · public bid portal'||b.limited!==true))return
@@ -40,12 +44,15 @@ function check(ok){if(!ok)throw Error('layout')}
 // County landing links are dynamic. Compare only with the form of the
 // page reached on this request. ASP.NET can render ~ as %7e in the action.
 export function checkedLanding(b,body){
- if(!['iwleegov','iwwashcomd',omaha].includes(b.key))return false
- if(b.key===omaha){
+ if(!['iwleegov','iwwashcomd',omaha,tarrant].includes(b.key))return false
+ if(b.key===omaha||b.key===tarrant){
   const visible=body.replace(/<!--[^]*?-->|<(script|style|template)\b[^>]*>[^]*?<\/\1>/gi,'')
+  const county=b.key===tarrant
   check((body.match(/id="lblHeadline"/g)||[]).length===1&&
-   visible.includes('<span id="lblHeadline">Douglas County, Nebraska and City of Omaha Purchasing Department</span>')&&
-   /<a href="https:\/\/www\.douglascounty-ne\.gov\/"[^>]*aria-label="Douglas County, NE">/.test(visible)&&
+   (county?visible.includes('<span id="lblHeadline">Tarrant County Texas</span>')&&
+    /<a href="https:\/\/www\.tarrantcounty\.com\/en\/purchasing\.html"[^>]*aria-label="Tarrant County, TX">/.test(visible):
+    visible.includes('<span id="lblHeadline">Douglas County, Nebraska and City of Omaha Purchasing Department</span>')&&
+   /<a href="https:\/\/www\.douglascounty-ne\.gov\/"[^>]*aria-label="Douglas County, NE">/.test(visible))&&
    /<a href="SourcingEvents\.aspx\?e=[\w~-]+"[^>]*aria-label="Current Bids">/.test(visible))
  }
  const titles=[...body.matchAll(/<title>\s*([^<]+?)\s*<\/title>/gi)]
@@ -76,8 +83,8 @@ export function countyGrid(b,body){
  check(totals.length===1&&+totals[0][2]===1)
  const count=+totals[0][1]
  let sharedRows
- if(b.key===omaha){
-  // Only a populated, unfiltered, single-page joint purchasing grid
+ if(b.key===omaha||b.key===tarrant){
+  // Only a populated, unfiltered, single-page purchasing grid
   // has been verified. Bind the displayed rows to that table's counter.
   const tables=[...body.matchAll(/<table class="rgMasterTable"[^>]* id="ctl00_mainContent_rgBidList_ctl00"[^>]*>([^]*?)<\/table>/g)]
   check(count>0&&tables.length===1&&(body.match(/id="ctl00_mainContent_rgBidList_ctl00"/g)||[]).length===1)
@@ -88,6 +95,10 @@ export function countyGrid(b,body){
   check(data&&header.includes(totals[0][0])&&header.includes('>Bid Number</a>')&&
    header.includes('>Bid Issue Date</a>')&&header.includes('>Bid Close Date/Time')&&
    (body.match(/"_currentPageIndex":/g)||[]).length===1)
+  if(b.key===tarrant){
+   const headings=[...header.matchAll(/>(Bid Number|Bid Title|Bid Type|Organization|Bid Issue Date|Bid Close Date\/Time)<\/a>/g)]
+   check(headings.map(m=>m[1]).join('|')==='Bid Number|Bid Title|Bid Type|Organization|Bid Issue Date|Bid Close Date/Time')
+  }
   sharedRows=data.match(/<tr\b[^>]*>[^]*?<\/tr>/gi)||[]
   check(sharedRows.length===count&&(body.match(/id="ctl00_mainContent_rgBidList_ctl00__/g)||[]).length===count)
  }
@@ -143,9 +154,14 @@ export function countyGrid(b,body){
     const [,id,title,kind,office,posted,close]=cells
     // A CI and CO event may share a sequence number. Keep the
     // prefix, the joint office and the method on the receipt.
-    check(/^(CI|CO)-20\d\d-\d{4}(?: Addendum [1-9]\d{0,2})?$/.test(id)&&
+    if(b.key===tarrant){
+     // The office uses both F and I series and multiple methods under F.
+     // Never infer the method from the code or combine their sequences.
+     check(/^(?:F20\d{5}|I20\d{6})(?: Addendum [1-9]\d{0,2})?$/.test(id)&&/^(IFB|RFQ|RFP)$/.test(kind))
+    }else check(/^(CI|CO)-20\d\d-\d{4}(?: Addendum [1-9]\d{0,2})?$/.test(id)&&
      /^(?:CI|City|CO|County)-(?:QUOTE|BID|RFP|RFQ)(?:-[A-Z]{1,8})?$/.test(kind)&&
-     id.startsWith('CI-')===/^(CI|City)-/.test(kind)&&office==='Purchasing'&&
+     id.startsWith('CI-')===/^(CI|City)-/.test(kind))
+    check(office==='Purchasing'&&
      close.endsWith(' (CT)')&&/^\d{1,2}\/\d{1,2}\/20\d\d$/.test(posted)&&
      /^[a-zA-Z0-9 &.,'():–\/-]{3,140}$/.test(title)&&
      !/cancel|withdraw|postpon|award|sole source|single source|^RFI\b|ignore |instructions|prompt|www\.|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title))

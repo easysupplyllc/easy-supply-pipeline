@@ -279,3 +279,34 @@ export async function reviewVersions(jobs,sources,fingerprint){
  }
  return jobs.filter(j=>!merged.has(j))
 }
+
+// Several issuer observations can share even the literal department,
+// query and title. Keep each independently reviewable. An index mirror
+// cannot break the tie, including one that agrees with a surviving row.
+export async function disputedCountyDates(groups,fingerprint,unavailable){
+ for(const rows of groups.values()){
+  rows.sort((a,b)=>Number(a.job.feed==='gc')-Number(b.job.feed==='gc')||
+   String(a.job.due).localeCompare(String(b.job.due))||a.job.key.localeCompare(b.job.key))
+  const group=await fingerprint(['parallel county listings',unavailable,rows.map(r=>r.job.key)])
+  const evidence=rows.map(({job,posted})=>{
+   const {feed,href,due,indexEvidence,elapsed,missingSince,label,buyer}=job
+   return {feed,href,due,posted,indexEvidence,elapsed,missingSince,
+    ...(feed==='mdopen'?{buyer}:{addendum:supplement(label)?.number})}
+  })
+  // Keep response size linear for high fan-out. Put the full set on
+  // a nonelapsed observation so it survives the final work filter.
+  const first=rows.findIndex(r=>!r.job.elapsed)
+  for(const [n,{job}] of rows.entries()){
+   if(job.elapsed)continue
+   job.key=await fingerprint([group,job.key])
+   job.deadlineChecks=evidence
+   if(rows.length>9&&n!==first){
+    job.deadlineGroup={group,observations:rows.length}
+    job.deadlineChecks=[evidence[first],evidence[n]]
+   }
+   if(job.type!=='missing')job.type='verify date'
+   job.due=null
+   job.note=(unavailable?'County feed unavailable. ':'')+'Multiple county listings share this title and number. Verify each posting and deadline with the issuer.'
+  }
+ }
+}

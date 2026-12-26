@@ -1948,6 +1948,36 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.equal(settledBoundary.afterDayCentDays,250)
   assert.equal(settledBoundary.throughDayCentDays,4100)
   assert.equal(settledBoundary.endingCents,0)
+  // A same-day placement is still two gross movements with no
+  // overnight exposure. A previous debit clearing alongside it is
+  // independent even when its proof amount happens to be identical.
+  {
+   const events=structuredClone(splitClose)
+   events.rows.push({id:'PRIOR',kind:'hold',outsideSelections:true,originalHash:null,
+    hash:proof('prior debit proof'),disposition:'returned',debit:debit('PRIOR-D','2027-02-22',375),
+    return:debit('PRIOR-R','2027-02-24',375)})
+   const current=withOutside(events),chain={base:current,windows:[]}
+   const pin=poolDigest(current),digest=poolDigest(chain)
+   const run=(day,previous=pin)=>recoveryMovementsLocal(folders,chain,bank,previous,digest,'2027-02-'+day,now)
+   const before=run(23),same=run(24),after=run(25)
+   assert.equal(before.laterPlacedCents,750)
+   assert.equal(before.laterReturnedCents,1125)
+   assert.equal(same.status,'historical principal movements')
+   assert.deepEqual([same.openingCents,same.placements,same.placedCents,same.returns,same.returnedCents,
+    same.sameDayReturns,same.sameDayReturnedCents,same.closingCents,same.endingCents],[375,2,750,2,750,1,375,375,0])
+   assert.deepEqual(same.principals.map(r=>[r.sameDayReturnedCents,r.throughDayCentDays,r.afterDayCentDays]),
+    [[0,3100,0],[375,0,0],[0,375,875],[0,750,0]])
+   assert.equal(after.openingCents,same.closingCents)
+   assert.equal(after.sameDayReturns,0)
+   assert.equal(run(24,'initial').principals,undefined)
+   assert.equal(same.release,false)
+   assert.deepEqual(cli(['--outside-movements',pin,digest,'2027-02-24',bank,...folders],chain,now),same)
+   const file=join(bank,events.rows.at(-1).return.hash)
+   writeFileSync(file,'substitute')
+   try{assert.equal(run(24).status,'verify principal movements')}
+   finally{proof('private expense PRIOR-R')}
+   assert.deepEqual(run(24),same)
+  }
   for(const row of [splitClose.rows[0],splitClose.rows.at(-1)])for(const p of row.return){
    const path=join(bank,p.hash)
    writeFileSync(path,'changed proof')

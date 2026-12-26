@@ -140,3 +140,17 @@ export function currentIndexRows(items){
  }
  return items.filter(i=>!i.posted||!(updated.get(key(i,subject(i.label)))>i.posted))
 }
+
+// A query URL is not a unique event. Distinguish dates only when
+// multiple versions actually coexist, so one-to-one edits stay revisions.
+export const countyTitle=i=>i.label+' ('+i.id+')'
+export function parallelCounty(rows){
+ const first=new Map(),multiple=new Set()
+ for(const i of rows){
+  if(!countyListing(i))continue
+  const title=countyTitle(i),version=JSON.stringify([i.buyer,i.due,i.posted])
+  if(first.has(title)&&first.get(title)!==version)multiple.add(title)
+  first.set(title,version)
+ }
+ return multiple
+}

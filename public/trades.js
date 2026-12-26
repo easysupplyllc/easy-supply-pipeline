@@ -1,4 +1,4 @@
-import {countyListing,marylandSubject,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
+import {parallelCounty,countyListing,marylandSubject,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -102,6 +102,9 @@ export function prepare(data,now=new Date()){
    subjects.set(href,md)
   }
  }
+ const officials=data.blocks.filter(b=>b.key==='mdopen').flatMap(b=>b.rows.map(
+  ([id,label,buyer,due,href,,,posted])=>({id,label,buyer,due,href,posted})))
+ const parallel=parallelCounty(officials)
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
   for(const [id,label,buyer,due,href,,removed,,,state=b.state] of b.rows)
@@ -113,7 +116,9 @@ export function prepare(data,now=new Date()){
   const secondary=b.platform==='GovernmentContracts.us'
   const identity=noticeKey(id,state,due,label)
   const reused=shared.has(url)&&(countyListing({id,href:url})?label:secondary&&marylandSubject({id,label,buyer,href:url,state}))
-  const resolution=reused?{conflict:true}:secondary?primary.resolve(identity,label):{}
+  const contested=b.key==='mdopen'&&countyListing({id,href:url})?parallel.has(label+' ('+id+')'):
+   secondary&&marylandSubject({id,label,buyer,href:url,state})&&parallel.has(supplement(label)?.base||label)
+  const resolution=reused||contested?{conflict:true}:secondary?primary.resolve(identity,label):{}
   if(resolution.target)continue
   if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
   const ref=byCode.get(code(id))
@@ -123,7 +128,7 @@ export function prepare(data,now=new Date()){
   const sameAgency=compatible&&!secondary&&code(buyer)
   const p=resolution.conflict?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||compatible&&sameDeadline)?ref:null)
   if(p)linked.add(p.id)
-  const key=reused?JSON.stringify([url,reused,due]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
+  const key=contested?JSON.stringify([url,buyer,label,due,posted]):reused?JSON.stringify([url,reused,due]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&
    dates.get(label+' ('+id+')')?.some(x=>x.id===id&&due!==x.due&&x.posted<=due&&posted<=x.due)
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,

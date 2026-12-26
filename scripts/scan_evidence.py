@@ -179,10 +179,11 @@ def read_page(page):
     zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
     pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
     # Large full-width mixed pages compare against the complete source
-    # in margin_columns. Short or inset images can take a simpler path
-    # after OCR, so verify their entire rectangle before recognition.
+    # in margin_columns. Plain pages (including full-bleed images)
+    # can otherwise skip both margin and ink checks. Require the exact
+    # source raster before OCR on every path without that later proof.
     framed=regions[0].width==page.rect.width and regions[0].height>=.8*page.rect.height
-    if len(regions)>1 or (mixed and not framed):
+    if len(regions)>1 or not (mixed and framed):
         verify_panels(page,pix,zoom,regions)
     png=pix.tobytes('png')
     digest=sha256(png).hexdigest()

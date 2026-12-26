@@ -16,7 +16,9 @@ export function deadlineSources(job){
    (Number.isSafeInteger(r.addendum)?' · Addendum '+r.addendum:'')
   const date=typeof r.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.due)&&Number.isFinite(Date.parse(r.due))&&
    new Date(r.due).toISOString().startsWith(r.due)?day(r.due):'Unknown'
-  return '<li>'+link(r.href,label)+' · '+esc(date)+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+'</li>'
+  const posted=typeof r.posted==='string'&&/^20\d\d-\d\d-\d\d$/.test(r.posted)&&Number.isFinite(Date.parse(r.posted))&&
+   new Date(r.posted).toISOString().startsWith(r.posted)?' · Posted '+day(r.posted):''
+  return '<li>'+link(r.href,label)+(r.buyer?' · '+esc(r.buyer):'')+posted+' · '+esc(date)+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+'</li>'
  }).join('')+'</ol><p>Confirm the deadline with the issuer before relying on any listed date.</p></details>'
 }
 async function load(key=''){
@@ -111,7 +113,7 @@ export async function mount(root,projects){
   if(!r)return '<p>Review queue unavailable. Check Sources.</p>'
   const listings=monitored.filter(x=>x.kind==='listing').length
   const card=(n,title,sub)=>'<div><strong>'+esc(n)+'</strong><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div>'
-  const notice=i=>'<div class="marketItem"><div><small>'+esc(i.source)+' · '+esc(i.buyer)+'</small><b>'+esc(i.label)+'</b><p>Listed due '+day(i.due)+' · '+link(i.href,i.id)+'</p></div>'+(i.project?'<a class="sourceLink" href="#'+esc(i.project)+'">'+esc(i.project+' · '+i.status)+'</a>':'<b class="researchFlag">Verify documents</b>')+'</div>'
+  const notice=i=>'<div class="marketItem"><div><small>'+esc(i.source)+' · '+esc(i.buyer)+'</small><b>'+esc(i.label)+'</b><p>Listed due '+day(i.due)+' · '+link(i.href,i.id)+'</p></div>'+(i.project?'<a class="sourceLink" href="#'+esc(i.project)+'">'+esc(i.project+' · '+i.status)+'</a>':'<b class="researchFlag">'+(i.verifyDate?'Verify conflicting listings':'Verify documents')+'</b>')+'</div>'
   return workList()+'<section class="activity">'+
     card(work?.feeds??r.feeds,'Notice sources','Six hourly feeds plus rotating boards')+
     card(work?.known??r.known.length,'Already tracked','Matched against the pipeline')+

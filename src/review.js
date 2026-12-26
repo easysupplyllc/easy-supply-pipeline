@@ -1,6 +1,6 @@
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
-import {marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
+import {countyListing,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -33,7 +33,7 @@ export function noticeChanges(before,after){
   const result=new Map()
   for(const row of list)if(row.kind==='Solicitation'){
    const key=noticeKey(row)
-   if(!marylandSubject(row)){result.set(key,row);continue}
+   if(!marylandSubject(row)&&!countyListing(row)){result.set(key,row);continue}
    if(!result.has(key))result.set(key,{id:row.id,href:row.href,observations:new Set()})
    result.get(key).observations.add(JSON.stringify([row.due,row.posted,row.rev,row.close]))
   }
@@ -65,15 +65,18 @@ export function review(sources,records,now,today,horizon,choices){
   if(!healthy(s)){unavailable++;continue}
   rows+=s.read
   for(const row of s.changes||[])if(Date.parse(now)-Date.parse(row.at)<86400000)updates.push({...row,source:s.name})
+  const parallel=s.key==='mdopen'?parallelCounty([...s.items,...(s.missing?.items||[])]):null
   for(const i of s.items){
    if(i.kind!=='Solicitation')continue
-   const key=s.key+'|'+noticeKey(i)
+   const disputed=parallel?.has(countyTitle(i))
+   const key=s.key+'|'+(disputed?JSON.stringify([noticeKey(i),i.due,i.posted]):noticeKey(i))
    if(events.has(key))continue
    events.add(key)
    if(!i.due){undated++;continue}
    if(i.due<today){past++;continue}
-   const p=recordFor(i,records)
+   const p=disputed?null:recordFor(i,records)
    const item={id:i.id,source:s.name,buyer:i.buyer,href:i.href,label:i.label||i.groups.join(', '),due:i.due}
+   if(disputed)item.verifyDate=true
    if(p){
     const passed=choices?.some(c=>c.id===p.id&&c.revision===p.revision&&c.choice==='pass')
     const status=passed?'Passed':p.parked?'Parked':p.stage
