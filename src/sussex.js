@@ -20,17 +20,36 @@ export function clarendonCode(b){
     b.referral==='https://clarendoncountyprocurement.sc.gov/'&&
     b.url==='https://clarendoncountygov.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData')return b.fips
 }
+// Charleston's Contracts & Procurement office links to this tenant.
+// Department names are absent. Require the observed ID on every row,
+// and reconcile the short reference with any full number in the title.
+export function charlestonCode(b){
+ if(b.key==='bfcharlestonsc'&&b.format==='bonfire'&&b.name==='Charleston County, SC'&&
+    b.fips==='45019'&&b.state==='SC'&&b.limited===true&&b.shard===21&&
+    b.referral==='https://www.charlestoncounty.gov/departments/procurement/'&&
+    b.url==='https://charlestoncounty.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData')return b.fips
+}
+function charlestonProject(row){
+ const ref=/^(?:(RFP|RFQ|IFB) )?(\d{4})(-\d{2}[A-Z])?$/.exec(row.ReferenceID)
+ const prefix=/^(RFQ|IFB|RFP) No\. *(\d{4})(-\d{2}[A-Z]): +\S/.exec(row.ProjectName)
+ if(!ref||row.DepartmentID!=='2663'||/cancel|withdraw|postpon|reopen|notice of award|addendum|re-?bid|[\x00-\x1f]/i.test(row.ProjectName))return false
+ if(!prefix)return !!(ref[1]&&ref[3])&&!/^(?:RFQ|IFB|RFP)\b/i.test(row.ProjectName)
+ return (!ref[1]||ref[1]===prefix[1])&&ref[2]===prefix[2]&&(!ref[3]||ref[3]===prefix[3])
+}
 export function checkCountyProjects(b,data){
+ const charleston=charlestonCode(b)
  const clarendon=clarendonCode(b)
  const harford=harfordCode(b)
  const p=data?.payload?.projects
- if(!(harford||clarendon||sussexCode(b))||data.success!==1||data.message!=='Success'||!p||typeof p!=='object'||
+ if(!(charleston||harford||clarendon||sussexCode(b))||data.success!==1||data.message!=='Success'||!p||typeof p!=='object'||
     !data.payload.departments||typeof data.payload.departments!=='object'||
     (Array.isArray(p)?p.length!==0||!Array.isArray(data.payload.departments)||data.payload.departments.length!==0:!Object.keys(p).length))throw Error('layout')
  // No verified empty response yet. A department change needs review.
  if(clarendon&&(Array.isArray(p)||Object.keys(data.payload.departments).length!==1||
     data.payload.departments['13429']?.DepartmentName!=='Procurement'))throw Error('layout')
+ if(charleston&&(Array.isArray(p)||!Array.isArray(data.payload.departments)||data.payload.departments.length))throw Error('layout')
  for(const [id,row] of Object.entries(p)){
+  if(charleston&&(!/^[1-9]\d{0,14}$/.test(id)||!row||!charlestonProject(row)))throw Error('layout')
   if(clarendon&&(!/^[1-9]\d{0,14}$/.test(id)||row?.DepartmentID!=='13429'||
      !/^(RFP|IFB|RFQ) 20\d\d-\d{3}$/.test(row.ReferenceID)||
      /cancel|withdraw|postpon|reopen|award/i.test(row.ProjectName)))throw Error('layout')

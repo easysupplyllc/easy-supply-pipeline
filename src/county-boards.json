@@ -1688,6 +1688,23 @@
    "slot": 0,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "bfcharlestonsc",
+   "name": "Charleston County, SC",
+   "state": "SC",
+   "url": "https://charlestoncounty.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData",
+   "format": "bonfire",
+   "limited": true,
+   "checked": "2026-12-26T08:39:10.846Z",
+   "fips": "45019",
+   "referral": "https://www.charlestoncounty.gov/departments/procurement/",
+   "referralHash": "3280821e56a6952e0982da44434e588910ad48e7d4ee520418b605cc1828cfc1",
+   "sourceHash": "1e37ad06a98e459734b398cb675ac1477ceec14432c57e9fde156d81e47f20b3",
+   "shard": 21,
+   "slot": 1,
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -5261,6 +5278,60 @@
      "Clarendon County, SC",
      "",
      "https://clarendoncountygov.bonfirehub.com/opportunities/267675",
+     0,
+     "",
+     "",
+     "",
+     "SC"
+    ]
+   ],
+   "omitted": 0
+  },
+  "bfcharlestonsc": {
+   "checked": "2026-12-26T08:39:10.846Z",
+   "rows": [
+    [
+     "RFP 6239-27K",
+     "Design/Build Services for Bees Ferry Animal Services Emergency Procurement",
+     "Charleston County, SC",
+     "",
+     "https://charlestoncounty.bonfirehub.com/opportunities/262362",
+     0,
+     "",
+     "",
+     "",
+     "SC"
+    ],
+    [
+     "6245",
+     "IFB No. 6245-27C: Road Work - Maybank Highway Widening",
+     "Charleston County, SC",
+     "",
+     "https://charlestoncounty.bonfirehub.com/opportunities/266087",
+     0,
+     "",
+     "",
+     "",
+     "SC"
+    ],
+    [
+     "6254-27C",
+     "RFQ No.6254-27C: Engineering Design for Main Road Sidewalk (Chisolm Road to Maybank Hwy)",
+     "Charleston County, SC",
+     "",
+     "https://charlestoncounty.bonfirehub.com/opportunities/266544",
+     0,
+     "",
+     "",
+     "",
+     "SC"
+    ],
+    [
+     "6262-27C",
+     "IFB No. 6262-27C: Road Work - Calhoun Street and James Island Connector/Courtenay Drive Improvement Project TST",
+     "Charleston County, SC",
+     "",
+     "https://charlestoncounty.bonfirehub.com/opportunities/266549",
      0,
      "",
      "",

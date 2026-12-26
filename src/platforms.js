@@ -105,7 +105,7 @@ export function platform(b,body,add,day){
    if(b.url!==transitUrl||b.zone!=='America/Chicago')invalid()
    transitProjects(data)
   }
-  const county=b.key==='bfclarendonsc'||b.key==='bfsussex'||b.key==='bfharfordmd'
+  const county=b.key==='bfcharlestonsc'||b.key==='bfclarendonsc'||b.key==='bfsussex'||b.key==='bfharfordmd'
   if(county)checkCountyProjects(b,data)
   if(!data.success||!projects||typeof projects!=='object')invalid()
   const ids=new Set()
