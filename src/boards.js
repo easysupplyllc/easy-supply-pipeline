@@ -147,8 +147,33 @@ export const orangeburgGrid=b=>b.format==='civic'&&b.key==='county45075'&&b.fips
  b.url==='https://sc-orangeburgcounty.civicplus.com/Bids.aspx'
 // Some official county templates omit the state. Require an exact origin,
 // county code, title and an independent local address on every refresh.
+// Allen County's Open Bids grid is scoped to the Surveyor. It also
+// counts a standing qualification notice. Validate the whole grid before
+// excluding that one notice, never all undated or "Upon Contract" rows.
+export const allenUrl='https://www.allencounty.in.gov/bids.aspx'
+export const allenGrid=b=>b.fips==='18003'&&b.state==='IN'&&b.key==='county18003'&&
+ b.name==='Allen County, IN'&&b.url===allenUrl&&b.limited===true&&b.countedGrid===true&&b.format==='civic'
+function allenNotice(x,id,title,card,today){
+ const field=x.split('class="bidStatus"')[1]?.match(/^>\s*<div>\s*<span id="BidStatus\d+">Status:<\/span><br>\s*<span id="BidCloses\d+">Closes:<\/span>\s*<\/div>\s*<div>\s*<span>Open<\/span><br>\s*<span>([^<>]+)<\/span>\s*<\/div>\s*<\/div>/)
+ if(!field)throw Error('layout')
+ if(id==='126'){
+  if(title!=='1 - CONTRACTOR DOCUMENTS'||field[1]!=='Upon Contract'||
+     !card.includes('To be a qualified bidder you must have the following documents up-to-date.'))throw Error('layout')
+  return true
+ }
+ const m=/^(\d{1,2}\/\d{1,2}\/20\d\d) (?:1[0-2]|0?[1-9]):[0-5]\d [AP]M$/.exec(field[1])
+ const due=m&&day(m[1])
+ const headline=/^([A-Za-z0-9][A-Za-z0-9 &,.'()/-]{3,110}), BIDS DUE, (\d\d\/\d\d\/\d\d)$/.exec(title)
+ if(!due||due<today||Date.parse(due)-Date.parse(today)>366*86400000||
+    !headline||day(headline[2])!==due||scrub(title,'')!==title||
+    /cancel|withdraw|postpon|sole source|addend|amend|contractor documents|award|city of|school|township|\bRFI\b/i.test(title)||
+    !/^<\/span><br>\s*<span><\/span>\s*<\/div>\s*<div\s*$/.test(x.split('</a>')[1]?.split('class="bidStatus"')[0]))throw Error('layout')
+ return false
+}
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(b.fips==='18003')return allenGrid(b)&&title==='bid postings • allen county, in • civicengage'&&
+  html.includes('<meta property="og:url" content="'+allenUrl+'"')&&html.includes('<option value="17">Surveyor</option>')
  if(b.fips==='53077'&&(!clean(html).includes('The bid openings below are for Yakima County Public Services & County Roads projects ONLY.')||
     !html.includes('href="https://www.yakimacounty.us/2540/Current-Bid-Openings"')))return false
  // SCBO 70897 identifies the county's hosted grid. Do not admit
@@ -344,7 +369,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    if(selectors.length!==1||!selectors[0].includes('<option value="showStatus" selected>Open Bids</option>')||
     selectors[0].match(/<option\b[^>]*\bselected\b/gi)?.length!==1||toggles.length!==1||/\bchecked\b/i.test(toggles[0])||
     empty.length!==(parts.length?0:1)||(!parts.length&&/bidID=\d|class="bidStatus"/i.test(html)))throw Error('layout')
-   const scope=b.fips==='45075'?{categories:{18:['Orangeburg County Bid Opportunities','bid']}}:cityScopes.get(b.fips)
+   const scope=b.fips==='18003'?{categories:{17:['Surveyor','bid']}}:b.fips==='45075'?{categories:{18:['Orangeburg County Bid Opportunities','bid']}}:cityScopes.get(b.fips)
    if(b.countedGrid)roles=countedCivic(html,parts.length,selectors[0],scope)
   }
   for(const [index,x] of parts.entries()){
@@ -362,6 +387,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
     if(/\b(?:bid tab(?:ulation)?|responders list|notice of intent|sole source|attendee sheet|emergency procurement)\b/i.test(clean(a[2])))throw Error('layout')
    }
    if(!/Closes:\s*Open\b/i.test(status)){if(b.archiveProof||b.countedGrid)throw Error('layout');continue}
+   if(b.fips==='18003'&&allenNotice(x,a[1],a[2],card,eastern(at).slice(0,10)))continue
    // Never borrow dates or times from a following meeting, script or footer.
    const field=status.match(/Closes:\s*Open\s+(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))\b(?:\s+((?:1[0-2]|0?[1-9]):[0-5]\d\s*[AP]M)\b)?/i)
    const due=field?day(field[1]):null
@@ -379,7 +405,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    const label=b.fips==='29037'?cassTitle(a[2],clean(x.slice(a.index+a[0].length).split(/class="bidStatus"/i)[0]),due,field[2]):a[2]
    add(code||b.key+'-'+a[1],label,due,'/bids.aspx?bidID='+a[1],null,null,due?field[2]:undefined)
   }
-  
+  if(b.fips==='18003'&&!count)throw Error('layout')
  }else if(b.format==='nyogs'){
   // Centralized contracts only. Opening dates are not submission deadlines.
   if(b.url!=='https://ogs.ny.gov/procurement/bid-opportunities')throw Error('layout')

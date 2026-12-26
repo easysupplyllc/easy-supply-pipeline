@@ -8,7 +8,7 @@ import {schenectadyCode} from './schenectady.js'
 import {henricoCode} from './henrico.js'
 import {westchesterCode} from './westchester.js'
 import {cameronCode} from './cameron-tx.js'
-import {orangeburgGrid} from './boards.js'
+import {allenGrid,allenUrl,orangeburgGrid} from './boards.js'
 import {lawrenceCode} from './lawrence-pa.js'
 import {ulsterCode} from './ulster.js'
 import {newberryCode} from './newberry.js'
@@ -64,6 +64,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county18003'||b.fips==='18003'||b.url===allenUrl||b.name==='Allen County, IN')return allenGrid(b)?b.fips:undefined
  if(b.key==='county39133'||b.fips==='39133'||b.url===portageUrl||b.format==='portageOh')return portageCode(b)
  if(b.format==='countyOpen'||openBoards.some(site=>site.fips===b.fips||site.key===b.key||site.url===b.url))return openCode(b)
  if(b.key==='county55079'||b.fips==='55079'||b.format==='milwaukeeWi')return milwaukeeCode(b)

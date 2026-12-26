@@ -2012,6 +2012,22 @@
    "shard": 5,
    "read": 3,
    "items": []
+  },
+  {
+   "key": "county18003",
+   "name": "Allen County, IN",
+   "state": "IN",
+   "url": "https://www.allencounty.in.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-26T23:39:24.201Z",
+   "fips": "18003",
+   "sourceHash": "ad4decd762b9f8523597f852d778d9bdf4b01bbf74243cb27515509fdcce8b5f",
+   "countedGrid": true,
+   "slot": 7,
+   "shard": 5,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -6553,6 +6569,34 @@
      "",
      "2026-12-09",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county18003": {
+   "checked": "2026-12-26T23:39:24.201Z",
+   "rows": [
+    [
+     "county18003-151",
+     "Tonner Lake Outfall, Repair Pipe & Structure, BIDS DUE, 01/13/27",
+     "Allen County, IN",
+     "2027-01-13",
+     "https://www.allencounty.in.gov/bids.aspx?bidID=151",
+     0,
+     "",
+     "",
+     "9:00 AM"
+    ],
+    [
+     "county18003-150",
+     "Trier Lower, Obstruction Removal, BIDS DUE, 01/05/27",
+     "Allen County, IN",
+     "2027-01-05",
+     "https://www.allencounty.in.gov/bids.aspx?bidID=150",
+     0,
+     "",
+     "",
+     "9:00 AM"
     ]
    ],
    "omitted": 0
