@@ -1719,6 +1719,7 @@ function agingMovements(closes,first,holds,later){
   clearedPlacements:0,partialPlacements:0,carriedFromPlacementCents:0,
   openingPositions:0,unchangedPrior:0,partialPrior:0,clearedPrior:0,
   priorReturnedCents:0,priorStillHeldCents:0,newStillHeldCents:0,returnedAfterPlacementCents:0,
+  priorCentDays:0,newCentDays:0,priorReturns:0,returnsAfterPlacement:0,
   closingCents:closes[i].heldCents,intervalCentDays:closes[i].intervalCentDays
  }))
  let index=0
@@ -1739,6 +1740,8 @@ function agingMovements(closes,first,holds,later){
    }else{
     period.returns++
     period.returnedCents+=cents
+    if(period!==placedIn)period.priorReturns++
+    else if(on!==debit.on)period.returnsAfterPlacement++
     if(on===debit.on){
      sameDay+=BigInt(cents)
      period.sameDayReturns++
@@ -1771,6 +1774,9 @@ function agingMovements(closes,first,holds,later){
    const period=intervals[n]
    if(before){
     if(opening<0n||opening>before)throw Error('prior balance')
+    // Attribute the actual daily exposure, including principal that
+    // was fully cleared before the next requested closing date.
+    period.priorCentDays+=Number(area)
     period.openingPositions++
     period.priorReturnedCents+=Number(before-opening)
     period.priorStillHeldCents+=Number(opening)
@@ -1779,6 +1785,7 @@ function agingMovements(closes,first,holds,later){
     else period.clearedPrior++
    }else if(period===placedIn){
     if(opening<0n||opening>carried)throw Error('new balance')
+    period.newCentDays+=Number(area)
     period.returnedAfterPlacementCents+=Number(carried-opening)
     period.newStillHeldCents+=Number(opening)
    }else if(opening)throw Error('unplaced balance')
@@ -1789,6 +1796,9 @@ function agingMovements(closes,first,holds,later){
  for(const [n,r] of intervals.entries()){
   if(![r.placedCents,r.returnedCents,r.sameDayReturnedCents,r.carriedFromPlacementCents,
       r.priorReturnedCents,r.priorStillHeldCents,r.newStillHeldCents,r.returnedAfterPlacementCents].every(Number.isSafeInteger)||
+     ![r.priorCentDays,r.newCentDays].every(Number.isSafeInteger)||
+     BigInt(r.priorCentDays)+BigInt(r.newCentDays)!==BigInt(r.intervalCentDays)||
+     r.priorReturns+r.returnsAfterPlacement+r.sameDayReturns!==r.returns||
      r.openingPositions!==(closes[n-1]?.openPositions??0)||
      r.unchangedPrior+r.partialPrior+r.clearedPrior!==r.openingPositions||
      r.priorStillHeldCents+r.priorReturnedCents!==r.openingCents||

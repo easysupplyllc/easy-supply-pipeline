@@ -1,6 +1,6 @@
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
-import {outsideCounty,sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
+import {countyBuyer,outsideCounty,sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -19,7 +19,7 @@ export const recordFor=(i,records)=>{
  const byLink=records.filter(p=>i.href&&p.links?.some(x=>x.url===i.href)&&!outsideCounty(i,p))
  if((countyListing(i)||marylandSubject(i))&&byLink.filter(p=>tidy(p.code)===code).length>1)return
  const exact=byLink.find(p=>tidy(p.code)===code)
- if(exact)return canonical(exact)
+ if(exact)return countyBuyer(i,exact)?canonical(exact):undefined
  if(byLink.length===1&&URL.canParse(i.href)&&!i.href.includes('/idoa/procurement/current-business-opportunities/')){
   const url=new URL(i.href,'https://invalid.local')
   if(/\.(?:pdf|xlsx?|docx?)$/i.test(url.pathname)||/[?&](?:bidID|docId|eventId|a)=/i.test(url.search)||/\/(?:opportunities|Bid_Record|Details)\/\d+/i.test(url.pathname))return canonical(byLink[0])

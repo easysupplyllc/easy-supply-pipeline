@@ -276,3 +276,46 @@ test('an out-of-state index copy cannot inherit a department pass by number, day
  assert.equal((await run(source([]),[item],{},at,[actual])).total,0)
  assert.equal(prepare({tracker:[actual],blocks:[block]},new Date(at))[0].project,actual.id)
 })
+
+test('same-day addendum evidence survives coincident dates across county departments and outages',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const twin={...a,buyer:'Library Department'}
+ const pages=slots.filter(p=>p.format==='gc').slice(0,2)
+ const check=async (older,fail,done={},order=false)=>{
+  const versions=['2026-12-19',older].map((posted,n)=>({...pages[n],checked:at,attempted:at,
+   ...(n&&fail?{failure:'timeout'}:{}),read:1,items:[{...index,posted,label:label+' ('+id+' Addendum 1)'}]}))
+  const s={...source(order?[twin,a]:[a,twin]),status:'failed'}
+  return plan([s,...combine(order?versions.reverse():versions,Date.parse(at))],{records:[]},[],[pass],at,done)
+ }
+ const initial=await check('2026-12-18',false)
+ assert.equal(initial.total,3)
+ assert.equal((await check('2026-12-18',false,defer(initial),true)).total,0)
+ const outage=await check('2026-12-18',true,defer(initial))
+ const changed=await check('2026-12-17',true,defer(outage),true)
+ const restored=await check('2026-12-17',false,defer(changed))
+ for(const out of [outage,changed,restored]){
+  assert.equal(out.total,3)
+  assert.ok(out.jobs.every(j=>!j.project&&j.type==='verify date'&&!j.due))
+  const checks=out.jobs[0].deadlineChecks
+  assert.deepEqual(checks.slice(0,2).map(c=>c.buyer).sort(),[twin.buyer,buyer])
+  assert.equal(checks[2].addendum,1)
+  assert.equal(checks[2].indexEvidence.variants,2)
+  assert.equal(!!checks[2].indexEvidence.unavailable,out!==restored)
+ }
+})
+test('a removed county department cannot transfer a pass to a surviving buyer after history ages out',async()=>{
+ const now='2027-01-27T16:00:00Z',due='2027-02-10'
+ const prior={...a,due:'2026-12-27'}
+ const survivor={...a,due,buyer:'Library Department'}
+ const old=source([prior,survivor]),current=source([survivor])
+ const removed=retain(null,old,current,at)
+ const expired=retain(removed,current,current,now)
+ assert.equal(expired.items.length,0)
+ const record={...pass,due}
+ const work=await run(source([survivor],expired),[],{},now,[record])
+ assert.deepEqual(work.jobs.map(j=>[j.buyer,j.project]),[[survivor.buyer,undefined]])
+ const directory=register([survivor],register(old.items,null,at),now)
+ const view=prepare({tracker:[record],blocks:[{...directory,key:'mdopen',state:'MD'}]},new Date(now))
+ assert.deepEqual(view.filter(j=>!j.project).map(j=>j.buyer),[survivor.buyer])
+ assert.equal((await run(current,[],{},now,[{...record,agency:survivor.buyer}])).total,0)
+})

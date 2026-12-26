@@ -1994,13 +1994,47 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     placedCents:750,returns:3,returnedCents:750,sameDayReturns:2,sameDayReturnedCents:375,
     clearedPlacements:1,partialPlacements:0,carriedFromPlacementCents:375,closingCents:0,intervalCentDays:750,
     openingPositions:0,unchangedPrior:0,partialPrior:0,clearedPrior:0,priorReturnedCents:0,
-    priorStillHeldCents:0,newStillHeldCents:0,returnedAfterPlacementCents:375})
+    priorStillHeldCents:0,newStillHeldCents:0,returnedAfterPlacementCents:375,
+    priorCentDays:0,newCentDays:750,priorReturns:0,returnsAfterPlacement:1})
    assert.deepEqual(age(dates.slice(0,-1)).afterLastClose,full.intervals.at(-1))
    assert.equal(first.release,false)
    assert.deepEqual(cli(['--outside-aging',prior,pin,dates[0],bank,...folders],chain,now),first)
    const path=join(bank,b.return.hash),saved=readFileSync(path)
    try{writeFileSync(path,'altered');assert.deepEqual(age([dates[0]]),{reviewRequired:true,release:false,status:'verify principal aging'})}
    finally{writeFileSync(path,saved)}
+  }
+  // Two older holds clear while two new ones are placed around a
+  // skipped close. Identical gross debits and a zero terminal balance
+  // cannot establish which principal was exposed on each night.
+  {
+   const events=structuredClone(settled)
+   const [a,b]=events.rows.slice(-2)
+   a.debit.on='2027-02-21'
+   b.debit.on='2027-02-22'
+   a.return.on='2027-02-25'
+   b.return.on='2027-02-27'
+   for(const [id,start,end] of [['C','24','27'],['D','26','28']]){
+    const principal=debit('FROZEN-'+id,'2027-02-'+start,375)
+    events.rows.push({...a,id:'ADDED-'+id,hash:proof('new hold '+id),debit:principal,
+     return:[[end,275],[start,100]].map(([day,amount])=>({...debit('PAID-'+id+day,'2027-02-'+day,amount),
+      principalId:principal.id,principalHash:principal.hash}))})
+   }
+   const age=days=>{
+    const base=withOutside(events),chain={base,windows:[]}
+    return recoveryAgingLocal(folders,chain,bank,poolDigest(base),poolDigest(chain),days,now)
+   }
+   const dates=['23','24','25','26','27','28'].map(d=>'2027-02-'+d)
+   const sparse=age([dates[0]]),period=sparse.afterLastClose
+   assert.equal(sparse.release,false)
+   assert.deepEqual(period,age([dates[0],until]).intervals[1])
+   assert.deepEqual([period.openingPositions,period.clearedPrior,period.placements,period.partialPlacements,
+    period.priorReturns,period.sameDayReturns,period.returnsAfterPlacement,period.closingCents],[2,2,2,2,2,2,2,0])
+   assert.deepEqual([period.priorCentDays,period.newCentDays,period.intervalCentDays],[1500,1375,2875])
+   const daily=age(dates).intervals.slice(1)
+   assert.deepEqual(daily.map(r=>[r.priorCentDays,r.newCentDays]),[[750,275],[650,0],[650,275],[275,0],[0,0]])
+   for(const key of ['intervalCentDays','placements','placedCents','returns','returnedCents','sameDayReturns'])
+    assert.equal(daily.reduce((n,r)=>n+r[key],0),period[key])
+   assert.doesNotMatch(JSON.stringify(period),/FROZEN|PAID|principalHash/)
   }
   const splitClose=structuredClone(settled)
   for(const [row,dates] of [[splitClose.rows[0],[[300,'2027-01-31'],[700,'2027-02-03']]],

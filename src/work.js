@@ -302,7 +302,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)
    if(shared)binding.push(shared)
-   const compareIndex=shared||s.key==='gc'&&countyDates.get(indexTitle(i))?.size>1
+   const compareIndex=shared||contested||s.key==='gc'&&countyDates.get(indexTitle(i))?.size>1
    const unavailable=i.indexUnavailable&&compareIndex
    const variants=i.indexVariants&&compareIndex
    if(unavailable)binding.push(['retained Maryland index evidence',i.indexUnavailable])

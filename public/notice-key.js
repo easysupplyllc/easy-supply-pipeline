@@ -64,7 +64,18 @@ export function outsideCounty(item,project){
  const county=href=>countyListing({id:project.code,href})
  return county(project.url)||!!project.links?.some(link=>county(link.url))
 }
+// The county query identifies a number, not a department. After a
+// different department disappears, its explicit decision stays with it.
+// Retain the existing county-wide alias only on a linked county query.
+export function countyBuyer(item,project){
+ if(!countyListing(item))return true
+ const agency=norm(project.agency),buyer=norm(item.buyer)
+ if(!buyer||!agency||norm(item.id)!==norm(project.code))return false
+ if(agency===buyer||agency===buyer+'md')return true
+ return agency==='montgomerycountymd'&&(project.url===item.href||!!project.links?.some(l=>l.url===item.href))
+}
 export function compatibleBuyer(item,project){
+ if(!countyBuyer(item,project))return false
  if(outsideCounty(item,project))return false
  const links=project.links?.map(l=>l.url)||[project.url]
  const {buyer,href,due}=item
