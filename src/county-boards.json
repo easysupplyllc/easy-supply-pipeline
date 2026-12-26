@@ -1877,6 +1877,22 @@
    "shard": 5,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county01003",
+   "name": "Baldwin County, AL · Active Bids",
+   "state": "AL",
+   "site": "https://open.baldwincountyal.gov/BidsVendor",
+   "url": "https://open.baldwincountyal.gov/BidsVendor/BidsTable/Read/0",
+   "format": "baldwinAl",
+   "limited": true,
+   "checked": "2026-12-26T19:40:07.781Z",
+   "fips": "01003",
+   "sourceHash": "bc2a32d45ab0f9df23d227938975ba3ae07dc08783ac1c3c10b788d3f59d02cc",
+   "slot": 6,
+   "shard": 3,
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -6001,6 +6017,56 @@
      0,
      "",
      "2026-12-16",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county01003": {
+   "checked": "2026-12-26T19:40:07.781Z",
+   "rows": [
+    [
+     "Baldwin AL posting 3713",
+     "RFP · Health Insurance Broker / Consultants Services",
+     "Baldwin County, AL · Active Bids",
+     "2027-01-14",
+     "https://open.baldwincountyal.gov/BidsVendor/Bids/Details?id=3713",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Baldwin AL posting 3714",
+     "RFP · Vanpool Services",
+     "Baldwin County, AL · Active Bids",
+     "2027-01-14",
+     "https://open.baldwincountyal.gov/BidsVendor/Bids/Details?id=3714",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Baldwin AL posting 3715",
+     "WG27-04 · Purchase of One (1) New Law Enforcement Patrol/Rescue Boat",
+     "Baldwin County, AL · Active Bids",
+     "2027-01-06",
+     "https://open.baldwincountyal.gov/BidsVendor/Bids/Details?id=3715",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Baldwin AL posting 3716",
+     "Resurfacing Projects 2027 · Group # 2/BCR-2027-2",
+     "Baldwin County, AL · Active Bids",
+     "2027-01-20",
+     "https://open.baldwincountyal.gov/BidsVendor/Bids/Details?id=3716",
+     0,
+     "",
+     "",
      ""
     ]
    ],
