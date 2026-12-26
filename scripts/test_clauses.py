@@ -1417,6 +1417,63 @@ class Clauses(unittest.TestCase):
         with patch.object(se,'read_page',wraps=se.read_page) as ocr:
             self.assertFalse(self.run_check()['blockers'])
             self.assertEqual(ocr.call_count,len(pages))
+        if not separate:
+            # A stale edge must not schedule either page by itself.
+            # Keep OCR for a shared page only under an independent proof.
+            for reason in ('render','excerpt','order','page','dimensions','proof','original'):
+                q=deepcopy(self.request)
+                left,right,single=q['clauses'][:3]
+                if reason=='render':
+                    left['scan']['pages'][1]['renderHash']='0'*64
+                if reason=='excerpt':
+                    left['excerpt']+=' on weekends'
+                if reason=='order':
+                    left['scan']['pages'].reverse()
+                if reason=='page':
+                    left['scan']['pages'][0]['page']=True
+                if reason=='dimensions':
+                    left['scan']['dimensions'][0]+=1
+                if reason=='proof':
+                    left['scan']['sequenceConfirmed']=1
+                if reason=='original':
+                    left['sha256']='0'*64
+                for reverse in (False,True):
+                    if reverse:
+                        q['clauses'].reverse()
+                    seen=[]
+                    def replay(p):
+                        seen.append(p.number)
+                        return pages[p.number][0]
+                    with patch.object(se,'read_page',side_effect=replay):
+                        out=self.run_check(q)
+                    self.assertEqual(sorted(seen),[1,2],reason)
+                    statuses={r['id']:r['status'] for r in out['rows']}
+                    self.assertEqual(statuses[left['id']],'review')
+                    self.assertNotEqual(statuses[right['id']],'review')
+                    self.assertNotEqual(statuses[single['id']],'review')
+                    self.assertNotIn(terms[0],json.dumps(out))
+            # A metadata-only change leaves every rendered pixel intact.
+            # Existing review hashes must still name this exact original.
+            with fitz.open(stream=data,filetype='pdf') as doc:
+                doc.set_metadata({'subject':'different original'})
+                alternate=doc.tobytes(deflate=True)
+            case=Clauses()
+            self.addCleanup(case.doCleanups)
+            case.setUp()
+            attach(case,alternate)
+            before=sha256(data).hexdigest()
+            self.assertNotEqual(before,sha256(alternate).hexdigest())
+            for r in case.request['clauses'][:3]:
+                r['sha256']=before
+            with patch.object(se,'read_page') as ocr:
+                out=case.run_check()
+                ocr.assert_not_called()
+                self.assertEqual([r['status'] for r in out['rows'] if r['source']=='form'],['review']*3)
+            case.request['clauses'][2]['sha256']=sha256(alternate).hexdigest()
+            with patch.object(se,'read_page',return_value=pages[1][0]) as ocr:
+                out=case.run_check()
+                self.assertEqual(ocr.call_count,1)
+                self.assertEqual([r['status']=='review' for r in out['rows'] if r['source']=='form'],[True,True,False])
         bad=build(True)
         with fitz.open(stream=bad,filetype='pdf') as doc:
             se.preflight_continuation(doc,1)

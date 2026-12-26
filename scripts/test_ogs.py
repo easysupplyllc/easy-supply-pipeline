@@ -16,6 +16,88 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_budget_redirect_rechecks_archives_before_each_paced_request(self,sleep):
+        from batch import digest,write
+        def archive(r):
+            return folder/(digest(json.dumps(r,sort_keys=True).encode())+'.receipt.json')
+        for case in ('first page','initial alias','last alias','last page','hold','recover'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                calls=[]
+                ordinary=alias.removesuffix('-update')
+                old=target.replace('p1_update','original')
+                replacement=target.replace('p1_update','replacement')
+                def read(url):
+                    calls.append(url)
+                    if url==page:
+                        return html.encode()
+                    if url in (alias,ordinary):
+                        destination=target if url==alias else old if stage==2 else replacement
+                        raise HTTPError(url,301,'redirect',{'Location':destination},None)
+                    return b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+                def run(used,now,key):
+                    calls.clear()
+                    with patch('batch.time.time',return_value=now):
+                        batch=Batch(root,read)
+                        batch.requests=used
+                        result=batch.run(dict(jobs=[dict(job,key=key*24)],issues=[]))
+                        self.assertEqual(batch.requests,used+len(calls))
+                        self.assertLessEqual(batch.requests,36)
+                        return result
+                stage=1
+                sleep.side_effect=None
+                success,=run(0,100,'a')
+                folder=root/success['event']
+                manifest=folder/'manifest.json'
+                saved=manifest.read_bytes()
+                stage=2
+                stop,=run(32,22000,'b')
+                self.assertEqual(calls,[page,alias,target,ordinary])
+                self.assertTrue(stop['budgetStop'])
+                self.assertEqual([r['sourceId'] for r in stop['documents']],['solicitation-update'])
+                self.assertFalse(run(0,stop['next']-1,'c'))
+                stage=3
+                again,=run(32,stop['next']+1,'b')
+                self.assertEqual(calls,[page,alias,target,ordinary])
+                self.assertTrue(again['budgetStop'])
+                self.assertEqual(again['resumedFrom']+'.receipt.json',archive(stop).name)
+                self.assertEqual(manifest.read_bytes(),saved)
+                prior=(folder/'attempt.json').read_bytes()
+                first=archive(stop).read_bytes()
+                edges={'first page':0,'initial alias':1,'last alias':3,'last page':5,'hold':3}
+                def pace(_):
+                    if len(calls)!=edges.get(case):return
+                    if case=='hold':
+                        write(root/'holds.json',{'ogs.ny.gov':40000,'other.example.org':60000})
+                    else:
+                        archive(stop).write_bytes(b'{}')
+                sleep.side_effect=pace
+                stage=4
+                out,=run(1,again['next']+1,'c')
+                if case in edges:
+                    self.assertEqual(calls,[page,alias,target,ordinary,replacement][:edges[case]])
+                    self.assertEqual(manifest.read_bytes(),saved)
+                    self.assertNotIn('suggestedInventory',out)
+                    if case!='hold':
+                        self.assertEqual(out['error'],'verify local metadata')
+                        self.assertEqual((folder/'attempt.json').read_bytes(),prior)
+                        self.assertEqual(archive(stop).read_bytes(),b'{}')
+                        continue
+                    self.assertEqual(out['status'],'incomplete')
+                    sleep.side_effect=None
+                    self.assertEqual(run(0,39000,'d')[0]['error'],'hold')
+                    self.assertFalse(calls)
+                    out,=run(0,40001,'d')
+                self.assertEqual(calls,[page,alias,target,ordinary,replacement,page])
+                self.assertEqual(archive(stop).read_bytes(),first)
+                self.assertEqual(out['previousKey'],success['key'])
+                self.assertEqual(out['recheckedHash'],out['listingHash'])
+                self.assertFalse(out['suggestedInventory']['inventoryChecked'])
+                self.assertNotIn('resumedFrom',out)
+                self.assertFalse(any('carriedFrom' in r for r in out['documents']))
+                self.assertNotIn('/system/files/',json.dumps(out))
+
+    @patch('batch.time.sleep')
     def test_recheck_redirect_revalidates_the_last_success_and_revised_prefix(self,sleep):
         from batch import digest,load,write
         host='ogs.ny.gov'

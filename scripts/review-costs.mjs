@@ -1855,6 +1855,44 @@ function agingMovements(closes,first,holds,later){
  return intervals
 }
 
+// A sparse interval spanning the statement boundary has two distinct
+// opening cohorts. Partition each debit by actual movement date. Reconcile
+// gross returns as well as exposure so equal balances cannot mask a swap.
+function cutoffPrincipals(rows,later,opening,frozen,end,left,right){
+ const parts=[]
+ for(const row of rows){
+  if(row.kind!=='hold'||!row.debit)continue
+  const k=parts.length,debit=row.debit
+  const refunds=[...[row.return].flat().filter(Boolean),...(later.get(debit.id)||[])]
+  const mid=frozen.principals[k],last=end.principals[k]
+  if(mid.position!==last.position||mid.position!==k+1)throw Error('position')
+  function portion(period,start,finish,area){
+   const placed=debit.on>=period.from&&debit.on<=period.through
+   const placedCents=placed?debit.cents:0
+   let returns=0,returnedCents=0,sameDayReturns=0,sameDayReturnedCents=0
+   for(const r of refunds)if(r.on>=period.from&&r.on<=period.through){
+    returns++
+    returnedCents+=r.cents
+    if(r.on===debit.on){sameDayReturns++;sameDayReturnedCents+=r.cents}
+   }
+   if(!Number.isSafeInteger(returnedCents)||!Number.isSafeInteger(area)||area<0||
+      BigInt(start)+BigInt(placedCents)-BigInt(returnedCents)!==BigInt(finish))
+    throw Error('principal movement')
+   return {openingCents:start,placedCents,returns,returnedCents,sameDayReturns,sameDayReturnedCents,
+    closingCents:finish,intervalCentDays:area}
+  }
+  parts.push({position:mid.position,
+   throughCutoff:portion(left,opening?.principals[k].heldCents??0,mid.heldCents,mid.intervalCentDays),
+   afterCutoff:portion(right,mid.heldCents,last.heldCents,last.intervalCentDays-mid.intervalCentDays)})
+ }
+ for(const [name,period] of [['throughCutoff',left],['afterCutoff',right]]){
+  for(const field of ['openingCents','placedCents','returns','returnedCents','sameDayReturns',
+    'sameDayReturnedCents','closingCents','intervalCentDays'])
+   if(parts.reduce((sum,p)=>sum+BigInt(p[name][field]),0n)!==BigInt(period[field]))throw Error('split total')
+ }
+ return parts
+}
+
 // --outside-aging PREVIOUS CURRENT_DIGEST DAY[,DAY...] CASH_FOLDER EVENT_FOLDER ...
 // One proof replay for a series of closing dates. Age counts inclusive
 // overnight balances since placement, not days since the last refund.
@@ -1946,6 +1984,8 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
    if(left.closingCents!==right.openingCents||right.closingCents!==whole.closingCents||
       parts.slice(0,boundary+1).reduce((sum,p)=>sum+BigInt(p.intervalCentDays),0n)!==BigInt(result.lifetime.throughCutoffCentDays))return hold
    whole.cutoffSplit={throughCutoff:left,afterCutoff:right}
+   whole.cutoffPrincipals=cutoffPrincipals(input.base.outside.report.rows,later,
+    closes[boundary-1],frozen,end,left,right)
   }
   const afterLastClose=remainder?intervals.pop():null
   if(remainder)closes.pop()

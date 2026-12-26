@@ -2281,6 +2281,20 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    assert.equal(age([until]).afterLastClose.cutoffSplit,undefined)
    assert.deepEqual(age([end]).intervals[0].cutoffSplit.throughCutoff,age([until]).intervals[0])
    assert.doesNotMatch(JSON.stringify(combined),/principalHash|RT10|D19/)
+   // Only the middle window crosses the omitted cutoff. The second
+   // balance starts there. A partial refund hits the older debit on
+   // the following day, then the new one on March 9.
+   const middle=age(['2027-01-31',before,'2027-03-09','2027-03-31',end])
+   const sides=p=>[p.openingCents,p.placedCents,p.returns,p.returnedCents,p.closingCents,p.intervalCentDays]
+   const portions=r=>r.cutoffPrincipals.map(p=>[p.position,sides(p.throughCutoff),sides(p.afterCutoff)])
+   assert.deepEqual(middle.intervals.map(r=>!!r.cutoffPrincipals),[false,false,true,false,false])
+   assert.deepEqual(portions(middle.intervals[2]),[
+    [1,[500,0,0,0,500,500],[500,0,1,80,420,3780]],
+    [2,[0,500,0,0,500,500],[500,0,1,100,400,4400]]])
+   assert.deepEqual(portions(combined),[
+    [1,[500,0,0,0,500,500],[500,0,3,500,0,23100]],
+    [2,[0,500,0,0,500,500],[500,0,2,500,0,19200]]])
+   assert.equal(middle.release,false)
    const series=age()
    assert.equal(series.release,false)
    assert.equal(series.reviewRequired,true)
@@ -2375,6 +2389,12 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     assert.deepEqual(gross(merged.intervals[0]),[0,2,1700,7,1400,4,700])
     assert.equal(merged.closes[0].intervalCentDays,395300)
     assert.equal(merged.intervals[0].partialPlacements,2)
+    assert.deepEqual(merged.intervals[0].cutoffPrincipals.map(p=>[
+     p.throughCutoff.placedCents,p.throughCutoff.sameDayReturns,p.throughCutoff.sameDayReturnedCents,
+     p.throughCutoff.intervalCentDays,p.afterCutoff.returns,p.afterCutoff.returnedCents,
+     p.afterCutoff.closingCents,p.afterCutoff.intervalCentDays]),[
+      [1000,2,500,15000,2,200,300,182800],[700,2,200,15000,1,500,0,182500]])
+    assert.doesNotMatch(JSON.stringify(merged),/SPLIT-|LEAP-|principalId|principalHash|private/)
     assert.equal(merged.intervals[0].carriedFromPlacementCents,1000)
     assert.deepEqual(merged.afterLastClose,verified.intervals.at(-1))
     // On the same day, reclassifying the two identical opening amounts

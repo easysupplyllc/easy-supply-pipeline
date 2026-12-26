@@ -395,7 +395,14 @@ class Batch:
 
     def fetch_event(self,j,kind,folder,receipt,prior,unchanged):
         code,page=j['id'],j['href']
-        if kind in ('civic','nyogs','texas'):
+        # Every paced OGS request can outlive its local baseline, including
+        # the first lookup, an alias at the budget boundary and the final
+        # reread. Check the immutable stop lineage before spending a slot.
+        def read_ogs(href):
+            return self.get(href,before_dispatch=unchanged)
+        if kind=='nyogs':
+            self.pages[page]=read_ogs(page).decode('utf8')
+        elif kind in ('civic','texas'):
             self.pages[page]=self.get(page).decode('utf8')
         elif page not in self.pages:
             if kind in ('mcps','erie'):
@@ -496,12 +503,7 @@ class Batch:
                 row=rows[n-1]
                 old=previous.get(row['id'])
                 carry=old is not None and not row['revised'] and row['kind']!='notice'
-                # A redirect is a second request. Revalidate the archived
-                # baseline after pacing before following it. The response
-                # must also pass record()'s check before saving any bytes.
-                def read_alias(href):
-                    return self.get(href,before_dispatch=unchanged if href!=url else None)
-                data=cached_bytes(folder,old) if carry else ogs.read_file(url,code,read_alias)
+                data=cached_bytes(folder,old) if carry else ogs.read_file(url,code,read_ogs)
                 if retrieve.format_of(data)!=row['extension']:
                     raise ValueError('attachment type changed')
                 if old and digest(data)!=old['sha256']:
@@ -553,7 +555,7 @@ class Batch:
         if kind=='nyogs':
             # Recheck even on a single pass. The final GET shares the same
             # budget and host hold as the files, including on continuation.
-            if digest(self.get(page))!=receipt['listingHash']:
+            if digest(read_ogs(page))!=receipt['listingHash']:
                 raise ValueError('listing changed during retrieval')
             receipt['recheckedHash']=receipt['listingHash']
             receipt['suggestedInventory']=ogs.references(receipt,html)

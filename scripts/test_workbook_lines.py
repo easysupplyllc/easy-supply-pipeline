@@ -763,6 +763,111 @@ def mixed_schedule(change=None):
 
 
 class MixedScheduleTests(unittest.TestCase):
+    def test_three_equal_products_same_dock_keep_separate_grants_and_reviewed_positions(self):
+        fixture=CaseScheduleTests()
+        self.addCleanup(fixture.doCleanups)
+        address='Private receiving dock'
+        def setup(ws):
+            ws.insert_cols(6)
+            ws['F1']='Ship To'
+            for n in range(2,5):
+                ws['C'+str(n)]=200
+                ws['E'+str(n)]=24
+                ws['F'+str(n)]=address
+        fixture.schedule=lambda:case_schedule(setup)
+        fixture.setUp()
+        case=fixture.case
+        c=case.c
+        case.share_product()
+        third=deepcopy(case.requests[0])
+        case.requests.append(third)
+        proof=third['capabilities']
+        q=proof['clauses']
+        q['line']=third['mapping']['line']='line3'
+        for clause in q['clauses']:
+            clause['line']='line3'
+        for record,binding in zip(case.records,proof['bindings'],strict=True):
+            grant=deepcopy(record['permissions'][0])
+            grant['line']='line3'
+            record['permissions'].append(grant)
+            clause=next(x for x in q['clauses'] if x['id']==binding['clause'])
+            binding['clauseDigest']=sha256(json.dumps(clause,sort_keys=True).encode()).hexdigest()
+        case.path.write_text(json.dumps(case.records))
+        original=case.path.read_bytes()
+        recipient='e'*64
+        for item,row in zip(case.requests,'324',strict=True):
+            m=item['mapping']
+            m['quantity']['value']=200
+            m['eachPerCase']['value']=24
+            for field in ('quantity','unit','eachPerCase','description'):
+                m[field]['cell']=m[field]['cell'][0]+row
+            m['description']['sha256']=sha256(('Private item & size – '+m['line']).encode()).hexdigest()
+            m['destination']=dict(cell='F'+row,header='F1',label='Ship To',value=address,
+                                  sha256=sha256(address.encode()).hexdigest())
+            m['fields'][0].update(cell='H'+row,header='H1')
+            m['fields'][1].update(cell='G'+row,header='G1')
+            check=capabilities.check(c.folder,c.store,item['capabilities'],c.now)
+            self.assertFalse(check['blockers'])
+            m['evidenceDigest']=check['digest']
+        def make(items):
+            receipt,staged=case.build(items)
+            self.assertEqual(receipt['filled'],2*len(items))
+            self.assertFalse(receipt['release'])
+            manifest=json.dumps({'purpose':'private workbook review v2','event':q['event'],'recipient':recipient,
+                'revision':q['revision'],'lines':[r['mapping']['line'] for r in items],'path':q['path'],
+                'requestHash':handoff.digest(items),'receiptHash':handoff.digest(receipt),
+                'workbookHash':sha256(staged).hexdigest(),
+                'from':'2026-12-20T00:00:00Z','until':'2026-12-22T00:00:00Z'}).encode()
+            facts=dict(event=q['event'],revision=q['revision'],recipient=recipient,path='partner',
+                bidder='Private bidder',partner='Private partner',sourceHash=items[0]['mapping']['sha256'],
+                response=deepcopy(q['response']),workbookHash=sha256(staged).hexdigest(),
+                lines=[dict(line=m['line'],sku='Product line1',manufacturer='Private maker',quantity=200,
+                    unit='CS',eachPerCase=24,descriptionHash=m['description']['sha256'],
+                    destinationHash=m['destination']['sha256']) for m in [r['mapping'] for r in items]])
+            return (items,receipt,staged,manifest),sha256(manifest).hexdigest(),facts
+        data,pin,facts=make(case.requests)
+        def verify(bundle=data,key=pin,expected=facts,late=None):
+            def read():
+                if read.calls and late:late()
+                read.calls+=1
+                return expected
+            read.calls=0
+            result=handoff.compare_approved(c.folder,c.store,*bundle,event=q['event'],recipient=recipient,
+                current_pin=key if callable(key) else lambda:key,current_facts=read,now=c.now)
+            self.assertFalse(result['release'])
+            self.assertEqual(result['pricing'],'withheld')
+            self.assertNotIn('Private',json.dumps(result))
+            if result['matched']:self.assertEqual(read.calls,2)
+            return result
+        self.assertTrue(verify()['matched'])
+        swapped,newpin,reordered=make(case.requests[::-1])
+        self.assertEqual(swapped[2],data[2])
+        self.assertFalse(verify(swapped,pin,reordered)['matched'])
+        self.assertTrue(verify(swapped,newpin,reordered)['matched'])
+        self.assertIn('line 3 descriptionHash',verify(swapped,newpin,facts)['differences'])
+        smaller,shortpin,short=make(case.requests[::2])
+        self.assertFalse(verify(smaller,pin,short)['matched'])
+        self.assertTrue(verify(smaller,shortpin,short)['matched'])
+        stale=deepcopy(facts)
+        stale['lines'].pop(1)
+        stale['lines'][1]['Private price']=234
+        stale['lines'][1].pop('destinationHash')
+        self.assertCountEqual(verify(expected=stale)['differences'],['selection','line 2 fields',
+            'line 2 line','line 2 descriptionHash','line 2 destinationHash'])
+        for pins in [(pin,newpin),(newpin,pin)]:
+            self.assertFalse(verify(key=iter(pins).__next__)['matched'])
+        def revoke():
+            changed=deepcopy(case.records)
+            changed[-1]['permissions'].pop()
+            case.path.write_text(json.dumps(changed))
+        for late in [True,False]:
+            if not late:revoke()
+            try:self.assertFalse(verify(late=revoke if late else None)['matched'])
+            finally:case.path.write_bytes(original)
+        changed=deepcopy(facts)
+        self.assertFalse(verify(expected=changed,late=lambda:changed.update(recipient='c'*64))['matched'])
+        self.assertTrue(verify()['matched'])
+
     def test_equal_product_handoff_rechecks_issuer_pack_on_all_lines_after_pin(self):
         fixture=CaseScheduleTests()
         self.addCleanup(fixture.doCleanups)

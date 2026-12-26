@@ -184,7 +184,9 @@ def compare_approved(folder,store,request,receipt,staged,manifest,*,event,recipi
         compare(expected,facts,'')
         if type(lines) is not list or len(lines)!=len(selected):
             differences.append('selection')
-        else:
+        # An insertion or removal cannot mask differences at the
+        # remaining positions. Never remap by SKU or delivery address.
+        if type(lines) is list:
             for i,(wanted,actual) in enumerate(zip(selected,lines),1):
                 compare(wanted,actual,'line '+str(i)+' ')
         if differences:

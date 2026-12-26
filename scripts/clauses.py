@@ -29,6 +29,28 @@ def normalized(value):
     return ' '.join(value.split())
 
 
+def current_scan(scan,number,pair,excerpt,renders,doc):
+    """Cheap rejection only. Every surviving locator still needs full replay."""
+    if not isinstance(scan,dict) or not isinstance(excerpt,str):
+        return False
+    quotes=excerpt.split('\f')
+    parts=scan.get('pages') if pair else [scan]
+    if (not isinstance(parts,list) or len(parts)!=(2 if pair else 1) or
+            len(quotes)!=len(parts) or len(normalized(excerpt))>1000):
+        return False
+    if pair and (scan.get('dimensions')!=list(scan_evidence.scan_size(doc[number-1])) or
+                 any(scan.get(k) is not True for k in ('sequenceConfirmed','continuationConfirmed','qualifiersConfirmed'))):
+        return False
+    for page,(part,quote) in enumerate(zip(parts,quotes),number):
+        words=normalized(quote)
+        if (not isinstance(part,dict) or part.get('renderHash')!=renders[page] or
+                not 16<=len(words)<=1000 or part.get('excerptHash')!=sha256(words.encode()).hexdigest() or
+                part.get('visualConfirmed') is not True or part.get('transcriptionConfirmed') is not True or
+                pair and (type(part.get('page')) is not int or part['page']!=page)):
+            return False
+    return True
+
+
 def response_cutoff(request,issuer,manifest,now):
     """Only an explicit reviewed response deadline, separate from openings or sample dates.
     Each route/deadline row must use the same verified facts. No inferred timezone.
@@ -155,11 +177,10 @@ def check(folder,request,now=None):
                         continue
                     n=c.get('page')
                     pair='nextPage' in c
-                    parts=c['scan'].get('pages') if pair else [c['scan']]
-                    if (isinstance(parts,list) and len(parts)==(2 if pair else 1) and
-                            all(isinstance(part,dict) and part.get('renderHash')==renders[n+i]
-                                for i,part in enumerate(parts))):
-                        needed.update(range(n,n+len(parts)))
+                    if current_scan(c['scan'],n,pair,c.get('excerpt'),renders,doc):
+                        needed.add(n)
+                        if pair:
+                            needed.add(n+1)
                 for n in cited:
                     if type(n) is int and 1<=n<=len(doc):
                         page=doc[n-1]
