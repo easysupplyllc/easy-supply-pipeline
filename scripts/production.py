@@ -134,6 +134,28 @@ def checkpoint(db,root,restore=False):
                 data=p.read_bytes()
                 db.execute('INSERT OR REPLACE INTO cache VALUES (?,?,?)',(rel,data,hashlib.sha256(data).hexdigest()))
 
+def review_order(work,changed):
+    """Surface unsupported leads and active work separately from download slots."""
+    et=ZoneInfo('America/New_York')
+    day=datetime.fromisoformat(work['day']).date()
+    ordered=[]
+    verify=[]
+    for i,j in enumerate(work['jobs']):
+        if batch.route(j):continue
+        key=j.get('key') or digest([j['type'],j.get('project'),j.get('revision')])
+        row=dict(index=i,type=j['type'],code=j.get('id'),project=j.get('project'),
+                 feed=j.get('feed'),due=j.get('due'),changed=key in changed,
+                 verifyIssuer=j.get('feed') in ('gc','syndication'))
+        try:
+            when=datetime.fromisoformat((j.get('clock') or {}).get('utc') or j['due'])
+            if when.tzinfo:when=when.astimezone(et).replace(tzinfo=None)
+            if when.date()<day:raise ValueError()
+        except (TypeError,ValueError,KeyError):
+            verify.append(row)
+            continue
+        ordered.append(((when.date(),not bool(row['project']),when.time(),not row['changed'],i),row))
+    return dict(byDeadline=[r for _,r in sorted(ordered)],verifyDates=verify)
+
 def run(root,work,projects,ledger=None,limit=0):
     os.umask(0o077)
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
@@ -151,14 +173,22 @@ def run(root,work,projects,ledger=None,limit=0):
             count=catalog(db,store)
         if limit and work['day']!=datetime.now(ZoneInfo('America/New_York')).date().isoformat():
             raise ValueError('refresh queue')
-        attempts=batch.Batch(root).run(work,limit) if limit else []
+        worker=batch.Batch(root)
+        attempts=worker.dispatch(work,limit) if work.get("day")==datetime.now(ZoneInfo("America/New_York")).date().isoformat() else []
         report=dict(version=work['version'],jobs=work['total'],changed=changed,catalog=count,
-            attempts=len(attempts),events={},pendingChoices=work.get('pendingChoices',[]),release=False)
+            review=review_order(work,set(changed)),
+            attempts=len(attempts),schedule=getattr(worker,'schedule',[]),events={},pendingChoices=work.get('pendingChoices',[]),release=False)
+        blocked={row['event']:row['reason'] for row in report['schedule']
+                 if row['reason'] in ('verify elapsed clock','past listed date, verify extension',
+                     'verify local metadata','conflicting listings','recheck feed','host cooldown')}
         with db:
             checkpoint(db,root)
             for job in work['jobs']:
                 if not batch.route(job):continue
                 event=rerank.event_id(job)
+                if event in blocked:
+                    report['events'][event]=dict(holds=[blocked[event]])
+                    continue
                 folder=root/event
                 if not folder.exists():continue
                 try:

@@ -536,6 +536,113 @@ class Batch:
             receipt['recheckedHash']=receipt['listingHash']
             receipt['suggestedInventory']=ogs.references(receipt,html)
 
+    def dispatch(self,work,limit=3,only=None):
+        """Schedule the real queue. Keep run() as the single-event transport."""
+        from datetime import datetime, date
+        from zoneinfo import ZoneInfo
+        now=int(time.time())
+        et=ZoneInfo('America/New_York')
+        today=datetime.fromtimestamp(now,et).date()
+        if work.get('day')!=today.isoformat():
+            raise ValueError('refresh queue')
+        failed={x.split()[0] for x in work['issues']}
+        plan=[]
+        self.schedule=[]
+        self.refresh_holds()
+        groups={}
+        for job in work['jobs']:
+            kind=route(job)
+            if not kind or only and only!=kind:
+                continue
+            uid=digest(json.dumps([job['feed'],job['id'],job['href']],ensure_ascii=True).encode())
+            groups.setdefault(uid,[]).append(job)
+        for uid,rows in groups.items():
+            job=rows[0]
+            kind=route(job)
+            info=dict(event=uid,code=job['id'],feed=job['feed'],key=job['key'])
+            self.schedule.append(info)
+            if any(any(j.get(f)!=job.get(f) for f in ('key','due','opening','clock','inventoryKey')) for j in rows):
+                info.update(reason='conflicting listings')
+                continue
+            if job['feed'] in failed:
+                info.update(reason='recheck feed')
+                continue
+            if self.retry.get(urlsplit(job['href']).hostname,0)>now:
+                info.update(reason='host cooldown')
+                continue
+            # Opening times are sorting hints only. Never convert them into cutoffs.
+            hint=job.get('due') or (job.get('opening') or '')[:10]
+            try:
+                day=date.fromisoformat(hint)
+            except (TypeError,ValueError):
+                day=None
+            info.update(date=day.isoformat() if day else None,verifyDate=not job.get('due') or not day)
+            if day and day<today and job.get('due'):
+                info.update(reason='past listed date, verify extension')
+                continue
+            clock=(job.get('clock') or {}).get('utc')
+            minute=-1
+            if clock:
+                try:
+                    stamp=datetime.fromisoformat(clock.replace('Z','+00:00'))
+                    if not stamp.tzinfo:raise ValueError()
+                    if stamp.timestamp()<=now:
+                        info.update(reason='verify elapsed clock')
+                        continue
+                    local=stamp.astimezone(et)
+                    day=local.date()
+                    minute=local.hour*60+local.minute
+                except (TypeError,ValueError,AttributeError):
+                    info.update(verifyDate=True)
+            folder=self.root/uid
+            try:
+                if folder.is_symlink():raise ValueError()
+                prior=local_receipt(folder,'attempt.json',job)
+                before=local_receipt(folder,'manifest.json',job)
+                if before and not prior:raise ValueError()
+                verify_budget_stop(folder,prior,kind)
+                if skip_cached(folder,prior,before,job,kind):
+                    info.update(reason='cached or cooling down',next=prior['next'])
+                    continue
+            except (OSError,ValueError,RecursionError):
+                info.update(reason='verify local metadata')
+                continue
+            same=prior.get('key')==job['key']
+            age=now-prior['checked'] if same else 0
+            resume=same and kind=='nyogs' and prior.get('budgetStop') and 'resumedFrom' not in prior and age<=10800
+            # Rotate untouched events first. One final-day refresh may take
+            # a slot after 12h. Older refreshes rotate by whole days waiting.
+            urgent=day==today and same and age>=43200
+            if same and not resume and not urgent and age<86400:
+                info.update(reason='recent attempt',next=prior['checked']+(43200 if day==today else 86400))
+                continue
+            info.update(reason='resume' if resume else 'refresh' if same else 'changed' if prior else 'new')
+            rank=(0 if resume or not same or urgent else 1,
+                  -(age//86400) if same and not urgent and not resume else 0,
+                  day or today,minute,int(bool(same and not resume)),len(plan))
+            plan.append((rank,job,info,urgent and not resume))
+        results=[]
+        refreshed=False
+        for position,(_,job,info,urgent) in enumerate(sorted(plan),1):
+            info.update(position=position)
+            if len(results)>=limit or self.exhausted() or (urgent and refreshed):
+                continue
+            self.refresh_holds()
+            if self.retry.get(urlsplit(job['href']).hostname,0)>time.time():
+                info.update(reason='host cooldown')
+                continue
+            rows=self.run(dict(work,jobs=[job]),1,only)
+            if not rows:continue
+            row=rows[0]
+            if row.get('error')=='verify local metadata':
+                info.update(reason='verify local metadata')
+                continue
+            info.update(attempt=len(results)+1,status=row['status'])
+            results.append(row)
+            refreshed=refreshed or urgent
+        self.schedule.sort(key=lambda x:x.get('position',float('inf')))
+        return results
+
     def run(self,work,limit=3,only=None):
         self.refresh_holds()
         results=[]
@@ -654,8 +761,8 @@ if __name__=='__main__':
     with (args.root/'.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         batch=Batch(args.root)
-        rows=batch.run(json.load(sys.stdin),args.limit,args.only)
-        print(json.dumps(dict(requests=batch.requests,bytes=batch.used,
+        rows=batch.dispatch(json.load(sys.stdin),args.limit,args.only)
+        print(json.dumps(dict(requests=batch.requests,bytes=batch.used,schedule=batch.schedule,
             events=[(r['event'],r['status'],len(r['documents'])) for r in rows])))
         if any('error' in r for r in rows):
             sys.exit(1)
