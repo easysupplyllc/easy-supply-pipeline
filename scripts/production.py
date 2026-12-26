@@ -1,9 +1,23 @@
-"""Private queue runner. One writer, transactional SQLite checkpoint, no release."""
+"""Private queue runner. One writer, transactional SQLite checkpoint, no release.
+
+Run with a fresh private directory containing Easy-Supply-Production.sqlite.
+Use --limit 0 to sync without public requests or --limit 3 for scheduled work.
+Read exceptions.json before investigating holds. For each intake event use
+<event>/intake/listing.html and <event>/intake/<issuer GUID>.pdf, .xlsx or
+.docx. Confirm identity against the buyer link before assigning the GUID.
+The inventory cannot establish authenticity, portal completeness or approval.
+
+For automated retrieval events, keep reviewed issuer.json, request.json
+(capabilities and mapping), costs.json and quotes/<sha256> in <event>/.
+Keep supplier evidence in store/evidence/<sha256> with store/records.json.
+Record revocations explicitly. Restore into an empty folder, never overlay an
+older checkpoint. Verify current evidence and permissions on every bid.
+"""
 import argparse, fcntl, hashlib, json, os, sqlite3, subprocess, time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
-import batch, capabilities, draft_cells, packet, rerank, revisions, triage
+import intake_iowa, batch, capabilities, draft_cells, packet, rerank, revisions, triage
 
 HERE=Path(__file__).resolve().parent
 def packed(value):
@@ -13,6 +27,7 @@ def digest(value):
 def database(path):
     db=sqlite3.connect(path)
     db.executescript("""
+    CREATE TABLE IF NOT EXISTS inventories(event TEXT PRIMARY KEY, hash TEXT, inventory TEXT);
     CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, fingerprint TEXT, payload TEXT, active INTEGER);
     CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY, revision TEXT, payload TEXT);
     CREATE TABLE IF NOT EXISTS history(hash TEXT PRIMARY KEY, body TEXT);
@@ -114,25 +129,81 @@ def advance(folder,store):
     batch.write(folder/(name+'.draft.json'),receipt)
     return ['human review of draft required']
 
+def catalog_alerts(db,now):
+    from datetime import timedelta
+    alerts=[]
+    for ident,raw in db.execute('SELECT id,payload FROM catalog ORDER BY id'):
+        r=json.loads(raw)
+        try:
+            end=capabilities.instant(r['expires'])
+            if r.get('revoked') is True:status='revoked'
+            elif end<=now:status='expired'
+            elif r.get('revoked') is not False or r.get('authenticated') is not True:status='verify evidence'
+            elif end<=now+timedelta(days=30):status='expires within 30 days'
+            else:continue
+        except (TypeError,ValueError):status='verify expiry'
+        alerts.append(dict(id=ident,status=status))
+    return alerts
+
 def checkpoint(db,root,restore=False):
-    # Only batch-owned evidence is portable. Never restore executables or input forms.
+    # Only named inputs and unmodified originals travel with the private database.
+    # Drafts, derived authorizations and execution results must be recreated.
     import re
-    pattern=r'(?:store/records\.json|store/evidence/[a-f0-9]{64}|holds\.json|[a-f0-9]{64}/(?:attempt\.json|manifest\.json|[a-f0-9]{64}\.(?:receipt\.json|pdf|xlsx|docx)))'
-    if (root/'store').is_symlink():raise ValueError('unsafe store')
+    h=r'[a-f0-9]{64}'
+    pattern=re.compile(r'(?:store/records\.json|store/evidence/'+h+r'|holds\.json|'+h+
+        r'/(?:(?:attempt|manifest|issuer|request|costs)\.json|quotes/'+h+r'|'+h+
+        r'\.(?:receipt\.json|pdf|xlsx|docx)|intake/(?:listing\.html|'+intake_iowa.GUID+r'\.(?:pdf|xlsx|docx))))')
+    def verify(rel,data):
+        p=root/rel
+        if not pattern.fullmatch(rel) or any(x.is_symlink() for x in (p,p.parent,root/p.relative_to(root).parts[0])):
+            raise ValueError('unsafe cache')
+        checksum=hashlib.sha256(data).hexdigest()
+        if p.parent.name in ('quotes','evidence') and checksum!=p.name:
+            raise ValueError('evidence hash mismatch')
+        if p.name in ('issuer.json','request.json','costs.json'):
+            revisions.parse_metadata(data)
+        return checksum
     if restore:
-        for rel,data,h in db.execute('SELECT path,data,hash FROM cache'):
-            if not re.fullmatch(pattern,rel) or hashlib.sha256(data).hexdigest()!=h:raise ValueError('invalid cache')
+        for rel,data,checksum in db.execute('SELECT path,data,hash FROM cache'):
+            if verify(rel,data)!=checksum:raise ValueError('invalid cache')
             p=root/rel
-            if p.parent.is_symlink() or p.is_symlink():raise ValueError('unsafe cache')
             p.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
             if not p.exists():batch.save(p,data)
     else:
-        for p in [root/'holds.json',*root.glob('*/*'),*root.glob('store/evidence/*')]:
+        paths=[root/'holds.json']
+        for d in root.iterdir():
+            if d.name!='store' and not re.fullmatch(h,d.name):continue
+            if d.is_symlink():raise ValueError('unsafe directory')
+            paths.extend(d.iterdir())
+            for sub in ('quotes','evidence','intake'):
+                nested=d/sub
+                if nested.is_symlink():raise ValueError('unsafe directory')
+                if nested.is_dir():paths.extend(nested.iterdir())
+        for p in paths:
             rel=str(p.relative_to(root))
-            if re.fullmatch(pattern,rel) and p.exists():
-                if p.parent.is_symlink() or p.is_symlink():raise ValueError('unsafe cache')
-                data=p.read_bytes()
-                db.execute('INSERT OR REPLACE INTO cache VALUES (?,?,?)',(rel,data,hashlib.sha256(data).hexdigest()))
+            if pattern.fullmatch(rel) and p.exists():
+                data=revisions.read_regular(p)
+                checksum=verify(rel,data)
+                db.execute('INSERT INTO cache VALUES (?,?,?) ON CONFLICT(path) DO UPDATE SET data=excluded.data,hash=excluded.hash WHERE cache.hash<>excluded.hash',(rel,data,checksum))
+
+def intake(db,root,work):
+    reports={}
+    for j in work['jobs']:
+        if not intake_iowa.accepts(j):continue
+        event=rerank.event_id(j)
+        folder=root/event/'intake'
+        if not (folder/'listing.html').exists():
+            reports[event]=dict(code=j['id'],holds=['obtain current Iowa listing'],release=False)
+            continue
+        try:
+            result=intake_iowa.reconcile(j,folder)
+            prior=db.execute('SELECT hash FROM inventories WHERE event=?',(event,)).fetchone()
+            fingerprint=digest(result)
+            db.execute('INSERT OR REPLACE INTO inventories VALUES (?,?,?)',(event,fingerprint,packed(result)))
+            reports[event]=dict(result,changed=not prior or prior[0]!=fingerprint)
+        except Exception as exc:
+            reports[event]=dict(code=j['id'],holds=['verify Iowa inventory',type(exc).__name__],release=False)
+    return reports
 
 def review_order(work,changed):
     """Surface unsupported leads and active work separately from download slots."""
@@ -183,6 +254,9 @@ def run(root,work,projects,ledger=None,limit=0):
                      'verify local metadata','conflicting listings','recheck feed','host cooldown')}
         with db:
             checkpoint(db,root)
+            report['intake']=intake(db,root,work)
+            report['catalogAlerts']=catalog_alerts(db,datetime.now(ZoneInfo('UTC')))
+            report['cacheHits']=0
             for job in work['jobs']:
                 if not batch.route(job):continue
                 event=rerank.event_id(job)
@@ -195,10 +269,12 @@ def run(root,work,projects,ledger=None,limit=0):
                     if folder.is_symlink() or batch.load(folder/'manifest.json').get('key')!=job['key']:
                         raise ValueError('refresh listing')
                     result=inspect(db,folder)
+                    report['cacheHits']+=int(result['cached'])
                     result['holds']=advance(folder,store) if not result['flags'] else ['inspect flagged originals']
                 except Exception as exc:
                     result=dict(holds=['inspect retrieval or inputs',type(exc).__name__])
                 report['events'][event]=result
+            if db.execute('PRAGMA quick_check').fetchone()!=('ok',):raise ValueError('invalid checkpoint')
             db.execute('INSERT INTO runs(checked,summary) VALUES (?,?)',(int(time.time()),packed(report)))
         db.close()
         batch.write(root/'exceptions.json',report)

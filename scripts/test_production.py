@@ -133,4 +133,62 @@ class Production(unittest.TestCase):
         self.assertEqual([r['code'] for r in self.plan],['260219-005','2','1'])
         self.assertTrue(self.plan[0]['verifyDate'])
 
+
+    def test_portable_inputs_exclude_outputs(self):
+        event='1'*64
+        d=self.root/event
+        (d/'quotes').mkdir(parents=True)
+        h=hashlib.sha256(b'quote').hexdigest()
+        (d/'quotes'/h).write_bytes(b'quote')
+        for f in ['request','issuer','costs','checks','economics']:
+            p.batch.write(d/(f+'.json'),dict(version=1))
+        p.checkpoint(self.db,self.root)
+        other=self.root/'restore'
+        other.mkdir()
+        p.checkpoint(self.db,other,True)
+        self.assertEqual((other/event/'quotes'/h).read_bytes(),b'quote')
+        self.assertEqual(sorted(x.name for x in (other/event).iterdir()),['costs.json','issuer.json','quotes','request.json'])
+        (d/'quotes'/h).write_bytes(b'changed')
+        with self.assertRaises(ValueError):p.checkpoint(self.db,self.root)
+        (d/'quotes'/h).unlink()
+        (d/'quotes').rmdir()
+        (d/'quotes').symlink_to(other/event/'quotes')
+        with self.assertRaises(ValueError):p.checkpoint(self.db,self.root)
+
+    def test_expiry_never_approves(self):
+        from datetime import datetime,timezone
+        for i,end in enumerate(['2026-12-25','2027-01-10','2027-03-01','2027-04-02','unknown']):
+            r=dict(authenticated=True,revoked=i==3,expires=end+'T00:00:00Z')
+            self.db.execute('INSERT INTO catalog(id,payload) VALUES (?,?)',(str(i),p.packed(r)))
+        alerts=p.catalog_alerts(self.db,datetime(2026,12,26,tzinfo=timezone.utc))
+        self.assertEqual([r['status'] for r in alerts],['expired','expires within 30 days','revoked','verify expiry'])
+
+    def test_intake_issuer_matching_and_restore(self):
+        g='12345678-1234-1234-1234-123456789abc'
+        j=dict(type='screen',id='005-TEST',buyer='State',feed='ia',key='a'*24,label='Hats',
+               due='2026-12-29',href=p.intake_iowa.HOST+'/Home/BidInfo?bidId='+g)
+        html=''.join(f'<div><label for="{k}">Name</label></div><div class="col-md-9">{v}</div>'
+            for k,v in [('BidNumber',j['id']),('AgencyName',j['buyer']),('Solicitation',j['label']),('Until','12/29/2026 12:00:00 PM')])
+        html+='<h3>Documents/Attachments</h3><div class="row"><a href="/Home/GetBidOpportunityDocument/'+g+'">Form</a><a href="/Home/DownloadBidOpportunityDocument/'+g+'"></a></div>'
+        ident=p.rerank.event_id(j)
+        d=self.root/ident/'intake'
+        d.mkdir(parents=True)
+        (d/'listing.html').write_text(html)
+        work=dict(jobs=[j])
+        self.assertEqual(p.intake(self.db,self.root,work)[ident]['missing'],1)
+        (d/(g+'.pdf')).write_bytes(b'%PDF-1.7\nexample\n%%EOF')
+        result=p.intake(self.db,self.root,work)[ident]
+        self.assertTrue(result['changed'])
+        self.assertEqual(result['matched'],1)
+        self.assertFalse(result['release'])
+        p.checkpoint(self.db,self.root)
+        other=self.root/'restore'
+        other.mkdir()
+        p.checkpoint(self.db,other,True)
+        self.assertFalse(p.intake(self.db,other,work)[ident]['changed'])
+        for bad in [html.replace('Hats','Other'),html.replace('12/29','12/30'),
+                    html.replace('DownloadBidOpportunityDocument/1','DownloadBidOpportunityDocument/2'),
+                    html+'<a href="https://example.org">unexpected</a>']:
+            with self.assertRaises(ValueError):p.intake_iowa.inventory(j,bad)
+
 if __name__=='__main__':unittest.main()
