@@ -583,17 +583,23 @@ def continuation(pages,number,excerpt,page_count=None):
                 lines=lines[:-1]
             bodies.append(lines)
         left_body,right_body=bodies
-        # Either the two intervening lines carry the counters, or both
-        # footers do. The latter requires two matching plain headers and
-        # identical raster placement. Never infer a missing page marker.
+        # Counters can straddle the break or occupy the same margin
+        # on both pages. In the latter case the opposite strips must
+        # match in content and placement. Never infer a missing marker.
         pair=[first[0][1][-1],second[0][1][0]]
-        footers=sides==['both','both'] and second[0][1][-1][0][0]=='Page'
-        if footers:
-            headers=[result[1][0] for result,_ in pages]
-            if (a!=b or pixel_box(headers[0])!=pixel_box(headers[1]) or
-                    [w[0] for w in headers[0]]!=[w[0] for w in headers[1]]):
-                raise ValueError('review matching headers')
-            pair[1]=second[0][1][-1]
+        positions=('footer','header')
+        if sides==['both','both']:
+            upper=[result[1][0] for result,_ in pages]
+            lower=[result[1][-1] for result,_ in pages]
+            headers=upper[0][0][0]=='Page'
+            footers=lower[1][0][0]=='Page'
+            if headers or footers:
+                plain=lower if headers else upper
+                if (headers and footers or a!=b or pixel_box(plain[0])!=pixel_box(plain[1]) or
+                        [w[0] for w in plain[0]]!=[w[0] for w in plain[1]]):
+                    raise ValueError('review matching printed margins')
+                pair=upper if headers else lower
+                positions=('header','header') if headers else ('footer','footer')
         if any(line[0][0]=='Page' for line in pair):
             if type(page_count) is not int or not number<page_count<=1000:
                 raise ValueError('review document length')
@@ -607,11 +613,12 @@ def continuation(pages,number,excerpt,page_count=None):
             # Compare ink in the local coordinates of equal printed
             # strips, allowing the width of the page number to change.
             boxes=[fitz.Rect(pixel_box(line)) for line in pair]
-            if ((not footers and height-a.y1!=b.y0) or boxes[0].x0!=boxes[1].x0 or
-                    boxes[0].y0-a.y1!=boxes[1].y0-(b.y1 if footers else 0) or
+            origins=[box.y1 if side=='footer' else 0 for box,side in zip((a,b),positions)]
+            if ((positions[0]!=positions[1] and height-a.y1!=b.y0) or boxes[0].x0!=boxes[1].x0 or
+                    boxes[0].y0-origins[0]!=boxes[1].y0-origins[1] or
                     boxes[0].height!=boxes[1].height):
                 raise ValueError('review native counter alignment')
-            counter_sides=('footer','footer' if footers else 'header')
+            counter_sides=positions
         for marker in markers:
             if counter_sides and any(marker is line for line in pair):
                 continue

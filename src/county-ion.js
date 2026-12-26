@@ -1,6 +1,8 @@
 // Public Current Bids only. The county's referral establishes portal
 // scope. A shared portal can also carry school and agency purchases.
 const portals=new Map([
+ ['iwwashcomd',['24043','MD','washco-md','Washington County, MD',
+  'https://www.washco-md.net/office-of-procurement/open-invites/']],
  ['iwbocomobids',['29019','MO','bocomobids','Boone County Purchasing',
   'https://www.boonemo.gov/purchasing/','/SourcingEvents.aspx?SourceType=1','Boone County, MO · public bid portal']],
  ['iwcol',['31109','NE','col','Lincoln Bidding',
@@ -18,6 +20,7 @@ const portals=new Map([
 export function countyIonCode(b){
  const entry=portals.get(b.key)
  if(!entry)return
+ if(b.key==='iwwashcomd'&&(b.name!=='Washington County, MD · public bid portal'||b.limited!==true))return
  const [code,state,tenant,,source,path='/Login.aspx',name]=entry
  if((!name||b.name===name)&&b.format==='ion'&&b.fips===code&&b.state===state&&b.referral===source&&
     b.url==='https://'+tenant+'.ionwave.net'+path)return code
@@ -61,6 +64,8 @@ export function countyGrid(b,body){
  const grids=[...body.matchAll(/"_clientKeyValues":\{([^\n]{0,10000}?)\},"_controlToFocus":"","_currentPageIndex":0,/g)]
  check(grids.length===1&&count>0&&count<=100)
  const keys=grids[0][1].split(','),ids=new Set(),codes=new Set()
+ const wash=b.key==='iwwashcomd'
+ const parts=new Map()
  check(keys.length===count)
  for(const [i,key] of keys.entries()){
   const match=/^"(\d+)":\{"BidID":"([1-9]\d{0,14})"\}$/.exec(key)
@@ -69,11 +74,43 @@ export function countyGrid(b,body){
  }
  return {
   count,
+  complete(){
+   // This tenant separates technical and price submissions. A partial
+   // pair is not a complete solicitation. Never synthesize one deadline
+   // from differently closing or differently issued components.
+   for(const group of parts.values()){
+    if(group.titles.size===1)check(!group.marked)
+    else check(group.titles.size<=12&&group.technical===1&&group.pricing===group.titles.size-1)
+   }
+  },
+  revision(code){
+   const group=parts.get(code.toLowerCase())
+   if(group?.marked){
+    return JSON.stringify(group.entries.slice().sort((a,b)=>a[0].localeCompare(b[0])))
+   }
+  },
   row(raw,i,cells,day){
    check(raw.startsWith('<tr ')&&raw.slice(0,raw.indexOf('>')).includes('id="ctl00_mainContent_rgBidList_ctl00__'+i+'"')&&cells.length===7)
    const [,id,title,,,posted,close]=cells
    const code=id.replace(/ Addendum \d+$/i,'').toLowerCase()
-   check(code&&!codes.has(code)&&title&&day(posted)&&day(close)&&day(posted)<=day(close)&&
+   if(wash){
+    check(/^PUR-[1-9]\d{2,5}(?: Addendum [1-9]\d{0,2})?$/.test(id)&&cells[4]==='Purchasing'&&
+     close.endsWith(' (ET)')&&title.length<=140&&!/cancel|withdraw|postpon|award|@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title))
+    if(!parts.has(code))parts.set(code,{posted,close,kind:cells[3],titles:new Set(),entries:[],technical:0,pricing:0,marked:false})
+    const group=parts.get(code)
+    check(group.posted===posted&&group.close===close&&group.kind===cells[3]&&!group.titles.has(title.toLowerCase()))
+    group.titles.add(title.toLowerCase())
+    group.entries.push([keys[i].match(/"BidID":"(\d+)"/)[1],id,title])
+    const type=title.match(/(?: - (TECHNICAL|PRICING) ONLY| \((TECHNICAL|PRICING) ONLY\))$/)
+    if(type){
+     const topic=title.slice(0,type.index).split(' - ')[0].trim()
+     check(cells[3]==='RFP'&&topic.length>=5&&(!group.topic||topic===group.topic))
+     group.topic=topic
+     group.marked=true
+     group[(type[1]||type[2]).toLowerCase()]++
+    }else check(!/technical only|pricing only/i.test(title))
+   }
+   check(code&&(wash||!codes.has(code))&&title&&day(posted)&&day(close)&&day(posted)<=day(close)&&
     /^\d{1,2}\/\d{1,2}\/20\d\d (0?[1-9]|1[012]):[0-5]\d:[0-5]\d [AP]M \((ET|CT)\)$/.test(close))
    codes.add(code)
   }

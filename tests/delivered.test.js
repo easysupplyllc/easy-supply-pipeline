@@ -1402,7 +1402,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
-import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal} from '../scripts/review-costs.mjs'
+import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -1899,7 +1899,42 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   window.report.rows[0].closingCents=300
   window.report.rows[1].closingCents=500
   assert.deepEqual(comparePair(),hold)
+  // A different allocation across March dates produces identical
+  // balances and totals, even after re-signing every later statement.
+  const continuity=(windows,prior,source=base)=>recoveryContinuityLocal(
+   folders,{base:source,windows},bank,prior,windows.at(-1).report.at)
+  const stop={reviewRequired:true,release:false,status:'verify recovery continuity'}
+  const pin=continuity([march],'initial').continuityDigest
+  assert.equal(pin,poolDigest({base,windows:[march]}))
+  const next=continuity([march,april],pin)
+  assert.equal(next.windowsVerified,2)
+  assert.deepEqual(cli(['--outside-continuity',pin,bank,...folders],{base,windows:[march,april]},april.report.at),next)
+  const full=continuity(series,next.continuityDigest)
+  assert.deepEqual(full,{...outcome,windowsVerified:3,continuityDigest:poolDigest({base,windows:series})})
+  for(const old of ['initial',undefined,closed.hash,pin,full.continuityDigest])
+   assert.deepEqual(continuity(series,old),stop)
+  assert.deepEqual(continuity([march],pin),stop)
+  const changed=structuredClone(march)
+  changed.report.rows[0].returns=[part('RT7','2027-03-01',120),part('RT8','2027-03-31',80)]
+  changed.report.hash=proof('corrected March statement')
+  changed.review.digest=poolDigest(changed.report)
+  const restated=make(changed,'2027-04-01','2027-04-30',april.report.at,300,300,[])
+  assert.deepEqual(review([changed,restated]),review([march,april]))
+  assert.deepEqual(continuity([changed,restated],pin),stop)
+  const reversed=make(march,'2027-04-01','2027-04-30',april.report.at,300,380,
+   [part('RT9','2027-04-03',-80)])
+  assert.deepEqual(continuity([march,reversed],pin),stop)
+  const flagged=structuredClone(april)
+  flagged.report.rows[0].reversals=[{id:'RT4',cents:80}]
+  flagged.review.digest=poolDigest(flagged.report)
+  assert.deepEqual(continuity([march,flagged],pin),stop)
+  const altered=structuredClone(april)
+  altered.review.evidence='revised earlier review'
+  const later=make(altered,'2027-05-01','2027-05-31',may.report.at,300,0,may.report.rows[0].returns)
+  assert.deepEqual(continuity([march,altered,later],next.continuityDigest),stop)
+  assert.deepEqual(base,originalClose)
   writeFileSync(join(bank,march.report.hash),'modified')
+  assert.deepEqual(continuity(series,next.continuityDigest),stop)
   assert.deepEqual(review(series),hold)
  }
  const repaid=structuredClone(partial)

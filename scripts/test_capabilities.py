@@ -335,3 +335,48 @@ class CapabilityTests(unittest.TestCase):
         self.assertFalse(self.run_check()['blockers'])
         (self.proofs/decision['hash']).write_bytes(b'changed')
         self.assertTrue(self.run_check()['blockers'])
+
+    def test_dispositions_cannot_be_disputed_evidence_for_a_different_binding_or_prior_alias(self):
+        q=self.request['clauses']
+        def proof(data):
+            h=sha256(data).hexdigest()
+            (self.proofs/h).write_bytes(data)
+            return h
+        def digest(x):
+            return sha256(json.dumps(x,sort_keys=True).encode()).hexdigest()
+        def decide(i,chain,dispute):
+            b=self.request['bindings'][i]
+            chain[-1]['conflicts']=[dispute]
+            a=b['adjudication']=dict(event=q['event'],revision=q['revision'],line=q['line'],path=q['path'],
+                bidder=q['entities']['bidder'],clause=b['clause'],clauseDigest=b['clauseDigest'],role=b['role'],
+                recordDigest=digest(chain[0]),through=b['requiredThrough'],decision='retain for private review',
+                verified=True,at='2026-12-19T11:00:00Z',reviewer='private reviewer',hash=proof(f'decision {i}'.encode()))
+            if len(chain)>1:
+                a.update(lineageDigest=digest(chain),resolvedConflicts=[dispute])
+            return a['hash']
+        first,old=self.records[:2]
+        decision=decide(0,[first],sha256(b'conflict').hexdigest())
+        independent=sha256(b'other claim').hexdigest()
+        decide(1,[old],independent)
+        self.assertFalse(self.run_check()['blockers'])
+        decide(1,[old],decision)
+        hold=dict(reviewRequired=True,matched=0,blockers=['verify private records'])
+        self.assertEqual(self.run_check(),hold)
+        new=dict(old,id='renewed',sha256=proof(b'new proof'),supersedes=old['id'],
+                 supersessionEvidence='reviewed renewal',authenticatedAt='2026-12-10T12:00:00Z')
+        del new['conflicts']
+        self.records.append(new)
+        self.request['bindings'][1].update(record=new['id'],sha256=new['sha256'])
+        decide(1,[new,old],decision)
+        alias=dict(old,id='second use',requirement='unrelated')
+        self.assertEqual(self.run_check(self.records+[alias]),hold)
+        self.request['bindings'].reverse()
+        self.assertEqual(self.run_check([alias]+self.records[::-1]),hold)
+        self.request['bindings'].reverse()
+        decide(1,[new,old],independent)
+        self.assertFalse(self.run_check()['blockers'])
+        # A different, unselected line can also reference these exact bytes.
+        unrelated=dict(old,id='unselected',sha256=sha256(b'unseen').hexdigest(),requirement='different')
+        self.assertFalse(self.run_check(self.records+[unrelated])['blockers'])
+        unrelated['conflicts']=[decision]
+        self.assertEqual(self.run_check(self.records+[unrelated]),hold)

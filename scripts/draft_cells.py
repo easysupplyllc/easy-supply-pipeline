@@ -34,23 +34,27 @@ def require(ok):
 
 
 def table_labels(sheet,cells,mapping):
-    """One exact reviewed item in a three-, four- or six-column schedule.
+    """One exact reviewed item in a three-, four-, six- or seven-column schedule.
     A locked B description requires its own reviewed header, coordinate and
     SHA-256 of the exact UTF-8 text. Optional locked C/D quantity and unit
-    move the two draft fields to E/F. No pack conversion or price fields.
+    move the two draft fields to E/F. Case schedules additionally require
+    an explicit locked each count in E and can fill only F/G. The number
+    of cases is never converted to a quantity, price or commitment.
     Never infer a line from its position, copy into sibling lines, or
     accept mixed side labels and header references.
     """
     fields=mapping['fields']
     described='description' in mapping
     quantified='quantity' in mapping
+    cases='eachPerCase' in mapping
+    require(not cases or quantified)
     require(quantified==('unit' in mapping) and (not quantified or described))
     if not described and not any('header' in entry for entry in fields):
         # A description reading 'SKU' is not a side label.
         require(sheet['A1'].value not in ('Line','Line Number','Item Number'))
         return None
     require(len(fields)==2 and {e['role'] for e in fields}==set(LABELS))
-    cols='ABCDEF' if quantified else 'ABCD' if described else 'ABC'
+    cols='ABCDEFG' if cases else 'ABCDEF' if quantified else 'ABCD' if described else 'ABC'
     targets=cols[-2:]
     require(2<=sheet.max_row<=501 and sheet.max_column==len(cols))
     expected=[col+str(i) for i in range(1,sheet.max_row+1) for col in cols]
@@ -78,8 +82,10 @@ def table_labels(sheet,cells,mapping):
     if quantified:
         qty,unit=literal('C1'),literal('D1')
         require(qty in ('Quantity','Qty') and unit in ('Unit','Unit of Measure','UOM'))
-        for i in range(2,sheet.max_row+1):
-            ref='C'+str(i)
+        if cases:
+            pack=literal('E1')
+            require(pack in ('Each per Case','Units per Case','Pieces per Case'))
+        def positive_integer(ref):
             cell=sheet[ref]
             node=cells[ref]
             require(cell.data_type=='n' and type(cell.value) is int and 0<cell.value<=999999999 and
@@ -87,7 +93,14 @@ def table_labels(sheet,cells,mapping):
                     cell.number_format in ('General','0') and node.get('t')=='n' and
                     len(node)==1 and node[0].tag==NS+'v' and not node[0].attrib and
                     not len(node[0]) and node[0].text==str(cell.value))
-            require(literal('D'+str(i)) in ('EA','Each','EACH'))
+        for i in range(2,sheet.max_row+1):
+            positive_integer('C'+str(i))
+            require(literal('D'+str(i)) in (('CS','CASE','Case') if cases else ('EA','Each','EACH')))
+            if cases:
+                positive_integer('E'+str(i))
+        if cases:
+            require(type(mapping['eachPerCase']['value']) is int and
+                    mapping['eachPerCase']==dict(header='E1',label=pack,cell='E'+row,value=sheet['E'+row].value))
         require(type(mapping['quantity']['value']) is int and
                 mapping['quantity']==dict(header='C1',label=qty,cell='C'+row,value=sheet['C'+row].value) and
                 mapping['unit']==dict(header='D1',label=unit,cell='D'+row,value=literal('D'+row)))
@@ -133,13 +146,14 @@ def _patch(data,lines):
     if any('description' in m for m,_ in lines):
         require(all('description' in m for m,_ in lines))
         quantified='quantity' in lines[0][0]
-        require(all(('quantity' in m)==quantified for m,_ in lines))
+        cases='eachPerCase' in lines[0][0]
+        require(all(('quantity' in m)==quantified and ('eachPerCase' in m)==cases for m,_ in lines))
         # Check raw dimensions too. Overlapping ranges or duplicate rows
         # can be collapsed by the workbook reader.
         rows=root.find(NS+'sheetData')
         require(2<=len(rows)<=501)
         for i,r in enumerate(rows,1):
-            require(r.get('r')==str(i) and len(r)==(6 if quantified else 4) and 0<float(r.get('ht','15'))<=409 and
+            require(r.get('r')==str(i) and len(r)==(7 if cases else 6 if quantified else 4) and 0<float(r.get('ht','15'))<=409 and
                     ('ht' in r.attrib or r.get('customHeight','0') in ('0','false')) and
                     not set(r.attrib).intersection(('collapsed','outlineLevel','s','customFormat')))
         require(len(root.findall(NS+'cols'))<=1 and len(root.findall(NS+'sheetFormatPr'))<=1)
@@ -254,7 +268,8 @@ def prepare(folder,store,request,now=None):
             m=item['mapping']
             reason='review field mapping'
             keys={'event','revision','line','source','sha256','sheet','fields','verified','evidenceDigest'}
-            require(set(m) in (keys,keys|{'description'},keys|{'description','quantity','unit'}))
+            quantified=keys|{'description','quantity','unit'}
+            require(set(m) in (keys,keys|{'description'},quantified,quantified|{'eachPerCase'}))
             require(m['verified'] is True and m['evidenceDigest']==review['digest'] and
                     all(m[k]==q[k] for k in ('event','revision','line')) and
                     isinstance(m['fields'],list) and 0<len(m['fields'])<=100)

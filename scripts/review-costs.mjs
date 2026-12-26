@@ -1365,11 +1365,34 @@ export function outsideRecoveryLocal(folders,input,folder,now=new Date().toISOSt
  }catch{return hold}
 }
 
+// --outside-continuity initial|PREVIOUS_DIGEST CASH_FOLDER EVENT_FOLDER ...
+// Supply the last accepted digest separately from the statement JSON.
+// Only one additional complete window may follow it. A fully re-reviewed
+// replacement can balance to the cent and still contradict an earlier
+// declaration. Never issue a successor digest for a correction or reversal.
+// Pinning establishes continuity only, not authorship or clearance.
+export function recoveryContinuityLocal(folders,input,folder,previous,now){
+ const hold={reviewRequired:true,release:false,status:'verify recovery continuity'}
+ try{
+  if(!exactKeys(input,['base','windows'])||!Array.isArray(input.windows)||
+     !input.windows.length||input.windows.length>24)return hold
+  const {base,windows}=input
+  if(windows.length===1){
+   if(previous!=='initial')return hold
+  }else if(!hash(previous)||previous!==poolDigest({base,windows:windows.slice(0,-1)}))return hold
+  // Revalidate all original proof bytes, including earlier periods.
+  const result=outsideRecoveryLocal(folders,input,folder,now)
+  if(result.status!=='historical principal recovery')return hold
+  return {...result,continuityDigest:poolDigest(input),windowsVerified:windows.length}
+ }catch{return hold}
+}
+
 // Run after all module constants have initialized, including calendarDay.
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--outside-recovery')console.log(JSON.stringify(outsideRecoveryLocal(process.argv.slice(4),input,process.argv[3])))
+ if(process.argv[2]==='--outside-continuity')console.log(JSON.stringify(recoveryContinuityLocal(process.argv.slice(5),input,process.argv[4],process.argv[3])))
+ else if(process.argv[2]==='--outside-recovery')console.log(JSON.stringify(outsideRecoveryLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--outside-drivers')console.log(JSON.stringify(outsideDriversLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--outside')console.log(JSON.stringify(reconcileOutsideLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--expenses')console.log(JSON.stringify(reconcileExpensesLocal(process.argv.slice(4),input,process.argv[3])))

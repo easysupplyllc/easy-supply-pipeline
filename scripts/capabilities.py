@@ -7,7 +7,8 @@ only with explicit permission for each. For revisioned SKUs set skuRevision on
 the request, every binding, current record and exact scoped grant. A revision
 transition requires distinct authenticated proof and skuChangeEvidence on the successor.
 A record with declared conflicts needs an event-specific adjudication on each
-binding, backed by a distinct reviewed file in evidence/. If a predecessor
+binding, backed by a distinct reviewed file in evidence/. This file must be
+independent of every conflict declaration in the store. If a predecessor
 declares a dispute, include lineageDigest (sorted-key JSON, current first)
 and resolvedConflicts (sorted distinct hashes across that chain). A review flag and
 digest bind content only. They do not authenticate the reviewer.
@@ -263,6 +264,15 @@ def evaluate(folder,store,request,now):
                     raise ValueError()
                 hashes.add(h)
         result['matched']+=1
+    # Check every declared conflict, including aliases and predecessors
+    # outside this request. Never open other lines' evidence. No resolution
+    # may double as a disputed source, regardless of binding order.
+    if resolutions:
+        for record in records:
+            conflicts=record.get('conflicts',[])
+            if (not isinstance(conflicts,list) or len(conflicts)>32 or
+                    any(not valid_hash(h) or h in resolutions for h in conflicts)):
+                raise ValueError()
     if result['blockers']:
         result['blockers']=sorted(set(result['blockers']))
         return result

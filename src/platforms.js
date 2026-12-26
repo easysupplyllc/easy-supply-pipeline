@@ -45,7 +45,7 @@ export function platform(b,body,add,day){
  }else if(['ion','mcps','cherokee','citi'].includes(b.format)){
   let n=0
   const ids=b.format==='ion'?Array.from(body.matchAll(/"BidID":"(\d+)"/g),m=>m[1]):[]
-  const grid=countyGrid(b,body)
+  const grid=countyGrid(b,body),pending=[]
   if(grid&&grid.count!==ids.length)invalid()
   for(const [row] of body.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
    const c=cells(row)
@@ -54,7 +54,8 @@ export function platform(b,body,add,day){
     grid?.row(row,n,c,day)
     const [id,label,,,posted,close]=c.slice(-6)
     if(!id||!label||!day(close)||!ids[n])invalid()
-    add(id.replace(/ Addendum \d+$/i,''),label,day(close),'/PublicDetail.aspx?bidID='+ids[n]+'&SourceType=1',b.name,day(posted),id+' '+close,close.split(' ').slice(1).join(' '),b.state)
+    pending.push([id.replace(/ Addendum \d+$/i,''),label,day(close),'/PublicDetail.aspx?bidID='+ids[n]+'&SourceType=1',
+     b.name,day(posted),id+' '+close,close.split(' ').slice(1).join(' '),b.state])
    }else if(b.format==='mcps'){
     const link=row.match(/href="(\/Home\/Bid_Record\/\d+)"/i)?.[1]
     if(!link||!day(c[3]))continue
@@ -72,6 +73,14 @@ export function platform(b,body,add,day){
    n++
   }
   if(b.format==='ion'&&n!==ids.length)invalid()
+  grid?.complete?.()
+  for(const row of pending){
+   // Bind a screen to every related response component, including
+   // pricing sections that did not match a trade filter independently.
+   const revision=grid?.revision?.(row[0])
+   if(revision)row[6]+=' · '+revision
+   add(...row)
+  }
   if(!n&&!(b.format==='ion'&&body.includes('No records to display.')))invalid()
  }else if(b.format==='jaggaer'){
   if(!body.includes('Public Bid Opportunities'))invalid()

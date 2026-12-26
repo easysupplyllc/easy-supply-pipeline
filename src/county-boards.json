@@ -1530,6 +1530,23 @@
    "shard": 4,
    "read": 0,
    "items": []
+  },
+  {
+   "key": "iwwashcomd",
+   "name": "Washington County, MD · public bid portal",
+   "state": "MD",
+   "url": "https://washco-md.ionwave.net/Login.aspx",
+   "referral": "https://www.washco-md.net/office-of-procurement/open-invites/",
+   "format": "ion",
+   "limited": true,
+   "checked": "2026-12-26T00:43:03.754Z",
+   "fips": "24043",
+   "sourceHash": "55ca214ec944e06c63da05718078bb9b3289bbd5795dde736484737df6ed7064",
+   "referralHash": "9f718bb989d511910a0c49984b4112e02c0ffa11d1cab850f29ecd85383928fd",
+   "shard": 21,
+   "slot": 6,
+   "items": [],
+   "read": 8
   }
  ],
  "seed": {
@@ -4576,6 +4593,108 @@
   "county10005": {
    "checked": "2026-12-26T00:33:19.610Z",
    "rows": [],
+   "omitted": 0
+  },
+  "iwwashcomd": {
+   "checked": "2026-12-26T00:43:03.754Z",
+   "rows": [
+    [
+     "PUR-1857",
+     "DRC Reentry & Recovery Service Coordination (TECHNICAL ONLY)",
+     "Washington County, MD · public bid portal",
+     "2027-01-06",
+     "https://washco-md.ionwave.net/PublicDetail.aspx?bidID=564&SourceType=1",
+     0,
+     "",
+     "2026-12-09",
+     "04:00:00 PM (ET)",
+     "MD"
+    ],
+    [
+     "PUR-1857",
+     "DRC Reentry & Recovery Service Coordination (PRICING ONLY)",
+     "Washington County, MD · public bid portal",
+     "2027-01-06",
+     "https://washco-md.ionwave.net/PublicDetail.aspx?bidID=561&SourceType=1",
+     0,
+     "",
+     "2026-12-09",
+     "04:00:00 PM (ET)",
+     "MD"
+    ],
+    [
+     "PUR-1851",
+     "Group Health Insurance - Medical, Prescription, Dental, Vision and FSA Coverage - TECHNICAL ONLY",
+     "Washington County, MD · public bid portal",
+     "2027-01-13",
+     "https://washco-md.ionwave.net/PublicDetail.aspx?bidID=563&SourceType=1",
+     0,
+     "",
+     "2026-12-03",
+     "04:00:00 PM (ET)",
+     "MD"
+    ],
+    [
+     "PUR-1851",
+     "Group Health Insurance - Medical Coverage - PRICING ONLY",
+     "Washington County, MD · public bid portal",
+     "2027-01-13",
+     "https://washco-md.ionwave.net/PublicDetail.aspx?bidID=555&SourceType=1",
+     0,
+     "",
+     "2026-12-03",
+     "04:00:00 PM (ET)",
+     "MD"
+    ],
+    [
+     "PUR-1851",
+     "Group Health Insurance - Prescription Coverage - PRICING ONLY",
+     "Washington County, MD · public bid portal",
+     "2027-01-13",
+     "https://washco-md.ionwave.net/PublicDetail.aspx?bidID=556&SourceType=1",
+     0,
+     "",
+     "2026-12-03",
+     "04:00:00 PM (ET)",
+     "MD"
+    ],
+    [
+     "PUR-1851",
+     "Group Health Insurance - Dental - PRICING ONLY",
+     "Washington County, MD · public bid portal",
+     "2027-01-13",
+     "https://washco-md.ionwave.net/PublicDetail.aspx?bidID=557&SourceType=1",
+     0,
+     "",
+     "2026-12-03",
+     "04:00:00 PM (ET)",
+     "MD"
+    ],
+    [
+     "PUR-1851",
+     "Group Health Insurance - Vision Coverage - PRICING ONLY",
+     "Washington County, MD · public bid portal",
+     "2027-01-13",
+     "https://washco-md.ionwave.net/PublicDetail.aspx?bidID=558&SourceType=1",
+     0,
+     "",
+     "2026-12-03",
+     "04:00:00 PM (ET)",
+     "MD"
+    ],
+    [
+     "PUR-1851",
+     "Group Health Insurance - FSA Coverage - PRICING ONLY",
+     "Washington County, MD · public bid portal",
+     "2027-01-13",
+     "https://washco-md.ionwave.net/PublicDetail.aspx?bidID=559&SourceType=1",
+     0,
+     "",
+     "2026-12-03",
+     "04:00:00 PM (ET)",
+     "MD"
+    ]
+   ],
    "omitted": 0
   }
  }

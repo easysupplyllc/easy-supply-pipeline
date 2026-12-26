@@ -380,3 +380,79 @@ class QuantityTests(unittest.TestCase):
                        lambda s:setattr(s.column_dimensions['D'],'hidden',True)]:
             with self.subTest(line=change.__code__.co_firstlineno),self.assertRaises(ValueError):
                 draft_cells.patch(quantified(change),m,entities)
+
+
+def case_schedule(change=None):
+    def add(sheet):
+        sheet.insert_cols(5)
+        sheet['E1']='Each per Case'
+        for n in range(2,5):
+            sheet['D'+str(n)]='CS'
+            sheet['E'+str(n)]=n*12
+        if change:
+            change(sheet)
+    return quantified(add)
+
+
+class CaseScheduleTests(unittest.TestCase):
+    def setUp(self):
+        case=self.case=LineTests()
+        self.addCleanup(case.doCleanups)
+        with patch('test_draft_cells.schedule',case_schedule):
+            case.setUp()
+        for item in case.requests:
+            m=item['mapping']
+            row=m['fields'][0]['cell'][1:]
+            m['fields'][0].update(cell='G'+row,header='G1')
+            m['fields'][1].update(cell='F'+row,header='F1')
+            m['description']=dict(header='B1',label='Item Description',cell='B'+row,
+                sha256=sha256(('Private item & size – '+m['line']).encode()).hexdigest())
+            m['quantity']=dict(header='C1',cell='C'+row,label='Quantity',value=int(row)*100)
+            m['unit']=dict(header='D1',cell='D'+row,label='Unit of Measure',value='CS')
+            m['eachPerCase']=dict(header='E1',cell='E'+row,label='Each per Case',value=int(row)*12)
+
+    def test_preserve_each_count_case_quantity_and_unselected_rows_without_conversion(self):
+        case=self.case
+        c=case.c
+        receipt,data=case.build()
+        self.assertTrue(receipt['reviewRequired'])
+        self.assertFalse(receipt['release'])
+        self.assertEqual(receipt['filled'],4)
+        self.assertNotIn('Private',json.dumps(receipt))
+        self.assertEqual(data,case.build(case.requests[::-1])[1])
+        sheet=load_workbook(BytesIO(data)).active
+        self.assertEqual([r[2:] for r in list(sheet.values)[1:]],[
+            (200,'CS',24,'Private maker','Product line2'),(300,'CS',36,'Private maker','Product line1'),
+            (400,'CS',48,None,None)])
+        def matches(items):
+            return draft_cells.compare_staged(c.folder,c.store,items,receipt,data,c.now)['matched']
+        self.assertTrue(matches(case.requests))
+        for edit in [dict(cell='E2'),dict(header='D1'),dict(label='Pack'),dict(value='36'),
+                     dict(value=36.0),dict(value=24),dict(value=True),dict(total=10800)]:
+            items=deepcopy(case.requests)
+            items[0]['mapping']['eachPerCase'].update(edit)
+            self.assertIsNone(case.build(items)[1])
+            self.assertFalse(matches(items))
+        cases=deepcopy(case.requests)
+        del cases[1]['mapping']['eachPerCase']
+        self.assertIsNone(case.build(cases)[1])
+        case.records[-1]['permissions'][0]['line']='line1'
+        case.path.write_text(json.dumps(case.records))
+        self.assertFalse(matches(case.requests))
+        self.assertIsNone(case.build()[1])
+
+    def test_no_implicit_pack_from_text_or_risky_count_fields(self):
+        item=self.case.requests[0]
+        m=item['mapping']
+        entities=item['capabilities']['clauses']['entities']
+        for change in [lambda s:setattr(s['E1'],'value','Price per Case'),
+                       lambda s:setattr(s['E3'],'value','=12*3'),lambda s:setattr(s['E4'],'value','48'),
+                       lambda s:setattr(s['D2'],'value','EA'),lambda s:setattr(s['D3'],'value','Case'),
+                       lambda s:setattr(s['E3'],'value',0),lambda s:setattr(s['E2'],'value',True),
+                       lambda s:setattr(s['E4'],'value',3.5),lambda s:setattr(s['E4'],'value',1000000000),
+                       lambda s:setattr(s['E3'],'number_format','0%'),
+                       lambda s:setattr(s['E2'],'protection',copy(s['F2'].protection)),
+                       lambda s:setattr(s.column_dimensions['E'],'hidden',True),
+                       lambda s:setattr(s['E4'],'value',None),lambda s:setattr(s['E2'],'value','24/case')]:
+            with self.subTest(line=change.__code__.co_firstlineno),self.assertRaises(ValueError):
+                draft_cells.patch(case_schedule(change),m,entities)
