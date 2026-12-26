@@ -172,7 +172,10 @@ def compare_approved(folder,store,request,receipt,staged,manifest,*,event,recipi
         def compare(wanted,actual,prefix):
             if type(actual) is not dict or actual.keys()-wanted.keys():
                 differences.append(prefix+'fields')
-                return
+                # Don't let an unexpected pricing field conceal a stale
+                # delivery or recipient. Expose only known field labels.
+                if type(actual) is not dict:
+                    return
             for key,value in wanted.items():
                 if key not in actual or digest(value)!=digest(actual[key]):
                     differences.append(prefix+key)

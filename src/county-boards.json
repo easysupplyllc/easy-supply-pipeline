@@ -1923,6 +1923,21 @@
      "rev": "[8367,\"Bid\",1799262000000,0]"
     }
    ]
+  },
+  {
+   "key": "county55079",
+   "name": "Milwaukee County, WI · Dated portal notices",
+   "state": "WI",
+   "url": "https://county.milwaukee.gov/EN/Admin-Services/Bids-and-RFPs",
+   "format": "milwaukeeWi",
+   "limited": true,
+   "checked": "2026-12-26T20:39:33.733Z",
+   "fips": "55079",
+   "sourceHash": "23d77616b159f8b511fa9fc208703c9c13e0e721810dffe4f4b01667fe8d47f7",
+   "slot": 0,
+   "shard": 7,
+   "read": 8,
+   "items": []
   }
  ],
  "seed": {
@@ -6210,6 +6225,100 @@
      "Charlotte County, FL · Current Bid Catalog",
      "2027-01-08",
      "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8363",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county55079": {
+   "checked": "2026-12-26T20:39:33.733Z",
+   "rows": [
+    [
+     "Milwaukee WI posting 252569",
+     "RFP-2026-005 - Correctional Medical, Dental, Mental Health and Pharmacy Services",
+     "Milwaukee County, WI · Dated portal notices",
+     "2027-02-19",
+     "https://county.milwaukee.gov/EN/Admin-Services/Bids-and-RFPs",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Milwaukee WI posting 261471",
+     "RFP-2026-018 Hales Corners Pool Management Services",
+     "Milwaukee County, WI · Dated portal notices",
+     "2027-02-10",
+     "https://county.milwaukee.gov/EN/Admin-Services/Bids-and-RFPs",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Milwaukee WI posting 264926",
+     "RFP-2026-006 - Veterans Park Pedal Boats, Bike and Related Items Rental",
+     "Milwaukee County, WI · Dated portal notices",
+     "2027-01-29",
+     "https://county.milwaukee.gov/EN/Admin-Services/Bids-and-RFPs",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Milwaukee WI posting 254734",
+     "RFP-2026-013 Occupational Health Services",
+     "Milwaukee County, WI · Dated portal notices",
+     "2027-01-15",
+     "https://county.milwaukee.gov/EN/Admin-Services/Bids-and-RFPs",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Milwaukee WI posting 259520",
+     "RFP-2026-021 - Playground and Sprayground Equipment, Related Products, and Services",
+     "Milwaukee County, WI · Dated portal notices",
+     "2027-01-12",
+     "https://county.milwaukee.gov/EN/Admin-Services/Bids-and-RFPs",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Milwaukee WI posting 263679",
+     "RFP-2026-022 - Management and Operation of Food, Beverage, Retail, Entertainment, and Concession Sales at North Point Park Concession Building…",
+     "Milwaukee County, WI · Dated portal notices",
+     "2027-01-08",
+     "https://county.milwaukee.gov/EN/Admin-Services/Bids-and-RFPs",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Milwaukee WI posting 259071",
+     "RFP-2026-019 - Professional Services for the Design of a Habitat Restoration Plan for the Milwaukee River Greenway Wildlife Enhancements Project",
+     "Milwaukee County, WI · Dated portal notices",
+     "2027-01-06",
+     "https://county.milwaukee.gov/EN/Admin-Services/Bids-and-RFPs",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Milwaukee WI posting 262491",
+     "ITB 2027 Rebid - Waste Container and Services at Milwaukee County Zoo",
+     "Milwaukee County, WI · Dated portal notices",
+     "2027-01-06",
+     "https://county.milwaukee.gov/EN/Admin-Services/Bids-and-RFPs",
      0,
      "",
      "",

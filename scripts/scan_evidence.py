@@ -206,6 +206,7 @@ def preflight_continuations(doc,numbers,singles=()):
             layouts[n]=(scan_size(page),printed_pagination(page),image_regions(page))
     # Clipping can hide a final qualifier without changing the page
     # render. Compare even the last raster to its complete original.
+    renders={}
     for n,(_,counter,(regions,mixed)) in layouts.items():
         page=doc[n-1]
         if counter:
@@ -217,7 +218,9 @@ def preflight_continuations(doc,numbers,singles=()):
             native_margins(page,pix,zoom,region)
         else:
             verify_panels(page,pix,zoom,regions)
+        renders[n]=sha256(pix.tobytes('png')).hexdigest()
         del pix
+    return renders
 
 
 def check_counter_gap(pagination,regions,mixed):

@@ -16,6 +16,86 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_recheck_redirect_revalidates_the_last_success_and_revised_prefix(self,sleep):
+        from batch import digest,load,write
+        host='ogs.ny.gov'
+        def ref(r):
+            return digest(json.dumps(r,sort_keys=True).encode())+'.receipt.json'
+        for case in ('origin','prefix','manifest','received','paced','hold','recover'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                calls=[]
+                holds=root/'holds.json'
+                amended=html.replace('(2)','(3)').replace('</table>',
+                    row.format('attachment-2').replace('</a>','</a> (Revised: 12-04-2026)')+'</table>')
+                updated=amended.replace('attachment-2','attachment-3')
+                def fail():
+                    if case=='origin':
+                        (folder/ref(original)).unlink()
+                    if case=='prefix':
+                        (folder/ref(stop)).unlink()
+                    if case in ('manifest','received','paced'):
+                        write(folder/'manifest.json',dict(original,next=90000))
+                    if case=='hold':
+                        write(holds,{host:42000,'other.example.org':52000})
+                def get(url):
+                    calls.append(url)
+                    if url==page:
+                        return (html if stage==1 else amended if stage==2 else updated).encode()
+                    if stage==3 and url==alias:
+                        if case not in ('received','paced'):fail()
+                        raise HTTPError(url,302,'moved',{'Location':target},None)
+                    if stage==3 and url==target and case=='received':fail()
+                    return b'%PDF-1.4\n'+str(stage).encode()+url.encode()+b'\n%%EOF'
+                def delay(_):
+                    if stage==3 and calls==[page,alias] and case=='paced':fail()
+                sleep.side_effect=delay
+                def run(t,key,used=0):
+                    calls.clear()
+                    with patch('batch.time.time',return_value=t):
+                        batch=Batch(root,get)
+                        batch.requests=used
+                        result,=batch.run(dict(jobs=[dict(job,key=key*24)],issues=[]))
+                        return result
+                stage=1
+                original=run(100,'a')
+                self.assertEqual(original['status'],'new')
+                folder=root/original['event']
+                stage=2
+                stop=run(22000,'b',33)
+                self.assertTrue(stop['budgetStop'])
+                self.assertEqual(len(stop['documents']),2)
+                self.assertEqual(stop['documents'][1]['sourceId'],'attachment-2')
+                saved={p.name:p.read_bytes() for p in folder.iterdir()}
+                stage=3
+                result=run(25000,'c')
+                if case not in ('recover','hold'):
+                    self.assertEqual(result['error'],'verify local metadata')
+                    self.assertEqual(calls,[page,alias]+([target] if case=='received' else []))
+                    self.assertEqual((folder/'attempt.json').read_bytes(),saved['attempt.json'])
+                    self.assertFalse({p.name for p in folder.iterdir()}-saved.keys())
+                    continue
+                if case=='hold':
+                    self.assertEqual(calls,[page,alias])
+                    self.assertEqual(load(holds),{host:42000,'other.example.org':52000})
+                    self.assertEqual((folder/'manifest.json').read_bytes(),saved['manifest.json'])
+                    self.assertEqual(run(41000,'d')['error'],'hold')
+                    self.assertFalse(calls)
+                    stage=4
+                    result=run(42001,'d')
+                self.assertEqual(result['status'],'changed')
+                self.assertEqual(result['previousKey'],original['key'])
+                self.assertEqual(calls.count(page),2)
+                self.assertEqual(len(calls),5 if case=='hold' else 6)
+                self.assertEqual(result['documents'][1]['sourceId'],'attachment-3')
+                self.assertFalse(result['suggestedInventory']['inventoryChecked'])
+                self.assertFalse(any('carriedFrom' in r for r in result['documents']))
+                for r in result['documents']:
+                    self.assertTrue((folder/r['file']).read_bytes().startswith(b'%PDF-1.4\n'+str(stage).encode()))
+                for name,data in saved.items():
+                    if name.endswith('.receipt.json'):self.assertEqual((folder/name).read_bytes(),data)
+
+    @patch('batch.time.sleep')
     def test_final_outage_preserves_carry_lineage_and_longer_host_holds(self,sleep):
         from batch import digest,load,write
         listing=html.replace('(2)','(5)').replace('</table>',''.join(

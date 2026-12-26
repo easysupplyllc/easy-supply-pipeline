@@ -343,7 +343,7 @@ class Batch:
     def exhausted(self):
         return self.requests>=36 or self.used+12_000_000>60_000_000
 
-    def get(self,url):
+    def get(self,url,*,before_dispatch=None):
         host=urlsplit(url).hostname
         if self.retry.get(host,0)>time.time():
             raise ValueError('hold')
@@ -351,6 +351,8 @@ class Batch:
             raise BudgetReached('budget')
         if self.requests:
             time.sleep(2)
+        if before_dispatch is not None and not before_dispatch():
+            raise ValueError('local evidence changed')
         # Another retrieval can extend a host hold during pacing.
         # Recheck immediately before dispatch, outside the fetch handler.
         self.refresh_holds()
@@ -434,7 +436,7 @@ class Batch:
             raise ValueError('review inventory')
 
         def record(data,label,parent=None):
-            if kind!='nyogs' and not unchanged():
+            if not unchanged():
                 raise ValueError('local evidence changed')
             name=digest(data)+'.'+retrieve.format_of(data)
             path=folder/name
@@ -479,7 +481,12 @@ class Batch:
                 row=rows[n-1]
                 old=previous.get(row['id'])
                 carry=old is not None and not row['revised'] and row['kind']!='notice'
-                data=cached_bytes(folder,old) if carry else ogs.read_file(url,code,self.get)
+                # A redirect is a second request. Revalidate the archived
+                # baseline after pacing before following it. The response
+                # must also pass record()'s check before saving any bytes.
+                def read_alias(href):
+                    return self.get(href,before_dispatch=unchanged if href!=url else None)
+                data=cached_bytes(folder,old) if carry else ogs.read_file(url,code,read_alias)
                 if retrieve.format_of(data)!=row['extension']:
                     raise ValueError('attachment type changed')
                 if old and digest(data)!=old['sha256']:
@@ -572,7 +579,12 @@ class Batch:
                     continue
             # The CLI holds the batch lock. Also reject local evidence
             # replaced during an issuer read, including a new cooldown.
+            conflicted=False
             def unchanged():
+                nonlocal conflicted
+                if conflicted:
+                    return False
+                conflicted=True
                 try:
                     for name,expected in (('attempt.json',prior),('manifest.json',before)):
                         actual=local_receipt(folder,name,j)
@@ -586,6 +598,7 @@ class Batch:
                         # absent from the original budget stop.
                         for doc in r['documents']:
                             cached_bytes(folder,doc)
+                    conflicted=False
                     return True
                 except (OSError,ValueError,RecursionError):
                     return False

@@ -1,3 +1,4 @@
+import {milwaukeeCode} from './milwaukee-wi.js'
 import {charlotteCode} from './charlotte-fl.js'
 import {baldwinCode} from './baldwin-al.js'
 import {cumberlandCode} from './cumberland-nj.js'
@@ -61,6 +62,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county55079'||b.fips==='55079'||b.format==='milwaukeeWi')return milwaukeeCode(b)
  if(b.key==='county12015'||b.fips==='12015'||b.format==='charlotteFl')return charlotteCode(b)
  if(b.key==='county01003'||b.fips==='01003'||b.format==='baldwinAl')return baldwinCode(b)
  if(b.key==='county34011'||b.fips==='34011'||b.format==='cumberlandNj')return cumberlandCode(b)

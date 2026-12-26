@@ -80,7 +80,7 @@ class Clauses(unittest.TestCase):
         (self.folder/'attempt.json').write_text('{}')
         self.assertIn('incomplete retrieval',self.run_check()['blockers'])
 
-    def install_office(self,data,ext,**review):
+    def install_office(self,data,ext,*,source='form',index=0,**review):
         h=sha256(data).hexdigest()
         name=h+'.'+ext
         (self.folder/name).write_bytes(data)
@@ -91,7 +91,7 @@ class Clauses(unittest.TestCase):
             path.write_text(json.dumps(m))
         path=self.folder/'issuer.json'
         issuer=json.loads(path.read_bytes())
-        issuer['references'].append(dict(id='form',kind='form',sha256=h,locator='local',controlling=True))
+        issuer['references'].append(dict(id=source,kind='form',sha256=h,locator='local',controlling=True))
         path.write_text(json.dumps(issuer))
         self.assertIn('stale clause inventory',self.run_check()['blockers'])
         q=self.request
@@ -100,10 +100,10 @@ class Clauses(unittest.TestCase):
         for c in q['clauses']:
             c['revision']=q['revision']
             if 'response' in c:c['response']['revision']=q['revision']
-        q['reviewedSources']['form']=dict(sha256=h,visual=True,fullText=True,**review)
-        row=q['clauses'][0]
+        q['reviewedSources'][source]=dict(sha256=h,visual=True,fullText=True,**review)
+        row=q['clauses'][index]
         row.pop('page')
-        row.update(source='form',sha256=h)
+        row.update(source=source,sha256=h)
         return row
 
     def test_workbook_literal_versus_hidden_formula_and_changed_cells(self):
@@ -1296,7 +1296,10 @@ class Clauses(unittest.TestCase):
     def test_independent_single_preflight_precedes_all_native_pair_ocr(self):
         self.native_triple(True)
 
-    def native_triple(self,separate):
+    def test_stacked_counter_and_native_pair_keep_independent_originals(self):
+        self.native_triple(False,stack=True)
+
+    def native_triple(self,separate,stack=False):
         import scan_evidence as se
         from unittest.mock import patch
         terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
@@ -1355,6 +1358,61 @@ class Clauses(unittest.TestCase):
                 row.update(source='form',sha256=unit['sha256'],excerpt=quotes[i],page=4 if i==3 else min(2,i+1),scan=deepcopy(scans[i]))
                 if i<2:
                     row['nextPage']=i+2
+        if stack:
+            # A separate controlling file starts at page one too. Never
+            # reuse its counters, panel geometry or proofs across originals.
+            def stacked(mode):
+                with fitz.open() as doc:
+                    page=doc.new_page(width=480,height=300)
+                    for n,title in enumerate(['All sizes required','Synthetic clause for bidder']):
+                        with fitz.open() as tmp:
+                            panel=tmp.new_page(width=480,height=120)
+                            panel.insert_text((32,72),title,fontsize=18)
+                            if n and mode:
+                                panel.insert_text((32,109),'Except on weekends.',fontsize=15)
+                            y=10+n*130
+                            page.insert_image(fitz.Rect(0,y,480,y+120),stream=panel.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
+                    if mode=='clip':
+                        ref=page.get_contents()[-1]
+                        doc.update_stream(ref,b'q 0 73 480 227 re W n '+doc.xref_stream(ref)+b' Q')
+                    page.add_freetext_annot(fitz.Rect(180,270,300,292),'Page 1 of 1',fontsize=11)
+                    return doc.tobytes()
+            clean=stacked(None)
+            with fitz.open(stream=clean,filetype='pdf') as doc:
+                reference=se.read_page(doc[0])
+            quote='Synthetic clause for bidder'
+            proof=se.locate(reference,quote)
+            self.assertEqual(proof['panel'],2)
+            for key in proof:
+                if key.endswith('Confirmed'):
+                    proof[key]=True
+            for mode in ('clip','change',None):
+                case=Clauses()
+                self.addCleanup(case.doCleanups)
+                case.setUp()
+                attach(case,data)
+                row=case.install_office(stacked(mode) if mode else clean,'pdf',pages=1,source='appendix',index=3)
+                row.update(page=1,excerpt=quote,scan=deepcopy(proof))
+                def replay(p):
+                    if len(p.parent)==1:
+                        return reference
+                    return pages[p.number][0]
+                with patch.object(se,'read_page',side_effect=replay) as ocr:
+                    for reverse in (False,True):
+                        if reverse:
+                            case.request['clauses'].reverse()
+                        ocr.reset_mock()
+                        out=case.run_check()
+                        self.assertEqual(ocr.call_count,3 if mode else 4)
+                        self.assertEqual('verify PDF evidence' in out['blockers'],mode=='clip')
+                        self.assertTrue(all(r['status']!='review' for r in out['rows'] if r['source']=='form'))
+                        self.assertEqual([r['status'] for r in out['rows'] if r['source']=='appendix'],
+                                         ['review' if mode else 'supported'])
+                        self.assertNotIn(quote,json.dumps(out))
+                    if not mode:
+                        row['scan']['printedCounterConfirmed']=False
+                        self.assertTrue(case.run_check()['blockers'])
+            return
         attach(self,data)
         with patch.object(se,'read_page',wraps=se.read_page) as ocr:
             self.assertFalse(self.run_check()['blockers'])

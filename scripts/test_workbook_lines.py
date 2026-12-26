@@ -867,6 +867,13 @@ class MixedScheduleTests(unittest.TestCase):
         verify()
 
     def test_reissue_after_insertion_needs_fresh_line_grants_and_independent_recipient_pin(self):
+        self.reissue(False)
+
+    def test_swapped_docks_after_insertion_need_independently_approved_destinations(self):
+        self.reissue(True)
+
+    def reissue(self,delivery):
+        docks=['Private Dock A','Private Dock B','Private Dock C']
         import revisions
         fixture=CaseScheduleTests()
         self.addCleanup(fixture.doCleanups)
@@ -874,6 +881,13 @@ class MixedScheduleTests(unittest.TestCase):
             for n in range(2,5):
                 ws['C'+str(n)]=200
                 ws['E'+str(n)]=24
+            if delivery:
+                ws.insert_cols(6)
+                ws['F1']='Ship To'
+                for i,dock in enumerate(docks,2):
+                    ws['F'+str(i)]=dock
+                ws['D4']='EA'
+                ws['E4']=1
         fixture.schedule=lambda:case_schedule(equal_rows)
         fixture.setUp()
         case=fixture.case
@@ -881,6 +895,14 @@ class MixedScheduleTests(unittest.TestCase):
         for item in case.requests:
             item['mapping']['quantity']['value']=200
             item['mapping']['eachPerCase']['value']=24
+            if delivery:
+                m=item['mapping']
+                row=m['quantity']['cell'][1:]
+                address=docks[int(row)-2]
+                m['destination']=dict(cell='F'+row,header='F1',label='Ship To',value=address,
+                                      sha256=sha256(address.encode()).hexdigest())
+                m['fields'][0].update(cell='H'+row,header='H1')
+                m['fields'][1].update(cell='G'+row,header='G1')
         case.share_product()
         recipient='e'*64
         def bundle():
@@ -905,7 +927,7 @@ class MixedScheduleTests(unittest.TestCase):
         self.assertTrue(verify(old,first))
         before=deepcopy(case.records)
         # Same solicitation, new workbook. The untouched row and the
-        # moved row both have the same product, unit, quantity and pack.
+        # moved row have the same product and quantity in both schedules.
         book=load_workbook(c.source)
         ws=book.active
         ws.insert_rows(3)
@@ -915,6 +937,8 @@ class MixedScheduleTests(unittest.TestCase):
             added.protection=copy(cell.protection)
         ws['A3']='line4'
         ws['B3']='Private item & size – line4'
+        if delivery:
+            ws['F2'],ws['F3'],ws['F4']=docks[1],'Private Dock D',docks[0]
         out=BytesIO()
         book.save(out)
         data=out.getvalue()
@@ -959,6 +983,13 @@ class MixedScheduleTests(unittest.TestCase):
             review=capabilities.check(c.folder,c.store,item['capabilities'],c.now)
             self.assertFalse(review['blockers'])
             item['mapping']['evidenceDigest']=review['digest']
+        if delivery:
+            # Fresh revision grants alone do not repair stale addresses.
+            self.assertIsNone(case.build()[1])
+            for item in case.requests:
+                m=item['mapping']
+                ref='F4' if m['line']=='line1' else 'F2'
+                m['destination'].update(cell=ref,value=ws[ref].value,sha256=sha256(ws[ref].value.encode()).hexdigest())
         new=bundle()
         current=sha256(new[-1]).hexdigest()
         self.assertFalse(verify(new,first))
@@ -975,6 +1006,9 @@ class MixedScheduleTests(unittest.TestCase):
                                unit='CS',eachPerCase=24,
                                descriptionHash=sha256(('Private item & size – '+line).encode()).hexdigest())
                           for line in ('line1','line2')])
+        if delivery:
+            for line,address in zip(facts['lines'],docks):
+                line['destinationHash']=sha256(address.encode()).hexdigest()
         def compare(values=facts,who=recipient,pin=current):
             result=handoff.compare_approved(c.folder,c.store,*new,event=q['event'],recipient=who,
                 current_pin=lambda:pin,current_facts=values if callable(values) else lambda:values,now=c.now)
@@ -985,6 +1019,20 @@ class MixedScheduleTests(unittest.TestCase):
             self.assertNotIn(h,json.dumps(result))
             return result
         self.assertTrue(compare()['matched'])
+        if delivery:
+            stale=deepcopy(facts)
+            left,right=stale['lines']
+            left['destinationHash'],right['destinationHash']=right['destinationHash'],left['destinationHash']
+            self.assertEqual(compare(stale)['differences'],['line 1 destinationHash','line 2 destinationHash'])
+            left.pop('descriptionHash')
+            left['Private price']=100
+            stale['recipient']='f'*64
+            status=compare(stale)
+            self.assertFalse(status['matched'])
+            self.assertCountEqual(status['differences'],['recipient','line 1 fields','line 1 descriptionHash',
+                                                        'line 1 destinationHash','line 2 destinationHash'])
+            del right['destinationHash']
+            self.assertIn('line 2 destinationHash',compare(stale)['differences'])
         for change,problem in [
                 (lambda f:f.update(revision=old[0][0]['mapping']['revision']),'revision'),
                 (lambda f:f.update(sourceHash=c.source.stem),'sourceHash'),
@@ -1014,7 +1062,7 @@ class MixedScheduleTests(unittest.TestCase):
             self.assertFalse(result['matched'])
         self.assertTrue(compare()['matched'])
         sheet=load_workbook(BytesIO(new[2])).active
-        self.assertEqual([sheet['G'+n].value for n in '2345'],['Product line1',None,'Product line1',None])
+        self.assertEqual([sheet[('H' if delivery else 'G')+n].value for n in '2345'],['Product line1',None,'Product line1',None])
         for n in (0,1):
             mixed=deepcopy(case.requests)
             mixed[n]['capabilities']['bindings'][0]=old[0][n]['capabilities']['bindings'][0]

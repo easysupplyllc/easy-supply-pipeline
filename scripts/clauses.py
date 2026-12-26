@@ -144,12 +144,27 @@ def check(folder,request,now=None):
                             raise ValueError('review page sequence')
                         pairs.add(n)
                 singles=[c.get('page') for c in clauses if c.get('source')==source and 'scan' in c and 'nextPage' not in c]
-                scan_evidence.preflight_continuations(doc,sorted(pairs),singles)
+                renders=scan_evidence.preflight_continuations(doc,sorted(pairs),singles)
+                # Skip OCR for superseded citations. Check the entire pair
+                # first, retaining pages needed by another current proof.
+                # This is only a rejection filter: replay all text, geometry
+                # and independent confirmations below for matching renders.
+                needed=set()
+                for c in clauses:
+                    if c.get('source')!=source or c.get('sha256')!=h or not isinstance(c.get('scan'),dict):
+                        continue
+                    n=c.get('page')
+                    pair='nextPage' in c
+                    parts=c['scan'].get('pages') if pair else [c['scan']]
+                    if (isinstance(parts,list) and len(parts)==(2 if pair else 1) and
+                            all(isinstance(part,dict) and part.get('renderHash')==renders[n+i]
+                                for i,part in enumerate(parts))):
+                        needed.update(range(n,n+len(parts)))
                 for n in cited:
                     if type(n) is int and 1<=n<=len(doc):
                         page=doc[n-1]
                         pages[source,n]=normalized(page.get_text(sort=True))
-                        if (source,n) in wanted_scans:
+                        if n in needed:
                             scans[source,n]=scan_evidence.read_page(page)
                             sizes[source,n]=scan_evidence.scan_size(page)
                 if fitz.TOOLS.mupdf_warnings().strip():
