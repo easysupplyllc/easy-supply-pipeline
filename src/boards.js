@@ -1,3 +1,4 @@
+import {countyOpen} from './county-open.js'
 import {milwaukeeWi} from './milwaukee-wi.js'
 import {charlotteFl} from './charlotte-fl.js'
 import {baldwinAl} from './baldwin-al.js'
@@ -252,6 +253,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='countyOpen')countyOpen(b,html,add,at)
  else if(b.format==='milwaukeeWi')milwaukeeWi(b,html,add,at)
  else if(b.format==='charlotteFl')charlotteFl(b,html,add,at)
  else if(b.format==='baldwinAl')baldwinAl(b,html,add,at)

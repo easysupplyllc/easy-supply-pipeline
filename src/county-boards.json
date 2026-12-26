@@ -1938,6 +1938,65 @@
    "shard": 7,
    "read": 8,
    "items": []
+  },
+  {
+   "key": "county39139",
+   "name": "Richland County, OH · Open bids",
+   "state": "OH",
+   "url": "https://www.richlandcountyoh.gov/bids",
+   "format": "countyOpen",
+   "limited": true,
+   "fips": "39139",
+   "checked": "2026-12-26T21:30:54.748Z",
+   "sourceHash": "0c547c06d17de0c637aa4e9274a6e0a5edb972adc59c008356feb870a720565a",
+   "slot": 1,
+   "shard": 6,
+   "read": 1,
+   "items": [
+    {
+     "id": "26-50",
+     "buyer": "Richland County, OH · Open bids",
+     "kind": "Solicitation",
+     "groups": [
+      "Cleaning supplies"
+     ],
+     "due": "2026-12-29",
+     "label": "JANITORIAL PRODUCTS",
+     "posted": null,
+     "href": "https://www.richlandcountyoh.gov/bids/572/",
+     "rev": "2026-12-10T08:00 / 2026-12-29T10:30"
+    }
+   ]
+  },
+  {
+   "key": "county41009",
+   "name": "Columbia County, OR · Open bids",
+   "state": "OR",
+   "url": "https://www.columbiacountyor.gov/Bids",
+   "format": "countyOpen",
+   "limited": true,
+   "fips": "41009",
+   "checked": "2026-12-26T21:30:55.060Z",
+   "sourceHash": "fc9931b024f8c3126daf9b86caac559dad96d89ef4a4b54651645b578fe40c30",
+   "slot": 3,
+   "shard": 6,
+   "read": 2,
+   "items": []
+  },
+  {
+   "key": "county12069",
+   "name": "Lake County, FL · First page",
+   "state": "FL",
+   "url": "https://c.lakecountyfl.gov/offices/procurement_services/solicitations.aspx",
+   "format": "countyOpen",
+   "limited": true,
+   "fips": "12069",
+   "checked": "2026-12-26T21:30:54.480Z",
+   "sourceHash": "b73d389d6c4a4909fbe20c4cd82f9d2aaef1a35fbeefb9352ae6dca2ac7b0531",
+   "slot": 5,
+   "shard": 6,
+   "read": 6,
+   "items": []
   }
  ],
  "seed": {
@@ -6319,6 +6378,123 @@
      "Milwaukee County, WI · Dated portal notices",
      "2027-01-06",
      "https://county.milwaukee.gov/EN/Admin-Services/Bids-and-RFPs",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county39139": {
+   "checked": "2026-12-26T21:30:54.748Z",
+   "rows": [
+    [
+     "26-50",
+     "JANITORIAL PRODUCTS",
+     "Richland County, OH · Open bids",
+     "2026-12-29",
+     "https://www.richlandcountyoh.gov/bids/572/",
+     1,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county41009": {
+   "checked": "2026-12-26T21:30:55.060Z",
+   "rows": [
+    [
+     "RFP-Food Services 2026",
+     "Food Services 2026-Columbia County Jail",
+     "Columbia County, OR · Open bids",
+     "2027-01-14",
+     "https://www.columbiacountyor.gov/bids/2148/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Columbia OR posting 2150",
+     "COLUMBIA COUNTY Scappoose-Vernonia Hwy: Nehalem River Bridge Project",
+     "Columbia County, OR · Open bids",
+     "2027-01-22",
+     "https://www.columbiacountyor.gov/bids/2150/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county12069": {
+   "checked": "2026-12-26T21:30:54.480Z",
+   "rows": [
+    [
+     "27-908",
+     "Professional Architectural Services for Public Safety Facilities",
+     "Lake County, FL · First page",
+     "2027-01-28",
+     "https://c.lakecountyfl.gov/offices/procurement_services/bid_details.aspx?bid_number=27-908",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-W435",
+     "Environmental Studies and Assessments for LCWA",
+     "Lake County, FL · First page",
+     "2027-01-28",
+     "https://c.lakecountyfl.gov/offices/procurement_services/bid_details.aspx?bid_number=27-W435",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-301",
+     "Transit Fare Payment Optimization (FTA)",
+     "Lake County, FL · First page",
+     "2027-01-12",
+     "https://c.lakecountyfl.gov/offices/procurement_services/bid_details.aspx?bid_number=27-301",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-504",
+     "Inmate Catastrophic Insurance",
+     "Lake County, FL · First page",
+     "2027-01-05",
+     "https://c.lakecountyfl.gov/offices/procurement_services/bid_details.aspx?bid_number=27-504",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-505",
+     "Landfill Maintenance Services",
+     "Lake County, FL · First page",
+     "2027-01-05",
+     "https://c.lakecountyfl.gov/offices/procurement_services/bid_details.aspx?bid_number=27-505",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Q2027-00059",
+     "DRUMS, STEEL 55 GALLON RECONDITIONED",
+     "Lake County, FL · First page",
+     "2026-12-31",
+     "https://c.lakecountyfl.gov/offices/procurement_services/rfq_details.aspx?rfqnumber=Q2027-00059",
      0,
      "",
      "",

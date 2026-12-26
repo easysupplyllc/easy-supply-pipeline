@@ -17,6 +17,10 @@ export function civicPosting(url){
 // Bonfire reference numbers can recur across projects. Keep the public
 // project route in the identity, and scope changes to that posting.
 export function postingId(url){
+ const local=/^https:\/\/www\.(richlandcountyoh|columbiacountyor)\.gov\/bids\/([1-9]\d{0,8})\/$/.exec(url)
+ if(local)return local[1]+'-'+local[2]
+ const lake=/^https:\/\/c\.lakecountyfl\.gov\/offices\/procurement_services\/(?:rfq_details\.aspx\?rfqnumber=(Q20\d\d-\d{5})|bid_details\.aspx\?bid_number=(\d\d-[A-Z]?\d{3}))$/.exec(url)
+ if(lake)return 'lakefl-'+(lake[1]||lake[2])
  const feed=/^https:\/\/www\.cumberlandcountynj\.gov\/bids\/\?FeedID=([1-9]\d{3,7})$/.exec(url)?.[1]
  if(feed)return 'nj-'+feed
  // Washington County issues multiple distinct technical and price
