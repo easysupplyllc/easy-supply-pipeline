@@ -2151,6 +2151,57 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    assert.deepEqual(review(extended,extra.report.at,pair),hold)
    assert.deepEqual(continuity(extended,carried.continuityDigest,pair),stop)
   }
+  // Bound the whole chain independently of the per-principal cap.
+  // Two equal debit balances remain funded even for the rejected cases.
+  {
+   const day=n=>'2027-03-'+String(n).padStart(2,'0')
+   const windows=[]
+   function next(n,countA,countB){
+    const on=day(n),start=500-Math.min(n-1,3)*32-(n===5?31:0)
+    const returns=(prefix,count)=>Array.from({length:count},(_,i)=>{
+     const id='BOUND-'+prefix+'-'+n+'-'+i
+     return prefix==='A'?part(id,on,1):
+      {...debit(id,on,1),principalId:second.id,principalHash:second.hash}
+    })
+    const w=make(windows[n-2]||pair,on,on,day(n+1)+'T10:00:00Z',start,start-countA,returns('A',countA))
+    w.report.rows.push({principalId:second.id,principalHash:second.hash,openingCents:start,
+     closingCents:start-countB,returns:returns('B',countB)})
+    if(n%2===0)w.report.rows.reverse()
+    return sign(w)
+   }
+   const excessive=next(1,33,31)
+   assert.deepEqual(continuity([excessive],'initial',pair),stop)
+   assert.deepEqual(review([excessive],excessive.report.at,pair),hold)
+   let pin='initial'
+   for(let n=1;n<=4;n++){
+    windows.push(next(n,n===4?31:32,n===4?31:32))
+    const close=continuity(windows,pin,pair)
+    assert.equal(close.windowsVerified,n)
+    pin=close.continuityDigest
+   }
+   const check=w=>continuity([...windows,sign(w)],pin,pair)
+   const valid=next(5,1,1),out=check(valid)
+   assert.equal(out.recoveredAfterCutoffCents,256)
+   assert.equal(out.heldCents,744)
+   const area=468+436+404+373+372
+   assert.deepEqual(out.principalBalances.map(p=>p.heldCentDays),[area,area])
+   assert.equal(out.lifetime.heldCentDays,16200+2*area)
+   assert.equal(out.release,false)
+   const cutoff=(w,digest)=>recoveryCutoffLocal(folders,{base:pair,windows:[...windows,w]},
+    bank,pin,digest,day(4),w.report.at)
+   assert.equal(cutoff(valid,out.continuityDigest).carriedCents,746)
+   const excess=next(5,1,2)
+   assert.deepEqual(check(excess),stop)
+   assert.deepEqual(review([...windows,excess],excess.report.at,pair),hold)
+   assert.equal(cutoff(excess,poolDigest({base:pair,windows:[...windows,excess]})).carriedCents,undefined)
+   const earlier=windows[0].report.rows[0].returns[0]
+   for(const patch of [{id:earlier.id},{hash:earlier.hash},{hash:windows[1].report.hash}]){
+    const duplicate=structuredClone(valid)
+    Object.assign(duplicate.report.rows[1].returns[0],patch)
+    assert.deepEqual(check(duplicate),stop)
+   }
+   assert.deepEqual(check(valid),out)
+  }
   // An already settled installment debit cannot be rolled into either
   // surviving balance. Replay the same two open holds across all closes,
   // inserting a cleared debit between them in the original statement.

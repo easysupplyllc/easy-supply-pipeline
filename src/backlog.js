@@ -9,9 +9,15 @@ export function recentCounty(i,today){
 }
 export function retain(old,prior,current,at){
  const rows=new Map(),today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
- for(const i of old?.items||[])rows.set(identity(i),i)
- for(const i of prior.items)if(i.kind==='Solicitation')rows.set(identity(i),{...i,missingSince:at})
- for(const i of current.items)if(i.kind==='Solicitation')rows.delete(identity(i))
+ // Preserve all observed dates when a Maryland copy disappears.
+ // A live correction of that same literal notice is a revision.
+ const live=new Set(current.items.filter(i=>i.kind==='Solicitation').map(identity))
+ function keep(i){
+  const k=identity(i)
+  if(!live.has(k))rows.set(marylandSubject(i)?JSON.stringify([k,i.due,i.posted]):k,i)
+ }
+ for(const i of old?.items||[])keep(i)
+ for(const i of prior.items)if(i.kind==='Solicitation')keep({...i,missingSince:at})
  // Preserve recently elapsed Montgomery candidates as conflict evidence
  // across issuer or index removal. Reserve space for all live missing work first.
  const cut=new Date(Date.parse(today)-30*86400000).toISOString().slice(0,10)

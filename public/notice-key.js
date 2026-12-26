@@ -38,7 +38,9 @@ export function listingIdentity(i){
  if(/ · verify issuer$/.test(i.buyer))key.push(i.href)
  if(postingId(i.href))key.push(i.href)
  const md=marylandSubject(i)
- if(md)key.push(md)
+ // Retention and revision tracking operate before exact issuer
+ // matching. A surviving spelling cannot retire a different copy.
+ if(md)key.push(md,i.label)
  return JSON.stringify(key)
 }
 

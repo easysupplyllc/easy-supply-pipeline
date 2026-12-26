@@ -885,3 +885,86 @@ test('Maryland punctuation variants retain the exact issuer observation regardle
  assert.ok(mixed.jobs.find(j=>j.label?.includes('Lot 3')).deadlineChecks.length===1)
  assert.equal((await run([lot,b,a],receipts(mixed))).total,0)
 })
+
+test('a single Maryland page retains exact title variants through revision, absence, addenda and reappearance',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const {retain}=await import('../src/backlog.js')
+ const {register}=await import('../src/register.js')
+ const {noticeChanges}=await import('../src/review.js')
+ const id='3650214',label='Printed tote bags for schools Lot 1',alt=label.replace(' Lot',', Lot')
+ const issuer={...item,id,label,posted:'2026-12-18',buyer:'County Purchasing',state:undefined,
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const board=slots.find(x=>x.format==='gc')
+ const row=(title,posted='19',suffix='',link='812',due='14')=>
+  '<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+link+'.htm">'+title+' ('+id+suffix+')</a><strong>Maryland</strong>Posted:</span> 12/'+posted+'/2026< Due:</span> 01/'+due+'/2027<'
+ const base=row(label),copy=row(alt),anchor=row(label,'18','','811','12')
+ const page=(body,prior)=>{
+  let directory
+  const parsed=parseBoard(board,anchor+body,false,rows=>directory=register(rows,prior?.directory,at))
+  return {...board,...parsed,checked:at,attempted:at,changes:[],directory,
+   missing:retain(prior?.missing,prior||{items:[]},parsed,at)}
+ }
+ const run=(source,receipts={})=>plan([feed('mdopen',[issuer]),...combine([source],Date.parse(at))],
+  {records:[]},[],[],at,receipts)
+ const pins=out=>Object.fromEntries(out.jobs.map(j=>[j.key,'2027-01-05T00:00:00Z']))
+ const first=page(base+copy+base),reverse=page(copy+base)
+ assert.equal(first.read,4)
+ assert.equal(first.items.length,3)
+ assert.equal(first.directory.rows.length,3)
+ assert.deepEqual(noticeChanges(first.items,reverse.items),{added:[],removed:[],revised:[]})
+ const conflict=await run(first,pins(await run(page(base))))
+ assert.equal(conflict.total,3)
+ assert.ok(conflict.jobs.every(j=>j.type==='verify date'&&j.due===null&&j.deadlineChecks[2].indexEvidence.variants===2))
+ assert.equal((await run(reverse,pins(conflict))).total,0)
+ const edited=page(row(alt,'20')+base,first)
+ assert.deepEqual(noticeChanges(first.items,edited.items),{added:[],removed:[],revised:[id]})
+ assert.equal(edited.missing.items.length,0)
+ const updated=await run(edited,pins(conflict))
+ assert.equal(updated.total,3)
+ const gone=page(row(alt,'20'),edited)
+ assert.deepEqual(noticeChanges(edited.items,gone.items),{added:[],removed:[id],revised:[]})
+ assert.deepEqual(gone.missing.items.map(i=>i.label),[label+' ('+id+')'])
+ assert.deepEqual(gone.directory.rows.filter(r=>r[6]).map(r=>r[1]),[label+' ('+id+')'])
+ const absent=await run(gone,pins(updated))
+ assert.equal(absent.total,3)
+ assert.equal(absent.jobs.filter(j=>j.type==='missing').length,1)
+ assert.ok(absent.jobs.every(j=>j.due===null))
+ const restored=page(base+row(alt,'20'),gone)
+ assert.equal(restored.missing.items.length,0)
+ assert.deepEqual(noticeChanges(gone.items,restored.items),{added:[id],removed:[],revised:[]})
+ assert.equal((await run(restored,pins(absent))).total,3)
+ const one=row(label,'20',' Addendum 1','813'),other=row(alt,'19',' Addendum 1','813')
+ const amended=await run(page(copy+base+other+one))
+ assert.equal(amended.total,4)
+ assert.ok(amended.jobs.every(j=>j.due===null&&j.deadlineChecks.filter(c=>c.addendum===1).length===1))
+ assert.equal((await run(page(one+other+base+copy),pins(amended))).total,0)
+ const lot=await run(page(base+copy+row(label.replace('Lot 1','Lot 2'))))
+ assert.equal(lot.total,4)
+ assert.equal(lot.jobs.find(j=>j.label.endsWith('Lot 2 ('+id+')')).deadlineChecks.length,1)
+})
+
+test('same-title Maryland posting dates compare as sets and survive a whole-link absence',async()=>{
+ const {retain}=await import('../src/backlog.js')
+ const {register}=await import('../src/register.js')
+ const {noticeChanges}=await import('../src/review.js')
+ const b=slots.find(x=>x.format==='gc')
+ const day=n=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/812.htm">Printed tote bags (3680102)</a><strong>Maryland</strong>Posted:</span> 12/'+n+'/2026< Due:</span> 01/14/2027<'
+ const parse=(...days)=>parseBoard(b,days.map(day).join(''))
+ const a=parse(19,20),flipped=parse(20,19),edit=parse(18,20),one=parse(20),empty={items:[]}
+ assert.equal(a.items.length,2)
+ assert.deepEqual(noticeChanges(a.items,flipped.items),{added:[],removed:[],revised:[]})
+ for(const next of [edit,one]){
+  assert.deepEqual(noticeChanges(a.items,next.items),{added:[],removed:[],revised:['3680102']})
+  assert.equal(retain(null,a,next,at).items.length,0)
+ }
+ for(const prior of [a,flipped]){
+  const old=retain(null,prior,empty,at)
+  assert.deepEqual(old.items.map(x=>x.posted).sort(),['2026-12-19','2026-12-20'])
+  assert.equal(retain(old,empty,empty,at).items.length,2)
+  assert.equal(retain(old,empty,one,at).items.length,0)
+  const directory=register(prior.items,null,at)
+  assert.equal(directory.rows.length,2)
+  assert.equal(register([],directory,at).rows.filter(r=>r[6]).length,2)
+  assert.equal(register(one.items,directory,at).rows.length,1)
+ }
+})

@@ -1,3 +1,4 @@
+import {ulsterNy} from './ulster.js'
 import {newberry} from './newberry.js'
 import {chesterfield} from './chesterfield.js'
 import {passaic} from './passaic.js'
@@ -28,7 +29,7 @@ import {reporterRows} from './nyscr.js'
 import {countyPosts,salem,berkeley} from './county-posts.js'
 import {monroe} from './monroe.js'
 import {indexOccurrence} from './index-versions.js'
-import {supplement} from '../public/notice-key.js'
+import {marylandSubject,supplement} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
 import {esbdPage} from './esbd-pages.js'
 import {platform} from './platforms.js'
@@ -186,6 +187,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    Object.assign(item,listing)
    item.directoryTitle='Anticipated '+listing.anticipated+' · '+item.label
   }
+  if(b.format==='ulsterNy'&&!due){item.opening=rev.slice(8);item.directoryTitle=rev+' · '+item.label}
   if(b.format==='camden'){item.opening=listing.opening;item.directoryTitle='Opening '+listing.opening+' · '+item.label}
   if(b.format==='monroe'||b.format==='sbcounty'){item.opening=listing.opening;item.directoryTitle=rev+' · '+item.label}
   if(b.format==='erie'){
@@ -211,7 +213,11 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    seenCivic.set(identity,JSON.stringify(item))
   }
   count++
-  const rowKey=b.format==='gc'?JSON.stringify([indexOccurrence(item),supplement(item.label)?item.href:null]):code
+  // Normalized subjects are for combining pages. Keep the exact
+  // observations until the county can supply its own wording.
+  const rowKey=b.format!=='gc'?code:marylandSubject(item)?
+   JSON.stringify([code,item.href,item.label,item.due,item.posted]):
+   JSON.stringify([indexOccurrence(item),supplement(item.label)?item.href:null])
   if(b.format==='gc'&&rows.has(rowKey))return
   if(log)raw.push(item)
   if(listingKeys)listingKeys.push([code,item.buyer])
@@ -228,6 +234,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='ulsterNy')ulsterNy(b,html,add,eastern(at).slice(0,10))
  else if(b.format==='newberrySc')newberry(b,html,add,eastern(at).slice(0,10))
  else if(b.format==='chesterfieldSc')chesterfield(b,html,add,eastern(at).slice(0,10))
  else if(b.format==='passaic')passaic(b,html,add,eastern(at).slice(0,10))

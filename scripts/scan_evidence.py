@@ -131,6 +131,42 @@ def printed_pagination(page):
                 appearanceHash=sha256(doc.xref_stream_raw(appearance)).hexdigest())
 
 
+def verify_panels(page,pix,zoom,regions):
+    """Compare every panel to its own source, including uncited margins.
+    The image bbox alone can survive a clipping path that removes a term.
+    Check dimensions before decoding or matching embedded image references.
+    """
+    def require(ok):
+        if not ok:
+            raise ValueError('review scan panels')
+    resources=page.get_images()
+    require(len(resources)==len(regions))
+    expected={}
+    for region in regions:
+        box=region*fitz.Matrix(zoom,zoom)
+        require(box==fitz.Rect(box.irect) and fitz.Rect(pix.irect).contains(box.irect))
+        expected[tuple(region)]=box.irect
+    shapes=sorted((r.width,r.height) for r in expected.values())
+    require(sorted((r[2],r[3]) for r in resources)==shapes)
+    require(all(r[0]>0 and not r[1] and r[4]==8 and r[5] in ('DeviceRGB','ICCBased') for r in resources))
+    refs={r[0] for r in resources}
+    require(len(refs)==len(regions))
+    samples=pix.samples_mv
+    for placement in page.get_image_info(xrefs=True):
+        ref=placement.get('xref')
+        box=expected.pop(tuple(placement['bbox']),None)
+        require(ref in refs and box is not None)
+        refs.remove(ref)
+        source=fitz.Pixmap(page.parent,ref)
+        require(source.n==3 and not source.alpha and source.width==box.width and source.height==box.height)
+        original=source.samples_mv
+        for y in range(box.height):
+            start=(box.y0+y)*pix.stride+box.x0*3
+            require(samples[start:start+box.width*3]==original[y*source.stride:(y+1)*source.stride])
+        del original,source
+    require(not refs and not expected)
+
+
 def read_page(page):
     if not page.get_images():
         raise ValueError('review original page')
@@ -142,6 +178,8 @@ def read_page(page):
             raise ValueError('review margin overlap')
     zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
     pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
+    if len(regions)>1:
+        verify_panels(page,pix,zoom,regions)
     png=pix.tobytes('png')
     digest=sha256(png).hexdigest()
     output=subprocess.run(['tesseract','stdin','stdout','-l','eng','tsv'],

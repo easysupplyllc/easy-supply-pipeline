@@ -410,6 +410,46 @@ class Clauses(unittest.TestCase):
         with self.assertRaises(ValueError):
             se.locate((digest,[[(excerpt,99,32,520,1080,660)]],regions),excerpt)
 
+    def test_stacked_scans_reject_clipped_qualifiers_in_either_panel_before_ocr(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        scale=fitz.Matrix(3,3)
+        def render(panel,mode):
+            with fitz.open() as doc:
+                p=doc.new_page(width=500,height=380)
+                # Draw in reverse order. Both panels are inset.
+                for i in (1,0):
+                    top=60+150*i
+                    with fitz.open() as src:
+                        raster=src.new_page(width=480,height=120)
+                        raster.insert_text((24,65),'Printed paragraph number '+str(i+1),fontsize=16)
+                        if i==panel and mode in ('clip','cover'):
+                            raster.insert_text((24,24 if i else 110),'Except on written approval.',fontsize=14)
+                        png=raster.get_pixmap(matrix=fitz.Matrix(2,2) if i==panel and mode=='scale' else scale).tobytes('png')
+                    p.insert_image(fitz.Rect(10,top,490,top+120),stream=png)
+                    if i==panel and mode=='clip':
+                        ref=p.get_contents()[-1]
+                        clip=b'10 50 480 88' if i else b'10 232 480 88'
+                        doc.update_stream(ref,b'q '+clip+b' re W n '+doc.xref_stream(ref)+b' Q')
+                    if i==panel and mode=='cover':
+                        edge=top if i else top+88
+                        p.draw_rect(fitz.Rect(10,edge,490,edge+32),color=None,fill=(1,1,1))
+                p.insert_text((24,30),'Printed header',fontsize=14)
+                p.insert_text((24,360),'Printed footer',fontsize=14)
+                return doc.tobytes()
+        with fitz.open(stream=render(0,'clean'),filetype='pdf') as doc:
+            expected=doc[0].get_pixmap(matrix=scale).samples
+            self.assertEqual(len(se.read_page(doc[0])[2]['panels']),2)
+        for i in (0,1):
+            for mode in ('clip','cover','scale'):
+                with self.subTest(panel=i,mode=mode),fitz.open(stream=render(i,mode),filetype='pdf') as doc:
+                    if mode!='scale':
+                        self.assertEqual(doc[0].get_pixmap(matrix=scale).samples,expected)
+                    with patch('scan_evidence.subprocess.run') as ocr:
+                        with self.assertRaisesRegex(ValueError,'review scan panels'):
+                            se.read_page(doc[0])
+                        ocr.assert_not_called()
+
     def test_scan_geometry_rejects_annotation_links_overlays_and_ambiguous_panels_before_ocr(self):
         import scan_evidence as se
         from unittest.mock import patch

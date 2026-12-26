@@ -1,11 +1,14 @@
 // Compact per-listing rows, separate from the import queue. Retain at most 30 days of history.
 import {marylandSubject} from '../public/notice-key.js'
-const key=([id,label,buyer,,href,,,,,state])=>JSON.stringify([id,buyer,href,marylandSubject({id,label,buyer,href,state})])
+function key([id,label,buyer,due,href,,,posted,,state],versions=false){
+ if(!marylandSubject({id,label,buyer,href,state}))return JSON.stringify([id,buyer,href])
+ return JSON.stringify(versions?[id,buyer,href,label,due,posted]:[id,buyer,href,label])
+}
 const plain=v=>String(v||'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim().slice(0,170)
 const safe=v=>/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(v)?'':plain(v)
 function collect(rows,prior,at){
  const today=at.slice(0,10),cut=new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
- const map=new Map()
+ const map=new Map(),live=new Set()
  for(const row of rows){
   if(row.kind!=='Solicitation'||(row.due&&row.due<cut)||!row.href?.startsWith('https://'))continue
   const title=safe(row.directoryTitle||row.label)||row.groups?.join(', ')||'Title unavailable'
@@ -15,13 +18,13 @@ function collect(rows,prior,at){
    typeof row.id==='string'&&/^20\d\d-\d{3}-\d{4}$/.test(row.id)?row.id:safe(row.id)
   const r=[code,title,safe(row.buyer),row.due||'',row.href,row.groups?.length?1:0,'',row.posted||'',row.close||'']
   if(row.state)r.push(row.state)
-  if(r[0])map.set(key(r),r)
+  if(r[0]){live.add(key(r));map.set(key(r,true),r)}
  }
  for(const r of prior?.rows||[]){
-  if(map.has(key(r))||r[3]&&r[3]<cut||r[6]&&r[6]<cut)continue
+  if(live.has(key(r))||map.has(key(r,true))||r[3]&&r[3]<cut||r[6]&&r[6]<cut)continue
   const old=r.slice()
   old[6]||=today
-  map.set(key(old),old)
+  map.set(key(old,true),old)
  }
  return [...map.values()].sort((a,b)=>Number(!!a[6]||!!a[3]&&a[3]<today)-Number(!!b[6]||!!b[3]&&b[3]<today))
 }

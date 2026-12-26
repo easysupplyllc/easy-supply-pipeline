@@ -1,6 +1,6 @@
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
-import {listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
+import {marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -27,7 +27,18 @@ export const recordFor=(i,records)=>{
  if(same.length===1)return same[0]
 }
 export function noticeChanges(before,after){
- const map=list=>new Map(list.filter(i=>i.kind==='Solicitation').map(i=>[noticeKey(i),i]))
+ // Compare all dates for the same Maryland wording as one revision.
+ // Page order alone must not reopen reviews.
+ function map(list){
+  const result=new Map()
+  for(const row of list)if(row.kind==='Solicitation'){
+   const key=noticeKey(row)
+   if(!marylandSubject(row)){result.set(key,row);continue}
+   if(!result.has(key))result.set(key,{id:row.id,href:row.href,observations:new Set()})
+   result.get(key).observations.add(JSON.stringify([row.due,row.posted,row.rev,row.close]))
+  }
+  return result
+ }
  const old=map(before),next=map(after)
  const added=[],revised=[],removed=[],postings=[]
  function flag(list,row){
@@ -38,7 +49,10 @@ export function noticeChanges(before,after){
  }
  for(const [k,row] of next){
   if(!old.has(k))flag(added,row)
-  else if(['due','posted','label','href','rev','close'].some(x=>old.get(k)[x]!==row[x]))flag(revised,row)
+  else if(row.observations){
+   const previous=old.get(k).observations
+   if(previous.size!==row.observations.size||[...row.observations].some(x=>!previous.has(x)))flag(revised,row)
+  }else if(['due','posted','label','href','rev','close'].some(x=>old.get(k)[x]!==row[x]))flag(revised,row)
  }
  for(const [k,row] of old)if(!next.has(k))removed.push(row.id)
  return {added,revised,removed:removed.slice(0,50),...(postings.length?{postings}:{})}

@@ -1721,6 +1721,21 @@
    "shard": 6,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county36111",
+   "name": "Ulster County, NY",
+   "state": "NY",
+   "url": "https://www.ulstercountyny.gov/Departments/General-Services/Legal-Notices",
+   "format": "ulsterNy",
+   "limited": true,
+   "checked": "2026-12-26T10:41:07.821Z",
+   "fips": "36111",
+   "sourceHash": "87ac605303f7125c35bbf1f8f18013a226db64f799ffbdbf3f9f87b2f55df63a",
+   "slot": 4,
+   "shard": 6,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -5370,6 +5385,34 @@
      "",
      "",
      "5:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county36111": {
+   "checked": "2026-12-26T10:41:07.821Z",
+   "rows": [
+    [
+     "RFP-UC26-070",
+     "Electronic Document Management System",
+     "Ulster County, NY",
+     "2027-01-15",
+     "https://www.ulstercountyny.gov/Departments/General-Services/Legal-Notices/2027/01/Legal-Notice-RFP-UC26-070",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFB-UC26-065",
+     "Opening 2027-01-07 2:00 PM · PAVEMENT MARKING",
+     "Ulster County, NY",
+     "",
+     "https://www.ulstercountyny.gov/Departments/General-Services/Legal-Notices/2027/01/Legal-Notice-RFB-UC26-065",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0
