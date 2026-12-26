@@ -343,3 +343,47 @@ test('a single surviving county query cannot keep preparation active after a buy
   assert.ok(out.jobs.some(j=>j.type==='prepare'))
  }
 })
+
+test('a changed Maryland mirror cannot borrow an earlier department pass or bypass another linked project review',async()=>{
+ const current={...a,buyer:'Library Department'}
+ const retired={...pass,url:index.href,links:[{url:index.href},{url:href}]}
+ const alias=index.href.replace('77.htm','88.htm')
+ const project={...pass,id:'ES-901',agency:current.buyer,stage:'Preparing',revision:7,
+  due:a.due+'T16:00',links:[{url:href},{url:alias}]}
+ const passChoice={id:retired.id,revision:5,choice:'pass',sequence:8}
+ const liveChoice={id:project.id,revision:7,choice:'produce',sequence:9}
+ const changed={...index,due:b.due}
+ const work=(records,copies,done={},issuer=current)=>plan([source([issuer]),{key:'gc',items:copies,status:'updated'}],
+  {records:[]},[passChoice,liveChoice],records,at,done)
+ const view=(tracker,copies)=>prepare({tracker,blocks:[
+  {...register([current],null,at),key:'mdopen',state:'MD'},
+  {...register(copies,null,at),key:'gc',state:'MD',platform:'GovernmentContracts.us'}]},new Date(at))
+ const previous=await work([project,retired],[index])
+ assert.ok(previous.jobs.some(j=>j.type==='prepare'))
+ for(const records of [[project,retired],[retired,project]]){
+  const result=await work(records,[changed],defer(previous))
+  assert.deepEqual(result.jobs.filter(j=>j.project).map(j=>[j.project,j.type,j.sequence]),[[project.id,'check source',9]])
+  assert.ok(result.issues.includes(project.id+' verify county listings'))
+  const checks=result.jobs.filter(j=>!j.project)
+  assert.equal(checks.length,2)
+  assert.ok(checks.every(j=>j.type==='verify date'&&!j.due))
+  assert.deepEqual(checks[0].deadlineChecks.map(c=>[c.href,c.due]),[[href,a.due],[index.href,b.due]])
+  const deferred=await work(records,[changed],defer(result))
+  assert.deepEqual(deferred.jobs.map(j=>j.type),['check source'])
+  const revised=await work(records,[{...changed,due:'2027-01-15'}],defer(result))
+  assert.equal(revised.jobs.filter(j=>j.type==='verify date').length,2)
+  const cards=view(records,[changed])
+  assert.deepEqual(cards.filter(r=>!r.project).map(r=>[r.url,r.phase]).sort(),[[href,'Verify date'],[index.href,'Verify date']].sort())
+  assert.equal(cards.find(r=>r.project===retired.id).status,'No bid')
+  for(const peer of [index,{...changed,label:'Printed tote bags Lot 3 ('+id+')'},
+   {...changed,buyer:'Virginia · verify issuer',state:'VA'},{...changed,posted:'2027-01-15'},
+   {...changed,posted:'2026-12-01',due:'2026-12-11'}]){
+   const out=await work(records,[peer])
+   assert.ok(out.jobs.some(j=>j.type==='prepare'))
+  }
+  const extra={...changed,href:alias,label:label+' ('+id+' Addendum 2)'}
+  const paired=await work(records,[changed,extra])
+  assert.equal(paired.jobs.filter(j=>j.type==='verify date').length,3)
+  assert.deepEqual((await work(records,[extra,changed],defer(paired))).jobs.map(j=>j.type),['check source'])
+ }
+})

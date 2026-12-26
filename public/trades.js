@@ -1,4 +1,4 @@
-import {countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
+import {linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -115,6 +115,7 @@ export function prepare(data,now=new Date()){
  const sharedNumbers=sharedCountyNumbers(officials)
  const history=countyHistory(officials,today,copies)
  const parallel=parallelCounty(officials.filter(i=>!history.has(i)))
+ for(const title of linkedCountyConflicts(officials,copies,data.tracker,today).keys())parallel.add(title)
  const recycled=new Set([...history].map(i=>i.href))
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){

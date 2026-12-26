@@ -253,3 +253,32 @@ export function preserveCounty(previous,incoming,today){
  const active=parallelCounty(previous.filter(i=>!history.has(i)))
  return i=>history.has(i)||active.has(countyTitle(i))
 }
+
+// A secondary date is never authoritative. If a tracked issuer query or
+// one of its exact index copies has a conflicting date, keep the separate
+// observations visible. A previous department may own the linked pass.
+export function linkedCountyConflicts(officials,copies,projects,today){
+ const grouped=new Map(),conflicts=new Map()
+ const observed=i=>dayValue(i.posted)&&i.posted<=today&&dayValue(i.due)&&
+  i.posted<=i.due&&retainedIndexDate(i.due,today)
+ for(const row of copies){
+  if(!marylandSubject(row)||!observed(row))continue
+  const title=supplement(row.label)?.base||row.label
+  if(!grouped.has(title))grouped.set(title,[])
+  grouped.get(title).push(row)
+ }
+ for(const issuer of officials){
+  if(!countyListing(issuer)||!observed(issuer)||issuer.due<today)continue
+  const title=countyTitle(issuer)
+  const matches=grouped.get(title)?.filter(i=>i.id===issuer.id&&i.posted<=issuer.due&&issuer.posted<=i.due)
+  if(!matches?.some(i=>i.due!==issuer.due))continue
+  const links=new Set([issuer.href,...matches.map(i=>i.href)])
+  for(const p of projects){
+   if(p.code!==issuer.id||afterCountyClose(issuer,p)||
+     !links.has(p.url)&&!p.links?.some(l=>links.has(l.url)))continue
+   if(!conflicts.has(title))conflicts.set(title,new Set())
+   conflicts.get(title).add(p.id)
+  }
+ }
+ return conflicts
+}

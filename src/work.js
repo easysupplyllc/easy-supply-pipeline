@@ -5,7 +5,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -84,6 +84,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const sharedNumbers=sharedCountyNumbers(official)
  const history=countyHistory(official,day,copies)
  const parallel=parallelCounty(official.filter(i=>!history.has(i))),disputes=new Map()
+ const linkedConflicts=linkedCountyConflicts(official,copies,records,day)
+ const indexHolds=new Set()
+ for(const [title,ids] of linkedConflicts){
+  parallel.add(title)
+  for(const id of ids)indexHolds.add(id)
+ }
  const dispute=(s,i)=>{
   if(!parallel.size)return
   const title=s.key==='mdopen'&&countyListing(i)?countyTitle(i):
@@ -95,7 +101,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // The earlier version can age out or be replaced in place. A single
  // remaining row still cannot validate a different department or day.
  // Keep this hold independent of the listing's screening receipt.
- for(const p of live)if(official.some(i=>!history.has(i)&&p.code===i.id&&
+ for(const p of live)if(indexHolds.has(p.id)||official.some(i=>!history.has(i)&&p.code===i.id&&
     (p.url===i.href||p.links?.some(l=>l.url===i.href))&&
     (parallel.has(countyTitle(i))||sharedNumbers.has(i.id)||!countyBuyer(i,p)||
      !i.due||p.due?.slice(0,10)!==i.due))){
@@ -354,7 +360,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }
   }
  }
- if(disputes.size)await disputedCountyDates(disputes,fingerprint,!observed(md))
+ if(disputes.size)await disputedCountyDates(disputes,fingerprint,!observed(md),linkedConflicts)
  const grouped=await reviewVersions(jobs,sources,fingerprint,history)
  jobs.length=0
  for(const job of grouped){

@@ -305,8 +305,8 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set())
 // Several issuer observations can share even the literal department,
 // query and title. Keep each independently reviewable. An index mirror
 // cannot break the tie, including one that agrees with a surviving row.
-export async function disputedCountyDates(groups,fingerprint,unavailable){
- for(const rows of groups.values()){
+export async function disputedCountyDates(groups,fingerprint,unavailable,linked=new Map()){
+ for(const [title,rows] of groups){
   rows.sort((a,b)=>Number(a.job.feed==='gc')-Number(b.job.feed==='gc')||
    String(a.job.due).localeCompare(String(b.job.due))||a.job.key.localeCompare(b.job.key))
   const group=await fingerprint(['parallel county listings',unavailable,rows.map(r=>r.job.key)])
@@ -328,7 +328,9 @@ export async function disputedCountyDates(groups,fingerprint,unavailable){
    }
    if(job.type!=='missing')job.type='verify date'
    job.due=null
-   job.note=(unavailable?'County feed unavailable. ':'')+'Multiple county listings share this title and number. Verify each posting and deadline with the issuer.'
+   job.note=(unavailable?'County feed unavailable. ':'')+(linked.has(title)?
+    'The index and county show different dates. Verify each posting and deadline with the issuer.':
+    'Multiple county listings share this title and number. Verify each posting and deadline with the issuer.')
   }
  }
 }
