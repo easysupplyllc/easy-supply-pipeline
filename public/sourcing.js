@@ -37,15 +37,18 @@ const terms={
 const versions={"011": "2026-12-22-A1", "018": "2026-12-21-R01", "023": "2026-12-20-R02", "046": "2026-10-13-R01", "050": "2026-12-16-R01", "051": "2026-12-18-A5", "052": "2026-12-17-R01", "053": "2026-12-17-R01", "054": "2026-12-14-R01", "055": "2026-12-18-A1", "056": "2026-12-20-R01", "057": "2026-12-20-R01", "058": "2026-12-20-R01", "059": "2026-12-20-R01", "063": "2026-12-20-R01", "065": "2026-12-20-R01", "068": "2026-12-20-R01", "069": "2026-12-20-R01", "070": "2026-12-20-R01", "071": "2026-12-20-R01", "072": "2026-12-20-R01", "073": "2026-12-20-R01", "074": "2026-12-20-R01", "075": "2026-12-20-R01", "077": "2026-12-20-R01", "078": "2026-12-21-R01", "079": "2026-12-21-R01", "080": "2026-12-21-R01", "083": "2026-12-21-R01", "084": "2026-12-18-A1", "085": "2026-12-21-R01", "086": "2026-12-21-R01", "087": "2026-12-21-R01", "088": "2026-12-21-R01"}
 const dateBefore=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')-n*86400000).toISOString().slice(0,10)
 export function screenDelivery(text=''){
- // Only explicit, order-triggered delivery windows. Other clocks require review.
- const hits=[...text.matchAll(/\b(?:delivered|delivery|fulfillment|arrival)\s+(?:is\s+)?(?:required\s+)?within\s+(one|seven|five|\d{1,3})(?:\s*\(\d+\))?\s+(?:(business|working|calendar)\s+)?(days?|weeks?)\s+(?:after|from|of)\s+(?:each |the |a |receipt of )*(?:purchase orders?|orders?|PO)\b/gi)]
- if(hits.length!==1||/sample|replacement|exception|unless|optional|not required|notification|partial|waiver|extension|estimate|may be/i.test(text))return {}
- const [,n,unit,period]=hits[0]
+ // Matching only a fragment can mistake exceptions or another clock
+ // for a binding delivery term. Keep the full review visible instead.
+ if(typeof text!=='string'||text.length>500)return {}
+ const window=text.trim().replace(/\.$/,'')
+ const hit=/^(?:FOB\s+)?(?:delivered|delivery|fulfillment|arrival)\s+(?:is\s+)?(?:required\s+)?within\s+(one|seven|five|\d{1,3})(?:\s*\((\d{1,3})\))?\s+(?:(business|working|calendar)\s+)?(days?|weeks?)\s+(?:after|from|of)\s+(?:(?:receipt of )?(?:each |the |a |an )?(?:purchase orders?|orders?|PO)|(?:purchase order|order|PO) receipt)$/i.exec(window)
+ if(!hit)return {}
+ const [,n,alias,unit,period]=hit
  const count=Number(n)||({one:1,seven:7,five:5})[n.toLowerCase()]
- const alias=hits[0][0].match(/\((\d+)\)/)
- if(!count||count>365||alias&&Number(alias[1])!==count)return {}
+ const days=count*(/^week/i.test(period)?7:1)
+ if(!days||days>365||alias&&Number(alias)!==count)return {}
  if(/business|working/i.test(unit||''))return /^day/i.test(period)?{business:count}:{}
- return {days:count*(/^week/i.test(period)?7:1),window:hits[0]}
+ return {days,window}
 }
 export function sourcing(p){
  const key=p.id.slice(3)
@@ -54,7 +57,11 @@ export function sourcing(p){
  const origin=t.origin||'Origin unconfirmed'
  const quote=t.quote||'Confirm manufacturing country and restrictions before using China pricing. Request a U.S. alternative.'
  let window=t.window||'Delivery window unconfirmed',timing='Verify timing',gap=null
- if(t.stop||t.days<=7||t.business<=5)timing='No-go · rush fulfillment'
+ const stop=!!t.stop||t.days<=7||t.business<=5
+ if(stop){
+  timing='No-go · rush fulfillment'
+  if(t.business)window=t.business+' business days'
+ }
  else if(t.stock){timing='Stock needed';window=t.stock}
  else if(t.transit){timing='Check transit';window=t.transit+' business days after shipping notice'}
  else if(t.days){
@@ -69,11 +76,12 @@ export function sourcing(p){
   timing='Order by '+last
   if(p.due&&p.due.slice(0,10)>last)timing='Expedite · order needed by '+last
  }
- return {...t,origin,quote,window,timing,gap,ref:t.ref||(bound||t.days||t.business?'Current delivery review':'Verify current documents')}
+ return {...t,stop,origin,quote,window,timing,gap,ref:t.ref||(bound||t.days||t.business?'Current delivery review':'Verify current documents')}
 }
 export function compare(t,values){
  if(t.stop||t.days<=7||t.business<=5)return 'No-go under the one-week fulfillment rule.'
- if(values.length!==4||values.some(v=>v===''||!Number.isInteger(Number(v))||Number(v)<0||Number(v)>999))return 'Enter all four calendar-day estimates. Use 0 for steps that do not apply.'
+ if(!Array.isArray(values)||values.length!==4||[...values].some(v=>
+  typeof v==='string'?!/^\d{1,3}$/.test(v):!Number.isInteger(v)||v<0||v>999))return 'Enter all four calendar-day estimates. Use 0 for steps that do not apply.'
  const total=values.reduce((n,v)=>n+Number(v),0)
  if(total===0)return 'Confirm a nonzero door-to-door lead time.'
  if(t.fixed)return total+' days total. Order by '+dateBefore(t.fixed,total)+'. Confirm the actual order date.'
