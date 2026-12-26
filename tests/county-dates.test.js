@@ -454,3 +454,56 @@ test('corrected and retained aliases rebind all checks, with independent departm
  assert.ok((await check([origin,fixed],defer(updated))).jobs.some(j=>j.type==='prepare'))
  assert.equal((await check([origin,fixed],defer(updated),{...a,buyer:'Other department'})).jobs[0].type,'check source')
 })
+
+test('an index-only preparation cannot choose among parallel issuer postings with the same closing day',async()=>{
+ const project={...pass,stage:'Preparing',revision:6,due:a.due+'T16:00',url:index.href,links:[{url:index.href}]}
+ const choice={id:project.id,revision:6,choice:'produce',sequence:21}
+ const work=(md,copies,receipts={},p=project)=>plan([md,{key:'gc',items:copies,status:'updated'}],
+  {records:[]},[choice],[p],at,receipts)
+ const alias={...index,href:index.href.replace('77.htm','89.htm')}
+ const twin={...a,buyer:'Library Department'}
+ const revised={...a,posted:'2026-12-19'}
+ const original=source([a,revised,twin])
+ const initial=await work(original,[index,alias])
+ assert.deepEqual(initial.jobs.filter(j=>j.project).map(j=>[j.type,j.sequence]),[['check source',21]])
+ assert.equal(initial.jobs.filter(j=>j.type==='verify date'&&j.due===null).length,5)
+ assert.ok(initial.jobs.slice(1).every(j=>j.note.includes('Multiple county listings')))
+ const reverse=await work(source([twin,revised,a]),[alias,index],defer(initial))
+ assert.deepEqual(reverse.jobs.map(j=>j.type),['check source'])
+ const lost=retain(null,original,source([a]),at)
+ const partial=await work(source([a],lost),[index,alias],defer(initial))
+ assert.deepEqual(partial.jobs.map(j=>j.type).sort(),['check source','missing','missing','verify date','verify date','verify date'])
+ const restored=await work(original,[index,alias],defer(partial))
+ assert.deepEqual(restored.jobs,initial.jobs)
+ const separate={...index,label:'Printed library bags ('+id+')'}
+ for(const [md,copies] of [[source([a,a]),[index]],[original,[alias]],[original,[separate]],
+    [original,[{...index,state:'VA',buyer:'Virginia · verify issuer'}]]]){
+  assert.ok((await work(md,copies)).jobs.some(j=>j.type==='prepare'))
+ }
+})
+
+test('matching corrections on both feeds cannot silently change an index-only project deadline',async()=>{
+ const project={...pass,stage:'Preparing',revision:7,due:a.due+'T16:00',url:index.href,links:[{url:index.href}]}
+ const choice={id:project.id,revision:7,choice:'produce',sequence:22}
+ const work=(row,copy,p=project,done={},now=at)=>plan([source([row]),{key:'gc',status:'updated',items:[copy]}],
+  {records:[]},[choice],[p],now,done)
+ const revision={...index,due:b.due}
+ const first=await work(a,index)
+ assert.ok(first.jobs.some(j=>j.type==='prepare'))
+ const changed=await work(b,revision,project,defer(first))
+ assert.deepEqual(changed.jobs.filter(j=>j.project).map(j=>j.type),['check source'])
+ assert.ok(changed.issues.includes(project.id+' verify county listings'))
+ assert.equal(changed.total,3)
+ assert.ok(changed.jobs.slice(1).every(j=>!j.due&&j.note.includes('linked project')))
+ const cards=prepare({tracker:[project],blocks:[
+  {...register([b],null,at),key:'mdopen',state:'MD'},
+  {...register([revision],null,at),key:'gc',platform:'GovernmentContracts.us',state:'MD'}]},new Date(at))
+ assert.deepEqual(cards.filter(r=>!r.project).map(r=>r.phase),['Verify date','Verify date'])
+ const sameDay={...revision,posted:a.due}
+ const check=await work({...b,posted:a.due},sameDay,project,defer(changed),'2027-01-12T14:00:00Z')
+ assert.deepEqual(check.jobs.filter(j=>j.project).map(j=>j.type),['check source'])
+ const fixed={...project,due:b.due+'T16:00'}
+ assert.ok((await work(b,revision,fixed)).jobs.some(j=>j.type==='prepare'))
+ const other={...revision,href:index.href.replace('77.htm','89.htm')}
+ assert.ok((await work(b,other)).jobs.some(j=>j.type==='prepare'))
+})

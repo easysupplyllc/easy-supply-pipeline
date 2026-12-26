@@ -317,6 +317,8 @@ export async function disputedCountyDates(groups,fingerprint,unavailable,linked=
   })
   // Keep response size linear for high fan-out. Put the full set on
   // a nonelapsed observation so it survives the final work filter.
+  const datesDiffer=linked.has(title)&&new Set(evidence.map(r=>r.due)).size>1
+  const singleIssuer=linked.has(title)&&evidence.filter(r=>r.feed==='mdopen').length===1
   const first=rows.findIndex(r=>!r.job.elapsed)
   for(const [n,{job}] of rows.entries()){
    if(job.elapsed)continue
@@ -328,8 +330,10 @@ export async function disputedCountyDates(groups,fingerprint,unavailable,linked=
    }
    if(job.type!=='missing')job.type='verify date'
    job.due=null
-   job.note=(unavailable?'County feed unavailable. ':'')+(linked.has(title)?
+   job.note=(unavailable?'County feed unavailable. ':'')+(datesDiffer?
     'The index and county show different dates. Verify each posting and deadline with the issuer.':
+    singleIssuer?
+    'The listing deadline differs from the linked project. Verify the current cutoff with the issuer.':
     'Multiple county listings share this title and number. Verify each posting and deadline with the issuer.')
   }
  }

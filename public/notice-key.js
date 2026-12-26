@@ -257,7 +257,7 @@ export function preserveCounty(previous,incoming,today){
 // A secondary date is never authoritative. If a tracked issuer query or
 // one of its exact index copies has a conflicting date, keep the separate
 // observations visible. A previous department may own the linked pass.
-export function linkedCountyConflicts(officials,copies,projects,today){
+export function linkedCountyConflicts(officials,copies,projects,today,parallel=new Set()){
  const grouped=new Map(),conflicts=new Map()
  // Combined copies can have a newer display date than their first
  // observed posting. Use only actual valid days from this exact copy.
@@ -276,11 +276,19 @@ export function linkedCountyConflicts(officials,copies,projects,today){
   // Two closed windows cannot keep a new purchase on hold.
   const matches=grouped.get(title)?.filter(i=>i.id===issuer.id&&(issuer.due>=today||i.due>=today)&&
    overlaps(i,issuer.due)&&overlaps(issuer,i.due))
-  if(!matches?.some(i=>i.due!==issuer.due))continue
-  const links=new Set([issuer.href,...matches.map(i=>i.href)])
+  // An index-only project may match the close on two different
+  // department or issue-date versions. The directory already marks
+  // these parallel rows. A linked choice must stop for review too.
+  if(!matches?.length)continue
+  const disputed=parallel.has(title)||matches.some(i=>i.due!==issuer.due)
+  const links=new Set(matches.map(i=>i.href))
   for(const p of projects){
-   if(p.code!==issuer.id||afterCountyClose(issuer,p)||
-     !links.has(p.url)&&!p.links?.some(l=>links.has(l.url)))continue
+   if(p.code!==issuer.id||afterCountyClose(issuer,p))continue
+   const detail=links.has(p.url)||p.links?.some(l=>links.has(l.url))
+   if(!detail&&p.url!==issuer.href&&!p.links?.some(l=>l.url===issuer.href))continue
+   // Both listings can be corrected before the same refresh. Neither
+   // can amend a decision recorded against a different deadline.
+   if(!disputed&&(!detail||p.due?.slice(0,10)===issuer.due))continue
    if(!conflicts.has(title))conflicts.set(title,new Set())
    conflicts.get(title).add(p.id)
   }

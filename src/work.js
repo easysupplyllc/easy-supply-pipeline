@@ -84,7 +84,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const sharedNumbers=sharedCountyNumbers(official)
  const history=countyHistory(official,day,copies)
  const parallel=parallelCounty(official.filter(i=>!history.has(i))),disputes=new Map()
- const linkedConflicts=linkedCountyConflicts(official,copies,records,day)
+ const linkedConflicts=linkedCountyConflicts(official,copies,records,day,parallel)
  const indexHolds=new Set()
  for(const [title,ids] of linkedConflicts){
   parallel.add(title)
