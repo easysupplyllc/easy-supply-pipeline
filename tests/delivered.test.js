@@ -2235,6 +2235,27 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    const cuts=['2027-01-29','2027-01-30','2027-01-31','2027-02-01','2027-02-27',until,'2027-03-01',
     '2027-03-09','2027-03-15','2027-03-31','2027-04-14','2027-04-16','2027-05-04','2027-05-05','2027-05-31']
    const age=(days=cuts,key=pin,prev=prior,x=chain)=>recoveryAgingLocal(folders,x,bank,prev,key,days,last.report.at)
+   // The second debit is placed on the statement cutoff and recovered
+   // in two later installments. The older debit clears independently.
+   const before='2027-02-27',end='2027-05-31'
+   const explicit=age([before,until,end]),implicit=age([before,end]),rest=age([before])
+   const combined=implicit.intervals[1]
+   assert.deepEqual(combined,rest.afterLastClose)
+   assert.deepEqual(combined.cutoffSplit,{throughCutoff:explicit.intervals[1],afterCutoff:explicit.intervals[2]})
+   assert.deepEqual([combined.openingCents,combined.placedCents,combined.returnedCents,combined.closingCents,
+    combined.priorReturns,combined.returnsAfterPlacement,combined.newCentDays,combined.priorCentDays],
+    [500,500,1000,0,3,2,19700,23600])
+   const {throughCutoff:left,afterCutoff:right}=combined.cutoffSplit
+   assert.deepEqual([left.closingCents,left.intervalCentDays,right.clearedPrior,right.intervalCentDays],[1000,1000,2,42300])
+   assert.equal(implicit.intervals[0].intervalCentDays+left.intervalCentDays,final.lifetime.throughCutoffCentDays)
+   assert.equal(right.intervalCentDays,final.heldAfterCutoffCentDays)
+   assert.equal(right.returns,5)
+   assert.equal(right.returnedCents,1000)
+   assert.equal(implicit.release,false)
+   assert.equal(implicit.afterLastClose,null)
+   assert.equal(age([until]).afterLastClose.cutoffSplit,undefined)
+   assert.deepEqual(age([end]).intervals[0].cutoffSplit.throughCutoff,age([until]).intervals[0])
+   assert.doesNotMatch(JSON.stringify(combined),/principalHash|RT10|D19/)
    const series=age()
    assert.equal(series.release,false)
    assert.equal(series.reviewRequired,true)

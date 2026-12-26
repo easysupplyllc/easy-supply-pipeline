@@ -1843,7 +1843,13 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
   // unrequested remainder separately, keeping the requested cuts exact.
   const remainder=days.at(-1)<result.through
   if(remainder)closes.push({day:result.through,heldCents:0,openPositions:0,oldestDays:0,intervalCentDays:0,principals:[]})
+  // A requested interval may span both the original statement and
+  // later recovery proofs. Capture the frozen close in the same pass.
+  const boundary=closes.findIndex(c=>c.day>result.cutoff)
+  const split=boundary>=0&&closes[boundary-1]?.day!==result.cutoff
+  const frozen=split?{day:result.cutoff,heldCents:0,openPositions:0,oldestDays:0,intervalCentDays:0,principals:[]}:null
   const byDay=new Map(closes.map(c=>[c.day,c]))
+  if(split)byDay.set(result.cutoff,frozen)
   let count=0
   for(const row of input.base.outside.report.rows){
    if(row.kind!=='hold'||!row.debit)continue
@@ -1870,7 +1876,7 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
     const ageDays=held?1+length(d.on,day):null
     const intervalCentDays=accrued-prior
     if(!valid(intervalCentDays))return hold
-    prior=accrued
+    if(close!==frozen)prior=accrued
     close.principals.push({position:trace.position,heldCents:held,ageDays,intervalCentDays})
     close.heldCents+=held
     if(held)close.openPositions++
@@ -1884,6 +1890,21 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
   const intervals=agingMovements(closes,input.base.original.pool.at.slice(0,10),input.base.outside.report.rows,later)
   if(intervals.reduce((n,r)=>n+BigInt(r.intervalCentDays),0n)!==BigInt(result.lifetime.heldCentDays)||
      closes.at(-1).heldCents!==result.heldCents)return hold
+  if(split){
+   // Replay with the boundary inserted. Only the second subinterval
+   // has a different opening cohort. Never add positions across cuts.
+   const end=closes[boundary],whole=intervals[boundary]
+   const tail={...end,intervalCentDays:end.intervalCentDays-frozen.intervalCentDays,
+    principals:end.principals.map((p,k)=>({...p,intervalCentDays:p.intervalCentDays-frozen.principals[k].intervalCentDays}))}
+   const series=closes.toSpliced(boundary,1,frozen,tail)
+   const parts=agingMovements(series,input.base.original.pool.at.slice(0,10),input.base.outside.report.rows,later)
+   const left=parts[boundary],right=parts[boundary+1]
+   for(const key of ['placements','placedCents','returns','returnedCents','sameDayReturns','sameDayReturnedCents','intervalCentDays'])
+    if(BigInt(left[key])+BigInt(right[key])!==BigInt(whole[key]))return hold
+   if(left.closingCents!==right.openingCents||right.closingCents!==whole.closingCents||
+      parts.slice(0,boundary+1).reduce((sum,p)=>sum+BigInt(p.intervalCentDays),0n)!==BigInt(result.lifetime.throughCutoffCentDays))return hold
+   whole.cutoffSplit={throughCutoff:left,afterCutoff:right}
+  }
   const afterLastClose=remainder?intervals.pop():null
   if(remainder)closes.pop()
   return {...hold,status:'historical principal aging',through:result.through,closes,intervals,afterLastClose}

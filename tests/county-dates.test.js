@@ -319,3 +319,27 @@ test('a removed county department cannot transfer a pass to a surviving buyer af
  assert.deepEqual(view.filter(j=>!j.project).map(j=>j.buyer),[survivor.buyer])
  assert.equal((await run(current,[],{},now,[{...record,agency:survivor.buyer}])).total,0)
 })
+
+test('a single surviving county query cannot keep preparation active after a buyer or date correction',async()=>{
+ const project={...pass,stage:'Preparing',revision:5,due:a.due+'T16:00'}
+ const alias={...project,agency:'Montgomery County, MD'}
+ const link={...project,url:index.href,links:[{url:index.href},{url:href}]}
+ const renamed={...a,buyer:'School Purchasing Office'}
+ const work=(p,row,done={},choice='produce')=>plan([source([row])],{records:[]},
+  [{id:p.id,revision:5,choice,sequence:7}],[p],at,done)
+ for(const [p,row] of [[project,renamed],[link,renamed],[project,b],[alias,b],[alias,{...renamed,due:b.due}]]){
+  const result=await work(p,row)
+  assert.ok(result.issues.includes(p.id+' verify county listings'))
+  assert.equal(result.jobs[0].type,'check source')
+  assert.equal(result.jobs[0].sequence,7)
+  assert.equal(result.jobs.some(j=>j.type==='prepare'),false)
+  const deferred=await work(p,row,defer(result))
+  assert.deepEqual(deferred.jobs.map(j=>j.type),['check source'])
+  assert.equal((await work(p,row,{},'pass')).jobs.some(j=>j.project),false)
+ }
+ for(const [p,row] of [[project,a],[alias,a],[alias,renamed],[link,a],[project,{...b,href:href+'1'}],
+  [{...project,url:index.href,links:[{url:index.href}]},renamed]]){
+  const out=await work(p,row)
+  assert.ok(out.jobs.some(j=>j.type==='prepare'))
+ }
+})

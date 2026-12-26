@@ -5,7 +5,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -92,8 +92,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  }
  // A produced choice on the shared county query must not suppress
  // conflicting postings or allow the preparation task to continue.
- for(const p of live)if(official.some(i=>!history.has(i)&&(parallel.has(countyTitle(i))||sharedNumbers.has(i.id))&&
-    p.code===i.id&&(p.url===i.href||p.links?.some(l=>l.url===i.href)))){
+ // The earlier version can age out or be replaced in place. A single
+ // remaining row still cannot validate a different department or day.
+ // Keep this hold independent of the listing's screening receipt.
+ for(const p of live)if(official.some(i=>!history.has(i)&&p.code===i.id&&
+    (p.url===i.href||p.links?.some(l=>l.url===i.href))&&
+    (parallel.has(countyTitle(i))||sharedNumbers.has(i.id)||!countyBuyer(i,p)||
+     !i.due||p.due?.slice(0,10)!==i.due))){
   holds.add(p.id)
   issues.push(p.id+' verify county listings')
  }
