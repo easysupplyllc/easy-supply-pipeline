@@ -259,18 +259,23 @@ export function preserveCounty(previous,incoming,today){
 // observations visible. A previous department may own the linked pass.
 export function linkedCountyConflicts(officials,copies,projects,today){
  const grouped=new Map(),conflicts=new Map()
- const observed=i=>dayValue(i.posted)&&i.posted<=today&&dayValue(i.due)&&
-  i.posted<=i.due&&retainedIndexDate(i.due,today)
+ // Combined copies can have a newer display date than their first
+ // observed posting. Use only actual valid days from this exact copy.
+ const overlaps=(row,end)=>(row.indexPostings||[row.posted]).some(d=>
+  dayValue(d)&&d<=today&&d<=row.due&&d<=end)
  for(const row of copies){
-  if(!marylandSubject(row)||!observed(row))continue
+  if(!marylandSubject(row)||!retainedIndexDate(row.due,today))continue
   const title=supplement(row.label)?.base||row.label
   if(!grouped.has(title))grouped.set(title,[])
   grouped.get(title).push(row)
  }
  for(const issuer of officials){
-  if(!countyListing(issuer)||!observed(issuer)||issuer.due<today)continue
+  if(!countyListing(issuer)||!retainedIndexDate(issuer.due,today))continue
   const title=countyTitle(issuer)
-  const matches=grouped.get(title)?.filter(i=>i.id===issuer.id&&i.posted<=issuer.due&&issuer.posted<=i.due)
+  // A retained issuer close can contradict a still-open index date.
+  // Two closed windows cannot keep a new purchase on hold.
+  const matches=grouped.get(title)?.filter(i=>i.id===issuer.id&&(issuer.due>=today||i.due>=today)&&
+   overlaps(i,issuer.due)&&overlaps(issuer,i.due))
   if(!matches?.some(i=>i.due!==issuer.due))continue
   const links=new Set([issuer.href,...matches.map(i=>i.href)])
   for(const p of projects){

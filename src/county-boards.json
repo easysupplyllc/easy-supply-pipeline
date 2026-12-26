@@ -1997,6 +1997,21 @@
    "shard": 6,
    "read": 6,
    "items": []
+  },
+  {
+   "key": "county39133",
+   "name": "Portage County, OH · Internal Services",
+   "state": "OH",
+   "url": "https://www.portagecounty-oh.gov/internal-services/pages/bids-rfps-rfqs",
+   "format": "portageOh",
+   "limited": true,
+   "checked": "2026-12-26T22:35:12.991Z",
+   "fips": "39133",
+   "sourceHash": "dc21a758c752e9b9cc49222a14c4dfc11aab1e5587890e80491a96d44d908076",
+   "slot": 6,
+   "shard": 5,
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -6498,6 +6513,45 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county39133": {
+   "checked": "2026-12-26T22:35:12.991Z",
+   "rows": [
+    [
+     "Portage OH security-0 2026-12-10",
+     "Opening 2026-12-29 2:00 PM · Professional Security Services-Bid",
+     "Portage County, OH · Internal Services",
+     "",
+     "https://www.portagecounty-oh.gov/internal-services/files/security-0",
+     0,
+     "",
+     "2026-12-10",
+     ""
+    ],
+    [
+     "Portage OH farm-land-1 2026-12-18",
+     "Opening 2027-01-10 2:00 PM · Farm Land Lease-Bid",
+     "Portage County, OH · Internal Services",
+     "",
+     "https://www.portagecounty-oh.gov/internal-services/files/farm-land-1",
+     0,
+     "",
+     "2026-12-18",
+     ""
+    ],
+    [
+     "Portage OH wwtp 2026-12-09",
+     "Opening 2027-01-13 2:00 PM · Streetsboro Wastewater Treatment Plant Sludge Conveyors Improvement Project-Bid",
+     "Portage County, OH · Internal Services",
+     "",
+     "https://www.portagecounty-oh.gov/internal-services/files/wwtp",
+     0,
+     "",
+     "2026-12-09",
      ""
     ]
    ],

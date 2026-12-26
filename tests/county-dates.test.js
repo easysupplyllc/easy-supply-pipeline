@@ -387,3 +387,70 @@ test('a changed Maryland mirror cannot borrow an earlier department pass or bypa
   assert.deepEqual((await work(records,[extra,changed],defer(paired))).jobs.map(j=>j.type),['check source'])
  }
 })
+
+test('a later index date cannot clear an overlapping issuer hold at midnight or during an outage',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const pages=slots.filter(p=>p.format==='gc')
+ const now='2027-01-13T05:00:00.000Z'
+ const project={...pass,stage:'Preparing',revision:5,due:b.due+'T16:00',url:index.href,links:[{url:index.href}]}
+ const choices=[{id:project.id,revision:5,choice:'produce',sequence:17}]
+ const mirror={...index,due:b.due,posted:a.due}
+ const later={...mirror,posted:'2027-01-13'}
+ const lost=retain(null,source([a]),source([]),now)
+ const current=source([],lost)
+ const capture=(row,n,failure)=>({...pages[n],checked:now,attempted:now,read:1,items:[row],failure})
+ const check=(boards,receipts={},md=current)=>plan([md,...combine(boards,Date.parse(now))],
+  {records:[]},choices,[project],now,receipts)
+ const early=capture(mirror,0),late=capture(later,1)
+ const missing={...early,items:[],read:0,missing:retain(null,early,source([]),now)}
+ const distinct=await check([late])
+ assert.deepEqual(distinct.jobs.map(j=>j.type),['prepare'])
+ const active=await check([early])
+ const paired=await check([late,early],defer(active))
+ const failed=await check([late,{...early,failure:'timeout'}],defer(paired))
+ const absent=await check([missing],defer(failed))
+ for(const out of [active,paired,failed,absent]){
+  const [hold,review]=out.jobs
+  assert.deepEqual([hold.type,hold.project,hold.sequence],['check source',project.id,17])
+  assert.equal(out.total,2)
+  assert.deepEqual([review.type,review.project,review.due],[out===absent?'missing':'verify date',undefined,null])
+  assert.deepEqual(review.deadlineChecks.map(c=>[c.href,c.due]),[[href,a.due],[index.href,b.due]])
+  assert.equal(review.deadlineChecks[0].elapsed,true)
+  assert.equal(review.deadlineChecks[0].missingSince,now)
+  assert.equal(!!review.indexEvidence.unavailable,out===failed)
+ }
+ assert.deepEqual((await check([early,late,early],defer(paired))).jobs.map(j=>j.type),['check source'])
+ const view=prepare({tracker:[project],blocks:[
+  {...register([],register([a],null,at),now),key:'mdopen',state:'MD'},
+  {...register([later,mirror],null,now),key:'gc',state:'MD',platform:'GovernmentContracts.us'}]},new Date(now))
+ assert.equal(view.filter(j=>!j.project&&j.phase==='Verify date').length,2)
+})
+
+test('corrected and retained aliases rebind all checks, with independent department and receipt controls',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const pages=slots.filter(p=>p.format==='gc')
+ const alias={...index,href:index.href.replace('77.htm','99.htm'),due:b.due}
+ const project={...pass,stage:'Preparing',revision:5,due:a.due+'T16:00'}
+ const choice={id:project.id,revision:5,choice:'produce',sequence:15}
+ const origin={...pages[0],checked:at,attempted:at,read:1,items:[index]}
+ const revision=(due,rev)=>({...pages[1],checked:at,attempted:at,read:1,items:[{...alias,due,rev}]})
+ const check=(boards,receipts={},row=a)=>plan([source([row]),...combine(boards,Date.parse(at))],
+  {records:[]},[choice],[project],at,receipts)
+ const second=revision(b.due,'edition two'),third=revision(b.due,'edition three')
+ const first=await check([origin,second])
+ const updated=await check([third,origin],defer(first))
+ const down=await check([origin,{...third,failure:'timeout'}],defer(updated))
+ const missing={...third,read:0,items:[],missing:retain(null,third,source([]),at)}
+ const removed=await check([missing,origin],defer(down))
+ const recovered=await check([origin,third],defer(removed))
+ for(const out of [first,updated,down,removed,recovered]){
+  assert.equal(out.total,4)
+  assert.equal(out.jobs[0].type,'check source')
+  assert.ok(out.jobs.slice(1).every(j=>!j.project&&j.due===null&&j.deadlineChecks.length===3))
+ }
+ assert.equal(removed.jobs.filter(j=>j.type==='missing').length,1)
+ assert.deepEqual((await check([third,origin],defer(recovered))).jobs.map(j=>j.type),['check source'])
+ const fixed=revision(a.due,'edition four')
+ assert.ok((await check([origin,fixed],defer(updated))).jobs.some(j=>j.type==='prepare'))
+ assert.equal((await check([origin,fixed],defer(updated),{...a,buyer:'Other department'})).jobs[0].type,'check source')
+})

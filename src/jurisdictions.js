@@ -1,3 +1,4 @@
+import {portageCode,portageUrl} from './portage-oh.js'
 import {openBoards,openCode} from './county-open.js'
 import {milwaukeeCode} from './milwaukee-wi.js'
 import {charlotteCode} from './charlotte-fl.js'
@@ -63,6 +64,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county39133'||b.fips==='39133'||b.url===portageUrl||b.format==='portageOh')return portageCode(b)
  if(b.format==='countyOpen'||openBoards.some(site=>site.fips===b.fips||site.key===b.key||site.url===b.url))return openCode(b)
  if(b.key==='county55079'||b.fips==='55079'||b.format==='milwaukeeWi')return milwaukeeCode(b)
  if(b.key==='county12015'||b.fips==='12015'||b.format==='charlotteFl')return charlotteCode(b)

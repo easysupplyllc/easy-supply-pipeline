@@ -1,3 +1,4 @@
+import {portageOh} from './portage-oh.js'
 import {countyOpen} from './county-open.js'
 import {milwaukeeWi} from './milwaukee-wi.js'
 import {charlotteFl} from './charlotte-fl.js'
@@ -206,7 +207,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    Object.assign(item,listing)
    item.directoryTitle='Anticipated '+listing.anticipated+' · '+item.label
   }
-  if(b.format==='ulsterNy'&&!due){item.opening=rev.slice(8);item.directoryTitle=rev+' · '+item.label}
+  if((b.format==='ulsterNy'||b.format==='portageOh')&&!due){item.opening=rev.slice(8);item.directoryTitle=rev+' · '+item.label}
   if(b.format==='camden'){item.opening=listing.opening;item.directoryTitle='Opening '+listing.opening+' · '+item.label}
   if(b.format==='monroe'||b.format==='sbcounty'){item.opening=listing.opening;item.directoryTitle=rev+' · '+item.label}
   if(b.format==='erie'){
@@ -253,6 +254,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='portageOh')portageOh(b,html,add,eastern(at).slice(0,10))
  else if(b.format==='countyOpen')countyOpen(b,html,add,at)
  else if(b.format==='milwaukeeWi')milwaukeeWi(b,html,add,at)
  else if(b.format==='charlotteFl')charlotteFl(b,html,add,at)
