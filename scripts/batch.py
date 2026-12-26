@@ -555,7 +555,24 @@ class Batch:
         if kind=='nyogs':
             # Recheck even on a single pass. The final GET shares the same
             # budget and host hold as the files, including on continuation.
-            if digest(read_ogs(page))!=receipt['listingHash']:
+            final=read_ogs(page)
+            observed=digest(final)
+            if observed!=receipt['listingHash']:
+                # Record differences on the failed attempt only. Never
+                # replace the original inventory, follow new links or
+                # let an unreadable page imply that a file disappeared.
+                drift=receipt['listingDrift']=dict(observedHash=observed)
+                try:
+                    current=ogs.inventory(page,code,final.decode('utf8'))
+                except ValueError:
+                    pass
+                else:
+                    first={r['id']:r for r in rows}
+                    last={r['id']:r for r in current}
+                    missing=first.keys()-last.keys()
+                    drift.update(missing=len(missing),added=len(last.keys()-first.keys()),
+                                 missingSupplements=sum(first[k]['kind']=='amendment' for k in missing),
+                                 changed=sum(first[k]!=last[k] for k in first.keys()&last.keys()))
                 raise ValueError('listing changed during retrieval')
             receipt['recheckedHash']=receipt['listingHash']
             receipt['suggestedInventory']=ogs.references(receipt,html)

@@ -1480,6 +1480,29 @@ class Clauses(unittest.TestCase):
                     self.assertNotEqual(statuses[right['id']],'review')
                     self.assertNotEqual(statuses[single['id']],'review')
                     self.assertNotIn(terms[0],json.dumps(out))
+            # A nested confirmation can be withdrawn after both edges
+            # have replayed, while the final issuer revision is checked.
+            # Never attach a passing digest to the newly revoked input.
+            real_matrix=revisions.matrix
+            for page in (0,1):
+                for edge in (0,1):
+                    q=deepcopy(self.request)
+                    seen=[]
+                    def final_review(*args,**kwargs):
+                        matrix=real_matrix(*args,**kwargs)
+                        if seen:
+                            q['clauses'][edge]['scan']['pages'][page]['visualConfirmed']=1
+                        return matrix
+                    def replay(p):
+                        seen.append(p.number)
+                        return pages[p.number][0]
+                    with patch.object(revisions,'matrix',side_effect=final_review), patch.object(se,'read_page',side_effect=replay):
+                        result=self.run_check(q)
+                    self.assertEqual(sorted(seen),[0,1,2])
+                    self.assertEqual(result,dict(reviewRequired=True,rows=[],blockers=['clause inventory changed during review']))
+            with patch.object(se,'read_page',side_effect=lambda p:pages[p.number][0]) as fresh:
+                self.assertFalse(self.run_check()['blockers'])
+                self.assertEqual(fresh.call_count,3)
             # A metadata-only change leaves every rendered pixel intact.
             # Existing review hashes must still name this exact original.
             with fitz.open(stream=data,filetype='pdf') as doc:

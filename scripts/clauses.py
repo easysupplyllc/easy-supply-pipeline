@@ -10,6 +10,7 @@ import re
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from collections import Counter
+from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
 
@@ -94,6 +95,14 @@ def response_cutoff(request,issuer,manifest,now):
 
 
 def check(folder,request,now=None):
+    # Review one snapshot. A caller can withdraw a nested confirmation
+    # during OCR or the final issuer check. Python equality alone treats
+    # True and 1 as identical, though only a boolean confirms evidence.
+    original=request
+    request=deepcopy(original)
+    def digest(value):
+        return sha256(json.dumps(value,sort_keys=True,allow_nan=False).encode()).hexdigest()
+    pin=digest(request)
     issuer=revisions.read_metadata(folder/'issuer.json')
     current=revisions.matrix(folder,issuer)
     result={k:current[k] for k in ('event','key','revision')}
@@ -166,8 +175,7 @@ def check(folder,request,now=None):
                 if (not doc.is_pdf or doc.needs_pass or doc.is_repaired or not 0<len(doc)<=1000 or
                         review.get('pages')!=len(doc) or type(review.get('pages')) is not int):
                     raise ValueError()
-                cited={c.get('page') for c in clauses if c.get('source')==source}
-                cited.update(n for key,n in wanted_scans if key==source)
+                native={c.get('page') for c in clauses if c.get('source')==source and 'scan' not in c}
                 pairs=set()
                 for c in clauses:
                     if c.get('source')==source and 'scan' in c and 'nextPage' in c:
@@ -191,10 +199,11 @@ def check(folder,request,now=None):
                         needed.add(n)
                         if pair:
                             needed.add(n+1)
-                for n in cited:
+                for n in native|needed:
                     if type(n) is int and 1<=n<=len(doc):
                         page=doc[n-1]
-                        pages[source,n]=normalized(page.get_text(sort=True))
+                        if n in native:
+                            pages[source,n]=normalized(page.get_text(sort=True))
                         if n in needed:
                             scans[source,n]=scan_evidence.read_page(page)
                             sizes[source,n]=scan_evidence.scan_size(page)
@@ -269,7 +278,13 @@ def check(folder,request,now=None):
         issues.append('incomplete scopes')
     result['blockers']=sorted(set(issues))
     # Include every reviewed input, without exposing evidence or party names.
-    result['digest']=sha256(json.dumps(request,sort_keys=True,allow_nan=False).encode()).hexdigest()
+    try:
+        unchanged=digest(original)==pin
+    except (TypeError,ValueError,RuntimeError):
+        unchanged=False
+    if not unchanged:
+        return dict(reviewRequired=True,blockers=['clause inventory changed during review'],rows=[])
+    result['digest']=pin
     return result
 
 

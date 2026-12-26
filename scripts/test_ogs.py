@@ -16,6 +16,70 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_final_listing_changes_after_byte_stop_require_fresh_inventory(self,_):
+        from batch import digest
+        import retrieve
+        reduced='IFB 12345 total of one (1) files<table>'+row.format('solicitation')+'</table>'
+        for label,final in [('missing',reduced),('replaced',html.replace('solicitation-update','appendix-a')),
+                            ('format',html.replace('PDF','WORD',1)),('content',html+' new notice'),
+                            ('invalid',reduced.replace('(1)','(2)')),('encoding',b'\xff')]:
+            with self.subTest(label=label),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                pdf=lambda url:b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+                order=[page,alias,alias.removesuffix('-update'),page]
+                calls=[]
+                def read(url):
+                    calls.append(url)
+                    if url!=page:return pdf(url)
+                    if calls.count(page)==1:return html.encode()
+                    return final if isinstance(final,bytes) else final.encode()
+                def run(now,spent=0):
+                    calls.clear()
+                    with patch('batch.time.time',return_value=now):
+                        batch=Batch(root,read)
+                        batch.used=spent
+                        result=batch.run(dict(jobs=[job],issues=[]))
+                        self.assertEqual(len(calls),batch.requests)
+                        self.assertLessEqual(batch.used,60_000_000)
+                        return result
+                before=len(html.encode())+sum(len(pdf(u)) for u in order[1:3])
+                first,=run(100,60_000_001-retrieve.READ_LIMIT-before)
+                self.assertEqual(calls,order[:-1])
+                self.assertTrue(first['budgetStop'])
+                folder=root/first['event']
+                saved=(folder/'attempt.json').read_bytes()
+                original=folder/(digest(json.dumps(first,sort_keys=True).encode())+'.receipt.json')
+                second,=run(first['next']+1)
+                self.assertEqual(calls,order)
+                self.assertEqual(second['status'],'incomplete')
+                self.assertEqual(second['resumedFrom']+'.receipt.json',original.name)
+                self.assertEqual(original.read_bytes(),saved)
+                self.assertFalse((folder/'manifest.json').exists())
+                for name in ('suggestedInventory','recheckedHash','budgetStop'):
+                    self.assertNotIn(name,second)
+                evidence=second['listingDrift']
+                self.assertNotEqual(evidence['observedHash'],first['listingHash'])
+                if label in ('invalid','encoding'):
+                    self.assertEqual(set(evidence),{'observedHash'})
+                else:
+                    self.assertEqual(evidence['missingSupplements'],int(label in ('missing','replaced')))
+                    self.assertEqual(evidence['added'],int(label=='replaced'))
+                    self.assertEqual(evidence['changed'],int(label=='format'))
+                    self.assertEqual(evidence['missing'],evidence['missingSupplements'])
+                prior=(folder/'attempt.json').read_bytes()
+                run(second['next']-1)
+                self.assertEqual(calls,[])
+                self.assertEqual((folder/'attempt.json').read_bytes(),prior)
+                final=html
+                restored,=run(second['next']+1)
+                self.assertEqual(calls,order)
+                self.assertEqual(restored['status'],'new')
+                self.assertEqual(restored['recheckedHash'],restored['listingHash'])
+                self.assertNotIn('resumedFrom',restored)
+                self.assertNotIn('listingDrift',restored)
+                self.assertEqual(original.read_bytes(),saved)
+
+    @patch('batch.time.sleep')
     def test_byte_reservation_includes_sentinel_on_alias_and_final_confirmation(self,sleep):
         from batch import BudgetReached,write,digest
         import retrieve
