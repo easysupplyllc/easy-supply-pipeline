@@ -1,3 +1,4 @@
+import {schenectadyNy} from './schenectady.js'
 import {henricoVa} from './henrico.js'
 import {westchesterNy} from './westchester.js'
 import {cameronTx} from './cameron-tx.js'
@@ -247,6 +248,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='schenectadyNy')schenectadyNy(b,html,add,eastern(at).slice(0,10))
  else if(b.format==='henricoVa')henricoVa(b,html,add,eastern(at).slice(0,10))
  else if(b.format==='westchesterNy')westchesterNy(b,html,add,eastern(at).slice(0,10))
  else if(b.format==='cameronTx')cameronTx(b,html,add,at)

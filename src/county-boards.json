@@ -1830,6 +1830,21 @@
    "shard": 5,
    "read": 5,
    "items": []
+  },
+  {
+   "key": "county36093",
+   "name": "Schenectady County, NY · Current Bids (first page)",
+   "state": "NY",
+   "url": "https://www.schenectadycountyny.gov/current-bids",
+   "format": "schenectadyNy",
+   "limited": true,
+   "checked": "2026-12-26T18:31:35.723Z",
+   "fips": "36093",
+   "sourceHash": "6784ed483bef74f7bd37b00094a0338cf52cf0935d76543506538fe112e7acfc",
+   "slot": 4,
+   "shard": 7,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -5902,6 +5917,23 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county36093": {
+   "checked": "2026-12-26T18:31:35.723Z",
+   "rows": [
+    [
+     "RFB-2027-28",
+     "Schenectady County DEPW HVAC Replacement",
+     "Schenectady County, NY · Current Bids (first page)",
+     "2027-01-21",
+     "https://www.schenectadycountyny.gov/current-bids",
+     0,
+     "",
+     "2026-12-21",
      ""
     ]
    ],
