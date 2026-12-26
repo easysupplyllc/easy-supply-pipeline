@@ -1,6 +1,6 @@
 {
-  "version": 174,
-  "asOf": "Dec 26, 2026 · 12:01 am ET",
+  "version": 175,
+  "asOf": "Dec 26, 2026 · 2:07 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -157,8 +157,8 @@
       "review": null
     },
     "ES-011": {
-      "action": "On hold pending a decision. RFP, artwork and sample agreement in Files & links.",
-      "check": "Appendix A totals match: 9,770 youth and 10,720 adult across 16 sites. §§5.1 and 5.3: three similar contracts and actual adult and child samples from the last 18 months. Check exhibit, year and insurance gaps. Fiscal Services must stamp receipt. Agreement §12.1: check prior written consent for subcontracting. RFP §11: review the five-day execution window and exclusions. Current RFP PDF p.11: maroon Gildan 8000/8000B. Prior-cycle colors do not control. Eight sites without docks account for 9,360 shirts; eight dock sites for 11,130. Adult 2X–4X: 2,183. PDF pp. 11–12: include warranty contacts with bid. Separate postaward printed proof required before production.",
+      "action": "On hold. Verify two qualifying prime references plus one eligible third reference, printer samples, all-site freight and cash flow before deciding.",
+      "check": "Addendum: three similar contracts within 18 months; at most one approved reference may be from a subcontractor. Name actual printer, whose adult and youth examples are due with bid; approval at award. Formation state good standing required; Maryland registration not due with proposal. Postaward COI; no deposit. Bulk pack by size and deliver inside to all 16 sites by March 16, 2027.",
       "lines": [
         [
           416,
@@ -166,7 +166,7 @@
         ],
         [
           418,
-          "pp6–7 §§1–3 and p23 art: maroon Gildan 8000/8000B 50/50; screen only, no DTG, front white/123 C/2005 C/6448 C/black, white base shown, white full back, 10 in high down to 6.5 in small; Illustrator/Photoshop production files and final back list pending award. Physical preproduction approval by purchasing before run. Copyright: authorized use only, no sale/disposal of non-delivered product by vendor or maker without written authorization. GI i §4/pp3–7 FOB inside, complete by Mar 16 2027 all sites, large loads pallet possible; verify acceptance each, discrepancies Apr 6 vs 15 business days after receipt; report problems ≥7 days before work, unexpected delay immediately in writing, changes written approval, correct free, guarantee ≥1 yr from due date."
+          "pp6–7 §§1–3 and p23 art: maroon Gildan 8000/8000B 50/50; screen only, no DTG, front white/123 C/2005 C/6448 C/black, white base shown, white full back, 10 in high down to 6.5 in small; Print-ready Illustrator files and final back list pending award. Physical preproduction approval by purchasing before run. Copyright: authorized use only, no sale/disposal of non-delivered product by vendor or maker without written authorization. GI i §4/pp3–7 FOB inside, complete by Mar 16 2027 all sites, large loads pallet possible; verify acceptance each, discrepancies Apr 6 vs 15 business days after receipt; report problems ≥7 days before work, unexpected delay immediately in writing, changes written approval, correct free, guarantee ≥1 yr from due date."
         ],
         [
           422,
@@ -231,16 +231,117 @@
         [
           437,
           "Worcester Ocean Pines 21811 N: 115 185 110 47 31 34 27 21 7 0 0 = 577"
+        ],
+        [
+          438,
+          "Dec. 22 addendum controls: 20,490 in one order, full quantity/all locations, no substitute brand; printer can use prepaid carrier to all Appendix A locations and must bulk pack by size per site."
+        ],
+        [
+          439,
+          "Addendum pp. 2–4, 6–8: three similar-contract references in 18 months including at least two for the prime; one printer reference permitted. Disclose intended printer; buyer approval at award. Both bid samples from the actual printer. Jan. 4 3 pm ET receipt unchanged; postaward print-ready .AI and printed proof."
+        ],
+        [
+          440,
+          "Addendum pp. 3, 7–8: postaward insurance limits published; existing split payments and no deposit retained. Financing arrangements beyond §10.2 remain unresolved."
         ]
       ],
       "stage": "Research hold",
       "rank": 0,
-      "basis": "20,490 shirts to 16 sites; one vendor intended, quantities may vary about 20%. Current value unknown. Prior award: $56,568.63 for 18,307 shirts to 33 sites ($3.09 average delivered), RFP §7.4.",
-      "detail": "Dec 21, 3 pm ET questions. Missing insurance exhibit. Verify MD standing, three comparable contracts and prior adult/child examples. Five front colors vs four last year. §10.2 splits payment between delivery and corrections.",
+      "basis": "One order of 20,490 shirts to 16 sites if awarded. No committed revenue. Prior award $56,568.63 for 18,307 to 33 sites ($3.09 delivered average); addendum supplies bid tab. Current price and cost unverified.",
+      "detail": "Dec. 22 addendum: full 20,490-shirt order only, 16 destinations; maroon Gildan 8000/8000B, screen print only. Submit sealed proposal and both physical samples by Jan. 4 at 3 pm ET.",
       "parked": true,
       "blocker": null,
       "next": "",
-      "milestone": ""
+      "milestone": "",
+      "files": [
+        {
+          "name": "RFP",
+          "url": "https://www.bcpl.info/files/documents/2026-12/rfp2027p02srctshirts.pdf",
+          "path": "/files/shirts.pdf",
+          "sha256": "e2a8199c1f335dd32633afd2431b86451b2e5fd62df65cca054a7b8f08c233ba",
+          "size": 500552,
+          "pages": 28,
+          "images": [
+            {
+              "name": "Shirt artwork · p. 28",
+              "path": "/files/shirts28.jpg"
+            }
+          ]
+        },
+        {
+          "name": "Sample agreement",
+          "url": "https://bcpl.info/files/documents/2023-09/samplecontractagreement.pdf",
+          "path": "/files/agreement.pdf",
+          "sha256": "9e53f848c13520c32e93b919be0cc7275b18c458a9cfacf2ab2e87f25433cc7a",
+          "size": 199286,
+          "pages": 8
+        },
+        {
+          "name": "Official Dec. 22 addendum and prior bid tabulation",
+          "path": "/files/ES-011/BCPL-2027-P-02-Addendum-1-Original.pdf",
+          "size": 158514,
+          "sha256": "4e56eb974e2c0d73610d65dcdfed9fad08e961fd1eab28e2abd2ed1114dddc9d",
+          "pages": 8,
+          "revision": "2026-12-22-A1",
+          "sourceCopy": true
+        }
+      ],
+      "links": [
+        {
+          "name": "Source listing",
+          "url": "https://bcpl.info/about-us/bid-opportunities",
+          "unavailable": false
+        },
+        {
+          "name": "RFP",
+          "url": "https://www.bcpl.info/files/documents/2026-12/rfp2027p02srctshirts.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Sample agreement",
+          "url": "https://bcpl.info/files/documents/2023-09/samplecontractagreement.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "compliance link",
+          "url": "https://www.baltimorecountymd.gov/Agencies/budfin/purchasing/minoritybusiness/#Compliance_and_Monitoring",
+          "unavailable": false
+        },
+        {
+          "name": "SDAT schedule, Online Filings",
+          "url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Charter%20-%20Resource%20Docs/List%20of%20Fees%20for%20Charter%20Services%20and%20Document%20Filings_0326-A.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Old addendum",
+          "url": "https://www.bcpl.info/files/documents/2025-12/srcaddendumrfp2026p-02.pdf",
+          "unavailable": false
+        },
+        {
+          "name": "Current addendum · Dec. 22",
+          "url": "https://www.bcpl.info/files/documents/2026-12/rfp2027p02srctshirtsaddendum.pdf"
+        }
+      ],
+      "revision": "2026-12-22-A1",
+      "review": null,
+      "tasks": [
+        {
+          "label": "Verify two comparable prime references and one eligible third reference; obtain adult and youth examples from actual printer",
+          "done": false
+        },
+        {
+          "label": "Confirm formation-state good standing, postaward insurance and funding without a deposit",
+          "done": false
+        },
+        {
+          "label": "Confirm exact blanks, print method and freight to each of 16 sites by March 16",
+          "done": false
+        },
+        {
+          "label": "Check notarization, all signed pages, physical packages and Fiscal Services receipt",
+          "done": false
+        }
+      ]
     },
     "ES-013": {
       "action": "Finish eBid and attach the market basket workbook once pricing is complete. Track sample delivery.",
