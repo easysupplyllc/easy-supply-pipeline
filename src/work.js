@@ -159,9 +159,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const laterIndex=new Map()
  for(const s of sources)if(s.key==='gc'){
   for(const i of [...s.items.flatMap(x=>x.countyVersions||[x]),...(s.missing?.items||[])]){
-   if(i.kind!=='Solicitation'||!marylandSubject(i)||!dated(i.due)||i.due<day||!dated(i.posted)||i.posted>day)continue
+   if(i.kind!=='Solicitation'||!marylandSubject(i)||!dated(i.due)||i.due<day)continue
    const title=indexTitle(i)
-   if(!laterIndex.has(title)||laterIndex.get(title)>i.posted)laterIndex.set(title,i.posted)
+   for(const posted of i.indexPostings||[i.posted]){
+    if(!dated(posted)||posted>day)continue
+    if(!laterIndex.has(title)||laterIndex.get(title)>posted)laterIndex.set(title,posted)
+   }
   }
  }
  // A date passing on the secondary index cannot resolve an existing
@@ -260,7 +263,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(i.indexVersions)binding.push(i.indexVersions)
    if(shared)binding.push(shared)
    const unavailable=i.indexUnavailable&&s.key==='gc'&&countyDates.get(indexTitle(i))?.size>1
+   const variants=i.indexVariants&&s.key==='gc'&&countyDates.get(indexTitle(i))?.size>1
    if(unavailable)binding.push(['retained Maryland index evidence',i.indexUnavailable])
+   else if(variants)binding.push(['different Maryland index copies',i.indexVariants])
    const key=await fingerprint(binding)
    const countyReview=countyIds.has(i.id)&&!p&&(s.key==='mdopen'||s.key==='gc'&&i.buyer==='Maryland · verify issuer')
    if(countyReview)lateReceipts.add(key)
@@ -287,6 +292,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     content[8]=null
     listing.indexEvidence={
      ...(unavailable?{unavailable:true}:{}),
+     ...(variants?{variants:i.indexVariants.length}:{}),
      content:changed?.at?await fingerprint(content):key,
      codeObservedAt:changed?.at||null,
      page:/^gc[0-9]{1,5}$/.test(changed?.indexPage)?changed.indexPage:null

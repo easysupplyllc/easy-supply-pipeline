@@ -474,18 +474,37 @@ export function combine(boards,now,details=false){
  // A retained revision and a different live revision can share the
  // same URL, lot and date. Bind both before indexVersions picks a row.
  function marked(rows){
-  const variants=new Map()
+  // A repeat hit is not a second date witness. For identical titles,
+  // order the copies deterministically before indexVersions (or the
+  // missing queue) selects its display row. Keep every distinct version
+  // and its availability in the receipt, even after both pages recover.
+  const variants=new Map(),related=new Map()
+  const group=i=>JSON.stringify([indexOccurrence(i),i.label])
   for(const i of rows)if(marylandSubject(i)){
-   const k=indexOccurrence(i),sig=signature(i)
-   if(!variants.has(k))variants.set(k,new Set())
-   variants.get(k).add(sig)
+   const k=group(i),subject=indexOccurrence(i)
+   if(!related.has(subject))related.set(subject,new Set())
+   related.get(subject).add(signature(i))
+   if(!variants.has(k))variants.set(k,new Map())
+   variants.get(k).set(signature(i),i)
   }
-  return rows.map(i=>{
-   if(!marylandSubject(i))return i
-   const copies=[...variants.get(indexOccurrence(i))].sort()
-   if(copies.every(sig=>currentMD.has(sig)))return i
-   return {...i,indexUnavailable:copies.map(sig=>[sig,currentMD.has(sig)])}
-  })
+  const result=[]
+  for(const i of rows){
+   if(!marylandSubject(i)){result.push(i);continue}
+   const k=group(i),versions=variants.get(k)
+   if(!versions)continue
+   variants.delete(k)
+   const copies=[...versions.keys()].sort()
+   const evidence=[...related.get(indexOccurrence(i))].sort().map(sig=>[sig,currentMD.has(sig)])
+   const row=copies.map(sig=>versions.get(sig)).sort((a,b)=>
+    (b.posted||'').localeCompare(a.posted||'')||(b.missingSince||'').localeCompare(a.missingSince||''))[0]
+   const postings=[...new Set(copies.map(sig=>versions.get(sig).posted))]
+   const unavailable=evidence.some(([,live])=>!live)
+   result.push(evidence.length===1&&!unavailable?row:{...row,
+    ...(unavailable?{indexUnavailable:evidence}:{}),
+    ...(evidence.length>1?{indexVariants:evidence}:{}),
+    ...(postings.length>1?{indexPostings:postings}:{})})
+  }
+  return result
  }
  const peers=details?parserPeers(boards,now):null
  for(const b of boards){

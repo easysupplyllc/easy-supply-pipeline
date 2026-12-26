@@ -154,12 +154,14 @@ export async function reviewVersions(jobs,sources,fingerprint){
   const incomplete=peers.length===1
   // A second URL on the same date does not corroborate the issuer.
   // More than two observations or a reused URL require separate checks.
-  const ambiguous=target.elapsed||amended||concurrent.length!==peers.length||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
+  const different=peers.some(j=>j.indexEvidence?.variants>1)
+  const ambiguous=different||target.elapsed||amended||concurrent.length!==peers.length||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
    !peers.some(j=>j.due===target.due))
   const unavailable=md.status!=='updated'||md.originVerified===false||md.health&&(
    md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
   const indexDown=peers.some(j=>j.indexEvidence?.unavailable)
-  const warning=(unavailable?'County feed unavailable. ':'')+(indexDown?'Index evidence unavailable. ':'')
+  const warning=(unavailable?'County feed unavailable. ':'')+(indexDown?'Index evidence unavailable. ':'')+
+   (different?'Index copies disagree. ':'')
   const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.due.localeCompare(b.due)||a.label.localeCompare(b.label))]
   const evidence=checks.map(({feed,href,due,indexEvidence,missingSince,label,elapsed})=>({
    feed,href,due,indexEvidence,...(elapsed?{elapsed:true}:{}),...(missingSince?{missingSince}:{}),

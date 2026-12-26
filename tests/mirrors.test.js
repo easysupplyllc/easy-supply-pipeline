@@ -770,3 +770,53 @@ test('only current exact index copies support county grouping and outage receipt
  assert.ok(absent.jobs.every(j=>j.due===null))
  assert.equal((await run([a,{...missing,failure:null}],defer(absent.jobs))).total,3)
 })
+
+test('same Maryland link with distinct revisions has stable holds across page order, outage, recovery and aging',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const {retain}=await import('../src/backlog.js')
+ const id='3678902',label='Reusable shipping bags Lot 2'
+ const issuer={...item,id,label,posted:'2026-12-18',buyer:'County Purchasing',state:undefined,
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const pages=slots.filter(x=>x.format==='gc')
+ const entry=(n,due,rev)=>({...index,id,label:label+' ('+id+')',state:'MD',buyer:'Maryland · verify issuer',
+  posted:'2026-12-20',due,rev,href:'https://www.governmentcontracts.us/government-contracts/opportunity-details/'+n+'.htm'})
+ const page=(n,row)=>({...pages[n],checked:at,attempted:at,read:1,items:[row],changes:[]})
+ const a=page(0,entry(601,issuer.due,'first'))
+ const b=page(1,entry(602,'2027-01-14','second'))
+ const copy=rev=>page(2,entry(602,'2027-01-14',rev))
+ const stale={...copy('alternate'),failure:'timeout'}
+ const run=(boards,receipts={},time=at)=>plan([feed('mdopen',[issuer]),...combine(boards,Date.parse(time))],
+  {records:[]},[],[],time,receipts)
+ const receipts=out=>Object.fromEntries(out.jobs.map(j=>[j.key,'2027-02-01T00:00:00Z']))
+ const clean=await run([a,b])
+ assert.equal(clean.total,1)
+ const outage=await run([a,b,stale],receipts(clean))
+ assert.equal(outage.total,3)
+ assert.equal((await run([stale,a,b],receipts(outage))).total,0)
+ const both=await run([a,b,copy('alternate')],{...receipts(outage),...receipts(clean)})
+ assert.equal(both.total,3)
+ assert.ok(both.jobs.every(j=>j.due===null&&/copies disagree/i.test(j.note)&&
+  j.deadlineChecks[2].indexEvidence.variants===2&&!j.deadlineChecks[2].indexEvidence.unavailable))
+ assert.equal((await run([copy('alternate'),b,a],receipts(both))).total,0)
+ assert.equal((await run([b,copy('third'),a],receipts(both))).total,3)
+ assert.deepEqual((await run([a,b,copy('second')],receipts(both))).jobs,clean.jobs)
+ const lost=x=>({...x,items:[],read:0,missing:retain(null,x,{items:[]},at)})
+ const missing=await run([a,lost(b),lost(copy('alternate'))],receipts(both))
+ assert.equal(missing.total,3)
+ assert.equal(missing.jobs.filter(j=>j.type==='missing').length,1)
+ assert.equal((await run([lost(copy('alternate')),a,lost(b)],receipts(missing))).total,0)
+ assert.equal((await run([a,lost(b),lost(copy('third'))],receipts(missing))).total,3)
+ // The only evidence of overlap predates the other copy. After the
+ // county date passes, keep its date as evidence, never as a new job.
+ const later=copy('later')
+ later.items[0].posted='2027-01-13'
+ const midnight='2027-01-13T05:00:00Z'
+ for(const pages of [[later,b],[b,later]]){
+  const rows=await run(pages,{},midnight)
+  assert.equal(rows.total,1)
+  assert.equal(rows.jobs[0].due,null)
+  assert.equal(rows.jobs[0].deadlineChecks[0].elapsed,true)
+  assert.equal(rows.jobs[0].deadlineChecks[1].indexEvidence.variants,2)
+ }
+ assert.equal((await run([a,b,copy('alternate')],{},'2027-01-15T05:00:00Z')).total,0)
+})
