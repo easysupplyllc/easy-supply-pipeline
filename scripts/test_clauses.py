@@ -1216,6 +1216,80 @@ class Clauses(unittest.TestCase):
                     self.assertIn('bidder',case.run_check()['missing'])
                     ocr.assert_not_called()
 
+    def test_overlapping_continuations_preflight_all_originals_once_before_any_ocr(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        scale=fitz.Matrix(3,3)
+        terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
+               'Only the buyer may grant an exception\nwhen a written waiver is provided.',
+               'The supplier must deliver all goods\nto the warehouse on the required date.',
+               'All samples must have a printed label\nwith the item and the order number.']
+        def build(clip=False):
+            with fitz.open() as doc:
+                for n in range(3):
+                    p=doc.new_page(width=520,height=520)
+                    with fitz.open() as tmp:
+                        src=tmp.new_page(width=520,height=520)
+                        if n:
+                            src.insert_text((30,60),terms[n*2-1],fontsize=17)
+                        if n<2:
+                            src.insert_text((30,455),terms[n*2],fontsize=17)
+                        if n==2 and clip:
+                            src.insert_text((30,495),'Except for sealed cartons.',fontsize=14)
+                        p.insert_image(fitz.Rect(0,0,520,520),stream=src.get_pixmap(matrix=scale).tobytes('png'))
+                    if n==2 and clip:
+                        ref=p.get_contents()[0]
+                        doc.update_stream(ref,b'q 0 70 520 450 re W n '+doc.xref_stream(ref)+b' Q')
+                return doc.tobytes(deflate=True)
+        data=build()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            pages=[(se.read_page(p),se.scan_size(p)) for p in doc]
+        quotes=['\f'.join(terms[:2]),'\f'.join(terms[2:]),terms[1]]
+        scans=[se.continuation(pages[n:n+2],n+1,quotes[n],3) for n in range(2)]
+        scans.append(se.locate(pages[1][0],quotes[2]))
+        for scan in scans:
+            for part in [scan]+scan.get('pages',[]):
+                for key in part:
+                    if key.endswith('Confirmed'):
+                        part[key]=True
+        def install(case,original):
+            unit=case.install_office(original,'pdf',pages=3)
+            for i,row in enumerate(case.request['clauses'][:3]):
+                row.update(source='form',sha256=unit['sha256'],excerpt=quotes[i],page=min(2,i+1),scan=scans[i])
+                if i<2:
+                    row['nextPage']=i+2
+        install(self,data)
+        checks=[]
+        verify=se.verify_panels
+        def checked(page,*args):
+            checks.append(page.number)
+            return verify(page,*args)
+        with patch.object(se,'verify_panels',side_effect=checked),patch.object(se,'read_page',wraps=se.read_page) as ocr:
+            self.assertFalse(self.run_check()['blockers'])
+            self.assertEqual(ocr.call_count,3)
+            # Each original is preflighted once and rechecked by read_page.
+            self.assertEqual(checks[:3],[0,1,2])
+            self.assertEqual(sorted(checks[3:]),[0,1,2])
+        hidden=build(True)
+        with fitz.open(stream=hidden,filetype='pdf') as doc:
+            for i,p in enumerate(doc):
+                self.assertEqual(sha256(p.get_pixmap(matrix=scale).tobytes('png')).hexdigest(),pages[i][0][0])
+            se.preflight_continuation(doc,1)
+            with self.assertRaises(ValueError):
+                se.preflight_continuations(doc,[1,2])
+        case=Clauses()
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        install(case,hidden)
+        with patch.object(se,'read_page') as ocr:
+            for reverse in (False,True):
+                if reverse:
+                    case.request['clauses'].reverse()
+                result=case.run_check()
+                self.assertIn('verify PDF evidence',result['blockers'])
+                self.assertEqual([r['status'] for r in result['rows'] if r['source']=='form'],['review']*3)
+            ocr.assert_not_called()
+
     def test_second_page_clipped_final_term_blocks_both_pages_before_ocr(self):
         import scan_evidence as se
         from unittest.mock import patch
@@ -1949,6 +2023,14 @@ class Clauses(unittest.TestCase):
                     self.assertIs(part[key],False)
                     part[key]=True
         self.assertTrue(se.confirmed_continuation(pair,9,excerpt,review,10))
+        for i in (0,1):
+            single=se.locate(pair[i][0],terms[i])
+            single={k:True if k.endswith('Confirmed') else v for k,v in single.items()}
+            self.assertTrue(se.confirmed(pair[i][0],terms[i],single))
+            altered=deepcopy(pair)
+            altered[i][0][2]['marginProof']=pair[1-i][0][2]['marginProof']
+            self.assertFalse(se.confirmed_continuation(altered,9,excerpt,review,10))
+            self.assertFalse(se.confirmed(altered[i][0],terms[i],single))
         row=self.install_office(data,'pdf',pages=10)
         row.update(page=9,nextPage=10,excerpt=excerpt,scan=review)
         self.assertFalse(self.run_check()['blockers'])

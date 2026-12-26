@@ -1815,6 +1815,21 @@
    "shard": 5,
    "read": 3,
    "items": []
+  },
+  {
+   "key": "county51087",
+   "name": "Henrico County, VA · Current Solicitations (first page)",
+   "state": "VA",
+   "url": "https://apds.henrico.gov/ords/prod/f?p=233193%3A410",
+   "format": "henricoVa",
+   "limited": true,
+   "checked": "2026-12-26T17:37:16.936Z",
+   "fips": "51087",
+   "sourceHash": "aad0836c2b42f7cebf6a58c4589e10ebac66df3d0936f9b107bf9d8c11c9de43",
+   "slot": 3,
+   "shard": 5,
+   "read": 5,
+   "items": []
   }
  ],
  "seed": {
@@ -5823,6 +5838,67 @@
      "Westchester County, NY · Contract Opportunities",
      "2027-01-13",
      "https://rfp.westchestergov.com/rfp/rfps",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county51087": {
+   "checked": "2026-12-26T17:37:16.936Z",
+   "rows": [
+    [
+     "26-3017-10EAR",
+     "Portugee Road Water Booster Pump Station and Old Williamsburg Road Control Valve",
+     "Henrico County, VA · Current Solicitations (first page)",
+     "2027-01-27",
+     "https://apds.henrico.gov/ords/prod/f?p=233193%3A410",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "26-3029-11LOC",
+     "WIOA Youth and Young Adult Services and Workforce Development Programs",
+     "Henrico County, VA · Current Solicitations (first page)",
+     "2027-01-14",
+     "https://apds.henrico.gov/ords/prod/f?p=233193%3A410",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "26-3040-12JOK",
+     "Obstetrical and Gynecology Services",
+     "Henrico County, VA · Current Solicitations (first page)",
+     "2027-01-14",
+     "https://apds.henrico.gov/ords/prod/f?p=233193%3A410",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "26-3036-12JEC",
+     "Roadway and Sidewalk Data Collection and Reporting Solution",
+     "Henrico County, VA · Current Solicitations (first page)",
+     "2027-01-08",
+     "https://apds.henrico.gov/ords/prod/f?p=233193%3A410",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "26-3042-12JOK",
+     "Employee Fitness, Wellness and Lifestyle Membership Services",
+     "Henrico County, VA · Current Solicitations (first page)",
+     "2027-01-07",
+     "https://apds.henrico.gov/ords/prod/f?p=233193%3A410",
      0,
      "",
      "",

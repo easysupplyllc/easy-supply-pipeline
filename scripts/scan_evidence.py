@@ -168,28 +168,38 @@ def verify_panels(page,pix,zoom,regions):
 
 
 def preflight_continuation(doc,number):
-    """Continuation supports just one raster per physical page.
-    Check both originals before spending OCR on either half.
+    preflight_continuations(doc,[number])
+
+
+def preflight_continuations(doc,numbers):
+    """Check each edge, then each distinct original before starting OCR.
+
+    All layout metadata is local to this open document. Never reuse a
+    check by page number across reviews, or cache rendered pixels.
     """
-    if type(number) is not int or not 1<=number<len(doc):
-        raise ValueError('review page sequence')
-    pair=[doc[number-1],doc[number]]
-    if any(len(page.get_image_info())!=1 for page in pair):
-        raise ValueError('review continuation panels')
-    if scan_size(pair[0])!=scan_size(pair[1]):
-        raise ValueError('review page sequence')
-    # Native margins and inert FreeText annotations have different
-    # evidence paths. Never let an OCR match bridge those layouts.
-    printed=[printed_pagination(page) for page in pair]
-    if any(printed) and (not all(printed) or printed[0]['rect']!=printed[1]['rect']):
-        raise ValueError('review printed sequence')
-    layouts=[image_regions(page) for page in pair]
-    if any(printed) and layouts[0]!=layouts[1]:
-        raise ValueError('review scan alignment')
-    # A clipping path can suppress a final exception without changing
-    # the image bounds, OCR or page render. Check both source rasters
-    # now, retaining no pixmaps or OCR authority between calls.
-    for page,(regions,mixed),counter in zip(pair,layouts,printed):
+    layouts={}
+    for number in numbers:
+        if type(number) is not int or not 1<=number<len(doc):
+            raise ValueError('review page sequence')
+        for n in (number,number+1):
+            if n not in layouts:
+                page=doc[n-1]
+                if len(page.get_image_info())!=1:
+                    raise ValueError('review continuation panels')
+                layouts[n]=(scan_size(page),printed_pagination(page),image_regions(page))
+        size,left,first=layouts[number]
+        other,right,second=layouts[number+1]
+        if size!=other:
+            raise ValueError('review page sequence')
+        if left or right:
+            if not left or not right or left['rect']!=right['rect']:
+                raise ValueError('review printed sequence')
+            if first!=second:
+                raise ValueError('review scan alignment')
+    # Clipping can hide a final qualifier without changing the page
+    # render. Compare even the last raster to its complete original.
+    for n,(_,counter,(regions,mixed)) in layouts.items():
+        page=doc[n-1]
         region,=regions
         zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
         pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)

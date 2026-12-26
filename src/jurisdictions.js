@@ -1,3 +1,4 @@
+import {henricoCode} from './henrico.js'
 import {westchesterCode} from './westchester.js'
 import {cameronCode} from './cameron-tx.js'
 import {orangeburgGrid} from './boards.js'
@@ -56,6 +57,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county51087'||b.fips==='51087'||b.format==='henricoVa')return henricoCode(b)
  if(b.key==='county36119'||b.fips==='36119'||b.format==='westchesterNy')return westchesterCode(b)
  if(b.key==='county48061'||b.fips==='48061'||b.format==='cameronTx')return cameronCode(b)
  if(b.key==='county45075'||b.fips==='45075'||b.name==='Orangeburg County, SC')return orangeburgGrid(b)?b.fips:undefined
