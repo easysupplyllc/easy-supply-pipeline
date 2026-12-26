@@ -16,6 +16,91 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_ogs_interruption_preserves_baseline_cooldown_and_each_alias(self,_):
+        from batch import digest,load
+        for mode in ('recovery','saved hold','expired','failure bytes','failure archive','last check','budget','alias'):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                phase='original'
+                calls=[]
+                def get(url):
+                    calls.append(url)
+                    if url==page:
+                        if mode=='last check' and phase=='recover' and calls.count(page)==2:
+                            failure_archive.write_bytes(b'{}')
+                        return html.encode()
+                    if url==alias.removesuffix("-update") and phase=='outage':
+                        raise HTTPError(url,503,'unavailable',{'Retry-After':'7200'},None)
+                    return b'%PDF-1.4\n'+phase.encode()+url.encode()+b'\n%%EOF'
+                def run(key,t,batch=None):
+                    with patch('batch.time.time',return_value=t):
+                        return (batch or Batch(root,get)).run(dict(jobs=[dict(job,key=key*24)],issues=[]))
+                old,=run('a',100)
+                self.assertEqual(old['status'],'new')
+                folder=root/old['event']
+                manifest=folder/'manifest.json'
+                attempt=folder/'attempt.json'
+                original=manifest.read_bytes()
+                pending=Batch(root,get)
+                phase='outage'
+                failed,=run('b',101)
+                self.assertEqual(failed['error'],'HTTP 503')
+                self.assertEqual(len(failed['documents']),1)
+                self.assertEqual([r['id'] for r in failed['observedRows']],['solicitation-update','solicitation'])
+                self.assertEqual(failed['inventoryDigest'],ogs.inventory_digest(failed['observedRows']))
+                self.assertEqual(manifest.read_bytes(),original)
+                calls.clear()
+                self.assertEqual(run('c',failed['next']-1),[])
+                self.assertFalse(calls)
+                previous=attempt.read_bytes()
+                failure_archive=folder/(digest(json.dumps(failed,sort_keys=True).encode())+'.receipt.json')
+                until=load(root/'holds.json')['ogs.ny.gov']
+                self.assertGreater(until,failed['next'])
+                calls.clear()
+                phase='recover'
+                if mode in ('saved hold','recovery','budget'):
+                    batch=pending if mode=='saved hold' else Batch(root,get)
+                    if mode=='budget':
+                        batch.requests=36
+                    blocked,=run('c',until if mode=='budget' else until-1,batch)
+                    self.assertFalse(calls)
+                    self.assertEqual(blocked['status'],'incomplete')
+                    self.assertEqual(attempt.read_bytes(),previous)
+                    self.assertEqual(manifest.read_bytes(),original)
+                    self.assertEqual(load(failure_archive),failed)
+                elif mode=='failure archive':
+                    failure_archive.write_bytes(b'{}')
+                elif mode=='failure bytes':
+                    (folder/failed['documents'][0]['file']).write_bytes(b'not the cached file')
+                elif mode=='expired':
+                    failure_archive.unlink()
+                elif mode=='alias':
+                    from batch import write
+                    failed['documents'][0]['sourceId']='solicitation'
+                    write(attempt,failed)
+                    write(folder/(digest(json.dumps(failed,sort_keys=True).encode())+'.receipt.json'),failed)
+                    previous=attempt.read_bytes()
+                result,=run('c',until)
+                if mode in ('saved hold','recovery','budget'):
+                    self.assertEqual(calls,[page,alias,alias.removesuffix('-update'),page])
+                    self.assertEqual(result['status'],'changed')
+                    self.assertEqual(result['previousKey'],old['key'])
+                    self.assertEqual(result['removed'],sorted(r['sha256'] for r in old['documents']))
+                    self.assertNotIn('resumedFrom',result)
+                    for new,ref in zip(result['documents'],result['suggestedInventory']['references'],strict=True):
+                        self.assertNotIn('carriedFrom',new)
+                        self.assertEqual(new['sourceId'],ref['id'])
+                        self.assertEqual(new['sha256'],ref['sha256'])
+                    self.assertEqual(load(attempt),load(manifest))
+                    self.assertEqual(run('c',until+1),[])
+                else:
+                    self.assertEqual(len(calls),4 if mode=='last check' else 0)
+                    self.assertEqual(result.get('error'),'verify local metadata')
+                    self.assertEqual(result['documents'],[])
+                    self.assertEqual(manifest.read_bytes(),original)
+                    self.assertEqual(attempt.read_bytes(),previous)
+
+    @patch('batch.time.sleep')
     def test_final_listing_must_not_commit_replaced_ogs_archives_or_cache(self,_):
         from batch import digest
         work=dict(jobs=[job],issues=[])

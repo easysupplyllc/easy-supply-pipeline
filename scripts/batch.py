@@ -273,6 +273,15 @@ def verify_ogs_baseline(folder,prior,before):
         raise ValueError('missing or stale attempt')
     if prior and prior['status']!='incomplete' and json.dumps(before,sort_keys=True)!=json.dumps(prior,sort_keys=True):
         raise ValueError('mismatched successful retrieval')
+    if prior.get('status')=='incomplete' and not prior.get('budgetStop'):
+        # A failed new-key pass can have its own partial alias set.
+        # Check the archived attempt independently of the last success,
+        # including during the final listing read. Never carry its bytes.
+        stop_archive(folder,prior)
+        if 'observedRows' in prior:
+            ogs.check_snapshot(prior)
+        for doc in prior['documents']:
+            cached_bytes(folder,doc)
     if before:
         if not valid_hash(before.get('listingHash')) or before.get('recheckedHash')!=before['listingHash']:
             raise ValueError('unverified cached listing')
@@ -288,7 +297,7 @@ def skip_cached(folder,prior,before,job,kind):
         return False
     # A changed work key forbids carrying any old bytes. It cannot
     # shorten the interrupted event's cooldown at the same issuer URL.
-    if kind=='nyogs' and prior.get('budgetStop'):
+    if kind=='nyogs' and prior['status']=='incomplete':
         return True
     if prior['key']!=job['key']:
         return False
@@ -309,10 +318,18 @@ class Batch:
         self.root,self.fetch=root,fetch
         self.pages={}
         self.requests=self.used=0
-        self.retry=load(root/'holds.json')
+        self.retry={}
+        self.refresh_holds()
+
+    def refresh_holds(self):
+        # A previously constructed batch may predate an issuer outage.
+        # A reload can extend, but never shorten, a local cooldown.
+        saved=load(self.root/'holds.json')
         if any(not re.fullmatch(r'[a-z0-9.-]+',host) or type(until) not in (int,float) or until<0
-               for host,until in self.retry.items()):
+               for host,until in saved.items()):
             raise ValueError('verify local holds')
+        for host,until in saved.items():
+            self.retry[host]=max(until,self.retry.get(host,0))
 
     def exhausted(self):
         return self.requests>=36 or self.used+12_000_000>60_000_000
@@ -498,6 +515,7 @@ class Batch:
             receipt['suggestedInventory']=ogs.references(receipt,html)
 
     def run(self,work,limit=3,only=None):
+        self.refresh_holds()
         results=[]
         seen=set()
         failed={s.split()[0] for s in work['issues']}
@@ -530,8 +548,9 @@ class Batch:
             r=dict(event=uid,key=j['key'],code=j['id'],page=j['href'],reviewRequired=True,
                    checked=int(time.time()),documents=[])
             # A held host or exhausted batch cannot even start a new
-            # pass. Preserve the resumable attempt and its original age.
-            if prior.get('budgetStop'):
+            # pass. Preserve the previous attempt and its original age,
+            # even if the interruption was an outage rather than a stop.
+            if kind=='nyogs' and prior:
                 held=self.retry.get(urlsplit(j['href']).hostname,0)>time.time()
                 if held or self.exhausted():
                     results.append(dict(r,status='incomplete',error='hold' if held else 'budget'))
@@ -565,7 +584,9 @@ class Batch:
                 if kind=='nyogs' and isinstance(exc,BudgetReached):
                     r['budgetStop']=True
                 r['next']=int(time.time())+1800
-            if not r.get('budgetStop'):
+            # Preserve the listing's exact roles and revision stamps for
+            # interrupted OGS reads too. A full success has its inventory.
+            if kind!='nyogs' or 'error' not in r:
                 r.pop('observedRows',None)
             if not unchanged():
                 results.append(dict(event=uid,key=j['key'],reviewRequired=True,
