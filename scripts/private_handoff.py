@@ -15,7 +15,7 @@ import stat
 
 import capabilities
 from draft_cells import compare_staged, require
-from revisions import valid_hash
+from revisions import matrix, valid_hash
 
 
 def digest(value):
@@ -70,6 +70,13 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         # Require the same private register throughout this check.
         def register_digest():
             return sha256(capabilities.read(store/'records.json')).digest()
+        # A fresh attempt, withdrawal or document substitution also
+        # invalidates the review, even if private support never changed.
+        def issuer_metadata():
+            require(stat.S_ISDIR(folder.lstat().st_mode))
+            return tuple(capabilities.read(folder/name)
+                         for name in ('issuer.json','manifest.json','attempt.json'))
+        metadata=issuer_metadata()
         register=register_digest()
         checked=compare_staged(folder,store,request,receipt,staged,now)
         require(checked['matched'] is True and checked['release'] is False and not checked['blockers'])
@@ -90,7 +97,11 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         require(register_digest()==register)
         for h in sorted(selected):
             require(sha256(capabilities.read(store/'evidence'/h)).hexdigest()==h)
-        require(register_digest()==register)
+        require(issuer_metadata()==metadata)
+        current=matrix(folder,json.loads(metadata[0],object_pairs_hook=unique))
+        require(not current['blockers'] and not current['stale'] and
+                current['event']==event and current['revision']==m['revision'])
+        require(issuer_metadata()==metadata and register_digest()==register)
         require(start<=(now if now is not None else datetime.now(timezone.utc))<end)
         result.update(matched=True,filled=checked['filled'])
     except Exception:

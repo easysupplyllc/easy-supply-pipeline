@@ -76,6 +76,31 @@ class HandoffTests(unittest.TestCase):
                 target.write_bytes(data)
             self.assertTrue(self.verify())
 
+    def test_issuer_changes_while_pin_is_pending(self):
+        c=self.case
+        # All documents were validated before pin confirmation. Neither
+        # a new attempt nor substitution of one issuer file may pass it.
+        documents=json.loads((c.folder/'manifest.json').read_bytes())['documents']
+        for name in ['issuer.json','attempt.json','manifest.json']+[d['file'] for d in documents]:
+            target=c.folder/name
+            original=target.read_bytes()
+            calls=[]
+            def change():
+                calls.append(True)
+                if len(calls)==2:
+                    if name=='issuer.json':
+                        target.write_text(json.dumps(dict(json.loads(original),status='withdrawn')))
+                    else:
+                        target.write_bytes(original[:-1]+bytes([original[-1]^1]))
+                return self.pin
+            try:
+                with self.subTest(name=name):
+                    self.assertFalse(self.verify(current_pin=change))
+                    self.assertEqual(len(calls),2)
+            finally:
+                target.write_bytes(original)
+        self.assertTrue(self.verify())
+
     def test_pinned_bundle_cannot_overrule_changed_permission(self):
         path=self.case.store/'records.json'
         records=json.loads(path.read_bytes())
