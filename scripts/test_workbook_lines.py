@@ -866,6 +866,118 @@ class MixedScheduleTests(unittest.TestCase):
                 case.path.write_text(json.dumps(case.records))
         verify()
 
+    def test_reissue_after_insertion_needs_fresh_line_grants_and_independent_recipient_pin(self):
+        import revisions
+        fixture=CaseScheduleTests()
+        self.addCleanup(fixture.doCleanups)
+        def equal_rows(ws):
+            for n in range(2,5):
+                ws['C'+str(n)]=200
+                ws['E'+str(n)]=24
+        fixture.schedule=lambda:case_schedule(equal_rows)
+        fixture.setUp()
+        case=fixture.case
+        c=case.c
+        for item in case.requests:
+            item['mapping']['quantity']['value']=200
+            item['mapping']['eachPerCase']['value']=24
+        case.share_product()
+        recipient='e'*64
+        def bundle():
+            receipt,data=case.build()
+            self.assertEqual(receipt['filled'],4)
+            self.assertFalse(receipt['release'])
+            q=case.requests[0]['capabilities']['clauses']
+            manifest=json.dumps({'purpose':'private workbook review v2','event':q['event'],'recipient':recipient,
+                'revision':q['revision'],'lines':['line1','line2'],'path':q['path'],
+                'requestHash':handoff.digest(case.requests),'receiptHash':handoff.digest(receipt),
+                'workbookHash':sha256(data).hexdigest(),
+                'from':'2026-12-20T00:00:00Z','until':'2026-12-22T00:00:00Z'}).encode()
+            return deepcopy(case.requests),receipt,data,manifest
+        def verify(data,pin,who=recipient):
+            result=handoff.verify(c.folder,c.store,*data,event=data[0][0]['mapping']['event'],
+                recipient=who,current_pin=lambda:pin,now=c.now)
+            self.assertFalse(result['release'])
+            self.assertNotIn('Private',json.dumps(result))
+            return result['matched']
+        old=bundle()
+        first=sha256(old[-1]).hexdigest()
+        self.assertTrue(verify(old,first))
+        before=deepcopy(case.records)
+        # Same solicitation, new workbook. The untouched row and the
+        # moved row both have the same product, unit, quantity and pack.
+        book=load_workbook(c.source)
+        ws=book.active
+        ws.insert_rows(3)
+        for cell in ws[4]:
+            added=ws.cell(3,cell.column)
+            added.value=cell.value
+            added.protection=copy(cell.protection)
+        ws['A3']='line4'
+        ws['B3']='Private item & size – line4'
+        out=BytesIO()
+        book.save(out)
+        data=out.getvalue()
+        h=sha256(data).hexdigest()
+        (c.folder/(h+'.xlsx')).write_bytes(data)
+        m=json.loads((c.folder/'manifest.json').read_bytes())
+        m.update(status='changed',previousHashes=[c.source.stem],removed=[c.source.stem])
+        m['documents'][-1]=dict(sha256=h,size=len(data),file=h+'.xlsx')
+        for name in ('manifest.json','attempt.json'):
+            (c.folder/name).write_text(json.dumps(m))
+        issuer=json.loads((c.folder/'issuer.json').read_bytes())
+        issuer['references'][-1]['sha256']=h
+        self.assertIn('verify removed files',revisions.matrix(c.folder,issuer)['blockers'])
+        issuer['reviewedRemoved']=[c.source.stem]
+        (c.folder/'issuer.json').write_text(json.dumps(issuer))
+        rev=revisions.matrix(c.folder,issuer)['revision']
+        self.assertNotEqual(rev,old[0][0]['mapping']['revision'])
+        self.assertFalse(verify(old,first))
+        for item in case.requests:
+            proof=item['capabilities']
+            q=proof['clauses']
+            q['revision']=q['response']['revision']=rev
+            q['reviewedSources']['form']['sha256']=h
+            for clause in q['clauses']:
+                clause['revision']=rev
+                if 'response' in clause:
+                    clause['response']['revision']=rev
+                for b in proof['bindings']:
+                    if b['clause']==clause['id']:
+                        b.update(revision=rev,clauseDigest=sha256(json.dumps(clause,sort_keys=True).encode()).hexdigest())
+            mapping=item['mapping']
+            mapping.update(revision=rev,sha256=h)
+            if mapping['line']=='line1':
+                for field in [*mapping['fields'],mapping['quantity'],mapping['description'],mapping['unit'],mapping['eachPerCase']]:
+                    field['cell']=field['cell'][0]+'4'
+        self.assertIsNone(case.build()[1])
+        for record in case.records:
+            for grant in record['permissions']:
+                grant['revision']=rev
+        case.path.write_text(json.dumps(case.records))
+        for item in case.requests:
+            review=capabilities.check(c.folder,c.store,item['capabilities'],c.now)
+            self.assertFalse(review['blockers'])
+            item['mapping']['evidenceDigest']=review['digest']
+        new=bundle()
+        current=sha256(new[-1]).hexdigest()
+        self.assertFalse(verify(new,first))
+        self.assertFalse(verify(new,current,'f'*64))
+        self.assertTrue(verify(new,current))
+        sheet=load_workbook(BytesIO(new[2])).active
+        self.assertEqual([sheet['G'+n].value for n in '2345'],['Product line1',None,'Product line1',None])
+        for n in (0,1):
+            mixed=deepcopy(case.requests)
+            mixed[n]['capabilities']['bindings'][0]=old[0][n]['capabilities']['bindings'][0]
+            self.assertIsNone(case.build(mixed)[1])
+            mixed=deepcopy(case.records)
+            mixed[0]['permissions'][n]=before[0]['permissions'][n]
+            case.path.write_text(json.dumps(mixed))
+            self.assertIsNone(case.build()[1])
+            self.assertFalse(verify(new,current))
+            case.path.write_text(json.dumps(case.records))
+        self.assertTrue(verify(new,current))
+
     def test_same_case_counts_at_one_dock_bind_pack_sizes_and_grants(self):
         def routed(pack):
             def schedule():

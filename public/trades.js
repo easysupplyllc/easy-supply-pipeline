@@ -128,7 +128,7 @@ export function prepare(data,now=new Date()){
   const ref=byCode.get(code(id))
   // Shared portals can identify an agency by number instead of the tracker name.
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
-  const compatible=ref&&compatibleBuyer({id,buyer,href:url,due,state},ref)
+  const compatible=ref&&compatibleBuyer({id,label,buyer,href:url,due,state},ref)
   const sameAgency=compatible&&!secondary&&code(buyer)
   const candidate=resolution.conflict?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||compatible&&sameDeadline)?ref:null)
   const p=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&

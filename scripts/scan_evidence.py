@@ -173,9 +173,19 @@ def preflight_continuation(doc,number):
     """
     if type(number) is not int or not 1<=number<len(doc):
         raise ValueError('review page sequence')
-    for i in (number-1,number):
-        if len(doc[i].get_image_info())!=1:
-            raise ValueError('review continuation panels')
+    pair=[doc[number-1],doc[number]]
+    if any(len(page.get_image_info())!=1 for page in pair):
+        raise ValueError('review continuation panels')
+    if scan_size(pair[0])!=scan_size(pair[1]):
+        raise ValueError('review page sequence')
+    # Native margins and inert FreeText annotations have different
+    # evidence paths. Never let an OCR match bridge those layouts.
+    printed=[printed_pagination(page) for page in pair]
+    if any(printed):
+        if not all(printed) or printed[0]['rect']!=printed[1]['rect']:
+            raise ValueError('review printed sequence')
+        if image_regions(pair[0])!=image_regions(pair[1]):
+            raise ValueError('review scan alignment')
 
 
 def read_page(page):

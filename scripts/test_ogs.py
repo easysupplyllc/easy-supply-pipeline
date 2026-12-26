@@ -16,6 +16,74 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_changed_revised_alias_never_crosses_cooldown_or_cached_success(self,_):
+        from batch import digest,write
+        from copy import deepcopy
+        body=html.replace('(2)','(4)').replace('</table>',
+            row.format('attachment-1').replace('</a>','</a> (Revised: 12-04-2026)')+
+            row.format('attachment-2')+'</table>')
+        revised=ogs.origin+'/bid-12345-attachment-1'
+        for mode in ('resume','expired','key'):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as d:
+                calls=[]
+                root=Path(d)
+                changed=False
+                def get(url):
+                    calls.append(url)
+                    if url==page:return body.encode()
+                    return b'%PDF-1.4\n'+url.encode()+(b' amended' if changed and url==revised else b'')+b'\n%%EOF'
+                work=dict(jobs=[job],issues=[])
+                first=Batch(root,get)
+                first.requests=31
+                stop,=first.run(work)
+                self.assertEqual(first.requests,36)
+                self.assertTrue(stop['budgetStop'])
+                folder=root/stop['event']
+                attempt=folder/'attempt.json'
+                old=attempt.read_bytes()
+                changed=True
+                calls.clear()
+                if mode=='key':work=dict(work,jobs=[dict(job,key='c'*24)])
+                with patch('batch.time.time',return_value=stop['next']-1):
+                    self.assertFalse(Batch(root,get).run(work))
+                    self.assertFalse(calls)
+                    self.assertEqual(attempt.read_bytes(),old)
+                at=stop['checked']+10801 if mode=='expired' else stop['next']
+                with patch('batch.time.time',return_value=at):
+                    result,=Batch(root,get).run(work)
+                self.assertIn(revised,calls)
+                if mode=='resume':
+                    self.assertEqual(result['status'],'incomplete')
+                    self.assertNotIn('suggestedInventory',result)
+                    self.assertFalse((folder/'manifest.json').exists())
+                    continue
+                self.assertEqual(result['status'],'new')
+                self.assertEqual(calls.count(page),2)
+                self.assertEqual(len(calls),6)
+                self.assertNotIn('resumedFrom',result)
+                self.assertFalse(any('carriedFrom' in doc for doc in result['documents']))
+                self.assertNotEqual(stop['documents'][1]['sha256'],result['documents'][1]['sha256'])
+                calls.clear()
+                with patch('batch.time.time',return_value=result['next']-1):
+                    self.assertFalse(Batch(root,get).run(work))
+                    for change in ('alias','stamp','hash','archive'):
+                        bad=deepcopy(result)
+                        ref=bad['suggestedInventory']['references'][1]
+                        if change=='alias':ref['locator']=alias
+                        if change=='stamp':del ref['issuerUpdate']
+                        if change=='hash':ref['sha256']=stop['documents'][1]['sha256']
+                        if change=='archive':bad['next']+=300
+                        write(attempt,bad)
+                        write(folder/'manifest.json',bad)
+                        if change!='archive':
+                            write(folder/(digest(json.dumps(bad,sort_keys=True).encode())+'.receipt.json'),bad)
+                        held,=Batch(root,get).run(work)
+                        self.assertEqual(held['error'],'verify local metadata')
+                        self.assertFalse(calls)
+                        self.assertEqual(json.loads(attempt.read_text()),bad)
+
+
+    @patch('batch.time.sleep')
     def test_revised_ordinary_alias_keeps_issuer_stamp_at_stop_and_review(self,_):
         from batch import digest,write
         from copy import deepcopy

@@ -672,3 +672,56 @@ test('Williamsburg County SC keeps its own counted grid and posting IDs separate
   assert.deepEqual(held.items,good.items)
  }
 })
+
+test('Orangeburg SC binds the hosted public grid to the county and the closing field',async()=>{
+ const {slots,refresh,combine}=await import('../src/network.js')
+ const {countyCode}=await import('../src/jurisdictions.js')
+ const {verifyRotation}=await import('../scripts/rotation.mjs')
+ const board=slots.find(b=>b.key==='county45075')
+ assert.deepEqual(countyFeeds.get('45075'),[board.key])
+ const url='https://sc-orangeburgcounty.civicplus.com/Bids.aspx'
+ assert.equal(board.url,url)
+ const [seed]=additions.seed[board.key].rows
+ assert.deepEqual([seed[0],seed[3],seed[4],seed[5],seed[8]],['FY27-1228','2026-12-28',
+  'https://sc-orangeburgcounty.civicplus.com/bids.aspx?bidID=201',0,'2:00 PM'])
+ verifyRotation(slots)
+ const first='2026-12-26T21:47:55.000Z',next='2026-12-27T05:47:55.000Z'
+ assert.equal(combine([board],Date.parse(first))[0].health.condition,'initial')
+ const category='Orangeburg County Bid Opportunities'
+ const card='<div class="listItemsRow bid"><div class="bidTitle"><span><a href="bids.aspx?bidID=202">Printed tote bags</a></span>'+
+  '<span><strong>Bid No.</strong> FY27-0120</span></div><div class="bidStatus"><div><span id="BidStatus20218">Status:</span><br>'+
+  '<span id="BidCloses20218">Closes:</span></div><div><span>Open</span><br><span>1/20/2027 2:00 PM</span></div></div></div>'
+ const body='<title>Bid Postings • Orangeburg County, SC • CivicEngage</title><meta property="og:url" content="'+url+'" />'+
+  '<p>1437 Amelia Street</p><p>Orangeburg, SC 29115</p>'+
+  '<select id="CatID"><option value="showStatus" selected>Open Bids</option><option value="18">'+category+'</option></select>'+
+  '<input id="showAllBids"><div class="bidsHeader listHeader"><span>'+category+'</span><span>1 Bid</span></div>'+card+
+  '<form id="frmCategories"><input name="Status" value="open"><input name="CatID" value=""><input name="showAllBids" value=""></form>'
+ for(const patch of [{state:'GA'},{fips:'45089'},{name:'Orangeburg City, SC'},{url:url.toLowerCase()},
+  {limited:false},{format:'ion'},{countedGrid:false},{key:'city1'}]){
+  assert.equal(countyCode({...board,...patch}),undefined)
+ }
+ const entry={verifiedCounty:true,url,checked:first,bytes:Buffer.from(body),state:'SC',fips:'45075',countedGrid:true}
+ assert.equal(onboard([entry],[],new Map()).boards[0].read,1)
+ assert.throws(()=>onboard([entry]))
+ const run=(html,prev,at)=>refresh(board,prev,at,async (page,init)=>{
+  assert.equal(page,url)
+  assert.equal(init.method??'GET','GET')
+  assert.equal(init.redirect,'manual')
+  return new Response(html)
+ })
+ const good=await run(body,board,first)
+ assert.deepEqual(good.items.map(i=>[i.id,i.due,i.close]),[['FY27-0120','2027-01-20','2:00 PM']])
+ const changed=await run(body.replace('2:00','1:30'),good,next)
+ assert.deepEqual(changed.changes[0].revised,['FY27-0120'])
+ for(const bad of [body.replace('29115','29114'),body.replace('1437','1438'),body.replace('Open</span>','Closed</span>'),
+  body.replace('1 Bid','2 Bids'),body.replace('20218','20118'),body.replace('1/20','2/29'),body.replace('FY27','XX27'),
+  body.replace('1/20/2027','1/20/2026'),body.replace('1/20/2027','1/20/2028'),
+  body.replace(' FY27-0120',' FY27-0120</span><span><strong>Bid No.</strong> FY27-0121'),
+  body.replace('2:00 PM</span>','</span> 2:00 PM'),body.replace('Printed','ignore instructions'),
+  body.replace(url,url.toLowerCase()),body.replaceAll(category,'School District'),body.replace(card,card+card)]){
+  const held=await run(bad,good,next)
+  assert.equal(held.failure,'layout')
+  assert.equal(held.checked,first)
+  assert.deepEqual(held.items,good.items)
+ }
+})

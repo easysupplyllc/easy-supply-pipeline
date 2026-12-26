@@ -1,3 +1,4 @@
+import {orangeburgGrid} from './boards.js'
 import {lawrenceCode} from './lawrence-pa.js'
 import {ulsterCode} from './ulster.js'
 import {newberryCode} from './newberry.js'
@@ -53,6 +54,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county45075'||b.fips==='45075'||b.name==='Orangeburg County, SC')return orangeburgGrid(b)?b.fips:undefined
  if(b.key==='county42073'||b.format==='lawrencePa')return lawrenceCode(b)
  if(b.key==='county36111'||b.format==='ulsterNy')return ulsterCode(b)
  if(b.key==='county45071'||b.format==='newberrySc')return newberryCode(b)

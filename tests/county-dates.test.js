@@ -193,3 +193,31 @@ test('multiple tracker links for a county query cannot pass a row by array order
  }
  assert.equal((await run(source([a]),[],{},at,[pass])).total,0)
 })
+
+test('index alone cannot inherit a county query pass after the issuer entry ages out',async()=>{
+ const now='2027-01-15T14:00:00Z',due='2027-01-29'
+ const prior={...pass,agency:'Montgomery County, MD',due}
+ const newSubject={...index,label:'Printed totes for a separate program ('+id+')',due}
+ for(const posted of ['2027-01-15',null,'2027-02-30','2026-12-12']){
+  const row={...newSubject,posted}
+  const data={tracker:[prior],blocks:[{...register([row],null,now),key:'gc',state:'MD',platform:'GovernmentContracts.us'}]}
+  for(const sources of [[],[source([])],[{...source([]),status:'failed'}]]){
+   const out=await plan([...sources,{key:'gc',status:'updated',items:[row]}],{records:[]},[],[prior],now)
+   assert.deepEqual(out.jobs.map(j=>[j.type,j.project,j.href]),[['screen',undefined,row.href]])
+  }
+  const view=prepare(data,new Date(now))
+  assert.deepEqual(view.filter(r=>!r.project).map(r=>r.label),[row.label])
+  assert.equal(view.find(r=>r.project===prior.id).url,href)
+ }
+ // Keep an explicit decision at its own detail and a matching issuer
+ // listing. Only the uncorroborated transfer by number must disappear.
+ const explicit={...prior,links:[...prior.links,{url:index.href}]}
+ assert.equal((await run(source([]),[newSubject],{},now,[explicit])).total,0)
+ const official={...a,due,posted:'2027-01-14'}
+ assert.equal((await run(source([official]),[],{},now,[prior])).total,0)
+ const other={...prior,agency:'Other Agency, MD',links:[],url:'https://example.org/bids'}
+ for(const records of [[other],[other,prior],[prior,other]]){
+  const out=await run(source([]),[newSubject],{},now,records)
+  assert.deepEqual(out.jobs.map(j=>[j.type,j.project]),[['screen',undefined]])
+ }
+})

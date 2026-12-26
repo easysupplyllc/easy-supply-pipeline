@@ -268,3 +268,52 @@ test('separate executed schedules require explicit precedence, distinct pins, an
   writeFileSync(files[i+2],docs[i])
  }
 })
+
+test('fixed shares close on the calendar day before a full leap-day replacement, including superseded schedules',async()=>{
+ const {replacementHistory,replacementDigest}=await import('../scripts/history.mjs')
+ const docs=[Buffer.from('base'),Buffer.from('substitute')]
+ const through='2028-03-31',scope={contract:'contract',line:'sample',buyer:shared.buyer,sku:shared.sku,
+  revision:shared.revision,destination:shared.destination,buyerUom:shared.buyerUom,buyerPack:shared.buyerPack,release:shared.release}
+ function entry(idx,from,firstEnd,secondStart){
+  const rows=[[from,firstEnd],[secondStart,through]].flatMap(([start,end],i)=>{
+   const share=4000+100*i+1000*idx
+   return [share,10000-share].map((shareBps,n)=>({incumbent:'party '+n,shareBps,allocation:'fixed share',
+    from:start,through:end,verified:true,evidence:'table '+i+' row '+n}))
+  })
+  return {kind:idx?'executed full replacement':'executed award',verified:true,replaces:idx?hash(docs[0]):null,
+   executedOn:idx?'2028-02-27':'2027-12-10',effective:from,precedenceEvidence:'entire schedule',
+   schedule:{...scope,hash:hash(docs[idx]),from,through,verified:true,complete:true,evidence:'p4',rows}}
+ }
+ const versions=[entry(0,'2028-01-01','2028-02-29','2028-03-01'),entry(1,'2028-02-29','2028-03-01','2028-03-02')]
+ function select(asOf,i,j){
+  const s=versions[i].schedule,row=s.rows[j]
+  const choice={...scope,asOf,incumbent:row.incumbent,shareBps:row.shareBps}
+  return structuredClone({mapping:{...mapping,asOf},reference:{...reference,...choice,from:'2028-01-01',through},
+   award:{...shared,...choice,from:row.from,through:row.through,kind:'executed award',allocation:'fixed share',hash:s.hash,
+    current:true,amendmentsReviewed:true,lineEvidence:'line',incumbentEvidence:'signature',allocationEvidence:row.evidence,cents:200},
+   replacements:versions})
+ }
+ const pins=r=>r.replacements.map((_,i)=>replacementDigest(r,i+1))
+ const run=(r,p=pins(r))=>replacementHistory(body(),r,proof,docs,p)
+ for(const [day,i,j,end] of [['2028-02-28',0,0,'2028-02-28'],['2028-02-29',1,0,'2028-03-01'],
+  ['2028-03-01',1,0,'2028-03-01'],['2028-03-02',1,2,through]]){
+  const out=run(select(day,i,j))
+  assert.equal(out.activeDocument,i+1)
+  assert.equal(out.periods,2)
+  assert.equal(out.award.validThrough,end)
+  assert.equal(out.award.guaranteedEach,null)
+  assert.equal(out.release,false)
+ }
+ const denied={reviewRequired:true,release:false,status:'verify award replacements'}
+ assert.deepEqual(run(select('2028-02-29',0,0)),denied)
+ const review=select('2028-03-02',1,2)
+ for(const edit of [v=>v[0].schedule.rows[1].through='2028-02-28',v=>v[0].schedule.rows[2].from='2028-02-29',
+  v=>v[1].schedule.rows[0].from='2028-03-01',v=>v[1].schedule.rows.pop(),
+  v=>v[1].kind='partial substitution',v=>v[1].schedule.through='2028-04-30',
+  v=>v[1].schedule.rows[1].through='2028-02-30',v=>v[1].schedule.rows[0].incumbent='party 1']){
+  const r=structuredClone(review)
+  edit(r.replacements)
+  assert.deepEqual(run(r),denied)
+ }
+ assert.deepEqual(run(review,pins(select('2028-02-29',1,0))),denied)
+})

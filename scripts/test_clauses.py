@@ -1174,6 +1174,48 @@ class Clauses(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'review printed sequence'):
             se.continuation(pair,1,bottom+'\f'+top)
 
+    def test_second_sheet_stack_or_mixed_counter_is_held_before_first_ocr(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        def raster(height,text,y):
+            with fitz.open() as tmp:
+                p=tmp.new_page(width=480,height=height)
+                p.insert_text((32,y),text,fontsize=16)
+                return p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        front=raster(250,'Synthetic clause for bidder',214)
+        back=raster(250,'unless waived in writing',45)
+        upper=raster(120,'unless waived in writing',35)
+        lower=raster(120,'Except sealed cartons',109)
+        for mode in ('stack','reverse','native','absent','offset','other size'):
+            with self.subTest(mode=mode),fitz.open() as doc:
+                for n in (1,2):
+                    page=doc.new_page(width=480,height=301 if n==2 and mode=='other size' else 300)
+                    if n==2 and mode in ('stack','reverse'):
+                        parts=[(15,upper),(145,lower)]
+                        for y,image in parts[::1 if mode=='stack' else -1]:
+                            page.insert_image(fitz.Rect(0,y,480,y+120),stream=image)
+                    else:
+                        page.insert_image(fitz.Rect(0,15,480,265),stream=front if n==1 else back)
+                    if n==2 and mode=='absent':
+                        continue
+                    if n==2 and mode=='native':
+                        page.insert_text((180,288),'Page 2 of 2',fontsize=11)
+                    else:
+                        x=190 if n==2 and mode=='offset' else 180
+                        page.add_freetext_annot(fitz.Rect(x,272,x+120,294),f'Page {n} of 2',fontsize=11)
+                data=doc.tobytes()
+                with fitz.open(stream=data,filetype='pdf') as check:
+                    with self.assertRaises(ValueError):
+                        se.preflight_continuation(check,1)
+                case=Clauses()
+                self.addCleanup(case.doCleanups)
+                case.setUp()
+                row=case.install_office(data,'pdf',pages=2)
+                row.update(page=1,nextPage=2,excerpt='Synthetic clause for bidder\funless waived in writing',scan={})
+                with patch('scan_evidence.subprocess.run') as ocr:
+                    self.assertIn('bidder',case.run_check()['missing'])
+                    ocr.assert_not_called()
+
     def test_stacked_printed_pages_bind_every_panel_but_never_continue(self):
         import scan_evidence as se
         from unittest.mock import patch

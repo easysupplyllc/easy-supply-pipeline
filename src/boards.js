@@ -123,6 +123,7 @@ export function countedCivic(html,total,selector,scope,archive=false){
 }
 // Bind reviewed county grids to a local address even on an empty refresh.
 const addressGrids=new Map([
+ ['45075',['SC','Orangeburg','sc-orangeburgcounty.civicplus.com','1437 Amelia Street Orangeburg, SC 29115','/Bids.aspx']],
  ['45089',['SC','Williamsburg','www.williamsburgcounty.sc.gov','201 W Main Street Kingstree, SC 29556']],
  ['42127',['PA','Wayne','waynecountypa.gov','925 Court Street Honesdale, PA 18431']],
  ['53077',['WA','Yakima','www.yakimacounty.us','Yakima County 128 North 2nd Street Yakima, WA 98901']],
@@ -131,16 +132,24 @@ const addressGrids=new Map([
  ['37193',['NC','Wilkes','www.wilkescounty.net','298 County Office Dr. Wilkesboro, NC 28697']],
  ['37165',['NC','Scotland','www.scotlandcounty.org','517 Peden Street Laurinburg, NC 28352']]
 ])
+export const orangeburgGrid=b=>b.format==='civic'&&b.key==='county45075'&&b.fips==='45075'&&
+ b.state==='SC'&&b.name==='Orangeburg County, SC'&&b.countedGrid===true&&b.limited===true&&
+ b.url==='https://sc-orangeburgcounty.civicplus.com/Bids.aspx'
 // Some official county templates omit the state. Require an exact origin,
 // county code, title and an independent local address on every refresh.
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
  if(b.fips==='53077'&&(!clean(html).includes('The bid openings below are for Yakima County Public Services & County Roads projects ONLY.')||
     !html.includes('href="https://www.yakimacounty.us/2540/Current-Bid-Openings"')))return false
+ // SCBO 70897 identifies the county's hosted grid. Do not admit
+ // another tenant or silently include a different agency category.
+ if(b.fips==='45075'&&(!orangeburgGrid(b)||
+    !html.includes('<meta property="og:url" content="'+b.url+'"')||
+    !html.includes('<option value="18">Orangeburg County Bid Opportunities</option>')))return false
  if(addressGrids.has(b.fips)){
-  const [state,county,host,address]=addressGrids.get(b.fips)
+  const [state,county,host,address,path='/bids.aspx']=addressGrids.get(b.fips)
   return b.state===state&&b.key==='county'+b.fips&&b.countedGrid===true&&
-   b.url==='https://'+host+'/bids.aspx'&&b.name===county+' County, '+state&&
+   b.url==='https://'+host+path&&b.name===county+' County, '+state&&
    title==='bid postings • '+b.name.toLowerCase()+' • civicengage'&&clean(html).includes(address)
  }
  const scope=cityScopes.get(b.fips)
@@ -315,7 +324,8 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    if(selectors.length!==1||!selectors[0].includes('<option value="showStatus" selected>Open Bids</option>')||
     selectors[0].match(/<option\b[^>]*\bselected\b/gi)?.length!==1||toggles.length!==1||/\bchecked\b/i.test(toggles[0])||
     empty.length!==(parts.length?0:1)||(!parts.length&&/bidID=\d|class="bidStatus"/i.test(html)))throw Error('layout')
-   if(b.countedGrid)roles=countedCivic(html,parts.length,selectors[0],cityScopes.get(b.fips))
+   const scope=b.fips==='45075'?{categories:{18:['Orangeburg County Bid Opportunities','bid']}}:cityScopes.get(b.fips)
+   if(b.countedGrid)roles=countedCivic(html,parts.length,selectors[0],scope)
   }
   for(const [index,x] of parts.entries()){
    const a=x.match(/href="(?:\/)?bids\.aspx\?bidID=(\d+)"[^>]*>([\s\S]*?)<\/a>/i)
@@ -338,6 +348,14 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    if(b.countedGrid&&(!due||!field[2]))throw Error('layout')
    if(!due&&/Bid Opening:?\s*\d{1,2}\/\d{1,2}\/(?:20)?(?:1\d|2[0-5])\b/i.test(clean(x.split('class="bidStatus"')[0])))continue
    const code=clean(x.match(/Bid No\.<\/strong>([^<]+)/i)?.[1]).replace(/^Ref\.\s*#?/i,'')
+   if(b.fips==='45075'){
+    const close=x.split('class="bidStatus"')[1]?.match(/^>\s*<div>\s*<span id="BidStatus\d+">Status:<\/span><br>\s*<span id="BidCloses\d+">Closes:<\/span>\s*<\/div>\s*<div>\s*<span>Open<\/span><br>\s*<span>(\d{1,2}\/\d{1,2}\/20\d\d) (\d{1,2}:\d\d [AP]M)<\/span>\s*<\/div>\s*<\/div>/)
+    const today=eastern(at).slice(0,10)
+    if(due<today||Date.parse(due)-Date.parse(today)>366*86400000||
+       (x.split('class="bidStatus"')[0].match(/Bid No\.<\/strong>/g)||[]).length!==1||
+       !close||field[1]!==close[1]||field[2]!==close[2]||!/^FY\d\d-\d{4}$/.test(code)||
+       !scrub(clean(a[2]),'')||clean(a[2]).length>145||/[<>]/.test(a[2]))throw Error('layout')
+   }
    const label=b.fips==='29037'?cassTitle(a[2],clean(x.slice(a.index+a[0].length).split(/class="bidStatus"/i)[0]),due,field[2]):a[2]
    add(code||b.key+'-'+a[1],label,due,'/bids.aspx?bidID='+a[1],null,null,due?field[2]:undefined)
   }

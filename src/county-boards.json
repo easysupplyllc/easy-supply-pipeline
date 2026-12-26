@@ -1769,6 +1769,22 @@
    "shard": 4,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county45075",
+   "name": "Orangeburg County, SC",
+   "state": "SC",
+   "url": "https://sc-orangeburgcounty.civicplus.com/Bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-26T15:34:35.558Z",
+   "fips": "45075",
+   "sourceHash": "7bacea17b92163aed8ebbcb6da15b3cd7c90153c4f4b9e9cbdd9b2b1ae14b847",
+   "countedGrid": true,
+   "slot": 5,
+   "shard": 4,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -5697,6 +5713,23 @@
      "",
      "",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county45075": {
+   "checked": "2026-12-26T15:34:35.558Z",
+   "rows": [
+    [
+     "FY27-1228",
+     "HDP Plastic Pipe – C Fund Road Projects",
+     "Orangeburg County, SC",
+     "2026-12-28",
+     "https://sc-orangeburgcounty.civicplus.com/bids.aspx?bidID=201",
+     0,
+     "",
+     "",
+     "2:00 PM"
     ]
    ],
    "omitted": 0

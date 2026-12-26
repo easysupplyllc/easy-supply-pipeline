@@ -53,6 +53,10 @@ const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 export function compatibleBuyer(item,project){
  const links=project.links?.map(l=>l.url)||[project.url]
  const {buyer,href,due}=item
+ // Once county history ages out, the query link alone cannot
+ // identify an index subject, even when number and due day match.
+ // An independently linked index detail remains eligible for review.
+ if(marylandSubject(item))return (project.url===href||links.includes(href))&&norm(item.id)===norm(project.code)
  // Never attach a neighboring posting to the tracked lot just by number.
  if(postingId(href)&&!links.includes(href))return false
  if(href&&links.includes(href)&&norm(item.event||item.id)===norm(project.code))return true

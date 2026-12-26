@@ -986,7 +986,7 @@ test('no mixing expiry treatments, omitted terms, stale evidence, unsupported fe
  }
 })
 
-import {quoteOverlap} from '../scripts/review-costs.mjs'
+import {groupQuoteNeeds,requestDigest,quoteOverlap} from '../scripts/review-costs.mjs'
 test('shared quote evidence requires independent grants, matched terms, issuer and private bytes for every line',t=>{
  const root=mkdtempSync(join(tmpdir(),'overlap-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -1030,7 +1030,47 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
   x.option=reviewed(o,x.context)
   assert.equal(run(copy).shared.length,0,String(edit))
  }
+ // Before pricing, match only independently authorized unresolved
+ // requests. A competitive reference is not required to ask for cost.
+ const needs=entries.map(({context:c,option:o})=>{
+  const {reference,referenceCents,...request}=c
+  const {quoteHash,use,event,revision,...grant}=o.evidence.reuse
+  return {...request,...grant,status:'quote needed',currency:'USD',eligibility:'private confirmation',
+   partner:null,partnerSource:null}
+ })
+ const groups=(rows=needs,pins=rows.map(requestDigest),at=context.reviewedAt,folders=entries.map(e=>e.folder))=>
+  groupQuoteNeeds(folders,rows,pins,at)
+ const groupResult={reviewRequired:true,release:false,groups:[[0,1]],held:[]}
+ assert.deepEqual(groups(),groupResult)
+ const separate={...groupResult,groups:[[0],[1]]}
+ const one={...groupResult,groups:[[0]],held:[1]}
+ const change=patch=>[needs[0],{...needs[1],...patch}]
+ for(const patch of [{skuRevision:'rev B'},{destination:'Depot B'},{pack:12},{buyerUom:'each'},
+  {packUom:'bundle'},{buyerPack:12},{release:99},{order:'2027-01-02'},{supplier:'different'},
+  {requiredBy:'2027-02-10'},{route:'import'},{path:'partner',partner:'factory',partnerSource:'notice'}])
+  assert.deepEqual(groups(change(patch)),separate)
+ for(const patch of [{through:context.deadline},{order:'2026-12-25'},{release:0},{requiredBy:'2027-02-29'},
+  {approved:false},{eligibility:' '},{partner:'factory'},{path:'partner',partner:'factory',partnerSource:'missing'},
+  {permission:null},{status:'priced'},{quoteHash:sha('quote')},{specHash:sha('terms')},{termsHash:sha('absent')},
+  {matrix:{...needs[1].matrix,revision:sha('stale')}},{matrix:{...needs[1].matrix,blockers:['pending']}}])
+  assert.deepEqual(groups(change(patch)),one)
+ const allHeld={...groupResult,groups:[],held:[0,1]}
+ assert.deepEqual(groups(needs,needs.map(requestDigest).reverse()),allHeld)
+ assert.deepEqual(groups(change({lineId:'L2'}),needs.map(requestDigest)),one)
+ assert.deepEqual(groups(needs,undefined,'2026-12-21T00:00:00Z'),allHeld)
+ assert.deepEqual(groups(needs,undefined,context.deadline),allHeld)
+ assert.deepEqual(groups([needs[0],needs[0]],undefined,undefined,[entries[0].folder,entries[0].folder]),allHeld)
+ const partner=needs.map(x=>({...x,path:'partner',partner:'supplier',partnerSource:'notice'}))
+ assert.deepEqual(groups(partner),groupResult)
+ assert.throws(()=>groups([]))
+ assert.throws(()=>groups(Array(33).fill(needs[0]),undefined,undefined,Array(33).fill(entries[0].folder)))
+ const receipt=join(entries[1].folder,'attempt.json'),saved=readFileSync(receipt)
+ writeFileSync(receipt,'{}')
+ assert.deepEqual(groups(),one)
+ writeFileSync(receipt,saved)
+ assert.deepEqual(groups(),groupResult)
  writeFileSync(join(entries[1].folder,'quotes',sha('spec')),'changed')
+ assert.deepEqual(groups(),one)
  assert.equal(run().shared.length,0)
 })
 
@@ -1402,7 +1442,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
-import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal,recoveryCutoffLocal,recoveryMovementsLocal} from '../scripts/review-costs.mjs'
+import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal,recoveryCutoffLocal,recoveryMovementsLocal,recoveryAgingLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -2118,6 +2158,32 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      throughDayCentDays:total('throughDayCentDays'),afterDayCentDays:total('afterDayCentDays'),principals})
     if(day===until)assert.deepEqual(cli(['--outside-cutoff',prior,pin,day,bank,...folders],chain,last.report.at),result)
    }
+   const cuts=['2027-01-29','2027-01-30','2027-01-31','2027-02-01','2027-02-27',until,'2027-03-01',
+    '2027-03-09','2027-03-15','2027-03-31','2027-04-14','2027-04-16','2027-05-04','2027-05-05','2027-05-31']
+   const age=(days=cuts,key=pin,prev=prior,x=chain)=>recoveryAgingLocal(folders,x,bank,prev,key,days,last.report.at)
+   const series=age()
+   assert.equal(series.release,false)
+   assert.equal(series.reviewRequired,true)
+   assert.equal(series.status,'historical principal aging')
+   assert.equal(series.closes.length,cuts.length)
+   let start=0
+   for(const [k,close] of series.closes.entries()){
+    const i=dates.indexOf(cuts[k])
+    const principals=ledger[i].map((heldCents,n)=>({position:n+1,heldCents,
+     ageDays:heldCents?i-ledger.findIndex(x=>x[n]>0)+1:null,
+     intervalCentDays:ledger.slice(start,i+1).reduce((sum,r)=>sum+r[n],0)}))
+    assert.deepEqual(close,{day:dates[i],principals,openPositions:ledger[i].filter(Boolean).length,
+     oldestDays:Math.max(...principals.map(p=>p.ageDays??0)),heldCents:ledger[i][0]+ledger[i][1],
+     intervalCentDays:principals.reduce((sum,p)=>sum+p.intervalCentDays,0)})
+    start=i+1
+   }
+   assert.equal(series.closes.reduce((n,c)=>n+c.intervalCentDays,0),58500)
+   assert.deepEqual(cli(['--outside-aging',prior,pin,cuts.join(','),bank,...folders],chain,last.report.at),series)
+   assert.doesNotMatch(JSON.stringify(series),/principalId|principalHash|BANK|private|[a-f0-9]{64}/)
+   const heldAge={reviewRequired:true,release:false,status:'verify principal aging'}
+   for(const days of [[],[until,until],cuts.slice().reverse(),['2027-02-29'],['2027-06-01'],['2026-12-19'],
+    dates.slice(0,32),[until,null],until])assert.deepEqual(age(days),heldAge)
+   for(const result of [age(cuts,prior),age(cuts,pin,'initial')])assert.deepEqual(result,heldAge)
    const denied={reviewRequired:true,release:false,status:'verify principal cutoff'}
    for(const result of [inspect(until,prior),inspect(until,pin,'initial'),inspect('2027-02-29'),
     inspect('2027-06-01'),inspect('2026-12-19'),inspect(until,'initial')])assert.deepEqual(result,denied)
@@ -2125,8 +2191,9 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    changed.windows.at(-1).report.rows[0].returns[0].on='2027-05-04'
    sign(changed.windows.at(-1))
    assert.deepEqual(inspect(until,pin,prior,changed),denied)
+   assert.deepEqual(age(cuts,pin,prior,changed),heldAge)
    const path=join(bank,clearing.hash),saved=readFileSync(path)
-   try{writeFileSync(path,'changed return');assert.deepEqual(inspect(until),denied)}
+   try{writeFileSync(path,'changed return');assert.deepEqual(inspect(until),denied);assert.deepEqual(age(),heldAge)}
    finally{writeFileSync(path,saved)}
    assert.equal(inspect(until).heldCentDays,58500)
   }

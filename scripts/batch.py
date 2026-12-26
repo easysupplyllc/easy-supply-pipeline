@@ -10,7 +10,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-from revisions import read_metadata, read_regular, valid_hash
+from revisions import continuation_matches, read_metadata, read_regular, valid_hash
 import civic, retrieve, ogs, mcps, subprocess
 
 config = {b['key']: b for b in json.loads((Path(__file__).resolve().parents[1]/'src/platform-pages.json').read_text())}
@@ -239,8 +239,40 @@ def validate_receipt(folder,name,job,data):
     return data
 
 
+def verify_ogs_success(folder,receipt):
+    # Two matching mutable copies do not establish the cached alias
+    # order. Check the independent receipt and the same prefix evidence
+    # used at final review. This is not an issuer recheck or a signoff.
+    stop_archive(folder,receipt)
+    try:
+        inventory=receipt['suggestedInventory']
+        rows=inventory['references']
+        docs=receipt['documents']
+        if (any(inventory[k]!=receipt[k] for k in ('event','key','code','page','listingHash'))
+                or len(rows)!=len(docs) or any(r['sha256']!=d['sha256'] for r,d in zip(rows,docs))):
+            raise ValueError('invalid cache')
+        # Older successful receipts lack a separate inventory digest.
+        # Still require each role, alias, extension and byte binding.
+        snapshot=dict(receipt,observedRows=rows)
+        snapshot.setdefault('inventoryDigest',ogs.inventory_digest(rows))
+        ogs.check_snapshot(snapshot)
+        carried={d['sourceId']:d['sha256'] for d in docs if 'carriedFrom' in d}
+        if carried or 'started' in receipt or 'resumedFrom' in receipt:
+            ref=receipt['resumedFrom']
+            if not valid_hash(ref) or not continuation_matches(folder/(ref+'.receipt.json'),ref,receipt,carried):
+                raise ValueError('invalid continuation')
+    except (TypeError,AttributeError,KeyError) as exc:
+        raise ValueError('invalid cache') from exc
+
+
 def skip_cached(folder,prior,before,job,kind):
-    if not prior or prior['key']!=job['key'] or prior['next']<=time.time():
+    if not prior or prior['next']<=time.time():
+        return False
+    # A changed work key forbids carrying any old bytes. It cannot
+    # shorten the interrupted event's cooldown at the same issuer URL.
+    if kind=='nyogs' and prior.get('budgetStop'):
+        return True
+    if prior['key']!=job['key']:
         return False
     if prior['status']=='incomplete':
         return True
@@ -249,6 +281,8 @@ def skip_cached(folder,prior,before,job,kind):
     if kind in ('nyogs','civic') and (not valid_hash(before.get('listingHash'))
             or before.get('recheckedHash')!=before['listingHash']):
         raise ValueError('unverified cached listing')
+    if kind=='nyogs':
+        verify_ogs_success(folder,before)
     for doc in before['documents']:
         cached_bytes(folder,doc)
     return True

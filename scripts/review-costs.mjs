@@ -27,7 +27,7 @@ export function reviewDigest(context,option){
  const {scenario,evidence}=option
  return createHash('sha256').update(JSON.stringify(canonical({context,scenario,evidence}))).digest('hex')
 }
-function current(c){
+function currentIssuer(c){
  const m=c?.matrix
  if(!hash(m?.event)||!hash(m.revision)||!valid(m.key)||!/^[a-f0-9]{24}$/.test(m.key)||
     ![m.blockers,m.stale,m.unclassified].every(empty)||!Array.isArray(m.rows)||!m.rows.length||
@@ -37,8 +37,10 @@ function current(c){
  return controls.length===m.controls.length&&controls.every(r=>m.controls.includes(r.id))&&
   m.rows.every(r=>valid(r.id)&&hash(r.sha256)&&r.state==='matched'&&typeof r.controlling==='boolean')&&
   instant(c.reviewedAt)&&instant(c.deadline)&&c.deadline>c.reviewedAt&&valid(c.bidder)&&valid(c.lineId)&&
-  valid(c.reference)&&Number.isSafeInteger(c.referenceCents)&&c.referenceCents>0&&
   valid(c.deadlineEvidence)&&m.controls.includes(c.deadlineSource)&&m.controls.includes(c.lineSource)
+}
+function current(c){
+ return currentIssuer(c)&&valid(c.reference)&&Number.isSafeInteger(c.referenceCents)&&c.referenceCents>0
 }
 // Explicit opt-in. Each option must name its own independently reviewed
 // movement basis, including when the supplier covers the whole shipment.
@@ -186,22 +188,25 @@ function localBytes(path){
   return bytes
  }finally{closeSync(fd)}
 }
+function confirmIssuer(folder,expected){
+ if(!folder||!lstatSync(folder).isDirectory())throw Error()
+ const issuer=localBytes(join(folder,'issuer.json'))
+ const receipt=localBytes(join(folder,'manifest.json'))
+ if(!receipt.equals(localBytes(join(folder,'attempt.json'))))throw Error()
+ const script=fileURLToPath(new URL('./revisions.py',import.meta.url))
+ const result=execFileSync('python3',['-I',script,folder],{input:issuer,timeout:15000,
+  maxBuffer:2000000,stdio:['pipe','pipe','pipe']})
+ const matrix=JSON.parse(result)
+ if(JSON.stringify(canonical(matrix))!==JSON.stringify(canonical(expected))||
+   !issuer.equals(localBytes(join(folder,'issuer.json')))||
+   !receipt.equals(localBytes(join(folder,'manifest.json')))||
+   !receipt.equals(localBytes(join(folder,'attempt.json'))))throw Error()
+}
 export function compareLocal(folder,input){
  const {context,alternatives}=input
  const reject=status=>({reviewRequired:true,exclusive:true,modeled:[],unranked:alternatives.map((_,index)=>({index,status}))})
  try{
-  if(!folder||!lstatSync(folder).isDirectory())throw Error()
-  const issuer=localBytes(join(folder,'issuer.json'))
-  const receipt=localBytes(join(folder,'manifest.json'))
-  if(!receipt.equals(localBytes(join(folder,'attempt.json'))))throw Error()
-  const script=fileURLToPath(new URL('./revisions.py',import.meta.url))
-  const result=execFileSync('python3',['-I',script,folder],{input:issuer,timeout:15000,
-   maxBuffer:2000000,stdio:['pipe','pipe','pipe']})
-  const matrix=JSON.parse(result)
-  if(JSON.stringify(canonical(matrix))!==JSON.stringify(canonical(context.matrix))||
-    !issuer.equals(localBytes(join(folder,'issuer.json')))||
-    !receipt.equals(localBytes(join(folder,'manifest.json')))||
-    !receipt.equals(localBytes(join(folder,'attempt.json'))))throw Error()
+  confirmIssuer(folder,context.matrix)
  }catch{return reject('refresh local issuer matrix')}
  const result=compareReviewed(input)
  const dir=join(folder,'quotes')
@@ -230,6 +235,61 @@ export function compareLocal(folder,input){
  result.unranked.sort((a,b)=>a.index-b.index)
  return result
 }
+// Offline planning for unresolved lines only. Supply local folders and
+// independent per-line review pins separately from the requests. A pin
+// covers the issuer matrix, demand and permission, never a supplier quote.
+// Output positions only. No buyer text, price, combined quantities, RFQ,
+// recipient or authorization to release anything.
+export function requestDigest(request){
+ return createHash('sha256').update(JSON.stringify(canonical(['private quote need v1',request]))).digest('hex')
+}
+export function groupQuoteNeeds(folders,requests,pins,now=new Date().toISOString().slice(0,19)+'Z'){
+ const result={reviewRequired:true,release:false,groups:[],held:[]}
+ if(!instant(now)||![folders,requests,pins].every(Array.isArray)||!requests.length||requests.length>32||
+    folders.length!==requests.length||pins.length!==requests.length)throw Error('Expected bounded private requests')
+ const scopes=new Map(),counts=new Map(),invalid=new Set()
+ const label=x=>valid(x)&&x===x.trim()&&x.length<=160&&!/[\x00-\x1f\x7f]/.test(x)
+ const amount=n=>Number.isSafeInteger(n)&&n>0&&n<=1e9
+ const scope=['supplier','manufacturer','sku','skuRevision','specHash','termsHash','bidder','path','partner','route',
+  'pack','packUom','release','buyerUom','buyerPack','destination','order','requiredBy','currency']
+ for(let i=0;i<requests.length;i++){
+  try{
+   const r=requests[i],folder=folders[i],m=r.matrix
+   const id=JSON.stringify([m.event,r.lineId,r.supplier,r.route,r.path])
+   counts.set(id,(counts.get(id)||0)+1)
+   if(!exactKeys(r,[...scope,'matrix','lineId','lineSource','deadlineSource','deadline','deadlineEvidence',
+         'reviewedAt','approved','permission','through','status','eligibility','partnerSource'])||
+      !hash(pins[i])||requestDigest(r)!==pins[i]||r.status!=='quote needed'||r.approved!==true||
+      !currentIssuer(r)||!label(r.permission)||!label(r.eligibility)||
+      ![r.lineId,r.bidder,r.supplier,r.manufacturer,r.sku,r.skuRevision,r.packUom,r.buyerUom,r.destination].every(label)||
+      !['domestic','import'].includes(r.route)||!['direct','partner'].includes(r.path)||
+      (r.path==='partner'?(!label(r.partner)||!m.controls.includes(r.partnerSource)):r.partner!==null||r.partnerSource!==null)||
+      r.currency!=='USD'||![r.pack,r.release,r.buyerPack].every(amount)||!Number.isSafeInteger(r.buyerPack*r.release)||
+      !calendarDay(r.order)||!calendarDay(r.requiredBy)||r.order>r.requiredBy||r.order<r.deadline.slice(0,10)||
+      !instant(r.through)||r.through<r.deadline||r.through.slice(0,10)<r.order||
+      r.reviewedAt>now||now>=r.deadline||now.slice(0,10)!==r.reviewedAt.slice(0,10)||
+      r.specHash===r.termsHash||!lstatSync(folder).isDirectory()||!lstatSync(join(folder,'quotes')).isDirectory())throw Error()
+   for(const h of [r.specHash,r.termsHash]){
+    if(!hash(h)||createHash('sha256').update(localBytes(join(folder,'quotes',h))).digest('hex')!==h)throw Error()
+   }
+   confirmIssuer(folder,m)
+   const key=JSON.stringify(scope.map(k=>r[k]))
+   if(!scopes.has(key))scopes.set(key,[])
+   scopes.get(key).push({id,i})
+  }catch{invalid.add(i)}
+ }
+ for(const rows of scopes.values()){
+  const group=[]
+  for(const {id,i} of rows){
+   if(counts.get(id)!==1)invalid.add(i)
+   else group.push(i)
+  }
+  if(group.length)result.groups.push(group)
+ }
+ result.held=[...invalid].sort((a,b)=>a-b)
+ return result
+}
+
 // Offline comparison of already reviewed SINGLE releases. Call with local
 // event directories selected by the operator. Each line requires its own
 // reviewed reuse grant. Never pool quantities, infer concurrent supply,
@@ -1646,11 +1706,80 @@ export function recoveryMovementsLocal(folders,input,folder,previous,current,day
  }catch{return hold}
 }
 
+// --outside-aging PREVIOUS CURRENT_DIGEST DAY[,DAY...] CASH_FOLDER EVENT_FOLDER ...
+// One proof replay for a series of closing dates. Age counts inclusive
+// overnight balances since placement, not days since the last refund.
+// A closed debit has no outstanding age, even if it incurred prior exposure.
+export function recoveryAgingLocal(folders,input,folder,previous,current,days,now){
+ const hold={reviewRequired:true,release:false,status:'verify principal aging'}
+ try{
+  if(!Array.isArray(days)||!days.length||days.length>31||!hash(current)||current!==poolDigest(input))return hold
+  const closes=[]
+  for(const day of days){
+   if(!calendarDay(day)||day<=closes.at(-1)?.day)return hold
+   closes.push({day,heldCents:0,openPositions:0,oldestDays:0,intervalCentDays:0,principals:[]})
+  }
+  const result=recoveryContinuityLocal(folders,input,folder,previous,now)
+  if(result.continuityDigest!==current||days[0]<input.base.original.pool.at.slice(0,10)||days.at(-1)>result.through)return hold
+  const later=new Map()
+  for(const {report} of input.windows)for(const row of report.rows){
+   if(!later.has(row.principalId))later.set(row.principalId,[])
+   later.get(row.principalId).push(...row.returns)
+  }
+  const length=(from,to)=>(Date.parse(to)-Date.parse(from))/86400000
+  const valid=n=>Number.isSafeInteger(n)&&n>=0
+  // Walk cleared installments by principal. A return on the requested
+  // date reduces that close, not the earlier ones. Missing activity
+  // between dates accrues at the last known principal balance.
+  const dates=[...new Set([...days,result.cutoff,result.through])].sort()
+  const byDay=new Map(closes.map(c=>[c.day,c]))
+  let count=0
+  for(const row of input.base.outside.report.rows){
+   if(row.kind!=='hold'||!row.debit)continue
+   const trace=result.lifetime.principals[count++]
+   const open=trace.openPosition?result.principalBalances[trace.openPosition-1]:null
+   const d=row.debit
+   const refunds=[...[row.return].flat().filter(Boolean),...(later.get(d.id)||[])].sort((a,b)=>a.on.localeCompare(b.on))
+   let i=0,balance=d.cents,from=d.on,area=0,prior=0
+   for(const day of dates){
+    while(i<refunds.length&&refunds[i].on<=day){
+     const p=refunds[i++]
+     area+=balance*length(from,p.on)
+     balance-=p.cents
+     from=p.on
+     if(!valid(area)||!valid(balance))return hold
+    }
+    const held=day<d.on?0:balance
+    const accrued=area+(held?held*(1+length(from,day)):0)
+    if(!valid(accrued)||day===result.cutoff&&
+       (accrued!==trace.throughCutoffCentDays||held!==(open?.atCutoffCents??0))||
+       day===result.through&&(accrued!==trace.heldCentDays||held!==(open?.heldCents??0)))return hold
+    const close=byDay.get(day)
+    if(!close)continue
+    const ageDays=held?1+length(d.on,day):null
+    const intervalCentDays=accrued-prior
+    if(!valid(intervalCentDays))return hold
+    prior=accrued
+    close.principals.push({position:trace.position,heldCents:held,ageDays,intervalCentDays})
+    close.heldCents+=held
+    if(held)close.openPositions++
+    close.oldestDays=Math.max(close.oldestDays,ageDays??0)
+    close.intervalCentDays+=intervalCentDays
+    if(!valid(close.heldCents)||!valid(close.intervalCentDays))return hold
+   }
+   if(i!==refunds.length)return hold
+  }
+  if(count!==result.lifetime.principals.length||poolDigest(input)!==current)return hold
+  return {...hold,status:'historical principal aging',through:result.through,closes}
+ }catch{return hold}
+}
+
 // Run after all module constants have initialized, including calendarDay.
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--outside-movements')console.log(JSON.stringify(recoveryMovementsLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5])))
+ if(process.argv[2]==='--outside-aging')console.log(JSON.stringify(recoveryAgingLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5]?.split(','))))
+ else if(process.argv[2]==='--outside-movements')console.log(JSON.stringify(recoveryMovementsLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5])))
  else if(process.argv[2]==='--outside-cutoff')console.log(JSON.stringify(recoveryCutoffLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5])))
  else if(process.argv[2]==='--outside-continuity')console.log(JSON.stringify(recoveryContinuityLocal(process.argv.slice(5),input,process.argv[4],process.argv[3])))
  else if(process.argv[2]==='--outside-recovery')console.log(JSON.stringify(outsideRecoveryLocal(process.argv.slice(4),input,process.argv[3])))
