@@ -1,3 +1,4 @@
+import {monitor} from './production.js'
 import {beforeCutoff} from '../public/cutoff.js'
 import {holdObject} from './feed-health.js'
 import {jurisdictions} from './jurisdictions.js'
@@ -74,6 +75,7 @@ export class ReviewLog {
   return this.handle(req,u)
  }
  async handle(req,u){
+  if(u.hostname==='production.internal')return monitor(req,this.storage,this.env.ASSETS)
   if(u.hostname==='holds.internal')return holdObject(req,this.storage)
   if(u.hostname==='boards.internal'){
    if(req.method!=='POST')return boardObject(req,this.storage,this.env)
@@ -164,13 +166,14 @@ async function asset(req,env,url){
  return env.ASSETS.fetch(new Request(clean.href,req))
 }
 export default {
- scheduled(event,env,ctx){ctx.waitUntil(scheduleBoards(env,scheduledFeeds(event.scheduledTime),refreshMarket));ctx.waitUntil(watch(env,true))},
+ scheduled(event,env,ctx){ctx.waitUntil(scheduleBoards(env,scheduledFeeds(event.scheduledTime),refreshMarket));ctx.waitUntil(watch(env,true));if(env.REVIEW_LOG&&env.ASSETS)ctx.waitUntil(env.REVIEW_LOG.getByName('delivery-health-v1').fetch('https://production.internal/run',{method:'POST'}).then(r=>r.json()))},
  async fetch(req,env){
   const u=new URL(req.url),who=await user(req,env).catch(()=>null)
   if(!who)return new Response('Private workspace · Cloudflare Access required',{status:403,headers:{'Cache-Control':'no-store'}})
   if(u.pathname==='/api/decisions')return review(req,env,u).catch(()=>Response.json({},{status:503,headers:{'Cache-Control':'no-store'}}))
   if(!['GET','HEAD'].includes(req.method))return new Response('Read only',{status:405,headers:{Allow:'GET, HEAD'}})
-  const r=u.pathname==='/api/jurisdictions'?await jurisdictions(env,u.searchParams):u.pathname==='/api/directory'?await directory(env):u.pathname==='/api/coverage'?Response.json((await network(env,u.searchParams.get('pages')==='1')).map(({items,changes,missing,...s})=>({...s,matches:items.length}))):
+  const r=u.pathname==='/api/production-health'?await env.REVIEW_LOG.getByName('delivery-health-v1').fetch('https://production.internal/status'):
+   u.pathname==='/api/jurisdictions'?await jurisdictions(env,u.searchParams):u.pathname==='/api/directory'?await directory(env):u.pathname==='/api/coverage'?Response.json((await network(env,u.searchParams.get('pages')==='1')).map(({items,changes,missing,...s})=>({...s,matches:items.length}))):
    (u.pathname==='/api/work'||u.pathname==='/api/work/all')?await work(env,u.pathname.endsWith('/all')).catch(()=>Response.json({},{status:503})):u.pathname==='/api/market-watch'?await watch(env).catch(()=>Response.json({},{status:503})):u.pathname.startsWith('/api/markets')?await markets(u.pathname,env):u.pathname.startsWith('/api/')?data(req,u.pathname):await asset(req,env,u)
   const out=new Response(req.method==='HEAD'?null:r.body,r)
   out.headers.set('X-Robots-Tag','noindex, nofollow, noarchive')

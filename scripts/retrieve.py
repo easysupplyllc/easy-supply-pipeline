@@ -10,7 +10,7 @@ HOSTS={'evp.nc.gov','www.phlcontracts.phila.gov','www.citiboces.org','files.smar
        'www.gwinnettcounty.gov','www.gwinnettcounty.com','www.luzernecounty.org',
        'www.buyboard.com','assets-us-01.kc-usercontent.com',
        'procurement.montgomeryschoolsmd.org','ww2.montgomeryschoolsmd.org'}
-ION={k+'.ionwave.net' for k in ('aliefisd','ccsdpurchasing','mckinney','esc11','pearlandisd','pascok12')}
+ION={k+'.ionwave.net' for k in ('aliefisd','ccsdpurchasing','mckinney','esc11','pearlandisd','pascok12','goodbuy','nboces','wflboces')}
 HOSTS.update(ION)
 JAG='bids.sciquest.com'
 JAG_DOC='solutions-selectsite-documents.s3.amazonaws.com'
@@ -42,7 +42,7 @@ def read(url,transport=None):
   raise ValueError('unsupported listing')
  if u.hostname==JAG_DOC and not re.fullmatch(r'/Sourcingevent/\d+-event\.pdf',u.path):
   raise ValueError('unsupported document')
- if u.hostname in ION and not re.fullmatch(r'(?:/PublicDetail\.aspx\?bidID=\d+&SourceType=1|/extract\.aspx\?e=[\w~-]+)',u.path+'?'+u.query,re.I):
+ if u.hostname in ION and not re.fullmatch(r'(?:/PublicDetail\.aspx\?(?:bidID=\d+&SourceType=1|SourceType=1&bidID=\d+)|/extract\.aspx\?e=[\w~-]+)',u.path+'?'+u.query,re.I):
   raise ValueError('unsupported public path')
  return (transport or download)(url)
 def download(url):
