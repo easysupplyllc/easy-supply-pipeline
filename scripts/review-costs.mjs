@@ -1907,6 +1907,59 @@ function cutoffPrincipals(rows,later,opening,frozen,end,left,right){
  return parts
 }
 
+// --outside-clearance PREVIOUS CURRENT_DIGEST CASH_FOLDER EVENT_FOLDER ...
+// A statement confirms a return through its end date. Cash stopped
+// accruing exposure on the actual posting day, even for installments
+// that cleared the same debit in different statement windows.
+export function recoveryClearanceLocal(folders,input,folder,previous,current,now){
+ const hold={reviewRequired:true,release:false,status:'verify principal clearance'}
+ try{
+  if(!hash(current)||poolDigest(input)!==current)return hold
+  const verified=recoveryContinuityLocal(folders,input,folder,previous,now)
+  if(verified.continuityDigest!==current)return hold
+  const positions=[],later=new Map()
+  for(const {report} of input.windows)for(const row of report.rows){
+   if(!later.has(row.principalId))later.set(row.principalId,[])
+   later.get(row.principalId).push(...row.returns)
+  }
+  let closing=0n,area=0n,atCutoff=0n
+  for(const row of input.base.outside.report.rows){
+   if(row.kind!=='hold'||!row.debit)continue
+   const d=row.debit,trace=verified.lifetime.principals[positions.length]
+   const end=trace.openPosition?verified.principalBalances[trace.openPosition-1]:null
+   const events=[...[row.return].flat().filter(Boolean),...(later.get(d.id)||[])].sort((a,b)=>a.on.localeCompare(b.on))
+   let held=BigInt(d.cents),from=d.on,exposure=0n,early=0n,sameDay=0n
+   const nights=day=>BigInt((Date.parse(day)-Date.parse(from))/86400000)
+   for(const e of events){
+    exposure+=held*nights(e.on)
+    from=e.on
+    held-=BigInt(e.cents)
+    if(held<0n)return hold
+    if(e.on===d.on)sameDay+=BigInt(e.cents)
+    if(e.on<=verified.cutoff)early+=BigInt(e.cents)
+   }
+   exposure+=held*(nights(verified.through)+1n)
+   const frozen=BigInt(d.cents)-early
+   const clearedOn=held===0n?from:null
+   const confirmedThrough=clearedOn?(end?end.clearedThrough:verified.cutoff):null
+   if(held!==BigInt(end?.heldCents??0)||frozen!==BigInt(end?.atCutoffCents??0)||
+      exposure!==BigInt(trace.heldCentDays)||clearedOn&&(!confirmedThrough||clearedOn>confirmedThrough))return hold
+   closing+=held
+   area+=exposure
+   atCutoff+=frozen
+   positions.push({position:trace.position,placedOn:d.on,placedCents:d.cents,
+    sameDayReturnedCents:Number(sameDay),atCutoffCents:Number(frozen),returns:events.length,
+    lastReturnOn:events.at(-1)?.on??null,clearedOn,confirmedThrough,
+    closingCents:Number(held),heldCentDays:Number(exposure)})
+  }
+  if(positions.length!==verified.lifetime.principals.length||closing!==BigInt(verified.heldCents)||
+     atCutoff!==BigInt(verified.heldAtCutoffCents)||area!==BigInt(verified.lifetime.heldCentDays)||
+     poolDigest(input)!==current)return hold
+  return {...hold,status:'historical principal clearance',cutoff:verified.cutoff,through:verified.through,
+   closingCents:Number(closing),heldCentDays:Number(area),positions}
+ }catch{return hold}
+}
+
 // --outside-aging PREVIOUS CURRENT_DIGEST DAY[,DAY...] CASH_FOLDER EVENT_FOLDER ...
 // One proof replay for a series of closing dates. Age counts inclusive
 // overnight balances since placement, not days since the last refund.
@@ -2011,7 +2064,8 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--outside-aging')console.log(JSON.stringify(recoveryAgingLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5]?.split(','))))
+ if(process.argv[2]==='--outside-clearance')console.log(JSON.stringify(recoveryClearanceLocal(process.argv.slice(6),input,process.argv[5],process.argv[3],process.argv[4])))
+ else if(process.argv[2]==='--outside-aging')console.log(JSON.stringify(recoveryAgingLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5]?.split(','))))
  else if(process.argv[2]==='--outside-movements')console.log(JSON.stringify(recoveryMovementsLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5])))
  else if(process.argv[2]==='--outside-cutoff')console.log(JSON.stringify(recoveryCutoffLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5])))
  else if(process.argv[2]==='--outside-continuity')console.log(JSON.stringify(recoveryContinuityLocal(process.argv.slice(5),input,process.argv[4],process.argv[3])))

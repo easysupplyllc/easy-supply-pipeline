@@ -1544,7 +1544,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
-import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal,recoveryCutoffLocal,recoveryMovementsLocal,recoveryAgingLocal} from '../scripts/review-costs.mjs'
+import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal,recoveryCutoffLocal,recoveryMovementsLocal,recoveryAgingLocal,recoveryClearanceLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -2306,6 +2306,52 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    {position:2,openPosition:2,throughCutoffCentDays:500,afterCutoffCentDays:19200,heldCentDays:19700}]})
   assert.equal(firstPin.lifetime.heldCentDays,42300)
   assert.equal(secondPin.heldAfterCutoffCentDays,41100)
+  // A partial same-day reversal followed by installments on three
+  // statements. A corrected final posting changes exposure, not principal.
+  {
+   const edited=structuredClone(other)
+   edited.rows[0].return[0].on=edited.rows[0].debit.on
+   const initial=withOutside(edited)
+   const [march,april,may]=structuredClone([...twoWindows,last])
+   march.report.priorDigest=poolDigest(initial)
+   april.report.priorDigest=poolDigest(sign(march))
+   may.report.priorDigest=poolDigest(sign(april))
+   const original={base:initial,windows:[march,april,sign(may)]}
+   const prefix={base:initial,windows:[march,april]}
+   const pin=poolDigest(prefix),digest=poolDigest(original)
+   const inspect=(chain=original,prior=pin,key=digest)=>recoveryClearanceLocal(
+    folders,chain,bank,prior,key,chain.windows.at(-1).report.at)
+   const before=inspect(prefix,poolDigest({base:initial,windows:[march]}),pin)
+   assert.equal(before.status,'historical principal clearance')
+   assert.deepEqual(before.positions.map(p=>[p.lastReturnOn,p.clearedOn,p.confirmedThrough,p.closingCents]),
+    [['2027-03-31',null,null,300],['2027-04-16','2027-04-16','2027-04-30',0]])
+   const result=inspect()
+   assert.equal(result.closingCents,0)
+   assert.equal(result.release,false)
+   assert.equal(result.reviewRequired,true)
+   assert.deepEqual(result.positions.map(p=>[p.position,p.returns,p.sameDayReturnedCents,p.atCutoffCents,
+    p.clearedOn,p.confirmedThrough,p.heldCentDays]),[
+     [1,5,300,500,'2027-05-05','2027-05-31',38500],[2,2,0,500,'2027-04-16','2027-04-30',19700]])
+   assert.equal(result.heldCentDays,58200)
+   assert.deepEqual(cli(['--outside-clearance',pin,digest,bank,...folders],original,may.report.at),result)
+   assert.doesNotMatch(JSON.stringify(result),/RT10|D19|principalId|hash|private|digest/i)
+   const stop={reviewRequired:true,release:false,status:'verify principal clearance'}
+   const revised=structuredClone(original)
+   const correction=revised.windows.at(-1)
+   correction.report.rows[0].returns[0].on='2027-05-07'
+   assert.deepEqual(inspect(revised,pin,poolDigest(revised)),stop)
+   sign(correction)
+   assert.deepEqual(inspect(revised),stop)
+   assert.deepEqual(inspect(revised,firstPin.continuityDigest,poolDigest(revised)),stop)
+   const verified=inspect(revised,pin,poolDigest(revised))
+   assert.equal(verified.positions[0].clearedOn,'2027-05-07')
+   assert.equal(verified.heldCentDays,58800)
+   assert.deepEqual(verified.positions[1],result.positions[1])
+   const file=join(bank,clearing.hash),saved=readFileSync(file)
+   try{writeFileSync(file,'changed return');assert.deepEqual(inspect(),stop)}
+   finally{writeFileSync(file,saved)}
+   assert.deepEqual(inspect(),result)
+  }
   // A debit settled before the reporting interval and a same-day
   // reversal both close at zero. Only the latter moves gross cash.
   {
