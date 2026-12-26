@@ -221,3 +221,58 @@ test('index alone cannot inherit a county query pass after the issuer entry ages
   assert.deepEqual(out.jobs.map(j=>[j.type,j.project]),[['screen',undefined]])
  }
 })
+
+test('an expired duplicate cannot consume the live reissue or hide a later addendum on the same closing day',async()=>{
+ const now='2027-01-16T12:00:00Z'
+ const fresh={...a,posted:'2027-01-15',due:'2027-01-29'}
+ const removed={...b,label:'Printed tote bags Lot 2',due:fresh.due}
+ const original=source([a,b,removed])
+ const old=register(original.items,null,at)
+ const gc=n=>({...index,posted:b.due,due:'2027-01-30',label:label+' ('+id+' Addendum '+n+')'})
+ const view=(block,copy)=>prepare({tracker:[pass],blocks:[{...block,key:'mdopen',state:'MD'},
+  {...register([copy],null,now),key:'gc',platform:'GovernmentContracts.us',state:'MD'}]},new Date(now))
+ const work=(s,copy,done={})=>run(s,[copy],done,now,[pass])
+ for(const rows of [[a,b,fresh],[fresh,b,a],[b,fresh,a]]){
+  const s=source(rows,retain(null,original,source(rows),now))
+  const summary=review([s],[pass],now,now.slice(0,10),'2027-02-01',[])
+  assert.deepEqual(summary.queue.map(j=>[j.due,j.verifyDate]),[[fresh.due,undefined]])
+  assert.equal(summary.past,2)
+  const early=await work(s,gc(1)),changed=await work(s,gc(2),defer(early))
+  assert.deepEqual(changed.jobs.map(j=>j.type),['verify date','verify date'])
+  assert.ok(changed.jobs.every(j=>!j.project&&!j.due))
+  for(const j of changed.jobs)assert.deepEqual(j.deadlineChecks.map(c=>[c.due,c.addendum]),[
+   [b.due,undefined],[fresh.due,undefined],[gc(2).due,2]])
+  const remaining=await work(s,gc(2),defer(changed))
+  assert.deepEqual(remaining.jobs.map(j=>[j.label,j.type]),[[removed.label,'missing']])
+  const other={...gc(2),state:'VA',buyer:'Virginia · verify issuer'}
+  const separate=await run(s,[gc(2),other],defer(early),now,[pass])
+  assert.deepEqual(separate.jobs.filter(j=>j.buyer!==other.buyer),changed.jobs)
+  assert.deepEqual(separate.jobs.filter(j=>j.buyer===other.buyer).map(j=>[j.type,j.project,j.deadlineChecks]),
+   [['screen',undefined,undefined]])
+  const corrected={...fresh,due:'2027-01-28'}
+  const next=source([corrected],retain(s.missing,s,source([corrected]),now))
+  const after=await work(next,gc(2),defer(early))
+  assert.deepEqual(after.jobs.map(j=>j.type),['verify date','verify date'])
+  assert.ok(after.jobs.every(j=>j.deadlineChecks.map(c=>c.due).join()===[b.due,corrected.due,gc(2).due].join()))
+  const incremental=register([corrected],register(rows,old,now),now)
+  const rebuilt=register([corrected],old,now)
+  const snapshot=block=>view(block,gc(2)).filter(r=>!r.project).map(r=>[r.label,r.due,r.phase,r.removed]).sort()
+  assert.deepEqual(snapshot(incremental),snapshot(rebuilt))
+  assert.equal(view(incremental,gc(2)).find(r=>r.url===href&&r.due===corrected.due).phase,'Verify date')
+ }
+})
+
+test('an out-of-state index copy cannot inherit a department pass by number, day or recycled detail',async()=>{
+ const item={...index,state:'VA',buyer:'Virginia · verify issuer'}
+ const block={...register([item],null,at),key:'gc',platform:'GovernmentContracts.us'}
+ const detail={url:index.href},county={url:href}
+ for(const p of [pass,{...pass,links:[county,detail]},{...pass,url:index.href,links:[detail,county]}]){
+  const data=await run(source([]),[item],{},at,[p])
+  assert.deepEqual(data.jobs.map(j=>[j.type,j.project]),[['screen',undefined]])
+  const rows=prepare({tracker:[p],blocks:[block]},new Date(at))
+  assert.deepEqual(rows.filter(r=>r.platform===block.platform).map(r=>[r.status,r.project]),[['Import match',undefined]])
+ }
+ const actual={...pass,agency:'School Department, VA',url:index.href,links:[detail]}
+ assert.equal((await run(source([]),[item],{},at,[actual])).total,0)
+ assert.equal(prepare({tracker:[actual],blocks:[block]},new Date(at))[0].project,actual.id)
+})

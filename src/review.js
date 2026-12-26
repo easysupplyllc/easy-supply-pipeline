@@ -1,6 +1,6 @@
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
-import {sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
+import {outsideCounty,sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -16,7 +16,7 @@ export const recordFor=(i,records)=>{
   if(p.id===id)return p
   return records.find(r=>r.id===id&&tidy(p.code)===tidy(r.code)&&r.due===p.due)||p
  }
- const byLink=records.filter(p=>i.href&&p.links?.some(x=>x.url===i.href))
+ const byLink=records.filter(p=>i.href&&p.links?.some(x=>x.url===i.href)&&!outsideCounty(i,p))
  if((countyListing(i)||marylandSubject(i))&&byLink.filter(p=>tidy(p.code)===code).length>1)return
  const exact=byLink.find(p=>tidy(p.code)===code)
  if(exact)return canonical(exact)
@@ -74,7 +74,10 @@ export function review(sources,records,now,today,horizon,choices){
   for(const i of s.items){
    if(i.kind!=='Solicitation')continue
    const disputed=parallel?.has(countyTitle(i))
-   const key=s.key+'|'+(disputed?JSON.stringify([noticeKey(i),i.due,i.posted]):noticeKey(i))
+   // An export may still include the old purchase alongside its reissue.
+   // Separate historical versions before deduplication so an earlier
+   // elapsed row cannot consume the key of the active one.
+   const key=s.key+'|'+(disputed||history.has(i)?JSON.stringify([noticeKey(i),i.due,i.posted]):noticeKey(i))
    if(events.has(key))continue
    events.add(key)
    if(!i.due){undated++;continue}

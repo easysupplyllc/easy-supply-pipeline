@@ -55,7 +55,15 @@ export function listingIdentity(i){
 }
 
 const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
+// A county department name need not end in a state abbreviation.
+// Even a previously linked index URL can be reused outside Maryland.
+export function outsideCounty(item,project){
+ if(!project||item.state==='MD'||!/ · verify issuer$/.test(item.buyer))return false
+ const county=href=>countyListing({id:project.code,href})
+ return county(project.url)||!!project.links?.some(link=>county(link.url))
+}
 export function compatibleBuyer(item,project){
+ if(outsideCounty(item,project))return false
  const links=project.links?.map(l=>l.url)||[project.url]
  const {buyer,href,due}=item
  // Once county history ages out, the query link alone cannot

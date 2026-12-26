@@ -1717,6 +1717,8 @@ function agingMovements(closes,first,holds,later){
   through,openingCents:i?closes[i-1].heldCents:0,placements:0,placedCents:0,returns:0,
   returnedCents:0,sameDayReturns:0,sameDayReturnedCents:0,
   clearedPlacements:0,partialPlacements:0,carriedFromPlacementCents:0,
+  openingPositions:0,unchangedPrior:0,partialPrior:0,clearedPrior:0,
+  priorReturnedCents:0,priorStillHeldCents:0,newStillHeldCents:0,returnedAfterPlacementCents:0,
   closingCents:closes[i].heldCents,intervalCentDays:closes[i].intervalCentDays
  }))
  let index=0
@@ -1761,13 +1763,38 @@ function agingMovements(closes,first,holds,later){
   for(const [n,{from,through}] of intervals.entries()){
    const close=closes[n].principals[index]
    const area=opening*BigInt(day(through)-day(from)+1)+changes[n].weighted
+   const before=opening
    opening+=changes[n].net
+   // Each principal belongs to one cohort in each interval. Refunds
+   // of a new placement on later days in the interval are neither
+   // same-day reversals nor returns of the opening balance.
+   const period=intervals[n]
+   if(before){
+    if(opening<0n||opening>before)throw Error('prior balance')
+    period.openingPositions++
+    period.priorReturnedCents+=Number(before-opening)
+    period.priorStillHeldCents+=Number(opening)
+    if(opening===before)period.unchangedPrior++
+    else if(opening)period.partialPrior++
+    else period.clearedPrior++
+   }else if(period===placedIn){
+    if(opening<0n||opening>carried)throw Error('new balance')
+    period.returnedAfterPlacementCents+=Number(carried-opening)
+    period.newStillHeldCents+=Number(opening)
+   }else if(opening)throw Error('unplaced balance')
    if(area!==BigInt(close.intervalCentDays)||opening!==BigInt(close.heldCents))throw Error('interval mismatch')
   }
   index++
  }
  for(const [n,r] of intervals.entries()){
-  if(![r.placedCents,r.returnedCents,r.sameDayReturnedCents,r.carriedFromPlacementCents].every(Number.isSafeInteger)||
+  if(![r.placedCents,r.returnedCents,r.sameDayReturnedCents,r.carriedFromPlacementCents,
+      r.priorReturnedCents,r.priorStillHeldCents,r.newStillHeldCents,r.returnedAfterPlacementCents].every(Number.isSafeInteger)||
+     r.openingPositions!==(closes[n-1]?.openPositions??0)||
+     r.unchangedPrior+r.partialPrior+r.clearedPrior!==r.openingPositions||
+     r.priorStillHeldCents+r.priorReturnedCents!==r.openingCents||
+     r.newStillHeldCents+r.returnedAfterPlacementCents!==r.carriedFromPlacementCents||
+     r.priorReturnedCents+r.returnedAfterPlacementCents+r.sameDayReturnedCents!==r.returnedCents||
+     r.newStillHeldCents+r.priorStillHeldCents!==r.closingCents||
      r.clearedPlacements+r.partialPlacements>r.placements||
      BigInt(r.carriedFromPlacementCents)+BigInt(r.sameDayReturnedCents)!==BigInt(r.placedCents)||
      BigInt(r.openingCents)+BigInt(r.placedCents)-BigInt(r.returnedCents)!==BigInt(closes[n].heldCents))

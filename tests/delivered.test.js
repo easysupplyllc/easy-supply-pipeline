@@ -1992,7 +1992,9 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    assert.deepEqual(first.intervals,full.intervals.slice(0,1))
    assert.deepEqual(first.afterLastClose,{from:'2027-02-24',through:until,openingCents:0,placements:2,
     placedCents:750,returns:3,returnedCents:750,sameDayReturns:2,sameDayReturnedCents:375,
-    clearedPlacements:1,partialPlacements:0,carriedFromPlacementCents:375,closingCents:0,intervalCentDays:750})
+    clearedPlacements:1,partialPlacements:0,carriedFromPlacementCents:375,closingCents:0,intervalCentDays:750,
+    openingPositions:0,unchangedPrior:0,partialPrior:0,clearedPrior:0,priorReturnedCents:0,
+    priorStillHeldCents:0,newStillHeldCents:0,returnedAfterPlacementCents:375})
    assert.deepEqual(age(dates.slice(0,-1)).afterLastClose,full.intervals.at(-1))
    assert.equal(first.release,false)
    assert.deepEqual(cli(['--outside-aging',prior,pin,dates[0],bank,...folders],chain,now),first)
@@ -2295,9 +2297,28 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     assert.equal(merged.intervals[0].partialPlacements,2)
     assert.equal(merged.intervals[0].carriedFromPlacementCents,1000)
     assert.deepEqual(merged.afterLastClose,verified.intervals.at(-1))
+    // On the same day, reclassifying the two identical opening amounts
+    // by their individual clearance is essential. Gross exposure can
+    // agree even when one partial return has been counted twice.
+    const split=r=>[r.openingPositions,r.unchangedPrior,r.partialPrior,r.clearedPrior,
+     r.priorReturnedCents,r.priorStillHeldCents,r.newStillHeldCents,r.returnedAfterPlacementCents]
+    assert.deepEqual(split(verified.intervals[1]),[0,0,0,0,0,0,1000,0])
+    assert.deepEqual(split(verified.intervals[2]),[2,2,0,0,0,1000,0,0])
+    assert.deepEqual(split(verified.intervals[4]),[2,0,1,1,700,300,0,0])
+    assert.deepEqual(split(merged.intervals[0]),[0,0,0,0,0,0,300,700])
+    assert.deepEqual(split(merged.afterLastClose),[1,0,1,0,100,200,0,0])
+    const sparse=run([placed])
+    assert.deepEqual(split(sparse.afterLastClose),[2,0,1,1,800,200,0,0])
+    assert.equal(sparse.intervals[0].sameDayReturnedCents,700)
+    assert.equal(sparse.afterLastClose.sameDayReturns,0)
+    assert.equal(sparse.afterLastClose.returns,4)
+    assert.equal(sparse.afterLastClose.intervalCentDays,394700)
+    assert.deepEqual(run([placed,cuts.at(-1)]).intervals[1],sparse.afterLastClose)
+    assert.deepEqual(split(run([cuts[0]]).afterLastClose),[0,0,0,0,0,0,200,800])
     for(const n of [1,4]){
      const daily=recoveryMovementsLocal(folders,input,bank,prior,digest,cuts[n],now)
      assert.deepEqual(gross(verified.intervals[n]),gross(daily))
+     assert.deepEqual(split(verified.intervals[n]),split({...daily,returnedAfterPlacementCents:0}))
      assert.equal(verified.closes[n].heldCents,daily.closingCents)
     }
     assert.doesNotMatch(JSON.stringify(verified),/SPLIT-|LEAP-|principalId|principalHash|private/)
