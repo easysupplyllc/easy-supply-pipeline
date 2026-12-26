@@ -35,6 +35,79 @@ class Inventory(unittest.TestCase):
                 ogs.read_file(alias,'12345',get)
 
     @patch('batch.time.sleep')
+    def test_budget_stop_preflight_preserves_evidence_and_reserves_requests_for_other_events(self,_):
+        from batch import digest, write
+        other=dict(job,id='54321',key='b'*24,href=page.replace('12345','54321'))
+        large=html.replace('(2)','(6)').replace('</table>',''.join(
+            row.format('attachment-'+str(n)) for n in range(1,5))+'</table>')
+        def get(url):
+            if url==page:return large.encode()
+            if url==other['href']:return html.replace('12345','54321').encode()
+            return b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+        for case in ('missing','changed','symlink','duplicate','unknown','absent','order','carried',
+                     'flag','hash','bytes','cooldown','hold','requests','capacity','legacy','valid','new key'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                batch=Batch(root,get)
+                batch.requests=31
+                first,=batch.run(dict(jobs=[job],issues=[]))
+                self.assertEqual(len(first['documents']),4)
+                self.assertTrue(first['budgetStop'])
+                folder=root/first['event']
+                archive,=folder.glob('*.receipt.json')
+                docs=first['documents']
+                if case=='missing':archive.unlink()
+                if case=='changed':write(archive,dict(first,next=first['next']+1))
+                if case=='symlink':
+                    archive.rename(root/'copy')
+                    archive.symlink_to(root/'copy')
+                if case=='duplicate':docs[3]['sourceId']=docs[2]['sourceId']
+                if case=='unknown':docs[3]['sourceId']='other'
+                if case=='absent':del docs[3]['sourceId']
+                if case=='order':docs[2],docs[3]=docs[3],docs[2]
+                if case=='carried':docs[2]['carriedFrom']=1
+                if case=='flag':first['budgetStop']=1
+                if case=='hash':first['listingHash']=''
+                if case=='legacy':first.pop('sourceIds',None)
+                if case=='bytes':(folder/docs[2]['file']).write_bytes(b'bad')
+                if case in ('duplicate','unknown','absent','order','carried','flag','hash','legacy'):
+                    # Even a matching archive does not authorize an invalid prefix.
+                    write(folder/'attempt.json',first)
+                    write(folder/(digest(json.dumps(first,sort_keys=True).encode())+'.receipt.json'),first)
+                before={p.name:p.read_bytes() for p in folder.iterdir()}
+                calls=[]
+                b=Batch(root,lambda url:calls.append(url) or get(url))
+                if case=='hold':b.retry['ogs.ny.gov']=first['next']+600
+                if case=='requests':b.requests=36
+                if case=='capacity':b.used=48_000_001
+                current=dict(job,key='c'*24) if case=='new key' else job
+                work=dict(jobs=[current] if case in ('cooldown','hold','requests','capacity','valid','legacy','new key') else [current,other],issues=[])
+                with patch('batch.time.time',return_value=first['next']+(-1 if case=='cooldown' else 1)):
+                    results=b.run(work)
+                if case in ('legacy','valid','new key'):
+                    result,=results
+                    self.assertEqual(result['status'],'new')
+                    self.assertEqual(b.requests,8 if case=='new key' else 6)
+                    self.assertEqual('resumedFrom' in result,case!='new key')
+                    continue
+                if case in ('cooldown','hold','requests','capacity'):
+                    self.assertFalse(calls)
+                    if case=='cooldown':self.assertFalse(results)
+                    else:self.assertEqual(results[0]['status'],'incomplete')
+                else:
+                    self.assertEqual(len(results),2)
+                    self.assertEqual(results[0]['error'],'verify local metadata')
+                    self.assertEqual(results[1]['status'],'new')
+                    self.assertEqual(b.requests,4)
+                    self.assertTrue(all('54321' in url for url in calls))
+                self.assertEqual({p.name:p.read_bytes() for p in folder.iterdir()},before)
+                if case in ('hold','requests','capacity','cooldown'):
+                    with patch('batch.time.time',return_value=first['next']+601):
+                        resumed,=Batch(root,get).run(work)
+                    self.assertEqual(resumed['status'],'new')
+                    self.assertEqual(resumed['resumedFrom'],archive.name.split('.')[0])
+
+    @patch('batch.time.sleep')
     def test_inventory_to_revision_matrix(self,sleep):
         calls=[]
         def get(url):

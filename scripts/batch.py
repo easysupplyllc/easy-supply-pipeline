@@ -79,6 +79,49 @@ class BudgetReached(ValueError):
     pass
 
 
+def stop_archive(folder,prior):
+    ref=digest(json.dumps(prior,sort_keys=True).encode())
+    archive=read_metadata(folder/(ref+'.receipt.json'))
+    if digest(json.dumps(archive,sort_keys=True).encode())!=ref:
+        raise ValueError('missing original receipt')
+    return ref
+
+
+def verify_budget_stop(folder,prior,kind):
+    # Validate the local prefix before opening even the public listing.
+    # This cannot replace the live inventory and final listing recheck.
+    if 'budgetStop' not in prior and prior.get('error')!='BudgetReached':
+        return
+    if kind!='nyogs':
+        if 'budgetStop' in prior:
+            raise ValueError('unexpected continuation')
+        return
+    if (prior.get('budgetStop') is not True or prior.get('error')!='BudgetReached'
+            or prior.get('status')!='incomplete'):
+        raise ValueError('invalid budget stop')
+    stop_archive(folder,prior)
+    docs=prior['documents']
+    if not docs and 'listingHash' not in prior and 'sourceIds' not in prior:
+        return  # The listing itself exceeded the remaining request budget.
+    ids=[doc.get('sourceId') for doc in docs]
+    if (not valid_hash(prior.get('listingHash')) or len(docs)>24
+            or not all(map(ogs.source_id,ids)) or len(set(ids))!=len(ids)):
+        raise ValueError('invalid stop inventory')
+    # Older archives only recorded the completed IDs. The live table
+    # remains mandatory for both formats, including the ordered prefix.
+    if 'sourceIds' in prior:
+        expected=prior['sourceIds']
+        if (not isinstance(expected,list) or not 1<=len(expected)<=24
+                or not all(map(ogs.source_id,expected)) or len(set(expected))!=len(expected)
+                or 'solicitation' not in expected or expected[:len(ids)]!=ids):
+            raise ValueError('invalid stop prefix')
+    for n,doc in enumerate(docs,1):
+        if (doc.get('label') not in ('Revision reference '+str(n),'Document '+str(n))
+                or 'carriedFrom' in doc and 'resumedFrom' not in prior):
+            raise ValueError('invalid stop document')
+        cached_bytes(folder,doc)
+
+
 def continuation(folder,receipt,rows):
     # Only an intact, recent, first-pass budget stop may carry forward files.
     # Do not reuse revisions or the solicitation. Never trust cached routes.
@@ -87,10 +130,9 @@ def continuation(folder,receipt,rows):
             or any(receipt[k]!=prior.get(k) for k in ('event','key','code','page','listingHash'))
             or not 0<=receipt['checked']-prior.get('checked',0)<=10800):
         return {}
-    ref=digest(json.dumps(prior,sort_keys=True).encode())
-    archive=folder/(ref+'.receipt.json')
-    if archive.is_symlink() or digest(json.dumps(load(archive),sort_keys=True).encode())!=ref:
-        raise ValueError('missing original receipt')
+    ref=stop_archive(folder,prior)
+    if 'sourceIds' in prior and prior['sourceIds']!=[row['id'] for row in rows]:
+        raise ValueError('inventory changed')
     docs=prior['documents']
     if not docs or len(docs)>len(rows):
         return {}
@@ -177,11 +219,14 @@ class Batch:
                for host,until in self.retry.items()):
             raise ValueError('verify local holds')
 
+    def exhausted(self):
+        return self.requests>=36 or self.used+12_000_000>60_000_000
+
     def get(self,url):
         host=urlsplit(url).hostname
         if self.retry.get(host,0)>time.time():
             raise ValueError('hold')
-        if self.requests>=36 or self.used+12_000_000>60_000_000:
+        if self.exhausted():
             raise BudgetReached('budget')
         if self.requests:
             time.sleep(2)
@@ -246,6 +291,7 @@ class Batch:
         elif kind=='nyogs':
             rows=ogs.inventory(page,code,html)
             receipt['listingHash']=digest(html.encode())
+            receipt['sourceIds']=[row['id'] for row in rows]
             previous=continuation(folder,receipt,rows)
             links={r['locator']:r['id'] for r in rows}
         else:
@@ -369,6 +415,7 @@ class Batch:
                     raise ValueError('invalid event directory')
                 before=local_receipt(folder,'manifest.json',j)
                 prior=local_receipt(folder,'attempt.json',j)
+                verify_budget_stop(folder,prior,kind)
                 if skip_cached(folder,prior,before,j,kind):
                     continue
             except (OSError,ValueError,RecursionError):
@@ -379,15 +426,25 @@ class Batch:
                 continue
             r=dict(event=uid,key=j['key'],code=j['id'],page=j['href'],reviewRequired=True,
                    checked=int(time.time()),documents=[])
+            # A held host or exhausted batch cannot even start a new
+            # pass. Preserve the resumable attempt and its original age.
+            if prior.get('budgetStop'):
+                held=self.retry.get(urlsplit(j['href']).hostname,0)>time.time()
+                if held or self.exhausted():
+                    results.append(dict(r,status='incomplete',error='hold' if held else 'budget'))
+                    continue
             try:
                 self.fetch_event(j,kind,folder,r)
             except Exception as exc:
+                if not isinstance(exc,BudgetReached):
+                    r.pop('sourceIds',None)
                 r['error']='HTTP '+str(exc.code) if isinstance(exc,HTTPError) else type(exc).__name__
                 r['status']='incomplete'
                 if kind=='nyogs' and isinstance(exc,BudgetReached):
                     r['budgetStop']=True
                 r['next']=int(time.time())+1800
             else:
+                r.pop('sourceIds',None)
                 hashes=lambda m:sorted(d['sha256'] for d in m.get('documents',[]))
                 r['previousKey']=before.get('key')
                 r['previousHashes']=hashes(before)

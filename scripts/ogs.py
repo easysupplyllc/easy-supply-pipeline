@@ -58,6 +58,10 @@ def revision_date(row):
         return dict(action=label.lower(),date=datetime.strptime(value,'%m-%d-%Y').date().isoformat())
 
 
+def source_id(slug):
+    return isinstance(slug,str) and slug.isascii() and bool(re.fullmatch(r'(?:solicitation(?:-redlined|-update(?:-\d+)?)?|bidder-inquiries|appendix(?:-[a-z])?|attachment-\d{1,3}|(?:addendum|amendment)-\d{1,3})',slug))
+
+
 def inventory(page,code,html):
     if not accepts(page,code) or not re.search(r'\bIFB\s+'+code+r'\b',html):
         raise ValueError('wrong IFB')
@@ -81,7 +85,7 @@ def inventory(page,code,html):
         if not path or len(formats)!=1:
             raise ValueError('unverified file route')
         slug=path[1]
-        if not re.fullmatch(r'(?:solicitation(?:-redlined|-update(?:-\d+)?)?|bidder-inquiries|appendix(?:-[a-z])?|attachment-\d{1,3}|(?:addendum|amendment)-\d{1,3})',slug):
+        if not source_id(slug):
             raise ValueError('unknown document role')
         role='amendment' if re.search('addend|amend|update|redline|inquiries',slug) else (
             'notice' if slug=='solicitation' else 'terms' if slug.startswith('appendix') else 'attachment')
