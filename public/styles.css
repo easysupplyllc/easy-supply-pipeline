@@ -88,3 +88,11 @@ dialog .buttons,.box .buttons{flex-wrap:wrap}
 .leadInputs label{font-size:13px}
 .leadInputs input{font:inherit;display:block;width:100%;padding:10px;border:1px solid #87949e;border-radius:6px;margin-top:5px}
 @media(max-width:650px){.supplyRows a{grid-template-columns:1fr;gap:8px;padding:15px}.supplyRows small{margin-top:3px}}
+
+.samplePanel{background:#fff;border:1px solid #d6e1e2;border-radius:12px;padding:14px 18px;margin:12px 0 18px;line-height:1.5}
+.samplePanel small:last-child{display:block;margin-top:5px;color:#52666e}
+#app .sampleFlag{display:block;font-size:12px;font-weight:650;color:#6e5015;margin:4px 0;white-space:normal;line-height:1.4}
+#app .sampleFlag.required{color:#a32d27}
+#app .sampleFlag.none,#app .sampleFlag.paper{color:#116455}
+#app .sampleFlag.request,#app .sampleFlag.later{color:#21588c}
+#app .samplePanel .sampleFlag{font-size:15px;margin:0 0 4px}

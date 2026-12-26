@@ -1,0 +1,58 @@
+// Physical product samples only. A reviewed rule expires when the event changes.
+const labels={
+ none:'No bid sample found',paper:'Sample invoice only',request:'Sample on request',
+ later:'Sample after opening',required:'Sample required',conditional:'Sample depends on item',
+ unclear:'Sample rule unclear',unknown:'Sample unverified'
+}
+const guidance={
+ '008':'Obtain the C80 uniform specifications and sample instructions. The combined notice is insufficient.',
+ '009':'Obtain the C81 shirt specifications and sample instructions separately from C80.',
+ '010':'Check the current Kentucky VSS amendment and both category attachments. The earlier revision cannot establish the current rule.',
+ '015':'Check the KPN general supplies package and individual line instructions.',
+ '016':'Check the KPN art supplies package and individual line instructions.',
+ '019':'Obtain the item list. The procurement notice does not settle sample timing.',
+ '020':'Recheck the current uniform solicitation for evaluation garments and fitting requirements.',
+ '022':'Verify all three issuer documents and any line-specific sample instructions.',
+ '025':'Check the full OSC package. The legal notice alone is insufficient.',
+ '028':'The posted link leads to bidder registration. Obtain the actual tote specifications.',
+ '029':'Obtain the official packet and check separate package instructions.',
+ '030':'Check the invitation, attachments and current portal answers.',
+ '031':'Check the Bonfire response fields and current addenda.',
+ '033':'The sample ethics form is paperwork. Verify the product rules in the invitation.',
+ '034':'Obtain the current Region 7 packet and category requirements.',
+ '036':'Check the printing specifications for physical work examples and proofs.',
+ '045':'Verify garment samples and the latest answers separately from fitting obligations.'
+}
+const reviewed={
+ '032':[null,"547-10-22-26","2027-01-15T17:00","conditional","Provide free samples for lines marked Y under Need Sample, including bath tissue and germicidal bleach. Check each line against Addendum 1. Confirm timing before bidding. Late samples risk rejection.","Fremont §10 p. 5, item tables pp. 13 and 17, Addendum 1 pricing form"],
+ '013':[null, "18651 Add. 3", "2027-01-05T16:00", "required", "Send a representative physical set for the categories offered using university artwork. Email tracking before close. No distinct receipt cutoff found. Confirm the shipping address before dispatch.", "RFP 18651 Add. 3, pp. 21–22, §§51–52"],
+ '017':["2026-12-18-QA-20b1059d", "ITB 27-018", "2027-01-15T17:30", "paper", "Include a sample invoice. No physical product shipment specified for initial submission. Product samples may be called for later. Digital proofs are a separate approval step.", "ITB pp. 3, 23 and Q&A p. 13, Q53"],
+ '018':["2026-12-21-R01", "W911YU27QA002", "2027-01-06T22:00:00-05:00", "none", "The reviewed notice does not call for physical shirts. The mock-up is a buyer reference. Recheck the current notice before filing.", "Solicitation W911YU27QA002 and shirt mock-up"],
+ '021':[null, "MC81-01077-5447", "2027-01-07T14:00", "required", "Include the actual offered bag, manufacturer, catalog number and packaging information. Deliver with the bid to room D415. No separate later deadline is given for this sample.", "MC81-01077-5447, p. 49 and submission instructions"],
+ '023':["2026-12-20-R02", "JSU-27-0004", "2027-01-07T15:00", "unclear", "The evaluation mentions submitted samples but gives no clear physical submission instructions. Get written clarification before relying on a sample-free bid.", "RFP JSU-27-0004, pp. 3 and 9"],
+ '050':["2026-12-16-R01", "7133.13", "2027-01-11T14:00", "conditional", "For equivalents or lines without a named brand and model, send separate labeled samples to the Food and Nutrition warehouse before opening. Use the specified pack size. Confirm the exact brand and model exception before omitting samples.", "Cover §§6a–c, General Conditions I.F–G and stipulations XXIV.E"],
+ '051':["2026-12-18-A5", "71412706", "2027-01-04T15:00", "later", "Bid without sending trays now. New suppliers must provide samples during negotiations for testing and approval.", "Addendum 5, pp. 1 and 3"],
+ '052':["2026-12-17-R01", "B27-0101", "2027-01-20T13:00", "request", "No upfront shipment specified. CiTi may request a free representative sample, especially for an equivalent. Follow any line-specific directions.", "B27-0101, pp. 3 and 6, §§23–24"],
+ '053':["2026-12-17-R01", "B27-0301", "2027-01-20T13:30", "request", "No upfront shipment specified. CiTi may request a free representative sample, especially for an equivalent. Check each offered line.", "B27-0301, pp. 3 and 6, §§23–24"],
+ '055':["2026-12-18-A1", "B2728648", "2027-01-04T08:00", "none", "No physical mat requested in the reviewed specifications. Prepare product evidence and grommet photos. Check live submission fields.", "B2728648, revised specifications and seller checklist"],
+ '056':["2026-12-20-R01", "IFB-2498", "2027-01-07T14:00", "required", "Submit a representative diploma with the bid for paper, seal color and detail matching. Use a compliant domestic source.", "IFB 2498, pp. 12 and 14"],
+ '057':["2026-12-20-R01", "IFB 7161.7", "2027-01-07T14:00", "later", "The cover checks Yes and Subsequent to bid opening. Prepare separate labeled wipes for testing. Confirm whether the exact model exception applies before relying on it.", "Cover §§6a–c and General Conditions I.F"],
+ '063':["2026-12-20-R01", "B2728663", "2027-01-04T08:00", "none", "No physical mirror requested in the reviewed specification. Supply the specification sheet and fastener evidence. Verify portal fields.", "Revised security mirror specification and seller checklist"],
+ '065':["2026-12-20-R01", "B2728610", "2026-12-28T00:00", "none", "No physical panel requested in the reviewed event. Provide detailed product specifications and verify the live submission fields.", "B2728610 listing and seller checklist"],
+ '071':["2026-12-20-R01", "IFB 219991", "2027-01-20T15:00:00-05:00", "none", "The comparison basket is for pricing. No physical samples specified with the bid.", "IFB 219991, pp. 13 and 37, Exhibit O"],
+ '072':["2026-12-20-R01", "IFB B-27-021R", "2027-01-28T12:00:00-05:00", "request", "If requested, supply evaluation samples at no cost. Equivalent-item inspection samples are due within five business days of request.", "IFB B-27-021R, pp. 30 and 32"],
+ '073':["2026-12-20-R01", "EVT0010998", "2027-01-19T15:00:00-05:00", "required", "Ship by UPS or FedEx for receipt before closing. Label a sample for each materially different stock, construction, adhesive or finish. Quantity or numbering alone does not require duplicates.", "EVT0010998, pp. 3 and 27, sample delivery instructions"],
+ '083':["2026-12-21-R01", "Bid 1901", "2027-01-08T15:00:00-05:00", "required", "Deliver three exact reams with specifications by opening. Include letter white, legal white and letter colored, with manufacturer, brand and item number on wrappers.", "Bid 1901, pp. 2–3, §§15–17"],
+ '084':["2026-12-18-A1", "BPS-2027-001", "2027-01-15T12:00:00-05:00", "none", "No physical battery sample specified in the reviewed lot. Verify any item-specific instructions before submission.", "Brockton Lot 8, invitation and Addendum 1"],
+ '085':["2026-12-21-R01", "26/27-082", "2027-01-13T12:00:00-05:00", "request", "For reviewed lines, no upfront shipment specified. The district can request a free representative sample before award or shipment. Follow item-specific instructions.", "Nassau BOCES 26-27-082, terms p. 17"],
+ '086':["2026-12-21-R01", "26-01", "2027-01-06T13:00:00-05:00", "required", "Deliver one ream of the exact brand and grade with the bid before opening. Testing consumes the sample.", "Bid 26-01, pp. 6 and 9, §1.8"],
+ '087':["2026-12-21-R01", "645-RFQ-3264-2027", "2026-12-29T14:00:00-05:00", "request", "Bid without a physical sample now. The apparent low bidder may have to supply free samples within five days of request before award.", "Iowa DOT 645-RFQ-3264-2027, p. 2"],
+ '088':["2026-12-21-R01", "WFL 2027-62", "2027-01-07T15:00:00-05:00", "required", "Deliver five individually labeled samples of every listed item by opening. Plan on at least 65 across 13 lines. Confirm the current line list and label format.", "WFL 2027-62, final bid p. 14 and Samples Required p. 1"],
+}
+export function samples(p){
+ const key=p.id.slice(3),r=reviewed[key]
+ const valid=r && (p.revision??null)===r[0] && p.code===r[1] && p.due===r[2] && !p.relatedProjects?.length
+ const status=valid?r[3]:'unknown'
+ const note=valid?r[4]:r?'Event changed. Recheck the latest sample instructions.':guidance[key]||'Check current specifications and amendments before omitting samples.'
+ return {status,label:labels[status],note,ref:valid?r[5]:'Buyer confirmation needed',order:String(Object.keys(labels).indexOf(status))}
+}

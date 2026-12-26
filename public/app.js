@@ -1,3 +1,12 @@
+import {samples} from './samples.js'
+function sampleLabel(p){
+ const s=samples(p)
+ return '<small class="sampleFlag '+s.status+'">'+esc(s.label)+'</small>'
+}
+function samplePanel(p){
+ const s=samples(p)
+ return '<aside class="samplePanel">'+sampleLabel(p)+'<div>'+esc(s.note)+'</div><small>'+esc(s.ref)+'</small></aside>'
+}
 import {sourcing,compare,baseline} from './sourcing.js'
 import icons from './icons.js'
 import {beforeCutoff,cutoffClock,easternCutoff,expiredBid} from './cutoff.js'
@@ -208,7 +217,7 @@ document.addEventListener('input',e=>{
 function supplyList(rows){
  return '<div class="supplyRows">'+rows.map(p=>{
   const t=sourcing(p)
-  return `<a href="#${esc(p.id)}"><span><b>${esc(p.id)} · ${esc(p.name)}</b><small>Bid due ${esc(p.due?dates(p.due):'unconfirmed')}</small></span><span>${esc(t.origin)}<small>${esc(t.window)}</small></span><strong>${esc(t.timing)}</strong></a>`
+  return `<a href="#${esc(p.id)}"><span><b>${esc(p.id)} · ${esc(p.name)}</b><small>Bid due ${esc(p.due?dates(p.due):'unconfirmed')}</small>${sampleLabel(p)}</span><span>${esc(t.origin)}<small>${esc(t.window)}</small></span><strong>${esc(t.timing)}</strong></a>`
  }).join('')+'</div>'
 }
 
@@ -222,19 +231,20 @@ function home(){
  ${state.tab==='Open'?bulkWatch():''}
  <section class="sheet"><div class="toolbar"><div class="tabs">${[['Open',n(working)],['Sourcing',n(working)],['Due soon',n(dueSoon)],['All',a.length],['Submitted',n(p=>p.stage==='Submitted')],['Archive',n(closed)]].map(([k,v])=>`<button data-do="tab" data-v="${k}" class="${k===state.tab?'selected':''}">${k}<small>${v}</small></button>`).join('')}</div>
  <div class="tools"><label class="search">${ic('search')}<input id="query" type="search" placeholder="Search bids…" aria-label="Search bids" value="${esc(state.q)}"></label>
- <label class="choice">${ic('arrow-up-down')}<select aria-label="Sort opportunities" id="sort">${opts(['Priority','Due date','Next step','Size basis','Agency','Stage'],state.sort)}</select></label>
+ <label class="choice">${ic('arrow-up-down')}<select aria-label="Sort opportunities" id="sort">${opts(['Priority','Samples','Due date','Next step','Size basis','Agency','Stage'],state.sort)}</select></label>
  <button class="btn" aria-label="Filter by stage" data-do="filter">${ic('list-filter')}</button>
  <button class="btn" data-do="mode" aria-label="Switch to ${state.mode==='list'?'board':'list'}">${ic(state.mode==='list'?'columns-3':'rows-3')}</button></div></div><div id="results"></div></section><footer>Register v${esc(state.version)} &nbsp; / &nbsp; * Verify deadline &nbsp; / &nbsp; Rank is review order, not bid approval.</footer>`
 }
 const sizes=['Annual pool','Partial comparison','Prior benchmark','Other']
-const comparators={'Size basis':p=>String(sizes.indexOf(p.comparison||'Other')),'Due date':p=>p.due||'Z','Next step':p=>p.next||p.due||'Z','Agency':p=>p.agency,'Stage':p=>viewStage(p)}
+const comparators={'Samples':p=>samples(p).order,'Size basis':p=>String(sizes.indexOf(p.comparison||'Other')),'Due date':p=>p.due||'Z','Next step':p=>p.next||p.due||'Z','Agency':p=>p.agency,'Stage':p=>viewStage(p)}
 function results(){
  const f={Blockers:p=>working(p)&&lane(p)==='Blockers',Decide:p=>working(p)&&lane(p)==='Decide',Production:production,Sourcing:working,Open:working,'Due soon':dueSoon,Archive:closed,All:()=>true}
- const a=eventRows().filter(p=>(f[state.tab]||((x)=>viewStage(x)===state.tab))(p)&&(!state.st||state.st===viewStage(p))&&[p.agency,p.name,viewStage(p),p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,sourcing(p).origin,sourcing(p).timing,sourcing(p).window,...(p.relatedProjects||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
+ const a=eventRows().filter(p=>(f[state.tab]||((x)=>viewStage(x)===state.tab))(p)&&(!state.st||state.st===viewStage(p))&&[p.agency,p.name,viewStage(p),p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,samples(p).label,sourcing(p).origin,sourcing(p).timing,sourcing(p).window,...(p.relatedProjects||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
  const by=comparators[state.sort]
  a.sort((p,q)=>(by?by(p).localeCompare(by(q)):(p.rank||1e5)-(q.rank||1e5))||(p.due||'Z').localeCompare(q.due||'Z'))
  const marked=state.st||!['All','Open','Archive','Submitted'].includes(state.tab)
  let html=marked||state.q?`<div class="reset">${a.length} results · ${esc(state.st||state.tab)}<button data-do="reset">Clear filters ${ic('x',14)}</button></div>`:''
+ if(state.sort==='Samples')html+='<div class="reset">Physical samples at submission · No bid sample found means none identified in the reviewed documents. Verify any new buyer instructions.</div>'
  if(state.sort==='Size basis')html+='<div class="reset">Annual pools first, then partial comparisons, historical benchmarks and other records. No guaranteed order values.</div>'
  if(!a.length)html+='<div class="empty">No opportunities in this view. <button data-do="reset">Show all</button></div>'
  else if(state.tab==='Sourcing')html+='<div class="reset">60 days from order to receipt. Open a bid to check a faster quote. Unconfirmed origin requires review.</div>'+supplyList(a)
@@ -244,7 +254,7 @@ function results(){
 }
 const nextAction=p=>expiredBid(p)?'Expired · archived; no current action.':p.relatedProjects?.length?'Reconcile duplicate event records before proceeding.':p.action
 function row(p,mini=false){
- return `<a class="grid row ${mini?'mini':''}" href="#${p.id}"><span class="rank ${p.rank?'ranked':''}">${p.rank||'–'}</span><div class="name"><b>${esc(p.name)}</b><small>${esc(p.agency)}</small></div>${badge(p)}<div class="todo">${esc(state.sort==='Size basis'?p.basis||'Unpriced':choice(p)==='pass'?'Passed':expiredBid(p)?nextAction(p):choice(p)==='produce'?'Private preparation selected':p.blocker||nextAction(p)||'Set next action')}${state.sort==='Size basis'?'<small>'+esc(p.comparison||'Other')+'</small>':'<small>'+esc(p.review?.value||p.basis||'Unpriced')+'</small>'}</div><div class="when">${deadline(p)}${dueBadge(p)}</div>${ic('chevron-right')}</a>`
+ return `<a class="grid row ${mini?'mini':''}" href="#${p.id}"><span class="rank ${p.rank?'ranked':''}">${p.rank||'–'}</span><div class="name"><b>${esc(p.name)}</b><small>${esc(p.id)} · ${esc(p.agency)}</small>${sampleLabel(p)}</div>${badge(p)}<div class="todo">${esc(state.sort==='Size basis'?p.basis||'Unpriced':choice(p)==='pass'?'Passed':expiredBid(p)?nextAction(p):choice(p)==='produce'?'Private preparation selected':p.blocker||nextAction(p)||'Set next action')}${state.sort==='Size basis'?'<small>'+esc(p.comparison||'Other')+'</small>':'<small>'+esc(p.review?.value||p.basis||'Unpriced')+'</small>'}</div><div class="when">${deadline(p)}${dueBadge(p)}</div>${ic('chevron-right')}</a>`
 }
 
 const section=(title,body,extra='')=>`<section class="box"><div class="heading"><h2>${title}</h2>${extra}</div>${body}</section>`
@@ -293,7 +303,7 @@ function project(p){
  if(state.sub===tabs[2])content=resources(p)
  return `<div class="crumb"><button data-do="back">${ic('arrow-left',15)}${esc(back||'Pipeline')}</button></div>
  <div class="title detail"><div>${badge(p)}<h1>${esc(p.name)}</h1><div class="subtle">${esc(p.agency)} · ${esc(p.code)}</div></div><div class="dateblock"><small>Bid deadline</small>${deadline(p,true)}${local(p)}${p.uncertain?'<small>* Verify deadline</small>':''}</div></div>
- <div class="tabs sub">${tabs.map(t=>`<button class="${state.sub===t?'selected':''}" data-do="sub" data-v="${t}">${t}${t===tabs[2]?'<small>'+p.files.length+'</small>':''}</button>`).join('')}</div>${historyLinks(p)}${content}`
+ ${samplePanel(p)}<div class="tabs sub">${tabs.map(t=>`<button class="${state.sub===t?'selected':''}" data-do="sub" data-v="${t}">${t}${t===tabs[2]?'<small>'+p.files.length+'</small>':''}</button>`).join('')}</div>${historyLinks(p)}${content}`
 }
 function agenda(){
  const entries=[]

@@ -4,6 +4,7 @@ import re, sys, json
 from packet import extract, digest
 
 rules = {
+    'sample': r'\b(?:sampl(?:es?|ing)|swatches?|specimens?|prototypes?|mock[ -]?ups?|physical proofs?|product demonstration[s]?)\b',
     'origin': r'\b(?:buy america(?:n)?|offshore contracting|domestic (?:end|production|product|preference|content|sourc)\w*|made in (?:the )?(?:u\.?s|united states)|(?:manufactured|produced|performed) (?:in|within|outside) (?:the )?(?:u\.?s|united states)|country of (?:origin|manufacture)|china|prohibited countries|foreign[- ](?:made|goods|sources?|products?|materials?))\b',
     'leadTime': r'\b(?:delivery (?:schedule|time|requirements|period|date)|lead time|(?:deliver\w*|fulfill\w*|ship\w*|arriv\w*|receiv\w*)[^.;]{0,60}?(?:\d+|one|five|seven|ten|thirty|sixty)(?:\s*\(\d+\))?\s*(?:(?:business|working|calendar)\s+)?(?:days?|hours?|weeks?)|within [^.;]{1,30} (?:of|from|after) (?:the )?(?:purchase order|order|release|PO))\b',
     'supplier': r'\b(?:certificate of (?:origin|conformance|compliance)|manufacturer.s (?:letter|certification|authorization)|authorized (?:dealer|distributor)|factory audit|test report|product certification|country of origin|ISO[ -]?9001|safety data sheet|SDS|CPSIA|OEKO.TEX|ANSI[ /-]\w+)\b',

@@ -86,7 +86,7 @@ def index(db,projects,day,web,limit=12,online=False):
     for ident,rev,path,h in refs:
         doc=results.get(h,{})
         for where,category,excerpt in doc.get('evidence',[]):
-            if category not in ('origin','leadTime','supplier'):continue
+            if category not in ('origin','leadTime','supplier','sample'):continue
             subset=signals.setdefault(ident,{}).setdefault(category,[])
             if len(subset)<5:subset.append(dict(path=path,where=where,excerpt=excerpt))
     return dict(signals=signals,engine=engine,originals=len(refs),unique=len(rows),cached=reused,pending=len(rows)-len(results),

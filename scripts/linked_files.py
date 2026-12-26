@@ -73,4 +73,4 @@ def analyze(db,rows,engine):
             db.execute('INSERT OR REPLACE INTO scans VALUES (?,?,?)',(h,engine,json.dumps(doc)))
         r['pages']=doc.get('pages',0)
         r['flags']=[k for k in ('truncated','incomplete','checkScans','verifyDigits','checkStructure','compareText','inspectMedia') if doc.get(k)]
-        r['signals']=[e for e in doc['evidence'] if e[1] in ('origin','leadTime','supplier')][:16]
+        r['signals']=[e for e in doc['evidence'] if e[1] in ('origin','leadTime','supplier','sample')][:16]

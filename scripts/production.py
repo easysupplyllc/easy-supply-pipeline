@@ -104,7 +104,7 @@ def inspect(db,folder):
     signals={}
     for i,d in enumerate(report['documents'],1):
         for where,category,excerpt in d.get('evidence',[]):
-            if category not in ('origin','leadTime','supplier'):continue
+            if category not in ('origin','leadTime','supplier','sample'):continue
             subset=signals.setdefault(category,[])
             if len(subset)<8:subset.append(dict(document=i,where=where,excerpt=excerpt))
     return dict(signals=signals,cached=bool(saved),fingerprint=version,documents=len(report['documents']),
