@@ -16,6 +16,70 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_final_listing_must_not_commit_replaced_ogs_archives_or_cache(self,_):
+        from batch import digest
+        work=dict(jobs=[job],issues=[])
+        body=html.replace('(2)','(5)').replace('</table>',''.join(
+            row.format('attachment-'+str(n)) for n in range(1,4))+'</table>')
+        def path(receipt):
+            return folder/(digest(json.dumps(receipt,sort_keys=True).encode())+'.receipt.json')
+        for mode in ('suffix bytes','suffix link','old receipt','prefix receipt','old file','expired','fresh key','missing','stale'):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                calls=[]
+                attack=None
+                def data(url):
+                    return b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+                def get(url):
+                    calls.append(url)
+                    if url!=page:return data(url)
+                    if calls.count(page)==2 and attack:
+                        if mode=='suffix link':
+                            attack.rename(root/'saved')
+                            attack.symlink_to(root/'saved')
+                        else:
+                            attack.write_bytes(b'{}')
+                    return body.encode()
+                start=Batch(root,get)
+                start.requests=31
+                stop,=start.run(work)
+                folder=root/stop['event']
+                self.assertTrue(stop['budgetStop'])
+                self.assertEqual(start.requests,36)
+                when=stop['next']
+                if mode.startswith('suffix'):
+                    # Last ordinary alias was never cached at the stop.
+                    url=stop['observedRows'][-1]['locator']
+                    self.assertNotIn(url,calls)
+                    attack=folder/(digest(data(url))+'.pdf')
+                else:
+                    with patch('batch.time.time',return_value=when):
+                        success,=Batch(root,get).run(work)
+                    self.assertEqual(success['status'],'new')
+                    self.assertTrue(any('carriedFrom' in r for r in success['documents']))
+                    when=success['next']
+                    attack=path(stop) if mode=='prefix receipt' else path(success)
+                    if mode=='old file':attack=folder/success['documents'][1]['file']
+                    if mode in ('expired','fresh key'):
+                        attack.write_bytes(b'{}')
+                    if mode=='missing':(folder/'attempt.json').unlink()
+                    if mode=='stale':(folder/'attempt.json').write_bytes(path(stop).read_bytes())
+                before={p:p.read_bytes() for p in (folder/'attempt.json',folder/'manifest.json') if p.exists()}
+                calls.clear()
+                changed=mode=='fresh key'
+                jobs=dict(work,jobs=[dict(job,key='e'*24)]) if changed else work
+                with patch('batch.time.time',return_value=when-int(changed)):
+                    held,=Batch(root,get).run(jobs)
+                self.assertEqual(held.get('error'),'verify local metadata')
+                self.assertFalse(held['documents'])
+                self.assertNotIn('suggestedInventory',held)
+                self.assertTrue(held['reviewRequired'])
+                self.assertEqual(calls.count(page),0 if mode in ('expired','fresh key','missing','stale') else 2)
+                self.assertLessEqual(len(calls),7)
+                for p in (folder/'attempt.json',folder/'manifest.json'):
+                    self.assertEqual(p.read_bytes() if p.exists() else None,before.get(p))
+
+    @patch('batch.time.sleep')
     def test_changed_revised_alias_never_crosses_cooldown_or_cached_success(self,_):
         from batch import digest,write
         from copy import deepcopy

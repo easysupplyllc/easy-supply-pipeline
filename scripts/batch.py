@@ -265,7 +265,25 @@ def verify_ogs_success(folder,receipt):
         raise ValueError('invalid cache') from exc
 
 
+def verify_ogs_baseline(folder,prior,before):
+    # A new key or an elapsed cooldown authorizes a fresh read, never
+    # replacement of inconsistent earlier evidence. The last successful
+    # manifest can also coexist with a later incomplete attempt.
+    if before and (not prior or prior['checked']<before['checked']):
+        raise ValueError('missing or stale attempt')
+    if prior and prior['status']!='incomplete' and json.dumps(before,sort_keys=True)!=json.dumps(prior,sort_keys=True):
+        raise ValueError('mismatched successful retrieval')
+    if before:
+        if not valid_hash(before.get('listingHash')) or before.get('recheckedHash')!=before['listingHash']:
+            raise ValueError('unverified cached listing')
+        verify_ogs_success(folder,before)
+        for doc in before['documents']:
+            cached_bytes(folder,doc)
+
+
 def skip_cached(folder,prior,before,job,kind):
+    if kind=='nyogs':
+        verify_ogs_baseline(folder,prior,before)
     if not prior or prior['next']<=time.time():
         return False
     # A changed work key forbids carrying any old bytes. It cannot
@@ -274,15 +292,13 @@ def skip_cached(folder,prior,before,job,kind):
         return True
     if prior['key']!=job['key']:
         return False
-    if prior['status']=='incomplete':
+    if prior['status']=='incomplete' or kind=='nyogs':
         return True
     if json.dumps(before,sort_keys=True)!=json.dumps(prior,sort_keys=True):
         raise ValueError('mismatched successful retrieval')
-    if kind in ('nyogs','civic') and (not valid_hash(before.get('listingHash'))
+    if kind=='civic' and (not valid_hash(before.get('listingHash'))
             or before.get('recheckedHash')!=before['listingHash']):
         raise ValueError('unverified cached listing')
-    if kind=='nyogs':
-        verify_ogs_success(folder,before)
     for doc in before['documents']:
         cached_bytes(folder,doc)
     return True
@@ -529,6 +545,13 @@ class Batch:
                         if json.dumps(actual,sort_keys=True)!=json.dumps(expected,sort_keys=True):
                             return False
                     verify_budget_stop(folder,prior,kind)
+                    if kind=='nyogs':
+                        verify_ogs_baseline(folder,prior,before)
+                        # The final listing reread can race both carried
+                        # and newly downloaded files, including a suffix
+                        # absent from the original budget stop.
+                        for doc in r['documents']:
+                            cached_bytes(folder,doc)
                     return True
                 except (OSError,ValueError,RecursionError):
                     return False
