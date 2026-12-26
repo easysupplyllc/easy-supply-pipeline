@@ -1,6 +1,6 @@
 {
-  "version": 172,
-  "asOf": "Dec 21, 2026 · 7:05 pm ET",
+  "version": 173,
+  "asOf": "Dec 25, 2026 · 9:05 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -1861,19 +1861,19 @@
       "parked": false
     },
     "ES-026": {
-      "check": "RFP p. 27: official Excel workbook posted. Signed pricing form and unchanged Excel format on USB under separate seal. Sheet1 rows 8–45 list 38 items; no dedicated comments field. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67–68. Check certificate applicability at exactly $150,000 and ocean cargo requirements on pp. 51–52. General vendor application does not replace sealed submission.",
+      "check": "Review original RFP and current workbook, seven-page Q&A and Addendum 1; verify all three pricing tabs, samples, local sales-center capability, qualified subcontractor approval, applicable certifications and the exact event number.",
       "lines": [
         [
           149,
-          "RFP p. 27: official Excel workbook posted. Signed pricing form and unchanged Excel format on USB under separate seal. Sheet1 rows 8–45 list 38 items; no dedicated comments field. P. 51: at least three similar references; preceding 12 months preferred. Reconcile Buy America certificate pp. 32, 51 and 67–68. Check certificate applicability at exactly $150,000 and ocean cargo requirements on pp. 51–52. General vendor application does not replace sealed submission."
+          "Review original RFP and current workbook, seven-page Q&A and Addendum 1; verify all three pricing tabs, samples, local sales-center capability, qualified subcontractor approval, applicable certifications and the exact event number."
         ]
       ],
-      "parked": false,
-      "action": "Check Dec 21 answers, price evaluation and correspondence number. Verify whether a qualified partner can meet the staffed sales-center requirement and obtain required consent.",
-      "blocker": "Confirm staffed sales-center capability, Monday–Saturday, 9 am–6 pm CT, and required written subcontract approval.",
-      "next": "2026-12-21",
-      "milestone": "Answers expected by end of day CT",
-      "detail": "Dec 18 clarification cutoff passed. Resolve pricing pp. 9/19 and correspondence ID 122126AB on p. 43 vs 010827AB. P. 44 requires written subcontract consent.",
+      "parked": true,
+      "action": "The issuer lists an extension to Jan 15 at 11 am CT / noon ET under 010827AB, but Addendum 1 prints 010826AB. Use Jan 8 at 11 am CT / noon ET as the working cutoff until reconciled. No submission clearance.",
+      "blocker": "Confirm the issued solicitation number and deadline, and document a staffed sales center and full sample coverage.",
+      "next": "2026-12-29",
+      "milestone": "Deadline discrepancy and response package recheck",
+      "detail": "The Q&A calls for a physical store and a single uniform program award; subcontracting is allowed with the prime responsible. One sample of every item is requested; the updated cost workbook has three year tabs.",
       "links": [
         {
           "name": "Source listing",
@@ -1899,9 +1899,21 @@
           "name": "Official Excel price proposal form",
           "url": "https://www.matatransit.com/assets/2/6/010827AB_Price_Proposal_Form.xlsx",
           "unavailable": false
+        },
+        {
+          "name": "Current three-year price workbook",
+          "url": "https://www.matatransit.com/assets/2/6/010827AB_Price_Proposal_Form1.xlsx"
+        },
+        {
+          "name": "Official questions and answers",
+          "url": "https://www.matatransit.com/assets/2/6/010827AB_Questions_And_Answers.pdf"
+        },
+        {
+          "name": "Addendum 1 as linked by issuer (identifier conflict)",
+          "url": "https://www.matatransit.com/assets/2/6/010827AB_Uniform%2C_Workwear%2C___Accesories_Supply_-_Addendum_1.pdf"
         }
       ],
-      "revision": "2026-12-18-XLSX-4d78aab4",
+      "revision": "2026-12-21-A1-VERIFY",
       "review": null,
       "route": "Labeled sealed proposal + samples; separate sealed pricing with native Excel on USB",
       "tasks": [
@@ -1918,28 +1930,32 @@
           "done": false
         }
       ],
-      "rank": 11
+      "rank": 11,
+      "due": "2027-01-08T12:00:00-05:00",
+      "local": "Jan 8, 11 am CT conservative cutoff; posted addendum says Jan 15, 11 am CT",
+      "uncertain": true,
+      "stage": "Research hold"
     },
     "ES-027": {
-      "check": "Full review complete: IFB 84/84 pages plus the single pricing-workbook tab. Clarify selected-line bidding, case-price formulas, two AFIA no-substitution conflicts, the missing mop UOM and obsolete p. 1 dates before pricing.",
+      "check": "Reconcile the current IFB posting, native price workbook, Addendum 1 and forthcoming answers. Hold all prior decisions and supplier material at their original revision.",
       "lines": [
         [
           150,
-          "Full review complete: 84-page IFB plus the only workbook tab. Clarification is required before relying on case formulas, AFIA substitutes, the missing mop UOM or selective-line bidding."
+          "Reconcile the current IFB posting, native price workbook, Addendum 1 and forthcoming answers. Hold all prior decisions and supplier material at their original revision."
         ]
       ],
       "agency": "Memphis Area Transit Authority",
       "code": "IFB 010827CV",
       "name": "One-Year Janitorial Supplies",
-      "stage": "Active review",
+      "stage": "Research hold",
       "rank": 1,
-      "due": "2027-01-08T12:00",
-      "local": "11 am CT",
+      "due": "2027-01-11T12:00:00-05:00",
+      "local": "Jan 11, 11 am CT / noon ET",
       "strict": true,
       "uncertain": false,
       "route": "Sealed physical receipt: 1 signed paper original, 1 paper copy and 1 USB",
-      "detail": "Thirty janitorial-supply lines for a one-year release contract. Award by line. Estimated quantities can vary ±20% and are not guaranteed.",
-      "action": "Review the matching private ChatGPT packet ES-027 / R01, then choose private production or no bid. Supplier quote target is Dec 18 noon ET (internal).",
+      "detail": "Thirty janitorial lines remain on a source recheck. No quantity or revenue guarantee; earlier economics and old deadline require revision.",
+      "action": "Prior revision was passed. Preserve that decision. Addendum 1 extends receipt to Jan 11 at 11 am CT / noon ET and moves buyer answers to Dec 29 end of day CT. No packet reissue or pursuit pending review of the revised sources.",
       "owner": "",
       "basis": "IFB pp. 12–14 and workbook rows 2–31: 30 lines and 11,156 combined estimated line-UOM quantities. Value unknown until delivered line prices are quoted.",
       "links": [
@@ -1954,6 +1970,14 @@
         {
           "name": "Official pricing workbook",
           "url": "https://www.matatransit.com/assets/2/6/Janitorial_Supplies_BID_FORM.xlsx"
+        },
+        {
+          "name": "Official Addendum 1",
+          "url": "https://www.matatransit.com/assets/2/6/Addendum_1_-_IFB_010827CV1.pdf"
+        },
+        {
+          "name": "Currently posted IFB",
+          "url": "https://www.matatransit.com/assets/2/6/IFB_010827CV_Janitorial_Supplies1.pdf"
         }
       ],
       "tasks": [
@@ -1974,22 +1998,13 @@
           "done": false
         }
       ],
-      "next": "2026-12-18",
-      "milestone": "Questions · Dec 21, 11 am ET",
+      "next": "2026-12-30",
+      "milestone": "Buyer answers expected Dec 29 end of day CT",
       "comparison": "Consumables",
       "blocker": null,
-      "revision": "2026-12-09-R01",
-      "review": {
-        "version": "2026-12-09-R01",
-        "complete": true,
-        "viable": true,
-        "exclusions": "No local-office, manufacturer-only, set-aside or minimum-company-age bar found. IFB p. 16 requires three LLC references for work completed in the last three years; debarred or ineligible firms cannot bid.",
-        "terms": "IFB pp. 9, 14 and 29: award by line, fixed delivered prices for one year, 90-day offer validity, net 30 after acceptance, no separate delivery fee. Insurance is required before work, not stated as a bid attachment (pp. 49–50).",
-        "delivery": "IFB pp. 7, 9, 14 and 27: physical receipt by Jan. 8 at 11 am CT; original + copy + USB; official Excel file stays in Excel format. Orders deliver to 1330 Levee Rd within the quoted line lead time.",
-        "value": "Unknown. Workbook has 30 lines and 11,156 combined estimated line-UOM quantities; delivered pricing is not available. Do not treat the mixed-UOM sum as one unit or as guaranteed revenue.",
-        "volume": "IFB pp. 12–14: annual quantities are estimates, may move ±20%, are released throughout the term and carry no minimum. The agency may cancel a line if supply is not timely.",
-        "evidence": "Official IFB 84/84 pages and Table 1 workbook rows 1–32 / columns A–R reviewed Dec. 14. Questions are due Dec. 21 at 10 am CT; answers expected Dec. 23 EOD CT. Reopen on any addendum."
-      }
+      "revision": "2026-12-21-A1",
+      "review": null,
+      "parked": true
     },
     "ES-028": {
       "check": "The current event title links to bidder profile guidance. No tote specification file was linked on the recheck. The agency lists email receipt; verify the original packet and deadlines separately."
