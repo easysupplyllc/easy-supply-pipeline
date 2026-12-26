@@ -33,3 +33,11 @@ export function cutoffClock(value){
  const suffix=value.slice(13).replace(/-0[45]:00$/,'').replace(/^(:\d\d):00$/,'$1')
  return (hour%12||12)+(suffix===':00'?'':suffix)+(hour<12?' AM':' PM')
 }
+
+// Archive only confirmed past bid-receipt deadlines, keeping prior outcomes.
+// A verified future extension restores the prior stage; uncertain clocks stay visible.
+export function expiredBid(p,at=Date.now()){
+ if(p.uncertain||!['Research hold','Active review','Ready to decide','Sourcing','Preparing','Do not pursue'].includes(p.stage))return false
+ const end=easternCutoff(p.due)
+ return end!==null&&at>=end
+}

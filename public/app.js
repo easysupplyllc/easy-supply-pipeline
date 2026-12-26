@@ -1,5 +1,5 @@
 import icons from './icons.js'
-import {beforeCutoff,cutoffClock,easternCutoff} from './cutoff.js'
+import {beforeCutoff,cutoffClock,easternCutoff,expiredBid} from './cutoff.js'
 const snapshot=window.PREVIEW
 const $=s=>document.querySelector(s), app=$('#app'),modal=$('#modal')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -19,7 +19,7 @@ const choice=p=>{
  return eligible(p)&&c&&c.revision===p.revision?c.choice:''
 }
 const lane=p=>p.relatedProjects?.length?'Research':p.parked?'Parked':p.blocker?'Blockers':!eligible(p)||!beforeCutoff(p.due)?'Research':choice(p)==='pass'?'Passed':choice(p)==='produce'?'Production':'Decide'
-const badge=p=>['Research hold','Active review'].includes(p.stage)?'<span class="pill '+({Blockers:'tone3',Decide:'tone1',Production:'tone2',Passed:'tone7'}[lane(p)]||'tone0')+'">'+({Decide:'Your call',Blockers:'Needs input',Production:'Bid production'}[lane(p)]||lane(p))+'</span>':dot(p)
+const badge=p=>choice(p)==='pass'?'<span class="pill tone7">Passed</span>':expiredBid(p)?'<span class="pill tone7">Expired</span>':['Research hold','Active review'].includes(p.stage)?'<span class="pill '+({Blockers:'tone3',Decide:'tone1',Production:'tone2',Passed:'tone7'}[lane(p)]||'tone0')+'">'+({Decide:'Your call',Blockers:'Needs input',Production:'Bid production'}[lane(p)]||lane(p))+'</span>':dot(p)
 async function choices(){
  if(snapshot)return
  try{
@@ -38,6 +38,7 @@ async function post(body){
  return r.json()
 }
 function decision(p){
+ if(expiredBid(p))return ''
  if(p.relatedProjects?.length)return section('Duplicate event review',
   '<p>Decisions are paused while the records for this event are reconciled. Compare '+
   p.relatedProjects.map(id=>'<a href="#'+esc(id)+'">'+esc(id)+'</a>').join(', ')+'.</p>')
@@ -70,17 +71,18 @@ async function control(btn){
 }
 
 const production=p=>!p.relatedProjects?.length&&working(p)&&!p.blocker&&!p.parked&&(lane(p)==='Production'||['Sourcing','Preparing'].includes(p.stage))
-const stages=['Research hold','Active review','Sourcing','Preparing','Submitted','Won','Lost','No bid','Screened out','RFI only','Canceled']
-const closed=p=>stages.indexOf(p.stage)>4||choice(p)==='pass', working=p=>!closed(p)&&p.stage!=='Submitted'
+const stages=['Research hold','Active review','Sourcing','Preparing','Submitted','Won','Lost','No bid','Screened out','RFI only','Canceled','Do not pursue','Expired']
+const viewStage=p=>expiredBid(p)&&choice(p)!=='pass'?'Expired':p.stage
+const closed=p=>['Won','Lost','No bid','Screened out','RFI only','Canceled','Archived duplicate'].includes(p.stage)||choice(p)==='pass'||expiredBid(p), working=p=>!closed(p)&&p.stage!=='Submitted'
 const dates=d=>new Date(d.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
 const now=()=>new Date().toLocaleString('sv-SE',{timeZone:'America/New_York'}).replace(' ','T')
 const delta=d=>Math.round((Date.parse(d.slice(0,10))-Date.parse(now().slice(0,10)))/86400000)
 const deadline=(p,long=false)=>!p.due?'Unconfirmed':easternCutoff(p.due)===null?'Verify Eastern cutoff':`${dates(p.due)}${long?', '+p.due.slice(0,4):''} · ${p.strict?'before ':''}${cutoffClock(p.due)}${long?' ET':''}${p.uncertain?' *':''}`
 const dueSoon=p=>working(p)&&!p.parked&&p.due&&beforeCutoff(p.due)&&delta(p.due)<=7
-const dot=p=>`<span class="pill tone${stages.indexOf(p.stage)}">${esc(p.stage)}</span>`
+const dot=p=>`<span class="pill tone${p.stage==='Expired'||p.stage==='Do not pursue'?7:stages.indexOf(p.stage)}">${esc(p.stage)}</span>`
 const dueBadge=p=>p.due&&working(p)?`<span class="time ${delta(p.due)<8?'hot':''}">${easternCutoff(p.due)===null?'Verify cutoff':!beforeCutoff(p.due)?'Past cutoff':delta(p.due)===0?'Today':delta(p.due)===1?'Tomorrow':delta(p.due)+' days'}</span>`:''
 const state={records:[],who:'',q:'',sort:'Priority',tab:'Open',st:'',mode:'list',sub:'Overview'}
-let back='',timer
+let back='',timer,lastArchiveSignature=''
 function toast(msg){$('#toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3900)}
 const eventRows=()=>state.records.filter(p=>!p.groupedUnder)
 function get(){return state.records.find(r=>r.id===location.hash.slice(1))}
@@ -128,10 +130,12 @@ if(!snapshot){
  const refresh=()=>{if(!document.hidden && Date.now()-refreshed>55000 && state.version)load().catch(()=>toast('Refresh failed. Showing last loaded data.'))}
  document.addEventListener('visibilitychange',refresh)
  window.addEventListener('online',refresh)
- setInterval(()=>{refresh();if(!document.hidden)choices()},60000);choices()
+ setInterval(()=>{refresh();if(!document.hidden){choices();if(!modal.open&&archiveSignature()!==lastArchiveSignature)render()}},60000);choices()
 }
 function top(){return `<header><div class="wrap"><button class="brand" data-do="home"><span class="logo"><svg viewBox="0 0 34 34" fill="none"><path fill="currentColor" d="M3 9 17 2l14 7-14 7zM3 13l14 7 14-7v5l-14 7-14-7zm0 9 14 7 14-7v4l-14 7-14-7z"/></svg></span>Easy Supply</button><nav>${[['Pipeline','layers'],['Deadlines','calendar-days'],['Files','files'],...(!snapshot?[['Markets','search'],['Directory','layout-grid']]:[])].map(([label,i])=>`<button data-do="nav" data-v="${label}" class="${(get()||!location.hash?'Pipeline':location.hash.slice(1).split('?')[0])===label?'on':''}">${ic(i)}${label}</button>`).join('')}</nav><span class="right"></span></div></header>`}
+const archiveSignature=()=>state.records.filter(p=>expiredBid(p)).map(p=>p.id).join('|')
 function render(){
+ lastArchiveSignature=archiveSignature()
  let p=get(),view=location.hash.slice(1)
  if(!snapshot&&view.split('?')[0]==='Directory'){
   app.innerHTML=top()+'<main class="wrap" id="directory"><p role="status">Loading contract directory…</p></main>'
@@ -187,10 +191,10 @@ function home(){
  <button class="btn" data-do="mode" aria-label="Switch to ${state.mode==='list'?'board':'list'}">${ic(state.mode==='list'?'columns-3':'rows-3')}</button></div></div><div id="results"></div></section><footer>Register v${esc(state.version)} &nbsp; / &nbsp; * Verify deadline &nbsp; / &nbsp; Rank is review order, not bid approval.</footer>`
 }
 const sizes=['Annual pool','Partial comparison','Prior benchmark','Other']
-const comparators={'Size basis':p=>String(sizes.indexOf(p.comparison||'Other')),'Due date':p=>p.due||'Z','Next step':p=>p.next||p.due||'Z','Agency':p=>p.agency,'Stage':p=>p.stage}
+const comparators={'Size basis':p=>String(sizes.indexOf(p.comparison||'Other')),'Due date':p=>p.due||'Z','Next step':p=>p.next||p.due||'Z','Agency':p=>p.agency,'Stage':p=>viewStage(p)}
 function results(){
  const f={Blockers:p=>working(p)&&lane(p)==='Blockers',Decide:p=>working(p)&&lane(p)==='Decide',Production:production,Open:working,'Due soon':dueSoon,Archive:closed,All:()=>true}
- const a=eventRows().filter(p=>(f[state.tab]||((x)=>x.stage===state.tab))(p)&&(!state.st||state.st===p.stage)&&[p.agency,p.name,p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,...(p.relatedProjects||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
+ const a=eventRows().filter(p=>(f[state.tab]||((x)=>viewStage(x)===state.tab))(p)&&(!state.st||state.st===viewStage(p))&&[p.agency,p.name,viewStage(p),p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,...(p.relatedProjects||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
  const by=comparators[state.sort]
  a.sort((p,q)=>(by?by(p).localeCompare(by(q)):(p.rank||1e5)-(q.rank||1e5))||(p.due||'Z').localeCompare(q.due||'Z'))
  const marked=state.st||!['All','Open','Archive','Submitted'].includes(state.tab)
@@ -198,12 +202,12 @@ function results(){
  if(state.sort==='Size basis')html+='<div class="reset">Annual pools first, then partial comparisons, historical benchmarks and other records. No guaranteed order values.</div>'
  if(!a.length)html+='<div class="empty">No opportunities in this view. <button data-do="reset">Show all</button></div>'
  else if(state.mode==='list')html+=`<div class="grid labels"><span>Rank</span><span>Opportunity</span><span>Stage</span><span>${state.sort==='Size basis'?'Value basis':'Next action'}</span><span>Deadline · ET</span><span></span></div>`+a.map(p=>row(p)).join('')
- else html+='<div class="board">'+stages.filter(s=>a.some(p=>p.stage===s)).map(s=>`<div>${dot({stage:s})}${a.filter(p=>p.stage===s).map(p=>row(p,true)).join('')}</div>`).join('')+'</div>'
+ else html+='<div class="board">'+stages.filter(s=>a.some(p=>viewStage(p)===s)).map(s=>`<div>${dot({stage:s})}${a.filter(p=>viewStage(p)===s).map(p=>row(p,true)).join('')}</div>`).join('')+'</div>'
  $('#results').innerHTML=html
 }
-const nextAction=p=>p.relatedProjects?.length?'Reconcile duplicate event records before proceeding.':p.action
+const nextAction=p=>expiredBid(p)?'Expired · archived; no current action.':p.relatedProjects?.length?'Reconcile duplicate event records before proceeding.':p.action
 function row(p,mini=false){
- return `<a class="grid row ${mini?'mini':''}" href="#${p.id}"><span class="rank ${p.rank?'ranked':''}">${p.rank||'–'}</span><div class="name"><b>${esc(p.name)}</b><small>${esc(p.agency)}</small></div>${badge(p)}<div class="todo">${esc(state.sort==='Size basis'?p.basis||'Unpriced':choice(p)==='pass'?'Passed':choice(p)==='produce'?'Private preparation selected':p.blocker||nextAction(p)||'Set next action')}${state.sort==='Size basis'?'<small>'+esc(p.comparison||'Other')+'</small>':'<small>'+esc(p.review?.value||p.basis||'Unpriced')+'</small>'}</div><div class="when">${deadline(p)}${dueBadge(p)}</div>${ic('chevron-right')}</a>`
+ return `<a class="grid row ${mini?'mini':''}" href="#${p.id}"><span class="rank ${p.rank?'ranked':''}">${p.rank||'–'}</span><div class="name"><b>${esc(p.name)}</b><small>${esc(p.agency)}</small></div>${badge(p)}<div class="todo">${esc(state.sort==='Size basis'?p.basis||'Unpriced':choice(p)==='pass'?'Passed':expiredBid(p)?nextAction(p):choice(p)==='produce'?'Private preparation selected':p.blocker||nextAction(p)||'Set next action')}${state.sort==='Size basis'?'<small>'+esc(p.comparison||'Other')+'</small>':'<small>'+esc(p.review?.value||p.basis||'Unpriced')+'</small>'}</div><div class="when">${deadline(p)}${dueBadge(p)}</div>${ic('chevron-right')}</a>`
 }
 
 const section=(title,body,extra='')=>`<section class="box"><div class="heading"><h2>${title}</h2>${extra}</div>${body}</section>`
@@ -243,7 +247,7 @@ function project(p){
  const tabs=['Overview','Requirements','Files & links']
  const todo=p.tasks.map(t=>`<div class="task">${ic(t.done?'circle-check':'circle-dashed',17)}<span>${esc(t.label)}</span></div>`).join('')
  const checks=section('Checklist · '+p.tasks.filter(t=>t.done).length+'/'+p.tasks.length,todo||'<p>No checks recorded.</p>')
- const review=section('Review notes',`<p>${esc(p.detail||'No details recorded.')}</p><p>${esc(p.check)}</p>`)
+ const review=section('Review notes',`<p>${esc(p.detail||'No details recorded.')}</p><p>${esc(p.check)}</p>${expiredBid(p)&&p.action?'<p><b>Historical next action:</b> '+esc(p.action)+'</p>':''}`)
  const info=section('Bid details',`<dl>${[['Submission',p.route],['Owner',p.owner||'Unassigned'],['Review rank',p.rank||'Unranked'],['Value basis',p.basis||'Unpriced'],['Register',state.asOf+' · v'+state.version]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v||'Unconfirmed')}</dd>`).join('')}</dl>`+(p.links.length?external(p.links[0].url,'View source'):''))
  let content
  if(state.sub===tabs[0])content=`<div class="columns"><div>${section('Next action',`<h3>${esc(nextAction(p)||'No action recorded')}</h3>${p.next&&working(p)?'<p>'+dates(p.next)+' · '+esc(p.milestone)+'</p>':''}`)}${checks}</div><div>${info}${review}</div></div>`

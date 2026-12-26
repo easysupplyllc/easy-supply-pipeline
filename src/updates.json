@@ -1,6 +1,6 @@
 {
-  "version": 175,
-  "asOf": "Dec 26, 2026 · 2:07 am ET",
+  "version": 176,
+  "asOf": "Dec 26, 2026 · 3:11 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -8721,7 +8721,7 @@
       "agency": "Skagit County, Washington",
       "code": "Custodial Supplies",
       "name": "Custodial Paper Supplies, Trash Bags, and Disposable Gloves",
-      "due": "2026-12-23T14:00:00-08:00",
+      "due": "2026-12-23T17:00:00-05:00",
       "local": "Dec 23, 2026 · 5:00 pm ET",
       "stage": "Do not pursue",
       "rank": 0,
