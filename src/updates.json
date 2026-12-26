@@ -1,6 +1,6 @@
 {
-  "version": 176,
-  "asOf": "Dec 26, 2026 · 3:11 pm ET",
+  "version": 177,
+  "asOf": "Dec 26, 2026 · 6:17 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -9692,7 +9692,7 @@
       ]
     }
   },
-  "workSequence": 2,
+  "workSequence": 26,
   "workUntil": {},
   "deliveries": {
     "2026-12-18": [],
