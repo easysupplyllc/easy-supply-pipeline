@@ -1426,13 +1426,21 @@ class Clauses(unittest.TestCase):
     def test_native_footer_counters_only_need_both_rasters_to_reach_top(self):
         self.check_single_counter_pair('footer')
 
-    def check_single_counter_pair(self,side):
+    def test_single_numbered_header_then_both_margins(self):
+        self.check_single_counter_pair('header',True)
+
+    def test_single_numbered_footer_then_both_margins(self):
+        self.check_single_counter_pair('footer',True)
+
+    def check_single_counter_pair(self,side,added=False):
         import scan_evidence as se
         header=side=='header'
         terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
                'Only the buyer may grant an exception\nwhen a written waiver is provided.']
         excerpt='\f'.join(terms)
-        def build(i,text=None,x=220,strip=50,gap=0):
+        def build(i,text=None,x=220,strip=50,gap=0,plain='General Conditions'):
+            if added and i:
+                gap=50
             top,bottom=(strip,gap) if header else (gap,strip)
             with fitz.open() as tmp:
                 src=tmp.new_page(width=520,height=520-top-bottom)
@@ -1440,7 +1448,11 @@ class Clauses(unittest.TestCase):
                 p=doc.new_page(width=520,height=520)
                 p.insert_image(fitz.Rect(0,top,520,520-bottom),keep_proportion=False,
                                stream=src.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
+                if added and i and not header:
+                    p.insert_text((30,34),plain,fontsize=16)
                 p.insert_text((x,34 if header else 504),text or f'Page {i+1} of 2',fontsize=16)
+                if added and i and header:
+                    p.insert_text((30,504),plain,fontsize=16)
                 return se.read_page(p),se.scan_size(p)
         with fitz.open() as doc:
             pair=[build(0),build(1)]
@@ -1455,18 +1467,31 @@ class Clauses(unittest.TestCase):
             for i,part in enumerate(review['pages']):
                 self.assertEqual(part['nativeCounterSide'],side)
                 edge=3 if header else 1
-                self.assertEqual(part['imageBox'][edge],pair[i][1][3] if header else 0)
+                if added and i:
+                    self.assertEqual(part['marginSide'],'both')
+                    for key in ('headerConfirmed','footerConfirmed'):
+                        altered=deepcopy(review)
+                        altered['pages'][i][key]=False
+                        self.assertFalse(se.confirmed_continuation(pair,1,excerpt,altered,2))
+                else:
+                    self.assertEqual(part['imageBox'][edge],pair[i][1][3] if header else 0)
                 for key in ('printedCounterConfirmed','marginConfirmed','visualConfirmed',
                             'transcriptionConfirmed','adjacentTextConfirmed','qualifiersConfirmed'):
                     altered=deepcopy(review)
                     altered['pages'][i][key]=False
                     self.assertFalse(se.confirmed_continuation(pair,1,excerpt,altered,2))
+            if added:
+                for plain in ('Page 2 of 2','General 2'):
+                    with self.assertRaises(ValueError):
+                        se.continuation([pair[0],build(1,plain=plain)],1,excerpt,2)
+                changed=[pair[0],build(1,plain='Different Conditions')]
+                self.assertFalse(se.confirmed_continuation(changed,1,excerpt,review,2))
             for args in [dict(text='Page 1 of 2'),dict(text='Page 2 of 3'),dict(text='Other Terms'),
-                         dict(x=230),dict(strip=55),dict(gap=4)]:
+                         dict(x=230),dict(strip=55)]+([] if added else [dict(gap=4)]):
                 with self.subTest(args=args),self.assertRaises(ValueError):
                     se.continuation([pair[0],build(1,**args)],1,excerpt,2)
             with self.assertRaises(ValueError):
-                se.continuation([build(0,'General Terms'),build(1,'General Terms')],1,excerpt,2)
+                se.continuation([build(0,'General Terms'),build(1,None if added else 'General Terms')],1,excerpt,2)
             with self.assertRaises(ValueError):
                 se.continuation([build(0,gap=4),build(1,gap=4)],1,excerpt,2)
             for count in (None,True,3,2.0):

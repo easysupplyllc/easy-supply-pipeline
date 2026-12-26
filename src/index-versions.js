@@ -151,7 +151,7 @@ export async function reviewVersions(jobs,sources,fingerprint){
   const incomplete=peers.length===1
   // A second URL on the same date does not corroborate the issuer.
   // More than two observations or a reused URL require separate checks.
-  const ambiguous=amended||concurrent.length!==peers.length||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
+  const ambiguous=target.elapsed||amended||concurrent.length!==peers.length||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
    !peers.some(j=>j.due===target.due))
   const unavailable=md.status==='failed'||md.originVerified===false||md.health&&(
    md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
@@ -204,7 +204,8 @@ export async function reviewVersions(jobs,sources,fingerprint){
     job.deadlineChecks=evidence
     job.type='verify date'
     job.due=null
-    job.note=ambiguous?(unavailable?'County feed unavailable. ':'')+
+    job.note=target.elapsed?(unavailable?'County feed unavailable. ':'')+
+     'County date passed. Verify any extension directly with the issuer before relying on the index.':ambiguous?(unavailable?'County feed unavailable. ':'')+
      'Conflicting index listings. Check each source, lot and deadline separately.':incomplete?(unavailable?'County feed unavailable. ':'')+
      'Possible index match with a different date. Verify the issuer, lot and deadline separately.':
      'County feed unavailable. Retained dates disagree. Verify the issuer deadline and amendments.'

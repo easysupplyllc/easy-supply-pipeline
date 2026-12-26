@@ -1,3 +1,4 @@
+import {recentCounty} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
@@ -148,7 +149,17 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const identity=(s,i)=>noticeKey(i.id,i.state||(s.key==='tx'?'TX':undefined),i.due,i.label)
  // A receipt on a standalone row must not hide a newly conflicting
  // Maryland date. Evaluate these receipts after binding the evidence.
- const countyIds=new Set(),countyTitles=new Set()
+ const countyIds=new Set(),countyTitles=new Set(),elapsedCounty=new Set()
+ // The issuer can also age out first. Keep only an exact, overlapping
+ // subject within the same retention window, even on an unchanged feed.
+ const laterIndex=new Map()
+ for(const s of sources)if(s.key==='gc'){
+  for(const i of [...s.items,...(s.missing?.items||[])]){
+   if(i.kind!=='Solicitation'||!marylandSubject(i)||!(i.due>=day)||!(i.posted<=day))continue
+   const title=supplement(i.label)?.base||i.label
+   if(!laterIndex.has(title)||laterIndex.get(title)>i.posted)laterIndex.set(title,i.posted)
+  }
+ }
  // A date passing on the secondary index cannot resolve an existing
  // disagreement. Keep that row only as evidence for an exact, still
  // relevant county subject. Never emit an expired job or project alert.
@@ -156,6 +167,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   for(const i of [...s.items,...(s.missing?.items||[])])if(/^\d{7}$/.test(i.id)&&i.due>=day){
    countyIds.add(i.id)
    countyTitles.add(i.label+' ('+i.id+')')
+  }else if(recentCounty(i,day)&&laterIndex.get(i.label+' ('+i.id+')')<=i.due){
+   countyIds.add(i.id)
+   elapsedCounty.add(i)
   }
  }
  // Preserve individual index URLs only for a possible date conflict.
@@ -167,7 +181,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const countyDates=new Map()
  for(const s of sources)if(s.key==='mdopen'||s.key==='gc'){
   for(const i of [...s.items,...(s.missing?.items||[])]){
-   if(!countyIds.has(i.id)||!i.due||i.due<day&&!(s.key==='gc'&&earlier(i))||s.key==='gc'&&i.state!=='MD')continue
+   if(!countyIds.has(i.id)||!i.due||i.due<day&&!elapsedCounty.has(i)&&!(s.key==='gc'&&earlier(i))||s.key==='gc'&&i.state!=='MD')continue
    if(!countyDates.has(i.id))countyDates.set(i.id,new Set())
    countyDates.get(i.id).add(i.due)
   }
@@ -197,7 +211,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   for(const i of [...listings,...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation')continue
    const shared=s.key==='gc'&&reused.get(i.href)
-   const elapsed=s.key==='gc'&&!!i.due&&earlier(i)
+   const elapsed=elapsedCounty.has(i)||s.key==='gc'&&!!i.due&&earlier(i)
    const match=elapsed?{}:shared||i.indexVersions||i.versionConflict?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
    if(match.target||match.yearPeer&&yearChecks.has(match.yearPeer))continue
    // A western issuer's evening deadline may still be open after ET midnight.
@@ -235,7 +249,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }
    const type=i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at]
-   if(elapsed)binding.push('elapsed index date')
+   if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)
    if(shared)binding.push(shared)
    const key=await fingerprint(binding)
@@ -251,6 +265,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     opening:i.opening,
     inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
    }:{}
+   if(s.key==='county36105')listing.requestRequired=true
    if(elapsed)listing.elapsed=true
    if(shared)listing.reusedIndex=true
    if((countyReview||shared)&&i.missingSince)listing.missingSince=i.missingSince
@@ -267,7 +282,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     }
    }
    if(clocks.has(i))listing.clock=clocks.get(i)
-   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
   }
  }
  const grouped=await reviewVersions(jobs,sources,fingerprint)

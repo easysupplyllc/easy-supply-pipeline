@@ -548,3 +548,52 @@ test('Eastern midnight ages an index date into evidence only, without settling a
   assert.deepEqual((await run([a,{...early,...patch}])).jobs,agreed.jobs)
  }
 })
+
+test('A passed county deadline blocks a later index date without reviving the expired solicitation',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const {retain}=await import('../src/backlog.js')
+ const {deadlineSources}=await import('../public/markets.js')
+ const id='1234567',label='Custom library card sets Lot 1'
+ const county={...item,id,label,state:undefined,buyer:'County Department',due:'2027-01-09',posted:'2026-12-19',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const later={...index,id,label:label+' ('+id+')',state:'MD',buyer:'Maryland · verify issuer',posted:'2026-12-20',
+  href:'https://www.governmentcontracts.us/government-contracts/opportunity-details/31.htm'}
+ const after='2027-01-10T05:00:00Z'
+ const run=(items,missing={},receipts={},now=after,rows=[later],status='updated')=>
+  plan([{...feed('mdopen',items),missing,status},feed('gc',rows)],{records:[]},[],[],now,receipts)
+ const defer=out=>Object.fromEntries(out.jobs.map(j=>[j.key,'2027-02-01T00:00:00Z']))
+ const solo=await run([])
+ const before=await run([county],{},{},'2027-01-10T04:59:59Z')
+ assert.equal(before.total,2)
+ const live=await run([county],{},{...defer(solo),...defer(before)})
+ assert.equal(live.total,1)
+ const [job]=live.jobs
+ assert.equal(job.feed,'gc')
+ assert.equal(job.type,'verify date')
+ assert.equal(job.due,null)
+ assert.match(deadlineSources(job),/Jan 9, 2027 · Date passed/)
+ assert.match(job.note,/County date passed/)
+ assert.equal((await run([county],{},defer(live))).total,0)
+ assert.equal((await run([{...county,posted:'2026-12-18'}],{},defer(live))).total,1)
+ const lost=retain(null,feed('mdopen',[county]),feed('mdopen',[]),after)
+ assert.equal(lost.items.length,1)
+ const removed=await run([],lost,defer(live))
+ assert.equal(removed.total,1)
+ assert.equal(removed.jobs[0].type,'verify date')
+ assert.equal(removed.jobs[0].due,null)
+ assert.match(deadlineSources(removed.jobs[0]),/Date passed · No longer listed/)
+ assert.equal((await run([],lost,defer(removed),after,[later],'failed')).total,1)
+ assert.equal((await run([],lost,{},after,[])).total,0)
+ assert.equal((await run([],lost,{},'2027-01-13T05:00:00Z')).total,0)
+ assert.equal(retain(lost,feed('mdopen',[]),feed('mdopen',[]),'2027-02-09T05:00:00Z').items.length,0)
+ assert.equal(retain(lost,feed('mdopen',[]),feed('mdopen',[county]),after).items.length,0)
+ for(const patch of [{posted:null},{posted:'2027-01-10'},{due:'2026-12-01',posted:'2026-11-01'},
+  {href:'https://example.org/'},{label:label.replace('Lot 1','Lot 2')}]){
+  assert.deepEqual((await run([{...county,...patch}])).jobs,solo.jobs)
+ }
+ const second={...later,href:later.href.replace('31.htm','32.htm')}
+ const pair=await run([county],{},defer(live),after,[second,later])
+ assert.equal(pair.total,2)
+ assert.ok(pair.jobs.every(j=>j.due===null&&j.deadlineChecks.length===3&&j.feed==='gc'))
+ assert.equal((await run([county],{},defer(pair),after,[later,second])).total,0)
+})

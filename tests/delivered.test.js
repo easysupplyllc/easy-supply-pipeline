@@ -1936,6 +1936,11 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.deepEqual(final.history.map(x=>x.heldCentDays),[26100,15000,1200])
   assert.deepEqual(final.principalBalances.map(x=>x.heldCentDays),[23100,19200])
   assert.equal(final.heldAfterCutoffCentDays,42300)
+  // One debit settled in pieces, the other placed on the boundary day.
+  assert.deepEqual(final.lifetime,{throughCutoffCentDays:16200,heldCentDays:58500,principals:[
+   {position:1,openPosition:1,throughCutoffCentDays:15700,afterCutoffCentDays:23100,heldCentDays:38800},
+   {position:2,openPosition:2,throughCutoffCentDays:500,afterCutoffCentDays:19200,heldCentDays:19700}]})
+  assert.equal(firstPin.lifetime.heldCentDays,42300)
   assert.equal(secondPin.heldAfterCutoffCentDays,41100)
   // Out-of-order rows and two simultaneous returns. Independently sum
   // each daily close and ensure no principal survives its cleared day.
@@ -1950,6 +1955,27 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   const instant=make(base,'2027-03-01','2027-03-01','2027-03-02T10:00:00Z',500,0,
    [part('RT23','2027-03-01',250),part('RT24','2027-03-01',250)])
   assert.equal(continuity([instant],'initial').heldAfterCutoffCentDays,0)
+  // Two closed holds precede the open debit. Same-day and cutoff-day
+  // returns, both recorded before the first follow-up, remain visible.
+  const mixed=structuredClone(partial)
+  for(const [id,on] of [['A','2027-02-28'],['B','2027-02-24']]){
+   mixed.rows.unshift({id:'HOLD-'+id,kind:'hold',outsideSelections:true,originalHash:null,
+    hash:proof('early hold '+id),disposition:'returned',debit:debit('PLACE-'+id,'2027-02-24',375),
+    return:debit('RETURN-'+id,on,375)})
+  }
+  const priorMixed=withOutside(mixed)
+  const afterMixed=make(priorMixed,'2027-03-01','2027-03-01',instant.report.at,500,0,instant.report.rows[0].returns)
+  const trace=continuity([afterMixed],'initial',priorMixed)
+  assert.deepEqual(trace.lifetime,{throughCutoffCentDays:17200,heldCentDays:17200,principals:[
+   {position:1,openPosition:null,throughCutoffCentDays:0,afterCutoffCentDays:0,heldCentDays:0},
+   {position:2,openPosition:null,throughCutoffCentDays:1500,afterCutoffCentDays:0,heldCentDays:1500},
+   {position:3,openPosition:1,throughCutoffCentDays:15700,afterCutoffCentDays:0,heldCentDays:15700}]})
+  assert.doesNotMatch(JSON.stringify(trace),/PLACE-|RETURN-|HOLD-/)
+  assert.equal(review([afterMixed],instant.report.at,priorMixed).lifetime,undefined)
+  mixed.rows[1].return.cents--
+  const badMixed=withOutside(mixed)
+  afterMixed.report.priorDigest=poolDigest(badMixed)
+  assert.deepEqual(continuity([sign(afterMixed)],'initial',badMixed),stop)
   for(const mutate of [
    rows=>rows.push({...extra,openingCents:0,closingCents:0,returns:[]}),
    rows=>Object.assign(rows[0],{principalId:second.id,principalHash:second.hash}),
@@ -1975,6 +2001,8 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   const full=continuity(series,next.continuityDigest)
   assert.deepEqual(full,{...outcome,windowsVerified:3,continuityDigest:poolDigest({base,windows:series}),
    heldAfterCutoffCentDays:23100,
+   lifetime:{throughCutoffCentDays:15700,heldCentDays:38800,principals:[
+    {position:1,openPosition:1,throughCutoffCentDays:15700,afterCutoffCentDays:23100,heldCentDays:38800}]},
    history:outcome.history.map((x,i)=>({...x,heldCentDays:[12900,9000,1200][i]})),
    principalBalances:[{position:1,atCutoffCents:500,recoveredCents:500,heldCents:0,
     clearedThrough:'2027-05-31',heldCentDays:23100}]})

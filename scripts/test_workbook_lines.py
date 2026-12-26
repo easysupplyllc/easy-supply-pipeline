@@ -157,6 +157,20 @@ class LineTests(unittest.TestCase):
             self.assertNotIn('private reviewer',json.dumps(out))
             return out['matched']
         self.assertTrue(matches())
+        # An unselected declaration introduced after staging must not
+        # borrow a selected disposition or require its own file to be read.
+        external=sha256(b'outside evidence').hexdigest()
+        alien=dict(self.records[0],id='outside',permissions=[],requirement='another line',
+                   sha256=external,conflicts=[sha256(b'unrelated').hexdigest()])
+        with patch('capabilities.read',wraps=capabilities.read) as read:
+            for order in [self.records+[alien],[alien]+self.records[::-1]]:
+                for digest in [None,self.records[0]['sha256'],decisions[-1]['hash'],None]:
+                    alien['conflicts']=[digest or sha256(b'unrelated').hexdigest()]
+                    self.path.write_text(json.dumps(order))
+                    self.assertEqual(matches(),digest is None)
+                    self.assertEqual(json.loads(self.path.read_bytes()),order)
+            self.assertNotIn(c.store/'evidence'/external,[call.args[0] for call in read.call_args_list])
+        renew()
         original=decisions[-1]['hash']
         decisions[-1]['hash']=decisions[0]['hash']
         renew()  # Each line alone still passes. The combined batch must fail.
@@ -567,3 +581,66 @@ class MixedScheduleTests(unittest.TestCase):
         self.assertIsNone(case.build()[1])
         c=case.c
         self.assertFalse(draft_cells.compare_staged(c.folder,c.store,case.requests,receipt,data,c.now)['matched'])
+
+        # Repeat the same product on two separately authorized deliveries.
+        addresses=['10 Test Lane, Dock A','10 Test Lane, Dock B','30 Sample Street']
+        def routed(change=None):
+            def add(sheet):
+                sheet['D3']='Case'
+                sheet['E3']=24
+                sheet.insert_cols(6)
+                sheet['F1']='Delivery Address'
+                for i,address in enumerate(addresses,2):
+                    sheet['F'+str(i)]=address
+                if change:
+                    change(sheet)
+            return case_schedule(add)
+        delivery=shared(routed)
+        for request in delivery.requests:
+            m=request['mapping']
+            row=m['quantity']['cell'][1:]
+            address=addresses[int(row)-2]
+            m['destination']=dict(cell='F'+row,header='F1',label='Delivery Address',value=address,
+                                  sha256=sha256(address.encode()).hexdigest())
+            m['fields'][0].update(cell='H'+row,header='H1')
+            m['fields'][1].update(cell='G'+row,header='G1')
+            if row=='3':
+                m['unit']['value']='Case'
+                m['eachPerCase']['value']=24
+        receipt,data=delivery.build()
+        self.assertEqual(receipt['filled'],4)
+        self.assertFalse(receipt['release'])
+        self.assertNotIn('Test Lane',json.dumps(receipt))
+        self.assertEqual(data,delivery.build(delivery.requests[::-1])[1])
+        self.assertEqual([r[2:] for r in list(load_workbook(BytesIO(data)).active.values)[1:]],[
+            (200,'CS',24,addresses[0],'Private maker','Product line1'),
+            (300,'Case',24,addresses[1],'Private maker','Product line1'),
+            (400,'CS',48,addresses[2],None,None)])
+        c=delivery.c
+        def matches():
+            return draft_cells.compare_staged(c.folder,c.store,delivery.requests,receipt,data,c.now)['matched']
+        self.assertTrue(matches())
+        m=delivery.requests[0]['mapping']
+        other=delivery.requests[1]['mapping']['destination']
+        original=m.pop('destination')
+        self.assertIsNone(delivery.build()[1])
+        for value in [other,dict(original,value=other['value']),dict(original,sha256=other['sha256']),
+                      dict(original,header='E1'),dict(original,cell='F2'),dict(original,label='Price')]:
+            m['destination']=value
+            self.assertIsNone(delivery.build()[1])
+            self.assertFalse(matches())
+        m['destination']=original
+        entities=delivery.requests[0]['capabilities']['clauses']['entities']
+        def unlock(sheet):
+            protection=copy(sheet['F4'].protection)
+            protection.locked=False
+            sheet['F4'].protection=protection
+        for edit in [unlock,lambda s:setattr(s['F1'],'value','Price'),lambda s:setattr(s['F3'],'value',addresses[0]),
+                     lambda s:setattr(s['F4'],'value','=F2'),lambda s:setattr(s['F4'],'value',None),
+                     lambda s:setattr(s.column_dimensions['F'],'hidden',True)]:
+            with self.assertRaises(ValueError):
+                draft_cells.patch(routed(edit),m,entities)
+        self.assertTrue(matches())
+        delivery.records[0]['permissions'].pop()
+        delivery.path.write_text(json.dumps(delivery.records))
+        self.assertFalse(matches())

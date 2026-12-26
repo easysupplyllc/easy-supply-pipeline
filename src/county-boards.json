@@ -1577,6 +1577,21 @@
    "shard": 5,
    "read": 5,
    "items": []
+  },
+  {
+   "key": "county36105",
+   "name": "Sullivan County, NY",
+   "state": "NY",
+   "url": "https://www.sullivanny.gov/Departments/Purchasing/Bids",
+   "format": "sullivanNy",
+   "limited": true,
+   "checked": "2026-12-26T03:34:08.229Z",
+   "fips": "36105",
+   "sourceHash": "54845565aa163835263b7398e4f8006234468468dface11320370fd67be78cc4",
+   "slot": 1,
+   "shard": 4,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -4808,6 +4823,34 @@
      "Worcester County, MD",
      "2027-01-20",
      "https://www.worcestermd.gov/public-posts/invitation-bids-st-martins-bay-water-project",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county36105": {
+   "checked": "2026-12-26T03:34:08.229Z",
+   "rows": [
+    [
+     "B-27-01",
+     "Auto and Light Duty Truck Replacement Parts and Supplies",
+     "Sullivan County, NY",
+     "2027-01-08",
+     "https://www.sullivanny.gov/Departments/Purchasing/Bids",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-02",
+     "Medium and Heavy-Duty Truck Replacement Parts and Supplies",
+     "Sullivan County, NY",
+     "2027-01-08",
+     "https://www.sullivanny.gov/Departments/Purchasing/Bids",
      0,
      "",
      "",

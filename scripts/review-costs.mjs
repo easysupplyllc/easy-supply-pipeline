@@ -1303,6 +1303,9 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
 // Each consecutive statement binds the complete prior input (base, then
 // previous window). No inferred loss, revenue or revision of earlier closes.
 export function outsideRecoveryLocal(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z'){
+ return replayRecovery(folders,input,folder,now)
+}
+function replayRecovery(folders,input,folder,now,frozen){
  const hold={reviewRequired:true,release:false,status:'verify recovery evidence'}
  try{
   if(!exactKeys(input,['base','windows'])||!instant(now))return hold
@@ -1358,6 +1361,7 @@ export function outsideRecoveryLocal(folders,input,folder,now=new Date().toISOSt
     at=r.at
    }
    if(at.slice(0,10)!==now.slice(0,10))throw Error()
+   if(frozen)Object.assign(frozen,outside)
    outcome={...hold,status:'historical principal recovery',cutoff:base.statement.through,
     heldAtCutoffCents:outside.heldCents,recoveredAfterCutoffCents:outside.heldCents-held,heldCents:held,through,history}
   })
@@ -1371,7 +1375,7 @@ export function outsideRecoveryLocal(folders,input,folder,now=new Date().toISOSt
 // replacement can balance to the cent and still contradict an earlier
 // declaration. Never issue a successor digest for a correction or reversal.
 // Pinning establishes continuity only, not authorship or clearance.
-export function recoveryContinuityLocal(folders,input,folder,previous,now){
+export function recoveryContinuityLocal(folders,input,folder,previous,now=new Date().toISOString().slice(0,19)+'Z'){
  const hold={reviewRequired:true,release:false,status:'verify recovery continuity'}
  try{
   if(!exactKeys(input,['base','windows'])||!Array.isArray(input.windows)||
@@ -1381,7 +1385,8 @@ export function recoveryContinuityLocal(folders,input,folder,previous,now){
    if(previous!=='initial')return hold
   }else if(!hash(previous)||previous!==poolDigest({base,windows:windows.slice(0,-1)}))return hold
   // Revalidate all original proof bytes, including earlier periods.
-  const result=outsideRecoveryLocal(folders,input,folder,now)
+  const frozen={}
+  const result=replayRecovery(folders,input,folder,now,frozen)
   if(result.status!=='historical principal recovery')return hold
   // Use positions among open debits at cutoff, never the incoming
   // statement order. Only validated complete windows can close a hold.
@@ -1434,6 +1439,41 @@ export function recoveryContinuityLocal(folders,input,folder,previous,now){
   if(sum('atCutoffCents')!==BigInt(result.heldAtCutoffCents)||
      sum('heldCents')!==BigInt(result.heldCents)||sum('heldCentDays')!==total||
      sum('recoveredCents')!==BigInt(result.recoveredAfterCutoffCents))return hold
+  // Trace every cleared return back to its original placement, including
+  // principal already returned in full at the frozen close. This measure
+  // does not split durations at the cutoff. Check it against the two
+  // statement periods so the boundary close is counted exactly once.
+  const lifetime=[],later=new Map()
+  for(const {report} of windows)for(const r of report.rows){
+   if(!later.has(r.principalId))later.set(r.principalId,[])
+   later.get(r.principalId).push(...r.returns)
+  }
+  let placed=0n,returned=0n,lifetimeArea=0n
+  for(const r of base.outside.report.rows){
+   if(r.kind!=='hold'||!r.debit)continue
+   const d=r.debit,follow=balances.get(d.id)
+   const refunds=Array.isArray(r.return)?r.return:r.return?[r.return]:[]
+   let left=BigInt(d.cents),area=0n
+   placed+=left
+   const settle=p=>{
+    left-=BigInt(p.cents)
+    area+=BigInt(p.cents)*days(d.on,p.on)
+   }
+   for(const p of refunds)settle(p)
+   returned+=BigInt(d.cents)-left
+   if(left!==BigInt(follow?.atCutoffCents??0))return hold
+   const frozenArea=area+left*(days(d.on,result.cutoff)+1n)
+   for(const p of later.get(d.id)||[])settle(p)
+   area+=left*(days(d.on,result.through)+1n)
+   const after=follow?.heldCentDays??0
+   if(left!==BigInt(follow?.heldCents??0)||area!==frozenArea+BigInt(after))return hold
+   lifetimeArea+=area
+   lifetime.push({position:lifetime.length+1,openPosition:follow?.position??null,
+    throughCutoffCentDays:safe(frozenArea),afterCutoffCentDays:after,heldCentDays:safe(area)})
+  }
+  if(placed!==BigInt(frozen.placedCents)||returned!==BigInt(frozen.returnedCents)||
+     lifetimeArea!==BigInt(frozen.heldCentDays)+total)return hold
+  result.lifetime={throughCutoffCentDays:frozen.heldCentDays,heldCentDays:safe(lifetimeArea),principals:lifetime}
   result.principalBalances=rows
   result.heldAfterCutoffCentDays=safe(total)
   return {...result,continuityDigest:poolDigest(input),windowsVerified:windows.length}
