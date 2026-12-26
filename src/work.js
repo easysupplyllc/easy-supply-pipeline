@@ -168,6 +168,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    holds.add(p.id)
   }
   const hours=p.due?(easternCutoff(p.due)-at)/3600000:Infinity
+  if(c?.choice==='draft')holds.add(p.id)
   const type=holds.has(p.id)?'check source':c?.choice==='produce'?'prepare':hours<=72?'deadline':null
   if(type)jobs.push({type,...duplicateJobs.get(p.id),statusChecks:issuerStatus.get(p.id),clockChecks:conflicts.get(p.id),project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
  }

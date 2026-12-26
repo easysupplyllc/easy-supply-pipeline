@@ -5,7 +5,7 @@ import {jurisdictions} from './jurisdictions.js'
 import {directory} from './directory.js'
 import {boardObject,scheduleBoards,network} from './network.js'
 import {work} from './work.js'
-import {documentObject,releaseHold,watch} from './market-watch.js'
+import {documentObject,sourceGate,watch} from './market-watch.js'
 import {createRemoteJWKSet,jwtVerify} from 'jose'
 import {feeds} from './markets.js'
 import {markets,marketObject,runFeed,scheduledFeeds,refreshMarket} from './market-store.js'
@@ -129,11 +129,16 @@ async function review(req,env,u){
  if(!req.headers.has('content-length')||Number(req.headers.get('content-length'))>512)return send({},413)
  const input=await req.json().catch(()=>null)
  const p=byId.get(input?.id)
- if(!p||p.relatedProjects?.length||input.version!==snapshot.version||input.revision!==p.revision||!eligible(p)||!beforeCutoff(p.due))return send({},409)
- if(!['produce','pass','reset'].includes(input.choice)||!Number.isSafeInteger(input.previous)||input.previous<0)return send({},400)
- if(input.choice==='produce'&&await releaseHold(env,p))return send({reason:'Verify current documents and listings'},409)
+ if(!p||p.relatedProjects?.length||input.version!==snapshot.version||input.revision!==p.revision||!eligible(p)||!beforeCutoff(p.due))return send({reason:'revision'},409)
+ if(!['produce','pass','reset','draft'].includes(input.choice)||!Number.isSafeInteger(input.previous)||input.previous<0)return send({},400)
+ if(input.choice==='produce'||input.choice==='draft'){
+  const reason=await sourceGate(env,p)
+  if(input.choice==='draft'){
+   if(reason!=='listingDenied')return send({reason:reason||'retryProduction'},409)
+  }else if(reason)return send({reason},409)
+ }
  const res=await env.REVIEW_LOG.getByName('pipeline').fetch('https://log/write',{method:'POST',body:JSON.stringify({id:p.id,revision:p.revision,choice:input.choice,previous:input.previous})})
- return res.ok?send(await res.json()):send({},res.status)
+ return res.ok?send(await res.json()):send(res.status===409?{reason:'sequence'}:{},res.status)
 }
 
 let jwks

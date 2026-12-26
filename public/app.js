@@ -18,8 +18,8 @@ const choice=p=>{
  const c=ledger.get(p.id)
  return eligible(p)&&c&&c.revision===p.revision?c.choice:''
 }
-const lane=p=>p.relatedProjects?.length?'Research':p.parked?'Parked':p.blocker?'Blockers':!eligible(p)||!beforeCutoff(p.due)?'Research':choice(p)==='pass'?'Passed':choice(p)==='produce'?'Production':'Decide'
-const badge=p=>choice(p)==='pass'?'<span class="pill tone7">Passed</span>':expiredBid(p)?'<span class="pill tone7">Expired</span>':['Research hold','Active review'].includes(p.stage)?'<span class="pill '+({Blockers:'tone3',Decide:'tone1',Production:'tone2',Passed:'tone7'}[lane(p)]||'tone0')+'">'+({Decide:'Your call',Blockers:'Needs input',Production:'Bid production'}[lane(p)]||lane(p))+'</span>':dot(p)
+const lane=p=>p.relatedProjects?.length?'Research':p.parked?'Parked':p.blocker?'Blockers':!eligible(p)||!beforeCutoff(p.due)?'Research':choice(p)==='pass'?'Passed':['draft','produce'].includes(choice(p))?'Production':'Decide'
+const badge=p=>choice(p)==='draft'&&!expiredBid(p)?'<span class="pill tone3">Bid draft · verify source</span>':choice(p)==='pass'?'<span class="pill tone7">Passed</span>':expiredBid(p)?'<span class="pill tone7">Expired</span>':['Research hold','Active review'].includes(p.stage)?'<span class="pill '+({Blockers:'tone3',Decide:'tone1',Production:'tone2',Passed:'tone7'}[lane(p)]||'tone0')+'">'+({Decide:'Your call',Blockers:'Needs input',Production:'Bid production'}[lane(p)]||lane(p))+'</span>':dot(p)
 async function choices(){
  if(snapshot)return
  try{
@@ -34,7 +34,12 @@ async function choices(){
 }
 async function post(body){
  const r=await fetch('/api/decisions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
- if(!r.ok)throw Error(r.status===409?'This event changed. Refresh and review again.':'Could not save. Refresh and retry.')
+ if(r.status===409){
+  const {reason}=await r.json().catch(()=>({}))
+  const messages={revision:'Refresh and check the current revision and cutoff.',sequence:'Someone updated this decision. Review the latest choice.',changed:'The issuer listing or document changed. Review the latest version.',unverified:'Source verification is pending. Check the issuer before production.',retryProduction:'The source check updated. Try Bid production again.'}
+  throw Object.assign(Error(messages[reason]||'Refresh and review the latest decision.'),{reason})
+ }
+ if(!r.ok)throw Error('Could not save. Refresh and retry.')
  return r.json()
 }
 function decision(p){
@@ -48,7 +53,7 @@ function decision(p){
  if(!['Research hold','Active review'].includes(p.stage))return ''
  if(!eligible(p)||!beforeCutoff(p.due))return section('Research in progress','<p>No decision needed until sources and requirements are verified.</p>')
  const c=choice(p),r=p.review
- return section('Decision · '+esc(p.revision),'<dl>'+[['Base value',r.value],['Value basis',p.basis],['Submission',p.route],['Order pattern',r.volume],['Exclusions & preferences',r.exclusions],['Delivery & samples',r.delivery],['Major terms',r.terms],['Evidence',r.evidence]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p>'+(c==='produce'?'Selected for private bid preparation.':c==='pass'?'Passed.': 'Review terms before choosing.')+' No submission or contact.</p>'+
+ return section('Decision · '+esc(p.revision),'<dl>'+[['Base value',r.value],['Value basis',p.basis],['Submission',p.route],['Order pattern',r.volume],['Exclusions & preferences',r.exclusions],['Delivery & samples',r.delivery],['Major terms',r.terms],['Evidence',r.evidence]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p>'+(c==='draft'?'In bid production as a draft. Check the issuer and amendments before confirming production.':c==='produce'?'Selected for private bid preparation.':c==='pass'?'Passed.': 'Review terms before choosing.')+' No submission or contact.</p>'+
  (!synced||!enabled?'<p>Decisions unavailable. Refresh to retry.</p>':c==='produce'||c==='pass'?'<button class="btn" data-do="vote" data-v="reset">Reopen decision</button>':'<div class="buttons"><button class="btn primary" data-do="vote" data-v="produce">Bid production</button><button class="btn" data-do="vote" data-v="pass">Pass</button></div>'))
 }
 let intent
@@ -65,7 +70,14 @@ async function control(btn){
  if(k==='confirm'&&intent){
   const body=intent;intent=null;btn.disabled=true
   try{const c=await post(body);ledger.set(c.id,c);toast('Decision saved')}
-  catch(e){toast(e.message)}
+  catch(e){
+   if(e.reason==='listingDenied'&&body.choice==='produce'){
+    intent={...body,choice:'draft'}
+    modal.innerHTML='<h2>Start a bid draft?</h2><p>'+esc(body.id)+' · The issuer blocked the automatic check (HTTP 403). We could not verify the latest amendments.</p><p>You can move this to Bid production as a draft. Source verification will stay open. Nothing will be submitted.</p><div class="buttons"><button class="btn primary" data-do="confirm">Start bid draft</button><button class="btn" data-do="close">Cancel</button></div>'
+    return
+   }
+   toast(e.message)
+  }
   modal.close();render();await choices()
  }
 }

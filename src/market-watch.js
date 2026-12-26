@@ -90,11 +90,19 @@ export function requiresReview(row,now=Date.now()){
   return !row||!!row.changed||!!row.failed||!Number.isFinite(Date.parse(row.checked))||
    now-Date.parse(row.checked)>(row.kind==='listing'?3:6)*3600000
 }
-export async function releaseHold(env,p){
+export async function sourceGate(env,p){
  const wanted=targets([p],[],eastern(Date.now()).slice(0,10))
- if(!wanted.length)return false
+ if(!wanted.length)return null
  const result=await watch(env)
- if(!result.ok)return true
+ if(!result.ok)return "unverified"
  const {records}=await result.json()
- return wanted.some(d=>requiresReview(records.find(x=>same(d,x))))
+ const pending=wanted.map(d=>records.find(x=>same(d,x))).filter(r=>requiresReview(r))
+ if(!pending.length)return null
+ if(pending.some(r=>r?.changed))return 'changed'
+ if(pending.every(r=>r?.kind==='listing'&&r.failed&&r.reason==='HTTP 403'&&
+    Number.isFinite(Date.parse(r.checked))&&/^[a-f0-9]{64}$/.test(r.hash)))return 'listingDenied'
+ return 'unverified'
+}
+export async function releaseHold(env,p){
+ return !!await sourceGate(env,p)
 }
