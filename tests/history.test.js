@@ -361,6 +361,41 @@ test('fixed shares close on the calendar day before a full leap-day replacement,
  assert.equal(outcome.release,false)
  assert.equal(outcome.award.guaranteedEach,null)
  assert.doesNotMatch(JSON.stringify(outcome),/private|party|cents|revenue/)
+ // A split between other awardees can change while the selected award,
+ // term and its price are unchanged. No comparable for those other
+ // suppliers is assumed. Reordering alone cannot imply a reallocation.
+ {
+  const copy=structuredClone(tied)
+  const [prior,following]=copy.replacements.map(r=>r.schedule.rows)
+  for(const rows of [prior,following]){
+   rows[1].incumbent='party 1'
+   rows[1].shareBps=2000
+   rows.push({...rows[1],incumbent:'party 2',shareBps:2500,evidence:'additional row B'},
+    {...rows[1],incumbent:'party 3',shareBps:1500,evidence:'additional row C'})
+  }
+  const report=otherSuppliers=>({effective:'2028-02-29',reviewRequired:true,incumbent:'same share',otherSuppliers})
+  assert.deepEqual(transition(copy).window.transition,{...report('same shares'),changedCoAwardees:0})
+  following[1].shareBps+=100
+  following[4].shareBps-=100
+  const changed=transition(copy)
+  assert.deepEqual(changed.window.transition,{...report('changed shares'),changedCoAwardees:2})
+  assert.doesNotMatch(JSON.stringify(changed),/party|private|row B|row C|cents|revenue/)
+  assert.equal(changed.release,false)
+  assert.equal(changed.award.guaranteedEach,null)
+  const original=pins(copy)
+  prior.reverse()
+  following.reverse()
+  assert.deepEqual(transition(copy,original),denied)
+  assert.deepEqual(transition(copy),changed)
+  const other=following.find(r=>r.incumbent==='party 3')
+  other.incumbent='a new co-awardee'
+  assert.deepEqual(transition(copy).window.transition,report('different names'))
+  other.from='2028-03-01'
+  assert.deepEqual(transition(copy),denied)
+  other.from='2028-02-29'
+  delete copy.reference.cents
+  assert.deepEqual(transition(copy),denied)
+ }
  const stale=pins(tied)
  next.reverse()
  assert.deepEqual(transition(tied,stale),denied)

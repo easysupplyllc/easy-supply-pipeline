@@ -1089,6 +1089,65 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
  assert.deepEqual(check(responses,answers,change({supplier:'other'}),change({supplier:'other'}).map(requestDigest)),
   {...overlap,shared:[],held:[1],separate:[0]})
  assert.throws(()=>check([null]))
+ // Three independently authorized lines. A lapsed grant holds only
+ // its own line. Inconsistent readings of the same valid quote hold
+ // every affected line, regardless of order.
+ {
+  const third=structuredClone(needs[0])
+  third.lineId='L3'
+  const reqs=[...needs,third]
+  const folders=[...entries.map(e=>e.folder),entries[0].folder]
+  const values=structuredClone([...responses,structuredClone(responses[0])])
+  const last=values[2]
+  last.context.lineId=last.option.evidence.lineId=last.option.evidence.reuse.lineId=third.lineId
+  const evaluate=(requests,answers,order=[0,1,2],pins=null)=>{
+   const pick=rows=>order.map(i=>rows[i])
+   const lines=pick(requests),data=pick(answers)
+   const keys=lines.map(requestDigest)
+   for(const r of data)if(r)r.option=reviewed(r.option,r.context)
+   const result=reviewQuoteResponses(pick(folders),lines,keys,data,
+    pins||data.map((r,i)=>r?responseDigest(keys[i],r):null),context.reviewedAt,true)
+   assert.doesNotMatch(JSON.stringify(result),/Supplier|Maker|Factory|Depot|lineId|example|L3/)
+   assert.equal(result.release,false)
+   return result
+  }
+  const all={...overlap,shared:[[0,1,2]],checks:[]}
+  assert.deepEqual(evaluate(reqs,values),all)
+  const decline=structuredClone(values)
+  decline[1].option.evidence.reuse.approved=false
+  for(const order of [[0,1,2],[1,2,0],[2,0,1]]){
+   const index=order.indexOf(1)
+   const valid=[0,1,2].filter(n=>n!==index)
+   assert.deepEqual(evaluate(reqs,decline,order),{...all,shared:[valid],held:[index],
+    checks:[{index,status:'refresh line and grant'}]})
+   const partial=decline.with(2,null)
+   assert.deepEqual(evaluate(reqs,partial,order),{...all,remaining:[[order.indexOf(2)]],
+    shared:[],separate:[order.indexOf(0)],held:[index],checks:[{index,status:'refresh line and grant'}]})
+  }
+  const changed=structuredClone(values)
+  changed[1].option.scenario.line.domestic.packCents--
+  assert.deepEqual(evaluate(reqs,changed,[2,1,0]),{...all,shared:[],held:[0,1,2],
+   checks:[0,1,2].map(index=>({index,status:'resolve quote conflict'}))})
+  const pins=values.map((v,i)=>responseDigest(requestDigest(reqs[i]),v))
+  assert.deepEqual(evaluate(reqs,values,[2,0,1],pins),{...all,shared:[],held:[0,1,2],
+   checks:[0,1,2].map(index=>({index,status:'verify response binding'}))})
+  const partnerNeeds=reqs.map(r=>({...r,path:'partner',partner:'Factory',partnerSource:'notice'}))
+  const partnered=structuredClone(values)
+  for(const {option:o} of partnered){
+   o.scenario.plan.path=o.scenario.plan.paidRelease.path='partner'
+   Object.assign(o.evidence,{path:'partner',partner:'Factory',partnerAllowed:true,partnerEligible:true,
+    partnerEvidence:'partner confirmation',permissionSource:'notice'})
+   Object.assign(o.evidence.reuse,{path:'partner',partner:'Factory'})
+  }
+  assert.deepEqual(evaluate(partnerNeeds,partnered),all)
+  partnered[0].option.evidence.partnerAllowed=false
+  assert.deepEqual(evaluate(partnerNeeds,partnered),{...all,shared:[[1,2]],held:[0],
+   checks:[{index:0,status:'refresh line and grant'}]})
+  partnerNeeds[1].approved=false
+  partnered[2]=null
+  assert.deepEqual(evaluate(partnerNeeds,partnered),{...all,shared:[],remaining:[[2]],held:[0,1],
+   checks:[{index:0,status:'refresh line and grant'},{index:1,status:'renew request review'}]})
+ }
  const receipt=join(entries[1].folder,'attempt.json'),saved=readFileSync(receipt)
  writeFileSync(receipt,'{}')
  assert.deepEqual(groups(),one)

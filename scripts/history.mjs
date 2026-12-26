@@ -252,13 +252,13 @@ export function replacementHistory(bytes,review,comparable,documents,pins,showWi
     const supplier=active.find(row=>row.incumbent===award.incumbent)
     const others=rows=>rows.filter(row=>row.incumbent!==award.incumbent)
     const prior=others(period.active),following=others(active)
-    const sameNames=prior.length===following.length&&prior.every(row=>
-     following.some(candidate=>candidate.incumbent===row.incumbent))
+    const shares=new Map(following.map(row=>[row.incumbent,row.shareBps]))
+    const sameNames=prior.length===shares.size&&prior.every(row=>shares.has(row.incumbent))
+    const changed=sameNames?prior.filter(row=>shares.get(row.incumbent)!==row.shareBps).length:null
     checked.window.transition={effective:next.effective,reviewRequired:true,
      incumbent:!supplier?'no exact match':supplier.shareBps===award.shareBps?'same share':'changed share',
-     otherSuppliers:!sameNames?'different names':prior.every(row=>
-      following.some(candidate=>candidate.incumbent===row.incumbent&&candidate.shareBps===row.shareBps))?
-      'same shares':'changed shares'}
+     otherSuppliers:!sameNames?'different names':changed?'changed shares':'same shares',
+     ...(sameNames&&prior.length>1?{changedCoAwardees:changed}:{})}
    }
   }
   return {...checked,status:'reviewed award replacements',documents:documents.length,activeDocument:selected+1}

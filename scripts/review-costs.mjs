@@ -354,10 +354,11 @@ export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z
 export function responseDigest(needPin,response){
  return createHash('sha256').update(JSON.stringify(canonical(['private quote response v1',needPin,response]))).digest('hex')
 }
-export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,now=new Date().toISOString().slice(0,19)+'Z'){
+export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,now=new Date().toISOString().slice(0,19)+'Z',explain=false){
  const pending=groupQuoteNeeds(folders,needs,pins,now)
  if(![responses,responsePins].every(rows=>Array.isArray(rows)&&rows.length===needs.length))
   throw Error('Expected one response slot per request')
+ const reasons=new Map(pending.held.map(i=>[i,'renew request review']))
  const held=new Set(pending.held),entries=[],indices=[],unanswered=new Set()
  for(let i=0;i<needs.length;i++){
   if(held.has(i))continue
@@ -375,7 +376,7 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
       (g.partner??null)!==r.partner||(o.evidence.permissionSource??null)!==r.partnerSource)throw Error()
    entries.push({folder:folders[i],context:c,option:o})
    indices.push(i)
-  }catch{held.add(i)}
+  }catch{held.add(i);reasons.set(i,'verify response binding')}
  }
  const remaining=pending.groups.map(group=>group.filter(i=>unanswered.has(i))).filter(group=>group.length)
  const separate=[],shared=[]
@@ -383,11 +384,15 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   const compared=quoteOverlap(entries,now)
   for(const {index,status} of compared.held){
    if(status==='separate review')separate.push(indices[index])
-   else held.add(indices[index])
+   else{held.add(indices[index]);reasons.set(indices[index],status)}
   }
   for(const group of compared.shared)shared.push(group.map(({index})=>indices[index]))
  }
- return {reviewRequired:true,release:false,remaining,separate,shared,held:[...held].sort((a,b)=>a-b)}
+ const positions=[...held].sort((a,b)=>a-b)
+ // Optional fixed reason labels. Do not disclose responses, prices,
+ // individual grant text or identities, even for an unbound reply.
+ return {reviewRequired:true,release:false,remaining,separate,shared,held:positions,
+  ...(explain===true?{checks:positions.map(index=>({index,status:reasons.get(index)}))}:{})}
 }
 
 // Single paid release only. Same horizon for every price and route. Each

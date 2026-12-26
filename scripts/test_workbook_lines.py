@@ -867,6 +867,55 @@ class MixedScheduleTests(unittest.TestCase):
         changed=deepcopy(facts)
         self.assertFalse(verify(expected=changed,late=lambda:changed.update(recipient='c'*64))['matched'])
         self.assertTrue(verify()['matched'])
+        # Price evidence travels separately. A completed review of the
+        # unpriced draft cannot attest to a line extension or currency.
+        from price_review import compare_price_form
+        form=b'Private price form, synthetic version 1'
+        schedule=dict(event=q['event'],revision=q['revision'],recipient=recipient,currency='USD',
+            lines=[dict(line=r['line'],quantity=200,unit='CS',eachPerCase=24,
+                        unitCents=price,extendedCents=price*200)
+                   for r,price in zip(facts['lines'],[131,141,151])],totalCents=84600)
+        def approve(transcript):
+            return dict(reviewed=True,formHash=sha256(form).hexdigest(),
+                transcriptHash=handoff.digest(transcript),factsHash=handoff.digest(facts),
+                manifestHash=pin,schedule=deepcopy(transcript),until='2026-12-22T00:00:00Z',
+                **{'from':'2026-12-20T00:00:00Z'})
+        def check_price(transcript=schedule,authority=None,body=form,key=pin):
+            if authority is None:authority=approve(transcript)
+            out=compare_price_form(c.folder,c.store,*data,body,transcript,
+                event=q['event'],recipient=recipient,current_pin=lambda:key,
+                current_facts=lambda:facts,current_prices=authority if callable(authority) else lambda:authority,now=c.now)
+            self.assertFalse(out['release'])
+            self.assertTrue(out['reviewRequired'])
+            self.assertIn('verify signature, authorization and delivery',out['blockers'])
+            self.assertNotRegex(json.dumps(out),'Private|84600|line3|unitCents|'+recipient)
+            return out['matched']
+        self.assertTrue(check_price())
+        for edit in [lambda s:s.update(totalCents=84601),lambda s:s.update(totalCents=84600.0),
+                     lambda s:s.update(currency='EUR'),lambda s:s.update(revision='c'*64),
+                     lambda s:s['lines'].reverse(),lambda s:s['lines'][0].update(eachPerCase=1),
+                     lambda s:s['lines'][0].update(unit='EA'),lambda s:s['lines'][0].update(unitCents=True),
+                     lambda s:s['lines'][1].update(extendedCents=28200*24),
+                     lambda s:s['lines'][2].update(quantity=200.0),lambda s:s['lines'][2].update(other=1),
+                     lambda s:s['lines'].pop(),lambda s:s.pop('totalCents')]:
+            bad=deepcopy(schedule)
+            edit(bad)
+            self.assertFalse(check_price(bad))
+        altered=deepcopy(schedule)
+        altered['lines'][0].update(unitCents=132,extendedCents=26400)
+        altered['totalCents']+=200
+        wrong=approve(altered)
+        wrong['schedule']=schedule
+        self.assertFalse(check_price(altered,wrong))
+        confirmed=approve(schedule)
+        for change in [dict(reviewed=1),dict(factsHash='f'*64),dict(manifestHash=newpin),
+                       dict(until='2026-12-20T00:00:00Z'),dict(transcriptHash='d'*64)]:
+            self.assertFalse(check_price(authority=dict(confirmed,**change)))
+        self.assertFalse(check_price(authority=iter([confirmed,None]).__next__))
+        self.assertFalse(check_price(authority=iter([confirmed,dict(confirmed,until='2026-12-21T00:00:00Z')]).__next__))
+        self.assertFalse(check_price(body=form+b' '))
+        self.assertFalse(check_price(key=newpin))
+        self.assertTrue(check_price())
 
     def test_equal_product_handoff_rechecks_issuer_pack_on_all_lines_after_pin(self):
         fixture=CaseScheduleTests()
