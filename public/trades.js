@@ -1,4 +1,4 @@
-import {marylandSubject,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
+import {countyListing,marylandSubject,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -81,10 +81,23 @@ export function prepare(data,now=new Date()){
  // Include retained rows so an active lot never inherits a tracker
  // decision from a different notice formerly using the same detail URL.
  const subjects=new Map(),shared=new Set()
- for(const b of data.blocks)if(b.platform==='GovernmentContracts.us'){
-  for(const [id,label,buyer,,href,,,,,state=b.state] of b.rows){
-   const md=marylandSubject({id,label,buyer,href,state})
+ // Retained dates can contradict a current county listing even when
+ // the surviving mirror agrees. Require exact titles and overlapping
+ // publication intervals. This is a warning only, never an extension.
+ const dates=new Map(),today=wall('MD').slice(0,10)
+ const cut=new Date(Date.parse(today)-30*86400000).toISOString().slice(0,10)
+ const valid=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
+ const observed=(posted,due)=>valid(posted)&&valid(due)&&posted<=today&&posted<=due&&due>=cut
+ for(const b of data.blocks){
+  for(const [id,label,buyer,due,href,,removed,posted,,state=b.state] of b.rows){
+   const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
    if(!md)continue
+   if(b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})&&
+      observed(posted,due)&&(!removed||removed>=cut)){
+    const title=supplement(label)?.base||label
+    if(!dates.has(title))dates.set(title,[])
+    dates.get(title).push({id,due,posted})
+   }
    if(subjects.has(href)&&subjects.get(href)!==md)shared.add(href)
    subjects.set(href,md)
   }
@@ -99,7 +112,7 @@ export function prepare(data,now=new Date()){
  for(const b of ordered)for(const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state] of b.rows){
   const secondary=b.platform==='GovernmentContracts.us'
   const identity=noticeKey(id,state,due,label)
-  const reused=secondary&&shared.has(url)&&marylandSubject({id,label,buyer,href:url,state})
+  const reused=shared.has(url)&&(countyListing({id,href:url})?label:secondary&&marylandSubject({id,label,buyer,href:url,state}))
   const resolution=reused?{conflict:true}:secondary?primary.resolve(identity,label):{}
   if(resolution.target)continue
   if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
@@ -111,8 +124,10 @@ export function prepare(data,now=new Date()){
   const p=resolution.conflict?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||compatible&&sameDeadline)?ref:null)
   if(p)linked.add(p.id)
   const key=reused?JSON.stringify([url,reused,due]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
+  const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&
+   dates.get(label+' ('+id+')')?.some(x=>x.id===id&&due!==x.due&&x.posted<=due&&posted<=x.due)
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
-   phase:p?.stage==='Canceled'?'Removed':resolution.conflict&&!removed?'Verify date':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
+   phase:p?.stage==='Canceled'?'Removed':(resolution.conflict||conflict)&&!removed?'Verify date':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

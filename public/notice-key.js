@@ -33,6 +33,10 @@ export function marylandSubject(i){
     /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(i.href))
   return JSON.stringify([i.id,subject(i.label)])
 }
+// Montgomery open data can reuse one department, number and query
+// URL across multiple literal subjects. Dates can change on each.
+export const montgomeryUrl='https://data.montgomerycountymd.gov/resource/eeq6-nnwe.json?$select=number,description,issuancedate,closingdate,department,type,status&$where=status%3D%27Active%27&$limit=500'
+export const countyListing=({id,href})=>/^\d{7}$/.test(id)&&href===montgomeryUrl+'&number='+id
 export function listingIdentity(i){
  const key=[i.event||i.id,i.buyer]
  if(/ · verify issuer$/.test(i.buyer))key.push(i.href)
@@ -41,6 +45,7 @@ export function listingIdentity(i){
  // Retention and revision tracking operate before exact issuer
  // matching. A surviving spelling cannot retire a different copy.
  if(md)key.push(md,i.label)
+ if(countyListing(i))key.push(i.label)
  return JSON.stringify(key)
 }
 

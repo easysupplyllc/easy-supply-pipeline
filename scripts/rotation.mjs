@@ -41,6 +41,7 @@ export function verifyRotation(boards){
   if(Math.max(...load)>limits.perShard||requests>limits.perHour)throw Error('Hourly rotation budget')
  }
  if(plan.daily>limits.perDay)throw Error('Daily rotation budget')
+ verifyHosts(boards)
  return plan
 }
 export function placeCounty(boards){
@@ -53,4 +54,51 @@ export function placeCounty(boards){
   if(next)return {slot:h,shard:next.i}
  }
  throw Error('Rotation full')
+}
+
+// Admission ceilings for board traffic only, not issuer permissions. Core
+// feeds already reserve their own visits. Keep shared core origins at the
+// existing supplemental load and reserve full cost even under a hold.
+const ceilings=new Map([
+ ['www.txsmartbuy.gov',[5,40]],['www.governmentcontracts.us',[7,56]],
+ ['scbo.sc.gov',[2,9]],['data.cityofnewyork.us',[1,1]],
+ ['bids.sciquest.com',[2,12]],['bidauthor.com',[1,8]],
+ ['www2.monroecounty.gov',[1,2]],['pol.co.monmouth.nj.us',[1,3]],
+ ['wwwcfprd.doa.louisiana.gov',[1,4]]
+])
+const coreHosts=new Set(feeds.map(f=>new URL(f.url).hostname))
+function verifyHosts(boards){
+ const counts=new Map(),platform=Array(8).fill(0)
+ for(const b of boards){
+  const host=new URL(b.url).hostname.replace(/\.$/,'')
+  const tenant=host.endsWith('.bonfirehub.com')
+  // The runtime serializes these tenants and shares their 429 hold
+  // within one object. A different shard would miss that hold.
+  if(tenant!==(b.format==='bonfire')||tenant&&b.shard!==21)throw Error('Bonfire cooldown scope')
+  const n=cost(b)
+  if(!counts.has(host))counts.set(host,{hours:Array(8).fill(0),total:0,
+   cap:ceilings.get(host)??(coreHosts.has(host)?[0,0]:[n,n])})
+  const row=counts.get(host)
+  for(let h=0;h<8;h++)if(dueAt(b,h)){
+   row.hours[h]+=n
+   row.total+=n
+   if(row.hours[h]>row.cap[0]||row.total>row.cap[1])throw Error('Rotation host budget '+host)
+   if(tenant&&++platform[h]>4)throw Error('Rotation host budget bonfirehub.com')
+  }
+ }
+ return platform
+}
+
+// Alternate capacities compete for the same slots. Never add them together.
+export function capacity(boards){
+ const plan=verifyRotation(boards)
+ const platform=verifyHosts(boards)
+ const hours=plan.hours.map(({h,requests,load})=>{
+  const room=limits.perHour-requests
+  const general=load.reduce((n,x,i)=>n+([20,21,24].includes(i)?0:limits.perShard-x),0)
+  return {h,independent:Math.min(room,general),bonfire:Math.min(room,4-platform[h],limits.perShard-load[21]),
+   twoStepOn21:Math.floor(Math.min(room,limits.perShard-load[21])/2)}
+ })
+ const total=k=>hours.reduce((n,h)=>n+h[k],0)
+ return {hours,independent:total('independent'),bonfire:total('bonfire'),twoStepOn21:total('twoStepOn21')}
 }

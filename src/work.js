@@ -5,7 +5,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -197,6 +197,14 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    countyDates.get(title).add(i.due)
   }
  }
+ // A decision for a shared query URL cannot identify the intended
+ // subject. Do not let a historical pass suppress an independent check.
+ const countyLabels=new Map()
+ for(const s of sources)if(s.key==='mdopen')for(const i of [...s.items,...(s.missing?.items||[])]){
+  if(!countyListing(i))continue
+  if(!countyLabels.has(i.id))countyLabels.set(i.id,new Set())
+  countyLabels.get(i.id).add(i.label)
+ }
  const reused=await reusedMaryland(sources,day,fingerprint)
  const lateReceipts=new Set()
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
@@ -230,9 +238,14 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
    // Preserve existing receipt fingerprints. href already participates below.
    const occurrence=s.key+'|'+(s.key!=='gc'?listingIdentity(i):shared||countyDates.get(indexTitle(i))?.size>1?indexOccurrence(i):secondaryKey(i))
-   if(seen.has(occurrence))continue
-   seen.add(occurrence)
-   const p=elapsed||match.conflict?undefined:recordFor(i,records)
+   // A normalized subject can cover several distinct exact county
+   // titles. Distinguish them after matching, including retained rows.
+   const literal=s.key==='gc'&&marylandSubject(i)&&countyDates.has(indexTitle(i))
+   const distinct=literal?JSON.stringify([occurrence,i.label]):occurrence
+   if(seen.has(distinct))continue
+   seen.add(distinct)
+   const multiple=countyLabels.get(i.id)?.size>1&&(s.key==='mdopen'||s.key==='gc'&&marylandSubject(i))
+   const p=elapsed||match.conflict||multiple?undefined:recordFor(i,records)
    const posting=postingId(i.href)
    const changed=(s.changes||[]).find(x=>{
     if(!x.revised.includes(i.id)&&!x.added.includes(i.id))return false

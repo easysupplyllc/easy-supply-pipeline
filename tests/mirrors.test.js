@@ -968,3 +968,87 @@ test('same-title Maryland posting dates compare as sets and survive a whole-link
   assert.equal(register(one.items,directory,at).rows.length,1)
  }
 })
+
+test('two literal county subjects on one number keep separate exact conflicts after one disappears',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const {retain}=await import('../src/backlog.js')
+ const id='3650214',label='Printed tote bags for schools Lot 1',alt=label.replace(' Lot',', Lot')
+ const issuer={...item,id,label,posted:'2026-12-18',buyer:'County Purchasing',state:undefined,
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const second={...issuer,label:alt,due:'2027-01-13'}
+ const board={...slots.find(x=>x.format==='gc'),checked:at,attempted:at}
+ const row=(title,suffix='',link='812',posted='19')=>
+  '<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+link+'.htm">'+title+' ('+id+suffix+')</a><strong>Maryland</strong>Posted:</span> 12/'+posted+'/2026< Due:</span> 01/14/2027<'
+ const run=(items,html,missing,receipts={},now=at)=>plan([{...feed('mdopen',items),missing},
+  ...combine([{...board,...parseBoard(board,html)}],Date.parse(now))],{records:[]},[],[],now,receipts)
+ const defer=out=>Object.fromEntries(out.jobs.map(j=>[j.key,'2027-01-16T05:00:00Z']))
+ const a=row(label),b=row(alt),one=await run([issuer],a+b)
+ const both=await run([issuer,second],a+b,undefined,defer(one))
+ assert.equal(both.total,4)
+ assert.equal(new Set(both.jobs.map(j=>j.key)).size,4)
+ for(const j of both.jobs){
+  assert.equal(j.type,'verify date')
+  assert.equal(j.due,null)
+  assert.deepEqual(j.deadlineChecks.map(c=>c.due),[j.label.startsWith(alt)?second.due:issuer.due,'2027-01-14'])
+ }
+ assert.equal((await run([second,issuer],b+a,undefined,defer(both))).total,0)
+ const lost=retain(null,feed('mdopen',[issuer,second]),feed('mdopen',[issuer]),at)
+ assert.deepEqual(lost.items.map(i=>i.label),[alt])
+ const missing=await run([issuer],a+b,lost,defer(both))
+ assert.deepEqual(missing.jobs.map(j=>j.type).sort(),['missing','verify date'])
+ assert.ok(missing.jobs.every(j=>j.label.startsWith(alt)&&!j.due))
+ assert.equal((await run([issuer],b+a,lost,defer(missing))).total,2)
+ const amended=await run([issuer],a+b+row(alt,' Addendum 1','813'),lost)
+ assert.equal(amended.total,5)
+ assert.ok(amended.jobs.every(j=>!j.due&&j.deadlineChecks.length===(j.label.startsWith(alt)?3:2)))
+ const lot=label.replace('Lot 1','Lot 2')
+ const other=await run([issuer,{...second,label:lot}],a+row(lot))
+ assert.equal(other.total,4)
+ assert.ok(other.jobs.every(j=>!j.due&&j.deadlineChecks.length===2))
+ const elapsed=await run([issuer],a+b,lost,{},'2027-01-14T05:00:00Z')
+ assert.equal(elapsed.total,2)
+ assert.ok(elapsed.jobs.every(j=>!j.due&&j.deadlineChecks[0].elapsed))
+ assert.equal((await run([issuer],a+b,lost,{},'2027-01-15T05:00:00Z')).total,0)
+ assert.equal(retain(lost,feed('mdopen',[issuer]),feed('mdopen',[second,issuer]),at).items.length,0)
+})
+
+test('county directory and review retain sibling subjects under a shared URL without a borrowed pass',async()=>{
+ const {register}=await import('../src/register.js')
+ const {noticeChanges}=await import('../src/review.js')
+ const {additions}=await import('../src/opportunities.js')
+ const id='3412345',href=additions.find(x=>x.key==='mdopen').url+'&number='+id
+ const a={...item,id,href,label:'School supplies Lot A',state:undefined}
+ const b={...a,label:'School supplies Lot B'}
+ const p={agency:a.buyer,code:id,id:'ES-900',stage:'No bid',url:href,links:[{url:href}],due:a.due}
+ const prior=register([a,b],null,at),after=register([a],prior,at)
+ assert.equal(after.rows.length,2)
+ assert.equal(after.rows.find(r=>r[1]===b.label)[6],at.slice(0,10))
+ assert.deepEqual(noticeChanges([a,b],[b,a]),{added:[],removed:[],revised:[]})
+ assert.deepEqual(noticeChanges([a,b],[a]).removed,[id])
+ const directory=prepare({tracker:[p],blocks:[{...after,state:'MD',key:'mdopen'}]},new Date(at))
+ assert.equal(directory.filter(r=>!r.project).length,2)
+ assert.equal(directory.find(r=>r.label===a.label).phase,'Verify date')
+ const out=await plan([feed('mdopen',[a,b])],{records:[]},[],[p],at)
+ assert.equal(out.total,2)
+ assert.ok(out.jobs.every(j=>!j.project))
+})
+
+test('directory holds the live county date when an overlapping earlier mirror disappears',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const id='3671234',label='Reusable library card sets Lot 1'
+ const href=additions.find(x=>x.key==='mdopen').url+'&number='+id
+ const link='https://www.governmentcontracts.us/government-contracts/opportunity-details/412.htm'
+ const county=[id,label,'Libraries','2027-01-12',href,1,'','2026-12-01']
+ const earlier=[id,label+' ('+id+')','Maryland · verify issuer','2026-12-19',link,1,'2026-12-20','2026-12-05','','MD']
+ const current=[...earlier]
+ current[3]=county[3];current[4]=link.replace('412','413');current[6]=''
+ const view=(a,b,time=at)=>prepare({tracker:[],blocks:[
+  {key:'mdopen',state:'MD',rows:[a]},{platform:'GovernmentContracts.us',rows:[current,b]}]},new Date(time))
+ const held=view(county,earlier)
+ assert.equal(held.find(r=>r.url===href).phase,'Verify date')
+ assert.equal(held.find(r=>r.url===link).phase,'Removed')
+ for(const [i,value] of [[1,earlier[1].replace('Lot 1','Lot 2')],[9,'VA'],[7,'2026-12-21'],[4,href]])
+  assert.equal(view(county,earlier.with(i,value)).find(r=>r.url===href).phase,'Open')
+ assert.equal(view(county.with(7,'2026-12-20'),earlier).find(r=>r.url===href).phase,'Open')
+ assert.equal(view(county,earlier,'2027-01-13T05:00:00Z').find(r=>r.url===href).phase,'Expired')
+})

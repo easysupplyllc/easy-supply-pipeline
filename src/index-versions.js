@@ -24,15 +24,17 @@ export function matchCountyTitles(sources){
  const select=i=>{
   if(!i.indexTitleCopies)return i
   const exact=i.indexTitleCopies.filter(x=>titles.has(supplement(x.label)?.base||x.label))
-  if(exact.length!==1||exact[0].label===i.label)return i
-  return {...exact[0],indexVariants:i.indexVariants,indexUnavailable:i.indexUnavailable}
+  if(!exact.length||exact.length===1&&exact[0].label===i.label)return i
+  // Preserve every exact witness. They share a URL but cannot share
+  // a deadline, receipt, posting day or amendment history.
+  return exact.map(row=>({...row,indexVariants:i.indexVariants,indexUnavailable:i.indexUnavailable}))
  }
  return sources.map(s=>{
   if(s.key!=='gc')return s
   const rows=s.items.flatMap(i=>i.countyVersions||[i])
-  const selected=rows.map(select)
-  const missing=s.missing?.items?{...s.missing,items:s.missing.items.map(select)}:s.missing
-  if(selected.every((row,n)=>row===rows[n]))return {...s,missing}
+  const selected=rows.flatMap(select)
+  const missing=s.missing?.items?{...s.missing,items:s.missing.items.flatMap(select)}:s.missing
+  if(selected.length===rows.length&&selected.every((row,n)=>row===rows[n]))return {...s,missing}
   const county=selected.filter(row=>!row.missingSince&&marylandSubject(row))
   const lost=selected.filter(row=>row.missingSince&&marylandSubject(row))
   const items=[...s.items.filter(i=>!marylandSubject(i)),...indexVersions(county)]
@@ -164,7 +166,8 @@ export async function reviewVersions(jobs,sources,fingerprint){
      !target.buyer||!target.label||target.label.length<20||statusAlert(target.label)||
      /\b(?:addendum|amendment|revision|updated)\b/i.test(target.label))continue
   const same=r=>r.id===target.id
-  const official=[...md.items,...(md.missing?.items||[])].filter(same)
+  const siblings=[...md.items,...(md.missing?.items||[])].filter(same)
+  const official=siblings.filter(i=>i.label===target.label)
   if(official.length!==1||official[0].href!==target.href||official[0].buyer!==target.buyer||
      official[0].label!==target.label||official[0].due!==target.due||
      official[0].missingSince!==target.missingSince)continue
@@ -182,12 +185,12 @@ export async function reviewVersions(jobs,sources,fingerprint){
   // A second URL on the same date does not corroborate the issuer.
   // More than two observations or a reused URL require separate checks.
   const different=peers.some(j=>j.indexEvidence?.variants>1)
-  const ambiguous=different||target.elapsed||amended||concurrent.length!==peers.length||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
+  const ambiguous=siblings.length>1||different||target.elapsed||amended||concurrent.length!==peers.length||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
    !peers.some(j=>j.due===target.due))
   const unavailable=md.status!=='updated'||md.originVerified===false||md.health&&(
    md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
   const indexDown=peers.some(j=>j.indexEvidence?.unavailable)
-  const warning=(unavailable?'County feed unavailable. ':'')+(indexDown?'Index evidence unavailable. ':'')+
+  const warning=(siblings.length>1?'County number shared by multiple listings. ':'')+(unavailable?'County feed unavailable. ':'')+(indexDown?'Index evidence unavailable. ':'')+
    (different?'Index copies disagree. ':'')
   const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.due.localeCompare(b.due)||a.label.localeCompare(b.label))]
   const evidence=checks.map(({feed,href,due,indexEvidence,missingSince,label,elapsed})=>({
@@ -227,7 +230,7 @@ export async function reviewVersions(jobs,sources,fingerprint){
   if(unavailable||indexDown||incomplete||ambiguous){
    // A lone secondary listing is only a possible match. Never merge it
    // or allow a receipt from the full conflict to defer either check.
-   const reason=ambiguous?('ambiguous Maryland index dates '+!!unavailable):incomplete?(unavailable?'incomplete unavailable county date conflict':
+   const reason=siblings.length>1?('shared Maryland issuer number '+!!unavailable):ambiguous?('ambiguous Maryland index dates '+!!unavailable):incomplete?(unavailable?'incomplete unavailable county date conflict':
     'incomplete county date conflict'):unavailable?'unavailable county date conflict':'unavailable index date conflict'
    // Retained data cannot justify merging jobs, but an outage does
    // not resolve a date conflict. Bind each review to its own source

@@ -1,7 +1,7 @@
 // Compact per-listing rows, separate from the import queue. Retain at most 30 days of history.
-import {marylandSubject} from '../public/notice-key.js'
+import {countyListing,marylandSubject} from '../public/notice-key.js'
 function key([id,label,buyer,due,href,,,posted,,state],versions=false){
- if(!marylandSubject({id,label,buyer,href,state}))return JSON.stringify([id,buyer,href])
+ if(!countyListing({id,href})&&!marylandSubject({id,label,buyer,href,state}))return JSON.stringify([id,buyer,href])
  return JSON.stringify(versions?[id,buyer,href,label,due,posted]:[id,buyer,href,label])
 }
 const plain=v=>String(v||'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim().slice(0,170)

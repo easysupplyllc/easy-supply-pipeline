@@ -1,3 +1,4 @@
+import {montgomeryUrl} from '../public/notice-key.js'
 // Official public listings only. Only item/category, agency and event metadata leave the parser.
 const vaID='e73d7d04-74a0-4fd0-98f0-712a999b81df'
 const vaFields='_id,Entity_Description,NIGP_#,NIGP_Description,Item_Description,Order_#,Order_Line_Number,Quantity_Ordered,Unit_Price,Unit_of_Measure,Line_Total,Order_Status,Ordered_Date'
@@ -9,7 +10,7 @@ export const additions=[
  {key:'ia',name:'Iowa DAS',kind:'Active bid listings',url:'https://bidopportunities.iowa.gov/Home/DT_HostedBidsSearch?agencyId=&enteredSearchText=&draw=1&start=0&length=100',site:'https://bidopportunities.iowa.gov/',minimum:1,limit:100,hourly:true},
  {key:'de',name:'Delaware',kind:'Open bid listings',url:'https://data.delaware.gov/resource/2hnj-zwix.json?$limit=500&$order=contractnumber',site:'https://data.delaware.gov/d/2hnj-zwix',minimum:1,limit:500,hourly:true},
  {key:'la',name:'Los Angeles RAMP',kind:'Open bid listings',url:'https://data.lacity.org/resource/hf3r-utnq.json?$limit=1500',site:'https://data.lacity.org/d/hf3r-utnq',minimum:1,limit:1500,hourly:true},
- {key:'mdopen',name:'Montgomery County bids',kind:'Active solicitation listings',url:'https://data.montgomerycountymd.gov/resource/eeq6-nnwe.json?$select=number,description,issuancedate,closingdate,department,type,status&$where=status%3D%27Active%27&$limit=500',site:'https://data.montgomerycountymd.gov/d/eeq6-nnwe',minimum:1,limit:500,hourly:true},
+ {key:'mdopen',name:'Montgomery County bids',kind:'Active solicitation listings',url:montgomeryUrl,site:'https://data.montgomerycountymd.gov/d/eeq6-nnwe',minimum:1,limit:500,hourly:true},
  {key:'va',name:'Virginia eVA · FY 2027',kind:'Five selected commodity codes',url:vaBase+'_sql?sql='+encodeURIComponent(vaQuery),site:vaSite,minimum:1500,limit:2400}
 ]
 const safe=(s,max=105)=>typeof s==='string'&&s.length<=max&&/^[\p{L}0-9_ ,.()&'’#:–/-]+$/u.test(s)&&!/(?:https?|www\.|ignore|contact|instructions|prompt)/i.test(s)?s.trim():''

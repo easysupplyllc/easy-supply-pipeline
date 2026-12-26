@@ -2,7 +2,7 @@
 // Usage: node scripts/bench-boards.mjs [latency-ms]
 import assert from 'node:assert/strict'
 import {setTimeout as sleep} from 'node:timers/promises'
-import {placeCounty,verifyRotation,limits} from './rotation.mjs'
+import {placeCounty,verifyRotation,limits,capacity} from './rotation.mjs'
 import {feeds} from '../src/markets.js'
 import {slots,runBatch,dispatchShards,shards,dueAt} from '../src/network.js'
 const latency=Number(process.argv[2]??100)
@@ -38,3 +38,4 @@ verifyRotation(full)
 results.push(await test(full,4,true,feeds))
 console.log('Fixed latency in ms',latency)
 console.table(results)
+console.log('Alternative admissions (shared budget)',capacity(slots))

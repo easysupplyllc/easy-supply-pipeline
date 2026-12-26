@@ -410,6 +410,40 @@ class Clauses(unittest.TestCase):
         with self.assertRaises(ValueError):
             se.locate((digest,[[(excerpt,99,32,520,1080,660)]],regions),excerpt)
 
+    def test_small_mixed_scan_requires_intact_source_before_ocr(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        scale=fitz.Matrix(3,3)
+        for x in (0,12):
+            for header in (True,False):
+                def build(edge):
+                    with fitz.open() as doc, fitz.open() as src:
+                        p=doc.new_page(width=480,height=320)
+                        raster=src.new_page(width=480-2*x,height=200)
+                        raster.insert_text((32,102),'All bidders must submit samples.',fontsize=16)
+                        if edge:
+                            raster.insert_text((32,25 if edge=='top' else 184),'Unless waived in writing.',fontsize=14)
+                        png=raster.get_pixmap(matrix=scale).tobytes('png')
+                        p.insert_image(fitz.Rect(x,60,480-x,260),stream=png)
+                        if edge:
+                            ref,=p.get_contents()
+                            clip=b'0 60 480 160' if edge=='top' else b'0 100 480 160'
+                            doc.update_stream(ref,b'q '+clip+b' re W n '+doc.xref_stream(ref)+b' Q')
+                        p.insert_text((32,30 if header else 296),'Terms and Conditions',fontsize=14)
+                        return doc.tobytes()
+                with fitz.open(stream=build(None),filetype='pdf') as doc:
+                    expected=doc[0].get_pixmap(matrix=scale).samples
+                    result=se.read_page(doc[0])
+                    self.assertEqual(result[2],[3*x,180,1440-3*x,780])
+                    self.assertFalse(se.locate(result,'All bidders must submit samples.')['adjacentTextConfirmed'])
+                for edge in ('top','bottom'):
+                    with self.subTest(x=x,header=header,edge=edge),fitz.open(stream=build(edge),filetype='pdf') as doc:
+                        self.assertEqual(doc[0].get_pixmap(matrix=scale).samples,expected)
+                        with patch('scan_evidence.subprocess.run') as ocr:
+                            with self.assertRaisesRegex(ValueError,'review scan panels'):
+                                se.read_page(doc[0])
+                            ocr.assert_not_called()
+
     def test_stacked_scans_reject_clipped_qualifiers_in_either_panel_before_ocr(self):
         import scan_evidence as se
         from unittest.mock import patch

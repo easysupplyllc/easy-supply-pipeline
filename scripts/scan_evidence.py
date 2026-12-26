@@ -178,7 +178,11 @@ def read_page(page):
             raise ValueError('review margin overlap')
     zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
     pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
-    if len(regions)>1:
+    # Large full-width mixed pages compare against the complete source
+    # in margin_columns. Short or inset images can take a simpler path
+    # after OCR, so verify their entire rectangle before recognition.
+    framed=regions[0].width==page.rect.width and regions[0].height>=.8*page.rect.height
+    if len(regions)>1 or (mixed and not framed):
         verify_panels(page,pix,zoom,regions)
     png=pix.tobytes('png')
     digest=sha256(png).hexdigest()
@@ -218,7 +222,6 @@ def read_page(page):
               any(t['bbox'][1]>=regions[0].y1 for t in traces))
         # A full-width scan occupying at least 80% of the page must
         # account for every unscanned edge, even if OCR dropped a line.
-        framed=regions[0].width==page.rect.width and regions[0].height>=.8*page.rect.height
         if framed or both or any(a[3]>b[1] for a,b in zip(boxes,boxes[1:])):
             return digest,rows,margin_columns(page,pix,zoom,regions[0],rows,digest)
         return digest,rows,bounds[0]

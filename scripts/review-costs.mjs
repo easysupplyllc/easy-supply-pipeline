@@ -1488,6 +1488,7 @@ export function recoveryContinuityLocal(folders,input,folder,previous,now=new Da
 }
 
 // --outside-cutoff PREVIOUS CURRENT_DIGEST DAY CASH_FOLDER EVENT_FOLDER ...
+// --outside-movements PREVIOUS CURRENT_DIGEST DAY CASH_FOLDER EVENT_FOLDER ...
 // Historical replay only. Use the independently retained continuity result
 // for this exact chain, together with the usual preceding checkpoint.
 // Repartition the same cleared movements at an arbitrary close without
@@ -1555,11 +1556,63 @@ export function recoveryCutoffLocal(folders,input,folder,previous,current,day,no
  }catch{return hold}
 }
 
+// Reconcile gross principal movements separately from the net day-end
+// sweep. A placement returned the same day still has two proof events.
+// These are returns of held funds only, never sales or new proceeds.
+export function recoveryMovementsLocal(folders,input,folder,previous,current,day,now){
+ const hold={reviewRequired:true,release:false,status:'verify principal movements'}
+ try{
+  const cut=recoveryCutoffLocal(folders,input,folder,previous,current,day,now)
+  if(!cut.principals)return hold
+  const rows=new Map()
+  function movement(id,on,cents,placed=false){
+   const r=rows.get(id),value=BigInt(cents)
+   if(on<day)r.openingCents+=placed?value:-value
+   if(on===day){
+    if(placed)r.placedCents+=value
+    else{r.returnedCents+=value;r.returns++}
+   }
+   if(on>day){
+    if(placed)r.laterPlacedCents+=value
+    else r.laterReturnedCents+=value
+   }
+  }
+  const blank=()=>({openingCents:0n,placedCents:0n,returns:0n,returnedCents:0n,
+   closingCents:0n,laterPlacedCents:0n,laterReturnedCents:0n,endingCents:0n})
+  for(const row of input.base.outside.report.rows){
+   if(row.kind!=='hold'||!row.debit)continue
+   const {id,on,cents}=row.debit
+   rows.set(id,blank())
+   movement(id,on,cents,true)
+   for(const p of [row.return].flat())if(p)movement(id,p.on,p.cents)
+  }
+  for(const {report} of input.windows)for(const row of report.rows)
+   for(const p of row.returns)movement(row.principalId,p.on,p.cents)
+  const totals=blank(),principals=[]
+  const numeric=r=>Object.fromEntries(Object.entries(r).map(([k,n])=>{
+   if(n<0n||n>BigInt(Number.MAX_SAFE_INTEGER))throw Error('amount')
+   return [k,Number(n)]
+  }))
+  for(const row of rows.values()){
+   const trace=cut.principals[principals.length]
+   row.closingCents=row.openingCents+row.placedCents-row.returnedCents
+   row.endingCents=row.closingCents+row.laterPlacedCents-row.laterReturnedCents
+   if(row.closingCents!==BigInt(trace.carriedCents))return hold
+   for(const k of Object.keys(totals))totals[k]+=row[k]
+   principals.push({...trace,...numeric(row)})
+  }
+  if(rows.size!==cut.principals.length||totals.endingCents!==BigInt(cut.endingCents)||
+     totals.closingCents!==BigInt(cut.carriedCents))return hold
+  return {...cut,status:'historical principal movements',...numeric(totals),principals}
+ }catch{return hold}
+}
+
 // Run after all module constants have initialized, including calendarDay.
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--outside-cutoff')console.log(JSON.stringify(recoveryCutoffLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5])))
+ if(process.argv[2]==='--outside-movements')console.log(JSON.stringify(recoveryMovementsLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5])))
+ else if(process.argv[2]==='--outside-cutoff')console.log(JSON.stringify(recoveryCutoffLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5])))
  else if(process.argv[2]==='--outside-continuity')console.log(JSON.stringify(recoveryContinuityLocal(process.argv.slice(5),input,process.argv[4],process.argv[3])))
  else if(process.argv[2]==='--outside-recovery')console.log(JSON.stringify(outsideRecoveryLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--outside-drivers')console.log(JSON.stringify(outsideDriversLocal(process.argv.slice(4),input,process.argv[3])))

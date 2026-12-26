@@ -1402,7 +1402,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
-import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal,recoveryCutoffLocal} from '../scripts/review-costs.mjs'
+import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal,recoveryCutoffLocal,recoveryMovementsLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -2190,6 +2190,25 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    const cutoff=(w,digest)=>recoveryCutoffLocal(folders,{base:pair,windows:[...windows,w]},
     bank,pin,digest,day(4),w.report.at)
    assert.equal(cutoff(valid,out.continuityDigest).carriedCents,746)
+   const chain={base:pair,windows:[...windows,valid]}
+   const movement=(date,x=chain)=>recoveryMovementsLocal(folders,x,bank,pin,poolDigest(x),date,valid.report.at)
+   const balances=[500,468,436,404,373,372]
+   for(const [n,balance] of balances.entries()){
+    const date=n?day(n):until
+    const r=movement(date),prev=n?balances[n-1]:0
+    assert.equal(r.release,false)
+    assert.equal(r.closingCents,balance*2)
+    assert.equal(r.endingCents,744)
+    assert.equal(r.laterReturnedCents,2*(balance-372))
+    assert.equal(r.throughDayCentDays,16200+2*balances.slice(1,n+1).reduce((a,b)=>a+b,0))
+    assert.equal(r.afterDayCentDays,out.lifetime.heldCentDays-r.throughDayCentDays)
+    if(n){
+     assert.equal(r.returns,2*(prev-balance))
+     assert.ok(r.principals.every(p=>p.returnedCents===prev-balance&&p.openingCents===prev&&p.closingCents===balance))
+    }
+    if(n===4)assert.deepEqual(cli(['--outside-movements',pin,out.continuityDigest,date,bank,...folders],chain,valid.report.at),r)
+   }
+   assert.equal(movement(day(6)).status,'verify principal movements')
    const excess=next(5,1,2)
    assert.deepEqual(check(excess),stop)
    assert.deepEqual(review([...windows,excess],excess.report.at,pair),hold)
@@ -2199,6 +2218,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     const duplicate=structuredClone(valid)
     Object.assign(duplicate.report.rows[1].returns[0],patch)
     assert.deepEqual(check(duplicate),stop)
+    assert.equal(movement(day(1),{base:pair,windows:[...windows,duplicate]}).status,'verify principal movements')
    }
    assert.deepEqual(check(valid),out)
   }
