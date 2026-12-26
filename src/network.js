@@ -96,7 +96,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  }
  try{
   const url=address(b,at)
-  const conditional=b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
+  const conditional=b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>0)&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
   if(res.status===304&&conditional){
@@ -467,6 +467,26 @@ function parserPeers(boards,now){
 }
 export function combine(boards,now,details=false){
  const sources=new Map()
+ // Index pages can fail independently. Match exact copies before version
+ // grouping, including retained absences, without exposing a page register.
+ const currentMD=new Set()
+ const signature=i=>JSON.stringify([i.id,i.buyer,i.href,i.label,i.due,i.posted,i.kind,i.groups,i.rev,i.missingSince])
+ // A retained revision and a different live revision can share the
+ // same URL, lot and date. Bind both before indexVersions picks a row.
+ function marked(rows){
+  const variants=new Map()
+  for(const i of rows)if(marylandSubject(i)){
+   const k=indexOccurrence(i),sig=signature(i)
+   if(!variants.has(k))variants.set(k,new Set())
+   variants.get(k).add(sig)
+  }
+  return rows.map(i=>{
+   if(!marylandSubject(i))return i
+   const copies=[...variants.get(indexOccurrence(i))].sort()
+   if(copies.every(sig=>currentMD.has(sig)))return i
+   return {...i,indexUnavailable:copies.map(sig=>[sig,currentMD.has(sig)])}
+  })
+ }
  const peers=details?parserPeers(boards,now):null
  for(const b of boards){
   const key=b.format==='gc'?'gc':b.format==='tx'?'tx':b.format==='scmore'?'scmore':b.key
@@ -516,6 +536,11 @@ export function combine(boards,now,details=false){
   else if(health.stale&&s.status==='updated')s.status='stale'
   if(b.checked<s.checked)s.checked=b.checked
   s.read+=b.read
+  if(key==='gc'&&!health.manualHold&&!health.stale&&
+     (health.condition==='current'||health.condition==='empty')){
+   for(const row of [...b.items,...(b.missing?.items||[])])
+    if(marylandSubject(row)&&(row.missingSince||health.condition==='current'))currentMD.add(signature(row))
+  }
   s.items.push(...b.items)
   // A code can be seen on several search pages. Track where its latest
   // change was observed without treating it as an issuer amendment.
@@ -529,7 +554,7 @@ export function combine(boards,now,details=false){
   if(s.health.condition==='mixed'&&Object.keys(s.pageConditions).every(k=>k==='empty'||k==='current'))s.health.condition='current'
   s.changes.sort((a,b)=>b.at.localeCompare(a.at))
   if(s.key==='gc'){
-   s.items=indexVersions(currentIndexRows(s.items)).sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
+   s.items=indexVersions(marked(currentIndexRows(s.items))).sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
    // One search page may have lost a still-visible supplemental link.
    // Never suppress a different lot, deadline, or absent URL.
    const visible=new Set()
@@ -538,7 +563,7 @@ export function combine(boards,now,details=false){
     if(marylandSubject(i))visible.add(occurrence(i))
     for(const v of i.indexVersions||[])visible.add(occurrence({...i,...v}))
    }
-   s.missing.items=s.missing.items.filter(i=>!visible.has(occurrence(i)))
+   s.missing.items=marked(s.missing.items.filter(i=>!visible.has(occurrence(i))))
   }
   if(s.key==='tx')reconcileTexas(s,boards.filter(b=>b.format==='tx'),now)
   else s.items=[...new Map(s.items.map(i=>[s.key==='gc'?indexOccurrence(i):listingIdentity(i),i])).values()]

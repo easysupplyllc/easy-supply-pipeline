@@ -316,7 +316,7 @@ test('Maryland same-day URLs remain independent through parsing, disappearance a
  const id='7654012',label='Reusable bags for schools Lot 1'
  const issuer={...item,id,label,state:undefined,buyer:'Example Department',
   href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
- const board=slots.find(x=>x.format==='gc')
+ const board={...slots.find(x=>x.format==='gc'),checked:at,attempted:at}
  const row=(n,day='11',title=label)=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+n+'.htm">'+title+' ('+id+')</a><strong>Maryland</strong>Posted:</span> 12/20/2026< Due:</span> 01/'+day+'/2027<'
  const a=row(101),b=row(102),c=row(103,'12')
  const run=(visible,missing='',receipts={})=>{
@@ -363,7 +363,7 @@ test('Maryland numbered addenda and missing links hold each conflicting date and
  const id='7654012',label='Reusable bags for schools Lot 1'
  const issuer={...item,id,label,state:undefined,buyer:'Example Department',
   href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
- const board=slots.find(x=>x.format==='gc')
+ const board={...slots.find(x=>x.format==='gc'),checked:at,attempted:at}
  const row=(n,day,extra='',title=label)=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+n+'.htm">'+title+' ('+id+extra+')</a><strong>Maryland</strong>Posted:</span> 12/20/2026< Due:</span> 01/'+day+'/2027<'
  const base=row(111,'11'),one=row(112,'11',' Addendum 1'),two=row(113,'11',' Addendum 2'),other=row(114,'12')
  const run=(html,lost='',receipts={},failed=false)=>{
@@ -410,7 +410,7 @@ test('a reused Maryland detail path cannot overwrite a different numbered notice
  const id='7654012',label='Reusable bags for schools Lot 1'
  const official={...item,id,label,state:undefined,buyer:'Example Department',
   href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
- const board=slots.find(x=>x.format==='gc')
+ const board={...slots.find(x=>x.format==='gc'),checked:at,attempted:at}
  const row=(suffix='',title=label,n=111)=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+n+'.htm">'+title+' ('+id+suffix+')</a><strong>Maryland</strong>Posted:</span> 12/20/2026< Due:</span> 01/11/2027<'
  const base=row(),one=row(' Addendum 1'),two=row(' Addendum 2'),lot=row('',label.replace('Lot 1','Lot 2'))
  const parse=html=>parseBoard(board,html)
@@ -468,7 +468,7 @@ test('unrelated concurrent lots cannot release an exact county conflict or borro
  const id='1234567',label='Reusable bags for schools Lot 1'
  const issuer={...item,id,label,state:undefined,buyer:'County Department',
   href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
- const board=slots.find(x=>x.format==='gc')
+ const board={...slots.find(x=>x.format==='gc'),checked:at,attempted:at}
  const row=(n,title=label,suffix='',day='11')=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+n+'.htm">'+title+' ('+id+suffix+')</a><strong>Maryland</strong>Posted:</span> 12/20/2026< Due:</span> 01/'+day+'/2027<'
  const base=row(101),amend=row(102,label,' Addendum 1'),match=row(103,label,'','12')
  const lot=row(104,'Reusable bags for schools Lot 2'),other=row(105,'Printed paper towels')
@@ -719,4 +719,54 @@ test('missing original and missing county date survive a stale feed with two lat
  const changed={items:missing.items.map(i=>({...i,missingSince:late}))}
  assert.equal((await run(late,defer(stale),board,checked,changed)).total,3)
  assert.equal((await run('2027-01-13T05:00:00Z')).total,0)
+})
+
+test('only current exact index copies support county grouping and outage receipts bind the affected rows',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const id='3678901',label='Reusable tote bags Lot 1'
+ const issuer={...item,id,label,buyer:'County Purchasing',state:undefined,
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const pages=slots.filter(x=>x.format==='gc')
+ const make=(n,day)=>({...pages[n],checked:at,attempted:at,changes:[],
+  ...parseBoard(pages[n],'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+(201+n)+'.htm">'+label+' ('+id+')</a><strong>Maryland</strong>Posted:</span> 12/20/2026< Due:</span> 01/'+day+'/2027<')})
+ const a=make(0,'12'),b=make(1,'14'),unrelated={...pages[2],items:[],read:0,failure:'layout'}
+ const run=(boards,receipts={},status='updated')=>plan([{...feed('mdopen',[issuer]),status},
+  ...combine(boards,Date.parse(at))],{records:[]},[],[],at,receipts)
+ const defer=jobs=>Object.fromEntries(jobs.map(j=>[j.key,'2026-12-21T20:00:00Z']))
+ const fresh=await run([a,b])
+ assert.equal(fresh.total,1)
+ const old=defer(fresh.jobs)
+ assert.equal((await run([b,unrelated,a],old)).total,0)
+ const bad={...b,failure:'timeout'}
+ const outage=await run([a,bad],old)
+ assert.equal(outage.total,3)
+ assert.equal(new Set(outage.jobs.map(j=>j.key)).size,3)
+ for(const j of outage.jobs){
+  assert.equal(j.due,null)
+  assert.equal(j.type,'verify date')
+  assert.match(j.note,/Index evidence unavailable/)
+  assert.deepEqual(j.deadlineChecks.map(c=>!!c.indexEvidence?.unavailable),[false,false,true])
+ }
+ const held=defer(outage.jobs)
+ assert.equal((await run([bad,a],held)).total,0)
+ assert.equal((await run([bad,a],defer(outage.jobs.slice(0,1)))).total,2)
+ assert.equal((await run([a,bad],held,'failed')).total,3)
+ assert.equal((await run([{...a,failure:'layout'},b],held)).total,3)
+ assert.equal((await run([a,b],held)).jobs[0].key,fresh.jobs[0].key)
+ for(const patch of [{attempted:null},{manualHold:true},{pendingScope:true},{checked:'2026-12-18T01:00:00Z'}])
+  assert.equal((await run([a,{...b,...patch}],old)).total,3)
+ const copy={...b,key:pages[3].key}
+ for(const rows of [[copy,bad,a],[a,bad,copy]])assert.equal((await run(rows,old)).total,0)
+ const distinct={...copy,items:copy.items.map(i=>({...i,rev:'independent revision'}))}
+ for(const rows of [[a,distinct,bad],[bad,a,distinct]]){
+  const result=await run(rows,{...old,...held})
+  assert.equal(result.total,3)
+  assert.ok(result.jobs.every(j=>j.due===null&&j.deadlineChecks[2].indexEvidence.unavailable))
+ }
+ const missing={...bad,items:[],missing:{items:bad.items.map(i=>({...i,missingSince:at}))}}
+ const absent=await run([a,missing],held)
+ assert.equal(absent.total,3)
+ assert.equal(absent.jobs.filter(j=>j.type==='missing').length,1)
+ assert.ok(absent.jobs.every(j=>j.due===null))
+ assert.equal((await run([a,{...missing,failure:null}],defer(absent.jobs))).total,3)
 })

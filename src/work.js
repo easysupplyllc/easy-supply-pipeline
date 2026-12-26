@@ -259,6 +259,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)
    if(shared)binding.push(shared)
+   const unavailable=i.indexUnavailable&&s.key==='gc'&&countyDates.get(indexTitle(i))?.size>1
+   if(unavailable)binding.push(['retained Maryland index evidence',i.indexUnavailable])
    const key=await fingerprint(binding)
    const countyReview=countyIds.has(i.id)&&!p&&(s.key==='mdopen'||s.key==='gc'&&i.buyer==='Maryland · verify issuer')
    if(countyReview)lateReceipts.add(key)
@@ -284,6 +286,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const content=binding.slice()
     content[8]=null
     listing.indexEvidence={
+     ...(unavailable?{unavailable:true}:{}),
      content:changed?.at?await fingerprint(content):key,
      codeObservedAt:changed?.at||null,
      page:/^gc[0-9]{1,5}$/.test(changed?.indexPage)?changed.indexPage:null

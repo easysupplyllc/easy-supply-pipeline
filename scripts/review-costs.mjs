@@ -1487,11 +1487,80 @@ export function recoveryContinuityLocal(folders,input,folder,previous,now=new Da
  }catch{return hold}
 }
 
+// --outside-cutoff PREVIOUS CURRENT_DIGEST DAY CASH_FOLDER EVENT_FOLDER ...
+// Historical replay only. Use the independently retained continuity result
+// for this exact chain, together with the usual preceding checkpoint.
+// Repartition the same cleared movements at an arbitrary close without
+// changing the frozen selection horizon or issuing another checkpoint.
+export function recoveryCutoffLocal(folders,input,folder,previous,current,day,now){
+ const hold={reviewRequired:true,release:false,status:'verify principal cutoff'}
+ try{
+  if(!calendarDay(day)||!hash(current)||current!==poolDigest(input))return hold
+  const verified=recoveryContinuityLocal(folders,input,folder,previous,now)
+  if(verified.continuityDigest!==current||day<input.base.original.pool.at.slice(0,10)||day>verified.through)return hold
+  const moves=new Map(),principals=[]
+  const add=(id,on,cents)=>{
+   const ledger=moves.get(id)
+   ledger.set(on,(ledger.get(on)||0n)+BigInt(cents))
+  }
+  for(const row of input.base.outside.report.rows){
+   if(row.kind!=='hold'||!row.debit)continue
+   const {id,on,cents}=row.debit
+   moves.set(id,new Map())
+   add(id,on,cents)
+   for(const p of Array.isArray(row.return)?row.return:row.return?[row.return]:[])add(id,p.on,-p.cents)
+  }
+  for(const {report} of input.windows)for(const row of report.rows)
+   for(const p of row.returns)add(row.principalId,p.on,-p.cents)
+  // Sweep end-of-day net movements. Include the selected close in
+  // the first interval, even when it coincides with a clearance.
+  const ordinal=d=>BigInt(Date.parse(d)/86400000)
+  const stop=ordinal(verified.through)+1n
+  let carried=0n,before=0n,after=0n,ending=0n
+  for(const ledger of moves.values()){
+   const trace=verified.lifetime.principals[principals.length]
+   const dates=[...ledger.keys()].sort()
+   let held=0n
+   for(let i=0;i<dates.length;i++){
+    held+=ledger.get(dates[i])
+    if(held<0n)return hold
+    ledger.set(dates[i],held)
+   }
+   const split=d=>{
+    const end=ordinal(d)+1n
+    let left=0n,right=0n,balance=0n
+    for(const [i,on] of dates.entries()){
+     const from=ordinal(on),to=i+1===dates.length?stop:ordinal(dates[i+1])
+     const middle=end<=from?from:end>=to?to:end
+     if(from<end)balance=ledger.get(on)
+     left+=ledger.get(on)*(middle-from)
+     right+=ledger.get(on)*(to-middle)
+    }
+    return {left,right,balance}
+   }
+   const frozen=split(verified.cutoff),open=trace.openPosition?verified.principalBalances[trace.openPosition-1]:null
+   if(frozen.left!==BigInt(trace.throughCutoffCentDays)||frozen.right!==BigInt(trace.afterCutoffCentDays)||
+      frozen.balance!==BigInt(open?.atCutoffCents??0)||held!==BigInt(open?.heldCents??0))return hold
+   const {left,right,balance}=split(day)
+   if(left+right!==BigInt(trace.heldCentDays))return hold
+   before+=left;after+=right;carried+=balance;ending+=held
+   principals.push({position:trace.position,carriedCents:Number(balance),
+    throughDayCentDays:Number(left),afterDayCentDays:Number(right)})
+  }
+  if(principals.length!==verified.lifetime.principals.length||ending!==BigInt(verified.heldCents)||
+     carried>BigInt(Number.MAX_SAFE_INTEGER)||before+after!==BigInt(verified.lifetime.heldCentDays))return hold
+  return {reviewRequired:true,release:false,status:'historical principal cutoff',day,through:verified.through,
+   carriedCents:Number(carried),endingCents:Number(ending),throughDayCentDays:Number(before),
+   afterDayCentDays:Number(after),heldCentDays:verified.lifetime.heldCentDays,principals}
+ }catch{return hold}
+}
+
 // Run after all module constants have initialized, including calendarDay.
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
- if(process.argv[2]==='--outside-continuity')console.log(JSON.stringify(recoveryContinuityLocal(process.argv.slice(5),input,process.argv[4],process.argv[3])))
+ if(process.argv[2]==='--outside-cutoff')console.log(JSON.stringify(recoveryCutoffLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5])))
+ else if(process.argv[2]==='--outside-continuity')console.log(JSON.stringify(recoveryContinuityLocal(process.argv.slice(5),input,process.argv[4],process.argv[3])))
  else if(process.argv[2]==='--outside-recovery')console.log(JSON.stringify(outsideRecoveryLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--outside-drivers')console.log(JSON.stringify(outsideDriversLocal(process.argv.slice(4),input,process.argv[3])))
  else if(process.argv[2]==='--outside')console.log(JSON.stringify(reconcileOutsideLocal(process.argv.slice(4),input,process.argv[3])))

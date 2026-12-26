@@ -1656,6 +1656,21 @@
    "shard": 5,
    "items": [],
    "read": 2
+  },
+  {
+   "key": "county45071",
+   "name": "Newberry County, SC",
+   "state": "SC",
+   "url": "https://www.newberrycounty.gov/purchasing/solicitations?field_when_value__vc3_content_date_year_offset=All",
+   "format": "newberrySc",
+   "limited": true,
+   "checked": "2026-12-26T07:30:10.932Z",
+   "fips": "45071",
+   "sourceHash": "f23c93598081b60abdf0e5d4b5dd459d879bf655ca3bd72be5dc2a99ef40ab9b",
+   "slot": 5,
+   "shard": 3,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -5198,6 +5213,23 @@
      0,
      "",
      "2026-11-13",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county45071": {
+   "checked": "2026-12-26T07:30:10.932Z",
+   "rows": [
+    [
+     "2026-20",
+     "Newberry County Courthouse Annex Roof Repairs",
+     "Newberry County, SC",
+     "2027-01-20",
+     "https://www.newberrycounty.gov/solicitations/newberry-county-courthouse-annex-roof-repairs",
+     0,
+     "",
+     "2026-12-10",
      ""
     ]
    ],

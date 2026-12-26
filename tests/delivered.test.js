@@ -1402,7 +1402,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
-import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal} from '../scripts/review-costs.mjs'
+import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal,recoveryCutoffLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -1942,6 +1942,12 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    lifetime:{throughCutoffCentDays:4350,heldCentDays:4350,principals:terminal.lifetime.principals.map((p,i)=>
     ({...p,throughCutoffCentDays:[3100,0,1250][i],heldCentDays:[3100,0,1250][i]}))}})
   assert.deepEqual(review([],now,installments),hold)
+  const settledBoundary=recoveryCutoffLocal(folders,{base:installments,windows:[]},bank,
+   pinClose,splitResult.continuityDigest,'2027-02-26',now)
+  assert.deepEqual(settledBoundary.principals.map(p=>p.carriedCents),[0,0,250])
+  assert.equal(settledBoundary.afterDayCentDays,250)
+  assert.equal(settledBoundary.throughDayCentDays,4100)
+  assert.equal(settledBoundary.endingCents,0)
   for(const row of [splitClose.rows[0],splitClose.rows.at(-1)])for(const p of row.return){
    const path=join(bank,p.hash)
    writeFileSync(path,'changed proof')
@@ -1972,6 +1978,12 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   // Day 1 return contributes zero nights, day 31 contributes 30.
   // On the second hold 500 cents remain for 8 days, then 400 for 23.
   assert.equal(firstPin.heldAfterCutoffCentDays,26100)
+  const openBoundary=recoveryCutoffLocal(folders,{base:pair,windows:[firstPair]},bank,
+   'initial',firstPin.continuityDigest,'2027-03-01',firstPair.report.at)
+  assert.equal(openBoundary.carriedCents,920)
+  assert.equal(openBoundary.endingCents,700)
+  assert.equal(openBoundary.throughDayCentDays,17120)
+  assert.equal(openBoundary.afterDayCentDays,25180)
   const secondPair=make(firstPair,'2027-04-01','2027-04-30',april.report.at,300,300,[])
   const clearing={...debit('RT11','2027-04-16',400),principalId:second.id,principalHash:second.hash}
   secondPair.report.rows.push({...extra,openingCents:400,closingCents:0,returns:[clearing]})
@@ -1995,6 +2007,46 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    {position:2,openPosition:2,throughCutoffCentDays:500,afterCutoffCentDays:19200,heldCentDays:19700}]})
   assert.equal(firstPin.lifetime.heldCentDays,42300)
   assert.equal(secondPin.heldAfterCutoffCentDays,41100)
+  // Keep the exact same bank movements and vary the reporting boundary.
+  // Independently enumerate every overnight balance, including the first
+  // and last days, prior to placement and during a zero-return window.
+  {
+   const chain={base:pair,windows:[...twoWindows,last]}
+   const pin=final.continuityDigest,prior=secondPin.continuityDigest
+   const inspect=(day,key=pin,prev=prior,value=chain)=>
+    recoveryCutoffLocal(folders,value,bank,prev,key,day,last.report.at)
+   const dates=[]
+   for(let n=Date.parse('2027-01-29');n<=Date.parse('2027-05-31');n+=86400000)
+    dates.push(new Date(n).toISOString().slice(0,10))
+   const ledger=dates.map(d=>[
+    d<'2027-01-30'?0:d<'2027-01-31'?1000:d<'2027-02-01'?700:d<'2027-03-01'?500:
+     d<'2027-03-31'?420:d<'2027-05-05'?300:0,
+    d<'2027-02-28'?0:d<'2027-03-09'?500:d<'2027-04-16'?400:0])
+   for(const day of ['2027-01-29','2027-01-30','2027-01-31','2027-02-28','2027-03-01','2027-03-09',
+    '2027-03-31','2027-04-01','2027-04-16','2027-05-05','2027-05-31']){
+    const i=dates.indexOf(day)
+    const principals=[0,1].map(k=>({position:k+1,carriedCents:ledger[i][k],
+     throughDayCentDays:ledger.slice(0,i+1).reduce((n,r)=>n+r[k],0),
+     afterDayCentDays:ledger.slice(i+1).reduce((n,r)=>n+r[k],0)}))
+    const total=key=>principals[0][key]+principals[1][key]
+    const result=inspect(day)
+    assert.deepEqual(result,{reviewRequired:true,release:false,status:'historical principal cutoff',
+     day,through:'2027-05-31',carriedCents:total('carriedCents'),endingCents:0,heldCentDays:58500,
+     throughDayCentDays:total('throughDayCentDays'),afterDayCentDays:total('afterDayCentDays'),principals})
+    if(day===until)assert.deepEqual(cli(['--outside-cutoff',prior,pin,day,bank,...folders],chain,last.report.at),result)
+   }
+   const denied={reviewRequired:true,release:false,status:'verify principal cutoff'}
+   for(const result of [inspect(until,prior),inspect(until,pin,'initial'),inspect('2027-02-29'),
+    inspect('2027-06-01'),inspect('2026-12-19'),inspect(until,'initial')])assert.deepEqual(result,denied)
+   const changed=structuredClone(chain)
+   changed.windows.at(-1).report.rows[0].returns[0].on='2027-05-04'
+   sign(changed.windows.at(-1))
+   assert.deepEqual(inspect(until,pin,prior,changed),denied)
+   const path=join(bank,clearing.hash),saved=readFileSync(path)
+   try{writeFileSync(path,'changed return');assert.deepEqual(inspect(until),denied)}
+   finally{writeFileSync(path,saved)}
+   assert.equal(inspect(until).heldCentDays,58500)
+  }
   // An already settled installment debit cannot be rolled into either
   // surviving balance. Replay the same two open holds across all closes,
   // inserting a cleared debit between them in the original statement.

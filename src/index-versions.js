@@ -158,6 +158,8 @@ export async function reviewVersions(jobs,sources,fingerprint){
    !peers.some(j=>j.due===target.due))
   const unavailable=md.status!=='updated'||md.originVerified===false||md.health&&(
    md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
+  const indexDown=peers.some(j=>j.indexEvidence?.unavailable)
+  const warning=(unavailable?'County feed unavailable. ':'')+(indexDown?'Index evidence unavailable. ':'')
   const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.due.localeCompare(b.due)||a.label.localeCompare(b.label))]
   const evidence=checks.map(({feed,href,due,indexEvidence,missingSince,label,elapsed})=>({
    feed,href,due,indexEvidence,...(elapsed?{elapsed:true}:{}),...(missingSince?{missingSince}:{}),
@@ -174,7 +176,7 @@ export async function reviewVersions(jobs,sources,fingerprint){
     job.deadlineGroup={group,observations:checks.length}
     if(!retained(job))job.type='verify date'
     job.due=null
-    job.note=(unavailable?'County feed unavailable. ':'')+
+    job.note=warning+
      'Multiple dates. Verify every listing against the county source before using a deadline.'
    }
    continue
@@ -188,16 +190,16 @@ export async function reviewVersions(jobs,sources,fingerprint){
     job.deadlineChecks=evidence
     if(!retained(job))job.type='verify date'
     job.due=null
-    job.note=(unavailable?'County feed unavailable. ':'')+
+    job.note=warning+
      'A listing disappeared. Dates disagree. Check the issuer for current status, lot and deadline.'
    }
    continue
   }
-  if(unavailable||incomplete||ambiguous){
+  if(unavailable||indexDown||incomplete||ambiguous){
    // A lone secondary listing is only a possible match. Never merge it
    // or allow a receipt from the full conflict to defer either check.
    const reason=ambiguous?('ambiguous Maryland index dates '+!!unavailable):incomplete?(unavailable?'incomplete unavailable county date conflict':
-    'incomplete county date conflict'):'unavailable county date conflict'
+    'incomplete county date conflict'):unavailable?'unavailable county date conflict':'unavailable index date conflict'
    // Retained data cannot justify merging jobs, but an outage does
    // not resolve a date conflict. Bind each review to its own source
    // as well as all conflicting evidence. A receipt covers only one.
@@ -207,11 +209,11 @@ export async function reviewVersions(jobs,sources,fingerprint){
     job.deadlineChecks=evidence
     job.type='verify date'
     job.due=null
-    job.note=target.elapsed?(unavailable?'County feed unavailable. ':'')+
-     'County date passed. Verify any extension directly with the issuer before relying on the index.':ambiguous?(unavailable?'County feed unavailable. ':'')+
-     'Conflicting index listings. Check each source, lot and deadline separately.':incomplete?(unavailable?'County feed unavailable. ':'')+
+    job.note=target.elapsed?warning+
+     'County date passed. Verify any extension directly with the issuer before relying on the index.':ambiguous?warning+
+     'Conflicting index listings. Check each source, lot and deadline separately.':incomplete?warning+
      'Possible index match with a different date. Verify the issuer, lot and deadline separately.':
-     'County feed unavailable. Retained dates disagree. Verify the issuer deadline and amendments.'
+     warning+'Retained dates disagree. Verify the issuer deadline and amendments.'
    }
    continue
   }
