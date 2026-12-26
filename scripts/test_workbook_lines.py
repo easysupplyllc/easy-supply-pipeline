@@ -930,6 +930,51 @@ class MixedScheduleTests(unittest.TestCase):
             reduced['totalCents']-=28200
             self.assertFalse(check_price(reduced))
             self.assertTrue(check_price())
+            from review_files import compare_files
+            files=(('draft','Private draft.xlsx',data[2]),('price','Private price.pdf',form),
+                   ('support','Private terms.pdf',b'Private terms'),('support','Evidence.docx',b'Private proof'))
+            def inventory(items):
+                return dict(purpose='private file review v1',event=q['event'],revision=q['revision'],
+                    recipient=recipient,manifestHash=pin,pricingHash=handoff.digest(approve(schedule)),
+                    reviewed=True,complete=True,until='2026-12-22T00:00:00Z',**{'from':'2026-12-20T00:00:00Z'},
+                    files=[dict(role=r,name=n,size=len(b),sha256=sha256(b).hexdigest()) for r,n,b in items])
+            trusted=inventory(files)
+            def review(items=files,read=lambda:trusted):
+                out=compare_files(c.folder,c.store,data[0],data[1],data[3],schedule,items,
+                    event=q['event'],recipient=recipient,current_pin=lambda:pin,current_facts=lambda:facts,
+                    current_prices=lambda:approve(schedule),current_inventory=read,now=c.now)
+                self.assertFalse(out['release'])
+                self.assertTrue(out['reviewRequired'])
+                self.assertEqual(out['pricing'],'withheld')
+                self.assertIn('verify signature, authorization and delivery',out['blockers'])
+                self.assertNotRegex(json.dumps(out),'Private|84600|line3|unitCents|Evidence|'+recipient+'|'+pin)
+                return out['matched']
+            self.assertTrue(review())
+            for altered in [files[:-1],files+(('support','Added.docx',b'Extra'),),files[:2]+files[2:][::-1],
+                            files[:-1]+(('support','Evidence.docx',b'Private prooF'),),
+                            files[:-1]+(('support','Renamed.docx',files[-1][2]),)]:
+                self.assertFalse(review(altered))
+            for altered in [files[:-1]+(('support','private TERMS.pdf',b'Other'),),
+                            files[:-1]+(('support','../Evidence.docx',b'Other'),),
+                            files[:-1]+(('support','Other.pdf',form),),
+                            files[:1]+(('price','Private price.pdf',form+b' '),)+files[2:],
+                            (('draft','Private draft.xlsx',data[2]+b' '),)+files[1:]]:
+                self.assertFalse(review(altered,lambda:inventory(altered)))
+            for edit in [dict(reviewed=1),dict(complete=False),dict(pricingHash='e'*64),
+                         dict(until='2026-12-20T00:00:00Z'),dict(revision='b'*64),
+                         dict(until='2026-12-21T23:59:59Z'),dict(recipient='d'*64),dict(manifestHash=newpin)]:
+                self.assertFalse(review(read=iter([trusted,dict(trusted,**edit)]).__next__))
+            def late_files():
+                late_files.calls+=1
+                if late_files.calls==2:revoke()
+                return trusted
+            late_files.calls=0
+            try:
+                self.assertFalse(review(read=late_files))
+                self.assertEqual(late_files.calls,2)
+            finally:
+                case.path.write_bytes(original)
+            self.assertTrue(review())
             return
         self.assertTrue(check_price())
         for edit in [lambda s:s.update(totalCents=84601),lambda s:s.update(totalCents=84600.0),
