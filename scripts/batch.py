@@ -141,9 +141,14 @@ def verify_second_stop(folder,stop):
     validate_receipt(folder,'attempt.json',dict(id=stop['code'],href=stop['page']),original)
     verify_budget_stop(folder,original,'nyogs')
     start=original['checked']
+    # A transport error drops sourceIds but retains the checked snapshot.
+    # It must prove the same lineage as a second budget interruption.
+    ids=stop.get('sourceIds')
+    if ids is None and not stop.get('budgetStop') and 'observedRows' in stop:
+        ids=[row['id'] for row in stop['observedRows']]
     if ('inventoryDigest' in original and original['inventoryDigest']!=stop.get('inventoryDigest')
             or stop['started']!=start or not original['next']<=stop['checked']<=start+10800
-            or 'sourceIds' in original and original['sourceIds']!=stop.get('sourceIds')):
+            or 'sourceIds' in original and original['sourceIds']!=ids):
         raise ValueError('invalid second pass')
     old=original['documents']
     for n,doc in enumerate(stop['documents']):
@@ -281,6 +286,9 @@ def verify_ogs_baseline(folder,prior,before):
         # A digest without its rows is damaged, even after the hold.
         # check_snapshot distinguishes this from a pre-inventory stop.
         ogs.check_snapshot(prior)
+        if ('resumedFrom' in prior or 'started' in prior
+                or any('carriedFrom' in doc for doc in prior['documents'])):
+            verify_second_stop(folder,prior)
         for doc in prior['documents']:
             cached_bytes(folder,doc)
     if before:
@@ -343,6 +351,11 @@ class Batch:
             raise BudgetReached('budget')
         if self.requests:
             time.sleep(2)
+        # Another retrieval can extend a host hold during pacing.
+        # Recheck immediately before dispatch, outside the fetch handler.
+        self.refresh_holds()
+        if self.retry.get(host,0)>time.time():
+            raise ValueError('hold')
         self.requests+=1
         try:
             data=self.fetch(url)
@@ -373,7 +386,8 @@ class Batch:
             raise
 
     def pause(self,host,seconds):
-        self.retry[host]=int(time.time())+seconds+1
+        self.refresh_holds()
+        self.retry[host]=max(self.retry.get(host,0),int(time.time())+seconds+1)
         write(self.root/'holds.json',self.retry)
 
     def fetch_event(self,j,kind,folder,receipt,prior,unchanged):

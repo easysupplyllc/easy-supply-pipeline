@@ -143,7 +143,8 @@ def check(folder,request,now=None):
                         if type(n) is not int or type(c['nextPage']) is not int or c['nextPage']!=n+1:
                             raise ValueError('review page sequence')
                         pairs.add(n)
-                scan_evidence.preflight_continuations(doc,sorted(pairs))
+                singles=[c.get('page') for c in clauses if c.get('source')==source and 'scan' in c and 'nextPage' not in c]
+                scan_evidence.preflight_continuations(doc,sorted(pairs),singles)
                 for n in cited:
                     if type(n) is int and 1<=n<=len(doc):
                         page=doc[n-1]

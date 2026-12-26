@@ -171,7 +171,7 @@ def preflight_continuation(doc,number):
     preflight_continuations(doc,[number])
 
 
-def preflight_continuations(doc,numbers):
+def preflight_continuations(doc,numbers,singles=()):
     """Check each edge, then each distinct original before starting OCR.
 
     All layout metadata is local to this open document. Never reuse a
@@ -196,18 +196,35 @@ def preflight_continuations(doc,numbers):
                 raise ValueError('review printed sequence')
             if first!=second:
                 raise ValueError('review scan alignment')
+    # Independent citations can have a different page size or a stack
+    # of panels. They share the document gate, never pair alignment.
+    for n in singles:
+        if type(n) is not int or not 1<=n<=len(doc):
+            raise ValueError('review scan page')
+        if n not in layouts:
+            page=doc[n-1]
+            layouts[n]=(scan_size(page),printed_pagination(page),image_regions(page))
     # Clipping can hide a final qualifier without changing the page
     # render. Compare even the last raster to its complete original.
     for n,(_,counter,(regions,mixed)) in layouts.items():
         page=doc[n-1]
-        region,=regions
+        if counter:
+            check_counter_gap(counter,regions,mixed)
+        region=regions[0]
         zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
         pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
-        if not counter and mixed and region.width==page.rect.width and region.height>=.8*page.rect.height:
+        if len(regions)==1 and not counter and mixed and region.width==page.rect.width and region.height>=.8*page.rect.height:
             native_margins(page,pix,zoom,region)
         else:
             verify_panels(page,pix,zoom,regions)
         del pix
+
+
+def check_counter_gap(pagination,regions,mixed):
+    if pagination:
+        r=fitz.Rect(pagination['rect'])
+        if not mixed or not (r.y1+4<=regions[0].y0 or r.y0>=regions[-1].y1+4):
+            raise ValueError('review margin overlap')
 
 
 def read_page(page):
@@ -215,10 +232,7 @@ def read_page(page):
         raise ValueError('review original page')
     pagination=printed_pagination(page)
     regions,mixed=image_regions(page)
-    if pagination:
-        r=fitz.Rect(pagination['rect'])
-        if not mixed or not (r.y1+4<=regions[0].y0 or r.y0>=regions[-1].y1+4):
-            raise ValueError('review margin overlap')
+    check_counter_gap(pagination,regions,mixed)
     zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
     pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
     # Large full-width mixed pages compare against the complete source

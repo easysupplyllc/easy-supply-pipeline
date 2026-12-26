@@ -16,6 +16,84 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_final_outage_preserves_carry_lineage_and_longer_host_holds(self,sleep):
+        from batch import digest,load,write
+        listing=html.replace('(2)','(5)').replace('</table>',''.join(
+            row.format('attachment-'+str(n)) for n in range(1,4))+'</table>')
+        host='ogs.ny.gov'
+        for case in ('recover','origin','stamp','carry','extension','between'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                calls=[]
+                holds=root/'holds.json'
+                def get(url):
+                    calls.append(url)
+                    if url!=page:
+                        return b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+                    if phase==2 and calls.count(page)==2:
+                        if case=='extension':
+                            write(holds,{host:20000,'other.example.org':30000})
+                        raise HTTPError(page,503,'busy',{'Retry-After':'3600'},None)
+                    return listing.replace('attachment-3','attachment-4').encode() if phase==3 else listing.encode()
+                def run(t,key,used=0):
+                    calls.clear()
+                    with patch('batch.time.time',return_value=t):
+                        batch=Batch(root,get)
+                        batch.requests=used
+                        result,=batch.run(dict(jobs=[dict(job,key=key*24)],issues=[]))
+                        return result
+                def delay(_):
+                    if case=='between' and phase==2 and len(calls)==4:
+                        write(holds,{host:20000})
+                sleep.side_effect=delay
+                phase=1
+                stop=run(100,'a',31)
+                self.assertTrue(stop['budgetStop'])
+                folder=root/stop['event']
+                phase=2
+                failed=run(2000,'a')
+                self.assertFalse((folder/'manifest.json').exists())
+                self.assertEqual(failed['status'],'incomplete')
+                self.assertEqual(len(failed['documents']),5)
+                self.assertEqual(sum('carriedFrom' in r for r in failed['documents']),2)
+                self.assertNotIn('suggestedInventory',failed)
+                if case=='between':
+                    self.assertEqual(calls.count(page),1)
+                else:
+                    self.assertEqual(failed['error'],'HTTP 503')
+                if case=='extension':
+                    self.assertEqual(load(holds),{host:20000,'other.example.org':30000})
+                phase=3
+                if case in ('extension','between'):
+                    self.assertEqual(run(6000,'b')['error'],'hold')
+                    self.assertFalse(calls)
+                if case=='origin':
+                    (folder/(failed['resumedFrom']+'.receipt.json')).unlink()
+                if case in ('stamp','carry'):
+                    if case=='stamp':
+                        failed['started']+=1
+                    else:
+                        failed['documents'][2]['carriedFrom']+=1
+                    write(folder/'attempt.json',failed)
+                    write(folder/(digest(json.dumps(failed,sort_keys=True).encode())+'.receipt.json'),failed)
+                saved={p.name:p.read_bytes() for p in folder.iterdir()}
+                result=run(20001,'b')
+                if case in ('origin','stamp','carry'):
+                    self.assertEqual(result.get('error'),'verify local metadata')
+                    self.assertFalse(calls)
+                    self.assertEqual(saved,{p.name:p.read_bytes() for p in folder.iterdir()})
+                else:
+                    self.assertEqual(result['status'],'new')
+                    self.assertEqual(len(calls),7)
+                    self.assertEqual(calls[-2],ogs.origin+'/bid-12345-attachment-4')
+                    self.assertNotIn('resumedFrom',result)
+                    self.assertFalse(result['suggestedInventory']['inventoryChecked'])
+                    self.assertFalse(any('carriedFrom' in r for r in result['documents']))
+                    for name,data in saved.items():
+                        if name.endswith('.receipt.json'):
+                            self.assertEqual((folder/name).read_bytes(),data)
+
+    @patch('batch.time.sleep')
     def test_repeated_changed_keys_validate_expired_baseline_and_second_incomplete_inventory(self,_):
         from batch import digest,load,write
         for case in ('retry','missing rows','changed alias','old alias','reordered'):
