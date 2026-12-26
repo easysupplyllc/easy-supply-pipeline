@@ -20,7 +20,14 @@ if(byId.has('ES-061'))byId.set('ES-061',withHistory(byId.get('ES-061'),byId.get(
 const {version,asOf}=current
 export const snapshot={version,asOf,records:[...byId.values()]}
 // Keep the full snapshot for auditing and independent source checks.
-export const projects=eventView(snapshot)
+import priority from './priority-order.json' with {type:'json'}
+const positions=new Map(priority.order.map((e,i)=>[e.id,{...e,rank:i+1}]))
+const view=eventView(snapshot)
+export const projects={...view,records:view.records.map(p=>{
+ const e=positions.get(p.id)
+ const current=e&&priority.version<=version&&e.code===p.code&&e.due===p.due&&e.revision===(p.revision??null)
+ return {...p,rank:current?e.rank:null}
+})}
 export const projectById=new Map(projects.records.map(p=>[p.id,p]))
 function summary(p){
  const {id,agency,code,name,stage,rank,due,local,strict,uncertain,action,owner,basis,detail,next,milestone,comparison,route,blocker,revision,review,parked}=p

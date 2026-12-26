@@ -17,7 +17,7 @@ import argparse, fcntl, hashlib, json, os, sqlite3, subprocess, time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
-import source_scan, intake_iowa, batch, capabilities, draft_cells, packet, rerank, revisions, triage
+import portfolio, linked_files, source_scan, intake_iowa, batch, capabilities, draft_cells, packet, rerank, revisions, triage
 
 HERE=Path(__file__).resolve().parent
 def packed(value):
@@ -39,6 +39,7 @@ def database(path):
     CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, checked INTEGER, summary TEXT);
     CREATE TABLE IF NOT EXISTS cache(path TEXT PRIMARY KEY, data BLOB, hash TEXT);
     """)
+    portfolio.init(db)
     return db
 
 def register(db,path):
@@ -233,7 +234,7 @@ def review_order(work,changed):
         ordered.append(((when.date(),not bool(row['project']),when.time(),not row['changed'],i),row))
     return dict(byDeadline=[r for _,r in sorted(ordered)],verifyDates=verify)
 
-def run(root,work,projects,ledger=None,limit=0,sources=0):
+def run(root,work,projects,ledger=None,limit=0,sources=0,decisions=None,watch=None):
     os.umask(0o077)
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
     if root.is_symlink() or root.stat().st_mode&0o077 or root.resolve().is_relative_to(HERE.parent):
@@ -250,10 +251,15 @@ def run(root,work,projects,ledger=None,limit=0,sources=0):
             count=catalog(db,store)
         if limit and work['day']!=datetime.now(ZoneInfo('America/New_York')).date().isoformat():
             raise ValueError('refresh queue')
+        policy=portfolio.terms(db)
+        leads=portfolio.discovery(work,policy)
+        with db:
+            ranked=portfolio.export(db,root,work,projects,decisions,policy,watch) if decisions is not None else []
         worker=batch.Batch(root)
+        worker.priorities={r['key']:r['score'] for r in leads}
         attempts=worker.dispatch(work,limit) if work.get("day")==datetime.now(ZoneInfo("America/New_York")).date().isoformat() else []
         report=dict(version=work['version'],jobs=work['total'],changed=changed,catalog=count,
-            review=review_order(work,set(changed)),
+            review=review_order(work,set(changed)),portfolio=ranked,discovery=leads,
             attempts=len(attempts),schedule=getattr(worker,'schedule',[]),events={},pendingChoices=work.get('pendingChoices',[]),release=False)
         blocked={row['event']:row['reason'] for row in report['schedule']
                  if row['reason'] in ('verify elapsed clock','past listed date, verify extension',
@@ -286,7 +292,18 @@ def run(root,work,projects,ledger=None,limit=0,sources=0):
                 pinned=json.loads(subprocess.run(['node','--input-type=module','-e',js],cwd=HERE.parent,
                     capture_output=True,text=True,check=True,timeout=30).stdout)
                 if pinned['version']!=work['version']:raise ValueError('refresh repository')
+                if decisions is not None:
+                    positions={r['id']:r['rank'] for r in ranked}
+                    pinned['records']=sorted((r for r in pinned['records'] if r['id'] in positions),key=lambda p:positions[p['id']])
                 report['sources']=source_scan.index(db,pinned,work['day'],HERE.parent/'public',sources,online=True)
+                if ranked and watch is not None:
+                    js="import {projects} from './src/pipeline.js';import {targets} from './src/market-watch.js';console.log(JSON.stringify(targets(projects.records,[],process.argv[1])))"
+                    targets=json.loads(subprocess.run(['node','--input-type=module','-e',js,work['day']],cwd=HERE.parent,
+                        capture_output=True,text=True,check=True,timeout=30).stdout)
+                    links=linked_files.collect(db,worker,targets,watch,ranked,min(6,limit))
+                    checkpoint(db,root)
+                    linked_files.analyze(db,links,report['sources']['engine'])
+                    report['linked']=links
             if db.execute('PRAGMA quick_check').fetchone()!=('ok',):raise ValueError('invalid checkpoint')
             db.execute('INSERT INTO runs(checked,summary) VALUES (?,?)',(int(time.time()),packed(report)))
         db.close()
@@ -299,5 +316,8 @@ if __name__=='__main__':
     ap.add_argument('--register',type=Path)
     ap.add_argument('--limit',type=int,choices=range(7),default=0)
     ap.add_argument('--sources',type=int,choices=range(201),default=0)
+    ap.add_argument('--decisions',type=Path)
+    ap.add_argument('--watch',type=Path)
     a=ap.parse_args()
-    print(json.dumps(run(a.root,batch.load(a.work),batch.load(a.projects),a.register,a.limit,a.sources)))
+    print(json.dumps(run(a.root,batch.load(a.work),batch.load(a.projects),a.register,a.limit,a.sources,
+        batch.load(a.decisions) if a.decisions else None,batch.load(a.watch) if a.watch else None)))

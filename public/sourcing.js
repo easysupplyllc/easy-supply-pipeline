@@ -1,6 +1,7 @@
 // Only apply reviewed rules to the exact solicitation revision. No inferred approval.
 export const baseline=60
 const terms={
+ '017':{sourceHash:'20b1059d8f3c163da0924633530d1fb147fced7db2e7096480d06a171795d1c7',origin:'Overseas partners permitted',quote:'Disclose manufacturing partners. Confirm the country and licensing before quoting. Start licensing within one month of award and complete it before the first branded order.',ref:'APSU Q&A p. 8, questions 31–33',note:'State turnaround with shipping. Longer lead times need case-by-case review. The invitation defaults to 10 business days if omitted.'},
  '011':{origin:'Printing unrestricted',quote:'Price genuine Gildan 8000 and 8000B. Printing location is unrestricted. Verify subcontractor approval and garment origin.',ref:'Addendum 1 p. 6',fixed:'2027-03-16',note:'All sites by March 16. Allow for physical proof approval.'},
  '018':{fixed:'2027-02-12',note:'Guam delivery after proof approval. Include that review in the schedule.'},
  '023':{days:14,window:'2–3 weeks after proof',note:'Plan to the early end after signed licensing proof. Allow up to 21 days only if confirmed.'},
@@ -34,7 +35,7 @@ const terms={
  '087':{origin:'Origin disclosure',quote:'Request manufacturing country and tariff breakdown. Confirm the proposed origin is acceptable.',ref:'Iowa DOT event p. 7'},
  '088':{days:30,window:'30 days per order'}
 }
-const versions={"011": "2026-12-22-A1", "018": "2026-12-21-R01", "023": "2026-12-20-R02", "046": "2026-10-13-R01", "050": "2026-12-16-R01", "051": "2026-12-18-A5", "052": "2026-12-17-R01", "053": "2026-12-17-R01", "054": "2026-12-14-R01", "055": "2026-12-18-A1", "056": "2026-12-20-R01", "057": "2026-12-20-R01", "058": "2026-12-20-R01", "059": "2026-12-20-R01", "063": "2026-12-20-R01", "065": "2026-12-20-R01", "068": "2026-12-20-R01", "069": "2026-12-20-R01", "070": "2026-12-20-R01", "071": "2026-12-20-R01", "072": "2026-12-20-R01", "073": "2026-12-20-R01", "074": "2026-12-20-R01", "075": "2026-12-20-R01", "077": "2026-12-20-R01", "078": "2026-12-21-R01", "079": "2026-12-21-R01", "080": "2026-12-21-R01", "083": "2026-12-21-R01", "084": "2026-12-18-A1", "085": "2026-12-21-R01", "086": "2026-12-21-R01", "087": "2026-12-21-R01", "088": "2026-12-21-R01"}
+const versions={"017":"2026-12-18-QA-20b1059d","011": "2026-12-22-A1", "018": "2026-12-21-R01", "023": "2026-12-20-R02", "046": "2026-10-13-R01", "050": "2026-12-16-R01", "051": "2026-12-18-A5", "052": "2026-12-17-R01", "053": "2026-12-17-R01", "054": "2026-12-14-R01", "055": "2026-12-18-A1", "056": "2026-12-20-R01", "057": "2026-12-20-R01", "058": "2026-12-20-R01", "059": "2026-12-20-R01", "063": "2026-12-20-R01", "065": "2026-12-20-R01", "068": "2026-12-20-R01", "069": "2026-12-20-R01", "070": "2026-12-20-R01", "071": "2026-12-20-R01", "072": "2026-12-20-R01", "073": "2026-12-20-R01", "074": "2026-12-20-R01", "075": "2026-12-20-R01", "077": "2026-12-20-R01", "078": "2026-12-21-R01", "079": "2026-12-21-R01", "080": "2026-12-21-R01", "083": "2026-12-21-R01", "084": "2026-12-18-A1", "085": "2026-12-21-R01", "086": "2026-12-21-R01", "087": "2026-12-21-R01", "088": "2026-12-21-R01"}
 const dateBefore=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')-n*86400000).toISOString().slice(0,10)
 export function screenDelivery(text=''){
  // Matching only a fragment can mistake exceptions or another clock

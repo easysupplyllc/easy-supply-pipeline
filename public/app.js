@@ -116,7 +116,7 @@ async function load(){
  if(snapshot){Object.assign(state,snapshot);render();return}
  if(fetching)return fetching
  fetching=json('/api/index').then(data=>{
-  const changed=data && data.version!==state.version
+  const changed=data && (data.version!==state.version || data.records.some((p,i)=>p.rank!==state.records[i]?.rank))
   if(changed)Object.assign(state,data)
   if(changed||!refreshed)render()
   refreshed=Date.now()

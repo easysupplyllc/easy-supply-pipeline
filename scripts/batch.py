@@ -641,7 +641,8 @@ class Batch:
             info.update(reason='resume' if resume else 'refresh' if same else 'changed' if prior else 'new')
             rank=(0 if resume or not same or urgent else 1,
                   -(age//86400) if same and not urgent and not resume else 0,
-                  day or today,minute,int(bool(same and not resume)),len(plan))
+                  day or today,minute,int(bool(same and not resume)),
+                  -getattr(self,'priorities',{}).get(job['key'],0),len(plan))
             plan.append((rank,job,info,urgent and not resume))
         results=[]
         refreshed=False
