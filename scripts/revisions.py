@@ -31,6 +31,10 @@ def parse_metadata(raw):
 
 
 def read_metadata(path):
+    return parse_metadata(read_regular(path))
+
+
+def read_regular(path):
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     with os.fdopen(fd,'rb') as stream:
         before=os.fstat(fd)
@@ -45,7 +49,7 @@ def read_metadata(path):
         if (len(raw)!=before.st_size or not os.path.samestat(before,after) or
                 before.st_ctime_ns!=after.st_ctime_ns or before.st_size!=after.st_size):
             raise ValueError('metadata changed')
-    return parse_metadata(raw)
+    return raw
 
 
 def continuation_matches(archive,ref,manifest,carried):

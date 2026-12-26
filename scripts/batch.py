@@ -10,7 +10,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-from revisions import read_metadata
+from revisions import read_metadata, read_regular, valid_hash
 import civic, retrieve, ogs, mcps, subprocess
 
 config = {b['key']: b for b in json.loads((Path(__file__).resolve().parents[1]/'src/platform-pages.json').read_text())}
@@ -108,10 +108,63 @@ def cached_bytes(folder,doc):
     path=folder/doc['file']
     if path.is_symlink() or not path.is_file() or not 0<path.stat().st_size==doc['size']<=12000000:
         raise ValueError('missing cache')
-    data=path.read_bytes()
-    if digest(data)!=h:
+    data=read_regular(path)
+    if len(data)!=doc['size'] or digest(data)!=h:
         raise ValueError('corrupt cache')
     return data
+
+
+def local_receipt(folder,name,job):
+    try:
+        data=read_metadata(folder/name)
+    except FileNotFoundError:
+        return {}
+    # A present but empty object is not a first retrieval. Only the
+    # attempt can be incomplete; either file can refer to an older key.
+    failed=data.get('status')=='incomplete'
+    checked,until=data.get('checked'),data.get('next')
+    docs=data.get('documents')
+    if (data.get('event')!=folder.name or data.get('code')!=job['id'] or data.get('page')!=job['href']
+            or data.get('reviewRequired') is not True or not isinstance(data.get('key'),str)
+            or not re.fullmatch('[a-f0-9]{24}',data['key'])
+            or type(checked) is not int or type(until) is not int or checked<0
+            or until<checked+(1800 if failed else 21600)
+            or not isinstance(docs,list) or len(docs)>36):
+        raise ValueError('invalid event')
+    if failed:
+        if name!='attempt.json' or not isinstance(data.get('error'),str) or not data['error']:
+            raise ValueError('invalid failure')
+    elif (data.get('status') not in ('new','changed','unchanged') or not docs or 'error' in data
+          or type(data.get('loginNotice')) is not bool or 'budgetStop' in data):
+        raise ValueError('invalid manifest')
+    for field in ('removed','previousHashes'):
+        values=data.get(field,[])
+        if not isinstance(values,list) or not all(valid_hash(x) for x in values):
+            raise ValueError('invalid history')
+    for doc in docs:
+        if (not isinstance(doc,dict) or not valid_hash(doc.get('sha256'))
+                or type(doc.get('size')) is not int or not 0<doc['size']<=12000000
+                or not isinstance(doc.get('file'),str) or doc.get('url')!=job['href']
+                or not re.fullmatch(doc['sha256']+r'\.(pdf|docx|xlsx)',doc['file'])
+                or ('sourceId' in doc and (not isinstance(doc['sourceId'],str) or not doc['sourceId']))
+                or (folder/doc['file']).is_symlink()):
+            raise ValueError('invalid document')
+    return data
+
+
+def skip_cached(folder,prior,before,job,kind):
+    if not prior or prior['key']!=job['key'] or prior['next']<=time.time():
+        return False
+    if prior['status']=='incomplete':
+        return True
+    if json.dumps(before,sort_keys=True)!=json.dumps(prior,sort_keys=True):
+        raise ValueError('mismatched successful retrieval')
+    if kind in ('nyogs','civic') and (not valid_hash(before.get('listingHash'))
+            or before.get('recheckedHash')!=before['listingHash']):
+        raise ValueError('unverified cached listing')
+    for doc in before['documents']:
+        cached_bytes(folder,doc)
+    return True
 
 
 class Batch:
@@ -120,6 +173,9 @@ class Batch:
         self.pages={}
         self.requests=self.used=0
         self.retry=load(root/'holds.json')
+        if any(not re.fullmatch(r'[a-z0-9.-]+',host) or type(until) not in (int,float) or until<0
+               for host,until in self.retry.items()):
+            raise ValueError('verify local holds')
 
     def get(self,url):
         host=urlsplit(url).hostname
@@ -204,7 +260,7 @@ class Batch:
             if path.is_symlink():
                 raise ValueError('invalid cache')
             if path.exists():
-                if digest(path.read_bytes())!=name[:64]:
+                if digest(read_regular(path))!=name[:64]:
                     raise ValueError('corrupt cache')
             else:
                 save(path,data)
@@ -307,24 +363,20 @@ class Batch:
                 continue
             seen.add(uid)
             folder=self.root/uid
-            folder.mkdir(mode=0o700,exist_ok=True)
             try:
-                before=load(folder/'manifest.json')
-                prior=load(folder/'attempt.json')
+                folder.mkdir(mode=0o700,exist_ok=True)
+                if folder.is_symlink() or not folder.is_dir():
+                    raise ValueError('invalid event directory')
+                before=local_receipt(folder,'manifest.json',j)
+                prior=local_receipt(folder,'attempt.json',j)
+                if skip_cached(folder,prior,before,j,kind):
+                    continue
             except (OSError,ValueError,RecursionError):
                 # Preserve all existing evidence, including cooldowns.
                 # A malformed file must not trigger a replacement fetch.
                 results.append(dict(event=uid,key=j['key'],reviewRequired=True,
                                     status='incomplete',documents=[],error='verify local metadata'))
                 continue
-            if prior.get('key')==j['key'] and prior.get('next',0)>time.time():
-                if prior.get('error'):
-                    continue
-                if before==prior and (kind not in ('nyogs','civic') or before.get('recheckedHash')==before.get('listingHash')) and all(
-                    re.fullmatch(r'[a-f0-9]{64}\.(?:pdf|xlsx|docx)',d['file']) and
-                    (folder/d['file']).is_file() and (folder/d['file']).stat().st_size==d['size'] and
-                    digest((folder/d['file']).read_bytes())==d['sha256'] for d in before['documents']):
-                    continue
             r=dict(event=uid,key=j['key'],code=j['id'],page=j['href'],reviewRequired=True,
                    checked=int(time.time()),documents=[])
             try:

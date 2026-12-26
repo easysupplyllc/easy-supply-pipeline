@@ -1516,6 +1516,62 @@ class Clauses(unittest.TestCase):
         review['pages'][0]['printedCounterConfirmed']=False
         self.assertTrue(self.run_check()['blockers'])
 
+    def test_ninth_header_with_tenth_bottom_edge(self):
+        self.mixed_outer_strip(0)
+
+    def test_tenth_footer_with_ninth_top_edge(self):
+        self.mixed_outer_strip(1)
+
+    def mixed_outer_strip(self,double):
+        import scan_evidence as se
+        terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
+               'Only the buyer may grant an exception\nwhen a written waiver is provided.']
+        excerpt='\f'.join(terms)
+        def build(i,double,clip=False,gap=False,scale=3):
+            top=50 if double or i else int(gap)
+            bottom=470 if double or not i else 520-int(gap)
+            with fitz.open() as tmp:
+                src=tmp.new_page(width=520,height=bottom-top)
+                src.insert_text((30,60 if i else bottom-top-65),terms[i],fontsize=17)
+                p=doc.new_page(width=520,height=520)
+                p.insert_image(fitz.Rect(0,top,520,bottom),keep_proportion=False,
+                               stream=src.get_pixmap(matrix=fitz.Matrix(scale,scale)).tobytes('png'))
+                if i:
+                    p.insert_text((220,34),'Page 10 of 10',fontsize=16)
+                    if double:
+                        p.insert_text((250,520 if clip else 504),'Additional Terms',fontsize=16)
+                else:
+                    if double:
+                        p.insert_text((30,5 if clip else 34),'General Conditions',fontsize=16)
+                    p.insert_text((220,504),'Page 9 of 10',fontsize=16)
+                return se.read_page(p),se.scan_size(p)
+        with self.subTest(double=double),fitz.open() as doc:
+            for _ in range(8):
+                doc.new_page(width=520,height=520)
+            pair=[build(i,i==double) for i in (0,1)]
+            data=doc.tobytes(deflate=True)
+            review=se.continuation(pair,9,excerpt,10)
+            self.assertEqual([p['nativeCounterSide'] for p in review['pages']],['footer','header'])
+            for part in [review]+review['pages']:
+                for key in part:
+                    if key.endswith('Confirmed'):
+                        self.assertIs(part[key],False)
+                        part[key]=True
+            self.assertTrue(se.confirmed_continuation(pair,9,excerpt,review,10))
+            for i in (0,1):
+                with self.assertRaises(ValueError):
+                    bad=pair.copy()
+                    bad[i]=build(i,i==double,clip=i==double,gap=i!=double)
+                    se.continuation(bad,9,excerpt,10)
+                # Resampling breaks the exact pixel correspondence.
+                with self.assertRaises(ValueError):
+                    build(i,i==double,scale=2.75)
+            row=self.install_office(data,'pdf',pages=10)
+            row.update(page=9,nextPage=10,excerpt=excerpt,scan=review)
+            self.assertFalse(self.run_check()['blockers'])
+            review['pages'][double]['footerConfirmed' if double else 'headerConfirmed']=False
+            self.assertTrue(self.run_check()['blockers'])
+
     def test_ninth_footer_to_tenth_header_preserves_both_outer_strips(self):
         import scan_evidence as se
         terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',

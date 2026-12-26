@@ -2047,6 +2047,49 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    finally{writeFileSync(path,saved)}
    assert.equal(inspect(until).heldCentDays,58500)
   }
+  // Balance through Feb 28 = 365 closes since the frozen statement
+  // plus 16,200 cent-days from the base. Two principals, same leap-day
+  // returns, then a partial recovery in a separately reviewed period.
+  {
+   const leap='2028-02-29'
+   const feb=make(pair,'2027-03-01',leap,'2028-03-01T10:00:00Z',500,300,
+    [part('LEAP-A',leap,125),part('LEAP-B',leap,75)])
+   feb.report.rows.unshift({principalId:second.id,principalHash:second.hash,openingCents:500,closingCents:0,
+    returns:[{...debit('LEAP-C',leap,500),principalId:second.id,principalHash:second.hash}]})
+   const pin=continuity([sign(feb)],'initial',pair).continuityDigest
+   assert.ok(pin)
+   const march=make(feb,'2028-03-01','2028-03-02','2028-03-03T10:00:00Z',300,200,[part('AFTER','2028-03-01',100)])
+   const chain={base:pair,windows:[feb,march]},now=march.report.at
+   const current=poolDigest(chain)
+   const cut=(day,prior=pin,digest=current,x=chain)=>recoveryCutoffLocal(folders,x,bank,prior,digest,day,now)
+   for(const [day,held,area] of [['2028-02-28',1000,381200],[leap,300,381500],
+    ['2028-03-01',200,381700],['2028-03-02',200,381900]]){
+    const row=cut(day)
+    assert.equal(row.release,false)
+    assert.equal(row.reviewRequired,true)
+    assert.equal(row.carriedCents,held)
+    assert.equal(row.endingCents,200)
+    assert.equal(row.throughDayCentDays,area)
+    assert.equal(row.afterDayCentDays,381900-area)
+    assert.deepEqual(row.principals.map(r=>[r.carriedCents,r.throughDayCentDays,r.afterDayCentDays]),
+     [[held===1000?500:held,area-183000,381900-area],[held===1000?500:0,183000,0]])
+   }
+   const deny={reviewRequired:true,release:false,status:'verify principal cutoff'}
+   for(const r of [cut('2028-02-30'),cut(leap,'initial'),cut(leap,pin,pin)])assert.deepEqual(r,deny)
+   // Re-signing both windows and pinning the altered chain still
+   // cannot replace the independently pinned first period.
+   const changed=structuredClone(chain)
+   const [start,end]=changed.windows
+   start.report.rows[1].returns[0].on='2028-02-28'
+   end.report.priorDigest=poolDigest(sign(start))
+   sign(end)
+   assert.deepEqual(cut(leap,pin,poolDigest(changed),changed),deny)
+   const transfer=structuredClone(chain)
+   const last=transfer.windows.at(-1)
+   last.report.rows[0].returns[0].principalHash=second.hash
+   sign(last)
+   assert.deepEqual(cut(leap,pin,poolDigest(transfer),transfer),deny)
+  }
   // An already settled installment debit cannot be rolled into either
   // surviving balance. Replay the same two open holds across all closes,
   // inserting a cleared debit between them in the original statement.

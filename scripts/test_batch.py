@@ -53,6 +53,57 @@ class BatchTests(unittest.TestCase):
                 with patch.object(Path,'lstat',swap),self.assertRaises(ValueError):
                     load(target)
 
+    @patch('batch.time.sleep')
+    def test_bad_event_isolated_before_cooldown_and_next_event_still_runs(self,sleep):
+        second=dict(job,id='27-010',key='b'*24,href=job['href'].replace('366','367'))
+        for kind in ('manifest','attempt','empty','folder','document','clock','history','event','identity','disagree'):
+            with self.subTest(kind=kind),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                row,=Batch(root,lambda u: html if u==job['href'] else doc).run(work)
+                folder=root/row['event']
+                entry=row['documents'][0]
+                if kind=='folder':
+                    folder.rename(root/'elsewhere')
+                    folder.symlink_to(root/'elsewhere',target_is_directory=True)
+                elif kind=='document':
+                    path=folder/entry['file']
+                    path.rename(root/'elsewhere')
+                    path.symlink_to(root/'elsewhere')
+                else:
+                    value={'manifest':dict(row,documents=[None]),'attempt':dict(row,next=[]),
+                           'empty':{},'clock':dict(row,checked=True),'history':dict(row,removed=[{}]),
+                           'event':dict(row,event='0'*64),'identity':dict(row,documents=[dict(entry,size=True)]),
+                           'disagree':dict(row,loginNotice=1)}[kind]
+                    (folder/('manifest.json' if kind in ('manifest','history') else 'attempt.json')).write_text(json.dumps(value))
+                def snapshot():
+                    return {p.name:p.read_bytes() for p in folder.glob('*.json')}
+                before=snapshot()
+                calls=[]
+                def fetch(url):
+                    calls.append(url)
+                    return html.replace(b'27-009',b'27-010') if url==second['href'] else doc
+                batch=Batch(root,fetch)
+                rows=batch.run(dict(work,jobs=[job,job,second]))
+                self.assertEqual([r['status'] for r in rows],['incomplete','new'])
+                self.assertEqual(rows[0]['error'],'verify local metadata')
+                self.assertEqual(before,snapshot())
+                self.assertEqual(batch.requests,2)
+                self.assertEqual(calls[0],second['href'])
+                self.assertNotIn(job['href'],calls)
+
+    def test_bad_shared_hold_blocks_all_requests(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            calls=[]
+            for bad in (True,False,'0',-1,{},None,[]):
+                path=root/'holds.json'
+                raw=json.dumps({'ccsdpurchasing.ionwave.net':bad})
+                path.write_text(raw)
+                with self.assertRaises(ValueError):
+                    Batch(root,calls.append).run(work)
+                self.assertEqual(path.read_text(),raw)
+                self.assertFalse(calls)
+
     def test_configured_routes_only(self):
         self.assertEqual(route(job),'ion')
         for change in [dict(feed='gc'),dict(key='x'),dict(type='missing'),dict(id='../a'),

@@ -1,3 +1,4 @@
+import json
 import tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -64,6 +65,16 @@ class CivicTests(unittest.TestCase):
             self.assertIn('verify issuer file links',matrix(folder,issuer)['blockers'])
             self.assertFalse(Batch(root,fetch).run(work))
             self.assertEqual(len(calls),4)
+            # A damaged success must not authorize a replacement fetch
+            # while the event is still inside its cooldown.
+            for patch in (dict(recheckedHash='0'*64),dict(listingHash={},recheckedHash={})):
+                damaged=json.dumps(dict(m,**patch))
+                for name in ('attempt.json','manifest.json'):
+                    (folder/name).write_text(damaged)
+                bad,=Batch(root,fetch).run(work)
+                self.assertEqual(bad['error'],'verify local metadata')
+                self.assertEqual(len(calls),4)
+                self.assertEqual((folder/'attempt.json').read_text(),damaged)
 
     @patch('batch.time.sleep')
     def test_incomplete_runs_never_publish(self,_):
