@@ -117,10 +117,78 @@ export function awardHistory(bytes,review,comparable,document,pin){
     validFrom:[a.from,r.from].sort()[1],validThrough:[a.through,r.through].sort()[0]}}
  }catch{return hold}
 }
+// --shares ORDER COMPARABLE EXECUTED_AWARD REVIEW_DIGEST < review.json
+// One buyer, contract and lot in a single executed document. The reviewer
+// separately confirms the full fixed-share schedule for the period. Bound
+// the result to the selected competitive line and exact overlap only.
+// Other suppliers' prices, volumes and future options are never inferred.
+export function shareDigest({mapping,reference,award,schedule}){
+ return createHash('sha256').update(JSON.stringify(
+  ['reviewed fixed shares v1',mapping,reference,award,schedule])).digest('hex')
+}
+export function shareHistory(bytes,review,comparable,document,pin){
+ const hold={reviewRequired:true,release:false,status:'verify award shares'}
+ try{
+  check(typeof pin==='string'&&pin===shareDigest(review))
+  const {award:a,schedule:s,mapping:m,reference:r}=review
+  // The outer pin covers the full single-line input as well.
+  const selected=awardHistory(bytes,review,comparable,document,awardDigest(review))
+  check(selected.awardStatus==='reviewed fixed share')
+  const exactFields=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&
+   Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
+  check(exactFields(review,['mapping','reference','award','schedule']))
+  const scope=['buyer','contract','line','sku','revision','destination','release','buyerUom','buyerPack','hash']
+  check(exactFields(s,[...scope,'from','through','verified','complete','evidence','rows'])&&
+   scope.every(k=>s[k]===a[k])&&s.verified===true&&s.complete===true&&label(s.evidence)&&
+   day(s.from)&&day(s.through)&&s.from<=m.asOf&&m.asOf<=s.through&&
+   Array.isArray(s.rows)&&s.rows.length>=2&&s.rows.length<=64)
+  // Inclusive endpoints. Reconcile on each change, including the day
+  // after an ending share. Never average across a gap or excess day.
+  const changes=new Set([s.from]),locators=new Set()
+  const norm=x=>x.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase()
+  for(const row of s.rows){
+   check(exactFields(row,['incumbent','shareBps','allocation','from','through','verified','evidence'])&&
+    row.verified===true&&row.allocation==='fixed share'&&positive(row.shareBps)&&row.shareBps<=10000&&
+    label(row.incumbent)&&label(row.evidence)&&!locators.has(norm(row.evidence))&&
+    day(row.from)&&day(row.through)&&s.from<=row.from&&row.from<=row.through&&row.through<=s.through)
+   locators.add(norm(row.evidence))
+   changes.add(row.from)
+   if(row.through<s.through)changes.add(new Date(Date.parse(row.through)+86400000).toISOString().slice(0,10))
+  }
+  let result
+  const dates=[...changes].sort()
+  for(const [i,date] of dates.entries()){
+   const active=s.rows.filter(x=>x.from<=date&&date<=x.through)
+   check(new Set(active.map(x=>norm(x.incumbent))).size===active.length&&
+    active.reduce((n,x)=>n+x.shareBps,0)===10000)
+   const last=i+1===dates.length?s.through:new Date(Date.parse(dates[i+1])-86400000).toISOString().slice(0,10)
+   if(date<=a.through&&a.from<=last){
+    const match=active.find(x=>x.incumbent===a.incumbent)
+    check(match&&match.shareBps===a.shareBps&&match.evidence===a.allocationEvidence&&
+     match.from===a.from&&match.through===a.through)
+   }
+   if(date<=m.asOf&&m.asOf<=last){
+    check(active.length>=2)
+    result={...selected.award,validFrom:[date,r.from].sort()[1],validThrough:[last,r.through].sort()[0],
+     activeShares:active.length,totalBps:10000}
+   }
+  }
+  check(result)
+  return {...hold,status:'reviewed fixed shares',periods:dates.length,award:result}
+ }catch{return hold}
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const bytes=readFileSync(process.argv[2]),review=JSON.parse(readFileSync(0,'utf8'))
- const comparable=comparableFile(process.argv[3])
- console.log(JSON.stringify(process.argv.length>4||review?.award?
-  awardHistory(bytes,review,comparable,comparableFile(process.argv[4]),process.argv[5]):
-  history(bytes,review,comparable)))
+ if(process.argv[2]==='--shares'){
+  const result=shareHistory(comparableFile(process.argv[3]),JSON.parse(readFileSync(0,'utf8')),
+   comparableFile(process.argv[4]),comparableFile(process.argv[5]),process.argv[6])
+  console.log(JSON.stringify(result))
+ }else{
+  const bytes=readFileSync(process.argv[2]),review=JSON.parse(readFileSync(0,'utf8'))
+  const comparable=comparableFile(process.argv[3])
+  console.log(JSON.stringify(review&&Object.hasOwn(review,'schedule')?
+   {reviewRequired:true,release:false,status:'verify award shares'}:process.argv.length>4||review?.award?
+   awardHistory(bytes,review,comparable,comparableFile(process.argv[4]),process.argv[5]):
+   history(bytes,review,comparable)))
+ }
 }

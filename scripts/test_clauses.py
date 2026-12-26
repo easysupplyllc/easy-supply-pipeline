@@ -1516,6 +1516,48 @@ class Clauses(unittest.TestCase):
         review['pages'][0]['printedCounterConfirmed']=False
         self.assertTrue(self.run_check()['blockers'])
 
+    def test_ninth_footer_to_tenth_header_preserves_both_outer_strips(self):
+        import scan_evidence as se
+        terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
+               'Only the buyer may grant an exception\nwhen a written waiver is provided.']
+        excerpt='\f'.join(terms)
+        def document(header=50,y=34,x=220,outer=504):
+            with fitz.open() as doc:
+                for _ in range(8):
+                    doc.new_page(width=520,height=520)
+                for i,term in enumerate(terms):
+                    top=header if i else 50
+                    with fitz.open() as tmp:
+                        src=tmp.new_page(width=520,height=470-top)
+                        src.insert_text((30,60 if i else 355),term,fontsize=17)
+                        p=doc.new_page(width=520,height=520)
+                        p.insert_image(fitz.Rect(0,top,520,470),
+                                       stream=src.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
+                        p.insert_text((x,y) if i else (30,34),'Page 10 of 10' if i else 'General Conditions',fontsize=16)
+                        p.insert_text((250,outer) if i else (220,504),'Additional Terms' if i else 'Page 9 of 10',fontsize=16)
+                return doc.tobytes(deflate=True)
+        def read(data):
+            with fitz.open(stream=data,filetype='pdf') as doc:
+                return [(se.read_page(doc[n]),se.scan_size(doc[n])) for n in (8,9)]
+        data=document()
+        pair=read(data)
+        review=se.continuation(pair,9,excerpt,10)
+        self.assertEqual([p['nativeCounterSide'] for p in review['pages']],['footer','header'])
+        for change in (dict(y=31),dict(x=224),dict(header=52),dict(outer=520)):
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                se.continuation(read(document(**change)),9,excerpt,10)
+        for part in [review]+review['pages']:
+            for key in part:
+                if key.endswith('Confirmed'):
+                    self.assertIs(part[key],False)
+                    part[key]=True
+        self.assertTrue(se.confirmed_continuation(pair,9,excerpt,review,10))
+        row=self.install_office(data,'pdf',pages=10)
+        row.update(page=9,nextPage=10,excerpt=excerpt,scan=review)
+        self.assertFalse(self.run_check()['blockers'])
+        review['pages'][0]['headerConfirmed']=False
+        self.assertTrue(self.run_check()['blockers'])
+
     def test_counter_transition_from_nine_to_ten_in_narrow_header(self):
         self.check_tenth_page(False)
 

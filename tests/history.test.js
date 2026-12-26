@@ -137,3 +137,61 @@ test('separate executed line, incumbent and fixed share never promote order quan
  writeFileSync(paths[2],Buffer.from(document).reverse())
  held(run())
 })
+
+test('one complete fixed lot requires exact daily shares and independently pinned evidence',async t=>{
+ const {shareHistory,shareDigest,awardDigest}=await import('../scripts/history.mjs')
+ const document=Buffer.from('synthetic signed allocation schedule')
+ const terms={contract:'private contract',line:'private lot',incumbent:'private A',shareBps:4200}
+ const from='2026-12-10',through='2027-01-31'
+ const award={...shared,...terms,from,through,cents:200,kind:'executed award',hash:hash(document),current:true,
+  amendmentsReviewed:true,allocation:'fixed share',lineEvidence:'line 4',incumbentEvidence:'signature',
+  allocationEvidence:'p4 row 1'}
+ const entry=(incumbent,shareBps,evidence,start=from,end=through)=>({
+  incumbent,shareBps,evidence,from:start,through:end,allocation:'fixed share',verified:true})
+ const schedule={...Object.fromEntries(['buyer','contract','line','sku','revision','destination','release','buyerUom',
+  'buyerPack','hash'].map(k=>[k,award[k]])),from,through,verified:true,complete:true,evidence:'annex 4',
+  rows:[entry(terms.incumbent,4200,award.allocationEvidence),
+   entry('private B',5800,'p4 row 2',from,'2026-12-19'),
+   entry('private C',3800,'p4 row 3','2026-12-20','2026-12-20'),
+   entry('private B',2000,'p4 row 4','2026-12-20','2026-12-20'),
+   entry('private B',5800,'p4 row 5','2026-12-21')]}
+ const review={mapping,reference:{...reference,...terms,from:'2026-12-15',through},award,schedule}
+ const pin=shareDigest(review)
+ const run=(data=review,key=shareDigest(data),doc=document,comp=proof)=>shareHistory(body(),data,comp,doc,key)
+ const expected={reviewRequired:true,release:false,status:'reviewed fixed shares',periods:3,
+  award:{incumbentMatched:true,allocationBps:4200,validFrom:shared.asOf,validThrough:shared.asOf,
+   activeShares:3,totalBps:10000,guaranteedEach:null}}
+ const hold={reviewRequired:true,release:false,status:'verify award shares'}
+ assert.deepEqual(run(),expected)
+ const reversed=structuredClone(review)
+ reversed.schedule.rows.reverse()
+ assert.deepEqual(run(reversed),expected)
+ assert.deepEqual(run(reversed,pin),hold)
+ assert.deepEqual(run(review,awardDigest(review)),hold)
+ assert.deepEqual(run(review,pin,proof),hold)
+ assert.deepEqual(run(review,pin,document,document),hold)
+ for(const edit of [s=>s.rows[1].through='2026-12-18',s=>s.rows[4].from='2026-12-20',
+  s=>s.rows[4].shareBps++,s=>s.rows[1].shareBps--,s=>s.rows[0].shareBps+=.5,
+  s=>s.rows[2].incumbent='PRIVATE  B',s=>s.rows[0].incumbent='private X',
+  s=>s.rows[4].evidence='P4  ROW 1',s=>s.rows[0].evidence='replaced',
+  s=>s.rows[1].allocation='variable',s=>s.rows[4].verified=false,s=>s.rows[3].guaranteedEach=50,
+  s=>s.rows[3].through='2027-02-29',s=>s.line='other lot',s=>s.contract='other',
+  s=>s.buyerPack=1,s=>s.complete=false,s=>s.rows.pop(),s=>s.hash=hash(proof),
+  s=>s.rows.forEach(row=>{row.shareBps+=row===s.rows[0]?1:row===s.rows[3]?0:-1})]){
+  const changed=structuredClone(review)
+  edit(changed.schedule)
+  assert.deepEqual(run(changed),hold,String(edit))
+ }
+ const root=mkdtempSync(join(tmpdir(),'split-award-'))
+ t.after(()=>rmSync(root,{recursive:true,force:true}))
+ const paths=['order','reference','award'].map(x=>join(root,x))
+ ;[body(),proof,document].forEach((b,i)=>writeFileSync(paths[i],b))
+ const cli=()=>JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/history.mjs',import.meta.url)),
+  '--shares',...paths,pin],{input:JSON.stringify(review)}))
+ assert.deepEqual(cli(),expected)
+ const fallback=JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/history.mjs',import.meta.url)),
+  ...paths,awardDigest(review)],{input:JSON.stringify(review)}))
+ assert.deepEqual(fallback,hold)
+ writeFileSync(paths[2],'revised document')
+ assert.deepEqual(cli(),hold)
+})

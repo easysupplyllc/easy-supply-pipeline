@@ -763,6 +763,68 @@ def mixed_schedule(change=None):
 
 
 class MixedScheduleTests(unittest.TestCase):
+    def test_same_case_counts_at_one_dock_bind_pack_sizes_and_grants(self):
+        def routed(pack):
+            def schedule():
+                def edit(sheet):
+                    sheet['C3']=200
+                    sheet['E3']=pack
+                    sheet.insert_cols(6)
+                    sheet['F1']='Ship To'
+                    sheet['F2']=sheet['F3']='East Dock'
+                    sheet['F4']='West Dock'
+                return case_schedule(edit)
+            fixture=CaseScheduleTests()
+            self.addCleanup(fixture.doCleanups)
+            fixture.schedule=schedule
+            fixture.setUp()
+            case=fixture.case
+            for item in case.requests:
+                m=item['mapping']
+                row=m['quantity']['cell'][1:]
+                m['quantity']['value']=200
+                m['eachPerCase']['value']=pack if row=='3' else 24
+                m['destination']=dict(header='F1',cell='F'+row,label='Ship To',value='East Dock',
+                                      sha256=sha256(b'East Dock').hexdigest())
+                m['fields'][0].update(cell='H'+row,header='H1')
+                m['fields'][1].update(cell='G'+row,header='G1')
+            return case
+        for pack in (24,36):
+            case=routed(pack)
+            receipt,data=case.build()
+            self.assertEqual(receipt['filled'],4)
+            self.assertFalse(receipt['release'])
+            self.assertNotIn('Dock',json.dumps(receipt))
+            self.assertEqual([r[2:] for r in list(load_workbook(BytesIO(data)).active.values)[1:]],[
+                (200,'CS',24,'East Dock','Private maker','Product line2'),
+                (200,'CS',pack,'East Dock','Private maker','Product line1'),
+                (400,'CS',48,'West Dock',None,None)])
+            case.share_product()
+            if pack!=24:
+                for requests in (case.requests,case.requests[::-1]):
+                    self.assertIsNone(case.build(requests)[1])
+                continue
+            receipt,data=case.build()
+            self.assertEqual(receipt['filled'],4)
+            self.assertEqual(case.build(case.requests[::-1])[1],data)
+            for field in ('quantity','unit','eachPerCase','destination','fields'):
+                one,two=deepcopy(case.requests)
+                one['mapping'][field]=two['mapping'][field]
+                self.assertIsNone(case.build([one,two])[1])
+            for field,value in [('quantity',400),('quantity',4800),('eachPerCase',48),('unit','EA')]:
+                inputs=deepcopy(case.requests)
+                inputs[0]['mapping'][field]['value']=value
+                self.assertIsNone(case.build(inputs)[1])
+            for i in range(2):
+                records=deepcopy(case.records)
+                records[0]['permissions'].pop(i)
+                case.path.write_text(json.dumps(records))
+                self.assertIsNone(case.build()[1])
+                self.assertFalse(draft_cells.compare_staged(case.c.folder,case.c.store,
+                    case.requests,receipt,data,case.c.now)['matched'])
+                case.path.write_text(json.dumps(case.records))
+
+
     def test_each_and_case_stay_separate_and_require_literal_one_on_every_each_row(self):
         fixture=CaseScheduleTests()
         self.addCleanup(fixture.doCleanups)

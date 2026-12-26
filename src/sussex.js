@@ -12,13 +12,28 @@ export function harfordCode(b){
     b.referral==='https://harfordcountymd.gov/1540/Bid-Board-and-Results'&&
     b.url==='https://harfordcountymd.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData')return b.fips
 }
+// Clarendon Procurement links this tenant. SCBO 71029 corroborated
+// the public ID, department scope, title and reference. No offset basis.
+export function clarendonCode(b){
+ if(b.key==='bfclarendonsc'&&b.format==='bonfire'&&b.name==='Clarendon County, SC'&&
+    b.fips==='45027'&&b.state==='SC'&&b.limited===true&&b.shard===21&&
+    b.referral==='https://clarendoncountyprocurement.sc.gov/'&&
+    b.url==='https://clarendoncountygov.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData')return b.fips
+}
 export function checkCountyProjects(b,data){
+ const clarendon=clarendonCode(b)
  const harford=harfordCode(b)
  const p=data?.payload?.projects
- if(!(harford||sussexCode(b))||data.success!==1||data.message!=='Success'||!p||typeof p!=='object'||
+ if(!(harford||clarendon||sussexCode(b))||data.success!==1||data.message!=='Success'||!p||typeof p!=='object'||
     !data.payload.departments||typeof data.payload.departments!=='object'||
     (Array.isArray(p)?p.length!==0||!Array.isArray(data.payload.departments)||data.payload.departments.length!==0:!Object.keys(p).length))throw Error('layout')
+ // No verified empty response yet. A department change needs review.
+ if(clarendon&&(Array.isArray(p)||Object.keys(data.payload.departments).length!==1||
+    data.payload.departments['13429']?.DepartmentName!=='Procurement'))throw Error('layout')
  for(const [id,row] of Object.entries(p)){
+  if(clarendon&&(!/^[1-9]\d{0,14}$/.test(id)||row?.DepartmentID!=='13429'||
+     !/^(RFP|IFB|RFQ) 20\d\d-\d{3}$/.test(row.ReferenceID)||
+     /cancel|withdraw|postpon|reopen|award/i.test(row.ProjectName)))throw Error('layout')
   if(harford){
    const dept=row?.DepartmentID
    if(!/^[1-9]\d{0,14}$/.test(id)||typeof dept!=='string'||!/^[1-9]\d{0,14}$/.test(dept)||

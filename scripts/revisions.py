@@ -32,14 +32,38 @@ def continuation_matches(archive,ref,manifest,carried):
             return False
         start=prior['checked']
         if (type(start) is not int or type(manifest['checked']) is not int
-                or manifest['started']!=start or not 0<=manifest['checked']-start<=10800):
+                or type(manifest['started']) is not int or manifest['started']!=start
+                or not 0<=manifest['checked']-start<=10800):
             return False
         docs=prior['documents']
-        originals={d['sourceId']:d['sha256'] for d in docs}
-        return (bool(docs) and len(docs)==len(originals) and
-                list(originals)==[d['sourceId'] for d in manifest['documents'][:len(docs)]] and
-                all(originals.get(i)==h for i,h in carried.items()) and
-                all(d['carriedFrom']==start for d in manifest['documents'] if 'carriedFrom' in d))
+        current=manifest['documents']
+        if not 0<len(docs)<=len(current)<=24:
+            return False
+        # Retrieval re-reads notices and revisions on the second pass.
+        # Even those bytes must match the first pass, whether or not
+        # any cached files were eligible to be carried.
+        ids=[d['sourceId'] for d in current]
+        if (len(set(ids))!=len(ids) or
+                any(not isinstance(i,str) or not i or i.strip()!=i for i in ids)):
+            return False
+        for old,new in zip(docs,current):
+            if ('carriedFrom' in old or type(old['size']) is not int or type(new['size']) is not int
+                    or not 0<old['size']<=12000000 or not valid_hash(old['sha256']) or
+                    any(old[k]!=new[k] for k in ('sourceId','file','size','sha256'))):
+                return False
+        if carried!={d['sourceId']:d['sha256'] for d in current[:len(docs)] if 'carriedFrom' in d}:
+            return False
+        if manifest['page'].startswith('https://ogs.ny.gov/procurement/biddocument/'):
+            refs=manifest['suggestedInventory']['references']
+            if (ids!=[r['id'] for r in refs] or
+                    any(r['sha256']!=d['sha256'] or type(r['revised']) is not bool
+                        for r,d in zip(refs,current))):
+                return False
+            eligible={r['id'] for r in refs[:len(docs)] if not r['revised'] and r['kind']!='notice'}
+            if set(carried)!=eligible:
+                return False
+        return all(type(d['carriedFrom']) is int and d['carriedFrom']==start
+                   for d in current if 'carriedFrom' in d)
     except (ValueError,TypeError,KeyError,AttributeError,RecursionError,OSError):
         return False
 

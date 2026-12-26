@@ -166,6 +166,22 @@ class Inventory(unittest.TestCase):
                     for name in ('manifest.json','attempt.json'):
                         (folder/name).write_text(json.dumps(value))
                     self.assertEqual(matrix(folder,refs)['blockers'],['continuation mismatch'] if value==changed else [])
+                # A re-read notice cannot be turned into a cached file,
+                # even with a matching hash and new carried-file signoff.
+                for source in refs['references'][:len(first['documents'])]:
+                    if not source['revised'] and source['kind']!='notice':
+                        continue
+                    changed=json.loads(json.dumps(m))
+                    doc=next(d for d in changed['documents'] if d['sourceId']==source['id'])
+                    doc['carriedFrom']=first['checked']
+                    carried[source['id']]=doc['sha256']
+                    for name in ('manifest.json','attempt.json'):
+                        (folder/name).write_text(json.dumps(changed))
+                    self.assertIn('continuation mismatch',matrix(folder,refs)['blockers'])
+                    del carried[source['id']]
+                for name in ('manifest.json','attempt.json'):
+                    (folder/name).write_text(json.dumps(m))
+                self.assertFalse(matrix(folder,refs)['blockers'])
                 archive.write_text(json.dumps(dict(first,checked=0)))
                 self.assertIn('continuation mismatch',matrix(folder,refs)['blockers'])
                 archive.unlink()

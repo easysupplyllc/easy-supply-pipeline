@@ -29,6 +29,42 @@ class RevisionTests(unittest.TestCase):
         for name in ['manifest','attempt']:
             write(self.folder/(name+'.json'),self.manifest)
 
+    def test_continuation_rechecks_every_prior_file_even_without_carry(self):
+        import json
+        from copy import deepcopy
+        current=self.manifest
+        current.update(checked=2000,started=1800,listingHash=self.issuer['listingHash'])
+        for d,r in zip(current['documents'],self.issuer['references']):
+            d['sourceId']=r['id']
+        prior=dict(deepcopy(current),status='incomplete',checked=1800,budgetStop=True)
+        del prior['started']
+        prior['documents'].pop()
+        def check(archive):
+            raw=json.dumps(archive,sort_keys=True).encode()
+            ref=digest(raw)
+            current['resumedFrom']=ref
+            (self.folder/(ref+'.receipt.json')).write_bytes(raw)
+            carried={d['sourceId']:d['sha256'] for d in current['documents'] if 'carriedFrom' in d}
+            self.issuer['verifiedContinuation']=dict(receipt=ref,files=carried)
+            self.save()
+            return matrix(self.folder,self.issuer)
+        self.assertFalse(check(prior)['blockers'])
+        for edit in [dict(sha256='a'*64,file='a'*64+'.pdf'),dict(size=1),dict(carriedFrom=1800),
+                     dict(sourceId='notice '),dict(sourceId='schedule'),dict(file='b'*64+'.pdf')]:
+            changed=deepcopy(prior)
+            changed['documents'][0].update(edit)
+            result=check(changed)
+            self.assertIn('continuation mismatch',result['blockers'],edit)
+            self.assertIn('current',result['stale'])
+        current['documents'][1]['carriedFrom']=1800
+        self.assertFalse(check(prior)['blockers'])
+        # A later relisting cannot retroactively extend the prior inventory.
+        current['documents'][2]['carriedFrom']=1800
+        self.assertIn('continuation mismatch',check(prior)['blockers'])
+        del current['documents'][2]['carriedFrom']
+        current['started']=1800.0
+        self.assertIn('continuation mismatch',check(prior)['blockers'])
+
     def test_revision_scope_and_order(self):
         self.issuer['references'].reverse()
         check=matrix(self.folder,self.issuer)

@@ -1671,6 +1671,23 @@
    "shard": 3,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "bfclarendonsc",
+   "name": "Clarendon County, SC",
+   "state": "SC",
+   "url": "https://clarendoncountygov.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData",
+   "format": "bonfire",
+   "limited": true,
+   "checked": "2026-12-26T07:41:41.754Z",
+   "fips": "45027",
+   "referral": "https://clarendoncountyprocurement.sc.gov/",
+   "referralHash": "c3a83ee084cc4f72ecee34f867ab093496b37f611f1e9473fd5aa9bfa717f1d0",
+   "sourceHash": "7be78b47f82351e086980d6fd99c2cd3f40ead6bea907337dcc53abbfd36f8d7",
+   "shard": 21,
+   "slot": 0,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -5231,6 +5248,24 @@
      "",
      "2026-12-10",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "bfclarendonsc": {
+   "checked": "2026-12-26T07:41:41.754Z",
+   "rows": [
+    [
+     "RFP 2026-001",
+     "Fixed Base Operator (FBO) Services – Santee Cooper Regional Airport",
+     "Clarendon County, SC",
+     "",
+     "https://clarendoncountygov.bonfirehub.com/opportunities/267675",
+     0,
+     "",
+     "",
+     "",
+     "SC"
     ]
    ],
    "omitted": 0
