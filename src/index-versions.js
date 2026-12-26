@@ -14,6 +14,33 @@ export function indexOccurrence(i){
  return key
 }
 
+// Restore an observed exact title before matching Maryland dates. Never
+// transplant the posting day, revision or classification of another copy.
+// Regroup supplements only when an actual display row has changed.
+export function matchCountyTitles(sources){
+ const md=sources.find(s=>s.key==='mdopen')
+ if(!md)return sources
+ const titles=new Set([...md.items,...(md.missing?.items||[])].map(i=>i.label+' ('+i.id+')'))
+ const select=i=>{
+  if(!i.indexTitleCopies)return i
+  const exact=i.indexTitleCopies.filter(x=>titles.has(supplement(x.label)?.base||x.label))
+  if(exact.length!==1||exact[0].label===i.label)return i
+  return {...exact[0],indexVariants:i.indexVariants,indexUnavailable:i.indexUnavailable}
+ }
+ return sources.map(s=>{
+  if(s.key!=='gc')return s
+  const rows=s.items.flatMap(i=>i.countyVersions||[i])
+  const selected=rows.map(select)
+  const missing=s.missing?.items?{...s.missing,items:s.missing.items.map(select)}:s.missing
+  if(selected.every((row,n)=>row===rows[n]))return {...s,missing}
+  const county=selected.filter(row=>!row.missingSince&&marylandSubject(row))
+  const lost=selected.filter(row=>row.missingSince&&marylandSubject(row))
+  const items=[...s.items.filter(i=>!marylandSubject(i)),...indexVersions(county)]
+   .sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
+  return {...s,items,missing:lost.length?{...missing,items:[...(missing?.items||[]),...lost]}:missing}
+ })
+}
+
 // Bind each reused link to the same set regardless of search page
 // order or repeated copies. A missing observation is not corroboration.
 export async function reusedMaryland(sources,day,fingerprint){

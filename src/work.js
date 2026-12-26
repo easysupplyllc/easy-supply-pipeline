@@ -2,7 +2,7 @@ import {recentCounty} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
-import {reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
+import {matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
@@ -56,6 +56,7 @@ async function fingerprint(value){
  return [...hash.slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('')
 }
 export async function plan(sources,docs,choices,records,now,receipts={}){
+ sources=matchCountyTitles(sources)
  const local=eastern(now),day=local.slice(0,10)
  const at=new Date(now).getTime()
  const unresolved=p=>p.due&&easternCutoff(p.due)===null

@@ -820,3 +820,68 @@ test('same Maryland link with distinct revisions has stable holds across page or
  }
  assert.equal((await run([a,b,copy('alternate')],{},'2027-01-15T05:00:00Z')).total,0)
 })
+
+test('Maryland punctuation variants retain the exact issuer observation regardless of search order',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const id='3678903',label='Reusable bags for schools Lot 2'
+ const issuer={...item,id,label,posted:'2026-12-18',buyer:'County Purchasing',state:undefined,
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const pages=slots.filter(x=>x.format==='gc')
+ function page(n,title,link=702,day='14',posted='20'){
+  const html='<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+link+'.htm">'+title+' ('+id+')</a><strong>Maryland</strong>Posted:</span> 12/'+posted+'/2026< Due:</span> 01/'+day+'/2027<'
+  return {...pages[n],checked:at,attempted:at,...parseBoard(pages[n],html),changes:[]}
+ }
+ const a=page(0,label,701,'12'),b=page(1,label)
+ const run=(boards,receipts={},time=at)=>plan([feed('mdopen',[issuer]),...combine(boards,Date.parse(time))],
+  {records:[]},[],[],time,receipts)
+ const receipts=out=>Object.fromEntries(out.jobs.map(j=>[j.key,'2027-02-01T00:00:00Z']))
+ const clean=await run([a,b])
+ assert.equal(clean.total,1)
+ assert.equal(clean.jobs[0].deadlineChecks.length,3)
+ for(const title of ['Reusable bags for schools, Lot 2',label.toUpperCase(),'Reusable BAGS for schools - Lot 2']){
+  const copy=page(2,title)
+  const conflict=await run([a,b,copy],receipts(clean))
+  assert.equal(conflict.total,3)
+  assert.ok(conflict.jobs.every(j=>j.type==='verify date'&&j.due===null&&
+   j.deadlineChecks?.length===3&&j.deadlineChecks[2].indexEvidence.variants===2))
+  assert.ok(conflict.jobs.some(j=>j.href===b.items[0].href&&j.label===b.items[0].label))
+  assert.equal((await run([copy,b,a],receipts(conflict))).total,0)
+  const stale=await run([{...b,failure:'layout'},copy,a],receipts(conflict))
+  assert.equal(stale.total,3)
+  assert.ok(stale.jobs.every(j=>j.deadlineChecks[2].indexEvidence.unavailable))
+  assert.equal((await run([copy,a,{...b,failure:'layout'}],receipts(stale))).total,0)
+  assert.equal((await run([a,b],receipts(stale))).total,1)
+  const lost=x=>({...x,items:[],read:0,missing:{items:x.items.map(i=>({...i,missingSince:at}))}})
+  const missing=await run([a,lost(copy),lost(b)],receipts(conflict))
+  assert.equal(missing.total,3)
+  assert.ok(missing.jobs.every(j=>j.due===null))
+  assert.equal((await run([lost(b),lost(copy),a],receipts(missing))).total,0)
+  // A differently worded, still visible hit must not erase the only
+  // exact observation when the original listing disappears.
+  const oneLost=await run([a,lost(b),copy],receipts(conflict))
+  assert.equal(oneLost.total,3)
+  assert.equal(oneLost.jobs.filter(j=>j.type==='missing').length,1)
+  assert.ok(oneLost.jobs.every(j=>j.due===null&&j.deadlineChecks.length===3))
+  assert.equal((await run([copy,a,lost(b)],receipts(oneLost))).total,0)
+  assert.equal((await run([a,b,copy],receipts(oneLost))).total,3)
+  const elapsed=await run([b,copy],{},'2027-01-13T05:00:00Z')
+  assert.equal(elapsed.total,1)
+  assert.equal(elapsed.jobs[0].deadlineChecks[0].elapsed,true)
+  assert.equal((await run([copy,b],{},'2027-01-15T05:00:00Z')).total,0)
+ }
+ // Posting dates belong to literal observations. A nonmatching
+ // title seen earlier cannot establish overlap with the issuer.
+ const late=x=>({...x,items:x.items.map(i=>({...i,posted:'2027-01-13'}))})
+ const alt=page(2,label.toUpperCase())
+ const after='2027-01-13T05:00:00Z'
+ const disjoint=await run([late(b),alt],{},after)
+ assert.equal(disjoint.total,1)
+ assert.equal(disjoint.jobs[0].deadlineChecks,undefined)
+ assert.equal((await run([late(alt),b],{},after)).jobs[0].deadlineChecks[0].elapsed,true)
+ const lot=page(3,'Reusable bags for schools Lot 3')
+ const mixed=await run([a,b,lot])
+ assert.equal(mixed.total,4)
+ assert.ok(mixed.jobs.every(j=>j.due===null))
+ assert.ok(mixed.jobs.find(j=>j.label?.includes('Lot 3')).deadlineChecks.length===1)
+ assert.equal((await run([lot,b,a],receipts(mixed))).total,0)
+})

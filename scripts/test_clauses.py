@@ -1572,6 +1572,45 @@ class Clauses(unittest.TestCase):
             review['pages'][double]['footerConfirmed' if double else 'headerConfirmed']=False
             self.assertTrue(self.run_check()['blockers'])
 
+    def test_mixed_counters_reject_hidden_raster_terms_even_with_identical_render(self):
+        import scan_evidence as se
+        scale=fitz.Matrix(3,3)
+        for i in (0,1):
+            with self.subTest(page=i+9),fitz.open() as doc,fitz.open() as src:
+                for _ in range(8+i):
+                    doc.new_page(width=520,height=520)
+                top,bottom=(50,520) if i else (0,470)
+                raster=src.new_page(width=520,height=470)
+                raster.insert_text((30,60 if i else 405),
+                    'Each bidder must submit a product sample\nfor evaluation before the stated deadline.',fontsize=17)
+                rect=fitz.Rect(0,top,520,bottom)
+                def render(mode):
+                    p=doc.new_page(width=520,height=520)
+                    p.insert_image(rect,stream=raster.get_pixmap(matrix=scale).tobytes('png'))
+                    if mode=='clip':
+                        # Exclude only the far edge, leaving the visible
+                        # paragraph, printed counter and image bbox intact.
+                        ref=p.get_contents()[0]
+                        clip=b'0 60 520 460' if i else b'0 0 520 460'
+                        doc.update_stream(ref,b'q '+clip+b' re W n '+doc.xref_stream(ref)+b' Q')
+                    elif mode=='cover':
+                        p.draw_rect(fitz.Rect(0,460,520,520) if i else fitz.Rect(0,0,520,60),
+                                    color=None,fill=(1,1,1))
+                    p.insert_text((220,34 if i else 504),'Page %d of 10'%(9+i),fontsize=16)
+                    return p
+                clean=render('plain')
+                pixels=clean.get_pixmap(matrix=scale).samples
+                self.assertIn('marginProof',se.read_page(clean)[2])
+                doc.delete_page(-1)
+                raster.insert_text((30,445 if i else 35),'Except for sealed cartons.',fontsize=16)
+                for mode in ('clip','cover'):
+                    page=render(mode)
+                    self.assertEqual(page.get_pixmap(matrix=scale).samples,pixels)
+                    self.assertEqual(fitz.Rect(page.get_image_info()[0]['bbox']),rect)
+                    with self.assertRaisesRegex(ValueError,'review printed margin and scan extent' if mode=='clip' else 'review scan panels'):
+                        se.read_page(page)
+                    doc.delete_page(-1)
+
     def test_ninth_footer_to_tenth_header_preserves_both_outer_strips(self):
         import scan_evidence as se
         terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',

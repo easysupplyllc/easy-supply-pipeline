@@ -2090,6 +2090,67 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    sign(last)
    assert.deepEqual(cut(leap,pin,poolDigest(transfer),transfer),deny)
   }
+  // Twenty-four consecutive reviews. Both placements clear in equal
+  // installments, with seven unchanged periods and reversed row order.
+  {
+   const day=n=>'2027-03-'+String(n).padStart(2,'0')
+   const windows=[]
+   let prior='initial',left=500,area=0
+   for(let n=1;n<=24;n++){
+    const cents=n===24?100:n%3===0?0:25
+    const w=make(windows.at(-1)||pair,day(n),day(n),day(n+1)+'T10:00:00Z',left,left-cents,
+     cents?[part('SERIES-A-'+n,day(n),cents)]:[])
+    w.report.rows.push({principalId:second.id,principalHash:second.hash,openingCents:left,closingCents:left-cents,
+     returns:cents?[{...debit('SERIES-B-'+n,day(n),cents),principalId:second.id,principalHash:second.hash}]:[]})
+    if(n%2===0)w.report.rows.reverse()
+    windows.push(sign(w))
+    left-=cents
+    area+=left*2
+    const row=continuity(windows,prior,pair)
+    assert.equal(row.windowsVerified,n)
+    assert.equal(row.heldAfterCutoffCentDays,area)
+    assert.equal(row.history.at(-1).recoveredCents,cents*2)
+    assert.equal(row.heldCents,left*2)
+    assert.equal(row.release,false)
+    if(n<24)prior=row.continuityDigest
+   }
+   const full=continuity(windows,prior,pair)
+   assert.equal(full.history.filter(r=>!r.recoveredCents).length,7)
+   assert.equal(full.heldCents,0)
+   assert.equal(full.lifetime.heldCentDays,16200+area)
+   assert.deepEqual(full.principalBalances.map(r=>[r.clearedThrough,r.heldCentDays]),[[day(24),area/2],[day(24),area/2]])
+   for(const pin of [undefined,'initial',poolDigest(windows[22]),full.continuityDigest])
+    assert.deepEqual(continuity(windows,pin,pair),stop)
+   const last=windows.at(-1),clock=last.report.at
+   const cut=(x,p,d)=>recoveryCutoffLocal(folders,x,bank,p,poolDigest(x),d,clock)
+   const chain={base:pair,windows}
+   assert.equal(cut(chain,prior,day(23)).carriedCents,200)
+   assert.equal(cut(chain,prior,day(24)).carriedCents,0)
+   const moved=structuredClone(windows),end=moved.at(-1)
+   end.report.rows.reverse()
+   const [x,y]=end.report.rows
+   ;[x.returns,y.returns]=[y.returns,x.returns]
+   sign(end)
+   assert.deepEqual(continuity(moved,prior,pair),stop)
+   // Keep principal open in period 24 so the 25th would otherwise
+   // balance, with valid independent proofs and a correct prefix.
+   const extended=structuredClone(windows)
+   const pending=extended.at(-1)
+   for(const r of pending.report.rows){r.returns=[];r.closingCents=r.openingCents}
+   const pin=continuity(extended,prior,pair)
+   assert.deepEqual(pin,stop)
+   sign(pending)
+   const carried=continuity(extended,prior,pair)
+   assert.equal(carried.heldCents,200)
+   const extra=structuredClone(last)
+   Object.assign(extra.report,{from:day(25),through:day(25),priorDigest:poolDigest(pending),
+    at:day(26)+'T10:00:00Z',hash:proof('private follow-up '+day(25))})
+   extra.review.at=extra.report.at
+   for(const r of extra.report.rows)r.returns[0].on=day(25)
+   extended.push(sign(extra))
+   assert.deepEqual(review(extended,extra.report.at,pair),hold)
+   assert.deepEqual(continuity(extended,carried.continuityDigest,pair),stop)
+  }
   // An already settled installment debit cannot be rolled into either
   // surviving balance. Replay the same two open holds across all closes,
   // inserting a cleared debit between them in the original statement.

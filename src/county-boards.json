@@ -1705,6 +1705,22 @@
    "slot": 1,
    "read": 4,
    "items": []
+  },
+  {
+   "key": "county45089",
+   "name": "Williamsburg County, SC",
+   "state": "SC",
+   "url": "https://www.williamsburgcounty.sc.gov/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-26T09:45:44.685Z",
+   "fips": "45089",
+   "sourceHash": "b3cc45b879925b99a775446622cfc508953aa6a882a04b4a73f7a503206310a8",
+   "countedGrid": true,
+   "slot": 2,
+   "shard": 6,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -5337,6 +5353,23 @@
      "",
      "",
      "SC"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county45089": {
+   "checked": "2026-12-26T09:45:44.685Z",
+   "rows": [
+    [
+     "WCTS-RFP-2026-001",
+     "DIGITAL TRANSIT BUS CAMERA & VIDEO RECORDING SYSTEM",
+     "Williamsburg County, SC",
+     "2027-01-22",
+     "https://www.williamsburgcounty.sc.gov/bids.aspx?bidID=37",
+     0,
+     "",
+     "",
+     "5:00 PM"
     ]
    ],
    "omitted": 0

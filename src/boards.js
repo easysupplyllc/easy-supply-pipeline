@@ -121,6 +121,7 @@ export function countedCivic(html,total,selector,scope,archive=false){
 }
 // Bind reviewed county grids to a local address even on an empty refresh.
 const addressGrids=new Map([
+ ['45089',['SC','Williamsburg','www.williamsburgcounty.sc.gov','201 W Main Street Kingstree, SC 29556']],
  ['42127',['PA','Wayne','waynecountypa.gov','925 Court Street Honesdale, PA 18431']],
  ['53077',['WA','Yakima','www.yakimacounty.us','Yakima County 128 North 2nd Street Yakima, WA 98901']],
  ['13185',['GA','Lowndes','www.lowndescounty.com','P.O. Box 1349 Valdosta, GA 31603']],

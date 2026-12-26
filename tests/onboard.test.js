@@ -631,3 +631,44 @@ test('Yakima public works is a limited office feed with separate purchasing and 
   assert.equal(held.checked,current.checked)
  }
 })
+
+test('Williamsburg County SC keeps its own counted grid and posting IDs separate from the Virginia city',async()=>{
+ const {refresh,combine,slots}=await import('../src/network.js')
+ const {verifyRotation}=await import('../scripts/rotation.mjs')
+ const county=slots.find(x=>x.key==='county45089'),city=slots.find(x=>x.key==='county51830')
+ verifyRotation(slots)
+ assert.deepEqual(countyFeeds.get('45089'),[county.key])
+ assert.equal(county.url,'https://www.williamsburgcounty.sc.gov/bids.aspx')
+ const rows=additions.seed[county.key].rows
+ assert.equal(rows.length,1)
+ assert.deepEqual([rows[0][0],rows[0][3],rows[0][4],rows[0][5]],['WCTS-RFP-2026-001','2027-01-22',county.url+'?bidID=37',0])
+ const first='2026-12-26T10:47:54.000Z',next='2026-12-26T18:47:54.000Z'
+ assert.equal(combine([county],Date.parse(first))[0].health.condition,'initial')
+ const body='<title>Bid Postings • Williamsburg County, SC • CivicEngage</title>'+
+  '<p>201 W Main Street<br>Kingstree, SC 29556</p>'+
+  '<select id="CatID"><option value="showStatus" selected>Open Bids</option>'+
+  '<option value="17">Request for Proposals</option></select><input id="showAllBids">'+
+  '<div class="bidsHeader listHeader"><span>Request for Proposals</span><span>1 Bid</span></div>'+
+  '<div class="listItemsRow bid"><div class="bidTitle"><span><a href="bids.aspx?bidID=38">Printed tote bags</a></span></div>'+
+  '<div class="bidStatus"><span id="BidStatus3817">Status:</span><br><span id="BidCloses3817">Closes:</span> Open 1/25/2027 3:15 PM</div></div>'+
+  '<form id="frmCategories"><input name="Status" value="open"><input name="CatID" value=""><input name="showAllBids" value=""></form>'
+ assert.throws(()=>parseBoard(city,body))
+ assert.throws(()=>parseBoard({...county,url:city.url},body))
+ const run=(html,prev,at)=>refresh(county,prev,at,async(url,opts)=>{
+  assert.equal(url,county.url)
+  assert.equal(opts.redirect,'manual')
+  assert.equal(opts.method??'GET','GET')
+  return new Response(html)
+ })
+ const good=await run(body,county,first)
+ assert.equal(good.items[0].href,county.url+'?bidID=38')
+ assert.equal(good.items[0].due,'2027-01-25')
+ assert.equal((await run(body,good,next)).checked,next)
+ for(const bad of [body.replace('29556','29555'),body.replace('1 Bid','2 Bids'),body.replace('3817','3717'),
+  body.replace('Open 1','Closed 1'),body.replace('3:15 PM',''),body.replace('County, SC','City, VA')]){
+  const held=await run(bad,good,next)
+  assert.equal(held.failure,'layout')
+  assert.equal(held.checked,first)
+  assert.deepEqual(held.items,good.items)
+ }
+})

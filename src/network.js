@@ -474,35 +474,36 @@ export function combine(boards,now,details=false){
  // A retained revision and a different live revision can share the
  // same URL, lot and date. Bind both before indexVersions picks a row.
  function marked(rows){
-  // A repeat hit is not a second date witness. For identical titles,
-  // order the copies deterministically before indexVersions (or the
-  // missing queue) selects its display row. Keep every distinct version
-  // and its availability in the receipt, even after both pages recover.
-  const variants=new Map(),related=new Map()
-  const group=i=>JSON.stringify([indexOccurrence(i),i.label])
+  // Secondary keys normalize punctuation and case. Keep one observed
+  // row per literal title until the issuer is available in work.plan.
+  // Copies of the same dated link never count as separate witnesses.
+  const variants=new Map()
   for(const i of rows)if(marylandSubject(i)){
-   const k=group(i),subject=indexOccurrence(i)
-   if(!related.has(subject))related.set(subject,new Set())
-   related.get(subject).add(signature(i))
-   if(!variants.has(k))variants.set(k,new Map())
-   variants.get(k).set(signature(i),i)
+   const key=indexOccurrence(i)
+   if(!variants.has(key))variants.set(key,new Map())
+   variants.get(key).set(signature(i),i)
   }
   const result=[]
   for(const i of rows){
    if(!marylandSubject(i)){result.push(i);continue}
-   const k=group(i),versions=variants.get(k)
+   const k=indexOccurrence(i),versions=variants.get(k)
    if(!versions)continue
    variants.delete(k)
    const copies=[...versions.keys()].sort()
-   const evidence=[...related.get(indexOccurrence(i))].sort().map(sig=>[sig,currentMD.has(sig)])
-   const row=copies.map(sig=>versions.get(sig)).sort((a,b)=>
-    (b.posted||'').localeCompare(a.posted||'')||(b.missingSince||'').localeCompare(a.missingSince||''))[0]
-   const postings=[...new Set(copies.map(sig=>versions.get(sig).posted))]
+   const evidence=copies.map(sig=>[sig,currentMD.has(sig)])
+   const titles=new Map()
+   for(const row of copies.map(sig=>versions.get(sig)).sort((a,b)=>
+    (b.posted||'').localeCompare(a.posted||'')||(b.missingSince||'').localeCompare(a.missingSince||''))){
+    if(!titles.has(row.label))titles.set(row.label,{row,dates:new Set()})
+    titles.get(row.label).dates.add(row.posted)
+   }
+   const alternatives=[...titles.values()].map(({row,dates})=>dates.size>1?{...row,indexPostings:[...dates]}:row)
    const unavailable=evidence.some(([,live])=>!live)
-   result.push(evidence.length===1&&!unavailable?row:{...row,
+   const display=alternatives.find(row=>!row.missingSince)||alternatives[0]
+   result.push(evidence.length===1&&!unavailable?i:{...display,
     ...(unavailable?{indexUnavailable:evidence}:{}),
     ...(evidence.length>1?{indexVariants:evidence}:{}),
-    ...(postings.length>1?{indexPostings:postings}:{})})
+    ...(alternatives.length>1?{indexTitleCopies:alternatives}:{})})
   }
   return result
  }
@@ -573,16 +574,27 @@ export function combine(boards,now,details=false){
   if(s.health.condition==='mixed'&&Object.keys(s.pageConditions).every(k=>k==='empty'||k==='current'))s.health.condition='current'
   s.changes.sort((a,b)=>b.at.localeCompare(a.at))
   if(s.key==='gc'){
-   s.items=indexVersions(marked(currentIndexRows(s.items))).sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
-   // One search page may have lost a still-visible supplemental link.
-   // Never suppress a different lot, deadline, or absent URL.
-   const visible=new Set()
-   const occurrence=i=>JSON.stringify([secondaryKey(i),i.href])
-   for(const i of s.items){
-    if(marylandSubject(i))visible.add(occurrence(i))
-    for(const v of i.indexVersions||[])visible.add(occurrence({...i,...v}))
+   // A surviving normalized hit only supersedes an absence with
+   // identical wording. Keep other spellings as evidence on that link,
+   // without letting them replace the live title in the public feed.
+   const current=currentIndexRows(s.items),visible=new Map(),absent=[]
+   for(const row of current)if(marylandSubject(row)){
+    const key=indexOccurrence(row)
+    if(!visible.has(key))visible.set(key,new Set())
+    visible.get(key).add(row.label)
    }
-   s.missing.items=marked(s.missing.items.filter(i=>!visible.has(occurrence(i))))
+   for(const row of s.missing.items){
+    const names=marylandSubject(row)&&visible.get(indexOccurrence(row))
+    if(!names)absent.push(row)
+    else if(!names.has(row.label))current.push(row)
+   }
+   s.items=indexVersions(marked(current)).sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
+   // A live supplemental link can be embedded in another version
+   // group on any state's page. Continue to suppress repeat absences.
+   const supplements=new Set()
+   const occurrence=i=>JSON.stringify([secondaryKey(i),i.href])
+   for(const i of s.items)for(const v of i.indexVersions||[])supplements.add(occurrence({...i,...v}))
+   s.missing.items=marked(absent.filter(i=>!supplements.has(occurrence(i))))
   }
   if(s.key==='tx')reconcileTexas(s,boards.filter(b=>b.format==='tx'),now)
   else s.items=[...new Map(s.items.map(i=>[s.key==='gc'?indexOccurrence(i):listingIdentity(i),i])).values()]
