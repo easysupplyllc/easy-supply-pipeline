@@ -167,3 +167,73 @@ test('a noisy archive retains a larger stable prefix than plain fallback within 
  assert.equal(bad.omitted,ordered.length)
  assert.deepEqual(bad.rows,packed.rows)
 })
+
+test('loss of archive bytes cannot look complete even if the old omission counter also resets',async()=>{
+ const packed=await registerSecondary(current,old,next)
+ const {removedGzip,...truncated}=packed
+ assert.ok(removedGzip.length>0)
+ for(const omitted of [0,packed.omitted]){
+  const lost={...truncated,omitted}
+  const view=await decode(lost)
+  assert.equal(view.failed,true)
+  assert.equal(view.historyGap,true)
+  assert.deepEqual(view.rows,packed.rows)
+  const recovered=await registerSecondary(current,lost,'2026-12-28T00:00:00.000Z')
+  assert.equal(recovered.historyGap,'2026-12-28')
+  assert.equal(recovered.omitted,0)
+  assert.deepEqual(recovered.rows,packed.rows)
+ }
+})
+
+test('changing entropy and codec outages preserve the live prefix and age only the latest gap',async()=>{
+ const {createHash}=await import('node:crypto')
+ const noise=i=>createHash('sha512').update(String(i)).digest('base64url')
+ const day=n=>new Date(Date.parse(next)+n*86400000).toISOString()
+ const batch=(first,noisy=false)=>Array.from({length:250},(_,i)=>{
+  const row=make(first+i)
+  row.due='2027-04-15'
+  if(noisy){
+   row.label=noise(first+i)+noise(90000+first+i).slice(0,65)
+   row.href='https://bidauthor.com/bid/'+noise(first+50000+i)+'-'+row.id.slice(3)
+  }
+  return row
+ })
+ let saved=null,firstLoss
+ for(let i=0;i<6;i++){
+  const rows=batch(i*250,i%2===0)
+  const previous=await unpackSecondary(saved)
+  saved=await registerSecondary(rows,saved,day(i))
+  const view=await decode(saved)
+  const live=register(rows,null,day(i)).rows
+  const removed=(previous?.rows||[]).map(r=>{const x=r.slice();x[6]||=day(i).slice(0,10);return x})
+  assert.deepEqual(view.rows,live.concat(removed.slice(0,removed.length-view.omitted)))
+  assert.equal(view.rows.length+view.omitted,live.length+removed.length)
+  if(view.omitted&&!firstLoss)firstLoss=i
+  if(i>firstLoss)assert.ok(view.historyGap)
+ }
+ assert.ok(firstLoss&&saved.removedGzip)
+ const disabled=async(name,fn)=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,name)
+  try{Object.defineProperty(globalThis,name,{value:undefined,configurable:true});return await fn()}
+  finally{Object.defineProperty(globalThis,name,original)}
+ }
+ const rows=batch(5000)
+ const fallback=await disabled('CompressionStream',()=>registerSecondary(rows,saved,day(6)))
+ assert.ok(fallback.omitted>0&&!fallback.removedGzip)
+ assert.deepEqual(fallback.rows.slice(0,250),register(rows,null,day(6)).rows)
+ const repacked=await registerSecondary(batch(6000),fallback,day(7))
+ assert.ok(repacked.removedGzip)
+ assert.equal((await decode(repacked)).historyGap,day(6).slice(0,10))
+ const lost=await disabled('DecompressionStream',()=>registerSecondary(rows,repacked,day(8)))
+ const latest=day(8).slice(0,10)
+ assert.equal(lost.historyGap,latest)
+ const view=await decode(lost)
+ assert.deepEqual(view.rows.filter(r=>!r[6]),register(rows,null,day(8)).rows)
+ assert.equal(view.rows.length,500)
+ assert.equal(view.omitted,0)
+ const edge=await registerSecondary(rows,lost,day(38))
+ assert.equal((await decode(edge)).historyGap,latest)
+ const aged=await registerSecondary(rows,edge,day(39))
+ assert.equal(aged.historyGap,undefined)
+ assert.deepEqual(aged,register(rows,null,day(39)))
+})

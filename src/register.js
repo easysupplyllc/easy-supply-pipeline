@@ -81,7 +81,9 @@ async function transform(bytes,stream,limit){
  return out
 }
 export async function unpackSecondary(data){
- if(!data||!Object.hasOwn(data,'removedGzip'))return data
+ // A count without its payload is a broken archive, even if a later
+ // writer reset omitted. Only a record with neither field is plain.
+ if(!data||(!Object.hasOwn(data,'removedGzip')&&!Object.hasOwn(data,'removedCount')))return data
  const {removedGzip,removedCount,...base}=data
  try{
   if(!(removedGzip instanceof Uint8Array)||removedGzip.length>115000||
