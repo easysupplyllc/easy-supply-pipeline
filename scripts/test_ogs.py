@@ -16,6 +16,77 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_repeated_changed_keys_validate_expired_baseline_and_second_incomplete_inventory(self,_):
+        from batch import digest,load,write
+        for case in ('retry','missing rows','changed alias','old alias','reordered'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                calls=[]
+                def get(url):
+                    calls.append(url)
+                    if url==page:
+                        return html.encode()
+                    if key in ('b','d') and url==alias.removesuffix('-update'):
+                        raise HTTPError(url,503,'unavailable',{'Retry-After':'3600'},None)
+                    return b'%PDF-1.4\n'+key.encode()+url.encode()+b'\n%%EOF'
+                def run(t):
+                    calls.clear()
+                    with patch('batch.time.time',return_value=t):
+                        result,=Batch(root,get).run(dict(jobs=[dict(job,key=key*24)],issues=[]))
+                    return result
+                def archive(row):
+                    return folder/(digest(json.dumps(row,sort_keys=True).encode())+'.receipt.json')
+                key='a'
+                baseline=run(100)
+                folder=root/baseline['event']
+                key='b'
+                error=run(101)
+                self.assertEqual(error['error'],'HTTP 503')
+                first=archive(error).read_bytes()
+                key='c'
+                success=run(load(root/'holds.json')['ogs.ny.gov'])
+                self.assertEqual(success['status'],'changed')
+                self.assertEqual(success['previousKey'],baseline['key'])
+                self.assertEqual(len(calls),4)
+                key='d'
+                failed=run(success['checked']+1)
+                self.assertEqual(failed['error'],'HTTP 503')
+                self.assertEqual(len(failed['documents']),1)
+                key='e'
+                held=run(failed['next'])
+                self.assertEqual(held['error'],'hold')
+                self.assertFalse(calls)
+                if case=='old alias':
+                    success['documents'][0]['sourceId']='appendix'
+                    write(folder/'manifest.json',success)
+                    write(archive(success),success)
+                if case in ('missing rows','changed alias','reordered'):
+                    if case=='missing rows':
+                        del failed['observedRows']
+                    elif case=='changed alias':
+                        failed['documents'][0]['sourceId']='appendix'
+                    else:
+                        failed['observedRows'].reverse()
+                        failed['inventoryDigest']=ogs.inventory_digest(failed['observedRows'])
+                        failed['documents'][0].update(sourceId='solicitation',label='Document 1')
+                    write(folder/'attempt.json',failed)
+                    write(archive(failed),failed)
+                saved={p.name:p.read_bytes() for p in folder.iterdir()}
+                result=run(success['next']+1)
+                if case=='retry':
+                    self.assertEqual(calls,[page,alias,alias.removesuffix('-update'),page])
+                    self.assertEqual(result['previousKey'],success['key'])
+                    self.assertEqual(result['status'],'changed')
+                    self.assertNotIn('resumedFrom',result)
+                    self.assertFalse(result['suggestedInventory']['inventoryChecked'])
+                    self.assertFalse(any('carriedFrom' in r for r in result['documents']))
+                else:
+                    self.assertEqual(result.get('error'),'verify local metadata')
+                    self.assertFalse(calls)
+                    self.assertEqual(saved,{p.name:p.read_bytes() for p in folder.iterdir()})
+                self.assertEqual(first,archive(error).read_bytes())
+
+    @patch('batch.time.sleep')
     def test_ogs_interruption_preserves_baseline_cooldown_and_each_alias(self,_):
         from batch import digest,load
         for mode in ('recovery','saved hold','expired','failure bytes','failure archive','last check','budget','alias'):

@@ -1290,6 +1290,75 @@ class Clauses(unittest.TestCase):
                 self.assertEqual([r['status'] for r in result['rows'] if r['source']=='form'],['review']*3)
             ocr.assert_not_called()
 
+    def test_native_triple_compares_the_final_footer_before_reading_a_shared_page(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
+               'Only the buyer may grant an exception\nwhen a written waiver is provided.',
+               'The supplier must deliver all goods\nto the warehouse on the required date.',
+               'Each bidder must submit a product sample\nfor evaluation before the stated deadline.']
+        def build(damaged):
+            with fitz.open() as doc:
+                for n in range(3):
+                    page=doc.new_page(width=520,height=250)
+                    with fitz.open() as tmp:
+                        body=tmp.new_page(width=520,height=200)
+                        if n:
+                            body.insert_text((30,38),terms[2*n-1],fontsize=17)
+                        if n<2:
+                            body.insert_text((30,151),terms[2*n],fontsize=17)
+                        pix=body.get_pixmap(matrix=fitz.Matrix(3,3))
+                        page.insert_image(fitz.Rect(0,25,520,225),stream=pix.tobytes('png'))
+                    page.insert_text((30,17),'General Conditions',fontsize=16)
+                    page.insert_text((250,244),'Additional Terms',fontsize=16)
+                    if damaged and n==2:
+                        # The text trace and the source raster stay intact.
+                        # Only the bottom of the last printed line is lost.
+                        ref=page.get_contents()[-1]
+                        doc.update_stream(ref,b'q 0 10 520 240 re W n '+doc.xref_stream(ref)+b' Q')
+                return doc.tobytes(deflate=True)
+        data=build(False)
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            pages=[(se.read_page(p),se.scan_size(p)) for p in doc]
+        quotes=['\f'.join(terms[:2]),'\f'.join(terms[2:]),terms[1]]
+        scans=[se.continuation(pages[n:n+2],n+1,quotes[n],3) for n in range(2)]
+        scans.append(se.locate(pages[1][0],quotes[2]))
+        for scan in scans:
+            for part in [scan]+scan.get('pages',[]):
+                for key in part:
+                    if key.endswith('Confirmed'):
+                        part[key]=True
+        def attach(case,original):
+            unit=case.install_office(original,'pdf',pages=3)
+            for i,row in enumerate(case.request['clauses'][:3]):
+                row.update(source='form',sha256=unit['sha256'],excerpt=quotes[i],page=min(2,i+1),scan=deepcopy(scans[i]))
+                if i<2:
+                    row['nextPage']=i+2
+        attach(self,data)
+        with patch.object(se,'read_page',wraps=se.read_page) as ocr:
+            self.assertFalse(self.run_check()['blockers'])
+            self.assertEqual(ocr.call_count,3)
+        bad=build(True)
+        with fitz.open(stream=bad,filetype='pdf') as doc:
+            se.preflight_continuation(doc,1)
+            with self.assertRaisesRegex(ValueError,'review printed margin'):
+                se.preflight_continuations(doc,[1,2])
+        broken=Clauses()
+        self.addCleanup(broken.doCleanups)
+        broken.setUp()
+        attach(broken,bad)
+        with patch.object(se,'read_page') as ocr:
+            for reverse in (False,True):
+                if reverse:
+                    broken.request['clauses'].reverse()
+                result=broken.run_check()
+                self.assertIn('verify PDF evidence',result['blockers'])
+                self.assertEqual([r['status'] for r in result['rows'] if r['source']=='form'],['review']*3)
+            ocr.assert_not_called()
+        with patch.object(se,'read_page',wraps=se.read_page) as ocr:
+            self.assertFalse(self.run_check()['blockers'])
+            self.assertEqual(ocr.call_count,3)
+
     def test_second_page_clipped_final_term_blocks_both_pages_before_ocr(self):
         import scan_evidence as se
         from unittest.mock import patch

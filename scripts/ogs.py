@@ -81,6 +81,12 @@ def inventory_digest(rows):
     return sha256(json.dumps(public,sort_keys=True,allow_nan=False).encode()).hexdigest()
 
 
+def inventory_order(row):
+    # The live reader always visits amendments first, then revised
+    # documents. Preserve the issuer order within each priority.
+    return row['kind']!='amendment',not row['revised']
+
+
 def check_snapshot(stop):
     if 'observedRows' not in stop and 'inventoryDigest' not in stop:
         return  # Legacy stop. A live inventory comparison is still required.
@@ -89,6 +95,7 @@ def check_snapshot(stop):
         ids=[r['id'] for r in rows]
         if (not isinstance(rows,list) or not 1<=len(rows)<=24 or len(set(ids))!=len(ids)
                 or 'solicitation' not in ids or stop.get('sourceIds',ids)!=ids
+                or sorted(rows,key=inventory_order)!=rows
                 or inventory_digest(rows)!=stop['inventoryDigest'] or len(stop['documents'])>len(rows)):
             raise ValueError()
         for n,r in enumerate(rows,1):
@@ -155,7 +162,7 @@ def inventory(page,code,html):
     ids={r['id'] for r in rows}
     if len(ids)!=len(rows) or len(rows)!=int(counts[0]) or 'solicitation' not in ids:
         raise ValueError('incomplete or duplicate inventory')
-    return sorted(rows,key=lambda r:(r['kind']!='amendment',not r['revised']))
+    return sorted(rows,key=inventory_order)
 
 
 def read_file(url,code,get):

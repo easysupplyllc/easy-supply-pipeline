@@ -204,7 +204,7 @@ def preflight_continuations(doc,numbers):
         zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
         pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
         if not counter and mixed and region.width==page.rect.width and region.height>=.8*page.rect.height:
-            verify_margin_raster(page,pix,zoom,region)
+            native_margins(page,pix,zoom,region)
         else:
             verify_panels(page,pix,zoom,regions)
         del pix
@@ -308,10 +308,11 @@ def verify_margin_raster(page,pix,zoom,region):
     return box
 
 
-def margin_columns(page,pix,zoom,region,rows,digest):
-    """One complete native line above and/or below one unscaled RGB raster.
-    Require all the source pixels, including any OCR-omitted third block.
-    A placement bbox alone does not rule out clipping in a PDF stream.
+def native_margins(page,pix,zoom,region):
+    """Reproduce every native line before any continuation is read.
+
+    The raster alone does not prove that the native glyphs outside it
+    are intact. Recheck at extraction, independent of any prior review.
     """
     def require(ok):
         if not ok:
@@ -319,28 +320,12 @@ def margin_columns(page,pix,zoom,region,rows,digest):
     box=verify_margin_raster(page,pix,zoom,region)
     header,footer=region.y0>0,region.y1<page.rect.height
     traces=page.get_texttrace()
-    # Each open edge needs its own native line. Column pairs are
-    # independently checked for at least two lines per column below.
-    minimum=2
-    require(len(traces)==int(header)+int(footer) and len(rows)>=len(traces)+minimum)
-    body=rows[int(header):len(rows)-int(footer)]
+    require(len(traces)==int(header)+int(footer))
     texts=[''.join(chr(c[0]) for c in trace['chars']) for trace in traces]
     require(page.get_text().strip().splitlines()==texts)
-    boxes={}
-    for i,(trace,text) in enumerate(zip(traces,texts)):
-        above=header and i==0
+    for trace,text in zip(traces,texts):
         require(trace['dir']==(1,0) and text.isascii() and text.isprintable() and
                 4<=len(text)<=120 and text==' '.join(text.split()))
-        marker=rows[0] if above else rows[-1]
-        block=1 if above else body[-1][0][6][1]+1
-        require([w[0] for w in marker]==text.split() and
-                all(w[6]==(1,block,1,1,j) and w[1]>=85 for j,w in enumerate(marker,1)) and
-                transcript(rows,text)[0]==marker)
-        extent=fitz.Rect(trace['bbox'])*fitz.Matrix(zoom,zoom)
-        outer=fitz.Rect(pixel_box(marker))
-        require((extent+(-3,-3,3,3)).contains(outer) and
-                (outer.y1+4*zoom<=box.y0 if above else outer.y0>=box.y1+4*zoom))
-        boxes['header' if above else 'footer']=list(outer)
     # OCR may still read a partially clipped glyph. Reproduce all
     # complete native lines and compare every exterior rendered pixel.
     with fitz.open() as check_doc:
@@ -352,6 +337,33 @@ def margin_columns(page,pix,zoom,region,rows,digest):
         top,bottom=int(box.y0)*pix.stride,int(box.y1)*pix.stride
         require(check_pix.samples_mv[:top]==pix.samples_mv[:top] and
                 check_pix.samples_mv[bottom:]==pix.samples_mv[bottom:])
+    return box,header,footer,traces,texts
+
+
+def margin_columns(page,pix,zoom,region,rows,digest):
+    """One complete native line above and/or below one unscaled RGB raster.
+    Require all the source pixels, including any OCR-omitted third block.
+    A placement bbox alone does not rule out clipping in a PDF stream.
+    """
+    def require(ok):
+        if not ok:
+            raise ValueError('review printed margin and scan extent')
+    box,header,footer,traces,texts=native_margins(page,pix,zoom,region)
+    require(len(rows)>=len(traces)+2)
+    body=rows[int(header):len(rows)-int(footer)]
+    boxes={}
+    for i,(trace,text) in enumerate(zip(traces,texts)):
+        above=header and i==0
+        marker=rows[0] if above else rows[-1]
+        block=1 if above else body[-1][0][6][1]+1
+        require([w[0] for w in marker]==text.split() and
+                all(w[6]==(1,block,1,1,j) and w[1]>=85 for j,w in enumerate(marker,1)) and
+                transcript(rows,text)[0]==marker)
+        extent=fitz.Rect(trace['bbox'])*fitz.Matrix(zoom,zoom)
+        outer=fitz.Rect(pixel_box(marker))
+        require((extent+(-3,-3,3,3)).contains(outer) and
+                (outer.y1+4*zoom<=box.y0 if above else outer.y0>=box.y1+4*zoom))
+        boxes['header' if above else 'footer']=list(outer)
     # Keep a blank border on every side. No word or glyph cut at an edge.
     inset=box+(6,6,-6,-6)
     require(all(inset.contains(fitz.Rect(pixel_box(line))) for line in body) and

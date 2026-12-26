@@ -278,8 +278,9 @@ def verify_ogs_baseline(folder,prior,before):
         # Check the archived attempt independently of the last success,
         # including during the final listing read. Never carry its bytes.
         stop_archive(folder,prior)
-        if 'observedRows' in prior:
-            ogs.check_snapshot(prior)
+        # A digest without its rows is damaged, even after the hold.
+        # check_snapshot distinguishes this from a pre-inventory stop.
+        ogs.check_snapshot(prior)
         for doc in prior['documents']:
             cached_bytes(folder,doc)
     if before:
