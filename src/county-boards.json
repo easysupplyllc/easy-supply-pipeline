@@ -1562,6 +1562,21 @@
    "shard": 3,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county24047",
+   "name": "Worcester County, MD",
+   "state": "MD",
+   "url": "https://www.worcestermd.gov/commissioners/bids",
+   "format": "worcesterMd",
+   "limited": true,
+   "checked": "2026-12-26T02:36:40.531Z",
+   "fips": "24047",
+   "sourceHash": "a338ef69a258510b7a2f4efbb996558bed9425f5b93e06ddfc892b7745d29d9e",
+   "slot": 0,
+   "shard": 5,
+   "read": 5,
+   "items": []
   }
  ],
  "seed": {
@@ -4732,6 +4747,67 @@
      "Kent County, MD",
      "2027-01-11",
      "https://www.kentcounty.com/government/request_for_proposal",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county24047": {
+   "checked": "2026-12-26T02:36:40.531Z",
+   "rows": [
+    [
+     "Worcester MD invitation-bids-parking-lot-showell-park",
+     "Parking Lot at Showell Park",
+     "Worcester County, MD",
+     "2027-01-13",
+     "https://www.worcestermd.gov/public-posts/invitation-bids-parking-lot-showell-park",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Worcester MD invitation-bids-newtown-walking-trail",
+     "Newtown Walking Trail",
+     "Worcester County, MD",
+     "2027-01-14",
+     "https://www.worcestermd.gov/public-posts/invitation-bids-newtown-walking-trail",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Worcester MD request-proposals-fy-2028-local-management-board-lmb-coordinated-community-supports",
+     "FY 2028 Local Management Board (LMB) – Coordinated Community Supports Partnerships Worcester, Somerset, and Wicomico Counties Spoke Providers",
+     "Worcester County, MD",
+     "2027-01-15",
+     "https://www.worcestermd.gov/public-posts/request-proposals-fy-2028-local-management-board-lmb-coordinated-community-supports",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Worcester MD request-proposals-designing-printing-and-delivering-marylands-coast-annual-visitor",
+     "Designing, Printing, and Delivering Maryland's Coast Annual Visitor Guide",
+     "Worcester County, MD",
+     "2027-01-19",
+     "https://www.worcestermd.gov/public-posts/request-proposals-designing-printing-and-delivering-marylands-coast-annual-visitor",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Worcester MD invitation-bids-st-martins-bay-water-project",
+     "St. Martins by the Bay Water Project",
+     "Worcester County, MD",
+     "2027-01-20",
+     "https://www.worcestermd.gov/public-posts/invitation-bids-st-martins-bay-water-project",
      0,
      "",
      "",

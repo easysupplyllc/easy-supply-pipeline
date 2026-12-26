@@ -16,7 +16,7 @@ export function deadlineSources(job){
    (Number.isSafeInteger(r.addendum)?' · Addendum '+r.addendum:'')
   const date=typeof r.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.due)&&Number.isFinite(Date.parse(r.due))&&
    new Date(r.due).toISOString().startsWith(r.due)?day(r.due):'Unknown'
-  return '<li>'+link(r.href,label)+' · '+esc(date)+(r.missingSince?' · No longer listed':'')+'</li>'
+  return '<li>'+link(r.href,label)+' · '+esc(date)+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+'</li>'
  }).join('')+'</ol><p>Confirm the deadline with the issuer before relying on any listed date.</p></details>'
 }
 async function load(key=''){

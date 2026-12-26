@@ -4,7 +4,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -148,16 +148,26 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const identity=(s,i)=>noticeKey(i.id,i.state||(s.key==='tx'?'TX':undefined),i.due,i.label)
  // A receipt on a standalone row must not hide a newly conflicting
  // Maryland date. Evaluate these receipts after binding the evidence.
- const countyIds=new Set()
+ const countyIds=new Set(),countyTitles=new Set()
+ // A date passing on the secondary index cannot resolve an existing
+ // disagreement. Keep that row only as evidence for an exact, still
+ // relevant county subject. Never emit an expired job or project alert.
  for(const s of sources)if(s.key==='mdopen'){
-  for(const i of [...s.items,...(s.missing?.items||[])])if(/^\d{7}$/.test(i.id)&&i.due>=day)countyIds.add(i.id)
+  for(const i of [...s.items,...(s.missing?.items||[])])if(/^\d{7}$/.test(i.id)&&i.due>=day){
+   countyIds.add(i.id)
+   countyTitles.add(i.label+' ('+i.id+')')
+  }
  }
  // Preserve individual index URLs only for a possible date conflict.
  // Same-day agreement keeps its existing single screening task.
+ // Require the dated observation from the index parser. Undated
+ // historical fragments cannot establish that the dates ever overlapped.
+ const earlier=i=>i.due<day&&i.posted<=i.due&&marylandSubject(i)&&
+  countyTitles.has(supplement(i.label)?.base||i.label)
  const countyDates=new Map()
  for(const s of sources)if(s.key==='mdopen'||s.key==='gc'){
   for(const i of [...s.items,...(s.missing?.items||[])]){
-   if(!countyIds.has(i.id)||!i.due||i.due<day||s.key==='gc'&&i.state!=='MD')continue
+   if(!countyIds.has(i.id)||!i.due||i.due<day&&!(s.key==='gc'&&earlier(i))||s.key==='gc'&&i.state!=='MD')continue
    if(!countyDates.has(i.id))countyDates.set(i.id,new Set())
    countyDates.get(i.id).add(i.due)
   }
@@ -187,16 +197,17 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   for(const i of [...listings,...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation')continue
    const shared=s.key==='gc'&&reused.get(i.href)
-   const match=shared||i.indexVersions||i.versionConflict?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
+   const elapsed=s.key==='gc'&&!!i.due&&earlier(i)
+   const match=elapsed?{}:shared||i.indexVersions||i.versionConflict?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
    if(match.target||match.yearPeer&&yearChecks.has(match.yearPeer))continue
    // A western issuer's evening deadline may still be open after ET midnight.
-   if(i.due&&i.due<day&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;continue}
+   if(i.due&&i.due<day&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;if(!elapsed)continue}
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
    // Preserve existing receipt fingerprints. href already participates below.
    const occurrence=s.key+'|'+(s.key!=='gc'?listingIdentity(i):shared||countyDates.get(i.id)?.size>1?indexOccurrence(i):secondaryKey(i))
    if(seen.has(occurrence))continue
    seen.add(occurrence)
-   const p=match.conflict?undefined:recordFor(i,records)
+   const p=elapsed||match.conflict?undefined:recordFor(i,records)
    const posting=postingId(i.href)
    const changed=(s.changes||[]).find(x=>{
     if(!x.revised.includes(i.id)&&!x.added.includes(i.id))return false
@@ -224,6 +235,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }
    const type=i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at]
+   if(elapsed)binding.push('elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)
    if(shared)binding.push(shared)
    const key=await fingerprint(binding)
@@ -239,6 +251,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     opening:i.opening,
     inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
    }:{}
+   if(elapsed)listing.elapsed=true
    if(shared)listing.reusedIndex=true
    if((countyReview||shared)&&i.missingSince)listing.missingSince=i.missingSince
    if(s.key==='gc'){
@@ -260,6 +273,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const grouped=await reviewVersions(jobs,sources,fingerprint)
  jobs.length=0
  for(const job of grouped){
+  if(job.elapsed)continue
   if(job.reusedIndex&&job.deadlineChecks)job.note='Index link reused. '+job.note
   if(job.reusedIndex&&!job.deadlineChecks){
    job.deadlineChecks=[{feed:job.feed,href:job.href,due:job.due,indexEvidence:job.indexEvidence,missingSince:job.missingSince}]

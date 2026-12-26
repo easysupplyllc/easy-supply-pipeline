@@ -264,20 +264,16 @@ def evaluate(folder,store,request,now):
                     raise ValueError()
                 hashes.add(h)
         result['matched']+=1
-    # Check every declared conflict, including aliases and predecessors
-    # outside this request. Never open other lines' evidence. No resolution
-    # may double as a disputed source, regardless of binding order.
-    if resolutions:
-        # A selected chain cannot serve as both support and a disputed
-        # source, even through a predecessor in another selected clause.
-        support={r['sha256'] for chain in used.values() for r in chain}
-        if any(support.intersection(r.get('conflicts',[])) for chain in used.values() for r in chain):
+    # A conflict may be declared in only one direction. A selected
+    # support file or predecessor can be challenged by an unselected
+    # alias even when no selected binding needed adjudication. Compare
+    # exact hashes only, without opening any unselected evidence.
+    support={r['sha256'] for chain in used.values() for r in chain}
+    for record in records:
+        conflicts=record.get('conflicts',[])
+        if (not isinstance(conflicts,list) or len(conflicts)>32 or
+                any(not valid_hash(h) or h in resolutions or h in support for h in conflicts)):
             raise ValueError()
-        for record in records:
-            conflicts=record.get('conflicts',[])
-            if (not isinstance(conflicts,list) or len(conflicts)>32 or
-                    any(not valid_hash(h) or h in resolutions for h in conflicts)):
-                raise ValueError()
     if result['blockers']:
         result['blockers']=sorted(set(result['blockers']))
         return result

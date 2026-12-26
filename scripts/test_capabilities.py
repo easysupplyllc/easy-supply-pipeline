@@ -393,3 +393,26 @@ class CapabilityTests(unittest.TestCase):
         self.assertFalse(self.run_check(self.records+[unrelated])['blockers'])
         unrelated['conflicts']=[decision]
         self.assertEqual(self.run_check(self.records+[unrelated]),hold)
+
+    def test_incoming_dispute_holds_clean_selected_chain_without_reading_unselected_proofs(self):
+        from unittest.mock import patch
+        old=self.records[0]
+        replacement=sha256(b'replacement').hexdigest()
+        (self.proofs/replacement).write_bytes(b'replacement')
+        new=dict(old,id='renewed',sha256=replacement,supersedes=old['id'],
+                 supersessionEvidence='verified replacement',authenticatedAt='2026-12-10T12:00:00Z')
+        self.records.append(new)
+        self.request['bindings'][0].update(record=new['id'],sha256=replacement)
+        external=sha256(b'unselected private source').hexdigest()
+        other=dict(old,id='other',requirement='other requirement',sha256=external,permissions=[])
+        alias=dict(other,id='alias',requirement='separate requirement',conflicts=[sha256(b'other claim').hexdigest()])
+        before=self.run_check()
+        self.assertFalse(before['blockers'])
+        with patch('capabilities.read',wraps=capabilities.read) as read:
+            self.assertEqual(self.run_check(self.records+[other,alias]),before)
+            for disputed in (new,old,self.records[-2]):
+                alias['conflicts']=[disputed['sha256']]
+                for records in (self.records+[other,alias],[alias,other]+self.records[::-1]):
+                    self.assertEqual(self.run_check(records),dict(reviewRequired=True,matched=0,
+                                                                  blockers=['verify private records']))
+            self.assertNotIn(self.proofs/external,[call.args[0] for call in read.call_args_list])

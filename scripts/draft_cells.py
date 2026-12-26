@@ -251,6 +251,7 @@ def prepare(folder,store,request,now=None):
         lines=[]
         checks=[]
         dispositions=set()
+        products={}
         seen=set()
         for item in requests:
             reason='refresh private evidence'
@@ -291,6 +292,17 @@ def prepare(folder,store,request,now=None):
                     first=scope
                 require(scope==first and m['line'] not in seen and len(m['fields'])==2)
                 seen.add(m['line'])
+                # Delivery rows may differ in quantity and description.
+                # Never infer an alternate case size or unit for the
+                # same manufacturer SKU from another line's grant.
+                if 'unit' in m:
+                    identity=tuple(q['entities'][k] for k in ('manufacturer','sku'))
+                    key=tuple(' '.join(v.casefold().split()) for v in identity)
+                    unit=m['unit']['value']
+                    each=unit in ('EA','Each','EACH')
+                    pack=m['eachPerCase']['value'] if 'eachPerCase' in m else 1
+                    terms=(identity,proof['skuRevision'],each,pack)
+                    require(products.setdefault(key,terms)==terms)
             checks.append((proof,review))
             lines.append((m,q['entities']))
         reason='verify controlling workbook'

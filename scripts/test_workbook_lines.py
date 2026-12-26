@@ -500,3 +500,70 @@ class MixedScheduleTests(unittest.TestCase):
         m['eachPerCase']['value']=True
         self.assertFalse(matches())
         self.assertIsNone(case.build()[1])
+
+    def test_repeated_sku_requires_consistent_unit_pack_and_distinct_line_permissions(self):
+        def shared(schedule):
+            fixture=CaseScheduleTests()
+            self.addCleanup(fixture.doCleanups)
+            fixture.schedule=schedule
+            fixture.setUp()
+            case=fixture.case
+            first,second=case.requests
+            a,b=(r['capabilities'] for r in case.requests)
+            # One manufacturer product on independently reviewed delivery
+            # lines. Keep different descriptions, quantities and grants.
+            b['skuRevision']=a['skuRevision']
+            q=b['clauses']
+            q['entities']['sku']=a['clauses']['entities']['sku']
+            for clause in q['clauses']:
+                clause.update(entities=q['entities'])
+                if clause['scope']=='sku':
+                    clause['subject']=q['entities']['sku']
+            records={r['id']:r for r in case.records}
+            selected=[]
+            for original,binding in zip(a['bindings'],b['bindings']):
+                target=records[original['record']]
+                selected.append(target)
+                grant=records[binding['record']]['permissions'][0]
+                grant['skuRevision']=b['skuRevision']
+                target['permissions'].append(grant)
+                clause=next(x for x in q['clauses'] if x['id']==binding['clause'])
+                binding.update(record=target['id'],sha256=target['sha256'],skuRevision=b['skuRevision'],
+                    clauseDigest=sha256(json.dumps(clause,sort_keys=True).encode()).hexdigest())
+            case.records=selected
+            case.path.write_text(json.dumps(selected))
+            for item in case.requests:
+                c=case.c
+                review=capabilities.check(c.folder,c.store,item['capabilities'],c.now)
+                self.assertFalse(review['blockers'])
+                item['mapping']['evidenceDigest']=review['digest']
+            return case
+        different=shared(case_schedule)
+        for rows in [different.requests,different.requests[::-1]]:
+            self.assertIsNone(different.build(rows)[1])
+        mixed=shared(mixed_schedule)
+        m=mixed.requests[0]['mapping']
+        m['unit']['value']='EA'
+        m['eachPerCase']['value']=1
+        self.assertIsNone(mixed.build()[1])
+        def same():
+            def update(sheet):
+                sheet['D3']='Case'
+                sheet['E3']=24
+            return case_schedule(update)
+        case=shared(same)
+        m=case.requests[0]['mapping']
+        m['unit']['value']='Case'
+        m['eachPerCase']['value']=24
+        receipt,data=case.build()
+        self.assertEqual(receipt['filled'],4)
+        self.assertFalse(receipt['release'])
+        self.assertEqual(case.build(case.requests[::-1])[1],data)
+        self.assertEqual([r[2:] for r in list(load_workbook(BytesIO(data)).active.values)[1:]],[
+            (200,'CS',24,'Private maker','Product line1'),(300,'Case',24,'Private maker','Product line1'),
+            (400,'CS',48,None,None)])
+        case.records[0]['permissions'].pop()
+        case.path.write_text(json.dumps(case.records))
+        self.assertIsNone(case.build()[1])
+        c=case.c
+        self.assertFalse(draft_cells.compare_staged(c.folder,c.store,case.requests,receipt,data,c.now)['matched'])

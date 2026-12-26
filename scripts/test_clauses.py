@@ -1421,18 +1421,26 @@ class Clauses(unittest.TestCase):
         self.assertTrue(self.run_check()['blockers'])
 
     def test_native_header_counters_only_need_both_rasters_to_reach_bottom(self):
+        self.check_single_counter_pair('header')
+
+    def test_native_footer_counters_only_need_both_rasters_to_reach_top(self):
+        self.check_single_counter_pair('footer')
+
+    def check_single_counter_pair(self,side):
         import scan_evidence as se
+        header=side=='header'
         terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
                'Only the buyer may grant an exception\nwhen a written waiver is provided.']
         excerpt='\f'.join(terms)
-        def build(i,header=None,x=220,top=50,gap=0):
+        def build(i,text=None,x=220,strip=50,gap=0):
+            top,bottom=(strip,gap) if header else (gap,strip)
             with fitz.open() as tmp:
-                src=tmp.new_page(width=520,height=520-top-gap)
+                src=tmp.new_page(width=520,height=520-top-bottom)
                 src.insert_text((30,60 if i else 405),terms[i],fontsize=17)
                 p=doc.new_page(width=520,height=520)
-                p.insert_image(fitz.Rect(0,top,520,520-gap),keep_proportion=False,
+                p.insert_image(fitz.Rect(0,top,520,520-bottom),keep_proportion=False,
                                stream=src.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
-                p.insert_text((x,34),header or f'Page {i+1} of 2',fontsize=16)
+                p.insert_text((x,34 if header else 504),text or f'Page {i+1} of 2',fontsize=16)
                 return se.read_page(p),se.scan_size(p)
         with fitz.open() as doc:
             pair=[build(0),build(1)]
@@ -1445,19 +1453,22 @@ class Clauses(unittest.TestCase):
                         part[key]=True
             self.assertTrue(se.confirmed_continuation(pair,1,excerpt,review,2))
             for i,part in enumerate(review['pages']):
-                self.assertEqual(part['nativeCounterSide'],'header')
-                self.assertEqual(part['imageBox'][3],pair[i][1][3])
+                self.assertEqual(part['nativeCounterSide'],side)
+                edge=3 if header else 1
+                self.assertEqual(part['imageBox'][edge],pair[i][1][3] if header else 0)
                 for key in ('printedCounterConfirmed','marginConfirmed','visualConfirmed',
                             'transcriptionConfirmed','adjacentTextConfirmed','qualifiersConfirmed'):
                     altered=deepcopy(review)
                     altered['pages'][i][key]=False
                     self.assertFalse(se.confirmed_continuation(pair,1,excerpt,altered,2))
-            for args in [dict(header='Page 1 of 2'),dict(header='Page 2 of 3'),dict(header='Other Terms'),
-                         dict(x=230),dict(top=55),dict(gap=4)]:
+            for args in [dict(text='Page 1 of 2'),dict(text='Page 2 of 3'),dict(text='Other Terms'),
+                         dict(x=230),dict(strip=55),dict(gap=4)]:
                 with self.subTest(args=args),self.assertRaises(ValueError):
                     se.continuation([pair[0],build(1,**args)],1,excerpt,2)
             with self.assertRaises(ValueError):
                 se.continuation([build(0,'General Terms'),build(1,'General Terms')],1,excerpt,2)
+            with self.assertRaises(ValueError):
+                se.continuation([build(0,gap=4),build(1,gap=4)],1,excerpt,2)
             for count in (None,True,3,2.0):
                 self.assertFalse(se.confirmed_continuation(pair,1,excerpt,review,count))
             self.assertFalse(se.confirmed_continuation(pair[::-1],1,excerpt,review,2))

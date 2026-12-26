@@ -505,3 +505,46 @@ test('unrelated concurrent lots cannot release an exact county conflict or borro
  assert.equal(shared.jobs.filter(j=>j.deadlineChecks?.length===3).length,3)
  assert.equal(shared.jobs.find(j=>j.label.includes('Lot 2')).deadlineChecks.length,1)
 })
+
+test('Eastern midnight ages an index date into evidence only, without settling a later county date',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const {retain}=await import('../src/backlog.js')
+ const {deadlineSources}=await import('../public/markets.js')
+ const id='1234567',label='Custom library card sets Lot 1'
+ const issuer={...item,id,label,state:undefined,buyer:'County Department',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const link='https://www.governmentcontracts.us/government-contracts/opportunity-details/'
+ const a={...index,state:'MD',buyer:'Maryland · verify issuer',label:label+' ('+id+')',id,href:link+'10.htm'}
+ const early={...a,href:link+'20.htm',posted:'2026-12-20',due:'2027-01-09'}
+ const before='2027-01-10T04:59:59Z',after='2027-01-10T05:00:00Z'
+ const run=(items,now=after,receipts={},missing={},status='updated',county=[issuer])=>
+  plan([{...feed('mdopen',county),status},{...feed('gc',items),missing}],{records:[]},[],[],now,receipts)
+ const defer=out=>Object.fromEntries(out.jobs.map(j=>[j.key,'2027-01-12T00:00:00Z']))
+ const original=await run([a,early],before)
+ const agreed=await run([a])
+ const out=await run([a,early],after,{...defer(original),...defer(agreed)})
+ assert.equal(out.total,1)
+ const [j]=out.jobs
+ assert.equal(j.type,'verify date')
+ assert.equal(j.due,null)
+ assert.deepEqual(j.deadlineChecks.map(c=>[c.href,!!c.elapsed]),[[issuer.href,false],[a.href,false],[early.href,true]])
+ assert.match(deadlineSources(j),/Jan 9, 2027 · Date passed/)
+ assert.notEqual(j.key,original.jobs[0].key)
+ assert.equal((await run([early,a],after,defer(out))).total,0)
+ assert.equal((await run([{...early,rev:'new'},a],after,defer(out))).total,1)
+ assert.equal((await run([a,early],'2027-01-13T05:00:00Z')).total,0)
+ const lost=retain(null,feed('gc',[a,early]),feed('gc',[a]),after)
+ assert.equal(lost.items.length,1)
+ assert.equal(retain(lost,feed('gc',[a]),feed('gc',[a]),'2027-02-10T05:00:00Z').items.length,0)
+ const missing=await run([a],after,defer(out),lost)
+ assert.equal(missing.total,2)
+ assert.ok(missing.jobs.every(x=>x.due===null&&x.type==='verify date'&&x.deadlineChecks[2].missingSince===after))
+ assert.equal((await run([a],after,defer(missing),lost,'failed')).total,2)
+ const single=await run([early])
+ assert.equal(single.total,1)
+ assert.equal(single.jobs[0].deadlineChecks.length,2)
+ assert.equal((await run([early],after,{}, {},'updated',[])).total,0)
+ for(const patch of [{state:'OH'},{href:'https://example.org/'},{label:early.label.replace('Lot 1','Lot 2')}]){
+  assert.deepEqual((await run([a,{...early,...patch}])).jobs,agreed.jobs)
+ }
+})

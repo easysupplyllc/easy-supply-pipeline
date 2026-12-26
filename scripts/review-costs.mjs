@@ -1387,23 +1387,55 @@ export function recoveryContinuityLocal(folders,input,folder,previous,now){
   // statement order. Only validated complete windows can close a hold.
   // Keep bank identifiers and proof paths out of the private summary.
   const open=base.outside.report.rows.filter(r=>['held','partial'].includes(r.disposition))
-  if(open.length>1){
-   const balances=new Map(open.map(({debit},i)=>[debit.id,{position:i+1}]))
-   for(const {report} of windows)for(const row of report.rows){
+  const balances=new Map(open.map(({debit},i)=>[debit.id,{position:i+1,heldCentDays:0}]))
+  // Closing balances only, starting the day after the frozen cutoff.
+  // A cleared dollar ties up no capital on the day it comes back.
+  // Reconcile two independent calculations: duration by returned tranche
+  // plus remaining balance, against aggregate closes between clearances.
+  const days=(a,b)=>BigInt((Date.parse(b)-Date.parse(a))/86400000)
+  const safe=n=>{
+   if(n<0n||n>BigInt(Number.MAX_SAFE_INTEGER))throw Error()
+   return Number(n)
+  }
+  let total=0n
+  for(const [i,{report}] of windows.entries()){
+   const history=result.history[i],daily=new Map()
+   const length=days(report.from,report.through)+1n
+   let byPrincipal=0n
+   for(const row of report.rows){
     const summary=balances.get(row.principalId)
     if(!summary||summary.clearedThrough)return hold
     summary.atCutoffCents??=row.openingCents
     summary.recoveredCents=summary.atCutoffCents-row.closingCents
     summary.heldCents=row.closingCents
     summary.clearedThrough=row.closingCents===0?report.through:null
+    let area=BigInt(row.closingCents)*length
+    for(const p of row.returns){
+     area+=BigInt(p.cents)*days(report.from,p.on)
+     daily.set(p.on,(daily.get(p.on)||0n)+BigInt(p.cents))
+    }
+    summary.heldCentDays=safe(BigInt(summary.heldCentDays)+area)
+    byPrincipal+=area
    }
-   const rows=[...balances.values()]
-   const sum=key=>rows.reduce((n,r)=>n+BigInt(r[key]),0n)
-   if(sum('atCutoffCents')!==BigInt(result.heldAtCutoffCents)||
-      sum('heldCents')!==BigInt(result.heldCents)||
-      sum('recoveredCents')!==BigInt(result.recoveredAfterCutoffCents))return hold
-   result.principalBalances=rows
+   let prior=report.from,held=BigInt(history.openingCents),area=0n
+   for(const on of [...daily.keys()].sort()){
+    area+=held*days(prior,on)
+    held-=daily.get(on)
+    if(held<0n)return hold
+    prior=on
+   }
+   area+=held*(days(prior,report.through)+1n)
+   if(byPrincipal!==area||held!==BigInt(history.heldCents))return hold
+   history.heldCentDays=safe(area)
+   total+=area
   }
+  const rows=[...balances.values()]
+  const sum=key=>rows.reduce((n,r)=>n+BigInt(r[key]),0n)
+  if(sum('atCutoffCents')!==BigInt(result.heldAtCutoffCents)||
+     sum('heldCents')!==BigInt(result.heldCents)||sum('heldCentDays')!==total||
+     sum('recoveredCents')!==BigInt(result.recoveredAfterCutoffCents))return hold
+  result.principalBalances=rows
+  result.heldAfterCutoffCentDays=safe(total)
   return {...result,continuityDigest:poolDigest(input),windowsVerified:windows.length}
  }catch{return hold}
 }

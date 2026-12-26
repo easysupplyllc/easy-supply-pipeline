@@ -1914,8 +1914,11 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   const sign=w=>{w.review.digest=poolDigest(w.report);return w}
   const firstPin=continuity([sign(firstPair)],'initial',pair)
   assert.deepEqual(firstPin.principalBalances,[
-   {position:1,atCutoffCents:500,recoveredCents:200,heldCents:300,clearedThrough:null},
-   {position:2,atCutoffCents:500,recoveredCents:100,heldCents:400,clearedThrough:null}])
+   {position:1,atCutoffCents:500,recoveredCents:200,heldCents:300,clearedThrough:null,heldCentDays:12900},
+   {position:2,atCutoffCents:500,recoveredCents:100,heldCents:400,clearedThrough:null,heldCentDays:13200}])
+  // Day 1 return contributes zero nights, day 31 contributes 30.
+  // On the second hold 500 cents remain for 8 days, then 400 for 23.
+  assert.equal(firstPin.heldAfterCutoffCentDays,26100)
   const secondPair=make(firstPair,'2027-04-01','2027-04-30',april.report.at,300,300,[])
   const clearing={...debit('RT11','2027-04-16',400),principalId:second.id,principalHash:second.hash}
   secondPair.report.rows.push({...extra,openingCents:400,closingCents:0,returns:[clearing]})
@@ -1930,6 +1933,23 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.equal(final.recoveredAfterCutoffCents,1000)
   assert.deepEqual(final.principalBalances.map(x=>x.clearedThrough),['2027-05-31','2027-04-30'])
   assert.ok(!JSON.stringify(final).includes(second.hash))
+  assert.deepEqual(final.history.map(x=>x.heldCentDays),[26100,15000,1200])
+  assert.deepEqual(final.principalBalances.map(x=>x.heldCentDays),[23100,19200])
+  assert.equal(final.heldAfterCutoffCentDays,42300)
+  assert.equal(secondPin.heldAfterCutoffCentDays,41100)
+  // Out-of-order rows and two simultaneous returns. Independently sum
+  // each daily close and ensure no principal survives its cleared day.
+  const split=structuredClone(firstPair)
+  const [b,a]=split.report.rows
+  a.returns=[part('RT21','2027-03-09',100),part('RT22','2027-03-01',100)]
+  const daily=continuity([sign(split)],'initial',pair)
+  const brute=Array.from({length:31},(_,i)=>[a,b].reduce((n,row)=>n+row.openingCents-
+   row.returns.filter(p=>Number(p.on.slice(-2))<=i+1).reduce((x,p)=>x+p.cents,0),0))
+  assert.equal(daily.heldAfterCutoffCentDays,brute.reduce((n,x)=>n+x,0))
+  assert.deepEqual(daily.principalBalances.map(x=>x.heldCentDays),[10100,13200])
+  const instant=make(base,'2027-03-01','2027-03-01','2027-03-02T10:00:00Z',500,0,
+   [part('RT23','2027-03-01',250),part('RT24','2027-03-01',250)])
+  assert.equal(continuity([instant],'initial').heldAfterCutoffCentDays,0)
   for(const mutate of [
    rows=>rows.push({...extra,openingCents:0,closingCents:0,returns:[]}),
    rows=>Object.assign(rows[0],{principalId:second.id,principalHash:second.hash}),
@@ -1953,7 +1973,11 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.equal(next.windowsVerified,2)
   assert.deepEqual(cli(['--outside-continuity',pin,bank,...folders],{base,windows:[march,april]},april.report.at),next)
   const full=continuity(series,next.continuityDigest)
-  assert.deepEqual(full,{...outcome,windowsVerified:3,continuityDigest:poolDigest({base,windows:series})})
+  assert.deepEqual(full,{...outcome,windowsVerified:3,continuityDigest:poolDigest({base,windows:series}),
+   heldAfterCutoffCentDays:23100,
+   history:outcome.history.map((x,i)=>({...x,heldCentDays:[12900,9000,1200][i]})),
+   principalBalances:[{position:1,atCutoffCents:500,recoveredCents:500,heldCents:0,
+    clearedThrough:'2027-05-31',heldCentDays:23100}]})
   for(const old of ['initial',undefined,closed.hash,pin,full.continuityDigest])
    assert.deepEqual(continuity(series,old),stop)
   assert.deepEqual(continuity([march],pin),stop)
@@ -1961,6 +1985,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   changed.report.rows[0].returns=[part('RT7','2027-03-01',120),part('RT8','2027-03-31',80)]
   changed.report.hash=proof('corrected March statement')
   changed.review.digest=poolDigest(changed.report)
+  assert.equal(continuity([changed],'initial').heldAfterCutoffCentDays,11700)
   const restated=make(changed,'2027-04-01','2027-04-30',april.report.at,300,300,[])
   assert.deepEqual(review([changed,restated]),review([march,april]))
   assert.deepEqual(continuity([changed,restated],pin),stop)

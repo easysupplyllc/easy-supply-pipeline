@@ -156,8 +156,8 @@ export async function reviewVersions(jobs,sources,fingerprint){
   const unavailable=md.status==='failed'||md.originVerified===false||md.health&&(
    md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
   const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.due.localeCompare(b.due)||a.label.localeCompare(b.label))]
-  const evidence=checks.map(({feed,href,due,indexEvidence,missingSince,label})=>({
-   feed,href,due,indexEvidence,...(missingSince?{missingSince}:{}),
+  const evidence=checks.map(({feed,href,due,indexEvidence,missingSince,label,elapsed})=>({
+   feed,href,due,indexEvidence,...(elapsed?{elapsed:true}:{}),...(missingSince?{missingSince}:{}),
    ...(amended&&supplement(label)?{addendum:supplement(label).number}:{})
   }))
   // Avoid duplicating a large source list on every job. Keep all
