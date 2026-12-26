@@ -38,7 +38,7 @@ def table_labels(sheet,cells,mapping):
     A locked B description requires its own reviewed header, coordinate and
     SHA-256 of the exact UTF-8 text. Optional locked C/D quantity and unit
     move the two draft fields to E/F. Case schedules additionally require
-    an explicit locked each count in E and can fill only F/G. The number
+    a locked count in E (exactly 1 on each rows) and fill only F/G. The number
     of cases is never converted to a quantity, price or commitment.
     Never infer a line from its position, copy into sibling lines, or
     accept mixed side labels and header references.
@@ -95,9 +95,13 @@ def table_labels(sheet,cells,mapping):
                     not len(node[0]) and node[0].text==str(cell.value))
         for i in range(2,sheet.max_row+1):
             positive_integer('C'+str(i))
-            require(literal('D'+str(i)) in (('CS','CASE','Case') if cases else ('EA','Each','EACH')))
+            uom=literal('D'+str(i))
+            each=uom in ('EA','Each','EACH')
+            require(each or (cases and uom in ('CS','CASE','Case')))
             if cases:
                 positive_integer('E'+str(i))
+                if each:
+                    require(sheet['E'+str(i)].value==1)
         if cases:
             require(type(mapping['eachPerCase']['value']) is int and
                     mapping['eachPerCase']==dict(header='E1',label=pack,cell='E'+row,value=sheet['E'+row].value))

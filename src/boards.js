@@ -1,3 +1,4 @@
+import {kentMd} from './kent-md.js'
 import {sussexDe} from './sussex-de.js'
 import {minnesota} from './minnesota.js'
 import {howard} from './howard.js'
@@ -221,6 +222,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='kentMd')kentMd(b,html,add,at)
  else if(b.format==='sussexDe')sussexDe(b,html,add,at)
  else if(b.format==='howard')howard(b,html,add,at)
  else if(b.format==='highland')highland(b,html,add,at)

@@ -354,7 +354,8 @@ test('Maryland same-day URLs remain independent through parsing, disappearance a
  assert.equal((await run(many.slice(1),'',done)).total,10)
  const lot=await run([a+row(104,'11',label.replace('Lot 1','Lot 2'))])
  assert.equal(lot.total,3)
- assert.ok(lot.jobs.every(j=>!j.deadlineChecks))
+ assert.equal(lot.jobs.filter(j=>j.deadlineChecks?.length===2&&j.due===null).length,2)
+ assert.equal(lot.jobs.find(j=>j.label.includes('Lot 2')).deadlineChecks,undefined)
 })
 
 test('Maryland numbered addenda and missing links hold each conflicting date and bind separate reviews',async()=>{
@@ -397,7 +398,8 @@ test('Maryland numbered addenda and missing links hold each conflicting date and
  assert.equal(ordinary.jobs.find(j=>j.feed==='gc').indexVersions.length,2)
  assert.ok(ordinary.jobs.every(j=>!j.deadlineChecks))
  const unrelated=await run(base+row(116,'11',' Addendum 1',label+' Lot 2'))
- assert.ok(unrelated.jobs.every(j=>!j.deadlineChecks))
+ assert.equal(unrelated.jobs.filter(j=>j.deadlineChecks?.length===2&&j.due===null).length,2)
+ assert.equal(unrelated.jobs.find(j=>j.label.includes('Lot 2')).deadlineChecks,undefined)
 })
 
 test('a reused Maryland detail path cannot overwrite a different numbered notice or lot on refresh',async()=>{
@@ -458,4 +460,48 @@ test('a reused Maryland detail path cannot overwrite a different numbered notice
  const gone=retain(lost,after,before,at)
  assert.equal(gone.items.length,1)
  assert.equal(gone.items[0].label,after.items[0].label)
+})
+
+test('unrelated concurrent lots cannot release an exact county conflict or borrow its receipts',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const {indexAudit}=await import('../scripts/index-audit.mjs')
+ const id='1234567',label='Reusable bags for schools Lot 1'
+ const issuer={...item,id,label,state:undefined,buyer:'County Department',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const board=slots.find(x=>x.format==='gc')
+ const row=(n,title=label,suffix='',day='11')=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+n+'.htm">'+title+' ('+id+suffix+')</a><strong>Maryland</strong>Posted:</span> 12/20/2026< Due:</span> 01/'+day+'/2027<'
+ const base=row(101),amend=row(102,label,' Addendum 1'),match=row(103,label,'','12')
+ const lot=row(104,'Reusable bags for schools Lot 2'),other=row(105,'Printed paper towels')
+ const run=(html,receipts={},lost='',status='updated')=>{
+  const parse=s=>parseBoard(board,s)
+  const missing={items:lost?parse(lost).items.map(i=>({...i,missingSince:at})):[]}
+  const [gc]=combine([{...board,...parse(html),missing}],Date.parse(at))
+  return plan([{...feed('mdopen',[issuer]),status},gc],{records:[]},[],[],at,receipts)
+ }
+ const receipts=out=>Object.fromEntries(out.jobs.map(j=>[j.key,'2026-12-22T00:00:00Z']))
+ const standalone=await run(lot+other)
+ const mixed=await run(base+amend+lot+other)
+ const held=mixed.jobs.filter(j=>j.deadlineChecks)
+ assert.equal(held.length,3)
+ assert.ok(held.every(j=>j.due===null&&j.type==='verify date'&&j.deadlineChecks.length===3))
+ assert.deepEqual(held[0].deadlineChecks.map(x=>x.addendum),[undefined,undefined,1])
+ const reordered=await run(other+lot+amend+base)
+ assert.equal(indexAudit(mixed,reordered).unchanged,5)
+ assert.equal((await run(other+lot+amend+base,receipts(mixed))).total,0)
+ assert.equal((await run(base+amend+lot+other,receipts(standalone))).total,3)
+ const changed=await run(lot+other+base+row(102,label,' Addendum 2'),receipts(mixed))
+ assert.equal(changed.total,3)
+ const missing=await run(lot+other+amend,receipts(mixed),base,'failed')
+ assert.equal(missing.total,3)
+ assert.equal(missing.jobs.filter(j=>j.type==='missing').length,1)
+ assert.ok(missing.jobs.every(j=>j.due===null&&j.note.includes('unavailable')))
+ const clean=await run(match+base)
+ assert.equal(clean.total,1)
+ const separate=await run(match+base+lot,receipts(clean))
+ assert.equal(separate.total,4)
+ assert.equal(separate.jobs.filter(j=>j.deadlineChecks).length,3)
+ const shared=await run(base+amend+row(101,'Reusable bags for schools Lot 2'))
+ assert.equal(shared.total,4)
+ assert.equal(shared.jobs.filter(j=>j.deadlineChecks?.length===3).length,3)
+ assert.equal(shared.jobs.find(j=>j.label.includes('Lot 2')).deadlineChecks.length,1)
 })

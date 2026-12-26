@@ -26,3 +26,7 @@ test('issuer date checks retain secondary audit visibility without attributing i
  assert.deepEqual(indexAudit(capture(task),capture({...task,key:b.key})).changes,
   [{feed:'mdopen',id:'ABC',reason:'unknown'}])
 })
+test('changed county holds cannot be explained by a single index timestamp',()=>{
+ const deadlineChecks=[{feed:'mdopen'},{feed:'gc'}]
+ assert.equal(indexAudit(capture({...a,deadlineChecks}),capture({...b,deadlineChecks})).changes[0].reason,'unknown')
+})

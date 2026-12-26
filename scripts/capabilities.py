@@ -268,6 +268,11 @@ def evaluate(folder,store,request,now):
     # outside this request. Never open other lines' evidence. No resolution
     # may double as a disputed source, regardless of binding order.
     if resolutions:
+        # A selected chain cannot serve as both support and a disputed
+        # source, even through a predecessor in another selected clause.
+        support={r['sha256'] for chain in used.values() for r in chain}
+        if any(support.intersection(r.get('conflicts',[])) for chain in used.values() for r in chain):
+            raise ValueError()
         for record in records:
             conflicts=record.get('conflicts',[])
             if (not isinstance(conflicts,list) or len(conflicts)>32 or

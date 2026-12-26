@@ -19,7 +19,9 @@ function byEvent(data){
 function signals(j){
  // Merged JCPS tasks have an independent issuer binding which can
  // also change. Do not infer causality for those from the index alone.
- if(j.feed!=='gc')return
+ // A grouped deadline receipt also binds the issuer, peer links and
+ // availability. A timestamp alone cannot explain a change in that key.
+ if(j.feed!=='gc'||j.deadlineChecks)return
  const all=[j,...(j.indexChecks||[])].map(row=>row.indexEvidence)
  if(!all.every(e=>hex(e?.content)&&(e.codeObservedAt===null||
     typeof e.codeObservedAt==='string'&&Number.isFinite(Date.parse(e.codeObservedAt)))))return

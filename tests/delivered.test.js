@@ -1904,6 +1904,49 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   const continuity=(windows,prior,source=base)=>recoveryContinuityLocal(
    folders,{base:source,windows},bank,prior,windows.at(-1).report.at)
   const stop={reviewRequired:true,release:false,status:'verify recovery continuity'}
+  // Two independent debits start with identical balances. Settle the
+  // second first, then attempt to transfer its evidence to the survivor.
+  const firstPair=structuredClone(window)
+  const [extra,main]=firstPair.report.rows
+  Object.assign(extra,{closingCents:400,returns:[{...debit('RT10','2027-03-09',100),
+   principalId:second.id,principalHash:second.hash}]})
+  main.closingCents=300
+  const sign=w=>{w.review.digest=poolDigest(w.report);return w}
+  const firstPin=continuity([sign(firstPair)],'initial',pair)
+  assert.deepEqual(firstPin.principalBalances,[
+   {position:1,atCutoffCents:500,recoveredCents:200,heldCents:300,clearedThrough:null},
+   {position:2,atCutoffCents:500,recoveredCents:100,heldCents:400,clearedThrough:null}])
+  const secondPair=make(firstPair,'2027-04-01','2027-04-30',april.report.at,300,300,[])
+  const clearing={...debit('RT11','2027-04-16',400),principalId:second.id,principalHash:second.hash}
+  secondPair.report.rows.push({...extra,openingCents:400,closingCents:0,returns:[clearing]})
+  const twoWindows=[firstPair,sign(secondPair)]
+  const secondPin=continuity(twoWindows,firstPin.continuityDigest,pair)
+  assert.equal(secondPin.heldCents,300)
+  assert.equal(secondPin.principalBalances[1].clearedThrough,'2027-04-30')
+  const last=make(secondPair,'2027-05-01','2027-05-31',may.report.at,300,0,may.report.rows[0].returns)
+  const finish=w=>continuity([...twoWindows,sign(w)],secondPin.continuityDigest,pair)
+  const final=finish(last)
+  assert.equal(final.heldCents,0)
+  assert.equal(final.recoveredAfterCutoffCents,1000)
+  assert.deepEqual(final.principalBalances.map(x=>x.clearedThrough),['2027-05-31','2027-04-30'])
+  assert.ok(!JSON.stringify(final).includes(second.hash))
+  for(const mutate of [
+   rows=>rows.push({...extra,openingCents:0,closingCents:0,returns:[]}),
+   rows=>Object.assign(rows[0],{principalId:second.id,principalHash:second.hash}),
+   rows=>rows[0].returns[0].hash=clearing.hash,
+   rows=>rows[0].returns[0].id=clearing.id,
+   rows=>rows[0].returns[0].principalHash=second.hash,
+   rows=>rows[0].returns[0].hash=second.hash,
+   rows=>rows[0].returns[0].hash=extra.returns[0].hash
+  ]){
+   const altered=structuredClone(last)
+   mutate(altered.report.rows)
+   assert.deepEqual(finish(altered),stop)
+  }
+  const reordered=structuredClone(secondPair)
+  reordered.report.rows.reverse()
+  const swapped=make(sign(reordered),'2027-05-01','2027-05-31',may.report.at,300,0,may.report.rows[0].returns)
+  assert.deepEqual(continuity([firstPair,reordered,swapped],secondPin.continuityDigest,pair),stop)
   const pin=continuity([march],'initial').continuityDigest
   assert.equal(pin,poolDigest({base,windows:[march]}))
   const next=continuity([march,april],pin)

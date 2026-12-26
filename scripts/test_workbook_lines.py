@@ -395,10 +395,12 @@ def case_schedule(change=None):
 
 
 class CaseScheduleTests(unittest.TestCase):
+    schedule=staticmethod(case_schedule)
+
     def setUp(self):
         case=self.case=LineTests()
         self.addCleanup(case.doCleanups)
-        with patch('test_draft_cells.schedule',case_schedule):
+        with patch('test_draft_cells.schedule',self.schedule):
             case.setUp()
         for item in case.requests:
             m=item['mapping']
@@ -456,3 +458,45 @@ class CaseScheduleTests(unittest.TestCase):
                        lambda s:setattr(s['E4'],'value',None),lambda s:setattr(s['E2'],'value','24/case')]:
             with self.subTest(line=change.__code__.co_firstlineno),self.assertRaises(ValueError):
                 draft_cells.patch(case_schedule(change),m,entities)
+
+
+def mixed_schedule(change=None):
+    def mix(sheet):
+        sheet['D3']='EA'
+        sheet['E3']=1
+        sheet['D4']='Each'
+        sheet['E4']=1
+        if change:
+            change(sheet)
+    return case_schedule(mix)
+
+
+class MixedScheduleTests(unittest.TestCase):
+    def test_each_and_case_stay_separate_and_require_literal_one_on_every_each_row(self):
+        fixture=CaseScheduleTests()
+        self.addCleanup(fixture.doCleanups)
+        fixture.schedule=mixed_schedule
+        fixture.setUp()
+        case=fixture.case
+        self.assertIsNone(case.build()[1])
+        m=case.requests[0]['mapping']
+        m['unit']['value']='EA'
+        m['eachPerCase']['value']=1
+        receipt,data=case.build()
+        self.assertTrue(receipt['reviewRequired'])
+        self.assertFalse(receipt['release'])
+        self.assertEqual(case.build(case.requests[::-1])[1],data)
+        self.assertEqual([r[2:] for r in list(load_workbook(BytesIO(data)).active.values)[1:]],[
+            (200,'CS',24,'Private maker','Product line2'),(300,'EA',1,'Private maker','Product line1'),
+            (400,'Each',1,None,None)])
+        def matches():
+            c=case.c
+            return draft_cells.compare_staged(c.folder,c.store,case.requests,receipt,data,c.now)['matched']
+        self.assertTrue(matches())
+        entities=case.requests[0]['capabilities']['clauses']['entities']
+        for ref,value in [('E4',2),('E4','1'),('E3',True),('E3',None),('E4','=1'),('D4','Unit'),('D3','CS')]:
+            with self.subTest(ref=ref,value=value),self.assertRaises(ValueError):
+                draft_cells.patch(mixed_schedule(lambda s:setattr(s[ref],'value',value)),m,entities)
+        m['eachPerCase']['value']=True
+        self.assertFalse(matches())
+        self.assertIsNone(case.build()[1])

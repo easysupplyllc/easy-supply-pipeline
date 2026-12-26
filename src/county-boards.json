@@ -1547,6 +1547,21 @@
    "slot": 6,
    "items": [],
    "read": 8
+  },
+  {
+   "key": "county24029",
+   "name": "Kent County, MD",
+   "state": "MD",
+   "url": "https://www.kentcounty.com/government/request_for_proposal",
+   "format": "kentMd",
+   "limited": true,
+   "checked": "2026-12-26T01:36:21.760Z",
+   "fips": "24029",
+   "sourceHash": "e4599b13d409cd84fe7c6df59b2501f1909f7e2b2b0eedb345583d1c588dec28",
+   "slot": 7,
+   "shard": 3,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -4693,6 +4708,34 @@
      "2026-12-03",
      "04:00:00 PM (ET)",
      "MD"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county24029": {
+   "checked": "2026-12-26T01:36:21.760Z",
+   "rows": [
+    [
+     "Kent MD file 4898",
+     "#PR 27-01 - RECREATIONAL OUTDOOR POOL RENOVATIONS AND REPAIRS",
+     "Kent County, MD",
+     "2027-02-03",
+     "https://www.kentcounty.com/government/request_for_proposal",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Kent MD file 4903",
+     "FOR THE PURCHASE AND DELIVERY OF TWO (2) VARIABLE SPEED ROTARY SCREW AIR COMPRESSORS",
+     "Kent County, MD",
+     "2027-01-11",
+     "https://www.kentcounty.com/government/request_for_proposal",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

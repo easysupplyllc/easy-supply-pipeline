@@ -561,11 +561,13 @@ def continuation(pages,number,excerpt,page_count=None):
     numbered=len(first[0])==3 and not framed
     counter_sides=None
     if framed:
-        # Both intervening lines must exist. An outer margin is optional
+        # Except for aligned numbered headers, both intervening lines
+        # must exist. An outer margin is optional
         # only when the raster reaches that physical page edge. Compare
         # every boundary with the same printed side on both pages.
         sides=[result[2].get('marginSide') for result,_ in pages]
-        if sides[0] not in ('footer','both') or sides[1] not in ('header','both'):
+        headers_only=sides==['header','header']
+        if not headers_only and (sides[0] not in ('footer','both') or sides[1] not in ('header','both')):
             raise ValueError('review intervening margins')
         a,b=(fitz.Rect(result[2]['imageBox']) for result,_ in pages)
         if ((sides[0]=='both' and a.y0!=b.y0) or
@@ -588,7 +590,12 @@ def continuation(pages,number,excerpt,page_count=None):
         # match in content and placement. Never infer a missing marker.
         pair=[first[0][1][-1],second[0][1][0]]
         positions=('footer','header')
-        if sides==['both','both']:
+        if headers_only:
+            pair=[result[1][0] for result,_ in pages]
+            positions=('header','header')
+            if a!=b or a.y1!=height or not all(line[0][0]=='Page' for line in pair):
+                raise ValueError('review complete numbered pages')
+        elif sides==['both','both']:
             upper=[result[1][0] for result,_ in pages]
             lower=[result[1][-1] for result,_ in pages]
             headers=upper[0][0][0]=='Page'
@@ -657,7 +664,7 @@ def continuation(pages,number,excerpt,page_count=None):
             gap=quote.y0-box.y0 if i else box.y1-quote.y1
             if ('singleColumnConfirmed' not in locator or 'wrappedTextConfirmed' not in locator or
                     not 6<=gap<=box.height*.15 or box.x0!=0 or box.x1!=width or
-                    (sides[i]!='both' and (box.y1!=height if i else box.y0!=0))):
+                    (not headers_only and sides[i]!='both' and (box.y1!=height if i else box.y0!=0))):
                 raise ValueError('review intervening edge')
         count=len(locator.get('lineBoxes',[locator['pixelBox']]))
         edge=lines[:count] if i else lines[-count:]

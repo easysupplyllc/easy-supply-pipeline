@@ -3,6 +3,22 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&
 const link=(href,label)=>/^https:\/\//.test(href)?'<a class="sourceLink" href="'+esc(href)+'" rel="noopener noreferrer" target="_blank">'+esc(label)+'</a>':esc(label)
 const day=s=>s?new Date(s.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'Unknown'
 const stamp=s=>s?new Date(s).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':'Pending'
+// Preserve individual observations even when the same link appears
+// twice. The work queue deliberately leaves the response deadline unset.
+export function deadlineSources(job){
+ const rows=job.deadlineChecks
+ if(!Array.isArray(rows)||!rows.length||job.due)return ''
+ const names={mdopen:'County listing',gc:'Secondary index',tx:'Texas ESBD',bftxdot:'TxDOT listing'}
+ const total=job.deadlineGroup?.observations
+ const shown=Number.isSafeInteger(total)&&total>rows.length?' ('+rows.length+' of '+total+' shown)':''
+ return '<details><summary>Compare reported dates'+shown+'</summary><ol>'+rows.map(r=>{
+  const label=(Object.hasOwn(names,r.feed)?names[r.feed]:'Listing')+
+   (Number.isSafeInteger(r.addendum)?' · Addendum '+r.addendum:'')
+  const date=typeof r.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.due)&&Number.isFinite(Date.parse(r.due))&&
+   new Date(r.due).toISOString().startsWith(r.due)?day(r.due):'Unknown'
+  return '<li>'+link(r.href,label)+' · '+esc(date)+(r.missingSince?' · No longer listed':'')+'</li>'
+ }).join('')+'</ol><p>Confirm the deadline with the issuer before relying on any listed date.</p></details>'
+}
 async function load(key=''){
  const r=await fetch('/api/markets'+(key?'/'+key:''),{cache:'no-store'})
  if(!r.ok)throw Error('Unavailable')
@@ -84,7 +100,7 @@ export async function mount(root,projects){
   const labels={'check source':'Verify source',prepare:'Bid preparation',deadline:'Due within 72 hours',recheck:'Check revision',missing:'No longer listed · verify',screen:'Screen notice','verify date':'Verify deadline'}
   const rows=work.jobs.map(j=>{
    const p=projects.find(x=>x.id===j.project)
-   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+'</div></div>'
+   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+deadlineSources(j)+'</div></div>'
   }).join('')
   const k=work.output
   const score=k?'<div class="marketIntro"><b>Decision-ready today · '+k.ids.length+' / '+k.goal+'</b><p>'+esc(k.day)+' ET · '+k.streak+' / '+k.days+' consecutive completed days at goal · First deliveries only</p>'+k.ids.map(id=>'<a class="sourceLink" href="#'+esc(id)+'">'+esc(id)+'</a>').join(' · ')+'</div>':''

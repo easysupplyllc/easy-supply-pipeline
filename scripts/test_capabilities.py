@@ -375,6 +375,19 @@ class CapabilityTests(unittest.TestCase):
         self.request['bindings'].reverse()
         decide(1,[new,old],independent)
         self.assertFalse(self.run_check()['blockers'])
+        # Rebuild all adjudication digests so stale signatures cannot
+        # explain rejection of a circular or cross-clause dispute.
+        for left,right in [(independent,new['sha256']),(new['sha256'],first['sha256']),
+                           (old['sha256'],independent),(independent,first['sha256'])]:
+            decide(0,[first],left)
+            decide(1,[new,old],right)
+            self.assertEqual(self.run_check(),hold)
+            self.request['bindings'].reverse()
+            self.assertEqual(self.run_check(self.records[::-1]),hold)
+            self.request['bindings'].reverse()
+        decide(1,[new,old],independent)
+        decide(0,[first],sha256(b'conflict').hexdigest())
+        self.assertFalse(self.run_check()['blockers'])
         # A different, unselected line can also reference these exact bytes.
         unrelated=dict(old,id='unselected',sha256=sha256(b'unseen').hexdigest(),requirement='different')
         self.assertFalse(self.run_check(self.records+[unrelated])['blockers'])

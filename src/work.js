@@ -260,6 +260,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const grouped=await reviewVersions(jobs,sources,fingerprint)
  jobs.length=0
  for(const job of grouped){
+  if(job.reusedIndex&&job.deadlineChecks)job.note='Index link reused. '+job.note
   if(job.reusedIndex&&!job.deadlineChecks){
    job.deadlineChecks=[{feed:job.feed,href:job.href,due:job.due,indexEvidence:job.indexEvidence,missingSince:job.missingSince}]
    job.due=null

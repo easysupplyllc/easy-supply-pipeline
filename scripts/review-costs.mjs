@@ -1383,6 +1383,27 @@ export function recoveryContinuityLocal(folders,input,folder,previous,now){
   // Revalidate all original proof bytes, including earlier periods.
   const result=outsideRecoveryLocal(folders,input,folder,now)
   if(result.status!=='historical principal recovery')return hold
+  // Use positions among open debits at cutoff, never the incoming
+  // statement order. Only validated complete windows can close a hold.
+  // Keep bank identifiers and proof paths out of the private summary.
+  const open=base.outside.report.rows.filter(r=>['held','partial'].includes(r.disposition))
+  if(open.length>1){
+   const balances=new Map(open.map(({debit},i)=>[debit.id,{position:i+1}]))
+   for(const {report} of windows)for(const row of report.rows){
+    const summary=balances.get(row.principalId)
+    if(!summary||summary.clearedThrough)return hold
+    summary.atCutoffCents??=row.openingCents
+    summary.recoveredCents=summary.atCutoffCents-row.closingCents
+    summary.heldCents=row.closingCents
+    summary.clearedThrough=row.closingCents===0?report.through:null
+   }
+   const rows=[...balances.values()]
+   const sum=key=>rows.reduce((n,r)=>n+BigInt(r[key]),0n)
+   if(sum('atCutoffCents')!==BigInt(result.heldAtCutoffCents)||
+      sum('heldCents')!==BigInt(result.heldCents)||
+      sum('recoveredCents')!==BigInt(result.recoveredAfterCutoffCents))return hold
+   result.principalBalances=rows
+  }
   return {...result,continuityDigest:poolDigest(input),windowsVerified:windows.length}
  }catch{return hold}
 }

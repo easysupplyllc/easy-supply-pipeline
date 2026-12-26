@@ -138,17 +138,20 @@ export async function reviewVersions(jobs,sources,fingerprint){
   if(official.length!==1||official[0].href!==target.href||official[0].buyer!==target.buyer||
      official[0].label!==target.label||official[0].due!==target.due||
      official[0].missingSince!==target.missingSince)continue
-  const peers=jobs.filter(j=>j!==target&&same(j))
+  // A number can cover several lots. Only bind exact subjects, and
+  // never merge tasks when the number also names a different listing.
+  const concurrent=jobs.filter(j=>j!==target&&same(j))
+  const peers=concurrent.filter(j=>indexSet.has(j)&&!merged.has(j)&&
+   !j.project&&j.buyer==='Maryland · verify issuer'&&
+   (supplement(j.label)?.base||j.label)===target.label+' ('+target.id+')'&&
+   /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(j.href))
   const amended=peers.some(j=>j.reusedIndex||supplement(j.label))
-  if(!peers.length||!peers.every(j=>indexSet.has(j)&&!merged.has(j)&&
-     (j.type==='screen'||amended&&j.type==='verify date'||retained(j))&&!j.project&&j.buyer==='Maryland · verify issuer'&&
-     (supplement(j.label)?.base||j.label)===target.label+' ('+target.id+')'&&
-     /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(j.href))||
+  if(!peers.length||!peers.every(j=>j.type==='screen'||amended&&j.type==='verify date'||retained(j))||
      !peers.some(j=>j.due!==target.due))continue
   const incomplete=peers.length===1
   // A second URL on the same date does not corroborate the issuer.
   // More than two observations or a reused URL require separate checks.
-  const ambiguous=amended||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
+  const ambiguous=amended||concurrent.length!==peers.length||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
    !peers.some(j=>j.due===target.due))
   const unavailable=md.status==='failed'||md.originVerified===false||md.health&&(
    md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
