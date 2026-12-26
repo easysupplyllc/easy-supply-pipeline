@@ -2157,6 +2157,27 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     assert.deepEqual(row.principals.map(r=>[r.carriedCents,r.throughDayCentDays,r.afterDayCentDays]),
      [[held===1000?500:held,area-183000,381900-area],[held===1000?500:0,183000,0]])
    }
+   // The window rows are reversed and one debit has two returns.
+   // Group by opening principal, never by row or proof count.
+   const movements=(day,x=chain)=>recoveryMovementsLocal(folders,x,bank,pin,poolDigest(x),day,now)
+   const profile=r=>[r.openingPositions,r.unchangedPrior,r.partialPrior,r.clearedPrior,
+    r.partialPriorReturnedCents,r.clearedPriorReturnedCents,r.priorStillHeldCents]
+   const close=movements(leap)
+   assert.deepEqual(profile(close),[2,0,1,1,200,500,300])
+   assert.equal(close.release,false)
+   assert.equal(close.priorReturns,3)
+   assert.deepEqual(close.principals.map(profile),[[1,0,1,0,200,0,300],[1,0,0,1,0,500,0]])
+   assert.deepEqual(profile(movements('2028-02-28')),[2,2,0,0,0,0,1000])
+   assert.deepEqual(profile(movements('2028-03-01')),[1,0,1,0,100,0,200])
+   assert.deepEqual(profile(movements('2028-03-02')),[1,1,0,0,0,0,200])
+   assert.doesNotMatch(JSON.stringify(close),/LEAP-|principalId|principalHash|private/)
+   for(const reopen of [false,true]){
+    const copy=structuredClone(chain),w=copy.windows.at(-1)
+    if(reopen)w.report.rows.push({...feb.report.rows[0],openingCents:500,closingCents:500,returns:[]})
+    else w.report.rows=[]
+    sign(w)
+    assert.deepEqual(movements(leap,copy),{reviewRequired:true,release:false,status:'verify principal movements'})
+   }
    const deny={reviewRequired:true,release:false,status:'verify principal cutoff'}
    for(const r of [cut('2028-02-30'),cut(leap,'initial'),cut(leap,pin,pin)])assert.deepEqual(r,deny)
    // Re-signing both windows and pinning the altered chain still

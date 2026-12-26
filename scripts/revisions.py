@@ -89,6 +89,9 @@ def continuation_matches(archive,ref,manifest,carried):
             code,page=manifest['code'],manifest['page']
             suggested=manifest['suggestedInventory']
             refs=suggested['references']
+            ogs.check_snapshot(prior)
+            if 'inventoryDigest' in prior and prior['inventoryDigest']!=ogs.inventory_digest(refs):
+                return False
             # A rehashed archive and matching signoff alone cannot prove
             # a resumable stop. Reconcile the entire observed alias order,
             # including the suffix that did not fit in the first pass.
@@ -143,6 +146,10 @@ def matrix(folder,issuer):
         expected=manifest.get('suggestedInventory',{}).get('references',[])
         if ogs:
             suggested=manifest.get('suggestedInventory',{})
+            if 'inventoryDigest' in manifest:
+                from ogs import inventory_digest
+                if manifest['inventoryDigest']!=inventory_digest(expected):
+                    blockers.append('verify issuer revision evidence')
             if 'issuerDates' not in suggested or issuer.get('issuerDates')!=suggested['issuerDates']:
                 blockers.append('verify issuer dates')
         def routes(rows):

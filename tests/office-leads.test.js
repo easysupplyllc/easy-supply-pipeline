@@ -47,3 +47,30 @@ test('commissioning a verified county removes its secondary lead without suppres
  assert.deepEqual(officeLeads({blocks:[entry,secondary]},at,new Map([['06071',true]])).offices.map(x=>x.fips),['36073'])
  assert.deepEqual(officeLeads({blocks:[secondary]},at).offices,[])
 })
+
+test('LA regional evidence requires a unique county number, RAMP ID and detail link even in history',()=>{
+ const row=['123456','RFB-IS-12345678 - Private fixture','Los Angeles County','2027-01-02',
+  'https://www.rampla.org/s/opportunity-details?id=006AAAAAAAAAAAAAAA',0,'','2026-12-20','']
+ const b={...entry,key:'la',state:'CA',name:'Los Angeles RAMP',rows:[row,row]}
+ const testRows=(...rows)=>run({...b,rows})
+ const r=run(b)
+ assert.deepEqual(r.offices,[{state:'CA',name:'Los Angeles County',fips:'06037',sample:['la/123456/RFB-IS-12345678'],history:[]}])
+ assert.equal(r.issuerVerified,false)
+ assert.doesNotMatch(JSON.stringify(r),/Private|https|006A/)
+ assert.deepEqual(testRows(edit(row,6,'2026-12-21')).offices[0].history,r.offices[0].sample)
+ assert.deepEqual(officeLeads({blocks:[b]},at,new Map([['06037',true]])).offices,[])
+ for(const other of [edit(row,2,'Los Angeles City'),edit(row,2,'Los Angeles County Schools'),
+  edit(row,4,row[4]+'&redirect'),edit(row,1,'RFB-IS-12345678X - Other'),[...row,'CA'],edit(row,0,' 123456')])
+  assert.deepEqual(testRows(other).offices,[])
+ const overnight='2026-12-21T06:30:00.000Z'
+ assert.deepEqual(officeLeads({blocks:[{...b,checked:overnight,rows:[edit(row,7,'2026-12-21')]}]},overnight).offices,[])
+ const old=edit(edit(row,6,'2026-12-20'),0,'999999')
+ for(const collision of [edit(old,4,row[4].slice(0,-1)+'B'),edit(old,1,'Different subject'),edit(row,2,'Other')]){
+  for(const rows of [[collision,row],[row,collision,row]]){
+   assert.deepEqual(testRows(...rows).offices,[])
+   assert.ok(testRows(...rows).conflicts.includes('la/123456'))
+  }
+ }
+ for(const change of [{state:'NY'},{name:'County'},{checked:'2026-12-21T10:29:00.000Z'},{omitted:1}])
+  assert.deepEqual(run({...b,...change}).excluded,['la'])
+})

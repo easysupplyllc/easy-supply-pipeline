@@ -1,6 +1,6 @@
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
-import {afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
+import {sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -17,6 +17,7 @@ export const recordFor=(i,records)=>{
   return records.find(r=>r.id===id&&tidy(p.code)===tidy(r.code)&&r.due===p.due)||p
  }
  const byLink=records.filter(p=>i.href&&p.links?.some(x=>x.url===i.href))
+ if((countyListing(i)||marylandSubject(i))&&byLink.filter(p=>tidy(p.code)===code).length>1)return
  const exact=byLink.find(p=>tidy(p.code)===code)
  if(exact)return canonical(exact)
  if(byLink.length===1&&URL.canParse(i.href)&&!i.href.includes('/idoa/procurement/current-business-opportunities/')){
@@ -67,6 +68,7 @@ export function review(sources,records,now,today,horizon,choices){
   rows+=s.read
   for(const row of s.changes||[])if(Date.parse(now)-Date.parse(row.at)<86400000)updates.push({...row,source:s.name})
   const county=s.key==='mdopen'?[...s.items,...(s.missing?.items||[])]:[]
+  const shared=sharedCountyNumbers(county)
   const history=countyHistory(county,today)
   const parallel=parallelCounty(county.filter(i=>!history.has(i)))
   for(const i of s.items){
@@ -77,7 +79,7 @@ export function review(sources,records,now,today,horizon,choices){
    events.add(key)
    if(!i.due){undated++;continue}
    if(i.due<today){past++;continue}
-   const p=disputed?null:recordFor(i,records)
+   const p=disputed||shared.has(i.id)?null:recordFor(i,records)
    const item={id:i.id,source:s.name,buyer:i.buyer,href:i.href,label:i.label||i.groups.join(', '),due:i.due}
    if(disputed)item.verifyDate=true
    if(p){

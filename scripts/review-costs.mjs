@@ -1584,6 +1584,8 @@ export function recoveryMovementsLocal(folders,input,folder,previous,current,day
    sameDayReturns:0n,sameDayReturnedCents:0n,
    priorReturns:0n,priorReturnedCents:0n,priorStillHeldCents:0n,newStillHeldCents:0n,
    partialPlacements:0n,clearedPlacements:0n,
+   openingPositions:0n,unchangedPrior:0n,partialPrior:0n,clearedPrior:0n,
+   partialPriorReturnedCents:0n,clearedPriorReturnedCents:0n,
    closingCents:0n,laterPlacedCents:0n,laterReturnedCents:0n,endingCents:0n})
   for(const row of input.base.outside.report.rows){
    if(row.kind!=='hold'||!row.debit)continue
@@ -1608,6 +1610,19 @@ export function recoveryMovementsLocal(folders,input,folder,previous,current,day
    row.priorReturnedCents=row.returnedCents-row.sameDayReturnedCents
    row.priorStillHeldCents=row.openingCents-row.priorReturnedCents
    row.newStillHeldCents=row.placedCents-row.sameDayReturnedCents
+   // Classify once per debit, after every installment on this day.
+   // Previously cleared balances never reappear as untouched holds.
+   if(row.openingCents){
+    row.openingPositions++
+    if(!row.priorReturns)row.unchangedPrior++
+    else if(row.priorStillHeldCents){
+     row.partialPrior++
+     row.partialPriorReturnedCents=row.priorReturnedCents
+    }else{
+     row.clearedPrior++
+     row.clearedPriorReturnedCents=row.priorReturnedCents
+    }
+   }
    if(row.sameDayReturns){
     if(row.newStillHeldCents)row.partialPlacements++
     else row.clearedPlacements++
@@ -1624,6 +1639,8 @@ export function recoveryMovementsLocal(folders,input,folder,previous,current,day
   if(rows.size!==cut.principals.length||totals.endingCents!==BigInt(cut.endingCents)||
      totals.priorStillHeldCents+totals.newStillHeldCents!==totals.closingCents||
      totals.partialPlacements+totals.clearedPlacements>totals.placements||
+     totals.unchangedPrior+totals.partialPrior+totals.clearedPrior!==totals.openingPositions||
+     totals.partialPriorReturnedCents+totals.clearedPriorReturnedCents!==totals.priorReturnedCents||
      totals.closingCents!==BigInt(cut.carriedCents))return hold
   return {...cut,status:'historical principal movements',...numeric(totals),principals}
  }catch{return hold}

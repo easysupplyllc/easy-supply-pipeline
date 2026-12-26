@@ -167,6 +167,17 @@ def verify_panels(page,pix,zoom,regions):
     require(not refs and not expected)
 
 
+def preflight_continuation(doc,number):
+    """Continuation supports just one raster per physical page.
+    Check both originals before spending OCR on either half.
+    """
+    if type(number) is not int or not 1<=number<len(doc):
+        raise ValueError('review page sequence')
+    for i in (number-1,number):
+        if len(doc[i].get_image_info())!=1:
+            raise ValueError('review continuation panels')
+
+
 def read_page(page):
     if not page.get_images():
         raise ValueError('review original page')
@@ -210,7 +221,12 @@ def read_page(page):
     bounds=[list(r*fitz.Matrix(zoom,zoom)) for r in regions]
     if pagination:
         # A different counter cannot turn duplicate scan bodies into distinct pages.
-        body=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),clip=regions[0],colorspace=fitz.csRGB,alpha=False)
+        # Single-page citations also support stacks. Bind their entire
+        # visible body, including gutters, in physical reading order.
+        extent=fitz.Rect(regions[0])
+        for region in regions[1:]:
+            extent.include_rect(region)
+        body=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),clip=extent,colorspace=fitz.csRGB,alpha=False)
         return digest,list(lines.values()),dict(panels=bounds,mixed=True,pagination=pagination,
                                                 bodyHash=sha256(body.samples_mv).hexdigest())
     if len(bounds)>1:
@@ -563,6 +579,8 @@ def numbered_body(result,size,number):
     _,lines,bounds=result
     if not isinstance(bounds,dict) or not bounds.get('pagination') or len(lines)<2:
         raise ValueError('review printed counter')
+    if len(bounds['panels'])!=1:
+        raise ValueError('review continuation panels')
     panel,=bounds['panels']
     counter=bounds['pagination']
     w,h,width,height=size
@@ -797,6 +815,7 @@ if __name__=='__main__':
             if len(excerpt)>4096:
                 raise ValueError()
             if sys.argv[3:]==['--continuation'] and n<len(doc):
+                preflight_continuation(doc,n)
                 pair=[(read_page(doc[i]),scan_size(doc[i])) for i in (n-1,n)]
                 candidate=continuation(pair,n,excerpt,len(doc))
             elif not sys.argv[3:] and '\f' not in excerpt:

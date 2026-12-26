@@ -147,3 +147,49 @@ test('a returning Maryland link with a new addendum renews only its purchase, ev
  assert.equal(overlap.total,2)
  assert.ok(overlap.jobs.every(j=>!j.due&&j.deadlineChecks.some(c=>c.elapsed&&c.due===b.due)))
 })
+
+test('an exact index overlap on a withdrawn lot cannot authorize a new subject at the shared query',async()=>{
+ const now='2027-01-16T12:00:00Z'
+ const next={...a,label:'Printed tote bags for libraries',posted:'2027-01-15',due:'2027-01-29'}
+ const mirror={...index,posted:'2027-01-13',due:'2027-01-21'}
+ const loss=retain(null,source(items),source([b]),at)
+ const mixed=source([next],retain(loss,source([b]),source([next]),now))
+ const old={...pass,due:mirror.due}
+ const project={...old,stage:'Preparing',revision:5,due:mirror.due+'T12:00'}
+ const choices=[{id:project.id,revision:5,choice:'produce'}]
+ const prev=await run(source(items),[mirror])
+ const block=register([next],register([b],null,at),now)
+ const gc=register([mirror],null,now)
+ const indexPass={...old,url:mirror.href,links:[{url:mirror.href}]}
+ const view=prepare({tracker:[indexPass],blocks:[{...block,key:'mdopen',state:'MD'},
+  {...gc,key:'gc',state:'MD',platform:'GovernmentContracts.us'}]},new Date(now))
+ assert.ok(view.some(r=>r.platform==='GovernmentContracts.us'&&!r.project&&r.label===mirror.label))
+ for(const posted of [next.posted,undefined,'2026-12-12','2027-01-32','2027-02-01']){
+  const row={...next,posted},s=source([row],mixed.missing)
+  const result=await run(s,[mirror],defer(prev),now,[old,pass])
+  assert.deepEqual(result.jobs.map(j=>[j.type,j.due,j.project,j.deadlineChecks?.map(c=>c.due)]),[
+   ['screen',next.due,undefined,undefined],['verify date',null,undefined,[b.due,mirror.due]]])
+  const summary=review([s],[old],now,now.slice(0,10),'2027-02-01',[])
+  assert.deepEqual(summary.known,[])
+  assert.deepEqual(summary.queue.map(j=>[j.label,j.due,j.verifyDate]),[[next.label,next.due,undefined]])
+  // A single withdrawn subject has no concurrent official dates.
+  // It still makes the URL ambiguous for a prior production choice.
+  const single=source([row],retain(null,source([b]),source([row]),now))
+  const active=await plan([single],{records:[]},choices,[project],now)
+  assert.deepEqual(active.jobs.map(j=>j.type),['check source','screen'])
+  assert.ok(active.issues.includes(project.id+' verify county listings'))
+  const unrelated={...project,id:'ES-901',url:href+'0',links:[]}
+  const other=await plan([single],{records:[]},[{...choices[0],id:unrelated.id}],[unrelated],now)
+  assert.ok(other.jobs.some(j=>j.type==='prepare'))
+ }
+})
+
+test('multiple tracker links for a county query cannot pass a row by array order',async()=>{
+ const one={...pass,id:'ES-901',due:b.due}
+ for(const records of [[pass,one],[one,pass]]){
+  const out=await run(source([a]),[],{},at,records)
+  assert.deepEqual(out.jobs.map(j=>[j.type,j.project]),[['screen',undefined]])
+  assert.equal(review([source([a])],records,at,at.slice(0,10),'2027-02-01',[]).known.length,0)
+ }
+ assert.equal((await run(source([a]),[],{},at,[pass])).total,0)
+})

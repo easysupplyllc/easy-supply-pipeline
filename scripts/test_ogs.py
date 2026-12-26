@@ -16,6 +16,70 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_revised_ordinary_alias_keeps_issuer_stamp_at_stop_and_review(self,_):
+        from batch import digest,write
+        from copy import deepcopy
+        body=html.replace('(2)','(4)').replace('</table>',
+            row.format('attachment-1').replace('</a>','</a> (Revised: 12-04-2026)')+
+            row.format('attachment-2')+'</table>')
+        work=dict(jobs=[job],issues=[])
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            calls=[]
+            def get(url):
+                calls.append(url)
+                return body.encode() if url==page else b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+            batch=Batch(root,get)
+            batch.requests=31
+            stop,=batch.run(work)
+            folder=root/stop['event']
+            self.assertTrue(stop['budgetStop'])
+            self.assertEqual(stop['observedRows'][1]['id'],'attachment-1')
+            def save(r):
+                write(folder/'attempt.json',r)
+                write(folder/(digest(json.dumps(r,sort_keys=True).encode())+'.receipt.json'),r)
+                calls.clear()
+            with patch('batch.time.time',return_value=stop['next']):
+                for case in ('missing','label','order','stamp','suffix','incomplete'):
+                    bad=deepcopy(stop)
+                    rows=bad['observedRows']
+                    if case=='missing':del rows[1]['issuerUpdate']
+                    if case=='label':bad['documents'][1]['label']='Document 2'
+                    if case=='order':rows.reverse()
+                    if case=='stamp':rows[1]['issuerUpdate']['date']='2026-12-05'
+                    if case=='suffix':rows[-1]['extension']='xlsx'
+                    if case=='incomplete':del bad['observedRows']
+                    save(bad)
+                    held,=Batch(root,get).run(work)
+                    self.assertEqual(held['error'],'verify local metadata',case)
+                    self.assertFalse(calls)
+                    self.assertEqual(json.loads((folder/'attempt.json').read_text()),bad)
+                legacy=deepcopy(stop)
+                for field in ('sourceIds','inventoryDigest','observedRows'):del legacy[field]
+                legacy['documents'][1]['label']='Document 2'
+                save(legacy)
+                held,=Batch(root,get).run(work)
+                self.assertEqual(held['status'],'incomplete')
+                self.assertEqual(calls,[page])
+                save(stop)
+                finished,=Batch(root,get).run(work)
+            self.assertEqual(calls.count(page),2)
+            self.assertIn(ogs.origin+'/bid-12345-attachment-1',calls)
+            self.assertNotIn(ogs.origin+'/bid-12345-attachment-2',calls)
+            self.assertNotIn('observedRows',finished)
+            for change in ('missing','date','order'):
+                bad=deepcopy(finished)
+                issuer=bad['suggestedInventory']
+                refs=issuer['references']
+                if change=='missing':del refs[1]['issuerUpdate']
+                if change=='date':refs[1]['issuerUpdate']['date']='2026-12-05'
+                if change=='order':refs.reverse()
+                for name in ('manifest.json','attempt.json'):write(folder/name,bad)
+                blockers=matrix(folder,issuer)['blockers']
+                self.assertIn('verify issuer revision evidence',blockers)
+                self.assertIn('continuation mismatch',blockers)
+
+    @patch('batch.time.sleep')
     def test_rehashed_archive_still_requires_eligible_prefix_and_elapsed_cooldown(self,_):
         from batch import digest,write
         from copy import deepcopy

@@ -1,4 +1,4 @@
-import {countyHistory,parallelCounty,afterCountyClose,countyListing,marylandSubject,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
+import {sharedCountyNumbers,countyHistory,parallelCounty,afterCountyClose,countyListing,marylandSubject,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -105,6 +105,7 @@ export function prepare(data,now=new Date()){
  const officials=data.blocks.filter(b=>b.key==='mdopen').flatMap(b=>b.rows.map(
   ([id,label,buyer,due,href,,,posted])=>({id,label,buyer,due,href,posted})))
  const copies=[...dates.values()].flat()
+ const sharedNumbers=sharedCountyNumbers(officials)
  const history=countyHistory(officials,today,copies)
  const parallel=parallelCounty(officials.filter(i=>!history.has(i)))
  const recycled=new Set([...history].map(i=>i.href))
@@ -131,7 +132,7 @@ export function prepare(data,now=new Date()){
   const sameAgency=compatible&&!secondary&&code(buyer)
   const candidate=resolution.conflict?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||compatible&&sameDeadline)?ref:null)
   const p=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
-   (afterCountyClose({posted},candidate)||recycled.has(url))?null:candidate
+   (afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
   if(p)linked.add(p.id)
   const key=contested||recycled.has(url)?JSON.stringify([url,buyer,label,due,posted]):reused?JSON.stringify([url,reused,due]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&

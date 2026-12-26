@@ -100,6 +100,7 @@ def verify_budget_stop(folder,prior,kind):
             or prior.get('status')!='incomplete'):
         raise ValueError('invalid budget stop')
     stop_archive(folder,prior)
+    ogs.check_snapshot(prior)
     docs=prior['documents']
     if 'resumedFrom' in prior or 'started' in prior:
         verify_second_stop(folder,prior)
@@ -140,7 +141,8 @@ def verify_second_stop(folder,stop):
     validate_receipt(folder,'attempt.json',dict(id=stop['code'],href=stop['page']),original)
     verify_budget_stop(folder,original,'nyogs')
     start=original['checked']
-    if (stop['started']!=start or not original['next']<=stop['checked']<=start+10800
+    if ('inventoryDigest' in original and original['inventoryDigest']!=stop.get('inventoryDigest')
+            or stop['started']!=start or not original['next']<=stop['checked']<=start+10800
             or 'sourceIds' in original and original['sourceIds']!=stop.get('sourceIds')):
         raise ValueError('invalid second pass')
     old=original['documents']
@@ -165,6 +167,8 @@ def continuation(folder,receipt,rows,prior):
             or not prior['next']<=receipt['checked']<=prior['checked']+10800):
         return {}
     ref=stop_archive(folder,prior)
+    if 'inventoryDigest' in prior and prior['inventoryDigest']!=ogs.inventory_digest(rows):
+        raise ValueError('changed issuer revision evidence')
     if 'sourceIds' in prior and prior['sourceIds']!=[row['id'] for row in rows]:
         raise ValueError('inventory changed')
     docs=prior['documents']
@@ -335,6 +339,8 @@ class Batch:
             rows=ogs.inventory(page,code,html)
             receipt['listingHash']=digest(html.encode())
             receipt['sourceIds']=[row['id'] for row in rows]
+            receipt['observedRows']=rows
+            receipt['inventoryDigest']=ogs.inventory_digest(rows)
             if not unchanged():
                 raise ValueError('local evidence changed')
             previous=continuation(folder,receipt,rows,prior)
@@ -502,6 +508,8 @@ class Batch:
                 if kind=='nyogs' and isinstance(exc,BudgetReached):
                     r['budgetStop']=True
                 r['next']=int(time.time())+1800
+            if not r.get('budgetStop'):
+                r.pop('observedRows',None)
             if not unchanged():
                 results.append(dict(event=uid,key=j['key'],reviewRequired=True,
                                     status='incomplete',documents=[],error='verify local metadata'))

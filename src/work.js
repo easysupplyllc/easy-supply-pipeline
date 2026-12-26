@@ -5,7 +5,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -81,6 +81,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const md=sources.find(s=>s.key==='mdopen')
  const official=md?[...md.items,...(md.missing?.items||[])].filter(countyListing):[]
  const copies=sources.filter(s=>s.key==='gc').flatMap(s=>[...s.items.flatMap(x=>x.countyVersions||[x]),...(s.missing?.items||[])])
+ const sharedNumbers=sharedCountyNumbers(official)
  const history=countyHistory(official,day,copies)
  const parallel=parallelCounty(official.filter(i=>!history.has(i))),disputes=new Map()
  const dispute=(s,i)=>{
@@ -91,7 +92,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  }
  // A produced choice on the shared county query must not suppress
  // conflicting postings or allow the preparation task to continue.
- for(const p of live)if(official.some(i=>!history.has(i)&&parallel.has(countyTitle(i))&&
+ for(const p of live)if(official.some(i=>!history.has(i)&&(parallel.has(countyTitle(i))||sharedNumbers.has(i.id))&&
     p.code===i.id&&(p.url===i.href||p.links?.some(l=>l.url===i.href)))){
   holds.add(p.id)
   issues.push(p.id+' verify county listings')
@@ -229,14 +230,6 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    countyDates.get(title).add(i.due)
   }
  }
- // A decision for a shared query URL cannot identify the intended
- // subject. Do not let a historical pass suppress an independent check.
- const countyLabels=new Map()
- for(const s of sources)if(s.key==='mdopen')for(const i of [...s.items,...(s.missing?.items||[])]){
-  if(!countyListing(i))continue
-  if(!countyLabels.has(i.id))countyLabels.set(i.id,new Set())
-  countyLabels.get(i.id).add(i.label)
- }
  const reused=await reusedMaryland(sources,day,fingerprint)
  const lateReceipts=new Set()
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
@@ -277,7 +270,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const distinct=contested?JSON.stringify([occurrence,i.label,i.href,i.due,i.posted]):literal?JSON.stringify([occurrence,i.label]):occurrence
    if(seen.has(distinct))continue
    seen.add(distinct)
-   const multiple=countyLabels.get(i.id)?.size>1&&(s.key==='mdopen'||s.key==='gc'&&marylandSubject(i))
+   const multiple=sharedNumbers.has(i.id)&&(s.key==='mdopen'||s.key==='gc'&&marylandSubject(i))
    const p=contested||elapsed||match.conflict||multiple?undefined:recordFor(i,records)
    const posting=postingId(i.href)
    const changed=(s.changes||[]).find(x=>{

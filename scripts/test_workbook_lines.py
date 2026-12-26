@@ -807,6 +807,45 @@ class MixedScheduleTests(unittest.TestCase):
                 blockers=['renew independent private handoff']) if change else
                 dict(reviewRequired=True,release=False,matched=True,filled=4,blockers=[]))
         verify()
+        # Equal product values hide a transposition if only the filled
+        # cells are compared. Even one unchanged selected row cannot be
+        # exported under the prior revision after an intervening insert.
+        for edit in ('transpose','insert'):
+            book=load_workbook(BytesIO(original))
+            ws=book.active
+            if edit=='transpose':
+                for col in 'AB':
+                    x,y=ws[col+'2'],ws[col+'3']
+                    x.value,y.value=y.value,x.value
+            else:
+                ws.insert_rows(3)
+                for cell in ws[5]:
+                    added=ws.cell(3,cell.column)
+                    added.value=cell.value
+                    added.protection=copy(cell.protection)
+                ws['A3']='line4'
+                ws['B3']='Private item & size – line4'
+            alternate=BytesIO()
+            book.save(alternate)
+            amended=alternate.getvalue()
+            with self.subTest(edit=edit):
+                try:
+                    verify(lambda:c.source.write_bytes(amended))
+                    for selection in (case.requests,case.requests[::-1]):
+                        report,data=case.build(selection)
+                        self.assertIsNone(data)
+                        self.assertFalse(report['release'])
+                        self.assertTrue(report['blockers'])
+                    self.assertFalse(draft_cells.compare_staged(c.folder,c.store,
+                        case.requests,receipt,staged,c.now)['matched'])
+                    for item in case.requests:
+                        if edit=='insert' and item['mapping']['line']=='line2':
+                            continue
+                        with self.assertRaises(ValueError):
+                            draft_cells.patch(amended,item['mapping'],item['capabilities']['clauses']['entities'])
+                finally:
+                    c.source.write_bytes(original)
+                verify()
         for cell in ('E2','E3','E4'):
             book=load_workbook(BytesIO(original))
             book.active[cell]=36

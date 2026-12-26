@@ -144,6 +144,18 @@ export function currentIndexRows(items){
 // A query URL is not a unique event. Distinguish dates only when
 // multiple versions actually coexist, so one-to-one edits stay revisions.
 export const countyTitle=i=>i.label+' ('+i.id+')'
+// A decision tied only to the county number cannot identify one
+// subject when the same URL has carried multiple literal descriptions.
+// Retained versions count even when their deadline has passed.
+export function sharedCountyNumbers(rows){
+ const first=new Map(),shared=new Set()
+ for(const i of rows){
+  if(!countyListing(i))continue
+  if(first.has(i.id)&&first.get(i.id)!==i.label)shared.add(i.id)
+  first.set(i.id,i.label)
+ }
+ return shared
+}
 export function parallelCounty(rows){
  const first=new Map(),multiple=new Set()
  for(const i of rows){

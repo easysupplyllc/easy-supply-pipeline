@@ -38,6 +38,31 @@ class CivicTests(unittest.TestCase):
                 inventory(job,html.replace(old,new))
 
     @patch('batch.time.sleep')
+    def test_final_listing_race_preserves_newer_local_review(self,_):
+        from batch import write
+        for name in ('attempt.json','manifest.json'):
+            with self.subTest(name=name),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                calls=[]
+                def get(url):
+                    calls.append(url)
+                    return html.encode() if url==page else b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+                before,=Batch(root,get).run(work)
+                folder=root/before['event']
+                newer=dict(before,next=before['next']+600)
+                calls.clear()
+                def race(url):
+                    data=get(url)
+                    if calls.count(page)==2:write(folder/name,newer)
+                    return data
+                result,=Batch(root,race).run(dict(work,jobs=[dict(job,key='a'*24)]))
+                self.assertEqual(result['error'],'verify local metadata')
+                self.assertEqual(len(calls),4)
+                self.assertEqual(len(list(folder.glob('*.receipt.json'))),1)
+                for file in ('attempt.json','manifest.json'):
+                    self.assertEqual(json.loads((folder/file).read_bytes()),newer if file==name else before)
+
+    @patch('batch.time.sleep')
     def test_recheck_and_supplement_review(self,_):
         calls=[]
         def fetch(url):

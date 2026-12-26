@@ -1174,6 +1174,46 @@ class Clauses(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'review printed sequence'):
             se.continuation(pair,1,bottom+'\f'+top)
 
+    def test_stacked_printed_pages_bind_every_panel_but_never_continue(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        def raster(text):
+            with fitz.open() as tmp:
+                p=tmp.new_page(width=480,height=120)
+                p.insert_text((32,72),text,fontsize=18)
+                return p.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+        top=raster('Synthetic clause for bidder')
+        bottom=raster('All sizes required')
+        changed=raster('Only one size required')
+        with fitz.open() as doc:
+            for n,image in enumerate([bottom,bottom,changed],1):
+                page=doc.new_page(width=480,height=300)
+                page.insert_image(fitz.Rect(0,140,480,260),stream=image)
+                page.insert_image(fitz.Rect(0,10,480,130),stream=top)
+                page.add_freetext_annot(fitz.Rect(180,270,300,292),f'Page {n} of 3',fontsize=11)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            results=[se.read_page(p) for p in doc]
+            hashes=[r[2]['bodyHash'] for r in results]
+            self.assertEqual(hashes[0],hashes[1])
+            self.assertNotEqual(hashes[0],hashes[2])
+            with self.assertRaisesRegex(ValueError,'review continuation panels'):
+                se.numbered_body(results[0],se.scan_size(doc[0]),1)
+        excerpt='All sizes required'
+        candidate=se.locate(results[0],excerpt)
+        self.assertEqual(candidate['panel'],2)
+        for key in ('allPanelsConfirmed','printedCounterConfirmed','adjacentTextConfirmed',
+                    'transcriptionConfirmed','visualConfirmed'):
+            self.assertIs(candidate[key],False)
+            candidate[key]=True
+        self.assertTrue(se.confirmed(results[0],excerpt,candidate))
+        self.assertFalse(se.confirmed(results[2],excerpt,candidate))
+        row=self.install_office(data,'pdf',pages=3)
+        row.update(page=1,nextPage=2,excerpt=excerpt+'\fSynthetic clause for bidder',scan=candidate)
+        with patch('scan_evidence.subprocess.run') as ocr:
+            self.assertIn('bidder',self.run_check()['missing'])
+            ocr.assert_not_called()
+
     def test_continuation_with_verified_printed_footers(self):
         self.check_printed_sequence(False)
 

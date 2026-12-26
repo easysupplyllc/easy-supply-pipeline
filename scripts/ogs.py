@@ -1,5 +1,6 @@
 """New York OGS centralized IFB inventory. No authentication or arbitrary redirects."""
 import re
+import json
 from datetime import datetime
 from hashlib import sha256
 from html import unescape
@@ -70,6 +71,43 @@ def source_role(slug):
     if slug=='solicitation':
         return 'notice'
     return 'terms' if slug.startswith('appendix') else 'attachment'
+
+
+def inventory_digest(rows):
+    # Bind only the public inventory, before bytes or human signoff.
+    # Missing issuer dates differ from null and from a changed date.
+    public=[{k:r[k] for k in ('id','kind','extension','locator','revised','issuerUpdate') if k in r}
+            for r in rows]
+    return sha256(json.dumps(public,sort_keys=True,allow_nan=False).encode()).hexdigest()
+
+
+def check_snapshot(stop):
+    if 'observedRows' not in stop and 'inventoryDigest' not in stop:
+        return  # Legacy stop. A live inventory comparison is still required.
+    try:
+        rows=stop['observedRows']
+        ids=[r['id'] for r in rows]
+        if (not isinstance(rows,list) or not 1<=len(rows)<=24 or len(set(ids))!=len(ids)
+                or 'solicitation' not in ids or stop.get('sourceIds',ids)!=ids
+                or inventory_digest(rows)!=stop['inventoryDigest'] or len(stop['documents'])>len(rows)):
+            raise ValueError()
+        for n,r in enumerate(rows,1):
+            role=source_role(r['id'])
+            if (r['kind']!=role or type(r['revised']) is not bool or
+                    r['locator']!=origin+'/bid-'+stop['code']+'-'+r['id'] or
+                    r['extension'] not in ('pdf','xlsx','docx') or
+                    not r['revised'] and (role=='amendment' or 'issuerUpdate' in r)):
+                raise ValueError()
+            if 'issuerUpdate' in r:
+                stamp=r['issuerUpdate']
+                if (stamp['action'] not in ('new','revised') or
+                        datetime.strptime(stamp['date'],'%Y-%m-%d').date().isoformat()!=stamp['date']):
+                    raise ValueError()
+            if n<=len(stop['documents']) and not matches_document(
+                    stop['code'],r,n,stop['documents'][n-1],stop['page']):
+                raise ValueError()
+    except (KeyError,TypeError,ValueError,AttributeError) as exc:
+        raise ValueError('verify archived inventory') from exc
 
 
 def matches_document(code,row,number,doc,page):
