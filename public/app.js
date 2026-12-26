@@ -196,7 +196,7 @@ function sharedNeeds(records){
 }
 function bulkWatch(archive=false){
  if(snapshot||(!archive&&now()>='2026-12-30T14:00'))return ''
- return `<section class="sheet"><a class="event" href="/nc-bags/">${ic('folder-open',24)}<div>North Carolina · 1.35 million drawstring bags estimated<small>Research · Exact-model references required · Dec 30, 2026 at 2 pm ET</small></div><span>Bid + addendum →</span></a></section>`
+ return `<section class="sheet"><a class="event" href="/nc-bags/">${ic('folder-open',24)}<div>North Carolina · 1.35 million drawstring bags estimated<small>Research · Samples only upon request (5 calendar days) · Exact-model references required · Dec 30, 2026 at 2 pm ET</small></div><span>Bid + addendum →</span></a></section>`
 }
 function supplyDetails(p){
  const t=sourcing(p)
