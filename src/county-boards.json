@@ -1862,6 +1862,21 @@
    "slot": 4,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county34011",
+   "name": "Cumberland County, NJ · Published bid notices",
+   "state": "NJ",
+   "url": "https://www.cumberlandcountynj.gov/qcontent/NewsFeed.ashx?ChanID=3128",
+   "format": "cumberlandNj",
+   "limited": true,
+   "checked": "2026-12-26T19:33:56.654Z",
+   "fips": "34011",
+   "sourceHash": "34411b63a5bb8395ed681485995b1fff693c42a1aee22f300d9b9bc5a9fd900f",
+   "slot": 5,
+   "shard": 5,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -5970,6 +5985,23 @@
      "",
      "",
      "TX"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county34011": {
+   "checked": "2026-12-26T19:33:56.654Z",
+   "rows": [
+    [
+     "26-65",
+     "Supplying & Delivering Miscellaneous Medical Supplies to Cumbrland County",
+     "Cumberland County, NJ · Published bid notices",
+     "",
+     "https://www.cumberlandcountynj.gov/bids/?FeedID=9200",
+     0,
+     "",
+     "2026-12-16",
+     ""
     ]
    ],
    "omitted": 0

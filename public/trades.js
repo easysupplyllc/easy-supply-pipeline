@@ -138,7 +138,7 @@ export function prepare(data,now=new Date()){
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
   const compatible=ref&&compatibleBuyer({id,label,buyer,href:url,due,state},ref)
   const sameAgency=compatible&&!secondary&&code(buyer)
-  const requireCode=b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  const requireCode=b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const candidate=resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||((sameAgency||compatible&&sameDeadline)?ref:null)
   const p=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&

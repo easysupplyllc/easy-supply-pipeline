@@ -1,3 +1,4 @@
+import {cumberlandCode} from './cumberland-nj.js'
 import {schenectadyCode} from './schenectady.js'
 import {henricoCode} from './henrico.js'
 import {westchesterCode} from './westchester.js'
@@ -58,6 +59,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county34011'||b.fips==='34011'||b.format==='cumberlandNj')return cumberlandCode(b)
  if(b.key==='county36093'||b.fips==='36093'||b.format==='schenectadyNy')return schenectadyCode(b)
  if(b.key==='county51087'||b.fips==='51087'||b.format==='henricoVa')return henricoCode(b)
  if(b.key==='county36119'||b.fips==='36119'||b.format==='westchesterNy')return westchesterCode(b)

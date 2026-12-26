@@ -17,6 +17,8 @@ export function civicPosting(url){
 // Bonfire reference numbers can recur across projects. Keep the public
 // project route in the identity, and scope changes to that posting.
 export function postingId(url){
+ const feed=/^https:\/\/www\.cumberlandcountynj\.gov\/bids\/\?FeedID=([1-9]\d{3,7})$/.exec(url)?.[1]
+ if(feed)return 'nj-'+feed
  // Washington County issues multiple distinct technical and price
  // postings under one code. Each public detail requires its own review.
  const wash=/^https:\/\/washco-md\.ionwave\.net\/PublicDetail\.aspx\?bidID=([1-9]\d{0,14})&SourceType=1$/.exec(url)?.[1]
