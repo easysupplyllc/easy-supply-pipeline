@@ -195,3 +195,76 @@ test('one complete fixed lot requires exact daily shares and independently pinne
  writeFileSync(paths[2],'revised document')
  assert.deepEqual(cli(),hold)
 })
+
+test('separate executed schedules require explicit precedence, distinct pins, and a valid allocation on both sides of each change',async t=>{
+ const {replacementHistory,replacementDigest}=await import('../scripts/history.mjs')
+ const docs=['award','replacement','next'].map(k=>Buffer.from('synthetic original '+k))
+ const through='2027-01-31',terms={contract:'private contract',line:'private lot'}
+ const versions=['2026-12-10','2026-12-20','2026-12-21'].map((from,i)=>{
+  const rows=[4200+i*100,5800-i*100].map((shareBps,n)=>({
+   incumbent:'private '+n,shareBps,allocation:'fixed share',from,through,verified:true,evidence:'p4 row '+n}))
+  const schedule={...terms,...Object.fromEntries(['buyer','sku','revision','destination','release','buyerUom','buyerPack']
+   .map(k=>[k,shared[k]])),hash:hash(docs[i]),from,through,rows,verified:true,complete:true,evidence:'p4 table'}
+  return {schedule,kind:i?'executed full replacement':'executed award',replaces:i?hash(docs[i-1]):null,
+   verified:true,effective:from,executedOn:['2026-12-09','2026-12-16','2026-12-17'][i],precedenceEvidence:'p2 provision'}
+ })
+ function sample(asOf,i){
+  const s=versions[i].schedule,first=s.rows[0]
+  const choice={...terms,incumbent:first.incumbent,shareBps:first.shareBps,asOf}
+  const award={...shared,...choice,from:s.from,through,cents:200,kind:'executed award',hash:s.hash,current:true,
+   amendmentsReviewed:true,allocation:'fixed share',lineEvidence:'line 4',incumbentEvidence:'signature',
+   allocationEvidence:first.evidence}
+  return structuredClone({mapping:{...mapping,asOf},reference:{...reference,...choice,from:'2026-12-15',through},
+   award,replacements:versions})
+ }
+ const review=sample('2026-12-20',1)
+ const pins=r=>r.replacements.map((_,i)=>replacementDigest(r,i+1))
+ const run=(r=review,files=docs,keys=pins(r))=>replacementHistory(body(),r,proof,files,keys)
+ const expected={reviewRequired:true,release:false,status:'reviewed award replacements',documents:3,activeDocument:2,periods:1,
+  award:{incumbentMatched:true,allocationBps:4300,validFrom:'2026-12-20',validThrough:'2026-12-20',
+   activeShares:2,totalBps:10000,guaranteedEach:null}}
+ const hold={reviewRequired:true,release:false,status:'verify award replacements'}
+ assert.deepEqual(run(),expected)
+ assert.deepEqual(run(sample('2026-12-19',0)),{...expected,activeDocument:1,
+  award:{...expected.award,allocationBps:4200,validFrom:'2026-12-15',validThrough:'2026-12-19'}})
+ assert.deepEqual(run(sample('2026-12-21',2)),{...expected,activeDocument:3,
+  award:{...expected.award,allocationBps:4400,validFrom:'2026-12-21',validThrough:through}})
+ for(const i of [0,2])assert.deepEqual(run(sample('2026-12-20',i)),hold)
+ for(const edit of [v=>v[0].replaces=hash(docs[2]),v=>v[2].replaces=hash(docs[0]),v=>v[1].kind='partial',
+  v=>v[1].precedenceEvidence='',v=>v[0].verified=false,v=>v[1].effective=v[0].effective,
+  v=>v[2].executedOn='2026-12-21',v=>v[2].executedOn='2026-12-15',v=>v[2].schedule.through='2027-02-01',
+  v=>v[2].schedule.rows[1].from='2026-12-22',v=>v[0].schedule.rows[1].shareBps++,
+  v=>v[0].schedule.buyerPack=4,v=>v[2].schedule.line='other',v=>v[0].schedule.rows[0].guaranteedEach=10,
+  v=>v[2].schedule.complete=false,v=>v[0].schedule.rows[0].incumbent='PRIVATE 1']){
+  const r=structuredClone(review)
+  edit(r.replacements)
+  assert.deepEqual(run(r),hold,String(edit))
+ }
+ const shortened=structuredClone(review)
+ shortened.replacements.pop()
+ assert.deepEqual(run(shortened,docs.slice(0,2),pins(review).slice(0,2)),hold)
+ const duplicate=structuredClone(review)
+ duplicate.replacements[2].schedule.hash=hash(docs[0])
+ assert.deepEqual(run(duplicate,[docs[0],docs[1],docs[0]]),hold)
+ const root=mkdtempSync(join(tmpdir(),'award-replacements-'))
+ t.after(()=>rmSync(root,{recursive:true,force:true}))
+ const files=[body(),proof,...docs].map((data,i)=>{
+  const path=join(root,String(i))
+  writeFileSync(path,data)
+  return path
+ })
+ const args=[...files.slice(0,2),...pins(review).flatMap((p,i)=>[files[i+2],p])]
+ const cli=argv=>JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/history.mjs',import.meta.url)),
+  ...argv],{input:JSON.stringify(review)}))
+ assert.deepEqual(cli(['--replacements',...args]),expected)
+ assert.deepEqual(cli(args),hold)
+ assert.deepEqual(cli(['--replacements',...args.slice(0,-1)]),hold)
+ for(let i=0;i<3;i++){
+  const keys=pins(review)
+  keys[i]=keys[(i+1)%3]
+  assert.deepEqual(run(review,docs,keys),hold)
+  writeFileSync(files[i+2],'other document')
+  assert.deepEqual(cli(['--replacements',...args]),hold)
+  writeFileSync(files[i+2],docs[i])
+ }
+})

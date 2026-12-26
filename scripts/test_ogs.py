@@ -35,6 +35,102 @@ class Inventory(unittest.TestCase):
                 ogs.read_file(alias,'12345',get)
 
     @patch('batch.time.sleep')
+    def test_reusing_batch_object_never_reuses_an_ogs_listing(self,_):
+        with tempfile.TemporaryDirectory() as d:
+            calls=[]
+            def get(url):
+                calls.append(url)
+                if url==page:return html.encode()
+                return b'%PDF-1.4\\n'+url.encode()+b'\\n%%EOF'
+            work=dict(jobs=[job],issues=[])
+            batch=Batch(Path(d),get)
+            first,=batch.run(work)
+            self.assertEqual(first['status'],'new')
+            calls.clear()
+            with patch('batch.time.time',return_value=first['next']+1):
+                again,=batch.run(work)
+            self.assertEqual(again['status'],'unchanged')
+            self.assertEqual(calls,[page,alias,alias.removesuffix('-update'),page])
+            self.assertEqual(batch.requests,8)
+
+    @patch('batch.time.sleep')
+    def test_second_stop_requires_original_lineage_and_fresh_third_pass(self,_):
+        from batch import write,digest
+        large=html.replace('(2)','(6)').replace('</table>',''.join(
+            row.format('attachment-'+str(n)) for n in range(1,5))+'</table>')
+        work=dict(jobs=[job],issues=[])
+        def ref(r):
+            return digest(json.dumps(r,sort_keys=True).encode())
+        for case in ('listing','revision','carried','final','missing','modified','time','prefix','marker','relabel','chain','swap','late'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                calls=[]
+                def get(url):
+                    calls.append(url)
+                    if url==page:return large.encode()
+                    return b'%PDF-1.4\\n'+url.encode()+b'\\n%%EOF'
+                first=Batch(root,get)
+                first.requests=31
+                a,=first.run(work)
+                self.assertEqual(len(a['documents']),4)
+                folder=root/a['event']
+                archive=folder/(ref(a)+'.receipt.json')
+                original=archive.read_bytes()
+                attempt=folder/'attempt.json'
+                calls.clear()
+                replacement=dict(a,next=a['next']+7200)
+                def changed(url):
+                    data=get(url)
+                    if (case=='swap' and len(calls)==1) or (case=='late' and calls.count(page)==2):
+                        write(attempt,replacement)
+                    return data
+                second=Batch(root,changed)
+                second.requests={'listing':35,'revision':34,'final':31,'swap':0,'late':0}.get(case,33)
+                with patch('batch.time.time',return_value=a['next']+1):
+                    b,=second.run(work)
+                self.assertEqual(b['status'],'incomplete')
+                self.assertNotIn('suggestedInventory',b)
+                self.assertFalse((folder/'manifest.json').exists())
+                self.assertEqual(archive.read_bytes(),original)
+                if case in ('swap','late'):
+                    self.assertEqual(json.loads(attempt.read_bytes()),replacement)
+                    self.assertEqual(b['error'],'verify local metadata')
+                    self.assertEqual(len(calls),1 if case=='swap' else 6)
+                    continue
+                self.assertEqual(second.requests,36)
+                self.assertTrue(b['budgetStop'])
+                self.assertEqual(b['resumedFrom'],ref(a))
+                self.assertEqual(len(b['documents']),{'listing':0,'revision':1,'final':6}.get(case,4))
+                if case=='missing':archive.unlink()
+                if case=='modified':write(archive,replacement)
+                if case=='time':b['started']+=1
+                if case=='prefix':b['sourceIds'][-1]='attachment-9'
+                if case=='marker':b['documents'][2]['carriedFrom']=False
+                if case=='relabel':b['documents'][0]['label']='Document 1'
+                if case=='chain':
+                    prior=dict(a,resumedFrom='a'*64,started=a['checked'])
+                    write(folder/(ref(prior)+'.receipt.json'),prior)
+                    b['resumedFrom']=ref(prior)
+                write(attempt,b)
+                write(folder/(ref(b)+'.receipt.json'),b)
+                snapshot={p.name:p.read_bytes() for p in folder.iterdir()}
+                calls.clear()
+                with patch('batch.time.time',return_value=b['next']+1):
+                    c,=Batch(root,get).run(work)
+                if case in ('listing','revision','carried','final'):
+                    self.assertEqual(c['status'],'new')
+                    self.assertEqual(len(calls),8)
+                    self.assertEqual(calls[0],page)
+                    self.assertEqual(calls[-1],page)
+                    self.assertNotIn('resumedFrom',c)
+                    self.assertFalse(any('carriedFrom' in x for x in c['documents']))
+                    self.assertFalse(c['suggestedInventory']['inventoryChecked'])
+                else:
+                    self.assertEqual(c['error'],'verify local metadata')
+                    self.assertFalse(calls)
+                    self.assertEqual(snapshot,{p.name:p.read_bytes() for p in folder.iterdir()})
+
+    @patch('batch.time.sleep')
     def test_budget_stop_preflight_preserves_evidence_and_reserves_requests_for_other_events(self,_):
         from batch import digest, write
         other=dict(job,id='54321',key='b'*24,href=page.replace('12345','54321'))

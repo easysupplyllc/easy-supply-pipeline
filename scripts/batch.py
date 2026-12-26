@@ -101,6 +101,8 @@ def verify_budget_stop(folder,prior,kind):
         raise ValueError('invalid budget stop')
     stop_archive(folder,prior)
     docs=prior['documents']
+    if 'resumedFrom' in prior or 'started' in prior:
+        verify_second_stop(folder,prior)
     if not docs and 'listingHash' not in prior and 'sourceIds' not in prior:
         return  # The listing itself exceeded the remaining request budget.
     ids=[doc.get('sourceId') for doc in docs]
@@ -122,10 +124,42 @@ def verify_budget_stop(folder,prior,kind):
         cached_bytes(folder,doc)
 
 
-def continuation(folder,receipt,rows):
+def verify_second_stop(folder,stop):
+    # A second interruption is evidence only. Verify both immutable
+    # receipts and their common prefix even if the recheck ran out of
+    # requests before it could read the first revision.
+    ref=stop.get('resumedFrom')
+    if not valid_hash(ref) or type(stop.get('started')) is not int:
+        raise ValueError('invalid origin')
+    original=read_metadata(folder/(ref+'.receipt.json'))
+    if (digest(json.dumps(original,sort_keys=True).encode())!=ref
+            or original.get('budgetStop') is not True or not original.get('documents')
+            or 'resumedFrom' in original or 'started' in original
+            or any(original.get(k)!=stop.get(k) for k in ('event','key','code','page','listingHash'))):
+        raise ValueError('invalid origin')
+    validate_receipt(folder,'attempt.json',dict(id=stop['code'],href=stop['page']),original)
+    verify_budget_stop(folder,original,'nyogs')
+    start=original['checked']
+    if (stop['started']!=start or not original['next']<=stop['checked']<=start+10800
+            or 'sourceIds' in original and original['sourceIds']!=stop.get('sourceIds')):
+        raise ValueError('invalid second pass')
+    old=original['documents']
+    for n,doc in enumerate(stop['documents']):
+        if n>=len(old):
+            if 'carriedFrom' in doc:
+                raise ValueError('unobserved carry')
+            continue
+        if any(old[n].get(k)!=doc.get(k) for k in ('sourceId','label','sha256','file','size')):
+            raise ValueError('changed prefix')
+        carried=doc['sourceId']!='solicitation' and doc.get('label')=='Document '+str(n+1)
+        if (carried!=('carriedFrom' in doc) or carried and
+                (type(doc['carriedFrom']) is not int or doc['carriedFrom']!=start)):
+            raise ValueError('invalid carry')
+
+
+def continuation(folder,receipt,rows,prior):
     # Only an intact, recent, first-pass budget stop may carry forward files.
     # Do not reuse revisions or the solicitation. Never trust cached routes.
-    prior=load(folder/'attempt.json')
     if (not prior.get('budgetStop') or prior.get('status')!='incomplete' or 'resumedFrom' in prior
             or any(receipt[k]!=prior.get(k) for k in ('event','key','code','page','listingHash'))
             or not 0<=receipt['checked']-prior.get('checked',0)<=10800):
@@ -161,6 +195,10 @@ def local_receipt(folder,name,job):
         data=read_metadata(folder/name)
     except FileNotFoundError:
         return {}
+    return validate_receipt(folder,name,job,data)
+
+
+def validate_receipt(folder,name,job,data):
     # A present but empty object is not a first retrieval. Only the
     # attempt can be incomplete; either file can refer to an older key.
     failed=data.get('status')=='incomplete'
@@ -263,12 +301,12 @@ class Batch:
         self.retry[host]=int(time.time())+seconds+1
         write(self.root/'holds.json',self.retry)
 
-    def fetch_event(self,j,kind,folder,receipt):
+    def fetch_event(self,j,kind,folder,receipt,prior,unchanged):
         code,page=j['id'],j['href']
-        if kind=='civic':
+        if kind in ('civic','nyogs'):
             self.pages[page]=self.get(page).decode('utf8')
         elif page not in self.pages:
-            if kind in ('nyogs','mcps','erie'):
+            if kind in ('mcps','erie'):
                 self.pages[page]=self.get(page).decode('utf8')
             else:
                 self.pages[page]=retrieve.read(page,self.get).decode('utf8','replace')
@@ -292,7 +330,9 @@ class Batch:
             rows=ogs.inventory(page,code,html)
             receipt['listingHash']=digest(html.encode())
             receipt['sourceIds']=[row['id'] for row in rows]
-            previous=continuation(folder,receipt,rows)
+            if not unchanged():
+                raise ValueError('local evidence changed')
+            previous=continuation(folder,receipt,rows,prior)
             links={r['locator']:r['id'] for r in rows}
         else:
             links=retrieve.discover(page,code,html)
@@ -433,8 +473,20 @@ class Batch:
                 if held or self.exhausted():
                     results.append(dict(r,status='incomplete',error='hold' if held else 'budget'))
                     continue
+            # The CLI holds the batch lock. Also reject local evidence
+            # replaced during an issuer read, including a new cooldown.
+            def unchanged():
+                try:
+                    for name,expected in (('attempt.json',prior),('manifest.json',before)):
+                        actual=local_receipt(folder,name,j)
+                        if json.dumps(actual,sort_keys=True)!=json.dumps(expected,sort_keys=True):
+                            return False
+                    verify_budget_stop(folder,prior,kind)
+                    return True
+                except (OSError,ValueError,RecursionError):
+                    return False
             try:
-                self.fetch_event(j,kind,folder,r)
+                self.fetch_event(j,kind,folder,r,prior,unchanged)
             except Exception as exc:
                 if not isinstance(exc,BudgetReached):
                     r.pop('sourceIds',None)
@@ -443,7 +495,11 @@ class Batch:
                 if kind=='nyogs' and isinstance(exc,BudgetReached):
                     r['budgetStop']=True
                 r['next']=int(time.time())+1800
-            else:
+            if kind=='nyogs' and not unchanged():
+                results.append(dict(event=uid,key=j['key'],reviewRequired=True,
+                                    status='incomplete',documents=[],error='verify local metadata'))
+                continue
+            if 'error' not in r:
                 r.pop('sourceIds',None)
                 hashes=lambda m:sorted(d['sha256'] for d in m.get('documents',[]))
                 r['previousKey']=before.get('key')

@@ -134,34 +134,10 @@ export function shareHistory(bytes,review,comparable,document,pin){
   // The outer pin covers the full single-line input as well.
   const selected=awardHistory(bytes,review,comparable,document,awardDigest(review))
   check(selected.awardStatus==='reviewed fixed share')
-  const exactFields=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&
-   Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
   check(exactFields(review,['mapping','reference','award','schedule']))
-  const scope=['buyer','contract','line','sku','revision','destination','release','buyerUom','buyerPack','hash']
-  check(exactFields(s,[...scope,'from','through','verified','complete','evidence','rows'])&&
-   scope.every(k=>s[k]===a[k])&&s.verified===true&&s.complete===true&&label(s.evidence)&&
-   day(s.from)&&day(s.through)&&s.from<=m.asOf&&m.asOf<=s.through&&
-   Array.isArray(s.rows)&&s.rows.length>=2&&s.rows.length<=64)
-  // Inclusive endpoints. Reconcile on each change, including the day
-  // after an ending share. Never average across a gap or excess day.
-  const changes=new Set([s.from]),locators=new Set()
-  const norm=x=>x.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase()
-  for(const row of s.rows){
-   check(exactFields(row,['incumbent','shareBps','allocation','from','through','verified','evidence'])&&
-    row.verified===true&&row.allocation==='fixed share'&&positive(row.shareBps)&&row.shareBps<=10000&&
-    label(row.incumbent)&&label(row.evidence)&&!locators.has(norm(row.evidence))&&
-    day(row.from)&&day(row.through)&&s.from<=row.from&&row.from<=row.through&&row.through<=s.through)
-   locators.add(norm(row.evidence))
-   changes.add(row.from)
-   if(row.through<s.through)changes.add(new Date(Date.parse(row.through)+86400000).toISOString().slice(0,10))
-  }
+  const periods=schedulePeriods(s,a)
   let result
-  const dates=[...changes].sort()
-  for(const [i,date] of dates.entries()){
-   const active=s.rows.filter(x=>x.from<=date&&date<=x.through)
-   check(new Set(active.map(x=>norm(x.incumbent))).size===active.length&&
-    active.reduce((n,x)=>n+x.shareBps,0)===10000)
-   const last=i+1===dates.length?s.through:new Date(Date.parse(dates[i+1])-86400000).toISOString().slice(0,10)
+  for(const {date,last,active} of periods){
    if(date<=a.through&&a.from<=last){
     const match=active.find(x=>x.incumbent===a.incumbent)
     check(match&&match.shareBps===a.shareBps&&match.evidence===a.allocationEvidence&&
@@ -174,19 +150,109 @@ export function shareHistory(bytes,review,comparable,document,pin){
    }
   }
   check(result)
-  return {...hold,status:'reviewed fixed shares',periods:dates.length,award:result}
+  return {...hold,status:'reviewed fixed shares',periods:periods.length,award:result}
  }catch{return hold}
 }
 
+const exactFields=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&
+ Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
+const previousDay=d=>new Date(Date.parse(d)-86400000).toISOString().slice(0,10)
+function schedulePeriods(s,a){
+ const scope=['buyer','contract','line','sku','revision','destination','release','buyerUom','buyerPack','hash']
+ check(exactFields(s,[...scope,'from','through','verified','complete','evidence','rows'])&&
+  scope.every(k=>s[k]===a[k])&&s.verified===true&&s.complete===true&&label(s.evidence)&&
+  day(s.from)&&day(s.through)&&s.from<=s.through&&
+  Array.isArray(s.rows)&&s.rows.length>=2&&s.rows.length<=64)
+ // Inclusive endpoints. Reconcile on each change, including the day
+ // after an ending share. Never average across a gap or excess day.
+ const changes=new Set([s.from]),locators=new Set()
+ const norm=x=>x.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase()
+ for(const row of s.rows){
+  check(exactFields(row,['incumbent','shareBps','allocation','from','through','verified','evidence'])&&
+   row.verified===true&&row.allocation==='fixed share'&&positive(row.shareBps)&&row.shareBps<=10000&&
+   label(row.incumbent)&&label(row.evidence)&&!locators.has(norm(row.evidence))&&
+   day(row.from)&&day(row.through)&&s.from<=row.from&&row.from<=row.through&&row.through<=s.through)
+  locators.add(norm(row.evidence))
+  changes.add(row.from)
+  if(row.through<s.through)changes.add(new Date(Date.parse(row.through)+86400000).toISOString().slice(0,10))
+ }
+ const periods=[]
+ const dates=[...changes].sort()
+ for(const [i,date] of dates.entries()){
+  const active=s.rows.filter(x=>x.from<=date&&date<=x.through)
+  check(new Set(active.map(x=>norm(x.incumbent))).size===active.length&&
+   active.reduce((n,x)=>n+x.shareBps,0)===10000)
+  const last=i+1===dates.length?s.through:previousDay(dates[i+1])
+  periods.push({date,last,active})
+ }
+ return periods
+}
+
+// --replacements ORDER COMPARABLE DOC_1 PIN_1 DOC_2 PIN_2 [...] < review.json
+// Only entire, executed replacements of the same lot's fixed-share schedule
+// through the same term end. A later signature alone does not confer priority.
+// Each independent review binds its ordinal and the complete ordered chain,
+// including later changes already executed but not yet effective.
+export function replacementDigest(review,position){
+ return createHash('sha256').update(JSON.stringify(['full allocation replacement v1',position,review])).digest('hex')
+}
+const replacementHold=()=>({reviewRequired:true,release:false,status:'verify award replacements'})
+export function replacementHistory(bytes,review,comparable,documents,pins){
+ try{
+  check(exactFields(review,['mapping','reference','award','replacements']))
+  const {mapping,reference,award,replacements}=review
+  check(Array.isArray(replacements)&&replacements.length>=2&&replacements.length<=8&&
+   Array.isArray(documents)&&Array.isArray(pins)&&documents.length===replacements.length&&pins.length===documents.length)
+  const hashes=new Set([mapping.hash,reference.hash])
+  let selected=-1
+  for(const [i,entry] of replacements.entries()){
+   const doc=documents[i],prior=replacements[i-1]
+   check(pins[i]===replacementDigest(review,i+1)&&Buffer.isBuffer(doc)&&doc.length>0&&doc.length<=maxComparable)
+   check(exactFields(entry,['kind','executedOn','effective','replaces','precedenceEvidence','verified','schedule'])&&
+    entry.verified===true&&label(entry.precedenceEvidence)&&day(entry.executedOn)&&day(entry.effective)&&
+    entry.executedOn<=entry.effective&&entry.executedOn<=mapping.asOf)
+   const s=entry.schedule
+   check(!hashes.has(s.hash)&&createHash('sha256').update(doc).digest('hex')===s.hash&&
+    s.from===entry.effective&&s.through===replacements[0].schedule.through)
+   hashes.add(s.hash)
+   if(!i)check(entry.kind==='executed award'&&entry.replaces===null)
+   else check(entry.kind==='executed full replacement'&&entry.replaces===prior.schedule.hash&&
+    entry.executedOn>=prior.executedOn&&entry.effective>prior.effective)
+   // Verify even the superseded and future schedules independently.
+   // No stitching complementary percentages from different documents.
+   schedulePeriods(s,{...award,hash:s.hash})
+   if(entry.effective<=mapping.asOf)selected=i
+  }
+  check(selected>=0)
+  const schedule=replacements[selected].schedule
+  const current={mapping,reference,award,schedule}
+  const checked=shareHistory(bytes,current,comparable,documents[selected],shareDigest(current))
+  check(checked.status==='reviewed fixed shares')
+  const next=replacements[selected+1]
+  if(next&&next.effective<=checked.award.validThrough)
+   checked.award.validThrough=previousDay(next.effective)
+  return {...checked,status:'reviewed award replacements',documents:documents.length,activeDocument:selected+1}
+ }catch{return replacementHold()}
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- if(process.argv[2]==='--shares'){
+ if(process.argv[2]==='--replacements'){
+  const args=process.argv.slice(5)
+  let result=replacementHold()
+  if(args.length>=4&&args.length<=16&&args.length%2===0)try{
+   const review=JSON.parse(readFileSync(0,'utf8'))
+   result=replacementHistory(comparableFile(process.argv[3]),review,comparableFile(process.argv[4]),
+    args.filter((_,i)=>i%2===0).map(path=>comparableFile(path)),args.filter((_,i)=>i%2))
+  }catch{ /* No partial output on malformed reviews. */ }
+  console.log(JSON.stringify(result))
+ }else if(process.argv[2]==='--shares'){
   const result=shareHistory(comparableFile(process.argv[3]),JSON.parse(readFileSync(0,'utf8')),
    comparableFile(process.argv[4]),comparableFile(process.argv[5]),process.argv[6])
   console.log(JSON.stringify(result))
  }else{
   const bytes=readFileSync(process.argv[2]),review=JSON.parse(readFileSync(0,'utf8'))
   const comparable=comparableFile(process.argv[3])
-  console.log(JSON.stringify(review&&Object.hasOwn(review,'schedule')?
+  console.log(JSON.stringify(review&&Object.hasOwn(review,'replacements')?replacementHold():review&&Object.hasOwn(review,'schedule')?
    {reviewRequired:true,release:false,status:'verify award shares'}:process.argv.length>4||review?.award?
    awardHistory(bytes,review,comparable,comparableFile(process.argv[4]),process.argv[5]):
    history(bytes,review,comparable)))

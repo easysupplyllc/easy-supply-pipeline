@@ -763,6 +763,70 @@ def mixed_schedule(change=None):
 
 
 class MixedScheduleTests(unittest.TestCase):
+    def test_equal_product_handoff_rechecks_issuer_pack_on_all_lines_after_pin(self):
+        fixture=CaseScheduleTests()
+        self.addCleanup(fixture.doCleanups)
+        def equal_rows(sheet):
+            for n in range(2,5):
+                sheet['C'+str(n)]=200
+                sheet['E'+str(n)]=24
+        fixture.schedule=lambda:case_schedule(equal_rows)
+        fixture.setUp()
+        case=fixture.case
+        c=case.c
+        for item in case.requests:
+            item['mapping']['quantity']['value']=200
+            item['mapping']['eachPerCase']['value']=24
+        case.share_product()
+        receipt,staged=case.build()
+        self.assertEqual(receipt['filled'],4)
+        self.assertFalse(receipt['release'])
+        sheet=load_workbook(BytesIO(staged)).active
+        self.assertEqual([r[2:] for r in list(sheet.values)[1:]],[
+            (200,'CS',24,'Private maker','Product line1'),
+            (200,'CS',24,'Private maker','Product line1'),(200,'CS',24,None,None)])
+        original=c.source.read_bytes()
+        q=case.requests[0]['capabilities']['clauses']
+        manifest=json.dumps({'purpose':'private workbook review v2','event':q['event'],'recipient':'e'*64,
+            'revision':q['revision'],'lines':['line1','line2'],'path':q['path'],
+            'requestHash':handoff.digest(case.requests),'receiptHash':handoff.digest(receipt),
+            'workbookHash':sha256(staged).hexdigest(),
+            'from':'2026-12-20T00:00:00Z','until':'2026-12-22T00:00:00Z'}).encode()
+        pin=sha256(manifest).hexdigest()
+        def verify(change=None):
+            calls=[]
+            def authorize():
+                calls.append(True)
+                if len(calls)==2 and change:
+                    change()
+                return pin
+            status=handoff.verify(c.folder,c.store,case.requests,receipt,staged,manifest,event=q['event'],
+                recipient='e'*64,current_pin=authorize,now=c.now)
+            self.assertEqual(len(calls),2)
+            self.assertEqual(status,dict(reviewRequired=True,release=False,matched=False,
+                blockers=['renew independent private handoff']) if change else
+                dict(reviewRequired=True,release=False,matched=True,filled=4,blockers=[]))
+        verify()
+        for cell in ('E2','E3','E4'):
+            book=load_workbook(BytesIO(original))
+            book.active[cell]=36
+            alternate=BytesIO()
+            book.save(alternate)
+            with self.subTest(cell=cell):
+                try:
+                    verify(lambda:c.source.write_bytes(alternate.getvalue()))
+                    self.assertIsNone(case.build()[1])
+                finally:
+                    c.source.write_bytes(original)
+        for index in (0,1):
+            records=deepcopy(case.records)
+            records[0]['permissions'].pop(index)
+            try:
+                verify(lambda:case.path.write_text(json.dumps(records)))
+            finally:
+                case.path.write_text(json.dumps(case.records))
+        verify()
+
     def test_same_case_counts_at_one_dock_bind_pack_sizes_and_grants(self):
         def routed(pack):
             def schedule():
