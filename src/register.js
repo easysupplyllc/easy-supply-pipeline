@@ -1,5 +1,6 @@
 // Compact per-listing rows, separate from the import queue. Retain at most 30 days of history.
-const key=row=>[row[0],row[2],row[4]].join('|')
+import {marylandSubject} from '../public/notice-key.js'
+const key=([id,label,buyer,,href,,,,,state])=>JSON.stringify([id,buyer,href,marylandSubject({id,label,buyer,href,state})])
 const plain=v=>String(v||'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim().slice(0,170)
 const safe=v=>/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(v)?'':plain(v)
 export function register(rows,prior,at){

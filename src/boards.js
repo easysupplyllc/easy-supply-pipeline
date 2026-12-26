@@ -1,3 +1,4 @@
+import {sussexDe} from './sussex-de.js'
 import {minnesota} from './minnesota.js'
 import {howard} from './howard.js'
 import {highland} from './highland.js'
@@ -220,6 +221,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='sussexDe')sussexDe(b,html,add,at)
  else if(b.format==='howard')howard(b,html,add,at)
  else if(b.format==='highland')highland(b,html,add,at)
  else if(b.format==='clermont')clermont(b,html,add,at)
@@ -396,7 +398,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   }
   if(!count)throw Error('layout')
  }
- if(!count&&!['howard','highland','anderson','clermont','lakeOhio','summitOhio','clarkRfp','skagit','summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ if(!count&&!['sussexDe','howard','highland','anderson','clermont','lakeOhio','summitOhio','clarkRfp','skagit','summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed,pageLinks}:{})}
 }

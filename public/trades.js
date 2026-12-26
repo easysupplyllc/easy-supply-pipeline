@@ -1,4 +1,4 @@
-import {noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
+import {marylandSubject,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -78,6 +78,17 @@ export function prepare(data,now=new Date()){
   r.search=[r.id,r.label,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
   rows.set(k,r)
  }
+ // Include retained rows so an active lot never inherits a tracker
+ // decision from a different notice formerly using the same detail URL.
+ const subjects=new Map(),shared=new Set()
+ for(const b of data.blocks)if(b.platform==='GovernmentContracts.us'){
+  for(const [id,label,buyer,,href,,,,,state=b.state] of b.rows){
+   const md=marylandSubject({id,label,buyer,href,state})
+   if(!md)continue
+   if(subjects.has(href)&&subjects.get(href)!==md)shared.add(href)
+   subjects.set(href,md)
+  }
+ }
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
   for(const [id,label,buyer,due,href,,removed,,,state=b.state] of b.rows)
@@ -88,7 +99,8 @@ export function prepare(data,now=new Date()){
  for(const b of ordered)for(const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state] of b.rows){
   const secondary=b.platform==='GovernmentContracts.us'
   const identity=noticeKey(id,state,due,label)
-  const resolution=secondary?primary.resolve(identity,label):{}
+  const reused=secondary&&shared.has(url)&&marylandSubject({id,label,buyer,href:url,state})
+  const resolution=reused?{conflict:true}:secondary?primary.resolve(identity,label):{}
   if(resolution.target)continue
   if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
   const ref=byCode.get(code(id))
@@ -98,7 +110,7 @@ export function prepare(data,now=new Date()){
   const sameAgency=compatible&&!secondary&&code(buyer)
   const p=resolution.conflict?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&byURL.get(url))||((sameAgency||compatible&&sameDeadline)?ref:null)
   if(p)linked.add(p.id)
-  const key=secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
+  const key=reused?JSON.stringify([url,reused,due]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    phase:p?.stage==='Canceled'?'Removed':resolution.conflict&&!removed?'Verify date':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
  }

@@ -1510,6 +1510,26 @@
    "shard": 4,
    "read": 6,
    "items": []
+  },
+  {
+   "key": "county10005",
+   "name": "Sussex County, DE",
+   "state": "DE",
+   "url": "https://sussexcountyde.gov/legal-notices/bids",
+   "format": "sussexDe",
+   "limited": true,
+   "checked": "2026-12-26T00:33:19.610Z",
+   "fips": "10005",
+   "sourceHash": "02d01b1f5995f9d7ea52717a3a581737009376d836c8cf52690a00a94700bba1",
+   "archiveProof": {
+    "id": "lab-services",
+    "date": "2026-12-21",
+    "sha256": "2c9cb9c63dbf608f73ae84fabfa621ed75a9c3de2b427a5a9870459806717963"
+   },
+   "slot": 4,
+   "shard": 4,
+   "read": 0,
+   "items": []
   }
  ],
  "seed": {
@@ -4551,6 +4571,11 @@
      ""
     ]
    ],
+   "omitted": 0
+  },
+  "county10005": {
+   "checked": "2026-12-26T00:33:19.610Z",
+   "rows": [],
    "omitted": 0
   }
  }

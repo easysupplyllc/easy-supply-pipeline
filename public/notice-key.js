@@ -21,10 +21,20 @@ export function postingId(url){
  const id=/^https:\/\/[a-z0-9-]+\.bonfirehub\.com\/opportunities\/([1-9]\d*)$/.exec(url)?.[1]
  return id?'bf-'+id:''
 }
+// A detail link in the Maryland index can be reused for different lots
+// or numbered addenda. Keep the subject, but allow an ordinary date
+// correction on the same subject to stay a revision.
+export function marylandSubject(i){
+ if(i.state==='MD'&&i.buyer==='Maryland · verify issuer'&&/^\d{7}$/.test(i.id)&&
+    /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(i.href))
+  return JSON.stringify([i.id,subject(i.label)])
+}
 export function listingIdentity(i){
  const key=[i.event||i.id,i.buyer]
  if(/ · verify issuer$/.test(i.buyer))key.push(i.href)
  if(postingId(i.href))key.push(i.href)
+ const md=marylandSubject(i)
+ if(md)key.push(md)
  return JSON.stringify(key)
 }
 

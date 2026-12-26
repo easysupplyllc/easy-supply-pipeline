@@ -1,3 +1,4 @@
+import {sussexDeCode} from './sussex-de.js'
 import {howardCode} from './howard.js'
 import {highlandCode} from './highland.js'
 import {andersonCode} from './anderson.js'
@@ -44,6 +45,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county10005'||b.format==='sussexDe')return sussexDeCode(b)
  if(b.key==='county24027'||b.format==='howard')return howardCode(b)
  if(b.key==='county39071'||b.format==='highland')return highlandCode(b)
  if(b.key==='county45007'||b.format==='anderson')return andersonCode(b)

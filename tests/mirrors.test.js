@@ -399,3 +399,63 @@ test('Maryland numbered addenda and missing links hold each conflicting date and
  const unrelated=await run(base+row(116,'11',' Addendum 1',label+' Lot 2'))
  assert.ok(unrelated.jobs.every(j=>!j.deadlineChecks))
 })
+
+test('a reused Maryland detail path cannot overwrite a different numbered notice or lot on refresh',async()=>{
+ const {retain}=await import('../src/backlog.js')
+ const {noticeChanges}=await import('../src/review.js')
+ const {register}=await import('../src/register.js')
+ const {additions}=await import('../src/opportunities.js')
+ const id='7654012',label='Reusable bags for schools Lot 1'
+ const official={...item,id,label,state:undefined,buyer:'Example Department',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const board=slots.find(x=>x.format==='gc')
+ const row=(suffix='',title=label,n=111)=>'<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+n+'.htm">'+title+' ('+id+suffix+')</a><strong>Maryland</strong>Posted:</span> 12/20/2026< Due:</span> 01/11/2027<'
+ const base=row(),one=row(' Addendum 1'),two=row(' Addendum 2'),lot=row('',label.replace('Lot 1','Lot 2'))
+ const parse=html=>parseBoard(board,html)
+ const before=parse(base+one+lot),after=parse(two)
+ assert.equal(before.items.length,3)
+ const lost=retain(null,before,after,at)
+ assert.equal(lost.items.length,3)
+ assert.deepEqual(noticeChanges(before.items,after.items),{added:[id],removed:[id,id,id],revised:[]})
+ const directory=register(after.items,register(before.items,null,at),at)
+ assert.equal(directory.rows.length,4)
+ const project={id:'ES-900',agency:'County, MD',code:id,name:'Known',stage:'No bid',url:after.items[0].href,due:'2027-01-11'}
+ const view=prepare({tracker:[project],blocks:[{...directory,platform:'GovernmentContracts.us'}]},new Date(at))
+ const secondary=view.filter(r=>r.platform==='GovernmentContracts.us')
+ assert.equal(secondary.length,4)
+ assert.ok(secondary.every(r=>!r.project&&r.phase===(r.removed?'Removed':'Verify date')))
+ const run=(pages,receipts={},issuer=official,records=[])=>{
+  const [gc]=combine(pages.map(([html,missing])=>({...board,...parse(html),missing})),Date.parse(at))
+  return plan([feed('mdopen',[issuer]),gc],{records:[]},[],records,at,receipts)
+ }
+ const until='2026-12-22T00:00:00Z'
+ const keys=out=>Object.fromEntries(out.jobs.map(j=>[j.key,until]))
+ const single=await run([[two]])
+ const mixed=await run([[two,lost]],keys(single))
+ const gc=mixed.jobs.filter(j=>j.feed==='gc')
+ assert.equal(gc.length,4)
+ assert.equal(gc.filter(j=>j.type==='missing'&&j.missingSince===at).length,3)
+ assert.equal(gc.find(j=>j.label.includes('Addendum 2')).type,'verify date')
+ assert.ok(gc.every(j=>j.due===null&&j.note.includes('reused')))
+ assert.equal(new Set(gc.map(j=>j.key)).size,4)
+ const done=keys(mixed)
+ assert.equal((await run([[two,lost],[two,lost]],done)).total,0)
+ const partial=await run([[two,lost],[one]],done)
+ assert.equal(partial.jobs.filter(j=>j.feed==='gc').length,4)
+ assert.equal(partial.jobs.filter(j=>j.type==='missing').length,2)
+ const reordered=await run([[one],[two,lost]],{...done,...keys(partial)})
+ assert.equal(reordered.total,0)
+ const sameDay=await run([[two+one+base]],done,{...official,due:'2027-01-11'},[project])
+ assert.equal(sameDay.jobs.filter(j=>j.feed==='gc'&&!j.project&&j.type==='verify date'&&!j.due).length,3)
+ const conflict=await run([[base+one+two]],done)
+ assert.equal(conflict.total,4)
+ assert.ok(conflict.jobs.every(j=>!j.due&&j.deadlineChecks.length===4))
+ assert.deepEqual(conflict.jobs[0].deadlineChecks.map(x=>x.addendum).filter(Boolean).sort(),[1,2])
+ const receipt={[conflict.jobs[1].key]:until}
+ assert.equal((await run([[two+one+base]],receipt)).total,3)
+ const moved=await run([[two],[base+one]],keys(conflict))
+ assert.equal(moved.total,0)
+ const gone=retain(lost,after,before,at)
+ assert.equal(gone.items.length,1)
+ assert.equal(gone.items[0].label,after.items[0].label)
+})

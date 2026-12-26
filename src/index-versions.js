@@ -2,7 +2,7 @@
 // searches. Keep every distinct link for verification on a single task.
 // Never treat a secondary sequence as proof of issuer precedence.
 import {additions} from './opportunities.js'
-import {secondaryKey,statusAlert,supplement} from '../public/notice-key.js'
+import {marylandSubject,secondaryKey,statusAlert,supplement} from '../public/notice-key.js'
 
 export function indexOccurrence(i){
  const key=secondaryKey(i)
@@ -12,6 +12,25 @@ export function indexOccurrence(i){
     /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(i.href))
   return JSON.stringify([key,i.href])
  return key
+}
+
+// Bind each reused link to the same set regardless of search page
+// order or repeated copies. A missing observation is not corroboration.
+export async function reusedMaryland(sources,day,fingerprint){
+ const links=new Map(),result=new Map()
+ for(const s of sources)if(s.key==='gc'){
+  for(const i of [...s.items.flatMap(x=>x.countyVersions||[x]),...(s.missing?.items||[])]){
+   const key=marylandSubject(i)
+   if(!key||i.kind!=='Solicitation'||!i.due||i.due<day)continue
+   if(!links.has(i.href))links.set(i.href,{subjects:new Set(),rows:new Set()})
+   const group=links.get(i.href)
+   group.subjects.add(key)
+   group.rows.add(JSON.stringify([key,i.label,i.due,i.posted,i.rev,i.groups,i.missingSince]))
+  }
+ }
+ for(const [href,group] of links)if(group.subjects.size>1)
+  result.set(href,await fingerprint(['reused MD detail',href,[...group.rows].sort()]))
+ return result
 }
 
 export function indexVersions(items){
@@ -120,7 +139,7 @@ export async function reviewVersions(jobs,sources,fingerprint){
      official[0].label!==target.label||official[0].due!==target.due||
      official[0].missingSince!==target.missingSince)continue
   const peers=jobs.filter(j=>j!==target&&same(j))
-  const amended=peers.some(j=>supplement(j.label))
+  const amended=peers.some(j=>j.reusedIndex||supplement(j.label))
   if(!peers.length||!peers.every(j=>indexSet.has(j)&&!merged.has(j)&&
      (j.type==='screen'||amended&&j.type==='verify date'||retained(j))&&!j.project&&j.buyer==='Maryland · verify issuer'&&
      (supplement(j.label)?.base||j.label)===target.label+' ('+target.id+')'&&
