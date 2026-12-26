@@ -2014,6 +2014,59 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.equal(openBoundary.endingCents,700)
   assert.equal(openBoundary.throughDayCentDays,17120)
   assert.equal(openBoundary.afterDayCentDays,25180)
+  // Two placements each return in installments on placement day.
+  // The same 500-cent balances survive the frozen close. The follow-up
+  // statement reverses row order and clears only part of each balance.
+  {
+   const concurrent=structuredClone(other),day='2027-01-30'
+   const a=concurrent.rows[0],b=concurrent.rows.at(-1)
+   for(const p of a.return)p.on=day
+   Object.assign(b.debit,{on:day,cents:700})
+   b.disposition='partial'
+   b.return=[1,2].map(n=>({...debit('PAIR-'+n,day,100),principalId:b.debit.id,principalHash:b.debit.hash}))
+   const inspect=(report,on)=>{
+    const base=withOutside(report),next=structuredClone(firstPair)
+    next.report.priorDigest=poolDigest(base)
+    const input={base,windows:[sign(next)]}
+    return recoveryMovementsLocal(folders,input,bank,'initial',poolDigest(input),on,next.report.at)
+   }
+   const placed=inspect(concurrent,day)
+   assert.equal(placed.status,'historical principal movements')
+   assert.deepEqual([placed.placements,placed.placedCents,placed.sameDayReturns,placed.sameDayReturnedCents,
+    placed.partialPlacements,placed.clearedPlacements,placed.newStillHeldCents,placed.priorStillHeldCents,
+    placed.laterReturnedCents,placed.endingCents],[2,1700,4,700,2,0,1000,0,300,700])
+   assert.deepEqual(placed.principals.map(p=>[p.sameDayReturns,p.newStillHeldCents,p.endingCents]),[[2,500,300],[2,500,400]])
+   const frozen=inspect(concurrent,until),follow=inspect(concurrent,'2027-03-01')
+   assert.equal(frozen.priorStillHeldCents,1000)
+   assert.equal(frozen.newStillHeldCents,0)
+   assert.equal(frozen.throughDayCentDays,30000)
+   assert.deepEqual([follow.priorReturns,follow.priorReturnedCents,follow.priorStillHeldCents,
+    follow.newStillHeldCents,follow.partialPlacements,follow.endingCents],[1,80,920,0,0,700])
+   assert.equal(follow.release,false)
+   b.return.reverse()
+   assert.deepEqual(inspect(concurrent,day),placed)
+   b.return[0].hash=a.return[0].hash
+   assert.equal(inspect(concurrent,day).principals,undefined)
+  }
+  // Gross same-day flows must fit exactly even when the two closing
+  // balances are zero. One additional cent cannot disappear in netting.
+  {
+   const events=structuredClone(settled)
+   const [a,b]=events.rows.slice(-2)
+   const max=Number.MAX_SAFE_INTEGER
+   const evaluate=()=>{
+    const base=withOutside(events),chain={base,windows:[]}
+    return recoveryMovementsLocal(folders,chain,bank,poolDigest(base),poolDigest(chain),a.debit.on,now)
+   }
+   a.debit.cents=a.return.cents=Math.floor(max/2)
+   b.debit.cents=b.return.cents=max-a.debit.cents-1000
+   b.return.on=a.debit.on
+   const limit=evaluate()
+   assert.deepEqual([limit.placedCents,limit.sameDayReturnedCents,limit.clearedPlacements,
+    limit.newStillHeldCents,limit.closingCents],[max-1000,max-1000,2,0,0])
+   b.debit.cents++;b.return.cents++
+   assert.equal(evaluate().status,'verify principal movements')
+  }
   const secondPair=make(firstPair,'2027-04-01','2027-04-30',april.report.at,300,300,[])
   const clearing={...debit('RT11','2027-04-16',400),principalId:second.id,principalHash:second.hash}
   secondPair.report.rows.push({...extra,openingCents:400,closingCents:0,returns:[clearing]})

@@ -12,6 +12,34 @@ work=dict(jobs=[job,job],issues=[])
 
 
 class BatchTests(unittest.TestCase):
+    @patch('batch.time.sleep')
+    def test_ionwave_never_overwrites_newer_local_evidence_after_listing_or_file(self,_):
+        from batch import write
+        for name in ('manifest.json','attempt.json'):
+            for stage in ('listing','file','failure'):
+                with self.subTest(name=name,stage=stage),tempfile.TemporaryDirectory() as d:
+                    root=Path(d)
+                    first,=Batch(root,lambda url:html if url==job['href'] else doc).run(work)
+                    folder=root/first['event']
+                    calls=[]
+                    newer=dict(first,next=first['next']+999)
+                    if name=='attempt.json':
+                        newer.update(status='incomplete',error='hold')
+                    def fetch(url):
+                        calls.append(url)
+                        if (stage=='listing')==(url==job['href']):
+                            write(folder/name,newer)
+                            if stage=='failure':
+                                raise ValueError('unavailable')
+                        return html if url==job['href'] else doc+b'\nchanged'
+                    result,=Batch(root,fetch).run(dict(work,jobs=[dict(job,key='b'*24)]))
+                    self.assertEqual(result.get('error'),'verify local metadata')
+                    self.assertEqual(len(calls),1 if stage=='listing' else 2)
+                    for filename in ('manifest.json','attempt.json'):
+                        self.assertEqual(load(folder/filename),newer if name==filename else first)
+                    self.assertEqual(len(list(folder.glob('*.receipt.json'))),1)
+                    self.assertEqual(len(list(folder.glob('*.pdf'))),1)
+
     def test_ambiguous_cache_never_authorizes_a_network_attempt_or_file_replacement(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)

@@ -62,6 +62,28 @@ def source_id(slug):
     return isinstance(slug,str) and slug.isascii() and bool(re.fullmatch(r'(?:solicitation(?:-redlined|-update(?:-\d+)?)?|bidder-inquiries|appendix(?:-[a-z])?|attachment-\d{1,3}|(?:addendum|amendment)-\d{1,3})',slug))
 
 
+def source_role(slug):
+    if not source_id(slug):
+        raise ValueError('unknown document role')
+    if re.search('addend|amend|update|redline|inquiries',slug):
+        return 'amendment'
+    if slug=='solicitation':
+        return 'notice'
+    return 'terms' if slug.startswith('appendix') else 'attachment'
+
+
+def matches_document(code,row,number,doc,page):
+    # The alias determines the role independently of any cached label.
+    role=source_role(row['id'])
+    return (row['kind']==role and type(row['revised']) is bool
+            and (row['revised'] or (role!='amendment' and 'issuerUpdate' not in row))
+            and row['locator']==origin+'/bid-'+code+'-'+row['id']
+            and row['extension'] in ('pdf','xlsx','docx')
+            and doc['file']==doc['sha256']+'.'+row['extension']
+            and doc['url']==page and doc['sourceId']==row['id']
+            and doc['label']==('Revision reference ' if row['revised'] else 'Document ')+str(number))
+
+
 def inventory(page,code,html):
     if not accepts(page,code) or not re.search(r'\bIFB\s+'+code+r'\b',html):
         raise ValueError('wrong IFB')
@@ -85,10 +107,7 @@ def inventory(page,code,html):
         if not path or len(formats)!=1:
             raise ValueError('unverified file route')
         slug=path[1]
-        if not source_id(slug):
-            raise ValueError('unknown document role')
-        role='amendment' if re.search('addend|amend|update|redline|inquiries',slug) else (
-            'notice' if slug=='solicitation' else 'terms' if slug.startswith('appendix') else 'attachment')
+        role=source_role(slug)
         stamp=revision_date(row)
         revised=stamp is not None or role=='amendment' or bool(re.search('revised|revision|amendment|addendum',unescape(row),re.I))
         extension={'PDF':'pdf','EXCEL':'xlsx','WORD':'docx'}[formats[0].upper()]

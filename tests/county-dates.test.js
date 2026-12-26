@@ -90,3 +90,60 @@ test('a conflicting official posting blocks a linked preparation choice and disc
  assert.equal(many.jobs.filter(j=>j.deadlineGroup?.observations===14&&j.deadlineChecks.length===2).length,13)
  assert.equal((await run(source([b,a]),links.reverse(),defer(many))).total,0)
 })
+
+test('a recycled county URL keeps closed disputes in history without passing or disputing the next purchase',async()=>{
+ const now='2027-01-16T05:00:00Z',next={...a,posted:'2027-01-15',due:'2027-01-29'}
+ const old=source(items),survivor=source([b])
+ const loss=retain(null,old,survivor,at)
+ const fresh=source([next,next],retain(loss,survivor,source([next,next]),now))
+ assert.deepEqual(fresh.missing.items.map(i=>i.due).sort(),[a.due,b.due])
+ const prior=await run(old,[index])
+ const out=await run(fresh,[index],defer(prior),now,[pass])
+ assert.deepEqual(out.jobs.map(j=>[j.type,j.project,j.due,j.deadlineChecks]),[['screen',undefined,next.due,undefined]])
+ assert.deepEqual((await run(source([next]),[],{},now,[pass])).jobs,out.jobs)
+ const summary=review([fresh],[pass],now,now.slice(0,10),'2027-02-01',[])
+ assert.equal(summary.known.length,0)
+ assert.deepEqual(summary.queue.map(j=>[j.due,j.verifyDate]),[[next.due,undefined]])
+ const history=register([next,next],register([b],register(items,null,at),at),now)
+ assert.equal(history.rows.length,3)
+ const view=prepare({tracker:[pass],blocks:[{...history,key:'mdopen',state:'MD'}]},new Date(now))
+ const live=view.filter(r=>!r.removed&&!r.project)
+ assert.deepEqual(live.map(r=>[r.due,r.phase,r.status]),[[next.due,'Open','Import match']])
+ assert.equal(view.filter(r=>r.removed).length,2)
+ // A single older row also survives an unrelated replacement, but a
+ // date correction made in the original window stays one revision.
+ assert.deepEqual(retain(null,survivor,source([next]),now).items.map(i=>i.due),[b.due])
+ assert.equal(register([next],register([b],null,at),now).rows.length,2)
+ const corrected={...next,due:'2027-01-30'}
+ const revised=retain(fresh.missing,fresh,source([corrected]),now)
+ assert.deepEqual(revised.items.map(i=>i.due).sort(),[a.due,b.due])
+ const directory=register([corrected],history,now)
+ assert.deepEqual(directory.rows.map(r=>r[3]).sort(),[a.due,b.due,corrected.due])
+ const overlap={...next,posted:b.due}
+ const crossed=await run(source([overlap],fresh.missing),[],{},now,[pass])
+ assert.equal(crossed.total,1)
+ assert.deepEqual(crossed.jobs[0].deadlineChecks.map(c=>c.due),[b.due,next.due])
+ assert.equal(crossed.jobs[0].due,null)
+})
+
+test('a returning Maryland link with a new addendum renews only its purchase, even after partial withdrawal',async()=>{
+ const now='2027-01-16T12:00:00Z',next={...a,posted:'2027-01-15',due:'2027-01-29'}
+ const lost=retain(null,source(items),source([next]),now)
+ const s=source([next,{...next}],lost)
+ const extra=n=>({...index,posted:next.posted,due:'2027-01-30',label:label+' ('+id+' Addendum '+n+')'})
+ const first=await run(s,[extra(1)],{},now,[pass])
+ const again=await run(s,[index,extra(2),extra(2)],defer(first),now,[pass])
+ for(const [n,out] of [[1,first],[2,again]]){
+  assert.equal(out.total,2)
+  for(const j of out.jobs){
+   assert.equal(j.project,undefined)
+   assert.equal(j.type,'verify date')
+   assert.deepEqual(j.deadlineChecks.map(c=>[c.due,c.addendum]),[[next.due,undefined],['2027-01-30',n]])
+  }
+ }
+ assert.equal((await run(s,[extra(2)],defer(again),now,[pass])).total,0)
+ // An index notice open during the old window is still evidence.
+ const overlap=await run(s,[{...extra(2),posted:b.due}],defer(again),now,[pass])
+ assert.equal(overlap.total,2)
+ assert.ok(overlap.jobs.every(j=>!j.due&&j.deadlineChecks.some(c=>c.elapsed&&c.due===b.due)))
+})

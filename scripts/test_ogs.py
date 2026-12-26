@@ -15,6 +15,71 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 
 class Inventory(unittest.TestCase):
+    @patch('batch.time.sleep')
+    def test_rehashed_archive_still_requires_eligible_prefix_and_elapsed_cooldown(self,_):
+        from batch import digest,write
+        from copy import deepcopy
+        body=html.replace('(2)','(5)').replace('</table>',''.join(
+            row.format('attachment-'+str(n)) for n in range(1,4))+'</table>')
+        def get(url):
+            return body.encode() if url==page else b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            batch=Batch(root,get)
+            batch.requests=31
+            work=dict(jobs=[job],issues=[])
+            stop,=batch.run(work)
+            folder=root/stop['event']
+            self.assertEqual(len(stop['documents']),4)
+            with patch('batch.time.time',return_value=stop['next']):
+                finished,=Batch(root,get).run(work)
+            def check(prior,current):
+                ref=digest(json.dumps(prior,sort_keys=True).encode())
+                current=dict(current,resumedFrom=ref)
+                write(folder/(ref+'.receipt.json'),prior)
+                for name in ('manifest.json','attempt.json'):
+                    write(folder/name,current)
+                carried={r['sourceId']:r['sha256'] for r in current['documents'] if 'carriedFrom' in r}
+                issuer=deepcopy(current['suggestedInventory'])
+                issuer.update(status='open',inventoryChecked=True,supplementsChecked=True,deadlineChecked=True,
+                              deadlineEvidence='Notice p. 1',verifiedContinuation=dict(receipt=ref,files=carried))
+                for r in issuer['references']:
+                    r['controlling']=True
+                return matrix(folder,issuer)['blockers']
+            self.assertEqual(check(stop,finished),[])
+            legacy=deepcopy(stop)
+            del legacy['sourceIds']
+            self.assertEqual(check(legacy,finished),[])
+            for change in ('cooldown','short','clock type','label','archive url','current url','prefix','tail','second',
+                           'review','stop reason','current label','locator','role','notice','revision','extension','suggested'):
+                prior,current=deepcopy(stop),deepcopy(finished)
+                old,new=prior['documents'],current['documents']
+                suggested=current['suggestedInventory']
+                refs=suggested['references']
+                if change=='cooldown':prior['next']=finished['checked']+1
+                if change=='short':prior['next']=prior['checked']+1799
+                if change=='clock type':prior['next']=float(prior['next'])
+                if change=='archive url':old[0]['url']=page+'2'
+                if change=='current url':new[-1]['url']=page+'2'
+                if change=='label':old[2]['label']='Revision reference 3'
+                if change=='current label':new[0]['label']='Document 1'
+                if change=='prefix':prior['sourceIds'][0]='attachment-9'
+                if change=='tail':prior['sourceIds'][-1]='attachment-9'
+                if change=='second':prior['started']=prior['checked']
+                if change=='review':prior['reviewRequired']=1
+                if change=='stop reason':prior['error']='ValueError'
+                if change=='locator':refs[2]['locator']=refs[3]['locator']
+                if change=='role':refs[2]['kind']='terms'
+                if change=='extension':refs[2]['extension']='xlsx'
+                if change=='suggested':suggested['code']='12346'
+                if change in ('notice','revision'):
+                    n=1 if change=='notice' else 0
+                    refs[n].update(kind='attachment',revised=False)
+                    new[n]['carriedFrom']=stop['checked']
+                    old[n]['label']=new[n]['label']='Document '+str(n+1)
+                with self.subTest(change=change):
+                    self.assertIn('continuation mismatch',check(prior,current))
+
     def test_fail_closed(self):
         self.assertEqual(route(job),'nyogs')
         for change in [dict(id='12346'),dict(type='missing'),dict(href=page+'?x=1'),dict(feed='gc')]:

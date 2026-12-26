@@ -317,6 +317,48 @@ class Clauses(unittest.TestCase):
         row['scan']=dict(candidate,printedCounterConfirmed=True)
         self.assertFalse(self.run_check()['blockers'])
 
+    def test_annotated_full_width_scan_checks_source_edges_before_ocr(self):
+        import scan_evidence as se
+        from unittest.mock import patch
+        scale=fitz.Matrix(3,3)
+        excerpt='All bidders must submit samples.'
+        for header in (True,False):
+            def build(edge=None,zoom=3):
+                with fitz.open() as doc,fitz.open() as src:
+                    page=doc.new_page(width=480,height=320)
+                    top=40 if header else 0
+                    image=src.new_page(width=480,height=280)
+                    image.insert_text((60,140),excerpt,fontsize=16)
+                    if edge:
+                        x=444 if edge=='right' else 8
+                        y=265 if edge=='bottom' else 22
+                        image.insert_text((x,y),'Tax',fontsize=13)
+                    page.insert_image(fitz.Rect(0,top,480,top+280),
+                                      stream=image.get_pixmap(matrix=fitz.Matrix(zoom,zoom)).tobytes('png'))
+                    if edge:
+                        ref,=page.get_contents()
+                        rect={'top':f'0 0 480 {320-top-40}','bottom':f'0 {80-top} 480 280',
+                              'left':'45 0 435 320','right':'0 0 435 320'}[edge]
+                        doc.update_stream(ref,b'q '+rect.encode()+b' re W n '+doc.xref_stream(ref)+b' Q')
+                    y=8 if header else 288
+                    page.add_freetext_annot(fitz.Rect(180,y,300,y+22),'Page 1 of 1',fontsize=11)
+                    return doc.tobytes()
+            with fitz.open(stream=build(),filetype='pdf') as doc:
+                expected=doc[0].get_pixmap(matrix=scale).samples
+                result=se.read_page(doc[0])
+                se.numbered_body(result,se.scan_size(doc[0]),1)
+                locator=se.locate(result,excerpt)
+                for key in ('printedCounterConfirmed','visualConfirmed','transcriptionConfirmed','adjacentTextConfirmed'):
+                    self.assertIs(locator[key],False)
+            for edge in ('left','right','top','bottom',None):
+                with self.subTest(header=header,edge=edge),fitz.open(stream=build(edge,3 if edge else 2),filetype='pdf') as doc:
+                    if edge:
+                        self.assertEqual(doc[0].get_pixmap(matrix=scale).samples,expected)
+                    with patch('scan_evidence.subprocess.run') as ocr:
+                        with self.assertRaisesRegex(ValueError,'review scan panels'):
+                            se.read_page(doc[0])
+                        ocr.assert_not_called()
+
     def test_printed_counter_rejects_changed_appearance_actions_hidden_marks_and_overlaps(self):
         import scan_evidence as se
         from unittest.mock import patch

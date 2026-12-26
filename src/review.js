@@ -1,6 +1,6 @@
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
-import {countyListing,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
+import {afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -9,6 +9,7 @@ export const canonicalId=id=>replacement.get(id)||id
 const healthy=s=>['updated','backup','initial'].includes(s.status)
 export const recordFor=(i,records)=>{
  if(i.href===reporter)return reporterRecord(i,records)
+ if(countyListing(i)||marylandSubject(i))records=records.filter(p=>!afterCountyClose(i,p))
  const code=tidy(i.event||i.id)
  const canonical=p=>{
   const id=canonicalId(p.id)
@@ -65,7 +66,9 @@ export function review(sources,records,now,today,horizon,choices){
   if(!healthy(s)){unavailable++;continue}
   rows+=s.read
   for(const row of s.changes||[])if(Date.parse(now)-Date.parse(row.at)<86400000)updates.push({...row,source:s.name})
-  const parallel=s.key==='mdopen'?parallelCounty([...s.items,...(s.missing?.items||[])]):null
+  const county=s.key==='mdopen'?[...s.items,...(s.missing?.items||[])]:[]
+  const history=countyHistory(county,today)
+  const parallel=parallelCounty(county.filter(i=>!history.has(i)))
   for(const i of s.items){
    if(i.kind!=='Solicitation')continue
    const disputed=parallel?.has(countyTitle(i))

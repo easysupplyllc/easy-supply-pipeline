@@ -183,7 +183,9 @@ def read_page(page):
     # can otherwise skip both margin and ink checks. Require the exact
     # source raster before OCR on every path without that later proof.
     framed=regions[0].width==page.rect.width and regions[0].height>=.8*page.rect.height
-    if len(regions)>1 or not (mixed and framed):
+    # Printed annotations return directly with a body hash, so even a
+    # full-width annotated scan never reaches margin_columns.
+    if pagination or len(regions)>1 or not (mixed and framed):
         verify_panels(page,pix,zoom,regions)
     png=pix.tobytes('png')
     digest=sha256(png).hexdigest()

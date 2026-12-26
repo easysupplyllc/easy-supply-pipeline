@@ -100,7 +100,7 @@ export function indexVersions(items){
 
 // Group only tasks that would independently survive every existing gate.
 // Never carry a receipt or project decision from one version to another.
-export async function reviewVersions(jobs,sources,fingerprint){
+export async function reviewVersions(jobs,sources,fingerprint,history=new Set()){
  const merged=new Set()
  const indexed=jobs.filter(j=>j.feed==='gc'&&!j.indexVersions&&j.due&&!statusAlert(j.label))
  const attach=async(target,rows)=>{
@@ -166,7 +166,10 @@ export async function reviewVersions(jobs,sources,fingerprint){
      !target.buyer||!target.label||target.label.length<20||statusAlert(target.label)||
      /\b(?:addendum|amendment|revision|updated)\b/i.test(target.label))continue
   const same=r=>r.id===target.id
-  const siblings=[...md.items,...(md.missing?.items||[])].filter(same)
+  // An identical county row may occur twice in one export. Count
+  // it once without collapsing a different posting or missing record.
+  const siblings=[...new Map([...md.items,...(md.missing?.items||[])].filter(i=>same(i)&&!history.has(i))
+   .map(i=>[JSON.stringify(i),i])).values()]
   const official=siblings.filter(i=>i.label===target.label)
   if(official.length!==1||official[0].href!==target.href||official[0].buyer!==target.buyer||
      official[0].label!==target.label||official[0].due!==target.due||

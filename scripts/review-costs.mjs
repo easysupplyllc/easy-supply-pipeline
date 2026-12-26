@@ -1582,6 +1582,8 @@ export function recoveryMovementsLocal(folders,input,folder,previous,current,day
   }
   const blank=()=>({openingCents:0n,placements:0n,placedCents:0n,returns:0n,returnedCents:0n,
    sameDayReturns:0n,sameDayReturnedCents:0n,
+   priorReturns:0n,priorReturnedCents:0n,priorStillHeldCents:0n,newStillHeldCents:0n,
+   partialPlacements:0n,clearedPlacements:0n,
    closingCents:0n,laterPlacedCents:0n,laterReturnedCents:0n,endingCents:0n})
   for(const row of input.base.outside.report.rows){
    if(row.kind!=='hold'||!row.debit)continue
@@ -1599,6 +1601,17 @@ export function recoveryMovementsLocal(folders,input,folder,previous,current,day
   }))
   for(const row of rows.values()){
    const trace=cut.principals[principals.length]
+   // Split each closing balance into older principal still held
+   // and new principal carried beyond placement day. Count placements
+   // rather than proofs when several installments clear one debit.
+   row.priorReturns=row.returns-row.sameDayReturns
+   row.priorReturnedCents=row.returnedCents-row.sameDayReturnedCents
+   row.priorStillHeldCents=row.openingCents-row.priorReturnedCents
+   row.newStillHeldCents=row.placedCents-row.sameDayReturnedCents
+   if(row.sameDayReturns){
+    if(row.newStillHeldCents)row.partialPlacements++
+    else row.clearedPlacements++
+   }
    row.closingCents=row.openingCents+row.placedCents-row.returnedCents
    row.endingCents=row.closingCents+row.laterPlacedCents-row.laterReturnedCents
    // A clearance of older principal must not offset a different
@@ -1609,6 +1622,8 @@ export function recoveryMovementsLocal(folders,input,folder,previous,current,day
    principals.push({...trace,...numeric(row)})
   }
   if(rows.size!==cut.principals.length||totals.endingCents!==BigInt(cut.endingCents)||
+     totals.priorStillHeldCents+totals.newStillHeldCents!==totals.closingCents||
+     totals.partialPlacements+totals.clearedPlacements>totals.placements||
      totals.closingCents!==BigInt(cut.carriedCents))return hold
   return {...cut,status:'historical principal movements',...numeric(totals),principals}
  }catch{return hold}

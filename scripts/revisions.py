@@ -85,11 +85,25 @@ def continuation_matches(archive,ref,manifest,carried):
         if carried!={d['sourceId']:d['sha256'] for d in current[:len(docs)] if 'carriedFrom' in d}:
             return False
         if manifest['page'].startswith('https://ogs.ny.gov/procurement/biddocument/'):
-            refs=manifest['suggestedInventory']['references']
-            if (ids!=[r['id'] for r in refs] or
-                    any(r['sha256']!=d['sha256'] or type(r['revised']) is not bool
-                        for r,d in zip(refs,current))):
+            import ogs
+            code,page=manifest['code'],manifest['page']
+            suggested=manifest['suggestedInventory']
+            refs=suggested['references']
+            # A rehashed archive and matching signoff alone cannot prove
+            # a resumable stop. Reconcile the entire observed alias order,
+            # including the suffix that did not fit in the first pass.
+            if (not ogs.accepts(page,code) or prior.get('error')!='BudgetReached'
+                    or prior.get('reviewRequired') is not True or 'started' in prior
+                    or start<0 or type(prior['next']) is not int
+                    or not start+1800<=prior['next']<=manifest['checked']
+                    or any(suggested[k]!=manifest[k] for k in ('event','key','code','page','listingHash'))
+                    or 'solicitation' not in ids or prior.get('sourceIds',ids)!=ids
+                    or ids!=[r['id'] for r in refs]):
                 return False
+            for n,(row,doc) in enumerate(zip(refs,current),1):
+                if (row['sha256']!=doc['sha256'] or not ogs.matches_document(code,row,n,doc,page)
+                        or n<=len(docs) and not ogs.matches_document(code,row,n,docs[n-1],page)):
+                    return False
             eligible={r['id'] for r in refs[:len(docs)] if not r['revised'] and r['kind']!='notice'}
             if set(carried)!=eligible:
                 return False

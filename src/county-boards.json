@@ -1754,6 +1754,21 @@
    "slot": 2,
    "read": 19,
    "items": []
+  },
+  {
+   "key": "county42073",
+   "name": "Lawrence County, PA · Commissioners",
+   "state": "PA",
+   "url": "https://www.lawrencecountypa.gov/departments/commissioners/rfps",
+   "format": "lawrencePa",
+   "limited": true,
+   "checked": "2026-12-26T13:35:05.232Z",
+   "fips": "42073",
+   "sourceHash": "4eebefcc8fb5d5d4a3c7390056e01fabfb6fb98a6d3bd443d52a4794327c6d83",
+   "slot": 6,
+   "shard": 4,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -5665,6 +5680,23 @@
      "2026-12-23",
      "02:00:00 PM (CT)",
      "TX"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county42073": {
+   "checked": "2026-12-26T13:35:05.232Z",
+   "rows": [
+    [
+     "Media af41c10b-5f3b-401a-92f2-b49dd140388c",
+     "Parent Support Partner - Children & Youth Services",
+     "Lawrence County, PA · Commissioners",
+     "2027-01-21",
+     "https://www.lawrencecountypa.gov/getmedia/af41c10b-5f3b-401a-92f2-b49dd140388c/RFP-Parent-Support-Partner-2026.pdf",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

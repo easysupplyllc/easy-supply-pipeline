@@ -162,7 +162,7 @@ def continuation(folder,receipt,rows,prior):
     # Do not reuse revisions or the solicitation. Never trust cached routes.
     if (not prior.get('budgetStop') or prior.get('status')!='incomplete' or 'resumedFrom' in prior
             or any(receipt[k]!=prior.get(k) for k in ('event','key','code','page','listingHash'))
-            or not 0<=receipt['checked']-prior.get('checked',0)<=10800):
+            or not prior['next']<=receipt['checked']<=prior['checked']+10800):
         return {}
     ref=stop_archive(folder,prior)
     if 'sourceIds' in prior and prior['sourceIds']!=[row['id'] for row in rows]:
@@ -172,6 +172,9 @@ def continuation(folder,receipt,rows,prior):
         return {}
     if [d['sourceId'] for d in docs]!=[row['id'] for row in rows[:len(docs)]]:
         raise ValueError('inventory changed')
+    if any(not ogs.matches_document(receipt['code'],row,n,doc,receipt['page'])
+           for n,(row,doc) in enumerate(zip(rows,docs),1)):
+        raise ValueError('changed prefix')
     receipt['resumedFrom']=ref
     receipt['started']=prior['checked']
     return {d['sourceId']:d for d in docs}
@@ -310,6 +313,8 @@ class Batch:
                 self.pages[page]=self.get(page).decode('utf8')
             else:
                 self.pages[page]=retrieve.read(page,self.get).decode('utf8','replace')
+        if kind!='nyogs' and not unchanged():
+            raise ValueError('local evidence changed')
         html=self.pages[page]
         if kind=='civic':
             inventory=civic.inventory(j,html)
@@ -341,6 +346,8 @@ class Batch:
             raise ValueError('review inventory')
 
         def record(data,label,parent=None):
+            if kind!='nyogs' and not unchanged():
+                raise ValueError('local evidence changed')
             name=digest(data)+'.'+retrieve.format_of(data)
             path=folder/name
             if path.is_symlink():
@@ -495,7 +502,7 @@ class Batch:
                 if kind=='nyogs' and isinstance(exc,BudgetReached):
                     r['budgetStop']=True
                 r['next']=int(time.time())+1800
-            if kind=='nyogs' and not unchanged():
+            if not unchanged():
                 results.append(dict(event=uid,key=j['key'],reviewRequired=True,
                                     status='incomplete',documents=[],error='verify local metadata'))
                 continue

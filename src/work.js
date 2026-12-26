@@ -5,7 +5,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {parallelCounty,countyTitle,countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -80,7 +80,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    ?'recheck':s.status]))
  const md=sources.find(s=>s.key==='mdopen')
  const official=md?[...md.items,...(md.missing?.items||[])].filter(countyListing):[]
- const parallel=parallelCounty(official),disputes=new Map()
+ const copies=sources.filter(s=>s.key==='gc').flatMap(s=>[...s.items.flatMap(x=>x.countyVersions||[x]),...(s.missing?.items||[])])
+ const history=countyHistory(official,day,copies)
+ const parallel=parallelCounty(official.filter(i=>!history.has(i))),disputes=new Map()
  const dispute=(s,i)=>{
   if(!parallel.size)return
   const title=s.key==='mdopen'&&countyListing(i)?countyTitle(i):
@@ -89,7 +91,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  }
  // A produced choice on the shared county query must not suppress
  // conflicting postings or allow the preparation task to continue.
- for(const p of live)if(official.some(i=>parallel.has(countyTitle(i))&&
+ for(const p of live)if(official.some(i=>!history.has(i)&&parallel.has(countyTitle(i))&&
     p.code===i.id&&(p.url===i.href||p.links?.some(l=>l.url===i.href)))){
   holds.add(p.id)
   issues.push(p.id+' verify county listings')
@@ -207,7 +209,14 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // Same-day agreement keeps its existing single screening task.
  // Require the dated observation from the index parser. Undated
  // historical fragments cannot establish that the dates ever overlapped.
- const earlier=i=>i.due<day&&dated(i.due)&&dated(i.posted)&&i.posted<=i.due&&marylandSubject(i)&&
+ // Only a surviving issuer interval can connect an earlier mirror
+ // to this procurement. Missing issue dates still require review.
+ const issued=new Map()
+ for(const i of official)if(i.due>=day){
+  const title=countyTitle(i),date=dated(i.posted)&&i.posted<=day?i.posted:''
+  if(!issued.has(title)||issued.get(title)>date)issued.set(title,date)
+ }
+ const earlier=i=>!(i.due<issued.get(indexTitle(i)))&&i.due<day&&dated(i.due)&&dated(i.posted)&&i.posted<=i.due&&marylandSubject(i)&&
   countyTitles.has(indexTitle(i))
  const countyDates=new Map()
  for(const s of sources)if(s.key==='mdopen'||s.key==='gc'){
@@ -338,7 +347,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     }
    }
    if(clocks.has(i))listing.clock=clocks.get(i)
-   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county36111'?'County legal notice only. Check the solicitation, amendments and receipt cutoff separately.':s.key==='county34031'?'Public listing only. Proposals require a county portal account. Verify status, amendments and cutoff separately.':s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county42073'?'County listing only. Media ID identifies the linked file. Verify buyer, solicitation number, amendments and cutoff.':s.key==='county36111'?'County legal notice only. Check the solicitation, amendments and receipt cutoff separately.':s.key==='county34031'?'Public listing only. Proposals require a county portal account. Verify status, amendments and cutoff separately.':s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
    if(contested){
     if(!disputes.has(contested))disputes.set(contested,[])
     disputes.get(contested).push({job:jobs.at(-1),posted:i.posted})
@@ -346,7 +355,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   }
  }
  if(disputes.size)await disputedCountyDates(disputes,fingerprint,!observed(md))
- const grouped=await reviewVersions(jobs,sources,fingerprint)
+ const grouped=await reviewVersions(jobs,sources,fingerprint,history)
  jobs.length=0
  for(const job of grouped){
   if(job.elapsed)continue

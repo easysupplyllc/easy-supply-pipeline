@@ -1,3 +1,4 @@
+import {lawrenceCode} from './lawrence-pa.js'
 import {ulsterCode} from './ulster.js'
 import {newberryCode} from './newberry.js'
 import {chesterfieldCode} from './chesterfield.js'
@@ -52,6 +53,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county42073'||b.format==='lawrencePa')return lawrenceCode(b)
  if(b.key==='county36111'||b.format==='ulsterNy')return ulsterCode(b)
  if(b.key==='county45071'||b.format==='newberrySc')return newberryCode(b)
  if(b.key==='county45025'||b.format==='chesterfieldSc')return chesterfieldCode(b)
