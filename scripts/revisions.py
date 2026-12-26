@@ -10,6 +10,40 @@ def valid_hash(h):
     return isinstance(h,str) and bool(re.fullmatch('[a-f0-9]{64}',h))
 
 
+def continuation_matches(archive,ref,manifest,carried):
+    # Match the single prior budget stop used by batch.continuation.
+    # Ambiguous JSON or repeated source IDs must not collapse into a
+    # different inventory with the same apparent canonical digest.
+    def unique(pairs):
+        obj=dict(pairs)
+        if len(obj)!=len(pairs):
+            raise ValueError('ambiguous receipt')
+        return obj
+    try:
+        with archive.open('rb') as stream:
+            raw=stream.read(12000001)
+        if len(raw)>12000000:
+            return False
+        prior=json.loads(raw,object_pairs_hook=unique)
+        if (sha256(json.dumps(prior,sort_keys=True,allow_nan=False).encode()).hexdigest()!=ref
+                or prior.get('budgetStop') is not True or prior.get('status')!='incomplete'
+                or 'resumedFrom' in prior or not valid_hash(prior.get('listingHash'))
+                or any(prior.get(k)!=manifest.get(k) for k in ('event','page','code','key','listingHash'))):
+            return False
+        start=prior['checked']
+        if (type(start) is not int or type(manifest['checked']) is not int
+                or manifest['started']!=start or not 0<=manifest['checked']-start<=10800):
+            return False
+        docs=prior['documents']
+        originals={d['sourceId']:d['sha256'] for d in docs}
+        return (bool(docs) and len(docs)==len(originals) and
+                list(originals)==[d['sourceId'] for d in manifest['documents'][:len(docs)]] and
+                all(originals.get(i)==h for i,h in carried.items()) and
+                all(d['carriedFrom']==start for d in manifest['documents'] if 'carriedFrom' in d))
+    except (ValueError,TypeError,KeyError,AttributeError,RecursionError,OSError):
+        return False
+
+
 def matrix(folder,issuer):
     manifest=json.loads((folder/'manifest.json').read_text())
     attempt=json.loads((folder/'attempt.json').read_text())
@@ -88,14 +122,8 @@ def matrix(folder,issuer):
             archive=folder/(ref+'.receipt.json')
             if archive.is_symlink() or not archive.is_file():
                 blockers.append('missing continuation receipt')
-            else:
-                prior=json.loads(archive.read_bytes())
-                originals={d['sourceId']:d['sha256'] for d in prior['documents']}
-                if (sha256(json.dumps(prior,sort_keys=True).encode()).hexdigest()!=ref
-                        or any(prior.get(k)!=manifest.get(k) for k in ('event','page','code','key','listingHash'))
-                        or any(originals.get(i)!=h for i,h in carried.items())
-                        or not 0<=manifest['checked']-prior['checked']<=10800):
-                    blockers.append('continuation mismatch')
+            elif not continuation_matches(archive,ref,manifest,carried):
+                blockers.append('continuation mismatch')
     docs={}
     for d in manifest['documents']:
         h=d.get('sha256')

@@ -1517,28 +1517,47 @@ class Clauses(unittest.TestCase):
         self.assertTrue(self.run_check()['blockers'])
 
     def test_counter_transition_from_nine_to_ten_in_narrow_header(self):
+        self.check_tenth_page(False)
+
+    def test_counter_transition_from_nine_to_ten_in_narrow_footer(self):
+        self.check_tenth_page(True)
+
+    def check_tenth_page(self,footer):
         import scan_evidence as se
         terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
                'Only the buyer may grant an exception\nwhen a written waiver is provided.']
         excerpt='\f'.join(terms)
-        with fitz.open() as doc:
-            for _ in range(8):
-                doc.new_page(width=520,height=520)
-            for i,term in enumerate(terms):
-                with fitz.open() as tmp:
-                    src=tmp.new_page(width=520,height=480-50*i)
-                    src.insert_text((30,60 if i else 405),term,fontsize=17)
-                    p=doc.new_page(width=520,height=520)
-                    p.insert_image(fitz.Rect(0,40,520,520-50*i),keep_proportion=False,
-                                   stream=src.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
-                    p.insert_text((220,28),f'Page {9+i} of 10',fontsize=16)
-                    if i:
-                        p.insert_text((30,504),'General Conditions',fontsize=16)
-            data=doc.tobytes(deflate=True)
-        with fitz.open(stream=data,filetype='pdf') as doc:
-            pair=[(se.read_page(doc[n]),se.scan_size(doc[n])) for n in (8,9)]
-            count=doc.page_count
+        def document(last=508,total=10):
+            with fitz.open() as doc:
+                for _ in range(8):
+                    doc.new_page(width=520,height=520)
+                for i,term in enumerate(terms):
+                    top,bottom=((0 if i else 50),480) if footer else (40,520-50*i)
+                    with fitz.open() as tmp:
+                        src=tmp.new_page(width=520,height=bottom-top)
+                        src.insert_text((30,60 if i else 370 if footer else 405),term,fontsize=17)
+                        p=doc.new_page(width=520,height=520)
+                        p.insert_image(fitz.Rect(0,top,520,bottom),keep_proportion=False,
+                                       stream=src.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
+                        if footer and not i:
+                            p.insert_text((30,34),'General Conditions',fontsize=16)
+                        y=(last if i else 508) if footer else 28
+                        p.insert_text((220,y),f'Page {9+i} of {total}',fontsize=16)
+                        if not footer and i:
+                            p.insert_text((30,504),'General Conditions',fontsize=16)
+                return doc.tobytes(deflate=True)
+        def read(data):
+            with fitz.open(stream=data,filetype='pdf') as doc:
+                return [(se.read_page(doc[n]),se.scan_size(doc[n])) for n in (8,9)],doc.page_count
+        data=document()
+        pair,count=read(data)
         review=se.continuation(pair,9,excerpt,count)
+        if footer:
+            self.assertEqual([r['marginSide'] for r in review['pages']],['both','footer'])
+            for change in (dict(last=505),dict(last=519),dict(total=11)):
+                with self.subTest(change=change),self.assertRaises(ValueError):
+                    changed,actual=read(document(**change))
+                    se.continuation(changed,9,excerpt,actual)
         self.assertFalse(se.confirmed_continuation(pair,9,excerpt,review,count))
         for part in [review]+review['pages']:
             for key in part:

@@ -74,8 +74,17 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         # invalidates the review, even if private support never changed.
         def issuer_metadata():
             require(stat.S_ISDIR(folder.lstat().st_mode))
-            return tuple(capabilities.read(folder/name)
-                         for name in ('issuer.json','manifest.json','attempt.json'))
+            files=tuple(capabilities.read(folder/name)
+                        for name in ('issuer.json','manifest.json','attempt.json'))
+            issuer,inventory,attempt=(json.loads(raw,object_pairs_hook=unique) for raw in files)
+            require(attempt==inventory)
+            if 'resumedFrom' in inventory:
+                # Bind the exact archived bytes across authorization. The
+                # canonical receipt digest alone ignores formatting changes.
+                ref=inventory['resumedFrom']
+                require(valid_hash(ref) and issuer['verifiedContinuation']['receipt']==ref)
+                files+=(capabilities.read(folder/(ref+'.receipt.json')),)
+            return files
         metadata=issuer_metadata()
         register=register_digest()
         checked=compare_staged(folder,store,request,receipt,staged,now)

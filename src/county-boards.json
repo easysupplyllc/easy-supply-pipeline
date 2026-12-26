@@ -1624,6 +1624,38 @@
    "slot": 7,
    "items": [],
    "read": 11
+  },
+  {
+   "key": "iwdouglasne",
+   "name": "Douglas County / Omaha, NE · shared bid portal",
+   "state": "NE",
+   "url": "https://douglascountypurchasing.ionwave.net/Login.aspx",
+   "referral": "https://www.nwo.usace.army.mil/Portals/23/docs/Small%20Business/Omaha%20District%20Small%20Business%20Industry%20Day%20Slide%20Deck.pdf#page=93",
+   "format": "ion",
+   "limited": true,
+   "checked": "2026-12-26T06:35:37.578Z",
+   "fips": "31055",
+   "sourceHash": "f6d3f45364dbe81a754c44b30507cfe9adccfef54cbe011b7771b2e36e82b10e",
+   "landingHash": "86564d5339691d4800faedbe09b2ce47876cada354eea6313c33e0683aabeb5f",
+   "shard": 21,
+   "slot": 3,
+   "items": [],
+   "read": 3
+  },
+  {
+   "key": "county45025",
+   "name": "Chesterfield County, SC · recent postings",
+   "state": "SC",
+   "url": "https://www.chesterfieldcountysc.com/invitation-for-bid-rfp-listings",
+   "format": "chesterfieldSc",
+   "limited": true,
+   "checked": "2026-12-26T06:44:47.726Z",
+   "fips": "45025",
+   "sourceHash": "512ed94201df2aff467c6b1a92d6d9e96fec321c896fe26778c8f33a8aa127d8",
+   "slot": 4,
+   "shard": 5,
+   "items": [],
+   "read": 2
   }
  ],
  "seed": {
@@ -5097,6 +5129,76 @@
      "2026-12-23",
      "05:00:00 PM (ET)",
      "FL"
+    ]
+   ],
+   "omitted": 0
+  },
+  "iwdouglasne": {
+   "checked": "2026-12-26T06:35:37.578Z",
+   "rows": [
+    [
+     "CI-2026-0175",
+     "Grounds Maintenance: Erskine Park",
+     "Douglas County / Omaha, NE · shared bid portal",
+     "2026-12-28",
+     "https://douglascountypurchasing.ionwave.net/PublicDetail.aspx?bidID=1366&SourceType=1",
+     0,
+     "",
+     "2026-12-04",
+     "11:00:00 AM (CT)",
+     "NE"
+    ],
+    [
+     "CI-2026-0171",
+     "OPW 55018 – 72nd and Silver Valley Road Multiple Improvements District",
+     "Douglas County / Omaha, NE · shared bid portal",
+     "2027-01-06",
+     "https://douglascountypurchasing.ionwave.net/PublicDetail.aspx?bidID=1368&SourceType=1",
+     0,
+     "",
+     "2026-12-02",
+     "11:00:00 AM (CT)",
+     "NE"
+    ],
+    [
+     "CI-2026-0145",
+     "OPW 54533: Missouri River WRRF Digester Cover No. 4 Rehabilitation",
+     "Douglas County / Omaha, NE · shared bid portal",
+     "2027-02-03",
+     "https://douglascountypurchasing.ionwave.net/PublicDetail.aspx?bidID=1358&SourceType=1",
+     0,
+     "",
+     "2026-11-11",
+     "11:00:00 AM (CT)",
+     "NE"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county45025": {
+   "checked": "2026-12-26T06:44:47.726Z",
+   "rows": [
+    [
+     "06-26/27",
+     "RFP 06 26/27 ENGINEERING SERVICES FOR CHESTERFIELD COUNTY DIRT TO PAVEMENT PROJECTS, STORM DRAINAGE IMPROVEMENTS, BRIDGE REPAIRS",
+     "Chesterfield County, SC · recent postings",
+     "",
+     "https://www.chesterfieldcountysc.com/_files/ugd/7afd6d_85aa68bfe3d046be8e8e6b1c2886eed5.pdf",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "05-26/27",
+     "RFP 05-26/27 CMAR Services Construction of New Detention Facility",
+     "Chesterfield County, SC · recent postings",
+     "",
+     "https://www.chesterfieldcountysc.com/_files/ugd/76b329_fe3f5a201dfb46c381f795d7561a646f.pdf",
+     0,
+     "",
+     "2026-11-13",
+     ""
     ]
    ],
    "omitted": 0

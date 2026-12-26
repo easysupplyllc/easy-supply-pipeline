@@ -458,12 +458,13 @@ class QuantityTests(unittest.TestCase):
             m['quantity']=dict(header='C1',cell='C'+row,label='Quantity',value=int(row)*100)
             m['unit']=dict(header='D1',cell='D'+row,label='Unit of Measure',value='EA')
 
-    def test_each_only_delivery_cannot_be_reinterpreted_as_pack_or_shifted(self):
-        addresses=['East Dock – 1','West Dock – 2','North Dock – 3']
+    def routed_case(self,addresses,equal=False):
         def routed(change=None):
             def add(sheet):
                 sheet.insert_cols(5)
                 sheet['E1']='Ship To'
+                if equal:
+                    sheet['C3']=200
                 for i,address in enumerate(addresses,2):
                     sheet['E'+str(i)]=address
                 if change:
@@ -477,11 +478,102 @@ class QuantityTests(unittest.TestCase):
             m=item['mapping']
             m.update({k:deepcopy(source['mapping'][k]) for k in ('description','quantity','unit')})
             row=m['quantity']['cell'][1:]
+            if equal:
+                m['quantity']['value']=200
             value=addresses[int(row)-2]
             m['destination']=dict(header='E1',label='Ship To',cell='E'+row,value=value,
                                   sha256=sha256(value.encode()).hexdigest())
             m['fields'][0].update(header='G1',cell='G'+row)
             m['fields'][1].update(header='F1',cell='F'+row)
+        return case,routed
+
+    def test_identical_each_routes_keep_line_grants_and_original_continuation(self):
+        case,_=self.routed_case(['East Dock','East Dock','North Dock'],equal=True)
+        case.share_product()
+        c=case.c
+        path=c.folder/'issuer.json'
+        issuer=json.loads(path.read_bytes())
+        current=json.loads((c.folder/'manifest.json').read_bytes())
+        current.update(checked=1797725100,listingHash=issuer['listingHash'])
+        for doc,reference in zip(current['documents'],issuer['references']):
+            doc['sourceId']=reference['id']
+        prior=deepcopy(current)
+        prior.update(status='incomplete',budgetStop=True,checked=current['checked']-900)
+        content=json.dumps(prior,sort_keys=True).encode()
+        ref=sha256(content).hexdigest()
+        archive=c.folder/(ref+'.receipt.json')
+        archive.write_bytes(content)
+        current.update(resumedFrom=ref,started=prior['checked'])
+        form=current['documents'][1]
+        form['carriedFrom']=prior['checked']
+        for filename in ['manifest.json','attempt.json']:
+            (c.folder/filename).write_text(json.dumps(current))
+        issuer['verifiedContinuation']=dict(receipt=ref,files={'form':form['sha256']})
+        path.write_text(json.dumps(issuer))
+        receipt,staged=case.build()
+        self.assertEqual(receipt['filled'],4)
+        sheet=load_workbook(BytesIO(staged)).active
+        self.assertEqual([(r[0],*r[2:]) for r in list(sheet.values)[1:]],[
+            ('line2',200,'EA','East Dock','Private maker','Product line1'),
+            ('line1',200,'EA','East Dock','Private maker','Product line1'),
+            ('line3',400,'EA','North Dock',None,None)])
+        q=case.requests[0]['capabilities']['clauses']
+        manifest=json.dumps({'purpose':'private workbook review v2','event':q['event'],'recipient':'e'*64,
+            'revision':q['revision'],'lines':['line1','line2'],'path':q['path'],
+            'requestHash':handoff.digest(case.requests),'receiptHash':handoff.digest(receipt),
+            'workbookHash':sha256(staged).hexdigest(),
+            'from':'2026-12-20T00:00:00Z','until':'2026-12-22T00:00:00Z'}).encode()
+        def verify(edit=None):
+            calls=[]
+            def authority():
+                calls.append(True)
+                if len(calls)==2 and edit:
+                    edit()
+                return sha256(manifest).hexdigest()
+            result=handoff.verify(c.folder,c.store,case.requests,receipt,staged,manifest,
+                                  event=q['event'],recipient='e'*64,current_pin=authority,now=c.now)
+            if edit:
+                self.assertEqual(len(calls),2)
+            self.assertFalse(result['release'])
+            self.assertTrue(result['reviewRequired'])
+            self.assertNotIn('Dock',json.dumps(result))
+            if not result['matched']:
+                self.assertNotIn('filled',result)
+            return result['matched']
+        self.assertTrue(verify())
+        # Same text and counts never allow borrowed cells or a pooled sum.
+        for key in ('quantity','destination','unit','fields'):
+            changed=deepcopy(case.requests)
+            a,b=[r['mapping'] for r in changed]
+            a[key],b[key]=b[key],a[key]
+            self.assertIsNone(case.build(changed)[1])
+        pooled=deepcopy(case.requests)
+        pooled[0]['mapping']['quantity']['value']=400
+        self.assertIsNone(case.build(pooled)[1])
+        for line in (0,1):
+            changed=deepcopy(case.records)
+            changed[0]['permissions'].pop(line)
+            case.path.write_text(json.dumps(changed))
+            self.assertFalse(verify())
+            self.assertIsNone(case.build()[1])
+            case.path.write_text(json.dumps(case.records))
+        for target,replacement in [
+                (path,json.dumps(dict(issuer,inventoryChecked=False)).encode()),
+                (path,json.dumps(dict(issuer,status='withdrawn')).encode()),
+                (archive,b'{"status":"withdrawn",'+content[1:]),
+                (archive,json.dumps(dict(prior,checked=0)).encode()),
+                (archive,content+b' ')]:
+            with self.subTest(file=target.suffix,size=len(replacement)):
+                before=target.read_bytes()
+                try:
+                    self.assertFalse(verify(lambda:target.write_bytes(replacement)))
+                finally:
+                    target.write_bytes(before)
+        self.assertTrue(verify())
+
+    def test_each_only_delivery_cannot_be_reinterpreted_as_pack_or_shifted(self):
+        addresses=['East Dock – 1','West Dock – 2','North Dock – 3']
+        case,routed=self.routed_case(addresses)
         receipt,data=case.build()
         self.assertEqual(receipt['filled'],4)
         self.assertTrue(receipt['reviewRequired'])

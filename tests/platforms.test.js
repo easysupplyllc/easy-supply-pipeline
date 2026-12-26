@@ -61,20 +61,32 @@ test('count first deliveries once, reject missing evidence and exclude today fro
 })
 test('shared Bonfire rate limit stops this batch and preserves last successful evidence',async()=>{
  const {boardObject}=await import('../src/network.js')
- const original=globalThis.fetch
- const stored=new Map()
- let attempts=0
+ const original=globalThis.fetch,clock=Date.now
+ // Shard 21 also rotates independent county hosts. A rate limit on
+ // one Bonfire tenant must defer its peers, never another platform.
  try{
-  globalThis.fetch=async()=>{attempts++;return new Response(null,{status:429})}
-  await boardObject(new Request('https://boards.internal/21',{method:'POST'}),{get:async k=>Array.isArray(k)?new Map():stored.get(k),put:async data=>Object.entries(data).forEach(([k,v])=>stored.set(k,v))})
-  assert.equal(attempts,1)
-  const updates=[...stored].filter(([k])=>k.startsWith('dir:'))
-  assert.ok(updates.length>=2)
-  for(const [k,d] of updates){
-   assert.ok(d.failed)
-   assert.equal(d.checked,boardSeed[k.slice(4)].checked)
+  for(let h=0;h<8;h++){
+   const stored=new Map(),attempts=[]
+   Date.now=()=>Date.UTC(2026,11,26,h,47)
+   const due=slots.filter(b=>b.shard===21&&dueAt(b,h))
+   const tenants=due.filter(b=>b.format==='bonfire')
+   const independent=due.filter(b=>b.format!=='bonfire')
+   assert.ok(tenants.length>=2)
+   globalThis.fetch=async url=>{attempts.push(url);return new Response(null,{status:429})}
+   await boardObject(new Request('https://boards.internal/21',{method:'POST'}),{
+    get:async k=>Array.isArray(k)?new Map():stored.get(k),
+    put:async data=>Object.entries(data).forEach(([k,v])=>stored.set(k,v))
+   })
+   assert.deepEqual(attempts.sort(),[tenants[0],...independent].map(b=>b.url).sort())
+   for(const b of due){
+    const blocked=tenants.includes(b)&&b!==tenants[0]
+    const record=stored.get('board:'+b.key)
+    assert.equal(record.failure,blocked?'host cooldown':'HTTP 429')
+    assert.equal(record.attempted,blocked?null:new Date(Date.now()).toISOString())
+    assert.deepEqual(stored.get('dir:'+b.key),{...boardSeed[b.key],failed:true})
+   }
   }
- }finally{globalThis.fetch=original}
+ }finally{globalThis.fetch=original;Date.now=clock}
 })
 
 test('matching document changes include replaced Word specifications and exclude neighboring events',async()=>{

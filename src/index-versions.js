@@ -124,7 +124,10 @@ export async function reviewVersions(jobs,sources,fingerprint){
  // Merge only one active official record and two independent index links
  // with the exact full title, one corroborating the county's date. Keep
  // both dates unresolved. Never infer an extension from the newer link.
- const md=current('mdopen')||sources.find(s=>s.key==='mdopen'&&s.status==='failed')
+ // An hourly feed ages into status 'stale' even without a transport
+ // failure. Its retained rows can still contradict a live index, but
+ // only fresh issuer evidence can consolidate the conflicting checks.
+ const md=sources.find(s=>s.key==='mdopen')
  const endpoint=additions.find(x=>x.key==='mdopen').url
  const indexSet=new Set(indexed)
  const retained=j=>j.type==='missing'&&typeof j.missingSince==='string'&&Number.isFinite(Date.parse(j.missingSince))
@@ -153,7 +156,7 @@ export async function reviewVersions(jobs,sources,fingerprint){
   // More than two observations or a reused URL require separate checks.
   const ambiguous=target.elapsed||amended||concurrent.length!==peers.length||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
    !peers.some(j=>j.due===target.due))
-  const unavailable=md.status==='failed'||md.originVerified===false||md.health&&(
+  const unavailable=md.status!=='updated'||md.originVerified===false||md.health&&(
    md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
   const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.due.localeCompare(b.due)||a.label.localeCompare(b.label))]
   const evidence=checks.map(({feed,href,due,indexEvidence,missingSince,label,elapsed})=>({

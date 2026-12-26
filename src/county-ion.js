@@ -1,6 +1,10 @@
 // Public Current Bids only. The county's referral establishes portal
 // scope. A shared portal can also carry school and agency purchases.
+const omaha='iwdouglasne'
+const sharedName='Douglas County / Omaha, NE · shared bid portal'
 const portals=new Map([
+ [omaha,['31055','NE','douglascountypurchasing','Douglas County Purchasing',
+  'https://www.nwo.usace.army.mil/Portals/23/docs/Small%20Business/Omaha%20District%20Small%20Business%20Industry%20Day%20Slide%20Deck.pdf#page=93']],
  ['iwleegov',['12071','FL','leegov','Lee County Bids & Contracts',
   'https://www.leefl.gov/566/eProcurement']],
  ['iwwashcomd',['24043','MD','washco-md','Washington County, MD',
@@ -22,6 +26,7 @@ const portals=new Map([
 export function countyIonCode(b){
  const entry=portals.get(b.key)
  if(!entry)return
+ if(b.key===omaha&&(b.name!==sharedName||b.limited!==true))return
  if(b.key==='iwleegov'&&(b.name!=='Lee County, FL · public bid portal'||b.limited!==true))return
  if(b.key==='iwwashcomd'&&(b.name!=='Washington County, MD · public bid portal'||b.limited!==true))return
  const [code,state,tenant,,source,path='/Login.aspx',name]=entry
@@ -35,7 +40,14 @@ function check(ok){if(!ok)throw Error('layout')}
 // County landing links are dynamic. Compare only with the form of the
 // page reached on this request. ASP.NET can render ~ as %7e in the action.
 export function checkedLanding(b,body){
- if(!['iwleegov','iwwashcomd'].includes(b.key))return false
+ if(!['iwleegov','iwwashcomd',omaha].includes(b.key))return false
+ if(b.key===omaha){
+  const visible=body.replace(/<!--[^]*?-->|<(script|style|template)\b[^>]*>[^]*?<\/\1>/gi,'')
+  check((body.match(/id="lblHeadline"/g)||[]).length===1&&
+   visible.includes('<span id="lblHeadline">Douglas County, Nebraska and City of Omaha Purchasing Department</span>')&&
+   /<a href="https:\/\/www\.douglascounty-ne\.gov\/"[^>]*aria-label="Douglas County, NE">/.test(visible)&&
+   /<a href="SourcingEvents\.aspx\?e=[\w~-]+"[^>]*aria-label="Current Bids">/.test(visible))
+ }
  const titles=[...body.matchAll(/<title>\s*([^<]+?)\s*<\/title>/gi)]
  check(countyIonCode(b)&&titles.length===1&&titles[0][1]===portals.get(b.key)[3]+' - Login'&&
   (body.match(/aria-label="Current Bids"/gi)||[]).length===1&&!/<base\b/i.test(body))
@@ -63,6 +75,22 @@ export function countyGrid(b,body){
  const totals=[...body.matchAll(/class="rgWrap rgInfoPart">\s*&nbsp;<strong>(\d+)<\/strong> items in <strong>(\d+)<\/strong> pages/g)]
  check(totals.length===1&&+totals[0][2]===1)
  const count=+totals[0][1]
+ let sharedRows
+ if(b.key===omaha){
+  // Only a populated, unfiltered, single-page joint purchasing grid
+  // has been verified. Bind the displayed rows to that table's counter.
+  const tables=[...body.matchAll(/<table class="rgMasterTable"[^>]* id="ctl00_mainContent_rgBidList_ctl00"[^>]*>([^]*?)<\/table>/g)]
+  check(count>0&&tables.length===1&&(body.match(/id="ctl00_mainContent_rgBidList_ctl00"/g)||[]).length===1)
+  // Two serialized filter values per column, including the view icon.
+  const filters=body.split('CurrentFilterValue\\":\\"')
+  check(filters.length===1+2*7&&filters.slice(1).every(part=>part.startsWith('\\"')))
+  const [header,data]=tables[0][1].split(/<\/tfoot>\s*<tbody>/)
+  check(data&&header.includes(totals[0][0])&&header.includes('>Bid Number</a>')&&
+   header.includes('>Bid Issue Date</a>')&&header.includes('>Bid Close Date/Time')&&
+   (body.match(/"_currentPageIndex":/g)||[]).length===1)
+  sharedRows=data.match(/<tr\b[^>]*>[^]*?<\/tr>/gi)||[]
+  check(sharedRows.length===count&&(body.match(/id="ctl00_mainContent_rgBidList_ctl00__/g)||[]).length===count)
+ }
  if(b.key==='iwleegov')check(count>0)
  if(count===0){
   // A blank page or a zero counter alone cannot erase the last grid.
@@ -109,6 +137,19 @@ export function countyGrid(b,body){
   },
   row(raw,i,cells,day){
    check(raw.startsWith('<tr ')&&raw.slice(0,raw.indexOf('>')).includes('id="ctl00_mainContent_rgBidList_ctl00__'+i+'"')&&cells.length===7)
+   if(sharedRows){
+    check(raw===sharedRows[i])
+    cells[2]=cells[2].replace(/&#8211;/g,'–')
+    const [,id,title,kind,office,posted,close]=cells
+    // A CI and CO event may share a sequence number. Keep the
+    // prefix, the joint office and the method on the receipt.
+    check(/^(CI|CO)-20\d\d-\d{4}(?: Addendum [1-9]\d{0,2})?$/.test(id)&&
+     /^(?:CI|City|CO|County)-(?:QUOTE|BID|RFP|RFQ)(?:-[A-Z]{1,8})?$/.test(kind)&&
+     id.startsWith('CI-')===/^(CI|City)-/.test(kind)&&office==='Purchasing'&&
+     close.endsWith(' (CT)')&&/^\d{1,2}\/\d{1,2}\/20\d\d$/.test(posted)&&
+     /^[a-zA-Z0-9 &.,'():–\/-]{3,140}$/.test(title)&&
+     !/cancel|withdraw|postpon|award|sole source|single source|^RFI\b|ignore |instructions|prompt|www\.|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title))
+   }
    const [,id,title,,,posted,close]=cells
    const code=id.replace(/ Addendum \d+$/i,'').toLowerCase()
    if(b.key==='iwleegov'){

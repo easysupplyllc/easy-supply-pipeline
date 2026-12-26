@@ -1,3 +1,4 @@
+import {chesterfieldCode} from './chesterfield.js'
 import {passaicCode} from './passaic.js'
 import {sullivanCode} from './sullivan.js'
 import {worcesterCode} from './worcester.js'
@@ -49,6 +50,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key==='county45025'||b.format==='chesterfieldSc')return chesterfieldCode(b)
  if(b.key==='county34031'||b.format==='passaic')return passaicCode(b)
  if(b.key==='county36105'||b.format==='sullivanNy')return sullivanCode(b)
  if(b.key==='county24047'||b.format==='worcesterMd')return worcesterCode(b)

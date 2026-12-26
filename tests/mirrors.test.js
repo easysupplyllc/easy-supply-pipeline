@@ -253,7 +253,7 @@ test('one conflicting Maryland link or a stale county snapshot cannot settle a d
  assert.deepEqual((await run([b],{},one)).jobs,pair.jobs.slice(1))
  assert.deepEqual((await run([b,a],{},one)).jobs,full.jobs)
  for(const patch of [{health:{stale:true,condition:'current'}},{health:{condition:'initial'}},
-  {originVerified:false},{status:'failed'},{pages:2,refreshed:1}]){
+  {originVerified:false},{status:'failed'},{status:'stale'},{status:'initial'},{pages:2,refreshed:1}]){
   const split=await run([b,a],patch,old)
   assert.equal(split.total,3)
   assert.ok(split.jobs.every(j=>j.deadlineChecks.length===3&&j.due===null&&/unavailable/.test(j.note)))
@@ -675,4 +675,48 @@ test('A lost early link remains evidence across grouped addenda, with fresh chec
  const other={...gone,key:'gc999',items:[]}
  for(const pages of [[other,back],[back,other]])assert.equal((await run(pages,defer(await run([back])))).total,0)
  assert.equal((await run([gone],{},'2027-01-13T05:00:00Z')).total,0)
+})
+
+test('missing original and missing county date survive a stale feed with two later addenda',async()=>{
+ const {publicFeed}=await import('../src/market-store.js')
+ const {feeds}=await import('../src/markets.js')
+ const {retain}=await import('../src/backlog.js')
+ const md=feeds.find(f=>f.key==='mdopen'),id='2345678',label='Custom library card sets Lot 2'
+ const county={...item,id,label,state:undefined,buyer:'County Department',due:'2027-01-09',posted:'2026-12-19',
+  href:md.url+'&number='+id}
+ const original={...index,id,label:label+' ('+id+')',state:'MD',buyer:'Maryland · verify issuer',posted:'2027-01-09',
+  href:'https://www.governmentcontracts.us/government-contracts/opportunity-details/91.htm'}
+ const add=n=>({...original,href:original.href.replace('91.htm',(91+n)+'.htm'),posted:'2027-01-10',
+  label:label+' ('+id+' Addendum '+n+')'})
+ const checked='2027-01-10T06:00:00.000Z',late='2027-01-10T09:00:00.001Z'
+ const missing=retain(null,{items:[county]},{items:[]},checked)
+ const page=slots.find(b=>b.format==='gc')
+ const board={...page,items:[add(2),add(1)],checked,attempted:checked,read:2,changes:[]}
+ board.missing=retain(null,{items:[original]},board,checked)
+ const run=(time,receipts={},rows=board,current=checked,issuerMissing=missing)=>{
+  const source=publicFeed(md,{current:{items:[],read:1,checked:current},attempted:current},time)
+  return plan([{...source,missing:issuerMissing},...combine([rows],Date.parse(time))],{records:[]},[],[],time,receipts)
+ }
+ const defer=out=>Object.fromEntries(out.jobs.map(j=>[j.key,'2027-01-15T00:00:00Z']))
+ const fresh=await run(checked),stale=await run(late,defer(fresh))
+ for(const out of [fresh,stale]){
+  assert.equal(out.total,3)
+  assert.equal(out.jobs.filter(j=>j.type==='missing').length,1)
+  assert.equal(new Set(out.jobs.map(j=>j.key)).size,3)
+  for(const j of out.jobs){
+   assert.equal(j.feed,'gc')
+   assert.equal(j.due,null)
+   assert.deepEqual(j.deadlineChecks.map(c=>[c.href,c.elapsed,c.missingSince,c.addendum]),
+    [[county.href,true,checked,undefined],[original.href,undefined,checked,undefined],
+     [add(1).href,undefined,undefined,1],[add(2).href,undefined,undefined,2]])
+   if(out===stale)assert.match(j.note,/unavailable/)
+  }
+ }
+ assert.equal((await run(late,defer(stale))).total,0)
+ assert.equal((await run(late,defer(stale),board,late)).total,3)
+ const revised={...board,items:[add(1),{...add(2),rev:'new edition'}]}
+ assert.equal((await run(late,defer(stale),revised)).total,3)
+ const changed={items:missing.items.map(i=>({...i,missingSince:late}))}
+ assert.equal((await run(late,defer(stale),board,checked,changed)).total,3)
+ assert.equal((await run('2027-01-13T05:00:00Z')).total,0)
 })

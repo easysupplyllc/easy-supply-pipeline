@@ -1995,6 +1995,46 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    {position:2,openPosition:2,throughCutoffCentDays:500,afterCutoffCentDays:19200,heldCentDays:19700}]})
   assert.equal(firstPin.lifetime.heldCentDays,42300)
   assert.equal(secondPin.heldAfterCutoffCentDays,41100)
+  // An already settled installment debit cannot be rolled into either
+  // surviving balance. Replay the same two open holds across all closes,
+  // inserting a cleared debit between them in the original statement.
+  {
+   const three=structuredClone(other)
+   three.rows.splice(-1,0,structuredClone(splitClose.rows.at(-1)))
+   const source=withOutside(three)
+   const [start,middle,end]=structuredClone([...twoWindows,last])
+   start.report.priorDigest=poolDigest(source)
+   const first=continuity([sign(start)],'initial',source)
+   middle.report.priorDigest=poolDigest(start)
+   const mid=continuity([start,sign(middle)],first.continuityDigest,source)
+   end.report.priorDigest=poolDigest(middle)
+   const windows=[start,middle,sign(end)]
+   const closed=continuity(windows,mid.continuityDigest,source)
+   for(const [actual,expected] of [[first,firstPin],[mid,secondPin],[closed,final]]){
+    assert.deepEqual(actual.principalBalances,expected.principalBalances)
+    assert.deepEqual(actual.history,expected.history)
+    assert.equal(actual.heldCents,expected.heldCents)
+    assert.deepEqual(actual.lifetime,{throughCutoffCentDays:17450,heldCentDays:expected.lifetime.heldCentDays+1250,
+     principals:[expected.lifetime.principals[0],
+      {position:2,openPosition:null,throughCutoffCentDays:1250,afterCutoffCentDays:0,heldCentDays:1250},
+      {...expected.lifetime.principals[1],position:3}]})
+    assert.equal(actual.release,false)
+    assert.doesNotMatch(JSON.stringify(actual),/FREEZE-|SPLIT-|BANK-|private/)
+   }
+   assert.equal(closed.lifetime.heldCentDays,59750)
+   assert.deepEqual(continuity(windows,secondPin.continuityDigest,source),stop)
+   const resolved=three.rows.at(-2)
+   for(const payment of resolved.return){
+    const path=join(bank,payment.hash),original=readFileSync(path)
+    writeFileSync(path,'modified installment')
+    try{assert.deepEqual(continuity(windows,mid.continuityDigest,source),stop)}
+    finally{writeFileSync(path,original)}
+   }
+   const claimed=structuredClone(end)
+   claimed.report.rows.push({principalId:resolved.debit.id,principalHash:resolved.debit.hash,
+    openingCents:0,closingCents:0,returns:[]})
+   assert.deepEqual(continuity([start,middle,sign(claimed)],mid.continuityDigest,source),stop)
+  }
   // Out-of-order rows and two simultaneous returns. Independently sum
   // each daily close and ensure no principal survives its cleared day.
   const split=structuredClone(firstPair)

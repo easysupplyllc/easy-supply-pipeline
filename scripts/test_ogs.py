@@ -156,6 +156,16 @@ class Inventory(unittest.TestCase):
                 refs['verifiedContinuation']=dict(receipt=m['resumedFrom'],files=carried)
                 self.assertFalse(matrix(folder,refs)['blockers'])
                 archive=folder/(m['resumedFrom']+'.receipt.json')
+                raw=archive.read_bytes()
+                archive.write_bytes(b'{"status":"withdrawn",'+raw[1:])
+                self.assertIn('continuation mismatch',matrix(folder,refs)['blockers'])
+                archive.write_bytes(raw)
+                changed=json.loads(json.dumps(m))
+                next(d for d in changed['documents'] if 'carriedFrom' in d)['carriedFrom']+=1
+                for value in (changed,m):
+                    for name in ('manifest.json','attempt.json'):
+                        (folder/name).write_text(json.dumps(value))
+                    self.assertEqual(matrix(folder,refs)['blockers'],['continuation mismatch'] if value==changed else [])
                 archive.write_text(json.dumps(dict(first,checked=0)))
                 self.assertIn('continuation mismatch',matrix(folder,refs)['blockers'])
                 archive.unlink()
