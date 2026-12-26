@@ -116,3 +116,78 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
     except Exception:
         result['blockers'].append('renew independent private handoff')
     return result
+
+
+def compare_approved(folder,store,request,receipt,staged,manifest,*,event,recipient,current_pin,current_facts,now=None):
+    """Compare an independently approved selection with a private review draft.
+
+    The trusted application supplies current_facts() separately from the
+    bundle and current_pin(). Return None on withdrawal. The approved JSON
+    record covers event, revision, recipient, path, bidder, partner, full
+    response terms, sourceHash, workbookHash and ordered lines. Each line
+    includes line, sku, manufacturer and the applicable descriptionHash,
+    quantity, unit, eachPerCase and destinationHash. Never create approval
+    from a candidate. Pricing and release are outside this comparison.
+    """
+    result=dict(reviewRequired=True,release=False,matched=False,pricing='withheld',
+                blockers=['renew independent private handoff'])
+    try:
+        # Compare exact types, including integers vs booleans. Redact all
+        # values and unknown field names. Report only fixed field names
+        # and one-based selection positions to the calling reviewer.
+        require(callable(current_facts) and callable(current_pin))
+        approved=[]
+        def read_authority():
+            pin=current_pin()
+            require(type(pin) is str and pin==sha256(manifest).hexdigest())
+            facts=current_facts()
+            approved.append(json.dumps(facts,sort_keys=True,allow_nan=False) if type(facts) is dict else None)
+            return pin
+        checked=verify(folder,store,request,receipt,staged,manifest,event=event,recipient=recipient,
+                       current_pin=read_authority,now=now)
+        if not checked['matched']:
+            return result
+        result['blockers']=['renew approved facts']
+        require(len(approved)==2 and approved[0] and approved[0]==approved[1])
+        items=request if type(request) is list else [request]
+        first=items[0]
+        q=first['capabilities']['clauses']
+        expected=dict(event=event,revision=q['revision'],recipient=recipient,path=q['path'],
+                      bidder=q['entities']['bidder'],partner=q['entities']['partner'],response=q['response'],
+                      sourceHash=first['mapping']['sha256'],workbookHash=sha256(staged).hexdigest(),lines=[])
+        for item in items:
+            m=item['mapping']
+            identities=item['capabilities']['clauses']['entities']
+            require({f['role'] for f in m['fields']}=={'sku','manufacturer'})
+            line=dict(line=m['line'],sku=identities['sku'],manufacturer=identities['manufacturer'])
+            for field in ('quantity','unit','eachPerCase'):
+                if field in m:
+                    line[field]=m[field]['value']
+            for field in ('description','destination'):
+                if field in m:
+                    line[field+'Hash']=m[field]['sha256']
+            expected['lines'].append(line)
+        facts=json.loads(approved[0],object_pairs_hook=unique)
+        differences=[]
+        def compare(wanted,actual,prefix):
+            if type(actual) is not dict or actual.keys()-wanted.keys():
+                differences.append(prefix+'fields')
+                return
+            for key,value in wanted.items():
+                if key not in actual or digest(value)!=digest(actual[key]):
+                    differences.append(prefix+key)
+        lines=facts.pop('lines',None)
+        selected=expected.pop('lines')
+        compare(expected,facts,'')
+        if type(lines) is not list or len(lines)!=len(selected):
+            differences.append('selection')
+        else:
+            for i,(wanted,actual) in enumerate(zip(selected,lines),1):
+                compare(wanted,actual,'line '+str(i)+' ')
+        if differences:
+            result['differences']=differences
+            return result
+        result.update(matched=True,filled=checked['filled'],blockers=[])
+    except Exception:
+        pass
+    return result

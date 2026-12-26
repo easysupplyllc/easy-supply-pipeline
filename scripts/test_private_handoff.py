@@ -35,6 +35,37 @@ class HandoffTests(unittest.TestCase):
                          blockers=['renew independent private handoff']))
         return result['matched']
 
+    def test_single_approved_scope_cannot_gain_unreviewed_fields_or_use_changed_authority(self):
+        c=self.case
+        q=c.request['capabilities']['clauses']
+        facts=dict(event=self.event,revision=q['revision'],recipient=self.recipient,path=q['path'],
+                   bidder='Private bidder',partner='Private partner',sourceHash=c.request['mapping']['sha256'],
+                   response=q['response'],workbookHash=self.fields['workbookHash'],
+                   lines=[dict(line=q['line'],sku='Private product',manufacturer='Private maker')])
+        def check(reader):
+            result=handoff.compare_approved(c.folder,c.store,c.request,self.receipt,self.staged,self.manifest,
+                event=self.event,recipient=self.recipient,current_pin=lambda:self.pin,current_facts=reader,now=c.now)
+            self.assertFalse(result['release'])
+            self.assertTrue(result['reviewRequired'])
+            self.assertEqual(result['pricing'],'withheld')
+            self.assertNotIn('Private',json.dumps(result))
+            return result
+        self.assertTrue(check(lambda:facts)['matched'])
+        for reader in (None,lambda:None,lambda:dict(facts,signature='Private'),
+                       Mock(side_effect=[facts,RuntimeError('Private error')]),
+                       lambda:dict(facts,lines=[dict(facts['lines'][0],quantity=1)])):
+            self.assertFalse(check(reader)['matched'])
+        calls=[]
+        def changed():
+            calls.append(True)
+            if len(calls)==2:
+                facts['lines'][0]['sku']='Private replacement'
+            return facts
+        result=check(changed)
+        self.assertEqual(len(calls),2)
+        self.assertFalse(result['matched'])
+        self.assertNotIn('differences',result)
+
     def test_independent_authority_checked_on_both_sides_of_rebuild(self):
         reader=Mock(return_value=self.pin)
         self.assertTrue(self.verify(current_pin=reader))

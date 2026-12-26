@@ -964,6 +964,55 @@ class MixedScheduleTests(unittest.TestCase):
         self.assertFalse(verify(new,first))
         self.assertFalse(verify(new,current,'f'*64))
         self.assertTrue(verify(new,current))
+        # Compare against the separately reviewed facts for this revision.
+        # Equal values do not authorize line swaps, edited delivery facts,
+        # a prior recipient, or the addition of a price to this handoff.
+        q=new[0][0]['capabilities']['clauses']
+        facts=dict(event=q['event'],revision=rev,recipient=recipient,path='partner',
+                   bidder='Private bidder',partner='Private partner',sourceHash=h,
+                   response=deepcopy(q['response']),workbookHash=sha256(new[2]).hexdigest(),
+                   lines=[dict(line=line,sku='Product line1',manufacturer='Private maker',quantity=200,
+                               unit='CS',eachPerCase=24,
+                               descriptionHash=sha256(('Private item & size – '+line).encode()).hexdigest())
+                          for line in ('line1','line2')])
+        def compare(values=facts,who=recipient,pin=current):
+            result=handoff.compare_approved(c.folder,c.store,*new,event=q['event'],recipient=who,
+                current_pin=lambda:pin,current_facts=values if callable(values) else lambda:values,now=c.now)
+            self.assertFalse(result['release'])
+            self.assertTrue(result['reviewRequired'])
+            self.assertEqual(result['pricing'],'withheld')
+            self.assertNotIn('Private',json.dumps(result))
+            self.assertNotIn(h,json.dumps(result))
+            return result
+        self.assertTrue(compare()['matched'])
+        for change,problem in [
+                (lambda f:f.update(revision=old[0][0]['mapping']['revision']),'revision'),
+                (lambda f:f.update(sourceHash=c.source.stem),'sourceHash'),
+                (lambda f:f.update(workbookHash=sha256(old[2]).hexdigest()),'workbookHash'),
+                (lambda f:f['response'].update(utc='2027-02-28T15:00:00Z'),'response'),
+                (lambda f:f['response'].update(method='physical'),'response'),
+                (lambda f:f['lines'][1].update(quantity=200.0),'line 2 quantity'),
+                (lambda f:f['lines'][0].update(eachPerCase=12),'line 1 eachPerCase'),
+                (lambda f:f['lines'][1].pop('sku'),'line 2 sku'),
+                (lambda f:f['lines'][0].update(**{'Private price':1}),'line 1 fields'),
+                (lambda f:f['lines'].reverse(),'line 1 line'),
+                (lambda f:f['lines'].pop(),'selection'),
+                (lambda f:f.update(recipient='f'*64),'recipient')]:
+            changed=deepcopy(facts)
+            change(changed)
+            result=compare(changed)
+            self.assertFalse(result['matched'])
+            self.assertIn(problem,result['differences'])
+            self.assertEqual(result['blockers'],['renew approved facts'])
+        for invalid in [compare(who='f'*64),compare(pin=first)]:
+            self.assertEqual(invalid['blockers'],['renew independent private handoff'])
+            self.assertNotIn('differences',invalid)
+        for revoked in (None,dict(facts,revision='b'*64)):
+            reads=iter([facts,revoked])
+            result=compare(lambda:next(reads))
+            self.assertEqual(result['blockers'],['renew approved facts'])
+            self.assertFalse(result['matched'])
+        self.assertTrue(compare()['matched'])
         sheet=load_workbook(BytesIO(new[2])).active
         self.assertEqual([sheet['G'+n].value for n in '2345'],['Product line1',None,'Product line1',None])
         for n in (0,1):
