@@ -57,6 +57,37 @@ class LineTests(unittest.TestCase):
             self.assertFalse(review['blockers'])
             request['mapping']['evidenceDigest']=review['digest']
 
+    def share_product(self):
+        case=self
+        a,b=(r['capabilities'] for r in case.requests)
+        # One manufacturer product on independently reviewed delivery
+        # lines. Keep different descriptions, quantities and grants.
+        b['skuRevision']=a['skuRevision']
+        q=b['clauses']
+        q['entities']['sku']=a['clauses']['entities']['sku']
+        for clause in q['clauses']:
+            clause.update(entities=q['entities'])
+            if clause['scope']=='sku':
+                clause['subject']=q['entities']['sku']
+        records={r['id']:r for r in case.records}
+        selected=[]
+        for original,binding in zip(a['bindings'],b['bindings']):
+            target=records[original['record']]
+            selected.append(target)
+            grant=records[binding['record']]['permissions'][0]
+            grant['skuRevision']=b['skuRevision']
+            target['permissions'].append(grant)
+            clause=next(x for x in q['clauses'] if x['id']==binding['clause'])
+            binding.update(record=target['id'],sha256=target['sha256'],skuRevision=b['skuRevision'],
+                clauseDigest=sha256(json.dumps(clause,sort_keys=True).encode()).hexdigest())
+        case.records=selected
+        case.path.write_text(json.dumps(selected))
+        for item in case.requests:
+            c=case.c
+            review=capabilities.check(c.folder,c.store,item['capabilities'],c.now)
+            self.assertFalse(review['blockers'])
+            item['mapping']['evidenceDigest']=review['digest']
+
     def build(self,items=None):
         c=self.c
         return draft_cells.prepare(c.folder,c.store,self.requests if items is None else items,c.now)
@@ -172,6 +203,27 @@ class LineTests(unittest.TestCase):
             self.assertNotIn(c.store/'evidence'/external,[call.args[0] for call in read.call_args_list])
         renew()
         original=decisions[-1]['hash']
+        q=self.requests[0]['capabilities']['clauses']
+        manifest=json.dumps({'purpose':'private workbook review v2','event':q['event'],'recipient':'e'*64,
+            'revision':q['revision'],'lines':['line1','line2'],'path':q['path'],
+            'requestHash':handoff.digest(self.requests),'receiptHash':handoff.digest(report),
+            'workbookHash':sha256(staged).hexdigest(),
+            'from':'2026-12-20T00:00:00Z','until':'2026-12-22T00:00:00Z'}).encode()
+        target=c.store/'evidence'/original
+        content=target.read_bytes()
+        calls=[]
+        def authorize():
+            calls.append(True)
+            if len(calls)==2:
+                target.write_bytes(b'replaced decision')
+            return sha256(manifest).hexdigest()
+        result=handoff.verify(c.folder,c.store,self.requests,report,staged,manifest,event=q['event'],
+                              recipient='e'*64,current_pin=authorize,now=c.now)
+        self.assertEqual(len(calls),2)
+        self.assertFalse(result['matched'])
+        self.assertFalse(result['release'])
+        self.assertNotIn('filled',result)
+        target.write_bytes(content)
         decisions[-1]['hash']=decisions[0]['hash']
         renew()  # Each line alone still passes. The combined batch must fail.
         for rows in (self.requests,self.requests[::-1]):
@@ -250,12 +302,13 @@ class LineTests(unittest.TestCase):
                 'requestHash':handoff.digest(self.requests),'receiptHash':handoff.digest(receipt),
                 'workbookHash':sha256(staged).hexdigest(),
                 'from':'2026-12-20T00:00:00Z','until':'2026-12-22T00:00:00Z'}
-        def check(change=None,withdraw=False,expire=False):
+        def check(change=None,withdraw=False,expire=False,late=False):
             raw=json.dumps(dict(fields,**(change or {}))).encode()
             pin=sha256(raw).hexdigest()
             reader=Mock(side_effect=[pin,None if withdraw else pin])
             with patch('private_handoff.datetime') as clock:
-                clock.now.side_effect=[c.now,capabilities.instant(fields['until']) if expire else c.now]
+                end=capabilities.instant(fields['until'])
+                clock.now.side_effect=[c.now,end if expire else c.now,end if late else c.now]
                 result=handoff.verify(c.folder,c.store,self.requests,receipt,staged,raw,event=q['event'],
                                       recipient=fields['recipient'],current_pin=reader)
             self.assertFalse(result['release'])
@@ -269,6 +322,7 @@ class LineTests(unittest.TestCase):
         self.assertTrue(check())
         self.assertFalse(check(withdraw=True))
         self.assertFalse(check(expire=True))
+        self.assertFalse(check(late=True))
         for edit in [dict(lines=['line2','line1']),dict(lines=['line1']),dict(recipient='b'*64),
                      dict(purpose='private workbook review v1')]:
             self.assertFalse(check(edit))
@@ -457,6 +511,31 @@ class QuantityTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 draft_cells.patch(routed(edit),m,entities)
         self.assertTrue(matches())
+        # One product, two independent grants and literal delivery sites.
+        # Same SKU does not make addresses or private files interchangeable.
+        case.share_product()
+        receipt,data=case.build()
+        self.assertTrue(matches())
+        sheet=load_workbook(BytesIO(data)).active
+        self.assertEqual([(sheet[f'E{i}'].value,sheet[f'G{i}'].value) for i in (2,3)],
+                         [(address,'Product line1') for address in addresses[:2]])
+        one,two=[r['mapping'] for r in case.requests]
+        one['destination'],two['destination']=two['destination'],one['destination']
+        self.assertIsNone(case.build()[1])
+        one['destination'],two['destination']=two['destination'],one['destination']
+        c=case.c
+        paths=[c.store/'evidence'/r['sha256'] for r in case.records[:2]]
+        a,b=[path.read_bytes() for path in paths]
+        self.assertNotEqual(a,b)
+        paths[0].write_bytes(b)
+        paths[1].write_bytes(a)
+        self.assertFalse(matches())
+        paths[0].write_bytes(a)
+        paths[1].write_bytes(b)
+        self.assertTrue(matches())
+        case.records[0]['permissions'].pop()
+        case.path.write_text(json.dumps(case.records))
+        self.assertFalse(matches())
         case.records[0]['permissions'].clear()
         case.path.write_text(json.dumps(case.records))
         self.assertFalse(matches())
@@ -628,35 +707,7 @@ class MixedScheduleTests(unittest.TestCase):
             fixture.schedule=schedule
             fixture.setUp()
             case=fixture.case
-            first,second=case.requests
-            a,b=(r['capabilities'] for r in case.requests)
-            # One manufacturer product on independently reviewed delivery
-            # lines. Keep different descriptions, quantities and grants.
-            b['skuRevision']=a['skuRevision']
-            q=b['clauses']
-            q['entities']['sku']=a['clauses']['entities']['sku']
-            for clause in q['clauses']:
-                clause.update(entities=q['entities'])
-                if clause['scope']=='sku':
-                    clause['subject']=q['entities']['sku']
-            records={r['id']:r for r in case.records}
-            selected=[]
-            for original,binding in zip(a['bindings'],b['bindings']):
-                target=records[original['record']]
-                selected.append(target)
-                grant=records[binding['record']]['permissions'][0]
-                grant['skuRevision']=b['skuRevision']
-                target['permissions'].append(grant)
-                clause=next(x for x in q['clauses'] if x['id']==binding['clause'])
-                binding.update(record=target['id'],sha256=target['sha256'],skuRevision=b['skuRevision'],
-                    clauseDigest=sha256(json.dumps(clause,sort_keys=True).encode()).hexdigest())
-            case.records=selected
-            case.path.write_text(json.dumps(selected))
-            for item in case.requests:
-                c=case.c
-                review=capabilities.check(c.folder,c.store,item['capabilities'],c.now)
-                self.assertFalse(review['blockers'])
-                item['mapping']['evidenceDigest']=review['digest']
+            case.share_product()
             return case
         different=shared(case_schedule)
         for rows in [different.requests,different.requests[::-1]]:

@@ -1516,6 +1516,44 @@ class Clauses(unittest.TestCase):
         review['pages'][0]['printedCounterConfirmed']=False
         self.assertTrue(self.run_check()['blockers'])
 
+    def test_counter_transition_from_nine_to_ten_in_narrow_header(self):
+        import scan_evidence as se
+        terms=['Each bidder must submit a product sample\nfor evaluation before the stated deadline.',
+               'Only the buyer may grant an exception\nwhen a written waiver is provided.']
+        excerpt='\f'.join(terms)
+        with fitz.open() as doc:
+            for _ in range(8):
+                doc.new_page(width=520,height=520)
+            for i,term in enumerate(terms):
+                with fitz.open() as tmp:
+                    src=tmp.new_page(width=520,height=480-50*i)
+                    src.insert_text((30,60 if i else 405),term,fontsize=17)
+                    p=doc.new_page(width=520,height=520)
+                    p.insert_image(fitz.Rect(0,40,520,520-50*i),keep_proportion=False,
+                                   stream=src.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
+                    p.insert_text((220,28),f'Page {9+i} of 10',fontsize=16)
+                    if i:
+                        p.insert_text((30,504),'General Conditions',fontsize=16)
+            data=doc.tobytes(deflate=True)
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            pair=[(se.read_page(doc[n]),se.scan_size(doc[n])) for n in (8,9)]
+            count=doc.page_count
+        review=se.continuation(pair,9,excerpt,count)
+        self.assertFalse(se.confirmed_continuation(pair,9,excerpt,review,count))
+        for part in [review]+review['pages']:
+            for key in part:
+                if key.endswith('Confirmed'):
+                    self.assertIs(part[key],False)
+                    part[key]=True
+        self.assertTrue(se.confirmed_continuation(pair,9,excerpt,review,count))
+        for start,total in [(8,10),(9,11),(9,None),(9,10.0)]:
+            self.assertFalse(se.confirmed_continuation(pair,start,excerpt,review,total))
+        row=self.install_office(data,'pdf',pages=count)
+        row.update(page=9,nextPage=10,excerpt=excerpt,scan=review)
+        self.assertFalse(self.run_check()['blockers'])
+        review['pages'][1]['transcriptionConfirmed']=False
+        self.assertTrue(self.run_check()['blockers'])
+
     def test_reviewed_continuation_replays_both_full_pages(self):
         import scan_evidence as se
         from unittest.mock import patch

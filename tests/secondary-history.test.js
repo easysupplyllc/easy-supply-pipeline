@@ -136,3 +136,34 @@ test('at the expanded ceiling, smaller rows cannot jump earlier removals and chu
   assert.ok((saved.removedGzip?.length||0)+Buffer.byteLength(JSON.stringify(saved.rows))<=115000)
  }
 })
+
+test('a noisy archive retains a larger stable prefix than plain fallback within both budgets',async()=>{
+ const {createHash}=await import('node:crypto')
+ const noise=i=>createHash('sha512').update(String(i)).digest('base64url')
+ const prior={checked:at,rows:Array.from({length:750},(_,i)=>{
+  const row=register([make(3000+i)],null,at).rows[0]
+  row[1]=noise(3*i)+noise(3*i+1).slice(0,70)
+  row[4]='https://bidauthor.com/bid/'+noise(3*i+2)+'-'+row[0].slice(3)
+  row[6]=i%2?'2026-12-25':stamp
+  return row
+ }),omitted:0}
+ const ordered=prior.rows.slice().sort((a,b)=>b[6].localeCompare(a[6]))
+ assert.ok(Buffer.byteLength(JSON.stringify(ordered))<300000)
+ assert.ok(gzipSync(JSON.stringify(ordered)).length>115000)
+ const plain=register(current,{...prior,rows:ordered},next)
+ const packed=await registerSecondary(current,prior,next)
+ const expanded=await decode(packed)
+ assert.ok(expanded.rows.length>plain.rows.length)
+ assert.ok(packed.removedGzip.length+Buffer.byteLength(JSON.stringify(packed.rows))<=114000)
+ assert.deepEqual(packed.rows,register(current,null,next).rows)
+ assert.ok(expanded.omitted>0)
+ assert.equal(expanded.omitted+packed.removedCount,ordered.length)
+ assert.deepEqual(expanded.rows.slice(current.length),ordered.slice(0,packed.removedCount))
+ const saved=await registerSecondary(current,packed,next)
+ assert.equal(saved.historyGap,stamp)
+ assert.deepEqual((await decode(saved)).rows,expanded.rows)
+ const bad=await decode({...packed,removedGzip:packed.removedGzip.slice(0,-1)})
+ assert.ok(bad.failed&&bad.historyGap)
+ assert.equal(bad.omitted,ordered.length)
+ assert.deepEqual(bad.rows,packed.rows)
+})

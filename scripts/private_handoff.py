@@ -11,6 +11,7 @@ pinned content for review only. It does not establish the truth of a proof.
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import stat
 
 import capabilities
 from draft_cells import compare_staged, require
@@ -73,9 +74,24 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         checked=compare_staged(folder,store,request,receipt,staged,now)
         require(checked['matched'] is True and checked['release'] is False and not checked['blockers'])
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
+        # The successful rebuild verified these exact support and decision
+        # hashes. Freeze just that selection before invoking the provider.
+        # Never follow conflicts, superseded files or unselected records.
+        selected=set()
+        for item in inputs:
+            for binding in item['capabilities']['bindings']:
+                selected.add(binding['sha256'])
+                if 'adjudication' in binding:
+                    selected.add(binding['adjudication']['hash'])
+        require(selected and all(valid_hash(h) for h in selected))
         authorize()
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
+        require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (store,store/'evidence')))
         require(register_digest()==register)
+        for h in sorted(selected):
+            require(sha256(capabilities.read(store/'evidence'/h)).hexdigest()==h)
+        require(register_digest()==register)
+        require(start<=(now if now is not None else datetime.now(timezone.utc))<end)
         result.update(matched=True,filled=checked['filled'])
     except Exception:
         result['blockers'].append('renew independent private handoff')

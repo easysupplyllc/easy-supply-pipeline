@@ -108,10 +108,21 @@ export async function registerSecondary(rows,prior,at){
  // removals when the history cannot fit. A partial archive stays partial.
  const archive=bounded(old,at,ceiling-2,true).rows.slice(0,3000)
  if(!archive.length||!archive.every(archived))return fallback
- try{
-  const removedGzip=await transform(encoded(archive),new CompressionStream('gzip'),budget)
-  if(current.length+archive.length>fallback.rows.length)
-   return {checked:at,rows:current,omitted:old.length,removedGzip,removedCount:archive.length,...flag}
- }catch{} // Storage pressure or unavailable codec: use the bounded register.
- return fallback
+ // A high-entropy suffix can exceed the stored limit long before
+ // reaching the expanded ceiling. Search only prefixes that improve
+ // on plain storage. Cap CPU at one full attempt and three bisections.
+ let low=fallback.rows.length-current.length,high=archive.length
+ let best=fallback
+ for(let attempt=0;attempt<4&&low<high;attempt++){
+  const n=attempt===0?high:Math.ceil((low+high)/2)
+  try{
+   const removedGzip=await transform(encoded(archive.slice(0,n)),new CompressionStream('gzip'),budget)
+   best={checked:at,rows:current,omitted:old.length,removedGzip,removedCount:n,...flag}
+   low=n
+  }catch(error){
+   if(error?.message!=='archive size')break
+   high=n-1
+  }
+ }
+ return best
 }

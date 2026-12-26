@@ -634,3 +634,45 @@ test('A later same-date addendum cannot hide the only overlapping index observat
  }
  assert.equal((await run([base,extra],{},[county],'2027-01-13T05:00:00Z')).total,0)
 })
+
+test('A lost early link remains evidence across grouped addenda, with fresh checks on revised return',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const {retain}=await import('../src/backlog.js')
+ const id='1234567',label='Custom library card sets Lot 1'
+ const county={...item,id,label,state:undefined,buyer:'County Department',due:'2027-01-09',posted:'2026-12-19',
+  href:additions.find(x=>x.key==='mdopen').url+'&number='+id}
+ const base={...index,id,label:label+' ('+id+')',state:'MD',buyer:'Maryland · verify issuer',posted:'2027-01-09',
+  href:'https://www.governmentcontracts.us/government-contracts/opportunity-details/41.htm'}
+ const extra=n=>({...base,href:base.href.replace('41.htm',(41+n)+'.htm'),posted:'2027-01-10',
+  label:label+' ('+id+' Addendum '+n+')'})
+ const now='2027-01-10T06:00:00.000Z'
+ const page=slots.find(b=>b.format==='gc')
+ const board=(items,missing)=>({...page,items,missing,checked:now,attempted:now,read:items.length,changes:[]})
+ const before=board([base,extra(1),extra(2)])
+ const gone=board([extra(2),extra(1)])
+ gone.missing=retain(null,before,gone,now)
+ const back=board([{...base,rev:'corrected'},extra(1),extra(2)])
+ back.missing=retain(gone.missing,gone,back,now)
+ assert.equal(back.missing.items.length,0)
+ const run=(boards,receipts={},time=now)=>plan([feed('mdopen',[county]),...combine(boards,Date.parse(time))],
+  {records:[]},[],[],time,receipts)
+ const defer=out=>Object.fromEntries(out.jobs.map(j=>[j.key,'2027-02-01T00:00:00Z']))
+ for(const [b,missing] of [[before,false],[gone,true],[back,false]]){
+  const out=await run([b])
+  assert.equal(out.total,3)
+  assert.equal(out.jobs.filter(j=>j.type==='missing').length,Number(missing))
+  for(const j of out.jobs){
+   assert.equal(j.feed,'gc')
+   assert.equal(j.due,null)
+   assert.deepEqual(j.deadlineChecks.map(c=>[c.href,c.elapsed,c.missingSince]),
+    [[county.href,true,undefined],[base.href,undefined,missing?now:undefined],
+     [extra(1).href,undefined,undefined],[extra(2).href,undefined,undefined]])
+  }
+  assert.equal((await run([b],defer(out))).total,0)
+ }
+ const receipts={...defer(await run([before])),...defer(await run([gone]))}
+ assert.equal((await run([back],receipts)).total,3)
+ const other={...gone,key:'gc999',items:[]}
+ for(const pages of [[other,back],[back,other]])assert.equal((await run(pages,defer(await run([back])))).total,0)
+ assert.equal((await run([gone],{},'2027-01-13T05:00:00Z')).total,0)
+})

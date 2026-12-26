@@ -176,7 +176,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   const preview=b.key==='arosp'&&b.format==='arosp'&&b.url==='https://sas.arkansas.gov/procurement/bid-opportunities/'&&arPreview(link)
   if((!preview&&href.origin!==new URL(b.url).origin)||href.username||href.password)return
   if(/^(?:notice of (?:emergency )?award|intent to award|award notification|sole source award|RFI\b)/i.test(title+' '+code)||/^RFI\b/i.test(code))return
-  const groups=classify(title)
+  const groups=b.key==='iwleegov'&&code.startsWith('SS')?[]:classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
     label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
   if(b.format==='dallas'){

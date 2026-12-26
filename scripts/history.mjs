@@ -1,8 +1,8 @@
 // Local comparison of ONE captured Virginia public order line and ONE
 // independently supported current comparable. Neither creates an offer,
 // a competitive reference, recognized revenue, or a volume commitment.
-// node scripts/history.mjs CAPTURE.json [COMPARABLE_FILE] < private-review.json
-// The third input is supplied independently of the review JSON. Open only
+// node scripts/history.mjs CAPTURE.json [COMPARABLE_FILE [AWARD_FILE REVIEW_DIGEST]] < private-review.json
+// Evidence paths are supplied independently of the review JSON. Open only
 // that explicit path, never an evidence label or URI from a captured line.
 // Absence or mismatch preserves the historical math but blocks comparison.
 import {createHash} from 'node:crypto'
@@ -82,10 +82,45 @@ export function history(bytes,{mapping:m,reference:r}={},comparable){
    ['buyer','sku','revision','release','buyerPack','buyerUom','destination','asOf'].every(k=>r[k]===m[k])&&
    Buffer.isBuffer(comparable)&&comparable.length>0&&comparable.length<=maxComparable&&
    createHash('sha256').update(comparable).digest('hex')===r.hash)
+  if(Object.hasOwn(r,'from')||Object.hasOwn(r,'through'))
+   check(day(r.from)&&day(r.through)&&r.from<=m.asOf&&m.asOf<=r.through)
   const diff=BigInt(r.cents)*each-n
   return {...out,status:'compared',currentMinusHistory:{centsNumerator:exact(diff),denominator:exact(each)},
    varianceBpsTowardZero:exact(diff*10000n/n)}
  }catch{return {...out,status:out.perBuyerUnit?'verify competitive reference':'verify delivered equivalence'}}
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
- console.log(JSON.stringify(history(readFileSync(process.argv[2]),JSON.parse(readFileSync(0,'utf8')),comparableFile(process.argv[3]))))
+// Optional private cross-check, limited to a reviewed fixed share on an
+// effective award line. A trusted reviewer supplies the separate digest
+// over the exact JSON values in this order. It is a change detector only.
+// Never use a price list or order quantity to fill a missing award field.
+export function awardDigest({mapping,reference,award}){
+ return createHash('sha256').update(JSON.stringify(['reviewed award line v1',mapping,reference,award])).digest('hex')
+}
+export function awardHistory(bytes,review,comparable,document,pin){
+ const historical=history(bytes,review,comparable)
+ const hold={...historical,awardStatus:'verify award line',release:false}
+ try{
+  check(historical.status==='compared'&&typeof pin==='string'&&pin===awardDigest(review))
+  const {mapping:m,reference:r,award:a}=review
+  check(Buffer.isBuffer(document)&&document.length>0&&document.length<=maxComparable&&
+   a.hash!==m.hash&&a.hash!==r.hash&&createHash('sha256').update(document).digest('hex')===a.hash)
+  check(a.kind==='executed award'&&a.verified===true&&a.current===true&&a.amendmentsReviewed===true&&
+   a.allocation==='fixed share'&&positive(a.shareBps)&&a.shareBps<=10000&&
+   ['contract','line','incumbent','lineEvidence','incumbentEvidence','allocationEvidence'].every(k=>label(a[k])))
+  check(a.contract===r.contract&&a.line===r.line&&a.incumbent===r.incumbent&&a.shareBps===r.shareBps)
+  check(['buyer','sku','revision','release','buyerPack','buyerUom','destination','asOf','currency','delivered','cents']
+   .every(k=>a[k]===r[k]))
+  for(const entry of [a,r])
+   check(day(entry.from)&&day(entry.through)&&entry.from<=m.asOf&&m.asOf<=entry.through)
+  return {...historical,release:false,awardStatus:'reviewed fixed share',
+   award:{incumbentMatched:true,allocationBps:a.shareBps,guaranteedEach:null,
+    validFrom:[a.from,r.from].sort()[1],validThrough:[a.through,r.through].sort()[0]}}
+ }catch{return hold}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const bytes=readFileSync(process.argv[2]),review=JSON.parse(readFileSync(0,'utf8'))
+ const comparable=comparableFile(process.argv[3])
+ console.log(JSON.stringify(process.argv.length>4||review?.award?
+  awardHistory(bytes,review,comparable,comparableFile(process.argv[4]),process.argv[5]):
+  history(bytes,review,comparable)))
+}

@@ -1928,6 +1928,31 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.deepEqual(closeOnly(cleared,basePin,march.report.at),stop)
   assert.deepEqual(closeOnly(base,poolDigest(base)),stop)
   assert.deepEqual(closeOnly(withOutside()),stop)
+  // Fully settled installments still need each distinct proof, amount
+  // and principal binding. A balanced closing sum cannot replace them.
+  const splitClose=structuredClone(settled)
+  for(const [row,dates] of [[splitClose.rows[0],[[300,'2027-01-31'],[700,'2027-02-03']]],
+    [splitClose.rows.at(-1),[[125,'2027-02-26'],[250,until]]]]){
+   row.return=dates.map(([cents,on],i)=>({...debit('SPLIT-'+row.debit.id+'-'+i,on,cents),
+    principalId:row.debit.id,principalHash:row.debit.hash}))
+  }
+  const installments=withOutside(splitClose),pinClose=poolDigest(installments)
+  const splitResult=closeOnly(installments,pinClose)
+  assert.deepEqual(splitResult,{...terminal,continuityDigest:poolDigest({base:installments,windows:[]}),
+   lifetime:{throughCutoffCentDays:4350,heldCentDays:4350,principals:terminal.lifetime.principals.map((p,i)=>
+    ({...p,throughCutoffCentDays:[3100,0,1250][i],heldCentDays:[3100,0,1250][i]}))}})
+  assert.deepEqual(review([],now,installments),hold)
+  for(const row of [splitClose.rows[0],splitClose.rows.at(-1)])for(const p of row.return){
+   const path=join(bank,p.hash)
+   writeFileSync(path,'changed proof')
+   try{assert.deepEqual(closeOnly(installments,pinClose),stop)}
+   finally{proof('private expense '+p.id)}
+  }
+  assert.deepEqual(closeOnly(installments,pinClose),splitResult)
+  const wrong=structuredClone(splitClose)
+  wrong.rows[0].return[0].principalHash=wrong.rows.at(-1).debit.hash
+  const reassigned=withOutside(wrong)
+  assert.deepEqual(closeOnly(reassigned,poolDigest(reassigned)),stop)
   const alteredClose=structuredClone(settled)
   alteredClose.rows.at(-1).return.cents--
   const rechecked=withOutside(alteredClose)

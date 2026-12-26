@@ -1607,6 +1607,23 @@
    "shard": 5,
    "read": 6,
    "items": []
+  },
+  {
+   "key": "iwleegov",
+   "name": "Lee County, FL · public bid portal",
+   "state": "FL",
+   "url": "https://leegov.ionwave.net/Login.aspx",
+   "referral": "https://www.leefl.gov/566/eProcurement",
+   "format": "ion",
+   "limited": true,
+   "checked": "2026-12-26T05:31:11.369Z",
+   "fips": "12071",
+   "sourceHash": "d7aea0870795a34dac7f69ee1d1e834ca1adcda2e518d36bbdf817ae69038127",
+   "referralHash": "e83e0ba285f93ea4bcd25afa98a409826cc02d4eae031b8506c745749b5c504f",
+   "shard": 21,
+   "slot": 7,
+   "items": [],
+   "read": 11
   }
  ],
  "seed": {
@@ -4942,6 +4959,144 @@
      "",
      "2026-12-07",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "iwleegov": {
+   "checked": "2026-12-26T05:31:11.369Z",
+   "rows": [
+    [
+     "SS270066AVR",
+     "Single Source · Traffic Signal Components",
+     "Lee County, FL · public bid portal",
+     "2027-01-04",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=947&SourceType=1",
+     0,
+     "",
+     "2026-12-09",
+     "05:00:00 PM (ET)",
+     "FL"
+    ],
+    [
+     "SS270070CMJ",
+     "Single Source · Emergency Medical Services Aircraft Operations Management Program",
+     "Lee County, FL · public bid portal",
+     "2027-01-07",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=948&SourceType=1",
+     0,
+     "",
+     "2026-12-11",
+     "12:00:00 PM (ET)",
+     "FL"
+    ],
+    [
+     "B270037LND",
+     "Stringfellow Road South Sidewalk Repairs",
+     "Lee County, FL · public bid portal",
+     "2027-01-07",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=961&SourceType=1",
+     0,
+     "",
+     "2026-12-03",
+     "02:30:00 PM (ET)",
+     "FL"
+    ],
+    [
+     "Q270065WCD",
+     "Matlacha Park Kayak-Picnic Fishing Pier Repair",
+     "Lee County, FL · public bid portal",
+     "2027-01-07",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=960&SourceType=1",
+     0,
+     "",
+     "2026-12-17",
+     "02:30:00 PM (ET)",
+     "FL"
+    ],
+    [
+     "SS270067CMJ",
+     "Sole Source · Hamilton T1 Transport Ventilators",
+     "Lee County, FL · public bid portal",
+     "2027-01-11",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=949&SourceType=1",
+     0,
+     "",
+     "2026-12-14",
+     "02:00:00 PM (ET)",
+     "FL"
+    ],
+    [
+     "B270028CFC",
+     "Lee County Marsh Maintenance",
+     "Lee County, FL · public bid portal",
+     "2027-01-12",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=905&SourceType=1",
+     0,
+     "",
+     "2026-12-10",
+     "02:30:00 PM (ET)",
+     "FL"
+    ],
+    [
+     "B260374JAK",
+     "EOC Data Center UPS Upgrade",
+     "Lee County, FL · public bid portal",
+     "2027-01-13",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=951&SourceType=1",
+     0,
+     "",
+     "2026-11-03",
+     "02:30:00 PM (ET)",
+     "FL"
+    ],
+    [
+     "B270007JLO",
+     "Corrosion/Scale Inhibitor for Utilities Water Plants",
+     "Lee County, FL · public bid portal",
+     "2027-01-13",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=953&SourceType=1",
+     0,
+     "",
+     "2026-12-03",
+     "02:30:00 PM (ET)",
+     "FL"
+    ],
+    [
+     "SS270080KCW",
+     "Sole Source · VertiQ CME Moon- Case Management Base Application",
+     "Lee County, FL · public bid portal",
+     "2027-01-14",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=957&SourceType=1",
+     0,
+     "",
+     "2026-12-18",
+     "05:00:00 PM (ET)",
+     "FL"
+    ],
+    [
+     "RFP270006JAK",
+     "Electrical Testing and Repair Services - Annual",
+     "Lee County, FL · public bid portal",
+     "2027-01-21",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=897&SourceType=1",
+     0,
+     "",
+     "2026-12-11",
+     "02:30:00 PM (ET)",
+     "FL"
+    ],
+    [
+     "SS270082KCW",
+     "Single Source · Selectron Atlas Insight Platform",
+     "Lee County, FL · public bid portal",
+     "2027-01-21",
+     "https://leegov.ionwave.net/PublicDetail.aspx?bidID=962&SourceType=1",
+     0,
+     "",
+     "2026-12-23",
+     "05:00:00 PM (ET)",
+     "FL"
     ]
    ],
    "omitted": 0

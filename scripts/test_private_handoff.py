@@ -58,6 +58,24 @@ class HandoffTests(unittest.TestCase):
         data=b'{"line":"other",'+self.manifest[1:]
         self.assertFalse(self.verify(manifest=data,current_pin=lambda:sha256(data).hexdigest()))
 
+    def test_selected_file_replacement_during_final_authorization_blocks_review(self):
+        c=self.case
+        for binding in c.request['capabilities']['bindings']:
+            target=c.store/'evidence'/binding['sha256']
+            data=target.read_bytes()
+            calls=[]
+            def replace():
+                calls.append(True)
+                if len(calls)==2:
+                    target.write_bytes(bytes([data[0]^1])+data[1:])
+                return self.pin
+            try:
+                self.assertFalse(self.verify(current_pin=replace))
+                self.assertEqual(len(calls),2)
+            finally:
+                target.write_bytes(data)
+            self.assertTrue(self.verify())
+
     def test_pinned_bundle_cannot_overrule_changed_permission(self):
         path=self.case.store/'records.json'
         records=json.loads(path.read_bytes())

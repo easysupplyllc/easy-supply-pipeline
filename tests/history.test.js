@@ -81,3 +81,59 @@ test('recheck a bounded independent source before exposing comparative prices',t
  writeFileSync(file,proof)
  assert.deepEqual(run([file]),ok)
 })
+
+test('separate executed line, incumbent and fixed share never promote order quantity to a commitment',async t=>{
+ const {awardDigest,awardHistory}=await import('../scripts/history.mjs')
+ const document=Buffer.from('Synthetic separate executed buyer line and amendments')
+ const terms={...shared,cents:200,from:'2026-12-15',through:'2027-02-01'}
+ const award={...terms,kind:'executed award',hash:hash(document),current:true,amendmentsReviewed:true,
+  contract:'private contract',line:'private award line',incumbent:'private supplier',allocation:'fixed share',
+  shareBps:4200,lineEvidence:'line 4',incumbentEvidence:'execution page',allocationEvidence:'schedule A'}
+ const review={mapping,reference:{...reference,from:'2026-12-20',through:'2027-01-31',
+  contract:award.contract,line:award.line,incumbent:award.incumbent,shareBps:4200},award}
+ const pin=awardDigest(review)
+ const result=awardHistory(body(),review,proof,document,pin)
+ assert.deepEqual(result.award,{incumbentMatched:true,allocationBps:4200,guaranteedEach:null,
+  validFrom:'2026-12-20',validThrough:'2027-01-31'})
+ assert.equal(result.order.incumbent,null)
+ assert.equal(result.order.allocation,null)
+ assert.equal(result.reviewRequired,true)
+ assert.equal(result.release,false)
+ assert.doesNotMatch(JSON.stringify(result),/private|execution page|schedule A|Synthetic/)
+ function held(out){
+  assert.equal(out.awardStatus,'verify award line')
+  assert.equal(out.award,undefined)
+  assert.equal(out.release,false)
+  assert.equal(out.order.guaranteedEach,null)
+ }
+ for(const patch of [{line:''},{contract:''},{incumbent:''},{current:false},{amendmentsReviewed:false},
+  {allocation:'estimated'},{shareBps:0},{shareBps:10001},{shareBps:1.5},{allocationEvidence:''},
+  {incumbentEvidence:''},{lineEvidence:''},{kind:'purchase order'},{from:'2026-12-21'},{through:'2026-12-19'},
+  {through:'2027-02-29'},{revision:'different'},{cents:199},{release:100},{destination:'elsewhere'},
+  {buyerPack:3},{delivered:false},{hash:hash(proof)},{hash:mapping.hash}]){
+  const changed={...review,award:{...award,...patch}}
+  held(awardHistory(body(),changed,proof,patch.hash===mapping.hash?body():patch.hash?proof:document,awardDigest(changed)))
+ }
+ const stale={...review,reference:{...review.reference,through:'2026-12-19'}}
+ const expired=awardHistory(body(),stale,proof,document,awardDigest(stale))
+ held(expired)
+ assert.equal(expired.currentMinusHistory,undefined)
+ assert.equal(expired.varianceBpsTowardZero,undefined)
+ for(const patch of [{line:'other'},{incumbent:'changed'},{shareBps:5000}])
+ {
+  const changed={...review,award:{...award,...patch}}
+  held(awardHistory(body(),changed,proof,document,awardDigest(changed)))
+  held(awardHistory(body(),{...changed,reference:{...review.reference,...patch}},proof,document,pin))
+ }
+ held(awardHistory(body(),review,proof,document))
+ held(awardHistory(body(),review,Buffer.from('changed'),document,pin))
+ const root=mkdtempSync(join(tmpdir(),'checked-line-'))
+ t.after(()=>rmSync(root,{recursive:true,force:true}))
+ const paths=['order','reference','award'].map(x=>join(root,x))
+ ;[body(),proof,document].forEach((b,i)=>writeFileSync(paths[i],b))
+ const run=()=>JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/history.mjs',import.meta.url)),
+  ...paths,pin],{input:JSON.stringify(review)}))
+ assert.deepEqual(run(),result)
+ writeFileSync(paths[2],Buffer.from(document).reverse())
+ held(run())
+})

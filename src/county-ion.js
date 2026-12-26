@@ -1,6 +1,8 @@
 // Public Current Bids only. The county's referral establishes portal
 // scope. A shared portal can also carry school and agency purchases.
 const portals=new Map([
+ ['iwleegov',['12071','FL','leegov','Lee County Bids & Contracts',
+  'https://www.leefl.gov/566/eProcurement']],
  ['iwwashcomd',['24043','MD','washco-md','Washington County, MD',
   'https://www.washco-md.net/office-of-procurement/open-invites/']],
  ['iwbocomobids',['29019','MO','bocomobids','Boone County Purchasing',
@@ -20,6 +22,7 @@ const portals=new Map([
 export function countyIonCode(b){
  const entry=portals.get(b.key)
  if(!entry)return
+ if(b.key==='iwleegov'&&(b.name!=='Lee County, FL · public bid portal'||b.limited!==true))return
  if(b.key==='iwwashcomd'&&(b.name!=='Washington County, MD · public bid portal'||b.limited!==true))return
  const [code,state,tenant,,source,path='/Login.aspx',name]=entry
  if((!name||b.name===name)&&b.format==='ion'&&b.fips===code&&b.state===state&&b.referral===source&&
@@ -29,6 +32,20 @@ export function countyIonCode(b){
 // Only an exact configured referral may skip the usual landing request.
 export const directGrid=b=>!!countyIonCode(b)&&!!portals.get(b.key)[5]
 function check(ok){if(!ok)throw Error('layout')}
+// County landing links are dynamic. Compare only with the form of the
+// page reached on this request. ASP.NET can render ~ as %7e in the action.
+export function checkedLanding(b,body){
+ if(!['iwleegov','iwwashcomd'].includes(b.key))return false
+ const titles=[...body.matchAll(/<title>\s*([^<]+?)\s*<\/title>/gi)]
+ check(countyIonCode(b)&&titles.length===1&&titles[0][1]===portals.get(b.key)[3]+' - Login'&&
+  (body.match(/aria-label="Current Bids"/gi)||[]).length===1&&!/<base\b/i.test(body))
+ return true
+}
+export function checkTarget(body,path){
+ const forms=body.match(/<form\b[^>]*>/gi)||[]
+ check(forms.length===1&&!/<base\b/i.test(body)&&forms[0].replace(/%7e/gi,'~')===
+  '<form method="post" action="./'+path+'" id="aspnetForm" enctype="multipart/form-data">')
+}
 export function countyGrid(b,body){
  if(!portals.has(b.key))return
  check(countyIonCode(b))
@@ -46,6 +63,7 @@ export function countyGrid(b,body){
  const totals=[...body.matchAll(/class="rgWrap rgInfoPart">\s*&nbsp;<strong>(\d+)<\/strong> items in <strong>(\d+)<\/strong> pages/g)]
  check(totals.length===1&&+totals[0][2]===1)
  const count=+totals[0][1]
+ if(b.key==='iwleegov')check(count>0)
  if(count===0){
   // A blank page or a zero counter alone cannot erase the last grid.
   check((body.match(/id="ctl00_mainContent_rgBidList_ctl00"/g)||[]).length===1&&
@@ -93,6 +111,16 @@ export function countyGrid(b,body){
    check(raw.startsWith('<tr ')&&raw.slice(0,raw.indexOf('>')).includes('id="ctl00_mainContent_rgBidList_ctl00__'+i+'"')&&cells.length===7)
    const [,id,title,,,posted,close]=cells
    const code=id.replace(/ Addendum \d+$/i,'').toLowerCase()
+   if(b.key==='iwleegov'){
+    const kind=cells[3]
+    check(cells[4]===portals.get(b.key)[3]&&close.endsWith(' (ET)')&&
+     /^\d{1,2}\/\d{1,2}\/20\d\d$/.test(posted)&&
+     /^(?:SS|B|Q|RFP)\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id)&&
+     (id.startsWith('SS')?/^(Single|Sole) Source$/.test(kind):
+      id.startsWith('B')?/^IB(?:-C|-DOT-C)?$/.test(kind):kind===(id.startsWith('Q')?'RFQ':'RFP'))&&
+     /^[a-zA-Z0-9 &.,'()–\/-]{3,120}$/.test(title)&&
+     !/cancel|withdraw|postpon|award|ignore |instructions|prompt|www\.|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title))
+   }
    if(wash){
     check(/^PUR-[1-9]\d{2,5}(?: Addendum [1-9]\d{0,2})?$/.test(id)&&cells[4]==='Purchasing'&&
      close.endsWith(' (ET)')&&title.length<=140&&!/cancel|withdraw|postpon|award|@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title))

@@ -1,5 +1,5 @@
 import {sampleOcean} from './ocean.js'
-import {directGrid} from './county-ion.js'
+import {directGrid,checkedLanding,checkTarget} from './county-ion.js'
 import {indexVersions,indexOccurrence} from './index-versions.js'
 import {marylandSubject,listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
@@ -108,14 +108,12 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    const path=body.match(/<a href="(SourcingEvents\.aspx\?e=[\w~-]+)"[^>]*aria-label="Current Bids"/i)?.[1]
    if(!path)throw Error('layout')
    diagnostic={page:2,stage:'request'}
-   if(b.key==='iwwashcomd'&&((body.match(/aria-label="Current Bids"/g)||[]).length!==1||
-      !/<title>\s*Washington County, MD - Login\s*<\/title>/.test(body)))throw Error('layout')
+   const verifyTarget=checkedLanding(b,body)
    const page=await request(new URL(path,b.url).href)
    body=await listingBody(page,diagnostic)
-   if(b.key==='iwwashcomd'){
+   if(verifyTarget){
     diagnostic.stage='parser'
-    const forms=body.match(/<form\b[^>]*>/gi)||[]
-    if(forms.length!==1||forms[0]!=='<form method="post" action="./'+path+'" id="aspnetForm" enctype="multipart/form-data">')throw Error('layout')
+    checkTarget(body,path)
    }
   }
   diagnostic.stage='parser'
