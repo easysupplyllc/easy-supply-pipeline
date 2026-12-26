@@ -240,6 +240,36 @@ test('separate executed schedules require explicit precedence, distinct pins, an
   edit(r.replacements)
   assert.deepEqual(run(r),hold,String(edit))
  }
+ // Comparison through the last inclusive day before a price, share
+ // period or full replacement changes. A tie must report both limits.
+ const window=(r,keys=pins(r))=>replacementHistory(body(),r,proof,docs,keys,true)
+ for(const [asOf,i,expires,end,limits] of [
+  ['2026-12-17',0,'2026-12-18','2026-12-18',['comparable expires']],
+  ['2026-12-18',0,'2026-12-18','2026-12-18',['comparable expires']],
+  ['2026-12-19',0,'2026-12-19','2026-12-19',['comparable expires','schedule replaced']],
+  ['2026-12-19',0,'2026-12-20','2026-12-19',['schedule replaced']],
+  ['2026-12-20',1,'2026-12-20','2026-12-20',['comparable expires','schedule replaced']],
+  ['2026-12-21',2,'2026-12-21','2026-12-21',['comparable expires']],
+  ['2026-12-22',2,through,through,['comparable expires','term ends']],
+  ['2026-12-22',2,'2027-02-01',through,['term ends']]]){
+  const r=sample(asOf,i)
+  r.reference.through=expires
+  const result=window(r)
+  assert.deepEqual(result.window,{through:end,limits})
+  assert.equal(result.award.validThrough,end)
+  assert.equal(result.award.guaranteedEach,null)
+  assert.equal(result.release,false)
+  assert.doesNotMatch(JSON.stringify(result),/private|cents|revenue/)
+  assert.deepEqual(run(r),Object.fromEntries(Object.entries(result).filter(([k])=>k!=='window')))
+ }
+ for(const [asOf,i,expiration] of [['2026-12-19',0,'2026-12-18'],['2026-12-21',2,'2026-12-20']]){
+  const r=sample(asOf,i)
+  r.reference.through=expiration
+  assert.deepEqual(window(r),hold)
+  const stale=pins(r)
+  r.reference.through=asOf
+  assert.deepEqual(window(r,stale),hold)
+ }
  const shortened=structuredClone(review)
  shortened.replacements.pop()
  assert.deepEqual(run(shortened,docs.slice(0,2),pins(review).slice(0,2)),hold)
@@ -257,6 +287,9 @@ test('separate executed schedules require explicit precedence, distinct pins, an
  const cli=argv=>JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/history.mjs',import.meta.url)),
   ...argv],{input:JSON.stringify(review)}))
  assert.deepEqual(cli(['--replacements',...args]),expected)
+ assert.deepEqual(cli(['--replacement-window',...args]),{...expected,
+  window:{through:'2026-12-20',limits:['schedule replaced']}})
+ assert.deepEqual(cli(['--replacement-window',...args.slice(0,-1)]),hold)
  assert.deepEqual(cli(args),hold)
  assert.deepEqual(cli(['--replacements',...args.slice(0,-1)]),hold)
  for(let i=0;i<3;i++){
@@ -304,6 +337,10 @@ test('fixed shares close on the calendar day before a full leap-day replacement,
   assert.equal(out.award.guaranteedEach,null)
   assert.equal(out.release,false)
  }
+ const leap=select('2028-02-29',1,0)
+ leap.reference.through='2028-03-01'
+ assert.deepEqual(replacementHistory(body(),leap,proof,docs,pins(leap),true).window,
+  {through:'2028-03-01',limits:['comparable expires','share period ends']})
  const denied={reviewRequired:true,release:false,status:'verify award replacements'}
  assert.deepEqual(run(select('2028-02-29',0,0)),denied)
  const review=select('2028-03-02',1,2)

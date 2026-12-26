@@ -197,14 +197,14 @@ export function replacementDigest(review,position){
  return createHash('sha256').update(JSON.stringify(['full allocation replacement v1',position,review])).digest('hex')
 }
 const replacementHold=()=>({reviewRequired:true,release:false,status:'verify award replacements'})
-export function replacementHistory(bytes,review,comparable,documents,pins){
+export function replacementHistory(bytes,review,comparable,documents,pins,showWindow=false){
  try{
   check(exactFields(review,['mapping','reference','award','replacements']))
   const {mapping,reference,award,replacements}=review
   check(Array.isArray(replacements)&&replacements.length>=2&&replacements.length<=8&&
    Array.isArray(documents)&&Array.isArray(pins)&&documents.length===replacements.length&&pins.length===documents.length)
   const hashes=new Set([mapping.hash,reference.hash])
-  let selected=-1
+  let selected=-1,period
   for(const [i,entry] of replacements.entries()){
    const doc=documents[i],prior=replacements[i-1]
    check(pins[i]===replacementDigest(review,i+1)&&Buffer.isBuffer(doc)&&doc.length>0&&doc.length<=maxComparable)
@@ -220,8 +220,11 @@ export function replacementHistory(bytes,review,comparable,documents,pins){
     entry.executedOn>=prior.executedOn&&entry.effective>prior.effective)
    // Verify even the superseded and future schedules independently.
    // No stitching complementary percentages from different documents.
-   schedulePeriods(s,{...award,hash:s.hash})
-   if(entry.effective<=mapping.asOf)selected=i
+   const periods=schedulePeriods(s,{...award,hash:s.hash})
+   if(entry.effective<=mapping.asOf){
+    selected=i
+    period=periods.find(p=>p.date<=mapping.asOf&&mapping.asOf<=p.last)
+   }
   }
   check(selected>=0)
   const schedule=replacements[selected].schedule
@@ -231,18 +234,30 @@ export function replacementHistory(bytes,review,comparable,documents,pins){
   const next=replacements[selected+1]
   if(next&&next.effective<=checked.award.validThrough)
    checked.award.validThrough=previousDay(next.effective)
+  // Optional redacted review window. Include every cause of a tie, even
+  // when the selected supplier's own allocation does not change. Never
+  // carry an expired price to a successor or imply future eligibility.
+  if(showWindow===true){
+   const end=checked.award.validThrough,limits=[]
+   if(end===reference.through)limits.push('comparable expires')
+   if(end===period.last)limits.push(end===schedule.through?'term ends':'share period ends')
+   if(next&&end===previousDay(next.effective))limits.push('schedule replaced')
+   check(limits.length&&checked.award.validFrom<=mapping.asOf&&mapping.asOf<=end)
+   checked.window={through:end,limits}
+  }
   return {...checked,status:'reviewed award replacements',documents:documents.length,activeDocument:selected+1}
  }catch{return replacementHold()}
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- if(process.argv[2]==='--replacements'){
+ if(['--replacements','--replacement-window'].includes(process.argv[2])){
   const args=process.argv.slice(5)
   let result=replacementHold()
   if(args.length>=4&&args.length<=16&&args.length%2===0)try{
    const review=JSON.parse(readFileSync(0,'utf8'))
    result=replacementHistory(comparableFile(process.argv[3]),review,comparableFile(process.argv[4]),
-    args.filter((_,i)=>i%2===0).map(path=>comparableFile(path)),args.filter((_,i)=>i%2))
+    args.filter((_,i)=>i%2===0).map(path=>comparableFile(path)),args.filter((_,i)=>i%2),
+    process.argv[2]==='--replacement-window')
   }catch{ /* No partial output on malformed reviews. */ }
   console.log(JSON.stringify(result))
  }else if(process.argv[2]==='--shares'){
