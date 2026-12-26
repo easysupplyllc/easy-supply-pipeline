@@ -27,7 +27,7 @@ import {summitCode} from './summit.js'
 import {lickingCode} from './licking.js'
 import {archuletaCode} from './archuleta.js'
 import {dallasCode} from './dallas.js'
-import {sussexCode,harfordCode,clarendonCode,charlestonCode} from './sussex.js'
+import {sussexCode,harfordCode,clarendonCode,charlestonCode,hoodCode} from './sussex.js'
 import {camdenCode} from './camden.js'
 import {monmouthCode} from './monmouth.js'
 import {oceanCode} from './ocean.js'
@@ -86,6 +86,7 @@ export function countyCode(b){
  if(b.key==='county08117'||b.format==='summit')return summitCode(b)
  if(b.key==='county39089'||b.format==='licking')return lickingCode(b)
  if(b.format==='archuleta')return archuletaCode(b)
+ if(b.key==='bfhoodtx'||b.fips==='48221')return hoodCode(b)
  if(b.key==='bfcharlestonsc')return charlestonCode(b)
  if(b.key==='bfclarendonsc')return clarendonCode(b)
  if(b.key==='bfharfordmd')return harfordCode(b)

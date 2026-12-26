@@ -1845,6 +1845,23 @@
    "shard": 7,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "bfhoodtx",
+   "name": "Hood County, TX",
+   "state": "TX",
+   "url": "https://co-hood-tx.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData",
+   "format": "bonfire",
+   "limited": true,
+   "checked": "2026-12-26T18:40:48.232Z",
+   "fips": "48221",
+   "referral": "https://hoodcounty.texas.gov/departments/purchasing/bids.php",
+   "referralHash": "a0e9ee2092e4bb2710cdff0e90dd03c20f618c88c6978af141da09670aea9590",
+   "sourceHash": "67333d81ddd1cfdbdc19a518ba6c5daf8a9bd9b3063b9585013a40da3ff7fb69",
+   "shard": 21,
+   "slot": 4,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -5935,6 +5952,24 @@
      "",
      "2026-12-21",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "bfhoodtx": {
+   "checked": "2026-12-26T18:40:48.232Z",
+   "rows": [
+    [
+     "RFQ2026-12",
+     "BESS Risk Analysis Independent Review",
+     "Hood County, TX",
+     "",
+     "https://co-hood-tx.bonfirehub.com/opportunities/262714",
+     0,
+     "",
+     "",
+     "",
+     "TX"
     ]
    ],
    "omitted": 0

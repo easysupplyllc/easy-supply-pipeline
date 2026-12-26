@@ -29,6 +29,14 @@ export function charlestonCode(b){
     b.referral==='https://www.charlestoncounty.gov/departments/procurement/'&&
     b.url==='https://charlestoncounty.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData')return b.fips
 }
+// Purchasing explicitly refers public e-bid listings to this tenant.
+// The county hard-copy table is separate. No timezone or packet claim.
+export function hoodCode(b){
+ if(b.key==='bfhoodtx'&&b.format==='bonfire'&&b.name==='Hood County, TX'&&
+    b.fips==='48221'&&b.state==='TX'&&b.limited===true&&b.shard===21&&
+    b.referral==='https://hoodcounty.texas.gov/departments/purchasing/bids.php'&&
+    b.url==='https://co-hood-tx.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData')return b.fips
+}
 function charlestonProject(row){
  const ref=/^(?:(RFP|RFQ|IFB) )?(\d{4})(-\d{2}[A-Z])?$/.exec(row.ReferenceID)
  const prefix=/^(RFQ|IFB|RFP) No\. *(\d{4})(-\d{2}[A-Z]): +\S/.exec(row.ProjectName)
@@ -37,18 +45,22 @@ function charlestonProject(row){
  return (!ref[1]||ref[1]===prefix[1])&&ref[2]===prefix[2]&&(!ref[3]||ref[3]===prefix[3])
 }
 export function checkCountyProjects(b,data){
+ const hood=hoodCode(b)
  const charleston=charlestonCode(b)
  const clarendon=clarendonCode(b)
  const harford=harfordCode(b)
  const p=data?.payload?.projects
- if(!(charleston||harford||clarendon||sussexCode(b))||data.success!==1||data.message!=='Success'||!p||typeof p!=='object'||
+ if(!(hood||charleston||harford||clarendon||sussexCode(b))||data.success!==1||data.message!=='Success'||!p||typeof p!=='object'||
     !data.payload.departments||typeof data.payload.departments!=='object'||
     (Array.isArray(p)?p.length!==0||!Array.isArray(data.payload.departments)||data.payload.departments.length!==0:!Object.keys(p).length))throw Error('layout')
  // No verified empty response yet. A department change needs review.
  if(clarendon&&(Array.isArray(p)||Object.keys(data.payload.departments).length!==1||
     data.payload.departments['13429']?.DepartmentName!=='Procurement'))throw Error('layout')
- if(charleston&&(Array.isArray(p)||!Array.isArray(data.payload.departments)||data.payload.departments.length))throw Error('layout')
+ if((charleston||hood)&&(Array.isArray(p)||!Array.isArray(data.payload.departments)||data.payload.departments.length))throw Error('layout')
  for(const [id,row] of Object.entries(p)){
+  if(hood&&(!/^[1-9]\d{0,14}$/.test(id)||row?.DepartmentID!=='10684'||
+    !/^(?:RFQ|RFP|RFB)20\d\d-\d{2}$/.test(row.ReferenceID)||
+    /cancel|withdraw|postpon|reopen|notice of award|addendum|re-?bid|[\x00-\x1f]/i.test(row.ProjectName)))throw Error('layout')
   if(charleston&&(!/^[1-9]\d{0,14}$/.test(id)||!row||!charlestonProject(row)))throw Error('layout')
   if(clarendon&&(!/^[1-9]\d{0,14}$/.test(id)||row?.DepartmentID!=='13429'||
      !/^(RFP|IFB|RFQ) 20\d\d-\d{3}$/.test(row.ReferenceID)||
