@@ -4,6 +4,11 @@ import re, sys, json
 from packet import extract, digest
 
 rules = {
+    'origin': r'\b(?:buy america(?:n)?|offshore contracting|domestic (?:end|production|product|preference|content|sourc)\w*|made in (?:the )?(?:u\.?s|united states)|(?:manufactured|produced|performed) (?:in|within|outside) (?:the )?(?:u\.?s|united states)|country of (?:origin|manufacture)|china|prohibited countries|foreign[- ](?:made|goods|sources?|products?|materials?))\b',
+    'leadTime': r'\b(?:delivery (?:schedule|time|requirements|period|date)|lead time|(?:deliver\w*|fulfill\w*|ship\w*|arriv\w*|receiv\w*)[^.;]{0,60}?(?:\d+|one|five|seven|ten|thirty|sixty)(?:\s*\(\d+\))?\s*(?:(?:business|working|calendar)\s+)?(?:days?|hours?|weeks?)|within [^.;]{1,30} (?:of|from|after) (?:the )?(?:purchase order|order|release|PO))\b',
+    'supplier': r'\b(?:certificate of (?:origin|conformance|compliance)|manufacturer.s (?:letter|certification|authorization)|authorized (?:dealer|distributor)|factory audit|test report|product certification|country of origin|ISO[ -]?9001|safety data sheet|SDS|CPSIA|OEKO.TEX|ANSI[ /-]\w+)\b',
+    'submission': r'\b(?:bid opening|submission deadline|responses? due|due (?:date|by)|must be (?:received|submitted)|no later than|questions? (?:due|deadline)|closing (?:time|date))\b',
+    'pricing': r'\b(?:unit (?:cost|price)|pricing (?:sheet|schedule|form)|extended price|discount off|freight (?:included|prepaid)|delivered price|incoterms?)\b',
     'volume': r'\b(?:[1-9]\d{0,2}(?:,\d{3})+|\d{3,}\s*(?:cases?|units?|ea|rolls?|boxes)|estimated (?:order|usage|quantity)|per (?:case|carton))\b',
     'terms': r'\b(?:exact model|authorized reseller|only .{0,45}shall be considered|no substitutions?|manufacturer.s authorization|references?|mandatory (?:pre|site)|bid bond|prevailing wage|domestic content|buy america\w*|in.house production|no minimum|no maximum)\b',
     'fulfillment': r'\b(?:samples? (?:are|shall|of)|f\.?o\.?b\.?|delivery (?:shall|will|within)|calendar days|hand deliver\w*|sealed (?:bid|envelope)|electronic submission)\b',

@@ -1,3 +1,4 @@
+import {sourcing,compare,baseline} from './sourcing.js'
 import icons from './icons.js'
 import {beforeCutoff,cutoffClock,easternCutoff,expiredBid} from './cutoff.js'
 const snapshot=window.PREVIEW
@@ -19,7 +20,7 @@ const choice=p=>{
  return eligible(p)&&c&&c.revision===p.revision?c.choice:''
 }
 const lane=p=>p.relatedProjects?.length?'Research':p.parked?'Parked':p.blocker?'Blockers':!eligible(p)||!beforeCutoff(p.due)?'Research':choice(p)==='pass'?'Passed':['draft','produce'].includes(choice(p))?'Production':'Decide'
-const badge=p=>choice(p)==='draft'&&!expiredBid(p)?'<span class="pill tone3">Bid draft · verify source</span>':choice(p)==='pass'?'<span class="pill tone7">Passed</span>':expiredBid(p)?'<span class="pill tone7">Expired</span>':['Research hold','Active review'].includes(p.stage)?'<span class="pill '+({Blockers:'tone3',Decide:'tone1',Production:'tone2',Passed:'tone7'}[lane(p)]||'tone0')+'">'+({Decide:'Your call',Blockers:'Needs input',Production:'Bid production'}[lane(p)]||lane(p))+'</span>':dot(p)
+const badge=p=>working(p)&&sourcing(p).timing.startsWith('No-go')?'<span class="pill tone7">No-go · rush</span>':choice(p)==='draft'&&!expiredBid(p)?'<span class="pill tone3">Bid draft · verify source</span>':choice(p)==='pass'?'<span class="pill tone7">Passed</span>':expiredBid(p)?'<span class="pill tone7">Expired</span>':['Research hold','Active review'].includes(p.stage)?'<span class="pill '+({Blockers:'tone3',Decide:'tone1',Production:'tone2',Passed:'tone7'}[lane(p)]||'tone0')+'">'+({Decide:'Your call',Blockers:'Needs input',Production:'Bid production'}[lane(p)]||lane(p))+'</span>':dot(p)
 async function choices(){
  if(snapshot)return
  try{
@@ -52,7 +53,7 @@ function decision(p){
  if(p.blocker)return section('Access needed','<h3>'+esc(p.blocker)+'</h3><p>In our Easy Supply chat, mention '+esc(p.id)+' and confirm portal access or attach the public, blank bid documents. Keep passwords and private data out of chat.</p><button class="btn primary" data-do="sub" data-v="Files &amp; links">Open source links</button>')
  if(!['Research hold','Active review'].includes(p.stage))return ''
  if(!eligible(p)||!beforeCutoff(p.due))return section('Research in progress','<p>No decision needed until sources and requirements are verified.</p>')
- const c=choice(p),r=p.review
+ const c=choice(p),r=p.id==='ES-071'&&sourcing(p).origin==='Conditional Buy America'?{...p.review,exclusions:p.review.exclusions.replace('required past-contract count or Buy America requirement','or required past-contract count')+' '+sourcing(p).quote}:p.review
  return section('Decision · '+esc(p.revision),'<dl>'+[['Base value',r.value],['Value basis',p.basis],['Submission',p.route],['Order pattern',r.volume],['Exclusions & preferences',r.exclusions],['Delivery & samples',r.delivery],['Major terms',r.terms],['Evidence',r.evidence]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p>'+(c==='draft'?'In bid production as a draft. Check the issuer and amendments before confirming production.':c==='produce'?'Selected for private bid preparation.':c==='pass'?'Passed.': 'Review terms before choosing.')+' No submission or contact.</p>'+
  (!synced||!enabled?'<p>Decisions unavailable. Refresh to retry.</p>':c==='produce'||c==='pass'?'<button class="btn" data-do="vote" data-v="reset">Reopen decision</button>':'<div class="buttons"><button class="btn primary" data-do="vote" data-v="produce">Bid production</button><button class="btn" data-do="vote" data-v="pass">Pass</button></div>'))
 }
@@ -71,7 +72,7 @@ async function control(btn){
   const body=intent;intent=null;btn.disabled=true
   try{const c=await post(body);ledger.set(c.id,c);toast('Decision saved')}
   catch(e){
-   if(e.reason==='listingDenied'&&body.choice==='produce'){
+   if(e.reason==='listingDenied'&&body.choice==='produce'&&modal.open&&!intent&&get()?.id===body.id){
     intent={...body,choice:'draft'}
     modal.innerHTML='<h2>Start a bid draft?</h2><p>'+esc(body.id)+' · The issuer blocked the automatic check (HTTP 403). We could not verify the latest amendments.</p><p>You can move this to Bid production as a draft. Source verification will stay open. Nothing will be submitted.</p><div class="buttons"><button class="btn primary" data-do="confirm">Start bid draft</button><button class="btn" data-do="close">Cancel</button></div>'
     return
@@ -188,15 +189,38 @@ function bulkWatch(archive=false){
  if(snapshot||(!archive&&now()>='2026-12-30T14:00'))return ''
  return `<section class="sheet"><a class="event" href="/nc-bags/">${ic('folder-open',24)}<div>North Carolina · 1.35 million drawstring bags estimated<small>Research · Exact-model references required · Dec 30, 2026 at 2 pm ET</small></div><span>Bid + addendum →</span></a></section>`
 }
+function supplyDetails(p){
+ const t=sourcing(p)
+ return section('Sourcing & delivery',`<div class="buttons"><span class="pill tone3">${esc(t.origin)}</span><span class="pill ${t.stop?'tone7':'tone1'}">${esc(t.timing)}</span></div>
+ <p>${esc(t.quote)}</p><dl><dt>Buyer window</dt><dd>${esc(t.window)}</dd><dt>Planning basis</dt><dd>${baseline} calendar days from order to receipt, including shipping</dd>
+ <dt>Evidence</dt><dd>${esc(t.ref)}${p.revision?' · '+esc(p.revision):''}</dd></dl>
+ <p>${esc(t.note||'Confirm release size, transit, customs and final delivery with the supplier.')}</p>
+ ${p.review?.delivery?'<p>'+esc(p.review.delivery)+'</p>':''}
+ <details class="supplyCalc"><summary>Check a factory quote</summary><p>Enter calendar days for one route. These estimates stay on this page.</p>
+ <div class="leadInputs">${['Proofs & approvals','Production','Freight & customs','Final delivery & buffer'].map(label=>'<label>'+label+'<input type="number" inputmode="numeric" min="0" max="999" placeholder="Days" data-lead></label>').join('')}</div>
+ <p role="status" id="leadResult">${esc(compare(t,[]))}</p></details>`)
+}
+document.addEventListener('input',e=>{
+ if(e.target.hasAttribute('data-lead')&&get()){
+  $('#leadResult').textContent=compare(sourcing(get()),Array.from(document.querySelectorAll('[data-lead]'),el=>el.value))
+ }
+})
+function supplyList(rows){
+ return '<div class="supplyRows">'+rows.map(p=>{
+  const t=sourcing(p)
+  return `<a href="#${esc(p.id)}"><span><b>${esc(p.id)} · ${esc(p.name)}</b><small>Bid due ${esc(p.due?dates(p.due):'unconfirmed')}</small></span><span>${esc(t.origin)}<small>${esc(t.window)}</small></span><strong>${esc(t.timing)}</strong></a>`
+ }).join('')+'</div>'
+}
+
 function home(){
  const a=eventRows(),n=f=>a.filter(f).length
  const metrics=[['Open','Open opportunities',n(working),'layers'],['Blockers','Your blockers',n(p=>working(p)&&lane(p)==='Blockers'),'circle-dashed'],['Decide','Ready to decide',n(p=>working(p)&&lane(p)==='Decide'),'circle-dot'],['Production','Bid production',n(production),'files']]
  return `<div class="title"><div><h1>Bid pipeline</h1><div class="subtle">${a.length} opportunities · All times Eastern</div></div><div class="buttons"><span class="snapshot">${ic('calendar-days',16)}${esc(state.asOf)} · v${esc(state.version)}</span>${snapshot?'':'<button class="btn small" data-do="refresh" aria-label="Refresh snapshot">'+ic('refresh-cw')+'</button>'}</div></div>
  <div class="stats">${metrics.map(([tab,label,count,icon],i)=>`<button class="stat s${i} ${state.tab===tab?'active':''}" data-do="tab" data-v="${tab}"><span class="symbol">${ic(icon,20)}</span><span><b>${count}</b>${label}</span></button>`).join('')}</div>
- <p class="guide">${!snapshot&&!synced?'Checking decision service · use Refresh if unavailable.':({Blockers:'Open a project for source links. Confirm access or attach public documents in our Easy Supply chat.',Decide:'Only verified, feasible opportunities appear here. Open one to review terms, then choose Bid production or Pass.',Production:'Private preparation only. No bids have been submitted by selecting this step.'}[state.tab]||'Start with your blockers. Once review is complete, choose Bid production or Pass.')}</p>
+ <p class="guide">${!snapshot&&!synced?'Checking decision service · use Refresh if unavailable.':({Sourcing:'Manufacturing origin and delivery are separate checks. Local stock can include imported goods.',Blockers:'Open a project for source links. Confirm access or attach public documents in our Easy Supply chat.',Decide:'Check origin and fulfillment before choosing. Open one to review terms, then choose Bid production or Pass.',Production:'Private preparation only. No bids have been submitted by selecting this step.'}[state.tab]||'Start with your blockers. Once review is complete, choose Bid production or Pass.')}</p>
  ${state.tab==='Blockers'?sharedNeeds(a):''}
  ${state.tab==='Open'?bulkWatch():''}
- <section class="sheet"><div class="toolbar"><div class="tabs">${[['Open',n(working)],['Due soon',n(dueSoon)],['All',a.length],['Submitted',n(p=>p.stage==='Submitted')],['Archive',n(closed)]].map(([k,v])=>`<button data-do="tab" data-v="${k}" class="${k===state.tab?'selected':''}">${k}<small>${v}</small></button>`).join('')}</div>
+ <section class="sheet"><div class="toolbar"><div class="tabs">${[['Open',n(working)],['Sourcing',n(working)],['Due soon',n(dueSoon)],['All',a.length],['Submitted',n(p=>p.stage==='Submitted')],['Archive',n(closed)]].map(([k,v])=>`<button data-do="tab" data-v="${k}" class="${k===state.tab?'selected':''}">${k}<small>${v}</small></button>`).join('')}</div>
  <div class="tools"><label class="search">${ic('search')}<input id="query" type="search" placeholder="Search bids…" aria-label="Search bids" value="${esc(state.q)}"></label>
  <label class="choice">${ic('arrow-up-down')}<select aria-label="Sort opportunities" id="sort">${opts(['Priority','Due date','Next step','Size basis','Agency','Stage'],state.sort)}</select></label>
  <button class="btn" aria-label="Filter by stage" data-do="filter">${ic('list-filter')}</button>
@@ -205,14 +229,15 @@ function home(){
 const sizes=['Annual pool','Partial comparison','Prior benchmark','Other']
 const comparators={'Size basis':p=>String(sizes.indexOf(p.comparison||'Other')),'Due date':p=>p.due||'Z','Next step':p=>p.next||p.due||'Z','Agency':p=>p.agency,'Stage':p=>viewStage(p)}
 function results(){
- const f={Blockers:p=>working(p)&&lane(p)==='Blockers',Decide:p=>working(p)&&lane(p)==='Decide',Production:production,Open:working,'Due soon':dueSoon,Archive:closed,All:()=>true}
- const a=eventRows().filter(p=>(f[state.tab]||((x)=>viewStage(x)===state.tab))(p)&&(!state.st||state.st===viewStage(p))&&[p.agency,p.name,viewStage(p),p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,...(p.relatedProjects||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
+ const f={Blockers:p=>working(p)&&lane(p)==='Blockers',Decide:p=>working(p)&&lane(p)==='Decide',Production:production,Sourcing:working,Open:working,'Due soon':dueSoon,Archive:closed,All:()=>true}
+ const a=eventRows().filter(p=>(f[state.tab]||((x)=>viewStage(x)===state.tab))(p)&&(!state.st||state.st===viewStage(p))&&[p.agency,p.name,viewStage(p),p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,sourcing(p).origin,sourcing(p).timing,sourcing(p).window,...(p.relatedProjects||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
  const by=comparators[state.sort]
  a.sort((p,q)=>(by?by(p).localeCompare(by(q)):(p.rank||1e5)-(q.rank||1e5))||(p.due||'Z').localeCompare(q.due||'Z'))
  const marked=state.st||!['All','Open','Archive','Submitted'].includes(state.tab)
  let html=marked||state.q?`<div class="reset">${a.length} results · ${esc(state.st||state.tab)}<button data-do="reset">Clear filters ${ic('x',14)}</button></div>`:''
  if(state.sort==='Size basis')html+='<div class="reset">Annual pools first, then partial comparisons, historical benchmarks and other records. No guaranteed order values.</div>'
  if(!a.length)html+='<div class="empty">No opportunities in this view. <button data-do="reset">Show all</button></div>'
+ else if(state.tab==='Sourcing')html+='<div class="reset">60 days from order to receipt. Open a bid to check a faster quote. Unconfirmed origin requires review.</div>'+supplyList(a)
  else if(state.mode==='list')html+=`<div class="grid labels"><span>Rank</span><span>Opportunity</span><span>Stage</span><span>${state.sort==='Size basis'?'Value basis':'Next action'}</span><span>Deadline · ET</span><span></span></div>`+a.map(p=>row(p)).join('')
  else html+='<div class="board">'+stages.filter(s=>a.some(p=>viewStage(p)===s)).map(s=>`<div>${dot({stage:s})}${a.filter(p=>viewStage(p)===s).map(p=>row(p,true)).join('')}</div>`).join('')+'</div>'
  $('#results').innerHTML=html
@@ -263,7 +288,7 @@ function project(p){
  const info=section('Bid details',`<dl>${[['Submission',p.route],['Owner',p.owner||'Unassigned'],['Review rank',p.rank||'Unranked'],['Value basis',p.basis||'Unpriced'],['Register',state.asOf+' · v'+state.version]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v||'Unconfirmed')}</dd>`).join('')}</dl>`+(p.links.length?external(p.links[0].url,'View source'):''))
  let content
  if(state.sub===tabs[0])content=`<div class="columns"><div>${section('Next action',`<h3>${esc(nextAction(p)||'No action recorded')}</h3>${p.next&&working(p)?'<p>'+dates(p.next)+' · '+esc(p.milestone)+'</p>':''}`)}${checks}</div><div>${info}${review}</div></div>`
- if(state.sub===tabs[0])content=packet(p)+decision(p)+content
+ if(state.sub===tabs[0])content=supplyDetails(p)+packet(p)+decision(p)+content
  if(state.sub===tabs[1])content=checks+review+section('Source evidence',sourceLines(p.update||[],23)+`<p>Earlier register entries are historical. Check the latest revision before relying on requirements.</p>`+sourceLines(p.lines,22))
  if(state.sub===tabs[2])content=resources(p)
  return `<div class="crumb"><button data-do="back">${ic('arrow-left',15)}${esc(back||'Pipeline')}</button></div>

@@ -167,6 +167,10 @@ def matrix(folder,issuer):
         expected={r['id']:(r['locator'],r['kind']) for r in manifest['suggestedInventory']['references']}
         if {r['id']:(r.get('locator'),r.get('kind')) for r in issuer.get('references',[])}!=expected:
             blockers.append('verify issuer file links')
+    if manifest['page'].startswith('https://www.txsmartbuy.gov/esbd/'):
+        if (manifest.get('recheckedHash')!=manifest.get('listingHash') or not valid_hash(manifest.get('listingHash'))
+            or issuer.get('deadlineChecked') is not True or not str(issuer.get('deadlineEvidence') or '').strip()):
+            blockers.append('verify Texas deadline and listing')
     if 'marketplace' in manifest:
         if issuer.get('marketplace')!=manifest['marketplace'] or issuer.get('marketplaceChecked') is not True:
             blockers.append('verify marketplace addenda')
@@ -203,7 +207,7 @@ def matrix(folder,issuer):
     docs={}
     for d in manifest['documents']:
         h=d.get('sha256')
-        if not valid_hash(h) or not re.fullmatch(h+r'\.(?:pdf|docx|xlsx)',d.get('file','')):
+        if not valid_hash(h) or not re.fullmatch(h+r'\.(?:pdf|docx|xlsx|txt)',d.get('file','')):
             raise ValueError('Unsafe file identity')
         f=folder/d['file']
         if h in docs:

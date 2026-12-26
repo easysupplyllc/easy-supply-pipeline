@@ -132,6 +132,9 @@ def extract(src, folder):
                 except (OSError, ValueError, subprocess.SubprocessError) as exc:
                     data['secondReader'] = type(exc).__name__
                     data['incomplete'] = True
+    elif src.suffix.lower() == '.txt':
+        from texas_esbd import notice
+        data['parts']={'notice':notice(src.read_bytes()).splitlines()}
     elif src.suffix.lower() == '.docx':
         data.update(word(src))
     elif src.suffix.lower() == '.xlsx':

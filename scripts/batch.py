@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from revisions import continuation_matches, read_metadata, read_regular, valid_hash
-import civic, retrieve, ogs, mcps, subprocess
+import texas_esbd, civic, retrieve, ogs, mcps, subprocess
 
 config = {b['key']: b for b in json.loads((Path(__file__).resolve().parents[1]/'src/platform-pages.json').read_text())}
 digest = lambda b: hashlib.sha256(b).hexdigest()
@@ -30,6 +30,7 @@ def erie_inventory(job,html):
 
 
 def route(job):
+    if texas_esbd.accepts(job):return 'texas'
     if civic.accepts(job):
         return 'civic'
     b = config.get(job.get('feed'))
@@ -191,7 +192,7 @@ def continuation(folder,receipt,rows,prior):
 
 def cached_bytes(folder,doc):
     h=doc['sha256']
-    if not re.fullmatch('[a-f0-9]{64}',h) or not re.fullmatch(h+r'\.(pdf|xlsx|docx)',doc['file']):
+    if not re.fullmatch('[a-f0-9]{64}',h) or not re.fullmatch(h+r'\.(pdf|xlsx|docx|txt)',doc['file']):
         raise ValueError('bad cache identity')
     path=folder/doc['file']
     if path.is_symlink() or not path.is_file() or not 0<path.stat().st_size==doc['size']<=12000000:
@@ -237,7 +238,7 @@ def validate_receipt(folder,name,job,data):
         if (not isinstance(doc,dict) or not valid_hash(doc.get('sha256'))
                 or type(doc.get('size')) is not int or not 0<doc['size']<=12000000
                 or not isinstance(doc.get('file'),str) or doc.get('url')!=job['href']
-                or not re.fullmatch(doc['sha256']+r'\.(pdf|docx|xlsx)',doc['file'])
+                or not re.fullmatch(doc['sha256']+r'\.(pdf|docx|xlsx|txt)',doc['file'])
                 or ('sourceId' in doc and (not isinstance(doc['sourceId'],str) or not doc['sourceId']))
                 or (folder/doc['file']).is_symlink()):
             raise ValueError('invalid document')
@@ -394,7 +395,7 @@ class Batch:
 
     def fetch_event(self,j,kind,folder,receipt,prior,unchanged):
         code,page=j['id'],j['href']
-        if kind in ('civic','nyogs'):
+        if kind in ('civic','nyogs','texas'):
             self.pages[page]=self.get(page).decode('utf8')
         elif page not in self.pages:
             if kind in ('mcps','erie'):
@@ -414,6 +415,11 @@ class Batch:
             rows=inventory['references']
             receipt.update({k:inventory[k] for k in ('listingHash','opening')})
             links={r['locator']:r['id'] for r in rows}
+        elif kind=='texas':
+            inventory,urls=texas_esbd.inventory(j,html)
+            rows=inventory['references']
+            receipt.update({k:inventory[k] for k in ('listingHash','marketplace','issuerLocal')})
+            links={urls[r['id']]:r['id'] for r in rows}
         elif kind=='mcps':
             inventory=mcps.inventory(page,code,j['due'],html)
             rows=inventory['references']
@@ -435,10 +441,10 @@ class Batch:
         if not 1<=len(links)<=24:
             raise ValueError('review inventory')
 
-        def record(data,label,parent=None):
+        def record(data,label,parent=None,notice=False):
             if not unchanged():
                 raise ValueError('local evidence changed')
-            name=digest(data)+'.'+retrieve.format_of(data)
+            name=digest(data)+'.'+('txt' if notice else retrieve.format_of(data))
             path=folder/name
             if path.is_symlink():
                 raise ValueError('invalid cache')
@@ -455,6 +461,15 @@ class Batch:
             return path
 
         for n,(url,label) in enumerate(links.items(),1):
+            if kind=='texas':
+                row=rows[n-1]
+                data=self.get(url)
+                notice=row['extension']=='txt'
+                if notice:texas_esbd.notice(data)
+                elif retrieve.format_of(data)!=row['extension']:raise ValueError('file type changed')
+                record(data,('Revision reference ' if row['revised'] else 'Document ')+str(n),notice=notice)
+                receipt['documents'][-1]['sourceId']=row['id']
+                continue
             if kind=='civic':
                 row=rows[n-1]
                 data=self.get(url)
@@ -519,6 +534,13 @@ class Batch:
             receipt['recheckedHash']=current['listingHash']
             receipt['suggestedInventory']=dict(inventory,code=code,page=page,event=receipt['event'],
                 key=j['key'],inventoryChecked=False,deadlineChecked=False,supplementsChecked=False,
+                references=[dict(row,sha256=d['sha256']) for row,d in zip(rows,receipt['documents'],strict=True)])
+        if kind=='texas':
+            if texas_esbd.inventory(j,self.get(page).decode('utf8'))[0]!=inventory:
+                raise ValueError('listing changed during retrieval')
+            receipt['recheckedHash']=inventory['listingHash']
+            receipt['suggestedInventory']=dict(inventory,code=code,page=page,event=receipt['event'],
+                key=j['key'],inventoryChecked=False,marketplaceChecked=False,deadlineChecked=False,
                 references=[dict(row,sha256=d['sha256']) for row,d in zip(rows,receipt['documents'],strict=True)])
         if kind=='mcps':
             # Reconcile the issuer table again after the last attachment. No
@@ -751,7 +773,7 @@ class Batch:
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('root',type=Path)
-    parser.add_argument('--only',choices=['jaggaer','ion','nyogs','mcps','erie','civic'])
+    parser.add_argument('--only',choices=['jaggaer','ion','nyogs','mcps','erie','civic','texas'])
     parser.add_argument('--limit',type=int,choices=range(1,7),default=3)
     args=parser.parse_args()
     os.umask(0o077)

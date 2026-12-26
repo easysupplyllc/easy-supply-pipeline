@@ -17,7 +17,7 @@ import argparse, fcntl, hashlib, json, os, sqlite3, subprocess, time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
-import intake_iowa, batch, capabilities, draft_cells, packet, rerank, revisions, triage
+import source_scan, intake_iowa, batch, capabilities, draft_cells, packet, rerank, revisions, triage
 
 HERE=Path(__file__).resolve().parent
 def packed(value):
@@ -100,7 +100,13 @@ def inspect(db,folder):
     if not saved and not any(d.get('error') or d.get('incomplete') for d in report['documents']):
         db.execute('INSERT INTO reviews VALUES (?,?,?)',(*key,packed(report)))
     batch.write(folder/'review.json',report)
-    return dict(cached=bool(saved),fingerprint=version,documents=len(report['documents']),
+    signals={}
+    for i,d in enumerate(report['documents'],1):
+        for where,category,excerpt in d.get('evidence',[]):
+            if category not in ('origin','leadTime','supplier'):continue
+            subset=signals.setdefault(category,[])
+            if len(subset)<8:subset.append(dict(document=i,where=where,excerpt=excerpt))
+    return dict(signals=signals,cached=bool(saved),fingerprint=version,documents=len(report['documents']),
         flags=[i for i,d in enumerate(report['documents'],1) if any(d.get(k) for k in
             ('error','incomplete','truncated','checkScans','verifyDigits','inspectMedia','checkStructure','compareText'))])
 
@@ -152,7 +158,7 @@ def checkpoint(db,root,restore=False):
     h=r'[a-f0-9]{64}'
     pattern=re.compile(r'(?:store/records\.json|store/evidence/'+h+r'|holds\.json|'+h+
         r'/(?:(?:attempt|manifest|issuer|request|costs)\.json|quotes/'+h+r'|'+h+
-        r'\.(?:receipt\.json|pdf|xlsx|docx)|intake/(?:listing\.html|'+intake_iowa.GUID+r'\.(?:pdf|xlsx|docx))))')
+        r'\.(?:receipt\.json|pdf|xlsx|docx|txt)|intake/(?:listing\.html|'+intake_iowa.GUID+r'\.(?:pdf|xlsx|docx))))')
     def verify(rel,data):
         p=root/rel
         if not pattern.fullmatch(rel) or any(x.is_symlink() for x in (p,p.parent,root/p.relative_to(root).parts[0])):
@@ -227,7 +233,7 @@ def review_order(work,changed):
         ordered.append(((when.date(),not bool(row['project']),when.time(),not row['changed'],i),row))
     return dict(byDeadline=[r for _,r in sorted(ordered)],verifyDates=verify)
 
-def run(root,work,projects,ledger=None,limit=0):
+def run(root,work,projects,ledger=None,limit=0,sources=0):
     os.umask(0o077)
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
     if root.is_symlink() or root.stat().st_mode&0o077 or root.resolve().is_relative_to(HERE.parent):
@@ -274,6 +280,13 @@ def run(root,work,projects,ledger=None,limit=0):
                 except Exception as exc:
                     result=dict(holds=['inspect retrieval or inputs',type(exc).__name__])
                 report['events'][event]=result
+            if sources:
+                # Pinned project metadata supplies trusted hashes, independent of fetched bytes.
+                js="import {projects} from './src/pipeline.js';console.log(JSON.stringify(projects))"
+                pinned=json.loads(subprocess.run(['node','--input-type=module','-e',js],cwd=HERE.parent,
+                    capture_output=True,text=True,check=True,timeout=30).stdout)
+                if pinned['version']!=work['version']:raise ValueError('refresh repository')
+                report['sources']=source_scan.index(db,pinned,work['day'],HERE.parent/'public',sources,online=True)
             if db.execute('PRAGMA quick_check').fetchone()!=('ok',):raise ValueError('invalid checkpoint')
             db.execute('INSERT INTO runs(checked,summary) VALUES (?,?)',(int(time.time()),packed(report)))
         db.close()
@@ -285,5 +298,6 @@ if __name__=='__main__':
     for key in ('root','work','projects'):ap.add_argument(key,type=Path)
     ap.add_argument('--register',type=Path)
     ap.add_argument('--limit',type=int,choices=range(7),default=0)
+    ap.add_argument('--sources',type=int,choices=range(201),default=0)
     a=ap.parse_args()
-    print(json.dumps(run(a.root,batch.load(a.work),batch.load(a.projects),a.register,a.limit)))
+    print(json.dumps(run(a.root,batch.load(a.work),batch.load(a.projects),a.register,a.limit,a.sources)))
