@@ -1800,6 +1800,21 @@
    "shard": 6,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county36119",
+   "name": "Westchester County, NY · Contract Opportunities",
+   "state": "NY",
+   "url": "https://rfp.westchestergov.com/rfp/rfps",
+   "format": "westchesterNy",
+   "limited": true,
+   "checked": "2026-12-26T16:42:03.804Z",
+   "fips": "36119",
+   "sourceHash": "58bb38b1c9273c733ad79248e837a255bedbfc0616572882a9cbea3a95b9e3a8",
+   "slot": 1,
+   "shard": 5,
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -5769,6 +5784,45 @@
      "Cameron County, TX",
      "2027-01-20",
      "https://www.cameroncountytx.gov/purchasing-bids-rfpq-addms-tabs/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county36119": {
+   "checked": "2026-12-26T16:42:03.804Z",
+   "rows": [
+    [
+     "Posting 43014",
+     "PROVIDE BRANDING, MEDIA PLANNING & MEDIA BUYING, AND MARKETING SERVICES FOR WESTCHESTER COUNTY PARKS, RECREATION AND CONSERVATION",
+     "Westchester County, NY · Contract Opportunities",
+     "2027-01-07",
+     "https://rfp.westchestergov.com/rfp/rfps",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Posting 43017",
+     "IN-HOME RESPITE CARE SERVICES under the Title III-E NFCSP to seniors residing in Westchester County.",
+     "Westchester County, NY · Contract Opportunities",
+     "2027-01-13",
+     "https://rfp.westchestergov.com/rfp/rfps",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Posting 43019",
+     "WESTCHESTER COUNTY PARKS, RECREATION & CONSERVATION PROVIDE SERVICING FOR ANDOVER DDC SYSTEMS FOR BUILDINGS AT VARIOUS PRC FACILITIES",
+     "Westchester County, NY · Contract Opportunities",
+     "2027-01-13",
+     "https://rfp.westchestergov.com/rfp/rfps",
      0,
      "",
      "",
