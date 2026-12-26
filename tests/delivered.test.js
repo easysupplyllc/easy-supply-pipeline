@@ -986,7 +986,7 @@ test('no mixing expiry treatments, omitted terms, stale evidence, unsupported fe
  }
 })
 
-import {groupQuoteNeeds,requestDigest,quoteOverlap} from '../scripts/review-costs.mjs'
+import {reviewQuoteResponses,responseDigest,groupQuoteNeeds,requestDigest,quoteOverlap} from '../scripts/review-costs.mjs'
 test('shared quote evidence requires independent grants, matched terms, issuer and private bytes for every line',t=>{
  const root=mkdtempSync(join(tmpdir(),'overlap-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -1064,6 +1064,31 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
  assert.deepEqual(groups(partner),groupResult)
  assert.throws(()=>groups([]))
  assert.throws(()=>groups(Array(33).fill(needs[0]),undefined,undefined,Array(33).fill(entries[0].folder)))
+ const responses=entries.map(({context,option})=>({context,option}))
+ const needPins=needs.map(requestDigest)
+ const answers=responses.map((r,i)=>responseDigest(needPins[i],r))
+ const check=(values=responses,keys=answers,requests=needs,confirmed=needPins)=>
+  reviewQuoteResponses(entries.map(e=>e.folder),requests,confirmed,values,keys,context.reviewedAt)
+ const overlap={reviewRequired:true,release:false,remaining:[],separate:[],shared:[[0,1]],held:[]}
+ assert.deepEqual(check(),overlap)
+ assert.deepEqual(check([null,null],[null,null]),{...overlap,shared:[],remaining:[[0,1]]})
+ for(const i of [0,1]){
+  const partial=responses.with(i,null),keys=answers.with(i,null)
+  assert.deepEqual(check(partial,keys),{...overlap,remaining:[[i]],shared:[],separate:[1-i]})
+  assert.deepEqual(check(partial),{...overlap,shared:[],separate:[1-i],held:[i]})
+  const invalid={...overlap,remaining:[[i]],shared:[],held:[1-i]}
+  assert.deepEqual(check(partial,keys.with(1-i,answers[i])),invalid)
+  for(const edit of [r=>r.option.evidence.reuse.approved=false,r=>r.option.evidence.reuse.supplier='different',
+   r=>r.context.matrix.revision=sha('other'),r=>r.context.destination='Other depot',r=>delete r.option.evidence.reuse]){
+   const values=structuredClone(partial)
+   edit(values[1-i])
+   assert.deepEqual(check(values,keys.with(1-i,responseDigest(needPins[1-i],values[1-i]))),invalid)
+  }
+ }
+ assert.deepEqual(check(responses,answers,change({destination:'Depot B'})),{...overlap,shared:[],held:[1],separate:[0]})
+ assert.deepEqual(check(responses,answers,change({supplier:'other'}),change({supplier:'other'}).map(requestDigest)),
+  {...overlap,shared:[],held:[1],separate:[0]})
+ assert.throws(()=>check([null]))
  const receipt=join(entries[1].folder,'attempt.json'),saved=readFileSync(receipt)
  writeFileSync(receipt,'{}')
  assert.deepEqual(groups(),one)

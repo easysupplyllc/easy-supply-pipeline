@@ -290,6 +290,9 @@ test('separate executed schedules require explicit precedence, distinct pins, an
  assert.deepEqual(cli(['--replacement-window',...args]),{...expected,
   window:{through:'2026-12-20',limits:['schedule replaced']}})
  assert.deepEqual(cli(['--replacement-window',...args.slice(0,-1)]),hold)
+ assert.deepEqual(cli(['--replacement-transition',...args]).window.transition,
+  {effective:'2026-12-21',reviewRequired:true,incumbent:'changed share',otherSuppliers:'changed shares'})
+ assert.deepEqual(cli(['--replacement-transition',...args.slice(0,-1)]),hold)
  assert.deepEqual(cli(args),hold)
  assert.deepEqual(cli(['--replacements',...args.slice(0,-1)]),hold)
  for(let i=0;i<3;i++){
@@ -342,6 +345,36 @@ test('fixed shares close on the calendar day before a full leap-day replacement,
  assert.deepEqual(replacementHistory(body(),leap,proof,docs,pins(leap),true).window,
   {through:'2028-03-01',limits:['comparable expires','share period ends']})
  const denied={reviewRequired:true,release:false,status:'verify award replacements'}
+ // Price and share end the day before a leap-day replacement.
+ // The executed replacement controls, not the superseded second period.
+ const tied=select('2028-02-28',0,0)
+ const [base,next]=tied.replacements.map(r=>r.schedule.rows)
+ tied.reference.through=tied.award.through=base[0].through=base[1].through='2028-02-28'
+ base[2].from=base[3].from='2028-02-29'
+ next[0].shareBps=4000
+ next[1].shareBps=6000
+ next[1].incumbent='private replacement'
+ const transition=(r,p=pins(r))=>replacementHistory(body(),r,proof,docs,p,'transition')
+ const outcome=transition(tied)
+ assert.deepEqual(outcome.window,{through:'2028-02-28',limits:['comparable expires','share period ends','schedule replaced'],
+  transition:{effective:'2028-02-29',reviewRequired:true,incumbent:'same share',otherSuppliers:'different names'}})
+ assert.equal(outcome.release,false)
+ assert.equal(outcome.award.guaranteedEach,null)
+ assert.doesNotMatch(JSON.stringify(outcome),/private|party|cents|revenue/)
+ const stale=pins(tied)
+ next.reverse()
+ assert.deepEqual(transition(tied,stale),denied)
+ assert.deepEqual(transition(tied),outcome)
+ next[3].incumbent='new supplier'
+ assert.equal(transition(tied).window.transition.incumbent,'no exact match')
+ for(const key of ['reference','award']){
+  const copy=structuredClone(tied)
+  delete copy[key].cents
+  assert.deepEqual(transition(copy),denied)
+ }
+ const early=select('2028-02-27',0,0)
+ early.reference.through='2028-02-27'
+ assert.deepEqual(transition(early).window,{through:'2028-02-27',limits:['comparable expires']})
  assert.deepEqual(run(select('2028-02-29',0,0)),denied)
  const review=select('2028-03-02',1,2)
  for(const edit of [v=>v[0].schedule.rows[1].through='2028-02-28',v=>v[0].schedule.rows[2].from='2028-02-29',

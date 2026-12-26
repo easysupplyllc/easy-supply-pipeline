@@ -237,27 +237,43 @@ export function replacementHistory(bytes,review,comparable,documents,pins,showWi
   // Optional redacted review window. Include every cause of a tie, even
   // when the selected supplier's own allocation does not change. Never
   // carry an expired price to a successor or imply future eligibility.
-  if(showWindow===true){
+  if(showWindow===true||showWindow==='transition'){
    const end=checked.award.validThrough,limits=[]
    if(end===reference.through)limits.push('comparable expires')
    if(end===period.last)limits.push(end===schedule.through?'term ends':'share period ends')
    if(next&&end===previousDay(next.effective))limits.push('schedule replaced')
    check(limits.length&&checked.award.validFrom<=mapping.asOf&&mapping.asOf<=end)
    checked.window={through:end,limits}
+   // Compare only the executed successor in force on the very next
+   // day. A superseded schedule may itself change on that same date.
+   // No identity inference, price carry, sales or volume projection.
+   if(showWindow==='transition'&&limits.includes('schedule replaced')){
+    const active=next.schedule.rows.filter(row=>row.from===next.effective)
+    const supplier=active.find(row=>row.incumbent===award.incumbent)
+    const others=rows=>rows.filter(row=>row.incumbent!==award.incumbent)
+    const prior=others(period.active),following=others(active)
+    const sameNames=prior.length===following.length&&prior.every(row=>
+     following.some(candidate=>candidate.incumbent===row.incumbent))
+    checked.window.transition={effective:next.effective,reviewRequired:true,
+     incumbent:!supplier?'no exact match':supplier.shareBps===award.shareBps?'same share':'changed share',
+     otherSuppliers:!sameNames?'different names':prior.every(row=>
+      following.some(candidate=>candidate.incumbent===row.incumbent&&candidate.shareBps===row.shareBps))?
+      'same shares':'changed shares'}
+   }
   }
   return {...checked,status:'reviewed award replacements',documents:documents.length,activeDocument:selected+1}
  }catch{return replacementHold()}
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- if(['--replacements','--replacement-window'].includes(process.argv[2])){
+ if(['--replacements','--replacement-window','--replacement-transition'].includes(process.argv[2])){
   const args=process.argv.slice(5)
   let result=replacementHold()
   if(args.length>=4&&args.length<=16&&args.length%2===0)try{
    const review=JSON.parse(readFileSync(0,'utf8'))
    result=replacementHistory(comparableFile(process.argv[3]),review,comparableFile(process.argv[4]),
     args.filter((_,i)=>i%2===0).map(path=>comparableFile(path)),args.filter((_,i)=>i%2),
-    process.argv[2]==='--replacement-window')
+    process.argv[2]==='--replacement-transition'?'transition':process.argv[2]==='--replacement-window')
   }catch{ /* No partial output on malformed reviews. */ }
   console.log(JSON.stringify(result))
  }else if(process.argv[2]==='--shares'){

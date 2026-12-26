@@ -348,6 +348,48 @@ export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z
  return {reviewRequired:true,release:false,shared,held:held.sort((a,b)=>a.index-b.index)}
 }
 
+// A partial response never closes the rest of a request group. Supply
+// parallel arrays and null for both response and pin on unanswered lines.
+// Pins come from separate reviews, never from the supplier response.
+export function responseDigest(needPin,response){
+ return createHash('sha256').update(JSON.stringify(canonical(['private quote response v1',needPin,response]))).digest('hex')
+}
+export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,now=new Date().toISOString().slice(0,19)+'Z'){
+ const pending=groupQuoteNeeds(folders,needs,pins,now)
+ if(![responses,responsePins].every(rows=>Array.isArray(rows)&&rows.length===needs.length))
+  throw Error('Expected one response slot per request')
+ const held=new Set(pending.held),entries=[],indices=[],unanswered=new Set()
+ for(let i=0;i<needs.length;i++){
+  if(held.has(i))continue
+  const response=responses[i],r=needs[i]
+  if(response===null&&responsePins[i]===null){unanswered.add(i);continue}
+  try{
+   const {context:c,option:o}=response,g=o.evidence.reuse
+   if(!exactKeys(response,['context','option'])||!hash(responsePins[i])||
+      responseDigest(pins[i],response)!==responsePins[i]||
+      JSON.stringify(canonical(c.matrix))!==JSON.stringify(canonical(r.matrix))||
+      c.reviewedAt<r.reviewedAt||g.through>r.through||
+      ['lineId','bidder','lineSource','deadlineSource','deadline','deadlineEvidence','sku','buyerUom',
+       'buyerPack','destination','release','order','requiredBy'].some(k=>c[k]!==r[k])||
+      ['supplier','manufacturer','skuRevision','specHash','termsHash','path','route','pack','packUom'].some(k=>g[k]!==r[k])||
+      (g.partner??null)!==r.partner||(o.evidence.permissionSource??null)!==r.partnerSource)throw Error()
+   entries.push({folder:folders[i],context:c,option:o})
+   indices.push(i)
+  }catch{held.add(i)}
+ }
+ const remaining=pending.groups.map(group=>group.filter(i=>unanswered.has(i))).filter(group=>group.length)
+ const separate=[],shared=[]
+ if(entries.length){
+  const compared=quoteOverlap(entries,now)
+  for(const {index,status} of compared.held){
+   if(status==='separate review')separate.push(indices[index])
+   else held.add(indices[index])
+  }
+  for(const group of compared.shared)shared.push(group.map(({index})=>indices[index]))
+ }
+ return {reviewRequired:true,release:false,remaining,separate,shared,held:[...held].sort((a,b)=>a-b)}
+}
+
 // Single paid release only. Same horizon for every price and route. Each
 // allocation is a reviewed subset of available cash, never assumed credit.
 // Model every debit before any same-day collection. No financing, buyer deposits,
