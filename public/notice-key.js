@@ -33,6 +33,11 @@ export function marylandSubject(i){
     /^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(i.href))
   return JSON.stringify([i.id,subject(i.label)])
 }
+// Retained dates still identify a reused index path after the old job
+// expires. They are never a reason to extend or reopen that job.
+export function retainedIndexDate(due,today){
+ return dayValue(due)&&Date.parse(today)-Date.parse(due)<=30*86400000
+}
 // Montgomery open data can reuse one department, number and query
 // URL across multiple literal subjects. Dates can change on each.
 export const montgomeryUrl='https://data.montgomerycountymd.gov/resource/eeq6-nnwe.json?$select=number,description,issuancedate,closingdate,department,type,status&$where=status%3D%27Active%27&$limit=500'

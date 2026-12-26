@@ -1970,6 +1970,36 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   assert.deepEqual(closeOnly(withOutside()),stop)
   // Fully settled installments still need each distinct proof, amount
   // and principal binding. A balanced closing sum cannot replace them.
+  // A second debit of the identical amount clears later. Do not
+  // lose the first gross placement, even on an omitted zero close.
+  {
+   const events=structuredClone(settled)
+   const [a,b]=events.rows.slice(-2)
+   a.return=[125,250].map((cents,i)=>({...debit('FAST-'+i,a.debit.on,cents),
+    principalId:a.debit.id,principalHash:a.debit.hash}))
+   b.debit.on='2027-02-26'
+   const base=withOutside(events),chain={base,windows:[]}
+   const prior=poolDigest(base),pin=poolDigest(chain)
+   const age=days=>recoveryAgingLocal(folders,chain,bank,prior,pin,days,now)
+   const dates=['2027-02-23','2027-02-24','2027-02-26',until]
+   const full=age(dates)
+   assert.equal(full.afterLastClose,null)
+   assert.deepEqual(full.intervals.slice(1).map(r=>[r.openingCents,r.placedCents,r.returns,r.returnedCents,
+    r.clearedPlacements,r.partialPlacements,r.carriedFromPlacementCents,r.closingCents,r.intervalCentDays]),
+    [[0,375,2,375,1,0,0,0,0],[0,375,0,0,0,0,375,375,375],[375,0,1,375,0,0,0,0,375]])
+   const first=age(dates.slice(0,1))
+   assert.equal(first.closes.length,1)
+   assert.deepEqual(first.intervals,full.intervals.slice(0,1))
+   assert.deepEqual(first.afterLastClose,{from:'2027-02-24',through:until,openingCents:0,placements:2,
+    placedCents:750,returns:3,returnedCents:750,sameDayReturns:2,sameDayReturnedCents:375,
+    clearedPlacements:1,partialPlacements:0,carriedFromPlacementCents:375,closingCents:0,intervalCentDays:750})
+   assert.deepEqual(age(dates.slice(0,-1)).afterLastClose,full.intervals.at(-1))
+   assert.equal(first.release,false)
+   assert.deepEqual(cli(['--outside-aging',prior,pin,dates[0],bank,...folders],chain,now),first)
+   const path=join(bank,b.return.hash),saved=readFileSync(path)
+   try{writeFileSync(path,'altered');assert.deepEqual(age([dates[0]]),{reviewRequired:true,release:false,status:'verify principal aging'})}
+   finally{writeFileSync(path,saved)}
+  }
   const splitClose=structuredClone(settled)
   for(const [row,dates] of [[splitClose.rows[0],[[300,'2027-01-31'],[700,'2027-02-03']]],
     [splitClose.rows.at(-1),[[125,'2027-02-26'],[250,until]]]]){
@@ -2104,7 +2134,15 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    const limit=evaluate()
    assert.deepEqual([limit.placedCents,limit.sameDayReturnedCents,limit.clearedPlacements,
     limit.newStillHeldCents,limit.closingCents],[max-1000,max-1000,2,0,0])
+   const inspect=()=>{
+    const base=withOutside(events),chain={base,windows:[]}
+    return recoveryAgingLocal(folders,chain,bank,poolDigest(base),poolDigest(chain),['2027-01-29'],now)
+   }
+   const tail=inspect().afterLastClose
+   assert.deepEqual([tail.placedCents,tail.returnedCents,tail.sameDayReturnedCents,tail.clearedPlacements,
+    tail.carriedFromPlacementCents,tail.intervalCentDays],[max,max,max-1000,2,1000,2000])
    b.debit.cents++;b.return.cents++
+   assert.deepEqual(inspect(),{reviewRequired:true,release:false,status:'verify principal aging'})
    assert.equal(evaluate().status,'verify principal movements')
   }
   const secondPair=make(firstPair,'2027-04-01','2027-04-30',april.report.at,300,300,[])
@@ -2254,6 +2292,9 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     const merged=run([leap])
     assert.deepEqual(gross(merged.intervals[0]),[0,2,1700,7,1400,4,700])
     assert.equal(merged.closes[0].intervalCentDays,395300)
+    assert.equal(merged.intervals[0].partialPlacements,2)
+    assert.equal(merged.intervals[0].carriedFromPlacementCents,1000)
+    assert.deepEqual(merged.afterLastClose,verified.intervals.at(-1))
     for(const n of [1,4]){
      const daily=recoveryMovementsLocal(folders,input,bank,prior,digest,cuts[n],now)
      assert.deepEqual(gross(verified.intervals[n]),gross(daily))

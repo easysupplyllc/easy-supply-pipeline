@@ -2,7 +2,7 @@
 // searches. Keep every distinct link for verification on a single task.
 // Never treat a secondary sequence as proof of issuer precedence.
 import {additions} from './opportunities.js'
-import {marylandSubject,secondaryKey,statusAlert,supplement} from '../public/notice-key.js'
+import {marylandSubject,retainedIndexDate,secondaryKey,statusAlert,supplement} from '../public/notice-key.js'
 
 export function indexOccurrence(i){
  const key=secondaryKey(i)
@@ -50,15 +50,34 @@ export async function reusedMaryland(sources,day,fingerprint){
  for(const s of sources)if(s.key==='gc'){
   for(const i of [...s.items.flatMap(x=>x.countyVersions||[x]),...(s.missing?.items||[])]){
    const key=marylandSubject(i)
-   if(!key||i.kind!=='Solicitation'||!i.due||i.due<day)continue
-   if(!links.has(i.href))links.set(i.href,{subjects:new Set(),rows:new Set()})
+   if(!key||i.kind!=='Solicitation'||!retainedIndexDate(i.due,day))continue
+   if(!links.has(i.href))links.set(i.href,{subjects:new Set(),rows:new Set(),bases:new Set(),earlier:[]})
    const group=links.get(i.href)
-   group.subjects.add(key)
-   group.rows.add(JSON.stringify([key,i.label,i.due,i.posted,i.rev,i.groups,i.missingSince]))
+   const base=JSON.stringify([i.id,supplement(i.label)?.base||i.label])
+   // The display row alone can stay identical while another posting
+   // date changes or one copy becomes unavailable. Bind the sorted
+   // evidence supplied by combine, preserving ordinary receipt keys.
+   const evidence=[key,i.label,i.due,i.posted,i.rev,i.groups,i.missingSince]
+   if(i.indexVariants||i.indexUnavailable)evidence.push(i.indexVariants,i.indexUnavailable)
+   const value=JSON.stringify(evidence)
+   if(i.due<day)group.earlier.push({base,key,value})
+   else{
+    group.bases.add(base)
+    group.subjects.add(key)
+    group.rows.add(value)
+   }
   }
  }
- for(const [href,group] of links)if(group.subjects.size>1)
-  result.set(href,await fingerprint(['reused MD detail',href,[...group.rows].sort()]))
+ for(const [href,group] of links){
+  if(!group.bases.size)continue
+  // Earlier copies of the same purchase are handled by the county
+  // overlap rules. Only a different code or lot proves path reuse.
+  for(const {base,key,value} of group.earlier)if(!group.bases.has(base)){
+   group.subjects.add(key)
+   group.rows.add(value)
+  }
+  if(group.subjects.size>1)result.set(href,await fingerprint(['reused MD detail',href,[...group.rows].sort()]))
+ }
  return result
 }
 

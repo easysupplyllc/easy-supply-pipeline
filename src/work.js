@@ -254,7 +254,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    i.countyVersions.map(row=>({...row,versionConflict:true})):i):s.items
   for(const i of [...listings,...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation')continue
-   const shared=s.key==='gc'&&reused.get(i.href)
+   const shared=s.key==='gc'&&marylandSubject(i)&&reused.get(i.href)
    const elapsed=elapsedCounty.has(i)||s.key==='gc'&&!!i.due&&earlier(i)
    const contested=dispute(s,i)
    const match=elapsed?{}:contested||shared||i.indexVersions||i.versionConflict?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
@@ -302,8 +302,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)
    if(shared)binding.push(shared)
-   const unavailable=i.indexUnavailable&&s.key==='gc'&&countyDates.get(indexTitle(i))?.size>1
-   const variants=i.indexVariants&&s.key==='gc'&&countyDates.get(indexTitle(i))?.size>1
+   const compareIndex=shared||s.key==='gc'&&countyDates.get(indexTitle(i))?.size>1
+   const unavailable=i.indexUnavailable&&compareIndex
+   const variants=i.indexVariants&&compareIndex
    if(unavailable)binding.push(['retained Maryland index evidence',i.indexUnavailable])
    else if(variants)binding.push(['different Maryland index copies',i.indexVariants])
    const key=await fingerprint(binding)

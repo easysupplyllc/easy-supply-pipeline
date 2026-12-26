@@ -1715,25 +1715,30 @@ function agingMovements(closes,first,holds,later){
  const intervals=closes.map(({day:through},i)=>({
   from:i?new Date(Date.parse(closes[i-1].day)+86400000).toISOString().slice(0,10):first,
   through,openingCents:i?closes[i-1].heldCents:0,placements:0,placedCents:0,returns:0,
-  returnedCents:0,sameDayReturns:0,sameDayReturnedCents:0
+  returnedCents:0,sameDayReturns:0,sameDayReturnedCents:0,
+  clearedPlacements:0,partialPlacements:0,carriedFromPlacementCents:0,
+  closingCents:closes[i].heldCents,intervalCentDays:closes[i].intervalCentDays
  }))
  let index=0
  for(const row of holds){
   if(row.kind!=='hold'||!row.debit)continue
   const debit=row.debit
+  let placedIn,sameDay=0n
   const changes=intervals.map(()=>({net:0n,weighted:0n}))
   function post({on,cents},placed){
    const n=intervals.findIndex(x=>on<=x.through)
-   if(n<0)return // the last requested close can precede the final statement
+   if(n<0)throw Error('missing final close')
    const period=intervals[n]
    if(on<period.from)throw Error('outside interval')
    if(placed){
+    placedIn=period
     period.placements++
     period.placedCents+=cents
    }else{
     period.returns++
     period.returnedCents+=cents
     if(on===debit.on){
+     sameDay+=BigInt(cents)
      period.sameDayReturns++
      period.sameDayReturnedCents+=cents
     }
@@ -1745,6 +1750,13 @@ function agingMovements(closes,first,holds,later){
   post(debit,true)
   for(const p of [row.return].flat())if(p)post(p,false)
   for(const p of later.get(debit.id)||[])post(p,false)
+  // Count once per placement. A later clearance in this same
+  // interval does not change what was carried on placement night.
+  const carried=BigInt(debit.cents)-sameDay
+  if(!placedIn||carried<0n)throw Error('placement')
+  if(!carried)placedIn.clearedPlacements++
+  else if(sameDay)placedIn.partialPlacements++
+  placedIn.carriedFromPlacementCents+=Number(carried)
   let opening=0n
   for(const [n,{from,through}] of intervals.entries()){
    const close=closes[n].principals[index]
@@ -1755,7 +1767,9 @@ function agingMovements(closes,first,holds,later){
   index++
  }
  for(const [n,r] of intervals.entries()){
-  if(![r.placedCents,r.returnedCents,r.sameDayReturnedCents].every(Number.isSafeInteger)||
+  if(![r.placedCents,r.returnedCents,r.sameDayReturnedCents,r.carriedFromPlacementCents].every(Number.isSafeInteger)||
+     r.clearedPlacements+r.partialPlacements>r.placements||
+     BigInt(r.carriedFromPlacementCents)+BigInt(r.sameDayReturnedCents)!==BigInt(r.placedCents)||
      BigInt(r.openingCents)+BigInt(r.placedCents)-BigInt(r.returnedCents)!==BigInt(closes[n].heldCents))
    throw Error('gross amount')
  }
@@ -1788,6 +1802,10 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
   // date reduces that close, not the earlier ones. Missing activity
   // between dates accrues at the last known principal balance.
   const dates=[...new Set([...days,result.cutoff,result.through])].sort()
+  // Always reconcile through the verified statement. Return any
+  // unrequested remainder separately, keeping the requested cuts exact.
+  const remainder=days.at(-1)<result.through
+  if(remainder)closes.push({day:result.through,heldCents:0,openPositions:0,oldestDays:0,intervalCentDays:0,principals:[]})
   const byDay=new Map(closes.map(c=>[c.day,c]))
   let count=0
   for(const row of input.base.outside.report.rows){
@@ -1827,7 +1845,11 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
   }
   if(count!==result.lifetime.principals.length||poolDigest(input)!==current)return hold
   const intervals=agingMovements(closes,input.base.original.pool.at.slice(0,10),input.base.outside.report.rows,later)
-  return {...hold,status:'historical principal aging',through:result.through,closes,intervals}
+  if(intervals.reduce((n,r)=>n+BigInt(r.intervalCentDays),0n)!==BigInt(result.lifetime.heldCentDays)||
+     closes.at(-1).heldCents!==result.heldCents)return hold
+  const afterLastClose=remainder?intervals.pop():null
+  if(remainder)closes.pop()
+  return {...hold,status:'historical principal aging',through:result.through,closes,intervals,afterLastClose}
  }catch{return hold}
 }
 
