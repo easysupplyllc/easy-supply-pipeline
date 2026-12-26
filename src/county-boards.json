@@ -1893,6 +1893,36 @@
    "shard": 3,
    "read": 4,
    "items": []
+  },
+  {
+   "key": "county12015",
+   "name": "Charlotte County, FL · Current Bid Catalog",
+   "state": "FL",
+   "site": "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs",
+   "url": "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/GetContractData",
+   "format": "charlotteFl",
+   "limited": true,
+   "checked": "2026-12-26T20:31:46.703Z",
+   "fips": "12015",
+   "sourceHash": "9e329311615d23bfcf3f313fb841f02aa1d1d4ec8f29cd9fb302e0e1efbf5168",
+   "slot": 7,
+   "shard": 4,
+   "read": 10,
+   "items": [
+    {
+     "id": "27-180",
+     "buyer": "Charlotte County, FL · Current Bid Catalog",
+     "kind": "Solicitation",
+     "groups": [
+      "Workwear & safety"
+     ],
+     "due": "2027-01-06",
+     "label": "Fire/EMS Forestry Compliant Boots - Annual Contract",
+     "posted": null,
+     "href": "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8367",
+     "rev": "[8367,\"Bid\",1799262000000,0]"
+    }
+   ]
   }
  ],
  "seed": {
@@ -6064,6 +6094,122 @@
      "Baldwin County, AL · Active Bids",
      "2027-01-20",
      "https://open.baldwincountyal.gov/BidsVendor/Bids/Details?id=3716",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county12015": {
+   "checked": "2026-12-26T20:31:46.703Z",
+   "rows": [
+    [
+     "27-190",
+     "Geothermal Unit- South County Regional Park",
+     "Charlotte County, FL · Current Bid Catalog",
+     "2027-01-05",
+     "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8371",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-180",
+     "Fire/EMS Forestry Compliant Boots - Annual Contract",
+     "Charlotte County, FL · Current Bid Catalog",
+     "2027-01-06",
+     "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8367",
+     1,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-174",
+     "Heavy-Lift Agricultural Spray and Spreader Unmanned Aircraft System",
+     "Charlotte County, FL · Current Bid Catalog",
+     "2027-01-06",
+     "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8370",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-167",
+     "2027 Road and Bridge/South Gulf Cove Paving Program",
+     "Charlotte County, FL · Current Bid Catalog",
+     "2027-01-13",
+     "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8364",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-165",
+     "Feasibility Study - Charlotte County Sheriff's Office Hangar",
+     "Charlotte County, FL · Current Bid Catalog",
+     "2027-01-14",
+     "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8369",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-162",
+     "South County Right of Way Landscape Maintenance - Annual Contract",
+     "Charlotte County, FL · Current Bid Catalog",
+     "2027-01-06",
+     "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8365",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-154",
+     "Design - Utilities Lab and Operations Building Safe Rooms and Generator",
+     "Charlotte County, FL · Current Bid Catalog",
+     "2027-01-13",
+     "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8368",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-136",
+     "Canine Explosives Detection Teams",
+     "Charlotte County, FL · Current Bid Catalog",
+     "2026-12-28",
+     "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8366",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-130",
+     "Ackerman Vacuum Sewer Zone 4 - Plumbing Contract 2",
+     "Charlotte County, FL · Current Bid Catalog",
+     "2027-01-06",
+     "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8359",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-128",
+     "Design - Public Works Safe Room and Generator",
+     "Charlotte County, FL · Current Bid Catalog",
+     "2027-01-08",
+     "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8363",
      0,
      "",
      "",

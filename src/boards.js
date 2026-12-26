@@ -1,3 +1,4 @@
+import {charlotteFl} from './charlotte-fl.js'
 import {baldwinAl} from './baldwin-al.js'
 import {cumberlandNj} from './cumberland-nj.js'
 import {schenectadyNy} from './schenectady.js'
@@ -250,6 +251,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='charlotteFl')charlotteFl(b,html,add,at)
  else if(b.format==='baldwinAl')baldwinAl(b,html,add,at)
  else if(b.format==='cumberlandNj')cumberlandNj(b,html,add,at)
  else if(b.format==='schenectadyNy')schenectadyNy(b,html,add,eastern(at).slice(0,10))
