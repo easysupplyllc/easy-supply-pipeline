@@ -287,6 +287,8 @@ export function compareTexas(previous,frame,reported){
   }).length
   const expected={entered:appeared,left:absent,moved:relocated,changedMembership,movedRepeated,
    repeatedBoth:[...nowRepeats].filter(id=>oldRepeats.has(id)).length,
+   becameRepeated:[...nowRepeats].filter(id=>a.locations.get(id)?.length===1).length,
+   becameSingle:[...oldRepeats].filter(id=>b.locations.get(id)?.length===1).length,
    recurringPages:shared.flatMap((page,i)=>page.some(id=>common.has(id))?[i+1]:[]),
    tailIn:difference(now.at(-1),old.at(-1)),tailOut:difference(old.at(-1),now.at(-1)),
    tailListedDelta:frame.listed-previous.listed}

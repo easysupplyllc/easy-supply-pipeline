@@ -1016,8 +1016,6 @@ class MixedScheduleTests(unittest.TestCase):
                         self.assertEqual(replay.call_count,1)
                         self.assertFalse(accepted)
             self.assertTrue(check_price())
-        if split:
-            return
         if mixed:
             self.assertEqual([(r['unit'],r['eachPerCase']) for r in schedule['lines']],
                              [('CS',24),('Each',1),('CASE',24)])
@@ -1043,6 +1041,9 @@ class MixedScheduleTests(unittest.TestCase):
             reduced['totalCents']-=28200
             self.assertFalse(check_price(reduced))
             self.assertTrue(check_price())
+            if split:
+                data,pin,facts,newpin=swapped,newpin,reordered,pin
+                schedule['lines'].reverse()
             from review_files import compare_files
             files=(('draft','Private draft.xlsx',data[2]),('price','Private price.pdf',form),
                    ('support','Private terms.pdf',b'Private terms'),('support','Evidence.docx',b'Private proof'))
@@ -1145,15 +1146,54 @@ class MixedScheduleTests(unittest.TestCase):
                             requirementsHash=handoff.digest(requirements))
             scope=grant(terms)
             def signatures(steps=plan,identity=signer,review=lambda:terms,authorization=lambda:scope,
-                           selection=files,routing=lambda:route):
+                           selection=files,routing=lambda:route,register=lambda:trusted):
                 out=compare_signatures(c.folder,c.store,data[0],data[1],data[3],schedule,selection,proposed,
                     steps,identity,event=q['event'],recipient=recipient,current_pin=lambda:pin,current_facts=lambda:facts,
-                    current_prices=lambda:approve(schedule),current_inventory=lambda:trusted,current_route=routing,
+                    current_prices=lambda:approve(schedule),current_inventory=register,current_route=routing,
                     current_requirements=review,current_authority=authorization,now=c.now)
                 self.assertEqual(out,dict(matched=out['matched'],reviewRequired=True,release=False,pricing='withheld',
                     blockers=([] if out['matched'] else ['renew signature requirements and bidder authority review'])+
                     ['verify signature, authorization and delivery']))
                 return out['matched']
+            if split:
+                # The same workbook can have a different ordered selection.
+                # Require fresh route, file and signature evidence for that order.
+                self.assertTrue(signatures())
+                for mode in ('replay','replacement','restoration','file restoration','clean'):
+                    responses=[[deepcopy(value),deepcopy(value)] for value in (trusted,route,terms,scope)]
+                    pending=[iter(pair) for pair in responses]
+                    seen=[]
+                    def change():
+                        for pos,pair in enumerate(responses):
+                            pair[pos%2]['reviewed']=1
+                    def provider(n):
+                        def read():
+                            seen.append(n)
+                            if mode.endswith('restoration'):
+                                earlier=0 if mode=='file restoration' else 1
+                                if seen==[0,1,2]:
+                                    responses[earlier][0]['reviewed']=1
+                                if n==3:
+                                    responses[earlier][0]['reviewed']=True
+                            return next(pending[n])
+                        return read
+                    def final_matrix(*args):
+                        result=original_matrix(*args)
+                        if mode in ('replay','replacement'):
+                            change()
+                        if mode=='replacement':
+                            new=evidence.with_suffix('.new')
+                            new.write_bytes(evidence.read_bytes())
+                            new.replace(evidence)
+                        return result
+                    with self.subTest(mode=mode),patch.object(handoff,'matrix',side_effect=final_matrix) as replay:
+                        matched=signatures(register=provider(0),routing=provider(1),review=provider(2),
+                                           authorization=provider(3))
+                        self.assertEqual(matched,mode=='clean')
+                        self.assertEqual(seen,[0,1,2] if mode.endswith('restoration') else [0,1,2,3]*2)
+                        self.assertEqual(replay.call_count,int(not mode.endswith('restoration')))
+                self.assertTrue(signatures())
+                return
             # Each wrapper must check the original provider value, even
             # when it returns only a detached copy to the next verifier.
             for record,check in [(trusted,review),(route,compare),(terms,signatures),(scope,signatures)]:

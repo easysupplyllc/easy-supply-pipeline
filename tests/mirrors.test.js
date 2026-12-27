@@ -1133,3 +1133,34 @@ test('an aged-out Maryland detail URL cannot transfer a decision to another code
  assert.equal(live.rows.length,2)
  assert.equal(view([old],live).find(r=>r.id===copy.id).phase,'Verify date')
 })
+
+test('a shared county query keeps elapsed lot evidence without reopening it or lending a vote',async()=>{
+ const {additions}=await import('../src/opportunities.js')
+ const {register}=await import('../src/register.js')
+ const {retain}=await import('../src/backlog.js')
+ const id='3650214',href=additions.find(x=>x.key==='mdopen').url+'&number='+id
+ const early={...item,id,href,buyer:'County Purchasing',state:undefined,posted:'2026-12-18',label:'Printed tote bags Lot A'}
+ const current={...early,label:'Printed tote bags Lot B',due:'2027-01-18'}
+ const mirror={...early,buyer:'Maryland · verify issuer',label:early.label+' ('+id+')',state:'MD',
+  posted:'2026-12-20',due:'2027-01-15',href:'https://www.governmentcontracts.us/government-contracts/opportunity-details/812.htm'}
+ const record={id:'ES-999',agency:early.buyer,code:id,name:early.label,url:href,links:[{url:href}],stage:'No bid',due:early.due}
+ const before='2027-01-13T04:59:59Z',after='2027-01-13T05:00:00Z'
+ const both=[early,current],prior=register(both,null,at)
+ const secondary={...register([mirror],null,at),key:'gc',platform:'GovernmentContracts.us',state:'MD'}
+ for(const list of [both,[current,early],[current]]){
+  const county={...register(list,prior,after),key:'mdopen',state:'MD'}
+  const primary={...feed('mdopen',list),missing:retain(null,feed('mdopen',both),feed('mdopen',list),after)}
+  const work=now=>plan([primary,feed('gc',[mirror])],{records:[]},[],[record],now)
+  const cards=now=>prepare({tracker:[record],blocks:[secondary,county]},new Date(now)).filter(r=>r.project!==record.id)
+  const previous=cards(before),live=cards(after)
+  const phase=(rows,label)=>rows.find(r=>r.label===label)?.phase
+  const result=await work(after)
+  assert.deepEqual(result.jobs.map(j=>j.label).sort(),[current.label,mirror.label].sort())
+  assert.ok(result.jobs.every(j=>!j.project))
+  assert.ok(result.jobs.find(j=>j.label===mirror.label).deadlineChecks.some(c=>c.elapsed&&c.due===early.due))
+  assert.equal(live.length,3)
+  assert.equal(phase(previous,early.label),list.length===1?'Removed':'Verify date')
+  assert.equal(phase(live,early.label),list.length===1?'Removed':'Expired')
+  for(const row of [current,mirror])assert.equal(phase(live,row.label),'Verify date')
+ }
+})

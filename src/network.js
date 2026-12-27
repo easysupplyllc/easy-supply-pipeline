@@ -408,6 +408,7 @@ function rotationDrift(byNumber,end){
  const hours=[...byNumber.values()].map(b=>txTick(Date.parse(b.checked)))
  if(Math.max(...hours)-Math.min(...hours)>7)return {comparable:false,reason:'mixed rotations'}
  let entered=0,left=0,moved=0,changedMembership=0,movedRepeated=0,repeatedBoth=0,tailIn=0,tailOut=0
+ let becameRepeated=0,becameSingle=0
  const recurring=new Set()
  for(const [id,pages] of after){
   const old=before.get(id)
@@ -420,7 +421,11 @@ function rotationDrift(byNumber,end){
     moved++
     if(pages.size>1||old.size>1)movedRepeated++
    }else if(shared.length!==pages.size||shared.length!==old.size)changedMembership++
+   // Restrict changes in duplicate status to shared identities.
+   // An arrival or disappearance is not a change of multiplicity.
    if(pages.size>1&&old.size>1)repeatedBoth++
+   else if(pages.size>1)becameRepeated++
+   else if(old.size>1)becameSingle++
    if(shared.length>1)for(const n of shared)recurring.add(n)
   }
   if(pages.has(end)&&!old?.has(end))tailIn++
@@ -429,7 +434,7 @@ function rotationDrift(byNumber,end){
   if(!after.has(id))left++
   if(pages.has(end)&&!after.get(id)?.has(end))tailOut++
  }
- return {comparable:true,entered,left,moved,changedMembership,movedRepeated,repeatedBoth,recurringPages:[...recurring].sort((a,b)=>a-b),
+ return {comparable:true,entered,left,moved,changedMembership,movedRepeated,repeatedBoth,becameRepeated,becameSingle,recurringPages:[...recurring].sort((a,b)=>a-b),
   tailIn,tailOut,tailListedDelta:byNumber.get(end).listed-byNumber.get(end).priorSample.listed}
 }
 // A held page can still have fresh retained rows. Keep them in the

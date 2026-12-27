@@ -43,6 +43,11 @@ class ReviewSnapshots:
         require(type(value) is dict)
         saved=json.dumps(value,sort_keys=True,allow_nan=False)
         snapshot=json.loads(saved,object_pairs_hook=unique)
+        # A later provider can withdraw a previous answer, then a
+        # subsequent callback could restore it. Stop at the first
+        # boundary with an observed change, before another read.
+        if self._reads:
+            self.verify()
         self._reads.append((value,saved))
         return snapshot
 

@@ -92,14 +92,24 @@ function crossPage(old,data,report){
  const before=locations(old),after=locations(data)
  const bucket=()=>({identities:0,changed:0,conflicted:0,changes:{},conflicts:{}})
  const totals={moved:bucket(),overlap:bucket(),stable:bucket()}
- let entered=0,shared=0,movedRepeated=0
+ const conflictTransitions={entered:{},left:{},stable:{},overlap:{},moved:{}}
+ let entered=0,shared=0,movedRepeated=0,becameRepeated=0,becameSingle=0,repeatedBoth=0
  const increment=(obj,key)=>obj[key]=(obj[key]??0)+1
+ const keys=Object.keys(fields)
+ function unpaired(copies,counts){
+  copies.values.forEach((values,i)=>{if(values.size>1)increment(counts,keys[i])})
+ }
+ for(const [id,copies] of before)if(!after.has(id))unpaired(copies,conflictTransitions.left)
  for(const [id,right] of after){
   const left=before.get(id)
-  if(!left){entered++;continue}
+  if(!left){entered++;unpaired(right,conflictTransitions.entered);continue}
   shared++
-  const group=same(left.pages,right.pages)?totals.stable:
-   left.pages.some(page=>right.pages.includes(page))?totals.overlap:totals.moved
+  const kind=same(left.pages,right.pages)?'stable':
+   left.pages.some(page=>right.pages.includes(page))?'overlap':'moved'
+  const group=totals[kind],changes=conflictTransitions[kind]
+  if(right.pages.length>1&&left.pages.length>1)repeatedBoth++
+  else if(right.pages.length>1)becameRepeated++
+  else if(left.pages.length>1)becameSingle++
   group.identities++
   if(group===totals.moved&&(left.pages.length>1||right.pages.length>1))movedRepeated++
   let changed=false,conflicted=false
@@ -108,6 +118,11 @@ function crossPage(old,data,report){
   for(const [index,key] of Object.keys(fields).entries()){
    const a=left.values[index],b=right.values[index]
    if(a.size>1||b.size>1){
+    // Compare sets, independent of which page carries a value. Loss
+    // of a dissenting copy is not confirmation of the remaining one.
+    const state=a.size===1?'opened':b.size===1?'cleared':
+     a.size===b.size&&[...a].every(v=>b.has(v))?'persistent':'revised'
+    increment(changes[state]??={},key)
     increment(group.conflicts,key)
     conflicted=true
    }else if(!a.has(b.values().next().value)){
@@ -121,8 +136,9 @@ function crossPage(old,data,report){
  const left=before.size-shared
  if(report?.comparable===true)check(report.entered===entered&&report.left===left&&
   report.moved===totals.moved.identities&&report.changedMembership===totals.overlap.identities&&
-  report.movedRepeated===movedRepeated)
- return {entered,left,movedRepeated,...totals}
+  report.movedRepeated===movedRepeated&&report.becameRepeated===becameRepeated&&
+  report.becameSingle===becameSingle&&report.repeatedBoth===repeatedBoth)
+ return {entered,left,movedRepeated,becameRepeated,becameSingle,repeatedBoth,...totals,conflictTransitions}
 }
 export function texasWindow(coverage,directory,prior){
  const audit=partialTexas(coverage,directory)

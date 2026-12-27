@@ -242,3 +242,39 @@ test('a clean primary cannot clear another tenant’s reassignment or reorder co
  assert.equal((await check([back,clean,unrelated])).type,'prepare')
  assert.equal(vote.choice,'produce')
 })
+
+test('an exact Bonfire return cannot resolve two tracker matches or claim a third tenant',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const [home,other]=['bfmetra','bfutah'].map(key=>slots.find(b=>b.key===key))
+ const at='2026-12-23T12:00:00Z'
+ const load=async(board,prior,time,code,project='123')=>({...board,...await refresh(board,prior||{read:0,items:[]},time,
+  async()=>code?Response.json({success:1,payload:{projects:[{ProjectID:project,ReferenceID:code,
+   ProjectName:'Promotional items',ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'}]}}):new Response(null,{status:503}))})
+ const first=await load(home,null,now,ref.code)
+ const reassigned=await load(home,first,'2026-12-21T10:00:00Z','ABC-456')
+ const down=await load(home,reassigned,'2026-12-22T10:00:00Z')
+ const returned=await load(home,down,'2026-12-22T18:00:00Z',ref.code)
+ const stale=await load(home,returned,at)
+ const separate=await load(other,null,now,ref.code,'987')
+ const url=first.items[0].href
+ const record={...ref,stage:'Preparing',revision:'A',url,links:[{url},{url}]}
+ const prior={...ref,id:'ES-998',agency:'Other office',links:[{url}],choice:'pass'}
+ const vote={id:ref.id,revision:'A',sequence:12,choice:'produce'}
+ const run=(s,records,choice=vote)=>plan(combine([s,{...separate,checked:s.attempted,attempted:s.attempted}],Date.parse(s.attempted)),{records:[]},[choice],records,s.attempted)
+ for(const source of [reassigned,down,returned,stale]){
+  const exact=source===returned||source===stale
+  const only=await run(source,[record])
+  assert.equal(only.jobs.find(j=>j.project===ref.id).type,exact?'prepare':'check source')
+  for(const records of [[record,prior],[prior,record]]){
+   const result=await run(source,records)
+   const job=result.jobs.find(j=>j.project===ref.id)
+   assert.equal(job.type,'check source')
+   assert.equal(job.sequence,12)
+   assert.ok(job.statusChecks.some(c=>c.href===url&&c.reason===(exact?'verify tracker match':'verify issuer reference')&&
+    !!c.retained===(source===down||source===stale)))
+   assert.equal(job.statusChecks.filter(c=>c.reason==='verify tracker match').length,exact?1:0)
+   assert.ok(result.jobs.some(j=>j.href===separate.items[0].href&&!j.project))
+   assert.ok(!(await run(source,records,{...vote,choice:'pass'})).jobs.some(j=>j.project===ref.id))
+  }
+ }
+})

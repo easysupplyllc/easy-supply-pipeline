@@ -15,7 +15,7 @@ test('compare distinct notices, moves, persistent overlaps and tail, not unobser
  const xs=structuredClone(rows)
  for(const [key,a,b] of [['tx',['A','B'],['B','C']],['tx2',['B'],['B']],['tx40',['D'],['A','E']]])
   {const r=xs.find(r=>r.key===key);Object.assign(r,data(r.checked,b),{priorSample:{...data(r.priorSample.checked,a),confirmed:r.pageLinks.confirmed}})}
- assert.deepEqual(drift(xs.reverse()),{comparable:true,entered:2,left:1,moved:1,changedMembership:0,movedRepeated:0,repeatedBoth:1,recurringPages:[1,2],tailIn:2,tailOut:1,tailListedDelta:1})
+ assert.deepEqual(drift(xs.reverse()),{comparable:true,entered:2,left:1,moved:1,changedMembership:0,movedRepeated:0,repeatedBoth:1,becameRepeated:0,becameSingle:0,recurringPages:[1,2],tailIn:2,tailOut:1,tailListedDelta:1})
  assert.equal(drift(xs.slice(1)).comparable,false)
  assert.equal(drift(xs.map((x,i)=>i?x:{...x,failure:'layout'})).comparable,false)
  for(const patch of [{pageLinks:undefined},{pageLinks:{confirmed:999}},
@@ -69,5 +69,19 @@ test('disjoint moves preserve overlapping and unchanged duplicate counts by buye
   set(r,[['B','C','other'],['C'],['A','B'],['A','D']][i]||[])
  }
  assert.deepEqual(drift(xs),{comparable:true,entered:0,left:0,moved:2,movedRepeated:2,
-  changedMembership:2,repeatedBoth:3,recurringPages:[],tailIn:0,tailOut:0,tailListedDelta:0})
+  changedMembership:2,repeatedBoth:3,becameRepeated:0,becameSingle:1,recurringPages:[],tailIn:0,tailOut:0,tailListedDelta:0})
+})
+
+test('duplicate transitions exclude repeated arrivals and departures and count identities once',()=>{
+ const xs=structuredClone(rows)
+ for(const row of xs){
+  const n=row.pageLinks.confirmed
+  const set=(r,keys)=>Object.assign(r,data(r.checked,keys||[]))
+  set(row.priorSample,[['lost','grow','shrink'],['lost','shrink'],['jump','shrink'],['shrink']][n-1])
+  set(row,[['new','grow'],['new','grow','jump'],['grow','shrink'],['jump']][n-1])
+ }
+ const expected={comparable:true,entered:1,left:1,moved:1,movedRepeated:1,changedMembership:2,
+  becameRepeated:2,becameSingle:1,repeatedBoth:0,recurringPages:[],tailIn:0,tailOut:0,tailListedDelta:0}
+ assert.deepEqual(drift(xs),expected)
+ assert.deepEqual(drift(xs.reverse()),expected)
 })

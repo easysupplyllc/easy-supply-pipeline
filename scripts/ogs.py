@@ -40,9 +40,10 @@ class NoticeScope(HTMLParser):
         self.visible_scope=not has_main
         self.boundaries=[]
         self.hidden=[]
+        self.stack=[]
 
     def handle_startendtag(self,tag,attrs):
-        if tag=='main':
+        if tag not in self.void:
             raise ValueError('review issuer body')
         super().handle_startendtag(tag,attrs)
 
@@ -50,11 +51,17 @@ class NoticeScope(HTMLParser):
         if tag=='main':
             self.boundaries.append(self.get_starttag_text())
             self.visible_scope=True
+        # A browser may silently repair crossed elements or relocate
+        # table content. Require explicit nesting in the notice itself.
+        if self.visible_scope and tag not in self.void:
+            self.stack.append(tag)
+        closed=tag in ('details','dialog') and 'open' not in dict(attrs)
+        inactive=tag in ('textarea','noscript','title','iframe','select','xmp','noembed','plaintext')
         invisible=any(k in ('hidden','inert') or
                       k=='aria-hidden' and (v or '').strip().lower()!='false' or
-                      k=='style' and re.search(r'(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))\b',v or '',re.I)
+                      k=='style' and re.search(r'(?:^|;)\s*(?:display\s*:\s*none|content-visibility\s*:\s*hidden|visibility\s*:\s*(?:hidden|collapse))\b',v or '',re.I)
                       for k,v in attrs)
-        if tag not in self.void and (invisible or self.hidden or tag in ('textarea','noscript','title')):
+        if tag not in self.void and (invisible or closed or inactive or self.hidden):
             self.hidden.append(tag)
         if self.visible_scope and self.hidden and tag in ('main','a','table','tr','td'):
             raise ValueError('review hidden issuer markup')
@@ -64,6 +71,8 @@ class NoticeScope(HTMLParser):
             raise ValueError('review hidden issuer text')
 
     def handle_endtag(self,tag):
+        if self.visible_scope and (not self.stack or self.stack.pop()!=tag):
+            raise ValueError('review issuer nesting')
         if tag=='main':
             self.boundaries.append('</main>')
             self.visible_scope=False
@@ -90,7 +99,7 @@ def notice_body(html,code):
     scope=NoticeScope(bool(tags))
     scope.feed(clean)
     scope.close()
-    if scope.boundaries!=[m[0] if i==0 else m[0].lower() for i,m in enumerate(tags)]:
+    if scope.stack or scope.boundaries!=[m[0] if i==0 else m[0].lower() for i,m in enumerate(tags)]:
         raise ValueError('review issuer boundaries')
     if tags:
         if len(tags)!=2 or tags[0][0].startswith('</') or tags[1][0].lower()!='</main>':
@@ -219,7 +228,7 @@ def listed_files(page,code,html):
         raise ValueError('verify inventory')
     # A new alias outside the declared table can be an uncounted supplement.
     outside=re.sub(r'<tr\b[^>]*>.*?</tr>','',tables[0],flags=re.S|re.I)
-    if re.search(r'/bid-'+code+'-',unescape(html.replace(tables[0],'',1)),re.I) or re.search(r'<a\b',outside,re.I):
+    if re.search(r'(?<![a-z0-9_-])bid-'+code+'-',unescape(html.replace(tables[0],'',1)),re.I) or re.search(r'<a\b',outside,re.I):
         raise ValueError('unlisted bid link')
     rows=[]
     for row in re.findall(r'<tr\b[^>]*>(.*?)</tr>',tables[0],re.S|re.I):

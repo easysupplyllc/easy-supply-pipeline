@@ -5,7 +5,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {bonfireDetail,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -27,7 +27,7 @@ function observed(s){
 // Require the exact public event detail and code on a known issuer.
 // A disappearance is a reason to check, never an adjudicated cancellation.
 const statusBoards=new Map(slots.filter(b=>['ion','civic','bonfire'].includes(b.format)).map(b=>[b.key,b]))
-function statusChecks(sources,live){
+function statusChecks(sources,live,records){
  const checks=new Map()
  for(const s of sources){
   const b=statusBoards.get(s.key)
@@ -54,7 +54,11 @@ function statusChecks(sources,live){
    const checkReference=observedProject&&!row.missingSince
    if(!alert&&!checkReference)continue
    for(const p of live)if(p.url===row.href||p.links?.some(l=>l.url===row.href)){
-    const reason=p.code===row.id?alert:checkReference?'verify issuer reference':null
+    // A restored reference is not an unambiguous match if another
+    // tracker record (including a prior pass) owns the same detail.
+    // Repeated links inside one record still represent one owner.
+    const reason=p.code!==row.id?(checkReference?'verify issuer reference':null):
+     alert||(checkReference&&!bonfireRecord(row.href,row.id,records)?'verify tracker match':null)
     if(!reason)continue
     if(!checks.has(p.id))checks.set(p.id,[])
     checks.get(p.id).push({feed:s.key,href:row.href,reason,...(retained?{retained:true}:{}),missingSince:row.missingSince||null})
@@ -151,7 +155,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   holds.add(p.id)
   issues.push(p.id+' verify county listings')
  }
- const issuerStatus=statusChecks(sources,live)
+ const issuerStatus=statusChecks(sources,live,records)
  for(const id of issuerStatus.keys())holds.add(id)
  const extensions=new Map()
  const clocks=new Map()

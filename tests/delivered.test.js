@@ -1137,6 +1137,39 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
  const overlap={reviewRequired:true,release:false,remaining:[],separate:[],shared:[[0,1]],held:[]}
  assert.deepEqual(check(),overlap)
  assert.deepEqual(check([null,null],[null,null]),{...overlap,shared:[],remaining:[[0,1]]})
+ // A later supplier proof must not restore an invalid response or
+ // poison an independent line that originally shared the same quote.
+ for(const kind of ['quote','terms','issuer','response','pin','request','grant','deadline','pending']){
+  const values=structuredClone(responses),requests=structuredClone(needs)
+  const keys=answers.slice(),confirmed=needPins.slice()
+  const pending=kind==='pending'
+  if(pending){values[1]=null;keys[1]=null}
+  const open=fs.openSync
+  let fired=false
+  const hook=t.mock.method(fs,'openSync',function(path,...args){
+   if(!fired&&path===join(entries[1].folder,'quotes',sha(pending?'spec':'quote'))){
+    fired=true
+    if(kind==='response')values[0].option.evidence.reuse.approved=false
+    else if(kind==='pin')keys[0]=null
+    else if(kind==='request')confirmed[0]=null
+    else if(kind==='grant')requests[0].approved=false
+    else if(kind==='deadline')requests[0].deadline=context.reviewedAt
+    else{
+     const file=join(entries[0].folder,kind==='issuer'?'issuer.json':'quotes/'+sha(pending?'quote':kind))
+     writeFileSync(file+'.new',readFileSync(file))
+     fs.renameSync(file+'.new',file)
+    }
+   }
+   return open.call(this,path,...args)
+  })
+  try{
+   syncBuiltinESMExports()
+   const out=check(values,keys,requests,confirmed)
+   assert.ok(fired)
+   assert.deepEqual(out,{...overlap,remaining:pending?[[1]]:[],separate:pending?[]:[1],shared:[],held:[0]},kind)
+  }finally{hook.mock.restore();syncBuiltinESMExports()}
+ }
+ assert.deepEqual(check(),overlap)
  // A second event can outlive the first event's evidence. Exercise
  // both the initial sweep and the later reply comparison.
  for(const file of ['quotes/'+sha('spec'),'quotes/'+sha('terms'),'issuer.json','manifest.json',
@@ -2184,6 +2217,38 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   ]){
    const input=structuredClone({base,windows:series})
    invalidate(()=>outsideRecoveryLocal(folders,input,bank,may.report.at),lastProof,supplier,hold,()=>revoke(input))
+  }
+  // A later read could restore the old review before final validation.
+  // Stop at the close that first witnessed a change, including during
+  // replay of the original pool before the follow-up statements.
+  for(const [trigger,select] of [
+   [base.original.pool.opening.hash,x=>x.base.original.review],
+   [base.statement.hash,x=>x.base.review],
+   [base.outside.report.hash,x=>x.base.outside.review],
+   [april.report.hash,x=>x.windows[0].review],
+   [may.report.hash,x=>x.windows[1].review]
+  ]){
+   const input=structuredClone({base,windows:series}),grant=select(input)
+   const open=fs.openSync,close=fs.closeSync
+   let watched,revoked=false,extra=0
+   const opened=t.mock.method(fs,'openSync',function(path,...args){
+    if(revoked){extra++;grant.verified=true}
+    const fd=open.call(this,path,...args)
+    if(path===join(bank,trigger))watched=fd
+    return fd
+   })
+   const closed=t.mock.method(fs,'closeSync',function(fd){
+    const result=close.call(this,fd)
+    if(fd===watched&&!revoked){revoked=true;grant.verified=false}
+    return result
+   })
+   try{
+    syncBuiltinESMExports()
+    const result=outsideRecoveryLocal(folders,input,bank,may.report.at)
+    assert.ok(revoked)
+    assert.equal(extra,0)
+    assert.deepEqual(result,hold)
+   }finally{opened.mock.restore();closed.mock.restore();syncBuiltinESMExports()}
   }
   const revokedSeries=structuredClone({base,windows:series})
   const previousDigest=poolDigest({base,windows:series.slice(0,-1)})

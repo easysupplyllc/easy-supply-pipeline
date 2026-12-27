@@ -48,6 +48,64 @@ class Clauses(unittest.TestCase):
     def run_check(self,request=None):
         return clauses.check(self.folder,request or self.request,datetime(2026,12,20,tzinfo=timezone.utc))
 
+    def test_initial_text_and_close_cannot_restore_withdrawn_review_or_spend_later_scans(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        get_text=fitz.Page.get_text
+        close=fitz.Document.__exit__
+        # Add two later PDF references to put the review on the
+        # deferred path. No image processing should begin after a hold.
+        for i in (0,1):
+            with fitz.open() as doc:
+                doc.new_page().insert_text((50,50),'Synthetic appendix '+str(i))
+                data=doc.tobytes()
+            row=self.install_office(data,'pdf',source='appendix'+str(i),index=i,pages=1)
+            row.update(page=1,scan={})
+        for stage in ('text','text error','exit','exit error','exit replaced','text then replaced'):
+            for incomplete in (False,True):
+                q=deepcopy(self.request)
+                if incomplete:
+                    q['response']['verified']=False
+                reads=[]
+                opened=[]
+                def native(page,*args,**kwargs):
+                    text=get_text(page,*args,**kwargs)
+                    if kwargs.get('sort') and len(page.parent)==len(clauses.scopes):
+                        reads.append(page.number)
+                        if stage.startswith('text'):
+                            q['inventoryChecked']=False
+                            if stage=='text error':
+                                raise RuntimeError('private page')
+                    return text
+                def closing(doc,*args):
+                    size=len(doc)
+                    result=close(doc,*args)
+                    if reads and size==len(clauses.scopes):
+                        q['inventoryChecked']=not stage.startswith('exit')
+                        if stage.endswith('replaced'):
+                            temp=self.pdf.with_suffix('.new')
+                            temp.write_bytes(self.pdf.read_bytes())
+                            temp.replace(self.pdf)
+                        if stage=='exit error':
+                            q['inventoryChecked']=True
+                            raise RuntimeError('private close')
+                    return result
+                def preflight(doc,*args):
+                    opened.append(len(doc))
+                    q['inventoryChecked']=True
+                    return {}
+                with self.subTest(stage=stage,incomplete=incomplete),patch.object(fitz.Page,'get_text',native), \
+                        patch.object(fitz.Document,'__exit__',closing), \
+                        patch.object(se,'preflight_continuations',side_effect=preflight),patch.object(se,'read_page') as ocr:
+                    out=self.run_check(q)
+                    reason=('issuer changed during review' if stage.endswith('replaced') else
+                            'verify PDF evidence' if stage=='exit error' else 'clause inventory changed during review')
+                    expected=[reason]+(['verify response route and deadline'] if incomplete else [])
+                    self.assertEqual(opened,[len(clauses.scopes)])
+                    self.assertEqual(len(reads),1 if stage.startswith('text') else len(clauses.scopes)-2)
+                    self.assertEqual(out,dict(reviewRequired=True,blockers=expected,rows=[]))
+                    ocr.assert_not_called()
+
     def test_all_scopes_private_and_digest_bound(self):
         result=self.run_check()
         self.assertFalse(result['blockers'])

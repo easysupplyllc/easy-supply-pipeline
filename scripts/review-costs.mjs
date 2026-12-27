@@ -347,9 +347,9 @@ function issuerSnapshot(folder){
  }
  return ()=>directoryStamp(folder)===directory&&[...files].every(([path,stamp])=>fileStamp(path)===stamp)
 }
-function needSnapshot(folder,request,pin){
+function needSnapshot(folder,request,pin,additional=[]){
  const dir=join(folder,'quotes'),directory=directoryStamp(dir)
- const files=[request.specHash,request.termsHash].map(h=>{
+ const files=[request.specHash,request.termsHash,...additional].map(h=>{
   if(!hash(h))throw Error()
   const path=join(dir,h)
   return [path,fileStamp(path)]
@@ -415,7 +415,21 @@ function reviewNeeds(folders,requests,pins,now,stable){
 // reviewed reuse grant. Never pool quantities, infer concurrent supply,
 // copy an approval, select a seller or disclose identities in the result.
 export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z'){
+ return compareOverlap(entries,now,()=>true)
+}
+function compareOverlap(entries,now,bound){
  if(!instant(now)||!Array.isArray(entries)||!entries.length||entries.length>32)throw Error('Expected bounded quote review')
+ // Pin originals before the first comparison. A later file read can
+ // withdraw an earlier reply, even if the path has identical bytes.
+ const candidates=[]
+ const receipts=entries.map(entry=>{
+  try{
+   const {folder,option}=entry,g=option.evidence.reuse
+   const initial=JSON.stringify(entry)
+   const current=needSnapshot(folder,g,requestDigest(g),[option.evidence.quoteHash])
+   return ()=>JSON.stringify(entry)===initial&&current()
+  }catch{return ()=>false}
+ })
  const groups=new Map(),proofs=new Map(),repeats=new Map(),held=[],shared=[]
  const pinned=(folder,hashValue)=>{
   if(!hash(hashValue))return false
@@ -430,7 +444,7 @@ export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z
    // Limit shared comparisons to the reviewed single-release schemas
    // before recording any identities that can hold other lines.
    const partner=plan.path==='partner'
-   if(!exactKeys(g,['event','revision','lineId','quoteHash','approved','sku','skuRevision','bidder','route','path',
+   if(!receipts[index]()||!bound(index)||!exactKeys(g,['event','revision','lineId','quoteHash','approved','sku','skuRevision','bidder','route','path',
         'supplier','manufacturer','pack','packUom','permission','use','through','specHash','termsHash',
         ...(partner||Object.hasOwn(g,'partner')?['partner']:[])])||
       !exactKeys(a,['event','key','revision','path','route','lineId','line','quote','quoteHash','reference','bidder',
@@ -458,19 +472,28 @@ export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z
     q.calendarDays,q.expires,q.packCents,Object.entries(q.costs).sort(([a],[b])=>a.localeCompare(b))
      .map(([key,v])=>[key,v.cents,v.basis])])
    const identity=JSON.stringify([g.event,g.lineId,g.path,g.route,g.supplier])
-   if(!repeats.has(identity))repeats.set(identity,new Set())
-   repeats.get(identity).add(index)
-   if(!proofs.has(a.quoteHash))proofs.set(a.quoteHash,new Set())
-   proofs.get(a.quoteHash).add(JSON.stringify([scope,terms]))
-   if(!groups.has(scope))groups.set(scope,[])
    // Signed change per supplier pack before the planning margin is
    // crossed. No repricing of taxes, tiers or financing is assumed.
    const room=Math.floor(basis.targetUnitCents/2)*line.release-basis.deliveredCents
    if(!Number.isSafeInteger(room))throw Error()
-   groups.get(scope).push({index,identity,terms,hash:a.quoteHash,slackDays:basis.slackDays,
+   candidates.push({scope,index,identity,terms,hash:a.quoteHash,slackDays:basis.slackDays,
     packHeadroomCents:Math.floor(room/basis.packs)})
   }catch{held.push({index,status:'refresh line and grant'})}
  })
+ // Only stable responses participate in conflict detection. Otherwise
+ // a revoked offer could still force a hold on every valid sibling.
+ for(const row of candidates){
+  const {index,scope,identity,terms,hash}=row
+  try{
+   if(!receipts[index]()||!bound(index))throw Error()
+  }catch{held.push({index,status:'refresh line and grant'});continue}
+  if(!repeats.has(identity))repeats.set(identity,new Set())
+  repeats.get(identity).add(index)
+  if(!proofs.has(hash))proofs.set(hash,new Set())
+  proofs.get(hash).add(JSON.stringify([scope,terms]))
+  if(!groups.has(scope))groups.set(scope,[])
+  groups.get(scope).push(row)
+ }
  for(const rows of groups.values()){
   const conflict=rows.some(r=>repeats.get(r.identity).size!==1||proofs.get(r.hash).size!==1||
    r.hash!==rows[0].hash||r.terms!==rows[0].terms)
@@ -489,9 +512,25 @@ export function responseDigest(needPin,response){
 }
 export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,now=new Date().toISOString().slice(0,19)+'Z',explain=false){
  const stable=[]
- const pending=reviewNeeds(folders,needs,pins,now,stable)
- if(![responses,responsePins].every(rows=>Array.isArray(rows)&&rows.length===needs.length))
+ if(!Array.isArray(needs)||!needs.length||needs.length>32||
+    ![folders,pins,responses,responsePins].every(rows=>Array.isArray(rows)&&rows.length===needs.length))
   throw Error('Expected one response slot per request')
+ // A quote can be replaced while an unanswered request is being
+ // checked, before the first comparison opens the quote itself.
+ const approvals=needs.map((_,i)=>{
+  const folder=folders[i],need=pins[i],reply=responsePins[i],answer=responses[i]
+  const same=()=>folder===folders[i]&&need===pins[i]&&reply===responsePins[i]
+  if(answer===null&&reply===null)return ()=>same()&&responses[i]===null
+  try{
+   const key=answer.option.evidence.quoteHash
+   if(!hash(key)||!hash(need)||!hash(reply)||responseDigest(need,answer)!==reply)throw Error()
+   const dir=join(folder,'quotes'),path=join(dir,key)
+   const root=directoryStamp(folder),directory=directoryStamp(dir),stamp=fileStamp(path)
+   return ()=>same()&&responseDigest(need,responses[i])===reply&&directoryStamp(folder)===root&&
+    directoryStamp(dir)===directory&&fileStamp(path)===stamp
+  }catch{return ()=>false}
+ })
+ const pending=reviewNeeds(folders,needs,pins,now,stable)
  const reasons=new Map(pending.held.map(i=>[i,'renew request review']))
  const held=new Set(pending.held),entries=[],indices=[],unanswered=new Set()
  for(let i=0;i<needs.length;i++){
@@ -514,7 +553,10 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
  }
  const separate=[],shared=[]
  if(entries.length){
-  const compared=quoteOverlap(entries,now)
+  const compared=compareOverlap(entries,now,index=>{
+   const i=indices[index]
+   return stable[i]()&&approvals[i]()&&requestDigest(needs[i])===pins[i]
+  })
   for(const {index,status} of compared.held){
    if(status==='separate review')separate.push(indices[index])
    else{held.add(indices[index]);reasons.set(indices[index],status)}
@@ -523,7 +565,7 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
  }
  // A reply for another supplier can take time to verify. Recheck
  // pending lines after those reads as well as before grouping.
- for(const i of unanswered)if(!stable[i]()){
+ for(const i of unanswered)if(!stable[i]()||!approvals[i]()){
   held.add(i)
   reasons.set(i,'renew request review')
  }
@@ -887,14 +929,14 @@ export function poolDigest(pool){
 const exactKeys=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
 // Keep the statement and its supporting bank files stable across the
 // entire replay, including any follow-up windows read after the close.
-function cashEvidence(folder,seen){
+function cashEvidence(folder,seen,current){
  const directory=lstatSync(folder,{bigint:true})
  if(!directory.isDirectory())throw Error()
  const files=new Map()
  function proof(h){
-  if(!hash(h)||seen.has(h))throw Error()
+  if(!hash(h)||seen.has(h)||!current())throw Error()
   const path=join(folder,h),before=fileStamp(path)
-  if(createHash('sha256').update(localBytes(path)).digest('hex')!==h)throw Error()
+  if(createHash('sha256').update(localBytes(path)).digest('hex')!==h||!current())throw Error()
   seen.add(h)
   files.set(path,before)
  }
@@ -935,7 +977,7 @@ function outsideSchedule(pool,proof,dates){
 export function concurrentCashLocal(folders,input,now=new Date().toISOString().slice(0,19)+'Z',cashFolder){
  return runPool(folders,input,now,cashFolder)
 }
-function runPool(folders,input,now,cashFolder,capture){
+function runPool(folders,input,now,cashFolder,capture,scope=input){
  const hold={reviewRequired:true,release:false,status:'verify concurrent cash'}
  const exact=exactKeys
  try{
@@ -956,6 +998,11 @@ function runPool(folders,input,now,cashFolder,capture){
   // Every selected path remains provisional through the last external
   // proof close. Keep private checks local even for historical replays.
   const pin=poolDigest([folders,input]),selections=[]
+  // The outer replay may include statements still to come. Observe
+  // the entire request across each bank read, including its close.
+  // A later return must never restore an already withdrawn review.
+  const snapshot=()=>JSON.stringify([folders,scope])
+  const start=reserved?snapshot():null
   const seen=new Set(),schedules=[],dates=new Set([pool.until]),lineHolds=[]
   for(const [i,entry] of entries.entries()){
    const pick=pool.selections[i]
@@ -992,7 +1039,7 @@ function runPool(folders,input,now,cashFolder,capture){
    for(const map of [credits,debits])for(const date of map.keys())dates.add(date)
    schedules.push({credits,debits,balance:0n,charges:flows.charges,installments:flows.installments})
   }
-  const evidence=reserved?cashEvidence(cashFolder,seen):null
+  const evidence=reserved?cashEvidence(cashFolder,seen,()=>snapshot()===start):null
   const outside=reserved?outsideSchedule(pool,evidence.proof,dates):null
   if(outside)schedules.push(outside)
   const funds=BigInt(reserved?pool.opening.cents:pool.availableCents)
@@ -1495,7 +1542,7 @@ function compareCloses(pool,model,actual,expected,outside,release,bridges,split)
 export function outsideDriversLocal(folders,input,folder,now){
  return closedCash(folders,input,folder,now,true,true,true)
 }
-function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false,drivers=false,afterClose){
+function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19)+'Z',expenses,outside=false,drivers=false,afterClose,scope=input){
  const hold={reviewRequired:true,release:false,status:outside?'verify outside evidence':expenses?'verify expense and receipt evidence':'verify receipt evidence'}
  try{
   if(!exactKeys(input,['original','statement','review',...(outside?['outside']:[])]))return hold
@@ -1569,7 +1616,7 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
     result.status='historical expenses, receipts and outside obligations'
     afterClose?.(result.outside,proof,ids)
    }
-  })
+  },scope)
   return result&&base.status!=='verify concurrent cash'&&poolDigest(input)===pin?result:hold
  }catch{return hold}
 }
@@ -1643,7 +1690,7 @@ function replayRecovery(folders,input,folder,now,frozen){
    if(at.slice(0,10)!==now.slice(0,10))throw Error()
    outcome={...hold,status:'historical principal recovery',cutoff:base.statement.through,
     heldAtCutoffCents:outside.heldCents,recoveredAfterCutoffCents:outside.heldCents-held,heldCents:held,through,history}
-  })
+  },input)
   // A later proof can withdraw an earlier report. Expose neither the
   // frozen balances nor the recovery history until both passes agree.
   if(!replay.outside||!outcome||poolDigest(input)!==pin)return hold

@@ -154,11 +154,13 @@ export function prepare(data,now=new Date()){
   const key=contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&
    dates.get(label+' ('+id+')')?.some(x=>x.id===id&&due!==x.due&&x.posted<=due&&posted<=x.due)
-  // A retained Maryland link can still put a different, live lot on
-  // hold. Its own elapsed index date cannot reopen the expired card.
-  const elapsedIndex=secondary&&marylandSubject({id,label,buyer,href:url,state})&&valid(due)&&due<today
+  // An expired county or index row can still hold a different, live
+  // lot. Keep the date evidence without reopening that expired card.
+  const elapsedMaryland=valid(due)&&due<today&&(
+   b.key==='mdopen'&&countyListing({id,href:url})||
+   secondary&&marylandSubject({id,label,buyer,href:url,state}))
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
-   phase:p?.stage==='Canceled'?'Removed':(resolution.conflict||conflict)&&!removed&&!elapsedIndex?'Verify date':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
+   phase:p?.stage==='Canceled'?'Removed':(resolution.conflict||conflict)&&!removed&&!elapsedMaryland?'Verify date':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

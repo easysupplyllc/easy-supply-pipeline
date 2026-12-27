@@ -133,7 +133,7 @@ test('one complete witnessed rotation distinguishes disjoint moves, overlap, and
    assert.deepEqual(r.stable,{identities:42,changed:1,conflicted:1,changes:{title:1},conflicts:{due:1}})
    assert.doesNotMatch(JSON.stringify(r),/private|agency|2027-/)
    assert.equal(result.window.origin,undefined)
-   const drift={comparable:true,entered:1,left:1,moved:1,movedRepeated:1,changedMembership:1}
+   const drift={comparable:true,entered:1,left:1,moved:1,movedRepeated:1,changedMembership:1,becameRepeated:0,becameSingle:0,repeatedBoth:3}
    args[0][0].sampleWindow.drift=drift
    assert.deepEqual(texasWindow(...args,prior).rotation,r)
    drift.movedRepeated=0
@@ -165,4 +165,46 @@ test('a held, missed or legacy cohort cannot complete an earlier movement compar
  tampered.origin.through=seeded.through
  const args=await capture(tick+1)
  assert.throws(()=>texasWindow(...args,tampered),/checkpoint/)
+})
+
+test('mixed 304s distinguish new, persistent, changed and cleared disagreements over two rotations',async()=>{
+ const frame=end=>capture(end,{validated:boards.filter(board=>page(board)===1),edit:(board,rows)=>{
+  const n=page(board),slot=end-(end-board.slot%8+8)%8
+  const phase=Math.floor((slot-tick+8)/8)
+  // Page 1 is revalidated throughout. Removed copies remain in the
+  // directory but cannot sustain a conflict or imply a field edit.
+  const add=(id,value,removed=false)=>rows.push([id,'label','office',value,'',0,removed?'2026-12-26':''])
+  if(n<=2){
+   add('clear',n===1?'A':'B',n===2&&phase>0)
+   add('new',n===1||!phase?'A':'B')
+   add('sets',n===1?'A':['B','C','A'][phase])
+  }
+  if(n===3||n===4)add('swap',(n===3)!==!!phase?'X':'Y')
+  if(([5,6,7][phase]===n)||([8,9,10][phase]===n))add('move',n<8?'A':['B','B','C'][phase])
+  if(n===11||n===12)add('drop',n===11?'A':'B',phase>0)
+  if(n===13||n===14)add('appear',n===13?'A':'B',phase===0)
+ }})
+ let prior=texasWindow(...await frame(tick-1)).window
+ const rotations=[]
+ let conditional=0
+ for(let end=tick;end<tick+16;end++){
+  const result=texasWindow(...await frame(end),prior)
+  conditional+=result.compared.filter(row=>row.retrieval==='revalidated').length
+  if(result.rotation)rotations.push(result.rotation)
+  prior=result.window
+ }
+ assert.equal(conditional,2)
+ assert.equal(rotations.length,2)
+ const [first,second]=rotations
+ assert.equal(first.through,second.from)
+ assert.deepEqual(first.conflictTransitions,{
+  entered:{due:1},left:{due:1},moved:{persistent:{due:1}},overlap:{cleared:{due:1}},
+  stable:{opened:{due:1},revised:{due:1},persistent:{due:1}}})
+ assert.deepEqual(second.conflictTransitions,{
+  entered:{},left:{},moved:{revised:{due:1}},overlap:{},
+  stable:{persistent:{due:3},cleared:{due:1}}})
+ for(const r of rotations){
+  for(const bucket of [r.stable,r.moved,r.overlap])assert.equal(bucket.changed,0)
+  assert.doesNotMatch(JSON.stringify(r),/office|appear|2026-12-26/)
+ }
 })

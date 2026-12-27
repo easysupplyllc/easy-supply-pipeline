@@ -11,6 +11,7 @@ import re
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from collections import Counter
+from contextlib import contextmanager
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
@@ -267,6 +268,31 @@ def check_inventory(folder,request,now):
             revoked=withdrawal() or stop('issuer changed during review')
             raise ValueError('original changed')
 
+    @contextmanager
+    def initial_pdf(data):
+        # Separate a local page error from a failed native close. A
+        # withdrawal witnessed before exit must survive a restoration
+        # there. Check again before cleanup or another file can run.
+        nonlocal revoked
+        entered=False
+        page_error=None
+        try:
+            with fitz.open(stream=data,filetype='pdf') as doc:
+                entered=True
+                try:
+                    checkpoint()
+                    yield doc
+                    checkpoint()
+                except Exception as error:
+                    page_error=error
+                    revoked=withdrawal()
+                    raise
+        except Exception as error:
+            if entered and error is not page_error:
+                revoked=withdrawal() or stop('verify PDF evidence')
+            raise
+        checkpoint()
+
     def read_scans(doc,source,needed,*,deferred=False):
         for n in sorted(needed):
             checkpoint()
@@ -324,7 +350,7 @@ def check_inventory(folder,request,now):
                     return stopped
                 continue
             fitz.TOOLS.mupdf_warnings()
-            with fitz.open(stream=data,filetype='pdf') as doc:
+            with initial_pdf(data) as doc:
                 if (not doc.is_pdf or doc.needs_pass or doc.is_repaired or not 0<len(doc)<=1000 or
                         review.get('pages')!=len(doc) or type(review.get('pages')) is not int):
                     raise ValueError()
@@ -356,7 +382,9 @@ def check_inventory(folder,request,now):
                             needed.add(n+1)
                 for n in native:
                     if type(n) is int and 1<=n<=len(doc):
+                        checkpoint()
                         pages[source,n]=normalized(doc[n-1].get_text(sort=True))
+                        checkpoint()
                 if needed and len(scan_sources)==1:
                     read_scans(doc,source,needed)
                 if fitz.TOOLS.mupdf_warnings().strip():
@@ -405,6 +433,7 @@ def check_inventory(folder,request,now):
                     if revoked:
                         raise
                 require_original(not fitz.TOOLS.mupdf_warnings().strip())
+            checkpoint()
             closed=True
         except Exception:
             # Defer the close error until cleanup has checked every

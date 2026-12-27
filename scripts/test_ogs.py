@@ -1299,7 +1299,7 @@ class Inventory(unittest.TestCase):
 
     @patch('batch.time.sleep')
     def test_explicit_dates_bound_to_issuer_review_and_new_files_never_carried(self,_):
-        dated=html.replace('IFB 12345','IFB 12345<br>Bid Opening – January 7, 2027</h6>'
+        dated=html.replace('IFB 12345','<h6>IFB 12345<br>Bid Opening – January 7, 2027</h6>'
             '<p>submit completed responses <strong>no later than January 6, 2027 at 1:30 p.m. to:</strong></p>')
         dated=dated.replace('</table>',row.format('attachment-8').replace('</a>','</a> (New: 12-07-2026)')+
                             '</table>').replace('(2)','(3)')
@@ -1424,6 +1424,21 @@ class Inventory(unittest.TestCase):
             ('both-clocks',initial,revised.replace('January 7','January 8'),'changed'),
             ('new-stamp',initial,revised.replace('January 7','January 8').replace('update">File</a>',
                 'update">File</a> (Revised: 12-20-2026)'),'changed'),
+            ('collapsed',initial,'<details><summary>Files</summary><main>'+revised+'</main></details>','opaque'),
+            ('dialog',initial,'<dialog><main>'+revised+'</main></dialog>','opaque'),
+            ('inactive-frame',initial,'<iframe><main>'+revised+'</main></iframe>','opaque'),
+            ('empty-select',initial,'<select><main>'+revised+'</main></select>','opaque'),
+            ('content-hidden',initial,'<main style="content-visibility: hidden">'+revised+'</main>','opaque'),
+            ('nested-collapse',initial,revised.replace('2:30','<details><span>2:30</span></details>'),'opaque'),
+            ('nested-open',initial,'<details open><main>'+initial+'</main></details>','unchanged'),
+            ('crossed',initial,'<main><div><span>'+revised+'</div></span></main>','opaque'),
+            ('unclosed',initial,'<main><section>'+revised+'</main>','opaque'),
+            ('orphan-heading',initial,'<main>'+revised+'</h6></main>','opaque'),
+            ('wrong-end',initial,revised.replace('</a>','</span></a>',1),'opaque'),
+            ('self-closing',initial,'<div inert/><main>'+revised+'</main>','opaque'),
+            ('duplicate-link',initial,revised.replace('>File</a>','>File</a><a href="/bid-12345-solicitation">copy</a>',1),'opaque'),
+            ('duplicate-attr',initial,revised.replace('<a href','<a href="/bid-12345-solicitation" href',1),'opaque'),
+            ('relative-extra',initial,'<main>'+revised+'<a href="bid-12345-solicitation">copy</a></main>','opaque'),
             ('empty-main',initial,'<main />'+revised+'</main>','opaque'),
             ('quoted-main',initial,'<div title="<main>">'+revised+'</main></div>','opaque'),
             ('bad-quote',initial,'<main class="content>'+revised+'</main>','opaque'),

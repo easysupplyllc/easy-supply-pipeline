@@ -309,6 +309,37 @@ test('separate executed schedules require explicit precedence, distinct pins, an
   }finally{hook.mock.restore();syncBuiltinESMExports()}
   assert.deepEqual(inspect(),expected)
  }
+ // Withdrawal of the independent review is observable even if another
+ // document read would restore it. A whole, re-pinned replacement
+ // arriving mid-read also needs a fresh comparison.
+ for(const mode of ['lapse','prior','successor','pin','repinned']){
+  const input=structuredClone(review),selection=args.slice(2)
+  const open=fs.openSync,seen=[]
+  const hook=t.mock.method(fs,'openSync',function(path,...a){
+   seen.push(path)
+   if(path===files[2]){
+    if(mode==='lapse')input.reference.through='2026-12-19'
+    if(mode==='prior')input.replacements[0].verified=false
+    if(mode==='successor')input.replacements.at(-1).schedule.complete=false
+    if(mode==='pin')selection[1]=null
+    if(mode==='repinned'){
+     input.replacements.at(-1).precedenceEvidence='another executed instrument'
+     pins(input).forEach((key,i)=>selection[2*i+1]=key)
+    }
+   }else if(path===files[3]&&mode!=='repinned'){
+    Object.assign(input,structuredClone(review))
+    selection.splice(0,selection.length,...args.slice(2))
+   }
+   return open.call(this,path,...a)
+  })
+  try{
+   syncBuiltinESMExports()
+   const result=replacementFiles(files[0],files[1],input,selection,'transition')
+   assert.deepEqual(result,hold,mode)
+   assert.deepEqual(seen,files.slice(0,3),mode)
+  }finally{hook.mock.restore();syncBuiltinESMExports()}
+  assert.deepEqual(inspect(),expected)
+ }
  assert.deepEqual(cli(['--replacements',...args]),expected)
  assert.deepEqual(cli(['--replacement-window',...args]),{...expected,
   window:{through:'2026-12-20',limits:['schedule replaced']}})

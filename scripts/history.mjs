@@ -277,6 +277,12 @@ export function replacementHistory(bytes,review,comparable,documents,pins,showWi
 export function replacementFiles(order,reference,review,args,mode){
  try{
   check(Array.isArray(args)&&args.length>=4&&args.length<=16&&args.length%2===0)
+  // Bind the complete approval chain before opening the order. Do
+  // not adopt a new selection or a replacement review mid-comparison.
+  const snapshot=()=>JSON.stringify([review,args])
+  const initial=snapshot(),pins=args.filter((_,i)=>i%2)
+  check(pins.length===review.replacements.length&&
+   pins.every((pin,i)=>pin===replacementDigest(review,i+1)))
   const paths=[order,reference,...args.filter((_,i)=>i%2===0)]
   function identity(path){
    const s=lstatSync(path,{bigint:true})
@@ -284,9 +290,14 @@ export function replacementFiles(order,reference,review,args,mode){
    return [s.dev,s.ino,s.size,s.ctimeNs,s.mtimeNs].join('/')
   }
   const before=paths.map(identity)
-  const [bytes,comparable,...docs]=paths.map(comparableFile)
-  const result=replacementHistory(bytes,review,comparable,docs,args.filter((_,i)=>i%2),mode)
-  check(paths.every((path,i)=>identity(path)===before[i]))
+  const [bytes,comparable,...docs]=paths.map((path,i)=>{
+   check(snapshot()===initial)
+   const data=comparableFile(path)
+   check(data&&identity(path)===before[i]&&snapshot()===initial)
+   return data
+  })
+  const result=replacementHistory(bytes,review,comparable,docs,pins,mode)
+  check(paths.every((path,i)=>identity(path)===before[i])&&snapshot()===initial)
   return result
  }catch{return replacementHold()}
 }
