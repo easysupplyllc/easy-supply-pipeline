@@ -1,3 +1,4 @@
+import {metroSample} from './city-record.js'
 import {closeStamp,transitProjects,transitUrl} from './bonfire.js'
 import {checkCountyProjects} from './sussex.js'
 import {countyGrid} from './county-ion.js'
@@ -108,7 +109,7 @@ export function platform(b,body,add,day){
   const county=b.key==='bfhoodtx'||b.key==='bfcharlestonsc'||b.key==='bfclarendonsc'||b.key==='bfsussex'||b.key==='bfharfordmd'
   if(county)checkCountyProjects(b,data)
   if(!data.success||!projects||typeof projects!=='object')invalid()
-  const ids=new Set()
+  const ids=new Set(),accepted=b.key==='bflouisvilleky'?new Set():null
   for(const p of Object.values(projects)){
    // Conflicting visibility or dates for one public route must not
    // erase a prior listing, even if a duplicate would be filtered.
@@ -117,6 +118,7 @@ export function platform(b,body,add,day){
    ids.add(String(p.ProjectID))
    if(!p.ProjectName||!/^\d{4}-\d\d-\d\d /.test(p.DateClose))invalid()
    if(String(p.ProjectVisibilityID)!=='1'||/^(?:planned procurement|request for information|notice of intent|sole source|RFI\b)/i.test(p.ProjectName)||/^(?:RFI|SS)\b/i.test(p.ReferenceID))continue
+   accepted?.add(p.ProjectID)
    if(county){
     add(p.ReferenceID.trim()||'BF-'+p.ProjectID,p.ProjectName,null,'/opportunities/'+p.ProjectID,b.name,null,p.DateClose,null,b.state)
     continue
@@ -126,6 +128,7 @@ export function platform(b,body,add,day){
    const close=due.toLocaleTimeString('en-US',{timeZone:b.zone,hour:'numeric',minute:'2-digit'}).replace(/\s+/g,' ')
    add(p.ReferenceID||'BF-'+p.ProjectID,p.ProjectName,local.slice(0,10),'/opportunities/'+p.ProjectID,b.name,null,p.DateClose,close,b.state)
   }
+  if(accepted)return metroSample(b,data,accepted)
  }else if(b.format==='gc'){
   const sections=body.split('class="bid-item clearfix"').slice(1)
   if(!sections.length&&!body.includes('<h3>No search result.</h3>'))invalid()

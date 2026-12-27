@@ -242,7 +242,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  // at different hours. Do not store page content or tracking parameters.
  const listingKeys=b.format==='tx'?[]:null
  const rows=new Map()
- let count=0,listed,pageLinks
+ let count=0,listed,pageLinks,metroRows
  function add(id,label,due,link,buyer,posted,rev,close,state,listing){
   const title=clean(label),code=b.format==='dallas'&&/^20\d\d-\d{3}-\d{4}$/.test(id)?id:scrub(clean(id),'')
   if(!code||!title)return
@@ -294,7 +294,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   if(listingKeys)listingKeys.push([code,item.buyer])
   if(all||groups.length)rows.set(b.format==='civic'||b.format==='bonfire'||b.key==='iwwashcomd'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
- if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))platform(b,html,add,day)
+ if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
  else if(b.format==='mnosp')minnesota(b,html,add,at)
  else if(b.format==='lapac')lapac(b,html,add,at)
  else if(b.format==='nyscr')reporterRows(b,html,add)
@@ -524,5 +524,5 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  }
  if(!count&&!['laDpw','sussexDe','howard','highland','anderson','clermont','lakeOhio','summitOhio','clarkRfp','skagit','summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
- return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed,pageLinks}:{})}
+ return {read:count,items:[...rows.values()],...(metroRows?.total===count?{metroRows:metroRows.matched}:{}),...(listingKeys?{listingKeys,listed,pageLinks}:{})}
 }

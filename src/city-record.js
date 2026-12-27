@@ -79,3 +79,60 @@ export function philadelphia(inputs,areas){
   feeds:[sample],status:sample.status
  }]
 }
+
+// Metro operates a shared tenant. An observed department on that
+// tenant is evidence of a sample, never of authority over other buyers.
+const portal='https://louisvilleky.bonfirehub.com/portal'
+const key='bflouisvilleky'
+const name='Louisville Metro · Bonfire'
+export function metroBoard(b){
+ return b.key===key&&b.name===name&&b.state==='KY'&&b.site===portal&&
+  b.format==='bonfire'&&b.shard===21&&b.limited===false&&
+  b.url==='https://louisvilleky.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData'
+}
+// Count only witnessed, public, open rows with a named Louisville
+// department. A missing witness does not interrupt ordinary discovery.
+export function metroSample(b,data,accepted){
+ if(!metroBoard(b)||data?.success!==1||data.message!=='Success')return
+ const {projects,departments}=data.payload
+ if(!departments||typeof departments!=='object'||Array.isArray(departments)||
+    Array.isArray(projects)||Object.keys(projects).length!==accepted.size)return
+ const anchors=new Map([['895','Louisville Metro Police Department'],['903','Louisville Zoo']])
+ let count=0
+ for(const [id,p] of Object.entries(projects)){
+  if(id!==p.ProjectID||!accepted.has(id)||p.ProjectVisibilityID!=='1'||p.ProjectStatusID!=='2'||
+     p.ProjectSubStatusID!=='1'||typeof p.DepartmentID!=='string'||!Object.hasOwn(departments,p.DepartmentID))return
+  const expected=anchors.get(p.DepartmentID)
+  if(!expected)continue
+  if(departments[p.DepartmentID]?.DepartmentName!==expected||typeof p.ReferenceID!=='string'||
+     !/^(IFB|RFP|RFQ|RFA)\d{6}$/.test(p.ReferenceID))return
+  count++
+ }
+ return count?{matched:count,total:accepted.size}:undefined
+}
+export function louisville(inputs,areas){
+ const code='21111'
+ if(!areas.some(a=>a.code===code&&a.name==='Jefferson County'))return []
+ const sample=observation(inputs,key,'Metro department sample on Bonfire','louisvilleky.bonfirehub.com',
+  r=>r.url===portal&&r.name===name&&r.pages===1&&r.limited===false,1,500)
+ if(sample.status==='current'){
+  const n=inputs.find(r=>r.key===key).metroRows
+  if(!Number.isSafeInteger(n)||n<1||n>sample.read){
+   sample.status='check'
+   sample.reason='department'
+   delete sample.read
+   delete sample.checked
+  }else sample.read=n
+ }
+ return [{
+  key:'louisville',name:'Louisville/Jefferson County Metro Government',government:'consolidated',areas:[{code}],
+  scope:'Only open notices identified with Louisville Metro Police or Louisville Zoo. Other municipalities, schools, deadlines and packet access are unverified.',
+  evidence:{
+   government:'https://legislature.ky.gov/LRC/Publications/Informational%20Bulletins/ib145.pdf#page=33',
+   geography:'https://web.sos.ky.gov/land/cities.aspx?CTR=241',
+   notices:'https://content.govdelivery.com/bulletins/gd/KYLOUISVILLE-3f59454?wgt_ref=KYLOUISVILLE_WIDGET_610',
+   portal
+  },
+  feeds:[sample],status:sample.status
+ }]
+}

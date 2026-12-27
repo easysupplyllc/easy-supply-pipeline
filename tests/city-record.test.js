@@ -15,7 +15,7 @@ const ny=inputs=>jurisdictionReport(inputs,'NY').states[0]
 const office=inputs=>ny(inputs).sharedAuthorities[0]
 test('one city notice program maps five county areas without inflating direct or state counts',()=>{
  const sources=[wide,goods],r=jurisdictionReport(sources),n=ny(sources)
- assert.deepEqual(r.shared,{authorities:2,areas:6,current:5,partial:0,check:1})
+ assert.deepEqual(r.shared,{authorities:3,areas:7,current:5,partial:0,check:2})
  assert.deepEqual(r.totals,jurisdictionReport([]).totals)
  assert.equal(r.totals.currentDirect,0)
  assert.equal(r.totals.currentStatePortals,0)
