@@ -1944,13 +1944,17 @@ function clearanceDays(positions,through,closing,area){
  const dates=new Map()
  function movement(on){
   if(!dates.has(on))dates.set(on,{on,placements:0,placedCents:0,principalsReturning:0,
-   returns:0,returnedCents:0,cleared:0,returnedCentDays:0})
+   returns:0,returnedCents:0,cleared:0,returnedCentDays:0,
+   sameDayReturnedCents:0,clearedPlacements:0,partialPlacements:0})
   return dates.get(on)
  }
  for(const p of positions){
   const start=movement(p.placedOn)
   start.placements++
   start.placedCents+=p.placedCents
+  start.sameDayReturnedCents+=p.sameDayReturnedCents
+  if(p.sameDayReturnedCents===p.placedCents)start.clearedPlacements++
+  else if(p.sameDayReturnedCents)start.partialPlacements++
   for(const r of p.returnDays){
    const day=movement(r.on)
    day.principalsReturning++
@@ -1961,10 +1965,25 @@ function clearanceDays(positions,through,closing,area){
   }
  }
  const days=[...dates.values()].sort((a,b)=>a.on.localeCompare(b.on))
- let held=0n,exposure=0n,returned=0n
+ let held=0n,exposure=0n,returned=0n,open=0
  for(const [i,d] of days.entries()){
   if(![d.placedCents,d.returnedCents,d.returnedCentDays].every(Number.isSafeInteger))throw Error()
+  // Separate money released from prior nights from reversals on
+  // placement. Gross settlement cannot be inferred from net movement.
+  if(!Number.isSafeInteger(d.sameDayReturnedCents))throw Error()
+  d.openingCents=Number(held)
+  d.openingPositions=open
+  d.priorReturnedCents=d.returnedCents-d.sameDayReturnedCents
+  d.priorStillHeldCents=d.openingCents-d.priorReturnedCents
+  d.carriedFromPlacementCents=d.placedCents-d.sameDayReturnedCents
+  d.priorCleared=d.cleared-d.clearedPlacements
+  if(d.priorReturnedCents<0||d.priorStillHeldCents<0||d.carriedFromPlacementCents<0||
+     d.priorCleared<0||d.priorCleared>open||d.partialPlacements+d.clearedPlacements>d.placements)throw Error()
+  open+=d.placements-d.cleared
+  d.closingPositions=open
   held+=BigInt(d.placedCents)-BigInt(d.returnedCents)
+  if(held!==BigInt(d.priorStillHeldCents)+BigInt(d.carriedFromPlacementCents)||
+     open<0||(!open)!==(held===0n))throw Error()
   if(held<0n||held>BigInt(Number.MAX_SAFE_INTEGER))throw Error()
   d.closingCents=Number(held)
   const next=days[i+1]?.on
@@ -1974,7 +1993,8 @@ function clearanceDays(positions,through,closing,area){
   returned+=BigInt(d.returnedCentDays)
  }
  for(const p of positions)returned+=BigInt(p.closingCents)*BigInt(p.heldNights)
- if(held!==closing||exposure!==area||returned!==area)throw Error()
+ if(held!==closing||exposure!==area||returned!==area||
+    open!==positions.filter(p=>p.closingCents>0).length)throw Error()
  return days
 }
 

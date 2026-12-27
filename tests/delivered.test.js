@@ -2408,6 +2408,47 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    }finally{opened.mock.restore();syncBuiltinESMExports()}
    assert.deepEqual(inspect(),summary)
   }
+  // A prior hold clears on the same day as a reversal and partial
+  // clearance. A fourth debit remains open until the cutoff.
+  {
+   const mixed=structuredClone(settled)
+   const [instant,split]=mixed.rows.slice(-2)
+   const on='2027-02-01',next='2027-02-02'
+   instant.debit.on=instant.return.on=split.debit.on=on
+   split.return=[['PART-A',on,75],['PART-B',on,50],['PART-C',next,250]].map(([id,day,cents])=>({
+    ...debit(id,day,cents),principalId:split.debit.id,principalHash:split.debit.hash}))
+   mixed.rows.push({id:'CARRY',kind:'hold',outsideSelections:true,originalHash:null,
+    hash:proof('independent carry'),disposition:'returned',debit:debit('CARRY-D','2027-01-31',400),
+    return:debit('CARRY-R',until,400)})
+   const inspect=()=>{
+    const base=withOutside(mixed),chain={base,windows:[]}
+    return recoveryClearanceLocal(folders,chain,bank,poolDigest(base),poolDigest(chain),now)
+   }
+   const result=inspect()
+   assert.equal(result.status,'historical principal clearance')
+   assert.deepEqual(result.movementDays.map(d=>[d.on,d.openingPositions,d.openingCents,d.priorReturnedCents,
+    d.priorCleared,d.priorStillHeldCents,d.sameDayReturnedCents,d.clearedPlacements,d.partialPlacements,
+    d.carriedFromPlacementCents,d.closingPositions,d.closingCents]),[
+    ['2027-01-30',0,0,0,0,0,0,0,0,1000,1,1000],
+    ['2027-01-31',1,1000,0,0,1000,0,0,0,400,2,1400],
+    [on,2,1400,1000,1,400,500,1,1,250,2,650],
+    [next,2,650,250,1,400,0,0,0,0,1,400],
+    [until,1,400,400,1,0,0,0,0,0,0,0]])
+   assert.equal(result.heldCentDays,13450)
+   assert.equal(result.release,false)
+   assert.doesNotMatch(JSON.stringify(result),/CARRY|PART-|private|digest|hash|principalId/)
+   split.return.reverse()
+   mixed.rows.reverse()
+   assert.deepEqual(inspect().movementDays,result.movementDays)
+   for(const hash of [mixed.rows[0].debit.hash,mixed.rows.at(-1).return.hash]){
+    const path=join(bank,hash),saved=readFileSync(path)
+    try{
+     writeFileSync(path,'withdrawn')
+     assert.deepEqual(inspect(),{reviewRequired:true,release:false,status:'verify principal clearance'})
+    }finally{writeFileSync(path,saved)}
+   }
+   assert.deepEqual(inspect().movementDays,result.movementDays)
+  }
   // Gross same-day flows must fit exactly even when the two closing
   // balances are zero. One additional cent cannot disappear in netting.
   {
