@@ -61,3 +61,120 @@ test('Texas cannot revalidate an inconsistent previous listing count or a differ
   assert.equal(result.checked,at(0))
  }
 })
+
+test('validator reuse requires a paired successful observation and a single stored tag',async()=>{
+ for(const patch of [{attempted:null},{attempted:at(1)},{checked:at(1)},{manualHold:true},
+  {etag:'*'},{etag:'"one", "two"'},{etag:7},{downloaded:at(1)}]){
+  const result=await check({...prior(),...patch},1,null,null)
+  assert.equal(result.failure,'HTTP 304')
+ }
+})
+
+test('a changed validator cannot advance county freshness or expose the tag',async()=>{
+ const civic=slots.find(b=>b.format==='civic'&&!b.referral)
+ const previous={...prior(),etag:'W/"county"'}
+ const received=[]
+ for(const tag of ['"county"','"different"','W/"county", "other"']){
+  const result=await refresh(civic,previous,at(1),async (url,options)=>{
+   received.push(options.headers)
+   return new Response(null,{status:304,headers:{etag:tag}})
+  })
+  if(tag==='"county"')assert.equal(result.unchanged,true)
+  else{
+   assert.equal(result.failure,'layout')
+   assert.equal(result.checked,previous.checked)
+   assert.equal(result.etag,undefined)
+   assert.doesNotMatch(JSON.stringify(result),/different|other|county/)
+  }
+ }
+ assert.deepEqual(received,Array(3).fill({'If-None-Match':'W/"county"'}))
+})
+
+test('Texas checks the paired directory before sending a validator and repairs it in one scheduled read',async t=>{
+ const {boardObject}=await import('../src/network.js')
+ const k='board:'+board.key,d='dir:'+board.key
+ const saved={checked:at(0),omitted:0,rows:[
+  ['A','Paper','Agency','2027-01-04','https://www.txsmartbuy.gov/esbd/A',0,'','2026-12-10',''],
+  ['B','Prior','Agency','2027-01-03','https://www.txsmartbuy.gov/esbd/B',0,'2026-12-19','2026-12-09','']]}
+ const html='<html><body><p class="global-views-pagination-count">Page 40 of 200 Pages</p>'+
+  '<div data-view="ESBD.CollectionView"><div class="esbd-result-row"><div class="esbd-result-title">'+
+  '<a href="/esbd/C">School supplies</a> Solicitation ID: C Due Date: 01/12/2027 Due Time: 12:00 PM '+
+  'Agency/Texas SmartBuy Member Number: X Status: Posted Posting Date: 12/10/2026</div></div></div></body></html>'
+ const db=new Map(),requests=[]
+ let now
+ t.mock.method(Date,'now',()=>Date.parse(now))
+ t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+  requests.push([url,headers])
+  return headers['If-None-Match']?new Response(null,{status:304,headers:{etag:'W/"tail"'}}):
+   new Response(html,{headers:{etag:'"tail"'}})
+ })
+ const store={
+  get:key=>Array.isArray(key)?new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?
+    {attempted:now}:db.get(x)])):db.get(key),
+  put:entries=>{assert.deepEqual(Object.keys(entries).sort(),[k,d])
+   for(const [key,v] of Object.entries(entries))db.set(key,structuredClone(v))}
+ }
+ async function run(n,conditional){
+  now=at(n)
+  await boardObject(new Request('https://boards.internal/'+board.shard,{method:'POST'}),store)
+  assert.deepEqual(requests.splice(0),[[board.url,conditional?{'If-None-Match':'"tail"'}:{}]])
+  const current=db.get(k)
+  assert.equal(current.checked,now)
+  assert.equal(db.get(d).checked,now)
+  const [view]=combine([{...board,...current}],Date.parse(now),true)
+  assert.equal(view.observations[0].retrieval,conditional?'revalidated':'downloaded')
+  assert.doesNotMatch(JSON.stringify(view.observations),/tail|listingKeys|etag|Paper/)
+ }
+ const other=[...saved.rows[0]]
+ other[2]='Other agency'
+ for(const patch of [null,{rows:[saved.rows[0],[...saved.rows[1].slice(0,6),'2026-02-31']]},{failed:true},{checked:at(1)},{omitted:1},{rows:[other,saved.rows[1]]},
+  {rows:[saved.rows[1]]},{rows:[saved.rows[0],saved.rows[0]]}]){
+  db.clear()
+  db.set(k,prior())
+  if(patch)db.set(d,{...saved,...patch})
+  await run(1,false)
+  assert.deepEqual(db.get(d).rows.filter(r=>!r[6]).map(r=>r[0]),['C'])
+  assert.equal(db.get(k).priorSample,undefined)
+  assert.equal(db.get(k).previousListed,undefined)
+  await run(2,true)
+  assert.deepEqual(db.get(k).priorSample.listingKeys,[['C','Texas agency X']])
+ }
+ db.set(k,prior())
+ db.set(d,{...saved,rows:[...saved.rows].reverse()})
+ await run(1,true)
+ assert.deepEqual(db.get(d).rows,[...saved.rows].reverse())
+ const held={...board,...db.get(k),failure:'HTTP 403'}
+ assert.equal(combine([held],Date.parse(now),true)[0].observations[0].retrieval,undefined)
+})
+
+test('a county snapshot with an unpaired register gets a full listing without an extra request',async t=>{
+ const {boardObject}=await import('../src/network.js')
+ const b=slots.find(x=>x.format==='civic'&&!x.referral)
+ const k='board:'+b.key,d='dir:'+b.key
+ const now=new Date(Date.UTC(2026,11,20,b.slot%8+8,47,55)).toISOString()
+ const earlier=new Date(Date.parse(now)-8*3600000).toISOString()
+ const html='<div class="bidTitle"><a href="bids.aspx?bidID=77">Bedding Items</a></div>'+
+  '<div class="bidStatus">Status: Closes: Open 1/4/2027 11:00 AM</div>'
+ const requests=[]
+ t.mock.method(Date,'now',()=>Date.parse(now))
+ t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+  requests.push([url,headers])
+  return headers['If-None-Match']?new Response(null,{status:304}):new Response(html)
+ })
+ const saved={checked:earlier,attempted:earlier,downloaded:earlier,read:0,items:[],etag:'"county"'}
+ const base={checked:earlier,omitted:0,rows:[]}
+ for(const archive of [base,undefined,{...base,failed:true},{...base,checked:now}]){
+  let pair
+  const store={
+   get:key=>Array.isArray(key)?new Map(key.map(x=>[x,x===k?saved:x.startsWith('board:')?{attempted:now}:undefined])):archive,
+   put:entries=>{pair=entries}
+  }
+  await boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),store)
+  assert.deepEqual(requests.splice(0),[[b.url,archive===base?{'If-None-Match':'"county"'}:{}]])
+  assert.equal(pair[d].checked,now)
+  assert.equal(pair[k].checked,now)
+  const active=pair[d].rows.filter(row=>!row[6])
+  assert.equal(active.length,archive===base?0:1)
+  assert.equal(pair[k].read,active.length)
+ }
+})

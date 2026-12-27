@@ -80,6 +80,28 @@ function redirectScope(url,res){
   return target.origin===new URL(url).origin?'same origin':'other origin'
  }catch{return 'invalid'}
 }
+const validTag=tag=>typeof tag==='string'&&/^(?:W\/)?"[!#-~]{1,160}"$/.test(tag)
+function canRevalidate(prev,at){
+ return validTag(prev?.etag)&&!prev.failure&&!prev.manualHold&&prev.checked===prev.attempted&&
+  Date.parse(prev.downloaded)<=Date.parse(prev.checked)&&Date.parse(prev.checked)<=Date.parse(at)&&
+  Date.parse(at)-Date.parse(prev.downloaded)<24*hour
+}
+// A 304 verifies the original response, not another page's archive.
+// Bind the active rows independently of order and retained removal history.
+function pairedDirectory(b,prior,archive){
+ if(!archive||archive.failed||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
+ if(b.format!=='tx')return true
+ if(archive.omitted!==0||!identifiedPage(prior))return false
+ const keys=new Set(prior.listingKeys.map(k=>JSON.stringify(k)))
+ if(keys.size!==prior.read)return false
+ for(const row of archive.rows){
+  if(!Array.isArray(row)||typeof row[6]!=='string')return false
+  if(row[6]&&(!/^20\d\d-\d\d-\d\d$/.test(row[6])||!Number.isFinite(Date.parse(row[6]))||
+     !new Date(row[6]).toISOString().startsWith(row[6])))return false
+  if(row[6]===''&&!keys.delete(JSON.stringify([row[0],row[2]])))return false
+ }
+ return keys.size===0
+}
 export async function refresh(b,prev,at,fetcher=fetch,log){
  const prior=prev||b
  let diagnostic={page:1,stage:'request'}
@@ -97,13 +119,14 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  }
  try{
   const url=address(b,at)
-  const conditional=b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&prev?.etag&&!prev.failure&&b.format!=='ion'&&Date.parse(at)>=Date.parse(prev.downloaded)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&Date.parse(at)-Date.parse(prev.downloaded)<86400000
+  const conditional=b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
+   b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
   if(res.status===304&&conditional){
    // A mismatched validator cannot confirm the retained feed. Preserve
    // the previous bytes and request a full listing on the next rotation.
-   if((b.key==='syndication'||b.format==='tx')&&res.headers.has('etag')&&
+   if(res.headers.has('etag')&&
       res.headers.get('etag').replace(/^W\//,'')!==prev.etag.replace(/^W\//,''))throw Error('layout')
    const retained={...prev,checked:at,attempted:at,unchanged:true,missing:retain(prev.missing,prev,prev,at)}
    // The prior measurement now comes from the validated snapshot, even
@@ -146,7 +169,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
   const tag=b.format!=='ocean'&&b.format!=='ion'&&res.headers.get('etag')
-  if(url===b.url&&tag&&/^(?:W\/)?"[!#-~]{1,160}"$/.test(tag)){
+  if(url===b.url&&validTag(tag)){
    result.etag=tag
    result.downloaded=at
   }
@@ -202,10 +225,18 @@ export async function boardObject(req,store,env){
    const hold=[batch.get(host),batch.get(rateKey(b))].find(r=>paused(r,now))||await gate?.()
    let rows
    const last=prior||b
+   // Reuse the existing directory read. A broken pair requires a full
+   // response at this slot and cannot supply prior rotation evidence.
+   const name='dir:'+b.key
+   const verify=!hold&&b.key!=='syndication'&&!!prior&&!prior.failure&&
+    (b.format==='tx'||canRevalidate(prior,at))
+   const archive=verify?await store.get(name):undefined
+   const previous=verify&&!pairedDirectory(b,prior,archive)?
+    {...prior,etag:undefined,...(b.format==='tx'?{pageLinks:undefined,listed:undefined}:{})}:prior
    const next=hold?{
     read:last.read,listingKeys:last.listingKeys,listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
-   }:await refresh(b,prior,at,fetch,r=>{rows=r})
+   }:await refresh(b,previous,at,fetch,r=>{rows=r})
    const writes={[k]:next}
    if(!hold&&b.format==='gc'&&host==='pause:www.governmentcontracts.us'){
     const d=next.diagnostic
@@ -224,8 +255,7 @@ export async function boardObject(req,store,env){
     batch.set(key,writes[key])
    }
    if(next.unchanged){
-    const name='dir:'+b.key
-    const old=await store.get(name)
+    const old=verify?archive:await store.get(name)
     // A validator belongs to a specific listing, not to whatever
     // directory happens to be on disk. A missing or unpaired archive
     // needs a full refresh. Never promote a seed to a current capture.
@@ -235,13 +265,11 @@ export async function boardObject(req,store,env){
     }else if(old)writes[name]={...old,checked:at}
     else delete next.etag
    }else if(next.failure){
-    const name='dir:'+b.key
-    const old=await store.get(name)||boardSeed[b.key]
+    const old=(verify?archive:await store.get(name))||boardSeed[b.key]
     if(old)writes[name]={...old,failed:true}
    }else if(rows){
-    const name='dir:'+b.key
-    const previous=await store.get(name)||boardSeed[b.key]
-    writes[name]=b.key==='syndication'?await registerSecondary(rows,previous,at):register(rows,previous,at)
+    const history=(verify?archive:await store.get(name))||boardSeed[b.key]
+    writes[name]=b.key==='syndication'?await registerSecondary(rows,history,at):register(rows,history,at)
    }
    try{
     if(gate&&writes[host])await gate(writes[host])
@@ -549,6 +577,7 @@ export function combine(boards,now,details=false){
     const live=liveTexas(health)
     const linked=b.pageLinks?.highest
     observation.confirmed=live&&confirmedTexas(b,observation.page)
+    if(observation.confirmed)observation.retrieval=b.unchanged?'revalidated':'downloaded'
     observation.identified=live&&identifiedPage(b)
     observation.measured=live&&Number.isSafeInteger(b.listed)&&b.listed>0&&b.listed>=b.read
     observation.navigation=live&&(linked===null||Number.isSafeInteger(linked)&&linked>0&&linked<100000)
