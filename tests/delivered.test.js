@@ -3528,3 +3528,58 @@ test('supplier proof and storage calendar roles stay distinct across renewed war
   assert.equal(compare().modeled.length,2)
  }
 })
+
+test('unsupported routes or malformed late proofs cannot claim originals in another option',()=>{
+ const valid=financed(),bad=phased()
+ bad.evidence.quoteHash=valid.scenario.plan.cashFlow.facility.hash
+ bad.scenario.line.other=bad.scenario.line.domestic
+ bad.scenario.route=bad.scenario.plan.route=bad.evidence.route=bad.scenario.plan.cashFlow.route='other'
+ const invalid=separatelySourced()
+ invalid.evidence.quoteHash=bad.evidence.quoteHash
+ invalid.scenario.line.domestic.lots.at(-1).source.hash='invalid'
+ for(const x of [bad,invalid]){
+  for(const options of [[valid,x],[x,valid]]){
+   const good=options.indexOf(valid)
+   const result=compareOptions(options.map(o=>reviewed(o,horizon)),horizon)
+   assert.deepEqual(result.modeled.map(r=>r.index),[good])
+   assert.deepEqual(result.unranked,[{index:1-good,status:x===bad?'verify route':'verify lot sources'}])
+   assert.deepEqual(result.modeled[0].outcomes,cashReview(valid).modeled[0].outcomes)
+  }
+ }
+})
+
+test('a supplier, warehouse calendar and loan sharing one original require separate renewed reviews',()=>{
+ const calendar=periodic(),supplier=distinctOffer(periodic()),loan=periodic()
+ const original=supplier.scenario.line.domestic.lots[0].source.hash
+ const schedule=calendar.scenario.plan.cashFlow.storage[0].settlement
+ calendar.scenario.plan.cashFlow.storage[0].hash=schedule.storageHash='7'.repeat(64)
+ schedule.hash=original
+ const flow=loan.scenario.plan.cashFlow,finance=financed().scenario.plan.cashFlow
+ flow.facility={...finance.facility,quote:flow.quote,hash:original}
+ for(const [n,row] of flow.outcomes.entries())row.draws=finance.outcomes[n].draws
+ flow.outcomes[1].financeCents+=81
+ const options=[supplier,calendar,loan]
+ const pin=o=>reviewed(o,storageContext)
+ const compare=xs=>compareOptions(xs,storageContext)
+ for(const o of options)assert.equal(compare([pin(o)]).modeled.length,1)
+ for(const order of [options,[loan,supplier,calendar],[calendar,loan,supplier]]){
+  for(let mask=0;mask<8;mask++){
+   const choices=order.map(pin)
+   for(const [n,p] of choices.entries())if(mask&(1<<n))p.review.verified=false
+   const live=choices.flatMap((p,n)=>p.review.verified?[n]:[])
+   const result=compare(choices)
+   assert.deepEqual(result.modeled.map(r=>r.index),live.length===1?live:[])
+   assert.equal(result.unranked.length+result.modeled.length,3)
+   assert.deepEqual(result.unranked.filter(x=>x.status==='renew review').map(r=>r.index),
+    [0,1,2].filter(n=>!live.includes(n)))
+   assert.doesNotMatch(JSON.stringify(result),/calendar review|private facility terms|Supplier|quoteHash/)
+  }
+ }
+ const old=options.map(pin)
+ schedule.hash='8'.repeat(64)
+ flow.facility.hash='9'.repeat(64)
+ assert.deepEqual(compare(old).modeled.map(r=>r.index),[0])
+ const valid=compare(options.map(pin))
+ assert.equal(valid.modeled.length,3)
+ for(const row of valid.modeled)assert.equal(row.outcomes[1].interestCents,row.index===2?81:0)
+})

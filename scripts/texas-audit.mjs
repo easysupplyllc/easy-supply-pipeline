@@ -96,6 +96,9 @@ function checkNavigation(s){
 // Independently reconcile the worker clock with the next dispatch of
 // each healthy page. Missing observations need matching directory absence.
 // A retained page inside the grace period remains useful for discovery.
+function unavailablePage(h){
+ return h.manualHold!==false||h.retryAt!==null||h.failures!==0||!['current','empty'].includes(h.condition)
+}
 function dispatch(s,directory){
  const w=s.sampleWindow,missing=[],pending=[]
  const at=Date.parse(w.through),end=(at-offset)/hour
@@ -109,7 +112,8 @@ function dispatch(s,directory){
   }
   const h=obs[0].health
   requireThat(obs.length===1&&obs[0].page===page&&h,'Invalid page')
-  if(h.manualHold||!['current','empty'].includes(h.condition))continue
+  if(unavailablePage(h))continue
+  requireThat(h.stale===false&&h.lastSuccess===h.lastAttempt,'Stale page '+b.key)
   const tick=Math.floor((Date.parse(h.lastSuccess)-offset)/hour)
   const due=end-(end-b.slot%8+8)%8
   requireThat(natural(tick)&&dueAt(b,tick)&&tick<=due,'Invalid page '+b.key)
@@ -133,7 +137,7 @@ export function partialTexas(coverage,directory){
   Array.isArray(s.observations)&&Array.isArray(directory?.blocks),'Incomplete observations')
  const {missing,pending}=dispatch(s,directory)
  const settled=new Set()
- let settledPages=0,settledRows=0
+ let settledPages=0,settledRows=0,downloaded=0,revalidated=0
  const all=new Set(),bound=new Set(),verified=[],unbound=[],unavailable=[],unmeasured=[]
  const overlap=[]
  let tailRead=null
@@ -143,13 +147,16 @@ export function partialTexas(coverage,directory){
   if(missing.includes(page))continue
   requireThat(obs.length===1&&o.page===page&&o.health?.host==='www.txsmartbuy.gov'&&natural(o.read)&&
    [o.confirmed,o.identified,o.measured].every(x=>typeof x==='boolean'),'Invalid observation '+b.key)
-  if(o.health.manualHold!==false||!['current','empty'].includes(o.health.condition)){
+  if(unavailablePage(o.health)){
    requireThat(!o.confirmed&&!o.identified&&!o.measured,'Unavailable page claimed')
    unavailable.push(page)
    continue
   }
   if(page===n&&o.measured)tailRead=o.read
-  if(o.confirmed)confirmedPages++
+  if(o.confirmed){
+   requireThat(['downloaded','revalidated'].includes(o.retrieval),'Unknown page retrieval')
+   confirmedPages++
+  }
   if(!o.measured)unmeasured.push(page)
   if(!o.identified){unbound.push(page);continue}
   identifiedPages++
@@ -170,6 +177,8 @@ export function partialTexas(coverage,directory){
   rows+=keys.size
   for(const key of keys)bound.add(key)
   if(!pending.includes(page)){
+   if(o.retrieval==='downloaded')downloaded++
+   else revalidated++
    settledPages++
    settledRows+=keys.size
    for(const key of keys)settled.add(key)
@@ -185,7 +194,10 @@ export function partialTexas(coverage,directory){
   equal(verified,w.verified?.pages)&&equal(unbound,w.verified.unbound)&&bound.size===w.verified.uniqueRows,
   'Partial coverage disagreement')
  checkNavigation(s)
- return {comparable:false,verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
+ const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
+  unique:settled.size,repeated:settledRows-settled.size}
+ requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
+ return {comparable:false,settledSample,verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,
    uniqueRows:settled.size,repeated:settledRows-settled.size}}:{})}
@@ -211,7 +223,7 @@ export function texasFrame(coverage,directory){
  requireThat(!dispatch(s,directory).pending.length&&summary.end===w.through,'Unsettled sample')
  requireThat(summary.count===s.pageRows&&summary.unique===s.uniqueRows&&s.read===summary.unique&&
   summary.tail.eligible===w.tail.eligible&&equal(summary.overlap,w.overlap),'Coverage disagreement')
- checkNavigation(s)
+ partialTexas(coverage,directory)
  return frame
 }
 // When the live worker has retained every prior page, verify its drift

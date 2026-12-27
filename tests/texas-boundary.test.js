@@ -78,3 +78,53 @@ test('a stale shard cannot be hidden by a forged end slot, omitted pending list 
  assert.throws(()=>texasFrame(...done))
  assert.throws(()=>partialTexas(...done))
 })
+
+test('timed holds and unresolved failures cannot carry rotation drift or page credit',()=>{
+ const [bad]=active
+ for(const patch of [{retryAt:new Date(at+9*hour).toISOString()},{failures:1}]){
+  const [_,directory]=capture(active)
+  const data=boards.map(b=>{
+   const checked=directory.blocks.find(d=>d.key===b.key).checked
+   const listingKeys=[[b.key,'Buyer'],['Shared','Buyer']]
+   return {...b,checked,attempted:checked,read:2,listed:3,items:[],listingKeys,
+    pageLinks:{confirmed:page(b),highest:41},...(b===bad?patch:{}),
+    priorSample:{checked:new Date(Date.parse(checked)-8*hour).toISOString(),confirmed:page(b),listingKeys,read:2,listed:3}}
+  })
+  for(const time of [at+60000,at+4*hour,at+12*hour]){
+   const rows=combine(data,time,true),w=rows[0].sampleWindow
+   assert.ok(w.unavailable.includes(page(bad)))
+   assert.equal(w.drift.comparable,false)
+   assert.equal(portal(rows).status==='current',false)
+   assert.throws(()=>texasFrame(rows,directory))
+   const a=partialTexas(rows,directory)
+   assert.equal(a.settledSample.pages,time<at+hour?39:time<at+5*hour?19:0)
+   assert.equal(a.settledSample.unique,a.settledSample.pages?1+a.settledSample.pages:0)
+  }
+ }
+})
+test('cross-page identities count once across settled downloads and revalidations, excluding grace rows',()=>{
+ const [a,b,c]=active
+ const args=capture([a,b],[],[c]),[rows]=args,w=rows[0].sampleWindow
+ const expected={pages:37,downloaded:35,revalidated:2,eligible:74,unique:38,repeated:36}
+ assert.deepEqual(w.settled,expected)
+ assert.deepEqual(partialTexas(...args).settledSample,expected)
+ assert.equal(portal(rows).status,'check')
+ const done=capture(active),[tx]=done[0]
+ assert.deepEqual(partialTexas(...done).settledSample,portal(done[0]).feeds[0].sample)
+ const obs=tx.observations.find(o=>o.key===a.key)
+ for(const field of ['retrieval','health']){
+  const saved=obs[field]
+  for(const replacement of field==='retrieval'?['downloaded','unknown',null]:
+   [{...saved,retryAt:saved.nextCheck},{...saved,failures:2}]){
+   obs[field]=replacement
+   assert.equal(portal(done[0]).status,'check')
+   assert.throws(()=>partialTexas(...done))
+   assert.throws(()=>texasFrame(...done))
+  }
+  obs[field]=saved
+ }
+ tx.sampleWindow.settled.unique++
+ assert.throws(()=>partialTexas(...done))
+ assert.throws(()=>texasFrame(...done))
+ assert.equal(portal(done[0]).status,'check')
+})

@@ -16,6 +16,14 @@ export function civicPosting(url){
 }
 // Bonfire reference numbers can recur across projects. Keep the public
 // project route in the identity, and scope changes to that posting.
+export const bonfireDetail=url=>/^https:\/\/[a-z0-9-]+\.bonfirehub\.com\/opportunities\/([1-9]\d*)$/.exec(url)?.[1]
+// Bonfire references can recur and the reference on a project can be
+// corrected. Require both literal values and one tracker match.
+export function bonfireRecord(href,id,records){
+ if(typeof id!=='string'||!id.trim())return
+ const matches=records.filter(p=>p.code===id&&(p.url===href||p.links?.some(l=>l.url===href)))
+ if(matches.length===1)return matches[0]
+}
 export function postingId(url){
  const local=/^https:\/\/www\.(richlandcountyoh|columbiacountyor)\.gov\/bids\/([1-9]\d{0,8})\/$/.exec(url)
  if(local)return local[1]+'-'+local[2]
@@ -28,7 +36,7 @@ export function postingId(url){
  const wash=/^https:\/\/washco-md\.ionwave\.net\/PublicDetail\.aspx\?bidID=([1-9]\d{0,14})&SourceType=1$/.exec(url)?.[1]
  if(wash)return 'iw-'+wash
  if(civicPosting(url))return url.split('=')[1]
- const id=/^https:\/\/[a-z0-9-]+\.bonfirehub\.com\/opportunities\/([1-9]\d*)$/.exec(url)?.[1]
+ const id=bonfireDetail(url)
  return id?'bf-'+id:''
 }
 // A detail link in the Maryland index can be reused for different lots
@@ -126,7 +134,7 @@ function subject(label){
 export function secondaryKey(i){
  return JSON.stringify([i.state,i.id,i.due,subject(i.label)])
 }
-export const statusAlert=label=>/\b(?:cancel(?:l?ed|lation)|withdrawn|rescinded|postponed|reopened|rescheduled)\b/i.test(label||'')
+export const statusAlert=label=>/\b(?:cancel(?:l?ed|lation)|withdrawn|rescinded|postponed|re[- ]?opened|re[- ]?scheduled)\b/i.test(label||'')
 const lot=s=>s.match(/\b(?:lot|round|group|district|phase|package|addendum|amendment|revision) (?:no |number )?[a-z0-9]+\b/g)?.join('|')||''
 function sameSubject(a,b){
  if(!a||!b||lot(a)!==lot(b))return false

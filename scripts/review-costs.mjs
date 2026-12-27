@@ -50,6 +50,7 @@ function check(c,option){
  if(!hash(review?.digest)||review.digest!==reviewDigest(c,option)||review.verified!==true||
     review.at!==c.reviewedAt||!valid(review.evidence))return 'renew review'
  const {plan,line,route}=s
+ if(!['domestic','import'].includes(route)||plan.route!==route)return 'verify route'
  const q=line[route]
  // A point-weighted cash schedule and a paid-release interval are different
  // bases. Every compared path must share the same explicit review horizon.
@@ -72,7 +73,7 @@ function check(c,option){
   if(!Array.isArray(q.lots)||!plan.cashFlow)return 'verify lot sources'
   for(const lot of q.lots){
    const a=lot?.source
-   if(!a||a.hash===e.quoteHash||a.hash===plan.cashFlow.facility?.hash||c.matrix.rows.some(r=>r.sha256===a.hash)||
+   if(!hash(a?.hash)||a.hash===e.quoteHash||a.hash===plan.cashFlow.facility?.hash||c.matrix.rows.some(r=>r.sha256===a.hash)||
       a.route!==route||a.path!==plan.path||a.bidder!==c.bidder||a.lineId!==c.lineId||
       a.event!==c.matrix.event||a.key!==c.matrix.key||a.sku!==line.sku||
       a.destination!==line.destination||a.buyerPack!==line.buyerPack||a.buyerUom!==line.buyerUom||
@@ -82,20 +83,20 @@ function check(c,option){
  }
  if(Object.hasOwn(q,'supplierLimits')){
   if(!q.separateQuotes||!Array.isArray(q.supplierLimits)||q.supplierLimits.length>24||
-     q.supplierLimits.some(a=>!a||a.hash===e.quoteHash||a.hash===plan.cashFlow?.facility?.hash||c.matrix.rows.some(r=>r.sha256===a.hash)||
+     q.supplierLimits.some(a=>!hash(a?.hash)||a.hash===e.quoteHash||a.hash===plan.cashFlow?.facility?.hash||c.matrix.rows.some(r=>r.sha256===a.hash)||
       a.bidder!==c.bidder||a.event!==c.matrix.event||a.lineId!==c.lineId||a.key!==c.matrix.key||
       a.path!==plan.path||a.route!==route||a.partner!==e.partner))return 'verify supplier capacity'
  }
  if(plan.cashFlow&&Object.hasOwn(plan.cashFlow,'inventory')){
   const rows=plan.cashFlow.inventory
   if(!q.separateQuotes||!Array.isArray(rows)||rows.length!==q.lots.length||
-     rows.some(a=>!a||a.hash===e.quoteHash||c.matrix.rows.some(r=>r.sha256===a.hash)))
+     rows.some(a=>!hash(a?.hash)||a.hash===e.quoteHash||c.matrix.rows.some(r=>r.sha256===a.hash)))
    return 'verify inventory evidence'
  }
  if(Object.hasOwn(c,'expiryTreatment')||Object.hasOwn(plan.cashFlow??{},'disposal')){
   const terms=plan.cashFlow?.disposal
   if(c.expiryTreatment!=='priced removal'||!Array.isArray(terms)||terms.length>24||
-     terms.some(d=>!d||d.hash===e.quoteHash||c.matrix.rows.some(r=>r.sha256===d.hash)))
+     terms.some(d=>!hash(d?.hash)||d.hash===e.quoteHash||c.matrix.rows.some(r=>r.sha256===d.hash)))
    return 'verify disposal evidence'
  }
  if(Object.hasOwn(c,'storageTreatment')||Object.hasOwn(plan.cashFlow??{},'storage')){
@@ -174,15 +175,17 @@ export function compareReviewed({context,alternatives}){
    const status=ready?check(context,option):'refresh issuer matrix'
    if(status){out.unranked.push({index,status});return}
    const result=rank([option.scenario])
-   for(const [key,value] of fundingProofs(option)){
-    if(!hash(key))throw Error('Missing evidence')
+   // Stage both sets before recording a single claim. A missing late
+   // proof must not veto an independent option through an earlier hash.
+   const funds=fundingProofs(option),movements=movementProofs(option)
+   if([...funds,...movements].some(([key])=>!hash(key)))throw Error('Missing evidence')
+   for(const [key,value] of funds){
     if(!funding.has(key))funding.set(key,{value,indices:[]})
     const proof=funding.get(key)
     proof.indices.push(index)
     if(proof.value!==value)collisions.add(proof)
    }
-   for(const [key,value] of movementProofs(option)){
-    if(!hash(key))throw Error('Missing evidence')
+   for(const [key,value] of movements){
     if(!evidence.has(key))evidence.set(key,{value,indices:[]})
     const proof=evidence.get(key)
     proof.indices.push(index)

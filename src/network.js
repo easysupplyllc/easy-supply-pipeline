@@ -119,7 +119,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
  }
  try{
   const url=address(b,at)
-  const conditional=b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
+  const conditional=b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
    b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
@@ -359,7 +359,7 @@ const txTick=time=>Math.floor((time-47*60000)/hour)
 function remember(b,prev,result){
  if(b.format!=='tx')return result
  delete result.priorSample
- if(prev?.pageLinks?.confirmed===pageNumber(b)&&prev.attempted===prev.checked&&!prev.manualHold&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
+ if(prev?.pageLinks?.confirmed===pageNumber(b)&&prev.attempted===prev.checked&&!prev.manualHold&&!prev.retryAt&&!prev.failures&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
    txTick(Date.parse(result.checked))-txTick(Date.parse(prev.checked))===8){
   result.priorSample={confirmed:prev.pageLinks.confirmed,listingKeys:prev.listingKeys,read:prev.read,listed:prev.listed,checked:prev.checked}
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)delete result.priorSample
@@ -415,7 +415,8 @@ function rotationDrift(byNumber,end){
 // A held page can still have fresh retained rows. Keep them in the
 // directory, but exclude them from both aggregate and per-page evidence.
 function liveTexas(health){
- return !health.manualHold&&['current','empty'].includes(health.condition)
+ return !health.manualHold&&!health.stale&&health.retryAt===null&&health.failures===0&&
+  ['current','empty'].includes(health.condition)
 }
 function texasWindow(pages,now){
  const end=Math.max(...sample.map(pageNumber))
@@ -431,6 +432,10 @@ function texasWindow(pages,now){
  // Keep the legacy identified counts separate from evidence bound to
  // an actual returned page. Never extrapolate beyond this rolling sample.
  const verifiedIds=new Set(),verifiedPages=[],unbound=[]
+ // A grace-period page may overlap both a fresh download and a 304.
+ // Count settled identities directly, never by subtracting old row counts.
+ const settledIds=new Set()
+ let received=0,revalidated=0,eligible=0
  let measured=0,tail=null,confirmedPages=0,identified=0
  for(let n=1;n<=end;n++){
   const b=byNumber.get(n)
@@ -440,7 +445,8 @@ function texasWindow(pages,now){
    continue
   }
   const tick=txTick(Date.parse(b.checked))
-  if(!dueAt(b,tick)||tick<=last-8||tick>last)pending.push(n)
+  const onTime=dueAt(b,tick)&&tick>last-8&&tick<=last
+  if(!onTime)pending.push(n)
   if(Number.isSafeInteger(b.listed)&&b.listed>0&&b.listed>=b.read){
    measured++
    if(n===end)tail={listed:b.listed,eligible:b.read,previousListed:b.previousListed??null}
@@ -463,6 +469,12 @@ function texasWindow(pages,now){
   if(confirmedTexas(b,n)&&ids.size===b.read&&Number.isSafeInteger(b.listed)&&b.listed>=Math.max(1,b.read)){
    verifiedPages.push(n)
    for(const id of ids)verifiedIds.add(id)
+   if(onTime){
+    received++
+    if(b.unchanged)revalidated++
+    eligible+=ids.size
+    for(const id of ids)settledIds.add(id)
+   }
   }else unbound.push(n)
   let repeated=0
   for(const id of ids){
@@ -476,7 +488,9 @@ function texasWindow(pages,now){
  // Expose current evidence separately, deduplicated across healthy pages.
  const current={confirmedPages,identifiedPages:identified,uniqueRows:known.size}
  const verified={pages:verifiedPages,unbound,uniqueRows:verifiedIds.size}
- return {end,through,pending,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
+ const settled={pages:received,downloaded:received-revalidated,revalidated,eligible,
+  unique:settledIds.size,repeated:eligible-settledIds.size}
+ return {end,through,settled,pending,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
 }
 function confirmedTexas(b,n){
  return Number.isSafeInteger(n)&&n>0&&b.pageLinks?.confirmed===n&&b.checked===b.attempted
@@ -567,7 +581,7 @@ export function combine(boards,now,details=false){
    result.push(evidence.length===1&&!unavailable?i:{...display,
     ...(unavailable?{indexUnavailable:evidence}:{}),
     ...(evidence.length>1?{indexVariants:evidence}:{}),
-    ...(alternatives.length>1?{indexTitleCopies:alternatives}:{})})
+    ...(alternatives.length>1?{indexTitleCopies:alternatives,indexVariantTitles:copies.map(sig=>versions.get(sig).label)}:{})})
   }
   return result
  }

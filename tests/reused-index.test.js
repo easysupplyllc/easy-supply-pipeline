@@ -264,3 +264,50 @@ test('a hidden literal edit still invalidates review as the lead supplement chan
  assert.equal(subject(failed)[0].indexEvidence.unavailable,true)
  assert.equal((await batch([first,hidden,sibling],after,{...defer(failed),...defer({jobs:single.jobs.filter(j=>j.id===issuer.id)})})).total,1)
 })
+
+test('two exact county titles sharing a day and link keep independent outage and revision evidence',async()=>{
+ const {montgomeryUrl}=await import('../public/notice-key.js')
+ const a=page(row('7770001 Addendum 1',1,'19','01/14/2027',711))
+ const b=page(row('7770001 Addendum 1',1,'19','01/14/2027',711).replace('bags Lot','bags, Lot'))
+ const lead=page(row('7770001 Addendum 2',1,'20','01/14/2027',712))
+ const items=[a,b].map(({items:[copy]},n)=>({...copy,state:undefined,label:copy.label.split(' (')[0],
+  buyer:'County Purchasing',href:montgomeryUrl+'&number=7770001',due:n?'2027-01-12':'2027-01-11'}))
+ const county={key:'mdopen',status:'updated',items}
+ const batch=(xs,prior={},md=county)=>plan([md,...combine(xs,Date.parse(at))],{records:[]},[],[],at,prior)
+ const both=await batch([a,b,lead])
+ assert.equal(both.total,5)
+ const one=await batch([b,a])
+ assert.equal(one.total,4)
+ const jobs=(out,n)=>out.jobs.filter(j=>j.label.startsWith(items[n].label))
+ for(const n of [0,1]){
+  assert.equal(jobs(one,n).length,2)
+  for(const j of jobs(one,n)){
+   assert.equal(j.due,null)
+   assert.deepEqual(j.deadlineChecks.map(r=>r.due),[items[n].due,'2027-01-14'])
+  }
+ }
+ assert.equal((await batch([a,b],defer(both))).total,2)
+ const down={...b,failure:'timeout'}
+ assert.equal((await batch([down,a,b,a],defer(one),{...county,items:[...items].reverse()})).total,0)
+ for(const changed of [down,{...b,items:b.items.map(i=>({...i,rev:'corrected'}))}]){
+  const now=await batch([a,changed],defer(one))
+  assert.equal(now.total,2)
+  assert.equal(jobs(now,0).length,0)
+  assert.ok(jobs(now,1).every(j=>!!j.deadlineChecks[1].indexEvidence.unavailable===!!changed.failure))
+  assert.equal((await batch([changed,a,changed],{...defer(one),...defer(now)})).total,0)
+  const all=await batch([changed,a])
+  assert.equal((await batch([a,b],defer(all))).total,2)
+ }
+})
+
+test('a surviving Maryland posting cannot reuse its fresh receipt while its only remaining page is down',async()=>{
+ const a=page(active),down={...a,failure:'timeout'}
+ const fresh=await run([a])
+ assert.equal(fresh.total,1)
+ assert.equal((await run([a,down],defer(fresh))).total,0)
+ const held=await run([down],defer(fresh))
+ assert.equal(held.total,1)
+ assert.equal(held.jobs[0].indexEvidence.unavailable,true)
+ assert.equal((await run([down,down],defer(held))).total,0)
+ assert.equal((await run([a],defer(held))).total,1)
+})

@@ -107,3 +107,57 @@ test('Bonfire repeated reference keeps project boundaries through removal, retur
   assert.deepEqual(failed.items,current.items)
  }
 })
+
+test('a Bonfire project route cannot carry a decision to a changed reference or a duplicate tracker match',async()=>{
+ const {slots}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const url=new URL('/opportunities/123',board.url).href
+ const passed={...ref,agency:'Metra',url,links:[{url}],choice:'pass'}
+ const old={...a,href:url,buyer:'Metra',state:'IL'}
+ const source={key:board.key,status:'updated',platform:'Bonfire'}
+ const view=(rows,tracker)=>prepare({tracker,blocks:[{...source,rows:rows.map(i=>
+  [i.id,i.label,i.buyer,i.due,i.href,1,'',''])}]},new Date(now)).filter(r=>r.platform)
+ assert.equal(recordFor(old,[passed]),passed)
+ assert.equal(view([old],[passed])[0].status,'Passed')
+ for(const [row,tracker] of [
+  [{...old,id:'ABC123'},[passed]],
+  [{...old,id:'RFP-999'},[passed]],
+  [old,[passed,{...passed,id:'ES-998'}]],
+  [{...old,href:url+'4'},[passed]]
+ ]){
+  assert.equal(recordFor(row,tracker),undefined)
+  const q=await build({...source,items:[row]}, {},tracker)
+  assert.equal(q.total,1)
+  assert.equal(q.jobs[0].project,undefined)
+  const [card]=view([row],tracker)
+  assert.equal(card.project,undefined)
+  assert.notEqual(card.status,'Passed')
+ }
+})
+
+test('exact Bonfire primary and linked routes keep reopening and prior disappearance holds through an outage',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const original={ProjectID:'123',ProjectName:'Promotional items',ReferenceID:'ABC-123',ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'}
+ const fetchAt=(p,time,projects)=>refresh(board,p||{read:0,items:[]},time,async()=>projects?
+  Response.json({success:1,payload:{projects}}):new Response(null,{status:503}))
+ const first=await fetchAt(null,now,[original])
+ const href=first.items[0].href
+ const gone=await fetchAt(first,'2026-12-20T18:00:00Z',[])
+ const down=await fetchAt(gone,'2026-12-21T02:00:00Z',null)
+ const returned=await fetchAt(down,'2026-12-21T10:00:00Z',[{...original,ProjectName:'Re-opened Promotional items'}])
+ const vote={id:ref.id,revision:'A',sequence:7,choice:'produce'}
+ for(const row of [gone,down,returned]){
+  for(const links of [[],[{url:href}]]){
+   const tracked={...ref,stage:'Preparing',url:links.length?undefined:href,links,revision:'A'}
+   const q=await plan(combine([{...board,...row}],Date.parse(row.attempted)),{records:[]},[vote],[tracked],row.attempted)
+   const job=q.jobs.find(j=>j.project===tracked.id)
+   assert.equal(job.type,'check source')
+   assert.equal(job.statusChecks[0].href,href)
+   assert.equal(!!job.statusChecks[0].retained,row===down)
+   assert.equal(job.sequence,7)
+   assert.equal(job.clockChecks,undefined)
+  }
+ }
+ assert.equal(vote.choice,'produce')
+})

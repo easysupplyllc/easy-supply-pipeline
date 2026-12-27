@@ -4,6 +4,7 @@
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {createHash} from 'node:crypto'
+import {statusAlert} from '../public/notice-key.js'
 import {closeStamp,transitProjects} from '../src/bonfire.js'
 const sha=b=>createHash('sha256').update(b).digest('hex')
 const requireMatch=ok=>{if(!ok)throw Error('review')}
@@ -31,7 +32,7 @@ export function transitCheck(feed,issuer,url){
     (page.match(/bonfirehub\.com\/opportunities\//gi)||[]).length===1)
   const row=rows[id],title=value('Contract Name'),due=value('Response Due Date')
   requireMatch(row?.ReferenceID===code&&Object.values(rows).filter(r=>r.ReferenceID===code).length===1&&
-    title===row.ProjectName&&title.startsWith(code+' - ')&&!/cancel|withdraw|reopen|postpon/i.test(title)&&due?.endsWith('.0'))
+    title===row.ProjectName&&title.startsWith(code+' - ')&&!statusAlert(title)&&!/cancel|withdraw|reopen|postpon/i.test(title)&&due?.endsWith('.0'))
   const wall=due.slice(0,-2)
   closeStamp(wall)
   const instant=closeStamp(row.DateClose)

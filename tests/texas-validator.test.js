@@ -63,7 +63,7 @@ test('Texas cannot revalidate an inconsistent previous listing count or a differ
 })
 
 test('validator reuse requires a paired successful observation and a single stored tag',async()=>{
- for(const patch of [{attempted:null},{attempted:at(1)},{checked:at(1)},{manualHold:true},
+ for(const patch of [{attempted:null},{attempted:at(1)},{checked:at(1)},{manualHold:true},{retryAt:at(2)},{failures:2},
   {etag:'*'},{etag:'"one", "two"'},{etag:7},{downloaded:at(1)}]){
   const result=await check({...prior(),...patch},1,null,null)
   assert.equal(result.failure,'HTTP 304')

@@ -1534,6 +1534,52 @@ class Clauses(unittest.TestCase):
                     self.assertEqual(out,dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[]))
                     self.assertEqual(len(visits),0 if stage=='preflight' else 4 if stage=='final' else 3)
                     self.assertEqual(office_read.call_count,0 if stage=='preflight' else 1)
+        # On the last scan both inputs can be withdrawn together, or
+        # independently across document close and native cache cleanup.
+        for stage in ('cleanup','exit then cleanup','cleanup then error','terminal'):
+            for incomplete in (True,False):
+                q=deepcopy(case.request)
+                visits=[]
+                if incomplete:
+                    q['reviewedSources']['workbook']['visual']=False
+                def change():
+                    replacement=path.with_suffix('.replacement')
+                    replacement.write_bytes(path.read_bytes())
+                    replacement.replace(path)
+                    q['clauses'][0]['reviewed']=False
+                def closing(doc,*args):
+                    result=original_exit(doc,*args)
+                    if stage=='exit then cleanup' and len(visits)==4:
+                        q['clauses'][0]['reviewed']=False
+                        raise RuntimeError('private file')
+                    return result
+                def final_cleanup(amount):
+                    result=shrink(amount)
+                    if stage!='terminal' and len(visits)==4:
+                        change()
+                        if stage=='cleanup then error':
+                            raise RuntimeError('private cache')
+                    return result
+                matrix=revisions.matrix
+                def recheck(*args):
+                    result=matrix(*args)
+                    if stage=='terminal' and len(visits)==4:
+                        change()
+                    return result
+                def read_last(page):
+                    visits.append(page.number)
+                    return replay(page)
+                with self.subTest(stage=stage,incomplete=incomplete),patch.object(fitz.Document,'__exit__',closing), \
+                        patch.object(fitz.TOOLS,'store_shrink',side_effect=final_cleanup), \
+                        patch.object(revisions,'matrix',side_effect=recheck) as checks, \
+                        patch.object(se,'read_page',side_effect=read_last):
+                    out=case.run_check(q)
+                    expected=['issuer changed during review']
+                    if incomplete:
+                        expected.append('verify controlling document')
+                    self.assertEqual(visits,[0,1,2,0])
+                    self.assertEqual(checks.call_count,2 if stage=='terminal' else 1)
+                    self.assertEqual(out,dict(reviewRequired=True,blockers=expected,rows=[]))
         q=deepcopy(case.request)
         q['response']['verified']=False
         with patch.object(fitz.TOOLS,'store_shrink',side_effect=RuntimeError('private path')), \

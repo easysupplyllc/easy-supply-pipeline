@@ -27,7 +27,23 @@ export function matchCountyTitles(sources){
   if(!exact.length||exact.length===1&&exact[0].label===i.label)return i
   // Preserve every exact witness. They share a URL but cannot share
   // a deadline, receipt, posting day or amendment history.
-  return exact.map(row=>({...row,indexVariants:i.indexVariants,indexUnavailable:i.indexUnavailable}))
+  if(exact.length===1||!i.indexVariants||i.indexVariantTitles?.length!==i.indexVariants?.length)
+   return exact.map(row=>({...row,indexVariants:i.indexVariants,indexUnavailable:i.indexUnavailable}))
+  // Multiple literal county subjects can normalize to the same index
+  // occurrence. Keep the shared-link warning and bind the other names,
+  // but only attach their revision or outage to their own checks.
+  // A spelling with no exact county match remains ambiguous for all.
+  const named=new Set(exact.map(x=>x.label))
+  return exact.map(row=>{
+   const relevant=i.indexVariants.filter((_,n)=>{
+    const name=i.indexVariantTitles[n]
+    return name===row.label||!named.has(name)
+   })
+   const siblings=[...named].filter(name=>name!==row.label).sort()
+   const variants=[...relevant,...siblings.map(name=>['other county title',name])]
+   return {...row,indexVariants:variants,
+    ...(relevant.some(([,live])=>!live)?{indexUnavailable:variants}:{})}
+  })
  }
  return sources.map(s=>{
   if(s.key!=='gc')return s

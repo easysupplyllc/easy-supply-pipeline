@@ -179,7 +179,8 @@ function texasSample(row){
   repeated+=r.repeated
  }
  if(last-first!==7||w.through!==new Date(last*3600000+47*60000).toISOString()||!natural(eligible)||eligible!==row.pageRows||eligible-repeated!==row.read)return
- return {pages:n,downloaded:n-revalidated,revalidated,eligible,unique:row.read,repeated}
+ const sample={pages:n,downloaded:n-revalidated,revalidated,eligible,unique:row.read,repeated}
+ if(Object.keys(sample).every(k=>sample[k]===w.settled?.[k]))return sample
 }
 
 function health(row){

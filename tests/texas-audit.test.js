@@ -70,7 +70,8 @@ test('partial Texas audit isolates unavailable and unbound pages, counts overlap
  w.unavailable=[6]
  w.current={confirmedPages:38,identifiedPages:39,uniqueRows:4}
  w.verified={pages:w.verified.pages.filter(n=>n!==5&&n!==6),unbound:[5],uniqueRows:3}
- const expected={comparable:false,verified:w.verified.pages,unbound:[5],unavailable:[6],
+ w.settled={pages:38,downloaded:38,revalidated:0,eligible:7,unique:3,repeated:4}
+ const expected={comparable:false,settledSample:w.settled,verified:w.verified.pages,unbound:[5],unavailable:[6],
   unmeasured:[],rows:7,uniqueRows:3,repeated:4,onlyUnbound:1}
  assert.deepEqual(partialTexas(coverage,dir),expected)
  assert.throws(()=>texasFrame(coverage,dir),/Incomplete/)
@@ -201,6 +202,7 @@ test('partial overlap counts unbound identities but excludes unavailable ones an
  w.verified.pages.shift()
  w.verified.unbound=[1]
  w.verified.uniqueRows=4
+ w.settled={pages:39,downloaded:39,revalidated:0,eligible:7,unique:4,repeated:3}
  const run=()=>partialTexas(coverage,dir)
  assert.equal(run().onlyUnbound,1)
  // The tail contains mobile and b. The unavailable tail cannot
@@ -217,6 +219,7 @@ test('partial overlap counts unbound identities but excludes unavailable ones an
  w.overlap.pop()
  assert.throws(run,/tail/)
  w.tail=null
+ w.settled={pages:38,downloaded:38,revalidated:0,eligible:5,unique:3,repeated:2}
  assert.equal(run().repeated,2)
  w.overlap.shift()
  assert.throws(run,/overlap/)
@@ -294,6 +297,8 @@ test('one scheduled Texas rotation counts downloads, revalidations and unique li
  tx.observations.reverse()
  const page=tx.observations.find(o=>o.page===1)
  page.retrieval='revalidated'
+ assert.equal(sample(),undefined)
+ Object.assign(tx.sampleWindow.settled,{downloaded:39,revalidated:1})
  assert.deepEqual(sample(),{...expected,downloaded:39,revalidated:1})
  const h=page.health,checked=h.lastSuccess
  // An older successful page can still be inside the health grace period.
@@ -305,6 +310,7 @@ test('one scheduled Texas rotation counts downloads, revalidations and unique li
  }
  h.lastAttempt=h.lastSuccess=checked
  page.retrieval='downloaded'
+ Object.assign(tx.sampleWindow.settled,{downloaded:40,revalidated:0})
  assert.deepEqual(sample(),expected)
  const next=fixture(8)[0]
  assert.equal(portal(next).status,'current')

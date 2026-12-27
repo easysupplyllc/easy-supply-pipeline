@@ -5,7 +5,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {bonfireDetail,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -31,20 +31,26 @@ function statusChecks(sources,live){
  const checks=new Map()
  for(const s of sources){
   const b=statusBoards.get(s.key)
-  if(!b||s.status!=='updated'||s.originVerified===false||s.pages&&s.refreshed!==s.pages||
-     s.health&&(s.health.stale||!['current','empty'].includes(s.health.condition)))continue
+  if(!b||s.originVerified===false)continue
+  const current=s.status==='updated'&&(!s.pages||s.refreshed===s.pages)&&
+   (!s.health||!s.health.stale&&['current','empty'].includes(s.health.condition))
+  // A failed refresh cannot clear a previously observed Bonfire
+  // withdrawal. Ignore seeds, and distinguish retained from live alerts.
+  const retained=!current&&b.format==='bonfire'&&Number.isFinite(Date.parse(s.health?.lastSuccess))&&
+   Date.parse(s.health?.lastAttempt)>=Date.parse(s.health.lastSuccess)
+  if(!current&&!retained)continue
   for(const row of [...s.items,...(s.missing?.items||[])]){
    if(row.kind!=='Solicitation'||!row.id||!row.href||!URL.canParse(row.href))continue
    const url=new URL(row.href)
    if(url.origin!==new URL(b.url).origin||url.username||url.password||url.hash)continue
    if(b.format==='civic'?!civicPosting(row.href):b.format==='ion'?
       !/^\/PublicDetail\.aspx\?bidID=\d+&SourceType=1$/.test(url.pathname+url.search):
-      !/^\/opportunities\/\d+$/.test(url.pathname+url.search))continue
+      !bonfireDetail(row.href))continue
    const reason=row.missingSince?'absent from listing':statusAlert(row.label)?'verify issuer status':null
    if(!reason)continue
-   for(const p of live)if(p.code===row.id&&p.links?.some(l=>l.url===row.href)){
+   for(const p of live)if(p.code===row.id&&(p.url===row.href||p.links?.some(l=>l.url===row.href))){
     if(!checks.has(p.id))checks.set(p.id,[])
-    checks.get(p.id).push({feed:s.key,href:row.href,reason,missingSince:row.missingSince||null})
+    checks.get(p.id).push({feed:s.key,href:row.href,reason,...(retained?{retained:true}:{}),missingSince:row.missingSince||null})
    }
   }
  }
@@ -348,7 +354,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // copies on the same date. Bind their revisions and availability
    // even if no other supplement or linked issuer remains.
    const compareIndex=shared||contested||s.key==='gc'&&
-    (countyDates.get(indexTitle(i))?.size>1||i.indexPostings?.length>1||!!i.indexVariants?.length||!!peers?.length)
+    (countyDates.get(indexTitle(i))?.size>1||i.indexPostings?.length>1||!!i.indexVariants?.length||!!i.indexUnavailable||!!peers?.length)
    const unavailable=i.indexUnavailable&&compareIndex
    const variants=i.indexVariants&&compareIndex
    if(unavailable)binding.push(['retained Maryland index evidence',i.indexUnavailable])

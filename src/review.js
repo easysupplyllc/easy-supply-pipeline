@@ -1,6 +1,6 @@
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
-import {countyBuyer,outsideCounty,sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
+import {bonfireDetail,bonfireRecord,countyBuyer,outsideCounty,sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -8,6 +8,7 @@ const replacement=new Map([['ES-041','ES-056']])
 export const canonicalId=id=>replacement.get(id)||id
 const healthy=s=>['updated','backup','initial'].includes(s.status)
 export const recordFor=(i,records)=>{
+ if(bonfireDetail(i.href))return bonfireRecord(i.href,i.id,records)
  if(i.href===reporter)return reporterRecord(i,records)
  if(countyListing(i)||marylandSubject(i))records=records.filter(p=>!afterCountyClose(i,p))
  const code=tidy(i.event||i.id)

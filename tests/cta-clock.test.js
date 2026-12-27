@@ -46,3 +46,11 @@ test('contradictory CTA status, identity and impossible Bonfire dates retain pre
  for(const DateClose of ['2027-04-31 20:00:00','2027-02-01 24:00:00','2027-01-01 01:00:00Z'])
   assert.throws(()=>parseBoard(metra,feed({DateClose})),/layout/)
 })
+
+test('a matching wall time cannot corroborate a re-opened or rescheduled CTA notice',()=>{
+ for(const prefix of ['Rescheduled','Re-scheduled','Re-opened','Re opened','Reopened','Rescinded']){
+  const title=project.ProjectName+' '+prefix
+  const result=transitCheck(Buffer.from(feed({ProjectName:title})),Buffer.from(page.replace(project.ProjectName,title)),url)
+  assert.deepEqual(result,{reviewRequired:true,release:false,utc:null,status:'verify issuer'})
+ }
+})

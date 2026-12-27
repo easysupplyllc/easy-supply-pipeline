@@ -153,10 +153,12 @@ def check_inventory(folder,request,now):
         return dict(reviewRequired=True,blockers=sorted(set(initial+[reason])),rows=[])
 
     def withdrawal():
-        if revoked is not None:
-            return revoked
+        # Recheck after close and cleanup even if the inventory was
+        # already withdrawn. A changed original takes precedence.
         if not unchanged_files():
             return stop('issuer changed during review')
+        if revoked is not None:
+            return revoked
         try:
             if digest(original)==pin:
                 return None
@@ -220,6 +222,16 @@ def check_inventory(folder,request,now):
         issues.append('verify clause inventory')
     # Complete layout and margin checks across scanned originals before
     # spending any OCR. Queue only page numbers, bounds and render hashes.
+    # Snapshot incomplete review flags before opening the first original.
+    # A later withdrawal must not hide an independent missing review.
+    accepted={}
+    for source,h in controls.items():
+        review=reviewed.get(source) if isinstance(reviewed,dict) else None
+        if (not isinstance(review,dict) or review.get('sha256')!=h or
+                review.get('visual') is not True or review.get('fullText') is not True):
+            issues.append('verify controlling document')
+        else:
+            accepted[source]=review
     initial=issues.copy()
     scan_sources={source for source,_ in wanted_scans}
     pending={}
@@ -276,11 +288,10 @@ def check_inventory(folder,request,now):
             sizes[source,n]=size
             scans[source,n]=reading
 
-    for source,h in controls.items():
+    for source,review in accepted.items():
+        h=controls[source]
         path=folder/filenames[h]
-        review=reviewed.get(source,{}) if isinstance(reviewed,dict) else {}
-        if (not isinstance(review,dict) or review.get('sha256')!=h or review.get('visual') is not True or review.get('fullText') is not True
-                or path.is_symlink() or not path.is_file() or path.stat().st_size>12000000):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size>12000000:
             issues.append('verify controlling document')
             continue
         try:
@@ -309,8 +320,8 @@ def check_inventory(folder,request,now):
                         pairs.add(n)
                 singles=[c.get('page') for c in clauses if c.get('source')==source and 'scan' in c and 'nextPage' not in c]
                 renders=scan_evidence.preflight_continuations(doc,sorted(pairs),singles,checkpoint)
-                if (pairs or singles) and (stopped:=withdrawal()):
-                    return stopped
+                if pairs or singles:
+                    checkpoint()
                 # Skip OCR for superseded citations. Check the entire pair
                 # first, retaining pages needed by another current proof.
                 # This is only a rejection filter: replay all text, geometry
@@ -336,8 +347,7 @@ def check_inventory(folder,request,now):
                     pending[source]={n:(scan_evidence.scan_size(doc[n-1]),renders[n]) for n in needed}
                     checkpoint()
         except Exception:
-            if stopped:=withdrawal():
-                return stopped
+            revoked=withdrawal()
             pending.pop(source,None)
             issues.append('verify PDF evidence' if path.suffix=='.pdf' else 'verify Office evidence')
             scans={k:v for k,v in scans.items() if k[0]!=source}
