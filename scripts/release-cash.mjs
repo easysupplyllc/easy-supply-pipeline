@@ -16,14 +16,24 @@ const days=(a,b)=>BigInt((Date.parse(b)-Date.parse(a))/86400000)
 const floor=(n,d)=>checked(n/d-(n%d<0n?1n:0n))
 const bounded=x=>Array.isArray(x)&&x.length<=120
 
+// Real refunds belong to reconciliation. An ignored credit, repayment
+// or second facility can otherwise leave a plausible but incorrect rank.
+// Check event rows too, including plans without any approved borrowing.
+const overrides=['return','refund','refunds','refundCents','facilities','facilityId',
+ 'financing','installments','repayments','interestCents','principalCents']
+function checkFundingScope(row,scope){
+ requireInput(!overrides.some(k=>Object.hasOwn(row,k))&&
+  (scope==='flow'||!Object.hasOwn(row,'facility'))&&
+  (scope==='outcome'||!Object.hasOwn(row,'draws')))
+}
+
 // Optional documented non-revolving USD facility. Draws settle after
 // same-day debits. A bullet pays once at maturity. Installments pay
 // principal and simple interest on the prior balance each period.
 // Round each draw/period up separately. Other fees stay in o.finance.
 function funding(o,flow,event,expense){
  const only=(obj,keys)=>Object.keys(obj).every(k=>keys.includes(k))
- requireInput(!['installments','repayments','facility','facilities','interestCents','principalCents'].some(k=>Object.hasOwn(o,k))&&
-  !['installments','repayments','draws','facilities'].some(k=>Object.hasOwn(flow,k)))
+ checkFundingScope(o,'outcome')
  if(!Object.hasOwn(flow,'facility')){
   requireInput(!Object.hasOwn(o,'draws'))
   return {principal:0,interest:0,area:0n}
@@ -360,6 +370,7 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
    order:line.order,deliveredCents:basis.deliveredCents})
  }
  for(const p of o.payments){
+  checkFundingScope(p)
   requireInput(basis.lots?Object.hasOwn(p,'lot'):!Object.hasOwn(p,'lot'))
   const lot=selected.get(basis.lots?p.lot:null)
   requireInput(lot&&supported(p)&&uint(p.cents)&&p.cents>0&&p.on>=lot.order&&p.cents<=lot.deliveredCents)
@@ -372,6 +383,7 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
   e.arrived=sum(e.arrived,lot.each)
  }
  for(const p of o.finance){
+  checkFundingScope(p)
   requireInput(supported(p)&&uint(p.cents)&&p.cents>0)
   expense(p.on,p.cents)
   financing=sum(financing,p.cents)
@@ -381,6 +393,7 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
  requireInput(uint(o.financeCents)&&o.financeCents===financing)
  const ids=new Set(),shipments=new Set()
  for(const r of o.releases){
+  checkFundingScope(r)
   requireInput(noOverride(r)&&Object.hasOwn(r,'shipment')===!!rates)
   if(rates){
    const s=r.shipment
@@ -400,6 +413,7 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
   e.shipped=sum(e.shipped,r.units*line.buyerPack)
   let paid=0
   for(const p of r.receipts){
+   checkFundingScope(p)
    requireInput(supported(p)&&uint(p.cents)&&p.cents>0&&p.on>=r.on)
    const receipt=event(p.on)
    receipt.in=sum(receipt.in,p.cents)
@@ -488,6 +502,8 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
 export function releaseCash({line,plan,basis}){
  try{
   const flow=plan.cashFlow
+  checkFundingScope(plan)
+  checkFundingScope(flow,'flow')
   requireInput(supported(flow)&&!Object.hasOwn(plan,'paidRelease')&&!Object.hasOwn(plan,'commitment')&&
    ['revision','sku','destination','buyerPack','buyerUom','release','path','quote','route','asOf'].every(k=>flow[k]===plan[k])&&
    flow.reference===line.reference.evidence&&flow.order===line.order&&flow.requiredBy===line.requiredBy&&
