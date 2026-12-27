@@ -1266,6 +1266,43 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
   // or quote read and be restored by the next descriptor check.
   // Exclude only that line before forming any conflicts.
   for(const [requests,replies] of [[reqs,values],[partnerNeeds,partnered]]){
+   // Instrument both ends of the metadata sweep. A later line may
+   // revoke an already checked answer, even during the last stat.
+   for(const phase of ['initial','last','pending','conflict']){
+    const copy=structuredClone(replies)
+    if(phase==='pending')copy[1]=null
+    if(phase==='conflict')copy[0].option.scenario.line.domestic.packCents--
+    for(const r of copy)if(r)r.option=reviewed(r.option,r.context)
+    const keys=requests.map(requestDigest)
+    const answers=copy.map((r,i)=>r?responseDigest(keys[i],r):null)
+    const inspect=()=>reviewQuoteResponses(folders,requests,keys,copy,answers,context.reviewedAt)
+    const stat=fs.lstatSync
+    let limit=0
+    const counter=t.mock.method(fs,'lstatSync',function(...args){
+     limit++
+     return stat.apply(this,args)
+    })
+    try{syncBuiltinESMExports();inspect()}
+    finally{counter.mock.restore();syncBuiltinESMExports()}
+    const target=phase==='pending'?1:0
+    const group=phase==='pending'||phase==='initial'?keys:answers
+    const original=group[target]
+    let n=0,fired=false
+    const hook=t.mock.method(fs,'lstatSync',function(...args){
+     const s=stat.apply(this,args)
+     if(++n===(phase==='initial'?1:limit)){
+      fired=true
+      group[target]=sha('substitute pin')
+     }else if(fired)group[target]=original
+     return s
+    })
+    try{
+     syncBuiltinESMExports()
+     const out=inspect()
+     assert.ok(fired,phase)
+     assert.deepEqual(out,{...overlap,shared:[target===1?[0,2]:[1,2]],held:[target]},phase)
+    }finally{hook.mock.restore();syncBuiltinESMExports()}
+   }
    for(const mode of ['response','pending','conflict','request']){
     const copy=structuredClone(replies)
     if(mode==='pending')copy[1]=null

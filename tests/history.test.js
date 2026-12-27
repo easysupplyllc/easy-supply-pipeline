@@ -438,6 +438,64 @@ test('fixed shares close on the calendar day before a full leap-day replacement,
   assert.equal(out.award.guaranteedEach,null)
   assert.equal(out.release,false)
  }
+ // A verified 100% row is a dated allocation, never evidence of
+ // exclusivity. Each lot also has a separate, fully split period.
+ {
+  const trace=(r,p=pins(r))=>replacementHistory(body(),r,proof,docs,p,'transition')
+  const hold={reviewRequired:true,release:false,status:'verify award replacements'}
+  const solo=(day,i)=>{
+   const r=select(day,i,0)
+   for(const [pos,{schedule:s}] of r.replacements.entries()){
+    const [first,,...later]=s.rows
+    // The predecessor's superseded rows still cover its entire term.
+    const end=pos?'2028-02-29':'2028-02-28'
+    const after=pos?'2028-03-01':'2028-02-29'
+    s.rows=[{...first,through:end,shareBps:10000},...later.map(x=>({...x,from:after}))]
+   }
+   const row=r.replacements[i].schedule.rows[0]
+   r.award.through=row.through
+   r.award.shareBps=r.reference.shareBps=10000
+   return r
+  }
+  const prior=solo('2028-02-28',0),leap=solo('2028-02-29',1)
+  prior.reference.through=prior.mapping.asOf
+  const before=trace(prior),after=trace(leap)
+  for(const [result,i,day] of [[before,0,'2028-02-28'],[after,1,'2028-02-29']]){
+   assert.equal(result.activeDocument,i+1)
+   assert.equal(result.award.activeShares,1)
+   assert.equal(result.award.allocationBps,10000)
+   assert.equal(result.award.guaranteedEach,null)
+   assert.equal(result.award.validThrough,day)
+   assert.equal(result.release,false)
+   assert.doesNotMatch(JSON.stringify(result),/exclusiv|party|cents|revenue|sales|table [0-9]/i)
+  }
+  assert.deepEqual(before.window,{through:'2028-02-28',limits:['comparable expires','share period ends','schedule replaced'],
+   transition:{effective:'2028-02-29',reviewRequired:true,incumbent:'same share',otherSuppliers:'none listed'}})
+  assert.deepEqual(after.window,{through:'2028-02-29',limits:['share period ends']})
+  assert.equal(after.award.validFrom,'2028-02-29')
+  assert.deepEqual(trace(leap,pins(prior)),hold)
+  const changed=structuredClone(prior)
+  changed.replacements[1].schedule.rows[0].incumbent='different party'
+  assert.equal(trace(changed).window.transition.incumbent,'no exact match')
+  const split=select('2028-03-01',1,2)
+  split.replacements=leap.replacements
+  split.award.from='2028-03-01'
+  assert.equal(trace(split).award.activeShares,2)
+  for(const edit of [
+   r=>r.replacements[0].schedule.rows[0].through='2028-02-29',
+   r=>r.replacements[1].schedule.rows[1].from='2028-03-02',
+   r=>r.replacements[1].schedule.rows[0].shareBps--,
+   r=>r.replacements[1].schedule.rows[0].allocation='exclusive',
+   r=>r.replacements[1].schedule.rows[0].verified=false,
+   r=>r.replacements[1].schedule.through='2028-04-01',
+   r=>r.award.through='2028-03-01',r=>r.reference.shareBps--,
+   r=>{const s=r.replacements[1].schedule;s.rows=[s.rows[0],{...s.rows[1],shareBps:10000}]}
+  ]){
+   const damaged=structuredClone(leap)
+   edit(damaged)
+   assert.deepEqual(trace(damaged),hold)
+  }
+ }
  // A second full replacement takes effect the day after leap day.
  // The one-day middle schedule cannot license the following price,
  // even if the selected party appears in all three instruments.

@@ -159,7 +159,10 @@ export function shareHistory(bytes,review,comparable,document,pin){
      match.from===a.from&&match.through===a.through)
    }
    if(date<=m.asOf&&m.asOf<=last){
-    check(active.length>=2)
+    // A complete split schedule can have a single 10,000 bps row
+    // between changes. Require an actual split elsewhere in the same
+    // instrument. A full allocation cannot establish exclusive rights.
+    check(active.length>=2||active.length===1&&a.shareBps===10000&&periods.some(p=>p.active.length>=2))
     result={...selected.award,validFrom:[date,r.from].sort()[1],validThrough:[last,r.through].sort()[0],
      activeShares:active.length,totalBps:10000}
    }
@@ -272,7 +275,7 @@ export function replacementHistory(bytes,review,comparable,documents,pins,showWi
     const changed=sameNames?prior.filter(row=>shares.get(row.incumbent)!==row.shareBps).length:null
     checked.window.transition={effective:next.effective,reviewRequired:true,
      incumbent:!supplier?'no exact match':supplier.shareBps===award.shareBps?'same share':'changed share',
-     otherSuppliers:!sameNames?'different names':changed?'changed shares':'same shares',
+     otherSuppliers:!sameNames?'different names':!prior.length?'none listed':changed?'changed shares':'same shares',
      ...(sameNames&&prior.length>1?{changedCoAwardees:changed}:{})}
    }
   }

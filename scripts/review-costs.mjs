@@ -362,22 +362,24 @@ function issuerSnapshot(folder,read=localBytes,io){
  return ()=>dirStamp(folder)===directory&&
   [...files].every(([path,stamp])=>file(path)===stamp)
 }
-function needSnapshot(folder,request,pin,additional=[],read=localBytes){
- const dir=join(folder,'quotes'),directory=directoryStamp(dir)
+function needSnapshot(folder,request,pin,additional=[],io){
+ const read=io?.read??localBytes,file=io?.file??fileStamp,dirStamp=io?.directory??directoryStamp
+ const dir=join(folder,'quotes'),directory=dirStamp(dir)
  const files=[request.specHash,request.termsHash,...additional].map(h=>{
   if(!hash(h))throw Error()
   const path=join(dir,h)
-  return [path,fileStamp(path)]
+  return [path,file(path)]
  })
- const issuer=issuerSnapshot(folder,read)
+ const issuer=issuerSnapshot(folder,read,io)
  return ()=>{
   try{
-   return requestDigest(request)===pin&&issuer()&&directoryStamp(dir)===directory&&
-    files.every(([path,stamp])=>fileStamp(path)===stamp)
+   return requestDigest(request)===pin&&issuer()&&dirStamp(dir)===directory&&
+    files.every(([path,stamp])=>file(path)===stamp)
   }catch{return false}
  }
 }
-function reviewNeeds(folders,requests,pins,now,stable,read=localBytes){
+function reviewNeeds(folders,requests,pins,now,stable,io){
+ const read=io?.read??localBytes,stat=io?.stat??lstatSync
  const result={reviewRequired:true,release:false,groups:[],held:[]}
  if(!instant(now)||![folders,requests,pins].every(Array.isArray)||!requests.length||requests.length>32||
     folders.length!==requests.length||pins.length!==requests.length)throw Error('Expected bounded private requests')
@@ -402,12 +404,12 @@ function reviewNeeds(folders,requests,pins,now,stable,read=localBytes){
       !calendarDay(r.order)||!calendarDay(r.requiredBy)||r.order>r.requiredBy||r.order<r.deadline.slice(0,10)||
       !instant(r.through)||r.through<r.deadline||r.through.slice(0,10)<r.order||
       r.reviewedAt>now||now>=r.deadline||now.slice(0,10)!==r.reviewedAt.slice(0,10)||
-      r.specHash===r.termsHash||!lstatSync(folder).isDirectory()||!lstatSync(join(folder,'quotes')).isDirectory())throw Error()
-   stable[i]=needSnapshot(folder,r,pins[i],[],read)
+      r.specHash===r.termsHash||!stat(folder).isDirectory()||!stat(join(folder,'quotes')).isDirectory())throw Error()
+   stable[i]=needSnapshot(folder,r,pins[i],[],io)
    for(const h of [r.specHash,r.termsHash]){
     if(!hash(h)||createHash('sha256').update(read(join(folder,'quotes',h))).digest('hex')!==h)throw Error()
    }
-   confirmIssuer(folder,m,read)
+   confirmIssuer(folder,m,read,io)
    const key=JSON.stringify(scope.map(k=>r[k]))
    if(!scopes.has(key))scopes.set(key,[])
    scopes.get(key).push({id,i})
@@ -432,7 +434,8 @@ function reviewNeeds(folders,requests,pins,now,stable,read=localBytes){
 export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z'){
  return compareOverlap(entries,now,()=>true)
 }
-function compareOverlap(entries,now,bound,read=localBytes){
+function compareOverlap(entries,now,bound,io,finish,retained=()=>true){
+ const read=io?.read??localBytes,stat=io?.stat??lstatSync
  if(!instant(now)||!Array.isArray(entries)||!entries.length||entries.length>32)throw Error('Expected bounded quote review')
  // Pin originals before the first comparison. A later file read can
  // withdraw an earlier reply, even if the path has identical bytes.
@@ -441,7 +444,7 @@ function compareOverlap(entries,now,bound,read=localBytes){
   try{
    const {folder,option}=entry,g=option.evidence.reuse
    const initial=JSON.stringify(entry)
-   const current=needSnapshot(folder,g,requestDigest(g),[option.evidence.quoteHash],read)
+   const current=needSnapshot(folder,g,requestDigest(g),[option.evidence.quoteHash],io)
    return ()=>JSON.stringify(entry)===initial&&current()
   }catch{return ()=>false}
  })
@@ -449,7 +452,7 @@ function compareOverlap(entries,now,bound,read=localBytes){
  const pinned=(folder,hashValue)=>{
   if(!hash(hashValue))return false
   const dir=join(folder,'quotes')
-  return lstatSync(dir).isDirectory()&&createHash('sha256').update(read(join(dir,hashValue))).digest('hex')===hashValue
+  return stat(dir).isDirectory()&&createHash('sha256').update(read(join(dir,hashValue))).digest('hex')===hashValue
  }
  const exact=v=>valid(v)&&v===v.trim()&&v.length<=160
  entries.forEach(({folder,context:c,option:o},index)=>{
@@ -478,7 +481,7 @@ function compareOverlap(entries,now,bound,read=localBytes){
       c.reviewedAt.slice(0,10)!==now.slice(0,10)||line.order<c.deadline.slice(0,10)||
       new Set([g.specHash,g.termsHash,a.quoteHash]).size!==3||
       !pinned(folder,g.specHash)||!pinned(folder,g.termsHash)||
-      !compareEvidence(folder,{context:c,alternatives:[o]},undefined,read).modeled.length)throw Error()
+      !compareEvidence(folder,{context:c,alternatives:[o]},undefined,read,io).modeled.length)throw Error()
    const basis=compare(line)[route]
    const scope=JSON.stringify([g.supplier,g.manufacturer,g.skuRevision,g.specHash,g.sku,
     g.bidder,g.route,g.path,g.partner,g.pack,g.packUom,line.destination,line.release,
@@ -497,11 +500,17 @@ function compareOverlap(entries,now,bound,read=localBytes){
  })
  // Only stable responses participate in conflict detection. Otherwise
  // a revoked offer could still force a hold on every valid sibling.
- for(const row of candidates){
+ // Finish all metadata and unanswered-request reads before building
+ // any conflict set. A final lookup can invalidate an earlier line.
+ const ready=candidates.filter(({index})=>{
+  try{if(receipts[index]()&&bound(index))return true}catch{}
+  held.push({index,status:'refresh line and grant'})
+  return false
+ })
+ finish?.()
+ for(const row of ready){
   const {index,scope,identity,terms,hash}=row
-  try{
-   if(!receipts[index]()||!bound(index))throw Error()
-  }catch{held.push({index,status:'refresh line and grant'});continue}
+  if(!retained(index)){held.push({index,status:'refresh line and grant'});continue}
   if(!repeats.has(identity))repeats.set(identity,new Set())
   repeats.get(identity).add(index)
   if(!proofs.has(hash))proofs.set(hash,new Set())
@@ -546,9 +555,7 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   }
   return true
  }
- const read=path=>{
-  try{return localBytes(path,observe)}finally{observe()}
- }
+ const io=selectionIO(observe)
  // A quote can be replaced while an unanswered request is being
  // checked, before the first comparison opens the quote itself.
  const approvals=needs.map((_,i)=>{
@@ -559,12 +566,12 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
    const key=answer.option.evidence.quoteHash
    if(!hash(key)||!hash(need)||!hash(reply)||responseDigest(need,answer)!==reply)throw Error()
    const dir=join(folder,'quotes'),path=join(dir,key)
-   const root=directoryStamp(folder),directory=directoryStamp(dir),stamp=fileStamp(path)
-   return ()=>same()&&responseDigest(need,responses[i])===reply&&directoryStamp(folder)===root&&
-    directoryStamp(dir)===directory&&fileStamp(path)===stamp
+   const root=io.directory(folder),directory=io.directory(dir),stamp=io.file(path)
+   return ()=>same()&&responseDigest(need,responses[i])===reply&&io.directory(folder)===root&&
+    io.directory(dir)===directory&&io.file(path)===stamp
   }catch{return ()=>false}
  })
- const pending=reviewNeeds(folders,needs,pins,now,stable,read)
+ const pending=reviewNeeds(folders,needs,pins,now,stable,io)
  const reasons=new Map(pending.held.map(i=>[i,'renew request review']))
  const held=new Set(pending.held),entries=[],indices=[],unanswered=new Set()
  for(let i=0;i<needs.length;i++){
@@ -585,21 +592,22 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
    indices.push(i)
   }catch{held.add(i);reasons.set(i,'verify response binding')}
  }
+ const finish=()=>{
+  for(const i of unanswered)if(!stable[i]()||!approvals[i]())lost.add(i)
+ }
  const separate=[],shared=[]
  if(entries.length){
   const compared=compareOverlap(entries,now,index=>{
    const i=indices[index]
    return stable[i]()&&approvals[i]()&&requestDigest(needs[i])===pins[i]
-  },read)
+  },io,finish,index=>!lost.has(indices[index]))
   for(const {index,status} of compared.held){
    if(status==='separate review')separate.push(indices[index])
    else{held.add(indices[index]);reasons.set(indices[index],status)}
   }
   for(const group of compared.shared)shared.push(group.map(({index})=>indices[index]))
- }
- // A reply for another supplier can take time to verify. Recheck
- // pending lines after those reads as well as before grouping.
- for(const i of unanswered)if(!stable[i]()||!approvals[i]()){
+ }else finish()
+ for(const i of unanswered)if(lost.has(i)){
   held.add(i)
   reasons.set(i,'renew request review')
  }
