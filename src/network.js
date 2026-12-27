@@ -687,6 +687,26 @@ export function combine(boards,now,details=false){
  }
  return [...sources.values()]
 }
+// Only detailed coverage needs a per-page join with the separate directory
+// read. Counts and overlap cannot distinguish two equally sized pages that
+// trade unique listings. Bind the active set to its observation, without
+// publishing identifiers, validators or removal history in coverage.
+export async function detailedCoverage(boards,now){
+ const sources=combine(boards,now,true)
+ const tx=sources.find(s=>s.key==='tx')
+ if(!tx)return sources
+ const pages=new Map(boards.filter(b=>b.format==='tx').map(b=>[b.key,b]))
+ const encoder=new TextEncoder()
+ await Promise.all(tx.observations.map(async o=>{
+  if(!o.identified)return
+  const b=pages.get(o.key)
+  const keys=b.listingKeys.map(pair=>JSON.stringify(pair)).sort()
+  const data=JSON.stringify(['esbd-v1',b.key,o.page,b.checked,o.retrieval??null,keys])
+  const digest=await crypto.subtle.digest('SHA-256',encoder.encode(data))
+  o.identitySha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+ }))
+ return sources
+}
 export async function network(env,details=false){
  const results=await Promise.allSettled(Array.from({length:shards},(_,i)=>group(env,i,false)))
  const boards=[]
@@ -695,7 +715,7 @@ export async function network(env,details=false){
   if(r.status==='fulfilled')boards.push(...r.value)
   else for(const b of slots)if(b.shard===i)boards.push({...b,failure:r.reason?.message==='unexpected snapshot'?'version mismatch':'storage unavailable'})
  }
- return combine(boards,Date.now(),details)
+ return details?detailedCoverage(boards,Date.now()):combine(boards,Date.now())
 }
 
 // Return just one shard so a slow client never pins all retained directories.

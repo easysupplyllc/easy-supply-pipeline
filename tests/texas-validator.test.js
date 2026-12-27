@@ -178,3 +178,22 @@ test('a county snapshot with an unpaired register gets a full listing without an
   assert.equal(pair[k].read,active.length)
  }
 })
+
+test('duplicate active Texas cards cannot displace a paired snapshot, even with different links',async()=>{
+ const card=(url,agency)=>'<div class="esbd-result-row"><div class="esbd-result-title">'+
+  '<a href="/esbd/'+url+'">School supplies</a> Solicitation ID: X Due Date: 01/12/2027 Due Time: 12:00 PM '+
+  'Agency/Texas SmartBuy Member Number: '+agency+' Status: Posted Posting Date: 12/10/2026</div></div>'
+ const html=rows=>'<html><body><p class="global-views-pagination-count">Page 40 of 200 Pages</p>'+
+  '<div data-view="ESBD.CollectionView">'+rows+'</div></body></html>'
+ for(const other of [card('X','1'),card('Y','1')]){
+  for(const pair of [[card('X','1'),other],[other,card('X','1')]]){
+   const result=await refresh(board,prior(),at(1),async()=>new Response(html(pair.join(''))),()=>assert.fail('partial register'))
+   assert.equal(result.failure,'layout')
+   assert.equal(result.checked,at(0))
+   assert.deepEqual(result.listingKeys,prior().listingKeys)
+   assert.equal(result.etag,undefined)
+  }
+ }
+ const next=await refresh(board,prior(),at(1),async()=>new Response(html(card('X','1')+card('Y','2'))))
+ assert.deepEqual(next.listingKeys,[['X','Texas agency 1'],['X','Texas agency 2']])
+})

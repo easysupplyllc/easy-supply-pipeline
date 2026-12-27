@@ -238,19 +238,46 @@ function confirmIssuer(folder,expected){
 export function compareLocal(folder,input){
  const {context,alternatives}=input
  const reject=status=>({reviewRequired:true,exclusive:true,modeled:[],unranked:alternatives.map((_,index)=>({index,status}))})
+ let issuer
  try{
+  issuer=issuerSnapshot(folder)
   confirmIssuer(folder,context.matrix)
  }catch{return reject('refresh local issuer matrix')}
  const result=compareReviewed(input)
  const dir=join(folder,'quotes')
- result.modeled=result.modeled.filter(row=>{
+ // Pin every dependency before reading the first quote. A shared original
+ // has one snapshot across options, including when a replacement has the
+ // same bytes. Finish all byte reads and closes before checking any pins.
+ const claims=new Map(),proofs=new Map()
+ let directory
+ try{directory=directoryStamp(dir)}catch{}
+ for(const {index} of result.modeled){
+  if(!directory)break
+  const keys=fundingProofs(alternatives[index]).map(([key])=>key)
+  claims.set(index,keys)
+  for(const key of keys)if(!proofs.has(key)){
+   try{
+    if(!hash(key))throw Error()
+    const path=join(dir,key)
+    proofs.set(key,{path,stamp:fileStamp(path)})
+   }catch{proofs.set(key,null)}
+  }
+ }
+ for(const [key,proof] of proofs)if(proof){
   try{
-   const option=alternatives[row.index]
-   const proofs=fundingProofs(option).map(([key])=>key)
-   if(lstatSync(dir).isDirectory()&&proofs.every(expected=>hash(expected)&&
-      createHash('sha256').update(localBytes(join(dir,expected))).digest('hex')===expected))return true
+   if(createHash('sha256').update(localBytes(proof.path)).digest('hex')===key)continue
   }catch{}
-  result.unranked.push({index:row.index,status:'verify local quote bytes'})
+  proofs.set(key,null)
+ }
+ for(const [key,proof] of proofs)if(proof){
+  try{if(fileStamp(proof.path)===proof.stamp)continue}catch{}
+  proofs.set(key,null)
+ }
+ try{if(directoryStamp(dir)!==directory)claims.clear()}catch{claims.clear()}
+ try{if(!issuer())throw Error()}catch{return reject('refresh local issuer matrix')}
+ result.modeled=result.modeled.filter(({index})=>{
+  if(claims.get(index)?.every(key=>proofs.get(key)))return true
+  result.unranked.push({index,status:'verify local quote bytes'})
   return false
  })
  result.unranked.sort((a,b)=>a.index-b.index)
@@ -269,18 +296,19 @@ export function groupQuoteNeeds(folders,requests,pins,now=new Date().toISOString
 }
 // Pin each request separately before its first proof read. A local
 // withdrawal must not promote or invalidate an unrelated request.
-function needSnapshot(folder,request,pin){
- const identity=path=>{
-  const stat=lstatSync(path,{bigint:true})
-  if(!stat.isFile())throw Error()
-  return [stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].join('/')
- }
- const files=new Map()
- const track=path=>files.set(path,identity(path))
- for(const h of [request.specHash,request.termsHash]){
-  if(!hash(h))throw Error()
-  track(join(folder,'quotes',h))
- }
+function fileStamp(path){
+ const s=lstatSync(path,{bigint:true})
+ if(!s.isFile())throw Error()
+ return [s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].join('/')
+}
+function directoryStamp(path){
+ const s=lstatSync(path,{bigint:true})
+ if(!s.isDirectory())throw Error()
+ return [s.dev,s.ino].join('/')
+}
+function issuerSnapshot(folder){
+ const directory=directoryStamp(folder),files=new Map()
+ const track=path=>files.set(path,fileStamp(path))
  for(const name of ['issuer.json','manifest.json','attempt.json'])track(join(folder,name))
  const manifest=JSON.parse(localBytes(join(folder,'manifest.json')))
  if(!Array.isArray(manifest.documents))throw Error()
@@ -292,10 +320,20 @@ function needSnapshot(folder,request,pin){
   if(!hash(manifest.resumedFrom))throw Error()
   track(join(folder,manifest.resumedFrom+'.receipt.json'))
  }
+ return ()=>directoryStamp(folder)===directory&&[...files].every(([path,stamp])=>fileStamp(path)===stamp)
+}
+function needSnapshot(folder,request,pin){
+ const dir=join(folder,'quotes'),directory=directoryStamp(dir)
+ const files=[request.specHash,request.termsHash].map(h=>{
+  if(!hash(h))throw Error()
+  const path=join(dir,h)
+  return [path,fileStamp(path)]
+ })
+ const issuer=issuerSnapshot(folder)
  return ()=>{
   try{
-   return requestDigest(request)===pin&&lstatSync(folder).isDirectory()&&lstatSync(join(folder,'quotes')).isDirectory()&&
-    [...files].every(([path,stamp])=>identity(path)===stamp)
+   return requestDigest(request)===pin&&issuer()&&directoryStamp(dir)===directory&&
+    files.every(([path,stamp])=>fileStamp(path)===stamp)
   }catch{return false}
  }
 }
@@ -820,14 +858,9 @@ function cashEvidence(folder,seen){
  const directory=lstatSync(folder,{bigint:true})
  if(!directory.isDirectory())throw Error()
  const files=new Map()
- function identity(path){
-  const s=lstatSync(path,{bigint:true})
-  if(!s.isFile())throw Error()
-  return [s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].join('/')
- }
  function proof(h){
   if(!hash(h)||seen.has(h))throw Error()
-  const path=join(folder,h),before=identity(path)
+  const path=join(folder,h),before=fileStamp(path)
   if(createHash('sha256').update(localBytes(path)).digest('hex')!==h)throw Error()
   seen.add(h)
   files.set(path,before)
@@ -835,7 +868,7 @@ function cashEvidence(folder,seen){
  function verify(){
   const end=lstatSync(folder,{bigint:true})
   if(!end.isDirectory()||end.ino!==directory.ino||end.dev!==directory.dev)throw Error()
-  for(const [path,before] of files)if(identity(path)!==before)throw Error()
+  for(const [path,before] of files)if(fileStamp(path)!==before)throw Error()
  }
  return {proof,verify}
 }

@@ -499,7 +499,9 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    if(!a||!info)throw Error('layout')
    if(/^(Posted|Addendum Posted)$/.test(info[5]))add(info[1],a[2],day(info[2]),a[1],'Texas agency '+info[4],day(info[6]),info[5]+' '+(s.match(/Last Updated: ([\d/: apm]+)/i)?.[1]||''))
   }
-  if(!blocks.length)throw Error('layout')
+  // A page with duplicate identities would store a different active
+  // count in the directory and the board. Preserve the prior pair.
+  if(!blocks.length||new Set(listingKeys.map(k=>JSON.stringify(k))).size!==count)throw Error('layout')
  }else if(b.format==='gpo'){
   for(const x of html.split('_contractDetails">').slice(1)){
    const m=clean(x).match(/Program\/Jacket Number: (.*?) Title: (.*?) Bid Opening Date: (.*?) Contract Type:/)

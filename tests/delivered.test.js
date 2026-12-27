@@ -529,6 +529,7 @@ test('private review binds recomputed issuer, cached originals and each alternat
  assert.equal(cash().modeled.length,0)
  write('quotes/'+sha('terms'),'terms')
  assert.equal(cash().modeled.length,1)
+ duringClose(cash,'terms','quotes/'+sha('terms'),[])
  write('quotes/'+sha('terms'),'substituted')
  assert.equal(cash().modeled.length,0)
  const multiple=JSON.parse(JSON.stringify(separatelySourced()).replaceAll(revision,matrix.revision))
@@ -594,6 +595,50 @@ test('private review binds recomputed issuer, cached originals and each alternat
  const mixed={...mixedContext,matrix}
  const both={context:mixed,alternatives:[mixedOption(separate,mixed),mixedOption(distinctOffer(multiple,write),mixed)]}
  const combined=()=>compareLocal(folder,both)
+ assert.equal(combined().modeled.length,2)
+ // During the last quote close, withdraw or replace an earlier
+ // original. Even identical replacement bytes need fresh local review.
+ function duringClose(compare,trigger,name,expected,withdraw=false){
+  const target=join(folder,name),saved=readFileSync(target)
+  const open=fs.openSync,close=fs.closeSync
+  let fd,changed=false
+  const opened=t.mock.method(fs,'openSync',function(path,...args){
+   const n=open.call(this,path,...args)
+   if(path===join(folder,'quotes',sha(trigger)))fd=n
+   return n
+  })
+  const closed=t.mock.method(fs,'closeSync',function(n){
+   const result=close.call(this,n)
+   if(n===fd&&!changed){
+    changed=true
+    if(withdraw)rmSync(target)
+    else{
+     writeFileSync(target+'.next',saved)
+     fs.renameSync(target+'.next',target)
+    }
+   }
+   return result
+  })
+  try{
+   syncBuiltinESMExports()
+   const result=compare()
+   assert.equal(changed,true)
+   assert.deepEqual(result.modeled.map(r=>r.index),expected,name)
+   assert.ok(result.unranked.every(r=>r.status===(name.startsWith('quotes/')?'verify local quote bytes':'refresh local issuer matrix')))
+   assert.doesNotMatch(JSON.stringify(result),/local-review-|quotes\/|alternative\.next/)
+  }finally{
+   opened.mock.restore();closed.mock.restore();syncBuiltinESMExports()
+   writeFileSync(target,saved)
+  }
+ }
+ for(const name of ['allocation alternative','original 0 alternative','capacity 0 alternative','calendar A alternative',
+  'handling 0 alternative','inventory 0 alternative','storage 0 alternative','pickup alternative']){
+  duringClose(combined,'handling 0','quotes/'+sha(name),[0],name.startsWith('inventory'))
+ }
+ duringClose(combined,'handling 0','quotes/'+sha('original 1'),[],true)
+ duringClose(combined,'handling 0',h+'.pdf',[])
+ duringClose(combined,'handling 0','attempt.json',[],true)
+ duringClose(run,'partner','quotes/'+sha('direct'),[1])
  assert.equal(combined().modeled.length,2)
  write('quotes/'+sha('handling 0 alternative'),'substituted')
  assert.deepEqual(combined().modeled.map(x=>x.index),[0])

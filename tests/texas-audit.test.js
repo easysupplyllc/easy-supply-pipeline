@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {slots,combine} from '../src/network.js'
+import {slots,combine,detailedCoverage} from '../src/network.js'
 import {texasFrame,compareTexas,partialTexas} from '../scripts/texas-audit.mjs'
 
-function fixture(shift=0){
+async function buildFixture(shift){
  const blocks=[]
  const boards=slots.filter(b=>b.format==='tx').map(b=>{
   const checked=new Date(Date.UTC(2026,11,20,shift+b.slot%8,47,53)).toISOString()
@@ -15,8 +15,10 @@ function fixture(shift=0){
    rows:[...listingKeys.map(([id,buyer])=>[id,'',buyer,'','',0,'']),['removed','','Agency','','',0,'2026-12-19']]})
   return {...b,pageLinks:{confirmed:Number(new URL(b.url).searchParams.get('page')||1)},checked,attempted:checked,read:ids.length,items:[],listingKeys,listed:shift?12:10}
  })
- return [combine(boards,Date.UTC(2026,11,20,shift+8),true),{blocks:blocks.reverse()}]
+ return [await detailedCoverage(boards,Date.UTC(2026,11,20,shift+8)),{blocks:blocks.reverse()}]
 }
+const captures=await Promise.all([0,8,16].map(buildFixture))
+const fixture=(shift=0)=>structuredClone(captures[shift/8])
 test('Texas compares consecutive complete samples by code and agency, including moving identities and empty tail',()=>{
  const a=texasFrame(...fixture()),b=texasFrame(...fixture(8))
  assert.deepEqual(compareTexas(a,b),{persistent:[2],changed:[3],newFull:[5],cleared:[4],appeared:1,absent:1,
@@ -90,7 +92,7 @@ test('partial Texas audit isolates unavailable and unbound pages, counts overlap
  assert.throws(()=>partialTexas(coverage,dir),/Invalid page/)
 })
 
-test('Texas holds exclude only the affected page from both audits, retaining directory history',()=>{
+test('Texas holds exclude only the affected page from both audits, retaining directory history',async()=>{
  const [coverage,dir]=fixture(),tx=coverage[0]
  const page=tx.observations.find(o=>o.page===5)
  // Reject an older producer that still claims a held observation.
@@ -106,8 +108,8 @@ test('Texas holds exclude only the affected page from both audits, retaining dir
    priorSample:{confirmed:number,listingKeys,read:listingKeys.length,listed:10,
     checked:new Date(Date.parse(block.checked)-8*3600000).toISOString()}}
  })
- const run=()=>combine(boards,Date.UTC(2026,11,20,8),true)
- const held=run(),window=held[0].sampleWindow
+ const run=()=>detailedCoverage(boards,Date.UTC(2026,11,20,8))
+ const held=await run(),window=held[0].sampleWindow
  assert.equal(held[0].read,5)
  assert.deepEqual(window.unavailable,[5])
  assert.equal(window.current.uniqueRows,4)
@@ -123,7 +125,7 @@ test('Texas holds exclude only the affected page from both audits, retaining dir
  assert.throws(()=>texasFrame(held,dir),/Incomplete/)
  const board=boards.find(b=>b.key==='tx5')
  board.manualHold=false
- const restored=run()
+ const restored=await run()
  assert.equal(restored[0].sampleWindow.drift.comparable,true)
  assert.equal(partialTexas(restored,dir).uniqueRows,5)
  assert.deepEqual(texasFrame(restored,dir),texasFrame(...fixture()))
@@ -266,6 +268,8 @@ test('the state sample cannot claim a complete refresh from the group counter al
   mutate((r,o)=>{o.health.host='example.org'}),
   mutate((r,o)=>{o.retrieval='unknown'}),
   mutate((r,o)=>{o.identified=false}),
+  mutate((r,o)=>{delete o.identitySha256}),
+  mutate((r,o)=>{o.identitySha256="bad"}),
   mutate((r,o)=>{o.measured=false}),
   mutate((r,o)=>{o.confirmed=false}),
   mutate((r,o)=>{o.page=3}),

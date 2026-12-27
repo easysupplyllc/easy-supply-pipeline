@@ -159,6 +159,7 @@ function texasSample(row){
   const o=pages.get(i+1),h=o?.health
   if(number(b)!==i+1||w.verified.pages[i]!==i+1||o?.key!==b.key||!natural(o.read)||
      o.confirmed!==true||o.identified!==true||o.measured!==true||
+     typeof o.identitySha256!=='string'||!/^[a-f0-9]{64}$/.test(o.identitySha256)||
      !['downloaded','revalidated'].includes(o.retrieval)||
      h?.host!==new URL(b.url).hostname||h.lastAttempt!==h.lastSuccess||
      h.manualHold!==false||h.retryAt!==null||h.stale!==false||h.failures!==0||

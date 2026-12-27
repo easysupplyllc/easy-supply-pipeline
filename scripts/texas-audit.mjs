@@ -1,6 +1,7 @@
 // Offline only. node scripts/texas-audit.mjs coverage.json directory.json [previous.json]
 // Retain "frame" privately for the matching slot eight hours later. A rolling
 // sample is not a contiguous listing, even if every page passed inspection.
+import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {slots,dueAt} from '../src/network.js'
@@ -136,7 +137,7 @@ export function partialTexas(coverage,directory){
  requireThat(samples.length===1&&s.url===pages[0].url&&w?.end===n&&
   Array.isArray(s.observations)&&Array.isArray(directory?.blocks),'Incomplete observations')
  const {missing,pending}=dispatch(s,directory)
- const settled=new Set()
+ const settled=new Set(),mismatches=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
  const all=new Set(),bound=new Set(),verified=[],unbound=[],unavailable=[],unmeasured=[]
  const overlap=[]
@@ -165,6 +166,10 @@ export function partialTexas(coverage,directory){
   requireThat(dueAt(b,tick)&&current.length<=3000&&current.every(pair=>pair.every(valid)),'Invalid page '+b.key)
   const keys=new Set(current.map(pair=>JSON.stringify(pair)))
   requireThat(keys.size===current.length,'Duplicate identity '+b.key)
+  // Reconstruct from the independently fetched active rows. This also
+  // catches valid-looking swaps between fresh and grace-period blocks.
+  const data=JSON.stringify(['esbd-v1',d.key,page,d.checked,o.retrieval??null,[...keys].sort()])
+  if(createHash('sha256').update(data).digest('hex')!==o.identitySha256)mismatches.push(page)
   // The worker's overlap includes identified but unconfirmed pages.
   // Reconcile before narrowing to the verified subset. Aggregate counts
   // alone cannot detect identities exchanged between directory blocks.
@@ -193,6 +198,7 @@ export function partialTexas(coverage,directory){
   confirmedPages===w.current?.confirmedPages&&identifiedPages===w.current.identifiedPages&&all.size===w.current.uniqueRows&&
   equal(verified,w.verified?.pages)&&equal(unbound,w.verified.unbound)&&bound.size===w.verified.uniqueRows,
   'Partial coverage disagreement')
+ requireThat(!mismatches.length,'Directory identity mismatch on Texas pages '+mismatches.join(','))
  checkNavigation(s)
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}

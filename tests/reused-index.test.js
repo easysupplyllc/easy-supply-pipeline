@@ -311,3 +311,38 @@ test('a surviving Maryland posting cannot reuse its fresh receipt while its only
  assert.equal((await run([down,down],defer(held))).total,0)
  assert.equal((await run([a],defer(held))).total,1)
 })
+
+test('missing county spellings cannot hide a live lower supplement during a same-day title change',async()=>{
+ const {montgomeryUrl}=await import('../public/notice-key.js')
+ const lower=row('7770001 Addendum 1',1,'19','01/14/2027',711)
+ const copies=['bags Lot','bags, Lot','bags - Lot'].map((v,i)=>({...page(lower.replace('bags Lot',v)),key:'gc'+(991+i)}))
+ const lead=page(row('7770001 Addendum 2',1,'20','01/14/2027',712))
+ const items=copies.map(({items:[copy]},n)=>({...copy,state:undefined,label:copy.label.split(' (')[0],
+  buyer:'County Purchasing',href:montgomeryUrl+'&number=7770001',due:'2027-01-1'+(n+1)}))
+ const lost=copies.slice(1).map(p=>({...p,items:[],read:0,missing:retain(null,p,{items:[]},at)}))
+ const group=[copies[0],...lost,lead,page(other)]
+ const batch=(ns,xs=group,prior={},now=at)=>plan([{key:'mdopen',status:'updated',items:ns.map(n=>items[n])},
+  ...combine(xs,Date.parse(now))],{records:[]},[],[],now,prior)
+ const original=JSON.stringify(group)
+ const first=await batch([0,1])
+ const second=await batch([1,2])
+ const third=await batch([2])
+ const grouped=o=>o.jobs.find(j=>j.href===lead.items[0].href)
+ for(const [ns,result] of [[[1,2],second],[[2],third]]){
+  const review=grouped(result)
+  assert.deepEqual(review.indexVersions.map(i=>i.href),[lead.items[0].href,copies[0].items[0].href])
+  assert.equal(result.jobs.filter(j=>j.type==='missing').length,ns.length)
+  assert.equal(new Set(result.jobs.map(j=>j.key)).size,result.total)
+  assert.equal((await batch(ns.toReversed(),[...group,copies[0]].reverse(),defer(result))).total,0)
+  const denied=[{...copies[0],failure:'timeout'},...group.slice(1)]
+  const changed=await batch(ns,denied,defer(result))
+  assert.equal(grouped(changed).indexEvidence.unavailable,true)
+  assert.equal(changed.total,result.total-1)
+  assert.equal((await batch(ns,group,defer(await batch(ns,denied)))).total,result.total-1)
+ }
+ assert.equal((await batch([1,2],group,defer(first))).total,second.total-1)
+ assert.equal((await batch([0,1],group,defer(second))).total,first.total-1)
+ assert.notEqual(grouped(second).key,grouped(third).key)
+ assert.equal((await batch([1,2],group,{},'2027-01-15T05:00:00.000Z')).total,0)
+ assert.equal(JSON.stringify(group),original)
+})

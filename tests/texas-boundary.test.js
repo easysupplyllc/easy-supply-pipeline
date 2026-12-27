@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {slots,combine,dueAt} from '../src/network.js'
+import {slots,detailedCoverage,dueAt} from '../src/network.js'
 import {jurisdictionReport} from '../src/jurisdictions.js'
 import {partialTexas,texasFrame} from '../scripts/texas-audit.mjs'
 
@@ -9,7 +9,7 @@ const boards=slots.filter(b=>b.format==='tx')
 const active=boards.filter(b=>dueAt(b,tick))
 const page=b=>Number(new URL(b.url).searchParams.get('page')||1)
 const numbers=xs=>xs.map(page).sort((a,b)=>a-b)
-function capture(advanced=[],missing=[],held=[],now=at+59000){
+async function capture(advanced=[],missing=[],held=[],now=at+59000){
  const blocks=[]
  const rows=boards.filter(b=>!missing.includes(b)).map(b=>{
   const age=active.includes(b)&&!advanced.includes(b)?8:(tick-b.slot%8+8)%8
@@ -21,16 +21,16 @@ function capture(advanced=[],missing=[],held=[],now=at+59000){
    listingKeys,pageLinks:{confirmed:page(b),highest:41},unchanged:advanced.includes(b),
    priorSample:{checked:new Date(Date.parse(checked)-8*hour).toISOString(),confirmed:page(b),listingKeys,read:2,listed:3}}
  })
- const coverage=combine(rows.reverse(),now,true)
+ const coverage=await detailedCoverage(rows.reverse(),now)
  return [coverage,{blocks}]
 }
 const portal=coverage=>jurisdictionReport(coverage,'TX').states[0].portal
-test('an intact previous rotation loses credit at :47 before the first shard returns',()=>{
- const before=capture([],[],[],at-1)
+test('an intact previous rotation loses credit at :47 before the first shard returns',async()=>{
+ const before=await capture([],[],[],at-1)
  assert.equal(portal(before[0]).status,'current')
  assert.equal(texasFrame(...before).confirmedPages,40)
  for(const advanced of [[],active.filter(b=>b.shard===0),active.slice(0,-1)]){
-  const args=capture(advanced),[rows]=args,w=rows[0].sampleWindow
+  const args=await capture(advanced),[rows]=args,w=rows[0].sampleWindow
   assert.equal(portal(rows).status,'check')
   assert.equal(w.drift.comparable,false)
   assert.throws(()=>texasFrame(...args))
@@ -38,15 +38,15 @@ test('an intact previous rotation loses credit at :47 before the first shard ret
   assert.deepEqual(partialTexas(...args).pending,w.pending)
   assert.equal(partialTexas(...args).settled.uniqueRows,41-w.pending.length)
  }
- const done=capture(active)
+ const done=await capture(active)
  assert.equal(done[0][0].sampleWindow.drift.comparable,true)
  assert.equal(texasFrame(...done).confirmedPages,40)
  assert.equal(portal(done[0]).feeds[0].sample.revalidated,active.length)
  assert.equal(partialTexas(...done).uniqueRows,41)
 })
-test('missing pages, held siblings and pending shards have disjoint evidence and no drift',()=>{
+test('missing pages, held siblings and pending shards have disjoint evidence and no drift',async()=>{
  const [a,b,c,...late]=active
- const args=capture([a],[b],[c]),[rows,dir]=args,w=rows[0].sampleWindow
+ const args=await capture([a],[b],[c]),[rows,dir]=args,w=rows[0].sampleWindow
  assert.equal(portal(rows).status,'check')
  assert.equal(w.drift.comparable,false)
  assert.throws(()=>texasFrame(...args))
@@ -56,22 +56,22 @@ test('missing pages, held siblings and pending shards have disjoint evidence and
  assert.deepEqual(partial.pending,numbers(late))
  assert.deepEqual(partial.settled,{pages:36,rows:72,uniqueRows:37,repeated:35})
  assert.equal(partial.comparable,false)
- const stale=capture()[1].blocks.find(d=>d.key===b.key)
+ const stale=(await capture())[1].blocks.find(d=>d.key===b.key)
  dir.blocks.push(stale)
  assert.throws(()=>partialTexas(...args))
  dir.blocks.pop()
  for(const patch of [{missing:[]},{pending:[]},{pending:[page(c)]},{through:new Date(at-hour).toISOString()}])
   assert.throws(()=>partialTexas([{...rows[0],sampleWindow:{...w,...patch}}],dir))
 })
-test('a stale shard cannot be hidden by a forged end slot, omitted pending list or clock rollover',()=>{
- const args=capture(),[rows,dir]=args,w=rows[0].sampleWindow
+test('a stale shard cannot be hidden by a forged end slot, omitted pending list or clock rollover',async()=>{
+ const args=await capture(),[rows,dir]=args,w=rows[0].sampleWindow
  for(const patch of [{pending:[]},{through:new Date(at-hour).toISOString(),pending:[]},{through:undefined}]){
   const bad=[{...rows[0],sampleWindow:{...w,...patch}}]
   assert.equal(portal(bad).status,'check')
   assert.throws(()=>texasFrame(bad,dir))
   assert.throws(()=>partialTexas(bad,dir))
  }
- const done=capture(active),[tx]=done[0]
+ const done=await capture(active),[tx]=done[0]
  const o=tx.observations.find(o=>o.key===active[0].key)
  o.health.nextCheck=new Date(at+16*hour).toISOString()
  assert.equal(portal(done[0]).status,'check')
@@ -79,10 +79,10 @@ test('a stale shard cannot be hidden by a forged end slot, omitted pending list 
  assert.throws(()=>partialTexas(...done))
 })
 
-test('timed holds and unresolved failures cannot carry rotation drift or page credit',()=>{
+test('timed holds and unresolved failures cannot carry rotation drift or page credit',async()=>{
  const [bad]=active
  for(const patch of [{retryAt:new Date(at+9*hour).toISOString()},{failures:1}]){
-  const [_,directory]=capture(active)
+  const [_,directory]=await capture(active)
   const data=boards.map(b=>{
    const checked=directory.blocks.find(d=>d.key===b.key).checked
    const listingKeys=[[b.key,'Buyer'],['Shared','Buyer']]
@@ -91,7 +91,7 @@ test('timed holds and unresolved failures cannot carry rotation drift or page cr
     priorSample:{checked:new Date(Date.parse(checked)-8*hour).toISOString(),confirmed:page(b),listingKeys,read:2,listed:3}}
   })
   for(const time of [at+60000,at+4*hour,at+12*hour]){
-   const rows=combine(data,time,true),w=rows[0].sampleWindow
+   const rows=await detailedCoverage(data,time),w=rows[0].sampleWindow
    assert.ok(w.unavailable.includes(page(bad)))
    assert.equal(w.drift.comparable,false)
    assert.equal(portal(rows).status==='current',false)
@@ -102,14 +102,14 @@ test('timed holds and unresolved failures cannot carry rotation drift or page cr
   }
  }
 })
-test('cross-page identities count once across settled downloads and revalidations, excluding grace rows',()=>{
+test('cross-page identities count once across settled downloads and revalidations, excluding grace rows',async()=>{
  const [a,b,c]=active
- const args=capture([a,b],[],[c]),[rows]=args,w=rows[0].sampleWindow
+ const args=await capture([a,b],[],[c]),[rows]=args,w=rows[0].sampleWindow
  const expected={pages:37,downloaded:35,revalidated:2,eligible:74,unique:38,repeated:36}
  assert.deepEqual(w.settled,expected)
  assert.deepEqual(partialTexas(...args).settledSample,expected)
  assert.equal(portal(rows).status,'check')
- const done=capture(active),[tx]=done[0]
+ const done=await capture(active),[tx]=done[0]
  assert.deepEqual(partialTexas(...done).settledSample,portal(done[0]).feeds[0].sample)
  const obs=tx.observations.find(o=>o.key===a.key)
  for(const field of ['retrieval','health']){
@@ -127,4 +127,48 @@ test('cross-page identities count once across settled downloads and revalidation
  assert.throws(()=>partialTexas(...done))
  assert.throws(()=>texasFrame(...done))
  assert.equal(portal(done[0]).status,'check')
+})
+
+test('page witnesses distinguish identical overlap counts across pending, downloaded and validated pages',async()=>{
+ const [a,b,c,d]=active
+ for(const advanced of [[a,b],active]){
+  const args=await capture(advanced),[coverage,dir]=args
+  const block=x=>dir.blocks.find(y=>y.key===x.key)
+  const obs=x=>coverage[0].observations.find(y=>y.key===x.key)
+  const audit=()=>partialTexas(...args)
+  const original=audit()
+  const other=boards.find(x=>!active.includes(x))
+  assert.doesNotMatch(JSON.stringify(coverage[0].observations),/Buyer|Shared|listingKeys|etag/)
+  // All blocks have an identical second identity. Swapping the first
+  // cannot affect overlap, total, unique, or any page's cardinality.
+  for(const [x,y] of [[a,b],[c,d],[a,c],[other,b]]){
+   const left=block(x).rows,right=block(y).rows
+   ;[left[0],right[0]]=[right[0],left[0]]
+   assert.throws(audit,/identity mismatch/)
+   if(advanced===active)assert.throws(()=>texasFrame(...args),/identity mismatch/)
+   ;[left[0],right[0]]=[right[0],left[0]]
+  }
+  const rows=block(a).rows,old=rows[0].slice()
+  old[0]='Former'
+  old[6]='2026-12-20'
+  rows.push(old)
+  rows.reverse()
+  assert.deepEqual(audit(),original)
+  rows.at(-1)[6]=old[6]
+  old[6]=''
+  assert.throws(audit,/identity mismatch/)
+  rows.at(-1)[6]=''
+  old[6]='2026-12-20'
+  const oa=obs(a),ob=obs(other)
+  ;[oa.retrieval,ob.retrieval]=[ob.retrieval,oa.retrieval]
+  assert.throws(audit,/identity mismatch/)
+  ;[oa.retrieval,ob.retrieval]=[ob.retrieval,oa.retrieval]
+  const hash=oa.identitySha256
+  for(const wrong of [undefined,ob.identitySha256,'0'.repeat(64)]){
+   oa.identitySha256=wrong
+   assert.throws(audit,/identity mismatch/)
+  }
+  oa.identitySha256=hash
+  assert.deepEqual(audit(),original)
+ }
 })

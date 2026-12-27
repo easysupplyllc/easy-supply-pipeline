@@ -21,20 +21,26 @@ export function matchCountyTitles(sources){
  const md=sources.find(s=>s.key==='mdopen')
  if(!md)return sources
  const titles=new Set([...md.items,...(md.missing?.items||[])].map(i=>i.label+' ('+i.id+')'))
- const select=i=>{
+ const select=(i,grouped=false)=>{
   if(!i.indexTitleCopies)return i
   const exact=i.indexTitleCopies.filter(x=>titles.has(supplement(x.label)?.base||x.label))
   if(!exact.length||exact.length===1&&exact[0].label===i.label)return i
+  // A retained exact title must not displace the only live wording.
+  // Keep that listing in its own supplement group. Otherwise a county
+  // rename can hide a still-current addendum under a missing receipt.
+  const live=grouped&&supplement(i.label)&&!i.missingSince&&exact.every(row=>row.missingSince)?
+   i.indexTitleCopies.find(row=>!row.missingSince&&!titles.has(supplement(row.label)?.base||row.label)):null
+  const selected=live?[...exact,live]:exact
   // Preserve every exact witness. They share a URL but cannot share
   // a deadline, receipt, posting day or amendment history.
-  if(exact.length===1||!i.indexVariants||i.indexVariantTitles?.length!==i.indexVariants?.length)
-   return exact.map(row=>({...row,indexVariants:i.indexVariants,indexUnavailable:i.indexUnavailable}))
+  if(selected.length===1||!i.indexVariants||i.indexVariantTitles?.length!==i.indexVariants?.length)
+   return selected.map(row=>({...row,indexVariants:i.indexVariants,indexUnavailable:i.indexUnavailable}))
   // Multiple literal county subjects can normalize to the same index
   // occurrence. Keep the shared-link warning and bind the other names,
   // but only attach their revision or outage to their own checks.
   // A spelling with no exact county match remains ambiguous for all.
   const named=new Set(exact.map(x=>x.label))
-  return exact.map(row=>{
+  return selected.map(row=>{
    const relevant=i.indexVariants.filter((_,n)=>{
     const name=i.indexVariantTitles[n]
     return name===row.label||!named.has(name)
@@ -48,8 +54,8 @@ export function matchCountyTitles(sources){
  return sources.map(s=>{
   if(s.key!=='gc')return s
   const rows=s.items.flatMap(i=>i.countyVersions||[i])
-  const selected=rows.flatMap(select)
-  const missing=s.missing?.items?{...s.missing,items:s.missing.items.flatMap(select)}:s.missing
+  const selected=s.items.flatMap(i=>i.countyVersions?i.countyVersions.flatMap(row=>select(row,true)):select(i))
+  const missing=s.missing?.items?{...s.missing,items:s.missing.items.flatMap(row=>select(row))}:s.missing
   if(selected.length===rows.length&&selected.every((row,n)=>row===rows[n]))return {...s,missing}
   const county=selected.filter(row=>!row.missingSince&&marylandSubject(row))
   const lost=selected.filter(row=>row.missingSince&&marylandSubject(row))
