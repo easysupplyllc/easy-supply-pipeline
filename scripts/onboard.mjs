@@ -13,6 +13,7 @@ import {register} from '../src/register.js'
 
 // Official county domains outside .gov must be reviewed individually.
 const countyHosts=new Map([
+ ['www.worthcountyboc.com','13321'],
  ['sc-orangeburgcounty.civicplus.com','45075'],
  ['www.yakimacounty.us','53077'],
  ['www.lowndescounty.com','13185'],

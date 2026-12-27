@@ -133,6 +133,7 @@ export function countedCivic(html,total,selector,scope,archive=false){
 }
 // Bind reviewed county grids to a local address even on an empty refresh.
 const addressGrids=new Map([
+ ['13321',['GA','Worth','www.worthcountyboc.com','201 N Main Street | Sylvester GA 31791']],
  ['45075',['SC','Orangeburg','sc-orangeburgcounty.civicplus.com','1437 Amelia Street Orangeburg, SC 29115','/Bids.aspx']],
  ['45089',['SC','Williamsburg','www.williamsburgcounty.sc.gov','201 W Main Street Kingstree, SC 29556']],
  ['42127',['PA','Wayne','waynecountypa.gov','925 Court Street Honesdale, PA 18431']],
@@ -142,6 +143,23 @@ const addressGrids=new Map([
  ['37193',['NC','Wilkes','www.wilkescounty.net','298 County Office Dr. Wilkesboro, NC 28697']],
  ['37165',['NC','Scotland','www.scotlandcounty.org','517 Peden Street Laurinburg, NC 28352']]
 ])
+const datedCivicClose=/^>\s*<div>\s*<span id="BidStatus\d+">Status:<\/span><br>\s*<span id="BidCloses\d+">Closes:<\/span>\s*<\/div>\s*<div>\s*<span>Open<\/span><br>\s*<span>(\d{1,2}\/\d{1,2}\/20\d\d) (\d{1,2}:\d\d [AP]M)<\/span>\s*<\/div>\s*<\/div>/
+export const worthUrl='https://www.worthcountyboc.com/bids.aspx'
+export const worthGrid=b=>b.format==='civic'&&b.key==='county13321'&&b.fips==='13321'&&
+ b.state==='GA'&&b.name==='Worth County, GA'&&b.countedGrid===true&&b.limited===true&&b.url===worthUrl
+const worthCategory='All requests for bids and proposals'
+// Worth displays the closing date as Bid No. Two purchases can close
+// on the same day. Keep the public detail ID as the stable key instead.
+function worthNotice(x,title,code,due,time,today){
+ const [head,status]=x.split('class="bidStatus"')
+ const close=status?.match(datedCivicClose)
+ if(!close||day(close[1])!==due||time!==close[2]||code!==due||due<today||
+    Date.parse(due)-Date.parse(today)>366*86400000||
+    (head.match(/Bid No\.<\/strong>/g)||[]).length!==1||
+    !head.includes('<span>Worth County Board of Commissioners ')||
+    !/^[A-Za-z0-9][A-Za-z0-9 .,:#&()'/-]{2,144}$/.test(title)||scrub(title,'')!==title||
+    /\b(?:RFI|cancel\w*|withdraw\w*|postpon\w*|closed|award\w*|addend\w*|amend\w*)\b/i.test(clean(head)))throw Error('layout')
+}
 export const orangeburgGrid=b=>b.format==='civic'&&b.key==='county45075'&&b.fips==='45075'&&
  b.state==='SC'&&b.name==='Orangeburg County, SC'&&b.countedGrid===true&&b.limited===true&&
  b.url==='https://sc-orangeburgcounty.civicplus.com/Bids.aspx'
@@ -172,6 +190,8 @@ function allenNotice(x,id,title,card,today){
 }
 export function countyTitle(b,html){
  const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ if(b.fips==='13321'&&(!worthGrid(b)||!html.includes('<meta property="og:url" content="'+worthUrl+'"')||
+    !html.includes('<option value="17">'+worthCategory+'</option>')||/<base\b/i.test(html)))return false
  if(b.fips==='18003')return allenGrid(b)&&title==='bid postings • allen county, in • civicengage'&&
   html.includes('<meta property="og:url" content="'+allenUrl+'"')&&html.includes('<option value="17">Surveyor</option>')
  if(b.fips==='53077'&&(!clean(html).includes('The bid openings below are for Yakima County Public Services & County Roads projects ONLY.')||
@@ -369,7 +389,8 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    if(selectors.length!==1||!selectors[0].includes('<option value="showStatus" selected>Open Bids</option>')||
     selectors[0].match(/<option\b[^>]*\bselected\b/gi)?.length!==1||toggles.length!==1||/\bchecked\b/i.test(toggles[0])||
     empty.length!==(parts.length?0:1)||(!parts.length&&/bidID=\d|class="bidStatus"/i.test(html)))throw Error('layout')
-   const scope=b.fips==='18003'?{categories:{17:['Surveyor','bid']}}:b.fips==='45075'?{categories:{18:['Orangeburg County Bid Opportunities','bid']}}:cityScopes.get(b.fips)
+   const scope=b.fips==='13321'?{categories:{17:[worthCategory,'bid']}}:
+    b.fips==='18003'?{categories:{17:['Surveyor','bid']}}:b.fips==='45075'?{categories:{18:['Orangeburg County Bid Opportunities','bid']}}:cityScopes.get(b.fips)
    if(b.countedGrid)roles=countedCivic(html,parts.length,selectors[0],scope)
   }
   for(const [index,x] of parts.entries()){
@@ -394,8 +415,13 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    if(b.countedGrid&&(!due||!field[2]))throw Error('layout')
    if(!due&&/Bid Opening:?\s*\d{1,2}\/\d{1,2}\/(?:20)?(?:1\d|2[0-5])\b/i.test(clean(x.split('class="bidStatus"')[0])))continue
    const code=clean(x.match(/Bid No\.<\/strong>([^<]+)/i)?.[1]).replace(/^Ref\.\s*#?/i,'')
+   if(b.fips==='13321'){
+    worthNotice(x,a[2],code,due,field[2],eastern(at).slice(0,10))
+    add(b.key+'-'+a[1],a[2],due,'/bids.aspx?bidID='+a[1],null,null,field[2])
+    continue
+   }
    if(b.fips==='45075'){
-    const close=x.split('class="bidStatus"')[1]?.match(/^>\s*<div>\s*<span id="BidStatus\d+">Status:<\/span><br>\s*<span id="BidCloses\d+">Closes:<\/span>\s*<\/div>\s*<div>\s*<span>Open<\/span><br>\s*<span>(\d{1,2}\/\d{1,2}\/20\d\d) (\d{1,2}:\d\d [AP]M)<\/span>\s*<\/div>\s*<\/div>/)
+    const close=x.split('class="bidStatus"')[1]?.match(datedCivicClose)
     const today=eastern(at).slice(0,10)
     if(due<today||Date.parse(due)-Date.parse(today)>366*86400000||
        (x.split('class="bidStatus"')[0].match(/Bid No\.<\/strong>/g)||[]).length!==1||
@@ -405,6 +431,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
    const label=b.fips==='29037'?cassTitle(a[2],clean(x.slice(a.index+a[0].length).split(/class="bidStatus"/i)[0]),due,field[2]):a[2]
    add(code||b.key+'-'+a[1],label,due,'/bids.aspx?bidID='+a[1],null,null,due?field[2]:undefined)
   }
+  if(b.fips==='13321'&&(!count||count!==parts.length))throw Error('layout')
   if(b.fips==='18003'&&!count)throw Error('layout')
  }else if(b.format==='nyogs'){
   // Centralized contracts only. Opening dates are not submission deadlines.

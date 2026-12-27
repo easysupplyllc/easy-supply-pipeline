@@ -162,3 +162,13 @@ test('federal backup stays separate, is limited to official award URLs and never
  assert.equal(publicFeed(f,{failure:true},at).status,'backup')
  assert.equal(publicFeed(f,{failure:true},'2027-01-01T00:00:00Z').status,'failed')
 })
+
+test('explicitly branded drinkware reaches screening without flagging machines or accessories',()=>{
+ for(const name of ['Printed cups','Screen-printed stadium cups','CUSTOM PRINTED FROSTED FLEX CUPS',
+  'Logo coffee mugs','Promotional ceramic mug','Branded travel mugs','Imprinted cups and tumblers'])
+  assert.deepEqual(classify(name),['Promotional goods'],name)
+ for(const name of ['World Cup','Cup printing','Custom cup sleeves','Printed cup holders','Ceramic mugs',
+  'Printed cups rental','Custom mug press','Promotional cup dispenser','Printed travel mug lids','Drug test cups'])
+  assert.deepEqual(classify(name),[],name)
+ assert.deepEqual(classify('Disposable cups'),['Foodservice disposables'])
+})

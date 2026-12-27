@@ -2028,6 +2028,22 @@
    "shard": 5,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county13321",
+   "name": "Worth County, GA",
+   "state": "GA",
+   "url": "https://www.worthcountyboc.com/bids.aspx",
+   "format": "civic",
+   "limited": true,
+   "checked": "2026-12-27T00:34:09.295Z",
+   "fips": "13321",
+   "sourceHash": "ab7b1c9aec1f8f8aeb180236e27519018dd4462b2fe2d10ede20af9a04258c32",
+   "countedGrid": true,
+   "slot": 0,
+   "shard": 8,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -6597,6 +6613,23 @@
      "",
      "",
      "9:00 AM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county13321": {
+   "checked": "2026-12-27T00:34:09.295Z",
+   "rows": [
+    [
+     "county13321-2",
+     "Health Department Storage Building",
+     "Worth County, GA",
+     "2027-01-15",
+     "https://www.worthcountyboc.com/bids.aspx?bidID=2",
+     0,
+     "",
+     "",
+     "2:00 PM"
     ]
    ],
    "omitted": 0

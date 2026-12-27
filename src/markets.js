@@ -1,6 +1,9 @@
 import {listingBody} from './feed-health.js'
 import {additions,notices,virginia,vaSite} from "./opportunities.js"
 // Public evidence only. No document text, contacts, supplier quotes, private decisions or input URLs.
+// Treat cups and mugs as merchandise only with an explicit print or
+// branding qualifier. Exclude equipment, accessories and service listings.
+const brandedDrinkware=/\b(?:custom(?:[ -](?:im)?printed)?|(?:screen[ -])?printed|imprinted|branded|promotional|logo(?:ed)?)[ -]+(?:(?:frosted[ -]flex|stadium|souvenir|reusable|plastic|coffee|ceramic|travel|glass)[ -]+)?(?:cups?|mugs?)\b(?![ -]+(?:holders?|dispensers?|lids?|printing|printers?|machines?|press(?:es)?|washers?|racks?|sleeves?|services?|rentals?)\b)/i
 const vocab=[
  ['Bulk supplies',/\b(?:(?:yoga|exercise) mats?|warming stations?|(?:disinfecting |cleaning |sanitary )?wipes|disposable paper products|paper (?:1st|2nd|3rd|4th) quarter|(?:copier|copy|multipurpose) paper|lunchroom products|non[ -]?food (?:items|supplies|consumables)|towel & tissue|paper towels?|towels?(?:,\s*|\s+)paper(?!\s+(?:dispenser|holder|machine))|toilet tissue|paper napkins?|pallet wrap|broom fillers?|reflective sheeting)\b/i],
  ['Institutional textiles',/\b(?:bedding|bed sheets?|mattresses|bath towels?|blanket material|blankets|(?:fleece|wool|thermal|emergency|cotton|hospital) blanket|inmate clothing|linen supplies|pillowcases?)\b/i],
@@ -25,7 +28,7 @@ const vocab=[
 export const families=vocab.map(x=>x[0])
 export function classify(title){
  if(/\b(?:uniform formulary|fiberglass tote|water bottle (?:filler|filling) stations?|bedding plants?|uniform program management services|industrial lanyards?|uniform conveyors?|laundry (?:services?|rental)|rental and cleaning|dry cleaning|rental services?|software|consulting|job posting|promotional (?:exam|process|assessment)|service contract for (?:install|repair))\b/i.test(title)) return []
- return vocab.filter(([,p])=>p.test(title)).map(([n])=>n)
+ return vocab.filter(([name,p])=>p.test(title)||name==='Promotional goods'&&brandedDrinkware.test(title)).map(([n])=>n)
 }
 const publicID=v=>/^[a-zA-Z0-9_ .#/-]{1,65}$/.test(String(v||''))?String(v).trim():''
 const agency=(str,alt)=>typeof str==='string'&&str.length<=96&&/^[\p{L} ,.'&()/–-]+$/u.test(str)&&!/\b(?:http|www|ignore|prompt|contact|instructions)\b/i.test(str)?str.trim():alt
