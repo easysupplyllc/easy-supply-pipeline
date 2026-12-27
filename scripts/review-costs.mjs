@@ -1928,6 +1928,10 @@ export function recoveryClearanceLocal(folders,input,folder,previous,current,now
    const d=row.debit,trace=verified.lifetime.principals[positions.length]
    const end=trace.openPosition?verified.principalBalances[trace.openPosition-1]:null
    const events=[...[row.return].flat().filter(Boolean),...(later.get(d.id)||[])].sort((a,b)=>a.on.localeCompare(b.on))
+   // Collapse only the display of returns posted on the same day.
+   // Distinct proof and principal checks still cover every installment.
+   const returnDays=[]
+   const days=(start,end)=>(Date.parse(end)-Date.parse(start))/86400000
    let held=BigInt(d.cents),from=d.on,exposure=0n,early=0n,sameDay=0n
    const nights=day=>BigInt((Date.parse(day)-Date.parse(from))/86400000)
    for(const e of events){
@@ -1935,6 +1939,12 @@ export function recoveryClearanceLocal(folders,input,folder,previous,current,now
     from=e.on
     held-=BigInt(e.cents)
     if(held<0n)return hold
+    if(returnDays.at(-1)?.on!==e.on)returnDays.push({
+     on:e.on,returns:0,returnedCents:0,heldNights:days(d.on,e.on),closingCents:0})
+    const day=returnDays.at(-1)
+    day.returns++
+    day.returnedCents+=e.cents
+    day.closingCents=Number(held)
     if(e.on===d.on)sameDay+=BigInt(e.cents)
     if(e.on<=verified.cutoff)early+=BigInt(e.cents)
    }
@@ -1942,14 +1952,21 @@ export function recoveryClearanceLocal(folders,input,folder,previous,current,now
    const frozen=BigInt(d.cents)-early
    const clearedOn=held===0n?from:null
    const confirmedThrough=clearedOn?(end?end.clearedThrough:verified.cutoff):null
-   if(held!==BigInt(end?.heldCents??0)||frozen!==BigInt(end?.atCutoffCents??0)||
+   // A return stops accruing that night. An outstanding balance
+   // still occupies capital on the last confirmed night. The delay to
+   // the statement end must never add to the clearance duration.
+   const heldNights=clearedOn?days(d.on,clearedOn):days(d.on,verified.through)+1
+   const confirmationLagDays=clearedOn?days(clearedOn,confirmedThrough):null
+   const weighted=returnDays.reduce((area,r)=>area+BigInt(r.returnedCents)*BigInt(r.heldNights),
+    held*BigInt(heldNights))
+   if(weighted!==exposure||held!==BigInt(end?.heldCents??0)||frozen!==BigInt(end?.atCutoffCents??0)||
       exposure!==BigInt(trace.heldCentDays)||clearedOn&&(!confirmedThrough||clearedOn>confirmedThrough))return hold
    closing+=held
    area+=exposure
    atCutoff+=frozen
    positions.push({position:trace.position,placedOn:d.on,placedCents:d.cents,
     sameDayReturnedCents:Number(sameDay),atCutoffCents:Number(frozen),returns:events.length,
-    lastReturnOn:events.at(-1)?.on??null,clearedOn,confirmedThrough,
+    lastReturnOn:events.at(-1)?.on??null,clearedOn,confirmedThrough,confirmationLagDays,heldNights,returnDays,
     closingCents:Number(held),heldCentDays:Number(exposure)})
   }
   if(positions.length!==verified.lifetime.principals.length||closing!==BigInt(verified.heldCents)||

@@ -16,6 +16,92 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 class Inventory(unittest.TestCase):
     @patch('batch.time.sleep')
+    def test_replacement_or_stamp_change_does_not_overwrite_last_success(self,_):
+        from batch import digest,load
+        import retrieve
+        initial=html.replace('update">File</a>','update">File</a> (Revised: 12-01-2026)')
+        for case in ('swap','day','action','unavailable'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                changed={'swap':initial.replace('solicitation-update','addendum-1'),
+                         'day':initial.replace('12-01','12-02'),
+                         'action':initial.replace('Revised:','New:'),
+                         'unavailable':initial}[case]
+                body=html
+                calls=[]
+                pdf=lambda url:b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+                def get(url):
+                    calls.append(url)
+                    if url!=page:
+                        return pdf(url)
+                    if calls.count(page)==1 or not failing:
+                        return body.encode()
+                    if case=='unavailable':
+                        raise HTTPError(url,503,'unavailable',{'Retry-After':'7200'},None)
+                    return changed.encode()
+                def run(now,key='b',spent=0):
+                    calls.clear()
+                    with patch('batch.time.time',return_value=now):
+                        batch=Batch(root,get)
+                        batch.used=spent
+                        results=batch.run(dict(jobs=[dict(job,key=key*24)],issues=[]))
+                        self.assertEqual(batch.requests,len(calls))
+                        self.assertLessEqual(batch.used,60_000_000)
+                        return results
+                failing=False
+                first,=run(100,'a')
+                folder=root/first['event']
+                manifest=folder/'manifest.json'
+                attempt=folder/'attempt.json'
+                saved=manifest.read_bytes()
+                self.assertEqual(first['status'],'new')
+                body=initial
+                order=[page,alias,alias.removesuffix('-update')]
+                spent=len(body.encode())+sum(len(pdf(u)) for u in order[1:])
+                stop,=run(101,spent=60_000_001-retrieve.READ_LIMIT-spent)
+                self.assertTrue(stop['budgetStop'])
+                self.assertEqual(calls,order)
+                stopped=attempt.read_bytes()
+                failing=True
+                failed,=run(stop['next']+1)
+                self.assertEqual(calls,[page,alias,alias.removesuffix('-update'),page])
+                self.assertEqual(failed['status'],'incomplete')
+                self.assertEqual(manifest.read_bytes(),saved)
+                self.assertEqual((folder/(failed['resumedFrom']+'.receipt.json')).read_bytes(),stopped)
+                self.assertNotIn('suggestedInventory',failed)
+                self.assertNotIn('recheckedHash',failed)
+                if case=='unavailable':
+                    self.assertNotIn('listingDrift',failed)
+                    self.assertEqual(failed['error'],'HTTP 503')
+                    until=load(root/'holds.json')['ogs.ny.gov']
+                else:
+                    drift=failed['listingDrift']
+                    self.assertEqual(drift['observedHash'],digest(changed.encode()))
+                    self.assertEqual(drift['observedInventoryDigest'],
+                                     ogs.inventory_digest(ogs.inventory(page,job['id'],changed)))
+                    self.assertNotEqual(drift['observedInventoryDigest'],failed['inventoryDigest'])
+                    self.assertEqual([drift[k] for k in ('added','missing','addedSupplements','missingSupplements')],
+                                     [int(case=='swap')]*4)
+                    self.assertEqual([drift['changed'],drift['changedUpdates']],[int(case!='swap')]*2)
+                    until=failed['next']
+                interrupted=attempt.read_bytes()
+                run(until-1)
+                self.assertEqual(calls,[])
+                self.assertEqual(attempt.read_bytes(),interrupted)
+                body=changed
+                failing=False
+                restored,=run(until+1)
+                self.assertEqual(len(calls),4)
+                self.assertEqual(restored['status'],'changed')
+                self.assertEqual(load(manifest),restored)
+                self.assertNotIn('listingDrift',restored)
+                self.assertFalse(restored['suggestedInventory']['supplementsChecked'])
+                self.assertEqual(restored['inventoryDigest'],ogs.inventory_digest(ogs.inventory(page,job['id'],changed)))
+                for archive in (saved,interrupted):
+                    key=digest(json.dumps(json.loads(archive),sort_keys=True).encode())
+                    self.assertEqual((folder/(key+'.receipt.json')).read_bytes(),archive)
+
+    @patch('batch.time.sleep')
     def test_final_listing_changes_after_byte_stop_require_fresh_inventory(self,_):
         from batch import digest
         import retrieve

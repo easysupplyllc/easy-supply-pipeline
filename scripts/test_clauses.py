@@ -106,6 +106,72 @@ class Clauses(unittest.TestCase):
         row.update(source=source,sha256=h)
         return row
 
+    def test_shared_office_inventory_cannot_change_during_final_replay(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from openpyxl import Workbook
+        book=Workbook()
+        for i,row in enumerate(self.request['clauses'][:2],1):
+            book.active['A'+str(i)]=row['excerpt']
+        data=BytesIO()
+        book.save(data)
+        first=self.install_office(data.getvalue(),'xlsx',sheets=book.sheetnames)
+        first.update(sheet='Sheet',cell='A1')
+        second=self.request['clauses'][1]
+        second.pop('page')
+        second.update(sheet='Sheet',cell='A2',source='form',sha256=first['sha256'])
+        initial=self.run_check()
+        self.assertEqual(initial['blockers'],[])
+        original=revisions.matrix
+        issuer=self.folder/'issuer.json'
+        appendix=self.folder/(first['sha256']+'.xlsx')
+        for target in (issuer,appendix,self.pdf,self.folder/'manifest.json',self.folder/'attempt.json'):
+            saved=target.read_bytes()
+            for mode in ('remove','replace','restore'):
+                calls=[]
+                def during_replay(*args):
+                    matrix=original(*args)
+                    calls.append(True)
+                    if len(calls)==2:
+                        if mode=='remove':
+                            target.unlink()
+                        elif mode=='replace':
+                            target.write_bytes(b'changed')
+                        else:
+                            target.unlink()
+                            target.write_bytes(saved)
+                    return matrix
+                try:
+                    with patch.object(revisions,'matrix',side_effect=during_replay):
+                        out=self.run_check()
+                    self.assertEqual(out,dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[]),mode)
+                finally:
+                    target.write_bytes(saved)
+                self.assertEqual(self.run_check(),initial)
+        bad=deepcopy(self.request)
+        del bad['reviewedSources']['form']
+        result=self.run_check(bad)
+        self.assertIn('verify clause inventory',result['blockers'])
+        self.assertTrue({'bidder','partner'}<=set(result['missing']))
+        self.assertNotIn('Private',json.dumps(result))
+
+    def test_confirmation_types_and_invalid_inventory(self):
+        for i in (-1,-2):
+            q=deepcopy(self.request)
+            q['clauses'][i]['response']['verified']=1
+            self.assertIn(q['clauses'][i]['scope'],self.run_check(q)['missing'])
+        for edit in (lambda q:q['clauses'].append(None),
+                     lambda q:q['clauses'][0].update(id=[]),
+                     lambda q:q['clauses'][0].update(source={}),
+                     lambda q:q['clauses'][0].update(page=[]),
+                     lambda q:q.update(entities=None),
+                     lambda q:q['reviewedSources'].update(notice=True)):
+            q=deepcopy(self.request)
+            edit(q)
+            result=self.run_check(q)
+            self.assertTrue(result['blockers'])
+            self.assertNotIn('Private',json.dumps(result))
+
     def test_workbook_literal_versus_hidden_formula_and_changed_cells(self):
         from io import BytesIO
         from openpyxl import Workbook

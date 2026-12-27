@@ -6,6 +6,7 @@ Word table cells. Scan-only pages require separate review. See test_clauses.py.
 """
 import json
 import sys
+import stat
 import re
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -94,7 +95,22 @@ def response_cutoff(request,issuer,manifest,now):
     return facts['utc']
 
 
+def file_identity(path):
+    info=path.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError('review regular evidence only')
+    return (info.st_dev,info.st_ino,info.st_size,info.st_ctime_ns,info.st_mtime_ns)
+
+
 def check(folder,request,now=None):
+    # Direct callers need the same closed failure as the private CLI.
+    try:
+        return check_inventory(folder,request,now)
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError,RecursionError):
+        return dict(reviewRequired=True,blockers=['invalid private inputs'],rows=[])
+
+
+def check_inventory(folder,request,now):
     # Review one snapshot. A caller can withdraw a nested confirmation
     # during OCR or the final issuer check. Python equality alone treats
     # True and 1 as identical, though only a boolean confirms evidence.
@@ -103,6 +119,7 @@ def check(folder,request,now=None):
     def digest(value):
         return sha256(json.dumps(value,sort_keys=True,allow_nan=False).encode()).hexdigest()
     pin=digest(request)
+    files={folder/name:file_identity(folder/name) for name in ('issuer.json','manifest.json','attempt.json')}
     issuer=revisions.read_metadata(folder/'issuer.json')
     current=revisions.matrix(folder,issuer)
     result={k:current[k] for k in ('event','key','revision')}
@@ -115,16 +132,34 @@ def check(folder,request,now=None):
     result.update(reviewRequired=True,blockers=issues,rows=rows)
     if issues:
         return result
+    # The initial matrix validates content-addressed paths. Keep the
+    # same files through extraction and the entire final replay, even
+    # when a replacement has identical bytes and the same revision.
+    manifest=revisions.read_metadata(folder/'manifest.json')
+    for document in manifest['documents']:
+        name=document['file']
+        if not re.fullmatch(r'[0-9a-f]{64}\.(pdf|docx|xlsx|txt)',name):
+            raise ValueError()
+        files[folder/name]=file_identity(folder/name)
+    receipt=manifest.get('resumedFrom')
+    if receipt and any('carriedFrom' in d for d in manifest['documents']):
+        if not revisions.valid_hash(receipt):
+            raise ValueError()
+        path=folder/(receipt+'.receipt.json')
+        files[path]=file_identity(path)
     route=request.get('path')
     entities=request.get('entities',{})
     if (route not in ('direct','partner') or not text(request.get('line')) or
-            set(entities)!=set(parties) or any(not text(entities[k]) for k in ('bidder','sku','manufacturer')) or
+            not isinstance(entities,dict) or set(entities)!=set(parties) or any(not text(entities[k]) for k in ('bidder','sku','manufacturer')) or
             (route=='partner' and (not text(entities['partner']) or entities['partner']==entities['bidder'])) or
             (route=='direct' and entities['partner'] is not None)):
         issues.append('verify identities')
         return result
     clauses=request.get('clauses',[])
-    if not isinstance(clauses,list) or len(clauses)>500:
+    if (not isinstance(clauses,list) or len(clauses)>500 or
+            any(not isinstance(c,dict) or not isinstance(c.get('id'),str) or
+                not isinstance(c.get('source'),str) or isinstance(c.get('page'),(list,dict))
+                for c in clauses)):
         issues.append('verify clause inventory')
         return result
     def current_review(c):
@@ -144,7 +179,6 @@ def check(folder,request,now=None):
         issues.append('review scan volume')
         return result
     office={}
-    manifest=revisions.read_metadata(folder/'manifest.json')
     try:
         result['responseUTC']=response_cutoff(request,issuer,manifest,now or datetime.now(timezone.utc))
     except (TypeError,ValueError,KeyError,OverflowError,AttributeError):
@@ -157,12 +191,12 @@ def check(folder,request,now=None):
     for source,h in controls.items():
         path=folder/filenames[h]
         review=reviewed.get(source,{}) if isinstance(reviewed,dict) else {}
-        if (review.get('sha256')!=h or review.get('visual') is not True or review.get('fullText') is not True
+        if (not isinstance(review,dict) or review.get('sha256')!=h or review.get('visual') is not True or review.get('fullText') is not True
                 or path.is_symlink() or not path.is_file() or path.stat().st_size>12000000):
             issues.append('verify controlling document')
             continue
         try:
-            data=path.read_bytes()
+            data=revisions.read_regular(path)
             if sha256(data).hexdigest()!=h:
                 raise ValueError()
             if path.suffix!='.pdf':
@@ -255,7 +289,7 @@ def check(folder,request,now=None):
             reason='verify required party'
         elif scope in ('deadline','route','bidder','sku') and c.get('status')!='supported':
             reason='resolve mandatory scope'
-        elif scope in ('route','deadline') and (not result.get('responseUTC') or c.get('response')!=request['response']):
+        elif scope in ('route','deadline') and (not result.get('responseUTC') or digest(c.get('response'))!=digest(request['response'])):
             reason='reconcile response terms'
         elif scope=='approvals' and c.get('status')!='not applicable':
             reason='human approval required'
@@ -271,7 +305,13 @@ def check(folder,request,now=None):
         if 'nextPage' in c and not reason:
             rows[-1]['nextPage']=n+1
     # Do not keep a completed status if a new retrieval landed during review.
-    if revisions.read_metadata(folder/'issuer.json')!=issuer or revisions.matrix(folder,issuer)!=current:
+    try:
+        stable=(digest(revisions.read_metadata(folder/'issuer.json'))==digest(issuer) and
+                revisions.matrix(folder,issuer)==current and
+                all(file_identity(path)==before for path,before in files.items()))
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+        stable=False
+    if not stable:
         return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
     result['missing']=[s for s in scopes if s not in seen]
     if result['missing']:

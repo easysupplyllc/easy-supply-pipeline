@@ -2065,6 +2065,66 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    lifetime:{throughCutoffCentDays:3500,heldCentDays:3500,principals:[2000,0,1500].map((heldCentDays,i)=>({
     position:i+1,openPosition:null,throughCutoffCentDays:heldCentDays,afterCutoffCentDays:0,heldCentDays}))}})
   assert.deepEqual(cli(['--outside-continuity',basePin,bank,...folders],{base:cleared,windows:[]},now),terminal)
+  // Return-day totals are cash already recovered, never an extra
+  // overnight balance. Pin the initial close even with no later windows.
+  {
+   const chain={base:cleared,windows:[]},pin=poolDigest(chain)
+   const check=(x,prev,current)=>recoveryClearanceLocal(folders,x,bank,prev,current,now)
+   const summary=check(chain,basePin,pin)
+   assert.deepEqual(summary.positions.map(r=>[r.heldNights,r.clearedOn,r.confirmedThrough,r.confirmationLagDays]),[
+    [2,'2027-02-01',until,27],[0,'2027-02-24',until,4],[4,until,until,0]])
+   const aging=recoveryAgingLocal(folders,chain,bank,basePin,pin,['2027-02-01','2027-02-24',until],now)
+   for(const [i,row] of summary.positions.entries()){
+    assert.equal(aging.closes.reduce((sum,c)=>sum+c.principals[i].intervalCentDays,0),row.heldCentDays)
+    assert.deepEqual(row.returnDays,[{on:row.clearedOn,returns:1,returnedCents:row.placedCents,
+     heldNights:row.heldNights,closingCents:0}])
+   }
+   assert.equal(check(chain,'initial',pin).positions,undefined)
+   const instant=structuredClone(settled)
+   for(const r of instant.rows)if(r.kind==='hold'&&r.debit)r.return.on=r.debit.on
+   const base=withOutside(instant),same={base,windows:[]}
+   const zero=check(same,poolDigest(base),poolDigest(same))
+   assert.equal(zero.heldCentDays,0)
+   assert.ok(zero.positions.every(p=>p.heldNights===0&&p.sameDayReturnedCents===p.placedCents))
+   assert.equal(check(same,poolDigest(base),pin).positions,undefined)
+  }
+  // Maximum chain. Two partial payouts on the same day, then a long
+  // stretch without any returns through the last verified statement.
+  {
+   const windows=[]
+   let prior=base,opening=500
+   const check=()=>{
+    const chain={base,windows},previous=poolDigest({base,windows:windows.slice(0,-1)})
+    const pin=poolDigest(chain),asOf=windows.at(-1).report.at
+    const result=recoveryClearanceLocal(folders,chain,bank,previous,pin,asOf)
+    return {result,previous,chain,pin,asOf}
+   }
+   for(let n=1;n<=25;n++){
+    const day=i=>'2027-03-'+String(i).padStart(2,'0')
+    const events=n===1?[part('M1',day(n),50),part('M2',day(n),150)]:
+     n===24?[part('M3',day(n),200)]:[]
+    const closing=opening-events.reduce((n,r)=>n+r.cents,0)
+    prior=make(prior,day(n),day(n),day(n+1)+'T10:00:00Z',opening,closing,events)
+    opening=closing
+    windows.push(prior)
+    if(n!==24)continue
+    const {result,chain,previous,pin,asOf}=check()
+    const [p]=result.positions
+    assert.deepEqual([p.heldNights,p.clearedOn,p.confirmedThrough,p.confirmationLagDays,p.closingCents],
+     [54,null,null,null,100])
+    assert.deepEqual(p.returnDays.slice(-2),[
+     {on:day(1),returns:2,returnedCents:200,heldNights:30,closingCents:300},
+     {on:day(24),returns:1,returnedCents:200,heldNights:53,closingCents:100}])
+    assert.equal(p.heldCentDays,15700+23*300+100)
+    const aging=recoveryAgingLocal(folders,chain,bank,previous,pin,
+     [until,...windows.map(w=>w.report.through)],asOf)
+    assert.equal(aging.closes.at(-1).oldestDays,p.heldNights)
+    assert.equal(aging.intervals.reduce((n,c)=>n+c.intervalCentDays,0),p.heldCentDays)
+    assert.equal(aging.intervals[1].returnedCents,p.returnDays.at(-2).returnedCents)
+    assert.doesNotMatch(JSON.stringify(result),/M1|D9|principalId|hash|private|digest/i)
+   }
+   assert.deepEqual(check().result,{reviewRequired:true,release:false,status:'verify principal clearance'})
+  }
   assert.deepEqual(review([],now,cleared),hold)
   assert.deepEqual(closeOnly(cleared,'initial'),stop)
   assert.deepEqual(closeOnly(cleared,basePin,march.report.at),stop)

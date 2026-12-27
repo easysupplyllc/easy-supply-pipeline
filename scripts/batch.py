@@ -570,9 +570,17 @@ class Batch:
                     first={r['id']:r for r in rows}
                     last={r['id']:r for r in current}
                     missing=first.keys()-last.keys()
-                    drift.update(missing=len(missing),added=len(last.keys()-first.keys()),
+                    added=last.keys()-first.keys()
+                    common=first.keys()&last.keys()
+                    # A constant file count can hide a replacement. Keep
+                    # issuer date/action changes separate from new aliases.
+                    drift.update(observedInventoryDigest=ogs.inventory_digest(current),
+                                 missing=len(missing),added=len(added),
+                                 addedSupplements=sum(last[k]['kind']=='amendment' for k in added),
                                  missingSupplements=sum(first[k]['kind']=='amendment' for k in missing),
-                                 changed=sum(first[k]!=last[k] for k in first.keys()&last.keys()))
+                                 changedUpdates=sum(first[k].get('issuerUpdate')!=last[k].get('issuerUpdate')
+                                                    for k in common),
+                                 changed=sum(first[k]!=last[k] for k in common))
                 raise ValueError('listing changed during retrieval')
             receipt['recheckedHash']=receipt['listingHash']
             receipt['suggestedInventory']=ogs.references(receipt,html)
