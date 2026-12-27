@@ -56,6 +56,17 @@ export const slots=ordered.map((b,i)=>({...b,shard:i%12,slot:Math.floor(i/12)}))
 function scopedBoard(b){
  // Public county guidance identifies other bidding systems. These
  // links explain the scope only. Never dispatch them as board requests.
+ if(b.state==='CO'&&b.format==='civic'){
+  if(b.key==='city258'&&b.url==='https://www.broomfield.org/bids.aspx')
+   return {...b,limited:true,officeScope:'City and county board only. Formal solicitations are advertised on BidNet.',
+    scopeSource:'https://broomfield.org/1737/How-to-do-Business-with-Broomfield'}
+  if(b.key==='uslogancountyco'&&b.url==='https://www.logancountyco.gov/bids.aspx')
+   return {...b,limited:true,officeScope:'Logan County board only. Check BidNet for additional notices and addenda.',
+    scopeSource:'https://www.logancountyco.gov/264/Links'}
+  if(b.key==='county08093'&&b.url==='https://www.parkcountyco.gov/bids.aspx')
+   return {...b,limited:true,officeScope:'County board only. Public Works also posts on BidNet.',
+    scopeSource:'https://www.parkcountyco.gov/87/Public-Works'}
+ }
  if(b.state==='TX'&&b.format==='civic'){
   if(b.key==='city250'&&b.url==='https://www.bexar.org/bids.aspx')
    return {...b,limited:true,officeScope:'County board only. Supplier portal and CivCast are separate.',
@@ -73,7 +84,7 @@ function scopedBoard(b){
 }
 const extra=inventory.slice(182).map(scopedBoard)
 extra.forEach((b,i)=>slots.push({...b,shard:12+Math.floor(i/8)%8,slot:i%8+8*Math.floor(i/64)}))
-slots.push(...expansion,...platforms,...countyBoards.boards,...stateBoards.boards)
+slots.push(...expansion.map(scopedBoard),...platforms,...countyBoards.boards.map(scopedBoard),...stateBoards.boards)
 export function address(b,at){
  if(!['scmore','nywide'].includes(b.format))return b.url
  const date=eastern(at).slice(0,10)

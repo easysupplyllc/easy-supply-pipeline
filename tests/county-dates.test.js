@@ -1024,3 +1024,33 @@ test('a withdrawn alias without a close carries its own posting bound into the c
   assert.equal(canceled.phase,'Removed')
  }
 })
+
+test('an independent live detail cannot clear an unresolved county alias on the same project',async()=>{
+ const sibling={...index,due:'2027-01-13',href:index.href.replace('77.htm','302.htm'),label:'Separate school supplies ('+id+')'}
+ const live={...pass,agency:'Other, MD',stage:'Preparing',name:sibling.label,revision:1,due:sibling.due+'T15:00',
+  url:sibling.href,links:[{url:sibling.href},{url:index.href}]}
+ const decision={id:live.id,choice:'produce',revision:1,sequence:1}
+ const check=async(posted,now=at)=>{
+  const previous={...index,posted,due:b.due}
+  const missing={...previous,missingSince:at}
+  const gc={key:'gc',items:[sibling],missing:{items:[missing]},status:'updated'}
+  const queue=await plan([source([a]),gc],{records:[]},[decision],[live],now)
+  const blocks=[
+   {...register([a],null,now),key:'mdopen',state:'MD'},
+   {...register([sibling],register([previous],null,at),now),key:'gc',state:'MD',platform:'GovernmentContracts.us'}
+  ]
+  for(const order of [blocks,blocks.toReversed()]){
+   const cards=prepare({tracker:[live],blocks:order},new Date(now))
+   const tracked=cards.filter(c=>c.project===live.id)
+   assert.equal(tracked.length,1)
+   assert.equal(tracked[0].url,sibling.href)
+   assert.equal(tracked[0].phase,now===at?'Verify date':'Expired',String(posted))
+   assert.ok(cards.every(c=>!c.removed||c.phase==='Removed'))
+  }
+  return queue.jobs.filter(j=>j.project===live.id).map(j=>j.type)
+ }
+ for(const date of [null,'invalid','2026-11-31',a.posted]){
+  assert.deepEqual(await check(date),['check source'],String(date))
+  assert.deepEqual(await check(date,'2027-01-15T05:00:00.000Z'),[])
+ }
+})

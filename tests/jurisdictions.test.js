@@ -120,3 +120,33 @@ test('an empty Texas civic board cannot stand in for the separate county bidding
   }
  }
 })
+
+test('Colorado county listings do not cover separate Rocky Mountain notices',async()=>{
+ const {combine}=await import('../src/network.js')
+ const at='2026-12-27T22:30:00.000Z'
+ const references=[
+  ['city258','08014','https://broomfield.org/1737/How-to-do-Business-with-Broomfield',/Formal/],
+  ['uslogancountyco','08075','https://www.logancountyco.gov/264/Links',/Logan County/],
+  ['county08093','08093','https://www.parkcountyco.gov/87/Public-Works',/Public Works/]
+ ]
+ for(const [key,code,url,scope] of references){
+  const b=slots.find(r=>r.key===key)
+  assert.ok(!slots.some(r=>r.url===url||r.referral===url))
+  for(const [read,failure] of [[0,null],[2,null],[2,'HTTP 403']]){
+   const [feed]=combine([{...b,checked:at,attempted:at,items:[],read,failure}],Date.parse(at))
+   assert.equal(feed.url,b.url)
+   assert.equal(feed.limited,true)
+   assert.match(feed.officeScope,scope)
+   assert.match(feed.officeScope,/BidNet/)
+   assert.equal(feed.scopeSource,url)
+   const report=jurisdictionReport([feed],'CO')
+   const row=report.states[0].counties.find(r=>r.code===code)
+   assert.equal(row.feeds.length,1)
+   assert.equal(row.feeds[0].scopeSource,url)
+   assert.equal(row.status,failure?'check':'current')
+   assert.equal(row.quality.sampledOnly,!failure)
+   assert.equal(row.quality.emptyOnly,!failure&&!read)
+   assert.equal(report.totals.currentStatePortals,0)
+  }
+ }
+})

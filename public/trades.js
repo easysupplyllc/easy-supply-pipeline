@@ -106,7 +106,8 @@ export function prepare(data,now=new Date()){
     if(b.stale||b.initial)staleTexas.add(esbdKey(id,buyer))
    }
    const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
-   if(md&&b.platform==='GovernmentContracts.us'&&(!posted||!due)&&(!removed||removed>=cut))
+   if(md&&b.platform==='GovernmentContracts.us'&&(!valid(posted)||!due)&&
+      (due?retainedIndexDate(due,today):!removed||removed>=cut))
     incomplete.push({id,due,posted,buyer,label,href,state})
    // A missing close does not establish that this URL is unique.
    if(!md||b.platform==='GovernmentContracts.us'&&(due?!retainedIndexDate(due,today):removed&&removed<cut))continue
@@ -186,9 +187,17 @@ export function prepare(data,now=new Date()){
   // Keep a single warning for a disputed listing, including a close
   // that has passed on just one copy. Never reopen fully elapsed rows.
   const verify=days&&!removed&&days.some(d=>!valid(d)||d>=wall('TX').slice(0,10))
+  // A live sibling URL may link this project even though a different
+  // exact alias still needs verification. Neither the tracker nor the
+  // listing may revive an elapsed or removed card.
+  const listingPhase=phase(due,removed,wall(state),clock)
+  const trackedHold=p&&held.has(p.id)&&['Open','Due today'].includes(listingPhase)&&
+   ['Open','Due today'].includes(phase(p.due,'',wall('VA')))
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
-   phase:verify?'Verify date':p?.stage==='Canceled'?'Removed':(resolution.conflict||conflict)&&!removed&&!elapsedMaryland?'Verify date':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
+   phase:verify?'Verify date':p?.stage==='Canceled'?'Removed':
+    trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
+    /^Change Order Notice/i.test(label)&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,status:status(p,match),project:p?.id,at:p?.at})
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue
