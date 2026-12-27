@@ -138,12 +138,20 @@ class NoticeScope(HTMLParser):
             self.hidden.pop()
 
 
+def markup_views(fragment):
+    # Ambiguity checks only. A single separator cannot cover a word
+    # split by emphasis immediately after a link, line break or paragraph.
+    # Never derive a positive date or format from the extra readings.
+    inline=r'</?(?:b|i|u|em|strong|span|small|mark|sup|sub)\b[^>]*>'
+    for value in (re.sub('<[^>]*>',' ',fragment),
+                  re.sub('<[^>]*>','',fragment),
+                  re.sub('<[^>]*>',' ',re.sub(inline,'',fragment,flags=re.I))):
+        yield ' '.join(unescape(value).split())
+
+
 def update_labels(fragment):
-    # Include entity-encoded punctuation and labels split by inline markup.
-    # Treat tag boundaries both as spaces and as inline joins. A
-    # caption immediately following other text is still independent.
-    return max(len(re.findall(r'\b(?:Revised|New)\s*:',unescape(re.sub('<[^>]*>',sep,fragment)),re.I))
-               for sep in (' ',''))
+    return max(len(re.findall(r'\b(?:Revised|New)\s*:',text,re.I))
+               for text in markup_views(fragment))
 
 
 def notice_body(html,code):
@@ -159,9 +167,8 @@ def notice_body(html,code):
             raise ValueError('review inactive notice')
         # Hidden clock changes are not evidence of a clean inventory.
         # Only inspect the fragment for ambiguity, never use its date.
-        for sep in (' ',''):
-            hidden=' '.join(unescape(re.sub('<[^>]*>',sep,fragment)).split())
-            if re.search(r'\bbid opening\b|\bno later than\b|\b\d{1,2}:\d{2}\s*[ap]\.?m\b',hidden,re.I):
+        for hidden in markup_views(fragment):
+            if re.search(r'\bbid opening\b|\bno later than\b|\bsubmit completed responses\b|\b\d{1,2}:\d{2}\s*[ap]\.?m\b',hidden,re.I):
                 raise ValueError('review inactive clock')
         return ' '
     clean=re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>',
@@ -182,7 +189,10 @@ def notice_body(html,code):
         clean=clean[tags[0].start():tags[1].end()]
     if re.search(r'<[a-z][^<>]*\shidden(?=[\s=/>])',clean,re.I):
         raise ValueError('review hidden issuer markup')
-    text=' '.join(unescape(re.sub('<[^>]*>',' ',clean)).split())
+    text,*alternatives=markup_views(clean)
+    for phrase in ('bid opening','no later than','submit completed responses'):
+        if any(other.lower().count(phrase)>text.lower().count(phrase) for other in alternatives):
+            raise ValueError('review fragmented issuer instructions')
     if set(re.findall(r'\bIFB\s+([0-9][\w]*(?:[-./][\w]+)*)',text,re.I))!={code}:
         raise ValueError('wrong IFB')
     return clean,text
@@ -315,8 +325,8 @@ def listed_files(page,code,html):
     # Keep ordinary captions, including nested inline descriptions.
     for caption in re.findall(r'<caption\b[^>]*>(.*?)</caption\s*>',outside,re.S|re.I):
         caption=re.sub('<!--.*?-->','',caption,flags=re.S)
-        for sep in (' ',''):
-            if re.search(r'\b(?:PDF|Word|Excel)\b',unescape(re.sub('<[^>]*>',sep,caption)),re.I):
+        for text in markup_views(caption):
+            if re.search(r'\b(?:PDF|Word|Excel)\b',text,re.I):
                 raise ValueError('review file caption')
     rows=[]
     for row in re.findall(r'<tr\b[^>]*>(.*?)</tr>',tables[0],re.S|re.I):

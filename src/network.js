@@ -16,7 +16,8 @@ import {register,registerSecondary,secondaryView} from './register.js'
 import {eastern} from './markets.js'
 import inventory from './boards-start.json' with {type:'json'}
 import {parseBoard} from './boards.js'
-import {retain} from './backlog.js'
+import {retain,keepBonfireStatus} from './backlog.js'
+import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
 
 export const boardSeed={...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed}
@@ -162,7 +163,12 @@ async function pairedDirectory(b,prior,archive){
  return keys.size===0&&(!Object.hasOwn(prior,'registerSha256')||
   prior.registerSha256===await texasRegisterHash(b.key,archive))
 }
-export async function refresh(b,prev,at,fetcher=fetch,log){
+export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records){
+ const absence=(prior,next)=>{
+  const missing=retain(prior.missing,prior,next,at)
+  if(b.format==='bonfire')keepBonfireStatus(missing,prior,next,at,records)
+  return missing
+ }
  const prior=prev||b
  let diagnostic={page:1,stage:'request'}
  // The shard timestamp is shared by serialized pages. Track a fixed
@@ -188,10 +194,11 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    // the previous bytes and request a full listing on the next rotation.
    if(res.headers.has('etag')&&
       res.headers.get('etag').replace(/^W\//,'')!==prev.etag.replace(/^W\//,''))throw Error('layout')
-   const retained={...prev,checked:at,attempted:at,unchanged:true,missing:retain(prev.missing,prev,prev,at)}
+   const retained={...prev,checked:at,attempted:at,unchanged:true,missing:absence(prev,prev)}
    // The prior measurement now comes from the validated snapshot, even
    // when the last full download had changed the number of listings.
    if(b.format==='tx')retained.previousListed=prev.listed
+   if(retained.missing.statusOnly&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
    return remember(b,prev,retained)
   }
   let body=await listingBody(res,diagnostic)
@@ -233,7 +240,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
   diagnostic.stage='snapshot'
   const delta=noticeChanges(prior.items,next.items,b.format==='tx')
   const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]
-  const result={...next,checked:at,attempted:at,changes,missing:retain(prior.missing,prior,next,at)}
+  const result={...next,checked:at,attempted:at,changes,missing:absence(prior,next)}
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
   const tag=b.format!=='ocean'&&b.format!=='ion'&&res.headers.get('etag')
@@ -789,6 +796,7 @@ export function combine(boards,now,details=false){
   if(key==='gc')for(const change of b.changes||[])s.changes.push({...change,indexPage:b.key})
   else s.changes.push(...(b.changes||[]))
   s.missing.items.push(...(b.missing?.items||[]))
+  if(b.format==='bonfire'&&b.missing?.statusOnly)s.missing.statusOnly=b.missing.statusOnly
   s.missing.overflow+=b.missing?.overflow||0
   sources.set(key,s)
  }

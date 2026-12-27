@@ -1,3 +1,4 @@
+import {beforeCutoff} from '../public/cutoff.js'
 // Keep missing listings separate from live offers. Never interpret disappearance as a cancellation.
 import {bonfireDetail,preserveIndexDates,preserveCounty,countyListing,marylandSubject,listingIdentity as identity} from '../public/notice-key.js'
 import {additions} from './opportunities.js'
@@ -42,4 +43,30 @@ export function retain(old,prior,current,at){
  let bytes=0
  const kept=items.filter(i=>(bytes+=encoder.encode(JSON.stringify(i)).length+1)<96000)
  return {items:kept,overflow:items.length-kept.length}
+}
+
+// When a detail outlives its ordinary history, retain just the last
+// absence for an exact, still active tracker URL. No tracker attributes
+// enter the board snapshot. A return under any code supersedes absence.
+export function keepBonfireStatus(missing,prior,current,at,records){
+ const linked=new Set()
+ for(const p of records){
+  if(p.parked||!['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)||
+     !beforeCutoff(p.due,Date.parse(at)))continue
+  for(const href of [p.url,...(p.links||[]).map(l=>l.url)])if(bonfireDetail(href))linked.add(href)
+ }
+ if(!linked.size)return missing
+ for(const row of [...current.items,...missing.items])linked.delete(row.href)
+ if(!linked.size)return missing
+ const latest=new Map()
+ function note(href,id,since){
+  if(!linked.has(href)||!id||!Number.isFinite(Date.parse(since)))return
+  const previous=latest.get(href)
+  if(!previous||Date.parse(since)>Date.parse(previous[2]))latest.set(href,[href,id,since])
+ }
+ for(const row of prior.missing?.statusOnly||[])note(...row)
+ for(const row of prior.missing?.items||[])note(row.href,row.id,row.missingSince)
+ for(const row of prior.items)if(row.kind==='Solicitation')note(row.href,row.id,at)
+ if(latest.size)missing.statusOnly=[...latest.values()]
+ return missing
 }

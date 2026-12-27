@@ -2914,6 +2914,52 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      rmSync(temp,{force:true})
     }
    }
+   // Rechecking earlier evidence is itself an observation boundary.
+   // Restore at the next open or when moving to the next selection.
+   for(const cut of [false,true])for(const stage of ['earlier','last','issuer','quote']){
+    const input=structuredClone(chain),target=join(bank,last.report.hash)
+    const stat=fs.lstatSync
+    let armed=false,fired=false,opens=0,reads=0,restored=false
+    const withdraw=()=>{
+     fired=true
+     input.base.outside.review.verified=false
+    }
+    const restore=()=>{
+     restored=true
+     input.base.outside.review.verified=true
+    }
+    const hooks=[
+     t.mock.method(fs,'lstatSync',function(path,...args){
+      const value=stat.call(this,path,...args)
+      if(path===target&&!args[0])armed=true
+      if(!armed||!args[0]?.bigint)return value
+      if(!fired){
+       if(stage==='earlier'&&path===changed||stage==='last'&&path===target||
+          stage==='issuer'&&path.startsWith(folders[0]+'/')&&path.endsWith('.pdf')||
+          stage==='quote'&&path.startsWith(join(folders[0],'quotes')+'/'))withdraw()
+      }else if(path===folders[1])restore()
+      return value
+     }),
+     t.mock.method(fs,'openSync',function(path,...args){
+      if(fired){opens++;restore()}
+      return original.call(this,path,...args)
+     }),
+     t.mock.method(fs,'readFileSync',function(fd,...args){
+      if(fired)reads++
+      return read.call(this,fd,...args)
+     })
+    ]
+    try{
+     syncBuiltinESMExports()
+     const out=run(input,cut)
+     assert.equal(fired,true,stage)
+     assert.deepEqual([opens,reads,restored],[0,0,false],stage)
+     assert.deepEqual(out,cut?{...stop,status:'verify principal cutoff'}:stop)
+    }finally{
+     for(const hook of hooks)hook.mock.restore()
+     syncBuiltinESMExports()
+    }
+   }
    assert.deepEqual(run(chain,false),final)
    assert.deepEqual(run(chain,true),boundary)
   }

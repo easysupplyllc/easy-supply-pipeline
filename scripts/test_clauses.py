@@ -2134,6 +2134,54 @@ class Clauses(unittest.TestCase):
                         # invalidate a previously checked native margin.
                         # No earlier OCR may run before this last preflight.
                         original=se.native_margins
+                        # A later margin operation or model close can
+                        # restore a flag before the outer call returns.
+                        from contextlib import ExitStack
+                        for boundary in ('images','trace','first glyph','model','model error','both','clean'):
+                            q=deepcopy(case.request)
+                            path=case.folder/'issuer.json'
+                            saved=path.read_bytes()
+                            flag=next(c for c in q['clauses'] if c['source']=='form')
+                            seen=[]
+                            def observe(name):
+                                if seen and flag['reviewed'] is False:
+                                    flag['reviewed']=True
+                                seen.append(name)
+                                if name==boundary or name=='model' and boundary=='model error' or name=='first glyph' and boundary=='both':
+                                    flag['reviewed']=False
+                                    if boundary=='both':
+                                        path.write_bytes(saved)
+                                    if boundary=='model error':
+                                        raise RuntimeError('private model render')
+                            def watch(fn,name):
+                                def call(*args,**kwargs):
+                                    value=fn(*args,**kwargs)
+                                    observe('next glyph' if name=='first glyph' and name in seen else name)
+                                    return value
+                                return call
+                            def inspect(*args):
+                                if seen:
+                                    return original(*args)
+                                with ExitStack() as hooks:
+                                    for kind,method,name in [(fitz.Page,'get_images','images'),
+                                                             (fitz.Page,'get_texttrace','trace'),
+                                                             (fitz.Page,'insert_text','first glyph'),
+                                                             (fitz.Page,'get_pixmap','model'),
+                                                             (fitz.Document,'__exit__','close')]:
+                                        hooks.enter_context(patch.object(kind,method,watch(getattr(kind,method),name)))
+                                    return original(*args)
+                            ocr.reset_mock()
+                            with self.subTest(boundary=boundary),patch.object(se,'native_margins',side_effect=inspect):
+                                out=case.run_check(q)
+                                if boundary=='clean':
+                                    self.assertEqual(ocr.call_count,4)
+                                    self.assertEqual(seen,['images','trace','first glyph','next glyph','model','close'])
+                                else:
+                                    ocr.assert_not_called()
+                                    reason='issuer' if boundary=='both' else 'clause inventory'
+                                    self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
+                                    stop={'both':'first glyph','model error':'model'}.get(boundary,boundary)
+                                    self.assertEqual(seen[seen.index(stop)+1:],[] if stop in ('images','trace') else ['close'])
                         panels=se.verify_panels
                         for stage in ('margin','appendix','failed appendix'):
                             for kind in ('typed','issuer','both'):

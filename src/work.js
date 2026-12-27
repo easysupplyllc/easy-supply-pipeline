@@ -45,16 +45,20 @@ function statusChecks(sources,live,records){
   // can outlive the original code. Keep one reference check until a
   // listed detail supersedes it. Prefer direct evidence of absence.
   const lost=new Map()
+  // Never put expired reference evidence into screening or extensions.
+  const absent=[...(s.missing?.items||[])]
   if(observedProject){
    const listed=new Set(s.items.map(i=>i.href))
-   for(const i of s.missing?.items||[])if(i.kind==='Solicitation'&&i.id&&i.missingSince&&!listed.has(i.href)){
+   for(const [href,id,missingSince] of s.missing?.statusOnly||[])if(!listed.has(href))
+    absent.push({href,id,missingSince,kind:'Solicitation'})
+   for(const i of absent)if(i.kind==='Solicitation'&&i.id&&i.missingSince&&!listed.has(i.href)){
     if(!lost.has(i.href))lost.set(i.href,{codes:new Set(),last:i})
     const group=lost.get(i.href)
     group.codes.add(i.id)
     if(i.missingSince>group.last.missingSince)group.last=i
    }
   }
-  for(const row of [...s.items,...(s.missing?.items||[])]){
+  for(const row of [...s.items,...absent]){
    if(row.kind!=='Solicitation'||!row.id||!row.href||!URL.canParse(row.href))continue
    const url=new URL(row.href)
    if(url.origin!==new URL(b.url).origin||url.username||url.password||url.hash)continue

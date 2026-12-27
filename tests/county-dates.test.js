@@ -989,3 +989,38 @@ test('a retained observation outside a short county comparison still warns every
  assert.equal(deadlineSources(full[0].job).match(/Last saved copy/g).length,1)
  assert.equal(jobs.filter(({job})=>job.deadlineGroup&&!deadlineSources(job).includes('Last saved copy')).length,9)
 })
+
+test('a withdrawn alias without a close carries its own posting bound into the county directory',async()=>{
+ const now='2027-01-16T05:00:00.000Z'
+ const old=[a,{...b,buyer:'Library Department'}]
+ const newer={...a,buyer:'New Department',posted:'2027-01-15',due:'2027-01-31'}
+ const moved={...index,href:index.href.replace('77.htm','91.htm'),posted:newer.posted,due:newer.due}
+ const county=source([newer],retain(null,source(old),source([newer]),now))
+ const other={...moved,href:index.href,label:'Other school bags ('+id+')'}
+ const live={...pass,stage:'Preparing',revision:9,due:'2027-01-30T16:00',url:index.href,links:[{url:index.href}]}
+ const make=(lost,tracker)=>prepare({tracker,blocks:[
+  {...register([newer],register(old,null,at),now),key:'mdopen',state:'MD'},
+  {...register([moved,other],register([lost],null,at),now),key:'gc',state:'MD',platform:'GovernmentContracts.us'}
+ ]},new Date(now))
+ for(const posted of ['2027-01-09',null,b.due,newer.posted]){
+  const lost={...index,due:null,posted,missingSince:now}
+  for(const tracker of [[],[live]]){
+   const work=await plan([county,{key:'gc',items:[moved,other],missing:{items:[lost]},status:'updated'}],
+    {records:[]},[],tracker,now)
+   const review=posted!==newer.posted||tracker.length>0
+   const card=make(lost,tracker)
+   assert.equal(work.jobs.find(j=>j.buyer===newer.buyer).type,review?'verify date':'screen')
+   assert.equal(card.find(c=>c.buyer===newer.buyer).phase,review?'Verify date':'Open')
+   assert.equal(card.filter(c=>c.removed&&c.phase==='Removed').length,3)
+   if(tracker.length){
+    assert.equal(work.jobs[0].type,'check source')
+    assert.equal(card.find(c=>c.project===live.id).phase,'Verify date')
+    assert.ok(card.every(c=>!c.project||c.source==='Easy Supply'))
+   }
+  }
+  const expired=make(lost,[{...live,due:a.due}]).find(c=>c.project===live.id)
+  assert.equal(expired.phase,'Expired')
+  const canceled=make(lost,[{...live,stage:'Canceled'}]).find(c=>c.project===live.id)
+  assert.equal(canceled.phase,'Removed')
+ }
+})

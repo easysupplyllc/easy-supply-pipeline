@@ -256,7 +256,7 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
         zoom=min(3,3000/max(size[0],size[1],1))
         pix=checked(page.get_pixmap,matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
         if len(regions)==1 and not counter and mixed and region.width==size[0] and region.height>=.8*size[1]:
-            checked(native_margins,page,pix,zoom,region)
+            checked(native_margins,page,pix,zoom,region,checked)
         else:
             checked(verify_panels,page,pix,zoom,regions,checked)
         digest=checked(sha256,checked(pix.tobytes,'png'))
@@ -350,24 +350,29 @@ def read_page(page):
     return digest,rows
 
 
-def verify_margin_raster(page,pix,zoom,region):
+def verify_margin_raster(page,pix,zoom,region,read=_direct):
     def require(ok):
         if not ok:
             raise ValueError('review printed margin and scan extent')
-    require(page.rect==page.mediabox and region.width==page.rect.width and
-            region.height>=.8*page.rect.height and region!=page.rect)
+    rect=read(getattr,page,'rect')
+    require(rect==read(getattr,page,'mediabox') and region.width==rect.width and
+            region.height>=.8*rect.height and region!=rect)
     box=region*fitz.Matrix(zoom,zoom)
-    require(box==fitz.Rect(box.irect) and box.x0==0 and box.x1==pix.width)
-    image,=page.get_images()
+    require(box==fitz.Rect(box.irect) and box.x0==0 and box.x1==read(getattr,pix,'width'))
+    image,=read(page.get_images)
     ref,mask,width,height,bits=image[:5]
     require(ref>0 and not mask and bits==8 and (width,height)==(box.width,box.height))
-    source=fitz.Pixmap(page.parent,ref)
-    require(source.n==3 and not source.alpha and source.stride==pix.stride and
-            source.samples_mv==pix.samples_mv[int(box.y0)*pix.stride:int(box.y1)*pix.stride])
+    source=read(fitz.Pixmap,read(getattr,page,'parent'),ref)
+    stride=read(getattr,pix,'stride')
+    require(read(getattr,source,'n')==3 and not read(getattr,source,'alpha') and
+            read(getattr,source,'stride')==stride)
+    original=read(getattr,source,'samples_mv')
+    actual=read(getattr,pix,'samples_mv')
+    require(original==actual[int(box.y0)*stride:int(box.y1)*stride])
     return box
 
 
-def native_margins(page,pix,zoom,region):
+def native_margins(page,pix,zoom,region,read=_direct):
     """Reproduce every native line before any continuation is read.
 
     The raster alone does not prove that the native glyphs outside it
@@ -376,26 +381,32 @@ def native_margins(page,pix,zoom,region):
     def require(ok):
         if not ok:
             raise ValueError('review printed margin and scan extent')
-    box=verify_margin_raster(page,pix,zoom,region)
-    header,footer=region.y0>0,region.y1<page.rect.height
-    traces=page.get_texttrace()
+    box=verify_margin_raster(page,pix,zoom,region,read)
+    rect=read(getattr,page,'rect')
+    header,footer=region.y0>0,region.y1<rect.height
+    traces=read(page.get_texttrace)
     require(len(traces)==int(header)+int(footer))
     texts=[''.join(chr(c[0]) for c in trace['chars']) for trace in traces]
-    require(page.get_text().strip().splitlines()==texts)
+    require(read(page.get_text).strip().splitlines()==texts)
     for trace,text in zip(traces,texts):
         require(trace['dir']==(1,0) and text.isascii() and text.isprintable() and
                 4<=len(text)<=120 and text==' '.join(text.split()))
     # OCR may still read a partially clipped glyph. Reproduce all
     # complete native lines and compare every exterior rendered pixel.
+    # Enter the context before checking the temporary document so
+    # even a withdrawn review closes it. Check each line separately.
     with fitz.open() as check_doc:
-        blank=check_doc.new_page(width=page.rect.width,height=page.rect.height)
+        create=read(getattr,check_doc,'new_page')
+        blank=read(create,width=rect.width,height=rect.height)
         for trace,text in zip(traces,texts):
             require(trace['font']=='Helvetica' and 8<=trace['size']<=32)
-            blank.insert_text(trace['chars'][0][2],text,fontsize=trace['size'])
-        check_pix=blank.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
-        top,bottom=int(box.y0)*pix.stride,int(box.y1)*pix.stride
-        require(check_pix.samples_mv[:top]==pix.samples_mv[:top] and
-                check_pix.samples_mv[bottom:]==pix.samples_mv[bottom:])
+            read(blank.insert_text,trace['chars'][0][2],text,fontsize=trace['size'])
+        check_pix=read(blank.get_pixmap,matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
+        stride=read(getattr,pix,'stride')
+        top,bottom=int(box.y0)*stride,int(box.y1)*stride
+        model=read(getattr,check_pix,'samples_mv')
+        actual=read(getattr,pix,'samples_mv')
+        require(model[:top]==actual[:top] and model[bottom:]==actual[bottom:])
     return box,header,footer,traces,texts
 
 

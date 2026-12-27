@@ -466,3 +466,81 @@ test('Bonfire absence times report the observed Eastern day without assigning a 
   assert.doesNotMatch(view(value),/First observed|Invalid Date|<img>/)
  }
 })
+
+test('a validated Bonfire absence survives listing history only through the linked tracker cutoff',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const href=n=>'https://metra.bonfirehub.com/opportunities/'+n
+ const row=(n,id=ref.code,due='2026-12-21')=>({ProjectID:String(n),ReferenceID:id,
+  ProjectName:'Promotional items',ProjectVisibilityID:1,DateClose:due+' 17:00:00'})
+ const p={...ref,stage:'Preparing',revision:'B',due:'2027-02-03T11:00',url:href(91),links:[{url:href(92)}]}
+ const vote={id:p.id,revision:'B',choice:'produce',sequence:5}
+ const load=async(prev,at,rows,records=[p])=>{
+  const response=async(url,{headers})=>{
+   if(rows===304)assert.equal(headers['If-None-Match'],'"test"')
+   return typeof rows==='number'?new Response(null,{status:rows}):
+    Response.json({success:1,payload:{projects:rows}},{headers:{etag:'"test"'}})
+  }
+  return refresh(board,prev||{items:[],read:0},at,response,undefined,records)
+ }
+ const inspect=async(snapshot,choice=vote,at=snapshot.attempted)=>{
+  const boards=combine([{...board,...snapshot}],Date.parse(at))
+  const q=await plan(boards,{records:[]},[choice],[p],at)
+  assert.ok(!q.jobs.some(j=>j.possibleExtension||j.type==='missing'))
+  return q.jobs.find(j=>j.project===p.id)
+ }
+ const sibling=row(98,'NEW-100','2027-02-07')
+ const initial=await load(null,now,[row(91),row(92,'OTHER'),row(93),sibling])
+ const lost=await load(initial,'2026-12-21T15:00:00Z',[sibling])
+ const edge=await load(lost,'2027-01-21T04:59:00Z',[sibling])
+ const beyond=await load(edge,'2027-01-21T05:01:00Z',304)
+ assert.equal(beyond.missing.items.length,0)
+ assert.equal(beyond.unchanged,true)
+ const held=await inspect(beyond)
+ assert.equal(held.type,'check source')
+ assert.deepEqual(held.statusChecks.map(r=>[r.href,r.reason,r.missingSince]),[
+  [href(91),'absent from listing',lost.checked],[href(92),'verify issuer reference',lost.checked]])
+ assert.equal(await inspect(beyond,{...vote,choice:'pass'}),undefined)
+ assert.equal(await inspect(beyond,vote,'2027-02-03T16:00:00Z'),undefined)
+ const down=await load(beyond,'2027-01-21T13:00:00Z',503)
+ assert.ok((await inspect(down)).statusChecks.every(r=>r.retained))
+ const one=await load(down,'2027-01-21T21:00:00Z',[sibling,row(92,ref.code,'2027-02-03')])
+ assert.deepEqual((await inspect(one)).statusChecks.map(r=>r.href),[href(91)])
+ const confirmed=await load(one,'2027-01-22T05:00:00Z',304)
+ assert.deepEqual((await inspect(confirmed)).statusChecks,(await inspect(one)).statusChecks)
+ const both=await load(confirmed,'2027-01-22T13:00:00Z',[sibling,...[91,92].map(n=>row(n,ref.code,'2027-02-03'))])
+ assert.equal((await inspect(both)).type,'prepare')
+ assert.equal(both.missing.statusOnly,undefined)
+ for(const records of [[],[{...p,parked:true}],[{...p,due:null}],[{...p,stage:'No bid'}]]){
+  const fresh=await load(edge,beyond.checked,304,records)
+  assert.equal(fresh.missing.statusOnly,undefined)
+ }
+ const end=await load(beyond,'2027-02-03T16:00:00Z',[sibling])
+ assert.equal(end.missing.statusOnly,undefined)
+ assert.doesNotMatch(JSON.stringify(beyond.missing),/ES-999|Promotional|2027-02-03|opportunities\/93/)
+})
+
+test('Bonfire overflow keeps only exact linked details and never grows a conditional snapshot past capacity',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const b=slots.find(x=>x.key==='bfmetra')
+ const href='https://metra.bonfirehub.com/opportunities/201'
+ const p={...ref,stage:'Sourcing',url:href,due:'2027-02-01T16:00'}
+ const at='2027-01-25T19:00:00.000Z',checked='2027-01-25T11:00:00.000Z'
+ const row={...a,href,id:p.code,due:'2026-12-21',missingSince:now,label:'x'.repeat(95990)}
+ const old={items:[],read:0,missing:{items:[row]},checked,attempted:checked,downloaded:checked,etag:'"1"'}
+ const load=prior=>refresh(b,prior,at,async()=>new Response(null,{status:304}),undefined,[p])
+ const out=await load(old)
+ assert.equal(out.unchanged,true)
+ assert.deepEqual(out.missing,{items:[],overflow:0,statusOnly:[[href,p.code,now]]})
+ assert.ok(JSON.stringify(out).length<1000)
+ const prior={...old,missing:out.missing,changes:[{at:checked,added:[],revised:[]}]}
+ prior.changes[0].added.push('x'.repeat(114994-Buffer.byteLength(JSON.stringify(prior))))
+ assert.equal(Buffer.byteLength(JSON.stringify(prior)),114996)
+ const crowded=await load(prior)
+ assert.equal(crowded.failure,'capacity')
+ assert.equal(crowded.checked,checked)
+ assert.deepEqual(crowded.missing,out.missing)
+ const withdrawn=await load({...old,missing:{items:[],overflow:0,
+  statusOnly:[[href,p.code,now],[href+'2','OTHER',now]]}})
+ assert.deepEqual(withdrawn.missing,out.missing)
+})

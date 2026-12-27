@@ -935,7 +935,7 @@ export function poolDigest(pool){
 const exactKeys=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
 // Keep the statement and its supporting bank files stable across the
 // entire replay, including any follow-up windows read after the close.
-function cashEvidence(folder,seen,current){
+function cashEvidence(folder,seen,current,unchanged){
  const directory=lstatSync(folder,{bigint:true})
  if(!directory.isDirectory())throw Error()
  const files=new Map()
@@ -949,7 +949,9 @@ function cashEvidence(folder,seen,current){
   const intact=()=>{
    if(!current())return false
    verify()
-   return true
+   // An earlier principal's stamp can coincide with a withdrawn
+   // review. Check again before the next open, read or close.
+   return unchanged()
   }
   // A stamp for this statement is not confirmation of any earlier
   // statement. Stop before the next lookup if this one invalidated it.
@@ -1021,6 +1023,7 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
   // A later return must never restore an already withdrawn review.
   const snapshot=()=>JSON.stringify([folders,scope])
   const start=reserved?snapshot():null
+  const unchanged=()=>!reserved||snapshot()===start
   const seen=new Set(),schedules=[],dates=new Set([pool.until]),lineHolds=[]
   for(const [i,entry] of entries.entries()){
    const pick=pool.selections[i]
@@ -1038,7 +1041,9 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
    },session)
    const selected=result.conditional.find(x=>x.index===index)?.points[point]
    if(!selected?.settlement||!flows[pick.collection])return hold
-   selections.push(()=>session.issuer()&&!session.current(index))
+   // The next selection can never restore a review withdrawn while
+   // checking the issuer or the selected quote on this one.
+   selections.push(()=>session.issuer()&&unchanged()&&!session.current(index)&&unchanged())
    const {evidence:e,scenario:{plan,line,route}}=alternatives[index]
    if('reuse' in e||[c,plan,line,line[route],c.priceGrid].some(obj=>
     ['options','optionVolume','sharedEstimate','facility','financing','revenue','recognizedRevenue','draws'].some(k=>k in obj)))return hold
@@ -1058,7 +1063,7 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
    schedules.push({credits,debits,balance:0n,charges:flows.charges,installments:flows.installments})
   }
   const evidence=reserved?cashEvidence(cashFolder,seen,()=>
-   snapshot()===start&&selections.every(current=>current())):null
+   unchanged()&&selections.every(current=>current()),unchanged):null
   const outside=reserved?outsideSchedule(pool,evidence.proof,dates):null
   if(outside)schedules.push(outside)
   const funds=BigInt(reserved?pool.opening.cents:pool.availableCents)
@@ -1083,7 +1088,7 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
   if(![peak,exposure].every(x=>Number.isSafeInteger(Number(x))))return hold
   capture?.({proof:evidence?.proof,schedules,closes,last})
   evidence?.verify()
-  if(poolDigest([folders,input])!==pin||!selections.every(current=>current()))return hold
+  if(!unchanged()||poolDigest([folders,input])!==pin||!selections.every(current=>current()))return hold
   return {...hold,status:shortOn?'shared cash shortfall':lineHolds.length?'allocation shortfall':'modeled',
    releases:entries.length,until:pool.until,
    ...(reserved?{openingCents:pool.opening.cents,endingOutsideCents:Number(-outside.balance),

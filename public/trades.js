@@ -127,9 +127,16 @@ export function prepare(data,now=new Date()){
   ([id,label,buyer,due,href,,,posted])=>({id,label,buyer,due,href,posted})))
  const copies=[...dates.values()].flat()
  const sharedNumbers=sharedCountyNumbers(officials)
- const history=countyHistory(officials,today,copies)
+ // Use the same observations as the queue when separating old and
+ // current departments. Missing days are never overlap witnesses.
+ const evidence=[...copies,...incomplete]
+ const history=countyHistory(officials,today,evidence)
  const parallel=parallelCounty(officials.filter(i=>!history.has(i)))
- for(const title of linkedCountyConflicts(officials,[...copies,...incomplete],data.tracker,today,parallel).keys())parallel.add(title)
+ const held=new Set()
+ for(const [title,ids] of linkedCountyConflicts(officials,evidence,data.tracker,today,parallel)){
+  parallel.add(title)
+  for(const id of ids)held.add(id)
+ }
  // A single elapsed department may still overlap a live secondary
  // repost. Keep the same verification warning as the work queue even
  // when every other department has closed and no tracker link exists.
@@ -186,8 +193,12 @@ export function prepare(data,now=new Date()){
  for(const p of data.tracker){
   if(linked.has(p.id))continue
   const state=p.agency.match(/, ([A-Z]{2})(?:\b|$)/)?.[1]||''
+  // A detached tracker row can still have an unresolved alias.
+  // Preserve its decision and expiry without advertising it as open.
+  const stateOfBid=p.stage==='Canceled'?'Removed':phase(p.due,'',wall('VA'))
+  const verify=held.has(p.id)&&['Open','Due today'].includes(stateOfBid)
   put(p.id,{id:p.code||p.id,label:p.name,buyer:p.agency,state,source:'Easy Supply',due:p.due?.slice(0,10),url:p.url,project:p.id,
-   phase:p.stage==='Canceled'?'Removed':phase(p.due,'',wall('VA')),status:status(p,false),at:p.at})
+   phase:verify?'Verify date':stateOfBid,status:status(p,false),at:p.at})
  }
  return [...rows.values()]
 }
