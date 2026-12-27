@@ -778,7 +778,7 @@ function priceCosts(t,grid){
 export function sensitivityLocal(folder,input,now=new Date().toISOString().slice(0,19)+'Z'){
  return evaluateSensitivity(folder,input,now)
 }
-function evaluateSensitivity(folder,input,now,capture){
+function evaluateSensitivity(folder,input,now,capture,session={}){
  const {context:c,alternatives}=input
  if(!Array.isArray(alternatives)||!alternatives.length||alternatives.length>24)throw Error('Review alternatives')
  const out={reviewRequired:true,release:false,exclusive:true,conditional:[],held:[]}
@@ -794,7 +794,6 @@ function evaluateSensitivity(folder,input,now,capture){
  const divisor=10n**BigInt(grid.decimals-2)
  const syntax=new RegExp('^(?:0|[1-9][0-9]{0,8})\\.[0-9]{'+grid.decimals+'}$')
  if(grid.prices.some(p=>typeof p!=='string'||!syntax.test(p)||!BigInt(p.replace('.',''))))return reject()
- const session={}
  const base=compareEvidence(folder,input,session)
  out.held.push(...base.unranked)
  const quotes=new Map(),conflicts=new Set()
@@ -954,6 +953,9 @@ function runPool(folders,input,now,cashFolder,capture){
      !calendarDay(pool.until)||!Array.isArray(pool.selections)||pool.selections.length!==entries.length||
      !exact(review,['verified','evidence','at','digest'])||review.verified!==true||
      review.at!==pool.at||!valid(review.evidence)||review.digest!==poolDigest(pool))return hold
+  // Every selected path remains provisional through the last external
+  // proof close. Keep private checks local even for historical replays.
+  const pin=poolDigest([folders,input]),selections=[]
   const seen=new Set(),schedules=[],dates=new Set([pool.until]),lineHolds=[]
   for(const [i,entry] of entries.entries()){
    const pick=pool.selections[i]
@@ -965,12 +967,13 @@ function runPool(folders,input,now,cashFolder,capture){
       alternatives.filter(a=>a.review.digest===pick.digest).length!==1)return hold
    const index=alternatives.findIndex(a=>a.review.digest===pick.digest)
    const point=c.priceGrid.prices.indexOf(pick.price)
-   const flows={}
+   const flows={},session={}
    const result=evaluateSensitivity(folders[i],entry,now,(a,p,part)=>{
     if(a===index&&p===point)Object.assign(flows,part)
-   })
+   },session)
    const selected=result.conditional.find(x=>x.index===index)?.points[point]
    if(!selected?.settlement||!flows[pick.collection])return hold
+   selections.push(()=>session.issuer()&&!session.current(index))
    const {evidence:e,scenario:{plan,line,route}}=alternatives[index]
    if('reuse' in e||[c,plan,line,line[route],c.priceGrid].some(obj=>
     ['options','optionVolume','sharedEstimate','facility','financing','revenue','recognizedRevenue','draws'].some(k=>k in obj)))return hold
@@ -1014,6 +1017,7 @@ function runPool(folders,input,now,cashFolder,capture){
   if(![peak,exposure].every(x=>Number.isSafeInteger(Number(x))))return hold
   capture?.({proof:evidence?.proof,schedules,closes,last})
   evidence?.verify()
+  if(poolDigest([folders,input])!==pin||!selections.every(current=>current()))return hold
   return {...hold,status:shortOn?'shared cash shortfall':lineHolds.length?'allocation shortfall':'modeled',
    releases:entries.length,until:pool.until,
    ...(reserved?{openingCents:pool.opening.cents,endingOutsideCents:Number(-outside.balance),

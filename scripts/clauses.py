@@ -275,8 +275,12 @@ def check_inventory(folder,request,now):
                     require_original(False)
                 raise
             checkpoint()
-            reading=scan_evidence.read_page(page)
-            checkpoint()
+            # Catch a withdrawal even when OCR raises and a later exit
+            # restores the original flag. Keep clean OCR errors local.
+            try:
+                reading=scan_evidence.read_page(page)
+            finally:
+                checkpoint()
             try:
                 size=scan_evidence.scan_size(page)
                 if deferred:
@@ -299,9 +303,12 @@ def check_inventory(folder,request,now):
             if sha256(data).hexdigest()!=h:
                 raise ValueError()
             if path.suffix!='.pdf':
-                from office_evidence import citations
+                from office_evidence import citations, WorkbookCloseError
                 wanted=[c for c in clauses if c.get('source')==source]
-                office[source]=citations(data,path.suffix,review,wanted)
+                try:
+                    office[source]=citations(data,path.suffix,review,wanted)
+                except WorkbookCloseError:
+                    return withdrawal() or stop('verify Office evidence')
                 if stopped:=withdrawal():
                     return stopped
                 continue
@@ -468,7 +475,8 @@ def check_inventory(folder,request,now):
         stable=(digest(revisions.read_metadata(folder/'issuer.json'))==digest(issuer) and
                 revisions.matrix(folder,issuer)==current and
                 unchanged_files())
-    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+    except Exception:
+        # An unsuccessful terminal matrix cannot confirm any earlier rows.
         stable=False
     if not stable:
         return stop('issuer changed during review')

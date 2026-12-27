@@ -1580,6 +1580,64 @@ class Clauses(unittest.TestCase):
                     self.assertEqual(visits,[0,1,2,0])
                     self.assertEqual(checks.call_count,2 if stage=='terminal' else 1)
                     self.assertEqual(out,dict(reviewRequired=True,blockers=expected,rows=[]))
+        # Failed OCR can withdraw review before a document exit restores
+        # the flag. A failed workbook close is fatal even with clean bytes.
+        close_book=Workbook.close
+        matrix=revisions.matrix
+        for mode in ('workbook','workbook revoked','workbook replaced','ocr restored',
+                     'ocr missing','terminal error','terminal missing'):
+            for incomplete in (False,True):
+                q=deepcopy(case.request)
+                if incomplete:
+                    q['response']['verified']=False
+                visits=[]
+                saved=path.read_bytes()
+                def fail_book(book):
+                    close_book(book)
+                    if mode.startswith('workbook'):
+                        if mode!='workbook':
+                            q['clauses'][0]['reviewed']=False
+                        if mode=='workbook replaced':
+                            path.unlink()
+                            path.write_bytes(saved)
+                        raise RuntimeError('private workbook')
+                def fail_scan(page):
+                    visits.append(page.number)
+                    if mode.startswith('ocr') and len(visits)==2:
+                        q['clauses'][0]['reviewed']=False
+                        if mode=='ocr missing':
+                            path.unlink()
+                        raise RuntimeError('private OCR')
+                    return replay(page)
+                def restore(doc,*args):
+                    result=original_exit(doc,*args)
+                    if mode.startswith('ocr') and len(visits)==2:
+                        q['clauses'][0]['reviewed']=True
+                        if not path.exists():
+                            path.write_bytes(saved)
+                    return result
+                def final(*args):
+                    if mode.startswith('terminal') and visits:
+                        q['clauses'][0]['reviewed']=False
+                        if mode=='terminal missing':
+                            path.unlink()
+                        raise RuntimeError('private matrix')
+                    return matrix(*args)
+                with self.subTest(mode=mode,incomplete=incomplete),patch.object(Workbook,'close',fail_book), \
+                        patch.object(fitz.Document,'__exit__',restore),patch.object(se,'read_page',side_effect=fail_scan), \
+                        patch.object(revisions,'matrix',side_effect=final):
+                    try:
+                        out=case.run_check(q)
+                        reason={'workbook':'verify Office evidence','workbook revoked':'clause inventory changed during review',
+                                'ocr restored':'clause inventory changed during review'}.get(mode,'issuer changed during review')
+                        expected=[reason]
+                        if incomplete:
+                            expected.append('verify response route and deadline')
+                        self.assertEqual(visits,[] if mode.startswith('workbook') else [0,1] if mode.startswith('ocr') else [0,1,2,0])
+                        self.assertEqual(out,dict(reviewRequired=True,blockers=expected,rows=[]))
+                    finally:
+                        if not path.exists():
+                            path.write_bytes(saved)
         q=deepcopy(case.request)
         q['response']['verified']=False
         with patch.object(fitz.TOOLS,'store_shrink',side_effect=RuntimeError('private path')), \

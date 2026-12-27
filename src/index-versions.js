@@ -21,20 +21,16 @@ export function matchCountyTitles(sources){
  const md=sources.find(s=>s.key==='mdopen')
  if(!md)return sources
  const titles=new Set([...md.items,...(md.missing?.items||[])].map(i=>i.label+' ('+i.id+')'))
- const subjectKey=(row,base)=>JSON.stringify([row.id,row.due,base])
- const select=(i,grouped=false,leaders)=>{
+ const select=i=>{
   if(!i.indexTitleCopies)return i
   const exact=i.indexTitleCopies.filter(x=>titles.has(supplement(x.label)?.base||x.label))
   if(!exact.length||exact.length===1&&exact[0].label===i.label)return i
   // A retained exact title must not displace the only live wording.
   // Keep that listing in its own supplement group. Otherwise a county
   // rename can hide a still-current addendum under a missing receipt.
-  // A higher addendum may already use the replacement wording. The
-  // two live links no longer form a literal group, but selecting only
-  // the retained county spelling would still drop the lower link.
-  const extra=supplement(i.label)
-  const live=extra&&!i.missingSince&&exact.every(row=>row.missingSince)&&
-   (grouped||exact.length>1||exact.some(row=>leaders?.get(subjectKey(row,supplement(row.label)?.base))>extra.number))?
+  // The higher posting can itself disappear or move to another
+  // deadline. Its presence cannot decide whether this link is live.
+  const live=supplement(i.label)&&!i.missingSince&&exact.every(row=>row.missingSince)?
    i.indexTitleCopies.find(row=>!row.missingSince&&!titles.has(supplement(row.label)?.base||row.label)):null
   const selected=live?[...exact,live]:exact
   // Preserve every exact witness. They share a URL but cannot share
@@ -60,15 +56,8 @@ export function matchCountyTitles(sources){
  return sources.map(s=>{
   if(s.key!=='gc')return s
   const rows=s.items.flatMap(i=>i.countyVersions||[i])
-  const leaders=new Map()
-  for(const row of rows){
-   const extra=supplement(row.label)
-   if(!extra||row.missingSince||!marylandSubject(row))continue
-   const key=subjectKey(row,extra.base)
-   leaders.set(key,Math.max(leaders.get(key)||0,extra.number))
-  }
-  const selected=s.items.flatMap(i=>i.countyVersions?i.countyVersions.flatMap(row=>select(row,true)):select(i,false,leaders))
-  const missing=s.missing?.items?{...s.missing,items:s.missing.items.flatMap(row=>select(row))}:s.missing
+  const selected=rows.flatMap(select)
+  const missing=s.missing?.items?{...s.missing,items:s.missing.items.flatMap(select)}:s.missing
   if(selected.length===rows.length&&selected.every((row,n)=>row===rows[n]))return {...s,missing}
   const county=selected.filter(row=>!row.missingSince&&marylandSubject(row))
   const lost=selected.filter(row=>row.missingSince&&marylandSubject(row))

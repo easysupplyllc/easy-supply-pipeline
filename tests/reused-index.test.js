@@ -383,3 +383,34 @@ test('replacing the displayed addendum and county subject together preserves the
  assert.equal((await batch(subjects,changed,defer(original))).total,result.total-1)
  assert.equal((await batch(subjects,changed,{},'2027-01-15T05:00:00.000Z')).total,0)
 })
+
+test('a returning supplement survives a withdrawn higher posting and a shifted county deadline',async()=>{
+ const {montgomeryUrl}=await import('../public/notice-key.js')
+ const wording=(n,due,link)=>row('7770001 Addendum '+n,1,'19',due,link).replace('bags Lot','bags, Lot')
+ const lower=page(row('7770001 Addendum 1',1,'19','01/14/2027',711))
+ const exact=page(wording(1,'01/14/2027',711))
+ const higher=page(wording(2,'01/14/2027',712))
+ const newer=page(wording(3,'01/16/2027',713))
+ const absent=p=>({...p,items:[],read:0,missing:retain(null,p,{items:[]},at)})
+ const issuer={...exact.items[0],label:'Printed tote bags, Lot 1',buyer:'County Purchasing',
+  state:undefined,href:montgomeryUrl+'&number=7770001',due:'2027-01-15'}
+ const batch=(xs,prior={},now=at)=>plan([{key:'mdopen',status:'updated',items:[issuer]},
+  ...combine(xs,Date.parse(now))],{records:[]},[],[],now,prior)
+ const live=j=>j.href===lower.items[0].href&&j.type!=='missing'
+ for(const group of [[absent(exact),absent(higher),page(other)],[absent(exact),absent(higher),newer,page(other)]]){
+  const result=await batch([...group,lower])
+  assert.equal(result.jobs.filter(live).length,1)
+  const held=result.jobs.find(j=>j.type==='missing'&&j.href===lower.items[0].href)
+  assert.equal(held.deadlineChecks[0].due,issuer.due)
+  assert.equal(held.deadlineChecks[0].href,issuer.href)
+  assert.equal((await batch([lower,...group.toReversed(),lower],defer(result))).total,0)
+  const before=await batch([...group,absent(lower)])
+  const back=await batch([lower,...group],defer(before))
+  assert.equal(back.jobs.filter(live).length,1)
+  assert.ok(back.jobs.every(j=>j.id!=='7770003'))
+  const last=await batch([...group,lower],{},'2027-01-15T04:59:59.999Z')
+  assert.equal(last.jobs.filter(live).length,1)
+  const next=await batch([...group,lower],{},'2027-01-15T05:00:00.000Z')
+  assert.equal(next.jobs.filter(live).length,0)
+ }
+})

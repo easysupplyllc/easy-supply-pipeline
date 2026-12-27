@@ -1815,6 +1815,54 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  const expected={status:'historical receipt comparison',reviewRequired:true,release:false,through:until,
   clearedCents:43100,uncollectedCents:41100,clearedLateCentDays:5000,modeledCostRecoveredCents:23600,aboveModeledCostCents:19500}
  assert.deepEqual(audit(),expected)
+ // The first selected event can become invalid after its sensitivity
+ // pass, even on the final bank receipt close. No partial totals survive.
+ const first=a.entry.alternatives[0].evidence,laterEvidence=b.entry.alternatives[0].evidence
+ const supplier=join(a.folder,'quotes',first.quoteHash)
+ const terms=join(a.folder,'quotes',first.stress.hash)
+ const originalPath=join(a.folder,sha('issuer 1')+'.pdf')
+ function invalidate(check,trigger,target,rejected,withdraw=false){
+  const saved=readFileSync(target),open=fs.openSync,close=fs.closeSync
+  let fd,changed=false
+  const opened=t.mock.method(fs,'openSync',function(path,...args){
+   const n=open.call(this,path,...args)
+   if(path===trigger)fd=n
+   return n
+  })
+  const closed=t.mock.method(fs,'closeSync',function(n){
+   const out=close.call(this,n)
+   if(n===fd&&!changed){
+    changed=true
+    if(typeof withdraw==='function')withdraw()
+    else if(withdraw)rmSync(target)
+    else{
+     writeFileSync(target+'.new',saved)
+     fs.renameSync(target+'.new',target)
+    }
+   }
+   return out
+  })
+  try{
+   syncBuiltinESMExports()
+   const actual=check()
+   assert.equal(changed,true)
+   assert.deepEqual(actual,rejected)
+  }finally{
+   opened.mock.restore();closed.mock.restore();syncBuiltinESMExports()
+   writeFileSync(target,saved)
+  }
+ }
+ invalidate(run,join(b.folder,'quotes',laterEvidence.quoteHash),supplier,held)
+ invalidate(()=>run([a,b],{},{collection:'delay'}),join(b.folder,'quotes',laterEvidence.stress.hash),terms,held,true)
+ invalidate(stress,join(bank,cost.hash),originalPath,held)
+ const rescinded=structuredClone(gross())
+ invalidate(()=>stress(rescinded),join(bank,cost.hash),supplier,held,()=>{
+  rescinded.entries[0].alternatives[0].review.verified=false
+ })
+ const lastReceipt=join(bank,payments[1][0].hash)
+ for(const target of [supplier,terms,join(a.folder,'issuer.json'),join(b.folder,'attempt.json')])
+  invalidate(audit,lastReceipt,target,denied)
+ assert.deepEqual(audit(),expected)
  assert.deepEqual(cli(['--receipts',bank,...folders],receipts(),now),expected)
  assert.deepEqual(reconcileCashLocal(folders,receipts(),bank,at),denied)
  assert.deepEqual(reconcileCashLocal(folders,receipts(),bank,'2027-03-02T00:00:01Z'),denied)

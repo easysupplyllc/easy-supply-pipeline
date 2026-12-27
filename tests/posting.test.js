@@ -161,3 +161,44 @@ test('exact Bonfire primary and linked routes keep reopening and prior disappear
  }
  assert.equal(vote.choice,'produce')
 })
+
+test('Bonfire detail reassignment holds the original after the missing reference ages out',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const base={ProjectID:'123',ProjectName:'Promotional items',ReferenceID:'ABC-123',ProjectVisibilityID:1,
+  DateClose:'2026-12-21 17:00:00'}
+ const changed={...base,ReferenceID:'ABC123',DateClose:'2027-01-04 17:00:00'}
+ const sibling={...changed,ProjectID:'124',ReferenceID:base.ReferenceID}
+ const load=(prior,time,projects)=>refresh(board,prior||{read:0,items:[]},time,async()=>projects?
+  Response.json({success:1,payload:{projects}}):new Response(null,{status:503}))
+ const original=await load(null,now,[base,sibling])
+ const moved=await load(original,'2026-12-20T18:00:00Z',[changed,sibling])
+ const expired=await load(moved,'2026-12-22T06:00:00Z',[sibling,changed])
+ assert.equal(moved.missing.items.length,1)
+ assert.equal(expired.missing.items.length,0)
+ const down=await load(expired,'2026-12-22T10:00:00Z',null)
+ const restored=await load(down,'2026-12-22T18:00:00Z',[sibling,{...changed,ReferenceID:base.ReferenceID}])
+ const href=original.items[0].href
+ const vote={id:ref.id,revision:'A',sequence:8,choice:'produce'}
+ for(const link of [{url:href,links:[]},{links:[{url:href}]}]){
+  const tracked={...ref,...link,stage:'Preparing',revision:'A'}
+  const check=(row,choice=vote)=>plan(combine([{...board,...row}],Date.parse(row.attempted)),
+   {records:[]},[choice],[tracked],row.attempted)
+  for(const row of [expired,down,moved]){
+   const q=await check(row)
+   const job=q.jobs.find(j=>j.project===ref.id)
+   assert.equal(job.type,'check source')
+   assert.equal(job.sequence,8)
+   assert.ok(job.statusChecks.some(s=>s.href===href&&s.reason==='verify issuer reference'&&!!s.retained===(row===down)))
+   assert.ok(!q.jobs.some(j=>j.type==='prepare'||j.href===href&&j.id===changed.ReferenceID&&j.project))
+   assert.ok(!(await check(row,{...vote,choice:'pass'})).jobs.some(j=>j.project===ref.id))
+  }
+  const reassigned=await load(original,'2026-12-22T06:00:00Z',[{...changed,ReferenceID:'RFP-998'},sibling])
+  const mismatch=await check(reassigned)
+  assert.equal(mismatch.jobs.find(j=>j.project===ref.id).statusChecks[0].reason,'verify issuer reference')
+  assert.ok(mismatch.jobs.some(j=>j.id==='RFP-998'&&!j.project))
+  const back=await check(restored)
+  assert.equal(back.jobs.find(j=>j.project===ref.id).type,'prepare')
+  assert.ok(!back.jobs.some(j=>j.statusChecks))
+ }
+})

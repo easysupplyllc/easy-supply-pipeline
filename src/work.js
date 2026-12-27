@@ -36,8 +36,9 @@ function statusChecks(sources,live){
    (!s.health||!s.health.stale&&['current','empty'].includes(s.health.condition))
   // A failed refresh cannot clear a previously observed Bonfire
   // withdrawal. Ignore seeds, and distinguish retained from live alerts.
-  const retained=!current&&b.format==='bonfire'&&Number.isFinite(Date.parse(s.health?.lastSuccess))&&
+  const observedProject=b.format==='bonfire'&&Number.isFinite(Date.parse(s.health?.lastSuccess))&&
    Date.parse(s.health?.lastAttempt)>=Date.parse(s.health.lastSuccess)
+  const retained=!current&&observedProject
   if(!current&&!retained)continue
   for(const row of [...s.items,...(s.missing?.items||[])]){
    if(row.kind!=='Solicitation'||!row.id||!row.href||!URL.canParse(row.href))continue
@@ -46,9 +47,15 @@ function statusChecks(sources,live){
    if(b.format==='civic'?!civicPosting(row.href):b.format==='ion'?
       !/^\/PublicDetail\.aspx\?bidID=\d+&SourceType=1$/.test(url.pathname+url.search):
       !bonfireDetail(row.href))continue
-   const reason=row.missingSince?'absent from listing':statusAlert(row.label)?'verify issuer status':null
-   if(!reason)continue
-   for(const p of live)if(p.code===row.id&&(p.url===row.href||p.links?.some(l=>l.url===row.href))){
+   const alert=row.missingSince?'absent from listing':statusAlert(row.label)?'verify issuer status':null
+   // A reused Bonfire detail is a reason to verify the original, even
+   // after its disappearance ages out. Never attach the new reference
+   // to that decision, or let a removed alias block an exact return.
+   const checkReference=observedProject&&!row.missingSince
+   if(!alert&&!checkReference)continue
+   for(const p of live)if(p.url===row.href||p.links?.some(l=>l.url===row.href)){
+    const reason=p.code===row.id?alert:checkReference?'verify issuer reference':null
+    if(!reason)continue
     if(!checks.has(p.id))checks.set(p.id,[])
     checks.get(p.id).push({feed:s.key,href:row.href,reason,...(retained?{retained:true}:{}),missingSince:row.missingSince||null})
    }

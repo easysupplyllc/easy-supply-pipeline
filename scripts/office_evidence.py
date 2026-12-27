@@ -16,6 +16,10 @@ from zipfile import ZipFile
 from schedules import preflight
 
 
+class WorkbookCloseError(ValueError):
+    """The workbook did not close cleanly after citation review."""
+
+
 def workbook(data,review,rows):
     import openpyxl
     from openpyxl.utils import column_index_from_string
@@ -43,7 +47,10 @@ def workbook(data,review,rows):
                 continue
             yield row['id'],x.value
     finally:
-        book.close()
+        try:
+            book.close()
+        except Exception:
+            raise WorkbookCloseError('verify Office evidence') from None
 
 
 def word_grid(table,w):

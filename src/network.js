@@ -449,7 +449,7 @@ function texasWindow(pages,now){
  const verifiedIds=new Set(),verifiedPages=[],unbound=[]
  // A grace-period page may overlap both a fresh download and a 304.
  // Count settled identities directly, never by subtracting old row counts.
- const settledIds=new Set()
+ const settledIds=new Set(),registerPages=[]
  let received=0,revalidated=0,eligible=0
  let measured=0,tail=null,confirmedPages=0,identified=0
  for(let n=1;n<=end;n++){
@@ -485,6 +485,9 @@ function texasWindow(pages,now){
    verifiedPages.push(n)
    for(const id of ids)verifiedIds.add(id)
    if(onTime){
+    // Identity-only legacy downloads still count toward listing volume.
+    // Expose which settled pages can also support metadata comparison.
+    if(typeof b.registerSha256==='string'&&/^[a-f0-9]{64}$/.test(b.registerSha256))registerPages.push(n)
     received++
     if(b.unchanged)revalidated++
     eligible+=ids.size
@@ -505,7 +508,7 @@ function texasWindow(pages,now){
  const verified={pages:verifiedPages,unbound,uniqueRows:verifiedIds.size}
  const settled={pages:received,downloaded:received-revalidated,revalidated,eligible,
   unique:settledIds.size,repeated:eligible-settledIds.size}
- return {end,through,settled,pending,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
+ return {end,through,settled,registerPages,pending,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
 }
 function confirmedTexas(b,n){
  return Number.isSafeInteger(n)&&n>0&&b.pageLinks?.confirmed===n&&b.checked===b.attempted
