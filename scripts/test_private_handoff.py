@@ -42,15 +42,32 @@ class HandoffTests(unittest.TestCase):
                    bidder='Private bidder',partner='Private partner',sourceHash=c.request['mapping']['sha256'],
                    response=q['response'],workbookHash=self.fields['workbookHash'],
                    lines=[dict(line=q['line'],sku='Private product',manufacturer='Private maker')])
-        def check(reader):
+        def check(reader,authority=lambda:self.pin):
             result=handoff.compare_approved(c.folder,c.store,c.request,self.receipt,self.staged,self.manifest,
-                event=self.event,recipient=self.recipient,current_pin=lambda:self.pin,current_facts=reader,now=c.now)
+                event=self.event,recipient=self.recipient,current_pin=authority,current_facts=reader,now=c.now)
             self.assertFalse(result['release'])
             self.assertTrue(result['reviewRequired'])
             self.assertEqual(result['pricing'],'withheld')
             self.assertNotIn('Private',json.dumps(result))
             return result
         self.assertTrue(check(lambda:facts)['matched'])
+        calls=[]
+        def reauthorize():
+            calls.append('pin')
+            if len(calls)==3:
+                facts['lines'][0]['sku']='Private withdrawal'
+            return self.pin
+        def restoring_reader():
+            calls.append('facts')
+            facts['lines'][0]['sku']='Private product'
+            return facts
+        with patch.object(handoff,'matrix',wraps=handoff.matrix) as replay:
+            blocked=check(restoring_reader,reauthorize)
+            self.assertFalse(blocked['matched'])
+            self.assertNotIn('differences',blocked)
+            self.assertEqual(calls,['pin','facts','pin'])
+            replay.assert_not_called()
+        self.assertTrue(check(restoring_reader)['matched'])
         for reader in (None,lambda:None,lambda:dict(facts,signature='Private'),
                        Mock(side_effect=[facts,RuntimeError('Private error')]),
                        lambda:dict(facts,lines=[dict(facts['lines'][0],quantity=1)])):

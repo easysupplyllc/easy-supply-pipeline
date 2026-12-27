@@ -51,6 +51,24 @@ class ReviewSnapshots:
         self._reads.append((value,saved))
         return snapshot
 
+    def pin(self,provider):
+        # The manifest pin is a string, not a JSON review. Check all
+        # earlier approvals on either side of this independent call.
+        def read():
+            if self._reads:
+                self.verify()
+            value=provider()
+            if self._reads:
+                self.verify()
+            return value
+        return read
+
+    def provider(self,read):
+        # Include upstream approvals in this layer's own comparison.
+        # A downstream wrapper may otherwise see only a detached copy
+        # after the next callback has already restored the original.
+        return lambda:self.capture(read())
+
     def verify(self):
         require(self._reads and all(json.dumps(value,sort_keys=True,allow_nan=False)==saved
                                     for value,saved in self._reads))
@@ -192,10 +210,15 @@ def compare_approved(folder,store,request,receipt,staged,manifest,*,event,recipi
         live=[]
         def snapshot(facts):
             return json.dumps(facts,sort_keys=True,allow_nan=False) if type(facts) is dict else None
+        def verify_facts():
+            require(all(snapshot(item)==saved for item,saved in zip(live,approved,strict=True)))
         def read_authority():
+            verify_facts()
             pin=current_pin()
             require(type(pin) is str and pin==sha256(manifest).hexdigest())
+            verify_facts()
             facts=current_facts()
+            verify_facts()
             approved.append(snapshot(facts))
             live.append(facts)
             return pin
@@ -247,7 +270,7 @@ def compare_approved(folder,store,request,receipt,staged,manifest,*,event,recipi
                 compare(wanted,actual,'line '+str(i)+' ')
         # Providers may return live JSON objects. An in-place change
         # during issuer replay invalidates even matching earlier snapshots.
-        require(all(snapshot(item)==approved[0] for item in live))
+        verify_facts()
         if differences:
             result['differences']=differences
             return result

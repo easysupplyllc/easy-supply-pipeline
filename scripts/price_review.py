@@ -41,7 +41,8 @@ def compare_price_form(folder,store,request,receipt,staged,manifest,form,transcr
             reviews.append((facts,prices))
             return facts
         match=compare_approved(folder,store,request,receipt,staged,manifest,event=event,
-            recipient=recipient,current_pin=current_pin,current_facts=read,now=now)
+            recipient=recipient,current_pin=live.pin(current_pin),
+            current_facts=read,now=now)
         require(match['matched'] and len(reviews)==2 and digest(reviews[0])==digest(reviews[1]))
         facts,approval=reviews[0]
         require(form_hash not in (facts['sourceHash'],facts['workbookHash']) and

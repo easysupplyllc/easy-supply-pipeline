@@ -73,8 +73,9 @@ def compare_signatures(folder,store,request,receipt,manifest,transcript,files,pr
             snapshots.append((digest(authority),end))
             return route
         checked=compare_route(folder,store,request,receipt,manifest,transcript,files,proposed,
-            event=event,recipient=recipient,current_pin=current_pin,current_facts=current_facts,
-            current_prices=current_prices,current_inventory=lambda:live.capture(current_inventory()),
+            event=event,recipient=recipient,current_pin=live.pin(current_pin),
+            current_facts=live.provider(current_facts),
+            current_prices=live.provider(current_prices),current_inventory=live.provider(current_inventory),
             current_route=read,now=now)
         require(checked['matched'] and len(snapshots)==2 and snapshots[0]==snapshots[1] and
                 digest(request)==initial and (now or datetime.now(timezone.utc))<snapshots[0][1])

@@ -66,7 +66,8 @@ def compare_files(folder,store,request,receipt,manifest,transcript,files,*,event
             snapshots.append((digest(inventory),end))
             return prices
         prices=compare_price_form(folder,store,request,receipt,files[0][2],manifest,files[1][2],transcript,
-            event=event,recipient=recipient,current_pin=current_pin,current_facts=current_facts,
+            event=event,recipient=recipient,current_pin=live.pin(current_pin),
+            current_facts=live.provider(current_facts),
             current_prices=read,now=now)
         require(prices['matched'] and len(snapshots)==2 and snapshots[0]==snapshots[1] and
                 (now or datetime.now(timezone.utc))<snapshots[0][1])

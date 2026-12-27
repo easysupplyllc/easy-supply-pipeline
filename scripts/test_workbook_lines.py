@@ -1146,10 +1146,11 @@ class MixedScheduleTests(unittest.TestCase):
                             requirementsHash=handoff.digest(requirements))
             scope=grant(terms)
             def signatures(steps=plan,identity=signer,review=lambda:terms,authorization=lambda:scope,
-                           selection=files,routing=lambda:route,register=lambda:trusted):
+                           selection=files,routing=lambda:route,register=lambda:trusted,
+                           manifest_pin=lambda:pin,delivery=lambda:facts,pricing=lambda:approve(schedule)):
                 out=compare_signatures(c.folder,c.store,data[0],data[1],data[3],schedule,selection,proposed,
-                    steps,identity,event=q['event'],recipient=recipient,current_pin=lambda:pin,current_facts=lambda:facts,
-                    current_prices=lambda:approve(schedule),current_inventory=register,current_route=routing,
+                    steps,identity,event=q['event'],recipient=recipient,current_pin=manifest_pin,current_facts=delivery,
+                    current_prices=pricing,current_inventory=register,current_route=routing,
                     current_requirements=review,current_authority=authorization,now=c.now)
                 self.assertEqual(out,dict(matched=out['matched'],reviewRequired=True,release=False,pricing='withheld',
                     blockers=([] if out['matched'] else ['renew signature requirements and bidder authority review'])+
@@ -1159,6 +1160,31 @@ class MixedScheduleTests(unittest.TestCase):
                 # The same workbook can have a different ordered selection.
                 # Require fresh route, file and signature evidence for that order.
                 self.assertTrue(signatures())
+                # Every provider can withdraw an earlier live response.
+                # The next callback would silently restore it if reached.
+                for at,target in [(2,1),(3,2),(6,1),(7,6),(8,5),(9,3),(10,2),(11,8),(12,9),(13,4),(None,None)]:
+                    values=[pin,facts,approve(schedule),trusted,route,terms,scope]
+                    original=[deepcopy(v) for v in values*2]
+                    calls=[]
+                    def callback(index):
+                        def read():
+                            step=len(calls)
+                            calls.append(index)
+                            if at is not None and step in (at,at+1):
+                                if target%7==1:
+                                    original[target]['lines'][2]['destinationHash']=(
+                                        'f'*64 if step==at else facts['lines'][2]['destinationHash'])
+                                else:
+                                    original[target]['reviewed']=1 if step==at else True
+                            return original[step]
+                        return read
+                    with self.subTest(boundary=at,withdrawn=target),patch.object(
+                            handoff,'matrix',wraps=original_matrix) as replay:
+                        accepted=signatures(manifest_pin=callback(0),delivery=callback(1),pricing=callback(2),
+                            register=callback(3),routing=callback(4),review=callback(5),authorization=callback(6))
+                        self.assertEqual(accepted,at is None)
+                        self.assertEqual(calls,(list(range(7))*2)[:14 if at is None else at+1])
+                        self.assertEqual(replay.call_count,int(at is None))
                 for mode in ('replay','replacement','restoration','file restoration','clean'):
                     responses=[[deepcopy(value),deepcopy(value)] for value in (trusted,route,terms,scope)]
                     pending=[iter(pair) for pair in responses]
