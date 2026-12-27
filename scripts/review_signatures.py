@@ -13,10 +13,9 @@ stay with human review. This does not interpret excerpts, authenticate
 the host, inspect signatures, issue permission, sign, send or release.
 """
 from datetime import datetime,timezone
-import json
 
 from capabilities import instant
-from private_handoff import digest,require,unique
+from private_handoff import digest,require,ReviewSnapshots
 from review_files import inventory_rows
 from review_route import compare_route
 from revisions import valid_hash
@@ -44,12 +43,11 @@ def compare_signatures(folder,store,request,receipt,manifest,transcript,files,pr
         shared=dict(event=event,revision=transcript['revision'],recipient=recipient,
                     bidderHash=digest(bidder),reviewed=True,complete=True)
         snapshots=[]
+        live=ReviewSnapshots()
         def read():
-            def copy(value):
-                return json.loads(json.dumps(value,allow_nan=False),object_pairs_hook=unique)
-            route=copy(current_route())
-            review=copy(current_requirements())
-            authority=copy(current_authority())
+            route=live.capture(current_route())
+            review=live.capture(current_requirements())
+            authority=live.capture(current_authority())
             expected=dict(shared,purpose='private signature requirements v1',routeHash=digest(route))
             require(type(review) is dict and set(review)==set(expected)|{'files','from','until'} and
                     digest({k:review[k] for k in expected})==digest(expected))
@@ -79,6 +77,7 @@ def compare_signatures(folder,store,request,receipt,manifest,transcript,files,pr
             current_prices=current_prices,current_inventory=current_inventory,current_route=read,now=now)
         require(checked['matched'] and len(snapshots)==2 and snapshots[0]==snapshots[1] and
                 digest(request)==initial and (now or datetime.now(timezone.utc))<snapshots[0][1])
+        live.verify()
         result.update(matched=True,blockers=result['blockers'][1:])
     except Exception:
         pass

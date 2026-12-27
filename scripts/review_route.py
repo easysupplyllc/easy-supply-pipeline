@@ -9,10 +9,9 @@ destination only. This cannot validate access, sign, authorize or deliver.
 """
 from datetime import datetime,timezone
 from hashlib import sha256
-import json
 
 from capabilities import instant
-from private_handoff import digest,require,unique
+from private_handoff import digest,require,ReviewSnapshots
 from review_files import compare_files
 
 
@@ -47,11 +46,10 @@ def compare_route(folder,store,request,receipt,manifest,transcript,files,propose
                       revision=response['revision'],method=method,destinationHash=target,
                       responseHash=digest(response),sourcesHash=digest(sources),reviewed=True,complete=True)
         snapshots=[]
+        live=ReviewSnapshots()
         def read():
-            def snapshot(value):
-                return json.loads(json.dumps(value,allow_nan=False),object_pairs_hook=unique)
-            inventory=snapshot(current_inventory())
-            route=snapshot(current_route())
+            inventory=live.capture(current_inventory())
+            route=live.capture(current_route())
             require(type(route) is dict and set(route)==set(expected)|{'inventoryHash','from','until'})
             require(digest({k:route[k] for k in expected})==digest(expected) and
                     route['inventoryHash']==digest(inventory))
@@ -65,6 +63,7 @@ def compare_route(folder,store,request,receipt,manifest,transcript,files,propose
             current_prices=current_prices,current_inventory=read,now=now)
         require(checked['matched'] and len(snapshots)==2 and snapshots[0]==snapshots[1] and
                 digest(request)==initial and (now or datetime.now(timezone.utc))<snapshots[0][1])
+        live.verify()
         result.update(matched=True,blockers=result['blockers'][1:])
     except Exception:
         pass

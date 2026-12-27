@@ -29,6 +29,28 @@ def unique(pairs):
     return result
 
 
+class ReviewSnapshots:
+    """Keep each provider response scoped to one offline comparison.
+
+    Only detached JSON enters downstream checks. Keep the original for
+    a final comparison after issuer replay, including earlier responses
+    that may have been withdrawn independently of a later matching one.
+    """
+    def __init__(self):
+        self._reads=[]
+
+    def capture(self,value):
+        require(type(value) is dict)
+        saved=json.dumps(value,sort_keys=True,allow_nan=False)
+        snapshot=json.loads(saved,object_pairs_hook=unique)
+        self._reads.append((value,saved))
+        return snapshot
+
+    def verify(self):
+        require(self._reads and all(json.dumps(value,sort_keys=True,allow_nan=False)==saved
+                                    for value,saved in self._reads))
+
+
 def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,current_pin,now=None):
     result=dict(reviewRequired=True,release=False,matched=False,blockers=[])
     try:

@@ -8,10 +8,9 @@ price schedule. There is no automatic extraction or approval here.
 """
 from datetime import datetime,timezone
 from hashlib import sha256
-import json
 from capabilities import instant
 from draft_cells import EACH_UNITS,CASE_UNITS
-from private_handoff import compare_approved,digest,require,unique
+from private_handoff import compare_approved,digest,require,ReviewSnapshots
 
 
 def compare_price_form(folder,store,request,receipt,staged,manifest,form,transcript,*,
@@ -28,11 +27,10 @@ def compare_price_form(folder,store,request,receipt,staged,manifest,form,transcr
         form_hash=sha256(form).hexdigest()
         transcript_hash=digest(transcript)
         reviews=[]
+        live=ReviewSnapshots()
         def read():
-            # Compare independent snapshots on both sides of the rebuild.
-            # Never retain a provider-owned reference across the next read.
-            facts=json.loads(json.dumps(current_facts(),allow_nan=False),object_pairs_hook=unique)
-            prices=json.loads(json.dumps(current_prices(),allow_nan=False),object_pairs_hook=unique)
+            facts=live.capture(current_facts())
+            prices=live.capture(current_prices())
             require(type(prices) is dict and prices['reviewed'] is True)
             require(prices['formHash']==form_hash and prices['transcriptHash']==transcript_hash and
                     prices['factsHash']==digest(facts) and prices['manifestHash']==sha256(manifest).hexdigest())
@@ -67,6 +65,7 @@ def compare_price_form(folder,store,request,receipt,staged,manifest,form,transcr
             total+=row['extendedCents']
         require(positive(transcript['totalCents']) and total==transcript['totalCents'])
         require((now or datetime.now(timezone.utc))<instant(approval['until']))
+        live.verify()
         result.update(matched=True,blockers=result['blockers'][1:])
     except Exception:
         pass

@@ -9,12 +9,11 @@ is implied, and no file is opened by name, persisted, priced or transmitted.
 """
 from datetime import datetime,timezone
 from hashlib import sha256
-import json
 import re
 
 from capabilities import instant
 from price_review import compare_price_form
-from private_handoff import digest,require,unique
+from private_handoff import digest,require,ReviewSnapshots
 
 
 def inventory_rows(files):
@@ -48,13 +47,12 @@ def compare_files(folder,store,request,receipt,manifest,transcript,files,*,event
     try:
         rows=inventory_rows(files)
         snapshots=[]
+        live=ReviewSnapshots()
         def read():
             # Snapshot both approvals inside each pin check. The existing
             # verifier then replays the issuer manifest and selected grants.
-            def copy(value):
-                return json.loads(json.dumps(value,allow_nan=False),object_pairs_hook=unique)
-            prices=copy(current_prices())
-            inventory=copy(current_inventory())
+            prices=live.capture(current_prices())
+            inventory=live.capture(current_inventory())
             require(type(inventory) is dict and inventory.get('complete') is True and
                     inventory.get('reviewed') is True)
             require(set(inventory)=={'purpose','event','recipient','revision','manifestHash',
@@ -72,6 +70,7 @@ def compare_files(folder,store,request,receipt,manifest,transcript,files,*,event
             current_prices=read,now=now)
         require(prices['matched'] and len(snapshots)==2 and snapshots[0]==snapshots[1] and
                 (now or datetime.now(timezone.utc))<snapshots[0][1])
+        live.verify()
         result.update(matched=True,blockers=result['blockers'][1:])
     except Exception:
         pass

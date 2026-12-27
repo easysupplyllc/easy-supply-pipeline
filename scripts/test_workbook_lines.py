@@ -969,30 +969,55 @@ class MixedScheduleTests(unittest.TestCase):
                     finally:
                         target.write_bytes(saved)
             self.assertTrue(verify(swapped,newpin,reordered)['matched'])
-            return
         # Price evidence travels separately. A completed review of the
         # unpriced draft cannot attest to a line extension or currency.
         from price_review import compare_price_form
         form=b'Private price form, synthetic version 1'
         schedule=dict(event=q['event'],revision=q['revision'],recipient=recipient,currency='USD',
-            lines=[dict(line=r['line'],quantity=200,unit=r['unit'],eachPerCase=r['eachPerCase'],
-                        unitCents=price,extendedCents=price*200)
-                   for r,price in zip(facts['lines'],[131,141,151])],totalCents=84600)
+            lines=[dict(line=r['line'],quantity=r['quantity'],unit=r['unit'],eachPerCase=r['eachPerCase'],
+                        unitCents=price,extendedCents=price*r['quantity'])
+                   for r,price in zip(facts['lines'],[131,141,151])])
+        schedule['totalCents']=sum(r['extendedCents'] for r in schedule['lines'])
         def approve(transcript):
             return dict(reviewed=True,formHash=sha256(form).hexdigest(),
                 transcriptHash=handoff.digest(transcript),factsHash=handoff.digest(facts),
                 manifestHash=pin,schedule=deepcopy(transcript),until='2026-12-22T00:00:00Z',
                 **{'from':'2026-12-20T00:00:00Z'})
-        def check_price(transcript=schedule,authority=None,body=form,key=pin):
+        def check_price(transcript=schedule,authority=None,body=form,key=pin,read_facts=lambda:facts):
             if authority is None:authority=approve(transcript)
             out=compare_price_form(c.folder,c.store,*data,body,transcript,
                 event=q['event'],recipient=recipient,current_pin=lambda:key,
-                current_facts=lambda:facts,current_prices=authority if callable(authority) else lambda:authority,now=c.now)
+                current_facts=read_facts,current_prices=authority if callable(authority) else lambda:authority,now=c.now)
             self.assertFalse(out['release'])
+            self.assertEqual(out['pricing'],'withheld')
             self.assertTrue(out['reviewRequired'])
             self.assertIn('verify signature, authorization and delivery',out['blockers'])
             self.assertNotRegex(json.dumps(out),'Private|84600|line3|unitCents|'+recipient)
             return out['matched']
+
+        # Independent providers may return a different live object on each
+        # read. Withdrawal of either copy during the final issuer replay
+        # must hold the whole schedule, including shared product grants.
+        if mixed:
+            original_matrix=handoff.matrix
+            for kind,pos in [('delivery',0),('price',1),('both',0)]:
+                with self.subTest(split=split,authority=kind,position=pos):
+                    selections=[deepcopy(facts) for _ in range(2)]
+                    prices=[approve(schedule) for _ in range(2)]
+                    def during_replay(*args):
+                        result=original_matrix(*args)
+                        if kind!='price':
+                            selections[pos]['lines'][2]['destinationHash']='f'*64
+                        if kind!='delivery':
+                            prices[1 if kind=='both' else pos]['schedule']['lines'][1]['unitCents']+=1
+                        return result
+                    with patch.object(handoff,'matrix',side_effect=during_replay) as replay:
+                        accepted=check_price(authority=iter(prices).__next__,read_facts=iter(selections).__next__)
+                        self.assertEqual(replay.call_count,1)
+                        self.assertFalse(accepted)
+            self.assertTrue(check_price())
+        if split:
+            return
         if mixed:
             self.assertEqual([(r['unit'],r['eachPerCase']) for r in schedule['lines']],
                              [('CS',24),('Each',1),('CASE',24)])
@@ -1129,6 +1154,21 @@ class MixedScheduleTests(unittest.TestCase):
                     blockers=([] if out['matched'] else ['renew signature requirements and bidder authority review'])+
                     ['verify signature, authorization and delivery']))
                 return out['matched']
+            # Each wrapper must check the original provider value, even
+            # when it returns only a detached copy to the next verifier.
+            for record,check in [(trusted,review),(route,compare),(terms,signatures),(scope,signatures)]:
+                with self.subTest(withdrawal=record['purpose']):
+                    def withdraw_on_replay(*args):
+                        result=original_matrix(*args)
+                        record['reviewed']=1
+                        return result
+                    try:
+                        with patch.object(handoff,'matrix',side_effect=withdraw_on_replay) as replay:
+                            accepted=check()
+                            self.assertEqual(replay.call_count,1)
+                            self.assertFalse(accepted)
+                    finally:
+                        record['reviewed']=True
             self.assertTrue(signatures())
             for steps in [plan[:-1],plan[::-1],plan+(plan[0],),tuple((f,'none') for f,_ in plan),
                           plan[:1]+((plan[1][0],'electronic'),)+plan[2:]]:
