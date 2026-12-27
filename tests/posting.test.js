@@ -278,3 +278,41 @@ test('an exact Bonfire return cannot resolve two tracker matches or claim a thir
   }
  }
 })
+
+test('an exact Bonfire return cannot clear a competing owner or lend its current reference during outage',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const read=async(prior,n,code)=>{
+  const time=new Date(Date.parse(now)+n*8*3600000).toISOString()
+  const projects=[{ProjectID:'4321',ReferenceID:code,ProjectName:'Promotional items',ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'}]
+  return {...board,...await refresh(board,prior||{read:0,items:[]},time,async()=>code?
+   Response.json({success:1,payload:{projects}}):new Response(null,{status:503}))}
+ }
+ const first=await read(null,0,ref.code)
+ const second=await read(first,1,'ABC-456')
+ const back=await read(second,2,ref.code)
+ const down=await read(back,3)
+ const restored=await read(down,4,ref.code)
+ const url=first.items[0].href
+ const original={...ref,stage:'Preparing',revision:'one',url,links:[{url}]}
+ const duplicate={...original,id:'ES-997',stage:'No bid'}
+ const changed={...original,id:'ES-998',code:'ABC-456'}
+ const votes=[original,changed].map(({id,revision},i)=>({id,revision,sequence:11+i,choice:'produce'}))
+ const run=(s,records)=>plan(combine([s],Date.parse(s.attempted)),{records:[]},votes,records,s.attempted)
+ for(const s of [back,down,restored]){
+  const owners=[original,changed,duplicate]
+  const result=await run(s,owners)
+  for(const [record,reason] of [[original,'verify tracker match'],[changed,'verify issuer reference']]){
+   const job=result.jobs.find(j=>j.project===record.id)
+   assert.equal(job.type,'check source')
+   assert.ok(job.statusChecks.some(c=>c.reason===reason&&!c.missingSince&&!!c.retained===(s===down)))
+   assert.equal(job.possibleExtension,undefined)
+   if(record===changed)assert.ok(job.statusChecks.some(c=>c.missingSince&&c.reason==='absent from listing'))
+  }
+  assert.equal(result.digest,(await run(s,owners.toReversed())).digest)
+  assert.equal(result.jobs.some(j=>j.type==='prepare'||j.project===duplicate.id),false)
+  const single=await run(s,[original,changed])
+  assert.equal(single.jobs.find(j=>j.project===original.id).type,'prepare')
+  assert.equal(single.jobs.find(j=>j.project===changed.id).type,'check source')
+ }
+})

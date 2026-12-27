@@ -1,4 +1,5 @@
 import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
+import {esbdKey,esbdDisputes,esbdRecord} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -94,10 +95,16 @@ export function prepare(data,now=new Date()){
  const dates=new Map(),today=wall('MD').slice(0,10)
  const cut=new Date(Date.parse(today)-30*86400000).toISOString().slice(0,10)
  const valid=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
+ const esbd=esbdDisputes(),staleTexas=new Set()
+ const texas=b=>b.state==='TX'&&/^tx(?:[1-9]\d*)?$/.test(b.key)
  const incomplete=[]
  const observed=(posted,due)=>valid(posted)&&valid(due)&&posted<=today&&posted<=due&&due>=cut
  for(const b of data.blocks){
   for(const [id,label,buyer,due,href,,removed,posted,,state=b.state] of b.rows){
+   if(texas(b)&&!removed){
+    esbd.add(id,buyer,due)
+    if(b.stale||b.initial)staleTexas.add(esbdKey(id,buyer))
+   }
    const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
    if(md&&b.platform==='GovernmentContracts.us'&&(!posted||!due)&&(!removed||removed>=cut))
     incomplete.push({id,due,posted,buyer,label,href,state})
@@ -115,6 +122,7 @@ export function prepare(data,now=new Date()){
    subjects.set(href,md)
   }
  }
+ const disputed=esbd.conflicts()
  const officials=data.blocks.filter(b=>b.key==='mdopen').flatMap(b=>b.rows.map(
   ([id,label,buyer,due,href,,,posted])=>({id,label,buyer,due,href,posted})))
  const copies=[...dates.values()].flat()
@@ -126,7 +134,7 @@ export function prepare(data,now=new Date()){
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
   for(const [id,label,buyer,due,href,,removed,posted,,state=b.state] of b.rows)
-   if(!removed)primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,
+   if(!removed&&!(texas(b)&&disputed.has(esbdKey(id,buyer))))primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,
     feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted})
  }
  // Restore listing precedence when the server streams in storage order.
@@ -147,7 +155,8 @@ export function prepare(data,now=new Date()){
   const sameAgency=compatible&&!secondary&&code(buyer)
   const requireCode=['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
-  const candidate=bonfireDetail(url)?bonfireRecord(url,id,data.tracker):resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||((sameAgency||compatible&&sameDeadline)?ref:null)
+  const days=texas(b)&&disputed.get(esbdKey(id,buyer))
+  const candidate=texas(b)?(days?null:esbdRecord({id,buyer,due},data.tracker)):bonfireDetail(url)?bonfireRecord(url,id,data.tracker):resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||((sameAgency||compatible&&sameDeadline)?ref:null)
   const p=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
   if(p)linked.add(p.id)
@@ -159,8 +168,12 @@ export function prepare(data,now=new Date()){
   const elapsedMaryland=valid(due)&&due<today&&(
    b.key==='mdopen'&&countyListing({id,href:url})||
    secondary&&marylandSubject({id,label,buyer,href:url,state}))
+  // Keep a single warning for a disputed listing, including a close
+  // that has passed on just one copy. Never reopen fully elapsed rows.
+  const verify=days&&!removed&&days.some(d=>!valid(d)||d>=wall('TX').slice(0,10))
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
-   phase:p?.stage==='Canceled'?'Removed':(resolution.conflict||conflict)&&!removed&&!elapsedMaryland?'Verify date':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
+   ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
+   phase:verify?'Verify date':p?.stage==='Canceled'?'Removed':(resolution.conflict||conflict)&&!removed&&!elapsedMaryland?'Verify date':/^Change Order Notice/i.test(label)&&!removed&&phase(due,removed,wall(state),clock)!=='Expired'?'Verify date':phase(due,removed,wall(state),clock),status:status(p,match),project:p?.id,at:p?.at})
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

@@ -81,9 +81,10 @@ function pack(through,data,origin){
 function locations(data){
  const map=new Map()
  for(const [index,page] of data.entries())for(const [id,...values] of page.rows){
-  if(!map.has(id))map.set(id,{pages:[],values:values.map(()=>new Set())})
+  if(!map.has(id))map.set(id,{pages:[],byPage:new Map(),values:values.map(()=>new Set())})
   const copies=map.get(id)
   copies.pages.push(index+1)
+  copies.byPage.set(index+1,values)
   values.forEach((value,n)=>copies.values[n].add(value))
  }
  return map
@@ -92,6 +93,10 @@ function crossPage(old,data,report){
  const before=locations(old),after=locations(data)
  const bucket=()=>({identities:0,changed:0,conflicted:0,changes:{},conflicts:{}})
  const totals={moved:bucket(),overlap:bucket(),stable:bucket()}
+ // A revised field on a surviving page can still disagree with
+ // another copy, even when the set of observed values did not change.
+ // Count each field once per identity, independently of page churn.
+ const editedCopies={agreed:{},disputed:{},resolved:{}}
  const conflictTransitions={entered:{},left:{},stable:{},overlap:{},moved:{}}
  let entered=0,shared=0,movedRepeated=0,becameRepeated=0,becameSingle=0,repeatedBoth=0
  const increment=(obj,key)=>obj[key]=(obj[key]??0)+1
@@ -117,6 +122,10 @@ function crossPage(old,data,report){
   // side agrees internally. Other fields can still be compared.
   for(const [index,key] of Object.keys(fields).entries()){
    const a=left.values[index],b=right.values[index]
+   if(right.pages.some(page=>left.byPage.has(page)&&
+      left.byPage.get(page)[index]!==right.byPage.get(page)[index])){
+    increment(b.size>1?editedCopies.disputed:a.size>1?editedCopies.resolved:editedCopies.agreed,key)
+   }
    if(a.size>1||b.size>1){
     // Compare sets, independent of which page carries a value. Loss
     // of a dissenting copy is not confirmation of the remaining one.
@@ -138,7 +147,7 @@ function crossPage(old,data,report){
   report.moved===totals.moved.identities&&report.changedMembership===totals.overlap.identities&&
   report.movedRepeated===movedRepeated&&report.becameRepeated===becameRepeated&&
   report.becameSingle===becameSingle&&report.repeatedBoth===repeatedBoth)
- return {entered,left,movedRepeated,becameRepeated,becameSingle,repeatedBoth,...totals,conflictTransitions}
+ return {entered,left,movedRepeated,becameRepeated,becameSingle,repeatedBoth,...totals,conflictTransitions,editedCopies}
 }
 export function texasWindow(coverage,directory,prior){
  const audit=partialTexas(coverage,directory)

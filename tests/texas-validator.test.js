@@ -120,8 +120,10 @@ test('Texas checks the paired directory before sending a validator and repairs i
   assert.deepEqual(requests.splice(0),[[board.url,conditional?{'If-None-Match':'"tail"'}:{}]])
   const current=db.get(k)
   assert.equal(current.checked,now)
+  assert.deepEqual(current.listingDays,current.listingKeys[0][0]==='A'?['2027-01-04']:['2027-01-12'])
   assert.equal(db.get(d).checked,now)
   const [view]=combine([{...board,...current}],Date.parse(now),true)
+  assert.deepEqual(view.sampleWindow.deadlineSample,{pages:[40],conflicts:0})
   assert.equal(view.observations[0].retrieval,conditional?'revalidated':'downloaded')
   assert.doesNotMatch(JSON.stringify(view.observations),/tail|listingKeys|etag|Paper/)
  }

@@ -199,3 +199,37 @@ test('same identity cannot substitute an earlier close or link on a 304 or downl
   o.registerSha256=hash
  }
 })
+
+test('deadline counts cover paired pages only and independently match active register rows',async()=>{
+ const [coverage,dir]=await capture(active)
+ const boardsWithDays=await Promise.all(boards.map(async b=>{
+  const d=dir.blocks.find(block=>block.key===b.key)
+  const n=page(b),checked=d.checked
+  d.rows[0][3]='2027-01-02'
+  d.rows[1][3]=n===2?'2027-01-15':'2027-01-10'
+  if(n===3)d.rows[1][2]='Other buyer'
+  const listingKeys=d.rows.map(r=>[r[0],r[2]]),listingDays=d.rows.map(r=>r[3])
+  d.rows.push(['Shared','','Buyer','2027-02-01','',0,'2026-12-26'])
+  return {...b,listingKeys,listingDays,checked,attempted:checked,read:2,listed:2,items:[],
+   pageLinks:{confirmed:n,highest:41},registerSha256:await texasRegisterHash(b.key,d)}
+ }))
+ const report=async()=>detailedCoverage(boardsWithDays,at+59000)
+ const result=await report()
+ assert.deepEqual(coverage[0].sampleWindow.deadlineSample,{pages:[],conflicts:0})
+ const sample=result[0].sampleWindow.deadlineSample
+ assert.deepEqual(sample,{pages:numbers(boards),conflicts:1})
+ partialTexas(result,dir)
+ assert.doesNotMatch(JSON.stringify(result),/2027-01-15|Shared|listingDays/)
+ sample.conflicts=0
+ assert.throws(()=>partialTexas(result,dir),/deadline sample/)
+ const second=boardsWithDays.find(b=>page(b)===2)
+ second.manualHold=true
+ const held=await report()
+ assert.deepEqual(held[0].sampleWindow.deadlineSample,{pages:numbers(boards).filter(n=>n!==2),conflicts:0})
+ partialTexas(held,dir)
+ second.manualHold=false
+ second.listingDays=[]
+ const legacy=await report()
+ assert.deepEqual(legacy[0].sampleWindow.deadlineSample,held[0].sampleWindow.deadlineSample)
+ assert.equal(partialTexas(legacy,dir).settledSample.pages,40)
+})

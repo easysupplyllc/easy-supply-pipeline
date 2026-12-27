@@ -208,3 +208,41 @@ test('mixed 304s distinguish new, persistent, changed and cleared disagreements 
   assert.doesNotMatch(JSON.stringify(r),/office|appear|2026-12-26/)
  }
 })
+
+test('a complete capture gap resets field credit before restored mixed cohorts and buyer changes',async()=>{
+ const restore=tick+9
+ const frame=end=>capture(end,{validated:boards.filter(board=>page(board)%2===0),edit:(board,rows)=>{
+  const refreshed=end-(end-board.slot%8+8)%8>=restore
+  const n=page(board)
+  if(n<=2){
+   if(n===1&&refreshed)rows[0][3]='2027-01-03'
+   rows.push(['private swap','same',n===1&&refreshed?'new buyer':'old buyer','2027-01-05','',0,''])
+   rows.push(['settle','same','agency',n===1&&!refreshed?'2027-02-01':'2027-02-02','',0,''])
+  }
+  if(n===3&&refreshed)rows[1][1]='edited'
+ }})
+ const first=texasWindow(...await frame(tick-1)).window
+ const started=texasWindow(...await frame(tick),first).window
+ const gap=texasWindow(...await frame(restore-1),started)
+ assert.equal(gap.status,'skipped interval')
+ assert.equal(gap.compared.length,0)
+ assert.equal(gap.window.origin,undefined)
+ let prior=gap.window,total=0,conditional=0
+ for(let end=restore;end<restore+8;end++){
+  const result=texasWindow(...await frame(end),prior)
+  total+=result.compared.length
+  conditional+=result.compared.filter(r=>r.retrieval==='revalidated').length
+  if(end<restore+7)assert.equal(result.rotation,undefined)
+  else{
+   const r=result.rotation
+   assert.equal(r.from,gap.window.through)
+   assert.deepEqual([r.entered,r.left,r.becameSingle],[1,0,1])
+   assert.deepEqual(r.editedCopies,{agreed:{title:1},disputed:{due:1},resolved:{due:1}})
+   assert.equal(r.stable.changed,1)
+   assert.equal(r.stable.conflicted,2)
+   assert.doesNotMatch(JSON.stringify(r),/buyer|private|agency|2027-/)
+  }
+  prior=result.window
+ }
+ assert.deepEqual([total,conditional],[40,20])
+})

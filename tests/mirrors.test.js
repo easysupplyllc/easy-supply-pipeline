@@ -1164,3 +1164,48 @@ test('a shared county query keeps elapsed lot evidence without reopening it or l
   for(const row of [current,mirror])assert.equal(phase(live,row.label),'Verify date')
  }
 })
+
+test('a same-day county repost keeps live and missing addenda on one lot, independently of a sibling vote',async()=>{
+ const {montgomeryUrl}=await import('../public/notice-key.js')
+ const {register}=await import('../src/register.js')
+ const now='2027-01-13T05:00:00Z',id='3650214',href=montgomeryUrl+'&number='+id
+ const old={...item,id,href,buyer:'County Purchasing',state:undefined,posted:'2026-12-20',label:'Printed tote bags Lot A'}
+ const again={...old,posted:old.due,due:'2027-01-16'}
+ const sibling={...old,label:'Printed tote bags Lot B',due:'2027-01-20'}
+ const index=(i,n)=>({...i,href:'https://www.governmentcontracts.us/government-contracts/opportunity-details/90'+n+'.htm',
+  state:'MD',buyer:'Maryland · verify issuer',label:i.label+' ('+id+' Addendum '+n+')'})
+ const current=index(again,2),missing={...index(again,1),due:'2027-01-14',missingSince:now}
+ const other=index(sibling,3)
+ const owner=(i,n)=>({id:'ES-99'+n,name:i.label,agency:'County Purchasing',stage:'Preparing',code:id,
+  revision:'one',links:[{url:i.href}],url:i.href,due:i.due+'T13:00'})
+ const linked=owner(current,1),separate=owner(other,2)
+ const records=[linked,separate]
+ const choices=records.map((p,i)=>({choice:'produce',id:p.id,revision:'one',sequence:i+1}))
+ const run=(absent,reverse=false,receipts={})=>{
+  const issuer=feed('mdopen',[again,sibling,old])
+  const gc={...feed('gc',[current,other]),missing:{items:[absent]}}
+  if(reverse){issuer.items.reverse();gc.items.reverse()}
+  return plan([issuer,gc],{records:[]},choices,records,now,receipts)
+ }
+ const initial=await run(missing)
+ const deferred=Object.fromEntries(initial.jobs.filter(j=>j.key).map(j=>[j.key,'2027-01-14T00:00:00Z']))
+ for(const result of [initial,await run(missing,true)]){
+  assert.equal(result.jobs.find(j=>j.project===linked.id).type,'check source')
+  assert.equal(result.jobs.find(j=>j.project===separate.id).type,'prepare')
+  const group=result.jobs.filter(j=>j.label?.startsWith(old.label))
+  assert.equal(group.length,3)
+  assert.equal(group.find(j=>j.href===missing.href).type,'missing')
+  assert.equal(new Set(group.map(j=>j.key)).size,3)
+  assert.ok(group.every(j=>j.due===null&&j.deadlineChecks.length===4&&
+   j.deadlineChecks.some(d=>d.due===old.due&&d.elapsed)&&!j.deadlineChecks.some(d=>d.href===other.href)))
+ }
+ assert.equal((await run(missing,true,deferred)).jobs.filter(j=>j.key).length,0)
+ const renewed=await run({...missing,rev:'changed'},true,deferred)
+ assert.equal(renewed.jobs.filter(j=>j.key).length,3)
+ const blocks=[{key:'mdopen',state:'MD',...register([sibling,again,old],null,now)},
+  {key:'gc',platform:'GovernmentContracts.us',...register([other,current],register([missing],null,now),now)}]
+ const cards=prepare({tracker:records,blocks},new Date(now))
+ assert.equal(cards.find(r=>r.url===href&&r.due===old.due).phase,'Expired')
+ assert.equal(cards.find(r=>r.url===current.href).phase,'Verify date')
+ assert.equal(cards.find(r=>r.url===missing.href).phase,'Removed')
+})

@@ -210,14 +210,16 @@ export function compareReviewed({context,alternatives}){
 // No file path from scenario data. Require the private event directory explicitly.
 // Quotes are unmodified evidence files at quotes/<sha256> (no extension).
 // A matching digest establishes byte identity only. Review and eligibility still apply.
-function localBytes(path){
+function localBytes(path,current){
  if(!lstatSync(path).isFile())throw Error('Missing local evidence')
  const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK)
  try{
+  if(current&&!current())throw Error('Changed review')
   const stat=fstatSync(fd)
   if(!stat.isFile()||!stat.size||stat.size>12000000)throw Error('Invalid local evidence')
   const bytes=readFileSync(fd)
-  if(bytes.length!==stat.size)throw Error('Changed evidence')
+  // The close callback must not restore a review withdrawn during read.
+  if(bytes.length!==stat.size||current&&!current())throw Error('Changed evidence')
   return bytes
  }finally{closeSync(fd)}
 }
@@ -936,9 +938,12 @@ function cashEvidence(folder,seen,current){
  function proof(h){
   if(!hash(h)||seen.has(h)||!current())throw Error()
   const path=join(folder,h),before=fileStamp(path)
-  if(createHash('sha256').update(localBytes(path)).digest('hex')!==h||!current())throw Error()
+  if(createHash('sha256').update(localBytes(path,current)).digest('hex')!==h||!current())throw Error()
   seen.add(h)
   files.set(path,before)
+  // No further proof opens after an earlier file disappears, changes,
+  // or is replaced with identical bytes. Recheck metadata, never reread.
+  verify()
  }
  function verify(){
   const end=lstatSync(folder,{bigint:true})
@@ -1039,7 +1044,8 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
    for(const map of [credits,debits])for(const date of map.keys())dates.add(date)
    schedules.push({credits,debits,balance:0n,charges:flows.charges,installments:flows.installments})
   }
-  const evidence=reserved?cashEvidence(cashFolder,seen,()=>snapshot()===start):null
+  const evidence=reserved?cashEvidence(cashFolder,seen,()=>
+   snapshot()===start&&selections.every(current=>current())):null
   const outside=reserved?outsideSchedule(pool,evidence.proof,dates):null
   if(outside)schedules.push(outside)
   const funds=BigInt(reserved?pool.opening.cents:pool.availableCents)

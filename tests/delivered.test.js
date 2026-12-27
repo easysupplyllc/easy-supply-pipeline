@@ -2250,6 +2250,48 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     assert.deepEqual(result,hold)
    }finally{opened.mock.restore();closed.mock.restore();syncBuiltinESMExports()}
   }
+  // A follow-up can replace the first statement with equal bytes.
+  // A later proof must not open, even if the review still matches.
+  for(const mode of ['same bytes','different bytes','removed','read restored on close','failed close']){
+   const input=structuredClone({base,windows:series}),grant=input.windows[0].review
+   const path=join(bank,march.report.hash),old=readFileSync(path)
+   const open=fs.openSync,read=fs.readFileSync,close=fs.closeSync
+   let watched,changed=false,extra=0
+   const opened=t.mock.method(fs,'openSync',function(file,...args){
+    if(changed&&file!==path+'.new')extra++
+    const fd=open.call(this,file,...args)
+    if(file===join(bank,april.report.hash))watched=fd
+    return fd
+   })
+   const reading=t.mock.method(fs,'readFileSync',function(fd,...args){
+    const bytes=read.call(this,fd,...args)
+    if(fd===watched&&!changed&&mode==='read restored on close')grant.verified=false
+    return bytes
+   })
+   const closed=t.mock.method(fs,'closeSync',function(fd){
+    const result=close.call(this,fd)
+    if(fd!==watched||changed)return result
+    changed=true
+    if(mode==='read restored on close')grant.verified=true
+    else if(mode==='failed close')throw Error('private close')
+    else if(mode==='removed')rmSync(path)
+    else{
+     writeFileSync(path+'.new',mode==='same bytes'?old:'different')
+     fs.renameSync(path+'.new',path)
+    }
+    return result
+   })
+   try{
+    syncBuiltinESMExports()
+    const result=outsideRecoveryLocal(folders,input,bank,may.report.at)
+    assert.ok(changed,mode)
+    assert.equal(extra,0,mode)
+    assert.deepEqual(result,hold,mode)
+   }finally{
+    opened.mock.restore();reading.mock.restore();closed.mock.restore();syncBuiltinESMExports()
+    writeFileSync(path,old)
+   }
+  }
   const revokedSeries=structuredClone({base,windows:series})
   const previousDigest=poolDigest({base,windows:series.slice(0,-1)})
   invalidate(()=>recoveryContinuityLocal(folders,revokedSeries,bank,previousDigest,may.report.at),lastProof,supplier,

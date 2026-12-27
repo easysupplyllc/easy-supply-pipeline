@@ -1,3 +1,4 @@
+import {esbdRecord} from '../public/esbd-dates.js'
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
 import {bonfireDetail,bonfireRecord,countyBuyer,outsideCounty,sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
@@ -8,6 +9,7 @@ const replacement=new Map([['ES-041','ES-056']])
 export const canonicalId=id=>replacement.get(id)||id
 const healthy=s=>['updated','backup','initial'].includes(s.status)
 export const recordFor=(i,records)=>{
+ if(i.href?.startsWith('https://www.txsmartbuy.gov/esbd/')&&i.buyer?.startsWith('Texas agency '))return esbdRecord(i,records)
  if(bonfireDetail(i.href))return bonfireRecord(i.href,i.id,records)
  if(i.href===reporter)return reporterRecord(i,records)
  if(countyListing(i)||marylandSubject(i))records=records.filter(p=>!afterCountyClose(i,p))

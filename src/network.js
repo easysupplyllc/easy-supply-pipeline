@@ -1,3 +1,4 @@
+import {esbdDisputes,esbdKey} from '../public/esbd-dates.js'
 import {metroBoard} from './city-record.js'
 import {sampleOcean} from './ocean.js'
 import {directGrid,checkedLanding,checkTarget} from './county-ion.js'
@@ -95,6 +96,25 @@ export async function texasRegisterHash(key,archive){
  const bytes=new TextEncoder().encode(JSON.stringify(['esbd-register-v1',key,archive.checked,rows]))
  const digest=await crypto.subtle.digest('SHA-256',bytes)
  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+}
+// The directory contains non-fit listings too. Project only their dates
+// into the existing atomic write, aligned to the board's exact identities.
+// Never displace listings or prior identity evidence for this diagnostic.
+function bindTexasDates(next,archive){
+ delete next.listingDays
+ if(archive.omitted!==0||!identifiedPage(next))return
+ const days=new Map()
+ for(const [id,,buyer,due,,,removed] of archive.rows){
+  if(removed)continue
+  const key=esbdKey(id,buyer)
+  if(days.has(key)||typeof due!=='string')return
+  days.set(key,due)
+ }
+ if(days.size!==next.read)return
+ const values=next.listingKeys.map(pair=>days.get(JSON.stringify(pair)))
+ if(values.includes(undefined))return
+ next.listingDays=values
+ if(new TextEncoder().encode(JSON.stringify(next)).length>115000)delete next.listingDays
 }
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.failed||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
@@ -200,7 +220,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    diagnostic.transport=signal?.aborted||e.name==='TimeoutError'?'timeout':
     e.name==='AbortError'?'aborted':'unknown'
   }
-  return {...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+  return {...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry??retry)}
  }
 }
@@ -254,7 +274,7 @@ export async function boardObject(req,store,env){
     // validator before a full response establishes the register hash.
     b.format==='tx'&&prior&&!prior.registerSha256?{...prior,etag:undefined}:prior
    const next=hold?{
-    read:last.read,listingKeys:last.listingKeys,listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
+    read:last.read,listingKeys:last.listingKeys,listingDays:last.listingDays,listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
    }:await refresh(b,previous,at,fetch,r=>{rows=r})
    const writes={[k]:next}
@@ -293,6 +313,7 @@ export async function boardObject(req,store,env){
    }
    if(b.format==='tx'&&!next.failure&&writes[name]){
     next.registerSha256=await texasRegisterHash(b.key,writes[name])
+    bindTexasDates(next,writes[name])
    }
    try{
     if(gate&&writes[host])await gate(writes[host])
@@ -460,6 +481,7 @@ function texasWindow(pages,now){
  // A grace-period page may overlap both a fresh download and a 304.
  // Count settled identities directly, never by subtracting old row counts.
  const settledIds=new Set(),registerPages=[]
+ const dates=esbdDisputes(),datePages=[]
  let received=0,revalidated=0,eligible=0
  let measured=0,tail=null,confirmedPages=0,identified=0
  for(let n=1;n<=end;n++){
@@ -497,7 +519,12 @@ function texasWindow(pages,now){
    if(onTime){
     // Identity-only legacy downloads still count toward listing volume.
     // Expose which settled pages can also support metadata comparison.
-    if(typeof b.registerSha256==='string'&&/^[a-f0-9]{64}$/.test(b.registerSha256))registerPages.push(n)
+    const witnessed=typeof b.registerSha256==='string'&&/^[a-f0-9]{64}$/.test(b.registerSha256)
+    if(witnessed)registerPages.push(n)
+    if(witnessed&&hasDays(b)){
+     datePages.push(n)
+     b.listingKeys.forEach(([id,buyer],i)=>dates.add(id,buyer,b.listingDays[i]))
+    }
     received++
     if(b.unchanged)revalidated++
     eligible+=ids.size
@@ -518,7 +545,10 @@ function texasWindow(pages,now){
  const verified={pages:verifiedPages,unbound,uniqueRows:verifiedIds.size}
  const settled={pages:received,downloaded:received-revalidated,revalidated,eligible,
   unique:settledIds.size,repeated:eligible-settledIds.size}
- return {end,through,settled,registerPages,pending,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
+ // A count of zero covers only these paired pages. Never report it
+ // as confirmation of an issuer deadline or a complete state register.
+ const deadlineSample={pages:datePages,conflicts:dates.conflicts().size}
+ return {end,through,settled,registerPages,deadlineSample,pending,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
 }
 function confirmedTexas(b,n){
  return Number.isSafeInteger(n)&&n>0&&b.pageLinks?.confirmed===n&&b.checked===b.attempted
@@ -527,23 +557,32 @@ function identifiedPage(b){
  return Array.isArray(b.listingKeys)&&b.listingKeys.length===b.read&&
   b.listingKeys.every(k=>Array.isArray(k)&&k.length===2&&k.every(v=>typeof v==='string'&&v))
 }
+function hasDays(b){
+ return Array.isArray(b.listingDays)&&b.listingDays.length===b.read&&
+  b.listingDays.every(d=>typeof d==='string')
+}
 function reconcileTexas(source,pages,now){
  source.sampleWindow=texasWindow(pages,now)
- const keys=new Set(),matches=new Map()
+ const keys=new Set(),matches=new Map(),dates=esbdDisputes()
  let identified=0
  for(const b of pages){
   if(identifiedPage(b)){
    identified++
    for(const key of b.listingKeys)keys.add(JSON.stringify(key))
+   if(hasDays(b))b.listingKeys.forEach(([id,buyer],i)=>dates.add(id,buyer,b.listingDays[i]))
   }
   for(const item of b.items){
-   const key=JSON.stringify([item.id,item.buyer])
+   // Fit rows on legacy or failed pages are still relevant to a
+   // warning, but do not earn any verified date coverage.
+   dates.add(item.id,item.buyer,item.due)
+   const key=esbdKey(item.id,item.buyer)
    const old=matches.get(key)
    if(!old||b.checked>old.checked||b.checked===old.checked&&b.key<old.key)
     matches.set(key,{item,checked:b.checked,key:b.key})
   }
  }
- source.items=[...matches.values()].map(x=>x.item)
+ const disputed=dates.conflicts()
+ source.items=[...matches].map(([key,{item}])=>disputed.has(key)?{...item,esbdDates:disputed.get(key)}:item)
  source.pageRows=source.read
  source.identifiedPages=identified
  source.uniqueRows=identified===pages.length?keys.size:null

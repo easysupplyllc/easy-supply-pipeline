@@ -106,6 +106,67 @@ class Clauses(unittest.TestCase):
                     self.assertEqual(out,dict(reviewRequired=True,blockers=expected,rows=[]))
                     ocr.assert_not_called()
 
+    def test_native_warning_and_metadata_reads_stop_before_a_later_restoration(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        enter=fitz.Document.__enter__
+        count=fitz.Document.__len__
+        fetch=fitz.Document.__getitem__
+        text=fitz.Page.get_text
+        warnings=fitz.TOOLS.mupdf_warnings
+        close=fitz.Document.__exit__
+        for step in ('clear','entry','count','page','warnings','page and file','clean'):
+            q=deepcopy(self.request)
+            calls=[]
+            def mark(which):
+                calls.append(which)
+                q['inventoryChecked']=which!=step and not (step=='page and file' and which=='page')
+                if step=='page and file' and which=='page':
+                    new=self.pdf.with_suffix('.tmp')
+                    new.write_bytes(self.pdf.read_bytes())
+                    new.replace(self.pdf)
+            def inspect():
+                result=warnings()
+                mark('warnings' if 'entry' in calls else 'clear')
+                return result
+            def opening(doc):
+                result=enter(doc)
+                mark('entry')
+                return result
+            def length(doc):
+                result=count(doc)
+                mark('count')
+                return result
+            def lookup(doc,n):
+                result=fetch(doc,n)
+                mark('page')
+                return result
+            def reading(page,*args,**kwargs):
+                mark('text')
+                return text(page,*args,**kwargs)
+            def closing(doc,*args):
+                result=close(doc,*args)
+                mark('exit')
+                return result
+            with self.subTest(step=step),patch.object(fitz.TOOLS,'mupdf_warnings',inspect), \
+                    patch.object(fitz.Document,'__enter__',opening),patch.object(fitz.Document,'__len__',length), \
+                    patch.object(fitz.Document,'__getitem__',lookup),patch.object(fitz.Document,'__exit__',closing), \
+                    patch.object(fitz.Page,'get_text',reading),patch.object(se,'read_page') as ocr:
+                out=self.run_check(q)
+                ocr.assert_not_called()
+                if step=='clean':
+                    self.assertFalse(out['blockers'])
+                    self.assertIn('text',calls)
+                    continue
+                reason='issuer changed during review' if step=='page and file' else 'clause inventory changed during review'
+                self.assertEqual(out,dict(reviewRequired=True,blockers=[reason],rows=[]),calls)
+                if step!='warnings':
+                    self.assertNotIn('text',calls)
+                if step=='clear':
+                    self.assertNotIn('entry',calls)
+                else:
+                    self.assertIn('exit',calls)
+
     def test_all_scopes_private_and_digest_bound(self):
         result=self.run_check()
         self.assertFalse(result['blockers'])

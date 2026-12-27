@@ -137,6 +137,7 @@ export function partialTexas(coverage,directory){
  requireThat(samples.length===1&&s.url===pages[0].url&&w?.end===n&&
   Array.isArray(s.observations)&&Array.isArray(directory?.blocks),'Incomplete observations')
  const {missing,pending}=dispatch(s,directory)
+ const dates=new Map(),datePages=[]
  const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
  const all=new Set(),bound=new Set(),verified=[],unbound=[],unavailable=[],unmeasured=[]
@@ -188,6 +189,15 @@ export function partialTexas(coverage,directory){
   rows+=keys.size
   for(const key of keys)bound.add(key)
   if(!pending.includes(page)){
+   if(w.deadlineSample?.pages?.includes(page)){
+    requireThat(!unwitnessed.includes(page),'Unwitnessed Texas dates')
+    datePages.push(page)
+    for(const [id,,buyer,due,,,removed] of d.rows)if(!removed){
+     const key=JSON.stringify([id,buyer])
+     if(!dates.has(key))dates.set(key,new Set())
+     dates.get(key).add(due)
+    }
+   }
    if(o.retrieval==='downloaded')downloaded++
    else revalidated++
    settledPages++
@@ -206,6 +216,9 @@ export function partialTexas(coverage,directory){
   'Partial coverage disagreement')
  requireThat(!mismatches.length,'Directory identity mismatch on Texas pages '+mismatches.join(','))
  requireThat(!changed.length,'Directory metadata mismatch on Texas pages '+changed.join(','))
+ if(w.deadlineSample!==undefined)requireThat(equal(w.deadlineSample?.pages,datePages)&&
+  w.deadlineSample.conflicts===[...dates.values()].filter(days=>days.size>1).length,
+  'Texas deadline sample disagreement')
  checkNavigation(s)
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}

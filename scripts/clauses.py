@@ -247,6 +247,21 @@ def check_inventory(folder,request,now):
         if revoked:
             raise ValueError('review changed')
 
+    def native_read(call,*args):
+        # An independent review can disappear during a successful
+        # metadata read and be restored by the next native callback.
+        # Sample before another reader (or document exit) can run.
+        try:
+            return call(*args)
+        finally:
+            checkpoint()
+
+    def page_count(doc):
+        if (not native_read(getattr,doc,'is_pdf') or native_read(getattr,doc,'needs_pass')
+                or native_read(getattr,doc,'is_repaired')):
+            raise ValueError('review PDF')
+        return native_read(len,doc)
+
     def release_scans():
         nonlocal revoked
         # A failed cleanup leaves the next document's resource budget
@@ -297,10 +312,11 @@ def check_inventory(folder,request,now):
         for n in sorted(needed):
             checkpoint()
             try:
-                page=doc[n-1]
+                page=native_read(doc.__getitem__,n-1)
                 if deferred:
                     bounds,render=needed[n]
-                    require_original(page.number==n-1 and scan_evidence.scan_size(page)==bounds)
+                    require_original(native_read(getattr,page,'number')==n-1 and
+                                     native_read(scan_evidence.scan_size,page)==bounds)
             except Exception:
                 if deferred:
                     require_original(False)
@@ -313,9 +329,10 @@ def check_inventory(folder,request,now):
             finally:
                 checkpoint()
             try:
-                size=scan_evidence.scan_size(page)
+                size=native_read(scan_evidence.scan_size,page)
                 if deferred:
-                    require_original(page.number==n-1 and size==bounds and reading and reading[0]==render)
+                    require_original(native_read(getattr,page,'number')==n-1 and size==bounds and
+                                     reading and reading[0]==render)
             except Exception:
                 if deferred:
                     require_original(False)
@@ -349,10 +366,10 @@ def check_inventory(folder,request,now):
                 if stopped:=withdrawal():
                     return stopped
                 continue
-            fitz.TOOLS.mupdf_warnings()
+            native_read(fitz.TOOLS.mupdf_warnings)
             with initial_pdf(data) as doc:
-                if (not doc.is_pdf or doc.needs_pass or doc.is_repaired or not 0<len(doc)<=1000 or
-                        review.get('pages')!=len(doc) or type(review.get('pages')) is not int):
+                count=page_count(doc)
+                if not 0<count<=1000 or review.get('pages')!=count or type(review.get('pages')) is not int:
                     raise ValueError()
                 native={c.get('page') for c in clauses if c.get('source')==source and 'scan' not in c}
                 pairs=set()
@@ -381,16 +398,20 @@ def check_inventory(folder,request,now):
                         if pair:
                             needed.add(n+1)
                 for n in native:
-                    if type(n) is int and 1<=n<=len(doc):
+                    if type(n) is int and 1<=n<=count:
                         checkpoint()
-                        pages[source,n]=normalized(doc[n-1].get_text(sort=True))
+                        page=native_read(doc.__getitem__,n-1)
+                        pages[source,n]=normalized(page.get_text(sort=True))
                         checkpoint()
                 if needed and len(scan_sources)==1:
                     read_scans(doc,source,needed)
-                if fitz.TOOLS.mupdf_warnings().strip():
+                if native_read(fitz.TOOLS.mupdf_warnings).strip():
                     raise ValueError()
                 if needed and len(scan_sources)>1:
-                    pending[source]={n:(scan_evidence.scan_size(doc[n-1]),renders[n]) for n in needed}
+                    pending[source]={}
+                    for n in sorted(needed):
+                        page=native_read(doc.__getitem__,n-1)
+                        pending[source][n]=(native_read(scan_evidence.scan_size,page),renders[n])
                     checkpoint()
         except Exception:
             revoked=withdrawal()
@@ -418,11 +439,12 @@ def check_inventory(folder,request,now):
             data=revisions.read_regular(folder/filenames[h])
             require_original(sha256(data).hexdigest()==h)
             checkpoint()
-            fitz.TOOLS.mupdf_warnings()
+            native_read(fitz.TOOLS.mupdf_warnings)
             with fitz.open(stream=data,filetype='pdf') as doc:
-                require_original(doc.is_pdf and not doc.is_repaired and not doc.needs_pass and
-                                 len(doc)==reviewed[source]['pages'] and all(1<=n<=len(doc) for n in proofs))
-                require_original(not fitz.TOOLS.mupdf_warnings().strip())
+                checkpoint()
+                count=page_count(doc)
+                require_original(count==reviewed[source]['pages'] and all(1<=n<=count for n in proofs))
+                require_original(not native_read(fitz.TOOLS.mupdf_warnings).strip())
                 reopened=True
                 # Isolate an OCR error only after the accepted original
                 # exits cleanly. A second failure in __exit__ is fatal.
@@ -432,7 +454,7 @@ def check_inventory(folder,request,now):
                 except Exception:
                     if revoked:
                         raise
-                require_original(not fitz.TOOLS.mupdf_warnings().strip())
+                require_original(not native_read(fitz.TOOLS.mupdf_warnings).strip())
             checkpoint()
             closed=True
         except Exception:
