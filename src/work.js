@@ -84,7 +84,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const sharedNumbers=sharedCountyNumbers(official)
  const history=countyHistory(official,day,copies)
  const parallel=parallelCounty(official.filter(i=>!history.has(i))),disputes=new Map()
- const linkedConflicts=linkedCountyConflicts(official,copies,records,day,parallel)
+ const unverified=new Map()
+ const linkedConflicts=linkedCountyConflicts(official,copies,records,day,parallel,unverified)
  const indexHolds=new Set()
  for(const [title,ids] of linkedConflicts){
   parallel.add(title)
@@ -360,7 +361,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }
   }
  }
- if(disputes.size)await disputedCountyDates(disputes,fingerprint,!observed(md),linkedConflicts)
+ if(disputes.size)await disputedCountyDates(disputes,fingerprint,!observed(md),linkedConflicts,unverified)
  const grouped=await reviewVersions(jobs,sources,fingerprint,history)
  jobs.length=0
  for(const job of grouped){

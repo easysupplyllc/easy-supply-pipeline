@@ -305,11 +305,13 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set())
 // Several issuer observations can share even the literal department,
 // query and title. Keep each independently reviewable. An index mirror
 // cannot break the tie, including one that agrees with a surviving row.
-export async function disputedCountyDates(groups,fingerprint,unavailable,linked=new Map()){
+export async function disputedCountyDates(groups,fingerprint,unavailable,linked=new Map(),unverified=new Map()){
  for(const [title,rows] of groups){
   rows.sort((a,b)=>Number(a.job.feed==='gc')-Number(b.job.feed==='gc')||
    String(a.job.due).localeCompare(String(b.job.due))||a.job.key.localeCompare(b.job.key))
-  const group=await fingerprint(['parallel county listings',unavailable,rows.map(r=>r.job.key)])
+  const binding=['parallel county listings',unavailable,rows.map(r=>r.job.key)]
+  if(unverified.has(title))binding.push([...unverified.get(title)].sort())
+  const group=await fingerprint(binding)
   const evidence=rows.map(({job,posted})=>{
    const {feed,href,due,indexEvidence,elapsed,missingSince,label,buyer}=job
    return {feed,href,due,posted,indexEvidence,elapsed,missingSince,
@@ -317,6 +319,7 @@ export async function disputedCountyDates(groups,fingerprint,unavailable,linked=
   })
   // Keep response size linear for high fan-out. Put the full set on
   // a nonelapsed observation so it survives the final work filter.
+  const incomplete=unverified.has(title)
   const datesDiffer=linked.has(title)&&new Set(evidence.map(r=>r.due)).size>1
   const singleIssuer=linked.has(title)&&evidence.filter(r=>r.feed==='mdopen').length===1
   const first=rows.findIndex(r=>!r.job.elapsed)
@@ -330,7 +333,9 @@ export async function disputedCountyDates(groups,fingerprint,unavailable,linked=
    }
    if(job.type!=='missing')job.type='verify date'
    job.due=null
-   job.note=(unavailable?'County feed unavailable. ':'')+(datesDiffer?
+   job.note=(unavailable?'County feed unavailable. ':'')+(incomplete?
+    'The linked listing dates are incomplete. Verify the issuance and closing dates with the issuer.':
+    datesDiffer?
     'The index and county show different dates. Verify each posting and deadline with the issuer.':
     singleIssuer?
     'The listing deadline differs from the linked project. Verify the current cutoff with the issuer.':

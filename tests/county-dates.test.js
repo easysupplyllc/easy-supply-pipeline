@@ -507,3 +507,79 @@ test('matching corrections on both feeds cannot silently change an index-only pr
  const other={...revision,href:index.href.replace('77.htm','89.htm')}
  assert.ok((await work(b,other)).jobs.some(j=>j.type==='prepare'))
 })
+
+test('missing date evidence on the exact Maryland alias cannot validate an index-only preparation',async()=>{
+ const project={...pass,stage:'Preparing',revision:8,due:a.due+'T16:00',url:index.href,links:[{url:index.href}]}
+ const choice={id:project.id,revision:8,choice:'produce',sequence:23}
+ const work=(row,copies,done={},now=at)=>plan([source([row]),{key:'gc',status:'updated',items:copies}],
+  {records:[]},[choice],[project],now,done)
+ const before=await work(a,[index])
+ assert.ok(before.jobs.some(j=>j.type==='prepare'))
+ const alias={...index,href:index.href.replace('77.htm','89.htm')}
+ for(const [issuer,copy] of [[{...a,due:null},index],[{...a,posted:null},index],
+  [a,{...index,due:null}],[a,{...index,posted:null}],[b,{...index,posted:null}]]){
+  const held=await work(issuer,[copy],defer(before))
+  assert.deepEqual(held.jobs.filter(j=>j.project).map(j=>[j.type,j.sequence]),[['check source',23]])
+  assert.deepEqual(held.jobs.slice(1).map(j=>[j.type,j.due]),[['verify date',null],['verify date',null]])
+  assert.ok(held.jobs.slice(1).every(j=>j.note.includes('incomplete')))
+  assert.deepEqual((await work(issuer,[copy],defer(held))).jobs.map(j=>j.type),['check source'])
+  const view=prepare({tracker:[project],blocks:[
+   {...register([issuer],null,at),key:'mdopen',state:'MD'},
+   {...register([copy],null,at),key:'gc',state:'MD',platform:'GovernmentContracts.us'}]},new Date(at))
+  assert.deepEqual(view.filter(r=>!r.project).map(r=>r.phase),['Verify date','Verify date'])
+  assert.ok((await work(a,[index],defer(held))).jobs.some(j=>j.type==='prepare'))
+ }
+ const unknown={...index,posted:null}
+ const mixed=await work(a,[alias,unknown])
+ assert.equal(mixed.jobs.filter(j=>j.type==='verify date').length,3)
+ assert.deepEqual((await work(a,[unknown,alias],defer(mixed))).jobs.map(j=>j.type),['check source'])
+ for(const other of [{...unknown,href:alias.href},{...unknown,label:'Library totes ('+id+')'},
+  {...unknown,id:'7654321'},{...unknown,state:'VA',buyer:'Virginia · verify issuer'}]){
+  assert.ok((await work(a,[other])).jobs.some(j=>j.type==='prepare'))
+ }
+})
+
+test('retained Maryland dates cannot certify an undated alias or hold an unrelated later department',async()=>{
+ const day='2027-01-13',now=day+'T14:00:00.000Z'
+ const project={...pass,stage:'Preparing',revision:9,due:b.due+'T16:00',url:index.href,links:[{url:index.href}]}
+ const choice={id:project.id,revision:9,choice:'produce',sequence:24}
+ const work=(issuer,copies,done={},when=now)=>plan([issuer,{key:'gc',status:'updated',items:copies}],
+  {records:[]},[choice],[project],when,done)
+ const vanished=source([],retain(null,source([a]),source([]),now))
+ const copy={...index,due:b.due,posted:null}
+ const unknown=await work(vanished,[copy])
+ assert.deepEqual(unknown.jobs.map(j=>j.type),['check source','verify date'])
+ assert.equal(unknown.jobs[1].deadlineChecks.length,1)
+ assert.match(unknown.jobs[1].note,/incomplete/)
+ const renewed={...copy,posted:a.due}
+ const disputed=await work(vanished,[renewed],defer(unknown))
+ assert.deepEqual(disputed.jobs.map(j=>j.type),['check source','verify date'])
+ assert.deepEqual(disputed.jobs[1].deadlineChecks.map(c=>c.due),[a.due,b.due])
+ const separate={...copy,posted:day}
+ assert.ok((await work(vanished,[separate])).jobs.some(j=>j.type==='prepare'))
+ const different={...a,buyer:'Library Department',posted:day,due:'2027-01-28'}
+ const old={...index,posted:null}
+ assert.ok((await work(source([different]),[old])).jobs.some(j=>j.type==='prepare'))
+ const gap=source([],retain(null,source([b]),source([]),now))
+ const back=source([b],retain(gap.missing,gap,source([b]),now))
+ const first=await work(source([b]),[copy])
+ assert.deepEqual((await work(back,[copy])).jobs,first.jobs)
+ assert.deepEqual((await work(back,[copy],defer(first))).jobs.map(j=>j.type),['check source'])
+})
+
+test('an expired undated issuer remains a review reason only while its exact linked alias may overlap',async()=>{
+ const now='2027-01-13T14:00:00.000Z'
+ const project={...pass,stage:'Preparing',revision:3,due:b.due+'T16:00',url:index.href,links:[{url:index.href}]}
+ const choice={id:project.id,revision:3,choice:'produce',sequence:25}
+ const check=(posted,issuer=a)=>plan([source([{...issuer,posted:null}]),
+  {key:'gc',status:'updated',items:[{...index,posted,due:b.due}]}],{records:[]},[choice],[project],now)
+ const out=await check(a.due)
+ assert.deepEqual(out.jobs.map(j=>j.type),['check source','verify date'])
+ assert.equal(out.jobs[1].deadlineChecks.length,1)
+ assert.match(out.jobs[1].note,/incomplete/)
+ const revised=await check('2026-12-30',{...a,due:'2027-01-10'})
+ const original=await check('2026-12-30')
+ assert.notEqual(revised.jobs[1].key,original.jobs[1].key)
+ assert.ok((await check('2027-01-13')).jobs.some(j=>j.type==='prepare'))
+ assert.ok((await check('2026-12-01',{...a,due:'2026-12-12'})).jobs.some(j=>j.type==='prepare'))
+})

@@ -94,10 +94,13 @@ export function prepare(data,now=new Date()){
  const dates=new Map(),today=wall('MD').slice(0,10)
  const cut=new Date(Date.parse(today)-30*86400000).toISOString().slice(0,10)
  const valid=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
+ const incomplete=[]
  const observed=(posted,due)=>valid(posted)&&valid(due)&&posted<=today&&posted<=due&&due>=cut
  for(const b of data.blocks){
   for(const [id,label,buyer,due,href,,removed,posted,,state=b.state] of b.rows){
    const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
+   if(md&&b.platform==='GovernmentContracts.us'&&(!posted||!due)&&(!removed||removed>=cut))
+    incomplete.push({id,due,posted,buyer,label,href,state})
    if(!md||b.platform==='GovernmentContracts.us'&&!retainedIndexDate(due,today))continue
    if(b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})&&
       observed(posted,due)&&(!removed||removed>=cut)){
@@ -115,7 +118,7 @@ export function prepare(data,now=new Date()){
  const sharedNumbers=sharedCountyNumbers(officials)
  const history=countyHistory(officials,today,copies)
  const parallel=parallelCounty(officials.filter(i=>!history.has(i)))
- for(const title of linkedCountyConflicts(officials,copies,data.tracker,today).keys())parallel.add(title)
+ for(const title of linkedCountyConflicts(officials,[...copies,...incomplete],data.tracker,today,parallel).keys())parallel.add(title)
  const recycled=new Set([...history].map(i=>i.href))
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){

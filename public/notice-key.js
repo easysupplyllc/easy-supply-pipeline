@@ -257,38 +257,61 @@ export function preserveCounty(previous,incoming,today){
 // A secondary date is never authoritative. If a tracked issuer query or
 // one of its exact index copies has a conflicting date, keep the separate
 // observations visible. A previous department may own the linked pass.
-export function linkedCountyConflicts(officials,copies,projects,today,parallel=new Set()){
+export function linkedCountyConflicts(officials,copies,projects,today,parallel=new Set(),unverified=new Map()){
  const grouped=new Map(),conflicts=new Map()
  // Combined copies can have a newer display date than their first
  // observed posting. Use only actual valid days from this exact copy.
  const overlaps=(row,end)=>(row.indexPostings||[row.posted]).some(d=>
   dayValue(d)&&d<=today&&d<=row.due&&d<=end)
+ // A missing issue or close day cannot prove agreement. Keep an
+ // exact linked alias on hold without treating an incomplete observation
+ // as a witness for other projects. Known disjoint intervals stay apart.
+ const retained=row=>!row.due||retainedIndexDate(row.due,today)
+ const starts=row=>row.indexPostings||[row.posted]
+ const incomplete=row=>!row.due||!starts(row).some(dayValue)
+ const later=(row,end)=>dayValue(end)&&starts(row).length&&starts(row).every(d=>dayValue(d)&&d>end)
  for(const row of copies){
-  if(!marylandSubject(row)||!retainedIndexDate(row.due,today))continue
+  if(!marylandSubject(row)||!retained(row))continue
   const title=supplement(row.label)?.base||row.label
   if(!grouped.has(title))grouped.set(title,[])
   grouped.get(title).push(row)
  }
  for(const issuer of officials){
-  if(!countyListing(issuer)||!retainedIndexDate(issuer.due,today))continue
+  if(!countyListing(issuer)||!retained(issuer))continue
   const title=countyTitle(issuer)
-  // A retained issuer close can contradict a still-open index date.
-  // Two closed windows cannot keep a new purchase on hold.
-  const matches=grouped.get(title)?.filter(i=>i.id===issuer.id&&(issuer.due>=today||i.due>=today)&&
-   overlaps(i,issuer.due)&&overlaps(issuer,i.due))
-  // An index-only project may match the close on two different
-  // department or issue-date versions. The directory already marks
-  // these parallel rows. A linked choice must stop for review too.
-  if(!matches?.length)continue
-  const disputed=parallel.has(title)||matches.some(i=>i.due!==issuer.due)
-  const links=new Set(matches.map(i=>i.href))
+  const links=new Set(),uncertain=new Map()
+  let disputed=parallel.has(title)
+  for(const row of grouped.get(title)||[]){
+   if(row.id!==issuer.id||issuer.due&&issuer.due<today&&row.due&&row.due<today)continue
+   if(incomplete(issuer)||incomplete(row)){
+    if(!later(row,issuer.due)&&!later(issuer,row.due)){
+     if(!uncertain.has(row.href))uncertain.set(row.href,[])
+     uncertain.get(row.href).push(row)
+    }
+   }else if(overlaps(row,issuer.due)&&overlaps(issuer,row.due)){
+    links.add(row.href)
+    if(row.due!==issuer.due)disputed=true
+   }
+  }
+  if(!links.size&&!uncertain.size)continue
   for(const p of projects){
    if(p.code!==issuer.id||afterCountyClose(issuer,p))continue
-   const detail=links.has(p.url)||p.links?.some(l=>links.has(l.url))
-   if(!detail&&p.url!==issuer.href&&!p.links?.some(l=>l.url===issuer.href))continue
-   // Both listings can be corrected before the same refresh. Neither
-   // can amend a decision recorded against a different deadline.
-   if(!disputed&&(!detail||p.due?.slice(0,10)===issuer.due))continue
+   const linked=set=>set.has(p.url)||p.links?.some(l=>set.has(l.url))
+   if(linked(uncertain)){
+    // An elapsed fragment may have no live job. Bind that fragment
+    // separately so a correction still renews the exact review.
+    if(!unverified.has(title))unverified.set(title,new Set())
+    const facts=r=>[r.href,r.buyer,r.label,r.posted,r.due,r.missingSince]
+    for(const url of new Set([p.url,...(p.links||[]).map(l=>l.url)])){
+     for(const row of uncertain.get(url)||[])
+      unverified.get(title).add(JSON.stringify([facts(issuer),facts(row)]))
+    }
+   }else{
+    const detail=linked(links)
+    if(!links.size||!detail&&p.url!==issuer.href&&!p.links?.some(l=>l.url===issuer.href))continue
+    // Both listings can change before the same refresh.
+    if(!disputed&&(!detail||p.due?.slice(0,10)===issuer.due))continue
+   }
    if(!conflicts.has(title))conflicts.set(title,new Set())
    conflicts.get(title).add(p.id)
   }
