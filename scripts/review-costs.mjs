@@ -244,6 +244,41 @@ export function requestDigest(request){
  return createHash('sha256').update(JSON.stringify(canonical(['private quote need v1',request]))).digest('hex')
 }
 export function groupQuoteNeeds(folders,requests,pins,now=new Date().toISOString().slice(0,19)+'Z'){
+ return reviewNeeds(folders,requests,pins,now,[])
+}
+// Pin each request separately before its first proof read. A local
+// withdrawal must not promote or invalidate an unrelated request.
+function needSnapshot(folder,request,pin){
+ const identity=path=>{
+  const stat=lstatSync(path,{bigint:true})
+  if(!stat.isFile())throw Error()
+  return [stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].join('/')
+ }
+ const files=new Map()
+ const track=path=>files.set(path,identity(path))
+ for(const h of [request.specHash,request.termsHash]){
+  if(!hash(h))throw Error()
+  track(join(folder,'quotes',h))
+ }
+ for(const name of ['issuer.json','manifest.json','attempt.json'])track(join(folder,name))
+ const manifest=JSON.parse(localBytes(join(folder,'manifest.json')))
+ if(!Array.isArray(manifest.documents))throw Error()
+ for(const doc of manifest.documents){
+  if(!hash(doc.sha256)||!['pdf','docx','xlsx','txt'].some(ext=>doc.file===doc.sha256+'.'+ext))throw Error()
+  track(join(folder,doc.file))
+ }
+ if(Object.hasOwn(manifest,'resumedFrom')){
+  if(!hash(manifest.resumedFrom))throw Error()
+  track(join(folder,manifest.resumedFrom+'.receipt.json'))
+ }
+ return ()=>{
+  try{
+   return requestDigest(request)===pin&&lstatSync(folder).isDirectory()&&lstatSync(join(folder,'quotes')).isDirectory()&&
+    [...files].every(([path,stamp])=>identity(path)===stamp)
+  }catch{return false}
+ }
+}
+function reviewNeeds(folders,requests,pins,now,stable){
  const result={reviewRequired:true,release:false,groups:[],held:[]}
  if(!instant(now)||![folders,requests,pins].every(Array.isArray)||!requests.length||requests.length>32||
     folders.length!==requests.length||pins.length!==requests.length)throw Error('Expected bounded private requests')
@@ -269,6 +304,7 @@ export function groupQuoteNeeds(folders,requests,pins,now=new Date().toISOString
       !instant(r.through)||r.through<r.deadline||r.through.slice(0,10)<r.order||
       r.reviewedAt>now||now>=r.deadline||now.slice(0,10)!==r.reviewedAt.slice(0,10)||
       r.specHash===r.termsHash||!lstatSync(folder).isDirectory()||!lstatSync(join(folder,'quotes')).isDirectory())throw Error()
+   stable[i]=needSnapshot(folder,r,pins[i])
    for(const h of [r.specHash,r.termsHash]){
     if(!hash(h)||createHash('sha256').update(localBytes(join(folder,'quotes',h))).digest('hex')!==h)throw Error()
    }
@@ -281,7 +317,7 @@ export function groupQuoteNeeds(folders,requests,pins,now=new Date().toISOString
  for(const rows of scopes.values()){
   const group=[]
   for(const {id,i} of rows){
-   if(counts.get(id)!==1)invalid.add(i)
+   if(counts.get(id)!==1||!stable[i]())invalid.add(i)
    else group.push(i)
   }
   if(group.length)result.groups.push(group)
@@ -368,7 +404,8 @@ export function responseDigest(needPin,response){
  return createHash('sha256').update(JSON.stringify(canonical(['private quote response v1',needPin,response]))).digest('hex')
 }
 export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,now=new Date().toISOString().slice(0,19)+'Z',explain=false){
- const pending=groupQuoteNeeds(folders,needs,pins,now)
+ const stable=[]
+ const pending=reviewNeeds(folders,needs,pins,now,stable)
  if(![responses,responsePins].every(rows=>Array.isArray(rows)&&rows.length===needs.length))
   throw Error('Expected one response slot per request')
  const reasons=new Map(pending.held.map(i=>[i,'renew request review']))
@@ -391,7 +428,6 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
    indices.push(i)
   }catch{held.add(i);reasons.set(i,'verify response binding')}
  }
- const remaining=pending.groups.map(group=>group.filter(i=>unanswered.has(i))).filter(group=>group.length)
  const separate=[],shared=[]
  if(entries.length){
   const compared=quoteOverlap(entries,now)
@@ -401,6 +437,13 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   }
   for(const group of compared.shared)shared.push(group.map(({index})=>indices[index]))
  }
+ // A reply for another supplier can take time to verify. Recheck
+ // pending lines after those reads as well as before grouping.
+ for(const i of unanswered)if(!stable[i]()){
+  held.add(i)
+  reasons.set(i,'renew request review')
+ }
+ const remaining=pending.groups.map(group=>group.filter(i=>unanswered.has(i)&&!held.has(i))).filter(group=>group.length)
  const positions=[...held].sort((a,b)=>a-b)
  // Optional fixed reason labels. Do not disclose responses, prices,
  // individual grant text or identities, even for an unbound reply.

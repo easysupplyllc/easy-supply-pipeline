@@ -1072,6 +1072,30 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
  const overlap={reviewRequired:true,release:false,remaining:[],separate:[],shared:[[0,1]],held:[]}
  assert.deepEqual(check(),overlap)
  assert.deepEqual(check([null,null],[null,null]),{...overlap,shared:[],remaining:[[0,1]]})
+ // A second event can outlive the first event's evidence. Exercise
+ // both the initial sweep and the later reply comparison.
+ for(const file of ['quotes/'+sha('spec'),'quotes/'+sha('terms'),'issuer.json','manifest.json',
+  'attempt.json',sha('issuer')+'.pdf']){
+  const target=join(entries[0].folder,file)
+  const original=fs.openSync
+  let fired=false
+  const hook=t.mock.method(fs,'openSync',function(path,...args){
+   if(!fired&&path===join(entries[1].folder,'quotes',file==='issuer.json'?sha('quote'):sha('terms'))){
+    fired=true
+    writeFileSync(target+'.new',readFileSync(target))
+    fs.renameSync(target+'.new',target)
+   }
+   return original.call(this,path,...args)
+  })
+  try{
+   syncBuiltinESMExports()
+   const reply=file==='issuer.json'
+   const pending=check([null,reply?responses[1]:null],[null,reply?answers[1]:null])
+   assert.ok(fired)
+   assert.deepEqual(pending,{...overlap,remaining:reply?[]:[[1]],separate:reply?[1]:[],shared:[],held:[0]},file)
+  }finally{hook.mock.restore();syncBuiltinESMExports()}
+  assert.deepEqual(groups(),groupResult)
+ }
  for(const i of [0,1]){
   const partial=responses.with(i,null),keys=answers.with(i,null)
   assert.deepEqual(check(partial,keys),{...overlap,remaining:[[i]],shared:[],separate:[1-i]})
