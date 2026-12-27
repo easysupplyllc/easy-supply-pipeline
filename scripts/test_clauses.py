@@ -2480,3 +2480,81 @@ class Clauses(unittest.TestCase):
             other[0][0][1].append([extra])
             with self.assertRaises(ValueError):
                 se.continuation(other,1,excerpt)
+
+    def test_resumed_workbook_and_scan_share_stable_evidence_from_initial_matrix(self):
+        import scan_evidence as se
+        from io import BytesIO
+        from unittest.mock import patch
+        from openpyxl import Workbook
+        book=Workbook()
+        book.active['B2']=self.request['clauses'][1]['excerpt']
+        buf=BytesIO()
+        book.save(buf)
+        form=self.install_office(buf.getvalue(),'xlsx',index=1,sheets=book.sheetnames)
+        form.update(sheet='Sheet',cell='B2')
+        excerpt='Synthetic clause for bidder\funless waived in writing'
+        with fitz.open() as doc:
+            for y,line in zip((210,45),excerpt.split('\f')):
+                with fitz.open() as tmp:
+                    page=tmp.new_page(width=480,height=250)
+                    page.insert_text((32,y),line,fontsize=18)
+                    image=page.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+                page=doc.new_page(width=480,height=250)
+                page.insert_image(page.rect,stream=image)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            pair=[(se.read_page(p),se.scan_size(p)) for p in doc]
+        scan=se.continuation(pair,1,excerpt)
+        for item in scan['pages']:
+            item.update(visualConfirmed=True,transcriptionConfirmed=True)
+        scan.update(sequenceConfirmed=True,continuationConfirmed=True,qualifiersConfirmed=True)
+        row=self.install_office(data,'pdf',source='appendix',pages=2)
+        row.update(page=1,nextPage=2,excerpt=excerpt,scan=scan)
+        folder=self.folder
+        issuer=revisions.read_metadata(folder/'issuer.json')
+        current=revisions.read_metadata(folder/'manifest.json')
+        current.update(checked=4000,started=1800,listingHash=issuer['listingHash'])
+        for d,r in zip(current['documents'],issuer['references']):
+            d['sourceId']=r['id']
+        prior=dict(deepcopy(current),status='incomplete',checked=1800,budgetStop=True)
+        del prior['started']
+        prior['documents'].pop()
+        raw=json.dumps(prior,sort_keys=True).encode()
+        ref=current['resumedFrom']=sha256(raw).hexdigest()
+        receipt=folder/(ref+'.receipt.json')
+        receipt.write_bytes(raw)
+        original=revisions.matrix
+        for carry in (False,True):
+            if carry:
+                current['documents'][1]['carriedFrom']=1800
+            issuer['verifiedContinuation']=dict(receipt=ref,files={'form':form['sha256']} if carry else {})
+            for name,obj in [('issuer',issuer),('manifest',current),('attempt',current)]:
+                (folder/(name+'.json')).write_text(json.dumps(obj))
+            with patch.object(se,'read_page',side_effect=lambda p:pair[p.number][0]) as ocr:
+                baseline=self.run_check()
+                self.assertEqual(baseline['blockers'],[])
+                self.assertTrue(baseline['reviewRequired'])
+                self.assertEqual(ocr.call_count,2)
+                self.assertNotIn('waived',json.dumps(baseline))
+                for target in (receipt,folder/(form['sha256']+'.xlsx'),folder/(row['sha256']+'.pdf'),
+                               folder/'issuer.json',folder/'attempt.json',self.pdf):
+                    saved=target.read_bytes()
+                    for stage in (1,2):
+                        for remove in (False,True):
+                            ocr.reset_mock()
+                            def interrupt(*args):
+                                result=original(*args)
+                                if replay.call_count==stage:
+                                    target.unlink()
+                                    if not remove:
+                                        target.write_bytes(saved)
+                                return result
+                            try:
+                                with patch.object(revisions,'matrix',side_effect=interrupt) as replay:
+                                    result=self.run_check()
+                                self.assertEqual(result,dict(reviewRequired=True,rows=[],
+                                    blockers=['issuer changed during review']),(target.name,carry,stage,remove))
+                                self.assertEqual(ocr.call_count,0 if stage==1 else 2)
+                            finally:
+                                target.write_bytes(saved)
+                self.assertEqual(self.run_check(),baseline)

@@ -1544,6 +1544,8 @@ test('identical reviewed terms permit different pursuit efforts without transfer
  assert.deepEqual(compareOptions(inputs,mixedContext).unranked,[{index:1,status:'renew review'}])
 })
 
+import fs from 'node:fs'
+import {syncBuiltinESMExports} from 'node:module'
 import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal,recoveryCutoffLocal,recoveryMovementsLocal,recoveryAgingLocal,recoveryClearanceLocal} from '../scripts/review-costs.mjs'
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
@@ -2316,6 +2318,69 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    b.return[0].hash=a.return[0].hash
    assert.equal(inspect(concurrent,day).principals,undefined)
   }
+  // Equal deposits, two settlement days straddling leap day and
+  // three installments on the first. Reversed statement order must
+  // not transfer the last settlement or its lag to the other deposit.
+  {
+   const report=structuredClone(other)
+   const x=report.rows[0],y=report.rows.at(-1)
+   Object.assign(x,{disposition:'held',return:null})
+   Object.assign(x.debit,{on:until,cents:500})
+   const start=withOutside(report)
+   const window=(previous,from,through,at,rows)=>{
+    const report={priorDigest:poolDigest(previous),from,through,at,rows,complete:true,
+     currency:'USD',hash:proof('private later window '+through)}
+    return {report,review:{at,verified:true,evidence:'private verification',digest:poolDigest(report)}}
+   }
+   const entry=(p,...payments)=>({
+    principalId:p.id,principalHash:p.hash,openingCents:500,
+    closingCents:500-payments.reduce((s,[,,n])=>s+n,0),
+    returns:payments.map(([id,on,n])=>({...debit(id,on,n),principalId:p.id,principalHash:p.hash}))
+   })
+   const leap='2028-02-29',next='2028-03-01',asOf='2028-03-06T10:00:00Z'
+   const first=window(start,'2027-03-01','2028-02-28',leap+'T10:00:00Z',[entry(x.debit),entry(y.debit)])
+   const last=window(first,leap,'2028-03-05',asOf,[
+    entry(y.debit,['DAY-A',leap,250],['DAY-B',leap,250]),
+    entry(x.debit,['DAY-C',next,300],['DAY-D',leap,200])])
+   const chain={base:start,windows:[first,last]},prior=poolDigest({base:start,windows:[first]})
+   const inspect=(prev=prior,key=poolDigest(chain))=>recoveryClearanceLocal(folders,chain,bank,prev,key,asOf)
+   const key=poolDigest(chain),summary=inspect()
+   const stop={reviewRequired:true,release:false,status:'verify principal clearance'}
+   assert.equal(summary.status,'historical principal clearance')
+   assert.deepEqual(summary.positions.map(r=>[r.heldNights,r.confirmationLagDays,r.heldCentDays]),
+    [[367,4,183300],[366,5,183000]])
+   assert.equal(summary.heldCentDays,366300)
+   assert.deepEqual(summary.movementDays.map(d=>[d.on,d.placements,d.principalsReturning,d.returns,
+    d.returnedCents,d.cleared,d.returnedCentDays,d.closingCents,d.nights]),[
+    [until,2,0,0,0,0,0,1000,366],[leap,0,2,3,700,1,256200,300,1],[next,0,1,1,300,1,110100,0,5]])
+   assert.doesNotMatch(JSON.stringify(summary),/DAY-|D19|D9|principalId|hash|private|digest/i)
+   assert.deepEqual(inspect(key,prior),stop)
+   last.report.rows.reverse()
+   last.review.digest=poolDigest(last.report)
+   assert.deepEqual(inspect(prior,key),stop)
+   assert.deepEqual(inspect(),summary)
+   // Replace a verified return just as the next proof is opened. Even
+   // identical bytes at the same path cannot complete this replay.
+   const changed=join(bank,last.report.rows[0].returns[0].hash)
+   const trigger=join(bank,last.report.rows[1].returns[0].hash)
+   const bytes=readFileSync(changed),original=fs.openSync
+   let fired=false
+   const opened=t.mock.method(fs,'openSync',function(path,...args){
+    if(!fired&&path===trigger){
+     fired=true
+     writeFileSync(changed+'.tmp',bytes)
+     fs.renameSync(changed+'.tmp',changed)
+    }
+    return original.call(this,path,...args)
+   })
+   try{
+    syncBuiltinESMExports()
+    const result=inspect()
+    assert.ok(fired)
+    assert.deepEqual(result,stop)
+   }finally{opened.mock.restore();syncBuiltinESMExports()}
+   assert.deepEqual(inspect(),summary)
+  }
   // Gross same-day flows must fit exactly even when the two closing
   // balances are zero. One additional cent cannot disappear in netting.
   {
@@ -2329,7 +2394,12 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    a.debit.cents=a.return.cents=Math.floor(max/2)
    b.debit.cents=b.return.cents=max-a.debit.cents-1000
    b.return.on=a.debit.on
+   const clearance=()=>{
+    const base=withOutside(events),chain={base,windows:[]}
+    return recoveryClearanceLocal(folders,chain,bank,poolDigest(base),poolDigest(chain),now)
+   }
    const limit=evaluate()
+   assert.equal(clearance().movementDays.at(-1).returnedCents,max-1000)
    assert.deepEqual([limit.placedCents,limit.sameDayReturnedCents,limit.clearedPlacements,
     limit.newStillHeldCents,limit.closingCents],[max-1000,max-1000,2,0,0])
    const inspect=()=>{
@@ -2342,6 +2412,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    b.debit.cents++;b.return.cents++
    assert.deepEqual(inspect(),{reviewRequired:true,release:false,status:'verify principal aging'})
    assert.equal(evaluate().status,'verify principal movements')
+   assert.equal(clearance().status,'verify principal clearance')
   }
   const secondPair=make(firstPair,'2027-04-01','2027-04-30',april.report.at,300,300,[])
   const clearing={...debit('RT11','2027-04-16',400),principalId:second.id,principalHash:second.hash}

@@ -737,12 +737,32 @@ export function poolDigest(pool){
 // original principal, after every debit on its documented release day.
 // Exact proof hashes bind reviewed facts, not reviewer identity or solvency.
 const exactKeys=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
-function outsideSchedule(folder,pool,seen,dates){
- if(!lstatSync(folder).isDirectory())throw Error()
- const proof=h=>{
-  if(!hash(h)||seen.has(h)||createHash('sha256').update(localBytes(join(folder,h))).digest('hex')!==h)throw Error()
-  seen.add(h)
+// Keep the statement and its supporting bank files stable across the
+// entire replay, including any follow-up windows read after the close.
+function cashEvidence(folder,seen){
+ const directory=lstatSync(folder,{bigint:true})
+ if(!directory.isDirectory())throw Error()
+ const files=new Map()
+ function identity(path){
+  const s=lstatSync(path,{bigint:true})
+  if(!s.isFile())throw Error()
+  return [s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].join('/')
  }
+ function proof(h){
+  if(!hash(h)||seen.has(h))throw Error()
+  const path=join(folder,h),before=identity(path)
+  if(createHash('sha256').update(localBytes(path)).digest('hex')!==h)throw Error()
+  seen.add(h)
+  files.set(path,before)
+ }
+ function verify(){
+  const end=lstatSync(folder,{bigint:true})
+  if(!end.isDirectory()||end.ino!==directory.ino||end.dev!==directory.dev)throw Error()
+  for(const [path,before] of files)if(identity(path)!==before)throw Error()
+ }
+ return {proof,verify}
+}
+function outsideSchedule(pool,proof,dates){
  const {opening,obligations}=pool
  if(!exactKeys(opening,['verified','at','cents','hash'])||opening.verified!==true||opening.at!==pool.at||
     !Number.isSafeInteger(opening.cents)||opening.cents<0||
@@ -825,7 +845,8 @@ function runPool(folders,input,now,cashFolder,capture){
    for(const map of [credits,debits])for(const date of map.keys())dates.add(date)
    schedules.push({credits,debits,balance:0n,charges:flows.charges,installments:flows.installments})
   }
-  const outside=reserved?outsideSchedule(cashFolder,pool,seen,dates):null
+  const evidence=reserved?cashEvidence(cashFolder,seen):null
+  const outside=reserved?outsideSchedule(pool,evidence.proof,dates):null
   if(outside)schedules.push(outside)
   const funds=BigInt(reserved?pool.opening.cents:pool.availableCents)
   const tied=()=>schedules.reduce((n,s)=>s.balance<0n?n-s.balance:n,0n)
@@ -847,7 +868,8 @@ function runPool(folders,input,now,cashFolder,capture){
    }
   }
   if(![peak,exposure].every(x=>Number.isSafeInteger(Number(x))))return hold
-  capture?.({seen,schedules,closes,last})
+  capture?.({proof:evidence?.proof,schedules,closes,last})
+  evidence?.verify()
   return {...hold,status:shortOn?'shared cash shortfall':lineHolds.length?'allocation shortfall':'modeled',
    releases:entries.length,until:pool.until,
    ...(reserved?{openingCents:pool.opening.cents,endingOutsideCents:Number(-outside.balance),
@@ -1338,12 +1360,8 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
      !exactKeys(review,['verified','at','digest','evidence'])||review.verified!==true||review.at!==s.at||
      review.digest!==poolDigest(s)||!valid(review.evidence)||!lstatSync(folder).isDirectory())return hold
   let result
-  const base=runPool(folders,original,pool.at,folder,({seen,schedules,closes,last})=>{
+  const base=runPool(folders,original,pool.at,folder,({proof,schedules,closes,last})=>{
    const ids=new Set()
-   function proof(h){
-    if(!hash(h)||seen.has(h)||createHash('sha256').update(localBytes(join(folder,h))).digest('hex')!==h)throw Error()
-    seen.add(h)
-   }
    proof(s.hash)
    const totals={scheduledCents:0n,clearedCents:0n,aboveScheduleCents:0n,belowScheduleCents:0n,
     earlyCentDays:0n,lateCentDays:0n}
@@ -1907,6 +1925,46 @@ function cutoffPrincipals(rows,later,opening,frozen,end,left,right){
  return parts
 }
 
+// Cross-check the individual clearances against the portfolio's closing
+// balances. Only movement days are materialized, even over long holds.
+function clearanceDays(positions,through,closing,area){
+ const dates=new Map()
+ function movement(on){
+  if(!dates.has(on))dates.set(on,{on,placements:0,placedCents:0,principalsReturning:0,
+   returns:0,returnedCents:0,cleared:0,returnedCentDays:0})
+  return dates.get(on)
+ }
+ for(const p of positions){
+  const start=movement(p.placedOn)
+  start.placements++
+  start.placedCents+=p.placedCents
+  for(const r of p.returnDays){
+   const day=movement(r.on)
+   day.principalsReturning++
+   day.returns+=r.returns
+   day.returnedCents+=r.returnedCents
+   day.returnedCentDays+=r.returnedCents*r.heldNights
+   if(!r.closingCents)day.cleared++
+  }
+ }
+ const days=[...dates.values()].sort((a,b)=>a.on.localeCompare(b.on))
+ let held=0n,exposure=0n,returned=0n
+ for(const [i,d] of days.entries()){
+  if(![d.placedCents,d.returnedCents,d.returnedCentDays].every(Number.isSafeInteger))throw Error()
+  held+=BigInt(d.placedCents)-BigInt(d.returnedCents)
+  if(held<0n||held>BigInt(Number.MAX_SAFE_INTEGER))throw Error()
+  d.closingCents=Number(held)
+  const next=days[i+1]?.on
+  d.nights=(Date.parse(next||through)-Date.parse(d.on))/86400000+(next?0:1)
+  if(d.nights<1)throw Error()
+  exposure+=held*BigInt(d.nights)
+  returned+=BigInt(d.returnedCentDays)
+ }
+ for(const p of positions)returned+=BigInt(p.closingCents)*BigInt(p.heldNights)
+ if(held!==closing||exposure!==area||returned!==area)throw Error()
+ return days
+}
+
 // --outside-clearance PREVIOUS CURRENT_DIGEST CASH_FOLDER EVENT_FOLDER ...
 // A statement confirms a return through its end date. Cash stopped
 // accruing exposure on the actual posting day, even for installments
@@ -1973,7 +2031,8 @@ export function recoveryClearanceLocal(folders,input,folder,previous,current,now
      atCutoff!==BigInt(verified.heldAtCutoffCents)||area!==BigInt(verified.lifetime.heldCentDays)||
      poolDigest(input)!==current)return hold
   return {...hold,status:'historical principal clearance',cutoff:verified.cutoff,through:verified.through,
-   closingCents:Number(closing),heldCentDays:Number(area),positions}
+   closingCents:Number(closing),heldCentDays:Number(area),positions,
+   movementDays:clearanceDays(positions,verified.through,closing,area)}
  }catch{return hold}
 }
 

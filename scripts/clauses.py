@@ -121,6 +121,30 @@ def check_inventory(folder,request,now):
     pin=digest(request)
     files={folder/name:file_identity(folder/name) for name in ('issuer.json','manifest.json','attempt.json')}
     issuer=revisions.read_metadata(folder/'issuer.json')
+    # Capture every reviewed path before the first matrix reads it.
+    # Even a fully re-downloaded continuation relies on its prior
+    # receipt. A later identical replacement is a different snapshot.
+    manifest=revisions.read_metadata(folder/'manifest.json')
+    paths=set()
+    for document in manifest['documents']:
+        name=document['file']
+        if not re.fullmatch(r'[0-9a-f]{64}\.(pdf|docx|xlsx|txt)',name):
+            raise ValueError()
+        paths.add(folder/name)
+    receipt=manifest.get('resumedFrom')
+    if revisions.valid_hash(receipt):
+        paths.add(folder/(receipt+'.receipt.json'))
+    for path in paths:
+        # Preserve specific matrix blockers for pre-existing gaps.
+        try:
+            files[path]=file_identity(path)
+        except (FileNotFoundError,ValueError):
+            files[path]=None
+    def unchanged_files():
+        try:
+            return all(file_identity(path)==before for path,before in files.items())
+        except (OSError,ValueError):
+            return False
     current=revisions.matrix(folder,issuer)
     result={k:current[k] for k in ('event','key','revision')}
     issues=list(current['blockers'])
@@ -132,21 +156,8 @@ def check_inventory(folder,request,now):
     result.update(reviewRequired=True,blockers=issues,rows=rows)
     if issues:
         return result
-    # The initial matrix validates content-addressed paths. Keep the
-    # same files through extraction and the entire final replay, even
-    # when a replacement has identical bytes and the same revision.
-    manifest=revisions.read_metadata(folder/'manifest.json')
-    for document in manifest['documents']:
-        name=document['file']
-        if not re.fullmatch(r'[0-9a-f]{64}\.(pdf|docx|xlsx|txt)',name):
-            raise ValueError()
-        files[folder/name]=file_identity(folder/name)
-    receipt=manifest.get('resumedFrom')
-    if receipt and any('carriedFrom' in d for d in manifest['documents']):
-        if not revisions.valid_hash(receipt):
-            raise ValueError()
-        path=folder/(receipt+'.receipt.json')
-        files[path]=file_identity(path)
+    if not unchanged_files():
+        return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
     route=request.get('path')
     entities=request.get('entities',{})
     if (route not in ('direct','partner') or not text(request.get('line')) or
@@ -308,7 +319,7 @@ def check_inventory(folder,request,now):
     try:
         stable=(digest(revisions.read_metadata(folder/'issuer.json'))==digest(issuer) and
                 revisions.matrix(folder,issuer)==current and
-                all(file_identity(path)==before for path,before in files.items()))
+                unchanged_files())
     except (OSError,ValueError,TypeError,KeyError,AttributeError):
         stable=False
     if not stable:
