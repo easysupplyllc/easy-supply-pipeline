@@ -167,6 +167,83 @@ class Clauses(unittest.TestCase):
                 else:
                     self.assertIn('exit',calls)
 
+    def test_scan_layout_and_render_recheck_each_review_before_the_next_read(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as doc:
+            with fitz.open() as src:
+                src.new_page(width=120,height=120).insert_text((8,30),'Fixture')
+                png=src[0].get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+            for n in range(3):
+                doc.new_page(width=120,height=120).insert_image(fitz.Rect(0,0,120,120),stream=png)
+            data=doc.tobytes()
+        row=self.install_office(data,'pdf',pages=3,source='scan',index=0)
+        row.update(page=1,nextPage=2,scan={})
+        self.request['clauses'][1].update(source='scan',sha256=row['sha256'],page=3,scan={})
+        size=se.scan_size
+        panels=fitz.Page.get_image_info
+        render=fitz.Page.get_pixmap
+        close=fitz.Document.__exit__
+        get=fitz.Document.__getitem__
+        for step in ('number','number and file','size','panels','count','count and file',
+                     'render','panels error','render and file'):
+            q=deepcopy(self.request)
+            visits=[]
+            def revoke(stage,page):
+                visits.append((stage,page.number))
+                if stage==step.split()[0]:
+                    q['inventoryChecked']=False
+                    if step.endswith('file'):
+                        tmp=self.pdf.with_suffix('.new')
+                        tmp.write_bytes(self.pdf.read_bytes())
+                        tmp.replace(self.pdf)
+                    if step.endswith('error'):
+                        raise RuntimeError('private scan failure')
+                else:
+                    q['inventoryChecked']=True
+            def lookup(doc,n):
+                page=get(doc,n)
+                if not step.startswith('number') or len(doc)!=3:
+                    return page
+                class NumberCheck:
+                    @property
+                    def number(self):
+                        revoke('number',page)
+                        return page.number
+                return NumberCheck()
+            def bounds(page):
+                result=size(page)
+                revoke('size',page)
+                return result
+            def images(page,*args,**kwargs):
+                result=panels(page,*args,**kwargs)
+                revoke('panels',page)
+                if step.startswith('count'):
+                    class ImageCount(list):
+                        def __len__(self):
+                            revoke('count',page)
+                            return super().__len__()
+                    return ImageCount(result)
+                return result
+            def raster(page,*args,**kwargs):
+                result=render(page,*args,**kwargs)
+                revoke('render',page)
+                return result
+            def restore(doc,*args):
+                q['inventoryChecked']=True
+                return close(doc,*args)
+            with self.subTest(step=step),patch.object(fitz.Document,'__getitem__',lookup), \
+                    patch.object(se,'scan_size',bounds), \
+                    patch.object(fitz.Page,'get_image_info',images),patch.object(fitz.Page,'get_pixmap',raster), \
+                    patch.object(fitz.Document,'__exit__',restore),patch.object(se,'verify_panels') as verify, \
+                    patch.object(se,'read_page') as ocr:
+                out=self.run_check(q)
+                reason='issuer changed during review' if step.endswith('file') else 'clause inventory changed during review'
+                self.assertEqual(out,dict(reviewRequired=True,blockers=[reason],rows=[]))
+                self.assertEqual(visits[-1],(step.split()[0],0))
+                verify.assert_not_called()
+                ocr.assert_not_called()
+
     def test_all_scopes_private_and_digest_bound(self):
         result=self.run_check()
         self.assertFalse(result['blockers'])
@@ -1550,17 +1627,42 @@ class Clauses(unittest.TestCase):
 
         open_doc=fitz.open
         size=se.scan_size
-        for mode in ('clean','initial','reopen','withdraw','resize','ocr','revoked-ocr','clean'):
+        enter=fitz.Document.__enter__
+        warnings=fitz.TOOLS.mupdf_warnings
+        for mode in ('clean','initial','reopen','withdraw','resize','ocr','revoked-ocr',
+                     'open restored','warning raised','warning text','warning withdrawal','clean'):
             q=deepcopy(self.request)
             calls=[]
+            reopened=[]
+            def entering(doc):
+                if mode=='open restored' and reopened:
+                    q['inventoryChecked']=True
+                return enter(doc)
+            def inspect():
+                text=warnings()
+                if reopened and calls==[480]:
+                    if mode=='warning raised':
+                        raise RuntimeError('private warning')
+                    if mode=='warning text':
+                        return 'private warning'
+                    if mode=='warning withdrawal':
+                        q['inventoryChecked']=False
+                        raise RuntimeError('private warning')
+                return text
             def opening(*args,**kwargs):
                 if kwargs.get('stream')==originals['beta']:
+                    if calls:
+                        if mode in ('reopen','withdraw'):
+                            if mode=='withdraw':
+                                q['reviewedSources']['terms']['visual']=False
+                            raise RuntimeError('private second open')
+                        doc=open_doc(*args,**kwargs)
+                        reopened.append(doc)
+                        if mode=='open restored':
+                            q['inventoryChecked']=False
+                        return doc
                     if mode=='initial' and not calls:
                         raise ValueError('synthetic initial problem')
-                    if calls and mode in ('reopen','withdraw'):
-                        if mode=='withdraw':
-                            q['reviewedSources']['terms']['visual']=False
-                        raise RuntimeError('private second open')
                 return open_doc(*args,**kwargs)
             def measure(page):
                 if mode=='resize' and calls==[480,500] and page.rect.width==500:
@@ -1575,6 +1677,7 @@ class Clauses(unittest.TestCase):
                     raise RuntimeError('private OCR failure')
                 return readings[calls[-1]]
             with self.subTest(mode=mode),patch.object(fitz,'open',side_effect=opening), \
+                    patch.object(fitz.Document,'__enter__',entering),patch.object(fitz.TOOLS,'mupdf_warnings',inspect), \
                     patch.object(se,'read_page',side_effect=replay),patch.object(se,'scan_size',side_effect=measure), \
                     patch.object(office_evidence,'citations',wraps=office_evidence.citations) as office:
                 out=self.run_check(q)
@@ -1586,7 +1689,8 @@ class Clauses(unittest.TestCase):
                     self.assertEqual(calls,[480,510] if mode=='initial' else [480,500,510])
                     self.assertEqual([r['source'] for r in out['rows'] if r['status']=='review'],['beta'])
                 else:
-                    reason='clause inventory' if mode in ('withdraw','revoked-ocr') else 'issuer'
+                    self.assertTrue(all(doc.is_closed for doc in reopened))
+                    reason='clause inventory' if mode in ('withdraw','revoked-ocr','open restored','warning withdrawal') else 'issuer'
                     self.assertEqual(out,dict(reviewRequired=True,blockers=[reason+' changed during review'],rows=[]))
                     self.assertEqual(calls,[480,500] if mode in ('resize','revoked-ocr') else [480])
 

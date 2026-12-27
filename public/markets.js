@@ -1,3 +1,4 @@
+import {bonfireDetail} from './notice-key.js'
 import {pricePlan} from './targets.js'
 const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k])
 const link=(href,label)=>/^https:\/\//.test(href)?'<a class="sourceLink" href="'+esc(href)+'" rel="noopener noreferrer" target="_blank">'+esc(label)+'</a>':esc(label)
@@ -21,6 +22,23 @@ export function deadlineSources(job){
   return '<li>'+link(r.href,label)+(r.buyer?' · '+esc(r.buyer):'')+posted+' · '+esc(date)+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+
    (r.feed==='tx'&&r.retained===true?' · Last saved copy, refresh unconfirmed':'')+'</li>'
  }).join('')+'</ol><p>Confirm the deadline with the issuer before relying on any listed date.</p></details>'
+}
+export function bonfireChecks(job){
+ if(job.type!=='check source'||!Array.isArray(job.statusChecks))return ''
+ const reasons={'verify issuer reference':'Confirm the solicitation number',
+  'verify tracker match':'Check for duplicate project records',
+  'verify issuer status':'Review the issuer’s status notice',
+  'absent from listing':'Check the original posting'}
+ const rows=job.statusChecks.flatMap(r=>{
+  const id=typeof r?.href==='string'&&bonfireDetail(r.href)
+  if(!id||!Object.hasOwn(reasons,r.reason))return []
+  const tenant=new URL(r.href).hostname.split('.')[0]
+  return ['<li>'+link(r.href,tenant+' · '+id)+' · '+reasons[r.reason]+
+   (r.missingSince?' · No longer listed':'')+
+   (r.retained===true?' · Last saved copy, refresh unconfirmed':'')+'</li>']
+ })
+ return rows.length?'<details><summary>Verify Bonfire postings ('+rows.length+')</summary><ol>'+
+  rows.join('')+'</ol><p>Confirm the current reference and deadline with the issuer.</p></details>':''
 }
 async function load(key=''){
  const r=await fetch('/api/markets'+(key?'/'+key:''),{cache:'no-store'})
@@ -103,7 +121,7 @@ export async function mount(root,projects){
   const labels={'check source':'Verify source',prepare:'Bid preparation',deadline:'Due within 72 hours',recheck:'Check revision',missing:'No longer listed · verify',screen:'Screen notice','verify date':'Verify deadline'}
   const rows=work.jobs.map(j=>{
    const p=projects.find(x=>x.id===j.project)
-   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+deadlineSources(j)+'</div></div>'
+   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+deadlineSources(j)+bonfireChecks(j)+'</div></div>'
   }).join('')
   const k=work.output
   const score=k?'<div class="marketIntro"><b>Decision-ready today · '+k.ids.length+' / '+k.goal+'</b><p>'+esc(k.day)+' ET · '+k.streak+' / '+k.days+' consecutive completed days at goal · First deliveries only</p>'+k.ids.map(id=>'<a class="sourceLink" href="#'+esc(id)+'">'+esc(id)+'</a>').join(' · ')+'</div>':''

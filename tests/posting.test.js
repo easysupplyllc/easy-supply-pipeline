@@ -5,6 +5,7 @@ import {retain} from '../src/backlog.js'
 import {noticeChanges,recordFor} from '../src/review.js'
 import {parseBoard} from '../src/boards.js'
 import {combine} from '../src/network.js'
+import {bonfireChecks} from '../public/markets.js'
 import {prepare} from '../public/trades.js'
 
 const now='2026-12-20T10:00:00Z'
@@ -315,4 +316,80 @@ test('an exact Bonfire return cannot clear a competing owner or lend its current
   assert.equal(single.jobs.find(j=>j.project===original.id).type,'prepare')
   assert.equal(single.jobs.find(j=>j.project===changed.id).type,'check source')
  }
+})
+
+test('loss of both reassigned Bonfire details cannot restore the old decision after its rows expire',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const boards=['bfmetra','bfutah'].map(key=>slots.find(b=>b.key===key))
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const load=async(index,prior,n,code,visibility=1)=>{
+  const board=boards[index]
+  const item={ProjectID:'82',ProjectName:'Promotional items',ReferenceID:code,ProjectVisibilityID:visibility,
+   DateClose:n===0?'2026-12-21 17:00:00':'2027-01-04 17:00:00'}
+  const sibling={...item,ProjectID:'83',ReferenceID:ref.code,ProjectVisibilityID:1}
+  return {...board,...await refresh(board,prior||{read:0,items:[]},at(n),async()=>code?
+   Response.json({success:1,payload:{projects:[item,sibling]}}):new Response(null,{status:503}))}
+ }
+ const start=await Promise.all(boards.map((_,i)=>load(i,null,0,ref.code)))
+ const [a,b]=start.map(s=>s.items.find(r=>r.href.endsWith('/82')).href)
+ const record={...ref,stage:'Preparing',revision:'B',url:a,links:[{url:a},{url:b},{url:b}]}
+ const vote={id:ref.id,revision:'B',sequence:17,choice:'produce'}
+ const check=async(rows,choice=vote)=>{
+  const time=rows.map(r=>r.attempted).sort().at(-1)
+  const q=await plan(combine(rows,Date.parse(time)),{records:[]},[choice],[record],time)
+  assert.ok(!q.jobs.some(j=>j.possibleExtension||j.project&&j.href?.endsWith('/83')))
+  return q.jobs.find(j=>j.project===record.id)
+ }
+ const changed=await Promise.all(start.map((s,i)=>load(i,s,6,i?'ABC-789':'ABC-456')))
+ assert.ok(changed.every(s=>!s.missing.items.length))
+ const down=await load(1,changed[1],7)
+ const lost=await Promise.all(changed.map((s,i)=>load(i,i?down:s,8,i?'ABC-789':'ABC-456',2)))
+ const retained=await load(1,lost[1],9)
+ const returned=await Promise.all(lost.map((s,i)=>load(i,s,10,ref.code)))
+ for(const pair of [[changed[0],down],lost,[lost[0],retained],[returned[0],retained]]){
+  const held=await check(pair)
+  assert.equal(held.type,'check source')
+  assert.equal(held.sequence,17)
+  assert.deepEqual(held,await check(pair.toReversed()))
+  const routes=pair[0]===returned[0]?[b]:[a,b]
+  assert.deepEqual(held.statusChecks.map(c=>c.href).sort(),routes.toSorted())
+  const display=bonfireChecks(held)
+  assert.equal(display.match(/Confirm the solicitation number/g).length,routes.length)
+  assert.equal(display.match(/Last saved copy/g)?.length||0,pair===lost?0:1)
+  assert.equal(display.match(/No longer listed/g)?.length||0,pair[1]===down?0:routes.length)
+  for(const c of held.statusChecks){
+   assert.ok(display.includes('href="'+c.href+'"'))
+   assert.equal(!!c.retained,c.href===b&&[down,retained].includes(pair[1]))
+   assert.equal(c.reason,'verify issuer reference')
+   assert.equal(c.missingSince,pair[1]===down?null:at(8))
+  }
+  assert.equal(await check(pair,{...vote,choice:'pass'}),undefined)
+ }
+ assert.equal((await check(returned)).type,'prepare')
+ // Older aliases must not duplicate or displace an exact disappearance.
+ const removed=await Promise.all(returned.map((s,i)=>load(i,s,11,ref.code,2)))
+ const absent=await check(removed)
+ assert.equal(absent.type,'check source')
+ assert.deepEqual(absent.statusChecks.map(c=>c.href).sort(),[a,b].sort())
+ assert.ok(absent.statusChecks.every(c=>c.reason==='absent from listing'&&c.missingSince===at(11)))
+ const third=await load(0,lost[0],10,'ABC-999')
+ const gone=await load(0,third,11,'ABC-999',2)
+ assert.equal(gone.missing.items.filter(r=>r.href===a).length,2)
+ const again=await check([gone,returned[1]])
+ assert.equal(again.statusChecks.length,1)
+ assert.equal(again.statusChecks[0].missingSince,at(11))
+ assert.equal(again.statusChecks[0].reason,'verify issuer reference')
+})
+
+test('Bonfire evidence displays only exact project links and known verification reasons',()=>{
+ const href='https://buyer.bonfirehub.com/opportunities/42'
+ const row={href,reason:'verify tracker match'}
+ const job={type:'check source',statusChecks:[row,{...row,reason:'__proto__'},
+  {...row,href:href+'#other'},{...row,href:'javascript:alert(1)'},{...row,href:href+'"><img>'},null]}
+ const out=bonfireChecks(job)
+ assert.equal(out.match(/<li>/g).length,1)
+ assert.match(out,/buyer · 42.*duplicate project records/)
+ assert.doesNotMatch(out,/javascript:|<img|#other|__proto__/)
+ assert.equal(bonfireChecks({...job,type:'prepare'}),'')
+ assert.equal(bonfireChecks({type:'check source'}),'')
 })

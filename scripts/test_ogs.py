@@ -1405,6 +1405,25 @@ class Inventory(unittest.TestCase):
                     pin=digest(json.dumps(json.loads(raw),sort_keys=True).encode())
                     self.assertEqual((folder/(pin+'.receipt.json')).read_bytes(),raw)
 
+    def test_changed_inline_file_type_and_opening_are_independent(self):
+        notice=' Bid Opening – January 7, 2027. submit completed responses no later than January 6, 2027 at 1:30 p.m. to:'
+        initial=html.replace('IFB 12345','IFB 12345'+notice)
+        listed=ogs.listed_files(page,'12345',initial)
+        for opening in (False,True):
+            for file_type in ('PDF','Word','Excel'):
+                with self.subTest(opening=opening,file_type=file_type):
+                    final=initial.replace('PDF','<strong>'+file_type+'</strong>',1)
+                    if opening:
+                        final=final.replace('January 7','January 8')
+                    diff=ogs.listing_changes(page,'12345',initial,listed,final.encode())
+                    self.assertEqual(diff['openingChanged'],opening)
+                    self.assertFalse(diff['submissionChanged'])
+                    self.assertEqual(diff['changedFormats'],int(file_type!='PDF'))
+                    self.assertEqual(diff['changedUpdates'],0)
+                    self.assertEqual(diff['changed'],diff['changedFormats'])
+                    self.assertEqual(diff['observedInventoryDigest']==ogs.inventory_digest(ogs.inventory(page,'12345',initial)),
+                                     file_type=='PDF')
+
     @patch('batch.time.sleep')
     def test_clock_change_and_inventory_change_are_independent_after_interruption(self,_):
         import retrieve
@@ -1438,6 +1457,22 @@ class Inventory(unittest.TestCase):
             ('relocated',initial,revised.replace('<table>','<table><span>prior</span>'),'opaque'),
             ('table-text',initial,revised.replace('<tr>','<tr>new',1),'opaque'),
             ('missing-end',initial,revised.replace('</td><td>','<td>',1),'opaque'),
+            ('split-type',initial,revised.replace('PDF','P<br>DF',1),'opaque'),
+            ('multiline-types',initial,revised.replace('PDF</td>','PDF<br/>WORD</td><td>PDF</td>',1),'opaque'),
+            ('spanning-type',initial,revised.replace('<td>PDF','<td colspan="2">PDF',1),'opaque'),
+            ('spanning-link',initial,revised.replace('<td><a','<td ROWSPAN="0"><a',1),'opaque'),
+            ('heading-column',initial,revised.replace('<tr>','<tr><th>Word</th>',1),'opaque'),
+            ('heading-row',initial,revised.replace('<table>','<table><tr><th>Files</th></tr>'),'opaque'),
+            ('caption-update',initial,revised.replace('<table>','<table><caption>(New: 12-21-2026)</caption>'),'opaque'),
+            ('caption-bare',initial,revised.replace('<table>','<table><caption>Revised: 12-21-2026</caption>'),'opaque'),
+            ('split-label',initial,revised.replace('update">File</a>','update">File</a> (Revi<b>sed</b>: 12-21-2026)'),'opaque'),
+            ('after-table',initial,revised+'<p>(Revised: 12-21-2026)</p>','opaque'),
+            ('comment-update',initial,revised.replace('update">File','update">File<!-- (Revised: 12-21-2026) -->'),'opaque'),
+            ('template-date',initial,revised+'<template>(New&#58; 12-21-2026)</template>','opaque'),
+            ('inactive-split',initial,revised+'<template>(<b>Revised</b>: 12-21-2026)</template>','opaque'),
+            ('caption',initial,initial.replace('<table>','<table><caption>Files</caption>'),'unchanged'),
+            ('file-self-break',initial,initial.replace('File</a>','File<br/>details</a>'),'unchanged'),
+            ('file-break',initial,initial.replace('File</a>','File<br>details</a>'),'unchanged'),
             ('format-copy',initial,revised.replace('PDF</td>','PDF</td><td><b>WORD</b></td>',1),'opaque'),
             ('inactive-clock',initial,revised.replace('2:30','<datalist>2:30</datalist>'),'opaque'),
             ('inline-row',initial,initial.replace('<table>','<table><tbody>').replace('</table>','</tbody></table>')

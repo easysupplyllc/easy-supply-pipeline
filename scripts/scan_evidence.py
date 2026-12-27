@@ -37,7 +37,7 @@ import sys
 import fitz
 
 
-def image_regions(page):
+def image_regions(page,*,read=None,paired=False):
     """Allow up to eight vertically separated upright scan panels.
 
     Only printed headers and footers may accompany the stack. Keep the
@@ -45,8 +45,13 @@ def image_regions(page):
     """
     if page.rotation or page.cropbox!=page.mediabox:
         raise ValueError('review page geometry')
-    images=page.get_image_info()
-    if not 1<=len(images)<=8 or page.get_drawings():
+    if read is None:
+        read=lambda fn:fn()
+    images=read(page.get_image_info)
+    count=read(lambda:len(images))
+    if paired and count!=1:
+        raise ValueError('review continuation panels')
+    if not 1<=count<=8 or read(page.get_drawings):
         raise ValueError('review scan panels')
     boxes=[]
     for image in images:
@@ -59,7 +64,7 @@ def image_regions(page):
     if any(top.y1+2>bottom.y0 for top,bottom in zip(boxes,boxes[1:])):
         raise ValueError('review overlapping panels')
     glyphs=0
-    for span in page.get_texttrace():
+    for span in read(page.get_texttrace):
         if span['type']!=0 or span['opacity']!=1:
             raise ValueError('review text layer')
         for code,_,_,box in span['chars']:
@@ -67,7 +72,7 @@ def image_regions(page):
                     or not (box[3]+2<=boxes[0].y0 or box[1]>=boxes[-1].y1+2)):
                 raise ValueError('review text overlap')
             glyphs+=1
-    mixed=bool(page.get_text().strip())
+    mixed=bool(read(page.get_text).strip())
     if bool(glyphs)!=mixed:
         raise ValueError('review text layer')
     return boxes,mixed
@@ -177,16 +182,34 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
     All layout metadata is local to this open document. Never reuse a
     check by page number across reviews, or cache rendered pixels.
     """
+    # Sample at native boundaries even on failure. A later metadata
+    # callback or document exit could restore a withdrawn review.
+    def checked(fn,*args,**kwargs):
+        try:
+            return fn(*args,**kwargs)
+        finally:
+            if checkpoint:
+                checkpoint()
+
+    def original(n):
+        page=checked(doc.__getitem__,n-1)
+        if checked(getattr,page,'number')!=n-1:
+            raise ValueError('review scan page')
+        return page
+
+    def layout(n,paired):
+        page=original(n)
+        size=checked(scan_size,page)
+        counter=checked(printed_pagination,page)
+        return size,counter,checked(image_regions,page,read=checked,paired=paired)
+
     layouts={}
     for number in numbers:
-        if type(number) is not int or not 1<=number<len(doc):
+        if type(number) is not int or not 1<=number<checked(len,doc):
             raise ValueError('review page sequence')
         for n in (number,number+1):
             if n not in layouts:
-                page=doc[n-1]
-                if len(page.get_image_info())!=1:
-                    raise ValueError('review continuation panels')
-                layouts[n]=(scan_size(page),printed_pagination(page),image_regions(page))
+                layouts[n]=layout(n,True)
         size,left,first=layouts[number]
         other,right,second=layouts[number+1]
         if size!=other:
@@ -199,30 +222,29 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
     # Independent citations can have a different page size or a stack
     # of panels. They share the document gate, never pair alignment.
     for n in singles:
-        if type(n) is not int or not 1<=n<=len(doc):
+        if type(n) is not int or not 1<=n<=checked(len,doc):
             raise ValueError('review scan page')
         if n not in layouts:
-            page=doc[n-1]
-            layouts[n]=(scan_size(page),printed_pagination(page),image_regions(page))
+            layouts[n]=layout(n,False)
     # Clipping can hide a final qualifier without changing the page
     # render. Compare even the last raster to its complete original.
     renders={}
-    for n,(_,counter,(regions,mixed)) in layouts.items():
+    for n,(size,counter,(regions,mixed)) in layouts.items():
         if checkpoint:
             checkpoint()
-        page=doc[n-1]
+        page=original(n)
+        if checked(scan_size,page)!=size:
+            raise ValueError('review scan dimensions')
         if counter:
             check_counter_gap(counter,regions,mixed)
         region=regions[0]
-        zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
-        pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
-        if len(regions)==1 and not counter and mixed and region.width==page.rect.width and region.height>=.8*page.rect.height:
-            native_margins(page,pix,zoom,region)
+        zoom=min(3,3000/max(size[0],size[1],1))
+        pix=checked(page.get_pixmap,matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
+        if len(regions)==1 and not counter and mixed and region.width==size[0] and region.height>=.8*size[1]:
+            checked(native_margins,page,pix,zoom,region)
         else:
-            verify_panels(page,pix,zoom,regions)
-        if checkpoint:
-            checkpoint()
-        renders[n]=sha256(pix.tobytes('png')).hexdigest()
+            checked(verify_panels,page,pix,zoom,regions)
+        renders[n]=sha256(checked(pix.tobytes,'png')).hexdigest()
         del pix
     return renders
 

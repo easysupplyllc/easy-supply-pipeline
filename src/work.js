@@ -41,6 +41,19 @@ function statusChecks(sources,live,records){
    Date.parse(s.health?.lastAttempt)>=Date.parse(s.health.lastSuccess)
   const retained=!current&&observedProject
   if(!current&&!retained)continue
+  // If a reassigned detail itself disappears, its last missing row
+  // can outlive the original code. Keep one reference check until a
+  // listed detail supersedes it. Prefer direct evidence of absence.
+  const lost=new Map()
+  if(observedProject){
+   const listed=new Set(s.items.map(i=>i.href))
+   for(const i of s.missing?.items||[])if(i.kind==='Solicitation'&&i.id&&i.missingSince&&!listed.has(i.href)){
+    if(!lost.has(i.href))lost.set(i.href,{codes:new Set(),last:i})
+    const group=lost.get(i.href)
+    group.codes.add(i.id)
+    if(i.missingSince>group.last.missingSince)group.last=i
+   }
+  }
   for(const row of [...s.items,...(s.missing?.items||[])]){
    if(row.kind!=='Solicitation'||!row.id||!row.href||!URL.canParse(row.href))continue
    const url=new URL(row.href)
@@ -58,7 +71,9 @@ function statusChecks(sources,live,records){
     // A restored reference is not an unambiguous match if another
     // tracker record (including a prior pass) owns the same detail.
     // Repeated links inside one record still represent one owner.
-    const reason=p.code!==row.id?(checkReference?'verify issuer reference':null):
+    const prior=lost.get(row.href)
+    const reassigned=checkReference||prior?.last===row&&!prior.codes.has(p.code)
+    const reason=p.code!==row.id?(reassigned?'verify issuer reference':null):
      alert||(checkReference&&!bonfireRecord(row.href,row.id,records)?'verify tracker match':null)
     if(!reason)continue
     if(!checks.has(p.id))checks.set(p.id,[])

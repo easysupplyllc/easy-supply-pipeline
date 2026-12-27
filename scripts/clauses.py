@@ -283,6 +283,17 @@ def check_inventory(folder,request,now):
             revoked=withdrawal() or stop('issuer changed during review')
             raise ValueError('original changed')
 
+    def open_pdf(data):
+        # Opening and entering a document are separate native calls.
+        # Do not let entry restore a review withdrawn during open.
+        doc=fitz.open(stream=data,filetype='pdf')
+        try:
+            checkpoint()
+        except Exception:
+            doc.close()
+            raise
+        return doc
+
     @contextmanager
     def initial_pdf(data):
         # Separate a local page error from a failed native close. A
@@ -292,7 +303,7 @@ def check_inventory(folder,request,now):
         entered=False
         page_error=None
         try:
-            with fitz.open(stream=data,filetype='pdf') as doc:
+            with open_pdf(data) as doc:
                 entered=True
                 try:
                     checkpoint()
@@ -440,7 +451,7 @@ def check_inventory(folder,request,now):
             require_original(sha256(data).hexdigest()==h)
             checkpoint()
             native_read(fitz.TOOLS.mupdf_warnings)
-            with fitz.open(stream=data,filetype='pdf') as doc:
+            with open_pdf(data) as doc:
                 checkpoint()
                 count=page_count(doc)
                 require_original(count==reviewed[source]['pages'] and all(1<=n<=count for n in proofs))

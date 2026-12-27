@@ -23,6 +23,10 @@ class FileLinks(HTMLParser):
         self.cell=None
 
     def handle_starttag(self,tag,attrs):
+        # A heading or merged cell can supply a second type or a date
+        # applying to several files. There is no unique row binding.
+        if tag=='th' or tag=='td' and any(k in ('colspan','rowspan') for k,_ in attrs):
+            raise ValueError('review file table')
         if tag=='td':
             if self.cell is not None:
                 raise ValueError('review nested file cell')
@@ -36,6 +40,9 @@ class FileLinks(HTMLParser):
             if len(href)!=1 or not href[0]:
                 raise ValueError('ambiguous file route')
             self.refs.append(href[0])
+        elif tag=='br' and self.cell is not None:
+            self.cell.append('\n')
+            self.inline=False
         elif tag not in ('span','strong','em','b','i','u'):
             self.inline=False
 
@@ -48,9 +55,11 @@ class FileLinks(HTMLParser):
             if self.cell is None:
                 raise ValueError('review orphan file cell')
             label=''.join(self.cell).strip().upper()
-            if label in ('PDF','EXCEL','WORD'):
-                if not self.inline:
-                    raise ValueError('review ambiguous format')
+            formats=('PDF','EXCEL','WORD')
+            if not self.inline and (''.join(label.splitlines()) in formats or
+                                    any(part.strip() in formats for part in label.splitlines())):
+                raise ValueError('review ambiguous format')
+            if label in formats:
                 self.formats.append(label)
             self.cell=None
 
@@ -77,7 +86,8 @@ class NoticeScope(HTMLParser):
     def handle_startendtag(self,tag,attrs):
         if tag not in self.void:
             raise ValueError('review issuer body')
-        super().handle_startendtag(tag,attrs)
+        # Void elements never enter the nesting stack.
+        self.handle_starttag(tag,attrs)
 
     def handle_starttag(self,tag,attrs):
         if tag=='main':
@@ -126,11 +136,21 @@ class NoticeScope(HTMLParser):
             self.hidden.pop()
 
 
+def update_labels(fragment):
+    # Include entity-encoded punctuation and labels split by inline markup.
+    # Treat tag boundaries both as spaces and as inline joins. A
+    # caption immediately following other text is still independent.
+    return max(len(re.findall(r'\b(?:Revised|New)\s*:',unescape(re.sub('<[^>]*>',sep,fragment)),re.I))
+               for sep in (' ',''))
+
+
 def notice_body(html,code):
     """Require the notice and inventory to belong to one visible IFB."""
     def inactive(match):
         # Do not silently erase potential extra file aliases or a second
         # announcement. Such pages need an independent inventory review.
+        if update_labels(match[0].removeprefix('<!--').removesuffix('-->')):
+            raise ValueError('review inactive document date')
         if re.search(r'/bid-'+code+r'-|\bIFB\s+\d+|<table\b|no later than|bid opening',
                      unescape(match[0]),re.I):
             raise ValueError('review inactive notice')
@@ -182,7 +202,7 @@ def submission_dates(body,code):
 def revision_date(row):
     text=' '.join(unescape(re.sub('<[^>]*>',' ',row)).split())
     marks=re.findall(r'\((Revised|New): (\d\d-\d\d-20\d\d)\)',text,re.I)
-    if len(marks)!=len(re.findall(r'\b(?:Revised|New)\s*:',text,re.I)) or len(marks)>1:
+    if len(marks)!=update_labels(row) or len(marks)>1:
         raise ValueError('review document date')
     if marks:
         label,value=marks[0]
@@ -276,6 +296,8 @@ def listed_files(page,code,html):
     outside=re.sub(r'<tr\b[^>]*>.*?</tr>','',tables[0],flags=re.S|re.I)
     if re.search(r'(?<![a-z0-9_-])bid-'+code+'-',unescape(html.replace(tables[0],'',1)),re.I) or re.search(r'<a\b',outside,re.I):
         raise ValueError('unlisted bid link')
+    if update_labels(re.sub(r'<tr\b[^>]*>.*?</tr>',' ',section,flags=re.S|re.I)):
+        raise ValueError('review unassigned document date')
     rows=[]
     for row in re.findall(r'<tr\b[^>]*>(.*?)</tr>',tables[0],re.S|re.I):
         links=FileLinks()
