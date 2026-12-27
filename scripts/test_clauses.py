@@ -2558,3 +2558,39 @@ class Clauses(unittest.TestCase):
                             finally:
                                 target.write_bytes(saved)
                 self.assertEqual(self.run_check(),baseline)
+                # Stop at the operation that invalidated the review, even
+                # if a later page would restore the old confirmation.
+                import office_evidence
+                for stage in ('office','first','last'):
+                    for change in ('typed','withdraw','issuer','both'):
+                        q=deepcopy(self.request)
+                        calls=[]
+                        path=folder/'issuer.json'
+                        saved=path.read_bytes()
+                        def revoke(where):
+                            if where!=stage:
+                                return
+                            if change in ('issuer','both'):
+                                path.write_text(json.dumps(dict(issuer,status='withdrawn')))
+                            if change in ('typed','both'):
+                                q['clauses'][1]['reviewed']=1
+                            if change=='withdraw':
+                                q['clauses'][0]['scan']['pages'][1]['visualConfirmed']=False
+                        cite=office_evidence.citations
+                        def office(*args):
+                            result=cite(*args)
+                            revoke('office')
+                            return result
+                        def read(page):
+                            calls.append(page.number)
+                            revoke('first' if len(calls)==1 else 'last')
+                            return pair[page.number][0]
+                        try:
+                            with patch.object(office_evidence,'citations',side_effect=office), patch.object(se,'read_page',side_effect=read):
+                                out=self.run_check(q)
+                            reason='issuer' if change in ('issuer','both') else 'clause inventory'
+                            self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
+                            self.assertEqual(len(calls),{'office':0,'first':1,'last':2}[stage],(stage,change,carry))
+                        finally:
+                            path.write_bytes(saved)
+                self.assertEqual(self.run_check(),baseline)

@@ -145,6 +145,18 @@ def check_inventory(folder,request,now):
             return all(file_identity(path)==before for path,before in files.items())
         except (OSError,ValueError):
             return False
+    # A withdrawal at an Office or OCR boundary ends this replay.
+    # Do not spend another scan or let a later restoration mask it.
+    def withdrawal():
+        if not unchanged_files():
+            return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
+        try:
+            if digest(original)==pin:
+                return None
+        except (TypeError,ValueError,RuntimeError,RecursionError,OverflowError):
+            pass
+        return dict(reviewRequired=True,blockers=['clause inventory changed during review'],rows=[])
+
     current=revisions.matrix(folder,issuer)
     result={k:current[k] for k in ('event','key','revision')}
     issues=list(current['blockers'])
@@ -156,8 +168,8 @@ def check_inventory(folder,request,now):
     result.update(reviewRequired=True,blockers=issues,rows=rows)
     if issues:
         return result
-    if not unchanged_files():
-        return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
+    if stopped:=withdrawal():
+        return stopped
     route=request.get('path')
     entities=request.get('entities',{})
     if (route not in ('direct','partner') or not text(request.get('line')) or
@@ -214,6 +226,8 @@ def check_inventory(folder,request,now):
                 from office_evidence import citations
                 wanted=[c for c in clauses if c.get('source')==source]
                 office[source]=citations(data,path.suffix,review,wanted)
+                if stopped:=withdrawal():
+                    return stopped
                 continue
             fitz.TOOLS.mupdf_warnings()
             with fitz.open(stream=data,filetype='pdf') as doc:
@@ -251,10 +265,14 @@ def check_inventory(folder,request,now):
                             pages[source,n]=normalized(page.get_text(sort=True))
                         if n in needed:
                             scans[source,n]=scan_evidence.read_page(page)
+                            if stopped:=withdrawal():
+                                return stopped
                             sizes[source,n]=scan_evidence.scan_size(page)
                 if fitz.TOOLS.mupdf_warnings().strip():
                     raise ValueError()
         except Exception:
+            if stopped:=withdrawal():
+                return stopped
             issues.append('verify PDF evidence' if path.suffix=='.pdf' else 'verify Office evidence')
             scans={k:v for k,v in scans.items() if k[0]!=source}
             pages={k:v for k,v in pages.items() if k[0]!=source}
@@ -328,13 +346,8 @@ def check_inventory(folder,request,now):
     if result['missing']:
         issues.append('incomplete scopes')
     result['blockers']=sorted(set(issues))
-    # Include every reviewed input, without exposing evidence or party names.
-    try:
-        unchanged=digest(original)==pin
-    except (TypeError,ValueError,RuntimeError):
-        unchanged=False
-    if not unchanged:
-        return dict(reviewRequired=True,blockers=['clause inventory changed during review'],rows=[])
+    if stopped:=withdrawal():
+        return stopped
     result['digest']=pin
     return result
 
