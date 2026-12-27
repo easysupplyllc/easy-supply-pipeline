@@ -1404,3 +1404,73 @@ class Inventory(unittest.TestCase):
                 for raw in (saved,stopped):
                     pin=digest(json.dumps(json.loads(raw),sort_keys=True).encode())
                     self.assertEqual((folder/(pin+'.receipt.json')).read_bytes(),raw)
+
+    @patch('batch.time.sleep')
+    def test_clock_change_and_inventory_change_are_independent_after_interruption(self,_):
+        import retrieve
+        from batch import load,digest
+        notice=' Bid Opening – January 7, 2027. submit completed responses no later than January 6, 2027 at 1:30 p.m. to:'
+        initial=html.replace('IFB 12345','IFB 12345'+notice)
+        revised=initial.replace('1:30','2:30')
+        for label,first,final,change in (
+            ('clock',initial,revised,'changed'),
+            ('opening',initial,initial.replace('January 7','January 8'),'changed'),
+            ('removed',initial,html,'removed'),
+            ('added',html,initial,'added'),
+            ('invalid',initial,initial.replace('1:30','13:30'),'unreadable'),
+            ('ambiguous',initial,initial+notice,'unreadable'),
+            ('combined',initial,revised.replace('solicitation-update','addendum-1'),'changed'),
+            ('markup',initial,initial+' ','unchanged')):
+            with self.subTest(label=label),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                body=first
+                calls=[]
+                pdf=lambda url:b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+                def read(url):
+                    calls.append(url)
+                    if url!=page:
+                        return pdf(url)
+                    return (body if calls.count(page)==1 else final).encode()
+                def run(now,spent=0):
+                    calls.clear()
+                    with patch('batch.time.time',return_value=now):
+                        batch=Batch(root,read)
+                        batch.used=spent
+                        out=batch.run(dict(jobs=[job],issues=[]))
+                        self.assertEqual(batch.requests,len(calls))
+                        self.assertLessEqual(batch.used,60_000_000)
+                        return out
+                before=len(first.encode())+len(pdf(alias))+len(pdf(alias.removesuffix('-update')))
+                stop,=run(100,60_000_001-retrieve.READ_LIMIT-before)
+                self.assertTrue(stop['budgetStop'])
+                folder=root/stop['event']
+                failed,=run(stop['next']+1)
+                self.assertEqual(calls,[page,alias,alias.removesuffix('-update'),page])
+                self.assertEqual(failed['status'],'incomplete')
+                drift=failed['listingDrift']
+                self.assertEqual(drift['issuerDates'],change)
+                self.assertEqual(drift['observedHash'],digest(final.encode()))
+                self.assertNotIn('suggestedInventory',failed)
+                self.assertFalse((folder/'manifest.json').exists())
+                if change=='unreadable':
+                    self.assertNotIn('observedInventoryDigest',drift)
+                    self.assertNotIn('submissionChanged',drift)
+                    final=revised
+                else:
+                    self.assertEqual(drift['submissionChanged'],label in ('clock','combined','removed','added'))
+                    self.assertEqual(drift['openingChanged'],label in ('opening','removed','added'))
+                    self.assertEqual(drift['observedInventoryDigest']==stop['inventoryDigest'],label!='combined')
+                saved=(folder/'attempt.json').read_bytes()
+                run(failed['next']-1)
+                self.assertFalse(calls)
+                body=final
+                fresh,=run(failed['next']+1)
+                self.assertEqual(fresh['status'],'new')
+                self.assertNotIn('resumedFrom',fresh)
+                self.assertNotIn('listingDrift',fresh)
+                refs=fresh['suggestedInventory']
+                self.assertEqual(refs['issuerDates'],ogs.submission(final,job['id']))
+                self.assertFalse(any(refs[k] for k in ('supplementsChecked','deadlineChecked','inventoryChecked')))
+                self.assertEqual(load(folder/'manifest.json'),fresh)
+                pin=digest(json.dumps(failed,sort_keys=True).encode())
+                self.assertEqual((folder/(pin+'.receipt.json')).read_bytes(),saved)

@@ -563,12 +563,7 @@ class Batch:
                 # replace the original inventory, follow new links or
                 # let an unreadable page imply that a file disappeared.
                 drift=receipt['listingDrift']=dict(observedHash=observed)
-                try:
-                    current=ogs.listed_files(page,code,final.decode('utf8'))
-                except ValueError:
-                    pass
-                else:
-                    drift.update(ogs.inventory_changes(listed,current))
+                drift.update(ogs.listing_changes(page,code,html,listed,final))
                 raise ValueError('listing changed during retrieval')
             receipt['recheckedHash']=receipt['listingHash']
             receipt['suggestedInventory']=ogs.references(receipt,html)

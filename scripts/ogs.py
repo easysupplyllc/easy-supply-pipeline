@@ -169,6 +169,35 @@ def inventory(page,code,html):
     return sorted(listed_files(page,code,html),key=inventory_order)
 
 
+def listing_changes(page,code,initial,listed,final):
+    """Failed final check only. Compare displayed dates without inferring a zone.
+
+    An unreadable notice does not prove a document loss or a new cutoff.
+    Keep malformed inventories opaque, even if the header alone parses.
+    """
+    try:
+        observed=final.decode('utf8')
+    except UnicodeDecodeError:
+        return {}
+    if not accepts(page,code) or not re.search(r'\bIFB\s+'+code+r'\b',observed):
+        return {}
+    before=submission(initial,code)
+    try:
+        after=submission(observed,code)
+    except ValueError:
+        return dict(issuerDates='unreadable')
+    try:
+        rows=listed_files(page,code,observed)
+    except ValueError:
+        return {}
+    status=('unchanged' if before==after else 'removed' if after is None else
+            'added' if before is None else 'changed')
+    def changed(field):
+        return (before or {}).get(field)!=(after or {}).get(field)
+    return dict(inventory_changes(listed,rows),issuerDates=status,
+                openingChanged=changed('opening'),submissionChanged=changed('submissionLocal'))
+
+
 def inventory_changes(initial,observed):
     """Compare only validated issuances. Preserve order independently
     of the amendment-first retrieval policy and ignore shifts caused
