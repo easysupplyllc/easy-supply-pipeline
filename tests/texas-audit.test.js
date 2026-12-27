@@ -163,3 +163,86 @@ test('a comparable worker drift claim must agree with independent directory rota
  assert.throws(()=>compareTexas(b,c,{...shifted,recurringPages:[1]}),/recurringPages/)
  assert.throws(()=>compareTexas(a,c,shifted),/consecutive/)
 })
+
+test('partial evidence catches equal-total substitutions, tail conflicts and malformed absence dates',()=>{
+ const [coverage,dir]=fixture(),w=coverage[0].sampleWindow
+ const run=()=>partialTexas(coverage,dir)
+ const row=(key,i=0)=>dir.blocks.find(b=>b.key===key).rows[i]
+ // Exchange one repeated identity for a unique one across two pages.
+ // All page sizes, distinct totals and even global frequencies survive.
+ row('tx3')[0]='old'
+ row('tx5')[0]='a'
+ assert.throws(run,/overlap/)
+ row('tx3')[0]='a'
+ row('tx5')[0]='old'
+ assert.equal(run().uniqueRows,5)
+ for(const patch of [{eligible:1},{listed:0},{listed:2.5}]){
+  const saved=w.tail
+  w.tail={...saved,...patch}
+  assert.throws(run,/tail/)
+  w.tail=saved
+ }
+ const retained=row('tx40')
+ for(const date of ['2026-02-29','2026-04-31','2026-13-01','2026-00-00']){
+  retained[6]=date
+  assert.throws(run,/retention/)
+  assert.throws(()=>texasFrame(coverage,dir),/retention/)
+ }
+ retained[6]='2024-02-29'
+ assert.equal(run().rows,9)
+ assert.equal(texasFrame(coverage,dir).rows[39].length,0)
+})
+
+test('partial overlap counts unbound identities but excludes unavailable ones and their tail',()=>{
+ const [coverage,dir]=fixture(8),tx=coverage[0],w=tx.sampleWindow
+ const page=n=>tx.observations.find(o=>o.page===n)
+ page(1).confirmed=false
+ w.current.confirmedPages--
+ w.verified.pages.shift()
+ w.verified.unbound=[1]
+ w.verified.uniqueRows=4
+ const run=()=>partialTexas(coverage,dir)
+ assert.equal(run().onlyUnbound,1)
+ // The tail contains mobile and b. The unavailable tail cannot
+ // establish either a repeat of b or a listing-size measurement.
+ Object.assign(page(40),{identified:false,confirmed:false,measured:false})
+ page(40).health.manualHold=true
+ w.unavailable=[40]
+ w.measured--
+ w.current.confirmedPages--
+ w.current.identifiedPages--
+ w.current.uniqueRows--
+ w.verified.pages.pop()
+ w.verified.uniqueRows--
+ w.overlap.pop()
+ assert.throws(run,/tail/)
+ w.tail=null
+ assert.equal(run().repeated,2)
+ w.overlap.shift()
+ assert.throws(run,/overlap/)
+})
+
+test('Texas navigation beyond the sample needs current, distinct page witnesses in both audits',()=>{
+ const [coverage,dir]=fixture(),tx=coverage[0]
+ const page=n=>tx.observations.find(o=>o.page===n)
+ const link=(n,linked)=>({page:n,linked,checked:page(n).health.lastSuccess})
+ for(const n of [1,7,40])page(n).navigation=true
+ const nav={inspected:3,withLinks:2,highestLinked:52,beyondSample:[link(1,41),link(40,52)]}
+ tx.observations.reverse()
+ for(const audit of [partialTexas,texasFrame]){
+  const run=()=>audit(coverage,dir)
+  tx.sampleWindow.navigation=nav
+  run()
+  for(const patch of [{inspected:2},{withLinks:1},{withLinks:4},{highestLinked:53},
+   {beyondSample:[]},{beyondSample:[link(7,40),link(40,52)]},
+   {beyondSample:[link(1,41),link(1,52)]},{beyondSample:[link(2,41),link(40,52)]},
+   {beyondSample:[{...link(1,41),checked:'2026-12-01T12:47:00.000Z'},link(40,52)]}]){
+   tx.sampleWindow.navigation={...nav,...patch}
+   assert.throws(run,/navigation/)
+  }
+  tx.sampleWindow.navigation={inspected:3,withLinks:1,highestLinked:40,beyondSample:[]}
+  run()
+  tx.sampleWindow.navigation={inspected:3,withLinks:0,highestLinked:null,beyondSample:[]}
+  run()
+ }
+})

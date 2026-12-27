@@ -42,6 +42,13 @@ function inspect(frame){
  return {locations,summary:{end:new Date(end*hour+offset).toISOString(),count,unique:locations.size,
   full,overlap,tail:{listed,eligible}}}
 }
+function retentionDate(day){
+ if(typeof day!=='string')return false
+ if(day==='')return true
+ if(!/^20\d\d-\d\d-\d\d$/.test(day))return false
+ const time=Date.parse(day+'T00:00:00Z')
+ return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===day
+}
 function directoryPage(directory,b,o){
  const blocks=directory.blocks.filter(r=>r.key===b.key)
  const h=o?.health,d=blocks[0]
@@ -52,11 +59,38 @@ function directoryPage(directory,b,o){
   Array.isArray(d.rows),'Mismatched or stale page '+b.key)
  const current=[]
  for(const r of d.rows){
-  requireThat(Array.isArray(r)&&typeof r[6]==='string'&&(!r[6]||/^20\d\d-\d\d-\d\d$/.test(r[6])),'Invalid retention')
+  requireThat(Array.isArray(r)&&retentionDate(r[6]),'Invalid retention')
   if(!r[6])current.push([r[0],r[2]])
  }
  requireThat(current.length===o.read,'Directory count mismatch')
  return {current,d}
+}
+
+// A link outside the sample is a discovery lead, never a page count.
+// The aggregate retains individual targets only for out-of-window links.
+function checkNavigation(s){
+ const nav=s.sampleWindow.navigation,seen=new Map(),error='Invalid Texas navigation'
+ for(const o of s.observations){
+  requireThat(typeof o.navigation==='boolean',error)
+  if(!o.navigation)continue
+  const h=o.health
+  requireThat(h.manualHold===false&&h.stale===false&&['current','empty'].includes(h.condition)&&
+   h.lastAttempt===h.lastSuccess&&Number.isFinite(Date.parse(h.lastSuccess))&&
+   new Date(h.lastSuccess).toISOString()===h.lastSuccess,error)
+  seen.set(o.page,h.lastSuccess)
+ }
+ requireThat(nav?.inspected===seen.size&&natural(nav.withLinks)&&nav.withLinks<=seen.size&&
+  Array.isArray(nav.beyondSample)&&nav.beyondSample.length<=nav.withLinks,error)
+ const high=nav.highestLinked
+ requireThat(nav.withLinks?natural(high)&&high>0&&high<100000:high===null,error)
+ let max=0
+ for(const link of nav.beyondSample){
+  requireThat(seen.has(link?.page)&&seen.get(link.page)===link.checked&&
+   natural(link.linked)&&link.linked>s.pages,error)
+  seen.delete(link.page)
+  max=Math.max(max,link.linked)
+ }
+ requireThat(max===(high>s.pages?high:0),error)
 }
 
 // --partial reconciles current identities while page bindings roll in.
@@ -67,6 +101,8 @@ export function partialTexas(coverage,directory){
  requireThat(samples.length===1&&s.url===pages[0].url&&s.pages===n&&w?.end===n&&
   equal(w.missing,[])&&s.observations?.length===n&&Array.isArray(directory?.blocks),'Incomplete observations')
  const all=new Set(),bound=new Set(),verified=[],unbound=[],unavailable=[],unmeasured=[]
+ const overlap=[]
+ let tailRead=null
  let confirmedPages=0,identifiedPages=0,rows=0
  for(const b of pages){
   const obs=s.observations.filter(o=>o.key===b.key),o=obs[0],page=number(b)
@@ -77,6 +113,7 @@ export function partialTexas(coverage,directory){
    unavailable.push(page)
    continue
   }
+  if(page===n&&o.measured)tailRead=o.read
   if(o.confirmed)confirmedPages++
   if(!o.measured)unmeasured.push(page)
   if(!o.identified){unbound.push(page);continue}
@@ -86,17 +123,28 @@ export function partialTexas(coverage,directory){
   requireThat(dueAt(b,tick)&&current.length<=3000&&current.every(pair=>pair.every(valid)),'Invalid page '+b.key)
   const keys=new Set(current.map(pair=>JSON.stringify(pair)))
   requireThat(keys.size===current.length,'Duplicate identity '+b.key)
+  // The worker's overlap includes identified but unconfirmed pages.
+  // Reconcile before narrowing to the verified subset. Aggregate counts
+  // alone cannot detect identities exchanged between directory blocks.
+  const before=all.size
   for(const key of keys)all.add(key)
+  const repeated=keys.size-(all.size-before)
+  if(repeated)overlap.push({page,repeated,distinct:keys.size})
   if(!o.confirmed||!o.measured){unbound.push(page);continue}
   verified.push(page)
   rows+=keys.size
   for(const key of keys)bound.add(key)
  }
+ requireThat(equal(overlap,w.overlap),'Partial overlap disagreement')
+ requireThat(tailRead===null?w.tail===null:
+  w.tail?.eligible===tailRead&&natural(w.tail.listed)&&w.tail.listed>=Math.max(1,tailRead),
+  'Partial tail disagreement')
  requireThat(equal(unavailable,w.unavailable)&&equal(unmeasured,w.unmeasured)&&
   n-unavailable.length-unmeasured.length===w.measured&&
   confirmedPages===w.current?.confirmedPages&&identifiedPages===w.current.identifiedPages&&all.size===w.current.uniqueRows&&
   equal(verified,w.verified?.pages)&&equal(unbound,w.verified.unbound)&&bound.size===w.verified.uniqueRows,
   'Partial coverage disagreement')
+ checkNavigation(s)
  return {comparable:false,verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size}
 }
@@ -120,6 +168,7 @@ export function texasFrame(coverage,directory){
  const {summary}=inspect(frame)
  requireThat(summary.count===s.pageRows&&summary.unique===s.uniqueRows&&s.read===summary.unique&&
   summary.tail.eligible===w.tail.eligible&&equal(summary.overlap,w.overlap),'Coverage disagreement')
+ checkNavigation(s)
  return frame
 }
 // When the live worker has retained every prior page, verify its drift
