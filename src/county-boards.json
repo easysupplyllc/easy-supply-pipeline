@@ -2059,6 +2059,21 @@
    "shard": 7,
    "read": 3,
    "items": []
+  },
+  {
+   "key": "county01073",
+   "name": "Jefferson County, AL / PACA · Current solicitations",
+   "state": "AL",
+   "url": "https://jeffcobids.jccal.org/Search/Login.aspx",
+   "format": "jeffersonAl",
+   "limited": true,
+   "fips": "01073",
+   "checked": "2026-12-27T01:37:14.165Z",
+   "sourceHash": "e6edfb10d9654ba9a0b1c2e5b3349743c9288c99e55367ca9d2409674e8ebedf",
+   "slot": 2,
+   "shard": 7,
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -6684,6 +6699,45 @@
      "",
      "",
      "1:45 PM CT"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county01073": {
+   "checked": "2026-12-27T01:37:14.165Z",
+   "rows": [
+    [
+     "11-27",
+     "GLASS BEADS: TRAFFIC PAVING AND STRIPPING",
+     "Jefferson County, AL / PACA · verify issuer",
+     "2027-01-06",
+     "https://jeffcobids.jccal.org/Search/Login.aspx",
+     0,
+     "",
+     "2026-12-10",
+     ""
+    ],
+    [
+     "13-27",
+     "FRESH AND FROZEN MEATS",
+     "Jefferson County, AL / PACA · verify issuer",
+     "2027-01-27",
+     "https://jeffcobids.jccal.org/Search/Login.aspx",
+     0,
+     "",
+     "2026-12-18",
+     ""
+    ],
+    [
+     "15-27",
+     "HVAC PREVENTATIVE MAINTENANCE & REPAIR SERVICES FOR ESD",
+     "Jefferson County, AL / PACA · verify issuer",
+     "2027-02-03",
+     "https://jeffcobids.jccal.org/Search/Login.aspx",
+     0,
+     "",
+     "2026-12-18",
+     ""
     ]
    ],
    "omitted": 0
