@@ -923,6 +923,34 @@ class MixedScheduleTests(unittest.TestCase):
                     self.assertNotIn('filled',held)
             self.assertTrue(verify(swapped,newpin,reordered)['matched'])
             original_matrix=handoff.matrix
+            # The outer lines share a product grant while the middle
+            # line has independent evidence. Hold the full selection.
+            bindings=[item['capabilities']['bindings'][0] for item in case.requests]
+            shared,other,again=[c.store/'evidence'/b['sha256'] for b in bindings]
+            self.assertEqual(shared,again)
+            self.assertNotEqual(shared,other)
+            def withdraw_both():
+                for target in (shared,other):
+                    saved=target.read_bytes()
+                    target.unlink()
+                    target.write_bytes(saved)
+            for phase in ('facts','issuer','authorization'):
+                updated=deepcopy(reordered)
+                def during_matrix(*args):
+                    result=original_matrix(*args)
+                    if phase=='issuer':
+                        withdraw_both()
+                    elif phase=='facts':
+                        updated['lines'][0]['destinationHash']='d'*64
+                        updated['lines'][1]['quantity']+=1
+                    return result
+                with patch.object(handoff,'matrix',side_effect=during_matrix) as replay:
+                    held=verify(swapped,newpin,updated,withdraw_both if phase=='authorization' else None)
+                    self.assertEqual(replay.call_count,int(phase!='authorization'))
+                    self.assertFalse(held['matched'],phase)
+                    self.assertNotIn('filled',held)
+                    self.assertNotIn('differences',held)
+                self.assertTrue(verify(swapped,newpin,reordered)['matched'])
             for target in (evidence,workbook,case.path):
                 saved=target.read_bytes()
                 for restore in (False,True):

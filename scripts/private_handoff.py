@@ -118,6 +118,9 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         require(all(file_identity(path)==stamp for path,stamp in pinned.items()))
         authorize()
+        # A withdrawn and restored grant can still have the same bytes.
+        # Stop before replaying the source packet when it already changed.
+        require(all(file_identity(path)==stamp for path,stamp in pinned.items()))
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (store,store/'evidence')))
         require(register_digest()==register)
@@ -159,11 +162,15 @@ def compare_approved(folder,store,request,receipt,staged,manifest,*,event,recipi
         # and one-based selection positions to the calling reviewer.
         require(callable(current_facts) and callable(current_pin))
         approved=[]
+        live=[]
+        def snapshot(facts):
+            return json.dumps(facts,sort_keys=True,allow_nan=False) if type(facts) is dict else None
         def read_authority():
             pin=current_pin()
             require(type(pin) is str and pin==sha256(manifest).hexdigest())
             facts=current_facts()
-            approved.append(json.dumps(facts,sort_keys=True,allow_nan=False) if type(facts) is dict else None)
+            approved.append(snapshot(facts))
+            live.append(facts)
             return pin
         checked=verify(folder,store,request,receipt,staged,manifest,event=event,recipient=recipient,
                        current_pin=read_authority,now=now)
@@ -211,6 +218,9 @@ def compare_approved(folder,store,request,receipt,staged,manifest,*,event,recipi
         if type(lines) is list:
             for i,(wanted,actual) in enumerate(zip(selected,lines),1):
                 compare(wanted,actual,'line '+str(i)+' ')
+        # Providers may return live JSON objects. An in-place change
+        # during issuer replay invalidates even matching earlier snapshots.
+        require(all(snapshot(item)==approved[0] for item in live))
         if differences:
             result['differences']=differences
             return result
