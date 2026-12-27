@@ -7,6 +7,18 @@ const stamp=s=>s?new Date(s).toLocaleString('en-US',{timeZone:'America/New_York'
 // Preserve individual observations even when the same link appears
 // twice. The work queue deliberately leaves the response deadline unset.
 export function deadlineSources(job){
+ if(job.feed==='tx'&&Array.isArray(job.esbdLinks)&&!job.deadlineChecks){
+  const routes=new Map()
+  for(const r of job.esbdLinks){
+   if(typeof r?.href==='string'&&r.href.startsWith('https://www.txsmartbuy.gov/esbd/'))
+    routes.set(r.href,r.retained===true&&routes.get(r.href)!==false)
+  }
+  if(routes.size<2)return ''
+  return '<details><summary>Compare Texas listings ('+routes.size+')</summary><ol>'+
+   [...routes].map(([href,retained])=>'<li>'+link(href,href.slice(href.indexOf('/esbd/')+6))+
+    (retained?' · Last saved copy, refresh unconfirmed':'')+'</li>').join('')+
+   '</ol><p>Verify the agency and current posting before using a link.</p></details>'
+ }
  const rows=job.deadlineChecks
  if(!Array.isArray(rows)||!rows.length||job.due)return ''
  const names={mdopen:'County listing',gc:'Secondary index',tx:'Texas ESBD',bftxdot:'TxDOT listing'}

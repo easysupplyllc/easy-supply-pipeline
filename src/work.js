@@ -398,7 +398,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // The latest fit row can rotate without any underlying change.
    // Bind every distinct copy in canonical order, independent of
    // display choice. An unrelated page failure cannot change this key.
-   if(esbd&&i.esbdCopies)binding.splice(1,7,['ESBD copies',i.esbdCopies])
+   // The feed's code-only change time can belong to a different buyer.
+   // For grouped copies use the exact evidence, including each recovery.
+   const texasCopies=s.key==='tx'&&i.esbdCopies
+   if(texasCopies)binding.splice(1,8,['ESBD copies',texasCopies],null)
    else if(esbd)binding.push(['ESBD reported dates',esbd])
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)
@@ -462,6 +465,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
      feed:'tx',buyer:i.buyer,href,due,elapsed:dated(due)&&due<day,...(retained?{retained:true}:{})
     }))
     job.note='Texas ESBD pages disagree. Confirm the agency, closing date and addenda with the issuer.'
+   }
+   else if(texasCopies){
+    jobs.at(-1).esbdLinks=texasCopies.filter(([,href])=>href).map(([,href,,retained])=>
+     ({href,...(retained?{retained:true}:{})}))
    }
    if(contested){
     if(!disputes.has(contested))disputes.set(contested,[])

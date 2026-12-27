@@ -123,6 +123,20 @@ function bindTexasDates(next,archive){
   if(tooLarge())delete next.listingLinks
  }
 }
+// A recovered observation belongs to one agency and exact listing URL.
+// A replacement route must not inherit another route's return timestamp.
+function bindTexasReturns(next,prev){
+ if(!prev||!identifiedPage(prev)||!hasLinks(prev)||!hasLinks(next)||
+    !(prev.failure||prev.returned))return
+ const key=(page,i)=>JSON.stringify([page.listingKeys[i],page.listingLinks[i]])
+ const old=new Map(prev.listingKeys.map((_,i)=>[key(prev,i),
+  prev.failure?next.checked:prev.returned[i]]))
+ const stamps=next.listingKeys.map((_,i)=>next.listingLinks[i]&&old.get(key(next,i))||null)
+ if(stamps.some(Boolean)){
+  next.returned=stamps
+  if(new TextEncoder().encode(JSON.stringify(next)).length>115000)delete next.returned
+ }
+}
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.failed||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
  if(b.format!=='tx')return true
@@ -321,6 +335,7 @@ export async function boardObject(req,store,env){
    if(b.format==='tx'&&!next.failure&&writes[name]){
     next.registerSha256=await texasRegisterHash(b.key,writes[name])
     bindTexasDates(next,writes[name])
+    bindTexasReturns(next,prior)
    }
    try{
     if(gate&&writes[host])await gate(writes[host])
@@ -402,18 +417,8 @@ const txTick=time=>Math.floor((time-47*60000)/hour)
 function remember(b,prev,result){
  if(b.format!=='tx')return result
  delete result.priorSample
- // Keep a single return stamp only for identities that survived the
- // failed read. Ordinary rotations and 304s must not reopen receipts.
+ // Rebuild after pairing with the current register, including on a 304.
  delete result.returned
- if(prev&&identifiedPage(prev)&&identifiedPage(result)&&(prev.failure||prev.returned)){
-  const old=new Map(prev.listingKeys.map((pair,i)=>[JSON.stringify(pair),
-   prev.failure?result.checked:prev.returned[i]]))
-  const stamps=result.listingKeys.map(pair=>old.get(JSON.stringify(pair))||null)
-  if(stamps.some(Boolean)){
-   result.returned=stamps
-   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)delete result.returned
-  }
- }
  if(prev?.pageLinks?.confirmed===pageNumber(b)&&prev.attempted===prev.checked&&!prev.manualHold&&!prev.retryAt&&!prev.failures&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
    txTick(Date.parse(result.checked))-txTick(Date.parse(prev.checked))===8){
   result.priorSample={confirmed:prev.pageLinks.confirmed,listingKeys:prev.listingKeys,read:prev.read,listed:prev.listed,checked:prev.checked}
@@ -630,7 +635,12 @@ function reconcileTexas(source,pages,now){
   const copies=[...values].sort().map(v=>JSON.parse(v))
   for(const [due,href] of copies)source[texasChecks].push({id,buyer,due,href,esbdDates:days})
   const item=matches.get(key)?.item
-  if(item)source.items.push(days?{...item,esbdDates:days,esbdCopies:copies}:item)
+  if(!item)continue
+  // Equal days do not establish that different URLs are interchangeable.
+  // Keep a single match and leave the agreed date intact.
+  const routes=new Set(copies.map(r=>r[1]).filter(Boolean))
+  source.items.push(days?{...item,esbdDates:days,esbdCopies:copies}:
+   routes.size>1?{...item,esbdCopies:copies}:item)
  }
  source.pageRows=source.read
  source.identifiedPages=identified

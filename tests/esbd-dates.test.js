@@ -171,7 +171,19 @@ test('a recovered non-fit deadline renews only surviving dispute receipts, once,
  assert.equal((await run(3,null,304,true)).key,restored.key)
  assert.equal((await run(4,row(id)+row('TEST456','003'),200,true)).key,restored.key)
  assert.deepEqual(db.get(k).returned,[at(2),null])
- assert.equal((await run(5,row(id,'003'),200,true)).type,'screen')
+ const shifted=row(id).replace('-alt','-moved')
+ const moved=await run(5,shifted,200,true)
+ assert.equal(db.get(k).returned,undefined)
+ assert.notEqual(moved.key,restored.key)
+ assert.equal((await run(6,null,304,true)).key,moved.key)
+ await run(7,null,503,true)
+ const renewed=await run(8,shifted)
+ assert.deepEqual(db.get(k).returned,[at(8)])
+ assert.notEqual(renewed.key,moved.key)
+ await run(9,null,503,true)
+ assert.equal((await run(10,row(id))).key,first.key)
+ assert.equal(db.get(k).returned,undefined)
+ assert.equal((await run(11,row(id,'003'),200,true)).type,'screen')
  assert.equal(db.get(k).returned,undefined)
 })
 
@@ -188,4 +200,62 @@ test('rotation of the display copy does not renew a dispute, but a quieter fit e
  assert.ok(!remaining.jobs.some(j=>j.type==='prepare'))
  assert.equal((await batch([current],true,seen)).jobs[0].type,'prepare')
  assert.equal((await batch([current,other,{...page(3,{buyer:'Texas agency 900'},false),failure:'layout'}])).jobs[0].key,first.key)
+})
+
+test('same-day routes keep one screen across display changes and renew on a quiet URL change',async()=>{
+ const a=page(1),b=page(2,{href:href+'-other'}),c=page(3,{buyer:'Texas agency 002'})
+ const base=(await batch([a])).jobs[0]
+ const until='2027-01-20T00:00:00Z'
+ const q=await batch([a,b],false,{[base.key]:until})
+ assert.equal(q.jobs.length,1)
+ const job=q.jobs[0]
+ assert.equal(job.type,'screen')
+ assert.equal(job.due,item.due)
+ assert.deepEqual(job.esbdLinks.map(r=>r.href),[href,href+'-other'])
+ assert.match(deadlineSources(job),/Compare Texas listings.*TEST123-other/)
+ assert.equal(job.deadlineChecks,undefined)
+ const seen={[job.key]:until}
+ const rotated={...b,attempted:now,checked:now,unchanged:true}
+ const sibling={...c,changes:[{at:now,added:[id],revised:[]}]}
+ assert.deepEqual((await batch([sibling,rotated,a],false,seen)).jobs.map(j=>j.buyer),[c.items[0].buyer])
+ const quiet={...page(2,{},false),listingLinks:[href+'-second']}
+ const changed=(await batch([quiet,a],false,seen)).jobs[0]
+ assert.equal(changed.esbdLinks.length,2)
+ assert.notEqual(changed.key,job.key)
+ const held=(await batch([a,{...quiet,failure:'layout'}],false,{[changed.key]:until})).jobs[0]
+ assert.match(deadlineSources(held),/second.*Last saved copy/)
+ assert.equal((await batch([a],false,seen)).jobs[0].key,base.key)
+ assert.equal((await batch([a,b],true)).jobs[0].type,'prepare')
+})
+
+test('a disappearing agency cannot reopen another buyer dispute or consume a new one',async()=>{
+ const a=page(1),b=page(2,{due:'2027-01-17'})
+ const buyer='Texas agency 002',second=page(3,{buyer,href:href+'-b'})
+ const old=(await batch([a,b,second])).jobs
+ const until='2027-01-20T00:00:00Z'
+ const receipts=Object.fromEntries(old.map(j=>[j.key,until]))
+ const third=page(4,{buyer:'Texas agency 003',href:href+'-c'})
+ const fresh={...third,changes:[{at:now,added:[id],revised:[]}],
+  missing:{items:[{...second.items[0],missingSince:now}]}}
+ const other={...page(5,{buyer:third.items[0].buyer,due:'2027-01-16'},false),listingLinks:[href+'-d']}
+ const q=await batch([{...a,unchanged:true},b,fresh,other],false,receipts)
+ assert.deepEqual(q.jobs.map(j=>j.buyer).sort(),[buyer,third.items[0].buyer])
+ assert.equal(q.jobs.find(j=>j.buyer===buyer).type,'missing')
+ const conflict=q.jobs.find(j=>j.buyer!==buyer)
+ assert.deepEqual(conflict.deadlineChecks.map(r=>r.href),[href+'-c',href+'-d'])
+ assert.equal(conflict.due,null)
+ assert.equal((await batch([a,b,fresh,other],true,receipts)).jobs[0].type,'check source')
+})
+
+test('route comparison shows only distinct state detail links and prefers current evidence',()=>{
+ const links=[{href,retained:true},{href:'javascript:alert(1)'},{href:'https://www.txsmartbuy.gov.evil.test/esbd/1'}]
+ const render=rows=>deadlineSources({feed:'tx',esbdLinks:rows})
+ assert.equal(render(links),'')
+ for(const order of [links.concat({href}),[{href},...links]]){
+  const out=render([...order,{href:href+'-<img>',retained:true}])
+  assert.match(out,/Compare Texas listings \(2\)/)
+  assert.doesNotMatch(out,/evil|javascript|<img>/)
+  assert.equal(out.match(/Last saved copy/g).length,1)
+  assert.match(out,/&lt;img&gt;.*Last saved copy/)
+ }
 })
