@@ -215,7 +215,7 @@ def check_inventory(folder,request,now):
             or set(reviewed)!=set(controls)):
         issues.append('verify clause inventory')
     # Complete layout and margin checks across scanned originals before
-    # spending any OCR. Queue only page numbers, never documents or pixels.
+    # spending any OCR. Queue only page numbers, bounds and render hashes.
     scan_sources={source for source,_ in wanted_scans}
     pending={}
     def checkpoint():
@@ -224,13 +224,34 @@ def check_inventory(folder,request,now):
         if revoked:
             raise ValueError('review changed')
 
-    def read_scans(doc,source,needed):
+    def require_original(ok):
+        nonlocal revoked
+        if not ok:
+            # A previously accepted original changed during this replay.
+            # Earlier rows from independent files must not survive it.
+            revoked=dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
+            raise ValueError('original changed')
+
+    def read_scans(doc,source,needed,*,deferred=False):
         for n in sorted(needed):
             checkpoint()
-            page=doc[n-1]
-            scans[source,n]=scan_evidence.read_page(page)
+            try:
+                page=doc[n-1]
+                if deferred:
+                    bounds,render=needed[n]
+                    require_original(page.number==n-1 and scan_evidence.scan_size(page)==bounds)
+            except Exception:
+                if deferred:
+                    require_original(False)
+                raise
             checkpoint()
-            sizes[source,n]=scan_evidence.scan_size(page)
+            reading=scan_evidence.read_page(page)
+            checkpoint()
+            size=scan_evidence.scan_size(page)
+            if deferred:
+                require_original(size==bounds and reading and reading[0]==render)
+            sizes[source,n]=size
+            scans[source,n]=reading
 
     for source,h in controls.items():
         path=folder/filenames[h]
@@ -289,12 +310,15 @@ def check_inventory(folder,request,now):
                 if fitz.TOOLS.mupdf_warnings().strip():
                     raise ValueError()
                 if needed and len(scan_sources)>1:
-                    pending[source]=needed
+                    pending[source]={n:(scan_evidence.scan_size(doc[n-1]),renders[n]) for n in needed}
+                    checkpoint()
         except Exception:
             if stopped:=withdrawal():
                 return stopped
+            pending.pop(source,None)
             issues.append('verify PDF evidence' if path.suffix=='.pdf' else 'verify Office evidence')
             scans={k:v for k,v in scans.items() if k[0]!=source}
+            sizes={k:v for k,v in sizes.items() if k[0]!=source}
             pages={k:v for k,v in pages.items() if k[0]!=source}
         finally:
             # MuPDF retains decoded images beyond document close. Release
@@ -302,18 +326,21 @@ def check_inventory(folder,request,now):
             # on revoked evidence. Keep every original and proof intact.
             if path.suffix=='.pdf' and any(src==source for src,_ in wanted_scans):
                 fitz.TOOLS.store_shrink(100)
-    for source,needed in pending.items():
+    for source,proofs in pending.items():
         try:
             checkpoint()
             h=controls[source]
-            data=revisions.read_regular(folder/filenames[h])
-            if sha256(data).hexdigest()!=h:
-                raise ValueError()
+            try:
+                data=revisions.read_regular(folder/filenames[h])
+            except (OSError,ValueError):
+                require_original(False)
+            require_original(sha256(data).hexdigest()==h)
+            checkpoint()
             fitz.TOOLS.mupdf_warnings()
             with fitz.open(stream=data,filetype='pdf') as doc:
-                if doc.is_repaired or doc.needs_pass or len(doc)!=reviewed[source]['pages']:
-                    raise ValueError()
-                read_scans(doc,source,needed)
+                require_original(doc.is_pdf and not doc.is_repaired and not doc.needs_pass and
+                                 len(doc)==reviewed[source]['pages'] and all(1<=n<=len(doc) for n in proofs))
+                read_scans(doc,source,proofs,deferred=True)
                 if fitz.TOOLS.mupdf_warnings().strip():
                     raise ValueError()
         except Exception:
@@ -321,6 +348,7 @@ def check_inventory(folder,request,now):
                 return stopped
             issues.append('verify PDF evidence')
             scans={k:v for k,v in scans.items() if k[0]!=source}
+            sizes={k:v for k,v in sizes.items() if k[0]!=source}
             pages={k:v for k,v in pages.items() if k[0]!=source}
         finally:
             fitz.TOOLS.store_shrink(100)

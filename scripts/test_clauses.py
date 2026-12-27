@@ -1561,6 +1561,49 @@ class Clauses(unittest.TestCase):
                         ocr.reset_mock()
                         self.assertFalse(case.run_check()['blockers'])
                         self.assertEqual(ocr.call_count,4)
+                        # A deferred page must match both its original
+                        # bounds and render even after earlier OCR succeeded.
+                        load=fitz.Document.__getitem__
+                        regular=revisions.read_regular
+                        appendix=case.folder/(row['sha256']+'.pdf')
+                        for stage in ('bytes','unreadable','bounds','index','lookup','render'):
+                            q=deepcopy(case.request)
+                            calls=[]
+                            def reread(p,*args,**kwargs):
+                                value=regular(p,*args,**kwargs)
+                                if stage=='unreadable' and len(calls)==3 and p==appendix:
+                                    raise OSError('private read')
+                                if stage=='bytes' and len(calls)==3 and p==appendix:
+                                    return value+b' changed'
+                                return value
+                            def lookup(doc,n):
+                                page=load(doc,n)
+                                if len(doc)==1 and len(calls)==3:
+                                    if stage=='index':
+                                        raise IndexError('private page')
+                                    if stage=='lookup':
+                                        q['clauses'][0]['reviewed']=1
+                                    if stage=='bounds':
+                                        page.set_cropbox(fitz.Rect(0,0,480,280))
+                                return page
+                            def replay_late(page):
+                                calls.append(len(page.parent))
+                                value=replay(page)
+                                if len(page.parent)==1 and stage=='render':
+                                    return ('0'*64,*value[1:])
+                                return value
+                            with patch.object(revisions,'read_regular',side_effect=reread), \
+                                    patch.object(fitz.Document,'__getitem__',lookup), \
+                                    patch.object(se,'read_page',side_effect=replay_late), \
+                                    patch.object(fitz.TOOLS,'store_shrink',wraps=fitz.TOOLS.store_shrink) as shrink:
+                                out=case.run_check(q)
+                            reason='clause inventory' if stage=='lookup' else 'issuer'
+                            self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']),stage)
+                            self.assertEqual(calls,[3,3,3]+([1] if stage=='render' else []),stage)
+                            self.assertEqual(shrink.call_count,4)
+                        ocr.reset_mock()
+                        self.assertFalse(case.run_check()['blockers'])
+                        self.assertEqual(ocr.call_count,4)
             return
         attach(self,data)
         with patch.object(se,'read_page',wraps=se.read_page) as ocr:
