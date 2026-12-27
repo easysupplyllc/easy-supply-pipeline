@@ -462,3 +462,52 @@ test('fixed shares close on the calendar day before a full leap-day replacement,
  }
  assert.deepEqual(run(review,pins(select('2028-02-29',1,0))),denied)
 })
+
+test('successive year-end replacements cannot inherit a voided or missing instrument or comparable',async()=>{
+ const {replacementHistory,replacementDigest}=await import('../scripts/history.mjs')
+ const docs=['prior','last','first','later'].map(x=>Buffer.from('private executed '+x))
+ const scope={contract:'contract',line:'lot',buyer:shared.buyer,sku:shared.sku,revision:shared.revision,
+  destination:shared.destination,buyerUom:shared.buyerUom,buyerPack:shared.buyerPack,release:shared.release}
+ const through='2027-01-31'
+ const versions=['2026-12-15','2026-12-31','2027-01-01','2027-01-02'].map((from,i)=>{
+  const rows=[4000,6000].map((shareBps,n)=>({incumbent:'party '+n,shareBps,allocation:'fixed share',
+   from,through,verified:true,evidence:'p'+i+' row '+n}))
+  return {kind:i?'executed full replacement':'executed award',verified:true,replaces:i?hash(docs[i-1]):null,
+   executedOn:i?'2026-12-29':'2026-12-12',effective:from,precedenceEvidence:'entire schedule',
+   schedule:{...scope,hash:hash(docs[i]),from,through,verified:true,complete:true,evidence:'p4',rows}}
+ })
+ function review(asOf,i){
+  const s=versions[i].schedule,first=s.rows[0]
+  const choice={...scope,incumbent:first.incumbent,shareBps:first.shareBps,asOf,from:s.from,through,cents:200+i}
+  return structuredClone({mapping:{...mapping,asOf},reference:{...reference,...choice},
+   award:{...shared,...choice,kind:'executed award',allocation:'fixed share',hash:s.hash,
+    current:true,amendmentsReviewed:true,lineEvidence:'line',incumbentEvidence:'signature',
+    allocationEvidence:first.evidence},replacements:versions})
+ }
+ const pins=r=>r.replacements.map((_,i)=>replacementDigest(r,i+1))
+ const run=(r,files=docs,keys=pins(r))=>replacementHistory(body(),r,proof,files,keys,'transition')
+ const hold={reviewRequired:true,release:false,status:'verify award replacements'}
+ for(const [n,asOf] of ['2026-12-30','2026-12-31','2027-01-01','2027-01-02'].entries()){
+  const input=review(asOf,n),out=run(input)
+  assert.equal(out.activeDocument,n+1)
+  assert.equal(out.award.validFrom,versions[n].effective)
+  assert.equal(out.window.through,n===3?through:asOf)
+  assert.equal(out.window.transition?.effective,versions[n+1]?.effective)
+  assert.equal(out.award.guaranteedEach,null)
+  assert.equal(out.release,false)
+  for(const edit of [
+   r=>r.award.voided=true,r=>r.reference.status='void',r=>r.mapping.revoked=true,
+   r=>r.replacements[1].kind='void',r=>r.replacements[2].schedule.voided=true,
+   r=>delete r.replacements[1].precedenceEvidence,r=>delete r.award.lineEvidence,
+   r=>r.replacements[2].replaces=hash(docs[0]),r=>delete r.reference.evidence]){
+   const damaged=structuredClone(input)
+   edit(damaged)
+   assert.deepEqual(run(damaged),hold,String(edit))
+  }
+  for(let i=0;i<versions.length;i++){
+   assert.deepEqual(run(input,docs.with(i,Buffer.alloc(0))),hold)
+   assert.deepEqual(run(input,docs,pins(input).with(i,undefined)),hold)
+   if(i!==n)assert.deepEqual(run(review(asOf,i)),hold)
+  }
+ }
+})

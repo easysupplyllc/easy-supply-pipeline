@@ -769,17 +769,23 @@ class MixedScheduleTests(unittest.TestCase):
     def test_mixed_packs_same_dock_require_independent_unit_price_and_current_grants(self):
         self.same_dock(True)
 
-    def same_dock(self,mixed):
+    def test_split_docks_keep_independent_quantities_across_last_evidence_read(self):
+        self.same_dock(True,split=True)
+
+    def same_dock(self,mixed,split=False):
         fixture=CaseScheduleTests()
         self.addCleanup(fixture.doCleanups)
-        address='Private receiving dock'
+        def address(row):
+            return 'Private receiving dock'+(' '+row if split else '')
+        def quantity(row):
+            return {'2':175,'3':60,'4':140}[row] if split else 200
         def setup(ws):
             ws.insert_cols(6)
             ws['F1']='Ship To'
             for n in range(2,5):
-                ws['C'+str(n)]=200
+                ws['C'+str(n)]=quantity(str(n))
                 ws['E'+str(n)]=24
-                ws['F'+str(n)]=address
+                ws['F'+str(n)]=address(str(n))
             if mixed:
                 ws['D2']='Each'
                 ws['E2']=1
@@ -809,15 +815,15 @@ class MixedScheduleTests(unittest.TestCase):
         recipient='e'*64
         for item,row in zip(case.requests,'324',strict=True):
             m=item['mapping']
-            m['quantity']['value']=200
+            m['quantity']['value']=quantity(row)
             m['eachPerCase']['value']=1 if mixed and row=='2' else 24
             if mixed:
                 m['unit']['value']={'2':'Each','3':'CS','4':'CASE'}[row]
             for field in ('quantity','unit','eachPerCase','description'):
                 m[field]['cell']=m[field]['cell'][0]+row
             m['description']['sha256']=sha256(('Private item & size – '+m['line']).encode()).hexdigest()
-            m['destination']=dict(cell='F'+row,header='F1',label='Ship To',value=address,
-                                  sha256=sha256(address.encode()).hexdigest())
+            m['destination']=dict(cell='F'+row,header='F1',label='Ship To',value=address(row),
+                                  sha256=sha256(address(row).encode()).hexdigest())
             m['fields'][0].update(cell='H'+row,header='H1')
             m['fields'][1].update(cell='G'+row,header='G1')
             check=capabilities.check(c.folder,c.store,item['capabilities'],c.now)
@@ -835,7 +841,7 @@ class MixedScheduleTests(unittest.TestCase):
             facts=dict(event=q['event'],revision=q['revision'],recipient=recipient,path='partner',
                 bidder='Private bidder',partner='Private partner',sourceHash=items[0]['mapping']['sha256'],
                 response=deepcopy(q['response']),workbookHash=sha256(staged).hexdigest(),
-                lines=[dict(line=m['line'],sku='Product line2' if mixed and m['line']=='line2' else 'Product line1',manufacturer='Private maker',quantity=200,
+                lines=[dict(line=m['line'],sku='Product line2' if mixed and m['line']=='line2' else 'Product line1',manufacturer='Private maker',quantity=m['quantity']['value'],
                     unit=m['unit']['value'],eachPerCase=m['eachPerCase']['value'],descriptionHash=m['description']['sha256'],
                     destinationHash=m['destination']['sha256']) for m in [r['mapping'] for r in items]])
             return (items,receipt,staged,manifest),sha256(manifest).hexdigest(),facts
@@ -868,7 +874,8 @@ class MixedScheduleTests(unittest.TestCase):
         stale['lines'][1].pop('destinationHash')
         self.assertCountEqual(verify(expected=stale)['differences'],['selection','line 2 fields',
             'line 2 line','line 2 descriptionHash','line 2 destinationHash']+
-            (['line 2 sku','line 2 unit','line 2 eachPerCase'] if mixed else []))
+            (['line 2 sku','line 2 unit','line 2 eachPerCase'] if mixed else [])+
+            (['line 2 quantity'] if split else []))
         for pins in [(pin,newpin),(newpin,pin)]:
             self.assertFalse(verify(key=iter(pins).__next__)['matched'])
         def revoke():
@@ -882,6 +889,40 @@ class MixedScheduleTests(unittest.TestCase):
         changed=deepcopy(facts)
         self.assertFalse(verify(expected=changed,late=lambda:changed.update(recipient='c'*64))['matched'])
         self.assertTrue(verify()['matched'])
+
+        if split:
+            self.assertEqual([r['quantity'] for r in facts['lines']],[60,175,140])
+            self.assertEqual([r['sku'] for r in facts['lines']][::2],['Product line1']*2)
+            for field in ('quantity','destinationHash'):
+                altered=deepcopy(facts)
+                x,_,y=altered['lines']
+                x[field],y[field]=y[field],x[field]
+                self.assertEqual(verify(expected=altered)['differences'],['line 1 '+field,'line 3 '+field])
+            # The last issuer replay can outlive a supplier withdrawal
+            # or the original schedule. Even identical restoration needs
+            # a fresh check and must not inherit the in-flight match.
+            evidence=c.store/'evidence'/proof['bindings'][0]['sha256']
+            workbook=c.folder/(facts['sourceHash']+'.xlsx')
+            original_matrix=handoff.matrix
+            for target in (evidence,workbook,case.path):
+                saved=target.read_bytes()
+                for restore in (False,True):
+                    def interrupt(*args):
+                        result=original_matrix(*args)
+                        target.unlink()
+                        if restore:
+                            target.write_bytes(saved)
+                        return result
+                    try:
+                        with patch.object(handoff,'matrix',side_effect=interrupt) as replay:
+                            held=verify(swapped,newpin,reordered)
+                            self.assertEqual(replay.call_count,1)
+                            self.assertFalse(held['matched'])
+                            self.assertNotIn('filled',held)
+                    finally:
+                        target.write_bytes(saved)
+            self.assertTrue(verify(swapped,newpin,reordered)['matched'])
+            return
         # Price evidence travels separately. A completed review of the
         # unpriced draft cannot attest to a line extension or currency.
         from price_review import compare_price_form

@@ -102,6 +102,12 @@ export function awardHistory(bytes,review,comparable,document,pin){
  try{
   check(historical.status==='compared'&&typeof pin==='string'&&pin===awardDigest(review))
   const {mapping:m,reference:r,award:a}=review
+  // A fresh review digest cannot resolve extra, possibly conflicting status fields.
+  const basis=['buyer','sku','revision','destination','asOf','buyerPack','buyerUom','release','verified','currency','delivered','hash']
+  const terms=[...basis,'from','through','cents','contract','line','incumbent','shareBps','kind']
+  check(exactFields(m,[...basis,'eachPerUnit','unit','quantity','specEvidence','packEvidence','deliveryEvidence'])&&
+   exactFields(r,[...terms,'evidence'])&&
+   exactFields(a,[...terms,'current','amendmentsReviewed','allocation','lineEvidence','incumbentEvidence','allocationEvidence']))
   check(Buffer.isBuffer(document)&&document.length>0&&document.length<=maxComparable&&
    a.hash!==m.hash&&a.hash!==r.hash&&createHash('sha256').update(document).digest('hex')===a.hash)
   check(a.kind==='executed award'&&a.verified===true&&a.current===true&&a.amendmentsReviewed===true&&

@@ -14,6 +14,7 @@ import json
 import stat
 
 import capabilities
+from clauses import file_identity
 from draft_cells import compare_staged, require
 from revisions import matrix, valid_hash
 
@@ -77,7 +78,7 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
             files=tuple(capabilities.read(folder/name)
                         for name in ('issuer.json','manifest.json','attempt.json'))
             issuer,inventory,attempt=(json.loads(raw,object_pairs_hook=unique) for raw in files)
-            require(attempt==inventory)
+            require(digest(attempt)==digest(inventory))
             if 'resumedFrom' in inventory:
                 # Bind the exact archived bytes across authorization. The
                 # canonical receipt digest alone ignores formatting changes.
@@ -86,6 +87,19 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
                 files+=(capabilities.read(folder/(ref+'.receipt.json')),)
             return files
         metadata=issuer_metadata()
+        # Pin only reviewed regular files within the selected private
+        # directories. A second authorization can outlive the original
+        # workbook, carried receipt or a supplier's grant.
+        inventory=json.loads(metadata[1],object_pairs_hook=unique)
+        files={store/'records.json',folder/'issuer.json',folder/'manifest.json',folder/'attempt.json'}
+        if 'resumedFrom' in inventory:
+            files.add(folder/(inventory['resumedFrom']+'.receipt.json'))
+        for doc in inventory['documents']:
+            h=doc['sha256']
+            require(valid_hash(h) and doc['file'] in {h+ext for ext in ('.pdf','.docx','.xlsx','.txt')})
+            files.add(folder/doc['file'])
+        require(stat.S_ISDIR(store.lstat().st_mode))
+        pinned={path:file_identity(path) for path in files}
         register=register_digest()
         checked=compare_staged(folder,store,request,receipt,staged,now)
         require(checked['matched'] is True and checked['release'] is False and not checked['blockers'])
@@ -100,6 +114,10 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
                 if 'adjudication' in binding:
                     selected.add(binding['adjudication']['hash'])
         require(selected and all(valid_hash(h) for h in selected))
+        require(stat.S_ISDIR((store/'evidence').lstat().st_mode))
+        for h in sorted(selected):
+            path=store/'evidence'/h
+            pinned[path]=file_identity(path)
         authorize()
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (store,store/'evidence')))
@@ -111,6 +129,11 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         require(not current['blockers'] and not current['stale'] and
                 current['event']==event and current['revision']==m['revision'])
         require(issuer_metadata()==metadata and register_digest()==register)
+        # The final issuer pass reads files sequentially. A file read
+        # earlier can be withdrawn while another is being checked.
+        require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (folder,store,store/'evidence')))
+        require(all(file_identity(path)==stamp for path,stamp in pinned.items()))
+        require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         require(start<=(now if now is not None else datetime.now(timezone.utc))<end)
         result.update(matched=True,filled=checked['filled'])
     except Exception:
