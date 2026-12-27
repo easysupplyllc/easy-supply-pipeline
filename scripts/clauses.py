@@ -244,6 +244,8 @@ def check_inventory(folder,request,now):
                         pairs.add(n)
                 singles=[c.get('page') for c in clauses if c.get('source')==source and 'scan' in c and 'nextPage' not in c]
                 renders=scan_evidence.preflight_continuations(doc,sorted(pairs),singles)
+                if (pairs or singles) and (stopped:=withdrawal()):
+                    return stopped
                 # Skip OCR for superseded citations. Check the entire pair
                 # first, retaining pages needed by another current proof.
                 # This is only a rejection filter: replay all text, geometry
@@ -276,6 +278,12 @@ def check_inventory(folder,request,now):
             issues.append('verify PDF evidence' if path.suffix=='.pdf' else 'verify Office evidence')
             scans={k:v for k,v in scans.items() if k[0]!=source}
             pages={k:v for k,v in pages.items() if k[0]!=source}
+        finally:
+            # MuPDF retains decoded images beyond document close. Release
+            # unused resources after each scanned source, including exits
+            # on revoked evidence. Keep every original and proof intact.
+            if path.suffix=='.pdf' and any(src==source for src,_ in wanted_scans):
+                fitz.TOOLS.store_shrink(100)
     seen=set()
     for c in clauses:
         ident,scope,source,n,excerpt=(c.get(k) for k in ('id','scope','source','page','excerpt'))

@@ -2536,6 +2536,43 @@ class Clauses(unittest.TestCase):
                 self.assertTrue(baseline['reviewRequired'])
                 self.assertEqual(ocr.call_count,2)
                 self.assertNotIn('waived',json.dumps(baseline))
+                # The preflight can be expensive. A withdrawn proof at that
+                # boundary must stop before either OCR call, even if OCR
+                # would have restored it. Failed OCR cannot mask a change.
+                for stage in ('preflight','first','last'):
+                    for change in ('typed','issuer','both'):
+                        q=deepcopy(self.request)
+                        calls=[]
+                        path=folder/'issuer.json'
+                        saved=path.read_bytes()
+                        original_preflight=se.preflight_continuations
+                        def revoke():
+                            if change in ('issuer','both'):
+                                path.write_text(json.dumps(dict(issuer,status='withdrawn')))
+                            if change in ('typed','both'):
+                                q['clauses'][1]['reviewed']=1
+                        def preflight(*args):
+                            result=original_preflight(*args)
+                            if stage=='preflight' and args[1]:
+                                revoke()
+                            return result
+                        def failed(page):
+                            calls.append(page.number)
+                            if stage==('first' if len(calls)==1 else 'last'):
+                                revoke()
+                                raise ValueError('private OCR failure')
+                            return pair[page.number][0]
+                        try:
+                            with patch.object(se,'preflight_continuations',side_effect=preflight), \
+                                    patch.object(se,'read_page',side_effect=failed), \
+                                    patch.object(fitz.TOOLS,'store_shrink',wraps=fitz.TOOLS.store_shrink) as shrink:
+                                out=self.run_check(q)
+                            shrink.assert_called_once_with(100)
+                            reason='issuer' if change in ('issuer','both') else 'clause inventory'
+                            self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
+                            self.assertEqual(len(calls),{'preflight':0,'first':1,'last':2}[stage])
+                        finally:
+                            path.write_bytes(saved)
                 for target in (receipt,folder/(form['sha256']+'.xlsx'),folder/(row['sha256']+'.pdf'),
                                folder/'issuer.json',folder/'attempt.json',self.pdf):
                     saved=target.read_bytes()
