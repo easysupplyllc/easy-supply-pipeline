@@ -229,7 +229,7 @@ def check_inventory(folder,request,now):
         if not ok:
             # A previously accepted original changed during this replay.
             # Earlier rows from independent files must not survive it.
-            revoked=dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
+            revoked=withdrawal() or dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
             raise ValueError('original changed')
 
     def read_scans(doc,source,needed,*,deferred=False):
@@ -247,9 +247,14 @@ def check_inventory(folder,request,now):
             checkpoint()
             reading=scan_evidence.read_page(page)
             checkpoint()
-            size=scan_evidence.scan_size(page)
-            if deferred:
-                require_original(size==bounds and reading and reading[0]==render)
+            try:
+                size=scan_evidence.scan_size(page)
+                if deferred:
+                    require_original(page.number==n-1 and size==bounds and reading and reading[0]==render)
+            except Exception:
+                if deferred:
+                    require_original(False)
+                raise
             sizes[source,n]=size
             scans[source,n]=reading
 
@@ -327,25 +332,29 @@ def check_inventory(folder,request,now):
             if path.suffix=='.pdf' and any(src==source for src,_ in wanted_scans):
                 fitz.TOOLS.store_shrink(100)
     for source,proofs in pending.items():
+        # A previously reviewed file must reopen intact. An exception
+        # before that point invalidates the entire snapshot, including
+        # completed workbook evidence. Keep OCR failures source-local.
+        reopened=False
         try:
             checkpoint()
             h=controls[source]
-            try:
-                data=revisions.read_regular(folder/filenames[h])
-            except (OSError,ValueError):
-                require_original(False)
+            data=revisions.read_regular(folder/filenames[h])
             require_original(sha256(data).hexdigest()==h)
             checkpoint()
             fitz.TOOLS.mupdf_warnings()
             with fitz.open(stream=data,filetype='pdf') as doc:
                 require_original(doc.is_pdf and not doc.is_repaired and not doc.needs_pass and
                                  len(doc)==reviewed[source]['pages'] and all(1<=n<=len(doc) for n in proofs))
+                require_original(not fitz.TOOLS.mupdf_warnings().strip())
+                reopened=True
                 read_scans(doc,source,proofs,deferred=True)
-                if fitz.TOOLS.mupdf_warnings().strip():
-                    raise ValueError()
+                require_original(not fitz.TOOLS.mupdf_warnings().strip())
         except Exception:
             if stopped:=withdrawal():
                 return stopped
+            if not reopened:
+                return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
             issues.append('verify PDF evidence')
             scans={k:v for k,v in scans.items() if k[0]!=source}
             sizes={k:v for k,v in sizes.items() if k[0]!=source}

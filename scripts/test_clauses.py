@@ -1359,6 +1359,86 @@ class Clauses(unittest.TestCase):
     def test_native_triple_compares_the_final_footer_before_reading_a_shared_page(self):
         self.native_triple(False)
 
+    def test_deferred_original_loss_stops_later_scans_and_invalidates_intervening_workbook(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from openpyxl import Workbook
+        import scan_evidence as se
+        import office_evidence
+        # Independent originals share page number 1. The workbook has
+        # already been reviewed when deferred reading starts.
+        excerpt='All bidders must submit samples.'
+        readings={}
+        originals={}
+        for index,source in enumerate(('alpha','terms','beta','gamma')):
+            if source=='terms':
+                book=Workbook()
+                book.active['A1']=self.request['clauses'][index]['excerpt']
+                data=BytesIO()
+                book.save(data)
+                row=self.install_office(data.getvalue(),'xlsx',index=index,source=source,sheets=book.sheetnames)
+                row.update(sheet='Sheet',cell='A1')
+                continue
+            width=480+index*10
+            with fitz.open() as doc,fitz.open() as src:
+                page=doc.new_page(width=width,height=320)
+                image=src.new_page(width=width,height=320)
+                image.insert_text((60,150),excerpt,fontsize=16)
+                page.insert_image(page.rect,stream=image.get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png'))
+                payload=doc.tobytes()
+            with fitz.open(stream=payload,filetype='pdf') as doc:
+                reading=se.read_page(doc[0])
+                scan=se.locate(reading,excerpt)
+                for key in scan:
+                    if key.endswith('Confirmed'):
+                        scan[key]=True
+            readings[width]=reading
+            originals[source]=payload
+            row=self.install_office(payload,'pdf',index=index,source=source,pages=1)
+            row.update(page=1,excerpt=excerpt,scan=scan)
+
+        open_doc=fitz.open
+        size=se.scan_size
+        for mode in ('clean','initial','reopen','withdraw','resize','ocr','revoked-ocr','clean'):
+            q=deepcopy(self.request)
+            calls=[]
+            def opening(*args,**kwargs):
+                if kwargs.get('stream')==originals['beta']:
+                    if mode=='initial' and not calls:
+                        raise ValueError('synthetic initial problem')
+                    if calls and mode in ('reopen','withdraw'):
+                        if mode=='withdraw':
+                            q['reviewedSources']['terms']['visual']=False
+                        raise RuntimeError('private second open')
+                return open_doc(*args,**kwargs)
+            def measure(page):
+                if mode=='resize' and calls==[480,500] and page.rect.width==500:
+                    raise ValueError('private late dimensions')
+                return size(page)
+            def replay(page):
+                self.assertEqual(office.call_count,1)
+                calls.append(int(page.rect.width))
+                if calls[-1]==500 and mode in ('ocr','revoked-ocr'):
+                    if mode=='revoked-ocr':
+                        q['clauses'][0]['reviewed']=1
+                    raise RuntimeError('private OCR failure')
+                return readings[calls[-1]]
+            with self.subTest(mode=mode),patch.object(fitz,'open',side_effect=opening), \
+                    patch.object(se,'read_page',side_effect=replay),patch.object(se,'scan_size',side_effect=measure), \
+                    patch.object(office_evidence,'citations',wraps=office_evidence.citations) as office:
+                out=self.run_check(q)
+                if mode=='clean':
+                    self.assertEqual(out['blockers'],[])
+                    self.assertEqual(calls,[480,500,510])
+                elif mode in ('initial','ocr'):
+                    self.assertIn('verify PDF evidence',out['blockers'])
+                    self.assertEqual(calls,[480,510] if mode=='initial' else [480,500,510])
+                    self.assertEqual([r['source'] for r in out['rows'] if r['status']=='review'],['beta'])
+                else:
+                    reason='clause inventory' if mode in ('withdraw','revoked-ocr') else 'issuer'
+                    self.assertEqual(out,dict(reviewRequired=True,blockers=[reason+' changed during review'],rows=[]))
+                    self.assertEqual(calls,[480,500] if mode in ('resize','revoked-ocr') else [480])
+
     def test_independent_single_preflight_precedes_all_native_pair_ocr(self):
         self.native_triple(True)
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {crosscheckLA} from '../scripts/la-crosscheck.mjs'
+import {crosscheckLA,laWindow} from '../scripts/la-crosscheck.mjs'
 import {boardSeed,slots} from '../src/network.js'
 
 const board=slots.find(b=>b.key==='county06037'),id='RFB-IS-12345678'
@@ -57,4 +57,39 @@ test('only complete, adjacent captures can show changes, a matching seed remains
  assert.throws(()=>crosscheckLA(make('13'),seed),/fresh/)
  seed.directory.blocks[0].rows.pop()
  assert.throws(()=>crosscheckLA(seed),/fresh/)
+})
+
+test('regional subject and link changes stay visible through continuing disagreement or county absence',()=>{
+ const a=edit(ramp,1,id+' - Old specification'),b=edit(ramp,1,id+' - Revised specification')
+ for(const row of [county,edit(county,6,'2026-12-25')]){
+  const prior=make('05',[row],[a])
+  const now=make('13',[row],[edit(b,4,ramp[4].replace('006A','006B'))])
+  const result=crosscheckLA(now,prior)
+  assert.deepEqual(result.changes,[{id,fields:['regionalSubject','regionalLink']}])
+  assert.doesNotMatch(JSON.stringify(result),/specification|006A|006B|https/)
+ }
+})
+
+test('adjacent LA checkpoint matches a raw replay without persisting subjects or links',()=>{
+ const a=make('05'),b=make('13',[edit(county,1,'Corrected')],[edit(ramp,3,'2027-02-12')])
+ const first=laWindow(a)
+ assert.equal(first.changes,undefined)
+ const saved=JSON.stringify(first.window)
+ assert.doesNotMatch(saved,/Private|https|006A|Los Angeles|123456"/)
+ const {window,...rest}=laWindow(b,JSON.parse(saved))
+ assert.deepEqual(rest,crosscheckLA(b,a))
+ assert.deepEqual(rest.changes,[{id,fields:['status','regionalClose','countySubject']}])
+ assert.equal(window.checked,b.at)
+ assert.deepEqual(laWindow(make('21',[]),window).changes,[{id,fields:['left-register']}])
+ assert.throws(()=>laWindow(a,first.window),/fresh/)
+ assert.throws(()=>laWindow(make('21'),first.window),/fresh/)
+ for(const patch of [{at:b.at},{checked:b.at},{regionalChecked:b.at},{rows:[]},{sha256:'0'.repeat(64)},
+  {rows:[...first.window.rows,...first.window.rows]},{rows:[[id,'private']]}])
+  assert.throws(()=>laWindow(b,{...first.window,...patch}),/fresh/)
+ const broken=JSON.parse(saved)
+ broken.rows[0][2]='0'.repeat(64)
+ assert.throws(()=>laWindow(b,broken),/fresh/)
+ const initial=make('05')
+ Object.assign(initial.directory.blocks[0],structuredClone(boardSeed[board.key]),{initial:true,stale:true})
+ assert.throws(()=>laWindow(initial),/fresh/)
 })
