@@ -84,3 +84,35 @@ test('a changed close, outage and return cannot borrow a receipt from a sibling 
  assert.deepEqual(recovery.jobs.filter(j=>j.reusedIndex).map(j=>j.type),['verify date','verify date'])
  assert.equal(recovery.jobs.find(j=>j.buyer===separate.buyer).type,'screen')
 })
+
+test('an undated lot on a reused Maryland URL cannot inherit a pass or continue preparation',async()=>{
+ const first=page(active).items[0],second={...first,label:first.label.replace('Lot 1','Lot 2'),due:null}
+ const sibling=page(other).items[0]
+ const boards=slots.filter(b=>b.format==='gc')
+ const records=[first,sibling].map((i,n)=>({...project(i.id,i.href),id:'ES-90'+n,revision:3,due:'2027-01-13T16:00',stage:'Preparing'}))
+ const choices=records.map(({id,revision},n)=>({id,revision,sequence:31+n,choice:'produce'}))
+ const check=(items,done={},projects=records,failed=false)=>plan(combine(items.map((i,n)=>({
+  ...boards[n],checked:at,attempted:at,items:[i],read:1,...(failed&&i===second?{failure:'timeout'}:{})
+ })),Date.parse(at)),{records:[]},choices,projects,at,done)
+ const held=await check([first,second,sibling])
+ assert.deepEqual(held.jobs.filter(j=>j.project).map(j=>[j.type,j.project,j.sequence]),[
+  ['check source','ES-900',31],['prepare','ES-901',32]])
+ const checks=held.jobs.filter(j=>j.reusedIndex)
+ assert.equal(checks.length,2)
+ assert.ok(checks.every(j=>j.type==='verify date'&&!j.project&&j.due===null))
+ const done=defer(held)
+ assert.equal((await check([second,first,sibling],done)).total,2)
+ for(const out of [await check([first,second,sibling],done,records,true),
+    await check([first,{...second,posted:'2026-12-19'},sibling],done)]){
+  assert.equal(out.jobs.filter(j=>j.reusedIndex).length,2)
+  assert.deepEqual(out.jobs.filter(j=>j.type==='prepare').map(j=>j.project),['ES-901'])
+ }
+ const recovered=await check([first,sibling],done)
+ assert.deepEqual(recovered.jobs.filter(j=>j.type==='prepare').map(j=>j.project).sort(),['ES-900','ES-901'])
+ const passed=[project(first.id,first.href)]
+ const result=await check([first,second],{},passed)
+ assert.equal(result.jobs.filter(j=>j.reusedIndex).length,2)
+ const cards=view({items:[first,second]},{items:[]},passed)
+ assert.equal(cards.length,2)
+ assert.ok(cards.every(r=>!r.project&&r.phase==='Verify date'))
+})

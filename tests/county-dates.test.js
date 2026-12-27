@@ -647,3 +647,35 @@ test('losing either sibling of a mixed index result keeps the linked source hold
  }
  assert.ok((await check([dated,{...undated,items:[index]}])).jobs.some(j=>j.type==='prepare'))
 })
+
+test('a reused alias requires current exact buyer evidence through an outage and an undated amendment',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const pages=slots.filter(p=>p.format==='gc')
+ const project={...pass,stage:'Preparing',revision:11,due:a.due+'T16:00',url:index.href,links:[{url:index.href}]}
+ const choice={id:project.id,revision:11,choice:'produce',sequence:33}
+ const lot={...index,due:'',label:'School bags Lot 2 ('+id+')'}
+ const addendum={...index,due:null,label:label+' ('+id+' Addendum 2)',posted:'2026-12-24'}
+ const check=(issuer,copies,done={},now=at)=>{
+  const boards=copies.map((i,n)=>({...pages[n],checked:now,attempted:now,read:1,items:[i]}))
+  return plan([issuer,...combine(boards,Date.parse(now))],{records:[]},[choice],[project],now,done)
+ }
+ const ready=await check(source([a]),[index,lot])
+ assert.equal(ready.jobs[0].type,'prepare')
+ const down={...source([a]),status:'failed'}
+ for(const issuer of [down,source([{...a,buyer:'Other Department'}]),source([]),source([{...a,posted:'2026-02-30'}])]){
+  const held=await check(issuer,[lot,index],defer(ready))
+  assert.deepEqual(held.jobs.filter(j=>j.project).map(j=>[j.type,j.sequence]),[['check source',33]])
+ }
+ const revised=await check(down,[lot,addendum,index],defer(ready))
+ assert.equal(revised.jobs[0].type,'check source')
+ assert.equal(revised.jobs.filter(j=>j.reusedIndex).length,3)
+ assert.ok(revised.jobs.slice(1).every(j=>(j.label===lot.label?j.deadlineChecks.length===1:j.note.includes('incomplete'))&&!j.due))
+ const back=await check(source([a]),[index,lot,addendum],defer(revised))
+ assert.equal(back.jobs[0].type,'check source')
+ assert.equal(back.jobs.filter(j=>j.deadlineChecks?.length===3).length,3)
+ assert.deepEqual((await check(source([a]),[lot,addendum,index],defer({...back,jobs:[...back.jobs,...revised.jobs]}))).jobs.map(j=>j.type),['check source'])
+ const later=await check(source([a]),[lot,addendum,index],{},'2027-01-13T14:00:00.000Z')
+ assert.equal(later.total,2)
+ assert.ok(later.jobs.every(j=>!j.project&&j.type==='verify date'&&!j.due&&j.reusedIndex))
+ assert.equal((await check(source([a]),[lot,index],defer(back))).jobs[0].type,'prepare')
+})

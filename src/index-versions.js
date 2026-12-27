@@ -50,7 +50,7 @@ export async function reusedMaryland(sources,day,fingerprint){
  for(const s of sources)if(s.key==='gc'){
   for(const i of [...s.items.flatMap(x=>x.countyVersions||[x]),...(s.missing?.items||[])]){
    const key=marylandSubject(i)
-   if(!key||i.kind!=='Solicitation'||!retainedIndexDate(i.due,day))continue
+   if(!key||i.kind!=='Solicitation'||i.due&&!retainedIndexDate(i.due,day))continue
    if(!links.has(i.href))links.set(i.href,{subjects:new Set(),rows:new Set(),bases:new Set(),earlier:[]})
    const group=links.get(i.href)
    const base=JSON.stringify([i.id,supplement(i.label)?.base||i.label])
@@ -60,7 +60,7 @@ export async function reusedMaryland(sources,day,fingerprint){
    const evidence=[key,i.label,i.due,i.posted,i.rev,i.groups,i.missingSince]
    if(i.indexVariants||i.indexUnavailable)evidence.push(i.indexVariants,i.indexUnavailable)
    const value=JSON.stringify(evidence)
-   if(i.due<day)group.earlier.push({base,key,value})
+   if(i.due&&i.due<day)group.earlier.push({base,key,value})
    else{
     group.bases.add(base)
     group.subjects.add(key)

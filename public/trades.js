@@ -101,7 +101,8 @@ export function prepare(data,now=new Date()){
    const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
    if(md&&b.platform==='GovernmentContracts.us'&&(!posted||!due)&&(!removed||removed>=cut))
     incomplete.push({id,due,posted,buyer,label,href,state})
-   if(!md||b.platform==='GovernmentContracts.us'&&!retainedIndexDate(due,today))continue
+   // A missing close does not establish that this URL is unique.
+   if(!md||b.platform==='GovernmentContracts.us'&&(due?!retainedIndexDate(due,today):removed&&removed<cut))continue
    if(b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})&&
       observed(posted,due)&&(!removed||removed>=cut)){
     const title=supplement(label)?.base||label

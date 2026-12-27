@@ -86,7 +86,30 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const parallel=parallelCounty(official.filter(i=>!history.has(i))),disputes=new Map()
  const unverified=new Map()
  const linkedConflicts=linkedCountyConflicts(official,copies,records,day,parallel,unverified)
+ const dated=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
+ const reused=await reusedMaryland(sources,day,fingerprint)
  const indexHolds=new Set()
+ // An approval attached to an ambiguous detail cannot identify the
+ // intended lot. Scope the hold to that URL and code, even if an index
+ // copy lacks a deadline or its screening receipt is still current.
+ const ambiguous=new Map()
+ for(const i of copies)if(reused.has(i.href)&&marylandSubject(i)){
+  if(!ambiguous.has(i.href))ambiguous.set(i.href,[])
+  ambiguous.get(i.href).push(i)
+ }
+ if(ambiguous.size)for(const p of live)for(const url of new Set([p.url,...(p.links||[]).map(l=>l.url)])){
+  const rows=ambiguous.get(url)
+  if(!rows?.some(i=>i.id===p.code))continue
+  // A different lot on that URL need not block an independently
+  // identified county posting. Require a current, exact witness.
+  // Existing date and amendment holds remain authoritative below.
+  const witness=md&&observed(md)&&!sharedNumbers.has(p.code)&&md.items.some(r=>
+   countyListing(r)&&r.id===p.code&&countyBuyer(r,p)&&r.due===p.due?.slice(0,10)&&
+   dated(r.due)&&r.due>=day&&dated(r.posted)&&r.posted<=day&&!parallel.has(countyTitle(r))&&
+   rows.some(i=>i.id===r.id&&i.label===countyTitle(r)&&i.due===r.due&&
+    dated(i.posted)&&i.posted<=day&&!i.missingSince&&!i.indexUnavailable))
+  if(!witness)indexHolds.add(p.id)
+ }
  for(const [title,ids] of linkedConflicts){
   parallel.add(title)
   for(const id of ids)indexHolds.add(id)
@@ -188,7 +211,6 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // A grouping representative is the newest addendum, not necessarily
  // the first date on which the two sources overlapped.
  const indexTitle=i=>supplement(i.label)?.base||i.label
- const dated=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
  const earliestPosting=new Map()
  for(const s of sources)if(s.key==='gc'){
   for(const i of [...s.items.flatMap(x=>x.countyVersions||[x]),...(s.missing?.items||[])]){
@@ -243,7 +265,6 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    countyDates.get(title).add(i.due)
   }
  }
- const reused=await reusedMaryland(sources,day,fingerprint)
  const lateReceipts=new Set()
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
