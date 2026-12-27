@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {throughput,fulfillmentDigest,reconcileFulfillment} from '../scripts/throughput.mjs'
+import {throughput,fulfillmentDigest,reconcileFulfillment,ordersDigest,costsDigest,reconcileBaseOrders} from '../scripts/throughput.mjs'
 const base={day:'2026-12-01',event:'one',evidence:'receipt',version:1,verified:true}
 const offer={...base,type:'offer',sequence:1,status:'lost',timely:true,
  lines:[{line:'A',basis:'base',extendedCents:500},{line:'B',basis:'evaluated',extendedCents:1000},
@@ -94,5 +94,78 @@ test('stale pins, duplicate proof, extra activity and invalid cash applications 
   const bad=actuals()
   edit(bad)
   assert.deepEqual(checkActual(bad),hold)
+ }
+})
+
+function batch(){
+ const review=actuals(),[order,sale]=review.rows
+ review.rows.push({...order,evidence:'reorder',unit:'EA',quantity:10,unitCents:200,cents:2000},
+  {...sale,evidence:'third',order:'reorder',quantity:8,unit:'EA',cents:1600,directCostCents:900})
+ const {rows,cash,...header}=review
+ const costs={...header,proofs:rows.filter(r=>r.type==='sale'||r.type==='bidCost').map(r=>({
+  evidence:'cost-'+r.evidence,verified:true,order:r.order,orderVersion:1,appliedTo:r.evidence,
+  version:r.version,cents:r.directCostCents??r.cents}))}
+ const apply=(appliedTo,cents)=>({order:appliedTo==='third'?'reorder':'order',orderVersion:1,version:1,appliedTo,cents})
+ review.cash=cash.map(({appliedTo,...row})=>({...row,version:1,applications:[apply(appliedTo,row.cents)]}))
+ review.cash.push({...review.cash[0],version:2,cents:3300,applications:[apply('third',1300),apply('invoice',2000)]},
+  {...review.cash[2],evidence:'c6',cents:1000,applications:[apply('third',800),apply('invoice',200)]})
+ return {review,costs}
+}
+const reconcile=({review,costs},entries=review.rows,pin=ordersDigest(review),proof=costsDigest(costs))=>
+ reconcileBaseOrders(review.asOf,entries,review,pin,costs,proof)
+test('one bank movement across two orders and one shared effort count once through cash corrections',()=>{
+ const b=batch(),{review:r}=b
+ const expected={status:'reconciled',path:'partner',orderCount:2,salesCents:5600,directCostCents:3400,
+  bidCostCents:250,grossProfitCents:2200,afterBidCostCents:1950,minutes:70,grossCentsPerHour:1885,
+  receivedCents:4050,paidCents:3550,receivableCents:1550,unpaidCostCents:100,peakCashNeededCents:3050,
+  closingCashChangeCents:500}
+ assert.deepEqual(reconcile(b),expected)
+ r.cash.push(structuredClone(r.cash[5]))
+ r.cash.reverse()
+ r.rows.reverse()
+ const entries=[...r.rows,r.rows.find(row=>row.type==='effort'),offer]
+ assert.deepEqual(reconcile(b,entries),expected)
+ for(const k of ['grossProfitCents','salesCents','minutes','bidCostCents'])assert.equal(calc(...entries)[k],expected[k])
+ assert.deepEqual(checkActual(r),{status:'verify fulfillment evidence'})
+})
+test('updated sale requires renewed proof and explicit reapplication of both partial cash movements',()=>{
+ const b=batch(),{review:r,costs:c}=b
+ const prior=structuredClone(r.rows[6])
+ r.rows[6].version=2
+ r.rows[6].directCostCents=910
+ const entries=[...r.rows,prior]
+ const hold={status:'verify fulfillment evidence'}
+ assert.deepEqual(reconcile(b,entries),hold)
+ const old=costsDigest(c)
+ Object.assign(c.proofs[3],{version:2,cents:910})
+ assert.deepEqual(reconcile(b,entries),hold)
+ for(const i of [5,6]){
+  assert.deepEqual(reconcile(b,entries),hold)
+  r.cash[i].applications[0].version=2
+ }
+ assert.deepEqual(reconcile(b,entries,ordersDigest(r),old),hold)
+ assert.equal(reconcile(b,entries).grossProfitCents,2190)
+ assert.equal(reconcile(b,entries.toReversed()).unpaidCostCents,110)
+})
+test('no partial metrics from unsupported allocations, proof reuse or contradictory prior cash records',()=>{
+ const hold={status:'verify fulfillment evidence'}
+ const b=batch()
+ assert.deepEqual(reconcile(b,b.review.rows,fulfillmentDigest(b.review)),hold)
+ for(const edit of [
+  (r,c)=>c.proofs.pop(),(r,c)=>c.proofs.push(c.proofs[0]),(r,c)=>c.proofs[0].cents++,
+  (r,c)=>c.proofs[1].order='reorder',(r,c)=>c.proofs[1].orderVersion++,(r,c)=>c.proofs[1].verified=1,
+  (r,c)=>c.proofs[0].evidence='c1',(r,c)=>c.proofs[1].evidence=c.proofs[0].evidence,
+  (r,c)=>c.proofs[2].evidence='time',(r,c)=>c.asOf='2026-12-19',(r,c)=>c.revision='r2',
+  r=>r.cash[6].cents--,r=>r.cash[5].applications.reverse()[0].order='reorder',
+  r=>r.cash[6].applications[0].orderVersion++,r=>r.cash[5].kind='payment',
+  r=>r.cash[5].applications[0].appliedTo='invoice',r=>r.cash[5].applications[0].appliedTo='fees',
+  r=>r.cash[6].applications[1].appliedTo='second',r=>r.cash[5].day='2026-12-09',
+  r=>r.rows.push(r.rows[4]),r=>r.rows[5].unit='CS',r=>r.rows[5].basis='option',
+  r=>r.cash.push({...r.cash[0],day:'2026-12-12'}),r=>r.cash[0].applications[0].cents--]){
+  const x=batch()
+  edit(x.review,x.costs)
+  assert.deepEqual(reconcile(x),hold,edit.toString())
+  x.review.cash.reverse()
+  assert.deepEqual(reconcile(x),hold,edit.toString())
  }
 })

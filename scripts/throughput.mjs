@@ -129,6 +129,24 @@ export function fulfillmentDigest(review){
  return createHash('sha256').update(JSON.stringify(['base order actuals v1',review])).digest('hex')
 }
 export function reconcileFulfillment(asOf,entries,review,pin){
+ return reconcileOrders(asOf,entries,review,pin,null)
+}
+
+// Multiple base orders for one event, path and revision. An independent
+// cost register proves each sale cost and pursuit expense. A cash record
+// is one complete bank movement, even if applied across several invoices.
+// Reviews (including cash history) and cost records need separate trusted
+// pins. The digest helpers do not establish trust. No voids or refunds.
+export function ordersDigest(review){
+ return createHash('sha256').update(JSON.stringify(['multiple base orders v1',review])).digest('hex')
+}
+export function costsDigest(costs){
+ return createHash('sha256').update(JSON.stringify(['actual order costs v1',costs])).digest('hex')
+}
+export function reconcileBaseOrders(asOf,entries,review,pin,costs,costPin){
+ return reconcileOrders(asOf,entries,review,pin,{costs,costPin})
+}
+function reconcileOrders(asOf,entries,review,pin,multi){
  const hold={status:'verify fulfillment evidence'}
  try{
   function check(ok){if(!ok)throw Error('verify')}
@@ -136,7 +154,7 @@ export function reconcileFulfillment(asOf,entries,review,pin){
    check(o&&Object.getPrototypeOf(o)===Object.prototype&&isDeepStrictEqual(Object.keys(o).sort(),fields.split(' ').sort()))
   }
   const positive=n=>money(n)&&n>0
-  check(date(asOf)&&Array.isArray(entries)&&typeof pin==='string'&&pin===fulfillmentDigest(review))
+  check(date(asOf)&&Array.isArray(entries)&&typeof pin==='string'&&pin===(multi?ordersDigest:fulfillmentDigest)(review))
   exact(review,'asOf event path revision currency verified complete rows cash')
   const {event,path,revision,rows,cash}=review
   check(asOf===review.asOf&&key(event)&&key(revision)&&['direct','partner'].includes(path)&&review.currency==='USD'&&
@@ -144,18 +162,43 @@ export function reconcileFulfillment(asOf,entries,review,pin){
   const selected=new Map([...current(asOf,entries)].filter(([,r])=>r.event===event&&['order','sale','effort','bidCost'].includes(r.type)))
   const used=new Set(entries.map(r=>r.evidence)),open=new Map(),dates=new Map()
   const orders=rows.filter(r=>r.type==='order')
-  check(orders.length===1&&rows.length===selected.size)
-  const [order]=orders
+  check((multi?orders.length>=2:orders.length===1)&&rows.length===selected.size)
+  const byOrder=new Map(),fulfilled=new Map()
   const common='event evidence day version type verified path revision basis'
-  exact(order,common+' unit quantity unitCents cents')
-  check(key(order.unit)&&positive(order.quantity)&&positive(order.unitCents)&&positive(order.cents)&&
-   order.quantity*order.unitCents===order.cents)
-  let units=0,sales=0,direct=0,pursuit=0,minutes=0,received=0,paid=0
+  for(const order of orders){
+   exact(order,common+' unit quantity unitCents cents')
+   check(key(order.unit)&&positive(order.quantity)&&positive(order.unitCents)&&positive(order.cents)&&
+    order.quantity*order.unitCents===order.cents)
+   byOrder.set(order.evidence,order)
+   fulfilled.set(order.evidence,0)
+  }
+  const supported=new Map()
+  if(multi){
+   const {costs,costPin}=multi
+   check(typeof costPin==='string'&&costsDigest(costs)===costPin)
+   exact(costs,'asOf event path revision currency verified complete proofs')
+   check(costs.asOf===asOf&&costs.event===event&&costs.path===path&&costs.revision===revision&&
+    costs.currency==='USD'&&costs.verified===true&&costs.complete===true&&Array.isArray(costs.proofs)&&costs.proofs.length<=rows.length)
+   for(const proof of costs.proofs){
+    exact(proof,'evidence verified order orderVersion appliedTo version cents')
+    check(key(proof.evidence)&&!used.has(proof.evidence)&&proof.verified===true&&!supported.has(proof.appliedTo))
+    used.add(proof.evidence)
+    supported.set(proof.appliedTo,proof)
+   }
+  }
+  let sales=0,direct=0,pursuit=0,minutes=0,received=0,paid=0
   for(const row of rows){
    check(isDeepStrictEqual(selected.get(row.evidence),row)&&selected.delete(row.evidence)&&row.verified===true&&
     row.path===path&&row.revision===revision&&row.basis==='base')
    if(row.type==='order')continue
-   check(row.order===order.evidence)
+   const order=byOrder.get(row.order)
+   check(order)
+   if(multi&&row.type!=='effort'){
+    const proof=supported.get(row.evidence)
+    check(proof&&proof.order===order.evidence&&proof.orderVersion===order.version&&proof.version===row.version&&
+     proof.cents===(row.type==='sale'?row.directCostCents:row.cents))
+    supported.delete(row.evidence)
+   }
    if(row.type==='effort'){
     exact(row,common+' order minutes')
     check(positive(row.minutes))
@@ -169,20 +212,50 @@ export function reconcileFulfillment(asOf,entries,review,pin){
     exact(row,common+' order cents directCostCents quantity unit recognized')
     check(row.type==='sale'&&row.recognized===true&&row.day>=order.day&&row.unit===order.unit&&positive(row.quantity)&&
      positive(row.cents)&&row.cents===row.quantity*order.unitCents&&money(row.directCostCents))
-    units=sum(units,row.quantity)
+    fulfilled.set(row.order,sum(fulfilled.get(row.order),row.quantity))
     sales=sum(sales,row.cents)
     direct=sum(direct,row.directCostCents)
     open.set(row.evidence,{debit:row.directCostCents,credit:row.cents,day:row.day})
    }
   }
-  check(!selected.size&&units>0&&units<=order.quantity&&minutes>0)
+  check(!selected.size&&!supported.size&&minutes>0)
+  for(const order of orders){
+   const n=fulfilled.get(order.evidence)
+   check(n>0&&n<=order.quantity)
+  }
+  const live=new Map(rows.map(r=>[r.evidence,r]))
+  const latest=new Map(),history=new Map()
   for(const r of cash){
-   exact(r,'evidence verified day appliedTo kind cents')
+   exact(r,multi?'evidence version verified day applications kind cents':'evidence verified day appliedTo kind cents')
    check(key(r.evidence)&&!used.has(r.evidence)&&r.verified===true&&date(r.day)&&r.day<=asOf&&positive(r.cents))
-   used.add(r.evidence)
-   const account=open.get(r.appliedTo),inflow=r.kind==='receipt',field=inflow?'credit':'debit'
-   check(account&&account[field]>=r.cents&&(inflow?r.day>=account.day:r.kind==='payment'))
-   account[field]-=r.cents
+   const prev=latest.get(r.evidence)
+   if(!multi)check(!prev)
+   else{
+    check(money(r.version)&&(!prev||prev.kind===r.kind)&&Array.isArray(r.applications)&&
+     r.applications.length>0&&r.applications.length<=rows.length)
+    const id=JSON.stringify([r.evidence,r.version])
+    check(!history.has(id)||isDeepStrictEqual(history.get(id),r))
+    history.set(id,r)
+    let applied=0
+    const seen=new Set()
+    for(const a of r.applications){
+     exact(a,'appliedTo order orderVersion version cents')
+     check(key(a.order)&&key(a.appliedTo)&&!seen.has(a.appliedTo)&&money(a.version)&&money(a.orderVersion)&&positive(a.cents))
+     seen.add(a.appliedTo)
+     applied=sum(applied,a.cents)
+    }
+    check(applied===r.cents)
+   }
+   if(!prev||prev.version<r.version)latest.set(r.evidence,r)
+  }
+  for(const r of latest.values()){
+   const inflow=r.kind==='receipt',field=inflow?'credit':'debit'
+   for(const a of multi?r.applications:[r]){
+    const account=open.get(a.appliedTo),target=live.get(a.appliedTo)
+    check(account&&account[field]>=a.cents&&(inflow?r.day>=account.day:r.kind==='payment'))
+    if(multi)check(target.order===a.order&&target.version===a.version&&byOrder.get(target.order).version===a.orderVersion)
+    account[field]-=a.cents
+   }
    const total=dates.get(r.day)||{debit:0,credit:0}
    total[field]=sum(total[field],r.cents)
    dates.set(r.day,total)
@@ -200,7 +273,10 @@ export function reconcileFulfillment(asOf,entries,review,pin){
   const numerator=BigInt(gross)*60n,denominator=BigInt(minutes)
   const rate=Number(numerator/denominator-(numerator%denominator<0n?1n:0n))
   check(Number.isSafeInteger(rate)&&balance===received-paid)
-  return {status:'reconciled',path,units,remainingUnits:order.quantity-units,salesCents:sales,
+  // Do not aggregate unlike units. Report quantity only for the original single order interface.
+  const units=fulfilled.get(orders[0].evidence)
+  const quantity=multi?{orderCount:orders.length}:{units,remainingUnits:orders[0].quantity-units}
+  return {status:'reconciled',path,...quantity,salesCents:sales,
    directCostCents:direct,bidCostCents:pursuit,grossProfitCents:gross,afterBidCostCents:net,
    minutes,grossCentsPerHour:rate,receivedCents:received,paidCents:paid,receivableCents:sales-received,
    unpaidCostCents:cost-paid,peakCashNeededCents:peak,closingCashChangeCents:balance}
