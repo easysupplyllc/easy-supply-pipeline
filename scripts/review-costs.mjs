@@ -227,30 +227,30 @@ function localBytes(path,current){
   return bytes
  }finally{closeSync(fd)}
 }
-function confirmIssuer(folder,expected){
+function confirmIssuer(folder,expected,read=localBytes){
  if(!folder||!lstatSync(folder).isDirectory())throw Error()
- const issuer=localBytes(join(folder,'issuer.json'))
- const receipt=localBytes(join(folder,'manifest.json'))
- if(!receipt.equals(localBytes(join(folder,'attempt.json'))))throw Error()
+ const issuer=read(join(folder,'issuer.json'))
+ const receipt=read(join(folder,'manifest.json'))
+ if(!receipt.equals(read(join(folder,'attempt.json'))))throw Error()
  const script=fileURLToPath(new URL('./revisions.py',import.meta.url))
  const result=execFileSync('python3',['-I',script,folder],{input:issuer,timeout:15000,
   maxBuffer:2000000,stdio:['pipe','pipe','pipe']})
  const matrix=JSON.parse(result)
  if(JSON.stringify(canonical(matrix))!==JSON.stringify(canonical(expected))||
-   !issuer.equals(localBytes(join(folder,'issuer.json')))||
-   !receipt.equals(localBytes(join(folder,'manifest.json')))||
-   !receipt.equals(localBytes(join(folder,'attempt.json'))))throw Error()
+   !issuer.equals(read(join(folder,'issuer.json')))||
+   !receipt.equals(read(join(folder,'manifest.json')))||
+   !receipt.equals(read(join(folder,'attempt.json'))))throw Error()
 }
 export function compareLocal(folder,input){
  return compareEvidence(folder,input)
 }
-function compareEvidence(folder,input,session){
+function compareEvidence(folder,input,session,read=localBytes){
  const {context,alternatives}=input
  const reject=status=>({reviewRequired:true,exclusive:true,modeled:[],unranked:alternatives.map((_,index)=>({index,status}))})
  let issuer
  try{
-  issuer=issuerSnapshot(folder)
-  confirmIssuer(folder,context.matrix)
+  issuer=issuerSnapshot(folder,read)
+  confirmIssuer(folder,context.matrix,read)
  }catch{return reject('refresh local issuer matrix')}
  const result=compareReviewed(input)
  const dir=join(folder,'quotes')
@@ -296,7 +296,7 @@ function compareEvidence(folder,input,session){
  }
  for(const [key,proof] of proofs)if(proof){
   try{
-   if(createHash('sha256').update(localBytes(proof.path)).digest('hex')===key)continue
+   if(createHash('sha256').update(read(proof.path)).digest('hex')===key)continue
   }catch{}
   proofs.set(key,null)
  }
@@ -337,11 +337,11 @@ function directoryStamp(path){
  if(!s.isDirectory())throw Error()
  return [s.dev,s.ino].join('/')
 }
-function issuerSnapshot(folder){
+function issuerSnapshot(folder,read=localBytes){
  const directory=directoryStamp(folder),files=new Map()
  const track=path=>files.set(path,fileStamp(path))
  for(const name of ['issuer.json','manifest.json','attempt.json'])track(join(folder,name))
- const manifest=JSON.parse(localBytes(join(folder,'manifest.json')))
+ const manifest=JSON.parse(read(join(folder,'manifest.json')))
  if(!Array.isArray(manifest.documents))throw Error()
  for(const doc of manifest.documents){
   if(!hash(doc.sha256)||!['pdf','docx','xlsx','txt'].some(ext=>doc.file===doc.sha256+'.'+ext))throw Error()
@@ -354,14 +354,14 @@ function issuerSnapshot(folder){
  return current=>directoryStamp(folder)===directory&&(!current||current())&&
   [...files].every(([path,stamp])=>fileStamp(path)===stamp&&(!current||current()))
 }
-function needSnapshot(folder,request,pin,additional=[]){
+function needSnapshot(folder,request,pin,additional=[],read=localBytes){
  const dir=join(folder,'quotes'),directory=directoryStamp(dir)
  const files=[request.specHash,request.termsHash,...additional].map(h=>{
   if(!hash(h))throw Error()
   const path=join(dir,h)
   return [path,fileStamp(path)]
  })
- const issuer=issuerSnapshot(folder)
+ const issuer=issuerSnapshot(folder,read)
  return ()=>{
   try{
    return requestDigest(request)===pin&&issuer()&&directoryStamp(dir)===directory&&
@@ -369,7 +369,7 @@ function needSnapshot(folder,request,pin,additional=[]){
   }catch{return false}
  }
 }
-function reviewNeeds(folders,requests,pins,now,stable){
+function reviewNeeds(folders,requests,pins,now,stable,read=localBytes){
  const result={reviewRequired:true,release:false,groups:[],held:[]}
  if(!instant(now)||![folders,requests,pins].every(Array.isArray)||!requests.length||requests.length>32||
     folders.length!==requests.length||pins.length!==requests.length)throw Error('Expected bounded private requests')
@@ -395,11 +395,11 @@ function reviewNeeds(folders,requests,pins,now,stable){
       !instant(r.through)||r.through<r.deadline||r.through.slice(0,10)<r.order||
       r.reviewedAt>now||now>=r.deadline||now.slice(0,10)!==r.reviewedAt.slice(0,10)||
       r.specHash===r.termsHash||!lstatSync(folder).isDirectory()||!lstatSync(join(folder,'quotes')).isDirectory())throw Error()
-   stable[i]=needSnapshot(folder,r,pins[i])
+   stable[i]=needSnapshot(folder,r,pins[i],[],read)
    for(const h of [r.specHash,r.termsHash]){
-    if(!hash(h)||createHash('sha256').update(localBytes(join(folder,'quotes',h))).digest('hex')!==h)throw Error()
+    if(!hash(h)||createHash('sha256').update(read(join(folder,'quotes',h))).digest('hex')!==h)throw Error()
    }
-   confirmIssuer(folder,m)
+   confirmIssuer(folder,m,read)
    const key=JSON.stringify(scope.map(k=>r[k]))
    if(!scopes.has(key))scopes.set(key,[])
    scopes.get(key).push({id,i})
@@ -424,7 +424,7 @@ function reviewNeeds(folders,requests,pins,now,stable){
 export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z'){
  return compareOverlap(entries,now,()=>true)
 }
-function compareOverlap(entries,now,bound){
+function compareOverlap(entries,now,bound,read=localBytes){
  if(!instant(now)||!Array.isArray(entries)||!entries.length||entries.length>32)throw Error('Expected bounded quote review')
  // Pin originals before the first comparison. A later file read can
  // withdraw an earlier reply, even if the path has identical bytes.
@@ -433,7 +433,7 @@ function compareOverlap(entries,now,bound){
   try{
    const {folder,option}=entry,g=option.evidence.reuse
    const initial=JSON.stringify(entry)
-   const current=needSnapshot(folder,g,requestDigest(g),[option.evidence.quoteHash])
+   const current=needSnapshot(folder,g,requestDigest(g),[option.evidence.quoteHash],read)
    return ()=>JSON.stringify(entry)===initial&&current()
   }catch{return ()=>false}
  })
@@ -441,7 +441,7 @@ function compareOverlap(entries,now,bound){
  const pinned=(folder,hashValue)=>{
   if(!hash(hashValue))return false
   const dir=join(folder,'quotes')
-  return lstatSync(dir).isDirectory()&&createHash('sha256').update(localBytes(join(dir,hashValue))).digest('hex')===hashValue
+  return lstatSync(dir).isDirectory()&&createHash('sha256').update(read(join(dir,hashValue))).digest('hex')===hashValue
  }
  const exact=v=>valid(v)&&v===v.trim()&&v.length<=160
  entries.forEach(({folder,context:c,option:o},index)=>{
@@ -470,7 +470,7 @@ function compareOverlap(entries,now,bound){
       c.reviewedAt.slice(0,10)!==now.slice(0,10)||line.order<c.deadline.slice(0,10)||
       new Set([g.specHash,g.termsHash,a.quoteHash]).size!==3||
       !pinned(folder,g.specHash)||!pinned(folder,g.termsHash)||
-      !compareLocal(folder,{context:c,alternatives:[o]}).modeled.length)throw Error()
+      !compareEvidence(folder,{context:c,alternatives:[o]},undefined,read).modeled.length)throw Error()
    const basis=compare(line)[route]
    const scope=JSON.stringify([g.supplier,g.manufacturer,g.skuRevision,g.specHash,g.sku,
     g.bidder,g.route,g.path,g.partner,g.pack,g.packUom,line.destination,line.release,
@@ -522,11 +522,30 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
  if(!Array.isArray(needs)||!needs.length||needs.length>32||
     ![folders,pins,responses,responsePins].every(rows=>Array.isArray(rows)&&rows.length===needs.length))
   throw Error('Expected one response slot per request')
+ // Bind every line before the first issuer read. A different line's
+ // proof can outlive an approval, even if the next operation restores
+ // it. Keep withdrawals local and exclude them before conflict checks.
+ const lost=new Set()
+ const snapshot=i=>JSON.stringify([folders[i],needs[i],pins[i],responses[i],responsePins[i]])
+ const original=Array.from({length:needs.length},(_,i)=>{
+  try{return snapshot(i)}catch{lost.add(i)}
+ })
+ const observe=()=>{
+  for(let i=0;i<original.length;i++){
+   if(lost.has(i))continue
+   try{if(snapshot(i)===original[i])continue}catch{}
+   lost.add(i)
+  }
+  return true
+ }
+ const read=path=>{
+  try{return localBytes(path,observe)}finally{observe()}
+ }
  // A quote can be replaced while an unanswered request is being
  // checked, before the first comparison opens the quote itself.
  const approvals=needs.map((_,i)=>{
   const folder=folders[i],need=pins[i],reply=responsePins[i],answer=responses[i]
-  const same=()=>folder===folders[i]&&need===pins[i]&&reply===responsePins[i]
+  const same=()=>!lost.has(i)&&folder===folders[i]&&need===pins[i]&&reply===responsePins[i]
   if(answer===null&&reply===null)return ()=>same()&&responses[i]===null
   try{
    const key=answer.option.evidence.quoteHash
@@ -537,7 +556,7 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
     directoryStamp(dir)===directory&&fileStamp(path)===stamp
   }catch{return ()=>false}
  })
- const pending=reviewNeeds(folders,needs,pins,now,stable)
+ const pending=reviewNeeds(folders,needs,pins,now,stable,read)
  const reasons=new Map(pending.held.map(i=>[i,'renew request review']))
  const held=new Set(pending.held),entries=[],indices=[],unanswered=new Set()
  for(let i=0;i<needs.length;i++){
@@ -563,7 +582,7 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   const compared=compareOverlap(entries,now,index=>{
    const i=indices[index]
    return stable[i]()&&approvals[i]()&&requestDigest(needs[i])===pins[i]
-  })
+  },read)
   for(const {index,status} of compared.held){
    if(status==='separate review')separate.push(indices[index])
    else{held.add(indices[index]);reasons.set(indices[index],status)}

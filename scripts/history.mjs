@@ -38,25 +38,34 @@ export function purchase(bytes){
   incumbent:null,competitive:false,guaranteedEach:null,allocation:null}
 }
 const maxComparable=12000000
-function comparableFile(path){
+function comparableFile(path,verify){
  if(!path)return
  let fd
  try{
   fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK)
+  verify?.()
   const stat=fstatSync(fd,{bigint:true})
+  verify?.()
   check(stat.isFile()&&stat.size>0n&&stat.size<=BigInt(maxComparable))
   const data=Buffer.alloc(Number(stat.size))
   let offset=0
   while(offset<data.length){
    const count=readSync(fd,data,offset,data.length-offset,offset)
+   verify?.()
    check(count>0)
    offset+=count
   }
   const final=fstatSync(fd,{bigint:true})
+  verify?.()
   check(stat.size===final.size&&stat.ctimeNs===final.ctimeNs&&stat.mtimeNs===final.mtimeNs)
   return data
  }catch{return}
- finally{if(fd!==undefined)closeSync(fd)}
+ finally{
+  if(fd!==undefined){
+   closeSync(fd)
+   verify?.()
+  }
+ }
 }
 // The reviewer still owns interpretation of the source. Hash equality
 // verifies which bytes were reviewed, never a supplier or an award.
@@ -284,16 +293,20 @@ export function replacementFiles(order,reference,review,args,mode){
   check(pins.length===review.replacements.length&&
    pins.every((pin,i)=>pin===replacementDigest(review,i+1)))
   const paths=[order,reference,...args.filter((_,i)=>i%2===0)]
+  // A later lookup can restore a lapsed review. Observe the whole
+  // selection between calls, including short reads and descriptor close.
+  const verify=()=>check(snapshot()===initial)
   function identity(path){
    const s=lstatSync(path,{bigint:true})
+   verify()
    check(s.isFile()&&s.size>0n&&s.size<=BigInt(maxComparable))
    return [s.dev,s.ino,s.size,s.ctimeNs,s.mtimeNs].join('/')
   }
   const before=paths.map(identity)
   const [bytes,comparable,...docs]=paths.map((path,i)=>{
-   check(snapshot()===initial)
-   const data=comparableFile(path)
-   check(data&&identity(path)===before[i]&&snapshot()===initial)
+   verify()
+   const data=comparableFile(path,verify)
+   check(data&&identity(path)===before[i])
    return data
   })
   const result=replacementHistory(bytes,review,comparable,docs,pins,mode)

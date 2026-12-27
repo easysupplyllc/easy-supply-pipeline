@@ -29,6 +29,16 @@ def unique(pairs):
     return result
 
 
+class _CheckedPin:
+    """Carry live review checks down to file reads without calling providers again."""
+    def __init__(self,read,parent,check):
+        self.read=read
+        self.checks=(parent.checks if type(parent) is _CheckedPin else ())+(check,)
+
+    def __call__(self):
+        return self.read()
+
+
 class ReviewSnapshots:
     """Keep each provider response scoped to one offline comparison.
 
@@ -61,7 +71,7 @@ class ReviewSnapshots:
             if self._reads:
                 self.verify()
             return value
-        return read
+        return _CheckedPin(read,provider,self.verify)
 
     def provider(self,read):
         # Include upstream approvals in this layer's own comparison.
@@ -88,6 +98,18 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         m=json.loads(manifest.decode('utf8'),object_pairs_hook=unique)
         start,end=map(capabilities.instant,(m['from'],m['until']))
         authorize()
+        # Each layer captured its own original responses during authorization.
+        # Recheck them before a later read can restore an earlier withdrawal.
+        checks=current_pin.checks if type(current_pin) is _CheckedPin else ()
+        def observe(result):
+            for check in checks:
+                check()
+            return result
+        def read(path):
+            return observe(capabilities.read(path))
+        def identity(path):
+            return observe(file_identity(path))
+        observe(None)
         require(type(staged) is bytes and 0<len(staged)<=12000000)
         batch=type(request) is list
         inputs=request if batch else [request]
@@ -115,12 +137,12 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         # without changing the workbook, manifest or selected bindings.
         # Require the same private register throughout this check.
         def register_digest():
-            return sha256(capabilities.read(store/'records.json')).digest()
+            return sha256(read(store/'records.json')).digest()
         # A fresh attempt, withdrawal or document substitution also
         # invalidates the review, even if private support never changed.
         def issuer_metadata():
             require(stat.S_ISDIR(folder.lstat().st_mode))
-            files=tuple(capabilities.read(folder/name)
+            files=tuple(read(folder/name)
                         for name in ('issuer.json','manifest.json','attempt.json'))
             issuer,inventory,attempt=(json.loads(raw,object_pairs_hook=unique) for raw in files)
             require(digest(attempt)==digest(inventory))
@@ -130,15 +152,15 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
                 ref=inventory['resumedFrom']
                 require(valid_hash(ref) and issuer['verifiedContinuation']['receipt']==ref)
                 archive=folder/(ref+'.receipt.json')
-                pinned.setdefault(archive,file_identity(archive))
-                files+=(capabilities.read(archive),)
+                pinned.setdefault(archive,identity(archive))
+                files+=(read(archive),)
             return files
         # Pin the authenticated selection before any supplier or issuer
         # read. Replacing an earlier file with identical bytes during
         # the first replay must not establish a new baseline.
         require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (folder,store)))
         files={store/'records.json',folder/'issuer.json',folder/'manifest.json',folder/'attempt.json'}
-        pinned={path:file_identity(path) for path in files}
+        pinned={path:identity(path) for path in files}
         selected=set()
         for item in inputs:
             for binding in item['capabilities']['bindings']:
@@ -149,37 +171,37 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         require(stat.S_ISDIR((store/'evidence').lstat().st_mode))
         for h in sorted(selected):
             path=store/'evidence'/h
-            pinned[path]=file_identity(path)
+            pinned[path]=identity(path)
         metadata=issuer_metadata()
         inventory=json.loads(metadata[1],object_pairs_hook=unique)
         for doc in inventory['documents']:
             h=doc['sha256']
             require(valid_hash(h) and doc['file'] in {h+ext for ext in ('.pdf','.docx','.xlsx','.txt')})
             path=folder/doc['file']
-            pinned[path]=file_identity(path)
+            pinned[path]=identity(path)
         register=register_digest()
-        checked=compare_staged(folder,store,request,receipt,staged,now)
+        checked=observe(compare_staged(folder,store,request,receipt,staged,now))
         require(checked['matched'] is True and checked['release'] is False and not checked['blockers'])
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
-        require(all(file_identity(path)==stamp for path,stamp in pinned.items()))
-        authorize()
+        require(all(identity(path)==stamp for path,stamp in pinned.items()))
+        observe(authorize())
         # A withdrawn and restored grant can still have the same bytes.
         # Stop before replaying the source packet when it already changed.
-        require(all(file_identity(path)==stamp for path,stamp in pinned.items()))
+        require(all(identity(path)==stamp for path,stamp in pinned.items()))
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (store,store/'evidence')))
         require(register_digest()==register)
         for h in sorted(selected):
-            require(sha256(capabilities.read(store/'evidence'/h)).hexdigest()==h)
+            require(sha256(read(store/'evidence'/h)).hexdigest()==h)
         require(issuer_metadata()==metadata)
-        current=matrix(folder,json.loads(metadata[0],object_pairs_hook=unique))
+        current=observe(matrix(folder,json.loads(metadata[0],object_pairs_hook=unique)))
         require(not current['blockers'] and not current['stale'] and
                 current['event']==event and current['revision']==m['revision'])
         require(issuer_metadata()==metadata and register_digest()==register)
         # The final issuer pass reads files sequentially. A file read
         # earlier can be withdrawn while another is being checked.
         require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (folder,store,store/'evidence')))
-        require(all(file_identity(path)==stamp for path,stamp in pinned.items()))
+        require(all(identity(path)==stamp for path,stamp in pinned.items()))
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         require(start<=(now if now is not None else datetime.now(timezone.utc))<end)
         result.update(matched=True,filled=checked['filled'])
@@ -223,7 +245,7 @@ def compare_approved(folder,store,request,receipt,staged,manifest,*,event,recipi
             live.append(facts)
             return pin
         checked=verify(folder,store,request,receipt,staged,manifest,event=event,recipient=recipient,
-                       current_pin=read_authority,now=now)
+                       current_pin=_CheckedPin(read_authority,current_pin,verify_facts),now=now)
         if not checked['matched']:
             return result
         result['blockers']=['renew approved facts']

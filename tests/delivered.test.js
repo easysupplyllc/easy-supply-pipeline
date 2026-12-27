@@ -1262,6 +1262,44 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
    Object.assign(o.evidence.reuse,{path:'partner',partner:'Factory'})
   }
   assert.deepEqual(evaluate(partnerNeeds,partnered),all)
+  // A grant can lapse during an unrelated line's first issuer check
+  // or quote read and be restored by the next descriptor check.
+  // Exclude only that line before forming any conflicts.
+  for(const [requests,replies] of [[reqs,values],[partnerNeeds,partnered]]){
+   for(const mode of ['response','pending','conflict','request']){
+    const copy=structuredClone(replies)
+    if(mode==='pending')copy[1]=null
+    if(mode==='conflict')copy[1].option.scenario.line.domestic.packCents--
+    for(const r of copy)if(r)r.option=reviewed(r.option,r.context)
+    const keys=requests.map(requestDigest)
+    const answerPins=copy.map((r,i)=>r?responseDigest(keys[i],r):null)
+    const pins=mode==='request'?keys:answerPins,saved=pins[1]
+    const file=join(folders[0],mode==='response'||mode==='pending'?'issuer.json':'quotes/'+sha('quote'))
+    const open=fs.openSync,stat=fs.fstatSync
+    let seen=false,restored=false
+    const hooks=[
+     t.mock.method(fs,'openSync',function(path,...args){
+      const fd=open.call(this,path,...args)
+      if(!seen&&path===file){seen=true;pins[1]=saved===null?sha('late'):null}
+      return fd
+     }),
+     t.mock.method(fs,'fstatSync',function(...args){
+      if(seen&&!restored){restored=true;pins[1]=saved}
+      return stat.apply(this,args)
+     })
+    ]
+    try{
+     syncBuiltinESMExports()
+     const actual=reviewQuoteResponses(folders,requests,keys,copy,answerPins,context.reviewedAt)
+     assert.ok(seen)
+     assert.deepEqual(actual,{...overlap,shared:[[0,2]],held:[1]},mode)
+    }finally{
+     for(const hook of hooks)hook.mock.restore()
+     syncBuiltinESMExports()
+    }
+   }
+   assert.deepEqual(evaluate(requests,replies),all)
+  }
   // A single proof cannot support contradictory parties. With its
   // own quote the partner remains separate from the two direct lines.
   const splitNeeds=reqs.with(1,partnerNeeds[1])

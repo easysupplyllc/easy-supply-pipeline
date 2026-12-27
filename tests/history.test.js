@@ -340,6 +340,50 @@ test('separate executed schedules require explicit precedence, distinct pins, an
   }finally{hook.mock.restore();syncBuiltinESMExports()}
   assert.deepEqual(inspect(),expected)
  }
+ // Even an independently complete replacement cannot outlive a
+ // conflicting term end, allocation date or price during its own read.
+ for(const stage of ['inventory','open','stat','read','last stat','close','final inventory']){
+  const input=structuredClone(review),selection=args.slice(2)
+  let handle,stamps=0,stats=0,lost=false,restored=false,late=0,closed=0
+  function visit(step){
+   if(lost){
+    if(step==='read')late++
+    Object.assign(input,structuredClone(review))
+    restored=true
+   }else if(step===stage){
+    lost=true
+    input.reference.through='2026-12-19'
+    input.replacements[1].schedule.through='2026-12-20'
+    input.replacements[2].schedule.rows[1].from='2026-12-22'
+   }
+  }
+  const hooks=['lstatSync','openSync','fstatSync','readSync','closeSync'].map(name=>{
+   const original=fs[name]
+   return t.mock.method(fs,name,function(path,...rest){
+    const result=original.call(this,path,...rest)
+    if(name==='lstatSync'&&path===files.at(-1))visit(++stamps===1?'inventory':'final inventory')
+    if(name==='openSync'&&path===files.at(-1)){handle=result;visit('open')}
+    if(path===handle){
+     if(name==='fstatSync')visit(++stats===1?'stat':'last stat')
+     if(name==='readSync')visit('read')
+     if(name==='closeSync'){closed++;visit('close')}
+    }
+    return result
+   })
+  })
+  try{
+   syncBuiltinESMExports()
+   assert.deepEqual(replacementFiles(files[0],files[1],input,selection,'transition'),hold,stage)
+   assert.equal(lost,true)
+   assert.equal(late,0)
+   assert.equal(closed,stage==='inventory'?0:1)
+   if(stage==='close'||stage==='inventory')assert.equal(restored,false)
+  }finally{
+   for(const hook of hooks)hook.mock.restore()
+   syncBuiltinESMExports()
+  }
+ }
+ assert.deepEqual(inspect(),expected)
  assert.deepEqual(cli(['--replacements',...args]),expected)
  assert.deepEqual(cli(['--replacement-window',...args]),{...expected,
   window:{through:'2026-12-20',limits:['schedule replaced']}})

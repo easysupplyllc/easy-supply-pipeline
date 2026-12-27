@@ -3,10 +3,11 @@
 // search term, mailing address, school district or linked vendor. These
 // leads confer no monitoring, opportunity, packet or issuer approval.
 import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import counties from '../src/counties.json' with {type:'json'}
 import {countyFeeds} from '../src/jurisdictions.js'
-import {slots} from '../src/network.js'
+import {slots,dueAt} from '../src/network.js'
 import {eastern,classify} from '../src/markets.js'
 
 const offices=new Map(counties.SC.map(([code,name])=>[name,code]))
@@ -23,31 +24,31 @@ export function countyGaps(directory,asOf){
   if(seen.has(block.key))throw Error('Duplicate SCBO block')
   seen.add(block.key)
   const age=Date.parse(asOf)-Date.parse(block.checked)
-  if(block.state!=='SC'||block.initial!==false||block.stale!==false||block.omitted!==0||
+  if(block.state!=='SC'||block.initial!==false||block.stale!==false||block.omitted!==0||Object.hasOwn(block,'historyGap')||
      !time(block.checked)||age<0||age>(block.key==='sc'?3:11)*3600000||
      !Array.isArray(block.rows)||block.rows.length>3000){
    excluded.push(block.key)
    continue
   }
   for(const row of block.rows){
-   if(!Array.isArray(row)||row[6]!==''||typeof row[4]!=='string')continue
-   const [id,title,agency,due,url,,,posted,close,state]=row
+   if(!Array.isArray(row)||typeof row[4]!=='string')continue
+   const [id,title,agency,due,url,,gone,posted,close,state]=row
    const ad=url.match(/^https:\/\/scbo\.sc\.gov\/printad\?a=([1-9]\d{0,11})$/)?.[1]
    if(!ad)continue
    // Record incompatible joins even if one version is already closed
    // or carries a non-county agency. Do not pick a preferred deadline.
-   const signature=JSON.stringify([id,title,agency,due,posted,close,state||'SC'])
+   const signature=JSON.stringify([id,title,agency,due,gone,posted,close,state||'SC'])
    if(ads.has(ad)){
     if(ads.get(ad)?.signature!==signature)ads.set(ad,null)
     continue
    }
-   ads.set(ad,{signature,id,title,agency,due,url,posted,state,close})
+   ads.set(ad,{signature,id,title,agency,due,url,posted,state,close,gone})
   }
  }
  for(const [ad,r] of ads){
   if(!r){conflicts.push(ad);continue}
   const fips=offices.get(r.agency)
-  if(!fips||countyFeeds.has(fips)||r.state&&r.state!=='SC'||!date(r.due)||r.due<=today||
+  if(r.gone!==''||!fips||countyFeeds.has(fips)||r.state&&r.state!=='SC'||!date(r.due)||r.due<=today||
      !date(r.posted)||r.posted>today||typeof r.title!=='string'||r.title.length>170||
      typeof r.id!=='string'||!r.id.trim()||!r.title.trim()||
      /\b(?:cancelled|canceled|withdrawn|award notice|closed|postponed|intent to award)\b/i.test(r.title))continue
@@ -62,5 +63,83 @@ export function countyGaps(directory,asOf){
  candidates.sort((a,b)=>b.fit-a.fit||b.notices.length-a.notices.length||a.fips.localeCompare(b.fips))
  return {asOf,reviewRequired:true,excluded,absent:[...allowed].filter(k=>!seen.has(k)),conflicts:conflicts.sort(),candidates}
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
- console.log(JSON.stringify(countyGaps(JSON.parse(readFileSync(process.argv[2],'utf8')),process.argv[3])))
+
+// --window DIRECTORY AT [PRIOR_WINDOW]. SCBO's supply page is hourly,
+// its other categories rotate. A repeated directory is not another check.
+const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex')
+const hour=3600000,tick=at=>Math.floor((Date.parse(at)-47*60000)/hour)
+const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)
+function check(ok){if(!ok)throw Error('Expected complete scheduled SCBO samples')}
+function pages({asOf,sources,sha256}){
+ check(time(asOf)&&Array.isArray(sources)&&sources.length===allowed.size&&sha256===hash([asOf,sources]))
+ const result=new Map()
+ for(const [key,checked,body,rows] of sources){
+  check(allowed.has(key)&&!result.has(key)&&time(checked)&&checked<=asOf&&digest(body)&&
+   Array.isArray(rows)&&rows.length<=3000)
+  const board=slots.find(b=>b.key===key)
+  let due=tick(asOf)
+  if(key!=='sc'){
+   check(board&&checked>board.checked)
+   while(!dueAt(board,due))due--
+  }
+  check(tick(checked)===due&&Date.parse(checked)-due*hour<52*60000)
+  const ads=new Map()
+  for(const [ad,fips,fit,sum] of rows){
+   check(typeof ad==='string'&&/^[1-9]\d{0,11}$/.test(ad)&&!ads.has(ad)&&
+    typeof fips==='string'&&/^45\d{3}$/.test(fips)&&typeof fit==='boolean'&&digest(sum))
+   ads.set(ad,{fips,fit,sum})
+  }
+  result.set(key,{checked,body,ads})
+ }
+ return result
+}
+export function countyWindow(directory,asOf,prior){
+ const {excluded,absent,conflicts,candidates}=countyGaps(directory,asOf)
+ check(!excluded.length&&!absent.length&&!conflicts.length)
+ const leads=new Map(candidates.flatMap(c=>c.notices.map(n=>[n.url,[c.fips,n.fit]])))
+ const sources=[]
+ for(const key of allowed){
+  const b=directory.blocks.find(b=>b.key===key),rows=[],seen=new Set()
+  check(b.name==='South Carolina')
+  for(const row of b.rows){
+   check(Array.isArray(row)&&row.length===9)
+   const [id,title,agency,due,url,flag,gone,posted,clock]=row
+   const ad=typeof url==='string'&&/^https:\/\/scbo\.sc\.gov\/printad\?a=([1-9]\d{0,11})$/.exec(url)?.[1]
+   check(ad&&!seen.has(ad)&&[id,title,agency].every(v=>typeof v==='string'&&v.trim())&&
+    [0,1].includes(flag)&&clock===''&&date(due)&&date(posted)&&posted<=due&&posted<=eastern(b.checked).slice(0,10)&&
+    (gone===''||date(gone)&&posted<=gone&&gone<=b.checked.slice(0,10)))
+   seen.add(ad)
+   if(leads.has(url))rows.push([ad,...leads.get(url),hash(row)])
+  }
+  sources.push([key,b.checked,hash(b.rows),rows])
+ }
+ const window={asOf,sources,sha256:hash([asOf,sources])},now=pages(window)
+ const paired=new Map(),refreshed=[]
+ if(prior!==undefined){
+  const before=pages(prior)
+  check(prior.asOf<=asOf)
+  for(const [key,b] of now){
+   const a=before.get(key)
+   if(tick(a.checked)===tick(b.checked)){
+    check(a.checked===b.checked&&a.body===b.body)
+    continue
+   }
+   if(tick(asOf)!==tick(prior.asOf)+1)continue
+   refreshed.push(key)
+   for(const [ad,{fips,fit,sum}] of b.ads){
+    const prev=a.ads.get(ad)
+    if(prev?.sum===sum&&prev.fips===fips&&prev.fit===fit)paired.set(ad,{fips,ad,fit})
+   }
+  }
+ }
+ return {reviewRequired:true,issuerVerified:false,window,refreshed:refreshed.sort(),
+  paired:[...paired.values()].sort((a,b)=>a.ad.localeCompare(b.ad))}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const args=process.argv.slice(2),rolling=args[0]==='--window'
+ if(rolling)args.shift()
+ check(args.length===2||rolling&&args.length===3)
+ const read=path=>JSON.parse(readFileSync(path,'utf8'))
+ console.log(JSON.stringify(rolling?countyWindow(read(args[0]),args[1],args[2]?read(args[2]):undefined):
+  countyGaps(read(args[0]),args[1])))
+}

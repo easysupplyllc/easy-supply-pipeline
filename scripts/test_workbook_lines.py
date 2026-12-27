@@ -1185,6 +1185,58 @@ class MixedScheduleTests(unittest.TestCase):
                         self.assertEqual(accepted,at is None)
                         self.assertEqual(calls,(list(range(7))*2)[:14 if at is None else at+1])
                         self.assertEqual(replay.call_count,int(at is None))
+                # A changed response must stop the comparison before the
+                # next local lookup can restore it, even between callbacks.
+                for stage in ('first','rebuild','final','replacement','clean'):
+                    records=[deepcopy(terms),deepcopy(terms)]
+                    calls=[]
+                    events=[]
+                    replayed=[]
+                    rebuild=handoff.compare_staged
+                    identity_of=handoff.file_identity
+                    read_file=handoff.capabilities.read
+                    def withdraw():
+                        records[0]['reviewed']=1
+                        events.append('withdraw')
+                    def restore():
+                        if events==['withdraw']:
+                            records[0]['reviewed']=True
+                            events.append('restore')
+                    def requirements():
+                        calls.append('requirements')
+                        return records[len(calls)-1]
+                    def metadata(path,*args):
+                        restore()
+                        content=read_file(path,*args)
+                        if path==c.folder/'issuer.json' and not events and (
+                                stage=='first' or stage=='final' and replayed):
+                            withdraw()
+                        return content
+                    def staged(*args):
+                        result=rebuild(*args)
+                        if stage in ('rebuild','replacement'):
+                            withdraw()
+                            if stage=='replacement':
+                                tmp=evidence.with_suffix('.new')
+                                tmp.write_bytes(evidence.read_bytes())
+                                tmp.replace(evidence)
+                        return result
+                    def stamp(path):
+                        restore()
+                        return identity_of(path)
+                    def replay(*args):
+                        result=original_matrix(*args)
+                        replayed.append(True)
+                        return result
+                    with self.subTest(stage=stage),patch.object(handoff,'matrix',side_effect=replay),\
+                            patch.object(handoff,'compare_staged',side_effect=staged),\
+                            patch.object(handoff.capabilities,'read',side_effect=metadata),\
+                            patch.object(handoff,'file_identity',side_effect=stamp):
+                        grant=Mock(return_value=scope)
+                        accepted=signatures(review=requirements,authorization=grant)
+                        count=2 if stage in ('final','clean') else 1
+                        self.assertEqual((accepted,events,len(calls),grant.call_count,len(replayed)),
+                            (stage=='clean',[] if stage=='clean' else ['withdraw'],count,count,count-1))
                 for mode in ('replay','replacement','restoration','file restoration','clean'):
                     responses=[[deepcopy(value),deepcopy(value)] for value in (trusted,route,terms,scope)]
                     pending=[iter(pair) for pair in responses]

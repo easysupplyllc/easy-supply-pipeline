@@ -32,3 +32,57 @@ test('hold conflicting dates and buyer changes in both orders, reject stale and 
  assert.throws(()=>run(block,block))
  assert.throws(()=>countyGaps({blocks:[]},'now'))
 })
+
+test('a retained ad cannot corroborate a reassigned SCBO number or revive a notice across a history gap',()=>{
+ for(const gone of [change(6,'2026-12-19'),change(6,'2026-12-19').map((v,i)=>i===2?'Other':v)]){
+  for(const rows of [[ad,gone],[gone,ad]]){
+   assert.deepEqual(run({...block,rows}).conflicts,['111'])
+   assert.deepEqual(run({...block,rows}).candidates,[])
+  }
+ }
+ assert.deepEqual(run({...block,historyGap:1}).excluded,['sc11'])
+})
+
+test('compare only consecutive scheduled observations on the same SCBO page, once per exact notice',async()=>{
+ const {countyWindow}=await import('../scripts/county-gaps.mjs')
+ const {slots,dueAt}=await import('../src/network.js')
+ const stamp=h=>new Date(Date.parse('2026-12-20T16:47:54.000Z')+h*3600000).toISOString()
+ function sample(h){
+  const blocks=['sc',...slots.filter(b=>b.format==='scmore').map(b=>b.key)].map(key=>{
+   let n=h
+   const board=slots.find(b=>b.key===key)
+   if(key!=='sc')while(!dueAt(board,Math.floor(Date.parse(stamp(n))/3600000)))n--
+   return {...block,key,name:'South Carolina',checked:stamp(n),rows:key==='sc'||key==='sc3'?[ad]:[]}
+  })
+  return {blocks}
+ }
+ const run=(h,prior,d=sample(h))=>countyWindow(d,stamp(h),prior)
+ const first=run(0)
+ assert.deepEqual(first.paired,[])
+ assert.equal(first.issuerVerified,false)
+ assert.doesNotMatch(JSON.stringify(first),/Plastic|Bags|EX-1|Greenville|https:/)
+ assert.deepEqual(run(0,first.window).paired,[])
+ assert.deepEqual(run(1,first.window).paired,[{fips:'45045',ad:'111',fit:true}])
+ const refreshed=run(8,run(7).window)
+ assert.deepEqual(refreshed.paired,[{fips:'45045',ad:'111',fit:true}])
+ assert.deepEqual(refreshed.refreshed,['sc','sc13','sc3'])
+ assert.deepEqual(run(8,first.window).paired,[])
+ const changed=sample(8)
+ for(const b of changed.blocks)if(b.rows.length)b.rows=[change(1,'Plastic Bags revised')]
+ assert.deepEqual(run(8,run(7).window,changed).paired,[])
+ const moved=sample(8)
+ moved.blocks.find(b=>b.key==='sc').rows=[]
+ moved.blocks.find(b=>b.key==='sc3').rows=[]
+ moved.blocks.find(b=>b.key==='sc13').rows=[ad]
+ assert.deepEqual(run(8,run(7).window,moved).paired,[])
+ for(const mutate of [d=>d.blocks.pop(),d=>d.blocks[0].omitted=1,d=>d.blocks[0].historyGap=1,
+  d=>d.blocks[0].rows.push(change(2,'Other')),d=>d.blocks[0].checked=stamp(0),
+  d=>d.blocks[0].checked=stamp(1).replace('47:54','44:54'),d=>d.blocks[1].rows=[],
+  d=>d.blocks[1].checked=stamp(0).replace('47:54','47:55'),d=>d.blocks[0].rows.push(['bad'])]){
+  const d=sample(1)
+  mutate(d)
+  assert.throws(()=>run(1,first.window,d))
+ }
+ assert.throws(()=>run(1,{...first.window,sha256:'a'.repeat(64)}))
+ assert.throws(()=>run(-1,first.window))
+})
