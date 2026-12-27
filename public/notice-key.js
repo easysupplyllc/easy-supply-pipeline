@@ -247,7 +247,11 @@ export function countyHistory(officials,today,index=[]){
  function record(title,row){
   if(dayValue(row.due)&&row.due<today)return
   for(const posted of row.indexPostings||[row.posted]){
-   const start=dayValue(posted)&&posted<=today&&dayValue(row.due)&&posted<=row.due?posted:''
+   // Even without a close, a verified posting day is a lower bound.
+   // Never backdate a later supplement to a department that had closed.
+   // Invalid, contradictory and future observations cannot separate them.
+   const start=dayValue(posted)&&posted<=today&&
+    (row.due==null||row.due===''||dayValue(row.due)&&posted<=row.due)?posted:''
    if(!starts.has(title)||starts.get(title)>start)starts.set(title,start)
   }
  }

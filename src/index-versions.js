@@ -343,6 +343,9 @@ export async function disputedCountyDates(groups,fingerprint,unavailable,linked=
   })
   // Keep response size linear for high fan-out. Put the full set on
   // a nonelapsed observation so it survives the final work filter.
+  // Carry the warning to truncated groups even when the affected
+  // supplement is visible only on the full comparison.
+  const indexDown=evidence.some(r=>r.indexEvidence?.unavailable)
   const incomplete=unverified.has(title)
   const datesDiffer=linked.has(title)&&new Set(evidence.map(r=>r.due)).size>1
   const singleIssuer=linked.has(title)&&evidence.filter(r=>r.feed==='mdopen').length===1
@@ -357,7 +360,7 @@ export async function disputedCountyDates(groups,fingerprint,unavailable,linked=
    }
    if(job.type!=='missing')job.type='verify date'
    job.due=null
-   job.note=(unavailable?'County feed unavailable. ':'')+(incomplete?
+   job.note=(unavailable?'County feed unavailable. ':'')+(indexDown?'Index evidence unavailable. ':'')+(incomplete?
     'The linked listing dates are incomplete. Verify the issuance and closing dates with the issuer.':
     datesDiffer?
     'The index and county show different dates. Verify each posting and deadline with the issuer.':

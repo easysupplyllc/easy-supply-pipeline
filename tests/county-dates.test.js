@@ -896,3 +896,96 @@ test('stale departments lose overlap independently at the Eastern retention boun
   assert.equal(card.phase,count?'Verify date':'Open')
  }
 })
+
+test('a missing close cannot backdate a later Maryland supplement into a closed department',async()=>{
+ const {countyHistory}=await import('../public/notice-key.js')
+ const now='2027-01-16T05:00:00.000Z',day=now.slice(0,10)
+ const prior=[a,{...b,buyer:'Library Department'}]
+ const county={...a,buyer:'New Department',posted:'2027-01-15',due:'2027-01-31'}
+ const lost=retain(null,source(prior),source([]),now)
+ const mirror={...index,posted:county.posted,due:county.due}
+ const extra={...mirror,label:label+' ('+id+' Addendum 3)',href:index.href.replace('77.htm','83.htm'),
+  due:null,missingSince:now}
+ const previous=[...prior,county]
+ const historical=(r)=>[...countyHistory(previous,day,[mirror,r])].map(i=>i.due)
+ assert.deepEqual(historical(extra),[a.due,b.due])
+ assert.deepEqual(historical({...extra,posted:b.due}),[a.due])
+ for(const posted of [null,'2027-01-17','invalid',a.due])
+  assert.deepEqual(historical({...extra,posted}),[])
+ const batch=(issuer,r,receipts={})=>plan([issuer,{key:'gc',items:[mirror],missing:{items:[r]},status:'updated'}],
+  {records:[]},[],[],now,receipts)
+ const solo=await batch(source([county]),extra)
+ const current=await batch(source([county],lost),extra)
+ assert.deepEqual(current.jobs,solo.jobs)
+ assert.equal((await batch(source([county],lost),extra,defer(solo))).total,0)
+ const touch={...county,posted:b.due}
+ const overlap=await batch(source([touch],lost),extra,defer(current))
+ assert.equal(overlap.total,3)
+ for(const j of overlap.jobs){
+  assert.equal(j.due,null)
+  assert.deepEqual(j.deadlineChecks.filter(r=>r.elapsed).map(r=>r.due),[b.due])
+  assert.ok(j.deadlineChecks.some(r=>r.addendum===3&&r.missingSince===now&&!r.due))
+ }
+})
+
+test('only the overlapping department and exact stale supplement enter a repost review',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const {deadlineSources}=await import('../public/markets.js')
+ const now='2027-01-16T05:00:00.000Z'
+ const pages=slots.filter(p=>p.format==='gc')
+ const old=[a,{...b,buyer:'Library Department'}]
+ const current={...a,buyer:'New Department',posted:b.due,due:'2027-01-31'}
+ const md=source([current],retain(null,source(old),source([]),now))
+ const mirror={...index,posted:'2027-01-15',due:current.due}
+ const add={...mirror,label:label+' ('+id+' Addendum 2)',due:'2027-01-28'}
+ const lot={...mirror,label:'Unrelated school bags ('+id+')',due:'2027-01-30'}
+ const independent={...lot,href:lot.href.replace('77.htm','92.htm')}
+ const owner=(i,n)=>({...pass,id:'ES-'+n,url:i.href,links:[{url:i.href}],stage:'Preparing',
+  revision:1,due:i.due+'T14:00',name:i.label})
+ const records=[owner(mirror,901),owner(independent,902)]
+ const decisions=records.map((p,i)=>({id:p.id,choice:'produce',revision:1,sequence:i+1}))
+ const page=(i,n)=>({...pages[n],read:1,items:[i],checked:now,attempted:now})
+ const absent=(i,n)=>({...page(i,n),read:0,items:[],missing:{items:[{...i,missingSince:now}]}})
+ const check=(boards,done={})=>plan([md,...combine(boards,Date.parse(now))],{records:[]},decisions,records,now,done)
+ const others=[page(mirror,0),page(lot,1),page(independent,2)]
+ for(const due of [add.due,null]){
+  const lost=absent({...add,due},3)
+  const first=await check([...others,lost])
+  const down={...lost,failure:'layout'}
+  const changed=await check([down,...others],defer(first))
+  const jobs=changed.jobs.filter(j=>!j.project&&j.label.startsWith(label))
+  assert.equal(jobs.length,3)
+  assert.deepEqual(changed.jobs.filter(j=>j.project).map(j=>[j.type,j.project]),
+   [['check source','ES-901'],['prepare','ES-902']])
+  for(const job of jobs){
+   assert.equal(job.due,null)
+   assert.deepEqual(job.deadlineChecks.filter(d=>d.elapsed).map(d=>d.due),[b.due])
+   assert.equal(job.deadlineChecks.length,4)
+   assert.ok(job.deadlineChecks.find(d=>d.addendum===2).indexEvidence.unavailable)
+   const html=deadlineSources(job)
+   assert.match(html,/Addendum 2.*No longer listed.*Last saved copy/)
+   assert.equal(html.match(/Last saved copy/g).length,1)
+   assert.match(job.note,/Index evidence unavailable/)
+  }
+  assert.equal((await check([...others.toReversed(),down],defer(changed))).jobs.filter(j=>j.key).length,0)
+  const back=await check([lost,...others],defer(changed))
+  assert.ok(back.jobs.some(j=>j.deadlineChecks?.length===4))
+  assert.ok(back.jobs.every(j=>!deadlineSources(j).includes('Last saved copy')))
+ }
+})
+
+test('a retained observation outside a short county comparison still warns every reviewer',async()=>{
+ const {disputedCountyDates}=await import('../src/index-versions.js')
+ const {deadlineSources}=await import('../public/markets.js')
+ const jobs=Array.from({length:11},(_,n)=>({job:{
+  type:'screen',key:'sample-'+n,feed:n?'gc':'mdopen',href:n?index.href:href,
+  label:n?label+' ('+id+' Addendum '+n+')':label,due:n?a.due:b.due,
+  indexEvidence:n===8?{unavailable:true}:undefined
+ }}))
+ await disputedCountyDates(new Map([[label,jobs]]),async v=>JSON.stringify(v),false)
+ assert.ok(jobs.every(({job})=>job.note.includes('Index evidence unavailable.')))
+ const full=jobs.filter(({job})=>job.deadlineChecks.length===11)
+ assert.equal(full.length,1)
+ assert.equal(deadlineSources(full[0].job).match(/Last saved copy/g).length,1)
+ assert.equal(jobs.filter(({job})=>job.deadlineGroup&&!deadlineSources(job).includes('Last saved copy')).length,9)
+})
