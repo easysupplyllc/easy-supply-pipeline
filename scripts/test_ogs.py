@@ -1421,6 +1421,17 @@ class Inventory(unittest.TestCase):
             ('ambiguous',initial,initial+notice,'unreadable'),
             ('combined',initial,revised.replace('solicitation-update','addendum-1'),'changed'),
             ('nav',initial,'<nav hidden>IFB 99999</nav><MAIN>'+initial+'</MAIN>','unchanged'),
+            ('both-clocks',initial,revised.replace('January 7','January 8'),'changed'),
+            ('new-stamp',initial,revised.replace('January 7','January 8').replace('update">File</a>',
+                'update">File</a> (Revised: 12-20-2026)'),'changed'),
+            ('empty-main',initial,'<main />'+revised+'</main>','opaque'),
+            ('quoted-main',initial,'<div title="<main>">'+revised+'</main></div>','opaque'),
+            ('bad-quote',initial,'<main class="content>'+revised+'</main>','opaque'),
+            ('ancestor',initial,'<section hidden><main>'+revised+'</main></section>','opaque'),
+            ('inline',initial,'<main style="DISPLAY: none!important">'+revised+'</main>','opaque'),
+            ('invisible',initial,revised.replace('<table>','<table aria-hidden="true">'),'opaque'),
+            ('hidden-time',initial,revised.replace('2:30','<span style="visibility:hidden">2:30</span>'),'opaque'),
+            ('recovered',initial,'<div hidden>Menu</div><main aria-hidden="false">'+initial+'</main>','unchanged'),
             ('suffix',initial,html.replace('IFB 12345','IFB 12345-B'),'opaque'),
             ('wrong',initial,revised.replace('IFB 12345','IFB 99999'),'opaque'),
             ('offscreen',initial,'<main hidden>'+revised+'</main>','opaque'),
@@ -1484,9 +1495,9 @@ class Inventory(unittest.TestCase):
                     self.assertNotIn('submissionChanged',drift)
                     final=revised
                 else:
-                    self.assertEqual(drift['submissionChanged'],label in ('clock','combined','removed','added'))
-                    self.assertEqual(drift['openingChanged'],label in ('opening','removed','added'))
-                    self.assertEqual(drift['observedInventoryDigest']==stop['inventoryDigest'],label!='combined')
+                    self.assertEqual(drift['submissionChanged'],label in ('clock','combined','removed','added','both-clocks','new-stamp'))
+                    self.assertEqual(drift['openingChanged'],label in ('opening','removed','added','both-clocks','new-stamp'))
+                    self.assertEqual(drift['observedInventoryDigest']==stop['inventoryDigest'],label not in ('combined','new-stamp'))
                 saved=(folder/'attempt.json').read_bytes()
                 run(failed['next']-1)
                 self.assertFalse(calls)

@@ -28,6 +28,49 @@ class FileLinks(HTMLParser):
             self.refs.append(href[0])
 
 
+class NoticeScope(HTMLParser):
+    """Cross-check the literal main boundaries against parsed markup.
+    A quoted marker, inactive parent or hidden timing fragment cannot
+    establish the subject of a changed inventory.
+    """
+    void=set('area base br col embed hr img input link meta param source track wbr'.split())
+
+    def __init__(self,has_main):
+        super().__init__()
+        self.visible_scope=not has_main
+        self.boundaries=[]
+        self.hidden=[]
+
+    def handle_startendtag(self,tag,attrs):
+        if tag=='main':
+            raise ValueError('review issuer body')
+        super().handle_startendtag(tag,attrs)
+
+    def handle_starttag(self,tag,attrs):
+        if tag=='main':
+            self.boundaries.append(self.get_starttag_text())
+            self.visible_scope=True
+        invisible=any(k in ('hidden','inert') or
+                      k=='aria-hidden' and (v or '').strip().lower()!='false' or
+                      k=='style' and re.search(r'(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))\b',v or '',re.I)
+                      for k,v in attrs)
+        if tag not in self.void and (invisible or self.hidden or tag in ('textarea','noscript','title')):
+            self.hidden.append(tag)
+        if self.visible_scope and self.hidden and tag in ('main','a','table','tr','td'):
+            raise ValueError('review hidden issuer markup')
+
+    def handle_data(self,data):
+        if self.visible_scope and self.hidden and data.strip():
+            raise ValueError('review hidden issuer text')
+
+    def handle_endtag(self,tag):
+        if tag=='main':
+            self.boundaries.append('</main>')
+            self.visible_scope=False
+        if self.hidden and self.hidden[-1]==tag:
+            self.hidden.pop()
+
+
 def notice_body(html,code):
     """Require the notice and inventory to belong to one visible IFB."""
     def inactive(match):
@@ -44,6 +87,11 @@ def notice_body(html,code):
     tags=list(re.finditer(r'</?main(?=[\s>])[^<>]*>',clean,re.I))
     if len(tags)!=len(re.findall(r'</?main\b',clean,re.I)):
         raise ValueError('review issuer markup')
+    scope=NoticeScope(bool(tags))
+    scope.feed(clean)
+    scope.close()
+    if scope.boundaries!=[m[0] if i==0 else m[0].lower() for i,m in enumerate(tags)]:
+        raise ValueError('review issuer boundaries')
     if tags:
         if len(tags)!=2 or tags[0][0].startswith('</') or tags[1][0].lower()!='</main>':
             raise ValueError('review issuer body')
