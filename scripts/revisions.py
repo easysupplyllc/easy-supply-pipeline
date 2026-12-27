@@ -2,8 +2,41 @@
 Provide an independently checked listing and references. No automatic release.
 """
 import json, math, os, re, stat, sys
+from contextlib import contextmanager
+from contextvars import ContextVar
 from hashlib import sha256
 from pathlib import Path
+
+
+# The private workbook review reuses nested issuer and grant readers.
+# Preserve the caller's approval checks without sharing them with an
+# unrelated review, calling providers again, or changing standalone CLI use.
+_review_checks=ContextVar('review_checks',default=())
+
+
+@contextmanager
+def reviewing(checks):
+    lost=False
+    def verify():
+        nonlocal lost
+        if lost:
+            raise ValueError('interrupted review')
+        lost=True
+        for check in checks:
+            check()
+        lost=False
+    token=_review_checks.set(_review_checks.get()+(verify,))
+    try:
+        yield
+        verify()  # A nested parser may have caught the first exception.
+    finally:
+        _review_checks.reset(token)
+
+
+def observed(value):
+    for check in _review_checks.get():
+        check()
+    return value
 
 
 def valid_hash(h):
@@ -31,7 +64,7 @@ def parse_metadata(raw):
 
 
 def read_metadata(path):
-    return parse_metadata(read_regular(path))
+    return parse_metadata(observed(read_regular(path)))
 
 
 def read_regular(path):
@@ -55,7 +88,7 @@ def read_regular(path):
 def continuation_matches(archive,ref,manifest,carried):
     # Match the single prior budget stop used by batch.continuation.
     try:
-        prior=read_metadata(archive)
+        prior=observed(read_metadata(archive))
         if (sha256(json.dumps(prior,sort_keys=True,allow_nan=False).encode()).hexdigest()!=ref
                 or prior.get('budgetStop') is not True or prior.get('status')!='incomplete'
                 or 'resumedFrom' in prior or not valid_hash(prior.get('listingHash'))
@@ -117,8 +150,8 @@ def continuation_matches(archive,ref,manifest,carried):
 
 
 def matrix(folder,issuer):
-    manifest=read_metadata(folder/'manifest.json')
-    attempt=read_metadata(folder/'attempt.json')
+    manifest=observed(read_metadata(folder/'manifest.json'))
+    attempt=observed(read_metadata(folder/'attempt.json'))
     event=manifest['event']
     key=manifest['key']
     if not valid_hash(event) or not re.fullmatch('[0-9a-f]{24}',key):
@@ -212,9 +245,9 @@ def matrix(folder,issuer):
         f=folder/d['file']
         if h in docs:
             blockers.append('duplicate file reference')
-        if f.is_symlink() or not f.is_file():
+        if observed(f.is_symlink()) or not observed(f.is_file()):
             docs[h]='missing'
-        elif f.stat().st_size!=d['size'] or d['size']>12_000_000 or sha256(f.read_bytes()).hexdigest()!=h:
+        elif observed(f.stat()).st_size!=d['size'] or d['size']>12_000_000 or sha256(observed(f.read_bytes())).hexdigest()!=h:
             docs[h]='corrupt'
         else:
             docs[h]='matched'

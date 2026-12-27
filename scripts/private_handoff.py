@@ -16,7 +16,7 @@ import stat
 import capabilities
 from clauses import file_identity
 from draft_cells import compare_staged, require
-from revisions import matrix, valid_hash
+from revisions import matrix, reviewing, valid_hash
 
 
 def digest(value):
@@ -180,7 +180,8 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
             path=folder/doc['file']
             pinned[path]=identity(path)
         register=register_digest()
-        checked=observe(compare_staged(folder,store,request,receipt,staged,now))
+        with reviewing(checks):
+            checked=observe(compare_staged(folder,store,request,receipt,staged,now))
         require(checked['matched'] is True and checked['release'] is False and not checked['blockers'])
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         require(all(identity(path)==stamp for path,stamp in pinned.items()))
@@ -194,7 +195,8 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         for h in sorted(selected):
             require(sha256(read(store/'evidence'/h)).hexdigest()==h)
         require(issuer_metadata()==metadata)
-        current=observe(matrix(folder,json.loads(metadata[0],object_pairs_hook=unique)))
+        with reviewing(checks):
+            current=observe(matrix(folder,json.loads(metadata[0],object_pairs_hook=unique)))
         require(not current['blockers'] and not current['stale'] and
                 current['event']==event and current['revision']==m['revision'])
         require(issuer_metadata()==metadata and register_digest()==register)

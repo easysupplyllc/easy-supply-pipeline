@@ -121,11 +121,11 @@ def check_inventory(folder,request,now):
         return sha256(json.dumps(value,sort_keys=True,allow_nan=False).encode()).hexdigest()
     pin=digest(request)
     files={folder/name:file_identity(folder/name) for name in ('issuer.json','manifest.json','attempt.json')}
-    issuer=revisions.read_metadata(folder/'issuer.json')
+    issuer=revisions.observed(revisions.read_metadata(folder/'issuer.json'))
     # Capture every reviewed path before the first matrix reads it.
     # Even a fully re-downloaded continuation relies on its prior
     # receipt. A later identical replacement is a different snapshot.
-    manifest=revisions.read_metadata(folder/'manifest.json')
+    manifest=revisions.observed(revisions.read_metadata(folder/'manifest.json'))
     paths=set()
     for document in manifest['documents']:
         name=document['file']
@@ -168,7 +168,7 @@ def check_inventory(folder,request,now):
         return stop('clause inventory changed during review')
 
     try:
-        current=revisions.matrix(folder,issuer)
+        current=revisions.observed(revisions.matrix(folder,issuer))
     except Exception:
         # A failed initial check is not a usable baseline. Prefer a
         # witnessed withdrawal over an undifferentiated parser failure.
@@ -359,7 +359,7 @@ def check_inventory(folder,request,now):
         try:
             if path.is_symlink() or not path.is_file() or path.stat().st_size>12000000:
                 return stop('issuer changed during review')
-            data=revisions.read_regular(path)
+            data=revisions.observed(revisions.read_regular(path))
         except Exception:
             return stop('issuer changed during review')
         if sha256(data).hexdigest()!=h:
@@ -447,7 +447,7 @@ def check_inventory(folder,request,now):
         try:
             checkpoint()
             h=controls[source]
-            data=revisions.read_regular(folder/filenames[h])
+            data=revisions.observed(revisions.read_regular(folder/filenames[h]))
             require_original(sha256(data).hexdigest()==h)
             checkpoint()
             native_read(fitz.TOOLS.mupdf_warnings)
@@ -545,8 +545,8 @@ def check_inventory(folder,request,now):
             rows[-1]['nextPage']=n+1
     # Do not keep a completed status if a new retrieval landed during review.
     try:
-        stable=(digest(revisions.read_metadata(folder/'issuer.json'))==digest(issuer) and
-                revisions.matrix(folder,issuer)==current and
+        stable=(digest(revisions.observed(revisions.read_metadata(folder/'issuer.json')))==digest(issuer) and
+                revisions.observed(revisions.matrix(folder,issuer))==current and
                 unchanged_files())
     except Exception:
         # An unsuccessful terminal matrix cannot confirm any earlier rows.

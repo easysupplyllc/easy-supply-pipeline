@@ -274,7 +274,7 @@ def prepare(folder,store,request,now=None):
         if batch:
             require(stat.S_ISDIR(store.lstat().st_mode))
             selection=json.dumps(requests,sort_keys=True,allow_nan=False)
-            baseline=capabilities.read(store/'records.json')
+            baseline=revisions.observed(capabilities.read(store/'records.json'))
         lines=[]
         checks=[]
         dispositions=set()
@@ -285,7 +285,7 @@ def prepare(folder,store,request,now=None):
             proof=item['capabilities']
             if batch:
                 require(set(item)=={'capabilities','mapping'} and 'skuRevision' in proof)
-            review=capabilities.check(folder,store,proof,now)
+            review=revisions.observed(capabilities.check(folder,store,proof,now))
             require(not review['blockers'])
             # The per-line capability review checks uniqueness within
             # that line only. A disposition cannot authorize a second
@@ -334,23 +334,23 @@ def prepare(folder,store,request,now=None):
             checks.append((proof,review))
             lines.append((m,q['entities']))
         reason='verify controlling workbook'
-        issuer=revisions.parse_metadata(capabilities.read(folder/'issuer.json'))
+        issuer=revisions.parse_metadata(revisions.observed(capabilities.read(folder/'issuer.json')))
         ref,=[r for r in issuer['references'] if r['id']==m['source']]
         h=ref['sha256']
         require(ref['kind'] in ('form','schedule') and ref['controlling'] is True and
                 h==m['sha256']==q['reviewedSources'][m['source']]['sha256'] and
                 q['reviewedSources'][m['source']]['sheets']==[m['sheet']])
-        data=capabilities.read(folder/(h+'.xlsx'))
+        data=revisions.observed(capabilities.read(folder/(h+'.xlsx')))
         require(sha256(data).hexdigest()==h)
         reason='verify workbook layout and literal values'
-        draft=_patch(data,lines)
+        draft=revisions.observed(_patch(data,lines))
         reason='renew review after change'
         for proof,review in checks:
-            require(capabilities.check(folder,store,proof,now)==review)
+            require(revisions.observed(capabilities.check(folder,store,proof,now))==review)
         if batch:
             require(selection==json.dumps(requests,sort_keys=True,allow_nan=False) and
-                    capabilities.read(store/'records.json')==baseline and
-                    capabilities.read(folder/(h+'.xlsx'))==data)
+                    revisions.observed(capabilities.read(store/'records.json'))==baseline and
+                    revisions.observed(capabilities.read(folder/(h+'.xlsx')))==data)
         mapping=[entry[0] for entry in lines] if batch else m
         report.update(filled=sum(len(entry[0]['fields']) for entry in lines),draftHash=sha256(draft).hexdigest(),
                       mappingHash=sha256(json.dumps(mapping,sort_keys=True,allow_nan=False).encode()).hexdigest())

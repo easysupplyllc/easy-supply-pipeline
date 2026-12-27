@@ -1237,6 +1237,55 @@ class MixedScheduleTests(unittest.TestCase):
                         count=2 if stage in ('final','clean') else 1
                         self.assertEqual((accepted,events,len(calls),grant.call_count,len(replayed)),
                             (stage=='clean',[] if stage=='clean' else ['withdraw'],count,count,count-1))
+                # An in-flight approval can disappear between two reads
+                # *inside* a successful rebuild or final matrix. The next
+                # lookup would restore it, hiding the loss from the caller.
+                import revisions
+                for boundary in ('register','grant','nested manifest','final manifest','swap','clean'):
+                    records=[deepcopy(terms),deepcopy(terms)]
+                    calls=[]
+                    events=[]
+                    replayed=[]
+                    inside=[]
+                    metadata_of=revisions.read_metadata
+                    def requirements():
+                        calls.append(True)
+                        return records[len(calls)-1]
+                    def watch(stage):
+                        if events==['withdraw']:
+                            records[0]['reviewed']=True
+                            events.append('restore')
+                        elif not events and (boundary==stage or boundary=='swap' and stage=='grant'):
+                            records[0]['reviewed']=1
+                            events.append('withdraw')
+                            if boundary=='swap':
+                                tmp=evidence.with_suffix('.new')
+                                tmp.write_bytes(evidence.read_bytes())
+                                tmp.replace(evidence)
+                    def nested_read(path,*args):
+                        data=read_file(path,*args)
+                        if inside:
+                            watch('register' if path==case.path else
+                                  'grant' if path.parent==c.store/'evidence' else 'other')
+                        return data
+                    def nested_metadata(path):
+                        data=metadata_of(path)
+                        if inside or replayed:
+                            watch(('nested' if inside else 'final')+' '+path.stem)
+                        return data
+                    def staged(*args):
+                        inside.append(True)
+                        try:return rebuild(*args)
+                        finally:inside.pop()
+                    def replay(*args):
+                        replayed.append(True)
+                        return original_matrix(*args)
+                    with self.subTest(nested=boundary),patch.object(handoff,'matrix',side_effect=replay),                            patch.object(handoff,'compare_staged',side_effect=staged),                            patch.object(handoff.capabilities,'read',side_effect=nested_read),                            patch.object(revisions,'read_metadata',side_effect=nested_metadata):
+                        grant=Mock(return_value=scope)
+                        accepted=signatures(review=requirements,authorization=grant)
+                        count=2 if boundary in ('final manifest','clean') else 1
+                        self.assertEqual((accepted,events,len(calls),grant.call_count,len(replayed)),
+                            (boundary=='clean',[] if boundary=='clean' else ['withdraw'],count,count,count-1))
                 for mode in ('replay','replacement','restoration','file restoration','clean'):
                     responses=[[deepcopy(value),deepcopy(value)] for value in (trusted,route,terms,scope)]
                     pending=[iter(pair) for pair in responses]

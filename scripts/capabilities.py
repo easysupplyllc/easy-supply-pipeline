@@ -23,7 +23,7 @@ from hashlib import sha256
 from pathlib import Path
 
 import clauses
-from revisions import valid_hash
+from revisions import observed, valid_hash
 
 
 def read(path):
@@ -218,13 +218,13 @@ def adjudication(chain, records, binding, q, now):
 
 def evaluate(folder,store,request,now):
     q=request['clauses']
-    report=clauses.check(folder,q,now)
+    report=observed(clauses.check(folder,q,now))
     result=dict(reviewRequired=True,blockers=report['blockers'][:],matched=0)
     if result['blockers']:
         return result
     if not all(stat.S_ISDIR(p.lstat().st_mode) for p in (store,store/'evidence')):
         raise ValueError()
-    raw=read(store/'records.json')
+    raw=observed(read(store/'records.json'))
     records=json.loads(raw,object_pairs_hook=unique_fields)
     if not isinstance(records,list) or len(records)>5000:
         raise ValueError()
@@ -260,7 +260,7 @@ def evaluate(folder,store,request,now):
             resolutions.add(decision)
         for h in (record['sha256'],decision):
             if h and h not in hashes:
-                if len(hashes)>=64 or sha256(read(store/'evidence'/h)).hexdigest()!=h:
+                if len(hashes)>=64 or sha256(observed(read(store/'evidence'/h))).hexdigest()!=h:
                     raise ValueError()
                 hashes.add(h)
         result['matched']+=1
@@ -277,8 +277,8 @@ def evaluate(folder,store,request,now):
     if result['blockers']:
         result['blockers']=sorted(set(result['blockers']))
         return result
-    if (read(store/'records.json')!=raw or any(sha256(read(store/'evidence'/h)).hexdigest()!=h for h in hashes)
-            or clauses.check(folder,q,now)!=report):
+    if (observed(read(store/'records.json'))!=raw or any(sha256(observed(read(store/'evidence'/h))).hexdigest()!=h for h in hashes)
+            or observed(clauses.check(folder,q,now))!=report):
         raise ValueError()
     # Preserve the digest for an unchanged single-version evidence set.
     evidence=[r for b in bindings for r in used[b['record']]] if all(len(v)==1 for v in used.values()) else used
