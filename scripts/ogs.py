@@ -147,6 +147,13 @@ def markup_views(fragment):
                   re.sub('<[^>]*>','',fragment),
                   re.sub('<[^>]*>',' ',re.sub(inline,'',fragment,flags=re.I))):
         yield ' '.join(unescape(value).split())
+    # Comments can separate letters even when the surrounding breaks
+    # separate words. Keep the ordinary reading first. These extra
+    # readings can reject an ambiguity but never supply a missing field.
+    joined=re.sub('<!--.*?-->','',fragment,flags=re.S)
+    if joined!=fragment:
+        yield ' '.join(unescape(re.sub('<[^>]*>',' ',joined)).split())
+        yield ' '.join(unescape(re.sub('<[^>]*>',' ',re.sub(inline,'',joined,flags=re.I))).split())
 
 
 def update_labels(fragment):
@@ -170,10 +177,12 @@ def notice_body(html,code):
         for hidden in markup_views(fragment):
             if re.search(r'\bbid opening\b|\bno later than\b|\bsubmit completed responses\b|\b\d{1,2}:\d{2}\s*[ap]\.?m\b',hidden,re.I):
                 raise ValueError('review inactive clock')
-        return ' '
+        # Preserve the position of the inactive region without its
+        # contents, so markup_views can check both possible boundaries.
+        return '<!---->'
     clean=re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>',
                  inactive,html,flags=re.S|re.I)
-    if re.search(r'<!--|</?(?:script|style|template)\b',clean,re.I):
+    if re.search(r'<!--|</?(?:script|style|template)\b',clean.replace('<!---->',' '),re.I):
         raise ValueError('review issuer markup')
     tags=list(re.finditer(r'</?main(?=[\s>])[^<>]*>',clean,re.I))
     if len(tags)!=len(re.findall(r'</?main\b',clean,re.I)):

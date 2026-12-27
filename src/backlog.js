@@ -56,7 +56,7 @@ export function keepBonfireStatus(missing,prior,current,at,records){
   for(const href of [p.url,...(p.links||[]).map(l=>l.url)])if(bonfireDetail(href))linked.add(href)
  }
  if(!linked.size)return missing
- for(const row of [...current.items,...missing.items])linked.delete(row.href)
+ for(const row of current.items)linked.delete(row.href)
  if(!linked.size)return missing
  const latest=new Map()
  function note(href,id,since){
@@ -67,6 +67,13 @@ export function keepBonfireStatus(missing,prior,current,at,records){
  for(const row of prior.missing?.statusOnly||[])note(...row)
  for(const row of prior.missing?.items||[])note(row.href,row.id,row.missingSince)
  for(const row of prior.items)if(row.kind==='Solicitation')note(row.href,row.id,at)
+ // The latest reference may age out first. A different reference
+ // with a later deadline on that route cannot replace its timestamp.
+ // Only omit the compact entry when the same absence is still present.
+ for(const row of missing.items){
+  const entry=latest.get(row.href)
+  if(entry&&entry[1]===row.id&&entry[2]===row.missingSince)latest.delete(row.href)
+ }
  if(latest.size)missing.statusOnly=[...latest.values()]
  return missing
 }

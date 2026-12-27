@@ -26,6 +26,7 @@ margins check singleColumnConfirmed, paragraph boundaries and all qualifiers. Fo
 neighboring qualifiers with allPanelsConfirmed. Independently check printed
 pagination against the original and page count before setting printedCounterConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
 """
+from contextvars import ContextVar
 import csv
 from hashlib import sha256
 import io
@@ -177,7 +178,8 @@ def verify_panels(page,pix,zoom,regions,read=_direct):
         require(ref in refs and box is not None)
         refs.remove(ref)
         source=read(fitz.Pixmap,read(getattr,page,'parent'),ref)
-        require(source.n==3 and not source.alpha and source.width==box.width and source.height==box.height)
+        require(read(getattr,source,'n')==3 and not read(getattr,source,'alpha') and
+                read(getattr,source,'width')==box.width and read(getattr,source,'height')==box.height)
         original=read(getattr,source,'samples_mv')
         source_stride=read(getattr,source,'stride')
         for y in range(box.height):
@@ -272,26 +274,42 @@ def check_counter_gap(pagination,regions,mixed):
             raise ValueError('review margin overlap')
 
 
+# Keep the single-page reader usable independently and isolate its
+# guard to the current extraction, including nested or failed reads.
+_extraction=ContextVar('scan_extraction',default=_direct)
+
+
+def reviewed_page(page,read):
+    token=_extraction.set(read)
+    try:
+        return read_page(page)
+    finally:
+        _extraction.reset(token)
+
+
 def read_page(page):
-    if not page.get_images():
+    read=_extraction.get()
+    if not read(page.get_images):
         raise ValueError('review original page')
-    pagination=printed_pagination(page)
-    regions,mixed=image_regions(page)
+    pagination=read(printed_pagination,page,read)
+    regions,mixed=read(image_regions,page,read=read)
     check_counter_gap(pagination,regions,mixed)
-    zoom=min(3,3000/max(page.rect.width,page.rect.height,1))
-    pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
+    rect=read(getattr,page,'rect')
+    zoom=min(3,3000/max(rect.width,rect.height,1))
+    pix=read(page.get_pixmap,matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
     # Large full-width mixed pages compare against the complete source
     # in margin_columns. Plain pages (including full-bleed images)
     # can otherwise skip both margin and ink checks. Require the exact
     # source raster before OCR on every path without that later proof.
-    framed=regions[0].width==page.rect.width and regions[0].height>=.8*page.rect.height
+    framed=regions[0].width==rect.width and regions[0].height>=.8*rect.height
     # Printed annotations return directly with a body hash, so even a
     # full-width annotated scan never reaches margin_columns.
     if pagination or len(regions)>1 or not (mixed and framed):
-        verify_panels(page,pix,zoom,regions)
-    png=pix.tobytes('png')
-    digest=sha256(png).hexdigest()
-    output=subprocess.run(['tesseract','stdin','stdout','-l','eng','tsv'],
+        read(verify_panels,page,pix,zoom,regions,read)
+    png=read(pix.tobytes,'png')
+    digest=read(read(sha256,png).hexdigest)
+    width,height=read(getattr,pix,'width'),read(getattr,pix,'height')
+    output=read(subprocess.run,['tesseract','stdin','stdout','-l','eng','tsv'],
                           input=png,capture_output=True,check=True,timeout=25).stdout
     if not 0<len(output)<=2000000:
         raise ValueError('review scan')
@@ -301,8 +319,8 @@ def read_page(page):
             continue
         x,y,w,h=[int(row[k]) for k in ('left','top','width','height')]
         score=float(row['conf'])
-        if (not math.isfinite(score) or not 0<=score<=100 or not 0<=x<x+w<=pix.width
-                or not 0<=y<y+h<=pix.height):
+        if (not math.isfinite(score) or not 0<=score<=100 or not 0<=x<x+w<=width
+                or not 0<=y<y+h<=height):
             raise ValueError('review scan')
         key=tuple(row[k] for k in ('page_num','block_num','par_num','line_num'))
         order=tuple(int(v) for v in (*key,row['word_num']))
@@ -317,9 +335,9 @@ def read_page(page):
         extent=fitz.Rect(regions[0])
         for region in regions[1:]:
             extent.include_rect(region)
-        body=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),clip=extent,colorspace=fitz.csRGB,alpha=False)
+        body=read(page.get_pixmap,matrix=fitz.Matrix(zoom,zoom),clip=extent,colorspace=fitz.csRGB,alpha=False)
         rows=list(lines.values())
-        meta=dict(panels=bounds,mixed=True,pagination=pagination,bodyHash=sha256(body.samples_mv).hexdigest())
+        meta=dict(panels=bounds,mixed=True,pagination=pagination,bodyHash=read(read(sha256,read(getattr,body,'samples_mv')).hexdigest))
         return digest,rows,dict(meta,panelProof=ink_binding([rows,meta],digest))
     if len(bounds)>1:
         return digest,list(lines.values()),dict(panels=bounds,mixed=mixed)
@@ -328,17 +346,17 @@ def read_page(page):
         boxes=list(map(pixel_box,rows))
         # A clipped or OCR-omitted column must not downgrade a page
         # with two native margins into a simple single-panel citation.
-        traces=page.get_texttrace()
+        traces=read(page.get_texttrace)
         both=(any(t['bbox'][3]<=regions[0].y0 for t in traces) and
               any(t['bbox'][1]>=regions[0].y1 for t in traces))
         # A full-width scan occupying at least 80% of the page must
         # account for every unscanned edge, even if OCR dropped a line.
         if framed or both or any(a[3]>b[1] for a,b in zip(boxes,boxes[1:])):
-            return digest,rows,margin_columns(page,pix,zoom,regions[0],rows,digest)
+            return digest,rows,read(margin_columns,page,pix,zoom,regions[0],rows,digest,read)
         return digest,rows,bounds[0]
     # Preserve the original single-image locator shape. Require complete
     # coverage here, otherwise explicitly check the citation coordinates.
-    if regions[0]!=page.rect:
+    if regions[0]!=rect:
         return digest,list(lines.values()),dict(panels=bounds,mixed=False)
     rows=list(lines.values())
     if 6<=len(rows)<=12 and len({w[6][1] for row in rows for w in row})==3:
@@ -346,7 +364,7 @@ def read_page(page):
         if sum(a[3]>b[1] for a,b in zip(boxes,boxes[1:]))==1:
             # Asymmetric columns can indicate a dropped OCR block. Only
             # accept clean full-page images with no unexplained ink.
-            return digest,rows,dict(inkProof=ink_proof(pix,rows,digest))
+            return digest,rows,dict(inkProof=ink_proof(pix,rows,digest,read))
     return digest,rows
 
 
@@ -410,7 +428,7 @@ def native_margins(page,pix,zoom,region,read=_direct):
     return box,header,footer,traces,texts
 
 
-def margin_columns(page,pix,zoom,region,rows,digest):
+def margin_columns(page,pix,zoom,region,rows,digest,read=_direct):
     """One complete native line above and/or below one unscaled RGB raster.
     Require all the source pixels, including any OCR-omitted third block.
     A placement bbox alone does not rule out clipping in a PDF stream.
@@ -418,7 +436,7 @@ def margin_columns(page,pix,zoom,region,rows,digest):
     def require(ok):
         if not ok:
             raise ValueError('review printed margin and scan extent')
-    box,header,footer,traces,texts=native_margins(page,pix,zoom,region)
+    box,header,footer,traces,texts=read(native_margins,page,pix,zoom,region,read)
     require(len(rows)>=len(traces)+2)
     body=rows[int(header):len(rows)-int(footer)]
     boxes={}
@@ -437,7 +455,7 @@ def margin_columns(page,pix,zoom,region,rows,digest):
     # Keep a blank border on every side. No word or glyph cut at an edge.
     inset=box+(6,6,-6,-6)
     require(all(inset.contains(fitz.Rect(pixel_box(line))) for line in body) and
-            ink_proof(pix,rows,digest))
+            ink_proof(pix,rows,digest,read))
     if header and footer:
         meta=dict(imageBox=list(box),marginBoxes=boxes,marginSide='both')
     else:
@@ -445,18 +463,21 @@ def margin_columns(page,pix,zoom,region,rows,digest):
     return dict(meta,marginProof=ink_binding([rows,meta],digest))
 
 
-def ink_proof(pix,rows,digest):
+def ink_proof(pix,rows,digest,read=_direct):
     # Ignore a two-pixel antialiasing fringe around recognized words.
-    if sum(map(len,rows))>300 or pix.n!=3 or pix.stride!=3*pix.width:
+    if sum(map(len,rows))>300 or read(getattr,pix,'n')!=3:
         return None
-    remaining=bytearray(pix.samples_mv)
+    width,height,stride=(read(getattr,pix,k) for k in ('width','height','stride'))
+    if stride!=3*width:
+        return None
+    remaining=bytearray(read(getattr,pix,'samples_mv'))
     for line in rows:
         for _,_,x,y,r,b,_ in line:
             start=3*max(0,x-2)
-            end=3*min(pix.width,r+2)
+            end=3*min(width,r+2)
             blank=b'\xff'*(end-start)
-            for top in range(max(0,y-2),min(pix.height,b+2)):
-                offset=top*pix.stride
+            for top in range(max(0,y-2),min(height,b+2)):
+                offset=top*stride
                 remaining[offset+start:offset+end]=blank
     if min(remaining)<245:
         return None

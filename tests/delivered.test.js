@@ -1814,6 +1814,48 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   peakCents:25201,peakOn:'2027-02-08',shortOn:'2027-02-08',shortfallCents:1,lineHolds:[],
   exposureCentDays:result.exposureCentDays+1000+20*2601})
  assert.deepEqual(cli(['--reserved',bank,...folders],gross([cost,reserve])),combined)
+ // A later lookup within the same selection or proof sweep may restore
+ // the reviewed flag. Stop on its first loss, before more bank bytes.
+ for(const stage of ['issuer directory','issuer file','stress','quote directory','bank directory','opening']){
+  const input=Object.freeze(structuredClone(gross()))
+  const stat=fs.lstatSync,read=fs.readFileSync
+  let armed=false,fired=false,restored=false,reads=0
+  const target={
+   'issuer directory':a.folder,'issuer file':join(a.folder,'issuer.json'),
+   stress:join(a.folder,'quotes',a.entry.alternatives[0].evidence.stress.hash),
+   'quote directory':join(a.folder,'quotes'),'bank directory':bank,opening:join(bank,opening.hash)
+  }[stage]
+  const hooks=[
+   t.mock.method(fs,'lstatSync',function(path,options){
+    const value=stat.call(this,path,options)
+    if(path===join(bank,cost.hash)&&!options)armed=true
+    if(armed&&options?.bigint){
+     if(!fired&&path===target){
+      fired=true
+      input.review.verified=false
+     }else if(fired){
+      restored=true
+      input.review.verified=true
+     }
+    }
+    return value
+   }),
+   t.mock.method(fs,'readFileSync',function(...args){
+    if(fired)reads++
+    return read.apply(this,args)
+   })
+  ]
+  try{
+   syncBuiltinESMExports()
+   const out=stress(input)
+   assert.deepEqual([fired,restored,reads],[true,false,0],stage)
+   assert.deepEqual(out,held)
+  }finally{
+   for(const hook of hooks)hook.mock.restore()
+   syncBuiltinESMExports()
+  }
+ }
+ assert.deepEqual(stress(),combined)
  const only=stress(gross([reserve]))
  assert.equal(only.peakCents,25200)
  assert.equal(only.status,'modeled')

@@ -282,13 +282,13 @@ function compareEvidence(folder,input,session){
    try{stresses.set(key,fileStamp(join(dir,key)))}catch{stresses.set(key,null)}
   }
   session.issuer=issuer
-  session.current=index=>{
+  session.current=(index,current)=>{
    const key=alternatives[index].evidence.stress.hash
-   if(!stresses.get(key)||fileStamp(join(dir,key))!==stresses.get(key))return 'verify sensitivity inputs'
+   if(!stresses.get(key)||fileStamp(join(dir,key))!==stresses.get(key)||current&&!current())return 'verify sensitivity inputs'
    try{
-    if(directoryStamp(dir)===directory&&claims.get(index)?.every(k=>{
+    if(directoryStamp(dir)===directory&&(!current||current())&&claims.get(index)?.every(k=>{
      const proof=proofs.get(k)
-     return proof&&fileStamp(proof.path)===proof.stamp
+     return proof&&fileStamp(proof.path)===proof.stamp&&(!current||current())
     }))return
    }catch{}
    return 'verify local quote bytes'
@@ -351,7 +351,8 @@ function issuerSnapshot(folder){
   if(!hash(manifest.resumedFrom))throw Error()
   track(join(folder,manifest.resumedFrom+'.receipt.json'))
  }
- return ()=>directoryStamp(folder)===directory&&[...files].every(([path,stamp])=>fileStamp(path)===stamp)
+ return current=>directoryStamp(folder)===directory&&(!current||current())&&
+  [...files].every(([path,stamp])=>fileStamp(path)===stamp&&(!current||current()))
 }
 function needSnapshot(folder,request,pin,additional=[]){
  const dir=join(folder,'quotes'),directory=directoryStamp(dir)
@@ -948,10 +949,9 @@ function cashEvidence(folder,seen,current,unchanged){
   // bytes, after reading and after close, even for equal replacements.
   const intact=()=>{
    if(!current())return false
+   // Check scope between individual lookups, even inside one sweep.
    verify()
-   // An earlier principal's stamp can coincide with a withdrawn
-   // review. Check again before the next open, read or close.
-   return unchanged()
+   return true
   }
   // A stamp for this statement is not confirmation of any earlier
   // statement. Stop before the next lookup if this one invalidated it.
@@ -962,8 +962,8 @@ function cashEvidence(folder,seen,current,unchanged){
  }
  function verify(){
   const end=lstatSync(folder,{bigint:true})
-  if(!end.isDirectory()||end.ino!==directory.ino||end.dev!==directory.dev)throw Error()
-  for(const [path,before] of files)if(fileStamp(path)!==before)throw Error()
+  if(!end.isDirectory()||end.ino!==directory.ino||end.dev!==directory.dev||!unchanged())throw Error()
+  for(const [path,before] of files)if(fileStamp(path)!==before||!unchanged())throw Error()
  }
  return {proof,verify}
 }
@@ -1021,7 +1021,11 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
   // The outer replay may include statements still to come. Observe
   // the entire request across each bank read, including its close.
   // A later return must never restore an already withdrawn review.
-  const snapshot=()=>JSON.stringify([folders,scope])
+  // Only the private CLI owns a recursively frozen JSON tree. Mutable
+  // caller input (including shallow freezes) needs every scope check.
+  // Folder arguments and all physical file stamps remain independent.
+  const fixed=scope===frozenRequest&&scope!==undefined
+  const snapshot=()=>JSON.stringify(fixed?folders:[folders,scope])
   const start=reserved?snapshot():null
   const unchanged=()=>!reserved||snapshot()===start
   const seen=new Set(),schedules=[],dates=new Set([pool.until]),lineHolds=[]
@@ -1043,7 +1047,7 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
    if(!selected?.settlement||!flows[pick.collection])return hold
    // The next selection can never restore a review withdrawn while
    // checking the issuer or the selected quote on this one.
-   selections.push(()=>session.issuer()&&unchanged()&&!session.current(index)&&unchanged())
+   selections.push(()=>session.issuer(unchanged)&&!session.current(index,unchanged))
    const {evidence:e,scenario:{plan,line,route}}=alternatives[index]
    if('reuse' in e||[c,plan,line,line[route],c.priceGrid].some(obj=>
     ['options','optionVolume','sharedEstimate','facility','financing','revenue','recognizedRevenue','draws'].some(k=>k in obj)))return hold
@@ -2432,10 +2436,26 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
  }catch{return hold}
 }
 
+// The parser creates every object in this tree. Do not opt callers
+// into this shortcut by inspecting, copying or freezing their objects.
+let frozenRequest
+function freezeRequest(root){
+ const stack=[root]
+ while(stack.length){
+  const value=stack.pop()
+  if(value&&typeof value==='object'){
+   for(const child of Object.values(value))if(child&&typeof child==='object')stack.push(child)
+   Object.freeze(value)
+  }
+ }
+ return root
+}
+
 // Run after all module constants have initialized, including calendarDay.
 // node scripts/review-costs.mjs --concurrent EVENT_FOLDER ... < private.json
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(0,'utf8'))
+ if(/^--(?:outside(?:-|$)|receipts$|expenses$|reserved$)/.test(process.argv[2]))frozenRequest=freezeRequest(input)
  if(process.argv[2]==='--outside-clearance')console.log(JSON.stringify(recoveryClearanceLocal(process.argv.slice(6),input,process.argv[5],process.argv[3],process.argv[4])))
  else if(process.argv[2]==='--outside-aging')console.log(JSON.stringify(recoveryAgingLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5]?.split(','))))
  else if(process.argv[2]==='--outside-movements')console.log(JSON.stringify(recoveryMovementsLocal(process.argv.slice(7),input,process.argv[6],process.argv[3],process.argv[4],process.argv[5])))

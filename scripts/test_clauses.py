@@ -1641,6 +1641,48 @@ class Clauses(unittest.TestCase):
             # Each original is preflighted once and rechecked by read_page.
             self.assertEqual(checks[:3],[0,1,2])
             self.assertEqual(sorted(checks[3:]),[0,1,2])
+        # Preflight has already passed. A later reader can restore a
+        # withdrawal during the independent extraction of the same page.
+        from contextlib import ExitStack
+        real_page=se.read_page
+        for stage in ('images','render','samples','encode','ocr','ocr error'):
+            q=deepcopy(self.request)
+            flag=q['clauses'][0]
+            visits=[]
+            def observe(name):
+                if visits and not flag['reviewed']:
+                    flag['reviewed']=True
+                visits.append(name)
+                if name==stage or name=='ocr' and stage=='ocr error':
+                    flag['reviewed']=False
+                    if stage=='ocr error':
+                        raise RuntimeError('private OCR text')
+            def watch(fn,name):
+                def call(*args,**kwargs):
+                    value=fn(*args,**kwargs)
+                    observe(name)
+                    return value
+                return call
+            def read(p):
+                def ocr(*args,**kwargs):
+                    observe('ocr')
+                    raise ValueError('private OCR output')
+                with ExitStack() as hooks:
+                    for kind,method,name in [(fitz.Page,'get_images','images'),
+                                             (fitz.Page,'get_image_info','layout'),
+                                             (fitz.Page,'get_pixmap','render'),
+                                             (fitz.Pixmap,'tobytes','encode')]:
+                        hooks.enter_context(patch.object(kind,method,watch(getattr(kind,method),name)))
+                    samples=fitz.Pixmap.samples_mv
+                    hooks.enter_context(patch.object(fitz.Pixmap,'samples_mv',property(watch(samples.fget,'samples'))))
+                    hooks.enter_context(patch.object(se.subprocess,'run',side_effect=ocr))
+                    return real_page(p)
+            with self.subTest(stage=stage),patch.object(se,'read_page',side_effect=read):
+                out=self.run_check(q)
+                self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=['clause inventory changed during review']))
+                self.assertEqual(visits[-1],'ocr' if stage=='ocr error' else stage)
+                self.assertEqual(visits.count('ocr'),int(stage.startswith('ocr')))
+        self.assertFalse(self.run_check()['blockers'])
         hidden=build(True)
         with fitz.open(stream=hidden,filetype='pdf') as doc:
             for i,p in enumerate(doc):

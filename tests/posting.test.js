@@ -544,3 +544,45 @@ test('Bonfire overflow keeps only exact linked details and never grows a conditi
   statusOnly:[[href,p.code,now],[href+'2','OTHER',now]]}})
  assert.deepEqual(withdrawn.missing,out.missing)
 })
+
+test('an older Bonfire absence cannot replace a newer reference after its archive row expires',async()=>{
+ const {refresh,slots}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const href='https://metra.bonfirehub.com/opportunities/209'
+ const p={...ref,stage:'Preparing',url:href,links:[{url:href}],due:'2027-02-01T12:00',revision:'A'}
+ const vote={id:p.id,revision:'A',choice:'produce',sequence:1}
+ const at='2027-01-25T12:00:00.000Z',next='2027-01-25T20:00:00.000Z'
+ const checked='2027-01-25T04:00:00.000Z'
+ const latest='2026-12-22T14:00:00.000Z'
+ const older={...a,href,id:'FIRST',due:'2027-01-29',missingSince:now}
+ const recent={...older,id:'SECOND',due:'2026-12-21',missingSince:latest}
+ const load=(prev,when,status=304,tracker=[p])=>refresh(board,prev,when,
+  async()=>new Response(null,{status}),undefined,tracker)
+ const inspect=async(snapshot,record=p)=>{
+  const at=snapshot.attempted
+  const q=await plan(combine([{...board,...snapshot}],Date.parse(at)),{records:[]},[vote],[record],at)
+  assert.ok(!q.jobs.some(j=>j.possibleExtension))
+  return q.jobs.find(j=>j.project===p.id)
+ }
+ for(const items of [[older,recent],[recent,older]]){
+  const prior={read:0,items:[],checked,attempted:checked,downloaded:checked,etag:'"a"',missing:{items}}
+  const compact=await load(prior,at)
+  assert.deepEqual(compact.missing.items,[older])
+  assert.deepEqual(compact.missing.statusOnly,[[href,recent.id,latest]])
+  const confirmed=await load(compact,next)
+  const failed=await load(compact,next,503)
+  for(const s of [compact,confirmed,failed]){
+   const j=await inspect(s)
+   assert.equal(j.type,'check source')
+   assert.equal(j.statusChecks.length,1)
+   assert.equal(j.statusChecks[0].reason,'verify issuer reference')
+   assert.equal(j.statusChecks[0].missingSince,latest)
+   assert.equal(!!j.statusChecks[0].retained,s===failed)
+   const corrected=await inspect(s,{...p,code:recent.id})
+   assert.equal(corrected.statusChecks.length,1)
+   assert.equal(corrected.statusChecks[0].reason,'absent from listing')
+  }
+  const dropped=await load(compact,next,304,[{...p,url:href+'2',links:[]}])
+  assert.equal(dropped.missing.statusOnly,undefined)
+ }
+})

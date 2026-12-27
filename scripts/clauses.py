@@ -247,12 +247,12 @@ def check_inventory(folder,request,now):
         if revoked:
             raise ValueError('review changed')
 
-    def native_read(call,*args):
+    def native_read(call,*args,**kwargs):
         # An independent review can disappear during a successful
         # metadata read and be restored by the next native callback.
         # Sample before another reader (or document exit) can run.
         try:
-            return call(*args)
+            return call(*args,**kwargs)
         finally:
             checkpoint()
 
@@ -336,7 +336,7 @@ def check_inventory(folder,request,now):
             # Catch a withdrawal even when OCR raises and a later exit
             # restores the original flag. Keep clean OCR errors local.
             try:
-                reading=scan_evidence.read_page(page)
+                reading=scan_evidence.reviewed_page(page,native_read)
             finally:
                 checkpoint()
             try:
