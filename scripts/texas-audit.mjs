@@ -46,7 +46,7 @@ function directoryPage(directory,b,o){
  const blocks=directory.blocks.filter(r=>r.key===b.key)
  const h=o?.health,d=blocks[0]
  requireThat(blocks.length===1&&o.page===number(b)&&o.identified===true&&
-  h?.host===new URL(b.url).hostname&&h.stale===false&&h.lastAttempt===h.lastSuccess&&
+  h?.host===new URL(b.url).hostname&&h.stale===false&&h.manualHold===false&&h.lastAttempt===h.lastSuccess&&
   h.condition===(o.read?'current':'empty')&&d.state==='TX'&&d.initial===false&&d.stale===false&&d.omitted===0&&
   d.checked===h.lastAttempt&&Number.isFinite(Date.parse(d.checked))&&new Date(d.checked).toISOString()===d.checked&&
   Array.isArray(d.rows),'Mismatched or stale page '+b.key)
@@ -72,7 +72,7 @@ export function partialTexas(coverage,directory){
   const obs=s.observations.filter(o=>o.key===b.key),o=obs[0],page=number(b)
   requireThat(obs.length===1&&o.page===page&&o.health?.host==='www.txsmartbuy.gov'&&natural(o.read)&&
    [o.confirmed,o.identified,o.measured].every(x=>typeof x==='boolean'),'Invalid observation '+b.key)
-  if(!['current','empty'].includes(o.health.condition)){
+  if(o.health.manualHold!==false||!['current','empty'].includes(o.health.condition)){
    requireThat(!o.confirmed&&!o.identified&&!o.measured,'Unavailable page claimed')
    unavailable.push(page)
    continue

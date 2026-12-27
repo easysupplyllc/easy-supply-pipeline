@@ -277,3 +277,27 @@ test('a manual hold or premature attempt cannot earn Texas sampling gains',()=>{
  h.nextCheck='2026-12-20T20:47:00.000Z'
  assert.deepEqual(run().sampling.confirmed,{gained:['tx/b'],lost:[]})
 })
+
+test('a rolling checkpoint rejects missing or older attempts and successes on the same page',()=>{
+ const before=samples(true),saved=cycleWindow(before,savedAt).window
+ for(const [same,at] of [[true,'2026-12-20T12:35:00.000Z'],[false,stamp],[false,readAt]]){
+  for(const field of ['lastAttempt','lastSuccess']){
+   for(const value of [null,'2026-12-20T04:47:11.999Z']){
+    const rows=samples(same)
+    const h=rows[1].observations.reverse()[0].health
+    Object.assign(h,{condition:'deferred',[field]:value})
+    assert.throws(()=>cycleWindow(rows,at,saved),new RegExp('regressed '+field+' for tx/b'))
+   }
+  }
+ }
+ const clean=samples(false)
+ assert.equal(cycleWindow(clean,readAt,saved).audit.rotation.healthy.length,3)
+ const reset=clean[0].health
+ Object.assign(reset,{condition:'initial',lastAttempt:null,lastSuccess:null})
+ assert.throws(()=>cycleWindow(clean,readAt,saved),/lastAttempt for one/)
+ assert.equal(cycleWindow(clean,'2026-12-20T13:47:00.000Z',saved).status,'skipped interval')
+ clean[0].referral='https://new.example/'
+ const audit=cycleWindow(clean,readAt,saved).audit
+ assert.deepEqual(audit.changed,['one'])
+ assert.deepEqual(audit.healthy,['tx/a','tx/b'])
+})

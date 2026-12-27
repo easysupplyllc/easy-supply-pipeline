@@ -88,3 +88,42 @@ test('partial Texas audit isolates unavailable and unbound pages, counts overlap
  wrong.checked=page(5).health.lastSuccess=page(5).health.lastAttempt=off
  assert.throws(()=>partialTexas(coverage,dir),/Invalid page/)
 })
+
+test('Texas holds exclude only the affected page from both audits, retaining directory history',()=>{
+ const [coverage,dir]=fixture(),tx=coverage[0]
+ const page=tx.observations.find(o=>o.page===5)
+ // Reject an older producer that still claims a held observation.
+ page.health.manualHold=true
+ assert.throws(()=>partialTexas(coverage,dir),/Unavailable/)
+ assert.throws(()=>texasFrame(coverage,dir),/Mismatched/)
+ const boards=slots.filter(b=>b.format==='tx').map(b=>{
+  const block=dir.blocks.find(d=>d.key===b.key)
+  const listingKeys=block.rows.filter(row=>!row[6]).map(row=>[row[0],row[2]])
+  const number=tx.observations.find(o=>o.key===b.key).page
+  return {...b,checked:block.checked,attempted:block.checked,listingKeys,read:listingKeys.length,
+   listed:10,pageLinks:{confirmed:number,highest:41},items:[],manualHold:number===5,
+   priorSample:{confirmed:number,listingKeys,read:listingKeys.length,listed:10,
+    checked:new Date(Date.parse(block.checked)-8*3600000).toISOString()}}
+ })
+ const run=()=>combine(boards,Date.UTC(2026,11,20,8),true)
+ const held=run(),window=held[0].sampleWindow
+ assert.equal(held[0].read,5)
+ assert.deepEqual(window.unavailable,[5])
+ assert.equal(window.current.uniqueRows,4)
+ assert.equal(window.navigation.inspected,39)
+ assert.equal(window.drift.comparable,false)
+ const observation=held[0].observations.find(o=>o.page===5)
+ assert.deepEqual([observation.confirmed,observation.identified,observation.measured,observation.navigation],
+  [false,false,false,false])
+ const partial=partialTexas(held,dir)
+ assert.deepEqual(partial.unavailable,[5])
+ assert.equal(partial.verified.length,39)
+ assert.equal(partial.uniqueRows,4)
+ assert.throws(()=>texasFrame(held,dir),/Incomplete/)
+ const board=boards.find(b=>b.key==='tx5')
+ board.manualHold=false
+ const restored=run()
+ assert.equal(restored[0].sampleWindow.drift.comparable,true)
+ assert.equal(partialTexas(restored,dir).uniqueRows,5)
+ assert.deepEqual(texasFrame(restored,dir),texasFrame(...fixture()))
+})

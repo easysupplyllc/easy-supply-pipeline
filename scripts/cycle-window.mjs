@@ -90,6 +90,21 @@ function waiting(before,rows,streaks,audit){
  if(alerts.length)audit.serviceReview=alerts
  return retained
 }
+// hostIncidents validates one raw capture here. Also protect the saved
+// checkpoint across reads, including repeats before the next dispatch.
+// Compare expanded page identities, never a grouped maximum or array index.
+function checkContinuity(before,rows){
+ const prior=new Map(before.map(row=>[row.key,row]))
+ for(const row of rows){
+  const a=prior.get(row.key)
+  if(!a||a.url!==row.url||a.referral!==row.referral||a.health.host!==row.health.host)continue
+  for(const field of ['lastAttempt','lastSuccess']){
+   const previous=a.health[field],current=row.health[field]
+   if(previous!==null&&(current===null||current<previous))
+    throw Error('Invalid coverage window: regressed '+field+' for '+row.key)
+  }
+ }
+}
 export function cycleWindow(data,at,previous){
  hostIncidents(data)
  const rows=validate(expand(data),at)
@@ -97,6 +112,8 @@ export function cycleWindow(data,at,previous){
  const {before,streaks}=unpack(previous)
  check(at>previous.at)
  const elapsed=Date.parse(at)-Date.parse(previous.tick)
+ // A skipped interval deliberately starts a new baseline without credit.
+ if(elapsed<hour)checkContinuity(before,rows)
  if(elapsed<0)return {window:pack(at,rows,waiting(before,rows,streaks)),status:'same interval'}
  if(elapsed>=hour)return {window:pack(at,rows),status:'skipped interval'}
  const audit=compareTick(previous.tick,before,rows)

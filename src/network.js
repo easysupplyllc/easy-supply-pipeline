@@ -318,7 +318,7 @@ const pageNumber=b=>Number(new URL(b.url).searchParams.get('page')||1)
 function remember(b,prev,result){
  if(b.format!=='tx')return result
  delete result.priorSample
- if(prev?.pageLinks?.confirmed===pageNumber(b)&&prev.attempted===prev.checked&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
+ if(prev?.pageLinks?.confirmed===pageNumber(b)&&prev.attempted===prev.checked&&!prev.manualHold&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
    Math.floor(Date.parse(result.checked)/3600000)-Math.floor(Date.parse(prev.checked)/3600000)===8){
   result.priorSample={confirmed:prev.pageLinks.confirmed,listingKeys:prev.listingKeys,read:prev.read,listed:prev.listed,checked:prev.checked}
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)delete result.priorSample
@@ -371,6 +371,11 @@ function rotationDrift(byNumber,end){
  return {comparable:true,entered,left,moved,repeatedBoth,recurringPages:[...recurring].sort((a,b)=>a-b),
   tailIn,tailOut,tailListedDelta:byNumber.get(end).listed-byNumber.get(end).priorSample.listed}
 }
+// A held page can still have fresh retained rows. Keep them in the
+// directory, but exclude them from both aggregate and per-page evidence.
+function liveTexas(health){
+ return !health.manualHold&&['current','empty'].includes(health.condition)
+}
 function texasWindow(pages,now){
  const end=Math.max(...sample.map(pageNumber))
  const byNumber=new Map(pages.map(b=>[pageNumber(b),b]))
@@ -385,7 +390,7 @@ function texasWindow(pages,now){
  for(let n=1;n<=end;n++){
   const b=byNumber.get(n)
   if(!b){missing.push(n);continue}
-  if(!['current','empty'].includes(boardHealth(b,now).condition)){
+  if(!liveTexas(boardHealth(b,now))){
    unavailable.push(n)
    continue
   }
@@ -537,7 +542,7 @@ export function combine(boards,now,details=false){
    const observation={key:b.key,health,read:b.read}
    if(b.format==='tx'){
     observation.page=pageNumber(b)
-    const live=health.condition==='current'||health.condition==='empty'
+    const live=liveTexas(health)
     const linked=b.pageLinks?.highest
     observation.confirmed=live&&confirmedTexas(b,observation.page)
     observation.identified=live&&identifiedPage(b)
