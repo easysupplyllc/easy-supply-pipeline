@@ -1,4 +1,4 @@
-// Compact per-listing rows, separate from the import queue. Retain at most 30 days of history.
+// Compact per-listing rows, separate from the import queue. Ordinary removal history lasts 30 days.
 import {preserveIndexDates,preserveCounty,countyListing,marylandSubject} from '../public/notice-key.js'
 function key([id,label,buyer,due,href,,,posted,,state],versions=false){
  if(!countyListing({id,href})&&!marylandSubject({id,label,buyer,href,state}))return JSON.stringify([id,buyer,href])
@@ -6,6 +6,7 @@ function key([id,label,buyer,due,href,,,posted,,state],versions=false){
 }
 const plain=v=>String(v||'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim().slice(0,170)
 const safe=v=>/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(v)?'':plain(v)
+const validDay=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
 function collect(rows,prior,at){
  const today=at.slice(0,10),cut=new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
  const localDay=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
@@ -36,15 +37,24 @@ function collect(rows,prior,at){
  const keep=previous.size&&preserveCounty([...previous.values()],[...county([...map.values()]).values()],localDay)
  const parallel=preserveIndexDates((prior?.rows||[]).map(index),rows,localDay)
  for(const r of prior?.rows||[]){
-  if(map.has(key(r,true))||r[6]&&r[6]<cut)continue
+  if(map.has(key(r,true)))continue
   const item=index(r)
   if(expired(item))continue
+  // A page can lose a listing weeks before it closes. Keep dated
+  // Maryland conflict evidence on the same clock as retain(), without
+  // resetting the removal stamp or returning it to live results.
+  if(r[6]&&r[6]<cut&&!(
+   (countyListing(item)||marylandSubject(item))&&item.posted<=item.due&&
+   validDay(item.due)&&validDay(item.posted)
+  ))continue
   if(live.has(key(r))&&!parallel(item)&&!(previous.has(r)&&keep(previous.get(r))))continue
   const old=r.slice()
   old[6]||=today
   map.set(key(old,true),old)
  }
- return [...map.values()].sort((a,b)=>Number(!!a[6]||!!a[3]&&a[3]<today)-Number(!!b[6]||!!b[3]&&b[3]<today))
+ // Extra evidence must not displace ordinary history at the byte cap.
+ const priority=r=>r[6]&&r[6]<cut?2:Number(!!r[6]||!!r[3]&&r[3]<today)
+ return [...map.values()].sort((a,b)=>priority(a)-priority(b))
 }
 
 export function register(rows,prior,at){

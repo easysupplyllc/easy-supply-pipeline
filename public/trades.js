@@ -104,7 +104,9 @@ export function prepare(data,now=new Date()){
    // A missing close does not establish that this URL is unique.
    if(!md||b.platform==='GovernmentContracts.us'&&(due?!retainedIndexDate(due,today):removed&&removed<cut))continue
    if(b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})&&
-      observed(posted,due)&&(!removed||removed>=cut)){
+      observed(posted,due)){
+    // The removal can predate the close by weeks. Use the retained
+    // interval for conflicts even after the removed card is hidden.
     const title=supplement(label)?.base||label
     if(!dates.has(title))dates.set(title,[])
     dates.get(title).push({id,due,posted,buyer,label,href,state})

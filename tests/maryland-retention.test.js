@@ -82,3 +82,71 @@ test('lower addendum returning during a page outage binds its own review until E
  assert.equal(cards(blocks,before).find(r=>r.label===live.label).phase,'Verify date')
  assert.equal(cards(blocks,after).find(r=>r.label===live.label).project,'ES-999')
 })
+
+test('an early removal cannot retire a reused detail before the close evidence expires',async()=>{
+ const older={...previous,posted:'2026-11-01'}
+ const issued='2026-11-03T13:00:00.000Z',gone='2026-11-04T16:00:00.000Z'
+ const missing=retain(null,{items:[older]},{items:[]},gone)
+ const absent=register([],register([older],null,issued),gone)
+ const old=register([],absent,before)
+ const current=register([live],null,before)
+ const lost=retain(missing,{items:[]},{items:[]},before)
+ const page=(key,items,history)=>({key,format:'gc',slot:0,url:href,items,read:items.length,
+  checked:before,attempted:before,missing:history})
+ const pair=[page('gc911',[],lost),page('gc912',[live])]
+ const binding=async pages=>(await reusedMaryland(combine(pages,Date.parse(before)),'2027-01-05',JSON.stringify)).get(href)
+ const original=await binding(pair)
+ assert.ok(original)
+ assert.equal(await binding([...pair].reverse()),original)
+ const outage=await binding([{...pair[0],failure:'timeout'},pair[1]])
+ assert.ok(outage&&outage!==original)
+ assert.equal(old.rows[0]?.[6],gone.slice(0,10))
+ for(const blocks of [[old,current],[current,old]]){
+  const visible=cards(blocks,before)
+  assert.deepEqual(visible.map(x=>[x.phase,x.project]),[['Verify date',undefined]])
+  assert.equal(cards(blocks,after)[0].project,'ES-999')
+ }
+ assert.equal(register([],old,after).rows.length,0)
+ assert.equal(retain(lost,{items:[]},{items:[]},after).items.length,0)
+ const back=register([older],old,before)
+ assert.deepEqual(back.rows.map(r=>r[6]),[''])
+})
+
+test('a long absent Maryland date still overlaps the issuer without extending general history',()=>{
+ const now='2027-01-03T18:00:00.000Z',gone='2026-11-21T18:00:00.000Z'
+ const copy={...live,posted:'2026-11-15',due:'2026-12-06'}
+ const issuer={...live,buyer:'Printing',posted:'2026-12-02',label:'Printed tote bags Lot 1',
+  href:montgomeryUrl+'&number='+id}
+ const lost=item=>register([],register([],register([item],null,gone),gone),now)
+ const county={...register([issuer],null,now),key:'mdopen',platform:'County'}
+ const mirror={...lost(copy),platform:'GovernmentContracts.us'}
+ const view=blocks=>prepare({tracker:[],blocks},new Date(now)).map(x=>[x.label,x.phase])
+ assert.deepEqual(view([county]),[[issuer.label,'Open']])
+ for(const blocks of [[county,mirror],[mirror,county]])
+  assert.deepEqual(view(blocks),[[issuer.label,'Verify date']])
+ assert.equal(lost({...issuer,posted:copy.posted,due:copy.due}).rows.length,1)
+ for(const item of [{...copy,state:'VA'},{...copy,due:''},{...copy,posted:'2026-12-07'},
+  {...copy,href:'https://example.org/listing'},{...copy,due:'2026-11-31'}])
+  assert.equal(lost(item).rows.length,0)
+})
+
+test('extended evidence yields to ordinary history and current notices at the byte cap',()=>{
+ const at='2026-12-01T12:00:00.000Z'
+ const current={...live,posted:'2026-11-25'}
+ const prior=register([current],null,at)
+ const removed=register([],prior,at)
+ const rows=Array.from({length:1100},(_,n)=>({...live,id:'A'+n,buyer:'Another buyer',
+  href:'https://example.org/'+n,label:'Printing supplies lot '+n}))
+ const recent=register([],register(rows,null,start),start)
+ const expected=register([current],recent,before)
+ const mixed=register([current],{rows:[...removed.rows,...recent.rows]},before)
+ // Exact return consumes the absence. A separate dated alias may only
+ // fill spare space after all ordinary rows have been considered.
+ assert.deepEqual(mixed,expected)
+ const other={...current,label:'Large format printing (7770001 Addendum 1)'}
+ const extra=register([],register([other],null,at),at)
+ const full=register([current],{rows:[...extra.rows,...recent.rows]},before)
+ assert.ok(recent.omitted>0)
+ assert.deepEqual(full.rows.slice(0,expected.rows.length),expected.rows)
+ assert.equal(full.rows.length+full.omitted,expected.rows.length+expected.omitted+1)
+})
