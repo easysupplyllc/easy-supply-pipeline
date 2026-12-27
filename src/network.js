@@ -590,13 +590,17 @@ export function combine(boards,now,details=false){
    const current=currentIndexRows(s.items),visible=new Map(),absent=[]
    for(const row of current)if(marylandSubject(row)){
     const key=indexOccurrence(row)
-    if(!visible.has(key))visible.set(key,new Set())
-    visible.get(key).add(row.label)
+    if(!visible.has(key))visible.set(key,new Map())
+    const names=visible.get(key)
+    names.set(row.label,names.get(row.label)||!row.posted)
    }
    for(const row of s.missing.items){
     const names=marylandSubject(row)&&visible.get(indexOccurrence(row))
     if(!names)absent.push(row)
-    else if(!names.has(row.label))current.push(row)
+    // An undated retained copy cannot borrow a live sibling's day.
+    // Keep it inside the combined evidence unless another undated
+    // observation already covers that exact title, link and deadline.
+    else if(!names.has(row.label)||!row.posted&&!names.get(row.label))current.push(row)
    }
    s.items=indexVersions(marked(current)).sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
    // A live supplemental link can be embedded in another version

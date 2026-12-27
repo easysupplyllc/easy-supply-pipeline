@@ -583,3 +583,67 @@ test('an expired undated issuer remains a review reason only while its exact lin
  assert.ok((await check('2027-01-13')).jobs.some(j=>j.type==='prepare'))
  assert.ok((await check('2026-12-01',{...a,due:'2026-12-12'})).jobs.some(j=>j.type==='prepare'))
 })
+
+test('collapsed Maryland copies cannot lend their posting day to an undated linked observation',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const pages=slots.filter(p=>p.format==='gc')
+ const project={...pass,stage:'Preparing',revision:9,due:a.due+'T16:00',url:index.href,links:[{url:index.href}]}
+ const choice={id:project.id,revision:9,choice:'produce',sequence:26}
+ const unknown={...index,posted:null},older={...index,posted:'2026-12-10'}
+ const alias={...unknown,href:unknown.href.replace('77.htm','78.htm')}
+ const check=(copies,done={},p=project,issuer=a)=>{
+  const boards=copies.map((i,n)=>({...pages[n],checked:at,attempted:at,read:1,items:[i]}))
+  return plan([source([issuer]),...combine(boards,Date.parse(at))],{records:[]},[choice],[p],at,done)
+ }
+ const first=await check([index,older])
+ assert.ok(first.jobs.some(j=>j.type==='prepare'))
+ const mixed=await check([index,older,unknown],defer(first))
+ assert.deepEqual(mixed.jobs.map(j=>j.type),['check source','verify date','verify date'])
+ assert.equal(mixed.jobs[0].sequence,26)
+ assert.ok(mixed.jobs.slice(1).every(j=>j.note.includes('incomplete')&&!j.due&&!j.project))
+ assert.equal(mixed.jobs.find(j=>j.feed==='gc').indexEvidence.variants,3)
+ const view=prepare({tracker:[project],blocks:[
+  {...register([a],null,at),key:'mdopen',state:'MD'},
+  {...register([unknown,index,older],null,at),key:'gc',state:'MD',platform:'GovernmentContracts.us'}]},new Date(at))
+ assert.deepEqual(view.filter(r=>!r.project).map(r=>r.phase),Array(4).fill('Verify date'))
+ const done=defer(mixed)
+ assert.deepEqual((await check([unknown,index,unknown,older],done)).jobs.map(j=>j.type),['check source'])
+ for(const copies of [[index,unknown],[unknown],[index,unknown,{...older,posted:'2026-12-11'}]]){
+  const changed=await check(copies,done)
+  assert.deepEqual(changed.jobs.map(j=>j.type),['check source','verify date','verify date'])
+  assert.ok(changed.jobs.slice(1).every(j=>!done[j.key]))
+ }
+ for(const copies of [[index,older],[index,alias],[alias,older],[index,{...unknown,label:'Another lot ('+id+')'}]]){
+  assert.ok((await check(copies,done)).jobs.some(j=>j.type==='prepare'))
+ }
+ // Do not drop a correctly dated conflict on a second project just
+ // because another observation of the same exact URL has no date.
+ const issuer={...project,url:a.href,links:[{url:a.href}]}
+ assert.ok((await check([unknown,index],{},issuer)).jobs.some(j=>j.type==='prepare'))
+ assert.equal((await check([index,unknown],{},issuer,b)).jobs[0].type,'check source')
+})
+
+test('losing either sibling of a mixed index result keeps the linked source hold across pages',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const [p,q]=slots.filter(p=>p.format==='gc')
+ const project={...pass,stage:'Preparing',revision:10,due:a.due+'T16:00',url:index.href,links:[{url:index.href}]}
+ const choice={id:project.id,revision:10,choice:'produce',sequence:27}
+ const dated={...p,read:1,checked:at,attempted:at,items:[index]}
+ const undated={...q,read:1,checked:at,attempted:at,items:[{...index,posted:null}]}
+ const lost=board=>({...board,items:[],read:0,missing:retain(null,board,source([]),at)})
+ const check=(boards,receipts={})=>plan([source([a]),...combine(boards,Date.parse(at))],
+  {records:[]},[choice],[project],at,receipts)
+ const done=defer(await check([dated,undated]))
+ for(const pair of [[dated,lost(undated)],[lost(dated),undated]]){
+  const out=await check(pair,done)
+  assert.deepEqual(out.jobs.map(j=>j.type),['check source','verify date','verify date'])
+  assert.ok(out.jobs.slice(1).every(j=>j.note.includes('incomplete')))
+  const view=prepare({tracker:[project],blocks:[{...register([a],null,at),key:'mdopen',state:'MD'},
+   ...pair.map(board=>({...register(board.items,register(board.missing?.items||[],null,at),at),
+    key:board.key,state:'MD',platform:'GovernmentContracts.us'}))]},new Date(at))
+  assert.equal(view.filter(r=>!r.project&&r.phase==='Verify date').length,2)
+  assert.deepEqual((await check(pair.reverse(),defer(out))).jobs.map(j=>j.type),['check source'])
+  assert.deepEqual((await check([dated,undated],defer(out))).jobs.map(j=>j.type),['check source','verify date','verify date'])
+ }
+ assert.ok((await check([dated,{...undated,items:[index]}])).jobs.some(j=>j.type==='prepare'))
+})

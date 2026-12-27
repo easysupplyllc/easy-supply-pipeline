@@ -268,7 +268,9 @@ export function linkedCountyConflicts(officials,copies,projects,today,parallel=n
  // as a witness for other projects. Known disjoint intervals stay apart.
  const retained=row=>!row.due||retainedIndexDate(row.due,today)
  const starts=row=>row.indexPostings||[row.posted]
- const incomplete=row=>!row.due||!starts(row).some(dayValue)
+ // The newest dated copy is only a display choice. A second,
+ // undated sighting on another page still needs its own evidence.
+ const incomplete=row=>!row.due||!starts(row).length||starts(row).some(d=>!dayValue(d))
  const later=(row,end)=>dayValue(end)&&starts(row).length&&starts(row).every(d=>dayValue(d)&&d>end)
  for(const row of copies){
   if(!marylandSubject(row)||!retained(row))continue
@@ -288,7 +290,10 @@ export function linkedCountyConflicts(officials,copies,projects,today,parallel=n
      if(!uncertain.has(row.href))uncertain.set(row.href,[])
      uncertain.get(row.href).push(row)
     }
-   }else if(overlaps(row,issuer.due)&&overlaps(issuer,row.due)){
+   }
+   // A mixed set can also contain a genuine dated witness. Preserve
+   // that conflict for projects linked directly to the issuer.
+   if(overlaps(row,issuer.due)&&overlaps(issuer,row.due)){
     links.add(row.href)
     if(row.due!==issuer.due)disputed=true
    }
@@ -301,7 +306,8 @@ export function linkedCountyConflicts(officials,copies,projects,today,parallel=n
     // An elapsed fragment may have no live job. Bind that fragment
     // separately so a correction still renews the exact review.
     if(!unverified.has(title))unverified.set(title,new Set())
-    const facts=r=>[r.href,r.buyer,r.label,r.posted,r.due,r.missingSince]
+    const facts=r=>[r.href,r.buyer,r.label,r.posted,r.due,r.missingSince,
+     ...(r.indexPostings?[[...r.indexPostings].sort()]:[])]
     for(const url of new Set([p.url,...(p.links||[]).map(l=>l.url)])){
      for(const row of uncertain.get(url)||[])
       unverified.get(title).add(JSON.stringify([facts(issuer),facts(row)]))
