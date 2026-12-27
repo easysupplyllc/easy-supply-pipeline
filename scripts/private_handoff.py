@@ -84,29 +84,16 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
                 # canonical receipt digest alone ignores formatting changes.
                 ref=inventory['resumedFrom']
                 require(valid_hash(ref) and issuer['verifiedContinuation']['receipt']==ref)
-                files+=(capabilities.read(folder/(ref+'.receipt.json')),)
+                archive=folder/(ref+'.receipt.json')
+                pinned.setdefault(archive,file_identity(archive))
+                files+=(capabilities.read(archive),)
             return files
-        metadata=issuer_metadata()
-        # Pin only reviewed regular files within the selected private
-        # directories. A second authorization can outlive the original
-        # workbook, carried receipt or a supplier's grant.
-        inventory=json.loads(metadata[1],object_pairs_hook=unique)
+        # Pin the authenticated selection before any supplier or issuer
+        # read. Replacing an earlier file with identical bytes during
+        # the first replay must not establish a new baseline.
+        require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (folder,store)))
         files={store/'records.json',folder/'issuer.json',folder/'manifest.json',folder/'attempt.json'}
-        if 'resumedFrom' in inventory:
-            files.add(folder/(inventory['resumedFrom']+'.receipt.json'))
-        for doc in inventory['documents']:
-            h=doc['sha256']
-            require(valid_hash(h) and doc['file'] in {h+ext for ext in ('.pdf','.docx','.xlsx','.txt')})
-            files.add(folder/doc['file'])
-        require(stat.S_ISDIR(store.lstat().st_mode))
         pinned={path:file_identity(path) for path in files}
-        register=register_digest()
-        checked=compare_staged(folder,store,request,receipt,staged,now)
-        require(checked['matched'] is True and checked['release'] is False and not checked['blockers'])
-        require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
-        # The successful rebuild verified these exact support and decision
-        # hashes. Freeze just that selection before invoking the provider.
-        # Never follow conflicts, superseded files or unselected records.
         selected=set()
         for item in inputs:
             for binding in item['capabilities']['bindings']:
@@ -118,6 +105,18 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         for h in sorted(selected):
             path=store/'evidence'/h
             pinned[path]=file_identity(path)
+        metadata=issuer_metadata()
+        inventory=json.loads(metadata[1],object_pairs_hook=unique)
+        for doc in inventory['documents']:
+            h=doc['sha256']
+            require(valid_hash(h) and doc['file'] in {h+ext for ext in ('.pdf','.docx','.xlsx','.txt')})
+            path=folder/doc['file']
+            pinned[path]=file_identity(path)
+        register=register_digest()
+        checked=compare_staged(folder,store,request,receipt,staged,now)
+        require(checked['matched'] is True and checked['release'] is False and not checked['blockers'])
+        require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
+        require(all(file_identity(path)==stamp for path,stamp in pinned.items()))
         authorize()
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (store,store/'evidence')))

@@ -903,6 +903,25 @@ class MixedScheduleTests(unittest.TestCase):
             # a fresh check and must not inherit the in-flight match.
             evidence=c.store/'evidence'/proof['bindings'][0]['sha256']
             workbook=c.folder/(facts['sourceHash']+'.xlsx')
+            # A replacement during the first metadata or grant read
+            # must not become the reference for the rest of the check.
+            read=handoff.capabilities.read
+            for target in (c.folder/'issuer.json',c.folder/'attempt.json',evidence,case.path,workbook):
+                saved=target.read_bytes()
+                hits=[]
+                def replace(path,*args):
+                    result=read(path,*args)
+                    if path==target and not hits:
+                        hits.append(True)
+                        target.unlink()
+                        target.write_bytes(saved)
+                    return result
+                with patch.object(handoff.capabilities,'read',side_effect=replace):
+                    held=verify(swapped,newpin,reordered)
+                    self.assertTrue(hits,target.name)
+                    self.assertFalse(held['matched'],target.name)
+                    self.assertNotIn('filled',held)
+            self.assertTrue(verify(swapped,newpin,reordered)['matched'])
             original_matrix=handoff.matrix
             for target in (evidence,workbook,case.path):
                 saved=target.read_bytes()
