@@ -1420,6 +1420,19 @@ class Inventory(unittest.TestCase):
             ('invalid',initial,initial.replace('1:30','13:30'),'unreadable'),
             ('ambiguous',initial,initial+notice,'unreadable'),
             ('combined',initial,revised.replace('solicitation-update','addendum-1'),'changed'),
+            ('nav',initial,'<nav hidden>IFB 99999</nav><MAIN>'+initial+'</MAIN>','unchanged'),
+            ('suffix',initial,html.replace('IFB 12345','IFB 12345-B'),'opaque'),
+            ('wrong',initial,revised.replace('IFB 12345','IFB 99999'),'opaque'),
+            ('offscreen',initial,'<main hidden>'+revised+'</main>','opaque'),
+            ('hidden-table',initial,revised.replace('<table>','<table hidden>'),'opaque'),
+            ('broken',initial,revised+'<main','opaque'),
+            ('foreign',initial,'<main>'+revised.replace('January 7','January 8')+' IFB 99999</main>','opaque'),
+            ('hidden',initial,'<main><!-- IFB 12345 -->'+html.replace('IFB 12345','IFB 99999')+'</main>','opaque'),
+            ('separate',initial,'<main>'+revised.replace('<table>','</main><table>'),'opaque'),
+            ('second',initial,'<main>'+revised+'</main><MAIN>IFB 99999</MAIN>','opaque'),
+            ('inert',initial,'<main>'+revised.replace('<table>','<template><table>')+'</template></main>','opaque'),
+            ('bad-count',initial,revised.replace('(2)','(3)'),'opaque'),
+            ('bad-route',initial,revised.replace('bid-12345-solicitation-update','bid-99999-file'),'opaque'),
             ('markup',initial,initial+' ','unchanged')):
             with self.subTest(label=label),tempfile.TemporaryDirectory() as d:
                 root=Path(d)
@@ -1448,11 +1461,25 @@ class Inventory(unittest.TestCase):
                 self.assertEqual(calls,[page,alias,alias.removesuffix('-update'),page])
                 self.assertEqual(failed['status'],'incomplete')
                 drift=failed['listingDrift']
-                self.assertEqual(drift['issuerDates'],change)
+                if change=='opaque':
+                    self.assertEqual(drift,dict(observedHash=digest(final.encode())))
+                    with self.assertRaises(ValueError):
+                        ogs.inventory(page,job['id'],final)
+                    with tempfile.TemporaryDirectory() as other:
+                        with patch('batch.time.time',return_value=101):
+                            first_read=[]
+                            result,=Batch(Path(other),lambda url:first_read.append(url) or final.encode()).run(
+                                dict(jobs=[job],issues=[]))
+                            self.assertEqual(first_read,[page])
+                            self.assertEqual(result['status'],'incomplete')
+                else:
+                    self.assertEqual(drift['issuerDates'],change)
                 self.assertEqual(drift['observedHash'],digest(final.encode()))
                 self.assertNotIn('suggestedInventory',failed)
                 self.assertFalse((folder/'manifest.json').exists())
-                if change=='unreadable':
+                if change=='opaque':
+                    final='<main>'+revised.replace('January 7','January 8')+'</main>'
+                elif change=='unreadable':
                     self.assertNotIn('observedInventoryDigest',drift)
                     self.assertNotIn('submissionChanged',drift)
                     final=revised

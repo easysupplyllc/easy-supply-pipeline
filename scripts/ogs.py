@@ -28,14 +28,41 @@ class FileLinks(HTMLParser):
             self.refs.append(href[0])
 
 
+def notice_body(html,code):
+    """Require the notice and inventory to belong to one visible IFB."""
+    def inactive(match):
+        # Do not silently erase potential extra file aliases or a second
+        # announcement. Such pages need an independent inventory review.
+        if re.search(r'/bid-'+code+r'-|\bIFB\s+\d+|<table\b|no later than|bid opening',
+                     unescape(match[0]),re.I):
+            raise ValueError('review inactive notice')
+        return ' '
+    clean=re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>',
+                 inactive,html,flags=re.S|re.I)
+    if re.search(r'<!--|</?(?:script|style|template)\b',clean,re.I):
+        raise ValueError('review issuer markup')
+    tags=list(re.finditer(r'</?main(?=[\s>])[^<>]*>',clean,re.I))
+    if len(tags)!=len(re.findall(r'</?main\b',clean,re.I)):
+        raise ValueError('review issuer markup')
+    if tags:
+        if len(tags)!=2 or tags[0][0].startswith('</') or tags[1][0].lower()!='</main>':
+            raise ValueError('review issuer body')
+        clean=clean[tags[0].start():tags[1].end()]
+    if re.search(r'<[a-z][^<>]*\shidden(?=[\s=/>])',clean,re.I):
+        raise ValueError('review hidden issuer markup')
+    text=' '.join(unescape(re.sub('<[^>]*>',' ',clean)).split())
+    if set(re.findall(r'\bIFB\s+([0-9][\w]*(?:[-./][\w]+)*)',text,re.I))!={code}:
+        raise ValueError('wrong IFB')
+    return clean,text
+
+
 def submission(html,code):
     """A stated submission time is independent of the opening. No zone inference."""
-    if '<main' in html:
-        mains=re.findall(r'<main\b[^>]*>(.*?)</main>',html,re.S)
-        if len(mains)!=1 or not re.search(r'\bIFB\s+'+code+r'\b',mains[0]):
-            raise ValueError('review issuer body')
-        html=mains[0]
-    body=' '.join(unescape(re.sub('<[^>]*>',' ',html)).split())
+    _,body=notice_body(html,code)
+    return submission_dates(body,code)
+
+
+def submission_dates(body,code):
     if not re.search(r'no later than|bid opening|submit completed responses',body,re.I):
         return None
     head=re.findall(r'\bIFB '+code+r' Bid Opening [–-] ([A-Za-z]+ \d{1,2}, 20\d\d)\b',body)
@@ -132,10 +159,15 @@ def matches_document(code,row,number,doc,page):
 def listed_files(page,code,html):
     if not accepts(page,code) or not re.search(r'\bIFB\s+'+code+r'\b',html):
         raise ValueError('wrong IFB')
-    submission(html,code)
+    section,body=notice_body(html,code)
+    submission_dates(body,code)
     counts=re.findall(r'total of [^<()]{1,50}\(([0-9]+)\) files',html,re.I)
     tables=re.findall(r'<table\b[^>]*>(.*?)</table>',html,re.S|re.I)
-    if len(tables)!=1 or len(counts)!=1 or not 1<=int(counts[0])<=24:
+    if (len(tables)!=1 or len(counts)!=1 or not 1<=int(counts[0])<=24
+            or len(re.findall(r'<table\b',html,re.I))!=1
+            or len(re.findall(r'</table>',html,re.I))!=1
+            or not re.search(r'<table\b[^>]*>.*?</table>',section,re.S|re.I)
+            or not re.search(r'total of [^<()]{1,50}\([0-9]+\) files',section,re.I)):
         raise ValueError('verify inventory')
     # A new alias outside the declared table can be an uncounted supplement.
     outside=re.sub(r'<tr\b[^>]*>.*?</tr>','',tables[0],flags=re.S|re.I)
@@ -183,7 +215,11 @@ def listing_changes(page,code,initial,listed,final):
         return {}
     before=submission(initial,code)
     try:
-        after=submission(observed,code)
+        _,body=notice_body(observed,code)
+    except ValueError:
+        return {}
+    try:
+        after=submission_dates(body,code)
     except ValueError:
         return dict(issuerDates='unreadable')
     try:
