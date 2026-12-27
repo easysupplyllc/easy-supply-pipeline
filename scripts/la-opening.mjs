@@ -50,7 +50,8 @@ export function compareOpening(directory,at,{url,checked,html}){
  if(!Array.isArray(blocks))return status('directory')
  const local=blocks.filter(b=>b?.key==='la')
  if(local.length!==1)return status('directory')
- const leads=officeLeads({blocks:local},at)
+ // A limited DPW listing cannot replace regional detail reconciliation.
+ const leads=officeLeads({blocks:local},at,new Map())
  if(leads.excluded.length)return status('directory')
  const ref=leads.offices.find(o=>o.fips==='06037')?.sample.find(r=>r.endsWith('/'+code))
  if(!ref)return status('unpaired')

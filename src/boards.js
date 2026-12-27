@@ -1,3 +1,4 @@
+import {laDpw} from './la-dpw.js'
 import {alamedaCa} from './alameda-ca.js'
 import {johnstonNc} from './johnston-nc.js'
 import {jeffersonAl} from './jefferson-al.js'
@@ -304,6 +305,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='laDpw')laDpw(b,html,add,at)
  else if(b.format==='alamedaCa')alamedaCa(b,html,add,at)
  else if(b.format==='johnstonNc')johnstonNc(b,html,add,at)
  else if(b.format==='jeffersonAl')jeffersonAl(b,html,add,at)
@@ -520,7 +522,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
   }
   if(!count)throw Error('layout')
  }
- if(!count&&!['sussexDe','howard','highland','anderson','clermont','lakeOhio','summitOhio','clarkRfp','skagit','summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
+ if(!count&&!['laDpw','sussexDe','howard','highland','anderson','clermont','lakeOhio','summitOhio','clarkRfp','skagit','summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()],...(listingKeys?{listingKeys,listed,pageLinks}:{})}
 }

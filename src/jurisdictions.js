@@ -1,3 +1,4 @@
+import {dpw,dpwCode} from './la-dpw.js'
 import {alameda,alamedaCode} from './alameda-ca.js'
 import {johnston,johnstonCode} from './johnston-nc.js'
 import {paca,pacaCode} from './jefferson-al.js'
@@ -68,6 +69,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key===dpw.key||b.fips===dpw.fips||b.url===dpw.url||b.format===dpw.format)return dpwCode(b)
  if(b.key===alameda.key||b.fips===alameda.fips||b.url===alameda.url||b.format===alameda.format)return alamedaCode(b)
  if(b.key===johnston.key||b.fips===johnston.fips||b.url===johnston.url||b.format===johnston.format)return johnstonCode(b)
  if(b.key===paca.key||b.fips===paca.fips||b.url===paca.url||b.format===paca.format)return pacaCode(b)

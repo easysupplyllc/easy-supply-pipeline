@@ -2104,6 +2104,21 @@
    "shard": 8,
    "read": 10,
    "items": []
+  },
+  {
+   "key": "county06037",
+   "name": "Los Angeles County, CA · Public Works purchasing (RFB-IS)",
+   "state": "CA",
+   "fips": "06037",
+   "format": "laDpw",
+   "limited": true,
+   "url": "https://dpw.lacounty.gov/contracts/opportunities.aspx",
+   "checked": "2026-12-27T03:05:28.444Z",
+   "sourceHash": "297b3f90bace3871f71eac1b8673f9cfaa35647bc52fdc8281988f82bd259376",
+   "slot": 5,
+   "shard": 7,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -6900,6 +6915,34 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county06037": {
+   "checked": "2026-12-27T03:05:28.444Z",
+   "rows": [
+    [
+     "RFB-IS-27200420",
+     "937056 Scribe Enterprise Annual Subscription, GASB96",
+     "Los Angeles County",
+     "2026-12-28",
+     "https://dpw.lacounty.gov/contracts/rfb/ProjectDetail.aspx?project_id=RFB-IS-27200420",
+     0,
+     "",
+     "2026-12-18",
+     ""
+    ],
+    [
+     "RFB-IS-27200423",
+     "937060-DRAGOS LICENSES AND RETAINER RENEWAL - BRAND SPECIFIC",
+     "Los Angeles County",
+     "2027-01-05",
+     "https://dpw.lacounty.gov/contracts/rfb/ProjectDetail.aspx?project_id=RFB-IS-27200423",
+     0,
+     "",
+     "2026-12-18",
      ""
     ]
    ],
