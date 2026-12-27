@@ -207,6 +207,7 @@ function scope(keys,sources){
   if(r?.health?.stale&&!conditions.includes('stale'))conditions.push('stale')
   return {key,status,...(sample?{sample}:{}),checked:r?.checked,limited:!!r?.limited,error:r?.error,conditions,
    empty:status==='current'&&r?.read===0,
+   ...(r?.scopeSource?{scopeSource:r.scopeSource}:{}),
    ...(r?.officeScope?{officeScope:r.officeScope}:{}),
    ...(key==='iwcol'?{sharedOffice:'Lincoln / Lancaster County',verifyBuyer:true}:{}),
    ...(key==='nyscr'?{packetAccess:'login'}:{})}

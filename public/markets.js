@@ -13,8 +13,13 @@ export function deadlineSources(job){
    if(typeof r?.href==='string'&&r.href.startsWith('https://www.txsmartbuy.gov/esbd/'))
     routes.set(r.href,r.retained===true&&routes.get(r.href)!==false)
   }
-  if(routes.size<2)return ''
-  return '<details><summary>Compare Texas listings ('+routes.size+')</summary><ol>'+
+  const warning=job.esbdVariation==='filter'?'Some observations fall outside the product filter.':
+   job.esbdVariation==='details'?(routes.size===1?'Same Texas listing, different details.':'Texas listings show different details.'):''
+  const recovery=job.esbdRecovered===true?'Listing rechecked after an interruption.':''
+  const notes=[warning,recovery].filter(Boolean).join(' ')
+  if(!routes.size||routes.size===1&&!notes&&routes.get(job.href)!==true)return ''
+  const title=routes.size>1?'Compare Texas listings ('+routes.size+')':'Review Texas listing'
+  return '<details><summary>'+title+'</summary>'+(notes?'<p>'+notes+'</p>':'')+'<ol>'+
    [...routes].map(([href,retained])=>'<li>'+link(href,href.slice(href.indexOf('/esbd/')+6))+
     (retained?' · Last saved copy, refresh unconfirmed':'')+'</li>').join('')+
    '</ol><p>Verify the agency and current posting before using a link.</p></details>'
@@ -189,7 +194,7 @@ export async function mount(root,projects){
   const ordered=boards.slice().sort((a,b)=>Number(a.status==='updated')-Number(b.status==='updated')||b.matches-a.matches||a.name.localeCompare(b.name))
   const live=boards.filter(b=>b.refreshed===b.pages).length
   return '<h2 class="marketSection">Rotating listings · '+boards.length+'</h2><p class="mnote">'+live+' fully refreshed by the worker. Remaining boards show the latest successful sample. Page totals can include duplicates.</p><details class="queueDrop"><summary>Browse all boards and check times</summary>'+
-    ordered.map(b=>'<div class="marketItem"><div><b>'+esc(b.name)+'</b><p>'+b.read+' rows · '+b.matches+' product matches'+(b.limited?' · limited listing':'')+'</p><small>'+stamp(b.checked)+'</small></div><div class="feedStatus"><b>'+esc(b.status==='updated'?(b.refreshed===b.pages?'Updated':'Initial sample'):b.status)+'</b>'+link(b.url,'Source')+'</div></div>').join('')+'</details>'
+    ordered.map(b=>'<div class="marketItem"><div><b>'+esc(b.name)+'</b><p>'+b.read+' rows · '+b.matches+' product matches'+(b.limited?' · limited listing':'')+'</p><small>'+stamp(b.checked)+'</small></div><div class="feedStatus"><b>'+esc(b.status==='updated'?(b.refreshed===b.pages?'Updated':'Initial sample'):b.status)+'</b>'+link(b.url,'Source')+(b.scopeSource?'<br>'+link(b.scopeSource,'County bidding guidance'):'')+'</div></div>').join('')+'</details>'
  }
  function health(){
   return '<div class="marketIntro"><b>Collection status</b><p>Six core notice feeds check hourly. BidAuthor checks hourly. Bonfire, JAGGAER, other boards and product searches rotate every eight hours. Order, award and contract sources check twice daily. Federal awards also have a daily backup if the direct worker request fails. A failed refresh keeps the last validated sample. Initial data comes from the deployment snapshot.</p></div>'+

@@ -53,6 +53,16 @@ export const slots=ordered.map((b,i)=>({...b,shard:i%12,slot:Math.floor(i/12)}))
 // Requalify an existing ambiguous city/county label in place. Require a
 // fresh county-specific parse before any prior success can count as current.
 function scopedBoard(b){
+ // Public county guidance identifies other bidding systems. These
+ // links explain the scope only. Never dispatch them as board requests.
+ if(b.state==='TX'&&b.format==='civic'){
+  if(b.key==='city250'&&b.url==='https://www.bexar.org/bids.aspx')
+   return {...b,limited:true,officeScope:'County board only. Supplier portal and CivCast are separate.',
+    scopeSource:'https://www.bexar.org/581/Purchasing-Department'}
+  if(b.key==='coepcountytx'&&b.url==='https://www.epcountytx.gov/bids.aspx')
+   return {...b,limited:true,officeScope:'County board only. Formal solicitations are on Ion Wave.',
+    scopeSource:'https://www.epcounty.com/892/List-of-Bids'}
+ }
  if(b.key!=='cobarnwellcountysc'||b.url!=='https://www.barnwellcountysc.gov/bids.aspx'||
     b.state!=='SC'||b.format!=='civic')return b
  return {...b,name:'Barnwell County, SC',fips:'45011',limited:true,
@@ -221,7 +231,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    log?.(oceanRows)
   }
   diagnostic.stage='snapshot'
-  const delta=noticeChanges(prior.items,next.items)
+  const delta=noticeChanges(prior.items,next.items,b.format==='tx')
   const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]
   const result={...next,checked:at,attempted:at,changes,missing:retain(prior.missing,prior,next,at)}
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
@@ -231,6 +241,10 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    result.etag=tag
    result.downloaded=at
   }
+  // Exact attribution is optional. Preserve the original change alerts
+  // and listing if retaining route metadata would exhaust the board.
+  if(b.format==='tx'&&new TextEncoder().encode(JSON.stringify(result)).length>115000)
+   result.changes=changes.map(({routes,...change})=>change)
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
   return remember(b,prev,result)
  }catch(e){
@@ -636,11 +650,12 @@ function reconcileTexas(source,pages,now){
   for(const [due,href] of copies)source[texasChecks].push({id,buyer,due,href,esbdDates:days})
   const item=matches.get(key)?.item
   if(!item)continue
-  // Equal days do not establish that different URLs are interchangeable.
-  // Keep a single match and leave the agreed date intact.
-  const routes=new Set(copies.map(r=>r[1]).filter(Boolean))
+  // Keep identical healthy repeats on the original single receipt.
+  // A shared URL can still carry different revisions or fit evidence.
+  // A recovered route must keep its stamp even after all peers leave.
+  const compare=copies.length>1||copies.some(([,,,held,returned])=>held||returned)
   source.items.push(days?{...item,esbdDates:days,esbdCopies:copies}:
-   routes.size>1?{...item,esbdCopies:copies}:item)
+   compare?{...item,esbdCopies:copies}:item)
  }
  source.pageRows=source.read
  source.identifiedPages=identified
@@ -720,6 +735,7 @@ export function combine(boards,now,details=false){
   if(peers?.has(b.key))s.parserPeers={otherHosts:peers.get(b.key),windowHours:48,match:'Civic HTML title class and byte count'}
   if(b.pendingScope)health.condition='initial'
   if(metroBoard(b)&&b.metroRows&&!b.unchanged&&!b.failure)s.metroRows=b.metroRows
+  if(b.scopeSource)s.scopeSource=b.scopeSource
   if(b.officeScope){s.officeScope=b.officeScope;s.name=b.name+' · '+b.officeScope}
   if(b.format==='ocean')s.subjectReview={limit:1,scope:'directory only',...(health.condition==='current'&&b.subjectReview||{status:'pending'})}
   if(b.referral){s.referral=b.referral;s.originVerified=b.confirmedUrl===b.url}

@@ -371,6 +371,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const posting=postingId(i.href)
    const changed=(s.changes||[]).find(x=>{
     if(!x.revised.includes(i.id)&&!x.added.includes(i.id))return false
+    if(s.key==='tx'&&x.routes)return x.routes.some(([code,buyer,href])=>
+     code===i.id&&buyer===i.buyer&&href===i.href)
     // Older change records carry only the code. Retain those alerts conservatively.
     return !posting||!x.postings||x.postings.some(([code,n])=>code===i.id&&n===posting)
    })
@@ -467,8 +469,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.note='Texas ESBD pages disagree. Confirm the agency, closing date and addenda with the issuer.'
    }
    else if(texasCopies){
-    jobs.at(-1).esbdLinks=texasCopies.filter(([,href])=>href).map(([,href,,retained])=>
+    const job=jobs.at(-1)
+    job.esbdLinks=texasCopies.filter(([,href])=>href).map(([,href,,retained])=>
      ({href,...(retained?{retained:true}:{})}))
+    const details=new Set(texasCopies.map(r=>JSON.stringify(r[2])))
+    if(details.size>1)job.esbdVariation=details.has('null')?'filter':'details'
+    if(texasCopies.some(r=>r[4]))job.esbdRecovered=true
    }
    if(contested){
     if(!disputes.has(contested))disputes.set(contested,[])

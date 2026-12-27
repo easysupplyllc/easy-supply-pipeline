@@ -259,3 +259,68 @@ test('route comparison shows only distinct state detail links and prefers curren
   assert.match(out,/&lt;img&gt;.*Last saved copy/)
  }
 })
+
+test('quiet changes on a shared ESBD URL remain visible across display rotation',async()=>{
+ const a=page(1),b=page(2),quiet=page(2,{rev:'Addendum Posted'})
+ const original=(await batch([a,b])).jobs[0]
+ const receipts={[original.key]:'2027-01-20T00:00:00Z'}
+ const [job]=(await batch([a,quiet],false,receipts)).jobs
+ assert.ok(job)
+ assert.equal(job.type,'screen')
+ assert.equal(job.due,item.due)
+ assert.match(deadlineSources(job),/Same Texas listing.*different details/)
+ const rotated={...quiet,checked:now,attempted:now,unchanged:true}
+ assert.equal((await batch([rotated,a])).jobs[0].key,job.key)
+ receipts[job.key]='2027-01-20T00:00:00Z'
+ const off={...rotated,items:[],listingLinks:[href]}
+ const [mixed]=(await batch([off,a],false,receipts)).jobs
+ assert.ok(mixed)
+ assert.match(deadlineSources(mixed),/outside the product filter/)
+ assert.equal((await batch([a,{...b,unchanged:true}],false,receipts)).jobs.length,0)
+ assert.equal((await batch([off])).jobs.length,0)
+ assert.equal((await batch([off,a],true)).jobs[0].type,'prepare')
+})
+
+test('ESBD recovery remains scoped to the last route after the comparison collapses',async()=>{
+ const a={...page(1),listingLinks:[href]},alternative=page(2,{href:href+'-other'})
+ const first=(await batch([a])).jobs[0],both=(await batch([a,alternative])).jobs[0]
+ const seen={[first.key]:'2027-01-20T00:00:00Z',[both.key]:'2027-01-20T00:00:00Z'}
+ const back={...a,returned:[a.checked]}
+ const [job]=(await batch([back],false,seen)).jobs
+ assert.ok(job)
+ assert.equal(job.type,'screen')
+ assert.match(deadlineSources(job),/Listing rechecked after an interruption/)
+ seen[job.key]='2027-01-20T00:00:00Z'
+ assert.equal((await batch([{...back,checked:now,attempted:now,unchanged:true}],false,seen)).jobs.length,0)
+ const again=(await batch([{...back,returned:[now]}],false,seen)).jobs
+ assert.equal(again.length,1)
+ const lost=(await batch([{...a,failure:'layout'}],false,seen)).jobs
+ assert.match(deadlineSources(lost[0]),/Last saved copy/)
+ assert.equal((await batch([a],false,seen)).jobs.length,0)
+})
+
+test('same-code updates in another Texas agency do not reopen a single-route receipt',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const a=page(1),b=page(40,{},false)
+ const original=(await batch([a])).jobs[0]
+ const seen={[original.key]:'2027-01-20T00:00:00Z'}
+ const add=async(agency,link)=>{
+  const body='<p class="global-views-pagination-count">Page 40 of 200 Pages</p>'+
+   '<div data-view="ESBD.CollectionView"><div class="esbd-result-row"><div class="esbd-result-title">'+
+   '<a href="/esbd/'+link+'">Drawstring bags</a> Solicitation ID: '+id+' Due Date: 01/09/2027 Due Time: 12:00 PM '+
+   'Agency/Texas SmartBuy Member Number: '+agency+' Status: Posted Posting Date: 12/08/2026</div></div></div>'
+  const fresh=await refresh(slots.find(v=>v.key==='tx40'),null,now,async()=>new Response('<html><body>'+body+'</body></html>'))
+  assert.equal(fresh.items.length,1)
+  return {...b,...fresh}
+ }
+ const moved=await add('002',id)
+ assert.deepEqual((await batch([a,moved],false,seen)).jobs.map(j=>j.buyer),['Texas agency 002'])
+ assert.equal((await batch([a,moved],true,seen)).jobs[0].type,'check source')
+ const other=await add('002',id+'-other')
+ assert.equal((await batch([a,other],true,seen)).jobs[0].type,'prepare')
+ const same=await add('001',id)
+ assert.notEqual((await batch([same],false,seen)).jobs[0].key,original.key)
+ // Legacy changes lack attribution, so keep the conservative alert.
+ const legacy={...moved,changes:[{at:now,added:[id],revised:[]}]}
+ assert.equal((await batch([a,legacy],false,seen)).jobs.length,2)
+})

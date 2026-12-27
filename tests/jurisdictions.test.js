@@ -91,3 +91,32 @@ test('unconfirmed referrals, stale feeds and incomplete grouped samples cannot e
  assert.equal(result.quality.statePortals.layout,1)
  assert.equal(result.totals.currentStatePortals,0)
 })
+
+test('an empty Texas civic board cannot stand in for the separate county bidding system',async()=>{
+ const {combine}=await import('../src/network.js')
+ const now='2026-12-27T21:30:00.000Z'
+ const entries=[['city250','48029','https://www.bexar.org/581/Purchasing-Department',/CivCast/],
+  ['coepcountytx','48141','https://www.epcounty.com/892/List-of-Bids',/Ion Wave/]]
+ for(const [key,code,url,message] of entries){
+  const b=slots.find(x=>x.key===key)
+  const board={...b,checked:now,attempted:now,items:[],read:0}
+  for(const failure of [null,'HTTP 403']){
+   const [feed]=combine([{...board,failure}],Date.parse(now))
+   assert.equal(feed.limited,true)
+   assert.equal(feed.referral,undefined)
+   assert.equal(feed.url,b.url)
+   assert.equal(feed.pages,1)
+   assert.equal(feed.scopeSource,url)
+   assert.match(feed.officeScope,message)
+   const tx=jurisdictionReport([feed],'TX')
+   const row=tx.states[0].counties.find(c=>c.code===code)
+   assert.equal(row.feeds.length,1)
+   assert.equal(row.feeds[0].scopeSource,url)
+   assert.equal(row.status,failure?'check':'current')
+   assert.equal(row.quality.emptyOnly,!failure)
+   assert.equal(row.quality.sampledOnly,!failure)
+   assert.equal(tx.quality.direct.sampledOnly,failure?0:1)
+   assert.equal(tx.totals.currentStatePortals,0)
+  }
+ }
+})

@@ -33,7 +33,7 @@ export const recordFor=(i,records)=>{
  const same=[...new Set(records.filter(p=>tidy(p.code)===code&&compatibleBuyer(i,p)).map(canonical))]
  if(same.length===1)return same[0]
 }
-export function noticeChanges(before,after){
+export function noticeChanges(before,after,texas=false){
  // Compare all dates for the same Maryland wording as one revision.
  // Page order alone must not reopen reviews.
  function map(list){
@@ -47,10 +47,11 @@ export function noticeChanges(before,after){
   return result
  }
  const old=map(before),next=map(after)
- const added=[],revised=[],removed=[],postings=[]
+ const added=[],revised=[],removed=[],postings=[],routes=[]
  function flag(list,row){
   if(list.length>=50)return
   list.push(row.id)
+  if(texas)routes.push([row.id,row.buyer,row.href])
   const id=postingId(row.href)
   if(id)postings.push([row.id,id])
  }
@@ -62,7 +63,7 @@ export function noticeChanges(before,after){
   }else if(['due','posted','label','href','rev','close'].some(x=>old.get(k)[x]!==row[x]))flag(revised,row)
  }
  for(const [k,row] of old)if(!next.has(k))removed.push(row.id)
- return {added,revised,removed:removed.slice(0,50),...(postings.length?{postings}:{})}
+ return {added,revised,removed:removed.slice(0,50),...(postings.length?{postings}:{}),...(routes.length?{routes}:{})}
 }
 export function review(sources,records,now,today,horizon,choices){
  const queue=[],known=[],expiry=[],buyers=new Map(),events=new Set(),updates=[]

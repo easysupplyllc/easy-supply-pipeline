@@ -82,7 +82,9 @@ export function replayCoverage(coverage,markets,geography,...details){
   }
   if(!row.health||!row.status||typeof row.health.stale!=='boolean'||!Number.isInteger(row.refreshed)||
     row.refreshed<0||row.refreshed>row.pages)throw Error('Incomplete board')
-  projection.push(row)
+  // Apply newly documented limits to an existing board, preserving
+  // captured health. A guidance URL is never a replacement source.
+  projection.push(b.scopeSource?{...row,limited:true,officeScope:b.officeScope,scopeSource:b.scopeSource}:row)
  }
  for(const key of sources.keys())if(!catalog.has(key))extra.push(key)
  for(const {key} of feeds.filter(f=>f.hourly||f.key==='ny'||f.key==='sc')){
