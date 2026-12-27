@@ -250,6 +250,38 @@ export function countyHistory(officials,today,index=[]){
   r.posted<=r.due&&r.due<starts.get(countyTitle(r))))
 }
 
+// A single edit is a revision. When several posting intervals were
+// observed together on one search page, a surviving day cannot retire
+// the other dates. Use the same literal keys in both history stores.
+export function preserveIndexDates(previous,incoming,today){
+ const groups=new Map(),parallel=new Set()
+ for(const i of previous){
+  if(!marylandSubject(i)||i.due&&!retainedIndexDate(i.due,today))continue
+  const id=listingIdentity(i)
+  if(!groups.has(id))groups.set(id,{old:new Map(),live:new Map()})
+  groups.get(id).old.set(JSON.stringify([i.posted||'',i.due||'']),i)
+ }
+ if(!groups.size)return ()=>false
+ for(const i of incoming)if(marylandSubject(i))
+  groups.get(listingIdentity(i))?.live.set(JSON.stringify([i.posted||'',i.due||'']),i)
+ for(const [id,{old,live}] of groups){
+  if(old.size<2)continue
+  // A single correction to an earlier posting on the same deadline
+  // still covers the previous interval. Never discard a prior absence,
+  // a shortened overlap or multiple simultaneous substitutions.
+  if(old.size===live.size){
+   const changed=[...old.keys()].filter(k=>!live.has(k))
+   if(changed.length===1){
+    const a=old.get(changed[0]),b=live.get([...live.keys()].find(k=>!old.has(k)))
+    if(!a.missingSince&&a.due===b.due&&dayValue(a.due)&&dayValue(a.posted)&&
+       dayValue(b.posted)&&b.posted<a.posted&&a.posted<=a.due)continue
+   }
+  }
+  parallel.add(id)
+ }
+ return i=>parallel.size>0&&!!marylandSubject(i)&&parallel.has(listingIdentity(i))
+}
+
 // Compare prior versions only within the same purchase. Old retained
 // disputes must not turn the next ordinary correction into a withdrawal.
 export function preserveCounty(previous,incoming,today){

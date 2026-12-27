@@ -1,5 +1,5 @@
 // Compact per-listing rows, separate from the import queue. Retain at most 30 days of history.
-import {preserveCounty,countyListing,marylandSubject} from '../public/notice-key.js'
+import {preserveIndexDates,preserveCounty,countyListing,marylandSubject} from '../public/notice-key.js'
 function key([id,label,buyer,due,href,,,posted,,state],versions=false){
  if(!countyListing({id,href})&&!marylandSubject({id,label,buyer,href,state}))return JSON.stringify([id,buyer,href])
  return JSON.stringify(versions?[id,buyer,href,label,due,posted]:[id,buyer,href,label])
@@ -25,10 +25,13 @@ function collect(rows,prior,at){
   return [r,{id,label,buyer,due,href,posted}]
  }))
  const previous=county(prior?.rows||[])
- const keep=previous.size&&preserveCounty([...previous.values()],[...county([...map.values()]).values()],
-  new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'}))
+ const index=([id,label,buyer,due,href,,missingSince,posted,,state])=>({id,label,buyer,due,href,posted,state,missingSince})
+ const localDay=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
+ const keep=previous.size&&preserveCounty([...previous.values()],[...county([...map.values()]).values()],localDay)
+ const parallel=preserveIndexDates((prior?.rows||[]).map(index),rows,localDay)
  for(const r of prior?.rows||[]){
-  if(live.has(key(r))&&!(previous.has(r)&&keep(previous.get(r)))||map.has(key(r,true))||r[3]&&r[3]<cut||r[6]&&r[6]<cut)continue
+  if(map.has(key(r,true))||r[3]&&r[3]<cut||r[6]&&r[6]<cut)continue
+  if(live.has(key(r))&&!parallel(index(r))&&!(previous.has(r)&&keep(previous.get(r))))continue
   const old=r.slice()
   old[6]||=today
   map.set(key(old,true),old)

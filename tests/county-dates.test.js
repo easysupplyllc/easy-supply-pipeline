@@ -781,3 +781,52 @@ test('a surviving later posting cannot erase a missing overlapping day on the sa
   assert.deepEqual(tasks(await check([last])),[['prepare','ES-900',36],['prepare','ES-901',37]])
  }
 })
+
+test('coexisting posting days survive partial cleanup, split lots, page moves and a returning supplement',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const pages=slots.filter(p=>p.format==='gc')
+ const now='2027-01-13T05:00:00.000Z'
+ const copy={...index,label:label+' ('+id+' Addendum 2)',posted:a.due,due:b.due}
+ const newer={...copy,posted:'2027-01-13'}
+ const lot={...newer,label:label+' Lot 2 ('+id+')',href:copy.href.replace('77.htm','78.htm')}
+ const sibling={...lot,id:'4567890',href:lot.href.replace('78.htm','79.htm'),label:'Library bags (4567890)'}
+ const project={...pass,stage:'Preparing',revision:14,due:b.due+'T16:00',url:copy.href,links:[{url:copy.href}]}
+ const choice={id:project.id,revision:14,choice:'produce',sequence:38}
+ const issuer=source([],retain(null,source([a]),source([]),now))
+ const page=(items,n,prev)=>({...pages[n],checked:now,attempted:now,items,read:items.length,
+  missing:prev&&retain(prev.missing,prev,{items},now)})
+ const check=(boards,done={})=>plan([issuer,...combine(boards,Date.parse(now))],{records:[]},[choice],[project],now,done)
+ const initial=page([copy,lot,newer,sibling],0)
+ const before=await check([initial])
+ const visible=page([sibling,newer],0,initial)
+ const moved=page([lot],1)
+ const after=await check([visible,moved],defer(before))
+ const tasks=out=>out.jobs.filter(j=>j.project).map(j=>[j.type,j.sequence])
+ assert.deepEqual(tasks(before),[['check source',38]])
+ assert.deepEqual(tasks(after),tasks(before))
+ assert.deepEqual(after.jobs.filter(j=>!j.project).map(j=>[j.type,j.indexEvidence?.variants]),[['verify date',2]])
+ assert.deepEqual(visible.missing.items.map(i=>i.posted).sort(),[a.due,newer.posted])
+ const again=page([newer,sibling],0,visible)
+ assert.deepEqual(again.missing,visible.missing)
+ const absent=page([sibling],0,again)
+ const gone=await check([moved,absent],defer(before))
+ assert.deepEqual(tasks(gone),tasks(before))
+ const changed={...newer,due:'2027-01-16'}
+ for(const boards of [[page([changed,sibling],0,absent),moved],
+  [moved,page([changed],2),absent]]){
+  const back=await check(boards,defer(before))
+  assert.deepEqual(tasks(back),tasks(before))
+  assert.ok(back.jobs.every(j=>j.project||j.label===changed.label&&!j.due))
+  assert.ok(back.jobs.some(j=>j.deadlineChecks?.some(d=>d.due===changed.due)))
+ }
+ const dir=register(visible.items,register(initial.items,null,now),now)
+ const cards=prepare({tracker:[project],blocks:[
+  {...register([],register([a],null,at),now),key:'mdopen',state:'MD'},
+  {...dir,key:pages[0].key,state:'MD',platform:'GovernmentContracts.us'},
+  {...register(moved.items,null,now),key:pages[1].key,state:'MD',platform:'GovernmentContracts.us'}
+ ]},new Date(now))
+ assert.ok(cards.some(c=>c.url===copy.href&&!c.project&&c.phase==='Verify date'&&c.posted===newer.posted))
+ // A solitary in-place edit and duplicate copies remain one revision.
+ assert.deepEqual(retain(null,source([copy,copy]),source([changed]),now).items,[])
+ assert.equal(register([changed],register([copy,copy],null,now),now).rows.length,1)
+})

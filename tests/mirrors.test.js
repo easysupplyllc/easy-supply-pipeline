@@ -955,17 +955,27 @@ test('same-title Maryland posting dates compare as sets and survive a whole-link
  assert.deepEqual(noticeChanges(a.items,flipped.items),{added:[],removed:[],revised:[]})
  for(const next of [edit,one]){
   assert.deepEqual(noticeChanges(a.items,next.items),{added:[],removed:[],revised:['3680102']})
-  assert.equal(retain(null,a,next,at).items.length,0)
+  // The partial removal keeps the earlier posting as evidence.
+  // Only the combined view can determine whether the link disappeared.
+  const missing=retain(null,a,next,at)
+  assert.deepEqual(missing.items.map(i=>i.posted),next===one?['2026-12-19']:[])
+  const [visible]=combine([{...b,...next,missing,attempted:at,checked:at}],Date.parse(at))
+  assert.equal(visible.missing.items.length,0)
+  assert.equal(visible.items.length,1)
+  assert.equal(visible.items[0].posted,'2026-12-20')
  }
  for(const prior of [a,flipped]){
   const old=retain(null,prior,empty,at)
   assert.deepEqual(old.items.map(x=>x.posted).sort(),['2026-12-19','2026-12-20'])
   assert.equal(retain(old,empty,empty,at).items.length,2)
-  assert.equal(retain(old,empty,one,at).items.length,0)
+  const partial=retain(old,empty,one,at)
+  assert.deepEqual(partial.items.map(i=>i.posted),['2026-12-19'])
+  assert.deepEqual(retain(partial,one,prior,at).items,[])
   const directory=register(prior.items,null,at)
   assert.equal(directory.rows.length,2)
   assert.equal(register([],directory,at).rows.filter(r=>r[6]).length,2)
-  assert.equal(register(one.items,directory,at).rows.length,1)
+  const remaining=register(one.items,directory,at).rows
+  assert.deepEqual(remaining.map(r=>[r[7],!!r[6]]),[['2026-12-20',false],['2026-12-19',true]])
  }
 })
 

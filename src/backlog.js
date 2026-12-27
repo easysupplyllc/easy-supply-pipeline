@@ -1,5 +1,5 @@
 // Keep missing listings separate from live offers. Never interpret disappearance as a cancellation.
-import {preserveCounty,countyListing,marylandSubject,listingIdentity as identity} from '../public/notice-key.js'
+import {preserveIndexDates,preserveCounty,countyListing,marylandSubject,listingIdentity as identity} from '../public/notice-key.js'
 import {additions} from './opportunities.js'
 const countyPrefix=additions.find(x=>x.key==='mdopen').url+'&number='
 export function recentCounty(i,today){
@@ -11,9 +11,11 @@ export function retain(old,prior,current,at){
  const rows=new Map(),today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
  // Preserve all observed dates when a Maryland copy disappears.
  // A live correction of that same literal notice is a revision.
- const priorRows=[...(old?.items||[]),...prior.items].filter(countyListing)
+ const previous=[...(old?.items||[]),...prior.items]
+ const priorRows=previous.filter(countyListing)
+ const parallel=preserveIndexDates(previous,current.items,today)
  const separate=preserveCounty(priorRows,current.items.filter(countyListing),today)
- const key=i=>countyListing(i)&&separate(i)?JSON.stringify([identity(i),i.due,i.posted]):identity(i)
+ const key=i=>parallel(i)||countyListing(i)&&separate(i)?JSON.stringify([identity(i),i.due,i.posted]):identity(i)
  const live=new Set(current.items.filter(i=>i.kind==='Solicitation').map(key))
  function keep(i,missing=false){
   const k=key(i)

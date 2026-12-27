@@ -335,8 +335,15 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at]
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)
+   // A numbered supplement may be grouped under a newer headline.
+   // Its own hidden posting variants still invalidate that review.
+   const peers=i.countyVersions?.slice(1).filter(r=>r.indexPostings?.length>1)
+   if(peers?.length)binding.push(['Maryland supplement copies',peers.map(r=>r.indexVariants)])
    if(shared)binding.push(shared)
-   const compareIndex=shared||contested||s.key==='gc'&&countyDates.get(indexTitle(i))?.size>1
+   // The newest display day may not change when a different copy
+   // disappears. Bind parallel dates even before the issuer is linked.
+   const compareIndex=shared||contested||s.key==='gc'&&
+    (countyDates.get(indexTitle(i))?.size>1||i.indexPostings?.length>1)
    const unavailable=i.indexUnavailable&&compareIndex
    const variants=i.indexVariants&&compareIndex
    if(unavailable)binding.push(['retained Maryland index evidence',i.indexUnavailable])
