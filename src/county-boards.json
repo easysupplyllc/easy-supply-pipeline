@@ -2089,6 +2089,21 @@
    "shard": 7,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county06001",
+   "name": "Alameda County, CA · GSA goods and services",
+   "state": "CA",
+   "fips": "06001",
+   "format": "alamedaCa",
+   "limited": true,
+   "url": "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/",
+   "checked": "2026-12-27T02:58:16.162Z",
+   "sourceHash": "6d66d693018553a40b17b0ad67857e9a5a825c7858caa146b5e7b605f3fe07a1",
+   "slot": 4,
+   "shard": 8,
+   "read": 10,
+   "items": []
   }
  ],
  "seed": {
@@ -6766,6 +6781,122 @@
      "Johnston County, NC",
      "2027-01-14",
      "https://www.johnstonnc.gov/finweb/br.cfm",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county06001": {
+   "checked": "2026-12-27T02:58:16.162Z",
+   "rows": [
+    [
+     "RFQ #902776",
+     "RESTROOM & LOCKER ROOM DEODORIZING SERVICES",
+     "Alameda County, CA",
+     "2027-02-08",
+     "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/current-bid/?bidid=3286",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP #902846",
+     "SIGNAGE AND WAYFINDING MASTER PLANNING SERVICES",
+     "Alameda County, CA",
+     "2027-02-03",
+     "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/current-bid/?bidid=3287",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ #902822",
+     "CHIP SEAL ROCK AND TRUCKING SERVICES",
+     "Alameda County, CA",
+     "2027-01-28",
+     "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/current-bid/?bidid=3283",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP #902775",
+     "Armed Security Guard Services *Updated 12/16/26*",
+     "Alameda County, CA",
+     "2027-01-25",
+     "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/current-bid/?bidid=3278",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP #2026-SSA-WBA-CPET",
+     "Career Pathways Employment and Training *Update 12/18/26*",
+     "Alameda County, CA",
+     "2027-01-21",
+     "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/current-bid/?bidid=3282",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "IRFP #902827",
+     "Measures A, C, & W Design & Report Services *Updated 12/21/2026*",
+     "Alameda County, CA",
+     "2027-01-21",
+     "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/current-bid/?bidid=3274",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP #902624",
+     "AB 109 Direct Services: Housing Pathways Program *Updated 12/18/26*",
+     "Alameda County, CA",
+     "2027-01-20",
+     "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/current-bid/?bidid=3275",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP #902743",
+     "DISASTER RESPONSE CONTINGENCY SERVICES *Updated 12/7/26*",
+     "Alameda County, CA",
+     "2027-01-15",
+     "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/current-bid/?bidid=3276",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ No. ACH-900626",
+     "Housing and Homelessness Services Vendor Pool *Updated 10/27/2026*",
+     "Alameda County, CA",
+     "2027-01-12",
+     "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/current-bid/?bidid=3174",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFPQ #26-08",
+     "Mental Health Day Rehabilitation Services *Updated 12/10/2026*",
+     "Alameda County, CA",
+     "2027-01-05",
+     "https://gsa.acgov.org/do-business-with-us/contracting-opportunities/current-bid/?bidid=3270",
      0,
      "",
      "",
