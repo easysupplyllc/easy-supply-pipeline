@@ -306,7 +306,20 @@ export function quoteOverlap(entries,now=new Date().toISOString().slice(0,19)+'Z
  entries.forEach(({folder,context:c,option:o},index)=>{
   try{
    const a=o.evidence,g=a.reuse,{line,route,plan}=o.scenario,q=line[route]
-   if(!g||g.approved!==true||g.use!=='private comparison'||!exact(g.permission)||
+   // A fresh digest over a withdrawn offer does not restore it.
+   // Limit shared comparisons to the reviewed single-release schemas
+   // before recording any identities that can hold other lines.
+   const partner=plan.path==='partner'
+   if(!exactKeys(g,['event','revision','lineId','quoteHash','approved','sku','skuRevision','bidder','route','path',
+        'supplier','manufacturer','pack','packUom','permission','use','through','specHash','termsHash',
+        ...(partner||Object.hasOwn(g,'partner')?['partner']:[])])||
+      !exactKeys(a,['event','key','revision','path','route','lineId','line','quote','quoteHash','reference','bidder',
+        'bidderEligible','bidderEvidence','skuEligible','skuEvidence','validUntil','reuse',
+        ...(partner?['partner','partnerEligible','partnerAllowed','partnerEvidence','permissionSource']:
+         Object.hasOwn(a,'partner')?['partner']:[])])||
+      !exactKeys(q,['sku','revision','destination','buyerPack','buyerUom','release','verified','evidence','currency',
+        'packUom','pack','packCents','minimumPacks','maxPacks','costedPacks','exclusions','calendarDays','expires','costs'])||
+      g.approved!==true||g.use!=='private comparison'||!exact(g.permission)||
       ![g.supplier,g.manufacturer,g.skuRevision].every(exact)||
       g.event!==c.matrix.event||g.revision!==c.matrix.revision||g.lineId!==c.lineId||
       g.quoteHash!==a.quoteHash||g.sku!==line.sku||g.bidder!==c.bidder||

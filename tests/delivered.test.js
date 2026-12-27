@@ -1158,6 +1158,33 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
    assert.deepEqual(evaluate(splitNeeds,split,order),{...all,shared:[],separate:[partner],held:direct,
     checks:direct.map(index=>({index,status:'resolve quote conflict'}))})
   }
+  // Even freshly pinned, a withdrawn counteroffer cannot make an
+  // independent pair look conflicted, or erase their own conflict.
+  const order=[2,0,1]
+  for(const invalidate of [
+   (grant,e,q)=>grant.revoked=true,(grant,e,q)=>e.withdrawn=true,
+   (grant,e,q)=>q.status='withdrawn',(grant,e,q)=>q.expires='2026-12-31',
+   grant=>grant.through='2026-12-31T23:59:59Z']){
+   const copy=structuredClone(splitValues)
+   const o=copy[1].option
+   invalidate(o.evidence.reuse,o.evidence,o.scenario.line.domestic)
+   const refresh={index:2,status:'refresh line and grant'}
+   assert.deepEqual(evaluate(splitNeeds,copy,order),{...all,shared:[[0,1]],held:[2],checks:[refresh]},String(invalidate))
+   const stale=order.map(i=>responseDigest(requestDigest(splitNeeds[i]),copy[i]))
+   copy[0].option.scenario.line.domestic.packCents--
+   assert.deepEqual(evaluate(splitNeeds,copy,order),{...all,shared:[],held:[0,1,2],
+    checks:[0,1].map(index=>({index,status:'resolve quote conflict'})).concat(refresh)})
+   // Reinstatement needs its own response review. A valid shared
+   // original with incompatible parties still needs reconciliation.
+   const restored=structuredClone(splitValues)
+   assert.deepEqual(evaluate(splitNeeds,restored,order,stale),{...all,shared:[[0,1]],held:[2],
+    checks:[{index:2,status:'verify response binding'}]})
+   assert.deepEqual(evaluate(splitNeeds,restored,order),{...all,shared:[],held:[0,1,2],
+    checks:[0,1,2].map(index=>({index,status:'resolve quote conflict'}))})
+   const independent=restored[1].option.evidence
+   independent.quoteHash=independent.reuse.quoteHash=otherProof
+   assert.deepEqual(evaluate(splitNeeds,restored,order),{...all,shared:[[0,1]],separate:[2]})
+  }
   partnered[0].option.evidence.partnerAllowed=false
   assert.deepEqual(evaluate(partnerNeeds,partnered),{...all,shared:[[1,2]],held:[0],
    checks:[{index:0,status:'refresh line and grant'}]})
