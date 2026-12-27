@@ -6,7 +6,7 @@
 // that explicit path, never an evidence label or URI from a captured line.
 // Absence or mismatch preserves the historical math but blocks comparison.
 import {createHash} from 'node:crypto'
-import {closeSync,constants,fstatSync,openSync,readFileSync,readSync} from 'node:fs'
+import {closeSync,constants,fstatSync,lstatSync,openSync,readFileSync,readSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {virginia,vaLink} from '../src/opportunities.js'
 const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=1e9
@@ -271,14 +271,33 @@ export function replacementHistory(bytes,review,comparable,documents,pins,showWi
  }catch{return replacementHold()}
 }
 
+// Keep the complete file selection stable across consecutive opens.
+// A prior instrument can be withdrawn while its successor is read.
+// No partial history, successor or pricing output survives a change.
+export function replacementFiles(order,reference,review,args,mode){
+ try{
+  check(Array.isArray(args)&&args.length>=4&&args.length<=16&&args.length%2===0)
+  const paths=[order,reference,...args.filter((_,i)=>i%2===0)]
+  function identity(path){
+   const s=lstatSync(path,{bigint:true})
+   check(s.isFile()&&s.size>0n&&s.size<=BigInt(maxComparable))
+   return [s.dev,s.ino,s.size,s.ctimeNs,s.mtimeNs].join('/')
+  }
+  const before=paths.map(identity)
+  const [bytes,comparable,...docs]=paths.map(comparableFile)
+  const result=replacementHistory(bytes,review,comparable,docs,args.filter((_,i)=>i%2),mode)
+  check(paths.every((path,i)=>identity(path)===before[i]))
+  return result
+ }catch{return replacementHold()}
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  if(['--replacements','--replacement-window','--replacement-transition'].includes(process.argv[2])){
   const args=process.argv.slice(5)
   let result=replacementHold()
   if(args.length>=4&&args.length<=16&&args.length%2===0)try{
    const review=JSON.parse(readFileSync(0,'utf8'))
-   result=replacementHistory(comparableFile(process.argv[3]),review,comparableFile(process.argv[4]),
-    args.filter((_,i)=>i%2===0).map(path=>comparableFile(path)),args.filter((_,i)=>i%2),
+   result=replacementFiles(process.argv[3],process.argv[4],review,args,
     process.argv[2]==='--replacement-transition'?'transition':process.argv[2]==='--replacement-window')
   }catch{ /* No partial output on malformed reviews. */ }
   console.log(JSON.stringify(result))

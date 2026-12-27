@@ -286,6 +286,29 @@ test('separate executed schedules require explicit precedence, distinct pins, an
  const args=[...files.slice(0,2),...pins(review).flatMap((p,i)=>[files[i+2],p])]
  const cli=argv=>JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/history.mjs',import.meta.url)),
   ...argv],{input:JSON.stringify(review)}))
+ const {replacementFiles}=await import('../scripts/history.mjs')
+ const fs=(await import('node:fs')).default
+ const {syncBuiltinESMExports}=await import('node:module')
+ const inspect=()=>replacementFiles(files[0],files[1],review,args.slice(2),false)
+ assert.deepEqual(inspect(),expected)
+ for(const target of files.slice(0,-1)){
+  const saved=fs.readFileSync(target),open=fs.openSync
+  let fired=false
+  const hook=t.mock.method(fs,'openSync',function(path,...a){
+   if(!fired&&path===files.at(-1)){
+    fired=true
+    writeFileSync(target+'.next',saved)
+    fs.renameSync(target+'.next',target)
+   }
+   return open.call(this,path,...a)
+  })
+  try{
+   syncBuiltinESMExports()
+   assert.deepEqual(inspect(),hold)
+   assert.ok(fired)
+  }finally{hook.mock.restore();syncBuiltinESMExports()}
+  assert.deepEqual(inspect(),expected)
+ }
  assert.deepEqual(cli(['--replacements',...args]),expected)
  assert.deepEqual(cli(['--replacement-window',...args]),{...expected,
   window:{through:'2026-12-20',limits:['schedule replaced']}})
@@ -496,6 +519,11 @@ test('successive year-end replacements cannot inherit a voided or missing instru
   assert.equal(out.award.guaranteedEach,null)
   assert.equal(out.release,false)
   for(const edit of [
+   r=>r.replacements[2].kind='executed partial rescission',
+   r=>r.replacements[1].effective=r.replacements[2].effective,
+   r=>r.replacements[1].schedule.rows[1].rescinded=true,
+   r=>r.replacements[2].replaces=[hash(docs[0]),hash(docs[1])],
+   r=>r.reference.through='2026-12-29',r=>r.reference.from='2027-01-03',
    r=>r.award.voided=true,r=>r.reference.status='void',r=>r.mapping.revoked=true,
    r=>r.replacements[1].kind='void',r=>r.replacements[2].schedule.voided=true,
    r=>delete r.replacements[1].precedenceEvidence,r=>delete r.award.lineEvidence,
