@@ -1,0 +1,70 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {jurisdictionReport,countyFeeds} from '../src/jurisdictions.js'
+import {cityRecord} from '../src/city-record.js'
+import {combine,slots} from '../src/network.js'
+import {feeds} from '../src/markets.js'
+import {publicFeed} from '../src/market-store.js'
+import {replayCoverage} from '../scripts/replay-coverage.mjs'
+
+const checked='2026-12-27T01:47:54.123Z',at='2026-12-27T02:47:54.456Z'
+const [wide]=combine([{...slots.find(b=>b.key==='nywide'),checked,attempted:checked,read:21}],Date.parse(at))
+const goods=publicFeed(feeds.find(f=>f.key==='ny'),{current:{read:1000,checked:at},attempted:at},at)
+const codes=['36005','36047','36061','36081','36085']
+const ny=inputs=>jurisdictionReport(inputs,'NY').states[0]
+const office=inputs=>ny(inputs).sharedAuthorities[0]
+test('one city notice program maps five county areas without inflating direct or state counts',()=>{
+ const sources=[wide,goods],r=jurisdictionReport(sources),n=ny(sources)
+ assert.deepEqual(r.shared,{authorities:1,areas:5,current:5,partial:0,check:0})
+ assert.deepEqual(r.totals,jurisdictionReport([]).totals)
+ assert.equal(r.totals.currentDirect,0)
+ assert.equal(r.totals.currentStatePortals,0)
+ assert.deepEqual(n.counties.filter(c=>c.sharedAuthority).map(c=>c.code),codes)
+ assert.ok(n.counties.filter(c=>c.sharedAuthority).every(c=>c.sharedAuthority==='nyc'&&c.status==='gap'&&!countyFeeds.has(c.code)))
+ assert.equal(office(sources).evidence.dataset,goods.href)
+ assert.deepEqual(office(sources).feeds.map(f=>[f.key,f.checked,f.read]),[['ny',at,1000],['nywide',checked,21]])
+ assert.equal(jurisdictionReport(sources,'NJ').shared.areas,0)
+ assert.deepEqual(cityRecord(sources,n.counties.slice(5)),[])
+ assert.deepEqual(cityRecord(sources,n.counties.map(c=>c.code==='36061'?{...c,name:'New York'}:c)),[])
+})
+test('each sample needs its own exact origin, actual successful observation and bounded size',()=>{
+ for(const [r,other] of [[wide,goods],[goods,wide]]){
+  const changes=r===goods?[{href:goods.href+'?'},{kind:'Awards'},{attempted:checked},{read:949},{read:1001}]:
+    [{refreshed:0},{url:goods.href+'?'},{pages:2},{read:501}]
+  changes.push({status:'initial'},{status:'failed'},{read:0},{read:1.5},{name:'NY'},{health:null},
+   {originVerified:false},{referral:'https://example.org/'},{checked:'invalid'})
+  for(const change of [{condition:'restricted'},{stale:true},{host:'example.org'},{manualHold:true},
+   {retryAt:at},{failures:1},{lastSuccess:null},{lastAttempt:null}])changes.push({health:{...r.health,...change}})
+  for(const patch of changes){
+   const bad={...r,...patch}
+   assert.equal(office([bad,other]).status,'partial')
+   assert.equal(office([bad]).status,'check')
+  }
+  assert.equal(office([r,r,other]).status,'partial')
+  assert.equal(office([other]).status,'partial')
+ }
+ const recovered=office([goods,wide])
+ assert.equal(recovered.status,'current')
+ assert.equal(office([]).status,'check')
+})
+test('offline comparison reports lost or reassigned channels independent of unchanged direct counts',()=>{
+ const sources=feeds.map(f=>f.key==='ny'?goods:{key:f.key,status:'offline'})
+ const inputs=[wide,...sources],base=jurisdictionReport(inputs),detail=jurisdictionReport(inputs,'NY')
+ const run=(boards,geo=base,d=detail)=>replayCoverage(boards,{sources},geo,d)
+ assert.deepEqual(run([wide]).sharedChanged,[])
+ const lost=run([])
+ assert.deepEqual(lost.delta,[])
+ assert.deepEqual(lost.sharedChanged,['NY'])
+ assert.equal(lost.sharedTotalsChanged,true)
+ assert.equal(lost.shared.partial,5)
+ assert.deepEqual(run([{...wide,url:'https://example.org/'}]).moved,['nywide'])
+ const tampered=structuredClone(base)
+ tampered.states.find(s=>s.state==='NY').sharedAuthorities[0].feeds[0].checked=checked
+ const match=structuredClone(detail)
+ match.states[0].sharedAuthorities[0].feeds[0].checked=checked
+ assert.deepEqual(run([wide],tampered,match).sharedChanged,['NY'])
+ assert.equal(run([wide],tampered,match).sharedTotalsChanged,false)
+ const wrong=structuredClone(detail)
+ wrong.states[0].counties.find(c=>c.code==='36047').sharedAuthority='other'
+ assert.deepEqual(run([wide],base,wrong).detail[0].changed,['36047'])
+})

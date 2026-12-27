@@ -90,16 +90,20 @@ export function replayCoverage(coverage,markets,geography,...details){
   projection.push(core.get(key))
  }
  const next=jurisdictionReport(projection),rows=checkCounts(next)
- const delta=[],configured=[]
+ const delta=[],configured=[],sharedChanged=[]
  for(const [state,r] of rows){
   const old=prev.get(state)
   if(!old||old.areas!==r.areas)throw Error('Different geography')
+  // Include timing and channel changes even when both sides have
+  // identical direct counts and the same number of shared areas.
+  if(!isDeepStrictEqual(old.sharedAuthorities,r.sharedAuthorities))sharedChanged.push(state)
   if(old.direct!==r.direct)configured.push({state,from:old.direct,to:r.direct})
   if(old.current!==r.current||old.portal?.status!==r.portal?.status)
    delta.push({state,current:[old.current,r.current],portal:[old.portal?.status,r.portal?.status]})
  }
  const detail=detailAudit(details,projection,prev,geography.vintage)
- return {missing,moved,extra,configured,delta,...(detail.length?{detail}:{}),before:geography.totals,replay:next.totals,quality:next.quality}
+ return {missing,moved,extra,configured,delta,sharedChanged,
+  sharedTotalsChanged:!isDeepStrictEqual(geography.shared,next.shared),shared:next.shared,...(detail.length?{detail}:{}),before:geography.totals,replay:next.totals,quality:next.quality}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const files=process.argv.slice(2)
