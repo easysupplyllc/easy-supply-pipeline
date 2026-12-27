@@ -1016,6 +1016,45 @@ class MixedScheduleTests(unittest.TestCase):
             finally:
                 case.path.write_bytes(original)
             self.assertTrue(review())
+            from review_route import compare_route
+            target='https://example.invalid/Private/event/07'
+            proposed=('portal',target)
+            sources=[[row for row in item['capabilities']['clauses']['clauses']
+                      if row['scope'] in ('route','deadline')] for item in data[0]]
+            route=dict(purpose='private response route v1',method='portal',event=q['event'],
+                       recipient=recipient,revision=q['revision'],destinationHash=sha256(target.encode()).hexdigest(),
+                       sourcesHash=handoff.digest(sources),responseHash=handoff.digest(facts['response']),
+                       reviewed=True,complete=True,inventoryHash=handoff.digest(trusted),
+                       until=trusted['until'],**{'from':trusted['from']})
+            def compare(candidate=proposed,authority=lambda:route,selection=files,register=lambda:trusted):
+                out=compare_route(c.folder,c.store,data[0],data[1],data[3],schedule,selection,candidate,
+                    event=q['event'],recipient=recipient,current_pin=lambda:pin,current_facts=lambda:facts,
+                    current_prices=lambda:approve(schedule),current_inventory=register,current_route=authority,now=c.now)
+                self.assertEqual(out,dict(matched=out['matched'],reviewRequired=True,release=False,pricing='withheld',
+                    blockers=([] if out['matched'] else ['renew independent route and file review'])+
+                    ['verify signature, authorization and delivery']))
+                return out['matched']
+            self.assertTrue(compare())
+            for value in [target.lower(),target+' ',target+'\n',target+'#other',address('3'),recipient,None]:
+                self.assertFalse(compare(('portal',value)))
+            for method in ['physical','email']:
+                self.assertFalse(compare((method,target),lambda:dict(route,method=method)))
+            for change in [dict(reviewed=1),dict(complete=False),dict(approved=True),dict(recipient='c'*64),
+                           dict(revision='d'*64),dict(event='f'*64),dict(responseHash=handoff.digest({})),
+                           dict(sourcesHash=handoff.digest(sources[::-1])),dict(inventoryHash=pin),
+                           dict(until=trusted['from']),dict(until='2026-12-23T00:00:00Z')]:
+                self.assertFalse(compare(authority=lambda:dict(route,**change)))
+            changed=files[:2]+files[2:][::-1]
+            self.assertFalse(compare(selection=changed,register=lambda:inventory(changed)))
+            self.assertFalse(compare(authority=iter([route,None]).__next__))
+            self.assertFalse(compare(authority=iter([route,dict(route,until='2026-12-21T00:00:00Z')]).__next__))
+            late_files.calls=0
+            try:
+                self.assertFalse(compare(register=late_files))
+                self.assertEqual(late_files.calls,2)
+            finally:
+                case.path.write_bytes(original)
+            self.assertTrue(compare())
             return
         self.assertTrue(check_price())
         for edit in [lambda s:s.update(totalCents=84601),lambda s:s.update(totalCents=84600.0),
