@@ -15,7 +15,7 @@ const ny=inputs=>jurisdictionReport(inputs,'NY').states[0]
 const office=inputs=>ny(inputs).sharedAuthorities[0]
 test('one city notice program maps five county areas without inflating direct or state counts',()=>{
  const sources=[wide,goods],r=jurisdictionReport(sources),n=ny(sources)
- assert.deepEqual(r.shared,{authorities:1,areas:5,current:5,partial:0,check:0})
+ assert.deepEqual(r.shared,{authorities:2,areas:6,current:5,partial:0,check:1})
  assert.deepEqual(r.totals,jurisdictionReport([]).totals)
  assert.equal(r.totals.currentDirect,0)
  assert.equal(r.totals.currentStatePortals,0)
@@ -67,4 +67,28 @@ test('offline comparison reports lost or reassigned channels independent of unch
  const wrong=structuredClone(detail)
  wrong.states[0].counties.find(c=>c.code==='36047').sharedAuthority='other'
  assert.deepEqual(run([wide],base,wrong).detail[0].changed,['36047'])
+})
+test('Philadelphia retains the city-county link through access holds without credit for old notices or the school district',()=>{
+ const b=slots.find(x=>x.key==='phl')
+ const sample=(overrides={})=>combine([{...b,checked,attempted:checked,read:25,...overrides}],Date.parse(at))[0]
+ const pa=rows=>jurisdictionReport(rows,'PA')
+ const record=rows=>pa(rows).states[0].sharedAuthorities[0]
+ const healthy=sample(),failed=sample({failure:'HTTP 403',failures:3,retryAt:'2027-01-04T00:00:00.000Z'})
+ const held=record([failed])
+ assert.equal(held.feeds[0].condition,'restricted')
+ assert.equal(held.feeds[0].read,undefined)
+ assert.equal(held.status,'check')
+ assert.deepEqual(held.areas,[{code:'42101'}])
+ assert.deepEqual(pa([failed]).totals,pa([healthy]).totals)
+ assert.equal(pa([healthy]).totals.currentDirect,0)
+ assert.equal(pa([healthy]).totals.currentStatePortals,0)
+ assert.equal(pa([healthy]).shared.current,1)
+ assert.deepEqual(pa([healthy]).states[0].counties.filter(c=>c.sharedAuthority),
+  [{name:'Philadelphia County',code:'42101',status:'gap',sharedAuthority:'philadelphia'}])
+ for(const change of [{url:healthy.url+'#'},{name:'School district'},{refreshed:0},{read:26},
+   {key:'pa'},{limited:false},{health:{...healthy.health,stale:true}}])
+  assert.equal(record([{...healthy,...change}]).status,'check')
+ assert.equal(record([healthy,failed]).status,'check')
+ assert.equal(record([sample({attempted:null})]).status,'check')
+ assert.equal(record([healthy]).status,'current')
 })

@@ -1,4 +1,4 @@
-import {cityRecord} from './city-record.js'
+import {cityRecord,philadelphia} from './city-record.js'
 import {dpw,dpwCode} from './la-dpw.js'
 import {alameda,alamedaCode} from './alameda-ca.js'
 import {johnston,johnstonCode} from './johnston-nc.js'
@@ -190,7 +190,7 @@ export function jurisdictionReport(inputs,filter){
  const states=selected.map(state=>{
   const portal=scope(stateFeeds[state],sources)
   const rows=counties[state].map(([code,name])=>({code,name,...scope(countyFeeds.get(code),sources)}))
-  const sharedAuthorities=state==='NY'?cityRecord(inputs,rows):[]
+  const sharedAuthorities=state==='NY'?cityRecord(inputs,rows):state==='PA'?philadelphia(inputs,rows):[]
   for(const office of sharedAuthorities){
    shared.authorities++
    for(const {code} of office.areas){
