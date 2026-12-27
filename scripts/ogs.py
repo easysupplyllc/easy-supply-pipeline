@@ -20,6 +20,7 @@ class FileLinks(HTMLParser):
         super().__init__()
         self.refs=[]
         self.formats=[]
+        self.cells=[]
         self.cell=None
 
     def handle_starttag(self,tag,attrs):
@@ -54,6 +55,7 @@ class FileLinks(HTMLParser):
         if tag=='td':
             if self.cell is None:
                 raise ValueError('review orphan file cell')
+            self.cells.append(' '.join(''.join(self.cell).split()))
             label=''.join(self.cell).strip().upper()
             formats=('PDF','EXCEL','WORD')
             if not self.inline and (''.join(label.splitlines()) in formats or
@@ -149,11 +151,18 @@ def notice_body(html,code):
     def inactive(match):
         # Do not silently erase potential extra file aliases or a second
         # announcement. Such pages need an independent inventory review.
-        if update_labels(match[0].removeprefix('<!--').removesuffix('-->')):
+        fragment=match[0].removeprefix('<!--').removesuffix('-->')
+        if update_labels(fragment):
             raise ValueError('review inactive document date')
         if re.search(r'/bid-'+code+r'-|\bIFB\s+\d+|<table\b|no later than|bid opening',
                      unescape(match[0]),re.I):
             raise ValueError('review inactive notice')
+        # Hidden clock changes are not evidence of a clean inventory.
+        # Only inspect the fragment for ambiguity, never use its date.
+        for sep in (' ',''):
+            hidden=' '.join(unescape(re.sub('<[^>]*>',sep,fragment)).split())
+            if re.search(r'\bbid opening\b|\bno later than\b|\b\d{1,2}:\d{2}\s*[ap]\.?m\b',hidden,re.I):
+                raise ValueError('review inactive clock')
         return ' '
     clean=re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>',
                  inactive,html,flags=re.S|re.I)
@@ -199,10 +208,14 @@ def submission_dates(body,code):
     return dict(opening=iso(head[0]),submissionLocal=iso(date)+' '+clock+' '+period.upper()+'M',zone=None)
 
 
-def revision_date(row):
+def revision_date(row,cells):
     text=' '.join(unescape(re.sub('<[^>]*>',' ',row)).split())
-    marks=re.findall(r'\((Revised|New): (\d\d-\d\d-20\d\d)\)',text,re.I)
-    if len(marks)!=update_labels(row) or len(marks)>1:
+    pattern=r'\((Revised|New): (\d\d-\d\d-20\d\d)\)'
+    marks=re.findall(pattern,text,re.I)
+    # A flattened row can manufacture a complete stamp from two
+    # unrelated cells. Require the same date in one parsed cell.
+    local=[m for cell in cells for m in re.findall(pattern,cell,re.I)]
+    if marks!=local or len(marks)!=update_labels(row) or len(marks)>1:
         raise ValueError('review document date')
     if marks:
         label,value=marks[0]
@@ -298,6 +311,13 @@ def listed_files(page,code,html):
         raise ValueError('unlisted bid link')
     if update_labels(re.sub(r'<tr\b[^>]*>.*?</tr>',' ',section,flags=re.S|re.I)):
         raise ValueError('review unassigned document date')
+    # A format in a table caption cannot establish a per-file type.
+    # Keep ordinary captions, including nested inline descriptions.
+    for caption in re.findall(r'<caption\b[^>]*>(.*?)</caption\s*>',outside,re.S|re.I):
+        caption=re.sub('<!--.*?-->','',caption,flags=re.S)
+        for sep in (' ',''):
+            if re.search(r'\b(?:PDF|Word|Excel)\b',unescape(re.sub('<[^>]*>',sep,caption)),re.I):
+                raise ValueError('review file caption')
     rows=[]
     for row in re.findall(r'<tr\b[^>]*>(.*?)</tr>',tables[0],re.S|re.I):
         links=FileLinks()
@@ -312,7 +332,7 @@ def listed_files(page,code,html):
             raise ValueError('unverified file route')
         slug=path[1]
         role=source_role(slug)
-        stamp=revision_date(row)
+        stamp=revision_date(row,links.cells)
         revised=stamp is not None or role=='amendment' or bool(re.search('revised|revision|amendment|addendum',unescape(row),re.I))
         extension={'PDF':'pdf','EXCEL':'xlsx','WORD':'docx'}[formats[0].upper()]
         rows.append(dict(id=slug,kind=role,extension=extension,revised=revised,locator=origin+refs[0]))

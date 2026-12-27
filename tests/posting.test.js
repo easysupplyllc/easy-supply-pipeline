@@ -393,3 +393,76 @@ test('Bonfire evidence displays only exact project links and known verification 
  assert.equal(bonfireChecks({...job,type:'prepare'}),'')
  assert.equal(bonfireChecks({type:'check source'}),'')
 })
+
+test('a closed Bonfire listing cannot clear an absent route on a still active tracker',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const row=(n,code=ref.code,close='2026-12-21')=>({ProjectID:String(n),ReferenceID:code,
+  ProjectName:n===92?'Uniform shirts':'Promotional items',ProjectVisibilityID:1,DateClose:close+' 17:00:00'})
+ const load=(prior,at,projects)=>refresh(board,prior||{items:[],read:0},at,async()=>projects?
+  Response.json({success:1,payload:{projects}}):new Response(null,{status:503}))
+ const one=row(91),sibling=row(92,ref.code,'2027-01-20'),other=row(93),alias=row(94)
+ const changed=row(94,'NEW-456','2027-01-10')
+ const initial=await load(null,now,[one,sibling,other,alias])
+ const route=n=>initial.items.find(i=>i.href.endsWith('/'+n)).href
+ const p={...ref,stage:'Preparing',revision:'C',url:route(91),links:[93,94].map(n=>({url:route(n)}))}
+ const decision={id:p.id,revision:'C',sequence:23,choice:'produce'}
+ async function inspect(snapshot,when=snapshot.attempted,vote=decision){
+  const q=await plan(combine([{...board,...snapshot}],Date.parse(when)),{records:[]},[vote],[p],when)
+  assert.ok(!q.jobs.some(j=>j.possibleExtension||j.href===route(92)&&j.project))
+  return q.jobs.find(j=>j.project===p.id)
+ }
+ const gone=await load(initial,'2026-12-22T04:59:59.999Z',[sibling,changed])
+ const midnight=await load(gone,'2026-12-22T05:00:00.000Z',[changed,sibling])
+ const down=await load(midnight,'2026-12-22T14:00:00.000Z',null)
+ const partial=await load(down,'2026-12-22T22:00:00.000Z',[sibling,row(91,ref.code,'2027-01-04'),changed])
+ const two=await load(partial,'2026-12-23T06:00:00.000Z',[sibling,row(91,ref.code,'2027-01-04'),row(94,ref.code,'2027-01-04')])
+ const both=await load(two,'2026-12-23T14:00:00.000Z',[sibling,...[91,93,94].map(n=>row(n,ref.code,'2027-01-04'))])
+ for(const [snap,expected] of [[midnight,[91,93,94]],[down,[91,93,94]],[partial,[93,94]],[two,[93]]]){
+  const held=await inspect(snap)
+  assert.equal(held.type,'check source')
+  assert.deepEqual(held.statusChecks.map(r=>r.href).sort(),expected.map(route))
+  for(const r of held.statusChecks){
+   assert.equal(!!r.retained,snap===down)
+   assert.equal(r.reason,r.href===route(94)?'verify issuer reference':'absent from listing')
+   if(r.href!==route(94))assert.equal(r.missingSince,gone.attempted)
+  }
+ }
+ assert.equal((await inspect(two,'2027-01-04T15:59:59Z')).type,'check source')
+ assert.equal(await inspect(two,'2027-01-04T16:00:00Z'),undefined)
+ assert.equal(await inspect(two,two.attempted,{...decision,choice:'pass'}),undefined)
+ assert.equal((await inspect(both)).type,'prepare')
+})
+
+test('absent Bonfire evidence yields to active work and expires on the Eastern history boundary',()=>{
+ const href='https://metra.bonfirehub.com/opportunities/97'
+ const old={...a,href,due:'2026-12-21',label:'Promotional shirts'}
+ const sibling={...old,href:href+'1',due:'2027-01-31'}
+ const current={items:[sibling]},prior={items:[sibling,old]}
+ const before='2027-01-21T04:59:59.999Z',after='2027-01-21T05:00:00Z'
+ const archive=retain(null,prior,current,before)
+ assert.equal(archive.items.length,1)
+ assert.equal(archive.items[0].href,href)
+ assert.equal(retain(archive,current,current,after).items.length,0)
+ const changed={...sibling,href,id:'NEW'}
+ assert.equal(retain(archive,current,{items:[changed,sibling]},before).items.length,0)
+ for(const suffix of ['?project=98','#other','/','other']){
+  assert.equal(retain(null,{items:[{...old,href:href+suffix}]},current,before).items.length,0)
+ }
+ const long={...old,label:'a'.repeat(95990)}
+ const result=retain(null,{items:[long,sibling]},{items:[]},before)
+ assert.equal(result.overflow,1)
+ assert.deepEqual(result.items.map(r=>r.href),[sibling.href])
+})
+
+test('Bonfire absence times report the observed Eastern day without assigning a new cutoff',()=>{
+ const view=missingSince=>bonfireChecks({type:'check source',statusChecks:[{
+  href:'https://buyer.bonfirehub.com/opportunities/81',reason:'absent from listing',missingSince,retained:true}]})
+ assert.match(view('2027-01-01T04:59:59.999Z'),/First observed missing Dec 31, 2026.*11:59.*PM ET.*Last saved copy/)
+ assert.match(view('2027-01-01T05:00:00Z'),/First observed missing Jan 1, 2027.*12:00.*AM ET/)
+ assert.match(view('2027-07-01T04:00:00Z'),/First observed missing Jul 1, 2027.*12:00.*AM ET/)
+ for(const value of ['2027-02-29T05:00:00Z','2027-01-04','<img>','2027-01-01T00:00:00']){
+  assert.match(view(value),/No longer listed/)
+  assert.doesNotMatch(view(value),/First observed|Invalid Date|<img>/)
+ }
+})

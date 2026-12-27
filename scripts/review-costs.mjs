@@ -212,11 +212,15 @@ export function compareReviewed({context,alternatives}){
 // A matching digest establishes byte identity only. Review and eligibility still apply.
 function localBytes(path,current){
  if(!lstatSync(path).isFile())throw Error('Missing local evidence')
+ // A path lookup can race withdrawal before an open, and descriptor
+ // metadata can race a replacement before the first byte is consumed.
+ if(current&&!current())throw Error('Changed review')
  const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK)
  try{
   if(current&&!current())throw Error('Changed review')
   const stat=fstatSync(fd)
   if(!stat.isFile()||!stat.size||stat.size>12000000)throw Error('Invalid local evidence')
+  if(current&&!current())throw Error('Changed review')
   const bytes=readFileSync(fd)
   // The close callback must not restore a review withdrawn during read.
   if(bytes.length!==stat.size||current&&!current())throw Error('Changed evidence')
@@ -947,6 +951,9 @@ function cashEvidence(folder,seen,current){
    verify()
    return true
   }
+  // A stamp for this statement is not confirmation of any earlier
+  // statement. Stop before the next lookup if this one invalidated it.
+  if(!intact())throw Error()
   const bytes=localBytes(path,intact)
   if(!intact()||createHash('sha256').update(bytes).digest('hex')!==h)throw Error()
   seen.add(h)

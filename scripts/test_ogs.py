@@ -1463,6 +1463,18 @@ class Inventory(unittest.TestCase):
             ('spanning-link',initial,revised.replace('<td><a','<td ROWSPAN="0"><a',1),'opaque'),
             ('heading-column',initial,revised.replace('<tr>','<tr><th>Word</th>',1),'opaque'),
             ('heading-row',initial,revised.replace('<table>','<table><tr><th>Files</th></tr>'),'opaque'),
+            ('cell-stamp',initial,revised.replace('update">File</a>', 'update">File</a> (New:</td><td>12-20-2026)'),'opaque'),
+            ('entity-cell',initial,revised.replace('update">File</a>',
+                'update">File</a> (Revis&#101;d&#58;</td><td><b>12-20-2026)</b>'),'opaque'),
+            ('split-column',initial,revised.replace('update">File</a>',
+                'update">File</a> (Revi</td><td><em>sed&#58;</em> 12-20-2026)'),'opaque'),
+            ('caption-format',initial,revised.replace('<table>','<table><caption>File format: <b>W<em>OR</em>D</b></caption>'),'opaque'),
+            ('caption-entity',initial,revised.replace('<table>','<table><caption>EXC&#69;L</caption>'),'opaque'),
+            ('caption-comment',initial,revised.replace('<table>','<table><caption>W<!--note-->ORD</caption>'),'opaque'),
+            ('hidden-hour',initial,revised.replace('2:30','2:30<!-- 3&#58;15 p.m. -->'),'opaque'),
+            ('hidden-opening',initial,revised+'<!-- Bid <b>Opening</b> – January 8, 2027 -->','opaque'),
+            ('inline-stamp',initial,revised.replace('update">File</a>',
+                'update">File</a> <strong><em>(Revis&#101;d&#58; 12-20-2026)</em></strong>'),'changed'),
             ('caption-update',initial,revised.replace('<table>','<table><caption>(New: 12-21-2026)</caption>'),'opaque'),
             ('caption-bare',initial,revised.replace('<table>','<table><caption>Revised: 12-21-2026</caption>'),'opaque'),
             ('split-label',initial,revised.replace('update">File</a>','update">File</a> (Revi<b>sed</b>: 12-21-2026)'),'opaque'),
@@ -1557,9 +1569,9 @@ class Inventory(unittest.TestCase):
                     self.assertNotIn('submissionChanged',drift)
                     final=revised
                 else:
-                    self.assertEqual(drift['submissionChanged'],label in ('clock','combined','removed','added','both-clocks','new-stamp'))
+                    self.assertEqual(drift['submissionChanged'],label in ('clock','combined','removed','added','both-clocks','new-stamp','inline-stamp'))
                     self.assertEqual(drift['openingChanged'],label in ('opening','removed','added','both-clocks','new-stamp'))
-                    self.assertEqual(drift['observedInventoryDigest']==stop['inventoryDigest'],label not in ('combined','new-stamp'))
+                    self.assertEqual(drift['observedInventoryDigest']==stop['inventoryDigest'],label not in ('combined','new-stamp','inline-stamp'))
                 saved=(folder/'attempt.json').read_bytes()
                 run(failed['next']-1)
                 self.assertFalse(calls)

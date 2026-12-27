@@ -45,8 +45,14 @@ export function bonfireChecks(job){
   const id=typeof r?.href==='string'&&bonfireDetail(r.href)
   if(!id||!Object.hasOwn(reasons,r.reason))return []
   const tenant=new URL(r.href).hostname.split('.')[0]
+  // The first observed absence is not a cancellation or closing time.
+  const since=r.missingSince
+  const exact=typeof since==='string'&&/^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(since)&&
+   Number.isFinite(Date.parse(since))&&new Date(since).toISOString()===since.replace(/(T\d\d:\d\d:\d\d)Z$/,'$1.000Z')
+  const when=exact?' · First observed missing '+new Date(since).toLocaleString('en-US',{
+   timeZone:'America/New_York',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':''
   return ['<li>'+link(r.href,tenant+' · '+id)+' · '+reasons[r.reason]+
-   (r.missingSince?' · No longer listed':'')+
+   (since?' · No longer listed'+when:'')+
    (r.retained===true?' · Last saved copy, refresh unconfirmed':'')+'</li>']
  })
  return rows.length?'<details><summary>Verify Bonfire postings ('+rows.length+')</summary><ol>'+

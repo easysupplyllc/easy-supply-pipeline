@@ -244,6 +244,66 @@ class Clauses(unittest.TestCase):
                 verify.assert_not_called()
                 ocr.assert_not_called()
 
+    def test_nested_scan_checks_stop_before_restoration_or_another_render(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as doc:
+            with fitz.open() as src:
+                src.new_page(width=120,height=120).insert_text((8,30),'Fixture')
+                png=src[0].get_pixmap(matrix=fitz.Matrix(3,3)).tobytes('png')
+            for n in range(2):
+                doc.new_page(width=120,height=120).insert_image(fitz.Rect(0,0,120,120),stream=png)
+            data=doc.tobytes()
+        row=self.install_office(data,'pdf',pages=2,source='scan',index=0)
+        row.update(page=1,nextPage=2,scan={})
+        refs,resources,info=fitz.Page.annot_xrefs,fitz.Page.get_images,fitz.Page.get_image_info
+        encode,close=fitz.Pixmap.tobytes,fitz.Document.__exit__
+        for step in ('annotations','resources','placement','placement error','png','hash','digest','hash file'):
+            q=deepcopy(self.request)
+            visits=[]
+            def record(name):
+                visits.append(name)
+                q['inventoryChecked']=name!=step.split()[0]
+                if not q['inventoryChecked']:
+                    if step.endswith('file'):
+                        temp=self.pdf.with_suffix('.replacement')
+                        temp.write_bytes(self.pdf.read_bytes())
+                        temp.replace(self.pdf)
+                    if step.endswith('error'):
+                        raise RuntimeError('private metadata')
+            def wrap(fn,name):
+                def call(obj,*args,**kwargs):
+                    value=fn(obj,*args,**kwargs)
+                    if name!='annotations' or len(obj.parent)==2:
+                        record(name)
+                    return value
+                return call
+            def placements(page,*args,**kwargs):
+                value=info(page,*args,**kwargs)
+                record('placement' if kwargs.get('xrefs') else 'layout')
+                return value
+            class Digest:
+                def __init__(self,data):
+                    self.result=sha256(data)
+                    record('hash')
+                def hexdigest(self):
+                    record('digest')
+                    return self.result.hexdigest()
+            def restore(doc,*args):
+                q['inventoryChecked']=True
+                return close(doc,*args)
+            with self.subTest(step=step),patch.object(fitz.Page,'annot_xrefs',wrap(refs,'annotations')), \
+                    patch.object(fitz.Page,'get_images',wrap(resources,'resources')), \
+                    patch.object(fitz.Page,'get_image_info',placements), \
+                    patch.object(fitz.Pixmap,'tobytes',wrap(encode,'png')),patch.object(se,'sha256',Digest), \
+                    patch.object(fitz.Document,'__exit__',restore),patch.object(se,'read_page') as ocr:
+                out=self.run_check(q)
+                reason='issuer' if step.endswith('file') else 'clause inventory'
+                self.assertEqual(out,dict(reviewRequired=True,blockers=[reason+' changed during review'],rows=[]))
+                self.assertEqual(visits[-1],step.split()[0])
+                self.assertEqual(visits.count(step.split()[0]),1)
+                ocr.assert_not_called()
+
     def test_all_scopes_private_and_digest_bound(self):
         result=self.run_check()
         self.assertFalse(result['blockers'])
@@ -609,6 +669,23 @@ class Clauses(unittest.TestCase):
                 row['scan']=dict(candidate,**change)
                 self.assertIn('bidder',self.run_check()['missing'])
         row['scan']=dict(candidate,printedCounterConfirmed=True)
+        self.assertFalse(self.run_check()['blockers'])
+
+        # The model stream must not restore a review lost while reading
+        # the issuer's counter appearance, even if the bytes would match.
+        raw=fitz.Document.xref_stream_raw
+        q=deepcopy(self.request)
+        calls=[]
+        def stream(document,*args):
+            value=raw(document,*args)
+            calls.append(True)
+            q['inventoryChecked']=len(calls)>1
+            return value
+        with patch.object(fitz.Document,'xref_stream_raw',stream),patch.object(se,'read_page') as ocr:
+            out=self.run_check(q)
+            self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=['clause inventory changed during review']))
+            self.assertEqual(len(calls),1)
+            ocr.assert_not_called()
         self.assertFalse(self.run_check()['blockers'])
 
     def test_annotated_full_width_scan_checks_source_edges_before_ocr(self):

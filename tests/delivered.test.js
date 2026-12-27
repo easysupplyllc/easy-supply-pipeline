@@ -2856,6 +2856,64 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      rmSync(replacement,{force:true})
     }
    }
+   // Identity lookup and descriptor metadata are separate from opening
+   // and reading. No later callback may undo an earlier withdrawal.
+   for(const cut of [false,true])for(const stage of ['stamp','lookup','descriptor','withdraw','failed open']){
+    const input=structuredClone(chain),target=join(bank,last.report.hash)
+    const temp=changed+'.replacement'
+    writeFileSync(temp,saved)
+    let fd,fired=false,opens=0,reads=0,closed=0
+    function change(){
+     fired=true
+     if(stage==='withdraw')input.base.outside.review.verified=false
+     else fs.renameSync(temp,changed)
+    }
+    const stat=fs.lstatSync,meta=fs.fstatSync
+    const hooks=[
+     t.mock.method(fs,'lstatSync',function(path,...args){
+      const value=stat.call(this,path,...args)
+      if(path===target&&!fired&&(stage==='stamp'&&args[0]?.bigint||
+         (stage==='lookup'||stage==='withdraw')&&!args[0]))change()
+      return value
+     }),
+     t.mock.method(fs,'openSync',function(path,...args){
+      if(path===target||fired)opens++
+      if(path===target){
+       if(stage==='failed open'){change();throw Error('unavailable')}
+       input.base.outside.review.verified=true
+       fd=original.call(this,path,...args)
+       return fd
+      }
+      return original.call(this,path,...args)
+     }),
+     t.mock.method(fs,'fstatSync',function(n,...args){
+      const value=meta.call(this,n,...args)
+      if(n===fd&&stage==='descriptor'&&!fired)change()
+      return value
+     }),
+     t.mock.method(fs,'readFileSync',function(n,...args){
+      if(n===fd||fired)reads++
+      return read.call(this,n,...args)
+     }),
+     t.mock.method(fs,'closeSync',function(n){
+      if(n===fd)closed++
+      return close.call(this,n)
+     })
+    ]
+    try{
+     syncBuiltinESMExports()
+     const result=run(input,cut)
+     assert.equal(fired,true,stage)
+     assert.deepEqual(result,cut?{...stop,status:'verify principal cutoff'}:stop)
+     assert.deepEqual([opens,reads,closed],stage==='descriptor'?[1,0,1]:
+      stage==='failed open'?[1,0,0]:[0,0,0],stage)
+    }finally{
+     for(const hook of hooks)hook.mock.restore()
+     syncBuiltinESMExports()
+     writeFileSync(changed,saved)
+     rmSync(temp,{force:true})
+    }
+   }
    assert.deepEqual(run(chain,false),final)
    assert.deepEqual(run(chain,true),boundary)
   }

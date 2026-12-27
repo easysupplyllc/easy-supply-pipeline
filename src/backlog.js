@@ -1,5 +1,5 @@
 // Keep missing listings separate from live offers. Never interpret disappearance as a cancellation.
-import {preserveIndexDates,preserveCounty,countyListing,marylandSubject,listingIdentity as identity} from '../public/notice-key.js'
+import {bonfireDetail,preserveIndexDates,preserveCounty,countyListing,marylandSubject,listingIdentity as identity} from '../public/notice-key.js'
 import {additions} from './opportunities.js'
 const countyPrefix=additions.find(x=>x.key==='mdopen').url+'&number='
 export function recentCounty(i,today){
@@ -26,7 +26,16 @@ export function retain(old,prior,current,at){
  // Preserve recently elapsed Montgomery candidates as conflict evidence
  // across issuer or index removal. Reserve space for all live missing work first.
  const cut=new Date(Date.parse(today)-30*86400000).toISOString().slice(0,10)
- const archive=i=>i.due<today&&i.due>=cut&&i.posted<=i.due&&(!!marylandSubject(i)||recentCounty(i,today))
+ // A listing can close before the linked project's recorded cutoff.
+ // Keep a recent absence behind current work for status checks only.
+ // An observed replacement reference on that exact detail supersedes
+ // the elapsed row. A sibling with the same code cannot do that.
+ const listed=new Set(current.items.map(i=>i.href))
+ const absent=i=>bonfireDetail(i.href)&&!listed.has(i.href)&&
+  /^20\d\d-\d\d-\d\d$/.test(i.due)&&Number.isFinite(Date.parse(i.due))&&
+  new Date(i.due).toISOString().startsWith(i.due)
+ const archive=i=>i.due<today&&i.due>=cut&&
+  (absent(i)||i.posted<=i.due&&(!!marylandSubject(i)||recentCounty(i,today)))
  const items=[...rows.values()].filter(i=>i.due?i.due>=today||archive(i):Date.parse(at)-Date.parse(i.missingSince)<7*86400000)
   .sort((a,b)=>Number(archive(a))-Number(archive(b))||b.missingSince.localeCompare(a.missingSince))
  const encoder=new TextEncoder()
