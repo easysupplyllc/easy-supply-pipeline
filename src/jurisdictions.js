@@ -1,3 +1,4 @@
+import {johnston,johnstonCode} from './johnston-nc.js'
 import {paca,pacaCode} from './jefferson-al.js'
 import {sedgwick,sedgwickCode} from './sedgwick-ks.js'
 import {portageCode,portageUrl} from './portage-oh.js'
@@ -66,6 +67,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key===johnston.key||b.fips===johnston.fips||b.url===johnston.url||b.format===johnston.format)return johnstonCode(b)
  if(b.key===paca.key||b.fips===paca.fips||b.url===paca.url||b.format===paca.format)return pacaCode(b)
  if(b.key===sedgwick.key||b.fips===sedgwick.fips||b.url===sedgwick.url||b.format===sedgwick.format)return sedgwickCode(b)
  if(b.key==='county13321'||b.fips==='13321'||b.url===worthUrl||b.name==='Worth County, GA')return worthGrid(b)?b.fips:undefined

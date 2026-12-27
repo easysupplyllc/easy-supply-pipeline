@@ -1,3 +1,4 @@
+import {johnstonNc} from './johnston-nc.js'
 import {jeffersonAl} from './jefferson-al.js'
 import {sedgwickKs} from './sedgwick-ks.js'
 import {portageOh} from './portage-oh.js'
@@ -302,6 +303,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='johnstonNc')johnstonNc(b,html,add,at)
  else if(b.format==='jeffersonAl')jeffersonAl(b,html,add,at)
  else if(b.format==='sedgwickKs')sedgwickKs(b,html,add,at)
  else if(b.format==='portageOh')portageOh(b,html,add,eastern(at).slice(0,10))
