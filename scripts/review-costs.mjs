@@ -1841,6 +1841,7 @@ function agingMovements(closes,first,holds,later){
   openingPositions:0,unchangedPrior:0,partialPrior:0,clearedPrior:0,
   priorReturnedCents:0,priorStillHeldCents:0,newStillHeldCents:0,returnedAfterPlacementCents:0,
   priorCentDays:0,newCentDays:0,priorReturns:0,returnsAfterPlacement:0,
+  openingAgeCentDays:0,returnedCentDays:0,closingAgeCentDays:0,
   closingCents:closes[i].heldCents,intervalCentDays:closes[i].intervalCentDays
  }))
  let index=0
@@ -1848,7 +1849,7 @@ function agingMovements(closes,first,holds,later){
   if(row.kind!=='hold'||!row.debit)continue
   const debit=row.debit
   let placedIn,sameDay=0n
-  const changes=intervals.map(()=>({net:0n,weighted:0n}))
+  const changes=intervals.map(()=>({net:0n,weighted:0n,returnedAge:0n}))
   function post({on,cents},placed){
    const n=intervals.findIndex(x=>on<=x.through)
    if(n<0)throw Error('missing final close')
@@ -1861,6 +1862,9 @@ function agingMovements(closes,first,holds,later){
    }else{
     period.returns++
     period.returnedCents+=cents
+    // A refund retires all nights since its own placement, including
+    // any before this interval. A same-day reversal retires zero.
+    changes[n].returnedAge+=BigInt(cents)*BigInt(day(on)-day(debit.on))
     if(period!==placedIn)period.priorReturns++
     else if(on!==debit.on)period.returnsAfterPlacement++
     if(on===debit.on){
@@ -1883,7 +1887,7 @@ function agingMovements(closes,first,holds,later){
   if(!carried)placedIn.clearedPlacements++
   else if(sameDay)placedIn.partialPlacements++
   placedIn.carriedFromPlacementCents+=Number(carried)
-  let opening=0n
+  let opening=0n,openingAge=0n
   for(const [n,{from,through}] of intervals.entries()){
    const close=closes[n].principals[index]
    const area=opening*BigInt(day(through)-day(from)+1)+changes[n].weighted
@@ -1910,14 +1914,25 @@ function agingMovements(closes,first,holds,later){
     period.returnedAfterPlacementCents+=Number(carried-opening)
     period.newStillHeldCents+=Number(opening)
    }else if(opening)throw Error('unplaced balance')
-   if(area!==BigInt(close.intervalCentDays)||opening!==BigInt(close.heldCents))throw Error('interval mismatch')
+   // Reconcile separately for each debit. Age of the outstanding
+   // balance is a stock at a close. Only interval exposure and the
+   // lifetime age retired by returns are additive across periods.
+   const closingAge=opening*BigInt(close.ageDays??0)
+   if(changes[n].returnedAge<0n||openingAge+area!==changes[n].returnedAge+closingAge||
+      area!==BigInt(close.intervalCentDays)||opening!==BigInt(close.heldCents))throw Error('interval mismatch')
+   period.openingAgeCentDays+=Number(openingAge)
+   period.returnedCentDays+=Number(changes[n].returnedAge)
+   period.closingAgeCentDays+=Number(closingAge)
+   openingAge=closingAge
   }
   index++
  }
  for(const [n,r] of intervals.entries()){
   if(![r.placedCents,r.returnedCents,r.sameDayReturnedCents,r.carriedFromPlacementCents,
       r.priorReturnedCents,r.priorStillHeldCents,r.newStillHeldCents,r.returnedAfterPlacementCents].every(Number.isSafeInteger)||
-     ![r.priorCentDays,r.newCentDays].every(Number.isSafeInteger)||
+     ![r.priorCentDays,r.newCentDays,r.openingAgeCentDays,r.returnedCentDays,r.closingAgeCentDays].every(Number.isSafeInteger)||
+     r.openingAgeCentDays!==(intervals[n-1]?.closingAgeCentDays??0)||
+     BigInt(r.openingAgeCentDays)+BigInt(r.intervalCentDays)!==BigInt(r.returnedCentDays)+BigInt(r.closingAgeCentDays)||
      BigInt(r.priorCentDays)+BigInt(r.newCentDays)!==BigInt(r.intervalCentDays)||
      r.priorReturns+r.returnsAfterPlacement+r.sameDayReturns!==r.returns||
      r.openingPositions!==(closes[n-1]?.openPositions??0)||
@@ -2198,7 +2213,9 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
    const series=closes.toSpliced(boundary,1,frozen,tail)
    const parts=agingMovements(series,input.base.original.pool.at.slice(0,10),input.base.outside.report.rows,later)
    const left=parts[boundary],right=parts[boundary+1]
-   for(const key of ['placements','placedCents','returns','returnedCents','sameDayReturns','sameDayReturnedCents','intervalCentDays'])
+   if(left.openingAgeCentDays!==whole.openingAgeCentDays||left.closingAgeCentDays!==right.openingAgeCentDays||
+      right.closingAgeCentDays!==whole.closingAgeCentDays)return hold
+   for(const key of ['placements','placedCents','returns','returnedCents','sameDayReturns','sameDayReturnedCents','intervalCentDays','returnedCentDays'])
     if(BigInt(left[key])+BigInt(right[key])!==BigInt(whole[key]))return hold
    if(left.closingCents!==right.openingCents||right.closingCents!==whole.closingCents||
       parts.slice(0,boundary+1).reduce((sum,p)=>sum+BigInt(p.intervalCentDays),0n)!==BigInt(result.lifetime.throughCutoffCentDays))return hold

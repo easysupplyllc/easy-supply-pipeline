@@ -2210,7 +2210,8 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     clearedPlacements:1,partialPlacements:0,carriedFromPlacementCents:375,closingCents:0,intervalCentDays:750,
     openingPositions:0,unchangedPrior:0,partialPrior:0,clearedPrior:0,priorReturnedCents:0,
     priorStillHeldCents:0,newStillHeldCents:0,returnedAfterPlacementCents:375,
-    priorCentDays:0,newCentDays:750,priorReturns:0,returnsAfterPlacement:1})
+    priorCentDays:0,newCentDays:750,priorReturns:0,returnsAfterPlacement:1,
+    openingAgeCentDays:0,returnedCentDays:750,closingAgeCentDays:0})
    assert.deepEqual(age(dates.slice(0,-1)).afterLastClose,full.intervals.at(-1))
    assert.equal(first.release,false)
    assert.deepEqual(cli(['--outside-aging',prior,pin,dates[0],bank,...folders],chain,now),first)
@@ -2246,6 +2247,13 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     period.priorReturns,period.sameDayReturns,period.returnsAfterPlacement,period.closingCents],[2,2,2,2,2,2,2,0])
    assert.deepEqual([period.priorCentDays,period.newCentDays,period.intervalCentDays],[1500,1375,2875])
    const daily=age(dates).intervals.slice(1)
+   const retired=r=>[r.openingAgeCentDays,r.returnedCentDays,r.closingAgeCentDays]
+   assert.deepEqual(retired(period),[1875,4750,0])
+   assert.deepEqual(daily.map(retired),[[1875,0,2900],[2900,1500,2050],[2050,0,2975],[2975,2700,550],[550,550,0]])
+   const base=withOutside(events),audit={base,windows:[]}
+   const proofDays=recoveryClearanceLocal(folders,audit,bank,poolDigest(base),poolDigest(audit),now).movementDays
+   for(const r of daily)assert.equal(r.returnedCentDays,proofDays.find(d=>d.on===r.through).returnedCentDays)
+   assert.equal(daily.reduce((n,r)=>n+r.returnedCentDays,0),period.returnedCentDays)
    assert.deepEqual(daily.map(r=>[r.priorCentDays,r.newCentDays]),[[750,275],[650,0],[650,275],[275,0],[0,0]])
    for(const key of ['intervalCentDays','placements','placedCents','returns','returnedCents','sameDayReturns'])
     assert.equal(daily.reduce((n,r)=>n+r[key],0),period[key])
@@ -2501,6 +2509,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    const tail=inspect().afterLastClose
    assert.deepEqual([tail.placedCents,tail.returnedCents,tail.sameDayReturnedCents,tail.clearedPlacements,
     tail.carriedFromPlacementCents,tail.intervalCentDays],[max,max,max-1000,2,1000,2000])
+   assert.deepEqual([tail.openingAgeCentDays,tail.returnedCentDays,tail.closingAgeCentDays],[0,2000,0])
    b.debit.cents++;b.return.cents++
    assert.deepEqual(inspect(),{reviewRequired:true,release:false,status:'verify principal aging'})
    assert.equal(evaluate().status,'verify principal movements')
@@ -2772,6 +2781,14 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     const merged=run([leap])
     assert.deepEqual(gross(merged.intervals[0]),[0,2,1700,7,1400,4,700])
     assert.equal(merged.closes[0].intervalCentDays,395300)
+    // Leap-day installments settle 395 previous nights. The open
+    // fraction earns another night, regardless of the statement split.
+    const years=r=>[r.openingAgeCentDays,r.returnedCentDays,r.closingAgeCentDays]
+    assert.deepEqual(years(verified.intervals[4]),[395000,276500,118800])
+    assert.deepEqual(years(merged.intervals[0]),[0,276500,118800])
+    assert.deepEqual(years(merged.afterLastClose),[118800,39600,79600])
+    assert.deepEqual(years(merged.intervals[0].cutoffSplit.throughCutoff),[0,0,30000])
+    assert.deepEqual(years(merged.intervals[0].cutoffSplit.afterCutoff),[30000,276500,118800])
     assert.equal(merged.intervals[0].partialPlacements,2)
     assert.deepEqual(merged.intervals[0].cutoffPrincipals.map(p=>[
      p.throughCutoff.placedCents,p.throughCutoff.sameDayReturns,p.throughCutoff.sameDayReturnedCents,
