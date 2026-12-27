@@ -515,6 +515,22 @@ test('private review binds recomputed issuer, cached originals and each alternat
   assert.deepEqual(result.conditional.map(r=>r.path),['partner'])
   assert.deepEqual(result.held.map(r=>r.status),['resolve quote conflict','resolve quote conflict'])
  }
+ // An earlier stress proof, a shared quote or the issuer can disappear
+ // when the last stress schedule closes. Preserve unrelated paths.
+ for(const x of [stress(),stress(dated,timed),deferred()]){
+  const [first,last]=x.alternatives.map(o=>o.evidence.stress.hash)
+  const trigger=readFileSync(join(folder,'quotes',last))
+  x.alternatives.splice(1,0,structuredClone(x.alternatives[0]))
+  const inspect=()=>sensitivity(x)
+  assert.deepEqual(inspect().conditional.map(r=>r.index),[0,1,2])
+  duringClose(inspect,trigger,'quotes/'+first,[2],true)
+  duringClose(inspect,trigger,'quotes/'+sha('direct'),[2])
+  duringClose(inspect,trigger,'quotes/'+last,[0,1])
+  duringClose(inspect,trigger,h+'.pdf',[],true)
+  duringClose(inspect,trigger,'manifest.json',[])
+ }
+ const lastConflict=readFileSync(join(folder,'quotes',conflicting.alternatives[2].evidence.stress.hash))
+ duringClose(()=>sensitivity(conflicting),lastConflict,'quotes/'+sha('direct'),[1],true)
  const stale=stress()
  write('quotes/'+stale.alternatives[0].evidence.stress.hash,'changed terms')
  assert.deepEqual(sensitivity(stale).conditional.map(r=>r.index),[1])
@@ -623,8 +639,12 @@ test('private review binds recomputed issuer, cached originals and each alternat
    syncBuiltinESMExports()
    const result=compare()
    assert.equal(changed,true)
-   assert.deepEqual(result.modeled.map(r=>r.index),expected,name)
-   assert.ok(result.unranked.every(r=>r.status===(name.startsWith('quotes/')?'verify local quote bytes':'refresh local issuer matrix')))
+   assert.deepEqual((result.modeled??result.conditional).map(r=>r.index),expected,name)
+   const statuses=name.startsWith('quotes/')?result.held?
+    ['verify local quote bytes','verify sensitivity inputs','resolve quote conflict']:['verify local quote bytes']:['refresh local issuer matrix']
+   const denied=result.unranked??result.held
+   assert.ok(denied.length&&denied.every(r=>statuses.includes(r.status)))
+   if(result.held)assert.equal(result.release,false)
    assert.doesNotMatch(JSON.stringify(result),/local-review-|quotes\/|alternative\.next/)
   }finally{
    opened.mock.restore();closed.mock.restore();syncBuiltinESMExports()

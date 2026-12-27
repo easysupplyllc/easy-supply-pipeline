@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {slots,detailedCoverage,dueAt} from '../src/network.js'
+import {slots,detailedCoverage,dueAt,texasRegisterHash} from '../src/network.js'
 import {jurisdictionReport} from '../src/jurisdictions.js'
 import {partialTexas,texasFrame} from '../scripts/texas-audit.mjs'
 
@@ -21,6 +21,7 @@ async function capture(advanced=[],missing=[],held=[],now=at+59000){
    listingKeys,pageLinks:{confirmed:page(b),highest:41},unchanged:advanced.includes(b),
    priorSample:{checked:new Date(Date.parse(checked)-8*hour).toISOString(),confirmed:page(b),listingKeys,read:2,listed:3}}
  })
+ for(const [i,b] of rows.entries())b.registerSha256=await texasRegisterHash(b.key,blocks[i])
  const coverage=await detailedCoverage(rows.reverse(),now)
  return [coverage,{blocks}]
 }
@@ -170,5 +171,31 @@ test('page witnesses distinguish identical overlap counts across pending, downlo
   }
   oa.identitySha256=hash
   assert.deepEqual(audit(),original)
+ }
+})
+
+test('same identity cannot substitute an earlier close or link on a 304 or download',async()=>{
+ const args=await capture(active),[coverage,dir]=args
+ const audit=()=>partialTexas(...args)
+ assert.deepEqual(audit().unwitnessed,[])
+ for(const b of [active[0],boards.find(x=>!active.includes(x))]){
+  const rows=dir.blocks.find(d=>d.key===b.key).rows
+  const prior=rows[0].slice()
+  prior[6]='2026-12-26'
+  rows.push(prior)
+  for(const [i,value] of [[1,'stale'],[3,'2027-01-02'],[4,'https://example.org/other'],[5,1]]){
+   prior[i]=value
+   assert.deepEqual(audit().unwitnessed,[])
+   ;[prior[6],rows[0][6]]=[rows[0][6],prior[6]]
+   assert.throws(audit,/metadata mismatch/)
+   assert.throws(()=>texasFrame(...args),/metadata mismatch/)
+   ;[prior[6],rows[0][6]]=[rows[0][6],prior[6]]
+   prior[i]=rows[0][i]
+  }
+  const o=coverage[0].observations.find(x=>x.key===b.key)
+  const hash=o.registerSha256
+  o.registerSha256=null
+  assert.throws(audit,/identity mismatch/)
+  o.registerSha256=hash
  }
 })

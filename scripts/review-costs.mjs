@@ -236,6 +236,9 @@ function confirmIssuer(folder,expected){
    !receipt.equals(localBytes(join(folder,'attempt.json'))))throw Error()
 }
 export function compareLocal(folder,input){
+ return compareEvidence(folder,input)
+}
+function compareEvidence(folder,input,session){
  const {context,alternatives}=input
  const reject=status=>({reviewRequired:true,exclusive:true,modeled:[],unranked:alternatives.map((_,index)=>({index,status}))})
  let issuer
@@ -261,6 +264,28 @@ export function compareLocal(folder,input){
     const path=join(dir,key)
     proofs.set(key,{path,stamp:fileStamp(path)})
    }catch{proofs.set(key,null)}
+  }
+ }
+ // Pin price and settlement originals before reading any supplier
+ // bytes. A later close can invalidate an earlier, otherwise valid path.
+ if(session){
+  const stresses=new Map()
+  for(const {index} of result.modeled){
+   const key=alternatives[index].evidence?.stress?.hash
+   if(!hash(key)||stresses.has(key))continue
+   try{stresses.set(key,fileStamp(join(dir,key)))}catch{stresses.set(key,null)}
+  }
+  session.issuer=issuer
+  session.current=index=>{
+   const key=alternatives[index].evidence.stress.hash
+   if(!stresses.get(key)||fileStamp(join(dir,key))!==stresses.get(key))return 'verify sensitivity inputs'
+   try{
+    if(directoryStamp(dir)===directory&&claims.get(index)?.every(k=>{
+     const proof=proofs.get(k)
+     return proof&&fileStamp(proof.path)===proof.stamp
+    }))return
+   }catch{}
+   return 'verify local quote bytes'
   }
  }
  for(const [key,proof] of proofs)if(proof){
@@ -769,7 +794,8 @@ function evaluateSensitivity(folder,input,now,capture){
  const divisor=10n**BigInt(grid.decimals-2)
  const syntax=new RegExp('^(?:0|[1-9][0-9]{0,8})\\.[0-9]{'+grid.decimals+'}$')
  if(grid.prices.some(p=>typeof p!=='string'||!syntax.test(p)||!BigInt(p.replace('.',''))))return reject()
- const base=compareLocal(folder,input)
+ const session={}
+ const base=compareEvidence(folder,input,session)
  out.held.push(...base.unranked)
  const quotes=new Map(),conflicts=new Set()
  const safe=n=>{
@@ -830,10 +856,18 @@ function evaluateSensitivity(folder,input,now,capture){
   }catch{out.held.push({index,status:'verify sensitivity inputs'})}
  }
  out.conditional=out.conditional.filter(({index})=>{
-  if(!conflicts.has(alternatives[index].evidence.quoteHash))return true
-  out.held.push({index,status:'resolve quote conflict'})
+  let status
+  if(conflicts.has(alternatives[index].evidence.quoteHash))status='resolve quote conflict'
+  else try{status=session.current(index)}catch{status='verify sensitivity inputs'}
+  if(!status)return true
+  out.held.push({index,status})
   return false
  })
+ if(session.issuer){
+  try{if(!session.issuer())throw Error()}catch{
+   return {...out,conditional:[],held:alternatives.map((_,index)=>({index,status:'refresh local issuer matrix'}))}
+  }
+ }
  for(const list of [out.conditional,out.held])list.sort((a,b)=>a.index-b.index)
  return out
 }

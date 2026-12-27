@@ -88,7 +88,15 @@ function canRevalidate(prev,at){
 }
 // A 304 verifies the original response, not another page's archive.
 // Bind the active rows independently of order and retained removal history.
-function pairedDirectory(b,prior,archive){
+// Keep the witness on the board side of the atomic write. Retained
+// removals and register order cannot change what a 304 confirms.
+export async function texasRegisterHash(key,archive){
+ const rows=archive.rows.filter(r=>r[6]==='').map(r=>JSON.stringify(r)).sort()
+ const bytes=new TextEncoder().encode(JSON.stringify(['esbd-register-v1',key,archive.checked,rows]))
+ const digest=await crypto.subtle.digest('SHA-256',bytes)
+ return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+}
+async function pairedDirectory(b,prior,archive){
  if(!archive||archive.failed||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior))return false
@@ -100,7 +108,8 @@ function pairedDirectory(b,prior,archive){
      !new Date(row[6]).toISOString().startsWith(row[6])))return false
   if(row[6]===''&&!keys.delete(JSON.stringify([row[0],row[2]])))return false
  }
- return keys.size===0
+ return keys.size===0&&(!Object.hasOwn(prior,'registerSha256')||
+  prior.registerSha256===await texasRegisterHash(b.key,archive))
 }
 export async function refresh(b,prev,at,fetcher=fetch,log){
  const prior=prev||b
@@ -239,8 +248,11 @@ export async function boardObject(req,store,env){
    const verify=!hold&&b.key!=='syndication'&&!!prior&&!prior.failure&&
     (b.format==='tx'||canRevalidate(prior,at))
    const archive=verify?await store.get(name):undefined
-   const previous=verify&&!pairedDirectory(b,prior,archive)?
-    {...prior,etag:undefined,...(b.format==='tx'?{pageLinks:undefined,listed:undefined}:{})}:prior
+   const previous=verify&&!await pairedDirectory(b,prior,archive)?
+    {...prior,etag:undefined,...(b.format==='tx'?{pageLinks:undefined,listed:undefined}:{})}:
+    // Legacy snapshots can support identity drift, never reuse their
+    // validator before a full response establishes the register hash.
+    b.format==='tx'&&prior&&!prior.registerSha256?{...prior,etag:undefined}:prior
    const next=hold?{
     read:last.read,listingKeys:last.listingKeys,listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
@@ -278,6 +290,9 @@ export async function boardObject(req,store,env){
    }else if(rows){
     const history=(verify?archive:await store.get(name))||boardSeed[b.key]
     writes[name]=b.key==='syndication'?await registerSecondary(rows,history,at):register(rows,history,at)
+   }
+   if(b.format==='tx'&&!next.failure&&writes[name]){
+    next.registerSha256=await texasRegisterHash(b.key,writes[name])
    }
    try{
     if(gate&&writes[host])await gate(writes[host])
@@ -701,7 +716,8 @@ export async function detailedCoverage(boards,now){
   if(!o.identified)return
   const b=pages.get(o.key)
   const keys=b.listingKeys.map(pair=>JSON.stringify(pair)).sort()
-  const data=JSON.stringify(['esbd-v1',b.key,o.page,b.checked,o.retrieval??null,keys])
+  o.registerSha256=b.registerSha256??null
+  const data=JSON.stringify(['esbd-v2',b.key,o.page,b.checked,o.retrieval??null,keys,o.registerSha256])
   const digest=await crypto.subtle.digest('SHA-256',encoder.encode(data))
   o.identitySha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
  }))

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {refresh,slots,combine} from '../src/network.js'
+import {refresh,slots,combine,texasRegisterHash} from '../src/network.js'
 
 const board=slots.find(b=>b.key==='tx40')
 const at=n=>new Date(Date.UTC(2026,11,20,board.slot%8+n*8,47,55)).toISOString()
@@ -139,7 +139,23 @@ test('Texas checks the paired directory before sending a validator and repairs i
   await run(2,true)
   assert.deepEqual(db.get(k).priorSample.listingKeys,[['C','Texas agency X']])
  }
+ // A legacy directory has no proof of its metadata. Refresh once.
  db.set(k,prior())
+ db.set(d,saved)
+ await run(1,false)
+ assert.ok(db.get(k).priorSample)
+ const signed={...prior(),registerSha256:await texasRegisterHash(board.key,saved)}
+ for(const [i,v] of [[1,'New title'],[3,'2027-01-05'],[4,saved.rows[0][4]+'2'],[5,1],[7,'2026-12-11'],[8,'10 AM']]){
+  db.set(k,signed)
+  const changed=structuredClone(saved)
+  changed.rows[0][i]=v
+  db.set(d,changed)
+  await run(1,false)
+  assert.equal(db.get(k).priorSample,undefined)
+  await run(2,true)
+  assert.equal(db.get(k).registerSha256,await texasRegisterHash(board.key,db.get(d)))
+ }
+ db.set(k,signed)
  db.set(d,{...saved,rows:[...saved.rows].reverse()})
  await run(1,true)
  assert.deepEqual(db.get(d).rows,[...saved.rows].reverse())

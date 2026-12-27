@@ -160,6 +160,8 @@ function texasSample(row){
   if(number(b)!==i+1||w.verified.pages[i]!==i+1||o?.key!==b.key||!natural(o.read)||
      o.confirmed!==true||o.identified!==true||o.measured!==true||
      typeof o.identitySha256!=='string'||!/^[a-f0-9]{64}$/.test(o.identitySha256)||
+     !(o.registerSha256===null&&o.retrieval==='downloaded'||
+       typeof o.registerSha256==='string'&&/^[a-f0-9]{64}$/.test(o.registerSha256))||
      !['downloaded','revalidated'].includes(o.retrieval)||
      h?.host!==new URL(b.url).hostname||h.lastAttempt!==h.lastSuccess||
      h.manualHold!==false||h.retryAt!==null||h.stale!==false||h.failures!==0||

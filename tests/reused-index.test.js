@@ -346,3 +346,40 @@ test('missing county spellings cannot hide a live lower supplement during a same
  assert.equal((await batch([1,2],group,{},'2027-01-15T05:00:00.000Z')).total,0)
  assert.equal(JSON.stringify(group),original)
 })
+
+test('replacing the displayed addendum and county subject together preserves the live lower link',async()=>{
+ const {montgomeryUrl}=await import('../public/notice-key.js')
+ const lower=row('7770001 Addendum 1',1,'18','01/14/2027',711)
+ const [live,old,third]=['bags Lot','bags, Lot','bags - Lot'].map(v=>page(lower.replace('bags Lot',v)))
+ const gone=p=>({...p,items:[],read:0,missing:retain(null,p,{items:[]},at)})
+ const before=page(row('7770001 Addendum 2',1,'19','01/14/2027',712))
+ const after=page(row('7770001 Addendum 3',1,'20','01/14/2027',713).replace('bags Lot','bags - Lot'))
+ const county=[live,old,third].map(({items:[i]},n)=>({...i,state:undefined,label:i.label.split(' (')[0],
+  buyer:'County Purchasing',href:montgomeryUrl+'&number=7770001',due:'2027-01-1'+(n+1)}))
+ const batch=(items,group,prior={},now=at)=>plan([{key:'mdopen',status:'updated',items},
+  ...combine(group,Date.parse(now))],{records:[]},[],[],now,prior)
+ const group=[live,gone(old),gone(third),page(other)]
+ const original=await batch(county.slice(0,2),[...group,before])
+ const changed=[...group,gone(before),after]
+ const subjects=county.slice(1)
+ const result=await batch(subjects,changed)
+ const lowerLive=j=>j.type!=='missing'&&(j.href===live.items[0].href||j.indexVersions?.some(v=>v.href===live.items[0].href))
+ for(const ns of [subjects,[county[2]]]){
+  const current=await batch(ns,changed)
+  assert.equal(current.jobs.filter(lowerLive).length,1)
+  const retained=current.jobs.filter(j=>j.type==='missing'&&j.href===live.items[0].href)
+  assert.equal(retained.length,ns.length)
+  for(const item of ns){
+   const job=retained.find(j=>j.label.startsWith(item.label+' ('))
+   assert.equal(job.deadlineChecks[0].due,item.due)
+  }
+  const edited={...live,items:live.items.map(i=>({...i,rev:'corrected'}))}
+  const reopened=await batch(ns,[edited,...changed.slice(1)],defer(current))
+  assert.equal(reopened.jobs.filter(lowerLive).length,1)
+  assert.ok(reopened.jobs.every(j=>j.id!=='7770003'))
+ }
+ assert.equal(result.jobs.filter(lowerLive).length,1)
+ assert.equal((await batch(subjects.toReversed(),[...changed,live,after].reverse(),defer(result))).total,0)
+ assert.equal((await batch(subjects,changed,defer(original))).total,result.total-1)
+ assert.equal((await batch(subjects,changed,{},'2027-01-15T05:00:00.000Z')).total,0)
+})

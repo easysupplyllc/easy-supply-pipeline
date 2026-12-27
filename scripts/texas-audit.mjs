@@ -137,7 +137,7 @@ export function partialTexas(coverage,directory){
  requireThat(samples.length===1&&s.url===pages[0].url&&w?.end===n&&
   Array.isArray(s.observations)&&Array.isArray(directory?.blocks),'Incomplete observations')
  const {missing,pending}=dispatch(s,directory)
- const settled=new Set(),mismatches=[]
+ const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
  const all=new Set(),bound=new Set(),verified=[],unbound=[],unavailable=[],unmeasured=[]
  const overlap=[]
@@ -168,8 +168,14 @@ export function partialTexas(coverage,directory){
   requireThat(keys.size===current.length,'Duplicate identity '+b.key)
   // Reconstruct from the independently fetched active rows. This also
   // catches valid-looking swaps between fresh and grace-period blocks.
-  const data=JSON.stringify(['esbd-v1',d.key,page,d.checked,o.retrieval??null,[...keys].sort()])
+  const data=JSON.stringify(['esbd-v2',d.key,page,d.checked,o.retrieval??null,[...keys].sort(),o.registerSha256])
   if(createHash('sha256').update(data).digest('hex')!==o.identitySha256)mismatches.push(page)
+  if(o.registerSha256===null&&o.retrieval!=='revalidated')unwitnessed.push(page)
+  else{
+   const rows=d.rows.filter(r=>r[6]==='').map(r=>JSON.stringify(r)).sort()
+   const payload=JSON.stringify(['esbd-register-v1',d.key,d.checked,rows])
+   if(createHash('sha256').update(payload).digest('hex')!==o.registerSha256)changed.push(page)
+  }
   // The worker's overlap includes identified but unconfirmed pages.
   // Reconcile before narrowing to the verified subset. Aggregate counts
   // alone cannot detect identities exchanged between directory blocks.
@@ -199,11 +205,12 @@ export function partialTexas(coverage,directory){
   equal(verified,w.verified?.pages)&&equal(unbound,w.verified.unbound)&&bound.size===w.verified.uniqueRows,
   'Partial coverage disagreement')
  requireThat(!mismatches.length,'Directory identity mismatch on Texas pages '+mismatches.join(','))
+ requireThat(!changed.length,'Directory metadata mismatch on Texas pages '+changed.join(','))
  checkNavigation(s)
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,settledSample,verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
+ return {comparable:false,unwitnessed,settledSample,verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,
    uniqueRows:settled.size,repeated:settledRows-settled.size}}:{})}

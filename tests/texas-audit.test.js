@@ -73,7 +73,8 @@ test('partial Texas audit isolates unavailable and unbound pages, counts overlap
  w.current={confirmedPages:38,identifiedPages:39,uniqueRows:4}
  w.verified={pages:w.verified.pages.filter(n=>n!==5&&n!==6),unbound:[5],uniqueRows:3}
  w.settled={pages:38,downloaded:38,revalidated:0,eligible:7,unique:3,repeated:4}
- const expected={comparable:false,settledSample:w.settled,verified:w.verified.pages,unbound:[5],unavailable:[6],
+ const expected={comparable:false,unwitnessed:tx.observations.map(o=>o.page).filter(n=>n!==6).sort((a,b)=>a-b),
+  settledSample:w.settled,verified:w.verified.pages,unbound:[5],unavailable:[6],
   unmeasured:[],rows:7,uniqueRows:3,repeated:4,onlyUnbound:1}
  assert.deepEqual(partialTexas(coverage,dir),expected)
  assert.throws(()=>texasFrame(coverage,dir),/Incomplete/)
@@ -303,6 +304,8 @@ test('one scheduled Texas rotation counts downloads, revalidations and unique li
  page.retrieval='revalidated'
  assert.equal(sample(),undefined)
  Object.assign(tx.sampleWindow.settled,{downloaded:39,revalidated:1})
+ assert.equal(sample(),undefined)
+ page.registerSha256='a'.repeat(64)
  assert.deepEqual(sample(),{...expected,downloaded:39,revalidated:1})
  const h=page.health,checked=h.lastSuccess
  // An older successful page can still be inside the health grace period.
