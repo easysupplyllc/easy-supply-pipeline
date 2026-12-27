@@ -233,3 +233,28 @@ test('deadline counts cover paired pages only and independently match active reg
  assert.deepEqual(legacy[0].sampleWindow.deadlineSample,held[0].sampleWindow.deadlineSample)
  assert.equal(partialTexas(legacy,dir).settledSample.pages,40)
 })
+
+test('the projected deadline and URL must match the register even when disagreement counts stay equal',async()=>{
+ const [,dir]=await capture(active)
+ const pages=await Promise.all(boards.map(async b=>{
+  const d=dir.blocks.find(r=>r.key===b.key),checked=d.checked
+  d.rows.forEach((r,i)=>{
+   r[3]=i?'2027-01-07':'2027-01-08'
+   r[4]='https://www.txsmartbuy.gov/esbd/'+r[0]
+  })
+  return {...b,checked,attempted:checked,read:2,listed:2,items:[],pageLinks:{confirmed:page(b)},
+   listingKeys:d.rows.map(r=>[r[0],r[2]]),listingDays:d.rows.map(r=>r[3]),
+   listingLinks:d.rows.map(r=>r[4]),registerSha256:await texasRegisterHash(b.key,d)}
+ }))
+ const audit=async()=>partialTexas(await detailedCoverage(pages,at+59000),dir)
+ const result=await audit()
+ assert.deepEqual(result.verifiedDates,numbers(boards))
+ assert.deepEqual(result.linkedDates,numbers(boards))
+ const b=pages[0]
+ b.listingLinks.reverse()
+ await assert.rejects(audit,/deadline binding mismatch/)
+ delete b.listingLinks
+ assert.deepEqual((await audit()).linkedDates,numbers(pages.slice(1)))
+ b.listingDays[0]='2027-01-09'
+ await assert.rejects(audit,/deadline binding mismatch/)
+})

@@ -84,3 +84,108 @@ test('retired copies are not active disputes and an unknown day is never a winni
  assert.equal(cards[0].phase,'Open')
  assert.equal(cards[0].due,item.due)
 })
+
+test('retained ESBD copies keep their own link, fit and receipt through independent page losses',async()=>{
+ const a=page(1),due='2027-01-14'
+ const linked=(n,link,fit=false)=>({...page(n,{due,href:link},fit),listingLinks:[link]})
+ const b=linked(2,href+'-second'),c=linked(3,href+'-third')
+ const job=async pages=>(await batch(pages)).jobs[0]
+ const original=await job([a,b,c])
+ const failed={...b,failure:'layout'}
+ const held=await job([c,failed,a])
+ assert.notEqual(held.key,original.key)
+ assert.equal(held.key,(await job([a,failed,c])).key)
+ assert.deepEqual(held.deadlineChecks.map(r=>[r.href,!!r.retained]),
+  [[href,false],[href+'-second',true],[href+'-third',false]])
+ assert.match(deadlineSources(held),/second.*Last saved copy.*third/)
+ assert.equal((await job([a,failed,{...c,failure:'layout'}])).deadlineChecks.filter(x=>x.retained).length,2)
+ const receipt={[held.key]:'2027-01-20T00:00:00Z'}
+ for(const peer of [linked(3,href+'-third',true),linked(3,href+'-changed'),
+   {...c,listingKeys:[[id,'Texas agency 998']]}]){
+  const q=await batch([a,failed,peer],true,receipt)
+  assert.deepEqual(q.jobs.map(j=>j.type),['check source','verify date'])
+  assert.notEqual(q.jobs[1].key,held.key)
+  assert.equal(q.jobs[1].due,null)
+ }
+ const unrelated={...c,listingKeys:[[id,'Texas agency 998']]}
+ assert.equal((await job([a,failed,unrelated])).key,(await job([a,failed])).key)
+ assert.equal((await batch([a,failed,c],true,receipt)).jobs.length,1)
+ const legacy=await job([a,page(2,{due},false)])
+ assert.equal(legacy.deadlineChecks[1].href,'')
+ assert.equal(deadlineSources(legacy).match(/href=/g).length,1)
+})
+
+test('a decision stays held after all competing copies leave the fit filter',async()=>{
+ const a={...page(1,{},false),listingLinks:[href]}
+ const b={...page(2,{due:'2027-02-01'},false),listingLinks:[href+'-alt']}
+ assert.deepEqual((await batch([a,b],true)).jobs.map(x=>x.type),['check source'])
+ assert.equal((await batch([a,b])).jobs.length,0)
+ const changed={...b,listingKeys:[[id,'Texas agency 002']],listingLinks:[href]}
+ assert.equal((await batch([a,changed],true)).jobs[0].type,'check source')
+ assert.equal((await batch([a,{...changed,listingLinks:[href+'-other']}],true)).jobs[0].type,'prepare')
+ assert.equal((await batch([a],true)).jobs[0].type,'prepare')
+ const [source]=combine([a,b],Date.parse(now),true)
+ assert.equal(source.items.length,0)
+ assert.doesNotMatch(JSON.stringify(source),/TEST123|Texas agency 001|2027-02-01/)
+})
+
+test('a recovered non-fit deadline renews only surviving dispute receipts, once, including on 304',async t=>{
+ const {boardObject}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='tx40'),k='board:tx40',d='dir:tx40'
+ const at=n=>new Date(Date.UTC(2026,11,20,board.slot%8+n*8,47,55)).toISOString()
+ let time,body,status
+ const row=(code,agency='001')=>'<div class="esbd-result-row"><div class="esbd-result-title">'+
+  '<a href="/esbd/'+code+'-alt">Road resurfacing</a> Solicitation ID: '+code+' Due Date: 01/14/2027 Due Time: 12:00 PM '+
+  'Agency/Texas SmartBuy Member Number: '+agency+' Status: Posted Posting Date: 12/10/2026</div></div>'
+ const db=new Map(),calls=[]
+ t.mock.method(Date,'now',()=>Date.parse(time))
+ t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+  calls.push([url,headers])
+  return new Response(body,{status,headers:{etag:'"page"'}})
+ })
+ const store={
+  get:key=>Array.isArray(key)?new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?
+   {attempted:time}:db.get(x)])):db.get(key),
+  put:values=>{for(const [key,value] of Object.entries(values))db.set(key,structuredClone(value))}
+ }
+ async function run(n,rows,code=200,conditional=false){
+  time=at(n);status=code
+  body=code===200?'<html><body><p class="global-views-pagination-count">Page 40 of 200 Pages</p>'+
+   '<div data-view="ESBD.CollectionView">'+rows+'</div></body></html>':null
+  await boardObject(new Request('https://boards.internal/'+board.shard,{method:'POST'}),store)
+  assert.deepEqual(calls.splice(0),[[board.url,conditional?{'If-None-Match':'"page"'}:{}]])
+  const current=db.get(k)
+  assert.equal(current.items.length,0)
+  assert.equal(!!current.failure,code===503)
+  const first={...page(1),checked:time,attempted:time}
+  const [s]=combine([first,{...board,...current}],Date.parse(time),true)
+  return (await plan([s],{records:[]},[],[],time)).jobs[0]
+ }
+ const first=await run(0,row(id)+row('TEST456'))
+ const failed=await run(1,null,503,true)
+ assert.equal(failed.deadlineChecks[1].retained,true)
+ assert.equal(failed.deadlineChecks[1].href,href+'-alt')
+ const restored=await run(2,row('TEST456','003')+row(id))
+ assert.deepEqual(db.get(k).returned,[null,at(2)])
+ assert.equal(new Set([first.key,failed.key,restored.key]).size,3)
+ assert.equal((await run(3,null,304,true)).key,restored.key)
+ assert.equal((await run(4,row(id)+row('TEST456','003'),200,true)).key,restored.key)
+ assert.deepEqual(db.get(k).returned,[at(2),null])
+ assert.equal((await run(5,row(id,'003'),200,true)).type,'screen')
+ assert.equal(db.get(k).returned,undefined)
+})
+
+test('rotation of the display copy does not renew a dispute, but a quieter fit edit does',async()=>{
+ const current=page(1),other=page(2,{due:'2027-01-12',href:href+'-alt'})
+ const first=(await batch([current,other])).jobs[0]
+ const newer={...other,attempted:now,checked:now}
+ const seen={[first.key]:'2027-01-20T00:00:00Z'}
+ assert.equal((await batch([newer,current],false,seen)).jobs.length,0)
+ const edited={...other,items:[{...other.items[0],rev:'Addendum Posted'}]}
+ assert.notEqual((await batch([current,edited],false,seen)).jobs[0].key,first.key)
+ const remaining=await batch([other],true,seen)
+ assert.equal(remaining.jobs[0].type,'check source')
+ assert.ok(!remaining.jobs.some(j=>j.type==='prepare'))
+ assert.equal((await batch([current],true,seen)).jobs[0].type,'prepare')
+ assert.equal((await batch([current,other,{...page(3,{buyer:'Texas agency 900'},false),failure:'layout'}])).jobs[0].key,first.key)
+})

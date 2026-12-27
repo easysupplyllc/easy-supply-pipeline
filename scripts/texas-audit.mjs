@@ -137,7 +137,7 @@ export function partialTexas(coverage,directory){
  requireThat(samples.length===1&&s.url===pages[0].url&&w?.end===n&&
   Array.isArray(s.observations)&&Array.isArray(directory?.blocks),'Incomplete observations')
  const {missing,pending}=dispatch(s,directory)
- const dates=new Map(),datePages=[]
+ const dates=new Map(),datePages=[],linkedDates=[],verifiedDates=[]
  const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
  const all=new Set(),bound=new Set(),verified=[],unbound=[],unavailable=[],unmeasured=[]
@@ -192,6 +192,15 @@ export function partialTexas(coverage,directory){
    if(w.deadlineSample?.pages?.includes(page)){
     requireThat(!unwitnessed.includes(page),'Unwitnessed Texas dates')
     datePages.push(page)
+    if(Object.hasOwn(o,'deadlineSha256')||Object.hasOwn(o,'deadlineLinks')){
+     const links=o.deadlineLinks
+     const rows=d.rows.filter(r=>r[6]==='').map(r=>JSON.stringify([r[0],r[2],r[3],links?r[4]:null])).sort()
+     const proof=JSON.stringify(['esbd-dates-v1',d.key,d.checked,links,rows])
+     requireThat(typeof links==='boolean'&&createHash('sha256').update(proof).digest('hex')===o.deadlineSha256,
+      'Texas deadline binding mismatch on page '+page)
+     verifiedDates.push(page)
+     if(links)linkedDates.push(page)
+    }
     for(const [id,,buyer,due,,,removed] of d.rows)if(!removed){
      const key=JSON.stringify([id,buyer])
      if(!dates.has(key))dates.set(key,new Set())
@@ -223,7 +232,7 @@ export function partialTexas(coverage,directory){
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,unwitnessed,settledSample,verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
+ return {comparable:false,unwitnessed,settledSample,...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,
    uniqueRows:settled.size,repeated:settledRows-settled.size}}:{})}

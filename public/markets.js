@@ -18,7 +18,8 @@ export function deadlineSources(job){
    new Date(r.due).toISOString().startsWith(r.due)?day(r.due):'Unknown'
   const posted=typeof r.posted==='string'&&/^20\d\d-\d\d-\d\d$/.test(r.posted)&&Number.isFinite(Date.parse(r.posted))&&
    new Date(r.posted).toISOString().startsWith(r.posted)?' · Posted '+day(r.posted):''
-  return '<li>'+link(r.href,label)+(r.buyer?' · '+esc(r.buyer):'')+posted+' · '+esc(date)+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+'</li>'
+  return '<li>'+link(r.href,label)+(r.buyer?' · '+esc(r.buyer):'')+posted+' · '+esc(date)+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+
+   (r.feed==='tx'&&r.retained===true?' · Last saved copy, refresh unconfirmed':'')+'</li>'
  }).join('')+'</ol><p>Confirm the deadline with the issuer before relying on any listed date.</p></details>'
 }
 async function load(key=''){

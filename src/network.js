@@ -97,24 +97,31 @@ export async function texasRegisterHash(key,archive){
  const digest=await crypto.subtle.digest('SHA-256',bytes)
  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
 }
-// The directory contains non-fit listings too. Project only their dates
+// The directory contains non-fit listings too. Project their dates and links
 // into the existing atomic write, aligned to the board's exact identities.
 // Never displace listings or prior identity evidence for this diagnostic.
 function bindTexasDates(next,archive){
+ delete next.listingLinks
  delete next.listingDays
  if(archive.omitted!==0||!identifiedPage(next))return
  const days=new Map()
- for(const [id,,buyer,due,,,removed] of archive.rows){
+ for(const [id,,buyer,due,href,,removed] of archive.rows){
   if(removed)continue
   const key=esbdKey(id,buyer)
   if(days.has(key)||typeof due!=='string')return
-  days.set(key,due)
+  days.set(key,{due,href})
  }
  if(days.size!==next.read)return
  const values=next.listingKeys.map(pair=>days.get(JSON.stringify(pair)))
  if(values.includes(undefined))return
- next.listingDays=values
- if(new TextEncoder().encode(JSON.stringify(next)).length>115000)delete next.listingDays
+ const tooLarge=()=>new TextEncoder().encode(JSON.stringify(next)).length>115000
+ next.listingDays=values.map(v=>v.due)
+ if(tooLarge()){delete next.listingDays;return}
+ // Do not infer a non-match's detail link from a different page.
+ if(values.every(v=>typeof v.href==='string')){
+  next.listingLinks=values.map(v=>v.href)
+  if(tooLarge())delete next.listingLinks
+ }
 }
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.failed||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
@@ -220,7 +227,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log){
    diagnostic.transport=signal?.aborted||e.name==='TimeoutError'?'timeout':
     e.name==='AbortError'?'aborted':'unknown'
   }
-  return {...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+  return {...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry??retry)}
  }
 }
@@ -274,7 +281,7 @@ export async function boardObject(req,store,env){
     // validator before a full response establishes the register hash.
     b.format==='tx'&&prior&&!prior.registerSha256?{...prior,etag:undefined}:prior
    const next=hold?{
-    read:last.read,listingKeys:last.listingKeys,listingDays:last.listingDays,listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
+    read:last.read,listingKeys:last.listingKeys,listingDays:last.listingDays,listingLinks:last.listingLinks,listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
    }:await refresh(b,previous,at,fetch,r=>{rows=r})
    const writes={[k]:next}
@@ -395,6 +402,18 @@ const txTick=time=>Math.floor((time-47*60000)/hour)
 function remember(b,prev,result){
  if(b.format!=='tx')return result
  delete result.priorSample
+ // Keep a single return stamp only for identities that survived the
+ // failed read. Ordinary rotations and 304s must not reopen receipts.
+ delete result.returned
+ if(prev&&identifiedPage(prev)&&identifiedPage(result)&&(prev.failure||prev.returned)){
+  const old=new Map(prev.listingKeys.map((pair,i)=>[JSON.stringify(pair),
+   prev.failure?result.checked:prev.returned[i]]))
+  const stamps=result.listingKeys.map(pair=>old.get(JSON.stringify(pair))||null)
+  if(stamps.some(Boolean)){
+   result.returned=stamps
+   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)delete result.returned
+  }
+ }
  if(prev?.pageLinks?.confirmed===pageNumber(b)&&prev.attempted===prev.checked&&!prev.manualHold&&!prev.retryAt&&!prev.failures&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
    txTick(Date.parse(result.checked))-txTick(Date.parse(prev.checked))===8){
   result.priorSample={confirmed:prev.pageLinks.confirmed,listingKeys:prev.listingKeys,read:prev.read,listed:prev.listed,checked:prev.checked}
@@ -561,20 +580,42 @@ function hasDays(b){
  return Array.isArray(b.listingDays)&&b.listingDays.length===b.read&&
   b.listingDays.every(d=>typeof d==='string')
 }
+function hasLinks(b){
+ return hasDays(b)&&Array.isArray(b.listingLinks)&&b.listingLinks.length===b.read&&
+  b.listingLinks.every(href=>typeof href==='string')
+}
+// Private to the in-memory join. Non-fit copies may block a conflicting
+// decision, never appear as new matches or leak into /api/coverage.
+export const texasChecks=Symbol('Texas checks')
 function reconcileTexas(source,pages,now){
  source.sampleWindow=texasWindow(pages,now)
- const keys=new Set(),matches=new Map(),dates=esbdDisputes()
+ const keys=new Set(),matches=new Map(),dates=esbdDisputes(),observations=new Map()
  let identified=0
  for(const b of pages){
+  const retained=!liveTexas(boardHealth(b,now))
+  const fit=new Map(b.items.map(i=>[esbdKey(i.id,i.buyer),i]))
+  function add(id,buyer,due,href,item,returned){
+   const key=esbdKey(id,buyer)
+   dates.add(id,buyer,due)
+   if(!observations.has(key))observations.set(key,new Set())
+   const fitDetails=item?[item.label,item.groups,item.posted,item.rev]:null
+   observations.get(key).add(JSON.stringify([due||'',href||'',fitDetails,retained,returned||null]))
+  }
   if(identifiedPage(b)){
    identified++
-   for(const key of b.listingKeys)keys.add(JSON.stringify(key))
-   if(hasDays(b))b.listingKeys.forEach(([id,buyer],i)=>dates.add(id,buyer,b.listingDays[i]))
+   const links=hasLinks(b),days=hasDays(b)
+   b.listingKeys.forEach(([id,buyer],i)=>{
+    const key=esbdKey(id,buyer),item=fit.get(key)
+    keys.add(key)
+    if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,item,b.returned?.[i])
+    if(item){
+     add(id,buyer,item.due,item.href,item,b.returned?.[i])
+     fit.delete(key)
+    }
+   })
   }
+  for(const item of fit.values())add(item.id,item.buyer,item.due,item.href,item)
   for(const item of b.items){
-   // Fit rows on legacy or failed pages are still relevant to a
-   // warning, but do not earn any verified date coverage.
-   dates.add(item.id,item.buyer,item.due)
    const key=esbdKey(item.id,item.buyer)
    const old=matches.get(key)
    if(!old||b.checked>old.checked||b.checked===old.checked&&b.key<old.key)
@@ -582,7 +623,15 @@ function reconcileTexas(source,pages,now){
   }
  }
  const disputed=dates.conflicts()
- source.items=[...matches].map(([key,{item}])=>disputed.has(key)?{...item,esbdDates:disputed.get(key)}:item)
+ source[texasChecks]=[]
+ source.items=[]
+ for(const [key,values] of observations){
+  const [id,buyer]=JSON.parse(key),days=disputed.get(key)
+  const copies=[...values].sort().map(v=>JSON.parse(v))
+  for(const [due,href] of copies)source[texasChecks].push({id,buyer,due,href,esbdDates:days})
+  const item=matches.get(key)?.item
+  if(item)source.items.push(days?{...item,esbdDates:days,esbdCopies:copies}:item)
+ }
  source.pageRows=source.read
  source.identifiedPages=identified
  source.uniqueRows=identified===pages.length?keys.size:null
@@ -769,6 +818,15 @@ export async function detailedCoverage(boards,now){
   const b=pages.get(o.key)
   const keys=b.listingKeys.map(pair=>JSON.stringify(pair)).sort()
   o.registerSha256=b.registerSha256??null
+  if(tx.sampleWindow.deadlineSample.pages.includes(o.page)){
+   const links=hasLinks(b)
+   const rows=b.listingKeys.map(([id,buyer],i)=>
+    JSON.stringify([id,buyer,b.listingDays[i],links?b.listingLinks[i]:null])).sort()
+   const proof=JSON.stringify(['esbd-dates-v1',b.key,b.checked,links,rows])
+   o.deadlineLinks=links
+   const hash=await crypto.subtle.digest('SHA-256',encoder.encode(proof))
+   o.deadlineSha256=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+  }
   const data=JSON.stringify(['esbd-v2',b.key,o.page,b.checked,o.retrieval??null,keys,o.registerSha256])
   const digest=await crypto.subtle.digest('SHA-256',encoder.encode(data))
   o.identitySha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')

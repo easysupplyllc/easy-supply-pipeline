@@ -1,3 +1,4 @@
+import {esbdRecord} from '../public/esbd-dates.js'
 import {recentCounty} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
@@ -9,7 +10,7 @@ import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCoun
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
-import {network,slots} from './network.js'
+import {network,slots,texasChecks} from './network.js'
 import {workSources} from './market-store.js'
 import {recordFor} from './review.js'
 import {watch,targets,requiresReview} from './market-watch.js'
@@ -158,13 +159,14 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // A page ordering change cannot resolve competing ESBD dates or
  // transfer a decision to a new agency at the same state detail URL.
  const texasHolds=new Map()
- for(const s of sources)if(s.key==='tx')for(const i of s.items){
+ for(const s of sources)if(s.key==='tx')for(const i of s[texasChecks]||s.items){
   const days=i.esbdDates
   for(const p of live){
    const linked=i.href&&(p.url===i.href||p.links?.some(l=>l.url===i.href))
-   const owner=recordFor(i,[p])
-   const contested=days&&days.some(due=>recordFor({...i,due},[p]))
-   if(!(linked&&!owner||contested))continue
+   const owner=esbdRecord(i,[p])
+   const contested=days&&days.some(due=>esbdRecord({...i,due},[p]))
+   const mismatch=owner&&p.due&&i.due&&p.due.slice(0,10)!==i.due
+   if(!(linked&&!owner||contested||mismatch))continue
    if(!texasHolds.has(p.id))texasHolds.set(p.id,[])
    texasHolds.get(p.id).push([i.id,i.buyer,i.href,days||[i.due]])
   }
@@ -378,7 +380,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }
    const type=esbd?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at]
-   if(esbd)binding.push(['ESBD reported dates',esbd])
+   // The latest fit row can rotate without any underlying change.
+   // Bind every distinct copy in canonical order, independent of
+   // display choice. An unrelated page failure cannot change this key.
+   if(esbd&&i.esbdCopies)binding.splice(1,7,['ESBD copies',i.esbdCopies])
+   else if(esbd)binding.push(['ESBD reported dates',esbd])
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)
    // The public version list contains only the link, label and posting
@@ -436,7 +442,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(esbd){
     const job=jobs.at(-1)
     job.due=null
-    job.deadlineChecks=esbd.map(due=>({feed:'tx',buyer:i.buyer,href:i.href,due,elapsed:dated(due)&&due<day}))
+    const copies=i.esbdCopies||esbd.map(due=>[due,i.href])
+    job.deadlineChecks=copies.map(([due,href,,retained])=>({
+     feed:'tx',buyer:i.buyer,href,due,elapsed:dated(due)&&due<day,...(retained?{retained:true}:{})
+    }))
     job.note='Texas ESBD pages disagree. Confirm the agency, closing date and addenda with the issuer.'
    }
    if(contested){
