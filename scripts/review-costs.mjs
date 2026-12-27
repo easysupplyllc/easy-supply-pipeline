@@ -116,7 +116,7 @@ function check(c,option){
  if(plan.cashFlow?.facility){
   const f=plan.cashFlow.facility
   if(f.borrower!==c.bidder)return 'verify borrower'
-  if(f.hash===e.quoteHash)return 'verify facility evidence'
+  if(f.hash===e.quoteHash||c.matrix.rows.some(r=>r.sha256===f.hash))return 'verify facility evidence'
  }
  if(plan.path==='partner'&&(!valid(e.partner)||e.partner===c.bidder||!valid(e.partnerEvidence)||
     e.partnerEligible!==true||e.partnerAllowed!==true||!c.matrix.controls.includes(e.permissionSource)))return 'verify partner'
@@ -138,13 +138,30 @@ function movementProofs(option){
    if(group==='storage'&&term.settlement)entries.push([term.settlement.hash,'calendar',term.settlement])
   }
  for(const cap of q.supplierLimits??[])entries.push([cap.hash,'capacity',cap])
- if(f.facility)entries.push([f.facility.hash,'facility',f.facility])
  return entries.map(([key,kind,value])=>[key,JSON.stringify(canonical([kind,value]))])
+}
+// Financing may be present without handling schedules. Compare the
+// independent facility terms across reviewed alternatives even then.
+// One original cannot double as a supplier quote or service proof.
+function fundingProofs(option){
+ const {line,plan,route}=option.scenario
+ const q=line[route],flow=plan.cashFlow
+ const sources=[option.evidence.quoteHash]
+ if(q.separateQuotes)for(const lot of q.lots)sources.push(lot.source.hash)
+ for(const cap of q.supplierLimits??[])sources.push(cap.hash)
+ for(const group of ['inventory','disposal','storage','handling'])
+  for(const entry of flow?.[group]??[]){
+   sources.push(entry.hash)
+   if(group==='storage'&&entry.settlement)sources.push(entry.settlement.hash)
+  }
+ const uses=sources.map(h=>[h,null])
+ if(flow?.facility)uses.push([flow.facility.hash,JSON.stringify(canonical(flow.facility))])
+ return uses
 }
 export function compareReviewed({context,alternatives}){
  if(!Array.isArray(alternatives))throw Error('Expected alternatives')
  const out={reviewRequired:true,exclusive:true,modeled:[],unranked:[]}
- const evidence=new Map(),conflicts=new Set()
+ const evidence=new Map(),conflicts=new Set(),funding=new Map(),collisions=new Set()
  let ready=false
  try{ready=current(context)}catch{}
  alternatives.forEach((option,index)=>{
@@ -152,6 +169,13 @@ export function compareReviewed({context,alternatives}){
    const status=ready?check(context,option):'refresh issuer matrix'
    if(status){out.unranked.push({index,status});return}
    const result=rank([option.scenario])
+   for(const [key,value] of fundingProofs(option)){
+    if(!hash(key))throw Error('Missing evidence')
+    if(!funding.has(key))funding.set(key,{value,indices:[]})
+    const proof=funding.get(key)
+    proof.indices.push(index)
+    if(proof.value!==value)collisions.add(proof)
+   }
    for(const [key,value] of movementProofs(option)){
     if(!hash(key))throw Error('Missing evidence')
     if(!evidence.has(key))evidence.set(key,{value,indices:[]})
@@ -163,12 +187,13 @@ export function compareReviewed({context,alternatives}){
    else out.unranked.push({index,status:result.unranked[0].status})
   }catch{out.unranked.push({index,status:'verify inputs'})}
  })
- if(conflicts.size){
-  const held=new Set()
+ if(conflicts.size||collisions.size){
+  const held=new Set(),finance=new Set()
+  for(const proof of collisions)for(const i of proof.indices){held.add(i);finance.add(i)}
   for(const proof of conflicts)for(const i of proof.indices)held.add(i)
   out.modeled=out.modeled.filter(r=>!held.has(r.index))
   out.unranked=out.unranked.filter(r=>!held.has(r.index))
-  for(const index of held)out.unranked.push({index,status:'resolve movement evidence conflict'})
+  for(const index of held)out.unranked.push({index,status:finance.has(index)?'resolve facility evidence conflict':'resolve movement evidence conflict'})
   out.unranked.sort((a,b)=>a.index-b.index)
  }
  out.modeled.sort((a,b)=>b.conservativeCentsPerHour-a.conservativeCentsPerHour||a.index-b.index)
@@ -213,19 +238,7 @@ export function compareLocal(folder,input){
  result.modeled=result.modeled.filter(row=>{
   try{
    const option=alternatives[row.index]
-   const proofs=[option.evidence.quoteHash]
-   const {line,route,plan}=option.scenario
-   if(line[route].separateQuotes)for(const lot of line[route].lots)proofs.push(lot.source.hash)
-   for(const cap of line[route].supplierLimits??[])proofs.push(cap.hash)
-   for(const lot of plan.cashFlow?.inventory??[])proofs.push(lot.hash)
-   for(const term of plan.cashFlow?.disposal??[])proofs.push(term.hash)
-   for(const term of plan.cashFlow?.storage??[]){
-    proofs.push(term.hash)
-    if(term.settlement)proofs.push(term.settlement.hash)
-   }
-   for(const term of plan.cashFlow?.handling??[])proofs.push(term.hash)
-   const facility=plan.cashFlow?.facility
-   if(facility)proofs.push(facility.hash)
+   const proofs=fundingProofs(option).map(([key])=>key)
    if(lstatSync(dir).isDirectory()&&proofs.every(expected=>hash(expected)&&
       createHash('sha256').update(localBytes(join(dir,expected))).digest('hex')===expected))return true
   }catch{}

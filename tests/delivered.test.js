@@ -3358,3 +3358,76 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  writeFileSync(join(b.folder,'quotes',sha('private supplier 2')),'changed')
  assert.deepEqual(run(),held)
 })
+
+test('independent facilities with coincident maturities never reuse conflicting terms or issuer proof',()=>{
+ const first=financed(),second=amortizing(),other=amortizing()
+ other.scenario.plan.cashFlow.facility.hash='7'.repeat(64)
+ const compare=(...options)=>compareOptions(options.map(o=>reviewed(o,horizon)),horizon)
+ for(const candidates of [[first,second,other],[second,first,other]]){
+  const result=compare(...candidates)
+  assert.deepEqual(result.modeled.map(r=>r.index),[2])
+  assert.deepEqual(result.unranked.map(r=>r.index),[0,1])
+  assert.doesNotMatch(JSON.stringify(result),/amortization|Bidder|666666666|777777777/)
+ }
+ const terms=first.scenario.plan.cashFlow.facility
+ const stale=reviewed(first,horizon)
+ terms.hash='8'.repeat(64)
+ assert.equal(compareOptions([stale],horizon).unranked[0].status,'renew review')
+ assert.deepEqual(compare(first,second).modeled.map(x=>x.outcomes[1].interestCents).sort(),[62,81])
+ terms.hash=horizon.matrix.rows[0].sha256
+ assert.equal(compare(first).modeled.length,0)
+ terms.hash='8'.repeat(64)
+ const conflict=amortizing()
+ conflict.evidence.quoteHash=terms.hash
+ assert.equal(compare(first,conflict).modeled.length,0)
+})
+test('reconcile each draw period and independently check the daily cash timeline through a zero balance',()=>{
+ const o=amortizing(),f=o.scenario.plan.cashFlow,w=f.outcomes[1]
+ const [a,b]=w.draws
+ a.installments.splice(1)
+ a.installments[0].principalCents=6000
+ w.financeCents=242
+ const result=cashReview(o).modeled[0].outcomes[1]
+ assert.equal(result.principalCentDays,6000*10+4000*22)
+ assert.equal(result.interestCents,17+25)
+ assert.equal(result.timeline.find(r=>r.on==='2027-01-10').principalCents,0)
+ assert.equal(result.timeline.find(r=>r.on==='2027-01-12').principalCents,4000)
+ assert.equal(result.timeline.find(r=>r.on==='2027-02-03').interestCents,25)
+ assert.deepEqual(cashReview(amortizing()).modeled[0].outcomes[1].principalCentDays,6000*10+3000*24+4000*22)
+ const pinned=reviewed(o,horizon)
+ w.draws.reverse()
+ assert.equal(compareOptions([pinned],horizon).unranked[0].status,'renew review')
+ assert.deepEqual(cashReview(o).modeled[0].outcomes[1],result)
+ for(const mutate of [
+  (f,w,a,b)=>a.id='D2',(f,w,a,b)=>a.id=' d1 ',(f,w,a,b)=>a.installments[0].drawId='d2',
+  (f,w,a,b)=>a.installments[0].refundCents=1,(f,w,a,b)=>a.interestCents=0,
+  (f,w,a,b)=>f.facilities=[f.facility],(f,w)=>w.facility=f.facility,
+  (f,w)=>w.draws[0].installments[0].interestCents--,(f,w)=>w.draws[1].installments[0].interestCents++
+ ]){
+  const x=amortizing(),flow=x.scenario.plan.cashFlow,win=flow.outcomes[1]
+  mutate(flow,win,...win.draws)
+  assert.equal(cashReview(x).modeled.length,0,String(mutate))
+ }
+})
+
+test('same-day draw replacement cannot fund a morning payoff and day basis changes require exact interest',()=>{
+ const o=amortizing(),f=o.scenario.plan.cashFlow,w=f.outcomes[1]
+ const [first,next]=w.draws
+ first.installments.splice(1)
+ first.installments[0].principalCents=6000
+ next.on='2027-01-10'
+ next.installments[0].interestCents=27
+ w.financeCents=244
+ const out=cashReview(o).modeled[0].outcomes[1]
+ assert.equal(out.principalCentDays,6000*10+4000*24)
+ const today=out.timeline.find(r=>r.on==='2027-01-10')
+ assert.deepEqual([today.drawCents,today.repaidCents,today.interestCents,today.principalCents],[4000,6000,17,4000])
+ assert.equal(out.peakCents,11717)
+ const bullet=financed(),flow=bullet.scenario.plan.cashFlow
+ flow.facility.dayBasis=360
+ assert.equal(cashReview(bullet).modeled.length,0)
+ flow.outcomes[1].financeCents++
+ const win=cashReview(bullet).modeled[0].outcomes[1]
+ assert.equal(win.timeline.find(r=>r.on==='2027-02-03').interestCents,82)
+ assert.equal(win.principalCentDays,6000*34+4000*22)
+})

@@ -21,49 +21,57 @@ const bounded=x=>Array.isArray(x)&&x.length<=120
 // principal and simple interest on the prior balance each period.
 // Round each draw/period up separately. Other fees stay in o.finance.
 function funding(o,flow,event,expense){
- requireInput(!Object.hasOwn(o,'installments')&&!Object.hasOwn(o,'repayments'))
+ const only=(obj,keys)=>Object.keys(obj).every(k=>keys.includes(k))
+ requireInput(!['installments','repayments','facility','facilities','interestCents','principalCents'].some(k=>Object.hasOwn(o,k))&&
+  !['installments','repayments','draws','facilities'].some(k=>Object.hasOwn(flow,k)))
  if(!Object.hasOwn(flow,'facility')){
   requireInput(!Object.hasOwn(o,'draws'))
-  return {principal:0,interest:0}
+  return {principal:0,interest:0,area:0n}
  }
  const f=flow.facility
  const split=f.terms==='USD simple installments per draw period ceiling'
- requireInput(!Object.hasOwn(f,'installments')&&!Object.hasOwn(f,'repayments'))
+ requireInput(only(f,['verified','evidence','borrower','eligible','hash','path','route','revision','quote',
+  'terms','limitCents','annualBps','dayBasis','from','lastDraw','due']))
  requireInput(supported(f)&&f.eligible===true&&typeof f.borrower==='string'&&f.borrower.trim()&&
   typeof f.hash==='string'&&/^[0-9a-f]{64}$/.test(f.hash)&&(split||f.terms==='USD simple bullet per draw ceiling')&&
   f.route===flow.route&&f.path===flow.path&&f.quote===flow.quote&&f.revision===flow.revision&&
   [f.from,f.lastDraw,f.due].every(day)&&f.from<=f.lastDraw&&f.lastDraw<f.due&&f.due<=flow.until&&
   uint(f.limitCents)&&f.limitCents>0&&uint(f.annualBps)&&[360,365].includes(f.dayBasis)&&bounded(o.draws))
- let principal=0,interest=0,periods=0
+ let principal=0,interest=0,periods=0,area=0n
  const ids=new Set(),divisor=10000n*BigInt(f.dayBasis)
  for(const d of o.draws){
-  requireInput(supported(d)&&typeof d.id==='string'&&d.id.trim()&&!ids.has(d.id)&&
+  requireInput(only(d,['verified','evidence','on','id','cents','installments'])&&supported(d)&&
+   typeof d.id==='string'&&d.id.trim()===d.id&&d.id.length>0&&!ids.has(d.id.toLowerCase())&&
    uint(d.cents)&&d.cents>0&&d.on>=f.from&&d.on<=f.lastDraw)
-  ids.add(d.id)
+  ids.add(d.id.toLowerCase())
   const e=event(d.on)
   principal=sum(principal,d.cents)
   requireInput(principal<=f.limitCents)
   e.draw=sum(e.draw,d.cents)
-  requireInput(!Object.hasOwn(d,'repayments')&&Object.hasOwn(d,'installments')===split)
+  requireInput(Object.hasOwn(d,'installments')===split)
   const payments=split?d.installments:[{on:f.due,principalCents:d.cents}]
   requireInput(bounded(payments)&&(periods+=payments.length)<=120)
   let prior=d.on,outstanding=d.cents
   for(const p of payments){
    requireInput(day(p.on)&&p.on>prior&&p.on<=f.due&&uint(p.principalCents)&&
     p.principalCents>0&&p.principalCents<=outstanding)
-   const n=BigInt(outstanding)*BigInt(f.annualBps)*days(prior,p.on)
+   const span=BigInt(outstanding)*days(prior,p.on)
+   area+=span
+   const n=span*BigInt(f.annualBps)
    const charge=checked((n+divisor-1n)/divisor)
-   if(split)requireInput(supported(p)&&p.interestCents===charge)
+   if(split)requireInput(only(p,['on','principalCents','interestCents','verified','evidence'])&&
+    supported(p)&&p.interestCents===charge)
    interest=sum(interest,charge)
    const entry=event(p.on)
    entry.repay=sum(entry.repay,p.principalCents)
+   entry.interest=sum(entry.interest??0,charge)
    expense(p.on,sum(p.principalCents,charge))
    outstanding-=p.principalCents
    prior=p.on
   }
   requireInput(outstanding===0)
  }
- return {principal,interest}
+ return {principal,interest,area}
 }
 
 // Optional shelf-life schedule for separately sourced lots. These are the
@@ -368,7 +376,7 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
   expense(p.on,p.cents)
   financing=sum(financing,p.cents)
  }
- const {principal,interest}=funding(o,flow,event,expense)
+ const {principal,interest,area}=funding(o,flow,event,expense)
  financing=sum(financing,interest)
  requireInput(uint(o.financeCents)&&o.financeCents===financing)
  const ids=new Set(),shipments=new Set()
@@ -418,9 +426,14 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
  }
  if(units)expense(flow.returnOn,plan.returnLossCents)
  let debt=0,balance=0,peak=0,stock=0,carry=0n,exposure=0n,prior=line.asOf,shortOn=null
+ let principalDays=0n,charged=0n
  const timeline=[]
  for(const e of [...events.values()].sort((a,b)=>a.at.localeCompare(b.at))){
   const elapsed=days(prior,e.at)
+  // Independent event replay checks the sum of per-draw periods,
+  // including dates with simultaneous receipts and repayments.
+  principalDays+=BigInt(debt)*elapsed
+  charged+=BigInt(e.interest??0)
   carry+=BigInt(stock)*elapsed
   exposure+=BigInt(Math.max(0,-balance))*elapsed
   prior=e.at
@@ -431,11 +444,12 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
   balance=sum(balance,-e.out)
   peak=Math.max(peak,-balance)
   if(peak>plan.availableCents)shortOn??=e.at
+  requireInput(e.repay<=debt)
   debt=sum(debt,e.draw-e.repay)
   balance=sum(sum(balance,e.in),e.draw)
-  timeline.push({on:e.at,outCents:e.out,inCents:e.in,drawCents:e.draw,repaidCents:e.repay,principalCents:debt,balanceCents:balance,stockEach:stock})
+  timeline.push({on:e.at,...(flow.facility?{interestCents:e.interest??0}:{}),outCents:e.out,inCents:e.in,drawCents:e.draw,repaidCents:e.repay,principalCents:debt,balanceCents:balance,stockEach:stock})
  }
- requireInput(debt===0)
+ requireInput(debt===0&&principalDays===area&&charged===BigInt(interest))
  const inventory={}
  if(bill){
   requireInput(bill.eachDays===carry)
@@ -465,7 +479,8 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
   handling=sum(handling,charges.handlingMinutes)
  }
  const minutes=sum(sum(plan.pursuitMinutes,units?plan.fulfillmentMinutes:0),sum(o.extraMinutes,handling))
- return {bps:o.bps,units,drawnCents:principal,interestCents:interest,collectedCents:collected,unpaidCents:missed,financeCents:financing,minutes,
+ return {bps:o.bps,units,drawnCents:principal,interestCents:interest,
+  ...(flow.facility?{principalCentDays:checked(area)}:{}),collectedCents:collected,unpaidCents:missed,financeCents:financing,minutes,
   remainingEach:stock,...inventory,inventoryEachDays:checked(carry),exposureCentDays:checked(exposure),
   peakCents:peak,shortOn,shortfallCents:Math.max(0,peak-plan.availableCents),netCents:balance,timeline}
 }
