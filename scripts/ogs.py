@@ -19,13 +19,40 @@ class FileLinks(HTMLParser):
     def __init__(self):
         super().__init__()
         self.refs=[]
+        self.formats=[]
+        self.cell=None
 
     def handle_starttag(self,tag,attrs):
-        if tag=='a':
+        if tag=='td':
+            if self.cell is not None:
+                raise ValueError('review nested file cell')
+            self.cell=[]
+            self.inline=True
+        elif tag=='a':
+            if self.cell is None:
+                raise ValueError('review file cell')
+            self.inline=False
             href=[v for k,v in attrs if k=='href']
             if len(href)!=1 or not href[0]:
                 raise ValueError('ambiguous file route')
             self.refs.append(href[0])
+        elif tag not in ('span','strong','em','b','i','u'):
+            self.inline=False
+
+    def handle_data(self,data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self,tag):
+        if tag=='td':
+            if self.cell is None:
+                raise ValueError('review orphan file cell')
+            label=''.join(self.cell).strip().upper()
+            if label in ('PDF','EXCEL','WORD'):
+                if not self.inline:
+                    raise ValueError('review ambiguous format')
+                self.formats.append(label)
+            self.cell=None
 
 
 class NoticeScope(HTMLParser):
@@ -33,6 +60,11 @@ class NoticeScope(HTMLParser):
     A quoted marker, inactive parent or hidden timing fragment cannot
     establish the subject of a changed inventory.
     """
+    # Do not accept rows a browser would move out of the table, or
+    # a second cell or row that would implicitly close the first.
+    children={'table':{'caption','colgroup','thead','tbody','tfoot','tr'},
+              'thead':{'tr'},'tbody':{'tr'},'tfoot':{'tr'},'tr':{'td','th'},'colgroup':{'col'}}
+    structural=set().union(*children.values())
     void=set('area base br col embed hr img input link meta param source track wbr'.split())
 
     def __init__(self,has_main):
@@ -53,10 +85,22 @@ class NoticeScope(HTMLParser):
             self.visible_scope=True
         # A browser may silently repair crossed elements or relocate
         # table content. Require explicit nesting in the notice itself.
+        if self.visible_scope:
+            # Row extraction below requires literal tag boundaries.
+            # Reject quoted tag fragments instead of treating them as
+            # extra rows, file aliases, or submission instructions.
+            if any(c in self.get_starttag_text()[1:-1] for c in '<>'):
+                raise ValueError('review issuer attributes')
+            parent=self.stack[-1] if self.stack else None
+            if ((parent in self.children or tag in self.structural) and
+                    tag not in self.children.get(parent,())):
+                raise ValueError('review issuer table structure')
+            if tag=='a' and 'a' in self.stack:
+                raise ValueError('review issuer anchor')
         if self.visible_scope and tag not in self.void:
             self.stack.append(tag)
         closed=tag in ('details','dialog') and 'open' not in dict(attrs)
-        inactive=tag in ('textarea','noscript','title','iframe','select','xmp','noembed','plaintext')
+        inactive=tag in ('textarea','noscript','title','iframe','select','datalist','xmp','noembed','plaintext')
         invisible=any(k in ('hidden','inert') or
                       k=='aria-hidden' and (v or '').strip().lower()!='false' or
                       k=='style' and re.search(r'(?:^|;)\s*(?:display\s*:\s*none|content-visibility\s*:\s*hidden|visibility\s*:\s*(?:hidden|collapse))\b',v or '',re.I)
@@ -67,6 +111,8 @@ class NoticeScope(HTMLParser):
             raise ValueError('review hidden issuer markup')
 
     def handle_data(self,data):
+        if self.visible_scope and self.stack and self.stack[-1] in self.children and data.strip():
+            raise ValueError('review displaced issuer table text')
         if self.visible_scope and self.hidden and data.strip():
             raise ValueError('review hidden issuer text')
 
@@ -236,7 +282,9 @@ def listed_files(page,code,html):
         links.feed(row)
         links.close()
         refs=links.refs
-        formats=re.findall(r'<td>\s*(PDF|EXCEL|WORD)\s*</td>',row,re.I)
+        if links.cell is not None:
+            raise ValueError('review unclosed file cell')
+        formats=links.formats
         path=re.fullmatch('/bid-'+code+r'-([a-z0-9-]{1,80})',refs[0]) if len(refs)==1 else None
         if not path or len(formats)!=1:
             raise ValueError('unverified file route')
