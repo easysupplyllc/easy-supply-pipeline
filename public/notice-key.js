@@ -83,6 +83,8 @@ export function compatibleBuyer(item,project){
  if(outsideCounty(item,project))return false
  const links=project.links?.map(l=>l.url)||[project.url]
  const {buyer,href,due}=item
+ if(href?.startsWith('https://www.fairfaxva.gov/Property-Business/Business-with-the-City/Procurement/Current-Solicitations/'))
+  return (project.url===href||links.includes(href))&&norm(item.id)===norm(project.code)
  if(href==='https://www.johnstonnc.gov/finweb/br.cfm'||href==='https://jeffcobids.jccal.org/Search/Login.aspx')return (project.url===href||links.includes(href))&&norm(item.id)===norm(project.code)
  if(href?.startsWith('https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/'))return (project.url===href||links.includes(href))&&norm(item.id)===norm(project.code)
  // Once county history ages out, the query link alone cannot

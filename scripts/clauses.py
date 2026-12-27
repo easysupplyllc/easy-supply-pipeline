@@ -224,6 +224,15 @@ def check_inventory(folder,request,now):
         if revoked:
             raise ValueError('review changed')
 
+    def release_scans():
+        nonlocal revoked
+        # A failed cleanup leaves the next document's resource budget
+        # unknown. Don't expose native exceptions or continue to OCR.
+        try:
+            fitz.TOOLS.store_shrink(100)
+        except Exception:
+            revoked=withdrawal() or dict(reviewRequired=True,blockers=['verify PDF evidence'],rows=[])
+
     def require_original(ok):
         nonlocal revoked
         if not ok:
@@ -330,12 +339,14 @@ def check_inventory(folder,request,now):
             # unused resources after each scanned source, including exits
             # on revoked evidence. Keep every original and proof intact.
             if path.suffix=='.pdf' and any(src==source for src,_ in wanted_scans):
-                fitz.TOOLS.store_shrink(100)
+                release_scans()
+        if revoked:
+            return revoked
     for source,proofs in pending.items():
         # A previously reviewed file must reopen intact. An exception
         # before that point invalidates the entire snapshot, including
         # completed workbook evidence. Keep OCR failures source-local.
-        reopened=False
+        reopened=closed=read_ok=False
         try:
             checkpoint()
             h=controls[source]
@@ -348,19 +359,33 @@ def check_inventory(folder,request,now):
                                  len(doc)==reviewed[source]['pages'] and all(1<=n<=len(doc) for n in proofs))
                 require_original(not fitz.TOOLS.mupdf_warnings().strip())
                 reopened=True
-                read_scans(doc,source,proofs,deferred=True)
+                # Isolate an OCR error only after the accepted original
+                # exits cleanly. A second failure in __exit__ is fatal.
+                try:
+                    read_scans(doc,source,proofs,deferred=True)
+                    read_ok=True
+                except Exception:
+                    if revoked:
+                        raise
                 require_original(not fitz.TOOLS.mupdf_warnings().strip())
+            closed=True
+            if not read_ok:
+                raise ValueError('verify PDF evidence')
         except Exception:
             if stopped:=withdrawal():
                 return stopped
             if not reopened:
                 return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
+            if not closed:
+                return dict(reviewRequired=True,blockers=['verify PDF evidence'],rows=[])
             issues.append('verify PDF evidence')
             scans={k:v for k,v in scans.items() if k[0]!=source}
             sizes={k:v for k,v in sizes.items() if k[0]!=source}
             pages={k:v for k,v in pages.items() if k[0]!=source}
         finally:
-            fitz.TOOLS.store_shrink(100)
+            release_scans()
+        if revoked:
+            return revoked
     seen=set()
     for c in clauses:
         ident,scope,source,n,excerpt=(c.get(k) for k in ('id','scope','source','page','excerpt'))

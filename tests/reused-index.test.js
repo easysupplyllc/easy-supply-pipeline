@@ -155,3 +155,68 @@ test('the displayed newer addendum cannot mask a changed posting on another numb
  const full=await run([after,moved],defer(initial))
  assert.equal(full.total,0)
 })
+
+test('a returning lower Maryland supplement renews its grouped review through failure and recovery',async()=>{
+ const boards=slots.filter(b=>b.format==='gc')
+ const extra=(n,day)=>page(row('7770001 Addendum '+n,1,day,'01/13/2027',720+n)).items[0]
+ const board=(n,items,missing=[],failure)=>({...boards[n],checked:at,attempted:at,items,read:items.length,
+  missing:{items:missing,overflow:0},failure,changes:[]})
+ const top=board(0,[extra(3,'20'),page(other).items[0]])
+ const alias=extra(1,'16')
+ const lower=board(1,[alias])
+ const lost=(n,t)=>board(n,[],[{...alias,missingSince:'2026-12-'+t+'T10:00:00.000Z'}])
+ const one=lost(2,'18'),two=lost(3,'19')
+ const gone=await run([top,one,two])
+ assert.deepEqual(gone.jobs.filter(j=>j.type==='missing').map(j=>j.href),[alias.href])
+ const current=await run([top,one,lower,two])
+ const job=out=>out.jobs.find(j=>j.id===alias.id)
+ assert.equal(job(current).indexVersions.length,2)
+ assert.equal((await run([lower,top],defer(current))).total,0)
+ assert.equal((await run([one,top,lower,two],defer(gone))).total,1)
+ const down={...lower,failure:'timeout'}
+ const outage=await run([two,down,top,one],defer(current))
+ assert.equal(outage.total,1)
+ assert.equal(job(outage).indexEvidence.unavailable,true)
+ assert.equal(job(outage).type,'verify date')
+ const outageKey=job(outage).key
+ assert.equal((await run([top,one,two,down],{...defer(outage),...defer(current)})).total,0)
+ const restored=await run([top,lower,one,two],{[outageKey]:'2027-01-14T00:00:00Z'})
+ assert.equal(job(restored).key,job(current).key)
+ assert.equal(job(restored).indexEvidence.unavailable,undefined)
+ const revised=board(1,[{...alias,rev:'changed'}])
+ assert.equal((await run([revised,top],defer(current))).total,1)
+ assert.equal((await run([top,revised,lower],defer(current))).total,1)
+ assert.equal((await run([down,top,board(4,[alias])],defer(current))).total,0)
+ const failedTop=await run([{...top,items:[extra(3,'20')],failure:'timeout'},lower],defer(current))
+ assert.equal(job(failedTop)?.indexEvidence.unavailable,true)
+})
+
+test('elapsed Maryland dates stop blocking the county at Eastern expiry even without another successful page',async()=>{
+ const {montgomeryUrl}=await import('../public/notice-key.js')
+ const old=page(row('7770001 Addendum 1',1,'02','12/06/2026',721))
+ const newer=page(row('7770001 Addendum 3',1,'20','01/13/2027',723))
+ const issuer={...newer.items[0],label:'Printed tote bags Lot 1',buyer:'County Purchasing',
+  href:montgomeryUrl+'&number=7770001',posted:'2026-12-01'}
+ const lost=retain(null,old,{items:[]},at)
+ const md={key:'mdopen',status:'updated',items:[issuer]}
+ const check=(pages,now)=>plan([md,...combine(pages,Date.parse(now))],{records:[]},[],[],now,{})
+ const before='2027-01-06T04:59:59.999Z',after='2027-01-06T05:00:00.000Z'
+ const active={...newer,checked:before,attempted:before}
+ const expected=await check([active],after)
+ assert.equal(expected.jobs[0].type,'screen')
+ const county={key:'mdopen',platform:'County',...register([issuer],null,before)}
+ const mirrors=[{...register(newer.items,null,before)},{...register([],register(old.items,null,at),at)}]
+  .map(b=>({...b,platform:'GovernmentContracts.us'}))
+ const phase=now=>prepare({tracker:[],blocks:[county,...mirrors]},new Date(now)).find(r=>r.url===issuer.href).phase
+ assert.equal(phase(before),'Verify date')
+ assert.equal(phase(after),'Open')
+ for(const stale of [old,{...old,items:[],read:0,missing:lost}]){
+  const failed={...stale,key:'gc901',failure:'timeout'}
+  const held=await check([failed,active],before)
+  assert.equal(held.jobs.find(j=>j.feed==='mdopen').type,'verify date')
+  for(const pages of [[failed,active],[active,failed]]){
+   const expired=await check(pages,after)
+   assert.deepEqual(expired.jobs.map(j=>[j.key,j.type,j.due]),expected.jobs.map(j=>[j.key,j.type,j.due]))
+  }
+ }
+})

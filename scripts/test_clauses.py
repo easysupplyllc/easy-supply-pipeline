@@ -1445,6 +1445,65 @@ class Clauses(unittest.TestCase):
     def test_stacked_counter_and_native_pair_keep_independent_originals(self):
         self.native_triple(False,stack=True)
 
+    def check_deferred_cleanup(self,attach,data,extra,quote,proof,replay):
+        from io import BytesIO
+        from unittest.mock import patch
+        from openpyxl import Workbook
+        import scan_evidence as se
+        import office_evidence
+        case=Clauses()
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        attach(case,data)
+        book=Workbook()
+        book.active['A1']=case.request['clauses'][4]['excerpt']
+        payload=BytesIO()
+        book.save(payload)
+        office=case.install_office(payload.getvalue(),'xlsx',source='workbook',index=4,sheets=book.sheetnames)
+        office.update(sheet='Sheet',cell='A1')
+        row=case.install_office(extra,'pdf',pages=1,source='appendix',index=3)
+        row.update(page=1,excerpt=quote,scan=deepcopy(proof))
+        original_exit=fitz.Document.__exit__
+        shrink=fitz.TOOLS.store_shrink
+        for stage in ('clean','preflight','exit','cleanup','exit after OCR error','cleanup after OCR error',
+                      'withdraw on exit','withdraw on cleanup','late cleanup','clean'):
+            q=deepcopy(case.request)
+            visits=[]
+            def read(page):
+                visits.append((len(page.parent),page.number))
+                if 'OCR error' in stage and len(visits)==2:
+                    raise RuntimeError('private OCR error')
+                return replay(page)
+            def fail():
+                if 'withdraw' in stage:
+                    q['reviewedSources']['workbook']['fullText']=False
+                raise RuntimeError('private original path')
+            def closing(doc,*args):
+                pair=len(doc)==3
+                result=original_exit(doc,*args)
+                if pair and visits and 'exit' in stage:
+                    fail()
+                return result
+            def cleanup(amount):
+                result=shrink(amount)
+                if (stage=='preflight' and not visits or stage=='late cleanup' and len(visits)==4 or
+                        stage in ('cleanup','withdraw on cleanup','cleanup after OCR error') and visits):
+                    fail()
+                return result
+            with self.subTest(stage=stage),patch.object(fitz.Document,'__exit__',closing), \
+                    patch.object(fitz.TOOLS,'store_shrink',side_effect=cleanup), \
+                    patch.object(office_evidence,'citations',wraps=office_evidence.citations) as office_read, \
+                    patch.object(se,'read_page',side_effect=read):
+                out=case.run_check(q)
+                self.assertEqual(office_read.call_count,0 if stage=='preflight' else 1)
+                count=0 if stage=='preflight' else 4 if stage in ('clean','late cleanup') else 2 if 'OCR error' in stage else 3
+                self.assertEqual(visits,[(3,0),(3,1),(3,2),(1,0)][:count])
+                if stage=='clean':
+                    self.assertFalse(out['blockers'])
+                else:
+                    reason='clause inventory changed during review' if 'withdraw' in stage else 'verify PDF evidence'
+                    self.assertEqual(out,dict(reviewRequired=True,blockers=[reason],rows=[]))
+
     def native_triple(self,separate,stack=False):
         import scan_evidence as se
         from unittest.mock import patch
@@ -1543,6 +1602,8 @@ class Clauses(unittest.TestCase):
                     if len(p.parent)==1:
                         return reference
                     return pages[p.number][0]
+                if not mode:
+                    self.check_deferred_cleanup(attach,data,clean,quote,proof,replay)
                 with patch.object(se,'read_page',side_effect=replay) as ocr:
                     for reverse in (False,True):
                         if reverse:

@@ -41,9 +41,9 @@ function checkCounts(report){
 // Same-tick /api/jurisdictions?state=XX responses are optional. Equal
 // state counts can conceal a swapped county, sibling or access status.
 // Compare the exact reported evidence, without printing listings or URLs.
+const same=(a,b)=>isDeepStrictEqual(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)))
 function detailAudit(details,projection,prev,vintage){
  const seen=new Set(),results=[]
- const same=(a,b)=>isDeepStrictEqual(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)))
  for(const d of details){
   if(d?.vintage!==vintage||!Array.isArray(d.states)||d.states.length!==1)throw Error('Incomplete state detail')
   const {counties,...summary}=d.states[0]
@@ -90,19 +90,24 @@ export function replayCoverage(coverage,markets,geography,...details){
   projection.push(core.get(key))
  }
  const next=jurisdictionReport(projection),rows=checkCounts(next)
- const delta=[],configured=[],sharedChanged=[]
+ const delta=[],configured=[],sharedChanged=[],portalChanged=[],qualityChanged=[]
  for(const [state,r] of rows){
   const old=prev.get(state)
   if(!old||old.areas!==r.areas)throw Error('Different geography')
   // Include timing and channel changes even when both sides have
   // identical direct counts and the same number of shared areas.
   if(!isDeepStrictEqual(old.sharedAuthorities,r.sharedAuthorities))sharedChanged.push(state)
+  // National responses already include complete state portal evidence.
+  // A changed sample or sibling condition need not change a single total.
+  if(!same(old.portal,r.portal))portalChanged.push(state)
+  if(!old.quality||!same(old.quality,r.quality))qualityChanged.push(state)
   if(old.direct!==r.direct)configured.push({state,from:old.direct,to:r.direct})
   if(old.current!==r.current||old.portal?.status!==r.portal?.status)
    delta.push({state,current:[old.current,r.current],portal:[old.portal?.status,r.portal?.status]})
  }
  const detail=detailAudit(details,projection,prev,geography.vintage)
- return {missing,moved,extra,configured,delta,sharedChanged,
+ return {missing,moved,extra,configured,delta,sharedChanged,portalChanged,qualityChanged,
+  qualityTotalsChanged:!isDeepStrictEqual(geography.quality,next.quality),
   sharedTotalsChanged:!isDeepStrictEqual(geography.shared,next.shared),shared:next.shared,...(detail.length?{detail}:{}),before:geography.totals,replay:next.totals,quality:next.quality}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

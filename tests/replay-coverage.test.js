@@ -58,3 +58,23 @@ test('exact state replay identifies a county feed swap hidden by unchanged aggre
   assert.throws(()=>run(...args))
  assert.throws(()=>replayCoverage([row],markets,{...prev,totals:{...prev.totals,statePortals:0}}))
 })
+
+test('national replay reports changed state evidence even when coverage totals and every status match',()=>{
+ const inputs=[...markets.sources,row]
+ const snapshot=()=>JSON.parse(JSON.stringify(jurisdictionReport(inputs)))
+ const run=g=>replayCoverage([row],markets,g)
+ const current=snapshot()
+ assert.deepEqual(run(current).portalChanged,[])
+ assert.deepEqual(run(current).qualityChanged,[])
+ assert.equal(run(current).qualityTotalsChanged,false)
+ const tx=current.states.find(s=>s.state==='TX')
+ tx.portal.feeds[0].sample={pages:40,eligible:456,unique:321,repeated:135,downloaded:40,revalidated:0}
+ current.states.find(s=>s.state==='VA').quality.restricted++
+ current.quality.direct.restricted++
+ const result=run(current)
+ assert.deepEqual(result.delta,[])
+ assert.deepEqual(result.portalChanged,['TX'])
+ assert.deepEqual(result.qualityChanged,['VA'])
+ assert.equal(result.qualityTotalsChanged,true)
+ assert.doesNotMatch(JSON.stringify(result),/456|https?:/)
+})

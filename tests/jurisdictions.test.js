@@ -77,8 +77,13 @@ test('report distinct sampled jurisdictions and surface restricted siblings inde
 test('unconfirmed referrals, stale feeds and incomplete grouped samples cannot earn current credit',()=>{
  const base={status:'updated',checked:'2026-12-20T12:47:55.000Z',limited:true}
  const tx={...base,key:'tx',pages:40,refreshed:40,health:{condition:'mixed'},pageConditions:{current:35,empty:5}}
- assert.equal(jurisdictionReport([tx],'TX').quality.statePortals.sampledOnly,1)
+ // A mixed group of healthy pages can earn sampled coverage, but Texas
+ // additionally requires the returned page identities and slot evidence.
+ const sc={...tx,key:'scmore',pages:9,refreshed:9,pageConditions:{current:8,empty:1}}
+ assert.equal(jurisdictionReport([sc],'SC').quality.statePortals.sampledOnly,1)
+ assert.equal(jurisdictionReport([tx],'TX').totals.currentStatePortals,0)
  for(const change of [{originVerified:false},{health:{condition:'current',stale:true}},{refreshed:39}]){
+  assert.equal(jurisdictionReport([{...sc,...change}],'SC').totals.currentStatePortals,0)
   assert.equal(jurisdictionReport([{...tx,...change}],'TX').totals.currentStatePortals,0)
  }
  const result=jurisdictionReport([{...tx,status:'failed',refreshed:38,pageConditions:{current:38,restricted:1,layout:1}}],'TX')

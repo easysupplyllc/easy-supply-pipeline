@@ -5,7 +5,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -252,7 +252,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const title=countyTitle(i),date=dated(i.posted)&&i.posted<=day?i.posted:''
   if(!issued.has(title)||issued.get(title)>date)issued.set(title,date)
  }
- const earlier=i=>!(i.due<issued.get(indexTitle(i)))&&i.due<day&&dated(i.due)&&dated(i.posted)&&i.posted<=i.due&&marylandSubject(i)&&
+ // A failed shard can retain an older snapshot beyond backlog expiry.
+ // Use the directory's Eastern retention boundary even without a refresh.
+ const earlier=i=>!(i.due<issued.get(indexTitle(i)))&&i.due<day&&retainedIndexDate(i.due,day)&&dated(i.posted)&&i.posted<=i.due&&marylandSubject(i)&&
   countyTitles.has(indexTitle(i))
  const countyDates=new Map()
  for(const s of sources)if(s.key==='mdopen'||s.key==='gc'){
@@ -335,15 +337,17 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at]
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)
-   // A numbered supplement may be grouped under a newer headline.
-   // Its own hidden posting variants still invalidate that review.
-   const peers=i.countyVersions?.slice(1).filter(r=>r.indexPostings?.length>1)
-   if(peers?.length)binding.push(['Maryland supplement copies',peers.map(r=>r.indexVariants)])
+   // The public version list contains only the link, label and posting
+   // day. Bind the remaining evidence of each grouped Maryland copy in
+   // that same order, including outages with just one observed variant.
+   const peers=i.countyVersions?.slice(1)
+   if(peers?.length)binding.push(['Maryland supplement evidence',peers.map(r=>
+    [r.rev,r.groups,r.missingSince,r.indexVariants,r.indexUnavailable])])
    if(shared)binding.push(shared)
    // The newest display day may not change when a different copy
    // disappears. Bind parallel dates even before the issuer is linked.
    const compareIndex=shared||contested||s.key==='gc'&&
-    (countyDates.get(indexTitle(i))?.size>1||i.indexPostings?.length>1)
+    (countyDates.get(indexTitle(i))?.size>1||i.indexPostings?.length>1||!!peers?.length)
    const unavailable=i.indexUnavailable&&compareIndex
    const variants=i.indexVariants&&compareIndex
    if(unavailable)binding.push(['retained Maryland index evidence',i.indexUnavailable])
@@ -375,7 +379,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const content=binding.slice()
     content[8]=null
     listing.indexEvidence={
-     ...(unavailable?{unavailable:true}:{}),
+     ...(unavailable||peers?.some(r=>r.indexUnavailable)?{unavailable:true}:{}),
      ...(variants?{variants:i.indexVariants.length}:{}),
      content:changed?.at?await fingerprint(content):key,
      codeObservedAt:changed?.at||null,
@@ -383,7 +387,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     }
    }
    if(clocks.has(i))listing.clock=clocks.get(i)
-   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county37101'?'Check the Finance listing by bid number for receipt time, files and addenda. Utilities posts separately.':s.key==='county01073'?'Shared PACA board. Verify the issuing buyer, invitation, addenda and receipt time. Opening is separate.':s.key==='county20173'?'Purchasing listing only. Recheck the county table for addenda, pre-bid requirements and receipt time. The linked file is not a verified packet.':s.key==='county39133'?'County advertisement only. Check the file, issuer, receipt deadline and amendments. The opening may differ from the submission cutoff.':s.key==='county12069'?'First page only. Verify the buyer, due time, amendments and portal requirements on the county detail. A notice may have moved to a later page.':['county39139','county41009'].includes(s.key)?'County listing only. Verify end time, amendments and document access separately.':s.key==='county55079'?'County posting reference only. Confirm solicitation number, deadline, status and addenda with Milwaukee County.':s.key==='county12015'?'Current catalog includes closed contracts. Verify receipt cutoff, status, safety specifications and every addendum on the county detail.':s.key==='county01003'?'Active Bids listing only. Posting ID identifies the county detail. Verify bid number, amendments and receipt time separately from opening.':s.key==='county34011'?'Publication only. Check the county notice for current status, amendments and receipt time.':s.key==='county36093'?'First page only. Check the county notice, addenda, walkthrough, sealed delivery and receipt time. A missing row may have moved to another page.':s.key==='county51087'?'First page only. Check all county notices, amendments, emergency closures and the exact receipt time. A missing row may have moved to another page.':s.key==='county36119'?'County listing only. Posting ID is a board reference. Verify the solicitation number, deadlines, clarifications and amendments separately.':s.key==='county48061'?'County posting only. Check status, meetings, all addenda and the exact receipt time on the county page.':s.key==='county42073'?'County listing only. Media ID identifies the linked file. Verify buyer, solicitation number, amendments and cutoff.':s.key==='county36111'?'County legal notice only. Check the solicitation, amendments and receipt cutoff separately.':s.key==='county34031'?'Public listing only. Proposals require a county portal account. Verify status, amendments and cutoff separately.':s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county51600'?'City of Fairfax listing only. Confirm deadline, addenda and electronic response in eVA. Registration required.':s.key==='county37101'?'Check the Finance listing by bid number for receipt time, files and addenda. Utilities posts separately.':s.key==='county01073'?'Shared PACA board. Verify the issuing buyer, invitation, addenda and receipt time. Opening is separate.':s.key==='county20173'?'Purchasing listing only. Recheck the county table for addenda, pre-bid requirements and receipt time. The linked file is not a verified packet.':s.key==='county39133'?'County advertisement only. Check the file, issuer, receipt deadline and amendments. The opening may differ from the submission cutoff.':s.key==='county12069'?'First page only. Verify the buyer, due time, amendments and portal requirements on the county detail. A notice may have moved to a later page.':['county39139','county41009'].includes(s.key)?'County listing only. Verify end time, amendments and document access separately.':s.key==='county55079'?'County posting reference only. Confirm solicitation number, deadline, status and addenda with Milwaukee County.':s.key==='county12015'?'Current catalog includes closed contracts. Verify receipt cutoff, status, safety specifications and every addendum on the county detail.':s.key==='county01003'?'Active Bids listing only. Posting ID identifies the county detail. Verify bid number, amendments and receipt time separately from opening.':s.key==='county34011'?'Publication only. Check the county notice for current status, amendments and receipt time.':s.key==='county36093'?'First page only. Check the county notice, addenda, walkthrough, sealed delivery and receipt time. A missing row may have moved to another page.':s.key==='county51087'?'First page only. Check all county notices, amendments, emergency closures and the exact receipt time. A missing row may have moved to another page.':s.key==='county36119'?'County listing only. Posting ID is a board reference. Verify the solicitation number, deadlines, clarifications and amendments separately.':s.key==='county48061'?'County posting only. Check status, meetings, all addenda and the exact receipt time on the county page.':s.key==='county42073'?'County listing only. Media ID identifies the linked file. Verify buyer, solicitation number, amendments and cutoff.':s.key==='county36111'?'County legal notice only. Check the solicitation, amendments and receipt cutoff separately.':s.key==='county34031'?'Public listing only. Proposals require a county portal account. Verify status, amendments and cutoff separately.':s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
    if(contested){
     if(!disputes.has(contested))disputes.set(contested,[])
     disputes.get(contested).push({job:jobs.at(-1),posted:i.posted})

@@ -246,3 +246,67 @@ test('Texas navigation beyond the sample needs current, distinct page witnesses 
   run()
  }
 })
+
+import {jurisdictionReport} from '../src/jurisdictions.js'
+const portal=rows=>jurisdictionReport(rows,'TX').states[0].portal
+test('the state sample cannot claim a complete refresh from the group counter alone',()=>{
+ const [coverage]=fixture()
+ const [tx]=coverage
+ const mutate=fn=>{const row=structuredClone(tx);fn(row,row.observations.find(o=>o.page===1));return row}
+ const held=mutate((r,o)=>{o.health.manualHold=true})
+ assert.equal(portal([held]).status,'check')
+ for(const row of [
+  mutate((r,o)=>{o.health.retryAt=o.health.nextCheck}),
+  mutate((r,o)=>{o.health.failures=1}),
+  mutate((r,o)=>{o.health.lastSuccess=tx.health.lastAttempt}),
+  mutate((r,o)=>{o.health.stale=true}),
+  mutate((r,o)=>{o.health.host='example.org'}),
+  mutate((r,o)=>{o.retrieval='unknown'}),
+  mutate((r,o)=>{o.identified=false}),
+  mutate((r,o)=>{o.measured=false}),
+  mutate((r,o)=>{o.confirmed=false}),
+  mutate((r,o)=>{o.page=3}),
+  mutate((r,o)=>{o.key='tx2'}),
+  mutate((r,o)=>{o.read++}),
+  mutate(r=>{r.observations.pop()}),
+  mutate(r=>{r.sampleWindow.verified.pages[1]=1}),
+  mutate(r=>{r.sampleWindow.verified.uniqueRows++}),
+  mutate(r=>{r.sampleWindow.verified.unbound=[1]}),
+  mutate(r=>{r.sampleWindow.unavailable=[2]}),
+  mutate(r=>{r.sampleWindow.overlap.pop()}),
+  mutate(r=>{r.url='https://example.org/'}),
+  mutate(r=>{r.limited=false}),
+  mutate(r=>{delete r.sampleWindow})
+ ]){
+  const report=portal([row])
+  assert.equal(report.status,'check')
+  assert.equal(report.feeds[0].sample,undefined)
+ }
+ for(const rows of [[held,tx],[tx,held],[tx,tx]])assert.equal(portal(rows).status,'check')
+ assert.equal(portal([tx]).status,'current')
+})
+test('one scheduled Texas rotation counts downloads, revalidations and unique listings, never retained volume',()=>{
+ const [coverage]=fixture()
+ const [tx]=coverage
+ const expected={pages:40,downloaded:40,revalidated:0,eligible:9,unique:5,repeated:4}
+ const sample=()=>portal(coverage).feeds[0].sample
+ assert.deepEqual(sample(),expected)
+ tx.observations.reverse()
+ const page=tx.observations.find(o=>o.page===1)
+ page.retrieval='revalidated'
+ assert.deepEqual(sample(),{...expected,downloaded:39,revalidated:1})
+ const h=page.health,checked=h.lastSuccess
+ // An older successful page can still be inside the health grace period.
+ // A different slot or a mixed rotation cannot establish a complete sample.
+ for(const offset of [-8,-1,1,8]){
+  h.lastAttempt=h.lastSuccess=new Date(Date.parse(checked)+offset*3600000).toISOString()
+  assert.equal(portal(coverage).status,'check')
+  assert.equal(sample(),undefined)
+ }
+ h.lastAttempt=h.lastSuccess=checked
+ page.retrieval='downloaded'
+ assert.deepEqual(sample(),expected)
+ const next=fixture(8)[0]
+ assert.equal(portal(next).status,'current')
+ assert.equal(portal(next).feeds[0].sample.unique,5)
+})

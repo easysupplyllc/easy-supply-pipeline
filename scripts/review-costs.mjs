@@ -72,7 +72,7 @@ function check(c,option){
   if(!Array.isArray(q.lots)||!plan.cashFlow)return 'verify lot sources'
   for(const lot of q.lots){
    const a=lot?.source
-   if(!a||a.hash===e.quoteHash||a.hash===plan.cashFlow.facility?.hash||
+   if(!a||a.hash===e.quoteHash||a.hash===plan.cashFlow.facility?.hash||c.matrix.rows.some(r=>r.sha256===a.hash)||
       a.route!==route||a.path!==plan.path||a.bidder!==c.bidder||a.lineId!==c.lineId||
       a.event!==c.matrix.event||a.key!==c.matrix.key||a.sku!==line.sku||
       a.destination!==line.destination||a.buyerPack!==line.buyerPack||a.buyerUom!==line.buyerUom||
@@ -82,7 +82,7 @@ function check(c,option){
  }
  if(Object.hasOwn(q,'supplierLimits')){
   if(!q.separateQuotes||!Array.isArray(q.supplierLimits)||q.supplierLimits.length>24||
-     q.supplierLimits.some(a=>!a||a.hash===e.quoteHash||a.hash===plan.cashFlow?.facility?.hash||
+     q.supplierLimits.some(a=>!a||a.hash===e.quoteHash||a.hash===plan.cashFlow?.facility?.hash||c.matrix.rows.some(r=>r.sha256===a.hash)||
       a.bidder!==c.bidder||a.event!==c.matrix.event||a.lineId!==c.lineId||a.key!==c.matrix.key||
       a.path!==plan.path||a.route!==route||a.partner!==e.partner))return 'verify supplier capacity'
  }
@@ -129,7 +129,9 @@ function check(c,option){
 function movementProofs(option){
  const {line,plan,route}=option.scenario
  const q=line[route],f=plan.cashFlow
- if(!f?.handling)return []
+ // Warehouse bills and pickup schedules can both apply without a
+ // separately priced movement. Compare every independently sourced lot.
+ if(!q.separateQuotes)return []
  const entries=[[option.evidence.quoteHash,'allocation',q.lots.map(l=>[l.id,l.source.hash,l.order,l.stockOn,l.quote.release])]]
  for(const lot of q.lots)entries.push([lot.source.hash,'quote',lot])
  for(const group of ['inventory','disposal','storage','handling'])

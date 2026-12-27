@@ -1,3 +1,4 @@
+import {fairfax,fairfaxCode} from './fairfax-va.js'
 import {cityRecord,philadelphia,louisville} from './city-record.js'
 import {dpw,dpwCode} from './la-dpw.js'
 import {alameda,alamedaCode} from './alameda-ca.js'
@@ -45,7 +46,7 @@ import {monmouthCode} from './monmouth.js'
 import {oceanCode} from './ocean.js'
 import {countyIonCode} from './county-ion.js'
 import counties from './counties.json' with {type:'json'}
-import {slots,network} from './network.js'
+import {slots,network,dueAt} from './network.js'
 import {workSources} from './market-store.js'
 
 // Only statewide opportunity feeds. A local buyer, agency, statewide award file,
@@ -70,6 +71,7 @@ for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
 export function countyCode(b){
+ if(b.key===fairfax.key||b.fips===fairfax.fips||b.url===fairfax.url||b.format===fairfax.format)return fairfaxCode(b)
  if(b.key===dpw.key||b.fips===dpw.fips||b.url===dpw.url||b.format===dpw.format)return dpwCode(b)
  if(b.key===alameda.key||b.fips===alameda.fips||b.url===alameda.url||b.format===alameda.format)return alamedaCode(b)
  if(b.key===johnston.key||b.fips===johnston.fips||b.url===johnston.url||b.format===johnston.format)return johnstonCode(b)
@@ -137,11 +139,54 @@ for(const b of [...slots,{key:'mdopen'}]){
  countyFeeds.get(code).push(b.key)
 }
 
+// A successful request count alone includes legacy snapshots with no
+// page witness. Use the same numbered sample and :47 slots as the
+// directory audit. This proves a rolling sample, never a statewide total.
+const texasPages=slots.filter(b=>b.format==='tx').sort((a,b)=>number(a)-number(b))
+function number(b){return Number(new URL(b.url).searchParams.get('page')||1)}
+const natural=n=>Number.isSafeInteger(n)&&n>=0
+function texasSample(row){
+ const w=row.sampleWindow,n=texasPages.length
+ if(row.url!==texasPages[0].url||row.limited!==true||row.pages!==n||w?.end!==n||w.measured!==n||
+    row.identifiedPages!==n||w.current?.confirmedPages!==n||w.current.identifiedPages!==n||
+    !natural(row.read)||row.read!==row.uniqueRows||row.read!==w.current.uniqueRows||row.read!==w.verified?.uniqueRows||
+    ![w.missing,w.unavailable,w.unmeasured,w.verified.unbound].every(xs=>Array.isArray(xs)&&!xs.length)||
+    !Array.isArray(w.verified.pages)||w.verified.pages.length!==n||!Array.isArray(w.overlap)||
+    !Array.isArray(row.observations)||row.observations.length!==n)return
+ const pages=new Map(row.observations.map(o=>[o?.page,o]))
+ let eligible=0,revalidated=0,repeated=0,first=Infinity,last=-Infinity
+ for(const [i,b] of texasPages.entries()){
+  const o=pages.get(i+1),h=o?.health
+  if(number(b)!==i+1||w.verified.pages[i]!==i+1||o?.key!==b.key||!natural(o.read)||
+     o.confirmed!==true||o.identified!==true||o.measured!==true||
+     !['downloaded','revalidated'].includes(o.retrieval)||
+     h?.host!==new URL(b.url).hostname||h.lastAttempt!==h.lastSuccess||
+     h.manualHold!==false||h.retryAt!==null||h.stale!==false||h.failures!==0||
+     h.condition!==(o.read?'current':'empty'))return
+  const time=Date.parse(h.lastSuccess),tick=Math.floor((time-47*60000)/3600000)
+  if(!Number.isFinite(time)||new Date(time).toISOString()!==h.lastSuccess||!dueAt(b,tick))return
+  first=Math.min(first,tick)
+  last=Math.max(last,tick)
+  eligible+=o.read
+  if(o.retrieval==='revalidated')revalidated++
+ }
+ let previous=1
+ for(const r of w.overlap){
+  if(!Number.isSafeInteger(r?.page)||r.page<=previous||r.page>n||r.distinct!==pages.get(r.page).read||
+     !natural(r.repeated)||!r.repeated||r.repeated>r.distinct)return
+  previous=r.page
+  repeated+=r.repeated
+ }
+ if(last-first!==7||!natural(eligible)||eligible!==row.pageRows||eligible-repeated!==row.read)return
+ return {pages:n,downloaded:n-revalidated,revalidated,eligible,unique:row.read,repeated}
+}
+
 function health(row){
  if(!row)return 'unavailable'
  if(row.status!=='updated')return row.status
  if(row.pages&&row.refreshed!==row.pages||row.originVerified===false)return 'initial'
  if(row.health?.stale)return 'stale'
+ if(row.health?.manualHold||row.health?.retryAt||row.health?.failures)return 'check'
  if(row.health&&!['current','empty','mixed'].includes(row.health.condition))return 'check'
  return row.checked&&Number.isFinite(Date.parse(row.checked))?'current':'unavailable'
 }
@@ -149,11 +194,13 @@ function scope(keys,sources){
  if(!keys?.length)return {status:'gap'}
  const feeds=keys.map(key=>{
   const r=sources.get(key)
-  const status=health(r)
+  const state=health(r)
+  const sample=key==='tx'&&state==='current'?texasSample(r):undefined
+  const status=key==='tx'&&state==='current'&&!sample?'check':state
   const conditions=Object.entries(r?.pageConditions||{}).filter(([,n])=>n>0).map(([k])=>k)
   if(!conditions.length&&r?.health?.condition)conditions.push(r.health.condition)
   if(r?.health?.stale&&!conditions.includes('stale'))conditions.push('stale')
-  return {key,status,checked:r?.checked,limited:!!r?.limited,error:r?.error,conditions,
+  return {key,status,...(sample?{sample}:{}),checked:r?.checked,limited:!!r?.limited,error:r?.error,conditions,
    empty:status==='current'&&r?.read===0,
    ...(r?.officeScope?{officeScope:r.officeScope}:{}),
    ...(key==='iwcol'?{sharedOffice:'Lincoln / Lancaster County',verifyBuyer:true}:{}),
@@ -180,7 +227,8 @@ function summary(rows){
  return out
 }
 export function jurisdictionReport(inputs,filter){
- const sources=new Map(inputs.map(s=>[s.key,s]))
+ const sources=new Map()
+ for(const s of inputs)sources.set(s.key,sources.has(s.key)?{status:'check'}:s)
  const selected=filter?[filter]:Object.keys(counties)
  const totals={states:0,statePortals:0,currentStatePortals:0,areas:0,direct:0,currentDirect:0}
  const areas=[]
@@ -220,6 +268,6 @@ export function jurisdictionReport(inputs,filter){
 export async function jurisdictions(env,params){
  const state=params.get('state')?.toUpperCase()
  if(params.has('state')&&!Object.hasOwn(counties,state))return Response.json({error:'Unknown state'},{status:400})
- const [boards,core]=await Promise.all([network(env),workSources(env)])
+ const [boards,core]=await Promise.all([network(env,!state||state==='TX'),workSources(env)])
  return Response.json(jurisdictionReport([...boards,...core],state))
 }

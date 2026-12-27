@@ -20,12 +20,32 @@ const bounded=x=>Array.isArray(x)&&x.length<=120
 // or second facility can otherwise leave a plausible but incorrect rank.
 // Check event rows too, including plans without any approved borrowing.
 const overrides=['return','refund','refunds','refundCents','facilities','facilityId',
- 'financing','installments','repayments','interestCents','principalCents']
+ 'financing','installments','repayments','interestCents','principalCents',
+ 'credit','credits','creditCents','creditMemo','creditMemos','refundOn','returns',
+ 'draw','alternativeDraws','drawCents','loans','loan','alternateFacility','alternativeFacility',
+ 'disposalCents','storageCents','settlement','handlingCents','handlingMinutes','receivingCents','shippingCents']
 function checkFundingScope(row,scope){
  requireInput(!overrides.some(k=>Object.hasOwn(row,k))&&
   (scope==='plan'||!Object.hasOwn(row,'returnLossCents'))&&
-  (scope==='flow'||!Object.hasOwn(row,'facility')&&!Object.hasOwn(row,'returnOn'))&&
+  (scope==='flow'||!['facility','returnOn','handling','disposal','storage'].some(k=>Object.hasOwn(row,k)))&&
   (scope==='outcome'||!Object.hasOwn(row,'draws')&&!Object.hasOwn(row,'finance')&&!Object.hasOwn(row,'financeCents')))
+}
+
+// A quote can contain independently sourced lots or a single price.
+// Check only the selected route. Another route is a separate scenario.
+// Cash credits and borrowing cannot be priced into a cost component.
+function checkPurchase(q){
+ function price(row){
+  checkFundingScope(row)
+  for(const cost of Object.values(row.costs??{}))checkFundingScope(cost)
+ }
+ price(q)
+ for(const lot of q.lots??[]){
+  checkFundingScope(lot)
+  if(lot.source)checkFundingScope(lot.source)
+  price(lot.quote)
+ }
+ for(const cap of q.supplierLimits??[])checkFundingScope(cap)
 }
 
 // Optional documented non-revolving USD facility. Draws settle after
@@ -273,7 +293,6 @@ function includedServices(lot,until){
 }
 function movementTerms(flow,windows,line,plan){
  requireInput(!Object.hasOwn(line[plan.route],'includedMovements')&&!Object.hasOwn(flow,'includedMovements'))
- requireInput(!['handlingCents','handlingMinutes','receivingCents','shippingCents'].some(k=>Object.hasOwn(flow,k)))
  if(!Object.hasOwn(flow,'handling')){
   requireInput(!line[plan.route].lots?.some(l=>Object.hasOwn(l.quote,'includedMovements')||l.source?.handlingExcluded===true))
   return
@@ -283,8 +302,7 @@ function movementTerms(flow,windows,line,plan){
  // Review the delivered quote independently of the warehouse tariff.
  const coverage=new Map()
  for(const l of q.lots){
-  requireInput(!['handling','handlingCents','handlingMinutes','receivingCents','shippingCents','handlingExcluded']
-   .some(k=>Object.hasOwn(l.quote,k))&&!Object.hasOwn(l.source,'includedMovements'))
+  requireInput(!Object.hasOwn(l.quote,'handlingExcluded')&&!Object.hasOwn(l.source,'includedMovements'))
   coverage.set(l.id,includedServices(l,flow.until))
  }
  const used=new Set([flow.facility?.hash,...q.lots.map(l=>l.source.hash),
@@ -340,12 +358,8 @@ function movements(o,selected,windows,rates,expense){
  return {receivingCents,shippingCents,includedReceipts,includedDispatches,handlingCents:sum(receivingCents,shippingCents),handlingMinutes}
 }
 function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
- const noOverride=x=>!['handling','handlingCents','handlingMinutes','receivingCents','shippingCents'].some(k=>Object.hasOwn(x,k))
- requireInput(!Object.hasOwn(o,'settlement')&&!Object.hasOwn(o,'storage')&&!Object.hasOwn(o,'storageCents'))
- requireInput(!Object.hasOwn(o,'disposal')&&!Object.hasOwn(o,'disposalCents'))
  requireInput(supported(o)&&uint(o.bps)&&o.bps>0&&o.bps<=10000&&uint(o.extraMinutes)&&
   (basis.lots?bounded(o.purchases)&&!('purchase' in o):typeof o.purchase==='boolean'&&!('purchases' in o))&&bounded(o.releases)&&bounded(o.payments)&&bounded(o.finance))
- requireInput(noOverride(o)&&noOverride(plan)&&o.payments.every(noOverride)&&o.finance.every(noOverride))
  const events=new Map()
  function event(at){
   requireInput(day(at)&&at>=line.asOf&&at<=flow.until)
@@ -397,7 +411,7 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
  const ids=new Set(),shipments=new Set()
  for(const r of o.releases){
   checkFundingScope(r)
-  requireInput(noOverride(r)&&Object.hasOwn(r,'shipment')===!!rates)
+  requireInput(Object.hasOwn(r,'shipment')===!!rates)
   if(rates){
    const s=r.shipment
    requireInput(supported(s)&&typeof s.id==='string'&&s.id.trim()===s.id&&s.id.length>0&&
@@ -507,6 +521,7 @@ export function releaseCash({line,plan,basis}){
   const flow=plan.cashFlow
   checkFundingScope(plan,'plan')
   checkFundingScope(flow,'flow')
+  checkPurchase(line[plan.route])
   requireInput(supported(flow)&&!Object.hasOwn(plan,'paidRelease')&&!Object.hasOwn(plan,'commitment')&&
    ['revision','sku','destination','buyerPack','buyerUom','release','path','quote','route','asOf'].every(k=>flow[k]===plan[k])&&
    flow.reference===line.reference.evidence&&flow.order===line.order&&flow.requiredBy===line.requiredBy&&

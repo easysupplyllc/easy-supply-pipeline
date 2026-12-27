@@ -2119,6 +2119,21 @@
    "shard": 7,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county51600",
+   "name": "City of Fairfax, VA · Current solicitations",
+   "state": "VA",
+   "fips": "51600",
+   "format": "fairfaxVa",
+   "limited": true,
+   "url": "https://www.fairfaxva.gov/Property-Business/Business-with-the-City/Procurement/Current-Solicitations",
+   "checked": "2026-12-27T10:34:49.830Z",
+   "sourceHash": "975d0a6b0a1c6d99b4430313d44b426f399529f3f2b6c43b14c5499f7e0ac8cb",
+   "slot": 6,
+   "shard": 6,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -6943,6 +6958,34 @@
      0,
      "",
      "2026-12-18",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county51600": {
+   "checked": "2026-12-27T10:34:49.830Z",
+   "rows": [
+    [
+     "URFP-132246",
+     "Urban Forestry Consulting Services",
+     "City of Fairfax, VA",
+     "2027-01-12",
+     "https://www.fairfaxva.gov/Property-Business/Business-with-the-City/Procurement/Current-Solicitations/Urban-Forestry-Consulting-Services",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 22026",
+     "Camps and Classes",
+     "City of Fairfax, VA",
+     "",
+     "https://www.fairfaxva.gov/Property-Business/Business-with-the-City/Procurement/Current-Solicitations/Camps-and-Classes",
+     0,
+     "",
+     "",
      ""
     ]
    ],

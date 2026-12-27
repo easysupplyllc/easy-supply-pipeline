@@ -3431,3 +3431,65 @@ test('same-day draw replacement cannot fund a morning payoff and day basis chang
  assert.equal(win.timeline.find(r=>r.on==='2027-02-03').interestCents,82)
  assert.equal(win.principalCentDays,6000*34+4000*22)
 })
+
+test('independent warehouse, disposal and stock originals bind alternatives even without separate handling',()=>{
+ for(const edit of [
+  f=>f.disposal[0].fixedCents++,
+  f=>f.disposal[0].minutes++,
+  f=>f.storage[0].minimumCents++,
+  f=>f.storage[0].settlement.periods[0].payOn='2027-01-11',
+  f=>f.inventory[0].through='2027-01-06',
+  (f,q)=>q.supplierLimits[0].maxEach++,
+  (f,q)=>q.lots[0].source.supplier+=' revised'
+ ]){
+  const first=periodic(),second=periodic(),other=distinctOffer(periodic())
+  edit(second.scenario.plan.cashFlow,second.scenario.line.domestic)
+  for(const options of [[first,second,other],[second,first,other]]){
+   const result=compareOptions(options.map(o=>reviewed(o,storageContext)),storageContext)
+   assert.deepEqual(result.modeled.map(r=>r.index),[2],String(edit))
+   assert.deepEqual(result.unranked,[0,1].map(index=>({index,status:'resolve movement evidence conflict'})))
+   assert.doesNotMatch(JSON.stringify(result),/Supplier|revised|warehouse terms|calendar review|quoteHash/)
+  }
+ }
+ const earlier=periodic(),later=periodic()
+ later.scenario.plan.pursuitMinutes+=15
+ const old=reviewed(later,storageContext)
+ const first=reviewed(earlier,storageContext)
+ assert.equal(compareOptions([first,old],storageContext).modeled.length,2)
+ later.scenario.plan.cashFlow.disposal[0].fixedCents++
+ const stale=compareOptions([first,old],storageContext)
+ assert.deepEqual(stale.modeled.map(r=>r.index),[0])
+ assert.deepEqual(stale.unranked,[{index:1,status:'renew review'}])
+ later.scenario.plan.cashFlow.disposal[0].hash='f'.repeat(64)
+ assert.equal(compareOptions([first,reviewed(later,storageContext)],storageContext).modeled.length,2)
+})
+
+test('issuer bytes cannot support supplier or capacity terms even without a separate handling fee',()=>{
+ for(const key of ['original 0','capacity 0']){
+  const o=perishable(),hash=createHash('sha256').update(key).digest('hex')
+  const altered=JSON.parse(JSON.stringify(o).replaceAll(hash,horizon.matrix.rows[0].sha256))
+  assert.equal(cashReview(altered).modeled.length,0,key)
+ }
+})
+
+test('credits or draw instructions embedded in an active purchase never enter cash rankings',()=>{
+ const make=()=>handled()
+ const targets=o=>{
+  const {plan,line}=o.scenario,f=plan.cashFlow,q=line.domestic,l=q.lots[0],w=f.outcomes[1],r=w.releases[0]
+  return [plan,f,w,w.finance[0],w.payments[0],r,r.receipts[0],r.shipment,r.allocations[0],
+   f.inventory[0],f.storage[0],f.storage[0].settlement,f.storage[0].settlement.periods[0],
+   f.disposal[0],f.handling[0],f.handling[0].receiving,f.handling[0].shipping,
+   l,l.source,l.quote,l.quote.costs.freight,q.supplierLimits[0]]
+ }
+ const o=make()
+ assert.equal(moveReview(o).modeled.length,1)
+ for(const [i,row] of targets(o).entries()){
+  for(const [name,value] of [['creditCents',125],['alternativeDraws',[{id:'extra',cents:125}]],
+    ['creditMemo',{on:'2027-01-11',cents:125}],['refunds',[{on:'2027-01-12',cents:125}]]]){
+   row[name]=value
+   assert.equal(moveReview(o).modeled.length,0,i+' '+name)
+   delete row[name]
+  }
+ }
+ assert.equal(moveReview(o).modeled.length,1)
+})

@@ -1,3 +1,4 @@
+import {fairfaxVa} from './fairfax-va.js'
 import {laDpw} from './la-dpw.js'
 import {alamedaCa} from './alameda-ca.js'
 import {johnstonNc} from './johnston-nc.js'
@@ -235,7 +236,7 @@ export function countyTitle(b,html){
   return title==='bid opportunities • county of humboldt • civicengage'&&/Eureka, CA 95501\b/.test(html)
  return title==='bid postings • '+b.name.toLowerCase()+' • civicengage'
 }
-export function parseBoard(b,html,all=false,log,at=b.checked){
+export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  const raw=[]
  const seenCivic=new Map()
  // Keep the minimum public identity needed to reconcile pages scanned
@@ -305,6 +306,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked){
  else if(b.format==='licking')licking(b,html,add)
  else if(b.format==='clarkRfp')clarkRfp(b,html,add,at)
  else if(b.format==='anderson')anderson(b,html,add,at)
+ else if(b.format==='fairfaxVa')fairfaxVa(b,html,add,eastern(at).slice(0,10),summaries)
  else if(b.format==='laDpw')laDpw(b,html,add,at)
  else if(b.format==='alamedaCa')alamedaCa(b,html,add,at)
  else if(b.format==='johnstonNc')johnstonNc(b,html,add,at)
