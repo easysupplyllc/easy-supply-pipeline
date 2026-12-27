@@ -1841,7 +1841,7 @@ function agingMovements(closes,first,holds,later){
   openingPositions:0,unchangedPrior:0,partialPrior:0,clearedPrior:0,
   priorReturnedCents:0,priorStillHeldCents:0,newStillHeldCents:0,returnedAfterPlacementCents:0,
   priorCentDays:0,newCentDays:0,priorReturns:0,returnsAfterPlacement:0,
-  openingAgeCentDays:0,returnedCentDays:0,closingAgeCentDays:0,
+  openingAgeCentDays:0,returnedCentDays:0,closingAgeCentDays:0,principals:[],
   closingCents:closes[i].heldCents,intervalCentDays:closes[i].intervalCentDays
  }))
  let index=0
@@ -1849,7 +1849,7 @@ function agingMovements(closes,first,holds,later){
   if(row.kind!=='hold'||!row.debit)continue
   const debit=row.debit
   let placedIn,sameDay=0n
-  const changes=intervals.map(()=>({net:0n,weighted:0n,returnedAge:0n}))
+  const changes=intervals.map(()=>({net:0n,weighted:0n,returnedAge:0n,returns:0,returned:0n,sameDayReturns:0}))
   function post({on,cents},placed){
    const n=intervals.findIndex(x=>on<=x.through)
    if(n<0)throw Error('missing final close')
@@ -1860,6 +1860,8 @@ function agingMovements(closes,first,holds,later){
     period.placements++
     period.placedCents+=cents
    }else{
+    changes[n].returns++
+    changes[n].returned+=BigInt(cents)
     period.returns++
     period.returnedCents+=cents
     // A refund retires all nights since its own placement, including
@@ -1869,6 +1871,7 @@ function agingMovements(closes,first,holds,later){
     else if(on!==debit.on)period.returnsAfterPlacement++
     if(on===debit.on){
      sameDay+=BigInt(cents)
+     changes[n].sameDayReturns++
      period.sameDayReturns++
      period.sameDayReturnedCents+=cents
     }
@@ -1923,11 +1926,28 @@ function agingMovements(closes,first,holds,later){
    period.openingAgeCentDays+=Number(openingAge)
    period.returnedCentDays+=Number(changes[n].returnedAge)
    period.closingAgeCentDays+=Number(closingAge)
+   // A paid-off placement still has gross movements even when every
+   // requested close is zero. Use the verified debit order, never the
+   // statement row order or any external account or receipt identifier.
+   const placed=period===placedIn,paid=changes[n]
+   const placedCents=placed?debit.cents:0
+   if(close.position!==index+1||before+BigInt(placedCents)-paid.returned!==opening)
+    throw Error('principal reconciliation')
+   period.principals.push({position:close.position,openingCents:Number(before),placedCents,
+    returns:paid.returns,returnedCents:Number(paid.returned),sameDayReturns:paid.sameDayReturns,
+    sameDayReturnedCents:placed?Number(sameDay):0,closingCents:Number(opening),
+    openingAgeCentDays:Number(openingAge),intervalCentDays:Number(area),
+    returnedCentDays:Number(paid.returnedAge),closingAgeCentDays:Number(closingAge)})
    openingAge=closingAge
   }
   index++
  }
  for(const [n,r] of intervals.entries()){
+  for(const field of ['openingCents','placedCents','returns','returnedCents','sameDayReturns','sameDayReturnedCents',
+    'closingCents','openingAgeCentDays','intervalCentDays','returnedCentDays','closingAgeCentDays']){
+   if(r.principals.some(p=>!Number.isSafeInteger(p[field])||p[field]<0)||
+      r.principals.reduce((sum,p)=>sum+BigInt(p[field]),0n)!==BigInt(r[field]))throw Error('principal total')
+  }
   if(![r.placedCents,r.returnedCents,r.sameDayReturnedCents,r.carriedFromPlacementCents,
       r.priorReturnedCents,r.priorStillHeldCents,r.newStillHeldCents,r.returnedAfterPlacementCents].every(Number.isSafeInteger)||
      ![r.priorCentDays,r.newCentDays,r.openingAgeCentDays,r.returnedCentDays,r.closingAgeCentDays].every(Number.isSafeInteger)||
@@ -1952,7 +1972,7 @@ function agingMovements(closes,first,holds,later){
 // A sparse interval spanning the statement boundary has two distinct
 // opening cohorts. Partition each debit by actual movement date. Reconcile
 // gross returns as well as exposure so equal balances cannot mask a swap.
-function cutoffPrincipals(rows,later,opening,frozen,end,left,right){
+function cutoffPrincipals(rows,later,opening,frozen,end,left,right,whole){
  const parts=[]
  for(const row of rows){
   if(row.kind!=='hold'||!row.debit)continue
@@ -1977,12 +1997,23 @@ function cutoffPrincipals(rows,later,opening,frozen,end,left,right){
    // the interval, even when both sides of the cutoff end at zero.
    const carriedFromPlacementCents=placedCents-sameDayReturnedCents
    if(carriedFromPlacementCents<0)throw Error('placement')
-   return {openingCents:start,placements:Number(placed),placedCents,returns,returnedCents,
+   const detail=period.principals[k]
+   if(detail.position!==mid.position||detail.openingCents!==start||detail.closingCents!==finish||
+      detail.placedCents!==placedCents||detail.returns!==returns||detail.returnedCents!==returnedCents||
+      detail.sameDayReturns!==sameDayReturns||detail.sameDayReturnedCents!==sameDayReturnedCents||
+      detail.intervalCentDays!==area)throw Error('split principal')
+   const {openingAgeCentDays,returnedCentDays,closingAgeCentDays}=detail
+   return {openingAgeCentDays,returnedCentDays,closingAgeCentDays,openingCents:start,placements:Number(placed),placedCents,returns,returnedCents,
     sameDayReturns,sameDayReturnedCents,carriedFromPlacementCents,
     clearedPlacements:Number(placed&&!carriedFromPlacementCents),
     partialPlacements:Number(sameDayReturnedCents>0&&carriedFromPlacementCents>0),
     closingCents:finish,intervalCentDays:area}
   }
+  const a=left.principals[k],b=right.principals[k],total=whole.principals[k]
+  if(a.openingAgeCentDays!==total.openingAgeCentDays||a.closingAgeCentDays!==b.openingAgeCentDays||
+     b.closingAgeCentDays!==total.closingAgeCentDays)throw Error('split principal age')
+  for(const field of ['placedCents','returns','returnedCents','sameDayReturns','sameDayReturnedCents','intervalCentDays','returnedCentDays'])
+   if(BigInt(a[field])+BigInt(b[field])!==BigInt(total[field]))throw Error('split principal sum')
   parts.push({position:mid.position,
    throughCutoff:portion(left,opening?.principals[k].heldCents??0,mid.heldCents,mid.intervalCentDays),
    afterCutoff:portion(right,mid.heldCents,last.heldCents,last.intervalCentDays-mid.intervalCentDays)})
@@ -2221,7 +2252,7 @@ export function recoveryAgingLocal(folders,input,folder,previous,current,days,no
       parts.slice(0,boundary+1).reduce((sum,p)=>sum+BigInt(p.intervalCentDays),0n)!==BigInt(result.lifetime.throughCutoffCentDays))return hold
    whole.cutoffSplit={throughCutoff:left,afterCutoff:right}
    whole.cutoffPrincipals=cutoffPrincipals(input.base.outside.report.rows,later,
-    closes[boundary-1],frozen,end,left,right)
+    closes[boundary-1],frozen,end,left,right,whole)
   }
   const afterLastClose=remainder?intervals.pop():null
   if(remainder)closes.pop()
