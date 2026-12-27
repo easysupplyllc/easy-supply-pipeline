@@ -126,7 +126,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const copies=sources.filter(s=>s.key==='gc').flatMap(s=>[...s.items.flatMap(x=>x.countyVersions||[x]),...(s.missing?.items||[])])
  const sharedNumbers=sharedCountyNumbers(official)
  const history=countyHistory(official,day,copies)
- const parallel=parallelCounty(official.filter(i=>!history.has(i))),disputes=new Map()
+ // Only genuine competing county versions apply to every linked
+ // project. Incomplete index evidence belongs to the exact aliases
+ // identified below, even when the shared title needs screening.
+ const officialParallel=parallelCounty(official.filter(i=>!history.has(i)))
+ const parallel=new Set(officialParallel),disputes=new Map()
  const unverified=new Map()
  const linkedConflicts=linkedCountyConflicts(official,copies,records,day,parallel,unverified)
  const dated=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
@@ -170,7 +174,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // Keep this hold independent of the listing's screening receipt.
  for(const p of live)if(indexHolds.has(p.id)||official.some(i=>!history.has(i)&&p.code===i.id&&
     (p.url===i.href||p.links?.some(l=>l.url===i.href))&&
-    (parallel.has(countyTitle(i))||sharedNumbers.has(i.id)||!countyBuyer(i,p)||
+    (officialParallel.has(countyTitle(i))||sharedNumbers.has(i.id)||!countyBuyer(i,p)||
      !i.due||p.due?.slice(0,10)!==i.due))){
   holds.add(p.id)
   issues.push(p.id+' verify county listings')

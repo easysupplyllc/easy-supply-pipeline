@@ -49,7 +49,9 @@ export function noticeChanges(before,after,texas=false){
  const old=map(before),next=map(after)
  const added=[],revised=[],removed=[],postings=[],routes=[]
  function flag(list,row){
-  if(list.length>=50)return
+  // Texas uses the exact routes for receipts. Apply its snapshot byte
+  // limit atomically instead of silently dropping later buyers.
+  if(!texas&&list.length>=50)return
   list.push(row.id)
   if(texas)routes.push([row.id,row.buyer,row.href])
   const id=postingId(row.href)

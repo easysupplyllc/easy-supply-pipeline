@@ -68,7 +68,7 @@ function detailAudit(details,projection,prev,vintage){
 export function replayCoverage(coverage,markets,geography,...details){
  const prev=checkCounts(geography)
  const sources=unique(coverage,'key'),core=unique(markets.sources,'key')
- const missing=[],moved=[],extra=[]
+ const missing=[],moved=[],extra=[],scopeChanged=[]
  // Build the candidate's public identities only. Never count a fallback,
  // older origin or offline sample as a new successful check.
  const projection=[]
@@ -84,7 +84,13 @@ export function replayCoverage(coverage,markets,geography,...details){
     row.refreshed<0||row.refreshed>row.pages)throw Error('Incomplete board')
   // Apply newly documented limits to an existing board, preserving
   // captured health. A guidance URL is never a replacement source.
-  projection.push(b.scopeSource?{...row,limited:true,officeScope:b.officeScope,scopeSource:b.scopeSource}:row)
+  if(b.scopeSource||row.scopeSource){
+   // Detect both directions. A changed portal or a removed limitation
+   // can be invisible in national totals and unrequested state detail.
+   if(b.scopeSource!==row.scopeSource||b.officeScope!==row.officeScope||
+      !!b.limited!==!!row.limited)scopeChanged.push(key)
+   projection.push({...row,limited:!!b.limited,officeScope:b.officeScope,scopeSource:b.scopeSource})
+  }else projection.push(row)
  }
  for(const key of sources.keys())if(!catalog.has(key))extra.push(key)
  for(const {key} of feeds.filter(f=>f.hourly||f.key==='ny'||f.key==='sc')){
@@ -108,7 +114,7 @@ export function replayCoverage(coverage,markets,geography,...details){
    delta.push({state,current:[old.current,r.current],portal:[old.portal?.status,r.portal?.status]})
  }
  const detail=detailAudit(details,projection,prev,geography.vintage)
- return {missing,moved,extra,configured,delta,sharedChanged,portalChanged,qualityChanged,
+ return {missing,moved,extra,scopeChanged,configured,delta,sharedChanged,portalChanged,qualityChanged,
   qualityTotalsChanged:!isDeepStrictEqual(geography.quality,next.quality),
   sharedTotalsChanged:!isDeepStrictEqual(geography.shared,next.shared),shared:next.shared,...(detail.length?{detail}:{}),before:geography.totals,replay:next.totals,quality:next.quality}
 }

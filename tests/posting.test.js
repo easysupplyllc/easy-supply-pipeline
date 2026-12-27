@@ -586,3 +586,43 @@ test('an older Bonfire absence cannot replace a newer reference after its archiv
   assert.equal(dropped.missing.statusOnly,undefined)
  }
 })
+
+test('two reassigned Bonfire absences preserve an earlier exact loss under pressure and a later tracker revision',async()=>{
+ const {refresh,slots}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const href='https://metra.bonfirehub.com/opportunities/214'
+ const sibling=href+'1'
+ const p={...ref,stage:'Preparing',revision:3,url:href,links:[{url:href},{url:sibling}],due:'2027-02-02T11:00'}
+ const earlier={...a,href,id:p.code,due:'2027-01-31',missingSince:now}
+ const middle={...earlier,id:'SECOND',missingSince:'2026-12-21T14:00:00Z'}
+ const latest={...earlier,id:'THIRD',missingSince:'2026-12-22T14:00:00Z'}
+ const checked='2027-01-25T04:00:00.000Z'
+ const time=n=>new Date(Date.parse(checked)+n*7*3600000).toISOString()
+ const load=(prior,n,records=[p])=>refresh(board,prior,time(n),async()=>new Response(null,{status:304}),undefined,records)
+ const inspect=async(s,project=p)=>{
+  const vote={id:p.id,revision:project.revision,choice:'produce',sequence:12}
+  return (await plan(combine([{...board,...s}],Date.parse(s.attempted)),{records:[]},[vote],[project],s.attempted))
+    .jobs.filter(j=>j.project===p.id)
+ }
+ for(const items of [[earlier,middle,latest],[latest,middle,earlier]]){
+  const prior={read:1,items:[{...a,href:sibling,id:p.code,due:'2027-02-02'}],
+   checked,attempted:checked,downloaded:checked,etag:'"test"',missing:{items:items.map(r=>({...r,label:'x'.repeat(33500)}))}}
+  const first=await load(prior,1)
+  assert.equal(first.unchanged,true)
+  assert.equal(first.missing.overflow,1)
+  assert.deepEqual(first.missing.statusOnly,[[href,p.code,now]])
+  for(const s of [first,await load(first,2)]){
+   const jobs=await inspect(s)
+   assert.deepEqual(jobs.map(j=>j.type),['check source'])
+   assert.deepEqual(jobs[0].statusChecks.map(c=>[c.href,c.reason,c.missingSince]),[[href,'absent from listing',now]])
+   const changed=(await inspect(s,{...p,revision:4,code:latest.id}))[0]
+   assert.equal(changed.revision,4)
+   assert.deepEqual(changed.statusChecks.map(c=>[c.href,c.reason,c.missingSince]),[
+    [href,'absent from listing',latest.missingSince],[sibling,'verify issuer reference',null]])
+  }
+  const unlinked={...p,url:sibling,links:[]}
+  const dropped=await load(first,2,[unlinked])
+  assert.equal(dropped.missing.statusOnly,undefined)
+  assert.deepEqual((await inspect(dropped,unlinked)).map(j=>j.type),['prepare'])
+ }
+})

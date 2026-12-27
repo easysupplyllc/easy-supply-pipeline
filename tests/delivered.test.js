@@ -1852,6 +1852,50 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   peakCents:25201,peakOn:'2027-02-08',shortOn:'2027-02-08',shortfallCents:1,lineHolds:[],
   exposureCentDays:result.exposureCentDays+1000+20*2601})
  assert.deepEqual(cli(['--reserved',bank,...folders],gross([cost,reserve])),combined)
+ // The first collection of issuer, supplier and stress evidence also
+ // belongs to the review. A later restoration cannot repair that read.
+ for(const stage of ['issuer directory','manifest','issuer open','quote stamp','quote read','stress close','bank start']){
+  const input=Object.freeze(structuredClone(gross()))
+  const review=input.entries[1].alternatives[0].review
+  const evidence=input.entries[0].alternatives[0].evidence
+  const supplier=join(a.folder,'quotes',evidence.quoteHash)
+  const terms=join(a.folder,'quotes',evidence.stress.hash)
+  let fired=false,restored=false,late=0
+  const files=new Map(),hooks=[]
+  const touch=()=>{
+   if(fired){restored=true;review.verified=true}
+   else{fired=true;review.verified=false}
+  }
+  for(const method of ['lstatSync','openSync','fstatSync','readFileSync','closeSync']){
+   const call=fs[method]
+   hooks.push(t.mock.method(fs,method,function(arg,...args){
+    const file=typeof arg==='number'?files.get(arg):arg
+    if(fired&&method!=='closeSync'){
+     if(method==='openSync'||method==='readFileSync')late++
+     if(!restored)touch()
+    }
+    const result=call.call(this,arg,...args)
+    if(method==='openSync')files.set(result,file)
+    if(method==='closeSync')files.delete(arg)
+    if(!fired&&(
+     method==='lstatSync'&&(stage==='issuer directory'&&file===a.folder||
+      stage==='manifest'&&file===join(a.folder,'manifest.json')||
+      stage==='quote stamp'&&file===supplier||stage==='bank start'&&file===bank)||
+     method==='openSync'&&stage==='issuer open'&&file===join(a.folder,'issuer.json')||
+     method==='readFileSync'&&stage==='quote read'&&file===supplier||
+     method==='closeSync'&&stage==='stress close'&&file===terms))touch()
+    return result
+   }))
+  }
+  try{
+   syncBuiltinESMExports()
+   assert.deepEqual(stress(input),held,stage)
+   assert.deepEqual([fired,restored,late,files.size],[true,false,0,0],stage)
+  }finally{
+   for(const hook of hooks)hook.mock.restore()
+   syncBuiltinESMExports()
+  }
+ }
  // A later lookup within the same selection or proof sweep may restore
  // the reviewed flag. Stop on its first loss, before more bank bytes.
  for(const stage of ['issuer directory','issuer file','stress','quote directory','bank directory','opening']){

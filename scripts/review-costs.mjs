@@ -4,6 +4,7 @@
 // reviewDigest pins submitted evidence and economics, not reviewer identity.
 // Regenerate it only when independently reviewing a changed scenario.
 import {createHash} from 'node:crypto'
+import {types} from 'node:util'
 import {readFileSync,openSync,closeSync,fstatSync,lstatSync,constants} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {join} from 'node:path'
@@ -225,15 +226,20 @@ function localBytes(path,current){
   // The close callback must not restore a review withdrawn during read.
   if(bytes.length!==stat.size||current&&!current())throw Error('Changed evidence')
   return bytes
+ }catch(error){
+  // A failed descriptor check or read can also precede a restoration
+  // on close. Observe the loss before the descriptor is released.
+  if(current)current()
+  throw error
  }finally{closeSync(fd)}
 }
-function confirmIssuer(folder,expected,read=localBytes){
- if(!folder||!lstatSync(folder).isDirectory())throw Error()
+function confirmIssuer(folder,expected,read=localBytes,io){
+ if(!folder||!(io?.stat??lstatSync)(folder).isDirectory())throw Error()
  const issuer=read(join(folder,'issuer.json'))
  const receipt=read(join(folder,'manifest.json'))
  if(!receipt.equals(read(join(folder,'attempt.json'))))throw Error()
  const script=fileURLToPath(new URL('./revisions.py',import.meta.url))
- const result=execFileSync('python3',['-I',script,folder],{input:issuer,timeout:15000,
+ const result=(io?.rebuild??execFileSync)('python3',['-I',script,folder],{input:issuer,timeout:15000,
   maxBuffer:2000000,stdio:['pipe','pipe','pipe']})
  const matrix=JSON.parse(result)
  if(JSON.stringify(canonical(matrix))!==JSON.stringify(canonical(expected))||
@@ -244,13 +250,14 @@ function confirmIssuer(folder,expected,read=localBytes){
 export function compareLocal(folder,input){
  return compareEvidence(folder,input)
 }
-function compareEvidence(folder,input,session,read=localBytes){
+function compareEvidence(folder,input,session,read=localBytes,io){
+ const file=io?.file??fileStamp,dirStamp=io?.directory??directoryStamp
  const {context,alternatives}=input
  const reject=status=>({reviewRequired:true,exclusive:true,modeled:[],unranked:alternatives.map((_,index)=>({index,status}))})
  let issuer
  try{
-  issuer=issuerSnapshot(folder,read)
-  confirmIssuer(folder,context.matrix,read)
+  issuer=issuerSnapshot(folder,read,io)
+  confirmIssuer(folder,context.matrix,read,io)
  }catch{return reject('refresh local issuer matrix')}
  const result=compareReviewed(input)
  const dir=join(folder,'quotes')
@@ -259,7 +266,7 @@ function compareEvidence(folder,input,session,read=localBytes){
  // same bytes. Finish all byte reads and closes before checking any pins.
  const claims=new Map(),proofs=new Map()
  let directory
- try{directory=directoryStamp(dir)}catch{}
+ try{directory=dirStamp(dir)}catch{}
  for(const {index} of result.modeled){
   if(!directory)break
   const keys=fundingProofs(alternatives[index]).map(([key])=>key)
@@ -268,7 +275,7 @@ function compareEvidence(folder,input,session,read=localBytes){
    try{
     if(!hash(key))throw Error()
     const path=join(dir,key)
-    proofs.set(key,{path,stamp:fileStamp(path)})
+    proofs.set(key,{path,stamp:file(path)})
    }catch{proofs.set(key,null)}
   }
  }
@@ -279,16 +286,16 @@ function compareEvidence(folder,input,session,read=localBytes){
   for(const {index} of result.modeled){
    const key=alternatives[index].evidence?.stress?.hash
    if(!hash(key)||stresses.has(key))continue
-   try{stresses.set(key,fileStamp(join(dir,key)))}catch{stresses.set(key,null)}
+   try{stresses.set(key,file(join(dir,key)))}catch{stresses.set(key,null)}
   }
   session.issuer=issuer
-  session.current=(index,current)=>{
+  session.current=index=>{
    const key=alternatives[index].evidence.stress.hash
-   if(!stresses.get(key)||fileStamp(join(dir,key))!==stresses.get(key)||current&&!current())return 'verify sensitivity inputs'
+   if(!stresses.get(key)||file(join(dir,key))!==stresses.get(key))return 'verify sensitivity inputs'
    try{
-    if(directoryStamp(dir)===directory&&(!current||current())&&claims.get(index)?.every(k=>{
+    if(dirStamp(dir)===directory&&claims.get(index)?.every(k=>{
      const proof=proofs.get(k)
-     return proof&&fileStamp(proof.path)===proof.stamp&&(!current||current())
+     return proof&&file(proof.path)===proof.stamp
     }))return
    }catch{}
    return 'verify local quote bytes'
@@ -301,10 +308,10 @@ function compareEvidence(folder,input,session,read=localBytes){
   proofs.set(key,null)
  }
  for(const [key,proof] of proofs)if(proof){
-  try{if(fileStamp(proof.path)===proof.stamp)continue}catch{}
+  try{if(file(proof.path)===proof.stamp)continue}catch{}
   proofs.set(key,null)
  }
- try{if(directoryStamp(dir)!==directory)claims.clear()}catch{claims.clear()}
+ try{if(dirStamp(dir)!==directory)claims.clear()}catch{claims.clear()}
  try{if(!issuer())throw Error()}catch{return reject('refresh local issuer matrix')}
  result.modeled=result.modeled.filter(({index})=>{
   if(claims.get(index)?.every(key=>proofs.get(key)))return true
@@ -337,9 +344,10 @@ function directoryStamp(path){
  if(!s.isDirectory())throw Error()
  return [s.dev,s.ino].join('/')
 }
-function issuerSnapshot(folder,read=localBytes){
- const directory=directoryStamp(folder),files=new Map()
- const track=path=>files.set(path,fileStamp(path))
+function issuerSnapshot(folder,read=localBytes,io){
+ const file=io?.file??fileStamp,dirStamp=io?.directory??directoryStamp
+ const directory=dirStamp(folder),files=new Map()
+ const track=path=>files.set(path,file(path))
  for(const name of ['issuer.json','manifest.json','attempt.json'])track(join(folder,name))
  const manifest=JSON.parse(read(join(folder,'manifest.json')))
  if(!Array.isArray(manifest.documents))throw Error()
@@ -351,8 +359,8 @@ function issuerSnapshot(folder,read=localBytes){
   if(!hash(manifest.resumedFrom))throw Error()
   track(join(folder,manifest.resumedFrom+'.receipt.json'))
  }
- return current=>directoryStamp(folder)===directory&&(!current||current())&&
-  [...files].every(([path,stamp])=>fileStamp(path)===stamp&&(!current||current()))
+ return ()=>dirStamp(folder)===directory&&
+  [...files].every(([path,stamp])=>file(path)===stamp)
 }
 function needSnapshot(folder,request,pin,additional=[],read=localBytes){
  const dir=join(folder,'quotes'),directory=directoryStamp(dir)
@@ -846,7 +854,8 @@ function priceCosts(t,grid){
 export function sensitivityLocal(folder,input,now=new Date().toISOString().slice(0,19)+'Z'){
  return evaluateSensitivity(folder,input,now)
 }
-function evaluateSensitivity(folder,input,now,capture,session={}){
+function evaluateSensitivity(folder,input,now,capture,session={},io){
+ const read=io?.read??localBytes
  const {context:c,alternatives}=input
  if(!Array.isArray(alternatives)||!alternatives.length||alternatives.length>24)throw Error('Review alternatives')
  const out={reviewRequired:true,release:false,exclusive:true,conditional:[],held:[]}
@@ -862,7 +871,7 @@ function evaluateSensitivity(folder,input,now,capture,session={}){
  const divisor=10n**BigInt(grid.decimals-2)
  const syntax=new RegExp('^(?:0|[1-9][0-9]{0,8})\\.[0-9]{'+grid.decimals+'}$')
  if(grid.prices.some(p=>typeof p!=='string'||!syntax.test(p)||!BigInt(p.replace('.',''))))return reject()
- const base=compareEvidence(folder,input,session)
+ const base=compareEvidence(folder,input,session,read,io)
  out.held.push(...base.unranked)
  const quotes=new Map(),conflicts=new Set()
  const safe=n=>{
@@ -876,7 +885,7 @@ function evaluateSensitivity(folder,input,now,capture,session={}){
    if(['settlement','collectionDownside','collectionDelay','tranches','supplierDebits','supplierOn','buyerReceipts','collectedOn','receiptCents','facility','financing','draws','financeCents'].some(k=>k in plan||k in q||k in grid)||
       'commitment' in plan||'cashFlow' in plan||'lots' in q||!hash(s?.hash)||s.hash===e.quoteHash||
       c.matrix.rows.some(r=>[s.hash,e.quoteHash].includes(r.sha256)))throw Error()
-   const bytes=localBytes(join(folder,'quotes',s.hash))
+   const bytes=read(join(folder,'quotes',s.hash))
    if(createHash('sha256').update(bytes).digest('hex')!==s.hash)throw Error()
    const t=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes))
    const {stress,...evidence}=e
@@ -957,7 +966,7 @@ const exactKeys=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>
 // entire replay, including any follow-up windows read after the close.
 function cashEvidence(folder,seen,current,unchanged){
  const directory=lstatSync(folder,{bigint:true})
- if(!directory.isDirectory())throw Error()
+ if(!directory.isDirectory()||!unchanged())throw Error()
  const files=new Map()
  function proof(h){
   if(!hash(h)||seen.has(h)||!current())throw Error()
@@ -1016,6 +1025,49 @@ function outsideSchedule(pool,proof,dates){
 export function concurrentCashLocal(folders,input,now=new Date().toISOString().slice(0,19)+'Z',cashFolder){
  return runPool(folders,input,now,cashFolder)
 }
+// Re-encoding the entire statement after every individual file stamp
+// dominates large mutable replays. Pin the shape, reference and value of
+// every plain JSON member once, including nested arrays. Check all pins
+// at each boundary. A replaced subtree also interrupts the review.
+function requestGuard(root){
+ const seen=new Set(),pins=[],stack=[root]
+ while(stack.length){
+  const obj=stack.pop()
+  if(!obj||typeof obj!=='object'||seen.has(obj))continue
+  seen.add(obj)
+  const array=Array.isArray(obj),proto=array?Array.prototype:Object.prototype
+  if(types.isProxy(obj)||Object.getPrototypeOf(obj)!==proto||'toJSON' in obj)throw Error()
+  const keys=Object.keys(obj),values=[]
+  if(array&&keys.length!==obj.length)throw Error()
+  for(const key of keys){
+   const descriptor=Object.getOwnPropertyDescriptor(obj,key)
+   if(!Object.hasOwn(descriptor,'value')||array&&String(values.length)!==key)throw Error()
+   const value=descriptor.value
+   values.push(value)
+   if(value&&typeof value==='object')stack.push(value)
+  }
+  pins.push({obj,proto,keys,values})
+ }
+ return ()=>{
+  for(const {obj,proto,keys,values} of pins){
+   if(Object.getPrototypeOf(obj)!==proto||'toJSON' in obj)return false
+   const now=Object.keys(obj)
+   if(now.length!==keys.length||Array.isArray(obj)&&obj.length!==keys.length)return false
+   for(let i=0;i<keys.length;i++)if(now[i]!==keys[i]||obj[keys[i]]!==values[i])return false
+  }
+  return true
+ }
+}
+// Do not let per-alternative error handling resume IO after a withdrawal.
+// The descriptor still closes normally. The outer review stays held.
+function selectionIO(current){
+ const guard=fn=>(...args)=>{
+  if(!current())throw Error()
+  try{return fn(...args)}finally{if(!current())throw Error()}
+ }
+ return {file:guard(fileStamp),directory:guard(directoryStamp),stat:guard(lstatSync),
+  rebuild:guard(execFileSync),read:guard(path=>localBytes(path,current))}
+}
 function runPool(folders,input,now,cashFolder,capture,scope=input){
  const hold={reviewRequired:true,release:false,status:'verify concurrent cash'}
  const exact=exactKeys
@@ -1044,9 +1096,14 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
   // caller input (including shallow freezes) needs every scope check.
   // Folder arguments and all physical file stamps remain independent.
   const fixed=scope===frozenRequest&&scope!==undefined
-  const snapshot=()=>JSON.stringify(fixed?folders:[folders,scope])
-  const start=reserved?snapshot():null
-  const unchanged=()=>!reserved||snapshot()===start
+  const check=requestGuard(fixed?folders:[folders,scope])
+  let lost=false
+  const unchanged=()=>{
+   if(!lost)try{if(check())return true}catch{}
+   lost=true
+   return false
+  }
+  const io=selectionIO(unchanged)
   const seen=new Set(),schedules=[],dates=new Set([pool.until]),lineHolds=[]
   for(const [i,entry] of entries.entries()){
    const pick=pool.selections[i]
@@ -1061,12 +1118,12 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
    const flows={},session={}
    const result=evaluateSensitivity(folders[i],entry,now,(a,p,part)=>{
     if(a===index&&p===point)Object.assign(flows,part)
-   },session)
+   },session,io)
    const selected=result.conditional.find(x=>x.index===index)?.points[point]
    if(!selected?.settlement||!flows[pick.collection])return hold
    // The next selection can never restore a review withdrawn while
    // checking the issuer or the selected quote on this one.
-   selections.push(()=>session.issuer(unchanged)&&!session.current(index,unchanged))
+   selections.push(()=>session.issuer()&&!session.current(index))
    const {evidence:e,scenario:{plan,line,route}}=alternatives[index]
    if('reuse' in e||[c,plan,line,line[route],c.priceGrid].some(obj=>
     ['options','optionVolume','sharedEstimate','facility','financing','revenue','recognizedRevenue','draws'].some(k=>k in obj)))return hold

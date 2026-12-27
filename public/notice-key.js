@@ -326,8 +326,11 @@ export function linkedCountyConflicts(officials,copies,projects,today,parallel=n
  const starts=row=>row.indexPostings||[row.posted]
  // The newest dated copy is only a display choice. A second,
  // undated sighting on another page still needs its own evidence.
- const incomplete=row=>!row.due||!starts(row).length||starts(row).some(d=>!dayValue(d))
- const later=(row,end)=>dayValue(end)&&starts(row).length&&starts(row).every(d=>dayValue(d)&&d>end)
+ // A future issue or a posting after its own close cannot establish
+ // disjoint periods, even if both strings represent calendar dates.
+ const validStart=(d,row)=>dayValue(d)&&d<=today&&(!row.due||d<=row.due)
+ const incomplete=row=>!row.due||!starts(row).length||starts(row).some(d=>!validStart(d,row))
+ const later=(row,end)=>dayValue(end)&&starts(row).length&&starts(row).every(d=>validStart(d,row)&&d>end)
  for(const row of copies){
   if(!marylandSubject(row)||!retained(row))continue
   const title=supplement(row.label)?.base||row.label
@@ -356,7 +359,7 @@ export function linkedCountyConflicts(officials,copies,projects,today,parallel=n
   }
   if(!links.size&&!uncertain.size)continue
   for(const p of projects){
-   if(p.code!==issuer.id||afterCountyClose(issuer,p))continue
+   if(p.code!==issuer.id||later(issuer,p.due?.slice(0,10)))continue
    const linked=set=>set.has(p.url)||p.links?.some(l=>set.has(l.url))
    if(linked(uncertain)){
     // An elapsed fragment may have no live job. Bind that fragment

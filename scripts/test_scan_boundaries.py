@@ -1,0 +1,93 @@
+"""Small synthetic scans. No OCR or persistent evidence files."""
+import unittest
+from unittest.mock import patch
+import fitz
+import scan_evidence as se
+
+
+class Boundaries(unittest.TestCase):
+    def setUp(self):
+        self.doc=fitz.open()
+        self.addCleanup(self.doc.close)
+        page=self.page=self.doc.new_page(width=160,height=120)
+        page.insert_text((8,12),'Fixture title',fontsize=9)
+        region=self.region=fitz.Rect(0,16,160,120)
+        with fitz.open() as src:
+            src.new_page(width=160,height=104).insert_text((12,35),'Test body')
+            image=src[0].get_pixmap(matrix=fitz.Matrix(3,3))
+            page.insert_image(region,stream=image.tobytes('png'))
+        self.pix=page.get_pixmap(matrix=fitz.Matrix(3,3))
+        self.valid=True
+
+    def read(self,fn,*args,**kwargs):
+        try:
+            return fn(*args,**kwargs)
+        finally:
+            if not self.valid:
+                raise ValueError('review changed')
+
+    def test_geometry_not_inherited_from_a_restoring_second_lookup(self):
+        case=self
+        class Page:
+            def __getattr__(self,key):
+                case.valid=key!=boundary
+                calls.append(key)
+                return getattr(case.page,key)
+        for boundary in ('rotation','cropbox','mediabox','rect'):
+            self.valid=True
+            calls=[]
+            with self.subTest(boundary=boundary),self.assertRaisesRegex(ValueError,'review changed'):
+                se.image_regions(Page(),read=self.read)
+            self.assertEqual(calls[-1],boundary)
+
+    def test_native_model_invalidated_on_open_entry_and_exit_always_closes(self):
+        case=self
+        new=fitz.open
+        class Model:
+            def __init__(self):
+                self.doc=new()
+                calls.append('open')
+                case.valid=boundary!='open'
+            def __enter__(self):
+                calls.append('enter')
+                case.valid=boundary!='enter'
+                return self
+            def new_page(self,**kwargs):
+                calls.append('page')
+                case.valid=True
+                return self.doc.new_page(**kwargs)
+            def __exit__(self,*args):
+                self.close()
+            def close(self):
+                calls.append('close')
+                self.doc.close()
+                case.valid=boundary!='close'
+        for boundary in ('open','enter','close','clean'):
+            self.valid=True
+            calls=[]
+            with self.subTest(boundary=boundary),patch.object(fitz,'open',Model):
+                def run():
+                    return se.native_margins(self.page,self.pix,3,self.region,self.read)
+                if boundary=='clean':
+                    self.assertTrue(run()[1])
+                else:
+                    with self.assertRaisesRegex(ValueError,'review changed'):
+                        run()
+                self.assertEqual(calls.count('close'),1)
+                self.assertEqual('page' in calls,boundary in ('close','clean'))
+                self.assertEqual('enter' in calls,boundary!='open')
+
+    def test_source_row_loss_stops_before_the_other_view_restores_it(self):
+        case=self
+        native=fitz.Pixmap.samples_mv
+        class View:
+            def __init__(self,v):self.v=v
+            def __getitem__(self,key):
+                calls.append(key)
+                case.valid=len(calls)>1
+                return self.v[key]
+        calls=[]
+        with patch.object(fitz.Pixmap,'samples_mv',property(lambda p:View(native.__get__(p)))), \
+                self.assertRaisesRegex(ValueError,'review changed'):
+            se.verify_panels(self.page,self.pix,3,[self.region],self.read)
+        self.assertEqual(len(calls),1)

@@ -37,7 +37,7 @@ export function countyGaps(directory,asOf){
    if(!ad)continue
    // Record incompatible joins even if one version is already closed
    // or carries a non-county agency. Do not pick a preferred deadline.
-   const signature=JSON.stringify([id,title,agency,due,gone,posted,close,state||'SC'])
+   const signature=JSON.stringify([id,title,agency,due,row[5],gone,posted,close,state||'SC'])
    if(ads.has(ad)){
     if(ads.get(ad)?.signature!==signature)ads.set(ad,null)
     continue
@@ -93,6 +93,33 @@ function pages({asOf,sources,sha256}){
  }
  return result
 }
+// A category move is not a new county and leaving the candidate list
+// never proves withdrawal. Count each exact ad once, even across a
+// simultaneous refresh of the supply page and several categories.
+function locations(pages){
+ const ads=new Map()
+ for(const [key,page] of pages)for(const [ad,row] of page.ads){
+  if(!ads.has(ad))ads.set(ad,{...row,keys:[]})
+  const item=ads.get(ad)
+  check(item.sum===row.sum&&item.fips===row.fips&&item.fit===row.fit)
+  item.keys.push(key)
+ }
+ for(const item of ads.values())item.keys.sort()
+ return ads
+}
+function movement(before,after){
+ const a=locations(before),b=locations(after),changes=[]
+ for(const ad of [...new Set([...a.keys(),...b.keys()])].sort()){
+  const from=a.get(ad),to=b.get(ad)
+  const overlap=from&&to&&from.keys.some(k=>to.keys.includes(k))
+  const reason=!from?'entered':!to?'left':from.fips!==to.fips?'buyer':
+   from.sum!==to.sum?'edited':!overlap?'moved':
+   from.keys.join()!==to.keys.join()?'membership':null
+  if(reason)changes.push({ad,reason,from:from?.fips??null,to:to?.fips??null,
+   before:from?.keys??[],after:to?.keys??[]})
+ }
+ return changes
+}
 export function countyWindow(directory,asOf,prior){
  const {excluded,absent,conflicts,candidates}=countyGaps(directory,asOf)
  check(!excluded.length&&!absent.length&&!conflicts.length)
@@ -115,16 +142,19 @@ export function countyWindow(directory,asOf,prior){
  }
  const window={asOf,sources,sha256:hash([asOf,sources])},now=pages(window)
  const paired=new Map(),refreshed=[]
+ let candidateChanges=null
  if(prior!==undefined){
   const before=pages(prior)
   check(prior.asOf<=asOf)
+  const adjacent=tick(asOf)===tick(prior.asOf)+1
+  if(adjacent)candidateChanges=movement(before,now)
   for(const [key,b] of now){
    const a=before.get(key)
    if(tick(a.checked)===tick(b.checked)){
     check(a.checked===b.checked&&a.body===b.body)
     continue
    }
-   if(tick(asOf)!==tick(prior.asOf)+1)continue
+   if(!adjacent)continue
    refreshed.push(key)
    for(const [ad,{fips,fit,sum}] of b.ads){
     const prev=a.ads.get(ad)
@@ -132,7 +162,7 @@ export function countyWindow(directory,asOf,prior){
    }
   }
  }
- return {reviewRequired:true,issuerVerified:false,window,refreshed:refreshed.sort(),
+ return {reviewRequired:true,issuerVerified:false,window,candidateChanges,refreshed:refreshed.sort(),
   paired:[...paired.values()].sort((a,b)=>a.ad.localeCompare(b.ad))}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

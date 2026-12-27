@@ -1,3 +1,4 @@
+import {countyChannel} from './county-channels.js'
 import {esbdDisputes,esbdKey} from '../public/esbd-dates.js'
 import {metroBoard} from './city-record.js'
 import {sampleOcean} from './ocean.js'
@@ -54,27 +55,8 @@ export const slots=ordered.map((b,i)=>({...b,shard:i%12,slot:Math.floor(i/12)}))
 // Requalify an existing ambiguous city/county label in place. Require a
 // fresh county-specific parse before any prior success can count as current.
 function scopedBoard(b){
- // Public county guidance identifies other bidding systems. These
- // links explain the scope only. Never dispatch them as board requests.
- if(b.state==='CO'&&b.format==='civic'){
-  if(b.key==='city258'&&b.url==='https://www.broomfield.org/bids.aspx')
-   return {...b,limited:true,officeScope:'City and county board only. Formal solicitations are advertised on BidNet.',
-    scopeSource:'https://broomfield.org/1737/How-to-do-Business-with-Broomfield'}
-  if(b.key==='uslogancountyco'&&b.url==='https://www.logancountyco.gov/bids.aspx')
-   return {...b,limited:true,officeScope:'Logan County board only. Check BidNet for additional notices and addenda.',
-    scopeSource:'https://www.logancountyco.gov/264/Links'}
-  if(b.key==='county08093'&&b.url==='https://www.parkcountyco.gov/bids.aspx')
-   return {...b,limited:true,officeScope:'County board only. Public Works also posts on BidNet.',
-    scopeSource:'https://www.parkcountyco.gov/87/Public-Works'}
- }
- if(b.state==='TX'&&b.format==='civic'){
-  if(b.key==='city250'&&b.url==='https://www.bexar.org/bids.aspx')
-   return {...b,limited:true,officeScope:'County board only. Supplier portal and CivCast are separate.',
-    scopeSource:'https://www.bexar.org/581/Purchasing-Department'}
-  if(b.key==='coepcountytx'&&b.url==='https://www.epcountytx.gov/bids.aspx')
-   return {...b,limited:true,officeScope:'County board only. Formal solicitations are on Ion Wave.',
-    scopeSource:'https://www.epcounty.com/892/List-of-Bids'}
- }
+ const channel=countyChannel(b)
+ if(channel)return {...b,...channel}
  if(b.key!=='cobarnwellcountysc'||b.url!=='https://www.barnwellcountysc.gov/bids.aspx'||
     b.state!=='SC'||b.format!=='civic')return b
  return {...b,name:'Barnwell County, SC',fips:'45011',limited:true,
@@ -119,6 +101,15 @@ export async function texasRegisterHash(key,archive){
  const digest=await crypto.subtle.digest('SHA-256',bytes)
  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
 }
+// Directory proofs and recovery stamps are added after refresh, including
+// on conditional reads. Reclaim diagnostic history before dropping a
+// witness. Never remove the latest live, absent or legacy alert here.
+function texasFits(next){
+ const fits=()=>new TextEncoder().encode(JSON.stringify(next)).length<=115000
+ if(fits())return true
+ next.changes=texasChanges(next,next.changes||[],0)
+ return fits()
+}
 // The directory contains non-fit listings too. Project their dates and links
 // into the existing atomic write, aligned to the board's exact identities.
 // Never displace listings or prior identity evidence for this diagnostic.
@@ -136,27 +127,30 @@ function bindTexasDates(next,archive){
  if(days.size!==next.read)return
  const values=next.listingKeys.map(pair=>days.get(JSON.stringify(pair)))
  if(values.includes(undefined))return
- const tooLarge=()=>new TextEncoder().encode(JSON.stringify(next)).length>115000
  next.listingDays=values.map(v=>v.due)
- if(tooLarge()){delete next.listingDays;return}
+ if(!texasFits(next)){delete next.listingDays;return}
  // Do not infer a non-match's detail link from a different page.
  if(values.every(v=>typeof v.href==='string')){
   next.listingLinks=values.map(v=>v.href)
-  if(tooLarge())delete next.listingLinks
+  if(!texasFits(next))delete next.listingLinks
  }
 }
 // A recovered observation belongs to one agency and exact listing URL.
 // A replacement route must not inherit another route's return timestamp.
-function bindTexasReturns(next,prev){
+function bindTexasReturns(next,prev,board){
  if(!prev||!identifiedPage(prev)||!hasLinks(prev)||!hasLinks(next)||
-    !(prev.failure||prev.returned))return
+    !prev.attempted)return
+ // A missed dispatch can make retained aliases stale without logging
+ // a request failure. A subsequent paired 304 is also a recovery.
+ const recovered=!liveTexas(boardHealth({...board,...prev},Date.parse(next.checked)))
+ if(!recovered&&!prev.returned)return
  const key=(page,i)=>JSON.stringify([page.listingKeys[i],page.listingLinks[i]])
  const old=new Map(prev.listingKeys.map((_,i)=>[key(prev,i),
-  prev.failure?next.checked:prev.returned[i]]))
+  recovered?next.checked:prev.returned[i]]))
  const stamps=next.listingKeys.map((_,i)=>next.listingLinks[i]&&old.get(key(next,i))||null)
  if(stamps.some(Boolean)){
   next.returned=stamps
-  if(new TextEncoder().encode(JSON.stringify(next)).length>115000)delete next.returned
+  if(!texasFits(next))delete next.returned
  }
 }
 async function pairedDirectory(b,prior,archive){
@@ -394,7 +388,7 @@ export async function boardObject(req,store,env){
    if(b.format==='tx'&&!next.failure&&writes[name]){
     next.registerSha256=await texasRegisterHash(b.key,writes[name])
     bindTexasDates(next,writes[name])
-    bindTexasReturns(next,prior)
+    bindTexasReturns(next,prior,b)
    }
    try{
     if(gate&&writes[host])await gate(writes[host])
@@ -893,6 +887,7 @@ export async function detailedCoverage(boards,now){
   // Count page-local evidence, not events or issuer amendments. Make
   // the migration from code-only alerts observable without exposing IDs.
   const alerts=texasChanges(b,b.changes||[],0)
+  o.recoveredLinks=hasLinks(b)?b.returned?.filter(Boolean).length||0:0
   o.changeEvidence={
    routes:alerts.reduce((n,a)=>n+(a.routes?.length||0),0),
    legacyCodes:new Set(alerts.filter(a=>!a.routes).flatMap(a=>[...a.added,...a.revised])).size

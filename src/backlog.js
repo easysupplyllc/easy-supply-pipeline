@@ -45,35 +45,43 @@ export function retain(old,prior,current,at){
  return {items:kept,overflow:items.length-kept.length}
 }
 
-// When a detail outlives its ordinary history, retain just the last
-// absence for an exact, still active tracker URL. No tracker attributes
+// Retain the latest observed reference for a missing project and the
+// last disappearance of each linked exact code. No tracker attributes
 // enter the board snapshot. A return under any code supersedes absence.
 export function keepBonfireStatus(missing,prior,current,at,records){
- const linked=new Set()
+ const linked=new Map()
  for(const p of records){
   if(p.parked||!['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)||
      !beforeCutoff(p.due,Date.parse(at)))continue
-  for(const href of [p.url,...(p.links||[]).map(l=>l.url)])if(bonfireDetail(href))linked.add(href)
+  for(const href of [p.url,...(p.links||[]).map(l=>l.url)])if(bonfireDetail(href)){
+   if(!linked.has(href))linked.set(href,new Set())
+   linked.get(href).add(p.code)
+  }
  }
  if(!linked.size)return missing
  for(const row of current.items)linked.delete(row.href)
  if(!linked.size)return missing
- const latest=new Map()
+ const latest=new Map(),exact=new Map()
+ const pair=(href,id)=>JSON.stringify([href,id])
  function note(href,id,since){
   if(!linked.has(href)||!id||!Number.isFinite(Date.parse(since)))return
-  const previous=latest.get(href)
-  if(!previous||Date.parse(since)>Date.parse(previous[2]))latest.set(href,[href,id,since])
+  const keep=(map,key)=>{
+   const previous=map.get(key)
+   if(!previous||Date.parse(since)>Date.parse(previous[2]))map.set(key,[href,id,since])
+  }
+  keep(latest,href)
+  if(linked.get(href).has(id))keep(exact,pair(href,id))
  }
  for(const row of prior.missing?.statusOnly||[])note(...row)
  for(const row of prior.missing?.items||[])note(row.href,row.id,row.missingSince)
  for(const row of prior.items)if(row.kind==='Solicitation')note(row.href,row.id,at)
- // The latest reference may age out first. A different reference
- // with a later deadline on that route cannot replace its timestamp.
- // Only omit the compact entry when the same absence is still present.
+ // The newest assignment can expire before a much older alias.
+ // Include it once, even if it also matches the linked reference.
+ for(const row of latest.values())exact.set(pair(row[0],row[1]),row)
  for(const row of missing.items){
-  const entry=latest.get(row.href)
-  if(entry&&entry[1]===row.id&&entry[2]===row.missingSince)latest.delete(row.href)
+  const key=pair(row.href,row.id)
+  if(exact.get(key)?.[2]===row.missingSince)exact.delete(key)
  }
- if(latest.size)missing.statusOnly=[...latest.values()]
+ if(exact.size)missing.statusOnly=[...exact.values()]
  return missing
 }

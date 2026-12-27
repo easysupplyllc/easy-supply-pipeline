@@ -1,0 +1,33 @@
+// Public guidance only. No tenant requests, packet claims or changes to
+// the monitored URLs. Bind each qualification to the exact county board.
+const channels=new Map([
+ ['city258',['CO','www.broomfield.org','https://broomfield.org/1737/How-to-do-Business-with-Broomfield',
+  'City and county board only. Formal solicitations are advertised on BidNet.']],
+ ['uslogancountyco',['CO','www.logancountyco.gov','https://www.logancountyco.gov/264/Links',
+  'Logan County board only. Check BidNet for additional notices and addenda.']],
+ ['county08093',['CO','www.parkcountyco.gov','https://www.parkcountyco.gov/87/Public-Works',
+  'County board only. Public Works also posts on BidNet.']],
+ ['city250',['TX','www.bexar.org','https://www.bexar.org/581/Purchasing-Department',
+  'County board only. Supplier portal and CivCast are separate.']],
+ ['coepcountytx',['TX','www.epcountytx.gov','https://www.epcounty.com/892/List-of-Bids',
+  'County board only. Formal solicitations are on Ion Wave.']],
+ ['usdentoncounty',['TX','www.dentoncounty.gov','https://www.dentoncounty.gov/1434/Bid-Opportunities',
+  'County board only. Denton uses Bonfire and requires registration for full documents.']],
+ ['city294',['WA','www.snohomishcountywa.gov','https://www.snohomishcountywa.gov/3706/Purchasing-Portal',
+  'County board only. Snohomish lists current bids on ProcureWare.']],
+ ['city111',['PA','www.chesco.org','https://www.chesco.org/174/Procurement-General-Services',
+  'County board only. Chester lists bids, RFPs and RFQs on Public Purchase.']],
+ ['ussarpy',['NE','www.sarpy.gov','https://www.sarpy.gov/270/Purchasing',
+  'County board only. Sarpy also uses eBid for electronic bidding.']],
+ ['uslucascountyoh',['OH','www.lucascountyoh.gov','https://lucascountyoh.gov/3322/Bid-Opportunities',
+  'County board only. Lucas lists bids on Oracle and Bid Express.']],
+ ['city39',['MD','www.frederickcountymd.gov','https://www.frederickcountymd.gov/2706/Vendor-Registration',
+  'County board only. Frederick publishes solicitations on OpenGov.']]
+])
+
+export function countyChannel(b){
+ const entry=channels.get(b.key)
+ if(!entry||b.format!=='civic')return
+ const [state,host,scopeSource,officeScope]=entry
+ if(b.state===state&&b.url==='https://'+host+'/bids.aspx')return {limited:true,scopeSource,officeScope}
+}

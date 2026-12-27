@@ -27,6 +27,7 @@ neighboring qualifiers with allPanelsConfirmed. Independently check printed
 pagination against the original and page count before setting printedCounterConfirmed. Never replace a text-layer citation, sign off an amount or infer authorization.
 """
 from contextvars import ContextVar
+from contextlib import contextmanager
 import csv
 from hashlib import sha256
 import io
@@ -44,10 +45,11 @@ def image_regions(page,*,read=None,paired=False):
     Only printed headers and footers may accompany the stack. Keep the
     original reading order unambiguous, with no overlaid text or drawings.
     """
-    if page.rotation or page.cropbox!=page.mediabox:
-        raise ValueError('review page geometry')
     if read is None:
-        read=lambda fn:fn()
+        read=_direct
+    if read(getattr,page,'rotation') or read(getattr,page,'cropbox')!=read(getattr,page,'mediabox'):
+        raise ValueError('review page geometry')
+    bounds=read(getattr,page,'rect')
     images=read(page.get_image_info)
     count=read(lambda:len(images))
     if paired and count!=1:
@@ -58,7 +60,7 @@ def image_regions(page,*,read=None,paired=False):
     for image in images:
         rect=fitz.Rect(image['bbox'])
         a,b,c,d,_,_=image['transform']
-        if not (a>0 and d>0 and b==c==0 and not rect.is_empty and page.rect.contains(rect)):
+        if not (a>0 and d>0 and b==c==0 and not rect.is_empty and bounds.contains(rect)):
             raise ValueError('review image placement')
         boxes.append(rect)
     boxes.sort(key=lambda rect:rect.y0)
@@ -69,7 +71,7 @@ def image_regions(page,*,read=None,paired=False):
         if span['type']!=0 or span['opacity']!=1:
             raise ValueError('review text layer')
         for code,_,_,box in span['chars']:
-            if (code in (0,65533) or not page.rect.contains(fitz.Rect(box))
+            if (code in (0,65533) or not bounds.contains(fitz.Rect(box))
                     or not (box[3]+2<=boxes[0].y0 or box[1]>=boxes[-1].y1+2)):
                 raise ValueError('review text overlap')
             glyphs+=1
@@ -81,6 +83,37 @@ def image_regions(page,*,read=None,paired=False):
 
 def _direct(fn,*args,**kwargs):
     return fn(*args,**kwargs)
+
+
+@contextmanager
+def _model(read):
+    # Keep the handle even when the checkpoint following construction
+    # raises. Entry and exit may independently change a review. A failed
+    # entry still needs cleanup, after observing the failure.
+    doc=None
+    entered=False
+    def create():
+        nonlocal doc
+        doc=fitz.open()
+        return doc
+    try:
+        with read(create) as model:
+            entered=True
+            yield read(lambda:model)
+    finally:
+        try:
+            read(lambda:None)
+        finally:
+            if doc is not None and not entered:
+                read(doc.close)
+
+
+def _span(view,start,end,read):
+    # Built-in memoryview slicing cannot call a Python reader. Avoid
+    # thousands of inventory replays per image for native byte views.
+    if type(view) is memoryview:
+        return view[start:end]
+    return read(view.__getitem__,slice(start,end))
 
 
 def printed_pagination(page,read=_direct):
@@ -128,14 +161,15 @@ def printed_pagination(page,read=_direct):
     font=ref(appearance,'Resources/Font/Helv')
     require(not read(doc.xref_is_stream,annot_ref) and not read(doc.xref_is_stream,font) and
             read(doc.xref_is_stream,appearance) and read(doc.xref_get_key,appearance,'Filter')[0]=='null')
-    with read(fitz.open) as model:
+    with _model(read) as model:
         blank=read(model.new_page,width=rect.width,height=rect.height)
         expected=read(blank.add_freetext_annot,r,text,fontsize=11)
         def object_text(target,x):
             return read(target.xref_object,x,compressed=True)
-        ap=int(read(model.xref_get_key,expected.xref,'AP/N')[1].split()[0])
+        expected_ref=attr(expected,'xref')
+        ap=int(read(model.xref_get_key,expected_ref,'AP/N')[1].split()[0])
         face=int(read(model.xref_get_key,ap,'Resources/Font/Helv')[1].split()[0])
-        standard=object_text(model,expected.xref).replace(f'/P {blank.xref} 0 R',f'/P {page_ref} 0 R')
+        standard=object_text(model,expected_ref).replace(f"/P {attr(blank,'xref')} 0 R",f'/P {page_ref} 0 R')
         standard=standard.replace(f'/N {ap} 0 R',f'/N {appearance} 0 R')
         form=object_text(model,ap).replace(f'/Helv {face} 0 R',f'/Helv {font} 0 R')
         require(object_text(doc,annot_ref)==standard and object_text(doc,appearance)==form and
@@ -161,9 +195,10 @@ def verify_panels(page,pix,zoom,regions,read=_direct):
     resources=read(page.get_images)
     require(len(resources)==len(regions))
     expected={}
+    extent=fitz.Rect(read(getattr,pix,'irect'))
     for region in regions:
         box=region*fitz.Matrix(zoom,zoom)
-        require(box==fitz.Rect(box.irect) and fitz.Rect(pix.irect).contains(box.irect))
+        require(box==fitz.Rect(box.irect) and extent.contains(box.irect))
         expected[tuple(region)]=box.irect
     shapes=sorted((r.width,r.height) for r in expected.values())
     require(sorted((r[2],r[3]) for r in resources)==shapes)
@@ -184,7 +219,8 @@ def verify_panels(page,pix,zoom,regions,read=_direct):
         source_stride=read(getattr,source,'stride')
         for y in range(box.height):
             start=(box.y0+y)*stride+box.x0*3
-            require(samples[start:start+box.width*3]==original[y*source_stride:(y+1)*source_stride])
+            require(_span(samples,start,start+box.width*3,read)==
+                    _span(original,y*source_stride,(y+1)*source_stride,read))
         del original,source
     require(not refs and not expected)
 
@@ -338,7 +374,7 @@ def read_page(page):
         body=read(page.get_pixmap,matrix=fitz.Matrix(zoom,zoom),clip=extent,colorspace=fitz.csRGB,alpha=False)
         rows=list(lines.values())
         meta=dict(panels=bounds,mixed=True,pagination=pagination,bodyHash=read(read(sha256,read(getattr,body,'samples_mv')).hexdigest))
-        return digest,rows,dict(meta,panelProof=ink_binding([rows,meta],digest))
+        return digest,rows,dict(meta,panelProof=read(ink_binding,[rows,meta],digest))
     if len(bounds)>1:
         return digest,list(lines.values()),dict(panels=bounds,mixed=mixed)
     if mixed:
@@ -386,7 +422,7 @@ def verify_margin_raster(page,pix,zoom,region,read=_direct):
             read(getattr,source,'stride')==stride)
     original=read(getattr,source,'samples_mv')
     actual=read(getattr,pix,'samples_mv')
-    require(original==actual[int(box.y0)*stride:int(box.y1)*stride])
+    require(original==_span(actual,int(box.y0)*stride,int(box.y1)*stride,read))
     return box
 
 
@@ -411,9 +447,7 @@ def native_margins(page,pix,zoom,region,read=_direct):
                 4<=len(text)<=120 and text==' '.join(text.split()))
     # OCR may still read a partially clipped glyph. Reproduce all
     # complete native lines and compare every exterior rendered pixel.
-    # Enter the context before checking the temporary document so
-    # even a withdrawn review closes it. Check each line separately.
-    with fitz.open() as check_doc:
+    with _model(read) as check_doc:
         create=read(getattr,check_doc,'new_page')
         blank=read(create,width=rect.width,height=rect.height)
         for trace,text in zip(traces,texts):
@@ -424,7 +458,8 @@ def native_margins(page,pix,zoom,region,read=_direct):
         top,bottom=int(box.y0)*stride,int(box.y1)*stride
         model=read(getattr,check_pix,'samples_mv')
         actual=read(getattr,pix,'samples_mv')
-        require(model[:top]==actual[:top] and model[bottom:]==actual[bottom:])
+        require(_span(model,None,top,read)==_span(actual,None,top,read) and
+                _span(model,bottom,None,read)==_span(actual,bottom,None,read))
     return box,header,footer,traces,texts
 
 

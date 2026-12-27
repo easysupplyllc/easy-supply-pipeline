@@ -1054,3 +1054,38 @@ test('an independent live detail cannot clear an unresolved county alias on the 
   assert.deepEqual(await check(date,'2027-01-15T05:00:00.000Z'),[])
  }
 })
+
+test('future and inverted posting windows cannot clear an exact alias or create a new deadline',async()=>{
+ const live={...pass,stage:'Preparing',revision:5,url:index.href,links:[{url:index.href}],due:a.due+'T16:00'}
+ const choice={id:live.id,choice:'produce',revision:5,sequence:19}
+ for(const posted of ['2026-12-27','2027-01-13']){
+  for(const [issuer,copy] of [[a,{...index,posted}],[{...a,posted},index]]){
+   const work=done=>plan([source([issuer]),{key:'gc',status:'updated',items:[copy]}],{records:[]},[choice],[live],at,done)
+   const first=await work()
+   assert.deepEqual(first.jobs.filter(j=>j.project).map(j=>j.type),['check source'])
+   assert.equal(first.jobs.filter(j=>j.type==='verify date'&&!j.due&&j.note.includes('incomplete')).length,2)
+   assert.deepEqual((await work(defer(first))).jobs.map(j=>j.type),['check source'])
+   const blocks=[{...register([issuer],null,at),key:'mdopen',state:'MD'},
+    {...register([copy],null,at),key:'gc',state:'MD',platform:'GovernmentContracts.us'}]
+   for(const order of [blocks,blocks.toReversed()]){
+    const cards=prepare({tracker:[live],blocks:order},new Date(at))
+    assert.equal(cards.find(c=>c.project===live.id).phase,'Verify date')
+   }
+  }
+ }
+})
+
+test('an incomplete index link on a past pass does not suspend a separate confirmed issuer link',async()=>{
+ const live={...pass,id:'ES-901',stage:'Preparing',revision:1,due:a.due+'T16:00'}
+ const former={...pass,url:index.href,links:[{url:index.href}]}
+ const choice={id:live.id,choice:'produce',revision:1,sequence:20}
+ const work=(copy,records)=>plan([source([a]),{key:'gc',status:'updated',items:[copy]}],{records:[]},[choice],records,at)
+ for(const records of [[former,live],[live,former]]){
+  for(const posted of [null,'2026-12-30']){
+   const out=await work({...index,posted},records)
+   assert.deepEqual(out.jobs.filter(j=>j.project).map(j=>[j.project,j.type]),[[live.id,'prepare']])
+  }
+  const conflict=await work({...index,due:b.due},records)
+  assert.deepEqual(conflict.jobs.filter(j=>j.project).map(j=>j.type),['check source'])
+ }
+})

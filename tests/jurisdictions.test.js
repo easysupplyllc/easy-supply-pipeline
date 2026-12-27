@@ -150,3 +150,35 @@ test('Colorado county listings do not cover separate Rocky Mountain notices',asy
   }
  }
 })
+
+test('separate purchasing channels qualify only their exact county boards and never add a dispatch',async()=>{
+ const {countyChannel}=await import('../src/county-channels.js')
+ const {combine}=await import('../src/network.js')
+ const checked='2026-12-27T22:47:54.000Z'
+ const cases=[
+  ['usdentoncounty','48121',/Bonfire.*registration/,'1434/Bid-Opportunities'],
+  ['city294','53061',/ProcureWare/,'3706/Purchasing-Portal'],
+  ['city111','42029',/Public Purchase/,'174/Procurement-General-Services'],
+  ['ussarpy','31153',/eBid/,'270/Purchasing'],
+  ['uslucascountyoh','39095',/Oracle and Bid Express/,'3322/Bid-Opportunities'],
+  ['city39','24021',/OpenGov/,'2706/Vendor-Registration']
+ ]
+ for(const [key,code,pattern,path] of cases){
+  const b=slots.find(x=>x.key===key)
+  assert.match(b.officeScope,pattern)
+  assert.ok(b.scopeSource.endsWith('/'+path))
+  assert.ok(!slots.some(r=>r.url===b.scopeSource||r.referral===b.scopeSource))
+  for(const patch of [{key:'other'},{state:'XX'},{format:'ion'},{url:b.url+'?other'}])
+   assert.equal(countyChannel({...b,...patch}),undefined)
+  for(const [read,failure] of [[0,null],[2,null],[2,'HTTP 403']]){
+   const [feed]=combine([{...b,items:[],read,checked,attempted:checked,failure}],Date.parse(checked))
+   const area=jurisdictionReport([feed],b.state).states[0].counties.find(r=>r.code===code)
+   assert.equal(area.feeds[0].scopeSource,b.scopeSource)
+   assert.equal(area.feeds[0].officeScope,b.officeScope)
+   assert.equal(area.quality.sampledOnly,!failure)
+   assert.equal(area.quality.emptyOnly,!read&&!failure)
+   assert.equal(area.status,failure?'check':'current')
+   assert.equal(feed.url,b.url)
+  }
+ }
+})

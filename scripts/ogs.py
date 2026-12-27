@@ -156,9 +156,24 @@ def markup_views(fragment):
         yield ' '.join(unescape(re.sub('<[^>]*>',' ',re.sub(inline,'',joined,flags=re.I))).split())
 
 
+def boundaries(fragment):
+    # Unlike a global join or split, a tag may end the previous word
+    # and a later tag may divide letters of the next. Preserve positions
+    # for ambiguity checks only. Never extract a date or file from this.
+    return unescape(re.sub('<[^>]*>',chr(0),fragment))
+
+
+def possible_ifbs(fragment):
+    pattern=(r'\bI\x00*F\x00*B[\s\x00]*(?:(?:No\.?|[#:])[\s\x00]*)?'
+             r'([0-9](?:\x00*[0-9])*(?:\x00*[-./]\x00*\w+)*)')
+    return [value.replace(chr(0),'') for value in re.findall(pattern,boundaries(fragment),re.I)]
+
+
 def update_labels(fragment):
-    return max(len(re.findall(r'\b(?:Revised|New)\s*:',text,re.I))
-               for text in markup_views(fragment))
+    count=max(len(re.findall(r'\b(?:Revised|New)\s*:',text,re.I))
+              for text in markup_views(fragment))
+    pattern=r'\b(?:R\x00*e\x00*v\x00*i\x00*s\x00*e\x00*d|N\x00*e\x00*w)[\s\x00]*:'
+    return max(count,len(re.findall(pattern,boundaries(fragment),re.I)))
 
 
 def notice_body(html,code):
@@ -167,6 +182,8 @@ def notice_body(html,code):
         # Do not silently erase potential extra file aliases or a second
         # announcement. Such pages need an independent inventory review.
         fragment=match[0].removeprefix('<!--').removesuffix('-->')
+        if possible_ifbs(fragment):
+            raise ValueError('review inactive identifier')
         if update_labels(fragment):
             raise ValueError('review inactive document date')
         if re.search(r'/bid-'+code+r'-|\bIFB\s+\d+|<table\b|no later than|bid opening',
@@ -202,7 +219,8 @@ def notice_body(html,code):
     for phrase in ('bid opening','no later than','submit completed responses'):
         if any(other.lower().count(phrase)>text.lower().count(phrase) for other in alternatives):
             raise ValueError('review fragmented issuer instructions')
-    if set(re.findall(r'\bIFB\s+([0-9][\w]*(?:[-./][\w]+)*)',text,re.I))!={code}:
+    identifiers=re.findall(r'\bIFB\s+([0-9][\w]*(?:[-./][\w]+)*)',text,re.I)
+    if set(identifiers)!={code} or possible_ifbs(clean)!=identifiers:
         raise ValueError('wrong IFB')
     return clean,text
 

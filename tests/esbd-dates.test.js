@@ -397,3 +397,78 @@ test('Texas capacity pruning preserves attribution and counts legacy evidence se
  const q=await batch([board],false,{[before.jobs[0].key]:'2027-01-20T00:00:00Z'})
  assert.deepEqual(q.jobs.map(j=>j.buyer),['Texas agency 002'])
 })
+
+test('large Texas revisions keep the last exact buyer through a reversion and revalidation',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const rows=n=>Array.from({length:54},(_,i)=>[String(i+1).padStart(3,'0'),id+'-'+i,'Drawstring bags '+n])
+ const initial=await read40(null,0,rows(0))
+ const last=async board=>(await batch([board])).jobs.find(j=>j.buyer==='Texas agency 054')
+ const key=(await last(initial)).key
+ const revised=await read40(initial,1,rows(1))
+ const back=await read40(revised,2,rows(0))
+ assert.notEqual((await last(back)).key,key)
+ assert.equal(back.changes[0].routes.length,54)
+ const cached=await refresh(tx40,back,stamp(3),async()=>new Response(null,{status:304}))
+ assert.equal((await last({...tx40,...cached})).key,(await last(back)).key)
+})
+
+test('stale Texas aliases renew once on a witnessed return even without a failed request',async t=>{
+ const {boardObject,detailedCoverage}=await import('../src/network.js')
+ const k='board:tx40',d='dir:tx40',db=new Map()
+ const at=n=>new Date(Date.UTC(2026,11,20,tx40.slot%8+n*8,47,55)).toISOString()
+ let time,status,body
+ const row=(agency,link)=>'<div class="esbd-result-row"><div class="esbd-result-title">'+
+  '<a href="/esbd/'+link+'">Drawstring bags</a> Solicitation ID: '+id+' Due Date: 01/09/2027 Due Time: 12:00 PM '+
+  'Agency/Texas SmartBuy Member Number: '+agency+' Status: Posted Posting Date: 12/08/2026</div></div>'
+ const html=rows=>'<html><body><p class="global-views-pagination-count">Page 40 of 200 Pages</p>'+
+  '<div data-view="ESBD.CollectionView">'+rows+'</div></body></html>'
+ const store={
+  get:key=>Array.isArray(key)?new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?{attempted:time}:db.get(x)])):db.get(key),
+  put:values=>{for(const [key,value] of Object.entries(values))db.set(key,structuredClone(value))}
+ }
+ t.mock.method(Date,'now',()=>Date.parse(time))
+ t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+  assert.equal(url,tx40.url)
+  if(status===304)assert.equal(headers['If-None-Match'],'"forty"')
+  return new Response(body,{status,headers:{etag:'"forty"'}})
+ })
+ const jobs=async()=>{
+  const boards=[{...tx40,...db.get(k)}]
+  const q=await plan(combine(boards,Date.parse(time)),{records:[]},[],[],time)
+  return Object.fromEntries(q.jobs.map(j=>[j.buyer,j.key]))
+ }
+ async function run(n,rows){
+  time=at(n);status=rows?200:304;body=rows?html(rows):null
+  await boardObject(new Request('https://boards.internal/'+tx40.shard,{method:'POST'}),store)
+  assert.equal(db.get(k).checked,time)
+  assert.ok(Buffer.byteLength(JSON.stringify(db.get(k)))<=115000)
+  return jobs()
+ }
+ for(const pressure of [false,true]){
+  db.clear()
+  const both=row('001',id)+row('002',id+'-other')
+  await run(0,both)
+  const page=db.get(k)
+  const legacy={at:at(0),added:[id],revised:[],removed:[]}
+  page.changes=[legacy]
+  if(pressure){
+   const old=['OLD','Texas agency 999','']
+   page.changes.unshift({at:at(0),added:['OLD'],revised:[],removed:[],routes:[old]})
+   old[2]='x'.repeat(114990-Buffer.byteLength(JSON.stringify(page)))
+  }
+  const first=await jobs()
+  time=at(2)
+  const stale=await jobs()
+  const back=await run(2)
+  for(const buyer of Object.keys(first))assert.equal(new Set([first[buyer],stale[buyer],back[buyer]]).size,3)
+  assert.deepEqual(db.get(k).returned,[at(2),at(2)])
+  assert.ok(db.get(k).changes.some(c=>!c.routes&&c.at===legacy.at))
+  const moved=await run(3,row('003',id+'-other')+row('001',id))
+  assert.equal(moved[item.buyer],back[item.buyer])
+  assert.deepEqual(db.get(k).returned,[null,at(2)])
+  assert.deepEqual(await run(4),moved)
+  const [view]=await detailedCoverage([{...tx40,...db.get(k)}],Date.parse(time))
+  assert.equal(view.observations[0].recoveredLinks,1)
+  assert.doesNotMatch(JSON.stringify(view.observations),/TEST123|Texas agency|forty/)
+ }
+})

@@ -106,7 +106,7 @@ export function prepare(data,now=new Date()){
     if(b.stale||b.initial)staleTexas.add(esbdKey(id,buyer))
    }
    const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
-   if(md&&b.platform==='GovernmentContracts.us'&&(!valid(posted)||!due)&&
+   if(md&&b.platform==='GovernmentContracts.us'&&!observed(posted,due)&&
       (due?retainedIndexDate(due,today):!removed||removed>=cut))
     incomplete.push({id,due,posted,buyer,label,href,state})
    // A missing close does not establish that this URL is unique.

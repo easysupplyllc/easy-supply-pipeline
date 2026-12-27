@@ -86,3 +86,46 @@ test('compare only consecutive scheduled observations on the same SCBO page, onc
  assert.throws(()=>run(1,{...first.window,sha256:'a'.repeat(64)}))
  assert.throws(()=>run(-1,first.window))
 })
+
+test('adjacent SCBO lead movements separate reassignment, overlap and re-entry from independent confirmation',async()=>{
+ const {countyWindow}=await import('../scripts/county-gaps.mjs')
+ const {slots,dueAt}=await import('../src/network.js')
+ const stamp=h=>new Date(Date.parse('2026-12-20T16:47:54.000Z')+h*3600000).toISOString()
+ function capture(h,list,prior){
+  const blocks=['sc',...slots.filter(b=>b.format==='scmore').map(b=>b.key)].map(key=>{
+   let n=h
+   const board=slots.find(b=>b.key===key)
+   if(key!=='sc')while(!dueAt(board,Math.floor(Date.parse(stamp(n))/3600000)))n--
+   return {...block,key,name:'South Carolina',checked:stamp(n),rows:list[key]||[]}
+  })
+  return countyWindow({blocks:blocks.reverse()},stamp(h),prior)
+ }
+ const first=capture(7,{sc:[ad],sc3:[ad]})
+ assert.equal(first.candidateChanges,null)
+ for(const [rows,reason,matched] of [
+  [{sc13:[ad]},'moved',false],
+  [{sc13:[change(2,'Richland County')]},'buyer',false],
+  [{sc:[change(3,'2027-01-11')]},'edited',false],
+  [{sc:[ad],sc13:[ad]},'membership',true],
+  [{},'left',false]
+ ]){
+  const next=capture(8,rows,first.window)
+  assert.equal(next.candidateChanges.length,1)
+  const [event]=next.candidateChanges
+  assert.equal(event.reason,reason)
+  assert.deepEqual(event.before,['sc','sc3'])
+  assert.equal(event.to,reason==='buyer'?'45079':reason==='left'?null:'45045')
+  assert.equal(next.paired.length,Number(matched))
+  assert.equal(next.issuerVerified,false)
+  assert.doesNotMatch(JSON.stringify(next),/Greenville|Richland|Plastic|https:/)
+ }
+ assert.throws(()=>capture(8,{sc:[ad],sc3:[change(5,1)]},first.window))
+ const empty=capture(8,{},first.window)
+ const back=capture(9,{sc:[ad]},empty.window)
+ assert.equal(back.candidateChanges[0].reason,'entered')
+ assert.deepEqual(back.paired,[])
+ assert.equal(capture(10,{sc:[ad]},back.window).paired.length,1)
+ const gap=capture(10,{sc:[ad]},empty.window)
+ assert.equal(gap.candidateChanges,null)
+ assert.deepEqual(gap.paired,[])
+})

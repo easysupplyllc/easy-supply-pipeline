@@ -78,3 +78,18 @@ test('national replay reports changed state evidence even when coverage totals a
  assert.equal(result.qualityTotalsChanged,true)
  assert.doesNotMatch(JSON.stringify(result),/456|https?:/)
 })
+
+test('national replay finds changed and retired county guidance even without detail or volume changes',()=>{
+ const observed=combine(['city294','city111','city13'].map(key=>({
+  ...slots.find(b=>b.key===key),read:0,items:[],checked,attempted:checked
+ })),Date.parse(checked))
+ const run=xs=>replayCoverage(xs,markets,jurisdictionReport([...markets.sources,...xs]))
+ assert.deepEqual(run(observed).scopeChanged,[])
+ const [a,b,c]=observed
+ const changed=run([{...a,officeScope:'old'},b,{...c,scopeSource:'https://example.org/old',officeScope:'retired',limited:true}])
+ assert.deepEqual(changed.scopeChanged.sort(),[a.key,c.key].sort())
+ assert.deepEqual(changed.delta,[])
+ assert.deepEqual(changed.qualityChanged,['VA'])
+ assert.equal(changed.qualityTotalsChanged,true)
+ assert.doesNotMatch(JSON.stringify(changed),/https?:|retired/)
+})
