@@ -3493,3 +3493,38 @@ test('credits or draw instructions embedded in an active purchase never enter ca
  }
  assert.equal(moveReview(o).modeled.length,1)
 })
+
+test('a single price cannot reuse allocation, supplier or capacity proof across independent routes',()=>{
+ const lots=addLimits(separatelySourced()),q=lots.scenario.line.domestic
+ const compare=(...options)=>compareOptions(options.map(o=>reviewed(o,horizon)),horizon)
+ for(const hash of [lots.evidence.quoteHash,q.lots[0].source.hash,q.supplierLimits[0].hash]){
+  const single=phased(),unrelated=phased()
+  unrelated.evidence.quoteHash='8'.repeat(64)
+  single.evidence.quoteHash=hash
+  for(const rows of [[single,lots,unrelated],[lots,single,unrelated]]){
+   const result=compare(...rows)
+   assert.deepEqual(result.modeled.map(x=>x.index),[2])
+   assert.deepEqual(result.unranked,[0,1].map(index=>({index,status:'resolve movement evidence conflict'})))
+   assert.doesNotMatch(JSON.stringify(result),/Supplier|capacity|quoteHash/)
+  }
+  const pin=reviewed(single,horizon)
+  single.evidence.quoteHash='9'.repeat(64)
+  const stale=compareOptions([pin,reviewed(lots,horizon)],horizon)
+  assert.deepEqual(stale.unranked,[{index:0,status:'renew review'}])
+  assert.equal(compare(single,lots).modeled.length,2)
+ }
+})
+
+test('supplier proof and storage calendar roles stay distinct across renewed warehouse alternatives',()=>{
+ const a=periodic(),b=periodic()
+ const storage=b.scenario.plan.cashFlow.storage[0],q=a.scenario.line.domestic
+ const compare=()=>compareOptions([a,b].map(o=>reviewed(o,storageContext)),storageContext)
+ assert.equal(compare().modeled.length,2)
+ const original=storage.settlement.hash
+ for(const hash of [q.supplierLimits[0].hash,q.lots[0].source.hash]){
+  storage.settlement.hash=hash
+  assert.equal(compare().modeled.length,0)
+  storage.settlement.hash=original
+  assert.equal(compare().modeled.length,2)
+ }
+})

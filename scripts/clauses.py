@@ -148,17 +148,21 @@ def check_inventory(folder,request,now):
     # A withdrawal at an Office or OCR boundary ends this replay.
     # Do not spend another scan or let a later restoration mask it.
     revoked=None
+    initial=[]
+    def stop(reason):
+        return dict(reviewRequired=True,blockers=sorted(set(initial+[reason])),rows=[])
+
     def withdrawal():
         if revoked is not None:
             return revoked
         if not unchanged_files():
-            return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
+            return stop('issuer changed during review')
         try:
             if digest(original)==pin:
                 return None
         except (TypeError,ValueError,RuntimeError,RecursionError,OverflowError):
             pass
-        return dict(reviewRequired=True,blockers=['clause inventory changed during review'],rows=[])
+        return stop('clause inventory changed during review')
 
     current=revisions.matrix(folder,issuer)
     result={k:current[k] for k in ('event','key','revision')}
@@ -216,6 +220,7 @@ def check_inventory(folder,request,now):
         issues.append('verify clause inventory')
     # Complete layout and margin checks across scanned originals before
     # spending any OCR. Queue only page numbers, bounds and render hashes.
+    initial=issues.copy()
     scan_sources={source for source,_ in wanted_scans}
     pending={}
     def checkpoint():
@@ -231,14 +236,18 @@ def check_inventory(folder,request,now):
         try:
             fitz.TOOLS.store_shrink(100)
         except Exception:
-            revoked=withdrawal() or dict(reviewRequired=True,blockers=['verify PDF evidence'],rows=[])
+            revoked=withdrawal() or stop('verify PDF evidence')
+        else:
+            # A successful native exit can still race replacement of
+            # another file. Recheck before touching Office or more scans.
+            revoked=withdrawal()
 
     def require_original(ok):
         nonlocal revoked
         if not ok:
             # A previously accepted original changed during this replay.
             # Earlier rows from independent files must not survive it.
-            revoked=withdrawal() or dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
+            revoked=withdrawal() or stop('issuer changed during review')
             raise ValueError('original changed')
 
     def read_scans(doc,source,needed,*,deferred=False):
@@ -369,23 +378,24 @@ def check_inventory(folder,request,now):
                         raise
                 require_original(not fitz.TOOLS.mupdf_warnings().strip())
             closed=True
-            if not read_ok:
-                raise ValueError('verify PDF evidence')
         except Exception:
-            if stopped:=withdrawal():
-                return stopped
-            if not reopened:
-                return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
-            if not closed:
-                return dict(reviewRequired=True,blockers=['verify PDF evidence'],rows=[])
-            issues.append('verify PDF evidence')
-            scans={k:v for k,v in scans.items() if k[0]!=source}
-            sizes={k:v for k,v in sizes.items() if k[0]!=source}
-            pages={k:v for k,v in pages.items() if k[0]!=source}
+            # Defer the close error until cleanup has checked every
+            # original. A return inside except would mask a withdrawal
+            # in finally. Earlier revocations remain sticky.
+            revoked=withdrawal()
+            if not revoked and not reopened:
+                revoked=stop('issuer changed during review')
         finally:
             release_scans()
         if revoked:
             return revoked
+        if not closed:
+            return stop('verify PDF evidence')
+        if not read_ok:
+            issues.append('verify PDF evidence')
+            scans={k:v for k,v in scans.items() if k[0]!=source}
+            sizes={k:v for k,v in sizes.items() if k[0]!=source}
+            pages={k:v for k,v in pages.items() if k[0]!=source}
     seen=set()
     for c in clauses:
         ident,scope,source,n,excerpt=(c.get(k) for k in ('id','scope','source','page','excerpt'))
@@ -451,7 +461,7 @@ def check_inventory(folder,request,now):
     except (OSError,ValueError,TypeError,KeyError,AttributeError):
         stable=False
     if not stable:
-        return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
+        return stop('issuer changed during review')
     result['missing']=[s for s in scopes if s not in seen]
     if result['missing']:
         issues.append('incomplete scopes')

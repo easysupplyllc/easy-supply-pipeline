@@ -150,7 +150,7 @@ function texasSample(row){
  if(row.url!==texasPages[0].url||row.limited!==true||row.pages!==n||w?.end!==n||w.measured!==n||
     row.identifiedPages!==n||w.current?.confirmedPages!==n||w.current.identifiedPages!==n||
     !natural(row.read)||row.read!==row.uniqueRows||row.read!==w.current.uniqueRows||row.read!==w.verified?.uniqueRows||
-    ![w.missing,w.unavailable,w.unmeasured,w.verified.unbound].every(xs=>Array.isArray(xs)&&!xs.length)||
+    ![w.pending,w.missing,w.unavailable,w.unmeasured,w.verified.unbound].every(xs=>Array.isArray(xs)&&!xs.length)||
     !Array.isArray(w.verified.pages)||w.verified.pages.length!==n||!Array.isArray(w.overlap)||
     !Array.isArray(row.observations)||row.observations.length!==n)return
  const pages=new Map(row.observations.map(o=>[o?.page,o]))
@@ -164,7 +164,8 @@ function texasSample(row){
      h.manualHold!==false||h.retryAt!==null||h.stale!==false||h.failures!==0||
      h.condition!==(o.read?'current':'empty'))return
   const time=Date.parse(h.lastSuccess),tick=Math.floor((time-47*60000)/3600000)
-  if(!Number.isFinite(time)||new Date(time).toISOString()!==h.lastSuccess||!dueAt(b,tick))return
+  if(!Number.isFinite(time)||new Date(time).toISOString()!==h.lastSuccess||!dueAt(b,tick)||
+     h.nextCheck!==new Date((tick+8)*3600000+47*60000).toISOString())return
   first=Math.min(first,tick)
   last=Math.max(last,tick)
   eligible+=o.read
@@ -177,7 +178,7 @@ function texasSample(row){
   previous=r.page
   repeated+=r.repeated
  }
- if(last-first!==7||!natural(eligible)||eligible!==row.pageRows||eligible-repeated!==row.read)return
+ if(last-first!==7||w.through!==new Date(last*3600000+47*60000).toISOString()||!natural(eligible)||eligible!==row.pageRows||eligible-repeated!==row.read)return
  return {pages:n,downloaded:n-revalidated,revalidated,eligible,unique:row.read,repeated}
 }
 

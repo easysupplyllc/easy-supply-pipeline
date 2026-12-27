@@ -220,3 +220,47 @@ test('elapsed Maryland dates stop blocking the county at Eastern expiry even wit
   }
  }
 })
+
+test('a hidden literal edit still invalidates review as the lead supplement changes and a stale alias expires',async()=>{
+ const {montgomeryUrl}=await import('../public/notice-key.js')
+ const before='2027-01-06T04:59:59.999Z',after='2027-01-06T05:00:00.000Z'
+ const make=(n,text)=>({...page(text,before),key:'gc'+n,changes:[]})
+ const lead=make(901,row('7770001 Addendum 2',1,'20','01/13/2027',702))
+ const latest=make(902,row('7770001 Addendum 3',1,'21','01/13/2027',703))
+ const first=make(903,row('7770001 Addendum 1',1,'19','01/13/2027',701))
+ const hidden=make(904,row('7770001 Addendum 1',1,'18','01/13/2027',701).replace('bags Lot','bags, Lot'))
+ const changed={...hidden,items:hidden.items.map(i=>({...i,rev:'edited'}))}
+ const stale={...make(905,row('7770002',2,'01','12/06/2026',701)),failure:'timeout'}
+ const sibling=make(906,other)
+ const issuer={...sibling.items[0],label:'Printed tote bags Lot 3',buyer:'County Purchasing',
+  href:montgomeryUrl+'&number=7770003'}
+ const county={key:'mdopen',status:'updated',items:[issuer]}
+ const batch=(xs,now=after,receipts={})=>plan([county,...combine(xs,Date.parse(now))],{records:[]},[],[],now,receipts)
+ const cards=(xs,now)=>prepare({tracker:[],blocks:[{key:'mdopen',...register([issuer],null,now)},
+  ...xs.map(x=>({key:x.key,platform:'GovernmentContracts.us',...register(x.items,null,now)}))]},new Date(now))
+ const prior=[lead,first,hidden,stale,sibling]
+ const current=[latest,...prior],edited=[latest,lead,changed,stale,first,sibling]
+ const old=await batch(prior,before),clean=await batch(current),next=await batch(edited)
+ const subject=o=>o.jobs.filter(j=>j.id==='7770001')
+ assert.ok(subject(old).some(j=>j.reusedIndex))
+ assert.equal(subject(next).length,1)
+ assert.equal(subject(next)[0].href,latest.items[0].href)
+ assert.equal(subject(next)[0].indexVersions.length,3)
+ assert.equal((await batch(edited,after,defer(old))).total,1)
+ assert.equal((await batch(edited,after,defer(clean))).total,1)
+ assert.equal((await batch([...edited,changed,latest].reverse(),after,defer(next))).total,0)
+ assert.equal((await batch([lead,latest,first,hidden,sibling],after,defer(clean))).total,0)
+ const count=xs=>cards(xs,after).map(x=>[x.id,x.label,x.url,x.phase]).sort()
+ assert.deepEqual(count(edited),count([...edited,changed,latest].reverse()))
+ assert.equal(count(edited).filter(([id])=>id===issuer.id).length,1)
+ // When other postings drop out, the lone surviving supplement still
+ // carries two distinct copies. A hidden edit cannot reuse its receipt.
+ const single=await batch([first,hidden,sibling])
+ const revised=await batch([first,changed,sibling],after,defer(single))
+ assert.equal(revised.total,1)
+ assert.equal(subject(revised)[0].indexEvidence.variants,2)
+ assert.equal((await batch([hidden,first,sibling,hidden],after,defer(single))).total,0)
+ const failed=await batch([first,{...hidden,failure:'timeout'},sibling],after,defer(single))
+ assert.equal(subject(failed)[0].indexEvidence.unavailable,true)
+ assert.equal((await batch([first,hidden,sibling],after,{...defer(failed),...defer({jobs:single.jobs.filter(j=>j.id===issuer.id)})})).total,1)
+})

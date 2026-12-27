@@ -344,10 +344,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(peers?.length)binding.push(['Maryland supplement evidence',peers.map(r=>
     [r.rev,r.groups,r.missingSince,r.indexVariants,r.indexUnavailable])])
    if(shared)binding.push(shared)
-   // The newest display day may not change when a different copy
-   // disappears. Bind parallel dates even before the issuer is linked.
+   // A single remaining headline can still hide distinct literal
+   // copies on the same date. Bind their revisions and availability
+   // even if no other supplement or linked issuer remains.
    const compareIndex=shared||contested||s.key==='gc'&&
-    (countyDates.get(indexTitle(i))?.size>1||i.indexPostings?.length>1||!!peers?.length)
+    (countyDates.get(indexTitle(i))?.size>1||i.indexPostings?.length>1||!!i.indexVariants?.length||!!peers?.length)
    const unavailable=i.indexUnavailable&&compareIndex
    const variants=i.indexVariants&&compareIndex
    if(unavailable)binding.push(['retained Maryland index evidence',i.indexUnavailable])

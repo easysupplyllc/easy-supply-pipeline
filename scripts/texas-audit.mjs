@@ -86,11 +86,42 @@ function checkNavigation(s){
  let max=0
  for(const link of nav.beyondSample){
   requireThat(seen.has(link?.page)&&seen.get(link.page)===link.checked&&
-   natural(link.linked)&&link.linked>s.pages,error)
+   natural(link.linked)&&link.linked>s.sampleWindow.end,error)
   seen.delete(link.page)
   max=Math.max(max,link.linked)
  }
- requireThat(max===(high>s.pages?high:0),error)
+ requireThat(max===(high>s.sampleWindow.end?high:0),error)
+}
+
+// Independently reconcile the worker clock with the next dispatch of
+// each healthy page. Missing observations need matching directory absence.
+// A retained page inside the grace period remains useful for discovery.
+function dispatch(s,directory){
+ const w=s.sampleWindow,missing=[],pending=[]
+ const at=Date.parse(w.through),end=(at-offset)/hour
+ requireThat(natural(end)&&new Date(at).toISOString()===w.through,'Invalid dispatch')
+ for(const b of pages){
+  const obs=s.observations.filter(o=>o.key===b.key),page=number(b)
+  if(!obs.length){
+   requireThat(!directory.blocks.some(d=>d.key===b.key),'Missing page still in directory')
+   missing.push(page)
+   continue
+  }
+  const h=obs[0].health
+  requireThat(obs.length===1&&obs[0].page===page&&h,'Invalid page')
+  if(h.manualHold||!['current','empty'].includes(h.condition))continue
+  const tick=Math.floor((Date.parse(h.lastSuccess)-offset)/hour)
+  const due=end-(end-b.slot%8+8)%8
+  requireThat(natural(tick)&&dueAt(b,tick)&&tick<=due,'Invalid page '+b.key)
+  if(tick!==due)pending.push(page)
+  requireThat(Date.parse(h.nextCheck)===(due+8)*hour+offset||
+   tick!==due&&due===end&&h.nextCheck===w.through,'Wrong next dispatch')
+ }
+ requireThat(equal(w.missing,missing)&&equal(w.pending,pending)&&s.pages===pages.length-missing.length&&
+  s.observations.length===s.pages,'Dispatch disagreement')
+ if(missing.length||pending.length||w.unavailable?.length)
+  requireThat(w.drift?.comparable===false,'Incomplete drift')
+ return {missing,pending}
 }
 
 // --partial reconciles current identities while page bindings roll in.
@@ -98,14 +129,18 @@ function checkNavigation(s){
 // unbound counts independently so retained pages cannot grow either total.
 export function partialTexas(coverage,directory){
  const samples=coverage.filter(r=>r.key==='tx'),s=samples[0],w=s?.sampleWindow,n=pages.length
- requireThat(samples.length===1&&s.url===pages[0].url&&s.pages===n&&w?.end===n&&
-  equal(w.missing,[])&&s.observations?.length===n&&Array.isArray(directory?.blocks),'Incomplete observations')
+ requireThat(samples.length===1&&s.url===pages[0].url&&w?.end===n&&
+  Array.isArray(s.observations)&&Array.isArray(directory?.blocks),'Incomplete observations')
+ const {missing,pending}=dispatch(s,directory)
+ const settled=new Set()
+ let settledPages=0,settledRows=0
  const all=new Set(),bound=new Set(),verified=[],unbound=[],unavailable=[],unmeasured=[]
  const overlap=[]
  let tailRead=null
  let confirmedPages=0,identifiedPages=0,rows=0
  for(const b of pages){
   const obs=s.observations.filter(o=>o.key===b.key),o=obs[0],page=number(b)
+  if(missing.includes(page))continue
   requireThat(obs.length===1&&o.page===page&&o.health?.host==='www.txsmartbuy.gov'&&natural(o.read)&&
    [o.confirmed,o.identified,o.measured].every(x=>typeof x==='boolean'),'Invalid observation '+b.key)
   if(o.health.manualHold!==false||!['current','empty'].includes(o.health.condition)){
@@ -134,19 +169,26 @@ export function partialTexas(coverage,directory){
   verified.push(page)
   rows+=keys.size
   for(const key of keys)bound.add(key)
+  if(!pending.includes(page)){
+   settledPages++
+   settledRows+=keys.size
+   for(const key of keys)settled.add(key)
+  }
  }
  requireThat(equal(overlap,w.overlap),'Partial overlap disagreement')
  requireThat(tailRead===null?w.tail===null:
   w.tail?.eligible===tailRead&&natural(w.tail.listed)&&w.tail.listed>=Math.max(1,tailRead),
   'Partial tail disagreement')
  requireThat(equal(unavailable,w.unavailable)&&equal(unmeasured,w.unmeasured)&&
-  n-unavailable.length-unmeasured.length===w.measured&&
+  n-missing.length-unavailable.length-unmeasured.length===w.measured&&
   confirmedPages===w.current?.confirmedPages&&identifiedPages===w.current.identifiedPages&&all.size===w.current.uniqueRows&&
   equal(verified,w.verified?.pages)&&equal(unbound,w.verified.unbound)&&bound.size===w.verified.uniqueRows,
   'Partial coverage disagreement')
  checkNavigation(s)
  return {comparable:false,verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
-  repeated:rows-bound.size,onlyUnbound:all.size-bound.size}
+  repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
+  ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,
+   uniqueRows:settled.size,repeated:settledRows-settled.size}}:{})}
 }
 export function texasFrame(coverage,directory){
  const samples=coverage.filter(r=>r.key==='tx'),s=samples[0],w=s?.sampleWindow,n=pages.length
@@ -166,6 +208,7 @@ export function texasFrame(coverage,directory){
   frame.rows.push(current)
  }
  const {summary}=inspect(frame)
+ requireThat(!dispatch(s,directory).pending.length&&summary.end===w.through,'Unsettled sample')
  requireThat(summary.count===s.pageRows&&summary.unique===s.uniqueRows&&s.read===summary.unique&&
   summary.tail.eligible===w.tail.eligible&&equal(summary.overlap,w.overlap),'Coverage disagreement')
  checkNavigation(s)

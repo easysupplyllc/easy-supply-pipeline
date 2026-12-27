@@ -131,7 +131,10 @@ function movementProofs(option){
  const q=line[route],f=plan.cashFlow
  // Warehouse bills and pickup schedules can both apply without a
  // separately priced movement. Compare every independently sourced lot.
- if(!q.separateQuotes)return []
+ // A single quote may support multiple pricing assumptions. It
+ // cannot also be the independent allocation, capacity or service
+ // document of a competing route on this line.
+ if(!q.separateQuotes)return [[option.evidence.quoteHash,'supplier price']]
  const entries=[[option.evidence.quoteHash,'allocation',q.lots.map(l=>[l.id,l.source.hash,l.order,l.stockOn,l.quote.release])]]
  for(const lot of q.lots)entries.push([lot.source.hash,'quote',lot])
  for(const group of ['inventory','disposal','storage','handling'])

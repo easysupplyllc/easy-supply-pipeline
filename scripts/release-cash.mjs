@@ -24,7 +24,18 @@ const overrides=['return','refund','refunds','refundCents','facilities','facilit
  'credit','credits','creditCents','creditMemo','creditMemos','refundOn','returns',
  'draw','alternativeDraws','drawCents','loans','loan','alternateFacility','alternativeFacility',
  'disposalCents','storageCents','settlement','handlingCents','handlingMinutes','receivingCents','shippingCents']
+// Only descend into schedules with a dedicated validator. An unmodeled
+// nested adjustment can otherwise bury actual credits or a second loan
+// under an innocuous field name, even on a zero-cost line.
+const nested={
+ plan:['cashFlow'],flow:['outcomes','facility','inventory','handling','disposal','storage'],
+ outcome:['draws','purchases','payments','finance','releases'],
+ price:['costs','exclusions','lots','supplierLimits','includedMovements'],
+ lot:['source','quote'],capacity:['quotes'],release:['receipts','shipment','allocations']
+}
 function checkFundingScope(row,scope){
+ for(const [key,value] of Object.entries(row))
+  if(value!==null&&typeof value==='object')requireInput(nested[scope]?.includes(key))
  requireInput(!overrides.some(k=>Object.hasOwn(row,k))&&
   (scope==='plan'||!Object.hasOwn(row,'returnLossCents'))&&
   (scope==='flow'||!['facility','returnOn','handling','disposal','storage'].some(k=>Object.hasOwn(row,k)))&&
@@ -36,16 +47,16 @@ function checkFundingScope(row,scope){
 // Cash credits and borrowing cannot be priced into a cost component.
 function checkPurchase(q){
  function price(row){
-  checkFundingScope(row)
+  checkFundingScope(row,'price')
   for(const cost of Object.values(row.costs??{}))checkFundingScope(cost)
  }
  price(q)
  for(const lot of q.lots??[]){
-  checkFundingScope(lot)
+  checkFundingScope(lot,'lot')
   if(lot.source)checkFundingScope(lot.source)
   price(lot.quote)
  }
- for(const cap of q.supplierLimits??[])checkFundingScope(cap)
+ for(const cap of q.supplierLimits??[])checkFundingScope(cap,'capacity')
 }
 
 // Optional documented non-revolving USD facility. Draws settle after
@@ -410,7 +421,7 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
  requireInput(uint(o.financeCents)&&o.financeCents===financing)
  const ids=new Set(),shipments=new Set()
  for(const r of o.releases){
-  checkFundingScope(r)
+  checkFundingScope(r,'release')
   requireInput(Object.hasOwn(r,'shipment')===!!rates)
   if(rates){
    const s=r.shipment

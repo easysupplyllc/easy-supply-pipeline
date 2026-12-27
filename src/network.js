@@ -355,11 +355,12 @@ const sample=slots.filter(b=>b.format==='tx')
 const pageNumber=b=>Number(new URL(b.url).searchParams.get('page')||1)
 // Keep one prior scheduled observation, never a chain or extra request.
 // A missed rotation or capacity limit costs diagnostics, not a listing.
+const txTick=time=>Math.floor((time-47*60000)/hour)
 function remember(b,prev,result){
  if(b.format!=='tx')return result
  delete result.priorSample
  if(prev?.pageLinks?.confirmed===pageNumber(b)&&prev.attempted===prev.checked&&!prev.manualHold&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
-   Math.floor(Date.parse(result.checked)/3600000)-Math.floor(Date.parse(prev.checked)/3600000)===8){
+   txTick(Date.parse(result.checked))-txTick(Date.parse(prev.checked))===8){
   result.priorSample={confirmed:prev.pageLinks.confirmed,listingKeys:prev.listingKeys,read:prev.read,listed:prev.listed,checked:prev.checked}
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)delete result.priorSample
  }
@@ -379,8 +380,8 @@ function rotationDrift(byNumber,end){
   // Older samples recorded where we requested a listing, not which
   // page was actually returned. Require evidence on both rotations.
   if(b.pageLinks?.confirmed!==n||p?.confirmed!==n||b.checked!==b.attempted||
-   !dueAt(b,Math.floor(Date.parse(b.checked)/3600000))||!identifiedPage(p)||!identifiedPage(b)||!Number.isSafeInteger(p.listed)||p.listed<Math.max(1,p.read)||
-   Math.floor(Date.parse(b.checked)/3600000)-Math.floor(Date.parse(p.checked)/3600000)!==8){
+   !dueAt(b,txTick(Date.parse(b.checked)))||!identifiedPage(p)||!identifiedPage(b)||!Number.isSafeInteger(p.listed)||p.listed<Math.max(1,p.read)||
+   txTick(Date.parse(b.checked))-txTick(Date.parse(p.checked))!==8){
    gaps.push(n);continue
   }
   if([p,b].some(row=>new Set(row.listingKeys.map(k=>JSON.stringify(k))).size!==row.read)){
@@ -389,7 +390,7 @@ function rotationDrift(byNumber,end){
   add(before,p,n);add(after,b,n)
  }
  if(gaps.length)return {comparable:false,gaps}
- const hours=[...byNumber.values()].map(b=>Math.floor(Date.parse(b.checked)/3600000))
+ const hours=[...byNumber.values()].map(b=>txTick(Date.parse(b.checked)))
  if(Math.max(...hours)-Math.min(...hours)>7)return {comparable:false,reason:'mixed rotations'}
  let entered=0,left=0,moved=0,repeatedBoth=0,tailIn=0,tailOut=0
  const recurring=new Set()
@@ -419,7 +420,11 @@ function liveTexas(health){
 function texasWindow(pages,now){
  const end=Math.max(...sample.map(pageNumber))
  const byNumber=new Map(pages.map(b=>[pageNumber(b),b]))
- const missing=[],unavailable=[],unmeasured=[],overlap=[],known=new Set()
+ // Before the first shard commits, all forty previous pages can still
+ // look healthy and internally consistent. Anchor to dispatch, not the
+ // newest successful request. Keep retained identities visible separately.
+ const last=txTick(now),through=new Date(last*hour+47*60000).toISOString()
+ const missing=[],unavailable=[],pending=[],unmeasured=[],overlap=[],known=new Set()
  // Links on different pages are observed at different times. A highest link
  // is evidence of a navigation target only, never proof of a total or an end.
  const navigation={inspected:0,withLinks:0,highestLinked:null,beyondSample:[]}
@@ -434,6 +439,8 @@ function texasWindow(pages,now){
    unavailable.push(n)
    continue
   }
+  const tick=txTick(Date.parse(b.checked))
+  if(!dueAt(b,tick)||tick<=last-8||tick>last)pending.push(n)
   if(Number.isSafeInteger(b.listed)&&b.listed>0&&b.listed>=b.read){
    measured++
    if(n===end)tail={listed:b.listed,eligible:b.read,previousListed:b.previousListed??null}
@@ -464,12 +471,12 @@ function texasWindow(pages,now){
   }
   if(repeated)overlap.push({page:n,repeated,distinct:ids.size})
  }
- const drift=missing.length||unavailable.length||unmeasured.length?{comparable:false,reason:'incomplete window'}:rotationDrift(byNumber,end)
+ const drift=missing.length||unavailable.length||unmeasured.length||pending.length||pages.length!==end?{comparable:false,reason:'incomplete window'}:rotationDrift(byNumber,end)
  // Legacy source.read includes retained identities after an outage.
  // Expose current evidence separately, deduplicated across healthy pages.
  const current={confirmedPages,identifiedPages:identified,uniqueRows:known.size}
  const verified={pages:verifiedPages,unbound,uniqueRows:verifiedIds.size}
- return {end,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
+ return {end,through,pending,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
 }
 function confirmedTexas(b,n){
  return Number.isSafeInteger(n)&&n>0&&b.pageLinks?.confirmed===n&&b.checked===b.attempted

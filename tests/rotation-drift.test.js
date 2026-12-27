@@ -5,8 +5,8 @@ const pages=slots.filter(b=>b.format==='tx')
 const at='2026-12-20T17:47:00Z',old='2026-12-20T09:47:00Z'
 const data=(checked,ids)=>({checked,attempted:checked,listed:ids.length+1,read:ids.length,items:[],listingKeys:ids.map(k=>[k,'buyer'])})
 const rows=pages.map(b=>{
- const tick=Date.parse(at)/3600000
- const time=h=>new Date((tick-(tick-b.slot)%8-h)*3600000).toISOString()
+ const tick=Math.floor(Date.parse(at)/3600000)
+ const time=h=>new Date((tick-(tick-b.slot)%8-h)*3600000+47*60000).toISOString()
  const confirmed=Number(new URL(b.url).searchParams.get('page')||1)
  return {...b,...data(time(0),[]),pageLinks:{confirmed},priorSample:{...data(time(8),[]),confirmed}}
 })

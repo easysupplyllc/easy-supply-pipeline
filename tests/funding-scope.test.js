@@ -147,3 +147,26 @@ test('renewing a replacement draw cannot cure a withdrawn payoff or inventory pr
  first.verified=true
  assert.deepEqual(releaseCash(input),baseline)
 })
+
+test('nested partial credits cannot offset maturity debits or same-day replacement draws',()=>{
+ for(const make of [example,lotExample]){
+  const input=make(),{line,plan}=input,flow=plan.cashFlow,win=flow.outcomes[0]
+  const price=flow.inventory?line.domestic.lots[0].quote:line.domestic
+  const sale=win.releases[0],base=releaseCash(input)
+  assert.equal(base.expectedNetCents,8940)
+  const dates=['2027-01-10','2027-01-11','2027-01-12','2027-01-20','2027-01-21']
+  const memo={schedule:dates.map(on=>({on,refundCents:50,verified:true,evidence:'private actuals'}))}
+  const rows=[plan,flow,price,win,win.finance[0],win.payments[0],sale,sale.receipts[0]]
+  if(flow.inventory)rows.push(flow.inventory[0],sale.allocations[0],line.domestic.lots[0].source)
+  for(const row of rows){
+   row.adjustments=memo
+   assert.deepEqual(releaseCash(input),{status:'verify cash schedule'})
+   delete row.adjustments
+  }
+  win.draws[0].installments[0].verified=false
+  win.draws[2].evidence='renewed credit terms'
+  assert.deepEqual(releaseCash(input),{status:'verify cash schedule'})
+  win.draws[0].installments[0].verified=true
+  assert.deepEqual(releaseCash(input),base)
+ }
+})

@@ -1504,6 +1504,45 @@ class Clauses(unittest.TestCase):
                     reason='clause inventory changed during review' if 'withdraw' in stage else 'verify PDF evidence'
                     self.assertEqual(out,dict(reviewRequired=True,blockers=[reason],rows=[]))
 
+        # Cleanup may be the last place a different original changes.
+        # Exercise both the first preflight and the final deferred exit.
+        path=case.folder/(office['sha256']+'.xlsx')
+        for stage in ('preflight','first replay','exit','final'):
+            for broken in (True,False):
+                q=deepcopy(case.request)
+                visits=[]
+                def replace(amount):
+                    result=shrink(amount)
+                    target={'preflight':0,'first replay':3,'exit':3,'final':4}[stage]
+                    if len(visits)==target:
+                        replacement=path.with_suffix('.replacement')
+                        replacement.write_bytes(path.read_bytes())
+                        replacement.replace(path)
+                        if broken:
+                            raise RuntimeError('private cache')
+                    return result
+                def close(doc,*args):
+                    result=original_exit(doc,*args)
+                    if stage=='exit' and len(visits)==3:
+                        raise RuntimeError('private original path')
+                    return result
+                with self.subTest(stage=stage,broken=broken),patch.object(fitz.Document,'__exit__',close), \
+                        patch.object(fitz.TOOLS,'store_shrink',side_effect=replace), \
+                        patch.object(office_evidence,'citations',wraps=office_evidence.citations) as office_read, \
+                        patch.object(se,'read_page',side_effect=read):
+                    out=case.run_check(q)
+                    self.assertEqual(out,dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[]))
+                    self.assertEqual(len(visits),0 if stage=='preflight' else 4 if stage=='final' else 3)
+                    self.assertEqual(office_read.call_count,0 if stage=='preflight' else 1)
+        q=deepcopy(case.request)
+        q['response']['verified']=False
+        with patch.object(fitz.TOOLS,'store_shrink',side_effect=RuntimeError('private path')), \
+                patch.object(se,'read_page') as ocr:
+            out=case.run_check(q)
+            self.assertEqual(out,dict(reviewRequired=True,
+                blockers=['verify PDF evidence','verify response route and deadline'],rows=[]))
+            ocr.assert_not_called()
+
     def native_triple(self,separate,stack=False):
         import scan_evidence as se
         from unittest.mock import patch
