@@ -243,3 +243,37 @@ test('Texas page binding changes need explicit evidence on both observations',()
  after[1].observations[1].confirmed=false
  assert.deepEqual(run().confirmed,{gained:['tx/a'],lost:['tx/b']})
 })
+
+test('a deferral cannot erase or rewind the last observed page attempt',()=>{
+ const page=(condition,lastAttempt)=>[{...ok,url:'https://example.org/',health:{
+  host:'example.org',condition,lastAttempt,lastSuccess:condition==='current'?lastAttempt:null}}]
+ const first=page('current',priorAttempt),latest=page('current',stamp)
+ const held=at=>page('deferred',at)
+ for(const invalid of [held(priorAttempt),held(null),held(0),held('invalid'),page('initial',null)])
+  assert.throws(()=>hostIncidents(latest,invalid),/order/)
+ assert.throws(()=>hostIncidents(first,held(stamp),first),/order/)
+ const [host]=hostIncidents(held(null),first,held(priorAttempt),latest,held(stamp))
+ assert.deepEqual(host.deferred,['one'])
+ assert.deepEqual(host.ticks.map(t=>t.success),[1,1])
+})
+
+test('a manual hold or premature attempt cannot earn Texas sampling gains',()=>{
+ const before=samples(true),after=samples(false)
+ const [a,b]=before[1].observations
+ a.health.retryAt=readAt
+ a.confirmed=b.confirmed=false
+ for(const row of after[1].observations)row.confirmed=true
+ const h=after[1].observations[1].health
+ h.manualHold=true
+ h.nextCheck=null
+ const run=()=>auditTick(tick,before,after).pageAudit
+ const audit=run()
+ assert.deepEqual(audit.holdViolations,['tx/a'])
+ assert.deepEqual(audit.healthy,['one'])
+ assert.deepEqual(audit.rotation.healthy,['one'])
+ assert.equal(audit.sampling?.confirmed,undefined)
+ assert.deepEqual(audit.sampling.identified.lost,['tx/a','tx/b'])
+ h.manualHold=false
+ h.nextCheck='2026-12-20T20:47:00.000Z'
+ assert.deepEqual(run().sampling.confirmed,{gained:['tx/b'],lost:[]})
+})

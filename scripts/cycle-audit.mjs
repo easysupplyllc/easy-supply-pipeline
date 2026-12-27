@@ -29,7 +29,7 @@ function index(data){
  if(!result.size)throw Error('No coverage groups')
  return result
 }
-const fresh=row=>row.originVerified!==false&&row.status==='updated'&&['current','empty'].includes(row.health.condition)&&!row.health.stale
+const fresh=row=>!row.health.manualHold&&row.originVerified!==false&&row.status==='updated'&&['current','empty'].includes(row.health.condition)&&!row.health.stale
 export function expand(data){
  const pages=[]
  for(const group of data){
@@ -103,19 +103,21 @@ export function compareTick(tick,before,after){
    continue
   }
   out.observed++
+  // Preserve losses for diagnostics, but only an eligible successful
+  // attempt can demonstrate a new page binding or sampling gain.
+  const success=b.pages===1&&!out.holdViolations.includes(key)&&fresh(b)&&Date.parse(b.health.lastSuccess)===at&&b.refreshed===1
   // Compare only newly observed pages. Missing metadata is unknown,
   // never a gain, a loss or evidence that a sample covers the board.
   if(a.sample&&b.sample){
    for(const k of ['confirmed','identified','measured','navigation']){
     const prev=a.sample[k],next=b.sample[k]
     if(typeof prev!=='boolean'||typeof next!=='boolean'||prev===next)continue
+    if(next&&!success)continue
     const delta=(out.sampling??={})[k]??={gained:[],lost:[]}
     delta[next?'gained':'lost'].push(key)
    }
   }
   if(b.pages>1){out.aggregated.push({key,pages:b.pages,refreshed:b.refreshed,conditions:b.pageConditions});continue}
-  // An anomalous attempt during a hold must not earn coverage credit.
-  const success=!out.holdViolations.includes(key)&&fresh(b)&&Date.parse(b.health.lastSuccess)===at&&b.refreshed===1
   if(follow)follow[success?'resumed':'failed'].push(key)
   const last=Date.parse(a.health.lastAttempt)
   // A rotation is eight UTC ticks. Neither a seed nor a recent attempt
@@ -158,13 +160,17 @@ export function hostIncidents(...captures){
     throw Error('Ambiguous observation')
    const page=JSON.stringify([host,row.key,row.url])
    const at=Date.parse(h.lastAttempt)
+   // Check chronology before a deferred or unattempted observation
+   // replaces the last known timestamp. A first hold may have no history.
+   const prior=latest.get(page)?.at
+   if(h.lastAttempt!=null&&(typeof h.lastAttempt!=='string'||!Number.isFinite(at))||
+      Number.isFinite(prior)&&!(at>=prior))throw Error('Invalid attempt order')
    if(h.condition==='deferred'||!h.lastAttempt){
     // A deferral can retain an old timestamp. Never recreate the
     // previous event from it, nor count it again on later captures.
     latest.set(page,{host,key:row.key,at,condition:h.condition})
     continue
    }
-   if(!Number.isFinite(at)||at<latest.get(page)?.at)throw Error('Invalid attempt order')
    latest.set(page,{host,key:row.key,at,condition:h.condition})
    const success=h.lastSuccess===h.lastAttempt&&['current','empty','stale'].includes(h.condition)
    const d=f?.diagnostic
