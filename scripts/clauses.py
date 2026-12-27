@@ -147,7 +147,10 @@ def check_inventory(folder,request,now):
             return False
     # A withdrawal at an Office or OCR boundary ends this replay.
     # Do not spend another scan or let a later restoration mask it.
+    revoked=None
     def withdrawal():
+        if revoked is not None:
+            return revoked
         if not unchanged_files():
             return dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[])
         try:
@@ -211,6 +214,24 @@ def check_inventory(folder,request,now):
     if (request.get('inventoryChecked') is not True or not isinstance(reviewed,dict)
             or set(reviewed)!=set(controls)):
         issues.append('verify clause inventory')
+    # Complete layout and margin checks across scanned originals before
+    # spending any OCR. Queue only page numbers, never documents or pixels.
+    scan_sources={source for source,_ in wanted_scans}
+    pending={}
+    def checkpoint():
+        nonlocal revoked
+        revoked=withdrawal()
+        if revoked:
+            raise ValueError('review changed')
+
+    def read_scans(doc,source,needed):
+        for n in sorted(needed):
+            checkpoint()
+            page=doc[n-1]
+            scans[source,n]=scan_evidence.read_page(page)
+            checkpoint()
+            sizes[source,n]=scan_evidence.scan_size(page)
+
     for source,h in controls.items():
         path=folder/filenames[h]
         review=reviewed.get(source,{}) if isinstance(reviewed,dict) else {}
@@ -243,7 +264,7 @@ def check_inventory(folder,request,now):
                             raise ValueError('review page sequence')
                         pairs.add(n)
                 singles=[c.get('page') for c in clauses if c.get('source')==source and 'scan' in c and 'nextPage' not in c]
-                renders=scan_evidence.preflight_continuations(doc,sorted(pairs),singles)
+                renders=scan_evidence.preflight_continuations(doc,sorted(pairs),singles,checkpoint)
                 if (pairs or singles) and (stopped:=withdrawal()):
                     return stopped
                 # Skip OCR for superseded citations. Check the entire pair
@@ -260,18 +281,15 @@ def check_inventory(folder,request,now):
                         needed.add(n)
                         if pair:
                             needed.add(n+1)
-                for n in native|needed:
+                for n in native:
                     if type(n) is int and 1<=n<=len(doc):
-                        page=doc[n-1]
-                        if n in native:
-                            pages[source,n]=normalized(page.get_text(sort=True))
-                        if n in needed:
-                            scans[source,n]=scan_evidence.read_page(page)
-                            if stopped:=withdrawal():
-                                return stopped
-                            sizes[source,n]=scan_evidence.scan_size(page)
+                        pages[source,n]=normalized(doc[n-1].get_text(sort=True))
+                if needed and len(scan_sources)==1:
+                    read_scans(doc,source,needed)
                 if fitz.TOOLS.mupdf_warnings().strip():
                     raise ValueError()
+                if needed and len(scan_sources)>1:
+                    pending[source]=needed
         except Exception:
             if stopped:=withdrawal():
                 return stopped
@@ -284,6 +302,28 @@ def check_inventory(folder,request,now):
             # on revoked evidence. Keep every original and proof intact.
             if path.suffix=='.pdf' and any(src==source for src,_ in wanted_scans):
                 fitz.TOOLS.store_shrink(100)
+    for source,needed in pending.items():
+        try:
+            checkpoint()
+            h=controls[source]
+            data=revisions.read_regular(folder/filenames[h])
+            if sha256(data).hexdigest()!=h:
+                raise ValueError()
+            fitz.TOOLS.mupdf_warnings()
+            with fitz.open(stream=data,filetype='pdf') as doc:
+                if doc.is_repaired or doc.needs_pass or len(doc)!=reviewed[source]['pages']:
+                    raise ValueError()
+                read_scans(doc,source,needed)
+                if fitz.TOOLS.mupdf_warnings().strip():
+                    raise ValueError()
+        except Exception:
+            if stopped:=withdrawal():
+                return stopped
+            issues.append('verify PDF evidence')
+            scans={k:v for k,v in scans.items() if k[0]!=source}
+            pages={k:v for k,v in pages.items() if k[0]!=source}
+        finally:
+            fitz.TOOLS.store_shrink(100)
     seen=set()
     for c in clauses:
         ident,scope,source,n,excerpt=(c.get(k) for k in ('id','scope','source','page','excerpt'))

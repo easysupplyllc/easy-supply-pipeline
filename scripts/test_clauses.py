@@ -1500,6 +1500,67 @@ class Clauses(unittest.TestCase):
                         self.assertEqual(ocr.call_count,2)
                         self.assertEqual(sum(r['blocker']=='renew clause review' for r in out['rows']),2)
                         self.assertEqual([r['status'] for r in out['rows'] if r['source']=='appendix'],['supported'])
+                    if not mode:
+                        # A withdrawn review on a different original can
+                        # invalidate a previously checked native margin.
+                        # No earlier OCR may run before this last preflight.
+                        original=se.native_margins
+                        panels=se.verify_panels
+                        for stage in ('margin','appendix','failed appendix'):
+                            for kind in ('typed','issuer','both'):
+                                q=deepcopy(case.request)
+                                path=case.folder/'issuer.json'
+                                saved=path.read_bytes()
+                                visits=[]
+                                def revoke():
+                                    if kind in ('typed','both'):
+                                        next(c for c in q['clauses'] if c['source']=='form')['reviewed']=1
+                                    if kind in ('issuer','both'):
+                                        path.write_bytes(saved)
+                                def margin(*args):
+                                    value=original(*args)
+                                    visits.append(args[0].number)
+                                    if stage=='margin':
+                                        revoke()
+                                    return value
+                                def raster(*args):
+                                    value=panels(*args)
+                                    if len(args[0].parent)==1 and stage!='margin':
+                                        revoke()
+                                        if stage=='failed appendix':
+                                            raise ValueError('private panel')
+                                    return value
+                                ocr.reset_mock()
+                                with patch.object(se,'native_margins',side_effect=margin), \
+                                        patch.object(se,'verify_panels',side_effect=raster), \
+                                        patch.object(fitz.TOOLS,'store_shrink',wraps=fitz.TOOLS.store_shrink) as shrink:
+                                    out=case.run_check(q)
+                                reason='issuer' if kind!='typed' else 'clause inventory'
+                                self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
+                                self.assertEqual(len(visits),1 if stage=='margin' else 3)
+                                ocr.assert_not_called()
+                                self.assertGreaterEqual(shrink.call_count,1)
+                        # A failed read of the second original must not
+                        # inherit any of the first file's already read rows
+                        # if either authority changed during the failure.
+                        q=deepcopy(case.request)
+                        calls=[]
+                        def failed(page):
+                            calls.append(len(page.parent))
+                            if len(page.parent)==1:
+                                next(c for c in q['clauses'] if c['source']=='form')['reviewed']=False
+                                path.write_bytes(saved)
+                                raise ValueError('private read failure')
+                            return replay(page)
+                        with patch.object(se,'read_page',side_effect=failed), \
+                                patch.object(fitz.TOOLS,'store_shrink',wraps=fitz.TOOLS.store_shrink) as shrink:
+                            out=case.run_check(q)
+                        self.assertEqual(calls,[3,3,3,1])
+                        self.assertEqual(shrink.call_count,4)
+                        self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=['issuer changed during review']))
+                        ocr.reset_mock()
+                        self.assertFalse(case.run_check()['blockers'])
+                        self.assertEqual(ocr.call_count,4)
             return
         attach(self,data)
         with patch.object(se,'read_page',wraps=se.read_page) as ocr:

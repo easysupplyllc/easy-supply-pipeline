@@ -171,7 +171,7 @@ def preflight_continuation(doc,number):
     preflight_continuations(doc,[number])
 
 
-def preflight_continuations(doc,numbers,singles=()):
+def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
     """Check each edge, then each distinct original before starting OCR.
 
     All layout metadata is local to this open document. Never reuse a
@@ -208,6 +208,8 @@ def preflight_continuations(doc,numbers,singles=()):
     # render. Compare even the last raster to its complete original.
     renders={}
     for n,(_,counter,(regions,mixed)) in layouts.items():
+        if checkpoint:
+            checkpoint()
         page=doc[n-1]
         if counter:
             check_counter_gap(counter,regions,mixed)
@@ -218,6 +220,8 @@ def preflight_continuations(doc,numbers,singles=()):
             native_margins(page,pix,zoom,region)
         else:
             verify_panels(page,pix,zoom,regions)
+        if checkpoint:
+            checkpoint()
         renders[n]=sha256(pix.tobytes('png')).hexdigest()
         del pix
     return renders
