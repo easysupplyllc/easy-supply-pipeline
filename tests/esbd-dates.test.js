@@ -324,3 +324,76 @@ test('same-code updates in another Texas agency do not reopen a single-route rec
  const legacy={...moved,changes:[{at:now,added:[id],revised:[]}]}
  assert.equal((await batch([a,legacy],false,seen)).jobs.length,2)
 })
+
+const tx40=slots.find(b=>b.key==='tx40')
+const stamp=n=>new Date(Date.parse(now)-(8-n)*3600000).toISOString()
+async function read40(prior,n,rows){
+ const {refresh}=await import('../src/network.js')
+ const html='<html><body><p class="global-views-pagination-count">Page 40 of 200 Pages</p>'+
+  '<div data-view="ESBD.CollectionView">'+rows.map(([agency,link,title='Drawstring bags',code=id])=>
+   '<div class="esbd-result-row"><div class="esbd-result-title">'+
+   '<a href="/esbd/'+link+'">'+title+'</a> Solicitation ID: '+code+' Due Date: 01/09/2027 Due Time: 12:00 PM '+
+   'Agency/Texas SmartBuy Member Number: '+agency+' Status: Posted Posting Date: 12/08/2026</div></div>').join('')+
+  '</div></body></html>'
+ const result=await refresh(tx40,prior,stamp(n),async()=>new Response(html,{headers:{etag:'"forty"'}}))
+ assert.equal(result.failure,undefined)
+ return {...tx40,...result}
+}
+test('a Texas revision survives unrelated page turnover, a conditional read and migration from code-only alerts',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const rows=n=>[['001',id],['002',id+'-other','Drawstring bags '+n]]
+ const start=await read40(null,0,rows(0))
+ for(const legacy of [true,false]){
+  let board=legacy?{...start,changes:[{at:stamp(0),added:[id],revised:[],removed:[]}]}:start
+  const key=async b=>(await batch([b])).jobs.find(j=>j.buyer===item.buyer).key
+  const first=await key(board)
+  for(let n=1;n<=6;n++){
+   board=await read40(board,n,rows(n).reverse())
+   assert.equal(await key(board),first,'unrelated change '+n)
+   assert.equal((await batch([board],true)).jobs.find(j=>j.project===project.id&&j.feed==='tx')?.type,'recheck')
+  }
+  const cached=await refresh(tx40,board,stamp(7),async()=>new Response(null,{status:304}))
+  assert.equal(cached.unchanged,true)
+  assert.equal(await key({...tx40,...cached}),first)
+  const update=await read40(cached,8,[['001',id,'New drawstring bags'],rows(6)[1]])
+  assert.notEqual(await key(update),first)
+ }
+})
+
+test('a quiet route revision and reversion renew one grouped screen regardless of which page wins display',async()=>{
+ const a=page(1),other=id+'-other',quiet=await read40(null,0,[['001',other]])
+ const first=(await batch([a,quiet])).jobs[0]
+ const seen={[first.key]:'2027-01-20T00:00:00Z'}
+ const changed=await read40(quiet,1,[['001',other,'Revised drawstring bags']])
+ const back=await read40(changed,2,[['001',other]])
+ const q=await batch([a,back],false,seen)
+ assert.equal(q.jobs.length,1)
+ const refreshed=q.jobs[0]
+ assert.equal(refreshed.type,'screen')
+ assert.notEqual(refreshed.key,first.key)
+ const newer={...back,checked:now,attempted:now,unchanged:true}
+ assert.equal((await batch([newer,a])).jobs[0].key,refreshed.key)
+ const sibling=await read40(null,3,[['002',other]])
+ assert.equal((await batch([sibling,newer,a])).jobs.find(j=>j.buyer===item.buyer).key,refreshed.key)
+ const moving=await read40(back,4,[['001',other+'-moved']])
+ assert.notEqual((await batch([moving,a])).jobs[0].key,refreshed.key)
+ assert.equal((await batch([a,moving],true)).jobs.find(j=>j.feed==='tx')?.type,'recheck')
+})
+
+test('Texas capacity pruning preserves attribution and counts legacy evidence separately',async()=>{
+ const {detailedCoverage}=await import('../src/network.js')
+ const start=await read40(null,0,[['001',id]])
+ const legacy={at:stamp(0),added:[id],revised:[],removed:[]}
+ const huge={at:stamp(1),added:['old'],revised:[],removed:[],routes:[['old','Texas agency 777','x'.repeat(115000)]]}
+ const board=await read40({...start,changes:[huge,legacy]},2,[['001',id],['002',id+'-other']])
+ assert.equal(board.changes.length,2)
+ assert.ok(Buffer.byteLength(JSON.stringify(board))<115000)
+ assert.deepEqual(board.changes[0].routes,[[id,'Texas agency 002',href+'-other']])
+ assert.deepEqual(board.changes[1],legacy)
+ const [s]=await detailedCoverage([board],Date.parse(now))
+ assert.deepEqual(s.observations[0].changeEvidence,{routes:1,legacyCodes:1})
+ assert.doesNotMatch(JSON.stringify(s.observations),/TEST123|Texas agency|forty/)
+ const before=await batch([{...start,changes:[legacy]}])
+ const q=await batch([board],false,{[before.jobs[0].key]:'2027-01-20T00:00:00Z'})
+ assert.deepEqual(q.jobs.map(j=>j.buyer),['Texas agency 002'])
+})

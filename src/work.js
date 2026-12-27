@@ -351,6 +351,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   // and index disagree, bind each URL separately before any receipts.
   const listings=s.key==='gc'?s.items.flatMap(i=>i.countyVersions&&(dispute(s,i)||countyDates.get(indexTitle(i))?.size>1||i.countyVersions.some(v=>reused.has(v.href)))?
    i.countyVersions.map(row=>({...row,versionConflict:true})):i):s.items
+  // combine sorts the page deltas newest first, including any
+  // still-relevant alerts retained past the four most recent changes.
+  const texasAlerts=new Map()
+  if(s.key==='tx')for(const change of s.changes||[])for(const route of change.routes||[]){
+   const key=JSON.stringify(route)
+   if(!texasAlerts.has(key))texasAlerts.set(key,change.at)
+  }
   for(const i of [...listings,...(s.missing?.items||[])]){
    if(i.kind!=='Solicitation')continue
    const shared=s.key==='gc'&&marylandSubject(i)&&reused.get(i.href)
@@ -373,10 +380,19 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const multiple=sharedNumbers.has(i.id)&&(s.key==='mdopen'||s.key==='gc'&&marylandSubject(i))
    const p=esbd||contested||elapsed||match.conflict||multiple?undefined:recordFor(i,records)
    const posting=postingId(i.href)
+   const texasCopies=s.key==='tx'&&i.esbdCopies
+   // Check every fit route, even when another page is newer. A return
+   // to earlier wording on the quiet route is still a new observation.
+   // Code-only history has no reliable attribution within a group.
+   const alerts=texasCopies&&new Map()
+   if(alerts)for(const [,href,fit] of texasCopies){
+    const at=texasAlerts.get(JSON.stringify([i.id,i.buyer,href]))
+    if(fit&&at)alerts.set(href,at)
+   }
    const changed=(s.changes||[]).find(x=>{
     if(!x.revised.includes(i.id)&&!x.added.includes(i.id))return false
     if(s.key==='tx'&&x.routes)return x.routes.some(([code,buyer,href])=>
-     code===i.id&&buyer===i.buyer&&href===i.href)
+     code===i.id&&buyer===i.buyer&&(alerts?alerts.has(href):href===i.href))
     // Older change records carry only the code. Retain those alerts conservatively.
     return !posting||!x.postings||x.postings.some(([code,n])=>code===i.id&&n===posting)
    })
@@ -406,8 +422,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // display choice. An unrelated page failure cannot change this key.
    // The feed's code-only change time can belong to a different buyer.
    // For grouped copies use the exact evidence, including each recovery.
-   const texasCopies=s.key==='tx'&&i.esbdCopies
-   if(texasCopies)binding.splice(1,8,['ESBD copies',texasCopies],null)
+   if(texasCopies)binding.splice(1,8,['ESBD copies',texasCopies],
+    alerts.size?[...alerts].sort(([a],[b])=>a<b?-1:1):null)
    else if(esbd)binding.push(['ESBD reported dates',esbd])
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)

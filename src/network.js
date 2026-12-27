@@ -163,6 +163,29 @@ async function pairedDirectory(b,prior,archive){
  return keys.size===0&&(!Object.hasOwn(prior,'registerSha256')||
   prior.registerSha256===await texasRegisterHash(b.key,archive))
 }
+// Four recent page deltas are useful for diagnostics, but their lifetime
+// depends on unrelated listings. Retain the latest alert behind each
+// surviving fit row as well, including a still-pending absence. Preserve
+// legacy code-only scope without guessing which buyer it belonged to.
+function texasChanges(result,history,recent){
+ const pending=new Set(),codes=new Set()
+ for(const {id,buyer,href} of [...result.items,...(result.missing?.items||[])]){
+  pending.add(JSON.stringify([id,buyer,href]))
+  codes.add(id)
+ }
+ const kept=[]
+ for(const [index,change] of history.entries()){
+  const routes=change.routes?.filter(route=>pending.delete(JSON.stringify(route)))
+  const wanted=routes?new Set(routes.map(r=>r[0])):codes
+  const added=change.added.filter(id=>wanted.has(id))
+  const revised=change.revised.filter(id=>wanted.has(id))
+  if(!routes)for(const id of [...added,...revised])codes.delete(id)
+  if(index<recent)kept.push(change)
+  else if(added.length||revised.length)
+   kept.push({at:change.at,added,revised,removed:[],...(routes?{routes}:{})})
+ }
+ return kept
+}
 export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records){
  const absence=(prior,next)=>{
   const missing=retain(prior.missing,prior,next,at)
@@ -239,7 +262,8 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='snapshot'
   const delta=noticeChanges(prior.items,next.items,b.format==='tx')
-  const changes=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])].slice(0,4):prior.changes||[]
+  const history=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])]:prior.changes||[]
+  const changes=history.slice(0,4)
   const result={...next,checked:at,attempted:at,changes,missing:absence(prior,next)}
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
@@ -248,10 +272,13 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    result.etag=tag
    result.downloaded=at
   }
-  // Exact attribution is optional. Preserve the original change alerts
-  // and listing if retaining route metadata would exhaust the board.
-  if(b.format==='tx'&&new TextEncoder().encode(JSON.stringify(result)).length>115000)
-   result.changes=changes.map(({routes,...change})=>change)
+  if(b.format==='tx'){
+   result.changes=texasChanges(result,history,4)
+   // Under pressure discard superseded diagnostics before sacrificing
+   // attribution. Stripping routes would re-open unrelated agencies.
+   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)
+    result.changes=texasChanges(result,history,0)
+  }
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
   return remember(b,prev,result)
  }catch(e){
@@ -852,6 +879,13 @@ export async function detailedCoverage(boards,now){
   const b=pages.get(o.key)
   const keys=b.listingKeys.map(pair=>JSON.stringify(pair)).sort()
   o.registerSha256=b.registerSha256??null
+  // Count page-local evidence, not events or issuer amendments. Make
+  // the migration from code-only alerts observable without exposing IDs.
+  const alerts=texasChanges(b,b.changes||[],0)
+  o.changeEvidence={
+   routes:alerts.reduce((n,a)=>n+(a.routes?.length||0),0),
+   legacyCodes:new Set(alerts.filter(a=>!a.routes).flatMap(a=>[...a.added,...a.revised])).size
+  }
   if(tx.sampleWindow.deadlineSample.pages.includes(o.page)){
    const links=hasLinks(b)
    const rows=b.listingKeys.map(([id,buyer],i)=>
