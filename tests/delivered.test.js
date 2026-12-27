@@ -2805,6 +2805,60 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    {position:2,openPosition:2,throughCutoffCentDays:500,afterCutoffCentDays:19200,heldCentDays:19700}]})
   assert.equal(firstPin.lifetime.heldCentDays,42300)
   assert.equal(secondPin.heldAfterCutoffCentDays,41100)
+  // The other principal has already cleared. A change to its earlier
+  // proof while opening the surviving principal's next statement must
+  // stop both reports before reading that statement or a later return.
+  {
+   const prefix=secondPin.continuityDigest
+   const chain={base:pair,windows:[...twoWindows,last]}
+   const digest=poolDigest(chain)
+   const run=(input,cut)=>cut?
+    recoveryCutoffLocal(folders,input,bank,prefix,digest,'2027-04-16',last.report.at):
+    recoveryContinuityLocal(folders,input,bank,prefix,last.report.at)
+   const boundary=run(chain,true)
+   assert.equal(boundary.principals.length,2)
+   const changed=join(bank,clearing.hash),saved=readFileSync(changed)
+   const original=fs.openSync,read=fs.readFileSync,close=fs.closeSync
+   for(const cut of [false,true])for(const mode of ['equal','different','both']){
+    const input=structuredClone(chain)
+    const replacement=changed+'.replacement'
+    writeFileSync(replacement,mode==='equal'?saved:'other principal')
+    let trigger,extra=0,reads=0,closed=0
+    const opening=t.mock.method(fs,'openSync',function(file,...args){
+     if(trigger!==undefined)extra++
+     const fd=original.call(this,file,...args)
+     if(file===join(bank,last.report.hash)){
+      trigger=fd
+      fs.renameSync(replacement,changed)
+      if(mode==='both')input.base.outside.review.verified=false
+     }
+     return fd
+    })
+    const reading=t.mock.method(fs,'readFileSync',function(fd,...args){
+     if(fd===trigger)reads++
+     return read.call(this,fd,...args)
+    })
+    const closing=t.mock.method(fs,'closeSync',function(fd){
+     if(fd===trigger){
+      closed++
+      input.base.outside.review.verified=true
+     }
+     return close.call(this,fd)
+    })
+    try{
+     syncBuiltinESMExports()
+     const result=run(input,cut)
+     assert.deepEqual(result,cut?{...stop,status:'verify principal cutoff'}:stop)
+     assert.deepEqual({reads,extra,closed},{reads:0,extra:0,closed:1},mode)
+    }finally{
+     opening.mock.restore();reading.mock.restore();closing.mock.restore();syncBuiltinESMExports()
+     writeFileSync(changed,saved)
+     rmSync(replacement,{force:true})
+    }
+   }
+   assert.deepEqual(run(chain,false),final)
+   assert.deepEqual(run(chain,true),boundary)
+  }
   // A partial same-day reversal followed by installments on three
   // statements. A corrected final posting changes exposure, not principal.
   {

@@ -830,3 +830,69 @@ test('coexisting posting days survive partial cleanup, split lots, page moves an
  assert.deepEqual(retain(null,source([copy,copy]),source([changed]),now).items,[])
  assert.equal(register([changed],register([copy,copy],null,now),now).rows.length,1)
 })
+
+test('a later index-only repost outlives two withdrawn departments without inheriting either date',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const pages=slots.filter(p=>p.format==='gc')
+ const before='2027-01-15T04:59:59.999Z',now='2027-01-15T05:00:00.000Z'
+ const old=[a,{...b,buyer:'Library Department'}]
+ const county=source([],retain(null,source(old),source([]),before))
+ const updates=old.map(({due},i)=>({...index,due,posted:'2027-01-10',
+  label:label+' ('+id+' Addendum '+(i+1)+')',href:index.href.replace('77.htm',(81+i)+'.htm')}))
+ const later={...index,due:'2027-01-31',posted:'2027-01-15'}
+ const board=(row,i,gone=false)=>({...pages[i],checked:before,attempted:before,
+  read:gone?0:1,items:gone?[]:[row],...(gone?{missing:retain(null,source([row]),source([]),before)}:{})})
+ const lost=updates.map((r,i)=>board(r,i,true))
+ const batch=(rows,when=now,done={},md=county)=>plan([md,...combine(rows,Date.parse(when))],
+  {records:[]},[],[],when,done)
+ const view=(item,when)=>prepare({tracker:[],blocks:[
+  {...register([],register(old,null,at),before),key:'mdopen',state:'MD'},
+  ...updates.map((r,i)=>({...register([],register([r],null,before),before),key:pages[i].key,platform:'GovernmentContracts.us'})),
+  {...register([item],null,when),key:pages[2].key,platform:'GovernmentContracts.us'}
+ ]},new Date(when)).find(r=>r.url===item.href)
+ const current=board(later,2)
+ const expected=await batch([current],now,{},source([]))
+ const clean=await batch([...lost,current])
+ assert.deepEqual(clean.jobs,expected.jobs)
+ assert.deepEqual(clean.jobs.map(j=>[j.type,j.due]),[['screen',later.due]])
+ assert.equal(view(later,now).phase,'Open')
+ assert.equal((await batch([current,...lost.toReversed()],now,defer(clean))).total,0)
+ const stale={...lost[0],failure:'layout'}
+ assert.equal((await batch([stale,current,lost[1]],now,defer(clean))).total,0)
+ for(const posted of [a.due,b.due]){
+  const item={...later,posted},seen=board(item,2)
+  const held=await batch([stale,lost[1],seen],now,defer(clean))
+  assert.equal(held.total,1)
+  assert.equal(held.jobs[0].type,'verify date')
+  assert.deepEqual(held.jobs[0].deadlineChecks.map(r=>r.due),[...old.filter(r=>r.due>=posted).map(r=>r.due),later.due])
+  assert.equal(view(item,now).phase,'Verify date')
+  assert.equal((await batch([seen,lost[1],stale],now,defer(held))).total,0)
+  const transition=await batch([seen,lost[1],stale],before)
+  assert.ok(transition.jobs.some(j=>j.type==='missing'&&j.buyer==='Library Department'))
+  assert.ok(held.jobs.every(j=>!j.project&&!j.due))
+ }
+ const unknown=await batch([...lost,board({...later,posted:null},2)])
+ assert.equal(unknown.jobs[0].type,'verify date')
+ const newer={...a,buyer:'New Department',posted:later.posted,due:later.due}
+ const fresh=await batch([current,...lost],now,{},source([newer],county.missing))
+ assert.ok(fresh.jobs.every(j=>j.type==='screen'&&j.due===later.due))
+ assert.ok(fresh.jobs.some(j=>j.buyer===newer.buyer))
+})
+
+test('stale departments lose overlap independently at the Eastern retention boundary',async()=>{
+ const old=[a,{...b,buyer:'Library Department'}]
+ const snapshot=source([],retain(null,source(old),source([]),at))
+ const mirror={...index,posted:a.due,due:'2027-02-23'}
+ const blocks=[{...register([],register(old,null,at),at),key:'mdopen',state:'MD'},
+  {...register([mirror],null,'2027-01-12T17:00:00Z'),platform:'GovernmentContracts.us'}]
+ for(const [when,count] of [['2027-02-12T04:59:59.999Z',2],['2027-02-12T05:00:00.000Z',1],
+  ['2027-02-14T04:59:59.999Z',1],['2027-02-14T05:00:00.000Z',0]]){
+  const result=await run(snapshot,[mirror],{},when)
+  assert.equal(result.jobs.length,1)
+  const [j]=result.jobs
+  assert.equal(j.type,count?'verify date':'screen')
+  assert.equal(j.deadlineChecks?.filter(d=>d.elapsed).length??0,count)
+  const card=prepare({tracker:[],blocks},new Date(when)).find(r=>r.url===mirror.href)
+  assert.equal(card.phase,count?'Verify date':'Open')
+ }
+})

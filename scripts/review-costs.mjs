@@ -937,13 +937,19 @@ function cashEvidence(folder,seen,current){
  const files=new Map()
  function proof(h){
   if(!hash(h)||seen.has(h)||!current())throw Error()
-  const path=join(folder,h),before=fileStamp(path)
-  if(createHash('sha256').update(localBytes(path,current)).digest('hex')!==h||!current())throw Error()
+  const path=join(folder,h)
+  files.set(path,fileStamp(path))
+  // Opening a later statement can coincide with a change to a
+  // different principal's earlier proof. Check before reading any
+  // bytes, after reading and after close, even for equal replacements.
+  const intact=()=>{
+   if(!current())return false
+   verify()
+   return true
+  }
+  const bytes=localBytes(path,intact)
+  if(!intact()||createHash('sha256').update(bytes).digest('hex')!==h)throw Error()
   seen.add(h)
-  files.set(path,before)
-  // No further proof opens after an earlier file disappears, changes,
-  // or is replaced with identical bytes. Recheck metadata, never reread.
-  verify()
  }
  function verify(){
   const end=lstatSync(folder,{bigint:true})

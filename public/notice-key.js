@@ -243,21 +243,27 @@ export function afterCountyClose(item,prior){
  return dayValue(due)&&dayValue(item.posted)&&due<item.posted
 }
 export function countyHistory(officials,today,index=[]){
- const starts=new Map()
+ const starts=new Map(),titles=new Set()
  function record(title,row){
   if(dayValue(row.due)&&row.due<today)return
   for(const posted of row.indexPostings||[row.posted]){
-   const start=dayValue(posted)&&posted<=today&&dayValue(row.due)?posted:''
+   const start=dayValue(posted)&&posted<=today&&dayValue(row.due)&&posted<=row.due?posted:''
    if(!starts.has(title)||starts.get(title)>start)starts.set(title,start)
   }
  }
- for(const r of officials)if(countyListing(r))record(countyTitle(r),r)
+ // A repost may appear in the index after every matching department
+ // has closed. Compare against that exact title even if the county
+ // has no active row left. Same-day and unknown starts still overlap.
+ for(const r of officials)if(countyListing(r)){
+  titles.add(countyTitle(r))
+  record(countyTitle(r),r)
+ }
  for(const r of index)if(marylandSubject(r)){
   const title=supplement(r.label)?.base||r.label
-  if(starts.has(title))record(title,r)
+  if(titles.has(title))record(title,r)
  }
  return new Set(officials.filter(r=>countyListing(r)&&dayValue(r.due)&&dayValue(r.posted)&&
-  r.posted<=r.due&&r.due<starts.get(countyTitle(r))))
+  r.posted<=r.due&&(!retainedIndexDate(r.due,today)||r.due<starts.get(countyTitle(r)))))
 }
 
 // A single edit is a revision. When several posting intervals were

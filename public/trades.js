@@ -1,4 +1,4 @@
-import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
+import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
 import {esbdKey,esbdDisputes,esbdRecord} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
@@ -130,6 +130,14 @@ export function prepare(data,now=new Date()){
  const history=countyHistory(officials,today,copies)
  const parallel=parallelCounty(officials.filter(i=>!history.has(i)))
  for(const title of linkedCountyConflicts(officials,[...copies,...incomplete],data.tracker,today,parallel).keys())parallel.add(title)
+ // A single elapsed department may still overlap a live secondary
+ // repost. Keep the same verification warning as the work queue even
+ // when every other department has closed and no tracker link exists.
+ for(const r of officials){
+  if(history.has(r)||!countyListing(r)||!observed(r.posted,r.due)||r.due>=today)continue
+  const title=countyTitle(r)
+  if(dates.get(title)?.some(x=>x.id===r.id&&x.due>=today&&x.posted<=r.due))parallel.add(title)
+ }
  const recycled=new Set([...history].map(i=>i.href))
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
