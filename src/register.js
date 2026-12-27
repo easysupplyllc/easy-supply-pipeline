@@ -8,9 +8,16 @@ const plain=v=>String(v||'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace
 const safe=v=>/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(v)?'':plain(v)
 function collect(rows,prior,at){
  const today=at.slice(0,10),cut=new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
+ const localDay=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
+ // A Maryland close is a calendar day in Eastern time. Keep the same
+ // last day as retain() and prepare(), even after the UTC date rolls.
+ // Removal stamps and unrelated directory policies remain UTC.
+ const localCut=new Date(Date.parse(localDay)-30*86400000).toISOString().slice(0,10)
+ const expired=row=>row.due&&row.due<cut&&
+  (row.due<localCut||!(countyListing(row)||marylandSubject(row)))
  const map=new Map(),live=new Set()
  for(const row of rows){
-  if(row.kind!=='Solicitation'||(row.due&&row.due<cut)||!row.href?.startsWith('https://'))continue
+  if(row.kind!=='Solicitation'||expired(row)||!row.href?.startsWith('https://'))continue
   const title=safe(row.directoryTitle||row.label)||row.groups?.join(', ')||'Title unavailable'
   // Dallas solicitation numbers resemble phone numbers. Preserve only
   // the exact public code at the verified county listing.
@@ -26,12 +33,13 @@ function collect(rows,prior,at){
  }))
  const previous=county(prior?.rows||[])
  const index=([id,label,buyer,due,href,,missingSince,posted,,state])=>({id,label,buyer,due,href,posted,state,missingSince})
- const localDay=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
  const keep=previous.size&&preserveCounty([...previous.values()],[...county([...map.values()]).values()],localDay)
  const parallel=preserveIndexDates((prior?.rows||[]).map(index),rows,localDay)
  for(const r of prior?.rows||[]){
-  if(map.has(key(r,true))||r[3]&&r[3]<cut||r[6]&&r[6]<cut)continue
-  if(live.has(key(r))&&!parallel(index(r))&&!(previous.has(r)&&keep(previous.get(r))))continue
+  if(map.has(key(r,true))||r[6]&&r[6]<cut)continue
+  const item=index(r)
+  if(expired(item))continue
+  if(live.has(key(r))&&!parallel(item)&&!(previous.has(r)&&keep(previous.get(r))))continue
   const old=r.slice()
   old[6]||=today
   map.set(key(old,true),old)
