@@ -503,6 +503,7 @@ export function combine(boards,now,details=false){
    const evidence=copies.map(sig=>[sig,currentMD.has(sig)])
    const titles=new Map()
    for(const row of copies.map(sig=>versions.get(sig)).sort((a,b)=>
+    Number(!!a.missingSince)-Number(!!b.missingSince)||
     (b.posted||'').localeCompare(a.posted||'')||(b.missingSince||'').localeCompare(a.missingSince||''))){
     if(!titles.has(row.label))titles.set(row.label,{row,dates:new Set()})
     titles.get(row.label).dates.add(row.posted)
@@ -592,15 +593,17 @@ export function combine(boards,now,details=false){
     const key=indexOccurrence(row)
     if(!visible.has(key))visible.set(key,new Map())
     const names=visible.get(key)
-    names.set(row.label,names.get(row.label)||!row.posted)
+    if(!names.has(row.label))names.set(row.label,new Set())
+    names.get(row.label).add(row.posted||'')
    }
    for(const row of s.missing.items){
     const names=marylandSubject(row)&&visible.get(indexOccurrence(row))
     if(!names)absent.push(row)
-    // An undated retained copy cannot borrow a live sibling's day.
-    // Keep it inside the combined evidence unless another undated
-    // observation already covers that exact title, link and deadline.
-    else if(!names.has(row.label)||!row.posted&&!names.get(row.label))current.push(row)
+    // Only the same literal posting day can retire an absence on
+    // another page. An earlier day may be the sole evidence of an
+    // overlap with a now-elapsed county notice. Never display a
+    // retained day instead of a live one for that title (see marked).
+    else if(!names.get(row.label)?.has(row.posted||''))current.push(row)
    }
    s.items=indexVersions(marked(current)).sort((a,b)=>(a.posted||'').localeCompare(b.posted||''))
    // A live supplemental link can be embedded in another version

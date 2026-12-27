@@ -725,3 +725,59 @@ test('a delayed UPDATED search hit cannot erase a linked Maryland date conflict 
  const fixed=await check([{...mirror,due:a.due},{...update,due:a.due}])
  assert.deepEqual(fixed.jobs.filter(j=>j.project).map(j=>j.type),['prepare','prepare'])
 })
+
+test('a surviving later posting cannot erase a missing overlapping day on the same Maryland link',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const pages=slots.filter(p=>p.format==='gc')
+ const now='2027-01-13T05:00:00.000Z'
+ const other={...b,id:'4567890',href:montgomeryUrl+'&number=4567890',label:'Library bags'}
+ const projects=[index,other].map((r,n)=>({...pass,id:'ES-90'+n,stage:'Preparing',revision:13,
+  code:r.id,due:b.due+'T16:00',url:r.href,links:[{url:r.href}]}))
+ const choices=projects.map((p,n)=>({id:p.id,revision:13,choice:'produce',sequence:36+n}))
+ const county=source([other],retain(null,source([a,other]),source([other]),now))
+ const check=(boards,done={},issuer=county)=>plan([issuer,...combine(boards,Date.parse(now))],
+  {records:[]},choices,projects,now,done)
+ const board=(item,n)=>({...pages[n],checked:now,attempted:now,items:[item],read:1})
+ const absent=p=>({...p,items:[],read:0,missing:retain(null,p,source([]),now)})
+ const tasks=o=>o.jobs.filter(j=>j.project).map(j=>[j.type,j.project,j.sequence])
+ for(const name of [index.label,label+' ('+id+' Addendum 2)']){
+  const first=board({...index,label:name,due:b.due,posted:a.due},0)
+  const last=board({...first.items[0],posted:'2027-01-13'},1)
+  const both=await check([first,last])
+  const held=[['check source','ES-900',36],['prepare','ES-901',37]]
+  assert.deepEqual(tasks(both),held)
+  const gone=absent(first)
+  const lost=await check([gone,last],defer(both))
+  assert.deepEqual(tasks(lost),held)
+  assert.equal(lost.total,3)
+  const j=lost.jobs.find(j=>!j.project)
+  assert.equal(j.type,'verify date')
+  assert.equal(j.indexEvidence.variants,2)
+  assert.deepEqual(j.deadlineChecks.map(d=>d.due),[a.due,b.due])
+  const unavailable=await check([last,{...gone,failure:'timeout'}],defer(lost))
+  assert.deepEqual(tasks(unavailable),held)
+  assert.ok(unavailable.jobs.find(j=>!j.project).indexEvidence.unavailable)
+  const recovered=await check([gone,last],defer(unavailable))
+  assert.deepEqual(tasks(recovered),held)
+  assert.equal(recovered.total,3)
+  const [flipped]=combine([absent(last),first],Date.parse(now))
+  assert.equal(flipped.items[0].posted,a.due)
+  assert.equal(flipped.items[0].missingSince,undefined)
+  assert.deepEqual(flipped.items[0].indexPostings,[a.due,'2027-01-13'])
+  const [duplicate]=combine([gone,first],Date.parse(now))
+  assert.deepEqual(duplicate.items,first.items)
+  assert.equal(duplicate.missing.items.length,0)
+  const update=board({...last.items[0],label:name.replace(' (',' - UPDATED (')},2)
+  const withUpdate=await check([last,gone,update],defer(lost))
+  assert.deepEqual(tasks(withUpdate),held)
+  const cards=prepare({tracker:projects,blocks:[
+   {...register([],register([a],null,at),now),key:'mdopen',state:'MD'},
+   {...register([],register(first.items,null,at),now),key:first.key,state:'MD',platform:'GovernmentContracts.us'},
+   {...register(last.items,null,now),key:last.key,state:'MD',platform:'GovernmentContracts.us'}
+  ]},new Date(now))
+  assert.ok(cards.some(c=>c.url===index.href&&!c.project&&c.phase==='Verify date'&&c.posted==='2027-01-13'))
+  assert.equal((await check([last,gone],defer(lost))).total,2)
+  assert.deepEqual(tasks(await check([last,gone],{}, {...county,status:'failed'})),held)
+  assert.deepEqual(tasks(await check([last])),[['prepare','ES-900',36],['prepare','ES-901',37]])
+ }
+})
