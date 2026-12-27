@@ -679,3 +679,49 @@ test('a reused alias requires current exact buyer evidence through an outage and
  assert.ok(later.jobs.every(j=>!j.project&&j.type==='verify date'&&!j.due&&j.reusedIndex))
  assert.equal((await check(source([a]),[lot,index],defer(back))).jobs[0].type,'prepare')
 })
+
+test('a delayed UPDATED search hit cannot erase a linked Maryland date conflict during outage or recovery',async()=>{
+ const {combine,slots}=await import('../src/network.js')
+ const pages=slots.filter(p=>p.format==='gc')
+ const sibling={...a,id:'4567890',href:montgomeryUrl+'&number=4567890',label:'Library bags'}
+ const projects=[a,sibling].map((row,i)=>({...pass,id:'ES-90'+i,stage:'Preparing',revision:12,
+  code:row.id,due:row.due+'T16:00',url:row.href,links:[{url:row.href}]}))
+ const choices=projects.map((p,i)=>({id:p.id,revision:p.revision,choice:'produce',sequence:34+i}))
+ const mirror={...index,due:b.due,posted:'2026-12-14'}
+ const update={...mirror,posted:'2026-12-20',label:label+' - UPDATED ('+id+')',
+  href:index.href.replace('77.htm','99.htm')}
+ const lot={...mirror,due:null,label:'Printed school tote bags Lot 2 ('+id+')'}
+ const check=(copies,done={},failure=false,issuer=source([a,sibling]))=>{
+  const boards=copies.map((i,n)=>({...pages[n],checked:at,attempted:at,read:1,items:[i],
+   ...(i===update&&failure?{failure:'timeout'}:{})}))
+  return plan([issuer,...combine(boards,Date.parse(at))],{records:[]},choices,projects,at,done)
+ }
+ const held=out=>assert.deepEqual(out.jobs.filter(j=>j.project).map(j=>[j.type,j.project,j.sequence]),
+  [['check source','ES-900',34],['prepare','ES-901',35]])
+ const original=await check([mirror])
+ held(original)
+ const failed=await check([mirror,update],{},true)
+ held(failed)
+ const restored=await check([update,mirror])
+ held(restored)
+ for(const out of [failed,restored,await check([mirror,lot,update],{},true),
+  await check([update,lot,mirror],{},false,{...source([a,sibling]),status:'failed'})]){
+  held(out)
+  const checks=out.jobs.filter(j=>j.deadlineChecks?.some(c=>c.feed==='mdopen'))
+  assert.equal(checks.length,2)
+  assert.ok(checks.every(j=>!j.project&&!j.due&&j.type==='verify date'))
+  assert.deepEqual(checks[0].deadlineChecks.map(c=>c.due),[a.due,b.due])
+ }
+ const same={...update,href:mirror.href}
+ const reused=await check([same,mirror])
+ held(reused)
+ assert.equal(reused.jobs.filter(j=>j.reusedIndex).length,2)
+ const renewal=await check([mirror,same,lot],defer(reused))
+ held(renewal)
+ assert.equal(renewal.jobs.filter(j=>j.reusedIndex).length,3)
+ const repeat=await check([mirror,update,mirror],defer(restored))
+ held(repeat)
+ assert.equal(repeat.total,2)
+ const fixed=await check([{...mirror,due:a.due},{...update,due:a.due}])
+ assert.deepEqual(fixed.jobs.filter(j=>j.project).map(j=>j.type),['prepare','prepare'])
+})

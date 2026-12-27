@@ -192,7 +192,10 @@ export function currentIndexRows(items){
   const k=key(i,title.slice(0,-8))
   if(!updated.has(k)||updated.get(k)<i.posted)updated.set(k,i.posted)
  }
- return items.filter(i=>!i.posted||!(updated.get(key(i,subject(i.label)))>i.posted))
+ // Only the literal Maryland wording can anchor an issuer date
+ // dispute. A later UPDATED headline may be a stale search result
+ // or a different URL. Keep the original for county reconciliation.
+ return items.filter(i=>marylandSubject(i)||!i.posted||!(updated.get(key(i,subject(i.label)))>i.posted))
 }
 
 // A query URL is not a unique event. Distinguish dates only when
