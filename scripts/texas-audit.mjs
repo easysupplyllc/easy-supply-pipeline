@@ -122,7 +122,10 @@ export function texasFrame(coverage,directory){
   summary.tail.eligible===w.tail.eligible&&equal(summary.overlap,w.overlap),'Coverage disagreement')
  return frame
 }
-export function compareTexas(previous,frame){
+// When the live worker has retained every prior page, verify its drift
+// against two independent directory captures. Missing worker history is
+// allowed: the directory comparison has its own consecutive-slot gate.
+export function compareTexas(previous,frame,reported){
  const a=inspect(previous),b=inspect(frame)
  requireThat(frame.ticks.every((t,i)=>t-previous.ticks[i]===8),'Need consecutive full rotations')
  const persistent=[],changed=[],newFull=[],cleared=[]
@@ -142,6 +145,32 @@ export function compareTexas(previous,frame){
   else if(!equal(old,now))changedMembership++
  }
  for(const id of a.locations.keys())if(!b.locations.has(id))absent++
+ if(reported!==undefined)requireThat(typeof reported?.comparable==='boolean','Invalid Texas drift flag')
+ if(reported?.comparable===true){
+  // Start from per-page sets rather than the worker's identity map.
+  // Tail entries/exits include moves within the sample, and repeat
+  // membership on both rotations need not involve the same two pages.
+  const sets=f=>f.rows.map(rows=>new Set(rows.map(pair=>JSON.stringify(pair))))
+  const old=sets(previous),now=sets(frame)
+  const difference=(x,y)=>[...x].filter(id=>!y.has(id)).length
+  const shared=now.map((page,i)=>[...page].filter(id=>old[i].has(id)))
+  const repeated=ids=>{
+   const seen=new Set(),duplicates=new Set()
+   for(const page of ids)for(const id of page){
+    if(seen.has(id))duplicates.add(id)
+    seen.add(id)
+   }
+   return duplicates
+  }
+  const common=repeated(shared),oldRepeats=repeated(old)
+  const expected={entered:appeared,left:absent,moved:relocated,
+   repeatedBoth:[...repeated(now)].filter(id=>oldRepeats.has(id)).length,
+   recurringPages:shared.flatMap((page,i)=>page.some(id=>common.has(id))?[i+1]:[]),
+   tailIn:difference(now.at(-1),old.at(-1)),tailOut:difference(old.at(-1),now.at(-1)),
+   tailListedDelta:frame.listed-previous.listed}
+  for(const [field,value] of Object.entries(expected))
+   requireThat(equal(reported[field],value),'Texas drift disagreement: '+field)
+ }
  return {persistent,changed,newFull,cleared,appeared,absent,relocated,changedMembership,
   tailDelta:{listed:frame.listed-previous.listed,eligible:b.summary.tail.eligible-a.summary.tail.eligible}}
 }
@@ -152,8 +181,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   requireThat(process.argv.length===5,'Expected coverage and directory only')
   console.log(JSON.stringify(partialTexas(read(directory),read(prior))))
  }else{
-  const frame=texasFrame(read(coverage),read(directory))
-  const delta=prior?compareTexas(read(prior).frame,frame):undefined
+  const data=read(coverage),frame=texasFrame(data,read(directory))
+  const drift=data.find(r=>r.key==='tx').sampleWindow.drift
+  const delta=prior?compareTexas(read(prior).frame,frame,drift):undefined
   console.log(JSON.stringify({frame,summary:inspect(frame).summary,delta}))
  }
 }

@@ -127,3 +127,39 @@ test('Texas holds exclude only the affected page from both audits, retaining dir
  assert.equal(partialTexas(restored,dir).uniqueRows,5)
  assert.deepEqual(texasFrame(restored,dir),texasFrame(...fixture()))
 })
+
+test('a comparable worker drift claim must agree with independent directory rotations',()=>{
+ const a=texasFrame(...fixture()),b=texasFrame(...fixture(8))
+ const claim={comparable:true,entered:1,left:1,moved:1,repeatedBoth:2,
+  recurringPages:[1,2],tailIn:2,tailOut:0,tailListedDelta:2}
+ const run=report=>compareTexas(a,b,report)
+ const boards=slots.filter(b=>b.format==='tx').map(bd=>{
+  const i=Number(new URL(bd.url).searchParams.get('page')||1)-1
+  const sample=f=>({checked:new Date(f.ticks[i]*3600000+47*60000+53000).toISOString(),
+   listingKeys:f.rows[i],read:f.rows[i].length,listed:f.listed})
+  return {...bd,...sample(b),items:[],attempted:sample(b).checked,pageLinks:{confirmed:i+1},
+   priorSample:{...sample(a),confirmed:i+1}}
+ })
+ const [source]=combine(boards.reverse(),Date.UTC(2026,11,20,16),true)
+ assert.deepEqual(source.sampleWindow.drift,claim)
+ assert.deepEqual(run(source.sampleWindow.drift),run())
+ for(const flag of [null,1,'true',undefined])
+  assert.throws(()=>run({...claim,comparable:flag}),/Invalid Texas drift flag/)
+ assert.deepEqual(run({comparable:false,gaps:[4]}),run())
+ for(const field of Object.keys(claim).filter(k=>k!=='comparable')){
+  for(const value of [undefined,field==='recurringPages'?[1,2,3]:claim[field]+1])
+   assert.throws(()=>run({...claim,[field]:value}),new RegExp('disagreement: '+field))
+ }
+ // Two repeated identities shift to different pages, sharing only
+ // page one. Tail exits do not imply departure from the whole sample.
+ const c={...b,ticks:b.ticks.map(t=>t+8),rows:b.rows.map(r=>r.slice())}
+ c.rows[1]=[]
+ c.rows[2]=[]
+ c.rows[4]=[]
+ c.rows[5]=[['a','Agency'],['b','Agency'],['mobile','Agency']]
+ c.rows[39]=[]
+ const shifted={...claim,entered:0,left:0,recurringPages:[],tailIn:0,tailOut:2,tailListedDelta:0}
+ assert.deepEqual(compareTexas(b,c,shifted),compareTexas(b,c))
+ assert.throws(()=>compareTexas(b,c,{...shifted,recurringPages:[1]}),/recurringPages/)
+ assert.throws(()=>compareTexas(a,c,shifted),/consecutive/)
+})
