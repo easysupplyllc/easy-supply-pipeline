@@ -1074,6 +1074,72 @@ class MixedScheduleTests(unittest.TestCase):
             finally:
                 case.path.write_bytes(original)
             self.assertTrue(compare())
+            from review_signatures import compare_signatures
+            signer=handoff.digest('Private proposed signer')
+            plan=tuple((f['sha256'],mode) for f,mode in zip(trusted['files'],
+                       ('none','wet','electronic','none'),strict=True))
+            shared=dict(event=q['event'],recipient=recipient,revision=q['revision'],
+                        bidderHash=handoff.digest(facts['bidder']),reviewed=True,complete=True,
+                        until=route['until'],**{'from':route['from']})
+            def cite(file,mode,scope):
+                rows=[next(r for r in item['capabilities']['clauses']['clauses'] if r['scope']==scope)
+                      for item in data[0]]
+                return dict(sha256=file,mode=mode,clauses=[r['id'] for r in rows],sourcesHash=handoff.digest(rows))
+            terms=dict(shared,purpose='private signature requirements v1',routeHash=handoff.digest(route),
+                       files=[cite(f,m,'bidder' if m=='wet' else 'special') for f,m in plan])
+            def grant(requirements):
+                return dict(shared,purpose='private bidder signature scope v1',signerHash=signer,
+                            requirementsHash=handoff.digest(requirements))
+            scope=grant(terms)
+            def signatures(steps=plan,identity=signer,review=lambda:terms,authorization=lambda:scope,
+                           selection=files,routing=lambda:route):
+                out=compare_signatures(c.folder,c.store,data[0],data[1],data[3],schedule,selection,proposed,
+                    steps,identity,event=q['event'],recipient=recipient,current_pin=lambda:pin,current_facts=lambda:facts,
+                    current_prices=lambda:approve(schedule),current_inventory=lambda:trusted,current_route=routing,
+                    current_requirements=review,current_authority=authorization,now=c.now)
+                self.assertEqual(out,dict(matched=out['matched'],reviewRequired=True,release=False,pricing='withheld',
+                    blockers=([] if out['matched'] else ['renew signature requirements and bidder authority review'])+
+                    ['verify signature, authorization and delivery']))
+                return out['matched']
+            self.assertTrue(signatures())
+            for steps in [plan[:-1],plan[::-1],plan+(plan[0],),tuple((f,'none') for f,_ in plan),
+                          plan[:1]+((plan[1][0],'electronic'),)+plan[2:]]:
+                self.assertFalse(signatures(steps))
+            self.assertFalse(signatures(identity=handoff.digest(facts['partner'])))
+            self.assertFalse(signatures(selection=changed))
+            self.assertFalse(signatures(routing=iter([route,None]).__next__))
+            for edit in [dict(signerHash=recipient),dict(reviewed=1),dict(complete=False),
+                         dict(bidderHash=handoff.digest(facts['partner'])),dict(until=route['from']),
+                         dict(until='2026-12-23T00:00:00Z'),dict(requirementsHash=pin),dict(release=True)]:
+                self.assertFalse(signatures(authorization=lambda:dict(scope,**edit)))
+            for edit in [lambda t:t.update(routeHash=pin),lambda t:t.update(complete=1),
+                         lambda t:t.update(until=route['from']),lambda t:t['files'].pop(),
+                         lambda t:t['files'].reverse(),lambda t:t['files'][2]['clauses'].pop(),
+                         lambda t:t['files'][1].update(sourcesHash=pin),
+                         lambda t:t['files'][1].update(cite(*plan[1],'route')),
+                         lambda t:t['files'][1].update(cite(*plan[1],'approvals'))]:
+                altered=deepcopy(terms)
+                edit(altered)
+                self.assertFalse(signatures(review=lambda:altered,authorization=lambda:grant(altered)))
+            self.assertFalse(signatures(review=iter([terms,None]).__next__))
+            # A coherent second review does not authorize reuse of the first.
+            replacement=deepcopy(terms)
+            replacement['files'][1].update(cite(*plan[1],'special'))
+            self.assertFalse(signatures(review=iter([terms,replacement]).__next__,
+                                        authorization=iter([scope,grant(replacement)]).__next__))
+            self.assertTrue(signatures(review=lambda:replacement,authorization=lambda:grant(replacement)))
+            for after in [None,dict(scope,until='2026-12-21T00:00:00Z')]:
+                self.assertFalse(signatures(authorization=iter([scope,after]).__next__))
+            late_files.calls=0
+            def late_scope():
+                late_files()
+                return scope
+            try:
+                self.assertFalse(signatures(authorization=late_scope))
+                self.assertEqual(late_files.calls,2)
+            finally:
+                case.path.write_bytes(original)
+            self.assertTrue(signatures())
             return
         self.assertTrue(check_price())
         for edit in [lambda s:s.update(totalCents=84601),lambda s:s.update(totalCents=84600.0),
