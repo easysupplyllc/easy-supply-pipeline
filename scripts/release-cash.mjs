@@ -23,8 +23,9 @@ const overrides=['return','refund','refunds','refundCents','facilities','facilit
  'financing','installments','repayments','interestCents','principalCents']
 function checkFundingScope(row,scope){
  requireInput(!overrides.some(k=>Object.hasOwn(row,k))&&
-  (scope==='flow'||!Object.hasOwn(row,'facility'))&&
-  (scope==='outcome'||!Object.hasOwn(row,'draws')))
+  (scope==='plan'||!Object.hasOwn(row,'returnLossCents'))&&
+  (scope==='flow'||!Object.hasOwn(row,'facility')&&!Object.hasOwn(row,'returnOn'))&&
+  (scope==='outcome'||!Object.hasOwn(row,'draws')&&!Object.hasOwn(row,'finance')&&!Object.hasOwn(row,'financeCents')))
 }
 
 // Optional documented non-revolving USD facility. Draws settle after
@@ -97,6 +98,7 @@ function eligibility(line,plan,basis,flow){
   ...(q.supplierLimits??[]).map(c=>c.hash)])
  const windows=new Map()
  for(const proof of flow.inventory){
+  checkFundingScope(proof)
   const i=q.lots.findIndex(l=>l.id===proof.lot)
   requireInput(i>=0&&!windows.has(proof.lot)&&supported(proof)&&proof.eligible===true&&
    typeof proof.hash==='string'&&/^[0-9a-f]{64}$/.test(proof.hash)&&!hashes.has(proof.hash))
@@ -119,6 +121,7 @@ function allocate(r,selected,windows){
  let units=0
  const used=new Set()
  for(const part of r.allocations){
+  checkFundingScope(part)
   const lot=selected.get(part.lot),proof=windows.get(part.lot)
   requireInput(lot&&proof&&!used.has(part.lot)&&r.on>=proof.from&&r.on<=proof.through&&
    uint(part.units)&&part.units>0&&part.units<=r.units)
@@ -502,7 +505,7 @@ function outcome(o,{line,plan,basis,flow,windows,terms,storage,rates}){
 export function releaseCash({line,plan,basis}){
  try{
   const flow=plan.cashFlow
-  checkFundingScope(plan)
+  checkFundingScope(plan,'plan')
   checkFundingScope(flow,'flow')
   requireInput(supported(flow)&&!Object.hasOwn(plan,'paidRelease')&&!Object.hasOwn(plan,'commitment')&&
    ['revision','sku','destination','buyerPack','buyerUom','release','path','quote','route','asOf'].every(k=>flow[k]===plan[k])&&

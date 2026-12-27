@@ -68,3 +68,82 @@ test('an unfunded outcome cannot borrow a facility inside a fee or post a partia
  win.releases[0].receipts[0].refundCents=200
  assert.deepEqual(releaseCash(input),{status:'verify cash schedule'})
 })
+
+function lotExample(){
+ const input=example(),{line,plan,basis}=input
+ const flow=plan.cashFlow,win=flow.outcomes[0]
+ const source={hash:'a'.repeat(64),buyerPack:1,supplier:'Fixture',route:plan.route,path:plan.path,
+  revision:plan.revision,sku:plan.sku,destination:plan.destination,buyerUom:plan.buyerUom,
+  event:'Test',key:'Line',lineId:'L',bidder:'Test'}
+ const stockOn=flow.stockOn
+ delete flow.stockOn
+ line.domestic={separateQuotes:true,lots:[{id:'A',source,quote:{}}]}
+ basis.lots=[{order:line.order,stockOn,each:1,deliveredCents:7000}]
+ flow.inventory=[{...source,verified:true,evidence:'inventory',lot:'A',eligible:true,each:1,
+  hash:'b'.repeat(64),quoteHash:source.hash,stockOn,from:stockOn,through:flow.until,expires:flow.until}]
+ delete win.purchase
+ win.purchases=['A']
+ win.payments[0].lot='A'
+ win.releases[0].allocations=[{lot:'A',units:1}]
+ return input
+}
+
+test('only the outcome can declare financing fees, only the plan can estimate returns',()=>{
+ for(const make of [example,lotExample]){
+  const input=make(),{plan}=input,flow=plan.cashFlow,win=flow.outcomes[0],sale=win.releases[0]
+  plan.returnLossCents=300
+  plan.availableCents+=300
+  const baseline=releaseCash(input)
+  assert.equal(baseline.expectedNetCents,8640)
+  assert.equal(baseline.cashAtRiskCents,7357)
+  const rows=[plan,flow,win,win.payments[0],win.finance[0],sale,sale.receipts[0]]
+  if(flow.inventory)rows.push(flow.inventory[0],sale.allocations[0])
+  for(const row of rows){
+   for(const [key,value] of [['financeCents',125],['finance',[{...win.finance[0],cents:125}]],
+    ['returnLossCents',125],['returnOn',flow.until]]){
+    if(row===win&&key.startsWith('finance')||row===plan&&key==='returnLossCents'||row===flow&&key==='returnOn')continue
+    row[key]=value
+    assert.deepEqual(releaseCash(input),{status:'verify cash schedule'},key)
+    delete row[key]
+   }
+  }
+  assert.deepEqual(releaseCash(input),baseline)
+ }
+})
+
+test('inventory and allocations cannot add another facility or reconcile actual partial returns',()=>{
+ const input=lotExample(),flow=input.plan.cashFlow,win=flow.outcomes[0]
+ const baseline=releaseCash(input)
+ assert.equal(baseline.expectedNetCents,8940)
+ const refunds=win.draws.slice(1).map(d=>({on:d.installments[0].on,cents:125,verified:true,evidence:'actual'}))
+ for(const row of [flow.inventory[0],win.releases[0].allocations[0]]){
+  for(const [key,value] of [['return',refunds],['refundCents',250],['facility',flow.facility],
+   ['draws',win.draws],['repayments',win.draws[0].installments]]){
+   row[key]=value
+   assert.deepEqual(releaseCash(input),{status:'verify cash schedule'},key)
+   delete row[key]
+  }
+ }
+ assert.deepEqual(releaseCash(input),baseline)
+})
+
+test('renewing a replacement draw cannot cure a withdrawn payoff or inventory proof',()=>{
+ const input=lotExample(),flow=input.plan.cashFlow,win=flow.outcomes[0]
+ const baseline=releaseCash(input)
+ const hold=()=>assert.deepEqual(releaseCash(input),{status:'verify cash schedule'})
+ const first=win.draws[0].installments[0],next=win.draws[2],lot=flow.inventory[0]
+ first.verified=false
+ next.verified=false
+ lot.verified=false
+ hold()
+ next.verified=true
+ next.evidence='replacement confirmed'
+ hold()
+ first.verified=true
+ hold()
+ first.verified=false
+ lot.verified=true
+ hold()
+ first.verified=true
+ assert.deepEqual(releaseCash(input),baseline)
+})
