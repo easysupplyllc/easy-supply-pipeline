@@ -151,6 +151,9 @@ class Inventory(unittest.TestCase):
                     self.assertEqual(evidence['missingSupplements'],int(label in ('missing','replaced')))
                     self.assertEqual(evidence['added'],int(label=='replaced'))
                     self.assertEqual(evidence['changed'],int(label=='format'))
+                    self.assertEqual(evidence['changedFormats'],int(label=='format'))
+                    self.assertFalse(evidence['listingOrderChanged'])
+                    self.assertFalse(evidence['retrievalOrderChanged'])
                     self.assertEqual(evidence['missing'],evidence['missingSupplements'])
                 prior=(folder/'attempt.json').read_bytes()
                 run(second['next']-1)
@@ -1327,3 +1330,77 @@ class Inventory(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ogs.inventory(page,'12345',bad)
         self.assertIsNone(ogs.submission(html,'12345'))
+
+    @patch('batch.time.sleep')
+    def test_combined_drift_then_new_byte_stop_keeps_each_inventory_separate(self,_):
+        from batch import digest,load
+        import retrieve
+        def listing(entries):
+            return ('IFB 12345 total of five (5) files<table>'+''.join(
+                row.format(slug).replace('</a>','</a>'+stamp) for slug,stamp in entries)+'</table>')
+        old=[('solicitation',''),('attachment-1',''),('addendum-1',' (New: 12-01-2026)'),
+             ('solicitation-update',''),('amendment-2','')]
+        # The middle two swap across priority classes. A second case
+        # changes the order within the retained amendments as well.
+        for case in ('across','within','combined'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                changed=[old[0],old[2],old[1],old[3],old[4]]
+                if case=='within':
+                    changed[1],changed[3]=changed[3],changed[1]
+                if case=='combined':
+                    changed=[old[3],('addendum-3',''),('addendum-1',' (Revised: 12-02-2026)'),
+                             old[0],('amendment-4','')]
+                body=listing(old)
+                final=listing(changed)
+                calls=[]
+                pdf=lambda url:b'%PDF-1.4\n'+url.encode()+b'\n%%EOF'
+                def read(url):
+                    calls.append(url)
+                    if url!=page:
+                        return pdf(url)
+                    return (body if calls.count(page)==1 else final).encode()
+                def run(now,spent=0):
+                    calls.clear()
+                    with patch('batch.time.time',return_value=now):
+                        batch=Batch(root,read)
+                        batch.used=spent
+                        result=batch.run(dict(jobs=[job],issues=[]))
+                        self.assertEqual(len(calls),batch.requests)
+                        self.assertLessEqual(batch.used,60_000_000)
+                        return result
+                first=[r['locator'] for r in ogs.inventory(page,job['id'],body)]
+                failed,=run(100)
+                self.assertEqual(calls,[page,*first,page])
+                self.assertEqual(failed['status'],'incomplete')
+                drift=failed['listingDrift']
+                self.assertTrue(drift['listingOrderChanged'])
+                self.assertEqual(drift['retrievalOrderChanged'],case!='across')
+                self.assertEqual(drift['observedInventoryDigest']==failed['inventoryDigest'],case=='across')
+                self.assertEqual([drift[k] for k in ('added','missing','addedSupplements','missingSupplements',
+                    'changed','changedActions','changedDates')],[2,2,2,1,1,1,1] if case=='combined' else [0]*7)
+                folder=root/failed['event']
+                self.assertFalse((folder/'manifest.json').exists())
+                saved=(folder/'attempt.json').read_bytes()
+                run(failed['next']-1)
+                self.assertEqual(calls,[])
+                body=final
+                second=[r['locator'] for r in ogs.inventory(page,job['id'],body)]
+                stop,=run(failed['next']+1,60_000_001-retrieve.READ_LIMIT-len(body.encode())-len(pdf(second[0])))
+                self.assertEqual(calls,[page,second[0]])
+                self.assertTrue(stop['budgetStop'])
+                self.assertEqual(stop['inventoryDigest'],drift['observedInventoryDigest'])
+                self.assertNotIn('resumedFrom',stop)
+                self.assertNotIn('listingDrift',stop)
+                stopped=(folder/'attempt.json').read_bytes()
+                self.assertFalse((folder/'manifest.json').exists())
+                restored,=run(stop['next']+1)
+                self.assertEqual(calls,[page,*second,page])
+                self.assertEqual(restored['status'],'new')
+                self.assertEqual(restored['inventoryDigest'],stop['inventoryDigest'])
+                self.assertEqual(load(folder/'manifest.json'),restored)
+                self.assertFalse(restored['suggestedInventory']['supplementsChecked'])
+                self.assertNotIn('listingDrift',restored)
+                for raw in (saved,stopped):
+                    pin=digest(json.dumps(json.loads(raw),sort_keys=True).encode())
+                    self.assertEqual((folder/(pin+'.receipt.json')).read_bytes(),raw)

@@ -433,7 +433,8 @@ class Batch:
             receipt.update({k:inventory[k] for k in ('listingHash','marketplace','issuerLocal')})
             links={r['locator']:r['id'] for r in rows}
         elif kind=='nyogs':
-            rows=ogs.inventory(page,code,html)
+            listed=ogs.listed_files(page,code,html)
+            rows=sorted(listed,key=ogs.inventory_order)
             receipt['listingHash']=digest(html.encode())
             receipt['sourceIds']=[row['id'] for row in rows]
             receipt['observedRows']=rows
@@ -563,24 +564,11 @@ class Batch:
                 # let an unreadable page imply that a file disappeared.
                 drift=receipt['listingDrift']=dict(observedHash=observed)
                 try:
-                    current=ogs.inventory(page,code,final.decode('utf8'))
+                    current=ogs.listed_files(page,code,final.decode('utf8'))
                 except ValueError:
                     pass
                 else:
-                    first={r['id']:r for r in rows}
-                    last={r['id']:r for r in current}
-                    missing=first.keys()-last.keys()
-                    added=last.keys()-first.keys()
-                    common=first.keys()&last.keys()
-                    # A constant file count can hide a replacement. Keep
-                    # issuer date/action changes separate from new aliases.
-                    drift.update(observedInventoryDigest=ogs.inventory_digest(current),
-                                 missing=len(missing),added=len(added),
-                                 addedSupplements=sum(last[k]['kind']=='amendment' for k in added),
-                                 missingSupplements=sum(first[k]['kind']=='amendment' for k in missing),
-                                 changedUpdates=sum(first[k].get('issuerUpdate')!=last[k].get('issuerUpdate')
-                                                    for k in common),
-                                 changed=sum(first[k]!=last[k] for k in common))
+                    drift.update(ogs.inventory_changes(listed,current))
                 raise ValueError('listing changed during retrieval')
             receipt['recheckedHash']=receipt['listingHash']
             receipt['suggestedInventory']=ogs.references(receipt,html)

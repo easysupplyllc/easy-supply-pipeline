@@ -129,7 +129,7 @@ def matches_document(code,row,number,doc,page):
             and doc['label']==('Revision reference ' if row['revised'] else 'Document ')+str(number))
 
 
-def inventory(page,code,html):
+def listed_files(page,code,html):
     if not accepts(page,code) or not re.search(r'\bIFB\s+'+code+r'\b',html):
         raise ValueError('wrong IFB')
     submission(html,code)
@@ -162,7 +162,39 @@ def inventory(page,code,html):
     ids={r['id'] for r in rows}
     if len(ids)!=len(rows) or len(rows)!=int(counts[0]) or 'solicitation' not in ids:
         raise ValueError('incomplete or duplicate inventory')
-    return sorted(rows,key=inventory_order)
+    return rows
+
+
+def inventory(page,code,html):
+    return sorted(listed_files(page,code,html),key=inventory_order)
+
+
+def inventory_changes(initial,observed):
+    """Compare only validated issuances. Preserve order independently
+    of the amendment-first retrieval policy and ignore shifts caused
+    solely by inserting or dropping a file."""
+    first={r['id']:r for r in initial}
+    last={r['id']:r for r in observed}
+    missing=first.keys()-last.keys()
+    added=last.keys()-first.keys()
+    common=first.keys()&last.keys()
+    def order(rows):
+        return [r['id'] for r in rows if r['id'] in common]
+    def stamp(k,field):
+        return first[k].get('issuerUpdate',{}).get(field)!=last[k].get('issuerUpdate',{}).get(field)
+    before=sorted(initial,key=inventory_order)
+    after=sorted(observed,key=inventory_order)
+    return dict(observedInventoryDigest=inventory_digest(after),
+                listingOrderChanged=order(initial)!=order(observed),
+                retrievalOrderChanged=order(before)!=order(after),
+                missing=len(missing),added=len(added),
+                addedSupplements=sum(last[k]['kind']=='amendment' for k in added),
+                missingSupplements=sum(first[k]['kind']=='amendment' for k in missing),
+                changedUpdates=sum(first[k].get('issuerUpdate')!=last[k].get('issuerUpdate') for k in common),
+                changedDates=sum(stamp(k,'date') for k in common),
+                changedActions=sum(stamp(k,'action') for k in common),
+                changedFormats=sum(first[k]['extension']!=last[k]['extension'] for k in common),
+                changed=sum(first[k]!=last[k] for k in common))
 
 
 def read_file(url,code,get):
