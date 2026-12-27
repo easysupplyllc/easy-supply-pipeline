@@ -23,7 +23,8 @@ function unpack(w){
  const tick=(Date.parse(w.through)-offset)/hour
  check(Number.isSafeInteger(tick)&&tick>0&&new Date(tick*hour+offset).toISOString()===w.through)
  const data=JSON.parse(gunzipSync(Buffer.from(w.gzip,'base64'),{maxOutputLength:48000000}))
- check(Array.isArray(data)&&data.length===boards.length&&digest(['tx-fields-v1',w.through,data])===w.digest)
+ const proof=w.origin?['tx-fields-v2',w.through,data,w.origin]:['tx-fields-v1',w.through,data]
+ check(Array.isArray(data)&&data.length===boards.length&&digest(proof)===w.digest)
  for(const board of boards){
   const page=data[number(board)-1]
   if(page===null)continue
@@ -38,7 +39,16 @@ function unpack(w){
    previous=row[0]
   }
  }
- return {tick,data}
+ if(!w.origin)return {tick,data}
+ check(!w.origin.origin&&data.every(Boolean))
+ const origin=unpack(w.origin)
+ check(origin.tick<tick&&tick-origin.tick<8&&origin.data.every(Boolean))
+ for(const [i,page] of data.entries()){
+  const old=origin.data[i]
+  const age=Math.floor((Date.parse(page.checked)-offset)/hour)-Math.floor((Date.parse(old.checked)-offset)/hour)
+  check(age===0?same(page,old):age===8&&(page.retrieval!=='revalidated'||same(page.rows,old.rows)))
+ }
+ return {tick,data,origin}
 }
 function compare(page,before,after){
  if(after.retrieval==='revalidated'&&!same(before.rows,after.rows))
@@ -60,6 +70,60 @@ function compare(page,before,after){
  return {page,retrieval:after.retrieval,entered:after.rows.length-shared,left:before.rows.length-shared,
   shared,changed,changes}
 }
+// A rolling sample can contain both sides of a move. Only classify it
+// after all eight cohorts have supplied new, witnessed observations.
+// Keep one fixed origin, without nesting or carrying it through a gap.
+function pack(through,data,origin){
+ const gzip=gzipSync(JSON.stringify(data)).toString('base64')
+ return origin?{through,gzip,origin,digest:digest(['tx-fields-v2',through,data,origin])}:
+  {through,gzip,digest:digest(['tx-fields-v1',through,data])}
+}
+function locations(data){
+ const map=new Map()
+ for(const [index,page] of data.entries())for(const [id,...values] of page.rows){
+  if(!map.has(id))map.set(id,{pages:[],values:values.map(()=>new Set())})
+  const copies=map.get(id)
+  copies.pages.push(index+1)
+  values.forEach((value,n)=>copies.values[n].add(value))
+ }
+ return map
+}
+function crossPage(old,data,report){
+ const before=locations(old),after=locations(data)
+ const bucket=()=>({identities:0,changed:0,conflicted:0,changes:{},conflicts:{}})
+ const totals={moved:bucket(),overlap:bucket(),stable:bucket()}
+ let entered=0,shared=0,movedRepeated=0
+ const increment=(obj,key)=>obj[key]=(obj[key]??0)+1
+ for(const [id,right] of after){
+  const left=before.get(id)
+  if(!left){entered++;continue}
+  shared++
+  const group=same(left.pages,right.pages)?totals.stable:
+   left.pages.some(page=>right.pages.includes(page))?totals.overlap:totals.moved
+  group.identities++
+  if(group===totals.moved&&(left.pages.length>1||right.pages.length>1))movedRepeated++
+  let changed=false,conflicted=false
+  // Never select a display copy. Count a field edit only when each
+  // side agrees internally. Other fields can still be compared.
+  for(const [index,key] of Object.keys(fields).entries()){
+   const a=left.values[index],b=right.values[index]
+   if(a.size>1||b.size>1){
+    increment(group.conflicts,key)
+    conflicted=true
+   }else if(!a.has(b.values().next().value)){
+    increment(group.changes,key)
+    changed=true
+   }
+  }
+  if(changed)group.changed++
+  if(conflicted)group.conflicted++
+ }
+ const left=before.size-shared
+ if(report?.comparable===true)check(report.entered===entered&&report.left===left&&
+  report.moved===totals.moved.identities&&report.changedMembership===totals.overlap.identities&&
+  report.movedRepeated===movedRepeated)
+ return {entered,left,movedRepeated,...totals}
+}
 export function texasWindow(coverage,directory,prior){
  const audit=partialTexas(coverage,directory)
  const tx=coverage.find(s=>s.key==='tx'),{through,registerPages}=tx.sampleWindow
@@ -79,8 +143,6 @@ export function texasWindow(coverage,directory,prior){
   const rows=d.rows.filter(r=>r[6]==='').map(fingerprint).sort((a,b)=>a[0]<b[0]?-1:1)
   data[o.page-1]={checked:d.checked,retrieval:o.retrieval,rows}
  }
- const window={through,digest:digest(['tx-fields-v1',through,data]),
-  gzip:gzipSync(JSON.stringify(data)).toString('base64')}
  const compared=[],seeded=[]
  const status=!previous?'baseline':tick===previous.tick?'same interval':
   tick===previous.tick+1?'adjacent':'skipped interval'
@@ -96,9 +158,18 @@ export function texasWindow(coverage,directory,prior){
   if(status==='adjacent'&&before)compared.push(compare(page,before,after))
   else seeded.push(page)
  }
+ let origin,rotation
+ if(status==='same interval')origin=prior.origin
+ if(status==='adjacent'&&compared.length===boards.filter(b=>dueAt(b,tick)).length&&
+    previous.data.every(Boolean)&&data.every(Boolean)){
+  if(previous.origin&&tick-previous.origin.tick===8){
+   rotation={from:prior.origin.through,through,...crossPage(previous.origin.data,data,tx.sampleWindow.drift)}
+  }else origin=prior.origin??pack(prior.through,previous.data)
+ }
+ const window=pack(through,data,origin)
  const byPage=(a,b)=>a.page-b.page
  return {status,through,witnessed:witnessed.length,seeded:seeded.sort((a,b)=>a-b),
-  compared:compared.sort(byPage),window}
+  compared:compared.sort(byPage),rotation,window}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [coverage,directory,prior]=process.argv.slice(2)

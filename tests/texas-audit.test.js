@@ -134,7 +134,7 @@ test('Texas holds exclude only the affected page from both audits, retaining dir
 
 test('a comparable worker drift claim must agree with independent directory rotations',()=>{
  const a=texasFrame(...fixture()),b=texasFrame(...fixture(8))
- const claim={comparable:true,entered:1,left:1,moved:1,repeatedBoth:2,
+ const claim={comparable:true,entered:1,left:1,moved:1,changedMembership:3,movedRepeated:0,repeatedBoth:2,
   recurringPages:[1,2],tailIn:2,tailOut:0,tailListedDelta:2}
  const run=report=>compareTexas(a,b,report)
  const boards=slots.filter(b=>b.format==='tx').map(bd=>{
@@ -162,7 +162,7 @@ test('a comparable worker drift claim must agree with independent directory rota
  c.rows[4]=[]
  c.rows[5]=[['a','Agency'],['b','Agency'],['mobile','Agency']]
  c.rows[39]=[]
- const shifted={...claim,entered:0,left:0,recurringPages:[],tailIn:0,tailOut:2,tailListedDelta:0}
+ const shifted={...claim,entered:0,left:0,changedMembership:2,recurringPages:[],tailIn:0,tailOut:2,tailListedDelta:0}
  assert.deepEqual(compareTexas(b,c,shifted),compareTexas(b,c))
  assert.throws(()=>compareTexas(b,c,{...shifted,recurringPages:[1]}),/recurringPages/)
  assert.throws(()=>compareTexas(a,c,shifted),/consecutive/)

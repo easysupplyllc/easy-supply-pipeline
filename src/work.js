@@ -61,6 +61,12 @@ function statusChecks(sources,live){
    }
   }
  }
+ // One decision can have several independently held detail routes.
+ // Arrival order must not change its review evidence or work digest.
+ for(const rows of checks.values())if(rows.length>1)rows.sort((a,b)=>{
+  const x=JSON.stringify(a),y=JSON.stringify(b)
+  return x<y?-1:x>y?1:0
+ })
  return checks
 }
 async function fingerprint(value){

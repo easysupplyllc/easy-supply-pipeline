@@ -16,7 +16,11 @@ from zipfile import ZipFile
 from schedules import preflight
 
 
-class WorkbookCloseError(ValueError):
+class OfficeCloseError(ValueError):
+    """A failed resource exit invalidates the whole evidence review."""
+
+
+class WorkbookCloseError(OfficeCloseError):
     """The workbook did not close cleanly after citation review."""
 
 
@@ -170,15 +174,29 @@ def document(archive,review,rows):
             for n in p.iter() if n.tag in (w+'t',w+'br',w+'cr',w+'tab')) for p in paragraphs)
 
 
-def citations(data,extension,review,rows):
-    with ZipFile(io.BytesIO(data)) as archive:
-        preflight(archive)
-        names=archive.namelist()
-        if (len(names)!=len(set(n.casefold() for n in names)) or '[Content_Types].xml' not in names or
-                ('word/document.xml' in names)==('xl/workbook.xml' in names)):
-            raise ValueError('ambiguous package')
-        if extension=='.xlsx' and 'xl/workbook.xml' in names:
-            return dict(workbook(data,review,rows))
-        if extension=='.docx' and 'word/document.xml' in names:
-            return dict(document(archive,review,rows))
-        raise ValueError('unknown format')
+class _OfficeArchive(ZipFile):
+    def __exit__(self,*args):
+        try:
+            return super().__exit__(*args)
+        except Exception:
+            raise OfficeCloseError('verify Office evidence') from None
+
+
+def citations(data,extension,review,rows,checkpoint=None):
+    with _OfficeArchive(io.BytesIO(data)) as archive:
+        try:
+            preflight(archive)
+            names=archive.namelist()
+            if (len(names)!=len(set(n.casefold() for n in names)) or '[Content_Types].xml' not in names or
+                    ('word/document.xml' in names)==('xl/workbook.xml' in names)):
+                raise ValueError('ambiguous package')
+            if extension=='.xlsx' and 'xl/workbook.xml' in names:
+                return dict(workbook(data,review,rows))
+            if extension=='.docx' and 'word/document.xml' in names:
+                return dict(document(archive,review,rows))
+            raise ValueError('unknown format')
+        finally:
+            # Observe a withdrawal on workbook close before archive exit
+            # can restore it or replace the original exception.
+            if checkpoint is not None:
+                checkpoint()

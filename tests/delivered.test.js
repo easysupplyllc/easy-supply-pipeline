@@ -2125,6 +2125,18 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    assert.equal(net(result.releaseDrivers[key]),signed(result.closingDrivers[key].releases))
  }
  const outsideHold={reviewRequired:true,release:false,status:'verify outside evidence'}
+ // The last independent bank proof can invalidate an already-read
+ // statement without changing the underlying event selections.
+ for(const revoke of [
+  x=>x.review.verified=false,
+  x=>x.statement.complete=false,
+  x=>x.outside.review.verified=false,
+  x=>x.outside.report.rows[0].disposition='held'
+ ]){
+  const input=structuredClone(withOutside())
+  invalidate(()=>outsideAudit(input),join(bank,actual.rows[2].debit.hash),supplier,outsideHold,()=>revoke(input))
+  assert.deepEqual(outsideAudit(),all)
+ }
  const excessive=structuredClone(actual)
  excessive.rows[2].debit.cents=Number.MAX_SAFE_INTEGER-1000
  assert.deepEqual(outsideAudit(withOutside(excessive)),outsideHold)
@@ -2161,6 +2173,22 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   const hold={status:'verify recovery evidence',reviewRequired:true,release:false}
   const series=[march,april,may]
   const originalClose=structuredClone(base)
+  const lastProof=join(bank,may.report.rows[0].returns[0].hash)
+  for(const revoke of [
+   x=>x.base.review.verified=false,
+   x=>x.base.outside.review.verified=false,
+   x=>x.windows[0].report.complete=false,
+   x=>x.windows[1].review.evidence='',
+   x=>x.windows[2].review.verified=false,
+   x=>x.windows.pop()
+  ]){
+   const input=structuredClone({base,windows:series})
+   invalidate(()=>outsideRecoveryLocal(folders,input,bank,may.report.at),lastProof,supplier,hold,()=>revoke(input))
+  }
+  const revokedSeries=structuredClone({base,windows:series})
+  const previousDigest=poolDigest({base,windows:series.slice(0,-1)})
+  invalidate(()=>recoveryContinuityLocal(folders,revokedSeries,bank,previousDigest,may.report.at),lastProof,supplier,
+   {...hold,status:'verify recovery continuity'},()=>{revokedSeries.windows[0].review.verified=false})
   const outcome=review(series)
   assert.deepEqual(outcome,{status:'historical principal recovery',reviewRequired:true,release:false,
    cutoff:until,heldAtCutoffCents:500,recoveredAfterCutoffCents:500,heldCents:0,through:'2027-05-31',

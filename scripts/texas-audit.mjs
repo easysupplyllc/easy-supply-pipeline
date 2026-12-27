@@ -280,8 +280,13 @@ export function compareTexas(previous,frame,reported){
    return duplicates
   }
   const common=repeated(shared),oldRepeats=repeated(old)
-  const expected={entered:appeared,left:absent,moved:relocated,
-   repeatedBoth:[...repeated(now)].filter(id=>oldRepeats.has(id)).length,
+  const nowRepeats=repeated(now)
+  const movedRepeated=[...b.locations].filter(([id,locations])=>{
+   const prior=a.locations.get(id)
+   return prior&&(nowRepeats.has(id)||oldRepeats.has(id))&&!locations.some(n=>prior.includes(n))
+  }).length
+  const expected={entered:appeared,left:absent,moved:relocated,changedMembership,movedRepeated,
+   repeatedBoth:[...nowRepeats].filter(id=>oldRepeats.has(id)).length,
    recurringPages:shared.flatMap((page,i)=>page.some(id=>common.has(id))?[i+1]:[]),
    tailIn:difference(now.at(-1),old.at(-1)),tailOut:difference(old.at(-1),now.at(-1)),
    tailListedDelta:frame.listed-previous.listed}

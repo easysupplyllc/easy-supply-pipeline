@@ -166,7 +166,12 @@ def check_inventory(folder,request,now):
             pass
         return stop('clause inventory changed during review')
 
-    current=revisions.matrix(folder,issuer)
+    try:
+        current=revisions.matrix(folder,issuer)
+    except Exception:
+        # A failed initial check is not a usable baseline. Prefer a
+        # witnessed withdrawal over an undifferentiated parser failure.
+        return withdrawal() or stop('verify issuer inventory')
     result={k:current[k] for k in ('event','key','revision')}
     issues=list(current['blockers'])
     if current['stale']:
@@ -295,19 +300,25 @@ def check_inventory(folder,request,now):
     for source,review in accepted.items():
         h=controls[source]
         path=folder/filenames[h]
-        if path.is_symlink() or not path.is_file() or path.stat().st_size>12000000:
-            issues.append('verify controlling document')
-            continue
+        # The matrix has already accepted these exact bytes. A failed
+        # reread invalidates every row, even if the path still exists.
         try:
+            if path.is_symlink() or not path.is_file() or path.stat().st_size>12000000:
+                return stop('issuer changed during review')
             data=revisions.read_regular(path)
-            if sha256(data).hexdigest()!=h:
-                raise ValueError()
+        except Exception:
+            return stop('issuer changed during review')
+        if sha256(data).hexdigest()!=h:
+            return stop('issuer changed during review')
+        if stopped:=withdrawal():
+            return stopped
+        try:
             if path.suffix!='.pdf':
-                from office_evidence import citations, WorkbookCloseError
+                from office_evidence import citations, OfficeCloseError
                 wanted=[c for c in clauses if c.get('source')==source]
                 try:
-                    office[source]=citations(data,path.suffix,review,wanted)
-                except WorkbookCloseError:
+                    office[source]=citations(data,path.suffix,review,wanted,checkpoint)
+                except OfficeCloseError:
                     return withdrawal() or stop('verify Office evidence')
                 if stopped:=withdrawal():
                     return stopped

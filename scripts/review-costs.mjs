@@ -1499,6 +1499,9 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
  const hold={reviewRequired:true,release:false,status:outside?'verify outside evidence':expenses?'verify expense and receipt evidence':'verify receipt evidence'}
  try{
   if(!exactKeys(input,['original','statement','review',...(outside?['outside']:[])]))return hold
+  // runPool binds the original selections. The bank close and outside
+  // review are separate inputs and can change during the last proof.
+  const pin=poolDigest(input)
   const {original,statement:s,review}=input
   const {pool}=original
   if(!instant(now)||!exactKeys(s,['poolDigest','at','through','currency','complete','hash','releases'])||
@@ -1567,7 +1570,7 @@ function closedCash(folders,input,folder,now=new Date().toISOString().slice(0,19
     afterClose?.(result.outside,proof,ids)
    }
   })
-  return result&&base.status!=='verify concurrent cash'?result:hold
+  return result&&base.status!=='verify concurrent cash'&&poolDigest(input)===pin?result:hold
  }catch{return hold}
 }
 
@@ -1582,6 +1585,7 @@ function replayRecovery(folders,input,folder,now,frozen){
  const hold={reviewRequired:true,release:false,status:'verify recovery evidence'}
  try{
   if(!exactKeys(input,['base','windows'])||!instant(now))return hold
+  const pin=poolDigest(input)
   const {base,windows}=input
   if(!Array.isArray(windows)||(!windows.length&&!frozen)||windows.length>24||base.statement.at>now)return hold
   let outcome
@@ -1637,11 +1641,14 @@ function replayRecovery(folders,input,folder,now,frozen){
     at=r.at
    }
    if(at.slice(0,10)!==now.slice(0,10))throw Error()
-   if(frozen)Object.assign(frozen,outside)
    outcome={...hold,status:'historical principal recovery',cutoff:base.statement.through,
     heldAtCutoffCents:outside.heldCents,recoveredAfterCutoffCents:outside.heldCents-held,heldCents:held,through,history}
   })
-  return replay.outside&&outcome?outcome:hold
+  // A later proof can withdraw an earlier report. Expose neither the
+  // frozen balances nor the recovery history until both passes agree.
+  if(!replay.outside||!outcome||poolDigest(input)!==pin)return hold
+  if(frozen)Object.assign(frozen,replay.outside)
+  return outcome
  }catch{return hold}
 }
 
@@ -1658,6 +1665,7 @@ export function recoveryContinuityLocal(folders,input,folder,previous,now=new Da
  try{
   if(!exactKeys(input,['base','windows'])||!Array.isArray(input.windows)||
      input.windows.length>24)return hold
+  const pin=poolDigest(input)
   const {base,windows}=input
   if(!windows.length){
    if(!hash(previous)||previous!==poolDigest(base))return hold
@@ -1756,7 +1764,8 @@ export function recoveryContinuityLocal(folders,input,folder,previous,now=new Da
   result.lifetime={throughCutoffCentDays:frozen.heldCentDays,heldCentDays:safe(lifetimeArea),principals:lifetime}
   result.principalBalances=rows
   result.heldAfterCutoffCentDays=safe(total)
-  return {...result,continuityDigest:poolDigest(input),windowsVerified:windows.length}
+  if(poolDigest(input)!==pin)return hold
+  return {...result,continuityDigest:pin,windowsVerified:windows.length}
  }catch{return hold}
 }
 

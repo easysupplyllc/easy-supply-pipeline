@@ -15,7 +15,7 @@ test('compare distinct notices, moves, persistent overlaps and tail, not unobser
  const xs=structuredClone(rows)
  for(const [key,a,b] of [['tx',['A','B'],['B','C']],['tx2',['B'],['B']],['tx40',['D'],['A','E']]])
   {const r=xs.find(r=>r.key===key);Object.assign(r,data(r.checked,b),{priorSample:{...data(r.priorSample.checked,a),confirmed:r.pageLinks.confirmed}})}
- assert.deepEqual(drift(xs.reverse()),{comparable:true,entered:2,left:1,moved:1,repeatedBoth:1,recurringPages:[1,2],tailIn:2,tailOut:1,tailListedDelta:1})
+ assert.deepEqual(drift(xs.reverse()),{comparable:true,entered:2,left:1,moved:1,changedMembership:0,movedRepeated:0,repeatedBoth:1,recurringPages:[1,2],tailIn:2,tailOut:1,tailListedDelta:1})
  assert.equal(drift(xs.slice(1)).comparable,false)
  assert.equal(drift(xs.map((x,i)=>i?x:{...x,failure:'layout'})).comparable,false)
  for(const patch of [{pageLinks:undefined},{pageLinks:{confirmed:999}},
@@ -55,4 +55,19 @@ test('count distinct identities only on fully bound pages and preserve retained 
  assert.equal(tx.status,'failed')
  assert.deepEqual(tx.observations.filter(o=>o.confirmed).map(o=>o.page),[10,8,7,6,2,1])
  assert.equal(combine(sample,Date.parse(at))[0].observations,undefined)
+})
+
+test('disjoint moves preserve overlapping and unchanged duplicate counts by buyer',()=>{
+ const xs=structuredClone(rows).sort((a,b)=>a.pageLinks.confirmed-b.pageLinks.confirmed)
+ for(const [i,r] of xs.entries()){
+  const set=(s,keys)=>{
+   s.listingKeys=keys.map(k=>k==='other'?['A','second']:[k,'buyer'])
+   s.read=keys.length
+   s.listed=10
+  }
+  set(r.priorSample,[['A','B','C','other'],['A','B','D'],['C','D'],[]][i]||[])
+  set(r,[['B','C','other'],['C'],['A','B'],['A','D']][i]||[])
+ }
+ assert.deepEqual(drift(xs),{comparable:true,entered:0,left:0,moved:2,movedRepeated:2,
+  changedMembership:2,repeatedBoth:3,recurringPages:[],tailIn:0,tailOut:0,tailListedDelta:0})
 })

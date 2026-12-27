@@ -97,3 +97,72 @@ test('all eight cohorts compare once per rotation and never reuse an unwitnessed
  }
  for(const board of boards)assert.equal(counts.get(page(board)),board===a?1:2)
 })
+
+test('one complete witnessed rotation distinguishes disjoint moves, overlap, and conflicting copies',async()=>{
+ const moved='private moved',overlap='private overlap'
+ const old=[1,2],next=[20,40]
+ const frame=end=>capture(end,{edit:(board,rows)=>{
+  const n=page(board),fresh=end-(end-board.slot%8+8)%8>=tick
+  const append=(id,date,buyer='agency')=>rows.push([id,fresh?'changed':'prior',buyer,date,'',0,''])
+  if((fresh?next:old).includes(n))append(moved,n===2?'2027-02-02':fresh?'2027-02-04':'2027-02-01')
+  if((fresh?[2,3]:old).includes(n))append(overlap,fresh?'2027-03-01':'2027-02-01')
+  if(n===4)append(moved,'2027-02-15','other buyer')
+  if(n===5)append(fresh?'arrived':'gone','')
+  if(n===6&&fresh)rows[0][3]='2027-01-15'
+  rows.reverse()
+ }})
+ let prior=texasWindow(...await frame(tick-1)).window
+ const from=prior.through
+ for(let end=tick;end<tick+8;end++){
+  const args=await frame(end)
+  const result=texasWindow(...args,prior)
+  const replay=texasWindow(...args,result.window)
+  assert.equal(replay.rotation,undefined)
+  assert.deepEqual(replay.window,result.window)
+  if(end<tick+7){
+   assert.equal(result.rotation,undefined)
+   assert.equal(result.window.origin.through,from)
+   assert.equal(result.window.origin.origin,undefined)
+  }else{
+   const {rotation:r}=result
+   assert.equal(r.from,from)
+   assert.equal(r.through,result.through)
+   assert.deepEqual([r.entered,r.left,r.movedRepeated],[1,1,1])
+   assert.deepEqual(r.moved,{identities:1,changed:1,conflicted:1,changes:{title:1},conflicts:{due:1}})
+   assert.deepEqual(r.overlap,{identities:1,changed:1,conflicted:0,changes:{title:1,due:1},conflicts:{}})
+   assert.deepEqual(r.stable,{identities:42,changed:1,conflicted:1,changes:{title:1},conflicts:{due:1}})
+   assert.doesNotMatch(JSON.stringify(r),/private|agency|2027-/)
+   assert.equal(result.window.origin,undefined)
+   const drift={comparable:true,entered:1,left:1,moved:1,movedRepeated:1,changedMembership:1}
+   args[0][0].sampleWindow.drift=drift
+   assert.deepEqual(texasWindow(...args,prior).rotation,r)
+   drift.movedRepeated=0
+   assert.throws(()=>texasWindow(...args,prior),/checkpoint/)
+  }
+  prior=result.window
+ }
+})
+
+test('a held, missed or legacy cohort cannot complete an earlier movement comparison',async()=>{
+ const start=texasWindow(...await capture(tick-1)).window
+ const seeded=texasWindow(...await capture(tick),start).window
+ const next=boards.filter(b=>dueAt(b,tick+1))
+ const held=texasWindow(...await capture(tick+1,{hold:next[0]}),seeded)
+ assert.equal(held.status,'incomplete')
+ assert.equal(held.rotation,undefined)
+ const skipped=texasWindow(...await capture(tick+2),held.window)
+ assert.equal(skipped.window.origin,undefined)
+ const legacy=texasWindow(...await capture(tick+1,{legacy:next[0]}),seeded)
+ assert.equal(legacy.window.origin,undefined)
+ let prior=legacy.window
+ for(let end=tick+2;end<=tick+9;end++){
+  const out=texasWindow(...await capture(end,{legacy:end<tick+9?next[0]:undefined}),prior)
+  assert.equal(out.rotation,undefined)
+  assert.equal(out.window.origin,undefined)
+  prior=out.window
+ }
+ const tampered=structuredClone(seeded)
+ tampered.origin.through=seeded.through
+ const args=await capture(tick+1)
+ assert.throws(()=>texasWindow(...args,tampered),/checkpoint/)
+})

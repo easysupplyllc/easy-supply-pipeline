@@ -407,24 +407,29 @@ function rotationDrift(byNumber,end){
  if(gaps.length)return {comparable:false,gaps}
  const hours=[...byNumber.values()].map(b=>txTick(Date.parse(b.checked)))
  if(Math.max(...hours)-Math.min(...hours)>7)return {comparable:false,reason:'mixed rotations'}
- let entered=0,left=0,moved=0,repeatedBoth=0,tailIn=0,tailOut=0
+ let entered=0,left=0,moved=0,changedMembership=0,movedRepeated=0,repeatedBoth=0,tailIn=0,tailOut=0
  const recurring=new Set()
  for(const [id,pages] of after){
   const old=before.get(id)
   if(!old)entered++
-  else if(![...pages].some(n=>old.has(n)))moved++
-  if(pages.has(end)&&!old?.has(end))tailIn++
-  if(pages.size>1&&old?.size>1){
-   repeatedBoth++
+  else{
+   // Count a move only when no page is shared across rotations.
+   // Changes to a partially overlapping set count once per identity.
    const shared=[...pages].filter(n=>old.has(n))
+   if(!shared.length){
+    moved++
+    if(pages.size>1||old.size>1)movedRepeated++
+   }else if(shared.length!==pages.size||shared.length!==old.size)changedMembership++
+   if(pages.size>1&&old.size>1)repeatedBoth++
    if(shared.length>1)for(const n of shared)recurring.add(n)
   }
+  if(pages.has(end)&&!old?.has(end))tailIn++
  }
  for(const [id,pages] of before){
   if(!after.has(id))left++
   if(pages.has(end)&&!after.get(id)?.has(end))tailOut++
  }
- return {comparable:true,entered,left,moved,repeatedBoth,recurringPages:[...recurring].sort((a,b)=>a-b),
+ return {comparable:true,entered,left,moved,changedMembership,movedRepeated,repeatedBoth,recurringPages:[...recurring].sort((a,b)=>a-b),
   tailIn,tailOut,tailListedDelta:byNumber.get(end).listed-byNumber.get(end).priorSample.listed}
 }
 // A held page can still have fresh retained rows. Keep them in the

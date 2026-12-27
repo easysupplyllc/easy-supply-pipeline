@@ -155,6 +155,38 @@ class Clauses(unittest.TestCase):
         self.assertTrue({'bidder','partner'}<=set(result['missing']))
         self.assertNotIn('Private',json.dumps(result))
 
+    def test_initial_matrix_and_accepted_read_failures_stop_before_citations(self):
+        from unittest.mock import patch
+        saved=self.pdf.read_bytes()
+        reader=revisions.read_regular
+        for mode in ('matrix','removed','withdrawn','read','wrong bytes'):
+            request=deepcopy(self.request)
+            def fail(*args):
+                if mode=='removed':
+                    self.pdf.unlink()
+                if mode=='withdrawn':
+                    request['clauses'][0]['reviewed']=False
+                raise RuntimeError('private evidence path')
+            def read(path):
+                if path==self.pdf:
+                    if mode=='wrong bytes':
+                        return b'different'
+                    return fail()
+                return reader(path)
+            matrix=fail if mode in ('matrix','removed','withdrawn') else revisions.matrix
+            try:
+                with self.subTest(mode=mode),patch.object(revisions,'matrix',side_effect=matrix), \
+                        patch.object(revisions,'read_regular',side_effect=read),patch.object(fitz,'open') as pdf:
+                    out=self.run_check(request)
+                    reason={'matrix':'verify issuer inventory','withdrawn':'clause inventory changed during review'}.get(
+                        mode,'issuer changed during review')
+                    self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason]))
+                    pdf.assert_not_called()
+            finally:
+                if not self.pdf.exists():
+                    self.pdf.write_bytes(saved)
+        self.assertEqual(self.run_check()['blockers'],[])
+
     def test_confirmation_types_and_invalid_inventory(self):
         for i in (-1,-2):
             q=deepcopy(self.request)
@@ -1584,7 +1616,9 @@ class Clauses(unittest.TestCase):
         # the flag. A failed workbook close is fatal even with clean bytes.
         close_book=Workbook.close
         matrix=revisions.matrix
-        for mode in ('workbook','workbook revoked','workbook replaced','ocr restored',
+        archive_exit=office_evidence.ZipFile.__exit__
+        for mode in ('workbook','workbook revoked','workbook replaced','archive','archive and workbook',
+                     'archive restored','archive missing','ocr restored',
                      'ocr missing','terminal error','terminal missing'):
             for incomplete in (False,True):
                 q=deepcopy(case.request)
@@ -1594,13 +1628,21 @@ class Clauses(unittest.TestCase):
                 saved=path.read_bytes()
                 def fail_book(book):
                     close_book(book)
-                    if mode.startswith('workbook'):
-                        if mode!='workbook':
+                    if mode.startswith('workbook') or mode in ('archive and workbook','archive restored','archive missing'):
+                        if mode not in ('workbook','archive and workbook'):
                             q['clauses'][0]['reviewed']=False
                         if mode=='workbook replaced':
                             path.unlink()
                             path.write_bytes(saved)
                         raise RuntimeError('private workbook')
+                def exit_archive(archive,*args):
+                    result=archive_exit(archive,*args)
+                    if mode.startswith('archive'):
+                        q['clauses'][0]['reviewed']=True
+                        if mode=='archive missing':
+                            path.unlink()
+                        raise RuntimeError('private archive')
+                    return result
                 def fail_scan(page):
                     visits.append(page.number)
                     if mode.startswith('ocr') and len(visits)==2:
@@ -1624,16 +1666,19 @@ class Clauses(unittest.TestCase):
                         raise RuntimeError('private matrix')
                     return matrix(*args)
                 with self.subTest(mode=mode,incomplete=incomplete),patch.object(Workbook,'close',fail_book), \
+                        patch.object(office_evidence.ZipFile,'__exit__',exit_archive), \
                         patch.object(fitz.Document,'__exit__',restore),patch.object(se,'read_page',side_effect=fail_scan), \
                         patch.object(revisions,'matrix',side_effect=final):
                     try:
                         out=case.run_check(q)
-                        reason={'workbook':'verify Office evidence','workbook revoked':'clause inventory changed during review',
+                        reason={'archive':'verify Office evidence','archive and workbook':'verify Office evidence',
+                                'archive restored':'clause inventory changed during review',
+                                'workbook':'verify Office evidence','workbook revoked':'clause inventory changed during review',
                                 'ocr restored':'clause inventory changed during review'}.get(mode,'issuer changed during review')
                         expected=[reason]
                         if incomplete:
                             expected.append('verify response route and deadline')
-                        self.assertEqual(visits,[] if mode.startswith('workbook') else [0,1] if mode.startswith('ocr') else [0,1,2,0])
+                        self.assertEqual(visits,[] if mode.startswith(('workbook','archive')) else [0,1] if mode.startswith('ocr') else [0,1,2,0])
                         self.assertEqual(out,dict(reviewRequired=True,blockers=expected,rows=[]))
                     finally:
                         if not path.exists():

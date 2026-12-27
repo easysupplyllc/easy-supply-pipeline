@@ -202,3 +202,43 @@ test('Bonfire detail reassignment holds the original after the missing reference
   assert.ok(!back.jobs.some(j=>j.statusChecks))
  }
 })
+
+test('a clean primary cannot clear another tenant’s reassignment or reorder concurrent status holds',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const boards=['bfmetra','bfutah','bfharfordmd'].map(key=>slots.find(b=>b.key===key))
+ const at='2026-12-22T18:00:00Z'
+ const original={ProjectID:'123',ProjectName:'Promotional items',ReferenceID:ref.code,
+  ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'}
+ const load=async(b,p,projects,time=at)=>({...b,...await refresh(b,p||{read:0,items:[]},time,async()=>
+  projects?Response.json({success:1,payload:{projects}}):new Response(null,{status:503}))})
+ const [primary,alias,unlinked]=await Promise.all(boards.map(b=>load(b,null,[original],now)))
+ const [a,b]=[primary,alias].map(s=>s.items[0].href)
+ const tracked={...ref,url:a,links:[{url:b}],stage:'Preparing',revision:'A'}
+ const vote={id:ref.id,revision:'A',sequence:9,choice:'produce'}
+ const check=async(rows,choice=vote)=>{
+  const result=await plan(combine(rows,Date.parse(at)),{records:[]},[choice],[tracked],at)
+  return result.jobs.find(j=>j.project===ref.id)
+ }
+ const changed={...original,ReferenceID:'ABC-456'}
+ const flagged=await load(boards[0],primary,[{...original,ProjectName:'Re-opened Promotional items'}])
+ const clean=await load(boards[0],primary,[original])
+ const unrelated=await load(boards[2],unlinked,[changed])
+ const conflict=await load(boards[1],alias,[changed],'2026-12-22T10:00:00Z')
+ const down=await load(boards[1],conflict,null)
+ const back=await load(boards[1],conflict,[original])
+ for(const side of [conflict,down]){
+  const both=[flagged,side,unrelated]
+  const held=await check(both)
+  assert.equal(held.sequence,9)
+  assert.equal(held.type,'check source')
+  assert.deepEqual(held,await check(both.toReversed()))
+  assert.deepEqual([...new Set(held.statusChecks.map(r=>r.href))].sort(),[a,b].sort())
+  assert.ok(held.statusChecks.some(r=>r.href===b&&r.reason==='verify issuer reference'&&!!r.retained===(side===down)))
+  assert.equal((await check([clean,side])).type,'check source')
+  assert.equal(await check(both,{...vote,choice:'pass'}),undefined)
+ }
+ const restored=await check([flagged,back,unrelated])
+ assert.deepEqual(restored.statusChecks.map(r=>r.href),[a])
+ assert.equal((await check([back,clean,unrelated])).type,'prepare')
+ assert.equal(vote.choice,'produce')
+})

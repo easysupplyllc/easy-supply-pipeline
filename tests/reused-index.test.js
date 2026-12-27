@@ -414,3 +414,39 @@ test('a returning supplement survives a withdrawn higher posting and a shifted c
   assert.equal(next.jobs.filter(live).length,0)
  }
 })
+
+test('restored spellings on a reassigned supplement retain only their own posting intervals',async()=>{
+ const {montgomeryUrl}=await import('../public/notice-key.js')
+ const label=row('7770001 Addendum 1',1,'18','01/14/2027',711)
+ const [first,second,exact]=['bags Lot','bags - Lot','bags, Lot'].map((v,n)=>({
+  ...page(label.replace('bags Lot',v)),key:'gc'+(950+n)}))
+ const sameLink=page(row('7770002',2,'19','01/22/2027',711))
+ const issuer={...exact.items[0],label:'Printed tote bags, Lot 1',buyer:'County Purchasing',
+  state:undefined,href:montgomeryUrl+'&number=7770001',due:'2027-01-15'}
+ const missing=p=>({...p,items:[],read:0,missing:retain(null,p,{items:[]},at)})
+ const md={key:'mdopen',status:'updated',items:[issuer]}
+ const group=[first,second,missing(exact),sameLink,page(other)]
+ const batch=(pages,now=at,receipts={})=>plan([md,...combine(pages,Date.parse(now))],{records:[]},[],[],now,receipts)
+ const cards=now=>prepare({tracker:[],blocks:[{key:'mdopen',platform:'County',...register([issuer],null,at)},
+  ...group.map(p=>({platform:'GovernmentContracts.us',...register(p.items,register(p.missing?.items||[],null,at),at)}))]},new Date(now))
+ const current=await batch(group)
+ const old=await batch([missing(first),missing(second),...group.slice(2)])
+ const live=j=>j.href===first.items[0].href&&j.id===issuer.id&&j.type!=='missing'
+ const back=await batch(group,at,defer(old))
+ assert.equal(back.jobs.filter(live).length,1)
+ assert.equal(back.jobs.some(j=>j.id==='7770003'),false)
+ assert.equal(current.jobs.find(j=>j.type==='missing').deadlineChecks[0].due,issuer.due)
+ assert.equal((await batch(group.toReversed(),at,defer(current))).total,0)
+ const corrected=await batch([first,{...second,items:[{...second.items[0],rev:'revision'}]},...group.slice(2)],at,defer(current))
+ assert.equal(corrected.jobs.filter(live).length,1)
+ assert.ok(corrected.jobs.every(j=>j.id!=='7770003'))
+ const before='2027-01-15T04:59:59.999Z',after='2027-01-15T05:00:00.000Z'
+ const aliases=c=>c.filter(r=>r.id===issuer.id&&!r.removed&&r.url===first.items[0].href)
+ assert.deepEqual(aliases(cards(before)).map(r=>r.phase),['Verify date','Verify date'])
+ assert.equal((await batch(group,after)).jobs.filter(live).length,0)
+ assert.deepEqual(aliases(cards(after)).map(r=>r.phase),['Expired','Expired'])
+ assert.equal(cards(after).find(r=>r.id==='7770002').phase,'Verify date')
+ assert.equal(cards(after).find(r=>r.removed).phase,'Removed')
+ assert.equal(cards(after).find(r=>r.url===issuer.href).phase,'Verify date')
+ assert.equal(cards('2027-01-16T05:00:00.000Z').find(r=>r.url===issuer.href).phase,'Expired')
+})
