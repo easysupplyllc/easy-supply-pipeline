@@ -2044,6 +2044,21 @@
    "shard": 8,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county20173",
+   "name": "Sedgwick County, KS · Purchasing",
+   "state": "KS",
+   "url": "https://www.sedgwickcounty.org/finance/purchasing/current-bids-and-proposals/",
+   "format": "sedgwickKs",
+   "limited": true,
+   "fips": "20173",
+   "checked": "2026-12-27T01:28:45.968Z",
+   "sourceHash": "8399ed1900f2d5cc9c492516899062ed79f62d12e112e7b37c00da4c06cc6220",
+   "slot": 1,
+   "shard": 7,
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -6630,6 +6645,45 @@
      "",
      "",
      "2:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county20173": {
+   "checked": "2026-12-27T01:28:45.968Z",
+   "rows": [
+    [
+     "26-0110",
+     "Bridge Improvements (B520-3)",
+     "Sedgwick County, KS · Purchasing",
+     "2027-01-12",
+     "https://www.sedgwickcounty.org/media/74875/26-0110_ada.pdf",
+     0,
+     "",
+     "",
+     "1:45 PM CT"
+    ],
+    [
+     "26-0102",
+     "Commodity Flow Study",
+     "Sedgwick County, KS · Purchasing",
+     "2027-01-19",
+     "https://www.sedgwickcounty.org/media/74845/26-0102_ada.docx",
+     0,
+     "",
+     "",
+     "1:45 PM CT"
+    ],
+    [
+     "26-0111",
+     "2027 Pavement Marking (R175-R)",
+     "Sedgwick County, KS · Purchasing",
+     "2027-01-26",
+     "https://www.sedgwickcounty.org/media/74996/26-0111_ada.pdf",
+     0,
+     "",
+     "",
+     "1:45 PM CT"
     ]
    ],
    "omitted": 0

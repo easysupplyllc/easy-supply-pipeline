@@ -1,0 +1,59 @@
+// Only the county Purchasing table. Do not fetch documents, registration
+// or construction notices. A listed time is not a verified receipt clock.
+export const sedgwick={
+ key:'county20173',name:'Sedgwick County, KS · Purchasing',state:'KS',
+ url:'https://www.sedgwickcounty.org/finance/purchasing/current-bids-and-proposals/',
+ format:'sedgwickKs',limited:true,fips:'20173'
+}
+export function sedgwickCode(b){
+ if(Object.keys(sedgwick).every(k=>b[k]===sedgwick[k]))return b.fips
+}
+function check(ok){if(!ok)throw Error('layout')}
+const header='<caption>Upcoming Requests</caption><thead><tr><th class="text-right">RFB/RFP</th>'+
+ '<th class="text-nowrap">Due Date</th><th>Description</th><th>Documents</th><th>Pre-bid Conference</th></tr></thead><tbody>'
+function local(s){
+ const m=/^(\d{1,2})\/(\d{1,2})\/(20\d\d) (1[0-2]|[1-9]):([0-5]\d):00 (AM|PM)$/.exec(s)
+ check(m)
+ const [,month,day,year,hour,minute,period]=m
+ const d=new Date(Date.UTC(+year,+month-1,+day))
+ check(+month>0&&+day>0&&d.getUTCMonth()===+month-1)
+ return [d.toISOString().slice(0,10),hour+':'+minute+' '+period+' CT']
+}
+export function sedgwickKs(b,html,add,at){
+ check(sedgwickCode(b)&&html.length<=400000)
+ const s=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/\s+/g,' ').replace(/> </g,'><').trim()
+ check(s.endsWith('</html>')&&!/<(?:base|template)\b|rel="next"/i.test(s)&&
+  s.includes('<title>Current Bids and Proposals | Sedgwick County, Kansas</title>')&&
+  s.includes('<meta name="pageID" content="52723"/>')&&
+  s.includes('<h1 role="heading" id="PageTitle">Current Bids and Proposals</h1>')&&
+  s.includes('ALL TIMES LISTED ARE CENTRAL TIME (C.T.).')&&s.split('<table').length===2&&
+  s.split('</table>').length===2&&s.split('aria-label="Results pages"').length===2)
+ const parts=s.split('<table class="table table-striped">'+header)
+ check(parts.length===2)
+ const [body,end]=parts[1].split('</tbody></table></div>')
+ const count=end?.match(/^<nav [^>]*aria-label="Results pages"><span [^>]+> (\d+) Requests? <\/span><\/nav>/)
+ const rows=body.split('<tr>')
+ check(count&&rows.shift()===''&&rows.length>0&&rows.length<=50&&rows.length===+count[1])
+ const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/Chicago'})
+ const seen=new Set(),media=new Set(),out=[]
+ for(const row of rows){
+  const m=/^<td class="text-right"><a href="(\/media\/([1-9]\d{0,8})\/(\d\d-\d{4})_ada\.(?:pdf|docx))" target="_blank">\3<\/a><\/td><td class="text-nowrap"> ([^<>]+) <\/td><td>([^<>]+)<\/td><td class="p-0">([^]*)<\/td><td><\/td><\/tr>$/.exec(row)
+  check(m)
+  const [,path,number,id,stamp,title,docs]=m
+  const [due,close]=local(stamp)
+  const label=title.replaceAll('&amp;','&')
+  check(!seen.has(id)&&!media.has(number)&&due>=today&&Date.parse(due)-Date.parse(today)<=180*86400000&&
+   [today.slice(2,4),String(+today.slice(0,4)-1).slice(2)].includes(id.slice(0,2))&&
+   /^[A-Za-z0-9][A-Za-z0-9 .,:#&()'/-]{3,140}$/.test(label)&&
+   !/https?|www\.|ignore |instructions|prompt|cancel|withdraw|postpon|award|addend|amend|^RFI\b|sole source|school|township|city of|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(label))
+  // Require the same primary in both cells. An extra link, pre-bid
+  // requirement or new document type must be reviewed before promotion.
+  const kind=['RFB','RFP'].find(k=>docs==='<ul class="list-group list-group-flush my-0"><li class="list-group-item bg-transparent">'+
+   '<a href="'+path+'" target="_blank" aria-label="'+k+' for request '+id+'">'+k+'</a></li></ul>')
+  check(kind)
+  seen.add(id)
+  media.add(number)
+  out.push([id,label,due,path,b.name,null,kind+' '+close+' '+path,close])
+ }
+ for(const row of out)add(...row)
+}

@@ -20,6 +20,8 @@ export const recordFor=(i,records)=>{
  if((countyListing(i)||marylandSubject(i))&&byLink.filter(p=>tidy(p.code)===code).length>1)return
  const exact=byLink.find(p=>tidy(p.code)===code)
  if(exact)return countyBuyer(i,exact)?canonical(exact):undefined
+ // A county document cannot transfer another solicitation's decision.
+ if(byLink.length&&i.href.startsWith('https://www.sedgwickcounty.org/media/'))return
  if(byLink.length===1&&URL.canParse(i.href)&&!i.href.includes('/idoa/procurement/current-business-opportunities/')){
   const url=new URL(i.href,'https://invalid.local')
   if(/\.(?:pdf|xlsx?|docx?)$/i.test(url.pathname)||/[?&](?:bidID|docId|eventId|a)=/i.test(url.search)||/\/(?:opportunities|Bid_Record|Details)\/\d+/i.test(url.pathname))return canonical(byLink[0])

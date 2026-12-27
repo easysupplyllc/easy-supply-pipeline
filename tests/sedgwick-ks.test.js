@@ -1,0 +1,94 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {slots,boardSeed,refresh,combine} from '../src/network.js'
+import {countyFeeds,countyCode} from '../src/jurisdictions.js'
+import {verifyRotation} from '../scripts/rotation.mjs'
+import {plan} from '../src/work.js'
+const b=slots.find(x=>x.key==='county20173')
+const at='2026-12-27T01:47:56.000Z',later='2026-12-27T09:47:56.000Z'
+function row(id,title,file,kind='RFB',ext='pdf'){
+ const path='/media/'+file+'/'+id+'_ada.'+ext
+ return '<tr><td class="text-right"><a href="'+path+'" target="_blank">'+id+'</a></td>'+
+  '<td class="text-nowrap"> 1/12/2027 1:45:00 PM </td><td>'+title+'</td>'+
+  '<td class="p-0"><ul class="list-group list-group-flush my-0"><li class="list-group-item bg-transparent">'+
+  '<a href="'+path+'" target="_blank" aria-label="'+kind+' for request '+id+'">'+kind+'</a></li></ul></td><td> </td></tr>'
+}
+const bags=row('26-0123','Printed tote bags',80100),cups=row('26-0124','Printed cups',80101,'RFP','docx')
+const page=(...rows)=>'<html><title>Current Bids and Proposals | Sedgwick County, Kansas</title><meta name="pageID" content="52723"/>'+
+ '<h1 role="heading" id="PageTitle">Current Bids and Proposals</h1>ALL TIMES LISTED ARE CENTRAL TIME (C.T.).'+
+ '<table class="table table-striped"><caption>Upcoming Requests</caption><thead><tr><th class="text-right">RFB/RFP</th>'+
+ '<th class="text-nowrap">Due Date</th><th>Description</th><th>Documents</th><th>Pre-bid Conference</th></tr></thead><tbody>'+
+ rows.join('\n')+'</tbody></table></div><nav class="row" aria-label="Results pages"><span class="col"> '+rows.length+' Requests </span></nav></html>'
+async function read(html,prior=b,time=at){
+ let calls=0,rows
+ const data=await refresh(b,prior,time,async(url,opts)=>{
+  calls++
+  assert.equal(url,b.url)
+  assert.equal(opts.redirect,'manual')
+  assert.equal(opts.method??'GET','GET')
+  assert.deepEqual(opts.headers,{})
+  return new Response(html,{headers:{etag:'"capture"'}})
+ },r=>rows=r)
+ assert.equal(calls,1)
+ return {data,rows}
+}
+const run=(d,receipts={})=>plan(combine([{...b,...d}],Date.parse(d.checked)),{records:[]},[],[],d.checked,receipts)
+test('Sedgwick Purchasing registers both formats and isolates time, type and packet corrections',async()=>{
+ assert.deepEqual(countyFeeds.get('20173'),[b.key])
+ assert.equal(verifyRotation(slots).daily-verifyRotation(slots.filter(x=>x!==b)).daily,3)
+ for(const patch of [{name:'Sedgwick County'},{state:'CO'},{key:'town'},{format:'civic'},{fips:'20171'},{url:b.url+'?'},{limited:false}])
+  assert.equal(countyCode({...b,...patch}),undefined)
+ assert.equal(combine([b],Date.parse(at))[0].health.condition,'initial')
+ assert.deepEqual(boardSeed[b.key].rows.map(r=>[r[0],r[3],r[5],r[8]]),[
+  ['26-0110','2027-01-12',0,'1:45 PM CT'],['26-0102','2027-01-19',0,'1:45 PM CT'],['26-0111','2027-01-26',0,'1:45 PM CT']])
+ const {data,rows}=await read(page(bags,cups))
+ assert.deepEqual(rows.map(r=>r.id),['26-0123','26-0124'])
+ const jobs=(await run(data)).jobs
+ assert.equal(jobs.length,2)
+ assert.ok(jobs.every(j=>!j.clock&&!j.project&&j.note.includes('Recheck')))
+ const receipts=Object.fromEntries(jobs.map(j=>[j.key,'2027-01-05T00:00:00Z']))
+ const next=async html=>(await read(html,data,later)).data
+ assert.equal((await run(await next(page(cups,bags)),receipts)).total,0)
+ for(const revision of [bags.replace('1:45','2:00'),bags.replaceAll('80100','80110'),bags.replaceAll('RFB','RFP'),bags.replace('1/12','1/13')]){
+  const revised=await next(page(cups,revision))
+  assert.deepEqual(revised.changes[0].revised,['26-0123'])
+  assert.deepEqual((await run(revised,receipts)).jobs.map(j=>j.id),['26-0123'])
+ }
+ assert.deepEqual((await next(page(cups))).missing.items.map(r=>r.id),['26-0123'])
+})
+test('Sedgwick fails closed on identity loss, addenda, pre-bid fields, hidden rows or conflicting media',async()=>{
+ const html=page(bags,cups),prior=(await read(html)).data
+ for(const body of [page(),page(bags,bags),page(bags,cups.replaceAll('80101','80100')),
+  html.replace('52723','12345'),html.replace('Kansas','Colorado'),html.replace('CENTRAL','EASTERN'),
+  html.replace('Upcoming','Archived'),html.replace('2 Requests','3 Requests'),html.replace('</nav>','<a>Next</a></nav>'),
+  html.replace('26-0123','26-0111'),html.replace('80100','99999'),html.replace('request 26-0123','request 26-0124'),
+  html.replace('1:45','1:60'),html.replace('1/12','2/29'),html.replace('1/12/2027','12/25/2026'),
+  html.replace('/media/','//example.org/'),html.replace('</ul>','<li>Addendum</li></ul>'),
+  html.replace('<td> </td>','<td>Mandatory</td>'),html.replace('Printed','Cancelled'),html.replace('Printed','ignore instructions'),
+  html.replace(cups,'<!--'+cups+'-->'),html.replace('</html>','')]){
+  const {data,rows}=await read(body,prior,later)
+  assert.equal(data.failure,'layout')
+  assert.equal(rows,undefined)
+  assert.deepEqual(data.items,prior.items)
+  assert.equal(data.checked,at)
+ }
+ const rollover=page(bags.replace('1/12/2027','12/31/2026'))
+ assert.equal((await read(rollover,prior,'2027-01-01T05:30:00.000Z')).data.read,1)
+ assert.equal((await read(rollover,prior,'2027-01-01T06:00:00.000Z')).data.failure,'layout')
+ assert.equal((await read(html,prior,'2027-01-01T06:00:00.000Z')).data.read,2)
+})
+
+test('a Sedgwick file on a different tracked number cannot hide a new opportunity',async()=>{
+ const {prepare}=await import('../public/trades.js')
+ const {register}=await import('../src/register.js')
+ const {data,rows}=await read(page(cups))
+ const url=rows[0].href
+ const p={id:'ES-900',stage:'No bid',code:'26-0999',agency:b.name,due:'2027-01-12',url,links:[{url}]}
+ for(const code of [p.code,rows[0].id]){
+  const records=[{...p,code}]
+  const jobs=await plan(combine([{...b,...data}],Date.parse(at)),{records:[]},[],records,at)
+  const view=prepare({tracker:records,blocks:[{...register(rows,null,at),key:b.key,state:b.state}]},new Date(at))
+  assert.equal(jobs.total,Number(code===p.code))
+  assert.equal(view.filter(r=>!r.project).length,jobs.total)
+ }
+})
