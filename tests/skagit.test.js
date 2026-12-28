@@ -58,3 +58,50 @@ test('Skagit rechecks Pacific date on refresh, retaining earlier rows on layout 
   assert.deepEqual(next.items,saved.items)
  }
 })
+
+test('Skagit diagnostics identify only the failing stage on a paired HTML attempt',async()=>{
+ const {combine}=await import('../src/network.js')
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ const tick='2026-12-22T07:47:00.000Z',time='2026-12-22T07:47:54.000Z'
+ const run=(old,input,when=time)=>refresh(b,old,when,async()=>
+  new Response(typeof input==='string'?input:null,{status:typeof input==='number'?input:200,headers:{'content-type':'text/html'}}))
+ const saved=await run(null,page,'2026-12-21T23:47:54.000Z')
+ const report=(result,details=true)=>combine([{...b,...result}],Date.parse(result.attempted),details)[0]
+ const before=report(saved)
+ assert.equal(before.health.nextCheck,tick)
+ for(const [reason,damaged] of [
+  ['page identity',page.replace('98273','98274')],
+  ['page structure',page.replace('</main>','Next page</main>')],
+  ['heading',page.replace('base-heading','heading-other')],
+  ['table',page.replace('table1','table2')],
+  ['columns',page.replace('Closing Date','Opening Date')],
+  ['row structure',page.replace('12/21/26','undisclosed deadline')],
+  ['dates',page.replace('12/21/26','2/29/27')],
+  ['funding scope',page.replace('NOFA','untrusted')],
+  ['archive link',page.replace(root,'//example.org/')],
+  ['duplicate',page.replace(card,card+card)],
+  ['current results',page.replace('12/21/26</td><td>','12/21/26</td><td><a href="/x">Results</a>')],
+  ['title',page.replace('Roster only','Withdrawn untrusted')]
+ ]){
+  const failure=await run(saved,damaged)
+  assert.equal(failure.failure,'layout')
+  assert.deepEqual(failure.items,saved.items)
+  assert.equal(failure.checked,saved.checked)
+  assert.equal(report(failure,false).skagitCheck,undefined)
+  const row=report(failure)
+  assert.equal(row.skagitCheck,reason)
+  const check=patch=>auditTick(tick,[before],[{...row,...patch}])
+  assert.equal(check({}).failed[0].skagitCheck,reason)
+  assert.doesNotMatch(JSON.stringify(check({})),/untrusted|undisclosed|example.org/)
+  assert.equal(report({...failure,skagitCheck:'untrusted'}).skagitCheck,'unclassified')
+  for(const patch of [{skagitCheck:'untrusted'},{civicCheck:'grid'},{rssCheck:'channel'},
+    {failuresByPage:[{...row.failuresByPage[0],lastAttempt:tick}]},
+    {failuresByPage:[{...row.failuresByPage[0],diagnostic:{page:1,stage:'headers',status:503}}]}])
+   assert.throws(()=>check(patch),/Unpaired/)
+  const offline=await run(failure,503,'2026-12-22T15:47:54.000Z')
+  assert.equal(report(offline).skagitCheck,undefined)
+  const restored=await run(offline,page,'2026-12-22T23:47:54.000Z')
+  assert.equal(report(restored).skagitCheck,undefined)
+  assert.equal(restored.failure,undefined)
+ }
+})

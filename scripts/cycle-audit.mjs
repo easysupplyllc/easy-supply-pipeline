@@ -4,6 +4,7 @@
 // page health and same-slot comparisons. Without it, aggregated pages expose
 // the latest attempt only. Never credit every page
 // from one observation, or treat an attempted check as a successful refresh.
+import {skagitCode,skagitReason} from '../src/skagit.js'
 import {cumberlandCode,rssReason} from '../src/cumberland-nj.js'
 import {civicReason} from '../src/boards.js'
 import {slots,dueAt} from '../src/network.js'
@@ -16,17 +17,22 @@ import {pathToFileURL} from 'node:url'
 const boards=new Map(slots.map(b=>[b.key,b]))
 // Attribute a parser check only to the same failed attempt. Carry no
 // notice text and never assign a reason to an unobserved retry.
+const parserChecks=[
+ ['rssCheck','Cumberland',cumberlandCode,rssReason],
+ ['civicCheck','Civic',b=>b.format==='civic',civicReason],
+ ['skagitCheck','Skagit',skagitCode,skagitReason]
+]
 function parserEvidence(row){
- const rss=Object.hasOwn(row,'rssCheck'),civic=Object.hasOwn(row,'civicCheck')
- if(!rss&&!civic)return {}
+ const matches=parserChecks.filter(([field])=>Object.hasOwn(row,field))
+ if(!matches.length)return {}
  const board=boards.get(row.key),f=row.failuresByPage?.[0],d=f?.diagnostic
- const field=rss?'rssCheck':'civicCheck',reason=rss?rssReason:civicReason
- if(!board||rss&&civic||(rss?!cumberlandCode(board):board.format!=='civic')||
+ const [field,name,scope,reason]=matches[0]
+ if(!board||matches.length!==1||!scope(board)||
     row.pages!==1||new URL(board.url).hostname!==row.health.host||board.url!==row.url||row.health.condition!=='layout'||
     row.failuresByPage?.length!==1||f.key!==row.key||f.host!==row.health.host||
     f.lastAttempt!==row.health.lastAttempt||f.condition!=='layout'||
     d?.stage!=='parser'||d.page!==1||d.status!==200||reason(row[field])!==row[field])
-  throw Error(rss?'Unpaired Cumberland parser check':'Unpaired Civic parser check')
+  throw Error('Unpaired '+name+' parser check')
  return {[field]:row[field]}
 }
 function afterExpiry(a,start,at){
