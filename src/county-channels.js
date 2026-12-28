@@ -1,6 +1,8 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['coamherstcountyva',['VA','www.amherstcountyva.gov','https://www.amherstcountyva.gov/275/RFPs-Bids',
+  'County board only. Amherst may advertise bids and proposals through local newspapers, notices in public facilities or direct solicitation without a website posting.']],
  ['usfranklinmo',['MO','www.franklinmo.gov','https://www.franklinmo.gov/213/Bids',
   'County board only. Franklin County links to BidNet Direct for current bids and also names Vendor Registry in its guidance.']],
  ['uswinonacounty',['MN','www.winonacounty.gov','https://www.winonacounty.gov/221/Bid-Information',
@@ -96,6 +98,8 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['cosccwi',['WI','www.sccwi.gov','https://www.sccwi.gov/155/Facilities-Management-Division',
+  'St. Croix County Facilities also advertises its bids and proposals in Rivertown Newspapers and on builders exchanges.']],
  ['county55097',['WI','www.co.portage.wi.gov','https://www.co.portage.wi.gov/340/Purchasing-Department',
   'Portage County also posts solicitations on Wisconsin VendorNet and uses it for bid alerts.']],
  ['city10',['VA','www.spotsylvania.va.us','https://www.spotsylvania.va.us/368/Bidders-List',

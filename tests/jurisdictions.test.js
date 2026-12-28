@@ -156,6 +156,7 @@ test('separate purchasing channels qualify only their exact county boards and ne
  const {combine}=await import('../src/network.js')
  const checked='2026-12-27T22:47:54.000Z'
  const cases=[
+  ['coamherstcountyva','51009',/Amherst.*local newspapers.*public facilities.*direct solicitation/,'275/RFPs-Bids'],
   ['usfranklinmo','29071',/Franklin.*BidNet Direct.*Vendor Registry/,'213/Bids'],
   ['uswinonacounty','27169',/Winona.*transportation.*QuestCDN/,'221/Bid-Information'],
   ['uschippewacountywi','55017',/Chippewa County Housing Authority.*separate/,'310/Bids-RFPs'],
@@ -239,6 +240,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['cosccwi','55109',/St. Croix County Facilities.*Rivertown Newspapers.*builders exchanges/,'155/Facilities-Management-Division'],
   ['county55097','55097',/Portage County.*VendorNet/,'340/Purchasing-Department',true],
   ['city10','51177',/formal IFBs and RFPs.*eVA/,'368/Bidders-List'],
   ['city11','51107',/iSupplier.*online.*addenda/,'929/Current-Solicitations']
