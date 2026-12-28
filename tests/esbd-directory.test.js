@@ -347,3 +347,129 @@ test('Texas removal history cannot consume an active decision after a route hold
   assert.equal(tracked(cards([removed],[p])).phase,'Removed')
  }
 })
+
+test('a retired Texas alias cannot move the project to a local mirror after its day changes',()=>{
+ const url='https://example.org/regional'
+ const input={...project,code:'MAIN2729',agency:'Region 7 ESC',links:[{url},{url:href}]}
+ const pair={id:input.code,buyer:'Texas agency E0920'}
+ const revised=page('tx3',{...pair,due:'2027-01-11',clock:'00:00',fit:0})
+ const retired=page('tx3',{...pair,due:'2027-01-11',removed:'2026-12-27'})
+ const noLinks=directoryProject(input,{choice:'produce'},new Set())
+ const linked=directoryProject(input,{choice:'produce'},new Set([href]))
+ assert.equal(noLinks.links,undefined)
+ for(const patch of [{due:'2026-12-26'},{due:'2027-02-01'},{removed:'2026-12-27'}]){
+  const mirror=page('local',{id:input.code,buyer:input.agency,href:url,...patch})
+  for(const blocks of [[retired,mirror],[mirror,retired],[mirror],[mirror,revised]]){
+   const rows=cards(blocks,[noLinks])
+   const decision=tracked(rows)
+   assert.equal(decision.due,due)
+   assert.equal(decision.phase,'Open')
+   assert.equal(decision.source,'Easy Supply')
+   assert.equal(texasSummary(decision),'')
+   assert.equal(rows.filter(r=>r.project).length,1)
+   assert.ok(rows.some(r=>r.url===url&&!r.project))
+  }
+  const active=tracked(cards([mirror,revised],[linked]))
+  assert.equal(active.phase,'Verify date')
+  assert.match(texasSummary(active),/p\. 3.*2027-01-11 00:00/)
+  assert.equal(tracked(cards([mirror,retired],[{...noLinks,choice:'pass'}])).status,'Passed')
+ }
+ const exact=page('tx',pair)
+ const conflict=page('tx2',{...pair,clock:'11:00',stale:true,fit:0})
+ for(const blocks of [[exact,retired,conflict],[retired,conflict,exact]]){
+  const decision=tracked(cards(blocks,[linked]))
+  assert.equal(decision.phase,'Verify date')
+  assert.match(texasSummary(decision),/10:00.*11:00/)
+  assert.doesNotMatch(texasSummary(decision),/2027-01-11/)
+ }
+ const restored=cards([retired,exact],[linked])
+ assert.equal(restored.length,1)
+ assert.equal(tracked(restored).phase,'Open')
+})
+
+test('mirrors cannot transfer a Texas detail to another buyer or code when the state page leaves',()=>{
+ const retired=page('tx',{removed:'2026-12-27'})
+ for(const patch of [{buyer:'Texas agency 002'},{id:'NEW1234'},{buyer:'Texas agency 002',id:'NEW1234'}]){
+  const mirror=page('local',patch)
+  for(const blocks of [[retired,mirror],[mirror,retired],[mirror]]){
+   for(const p of [project,{...project,choice:'pass'},{...project,parked:true}]){
+    const rows=cards(blocks,[p])
+    const listing=rows.find(r=>!r.removed&&r.source==='Texas')
+    assert.equal(listing.project,undefined)
+    assert.equal(listing.status,'Import match')
+    assert.equal(listing.phase,'Open')
+    assert.equal(tracked(rows).status,p.choice==='pass'?'Passed':'Tracked')
+    assert.equal(texasSummary(tracked(rows)),'')
+   }
+  }
+ }
+ const exact=page('local')
+ const clean=cards([exact])
+ assert.equal(clean.length,1)
+ assert.equal(tracked(clean).source,'Texas')
+ const earlier=page('local',{due:'2026-12-26'})
+ assert.equal(tracked(cards([earlier])).phase,'Open')
+ assert.equal(tracked(cards([earlier],[{...project,choice:'pass'}])).status,'Passed')
+})
+
+test('a Texas alias mirror needs the reviewed day and buyer even on the original detail',()=>{
+ const alias={...project,code:'MAIN2729',agency:'Region 7 ESC'}
+ const pair={id:alias.code,buyer:'Texas agency E0920'}
+ for(const patch of [{due:'2027-01-12'},{buyer:'Texas agency E0921'},{due:''}]){
+  const mirror=page('local',{...pair,...patch})
+  for(const p of [alias,{...alias,choice:'pass'}]){
+   const rows=cards([mirror],[p])
+   assert.equal(rows.length,2)
+   assert.equal(tracked(rows).due,due)
+   assert.equal(tracked(rows).phase,'Open')
+   assert.equal(rows.find(r=>!r.project).phase,patch.due===''?'Verify date':'Open')
+  }
+ }
+ const exact=cards([page('local',pair)],[alias])
+ assert.equal(exact.length,1)
+ assert.equal(tracked(exact).source,'Texas')
+})
+
+test('a live reassignment cannot erase a retained pass on the former alias day',()=>{
+ const alias={...project,code:'MAIN2729',agency:'Region 7 ESC',choice:'pass'}
+ const pair={id:alias.code,buyer:'Texas agency E0920'}
+ const prior=page('tx3',{...pair,removed:'2026-12-27'})
+ const changed=page('tx4',{...pair,due:'2027-01-12'})
+ for(const blocks of [[changed,prior],[prior,changed]]){
+  const rows=cards(blocks,[alias])
+  assert.equal(tracked(rows).status,'Passed')
+  assert.equal(tracked(rows).phase,'Removed')
+  assert.equal(rows.find(r=>!r.project).phase,'Open')
+  assert.equal(rows.find(r=>!r.project).due,'2027-01-12')
+ }
+})
+
+test('an unrelated local decision keeps its normal match when only the solicitation code overlaps',()=>{
+ const url='https://example.org/municipal'
+ const local={...project,agency:'Local Board',url}
+ const mirror=page('local',{href:url,buyer:local.agency,due:'2027-01-10'})
+ const quiet=page('tx',{buyer:'Texas agency 002',removed:'2026-12-27'})
+ const rows=cards([quiet,mirror],[local])
+ assert.equal(rows.length,2)
+ assert.equal(tracked(rows).due,'2027-01-10')
+ assert.equal(tracked(rows).phase,'Open')
+ assert.equal(texasSummary(tracked(rows)),'')
+})
+
+test('a regional board mirroring a numbered Texas agency cannot carry a different agency pass',()=>{
+ const alias={...project,code:'MAIN2729',agency:'Region 7 ESC',url:'https://example.org/esc'}
+ const pair={id:alias.code,buyer:'Texas agency E0920'}
+ const local=page('local',{...pair,href:alias.url,buyer:'Texas agency E0921'})
+ const old=page('tx3',{...pair,removed:'2026-12-27',due:'2027-02-01'})
+ const a=page('tx',pair),b=page('tx2',{...pair,clock:'15:30',fit:0})
+ for(const p of [alias,{...alias,choice:'pass'}]){
+  for(const blocks of [[local],[old,local],[local,a,b],[b,a,old,local],[a,local]]){
+   const rows=cards(blocks,[p]),decision=tracked(rows)
+   assert.equal(rows.filter(r=>r.project).length,1)
+   assert.notEqual(decision.buyer,'Texas agency E0921')
+   assert.equal(decision.status,p.choice==='pass'?'Passed':'Tracked')
+   assert.equal(decision.phase,blocks.includes(b)&&p===alias?'Verify date':'Open')
+   assert.equal(rows.find(r=>r.buyer==='Texas agency E0921').status,'Import match')
+  }
+ }
+})

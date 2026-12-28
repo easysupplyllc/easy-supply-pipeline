@@ -25,11 +25,17 @@ export function esbdDisputes(){
   }
  }
 }
+// Protect a decision's own cutoff even after the last state page leaves
+// the register. This identifies a project, never an owner of a listing.
+const regional=p=>p.code==='MAIN2729'&&p.agency==='Region 7 ESC'
+export const esbdDetail=url=>typeof url==='string'&&url.startsWith('https://www.txsmartbuy.gov/esbd/')
+export const esbdProject=p=>regional(p)||esbdDetail(p.url)||p.links?.some(l=>esbdDetail(l.url))
+
 // Even a previously linked state detail does not establish the buyer.
 // Keep the existing reviewed alias conditional on its exact day.
 export function esbdRecord({id,buyer,due},records){
  const owners=records.filter(p=>p.code===id&&(p.agency===buyer||
-  (id==='MAIN2729'&&buyer==='Texas agency E0920'&&p.agency==='Region 7 ESC'&&
+  (regional(p)&&buyer==='Texas agency E0920'&&
    due&&p.due?.slice(0,10)===due)))
  if(owners.length===1)return owners[0]
 }

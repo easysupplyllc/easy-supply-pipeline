@@ -1,5 +1,5 @@
 import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
-import {esbdTime,esbdKey,esbdDisputes,esbdRecord,esbdHold} from './esbd-dates.js'
+import {esbdTime,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdProject} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -181,7 +181,8 @@ export function prepare(data,now=new Date()){
  // Resolve exact ownership independently from disputes. Even a clean
  // listing has no authority to move a decision's Eastern cutoff, and a
  // removal on the last known page does not cancel a tracked project.
- const liveRoutes=new Set(),texasOwners=new Set(),activeIds=new Set(decisions.map(p=>p.id))
+ const liveRoutes=new Set(),activeIds=new Set(decisions.map(p=>p.id))
+ const texasOwners=new Set(decisions.filter(esbdProject).map(p=>p.id))
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
   for(const [id,label,buyer,due,href,match,removed,posted,clock,state=b.state] of b.rows){
@@ -231,7 +232,15 @@ export function prepare(data,now=new Date()){
   const requireCode=['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const days=texas(b)&&disputed.get(esbdKey(id,buyer))
-  const candidate=texas(b)?(days?null:esbdRecord({id,buyer,due},data.tracker)):bonfireDetail(url)?bonfireRecord(url,id,data.tracker):resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||((sameAgency||compatible&&sameDeadline)?ref:null)
+  let candidate=texas(b)?(days?null:esbdRecord({id,buyer,due},data.tracker)):
+   bonfireDetail(url)?bonfireRecord(url,id,data.tracker):
+   resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:
+   (b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||
+   ((sameAgency||compatible&&sameDeadline)?ref:null)
+  // A mirror can copy either a shared SmartBuy link or an agency
+  // number. Neither can grant a tracker match by URL alone.
+  if(candidate&&!texas(b)&&(esbdDetail(url)||state==='TX'&&/^Texas agency [A-Z0-9]+$/.test(buyer))&&
+     esbdRecord({id,buyer,due},data.tracker)!==candidate)candidate=null
   const owner=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
   // An ESBD wall time is evidence for comparison only. Its zone is
@@ -246,7 +255,7 @@ export function prepare(data,now=new Date()){
    listingPhase==='Expired'&&texasProjects.has(owner.id))
   // A move between pages can leave a removal alongside the live
   // route. Keep only the live card even if it uses a project key.
-  if(separate&&removed&&texas(b)&&liveRoutes.has(JSON.stringify([id,buyer,url])))continue
+  if(removed&&texas(b)&&(!owner||separate)&&liveRoutes.has(JSON.stringify([id,buyer,url])))continue
   const p=separate?null:owner
   if(p)linked.add(p.id)
   const key=gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
