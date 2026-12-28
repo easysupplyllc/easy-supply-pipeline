@@ -160,6 +160,75 @@ class Clauses(unittest.TestCase):
                         ocr.assert_called_once()
                         self.assertIn('verify PDF evidence',out['blockers'])
 
+    def test_failed_entry_requires_confirmed_disposal_before_later_ocr(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as later:
+            later.new_page().insert_text((50,50),'Additional synthetic source')
+            payload=later.tobytes()
+        self.install_office(payload,'pdf',source='later',index=1,pages=1).update(page=1,scan={})
+        self.request['clauses'][0]['scan']={}
+        original,shrink=fitz.open,fitz.TOOLS.store_shrink
+        for visit in (1,3):
+            for mode in ('inspect','revoked inspect','silent','revoked close','unknown','revoked confirmation'):
+                q=deepcopy(self.request)
+                events=[]
+                opened=[]
+                class Source:
+                    def __enter__(self):
+                        events.append('entry')
+                        raise RuntimeError('private native entry')
+                    def __exit__(self,*args):
+                        raise AssertionError('no context established')
+                    @property
+                    def is_closed(self):
+                        after='close' in events
+                        events.append('confirm' if after else 'inspect')
+                        if mode==('revoked confirmation' if after else 'revoked inspect'):
+                            q['inventoryChecked']=1
+                            raise RuntimeError('private inspection')
+                        if mode==('unknown' if after else 'inspect'):
+                            raise RuntimeError('private state')
+                        if after:
+                            q['inventoryChecked']=True
+                        return opened[-1].is_closed
+                    def close(self):
+                        events.append('close')
+                        q['inventoryChecked']=mode!='revoked close'
+                        if mode!='silent':
+                            opened[-1].close()
+                def opening(*args,**kwargs):
+                    doc=original(*args,**kwargs)
+                    opened.append(doc)
+                    return Source() if len(opened)==visit else doc
+                def cleanup(amount):
+                    if events and 'cleanup' not in events:
+                        events.append('cleanup')
+                        q['inventoryChecked']=True
+                    return shrink(amount)
+                with self.subTest(visit=visit,mode=mode),patch.object(fitz,'open',opening), \
+                        patch.object(fitz.TOOLS,'store_shrink',cleanup), \
+                        patch.object(clauses,'current_scan',return_value=True), \
+                        patch.object(se,'scan_size',return_value=(20,20)), \
+                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                        patch.object(se,'reviewed_page',side_effect=ValueError('local')) as ocr:
+                    try:
+                        out=self.run_check(q)
+                        if mode=='inspect' and visit==1:
+                            ocr.assert_called_once()
+                            self.assertIn('verify PDF evidence',out['blockers'])
+                        else:
+                            ocr.assert_not_called()
+                            self.assertEqual(len(opened),visit)
+                            reason=('clause inventory changed during review' if mode.startswith('revoked')
+                                    else 'issuer changed during review' if visit==3 else 'verify PDF evidence')
+                            self.assertEqual(out,dict(reviewRequired=True,blockers=[reason],rows=[]))
+                        self.assertEqual(events,['entry','inspect','close','confirm','cleanup'])
+                    finally:
+                        for doc in opened:
+                            if not doc.is_closed:
+                                doc.close()
+
     def test_failed_source_entry_closes_once_before_initial_or_deferred_cleanup(self):
         from unittest.mock import patch
         import scan_evidence as se

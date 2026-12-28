@@ -311,6 +311,12 @@ def check_inventory(folder,request,now):
                     revoked=withdrawal()
                     if not closed:
                         doc.close()
+                        # A native close may return without releasing the
+                        # handle. Sample the review before checking disposal
+                        # so that inspection cannot restore a withdrawal.
+                        revoked=withdrawal()
+                        if getattr(doc,'is_closed',False) is not True:
+                            raise ValueError('unconfirmed PDF disposal')
                 except Exception:
                     revoked=withdrawal() or stop('issuer changed during review' if deferred else 'verify PDF evidence')
                     raise
