@@ -283,16 +283,29 @@ def check_inventory(folder,request,now):
             revoked=withdrawal() or stop('issuer changed during review')
             raise ValueError('original changed')
 
-    def open_pdf(data):
-        # Opening and entering a document are separate native calls.
-        # Do not let entry restore a review withdrawn during open.
+    @contextmanager
+    def open_pdf(data,*,deferred=False):
+        # Python skips __exit__ when entry raises. Retain the opened
+        # handle until entry succeeds, then leave closing to the context.
+        nonlocal revoked
         doc=fitz.open(stream=data,filetype='pdf')
+        entered=False
         try:
             checkpoint()
-        except Exception:
-            doc.close()
-            raise
-        return doc
+            with doc as source:
+                entered=True
+                yield source
+        finally:
+            if not entered:
+                # Manual close can restore a withdrawal, or itself
+                # withdraw evidence before store cleanup restores it.
+                revoked=withdrawal()
+                try:
+                    doc.close()
+                except Exception:
+                    revoked=withdrawal() or stop('issuer changed during review' if deferred else 'verify PDF evidence')
+                    raise
+                checkpoint()
 
     @contextmanager
     def initial_pdf(data):
@@ -460,7 +473,7 @@ def check_inventory(folder,request,now):
             require_original(sha256(data).hexdigest()==h)
             checkpoint()
             native_read(fitz.TOOLS.mupdf_warnings)
-            with open_pdf(data) as doc:
+            with open_pdf(data,deferred=True) as doc:
                 checkpoint()
                 count=page_count(doc)
                 require_original(count==reviewed[source]['pages'] and all(1<=n<=count for n in proofs))

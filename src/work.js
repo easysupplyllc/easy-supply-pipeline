@@ -49,7 +49,9 @@ function statusChecks(sources,live,records){
   const absent=[...(s.missing?.items||[])]
   if(observedProject){
    const listed=new Set(s.items.map(i=>i.href))
-   for(const [href,id,missingSince] of s.missing?.statusOnly||[])if(!listed.has(href))
+   // Treat compact and full absences alike. Below, exact returns
+   // suppress their own loss and listed routes have no fallback.
+   for(const [href,id,missingSince] of s.missing?.statusOnly||[])
     absent.push({href,id,missingSince,kind:'Solicitation'})
    // A compact observation can overlap the ordinary backlog. Compare
    // actual instants (whole seconds sort after fractions as strings).

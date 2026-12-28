@@ -694,3 +694,54 @@ test('Bonfire compaction preserves every latest tied code across reassignment wi
   }
  }
 })
+
+test('Bonfire partial return preserves the other exact loss across compact and full backlog boundaries',async()=>{
+ const {refresh,slots}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const href='https://metra.bonfirehub.com/opportunities/219'
+ const projects=['ABC-123','ABC-456'].map((code,i)=>({...ref,id:'ES-'+(997+i),code,url:href,
+  stage:'Preparing',revision:4,links:[{url:href}],due:'2027-02-02T11:00'}))
+ const votes=projects.map(({id,revision},i)=>({id,revision,choice:'produce',sequence:i+1}))
+ const checked='2027-01-25T04:00:00.000Z',at=n=>new Date(Date.parse(checked)+n*7*3600000).toISOString()
+ const entry=(code,n=219)=>({ProjectID:String(n),ReferenceID:code,ProjectVisibilityID:1,
+  ProjectName:'Promotional items',DateClose:'2027-02-03 18:00:00'})
+ const load=(prior,n,items,records=projects)=>refresh(board,prior,at(n),async()=>typeof items==='number'?
+  new Response(null,{status:items}):Response.json({success:1,payload:{projects:items}},{headers:{etag:'"one"'}}),
+  undefined,records)
+ const inspect=async(s,records=projects)=>{
+  const q=await plan(combine([{...board,...s}],Date.parse(s.attempted)),{records:[]},votes,records,s.attempted)
+  return projects.map(p=>q.jobs.filter(j=>j.project===p.id&&['check source','prepare'].includes(j.type)).map(j=>[j.type,j.statusChecks?.map(
+   c=>[c.reason,c.missingSince,!!c.retained])]))
+ }
+ for(const swap of [false,true]){
+  const [one,two]=swap?projects.toReversed():projects
+  const rows=[]
+  for(const p of [one,two]){
+   const old=await load({items:[],read:0},0,[entry(p.code)])
+   rows.push({...old.items[0],missingSince:now,label:'x'.repeat(48000)})
+  }
+  const prior={checked,attempted:checked,downloaded:checked,etag:'"prior"',items:[],read:0,
+   missing:{items:rows,statusOnly:[[href,'OTHER',now]]}}
+  const tied=await load(prior,1,304)
+  assert.equal(tied.missing.overflow,1)
+  assert.deepEqual(tied.missing.items.map(r=>r.id),[one.code])
+  assert.deepEqual(tied.missing.statusOnly,[[href,two.code,now],[href,'OTHER',now]])
+  const first=await load(tied,2,[entry(projects[0].code)])
+  const repeated=await load(first,3,304)
+  const outage=await load(repeated,4,503)
+  for(const s of [first,repeated,outage]){
+   const held=s===outage
+   const [restored,missing]=await inspect(s)
+   assert.deepEqual(missing,[['check source',[
+    ['absent from listing',now,held],['verify issuer reference',null,held]]]])
+   if(!held)assert.deepEqual(restored,[['prepare',undefined]])
+  }
+  const gone=await load(repeated,4,[entry('UNRELATED',220)])
+  assert.deepEqual(await inspect(gone),[at(4),now].map(since=>
+   [['check source',[['absent from listing',since,false]]]]))
+  const records=[projects[0],{...projects[1],url:href+'9',links:[]}]
+  const unlinked=await load(gone,5,304,records)
+  assert.ok(!unlinked.missing.statusOnly?.some(([,id])=>id===projects[1].code))
+  assert.deepEqual((await inspect(unlinked,records))[1],[['prepare',undefined]])
+ }
+})

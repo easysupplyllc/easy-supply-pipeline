@@ -117,6 +117,7 @@ const encoded=x=>encoder.encode(JSON.stringify(x))
 const archived=r=>Array.isArray(r)&&r.length===10&&r.every((v,i)=>i===5?v===1||v===0:typeof v==='string')&&
  /^BA-[a-f0-9]{12}$/.test(r[0])&&/^https:\/\/bidauthor\.com\/bid\/[a-zA-Z0-9_-]+$/.test(r[4])&&
  r[4].endsWith('-'+r[0].slice(3))&&/^20\d\d-\d\d-\d\d$/.test(r[6])
+class ArchiveCapacity extends Error{}
 async function transform(bytes,stream,limit){
  const reader=new Response(bytes).body.pipeThrough(stream).getReader()
  const chunks=[]
@@ -125,7 +126,7 @@ async function transform(bytes,stream,limit){
   const {done,value}=await reader.read()
   if(done)break
   length+=value.length
-  if(length>limit){await reader.cancel();throw Error('archive size')}
+  if(length>limit){await reader.cancel();throw new ArchiveCapacity()}
   chunks.push(value)
  }
  const out=new Uint8Array(length)
@@ -160,26 +161,34 @@ export function validPackedHistory(data){
  const {removedGzip,removedCount,omitted}=data
  return removedGzip instanceof Uint8Array&&removedGzip.length>0&&removedGzip.length<=115000&&
   Number.isSafeInteger(removedCount)&&removedCount>=1&&removedCount<=3000&&
-  Number.isSafeInteger(omitted)&&omitted>=removedCount
+  Number.isSafeInteger(omitted)&&omitted>=removedCount&&
+  (!Object.hasOwn(data,'removedThrough')||typeof data.removedThrough==='string'&&
+   validDay(data.removedThrough)&&typeof data.checked==='string'&&data.removedThrough<=data.checked.slice(0,10))
 }
 export class ArchiveUnavailable extends Error{}
-export async function unpackSecondary(data,protect=false){
+export async function unpackSecondary(data,protect=false,cut){
  // A count without its payload is a broken archive, even if a later
  // writer reset omitted. Only a record with neither field is plain.
- if(!data||(!Object.hasOwn(data,'removedGzip')&&!Object.hasOwn(data,'removedCount')))return data
- const {removedGzip,removedCount,...base}=data
+ if(!data||!['removedGzip','removedCount','removedThrough'].some(k=>Object.hasOwn(data,k)))return data
+ const {removedGzip,removedCount,removedThrough,...base}=data
  try{
   if(!validPackedHistory(data))throw Error()
+  // Only a verified pair can vouch for the newest packed removal.
+  // A 304 moves checked, never the removal day. Keep the boundary
+  // day and any genuine omissions outside this compressed prefix.
+  if(protect&&removedThrough&&removedThrough<cut)
+   return {...base,omitted:base.omitted-removedCount}
   let bytes
   try{bytes=await transform(removedGzip,new DecompressionStream('gzip'),ceiling)}
   catch(error){
    // Only a previously witnessed pair can hold a full replacement.
    // An unverified or oversized archive is a gap, never a retry gate.
-   if(protect&&error?.message!=='archive size')throw new ArchiveUnavailable()
+   if(protect&&!(error instanceof ArchiveCapacity))throw new ArchiveUnavailable()
    throw error
   }
   const old=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
   if(!Array.isArray(old)||old.length!==removedCount||!old.every(archived))throw Error()
+  if(removedThrough&&(!old.some(r=>r[6]===removedThrough)||old.some(r=>r[6]>removedThrough)))throw Error()
   return {...base,rows:base.rows.concat(old),omitted:base.omitted-removedCount}
  }catch(error){
   if(error instanceof ArchiveUnavailable)throw error
@@ -204,13 +213,13 @@ export async function secondaryView(data){
 }
 
 export async function registerSecondary(rows,prior,at,protect=false){
- const previous=await unpackSecondary(prior,protect)
+ const cut=new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
+ const previous=await unpackSecondary(prior,protect,cut)
  const list=collect(rows,previous,at)
  // Disclose a prior gap throughout the retention period, even if every
  // row still present fits after compression. Never reconstruct lost IDs.
  const gap=previous?.historyGap===true?at.slice(0,10):previous?.omitted?
   previous.checked.slice(0,10):previous?.historyGap
- const cut=new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
  const flag=gap&&gap>=cut?{historyGap:gap}:{}
  // Listed records always precede history. Within a removal day keep
  // source order even at the limit: never leapfrog a long title with a
@@ -234,11 +243,13 @@ export async function registerSecondary(rows,prior,at,protect=false){
   const n=attempt===0?high:Math.ceil((low+high)/2)
   try{
    const removedGzip=await transform(encoded(archive.slice(0,n)),new CompressionStream('gzip'),budget)
-   best={checked:at,rows:current,omitted:old.length,removedGzip,removedCount:n,...flag}
+   best={checked:at,rows:current,omitted:old.length,removedGzip,removedCount:n,removedThrough:archive[0][6],...flag}
    low=n
   }catch(error){
-   if(error?.message!=='archive size'){
-    if(protect&&best===fallback)throw new ArchiveUnavailable()
+   if(!(error instanceof ArchiveCapacity)){
+    // A prior successful prefix is only a lower bound. An outage
+    // during a later attempt cannot prove the next rows won't fit.
+    if(protect)throw new ArchiveUnavailable()
     break
    }
    high=n-1

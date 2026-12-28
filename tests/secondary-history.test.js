@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gzipSync} from 'node:zlib'
 import {boardObject,slots,secondaryHash,combine} from '../src/network.js'
-import {register,registerSecondary,unpackSecondary} from '../src/register.js'
+import {register,registerSecondary,unpackSecondary,ArchiveUnavailable} from '../src/register.js'
 import {officeLeads} from '../scripts/office-leads.mjs'
 
 const at='2026-12-26T02:00:00.000Z'
@@ -166,6 +166,66 @@ test('a noisy archive retains a larger stable prefix than plain fallback within 
  assert.ok(bad.failed&&bad.historyGap)
  assert.equal(bad.omitted,ordered.length)
  assert.deepEqual(bad.rows,packed.rows)
+})
+
+test('a codec interruption after a useful prefix cannot turn into a capacity omission',async()=>{
+ const {createHash}=await import('node:crypto')
+ const noise=i=>createHash('sha512').update(String(i)).digest('base64url')
+ const rows=Array.from({length:415},(_,i)=>({...make(4000+i),
+  label:noise(3*i)+noise(3*i+1).slice(0,70),
+  href:'https://bidauthor.com/bid/'+noise(3*i+2)+'-'+make(4000+i).id.slice(3)}))
+ // Store a real bounded first register, then replace every noisy
+ // live row. The second register needs several prefix attempts.
+ const prior=await registerSecondary(rows.slice(0,235),{...old,rows:history.slice(0,300)},next)
+ assert.equal(prior.removedCount,300)
+ const replacement=rows.slice(235)
+ const refresh=protect=>registerSecondary(replacement,prior,'2026-12-27T04:00:00.000Z',protect)
+ const expected=await refresh(true)
+ assert.ok(expected.removedCount>235&&expected.removedCount<535)
+ assert.equal((await decode(expected)).omitted,535-expected.removedCount)
+ const codec=globalThis.CompressionStream
+ for(const message of ['offline','archive size']){
+  let calls=0
+  try{
+   globalThis.CompressionStream=class extends codec {
+    constructor(method){
+     if(++calls===4)throw Error(message)
+     super(method)
+    }
+   }
+   const partial=await refresh(false)
+   assert.ok(partial.removedCount>0)
+   calls=0
+   await assert.rejects(refresh(true),ArchiveUnavailable)
+   assert.equal(calls,4)
+  }finally{globalThis.CompressionStream=codec}
+  assert.deepEqual(await refresh(true),expected)
+ }
+})
+
+test('retiring a sealed secondary prefix preserves other gaps and never retires an unsealed capture',async()=>{
+ const stored=await registerSecondary(current,old,next)
+ const {removedThrough,...legacy}=stored
+ assert.equal(removedThrough,stamp)
+ assert.deepEqual(await decode(legacy),await decode(stored))
+ const stale={...stored,removedThrough:'2026-12-25'}
+ assert.equal((await decode(stale)).historyGap,true)
+ assert.equal((await decode(stale)).rows.length,current.length)
+ const checked='2027-01-21T13:00:00.000Z'
+ const retry='2027-01-26T00:00:00.000Z'
+ const codec=globalThis.DecompressionStream
+ try{
+  globalThis.DecompressionStream=class {constructor(){throw Error('archive size')}}
+  await assert.rejects(registerSecondary(current,{...legacy,checked},retry,true),ArchiveUnavailable)
+  await assert.rejects(registerSecondary(current,{...stored,checked},'2027-01-25T23:59:59.999Z',true),ArchiveUnavailable)
+  for(const [missing,expected] of [[0,'2027-01-02'],[1,'2027-01-21']]){
+   const prior={...stored,checked,historyGap:'2027-01-02',omitted:stored.removedCount+missing}
+   const result=await registerSecondary(current,prior,retry,true)
+   assert.equal(result.historyGap,expected)
+   assert.equal(result.omitted,0)
+   assert.deepEqual(result.rows,stored.rows)
+  }
+ }finally{globalThis.DecompressionStream=codec}
 })
 
 test('loss of archive bytes cannot look complete even if the old omission counter also resets',async()=>{
@@ -455,6 +515,41 @@ test('conditional reads age removals but never renew a different or failed direc
   assert.deepEqual(expose(),{archivePending:false,retrieval:'downloaded',validatorBound:true})
   assert.deepEqual((await run(start+7,304,'"current"')).rows,expected.rows)
   assert.deepEqual(headers.at(-1),{'If-None-Match':'"current"'})
+ }
+ // Only the sealed last removal day can release an expired
+ // archive when a 304 has advanced the capture during a codec outage.
+ db.clear()
+ db.set(dir,saved)
+ await run(0,200)
+ const retained=structuredClone(db)
+ try{
+  Object.defineProperty(globalThis,'DecompressionStream',{value:undefined,configurable:true})
+  await run(1,200)
+  assert.equal(expose().archivePending,true)
+  assert.equal(db.get(dir).checked,previous)
+  db.clear()
+  for(const pair of structuredClone(retained))db.set(...pair)
+  await run(2,304)
+  const expired=await run(3,200,'"latest"')
+  assert.equal(expired.failed,undefined)
+  assert.equal(expired.rows.length,40)
+  assert.equal(expired.omitted,0)
+  assert.equal(expired.historyGap,undefined)
+  assert.equal(db.get(dir).removedGzip,undefined)
+  assert.equal(db.get(dir).removedThrough,undefined)
+  assert.deepEqual(expose(),{archivePending:false,retrieval:'downloaded',validatorBound:true})
+  assert.deepEqual(headers.at(-1),{'If-None-Match':'"old"'})
+ }finally{Object.defineProperty(globalThis,'DecompressionStream',codec)}
+ assert.equal(retained.get(dir).removedThrough,stamp)
+ for(const day of ['2026-12-25',undefined,'2026-02-29','2027-01-26']){
+  db.clear()
+  for(const pair of structuredClone(retained))db.set(...pair)
+  if(day)db.get(dir).removedThrough=day
+  else delete db.get(dir).removedThrough
+  const untrusted=await run(1,200)
+  assert.deepEqual(headers.at(-1),{})
+  assert.equal(untrusted.historyGap,'2027-01-25')
+  assert.equal(untrusted.rows.length,40)
  }
  // A legacy quarantine can outlive both the board and its witness.
  db.clear()

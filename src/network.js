@@ -389,9 +389,11 @@ function bindTexasReturns(next,prev,board){
 export async function secondaryHash(board,archive){
  const packed=archive.removedGzip
  if(Object.hasOwn(archive,'removedCount')!==Object.hasOwn(archive,'removedGzip')||
-    Object.hasOwn(archive,'removedGzip')&&!validPackedHistory(archive))return null
+    (Object.hasOwn(archive,'removedGzip')||Object.hasOwn(archive,'removedThrough'))&&!validPackedHistory(archive))return null
  const stamp=packed?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',packed))):null
- const raw=new TextEncoder().encode(JSON.stringify(['secondary-v1',board.checked,board.downloaded,
+ // Preserve the v1 witness exactly for legacy and unpacked rows.
+ const version=archive.removedThrough?['secondary-v2',archive.removedThrough]:['secondary-v1']
+ const raw=new TextEncoder().encode(JSON.stringify([...version,board.checked,board.downloaded,
   board.etag,board.read,board.items,archive.checked,archive.rows,archive.omitted,archive.historyGap,
   archive.removedCount,stamp]))
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('')

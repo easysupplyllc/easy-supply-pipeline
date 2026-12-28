@@ -95,7 +95,7 @@ export function retain(old,prior,current,at){
 
 // Retain the latest observed reference for a missing project and the
 // last disappearance of each linked exact code. No tracker attributes
-// enter the board snapshot. A return under any code supersedes absence.
+// enter the board snapshot. A return clears only that exact absence.
 export function keepBonfireStatus(missing,prior,current,at,records){
  const linked=new Map()
  for(const p of records){
@@ -107,8 +107,14 @@ export function keepBonfireStatus(missing,prior,current,at,records){
   }
  }
  if(!linked.size)return missing
- for(const row of current.items)linked.delete(row.href)
- if(!linked.size)return missing
+ // A reassigned detail replaces the generic fallback. Another
+ // linked code on that route can still be absent, even if its full
+ // backlog row was evicted and only a compact witness remains.
+ const listed=new Set()
+ for(const row of current.items){
+  listed.add(row.href)
+  linked.get(row.href)?.delete(row.id)
+ }
  const latest=new Map(),exact=new Map()
  const pair=(href,id)=>JSON.stringify([href,id])
  function note(href,id,since){
@@ -125,7 +131,7 @@ export function keepBonfireStatus(missing,prior,current,at,records){
  // tracker correction can match any of the newest tied references.
  // Keep them alongside older exact links, never older unrelated codes.
  for(const [key,[href,id,since]] of exact)
-  if(!linked.get(href).has(id)&&Date.parse(since)<latest.get(href))exact.delete(key)
+  if(!linked.get(href).has(id)&&(listed.has(href)||Date.parse(since)<latest.get(href)))exact.delete(key)
  for(const row of missing.items){
   const key=pair(row.href,row.id)
   if(Date.parse(exact.get(key)?.[2])===Date.parse(row.missingSince))exact.delete(key)

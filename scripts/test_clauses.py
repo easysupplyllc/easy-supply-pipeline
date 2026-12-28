@@ -106,6 +106,64 @@ class Clauses(unittest.TestCase):
                     self.assertEqual(out,dict(reviewRequired=True,blockers=expected,rows=[]))
                     ocr.assert_not_called()
 
+    def test_failed_source_entry_closes_once_before_initial_or_deferred_cleanup(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as later:
+            later.new_page().insert_text((50,50),'Synthetic later original')
+            payload=later.tobytes()
+        self.install_office(payload,'pdf',source='later',index=1,pages=1).update(page=1,scan={})
+        self.request['clauses'][0]['scan']={}
+        enter,close=fitz.Document.__enter__,fitz.Document.close
+        shrink=fitz.TOOLS.store_shrink
+        for visit in (1,3):
+            for stage in ('typed','close','close revoked','replace','cleanup'):
+                q=deepcopy(self.request)
+                opened=[]
+                events=[]
+                def entering(doc):
+                    opened.append(doc)
+                    if len(opened)!=visit:
+                        return enter(doc)
+                    events.append('entry')
+                    if stage in ('typed','replace','cleanup'):
+                        q['reviewedSources']['later']['visual']=1
+                    raise RuntimeError('private source entry')
+                def closing(doc):
+                    if len(opened)!=visit or doc is not opened[-1]:
+                        return close(doc)
+                    events.append('close')
+                    close(doc)
+                    q['reviewedSources']['later']['visual']=1 if stage=='close revoked' else True
+                    if stage.startswith('close'):
+                        raise RuntimeError('private release')
+                def cleanup(amount):
+                    if events:
+                        events.append('cleanup')
+                        q['reviewedSources']['later']['visual']=True
+                        if stage=='replace':
+                            tmp=self.pdf.with_suffix('.tmp')
+                            tmp.write_bytes(self.pdf.read_bytes())
+                            tmp.replace(self.pdf)
+                        if stage=='cleanup':
+                            raise RuntimeError('private cleanup')
+                    shrink(amount)
+                with self.subTest(visit=visit,stage=stage),patch.object(fitz.Document,'__enter__',entering), \
+                        patch.object(fitz.Document,'close',closing),patch.object(fitz.TOOLS,'store_shrink',cleanup), \
+                        patch.object(clauses,'current_scan',return_value=True), \
+                        patch.object(se,'scan_size',return_value=(20,20)), \
+                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}) as preflight, \
+                        patch.object(se,'reviewed_page') as ocr:
+                    out=self.run_check(q)
+                    self.assertEqual(events,['entry','close','cleanup'])
+                    self.assertEqual(len(opened),visit)
+                    self.assertTrue(all(doc.is_closed for doc in opened))
+                    self.assertEqual(preflight.call_count,visit-1)
+                    ocr.assert_not_called()
+                    reason=('issuer changed during review' if stage=='replace' or visit==3 and stage=='close'
+                            else 'verify PDF evidence' if stage=='close' else 'clause inventory changed during review')
+                    self.assertEqual(out,dict(reviewRequired=True,blockers=[reason],rows=[]))
+
     def test_model_close_cannot_be_suppressed_by_the_original_or_cleanup(self):
         from unittest.mock import patch
         import scan_evidence as se
