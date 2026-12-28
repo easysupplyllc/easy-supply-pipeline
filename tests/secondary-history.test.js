@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gzipSync} from 'node:zlib'
-import {boardObject,slots,secondaryHash} from '../src/network.js'
+import {boardObject,slots,secondaryHash,combine} from '../src/network.js'
 import {register,registerSecondary,unpackSecondary} from '../src/register.js'
 import {officeLeads} from '../scripts/office-leads.mjs'
 
@@ -345,4 +345,69 @@ test('conditional reads age removals but never renew a different or failed direc
    assert.equal(db.get(board).etag,'"fresh"')
   }
  }
+ // The 24-hour limit only governs HTTP. A full read still needs to
+ // know whether old IDs can become removals. Check the failed pair
+ // again on every retry, even after losing the HTTP validator.
+ const expose=()=>combine([{...b,...db.get(board)}],now,true)[0].secondaryCapture
+ for(const mode of ['expired','invalid tag','unconditional','legacy time','lost seal','lost board','after failure','missing','twice']){
+  db.clear()
+  db.set(dir,register([],null,previous))
+  await run(0,200,mode==='unconditional'?'bad':'"old"')
+  const prior=db.get(board)
+  if(mode==='invalid tag')prior.etag='bad'
+  if(mode==='lost board')db.delete(board)
+  if(mode==='lost seal')delete prior.secondarySha256
+  if(mode==='legacy time'){
+   delete db.get(dir).witnessed
+   delete prior.secondarySha256
+   delete prior.etag
+   db.get(dir).checked=next
+  }
+  if(mode==='after failure')await run(1,503)
+  if(mode==='missing')db.delete(dir)
+  else db.get(dir).rows[0]=register([make(77777)],null,previous).rows[0]
+  if(mode==='twice'||mode==='missing'){
+   for(const hour of [24,36]){
+    const stale=await run(hour,503)
+    assert.deepEqual(headers.at(-1),{})
+    assert.equal(stale.failed,true)
+    assert.equal(stale.historyGap,true)
+    assert.deepEqual(stale.rows,[])
+    assert.equal(expose().retrieval,'retained')
+    if(mode==='twice')assert.equal(db.get(dir).rows[0][0],make(77777).id)
+   }
+   const snapshot=structuredClone(db),put=store.put
+   store.put=()=>{throw Error('interrupted atomic write')}
+   await assert.rejects(run(60,200),e=>e instanceof AggregateError&&e.errors[0]?.message==='interrupted atomic write')
+   store.put=put
+   assert.deepEqual(db,snapshot)
+  }
+  const restored=await run(mode==='twice'||mode==='missing'?61:24,200,'"fresh"')
+  assert.deepEqual(headers.at(-1),{})
+  assert.equal(restored.rows.length,40,mode)
+  assert.equal(restored.historyGap,new Date(now).toISOString().slice(0,10),mode)
+  assert.deepEqual(expose(),{retrieval:'downloaded',validatorBound:true})
+  const renewed=await run(mode==='twice'||mode==='missing'?62:25,304,'"fresh"')
+  assert.equal(renewed.historyGap,restored.historyGap)
+  assert.deepEqual(headers.at(-1),{'If-None-Match':'"fresh"'})
+  assert.deepEqual(expose(),{retrieval:'revalidated',validatorBound:true})
+  const details=combine([{...b,...db.get(board)}],now,true)
+  assert.equal(JSON.stringify(details).includes(db.get(board).secondarySha256),false)
+  assert.equal(JSON.stringify(details).includes('\\"fresh\\"'),false)
+  assert.equal(combine([{...b,...db.get(board)}],now)[0].secondaryCapture,undefined)
+ }
+ // Losing HTTP support must not lose legitimate removals or prove a
+ // listing was reread. A matching retained pair can still be carried.
+ db.clear()
+ db.set(dir,register([make(77777)],null,previous))
+ await run(0,200,'no-tag')
+ assert.deepEqual(expose(),{retrieval:'downloaded',validatorBound:false})
+ await run(1,503)
+ await run(13,503)
+ const restored=await run(37,200)
+ assert.equal(restored.historyGap,undefined)
+ assert.equal(restored.rows.length,41)
+ assert.equal(restored.rows.find(r=>r[0]===make(77777).id)[6],previous.slice(0,10))
+ delete db.get(board).secondarySha256
+ assert.deepEqual(expose(),{retrieval:'unwitnessed',validatorBound:false})
 })

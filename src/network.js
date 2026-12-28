@@ -339,11 +339,14 @@ async function indexPairHash(b,board,archive){
 }
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
+ // A secondary pair can survive several outages. Failed snapshots
+ // carry the prior listing for history only, never an HTTP validator.
+ if(b.key==='syndication')return !archive.unpaired&&!!archive.failed===!!prior.failure&&
+  !!prior.secondarySha256&&prior.secondarySha256===await secondaryHash(prior,archive)
  // A failed Texas read retains the last register for comparison only.
  // Require the original page witness through every failed interval.
  const recovery=b.format==='tx'&&!!prior.failure
  if(recovery?archive.failed!==true||!prior.retainedRegisterSha256:archive.failed)return false
- if(b.key==='syndication')return !!prior.secondarySha256&&prior.secondarySha256===await secondaryHash(prior,archive)
  if(b.format==='gc')return !!prior.indexPairSha256&&prior.indexPairSha256===await indexPairHash(b,prior,archive)
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior))return false
@@ -554,16 +557,25 @@ export async function boardObject(req,store,env){
    // Reuse the existing directory read. A broken pair requires a full
    // response at this slot and cannot supply prior rotation evidence.
    const name='dir:'+b.key
-   const verify=!hold&&!!prior&&(b.format==='tx'||canRevalidate(prior,at))
+   // Even an unconditional 200 would turn substituted secondary
+   // rows into invented removals. Check history independently of
+   // validator age, including when a host hold prevents a request.
+   const secondary=b.key==='syndication'
+   const verify=!!prior&&(secondary||!hold&&(b.format==='tx'||canRevalidate(prior,at)))
    // The index archive is already read once on every outcome.
    // Build it within refresh so a full warning reserve follows the
    // ordinary capacity cooldown and cannot split the atomic pair.
-   const prefetch=verify||b.format==='gc'
+   const prefetch=verify||secondary||b.format==='gc'
    const archive=prefetch?await store.get(name):undefined
    let indexArchive
-   const broken=verify&&!await pairedDirectory(b,prior,archive)
-   const gap=b.key==='syndication'&&broken
-   const previous=broken?
+   const broken=verify?!await pairedDirectory(b,prior,archive):secondary&&!!archive?.witnessed
+   // An aligned legacy register without a stamp can carry history
+   // across migration. A different timestamp or broken proof cannot.
+   const quarantine=secondary&&broken&&(!prior||!!prior.secondarySha256||!archive||
+    !Array.isArray(archive.rows)||archive.checked!==prior.checked||
+    !!archive.failed!==!!prior.failure||!!archive.unpaired||!!archive.witnessed)
+   const gap=secondary&&broken&&(quarantine||!!prior.etag||!!prior.downloaded)
+   const previous=broken&&prior?
     {...prior,etag:undefined,...(b.format==='tx'?{pageLinks:undefined,listed:undefined}:{})}:
     // Legacy snapshots can support identity drift, never reuse their
     // validator before a full response establishes the register hash.
@@ -617,7 +629,7 @@ export async function boardObject(req,store,env){
     if(b.key==='syndication'){
      // Preserve undigested legacy history with a visible gap, but
      // never let a substituted register manufacture removals.
-     const old=history?.unpaired||gap&&prior.secondarySha256?{rows:[],historyGap:true}:
+     const old=history?.unpaired||quarantine?{rows:[],historyGap:true}:
       gap?{...history,historyGap:true}:history
      writes[name]=await registerSecondary(rows,old,at)
     }else writes[name]=register(rows,history,at)
@@ -632,16 +644,23 @@ export async function boardObject(req,store,env){
      delete next.downloaded
     }
    }
-   if(b.key==='syndication'&&writes[name]){
+   if(secondary&&writes[name]){
+    const saved=writes[name]
     if(gap&&next.failure){
-     writes[name].historyGap=true
-     if(prior.secondarySha256)writes[name].unpaired=true
+     saved.historyGap=true
+     if(quarantine)saved.unpaired=true
     }
-    if(!next.failure&&next.etag){
-     next.secondarySha256=await secondaryHash(next,writes[name])
+    // Seal the stored pair even without an ETag. A retry must
+    // validate the retained rows before it can use their history.
+    if(!saved.unpaired){
+     next.secondarySha256=await secondaryHash(next,saved)
      if(!next.secondarySha256||new TextEncoder().encode(JSON.stringify(next)).length>115000){
       delete next.secondarySha256
       delete next.etag
+      delete saved.witnessed
+     }else{
+      // Distinguish a lost seal from a pre-migration register.
+      saved.witnessed=true
      }
     }
    }
@@ -1079,6 +1098,11 @@ export function combine(boards,now,details=false){
   if(b.referral){s.referral=b.referral;s.originVerified=b.confirmedUrl===b.url}
   // Opt-in coverage observations. A group timestamp cannot establish
   // which pages refreshed. Keep the source paths, validators and rows out.
+  if(details&&b.key==='syndication'){
+   const paired=!b.failure&&b.checked===b.attempted&&/^[a-f0-9]{64}$/.test(b.secondarySha256)
+   s.secondaryCapture={retrieval:b.failure?'retained':!paired?'unwitnessed':
+    b.unchanged?'revalidated':'downloaded',validatorBound:paired&&validTag(b.etag)}
+  }
   if(details&&['gc','tx','scmore'].includes(b.format)){
    const observation={key:b.key,health,read:b.read}
    if(b.format==='gc'){

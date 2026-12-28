@@ -155,6 +155,9 @@ export async function unpackSecondary(data){
 // Apply retention only to the decoded view. A failed read or missing codec
 // must never destroy a packed archive that could still be recovered.
 export async function secondaryView(data){
+ // Keep suspect bytes at rest for recovery, never present them as
+ // observed listings while waiting for the next full response.
+ if(data?.unpaired)return {checked:data.checked,rows:[],omitted:0,failed:true,historyGap:true}
  const view=await unpackSecondary(data)
  if(!Array.isArray(view?.rows)||!Number.isFinite(Date.parse(view.checked)))return view
  const cut=new Date(Date.parse(view.checked)-30*86400000).toISOString().slice(0,10)
