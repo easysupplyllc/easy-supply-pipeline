@@ -1,6 +1,8 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['board7',['TX','www.hidalgocounty.us','https://www.hidalgocounty.us/3116/Current-Solicitations',
+  'County board only. Hidalgo County uses OpenGov to post current solicitations and receive electronic bids.']],
  ['coamherstcountyva',['VA','www.amherstcountyva.gov','https://www.amherstcountyva.gov/275/RFPs-Bids',
   'County board only. Amherst may advertise bids and proposals through local newspapers, notices in public facilities or direct solicitation without a website posting.']],
  ['usfranklinmo',['MO','www.franklinmo.gov','https://www.franklinmo.gov/213/Bids',
