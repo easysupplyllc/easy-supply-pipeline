@@ -1317,6 +1317,36 @@ class MixedScheduleTests(unittest.TestCase):
                     self.assertEqual(grant.call_count,1)
                     comparison.assert_not_called()
                 self.assertTrue(signatures())
+                # Lose the original review during the first document
+                # read inside the staged issuer replay. Neither normal
+                # nor failed stream cleanup can authorize another call.
+                digest_doc=revisions.document_digest
+                for broken in (False,True):
+                    record=deepcopy(terms)
+                    trace=[]
+                    def document(path):
+                        def attach(*args,**kwargs):
+                            stream=original_open(*args,**kwargs)
+                            def read(size):
+                                value=stream.read(size)
+                                trace.append('read')
+                                record['reviewed']=1
+                                return value
+                            def close():
+                                stream.close()
+                                trace.append('close')
+                                record['reviewed']=True
+                                if broken:
+                                    raise OSError('private cleanup')
+                            return Mock(read=read,close=close)
+                        with patch.object(revisions.os,'fdopen',side_effect=attach):
+                            return digest_doc(path)
+                    with self.subTest(document_close=broken),patch.object(revisions,'document_digest',document):
+                        grant=Mock(return_value=scope)
+                        self.assertFalse(signatures(review=lambda:record,authorization=grant))
+                        self.assertEqual(trace,['read','close'])
+                        self.assertEqual(grant.call_count,1)
+                    self.assertTrue(signatures())
                 for boundary in ('register','grant','nested manifest','final manifest','swap','clean'):
                     records=[deepcopy(terms),deepcopy(terms)]
                     calls=[]

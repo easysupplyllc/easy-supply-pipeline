@@ -54,6 +54,71 @@ class RevisionTests(unittest.TestCase):
                 with revisions.reviewing((check,)):
                     self.assertEqual(reader(path),path.read_bytes())
 
+    def test_matrix_observes_document_reads_and_disposal_inside_a_nested_review(self):
+        import os, revisions
+        from unittest.mock import patch
+        source=self.folder/self.manifest['documents'][0]['file']
+        data=source.read_bytes()
+        open_fd,attach,close_fd=os.open,os.fdopen,os.close
+        for mode in ('attach','failed attach','read','failed read','stream','failed stream',
+                     'descriptor','failed descriptor','equal replacement','clean'):
+            approved=True
+            events=[]
+            descriptors=set()
+            def check():
+                if not approved:
+                    raise ValueError('withdrawn')
+            def opening(path,*args):
+                fd=open_fd(path,*args)
+                if path==source:
+                    events.append('open')
+                    descriptors.add(fd)
+                return fd
+            def change(stage):
+                nonlocal approved
+                events.append(stage)
+                approved=stage not in mode
+                if mode=='equal replacement' and stage=='descriptor':
+                    fresh=source.with_suffix('.new')
+                    fresh.write_bytes(data)
+                    fresh.replace(source)
+                if mode=='failed '+stage:
+                    raise OSError('private operation failed')
+            class Stream:
+                def read(self,size):
+                    result=self.inner.read(size)
+                    change('read')
+                    return result
+                def close(self):
+                    self.inner.close()
+                    change('stream')
+            def attaching(fd,*args,**kwargs):
+                if fd not in descriptors:
+                    return attach(fd,*args,**kwargs)
+                change('attach')
+                stream=Stream()
+                stream.inner=attach(fd,*args,**kwargs)
+                return stream
+            def closing(fd):
+                close_fd(fd)
+                if fd in descriptors:
+                    descriptors.remove(fd)
+                    change('descriptor')
+            with self.subTest(mode=mode),patch.object(os,'open',opening),patch.object(os,'fdopen',attaching), \
+                    patch.object(os,'close',closing):
+                if mode=='clean':
+                    with revisions.reviewing((check,)):
+                        self.assertEqual(matrix(self.folder,self.issuer)['blockers'],[])
+                else:
+                    with self.assertRaises((ValueError,OSError)),revisions.reviewing((check,)):
+                        matrix(self.folder,self.issuer)
+                self.assertFalse(descriptors)
+                self.assertEqual(events,['open','attach']+([] if 'attach' in mode else ['read'])+
+                                 ([] if mode=='failed attach' else ['stream'])+['descriptor'])
+            approved=True
+            with revisions.reviewing((check,)):
+                self.assertEqual(matrix(self.folder,self.issuer)['blockers'],[])
+
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

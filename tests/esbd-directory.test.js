@@ -995,3 +995,16 @@ test('a separate Texas listing indexes only its own change and product even with
   }
  }
 })
+
+test('Texas verification evidence and searchable aliases are stable when shards stream in reverse',()=>{
+ const a={...page('tx5'),order:135}
+ const b={...page('tx34',{due:'2027-01-10'}),order:305,checked:'2026-12-27T17:00:00Z'}
+ const reassigned={...page('tx4',{id:'OTHER01',buyer:'Texas agency 009'}),order:300}
+ const next={...page('tx8',{id:'OTHER02',buyer:'Texas agency 010'}),order:302}
+ const input=[a,b,reassigned,next],original=structuredClone(input)
+ const all=cards(input)
+ assert.deepEqual(cards(input.toReversed()),all)
+ assert.deepEqual(tracked(all).texasReview.map(r=>r.page),[4,5,8,34])
+ assert.deepEqual(all.find(r=>!r.project&&r.buyer===buyer).texasReview.map(r=>r.page),[5,34])
+ assert.deepEqual(input,original)
+})

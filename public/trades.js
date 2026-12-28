@@ -98,6 +98,11 @@ export function prepare(data,now=new Date()){
     if(orderKey(before)<=orderKey(r))return
    }else if(before.checked>=r.checked)return
   }
+  // The warning list is gathered before directory blocks regain
+  // their configured order. Normalize it before deriving search aliases
+  // so storage arrival order cannot change an otherwise identical card.
+  if(r.texasReview)r.texasReview=[...r.texasReview].sort((a,b)=>
+   a.page-b.page||a.id.localeCompare(b.id)||a.buyer.localeCompare(b.buyer))
   if(order)currentOrders.add(r)
   // Preserve the subjects behind a generic notice. Classify titles
   // separately so exclusions in one title cannot mask another trade.

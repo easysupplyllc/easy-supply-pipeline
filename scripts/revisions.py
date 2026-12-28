@@ -168,6 +168,22 @@ def continuation_matches(archive,ref,manifest,carried):
         return False
 
 
+def document_digest(path):
+    if not _review_checks.get():
+        return sha256(path.read_bytes()).hexdigest()
+    # A buffered read can withdraw an approval that close then
+    # restores. Observe each descriptor boundary, including cleanup.
+    # Also pin the path across open and final close, where a swap
+    # with byte-identical evidence would otherwise pass the digest.
+    before=checked_call(path.lstat)
+    data=observed(read_regular(path))
+    after=checked_call(path.lstat)
+    if (not os.path.samestat(before,after) or before.st_ctime_ns!=after.st_ctime_ns
+            or before.st_size!=after.st_size or len(data)!=before.st_size):
+        raise ValueError('document changed during review')
+    return sha256(data).hexdigest()
+
+
 def matrix(folder,issuer):
     manifest=observed(read_metadata(folder/'manifest.json'))
     attempt=observed(read_metadata(folder/'attempt.json'))
@@ -266,7 +282,7 @@ def matrix(folder,issuer):
             blockers.append('duplicate file reference')
         if checked_call(f.is_symlink) or not checked_call(f.is_file):
             docs[h]='missing'
-        elif checked_call(f.stat).st_size!=d['size'] or d['size']>12_000_000 or sha256(checked_call(f.read_bytes)).hexdigest()!=h:
+        elif checked_call(f.stat).st_size!=d['size'] or d['size']>12_000_000 or document_digest(f)!=h:
             docs[h]='corrupt'
         else:
             docs[h]='matched'

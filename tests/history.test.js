@@ -703,3 +703,49 @@ test('successive year-end replacements cannot inherit a voided or missing instru
   }
  }
 })
+
+test('eight full instruments keep a crossing split separate from a shorter comparable',async()=>{
+ const {replacementHistory,replacementDigest}=await import('../scripts/history.mjs')
+ const docs=Array.from({length:8},(_,i)=>Buffer.from('private signed schedule '+i))
+ const date=n=>new Date(Date.UTC(2026,11,15+n)).toISOString().slice(0,10)
+ const scope={contract:'contract',line:'lot',buyer:shared.buyer,sku:shared.sku,revision:shared.revision,
+  destination:shared.destination,buyerUom:shared.buyerUom,buyerPack:shared.buyerPack,release:shared.release}
+ const through=date(120)
+ const versions=docs.map((doc,i)=>{
+  const from=date(i*7)
+  const rows=Array.from({length:64},(_,j)=>({
+   incumbent:'party '+j%2,shareBps:j%2?6000:4000,allocation:'fixed share',
+   from:date(i*7+Math.floor(j/2)*2),through:j>=62?through:date(i*7+Math.floor(j/2)*2+1),
+   verified:true,evidence:'private terms '+i+'/'+j}))
+  // Keep the fourth split in force past the following instrument's start.
+  return {kind:i?'executed full replacement':'executed award',verified:true,
+   replaces:i?hash(docs[i-1]):null,executedOn:date(0),effective:from,precedenceEvidence:'signed',
+   schedule:{...scope,hash:hash(doc),from,through,verified:true,complete:true,evidence:'p4',rows}}
+ })
+ const run=(r,files=docs,pins=r.replacements.map((_,i)=>replacementDigest(r,i+1)))=>
+  replacementHistory(body(),r,proof,files,pins,'transition')
+ const hold={reviewRequired:true,release:false,status:'verify award replacements'}
+ for(const [i,{schedule:s}] of versions.entries()){
+  const selected=s.rows[2],asOf=selected.from
+  const choice={...scope,incumbent:selected.incumbent,shareBps:selected.shareBps,asOf,from:asOf,cents:200+i}
+  const input={mapping:{...mapping,asOf},reference:{...reference,...choice,through:asOf},
+   award:{...shared,...choice,kind:'executed award',allocation:'fixed share',hash:s.hash,through:selected.through,
+    current:true,amendmentsReviewed:true,lineEvidence:'line',incumbentEvidence:'signature',
+    allocationEvidence:selected.evidence},replacements:versions}
+  const out=run(input)
+  assert.equal(out.activeDocument,i+1)
+  assert.deepEqual(out.window,{through:asOf,limits:['comparable expires']})
+  const periods=i===7?32:4
+  assert.deepEqual(out.allocationTerm,{from:s.from,through:i===7?through:date(i*7+6),periods,splitPeriods:periods})
+  assert.equal(out.award.guaranteedEach,null)
+  assert.equal(out.release,false)
+  assert.doesNotMatch(JSON.stringify(out),/party |private |exclusive|cents/i)
+  const expired=structuredClone(input)
+  expired.mapping.asOf=expired.reference.asOf=expired.award.asOf=selected.through
+  assert.deepEqual(run(expired),hold)
+  const corrupt=structuredClone(input)
+  corrupt.replacements[(i+1)%8].schedule.rows.at(-1).shareBps--
+  assert.deepEqual(run(corrupt),hold)
+  assert.deepEqual(run(input,docs.with(i,Buffer.from('other'))),hold)
+ }
+})
