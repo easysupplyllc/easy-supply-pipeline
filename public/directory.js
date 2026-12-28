@@ -1,4 +1,5 @@
 import {prepare} from './trades.js'
+import {esbdLink as detail} from './esbd-dates.js'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const size=25
 const unique=a=>[...new Set(a.filter(Boolean))].sort()
@@ -6,7 +7,6 @@ const fmt=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'num
 // Use the same literal evidence for the directory and its CSV. Never
 // pair a time from one page with a day or filter from another.
 // Only a literal SmartBuy detail can become an additional link.
-const detail=href=>typeof href==='string'&&/^https:\/\/www\.txsmartbuy\.gov\/esbd\/[A-Za-z0-9_-](?:[A-Za-z0-9._~()+-]|%20)*$/.test(href)
 const reviewOrder=(a,b)=>a.page-b.page||a.id.localeCompare(b.id)||a.buyer.localeCompare(b.buyer)||
  String(a.href||'').localeCompare(b.href||'')
 function reviewText(row,html){
@@ -16,7 +16,10 @@ function reviewText(row,html){
   const href=r.changeOrder&&detail(r.href)&&r.href
   const line=['ESBD p. '+r.page,r.id,r.buyer,(r.due||'Unknown day')+(r.clock?' '+r.clock+' (verify zone)':''),
    r.changeOrder&&'Change order notice',r.outside&&'Outside filter',r.stale&&'Stale',
-   (r.unlinked||r.changeOrder&&!href)&&'No detail link'].filter(Boolean).join(' · ')
+   (r.unlinked||r.changeOrder&&!href)&&'No detail link',
+   r.changeTitle!==row.label&&r.changeTitle,
+   ...(r.products||[]).map(p=>'ESBD p. '+p.page+' · '+p.due+(p.clock?' '+p.clock+' (verify zone)':'')+
+    ' · Import match · '+p.label)].filter(Boolean).join(' · ')
   if(!html)return href?line+' · '+href:line
   if(!href)return esc(line)
   if(href===row.url)return esc(line)+' · Title link'

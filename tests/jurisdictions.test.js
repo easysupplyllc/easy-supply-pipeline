@@ -250,6 +250,9 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['city112','42017',/Bucks County.*PennBid.*registration.*download.*electronic/,'264/Purchasing-Department'],
+  ['board31','42079',/Luzerne County.*new vendors.*W-9.*application.*delivery/,'m/faq?cat=63'],
+  ['cohenrycountyva','51089',/Henry County.*vendor list.*three.*nonresponses/,'229/Vendor-Information'],
   ['city203','29183',/St. Charles Business Record.*sealed.*blue ink/,'626/Bid-Opportunities'],
   ['cogloucestercountynj','34015',/Gloucester County.*mail.*RFQs.*newspaper/,'453/Bid-Request-for-Proposal-Information'],
   ['uscoffeecountytn','47031',/Coffee County.*Bids & RFPs.*registration.*separate/,'175/Purchasing'],

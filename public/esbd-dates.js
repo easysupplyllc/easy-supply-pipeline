@@ -29,6 +29,9 @@ export function esbdDisputes(){
 // the register. This identifies a project, never an owner of a listing.
 const regional=p=>p.code==='MAIN2729'&&p.agency==='Region 7 ESC'
 export const esbdDetail=url=>typeof url==='string'&&url.startsWith('https://www.txsmartbuy.gov/esbd/')
+// A prefix may warn of a possible reassignment. A product pairing
+// or an additional clickable route requires a literal detail.
+export const esbdLink=href=>typeof href==='string'&&/^https:\/\/www\.txsmartbuy\.gov\/esbd\/[A-Za-z0-9_-](?:[A-Za-z0-9._~()+-]|%20)*$/.test(href)
 export const esbdProject=p=>regional(p)||esbdDetail(p.url)||p.links?.some(l=>esbdDetail(l.url))
 
 // Even a previously linked state detail does not establish the buyer.

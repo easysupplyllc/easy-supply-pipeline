@@ -118,6 +118,12 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['city112',['PA','www.buckscounty.gov','https://www.buckscounty.gov/264/Purchasing-Department',
+  'Bucks County requires PennBid registration to download solicitations and electronic bid submission through PennBid.']],
+ ['board31',['PA','www.luzernecounty.org','https://www.luzernecounty.org/m/faq?cat=63',
+  'Luzerne County asks new vendors for a W-9 and vendor application. Check each solicitation for delivery method, copies and bid security.']],
+ ['cohenrycountyva',['VA','www.henrycountyva.gov','https://www.henrycountyva.gov/229/Vendor-Information',
+  'Henry County reviews contact and product information for its vendor list. It removes vendors after three nonresponses to requests.']],
  ['city203',['MO','www.sccmo.org','https://www.sccmo.org/626/Bid-Opportunities',
   'St. Charles County also advertises in the St. Charles Business Record. Check the solicitation for sealed delivery, copy count and blue ink requirements.']],
  ['cogloucestercountynj',['NJ','www.gloucestercountynj.gov','https://www.gloucestercountynj.gov/453/Bid-Request-for-Proposal-Information',

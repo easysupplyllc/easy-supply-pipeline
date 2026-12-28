@@ -854,3 +854,81 @@ test('a secondary change link remains searchable with the reviewed regional buye
  assert.doesNotMatch(texasSummary(tracked(split)),/Revision-2/)
  assert.ok(split.some(r=>!r.project&&r.url===alt))
 })
+
+function productPage(key,label,patch={}){
+ const fit=page(key,patch)
+ fit.rows[0][1]=label
+ return fit
+}
+
+test('a generic change order keeps the exact product searchable without becoming an import match',()=>{
+ const notice=changePage()
+ notice.rows[0][1]='Change Order Notice 17'
+ const fit=productPage('tx','Embroidered uniforms <blue>',{clock:''})
+ const peer=productPage('tx4','Printed lanyards')
+ const repeat={...notice,key:'tx5'}
+ const summaries=new Set()
+ for(const blocks of [[notice,fit,peer,repeat],[repeat,peer,fit,notice]])for(const tracker of [[],[project]]){
+  const [r]=cards(blocks,tracker)
+  assert.equal(r.label,notice.rows[0][1])
+  assert.equal(r.phase,'Verify date')
+  assert.equal(r.status,tracker.length?'Tracked':'Other trade')
+  assert.match(r.search,/uniforms/)
+  assert.match(r.search,/lanyards/)
+  assert.deepEqual(r.tags,['Apparel & textiles','Promotional & print'])
+  assert.equal(r.texasReview.length,2)
+  const summary=texasSummary(r)
+  summaries.add(summary)
+  assert.equal(summary.split('uniforms').length,2)
+  assert.match(summary,/p\. 1 .*2027-01-09 · Import match · Embroidered uniforms <blue>/)
+  assert.match(summary,/p\. 4 .*2027-01-09 10:00 .*Import match · Printed lanyards/)
+  assert.match(texasReviewHTML(r),/uniforms &lt;blue&gt;/)
+  assert.doesNotMatch(texasReviewHTML(r),/<blue>/)
+ }
+ assert.equal(summaries.size,1)
+})
+
+test('product context is local to a current change route and clears independently on a failed refresh',()=>{
+ const notice=changePage(),fit=productPage('tx','Thermal gloves')
+ const updated=productPage('tx','Thermal gloves',{clock:'14:00'})
+ for(const tracker of [[],[project]]){
+  const select=blocks=>cards(blocks,tracker).find(r=>r.label===notice.rows[0][1])
+  for(const other of [{...fit,initial:true},{...fit,stale:true},{...fit,key:'local'},
+    ...[{id:'NEW101'},{buyer:'Texas agency 002'},{href:href+'-other'},{fit:0},
+     {removed:'2026-12-27'},{due:'2027-01-10'}].map(p=>productPage('tx','Thermal gloves',p)),updated]){
+   const r=select([notice,other])
+   assert.ok(r)
+   assert.ok(!r.tags.includes('Apparel & textiles'))
+   assert.doesNotMatch(texasSummary(r),/Import match · Thermal gloves/)
+  }
+  for(const blocks of [[notice,fit],[fit,notice]]){
+   const r=select(blocks)
+   assert.match(texasSummary(r),/Import match · Thermal gloves/)
+   assert.ok(r.tags.includes('Apparel & textiles'))
+  }
+  for(const url of ['',href+'?page=3','https://example.org/esbd/TEST123']){
+   const blank=cards([changePage({href:url}),productPage('tx','Thermal gloves',{href:url})],tracker)
+   assert.doesNotMatch(texasSummary(blank[0]),/Thermal gloves/)
+  }
+ }
+})
+
+test('separate change titles and their supporting products stay on their own links after a partial return',()=>{
+ const a=changePage(),alt=href+'-other'
+ const b={...changePage({href:alt}),key:'tx3'}
+ b.rows[0][1]='Change Order Notice for winter gear'
+ const fit=productPage('tx4','Fleece blankets',{href:alt})
+ const other=productPage('tx','Disposable trays')
+ for(const blocks of [[a,b,fit,other],[fit,other,b,a]]){
+  const r=tracked(cards(blocks))
+  assert.match(r.search,/winter gear/)
+  assert.match(r.search,/fleece blankets/)
+  const html=texasReviewHTML(r)
+  assert.match(html,/p\. 2 .*Disposable trays.*Title link.*p\. 3 .*winter gear.*Fleece blankets.*href="[^"]+-other"/)
+  const restored=tracked(cards([a,other,{...b,stale:true},fit]))
+  assert.doesNotMatch(restored.search,/winter gear|fleece blankets/)
+  assert.match(restored.search,/disposable trays/)
+  for(const patch of [{choice:'pass'},{parked:true},{stage:'Canceled'}])
+   assert.equal(texasSummary(tracked(cards(blocks,[{...project,...patch}]))),'')
+ }
+})

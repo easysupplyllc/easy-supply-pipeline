@@ -163,3 +163,42 @@ test('grouped code payloads require ordered unique pairs and bounded reconstruct
   [a,b,c.slice(0,2)],[a,b,[c[0],0,c[2]]],[a,b,[c[0],c[1],'ABC1234']],huge])
   assert.equal(await warningLists(pack(bad)),undefined)
 })
+
+test('a legacy warning sharing an exact path retains its own expiry under gzip pressure',async()=>{
+ const directory=paths.slice(0,2600)
+ const [path,until]=directory[18]
+ for(const later of [true,false]){
+  const work=directory.map(([p,u],i)=>[p,u,String(7000000+i)])
+  if(later)work[18][1]--
+  work.splice(18,0,[path,later?until:until-1])
+  const value=[directory,work],original=structuredClone(value)
+  for(const over of [1,128]){
+   const doc=archive(await literalSize(value)-over)
+   const copy=await warningReserve(value,doc)
+   assert.ok(copy instanceof Uint8Array)
+   assert.ok(copy.length+128+size(doc)<=120000)
+   const restored=await warningLists(copy)
+   assert.deepEqual(restored,original)
+   assert.equal(restored[1][18].length,2)
+   restored[0][18][1]=0
+   assert.deepEqual(restored[1],work)
+   assert.equal(await warningLists(copy.slice(0,-1)),undefined)
+  }
+  const wrong=structuredClone(value)
+  wrong[0][18][1]--
+  assert.equal(await warningReserve(wrong,archive(await literalSize(wrong)-1)),undefined)
+  assert.deepEqual(value,original)
+ }
+})
+
+test('only ordered, independently dated mixed omissions can share a path in a mixed reserve',async()=>{
+ const {gzipSync}=await import('node:zlib')
+ const a=['123',1800000000000],b=['123',1800000000001,'0000001'],c=['124',1800000000002,'0000002']
+ const pack=rows=>gzipSync(JSON.stringify(['mixed-codes-v1',rows]))
+ const rows=[a,b,c]
+ assert.deepEqual(await warningLists(pack(rows)),[[b.slice(0,2),c.slice(0,2)],rows])
+ for(const bad of [[a,b],[a,c],[b,c],[b,a,c],[a,a,b,c],[a,b,b,c],[a,c,b],
+  [a,b,[...c,1]],[[...a,''],b,c],[[...a,null],b,c],[[a[0],-1],b,c],
+  [a,b,['124',c[1],'123']], [a,b,...Array.from({length:5000},(_,i)=>[String(20000+i),c[1],c[2]])]])
+  assert.equal(await warningLists(pack(bad)),undefined)
+})

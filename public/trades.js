@@ -1,5 +1,5 @@
 import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
-import {esbdTime,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdProject} from './esbd-dates.js'
+import {esbdTime,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -99,8 +99,17 @@ export function prepare(data,now=new Date()){
    }else if(before.checked>=r.checked)return
   }
   if(order)currentOrders.add(r)
+  // Preserve the subjects behind a generic notice. Classify titles
+  // separately so exclusions in one title cannot mask another trade.
+  const titles=order?r.texasReview.flatMap(x=>[x.changeTitle,...(x.products||[]).map(p=>p.label)])
+   .filter(t=>t&&t!==r.label).sort():[]
   r.tags=trades(r.label)
-  r.search=[r.id,r.label,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
+  if(titles.length){
+   const tags=new Set([...r.tags,...titles.flatMap(trades)])
+   if(tags.size>1)tags.delete('Other')
+   r.tags=[...tags]
+  }
+  r.search=[r.id,r.label,...titles,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
   // A reassigned number is searchable evidence, never a new owner.
   if(r.project&&r.texasReview){
    const aliases=new Set(r.texasReview.map(x=>[x.id,x.buyer].join(' ').toLowerCase()))
@@ -195,6 +204,7 @@ export function prepare(data,now=new Date()){
  // routine off-filter copy cannot hide a fit or change order. A failed or
  // initial page still contributes deadline evidence, never priority.
  const screens=new Map(),orderPages=new Map(),projectOrders=new Map()
+ const products=new Map()
  const changeOrder=label=>/^Change Order Notice/i.test(label)
  const screenRank=(b,match,label)=>b.stale||b.initial?0:changeOrder(label)?3:match?2:1
  const liveRoutes=new Set(),activeIds=new Set(decisions.map(p=>p.id))
@@ -229,12 +239,15 @@ export function prepare(data,now=new Date()){
      const route=JSON.stringify([id,buyer,href,due])
      screens.set(route,Math.max(screens.get(route)??0,screenRank(b,match,label)))
      if(copy.changeOrder&&!copy.stale){
-      remember(orderPages,route,copy)
+      const order=esbdDates?copy:{...copy,changeTitle:label}
+      remember(orderPages,route,order)
       // Different routes can collapse onto one decision. Keep each
       // page once, only for an exact active owner on its reviewed day.
       // Disputes already carry every copy through the hold below.
       if(!esbdDates&&owner&&activeIds.has(owner.id)&&owner.due?.slice(0,10)===due)
-       remember(projectOrders,owner.id,copy)
+       remember(projectOrders,owner.id,order)
+     }else if(!esbdDates&&match===1&&!copy.stale&&esbdLink(href)){
+      remember(products,route,{page:copy.page,label,due,clock:copy.clock})
      }
     }
     remember(texasListings,key,copy)
@@ -247,6 +260,19 @@ export function prepare(data,now=new Date()){
    primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,
     feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted})
   }
+ }
+ // Only attach supporting matches to the winning current orders,
+ // never to a hold on a different buyer or a disputed deadline.
+ // Repeated change pages for the same route share one product list.
+ const words=s=>' '+s.toLowerCase().replace(/\s+/g,' ').trim()+' '
+ for(const [route,matches] of products){
+  const orders=orderPages.get(route)
+  if(!orders)continue
+  // A title already printed in the notice adds no product context.
+  const extra=matches.filter(p=>!orders.some(o=>words(o.changeTitle).includes(words(p.label))))
+  if(!extra.length)continue
+  const first=orders.reduce((a,b)=>a.page<=b.page?a:b)
+  first.products=extra.sort((a,b)=>a.page-b.page||a.label.localeCompare(b.label))
  }
  // Restore listing precedence when the server streams in storage order.
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks

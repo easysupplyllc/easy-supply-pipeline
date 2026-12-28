@@ -1180,7 +1180,7 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.deepEqual(db.get(k).missing.mdGaps,gaps)
   headers.length=0
   reset()
-  const extraReads=reads-baselineReads
+  let extraReads=reads-baselineReads
   // Every work entry carries its own exact code, unlike the directory.
   // Squeeze out the literal backup without dropping a single prior row.
   const beforePaired=reads
@@ -1260,6 +1260,57 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:1})
   assert.deepEqual(headers.splice(0),[tag?{'If-None-Match':tag}:{}])
   assert.equal(reads-beforePaired,8)
+  reset()
+  // A legacy warning can outlive every exact code on the same path.
+  // Restore it without guessing a code, even after a failed decoder
+  // and an interrupted atomic write. Only the repaired pair may use 304.
+  const mixed=[...coded.slice(0,-1),...paths,['707',Date.parse(time(3)),'7770002']]
+  const mixedStream=new Response(JSON.stringify([originalPaths,mixed])).body.pipeThrough(new CompressionStream('gzip'))
+  const mixedBytes=(await new Response(mixedStream).arrayBuffer()).byteLength
+  const oldMixed=structuredClone(first)
+  oldMixed.rows.at(-1)[1]='z'.repeat(pad-48+bytes-mixedBytes)
+  db.clear()
+  db.set(k,{...a,missing:{items:[],mdGaps:structuredClone(mixed)}})
+  db.set(d,{...oldMixed,mdPaths:structuredClone(originalPaths)})
+  await step(0,active+other)
+  const {indexWarnings:mixedCopy,...plainMixed}=db.get(d)
+  assert.ok(mixedCopy instanceof Uint8Array)
+  assert.ok(size(plainMixed)+128+mixedBytes>120000)
+  assert.ok(size(plainMixed)+128+mixedCopy.length<=120000)
+  assert.ok(db.get(k).warningRecoverySha)
+  assert.deepEqual(report().observations[0].workGaps,{paths:originalPaths.length,exact:coded.length})
+  db.get(k).missing.mdGaps.at(-2).push('7770001')
+  delete db.get(d).mdPaths
+  try{
+   globalThis.DecompressionStream=class {constructor(){throw Error('offline')}}
+   await step(1,active+other)
+   assert.equal(report().observations[0].warningRecoveryPending,true)
+   assert.equal(report().observations[0].validatorBound,false)
+   assert.equal(db.get(k).checked,time(0))
+  }finally{globalThis.DecompressionStream=codec}
+  const interruptedPair=structuredClone(db)
+  interrupted=true
+  try{
+   await assert.rejects(step(2,active+other),e=>e.errors?.[0]?.message==='interrupted pair')
+   assert.deepEqual(db,interruptedPair)
+  }finally{interrupted=false}
+  await step(2,active+other)
+  assert.deepEqual(db.get(d).mdPaths,originalPaths)
+  assert.deepEqual(db.get(k).missing.mdGaps,mixed)
+  assert.deepEqual(headers.splice(0),[{},{},{},{}])
+  await step(3,tag?304:active+other)
+  assert.deepEqual(db.get(d).mdPaths,paths)
+  assert.deepEqual(db.get(k).missing.mdGaps,paths)
+  assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:0})
+  assert.equal(card().project,undefined)
+  assert.equal(card().indexHistoryGap,true)
+  assert.equal(cards().find(r=>r.project).status,'Passed')
+  await step(4,tag?304:active+other)
+  assert.equal(db.get(d).mdPaths,undefined)
+  assert.equal(db.get(k).missing.mdGaps,undefined)
+  assert.deepEqual(headers.splice(0),Array(2).fill(tag?{'If-None-Match':tag}:{}))
+  assert.equal(reads-beforePaired,14)
+  extraReads+=6
   reset()
   // A damaged reserve supplies no missing path or code.
   db.get(d).indexWarnings[0]^=1
