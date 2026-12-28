@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {register} from '../src/register.js'
 import {directoryProject} from '../src/directory.js'
-import {texasSummary} from '../public/directory.js'
+import {texasSummary,texasReviewHTML} from '../public/directory.js'
 import {prepare} from '../public/trades.js'
 import {esbdHold} from '../public/esbd-dates.js'
 
@@ -755,4 +755,102 @@ test('Texas change evidence stays with the reported route and day across a parti
  assert.equal(restored.length,1)
  assert.equal(restored[0].phase,'Open')
  assert.equal(texasSummary(restored[0]),'')
+})
+
+test('one Texas decision keeps every current change route and the evidence from each page',()=>{
+ const alt=href+'-alt'
+ const first=changePage()
+ const second={...changePage({href:alt,clock:'',fit:1}),key:'tx3'}
+ const again={...changePage({href:alt}),key:'tx4'}
+ const mirror={...page('local'),name:'Local',checked:'2026-12-27T17:30:00Z'}
+ const moved=page('tx5',{buyer:'Texas agency 009',id:'OTHER12',clock:'00:00'})
+ for(const blocks of [[first,second,again,mirror],[mirror,again,second,first],[second,mirror,first,again]]){
+  for(const extra of [[],[moved]]){
+   const rows=cards([...blocks,...extra])
+   const r=tracked(rows)
+   assert.equal(rows.filter(x=>x.project).length,1)
+   assert.equal(r.phase,'Verify date')
+   assert.equal(r.due,due)
+   assert.equal(r.url,href)
+   assert.equal(r.texasReview.length,3+extra.length)
+   const lines=texasSummary(r).split(' / ')
+   assert.match(lines[0],/p\. 2 .*10:00 .*Change order notice.*Outside filter.*TEST123$/)
+   assert.match(lines[1],/p\. 3 .*Change order notice.*TEST123-alt$/)
+   assert.doesNotMatch(lines[1],/10:00|Outside filter/)
+   assert.match(lines[2],/p\. 4 .*10:00 .*Outside filter.*TEST123-alt$/)
+   if(extra.length)assert.match(lines[3],/p\. 5 .*OTHER12.*00:00/)
+   assert.equal(texasReviewHTML(r).split('href="'+alt+'"').length,2)
+  }
+ }
+ const [a,b]=cards([first,second,again],[])
+ assert.equal(a.texasReview.length,1)
+ assert.equal(b.texasReview.length,2)
+ assert.doesNotMatch(texasSummary(a),/TEST123-alt/)
+ const recent={...second,checked:mirror.checked}
+ assert.equal(tracked(cards([first,recent])).url,alt)
+ for(const patch of [{stale:true},{initial:true},{rows:changePage({href:alt,removed:'2026-12-27'}).rows}]){
+  const r=tracked(cards([first,{...recent,...patch},mirror]))
+  assert.equal(r.url,href)
+  assert.doesNotMatch(texasSummary(r),/TEST123-alt/)
+ }
+})
+
+test('Texas change links follow only current reviewed owners through disputes and expiry',()=>{
+ const local='https://example.org/regional'
+ const input={...project,code:'MAIN2729',agency:'Region 7 ESC',links:[{url:local},{url:href}]}
+ const p=directoryProject(input,{choice:'produce'},new Set([href]))
+ const pair={id:p.code,buyer:'Texas agency E0920'}
+ const a=changePage(pair),alt=href+'-alias'
+ const b={...changePage({...pair,href:alt}),key:'tx3'}
+ const revised={...changePage({...pair,href:alt,due:'2027-01-10'}),key:'tx3'}
+ const mirror=page('local',{id:p.code,buyer:p.agency,href:local})
+ for(const peer of [b,revised,{...changePage({...pair,href:alt,clock:'12:45'}),key:'tx3'},b]){
+  const r=tracked(cards([mirror,peer,a],[p]))
+  assert.equal(r.phase,'Verify date')
+  assert.equal(r.due,due)
+  assert.equal(r.texasReview.length,2)
+  assert.match(texasSummary(r),/p\. 2 .*TEST123 .*p\. 3 .*TEST123-alias/)
+ }
+ const lone=tracked(cards([mirror,revised],[p]))
+ assert.equal(lone.phase,'Open')
+ assert.equal(texasSummary(lone),'')
+ const wrong={...changePage({...pair,href:alt,buyer:'Texas agency E0921'}),key:'tx3'}
+ assert.doesNotMatch(texasSummary(tracked(cards([a,wrong],[p]))),/TEST123-alias/)
+ for(const patch of [{choice:'pass'},{parked:true},{stage:'Canceled'}])
+  assert.equal(texasSummary(tracked(cards([a,b],[{...p,...patch}]))),'')
+ const ended=prepare({blocks:[a,b],tracker:[p]},new Date('2027-01-09T19:00:00Z'))
+ assert.equal(tracked(ended).phase,'Expired')
+ assert.equal(texasSummary(tracked(ended)),'')
+ assert.equal(ended.filter(r=>!r.project&&r.phase==='Verify date').length,2)
+})
+
+test('directory change links reject foreign origins, navigation and markup in review evidence',()=>{
+ const notice=changePage()
+ for(const bad of ['https://www.txsmartbuy.gov.other.test/esbd/x',href+'?page=2',href+'/extra',
+  href+'#nav',href+'"onclick="bad',href+'\\evil','https://www.txsmartbuy.gov/esbd/..','javascript:bad']){
+  const peer={...changePage({href:bad}),key:'tx3'}
+  const r=tracked(cards([notice,peer]))
+  assert.equal(r.texasReview.length,2)
+  assert.ok(!texasSummary(r).includes(bad))
+  assert.doesNotMatch(texasReviewHTML(r).replace('href="'+href+'"',''),/href=|onclick|javascript:/)
+ }
+ const r=tracked(cards([notice]))
+ assert.match(texasReviewHTML({...r,texasReview:[{...r.texasReview[0],buyer:'<img>'}]}),/&lt;img&gt;/)
+})
+
+test('a secondary change link remains searchable with the reviewed regional buyer',()=>{
+ const input={...project,code:'MAIN2729',agency:'Region 7 ESC'}
+ const pair={id:input.code,buyer:'Texas agency E0920'}
+ const first=changePage({id:input.code,buyer:input.agency})
+ const alt=href+'%20(Revision-2)'
+ const peer={...changePage({...pair,href:alt}),key:'tx8'}
+ const current=tracked(cards([peer,first],[input]))
+ assert.equal(current.url,href)
+ assert.match(current.search,/texas agency e0920/)
+ assert.match(texasReviewHTML(current),/href="https:\/\/www\.txsmartbuy\.gov\/esbd\/TEST123%20\(Revision-2\)"/)
+ const other={...input,id:'ES-Y',agency:pair.buyer,url:alt}
+ const split=cards([peer,first],[input,other])
+ assert.equal(tracked(split).texasReview.length,1)
+ assert.doesNotMatch(texasSummary(tracked(split)),/Revision-2/)
+ assert.ok(split.some(r=>!r.project&&r.url===alt))
 })

@@ -81,6 +81,9 @@ export function prepare(data,now=new Date()){
  }
  const status=(p,match)=>p?.choice==='pass'?'Passed':p?.stage==='No bid'?'No bid':p?.stage==='Screened out'?'Screened out':p?'Tracked':match?'Import match':'Other trade'
  const currentOrders=new WeakSet()
+ // Resolve simultaneous notices consistently even if the directory
+ // streams the pages in reverse. Prefer an actual link over a blank.
+ const orderKey=r=>JSON.stringify([esbdDetail(r.url)?0:r.url?1:2,r.url,r.buyer,r.label,r.source])
  const put=(k,r,order=false)=>{
   const before=rows.get(k)
   // A later mirror of the same detail does not settle an ESBD
@@ -91,7 +94,9 @@ export function prepare(data,now=new Date()){
    // Even when both rows carry a separate alias warning, a newer
    // mirror cannot clear a current notice on the same decision day.
    else if(before.due===r.due&&currentOrders.has(before)!==order){if(!order)return}
-   else if(before.checked>=r.checked)return
+   else if(order&&currentOrders.has(before)&&before.checked===r.checked&&before.due===r.due){
+    if(orderKey(before)<=orderKey(r))return
+   }else if(before.checked>=r.checked)return
   }
   if(order)currentOrders.add(r)
   r.tags=trades(r.label)
@@ -189,7 +194,7 @@ export function prepare(data,now=new Date()){
  // Choose a whole current screen for an exact route and day. A
  // routine off-filter copy cannot hide a fit or change order. A failed or
  // initial page still contributes deadline evidence, never priority.
- const screens=new Map(),orderPages=new Map()
+ const screens=new Map(),orderPages=new Map(),projectOrders=new Map()
  const changeOrder=label=>/^Change Order Notice/i.test(label)
  const screenRank=(b,match,label)=>b.stale||b.initial?0:changeOrder(label)?3:match?2:1
  const liveRoutes=new Set(),activeIds=new Set(decisions.map(p=>p.id))
@@ -202,8 +207,9 @@ export function prepare(data,now=new Date()){
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
   for(const [id,label,buyer,due,href,match,removed,posted,clock,state=b.state] of b.rows){
+   let owner
    if(texas(b)&&!agedOut(removed||due)){
-    const owner=esbdRecord({id,buyer,due},data.tracker)
+    owner=esbdRecord({id,buyer,due},data.tracker)
     if(owner&&activeIds.has(owner.id)){
      texasOwners.add(owner.id)
      if(!removed)liveRoutes.add(JSON.stringify([id,buyer,href]))
@@ -215,11 +221,21 @@ export function prepare(data,now=new Date()){
     const observation={id,buyer,due,href,esbdDates}
     const copy={page:Number(b.key.slice(2)||1),id,buyer,due,clock:esbdTime(clock),
      outside:match===0,stale:!!(b.stale||b.initial),unlinked:!href}
-    if(changeOrder(label))copy.changeOrder=true
+    if(changeOrder(label)){
+     copy.changeOrder=true
+     copy.href=href
+    }
     if(valid(due)&&!agedOut(due)&&!(esbdDates?.length>1)){
      const route=JSON.stringify([id,buyer,href,due])
      screens.set(route,Math.max(screens.get(route)??0,screenRank(b,match,label)))
-     if(copy.changeOrder&&!copy.stale)remember(orderPages,route,copy)
+     if(copy.changeOrder&&!copy.stale){
+      remember(orderPages,route,copy)
+      // Different routes can collapse onto one decision. Keep each
+      // page once, only for an exact active owner on its reviewed day.
+      // Disputes already carry every copy through the hold below.
+      if(!esbdDates&&owner&&activeIds.has(owner.id)&&owner.due?.slice(0,10)===due)
+       remember(projectOrders,owner.id,copy)
+     }
     }
     remember(texasListings,key,copy)
     for(const p of decisions)if(esbdHold(observation,p)){
@@ -288,6 +304,7 @@ export function prepare(data,now=new Date()){
    if(best!==undefined&&screenRank(b,match,label)<best)continue
    if(listingPhase==='Open'||listingPhase==='Due today')orders=orderPages.get(route)
   }
+  if(p&&orders)orders=projectOrders.get(p.id)||orders
   if(p)linked.add(p.id)
   const key=gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&

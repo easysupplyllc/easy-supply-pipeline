@@ -5,12 +5,28 @@ const unique=a=>[...new Set(a.filter(Boolean))].sort()
 const fmt=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
 // Use the same literal evidence for the directory and its CSV. Never
 // pair a time from one page with a day or filter from another.
-export function texasSummary(row){
+// Only a literal SmartBuy detail can become an additional link.
+const detail=href=>typeof href==='string'&&/^https:\/\/www\.txsmartbuy\.gov\/esbd\/[A-Za-z0-9_-](?:[A-Za-z0-9._~()+-]|%20)*$/.test(href)
+const reviewOrder=(a,b)=>a.page-b.page||a.id.localeCompare(b.id)||a.buyer.localeCompare(b.buyer)||
+ String(a.href||'').localeCompare(b.href||'')
+function reviewText(row,html){
  if(!row.texasReview)return ''
- return [...row.texasReview].sort((a,b)=>a.page-b.page||a.id.localeCompare(b.id)||a.buyer.localeCompare(b.buyer))
-  .map(r=>['ESBD p. '+r.page,r.id,r.buyer,(r.due||'Unknown day')+(r.clock?' '+r.clock+' (verify zone)':''),
-   r.changeOrder&&'Change order notice',r.outside&&'Outside filter',r.stale&&'Stale',r.unlinked&&'No detail link'].filter(Boolean).join(' · ')).join(' / ')
+ const routes=new Map()
+ return [...row.texasReview].sort(reviewOrder).map(r=>{
+  const href=r.changeOrder&&detail(r.href)&&r.href
+  const line=['ESBD p. '+r.page,r.id,r.buyer,(r.due||'Unknown day')+(r.clock?' '+r.clock+' (verify zone)':''),
+   r.changeOrder&&'Change order notice',r.outside&&'Outside filter',r.stale&&'Stale',
+   (r.unlinked||r.changeOrder&&!href)&&'No detail link'].filter(Boolean).join(' · ')
+  if(!html)return href?line+' · '+href:line
+  if(!href)return esc(line)
+  if(href===row.url)return esc(line)+' · Title link'
+  if(routes.has(href))return esc(line)+' · Same link as p. '+esc(routes.get(href))
+  routes.set(href,r.page)
+  return esc(line)+' · <a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Change notice p. '+esc(r.page)+' ↗</a>'
+ }).join(' / ')
 }
+export const texasSummary=row=>reviewText(row,false)
+export const texasReviewHTML=row=>reviewText(row,true)
 export async function mount(root){
  if(!document.querySelector('link[href="/directory.css"]')){
   const style=document.createElement('link')
@@ -51,10 +67,11 @@ export async function mount(root){
   el('#dirList').innerHTML=results.slice(start,start+size).map(r=>{
    const dates=r.reportedDates?.map(d=>d||'Unknown').join(' / ')
    const times=r.reportedTimes?' · '+r.reportedTimes.join(' / ')+' (verify zone)':''
-   const review=texasSummary(r)
+   const review=texasReviewHTML(r)
    const title=esc(r.label)
-   const link=/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
-   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small></div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${review?'<small>'+esc(review)+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
+   const orderTitle=r.texasReview?.some(x=>x.changeOrder&&x.href===r.url)
+   const link=(!orderTitle||detail(r.url))&&/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
+   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small></div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
   }).join('')
  }
  function filter(){
