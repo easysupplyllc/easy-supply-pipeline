@@ -665,3 +665,32 @@ test('Bonfire references compare instants once per route after revision and part
   assert.equal((await inspect(reverse,ref.code,[left,right])).type,'prepare')
  }
 })
+
+test('Bonfire compaction preserves every latest tied code across reassignment without multiplying fallback holds',async()=>{
+ const {refresh,slots}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra'),href='https://metra.bonfirehub.com/opportunities/218'
+ const p={...ref,stage:'Preparing',revision:3,url:href,links:[],due:'2027-02-02T11:00'}
+ const same=now.replace('Z','.000Z')
+ const checked='2027-01-25T04:00:00.000Z',at=n=>new Date(Date.parse(checked)+n*7*3600000).toISOString()
+ const get=(prior,n)=>refresh(board,prior,at(n),async()=>new Response(null,{status:304}),undefined,[p])
+ const prior={read:0,items:[],checked,attempted:checked,downloaded:checked,etag:'"test"'}
+ const lost=[[href,'B',now],[href,'A',same],[href,'B',same],[href,'OLD','2026-12-20T09:59:59Z']]
+ for(const statusOnly of [lost,lost.toReversed()]){
+  const first=await get({...prior,missing:{items:[],statusOnly}},1)
+  for(const s of [first,await get(first,2)]){
+   assert.deepEqual(s.missing.statusOnly,[[href,'A',same],[href,'B',same]])
+   for(const code of ['A','B','OLD','REVISED'])for(const down of [true,false]){
+    const project={...p,revision:4,code}
+    const vote={id:p.id,revision:4,choice:'produce',sequence:11}
+    const [source]=combine([{...board,...s,...(down?{failure:'layout'}:{})}],Date.parse(s.checked))
+    const q=await plan([source],{records:[]},[vote],[project],s.checked)
+    const jobs=q.jobs.filter(j=>j.project===p.id)
+    assert.equal(jobs.length,1)
+    assert.equal(jobs[0].type,'check source')
+    assert.deepEqual(jobs[0].statusChecks,[{feed:board.key,href,
+     reason:['A','B'].includes(code)?'absent from listing':'verify issuer reference',
+     ...(down?{retained:true}:{}),missingSince:same}])
+   }
+  }
+ }
+})

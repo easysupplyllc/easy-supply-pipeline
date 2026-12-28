@@ -1,6 +1,12 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['cosanjuancountywa',['WA','www.sanjuancountywa.gov','https://www.sanjuancountywa.gov/2074/Current-Bid-Documents',
+  'County board only. San Juan County also posts Public Works bid documents separately and uses MRSC vendor rosters.']],
+ ['uswhitmancounty',['WA','www.whitmancounty.gov','https://www.whitmancounty.gov/516/Engineering-Projects-Related-Documents',
+  'County board only. Whitman County lists engineering bids separately. Confirm dates on the notice.']],
+ ['coklickitatcounty',['WA','www.klickitatcounty.gov','https://www.klickitatcounty.gov/sitemap',
+  'County board only. The Klickitat County site map lists Goods & Services Bidding and Bid Results under Public Works.']],
  ['usmonroecountyfl',['FL','www.monroecounty-fl.gov','https://www.monroecounty-fl.gov/134/Purchasing-Administrative-Oversight',
   'County board only. Monroe County lists open bid opportunities on Bonfire.']],
  ['cosummitcountyutah',['UT','www.summitcountyutah.gov','https://www.summitcountyutah.gov/2629/Requests-for-Proposals-RFPs-Bids',

@@ -106,23 +106,23 @@ export function keepBonfireStatus(missing,prior,current,at,records){
  const pair=(href,id)=>JSON.stringify([href,id])
  function note(href,id,since){
   if(!linked.has(href)||!id||!Number.isFinite(Date.parse(since)))return
-  const keep=(map,key)=>{
-   const previous=map.get(key)
-   if(!previous||Date.parse(since)>Date.parse(previous[2]))map.set(key,[href,id,since])
-  }
-  keep(latest,href)
-  if(linked.get(href).has(id))keep(exact,pair(href,id))
+  const key=pair(href,id),previous=exact.get(key),ms=Date.parse(since)
+  if(!previous||ms>Date.parse(previous[2])||
+     ms===Date.parse(previous[2])&&since<previous[2])exact.set(key,[href,id,since])
+  latest.set(href,Math.max(latest.get(href)??-Infinity,ms))
  }
  for(const row of prior.missing?.statusOnly||[])note(...row)
  for(const row of prior.missing?.items||[])note(row.href,row.id,row.missingSince)
  for(const row of prior.items)if(row.kind==='Solicitation')note(row.href,row.id,at)
- // The newest assignment can expire before a much older alias.
- // Include it once, even if it also matches the linked reference.
- for(const row of latest.values())exact.set(pair(row[0],row[1]),row)
+ // An instant is not an ordering between different codes. A later
+ // tracker correction can match any of the newest tied references.
+ // Keep them alongside older exact links, never older unrelated codes.
+ for(const [key,[href,id,since]] of exact)
+  if(!linked.get(href).has(id)&&Date.parse(since)<latest.get(href))exact.delete(key)
  for(const row of missing.items){
   const key=pair(row.href,row.id)
   if(Date.parse(exact.get(key)?.[2])===Date.parse(row.missingSince))exact.delete(key)
  }
- if(exact.size)missing.statusOnly=[...exact.values()]
+ if(exact.size)missing.statusOnly=[...exact.keys()].sort().map(key=>exact.get(key))
  return missing
 }
