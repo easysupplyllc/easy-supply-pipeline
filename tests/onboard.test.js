@@ -700,7 +700,7 @@ test('Williamsburg County SC keeps its own counted grid and posting IDs separate
  }
 })
 
-test('Orangeburg SC binds the hosted public grid to the county and the closing field',async()=>{
+test('Orangeburg SC binds the hosted public grid to the county and the closing field',async t=>{
  const {slots,refresh,combine}=await import('../src/network.js')
  const {countyCode}=await import('../src/jurisdictions.js')
  const {verifyRotation}=await import('../scripts/rotation.mjs')
@@ -780,4 +780,84 @@ test('Orangeburg SC binds the hosted public grid to the county and the closing f
   assert.equal(held.checked,first)
   assert.deepEqual(held.items,good.items)
  }
+ // A restored category can authorize a full read. A 304 must still
+ // refer to the exact saved pair, never a different same-slot grid.
+ const {boardObject,dueAt}=await import('../src/network.js')
+ const k='board:'+board.key,d='dir:'+board.key
+ let db=new Map(),now,response,interrupt=false,reads=0
+ const requests=[]
+ t.mock.method(Date,'now',()=>now)
+ t.mock.method(globalThis,'fetch',async(href,init)=>{
+  assert.equal(href,url)
+  requests.push(init.headers)
+  return new Response(response===304?null:response,{status:response===304?304:200,headers:{etag:'"county"'}})
+ })
+ const store={
+  get:key=>{
+   if(Array.isArray(key))return new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?
+    {attempted:new Date(now).toISOString()}:db.get(x)]))
+   assert.equal(key,d)
+   reads++
+   return db.get(d)
+  },
+  put:writes=>{
+   if(interrupt)throw Error('interrupted grid')
+   assert.ok(writes[k]&&writes[d])
+   db=new Map([...db,...Object.entries(structuredClone(writes))])
+  }
+ }
+ const step=async(n,html)=>{
+  now=Date.parse(first)+n*8*3600000
+  assert.ok(dueAt(board,Math.floor(now/3600000)))
+  response=html
+  await boardObject(new Request('https://boards.internal/'+board.shard,{method:'POST'}),store)
+ }
+ const conditional={'If-None-Match':'"county"'}
+ await step(0,body)
+ await step(1,empty)
+ assert.equal(db.get(k).civicCheck,'office category with empty banner')
+ assert.equal(db.get(k).etag,undefined)
+ assert.equal(db.get(d).failed,true)
+ const held=structuredClone(db)
+ interrupt=true
+ await assert.rejects(step(2,body),e=>e.errors?.[0]?.message==='interrupted grid')
+ interrupt=false
+ assert.deepEqual(db,held)
+ await step(2,body.replace('2:00','1:30'))
+ assert.equal(db.get(k).failure,undefined)
+ assert.equal(db.get(k).civicCheck,undefined)
+ assert.equal(db.get(d).rows.find(r=>!r[6])[8],'1:30 PM')
+ assert.deepEqual(requests.splice(0),[{},conditional,{},{}])
+ const restored=structuredClone(db)
+ interrupt=true
+ await assert.rejects(step(3,304),e=>e.errors?.[0]?.message==='interrupted grid')
+ interrupt=false
+ assert.deepEqual(db,restored)
+ await step(3,304)
+ await step(4,304)
+ assert.equal(db.get(k).unchanged,true)
+ assert.equal(db.get(k).downloaded,restored.get(k).checked)
+ assert.equal(db.get(d).checked,db.get(k).checked)
+ assert.deepEqual(requests.splice(0),[conditional,conditional,conditional])
+ for(const alter of [
+  ()=>{db.get(d).rows.find(r=>!r[6])[8]='2:00 PM'},
+  ()=>{db.get(d).rows=[]},
+  ()=>{db.get(k).items[0].close='2:00 PM'},
+  ()=>{db.get(k).etag='"other"'},
+  ()=>{delete db.get(k).civicPairSha256}
+ ]){
+  db=structuredClone(restored)
+  alter()
+  await step(3,304)
+  assert.deepEqual(requests.splice(0),[{}])
+  assert.ok(db.get(k).failure)
+  assert.equal(db.get(k).checked,restored.get(k).checked)
+  assert.equal(db.get(d).failed,true)
+  assert.equal(db.get(k).etag,undefined)
+  await step(4,body)
+  assert.deepEqual(requests.splice(0),[{}])
+  assert.equal(db.get(k).failure,undefined)
+  assert.equal(db.get(d).rows.find(r=>!r[6])[8],'2:00 PM')
+ }
+ assert.equal(reads,17)
 })

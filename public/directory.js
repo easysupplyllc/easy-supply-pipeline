@@ -18,6 +18,7 @@ function reviewText(row,html){
    r.changeOrder&&'Change order notice',r.outside&&'Outside filter',r.stale&&'Stale',
    (r.unlinked||r.changeOrder&&!href)&&'No detail link',
    r.changeTitle!==row.label&&r.changeTitle,
+   r.productTitle&&'Import match · '+r.productTitle,
    ...(r.products||[]).map(p=>'ESBD p. '+p.page+' · '+p.due+(p.clock?' '+p.clock+' (verify zone)':'')+
     ' · Import match · '+p.label)].filter(Boolean).join(' · ')
   if(!html)return href?line+' · '+href:line

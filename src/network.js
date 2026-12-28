@@ -398,11 +398,16 @@ export async function secondaryHash(board,archive){
   archive.removedCount,stamp]))
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('')
 }
-// The same instant can cover several index pages. A validator belongs
+// Counted county grids can change the category or closing field on
+// one row without changing the count. Bind their board and register
+// before allowing a conditional read, including after a recovery.
+const countedCivic=b=>b.format==='civic'&&b.countedGrid===true
+// The same instant can cover several pages. A validator belongs
 // to one URL and both halves of that page, including independent losses
 // from the work backlog and the public register. Never expose this seal.
-async function indexPairHash(b,board,archive){
- const bytes=new TextEncoder().encode(JSON.stringify(['index-pair-v1',b.key,b.url,
+async function listingPairHash(b,board,archive){
+ const scope=countedCivic(b)?['civic-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:['index-pair-v1']
+ const bytes=new TextEncoder().encode(JSON.stringify([...scope,b.key,b.url,
   board.checked,board.downloaded,board.etag,board.read,board.items,board.missing,board.changes,
   archive.checked,archive.rows,archive.omitted,archive.mdPaths]))
  const hash=await crypto.subtle.digest('SHA-256',bytes)
@@ -504,11 +509,12 @@ async function pairedDirectory(b,prior,archive){
  const recovery=b.format==='tx'&&!!prior.failure
  if(recovery?archive.failed!==true||!prior.retainedRegisterSha256:archive.failed)return false
  if(b.format==='gc'){
-  if(!prior.indexPairSha256||prior.indexPairSha256!==await indexPairHash(b,prior,archive))return false
+  if(!prior.indexPairSha256||prior.indexPairSha256!==await listingPairHash(b,prior,archive))return false
   if(Object.hasOwn(prior,'warningRecoverySha')||Object.hasOwn(archive,'warningRecoverySha'))
    return !!await verifiedRecovery(b,prior,archive)
   return true
  }
+ if(countedCivic(b))return !!prior.civicPairSha256&&prior.civicPairSha256===await listingPairHash(b,prior,archive)
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior))return false
  // Older snapshots can lack optional projections. A present projection
@@ -602,6 +608,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    // The old index digest was for the pre-304 pair. Recompute only
    // after the register gets the new checked time. Never charge the
    // new snapshot for the obsolete digest at its capacity boundary.
+   if(countedCivic(b))delete retained.civicPairSha256
    if(b.format==='gc'){
     delete retained.indexPairSha256
     delete retained.warningSha256
@@ -834,12 +841,13 @@ export async function boardObject(req,store,env){
      if(pendingWarnings)next.warningRecoveryPending=true
     }
    }
-   if(b.format==='gc'&&!next.failure&&next.etag&&writes[name]){
-    next.indexPairSha256=await indexPairHash(b,next,writes[name])
+   if((b.format==='gc'||countedCivic(b))&&!next.failure&&next.etag&&writes[name]){
+    const proof=countedCivic(b)?'civicPairSha256':'indexPairSha256'
+    next[proof]=await listingPairHash(b,next,writes[name])
     if(new TextEncoder().encode(JSON.stringify(next)).length>115000){
      // Prefer a full listing on the next scheduled visit. Losing the
      // optimization cannot discard an absence or its review warning.
-     delete next.indexPairSha256
+     delete next[proof]
      delete next.etag
      delete next.downloaded
     }

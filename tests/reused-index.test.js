@@ -1312,6 +1312,58 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.equal(reads-beforePaired,14)
   extraReads+=6
   reset()
+  // A shared path loses just its legacy entry. Other path-only gaps
+  // survive alongside grouped codes. Interrupt both the transition
+  // and a later repair, once for each missing original scope.
+  const {gunzipSync}=await import('node:zlib')
+  const split=multi.map((row,i)=>[0,1,18].includes(i)?row.slice(0,2):row.slice())
+  const combined=structuredClone(split)
+  combined.splice(-2,0,['707',Date.parse(time(1))])
+  const both=new Response(JSON.stringify([originalPaths,combined])).body.pipeThrough(new CompressionStream('gzip'))
+  const bothBytes=(await new Response(both).arrayBuffer()).byteLength
+  const initial=structuredClone(first)
+  initial.rows.at(-1)[1]='z'.repeat(pad-48+bytes-bothBytes)
+  db.clear()
+  db.set(k,{...a,missing:{items:[],mdGaps:structuredClone(combined)}})
+  db.set(d,{...initial,mdPaths:structuredClone(originalPaths)})
+  const kind=()=>JSON.parse(gunzipSync(db.get(d).indexWarnings).toString())[0]
+  const stop=async n=>{
+   const before=structuredClone(db)
+   interrupted=true
+   try{await assert.rejects(step(n,active+other),e=>e.errors?.[0]?.message==='interrupted pair')}
+   finally{interrupted=false}
+   assert.deepEqual(db,before)
+  }
+  const startSplit=reads
+  await step(0,active+other)
+  assert.equal(kind(),'mixed-codes-v1')
+  delete db.get(d).mdPaths
+  await stop(1)
+  await step(1,active+other)
+  assert.equal(kind(),'split-codes-v1')
+  assert.deepEqual(db.get(d).mdPaths,originalPaths)
+  assert.deepEqual(db.get(k).missing.mdGaps,split)
+  assert.ok(db.get(k).warningRecoverySha)
+  db.get(k).missing.mdGaps[18].push('7770001')
+  await stop(2)
+  await step(2,active+other)
+  assert.deepEqual(db.get(k).missing.mdGaps,split)
+  assert.deepEqual(db.get(d).mdPaths,originalPaths)
+  assert.equal(kind(),'split-codes-v1')
+  assert.equal(card().project,undefined)
+  assert.equal(cards().find(r=>r.project).status,'Passed')
+  assert.deepEqual(headers.splice(0),[{},{},{},{},{}])
+  await step(3,tag?304:active+other)
+  assert.deepEqual(db.get(d).mdPaths,paths)
+  assert.deepEqual(db.get(k).missing.mdGaps,[coded.at(-1)])
+  assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:1})
+  await step(4,tag?304:active+other)
+  assert.equal(db.get(d).mdPaths,undefined)
+  assert.equal(db.get(k).missing.mdGaps,undefined)
+  assert.deepEqual(headers.splice(0),Array(2).fill(tag?{'If-None-Match':tag}:{}))
+  assert.equal(reads-startSplit,7)
+  extraReads+=7
+  reset()
   // A damaged reserve supplies no missing path or code.
   db.get(d).indexWarnings[0]^=1
   delete db.get(d).mdPaths

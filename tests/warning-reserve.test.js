@@ -202,3 +202,44 @@ test('only ordered, independently dated mixed omissions can share a path in a mi
   [a,b,['124',c[1],'123']], [a,b,...Array.from({length:5000},(_,i)=>[String(20000+i),c[1],c[2]])]])
   assert.equal(await warningLists(pack(bad)),undefined)
 })
+
+test('legacy-only paths can coexist with grouped exact codes even after a shared warning expires',async()=>{
+ const directory=paths.slice(0,2600)
+ for(const prefix of [0,1,9]){
+  const work=directory.map(([p,u],i)=>i<prefix||i===18?[p,u]:[p,u,String(7000000+i)])
+  const [path,until]=directory[17]
+  work.splice(17,0,[path,until-1,'0000001'])
+  const original=structuredClone([directory,work])
+  for(const over of [1,128]){
+   const doc=archive(await literalSize(original)-over)
+   const backup=await warningReserve([directory,work],doc)
+   assert.ok(backup instanceof Uint8Array)
+   assert.ok(size(doc)+128+backup.length<=120000)
+   const restored=await warningLists(backup)
+   assert.deepEqual(restored,original)
+   restored[0][18][1]--
+   assert.deepEqual(restored[1],work)
+   assert.equal(await warningLists(backup.slice(0,-1)),undefined)
+  }
+  assert.deepEqual([directory,work],original)
+ }
+})
+
+test('separate legacy paths do not relax existing formats or admit unmatched directory expirations',async()=>{
+ const {gzipSync}=await import('node:zlib')
+ const a=['123',1800000000000],b=['124',1800000000001,'0000001'],c=['124',1800000000002,'0000002']
+ const pack=(rows,tag='split-codes-v1')=>gzipSync(JSON.stringify([tag,rows]))
+ assert.deepEqual(await warningLists(pack([a,b,c])),[[a,c.slice(0,2)],[a,b,c]])
+ for(const tag of ['paired-codes-v1','grouped-codes-v1','mixed-codes-v1'])
+  assert.equal(await warningLists(pack([a,b,c],tag)),undefined)
+ for(const bad of [[b,c],[a,b],[a,b,b],[a,c,b],[a,a,b,c],[b,c,a],
+  [a,b.slice(0,2),b,c],[[...a,null],b,c],[a,b,[...c,1]],[a,b,[c[0],0,c[2]]],
+  [a,b,c,...Array.from({length:5000},(_,i)=>[String(20000+i),c[1],c[2]])]])
+  assert.equal(await warningLists(pack(bad)),undefined)
+ const work=paths.map(([p,u],i)=>i===18?[p,u]:[p,u,String(7000000+i)])
+ work.splice(17,0,[paths[17][0],paths[17][1]-1,'0000001'])
+ const directory=structuredClone(paths)
+ directory[17][1]--
+ const value=[directory,work]
+ assert.equal(await warningReserve(value,archive(await literalSize(value)-1)),undefined)
+})

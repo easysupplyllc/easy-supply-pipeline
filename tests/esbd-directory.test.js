@@ -932,3 +932,66 @@ test('separate change titles and their supporting products stay on their own lin
    assert.equal(texasSummary(tracked(cards(blocks,[{...project,...patch}]))),'')
  }
 })
+
+test('an exact product follows a detached change order through clock repair and withdrawal, never a competing buyer',()=>{
+ const notice=changePage()
+ notice.rows[0][1]='Change Order Notice 23'
+ const fit=productPage('tx','Embroidered uniforms',{clock:'10:00'})
+ const dispute=productPage('tx','Embroidered uniforms',{clock:'09:30'})
+ const withdrawn=productPage('tx','Embroidered uniforms',{removed:'2026-12-27'})
+ const peer=productPage('tx3','Thermal gloves',{buyer:'Texas agency 002',clock:'09:30'})
+ const second={...project,id:'ES-Y',agency:peer.rows[0][2],name:'Gloves'}
+ const shifted={...project,due:'2027-01-10T14:00'}
+ for(const product of [dispute,{...dispute,stale:true},fit,withdrawn,{...fit,stale:true},fit]){
+  const conflict=product.rows[0][8]==='09:30'
+  const live=product===fit
+  for(const blocks of [[notice,product,peer],[peer,product,notice]]){
+   const rows=cards(blocks,[shifted,second])
+   const order=rows.find(r=>!r.project&&r.buyer===buyer)
+   assert.equal(order.phase,'Verify date')
+   assert.equal(order.status,'Other trade')
+   assert.equal(order.label,notice.rows[0][1])
+   assert.equal(order.search.includes('uniforms'),live)
+   assert.equal(order.tags.includes('Apparel & textiles'),live)
+   assert.equal(texasSummary(order).includes('Import match · Embroidered uniforms'),live)
+   assert.equal(texasReviewHTML(order).includes('Embroidered uniforms'),live)
+   assert.deepEqual(order.reportedTimes,conflict?['09:30','10:00']:undefined)
+   assert.doesNotMatch(order.search,/gloves/)
+   for(const p of [shifted,second]){
+    const r=rows.find(x=>x.project===p.id)
+    assert.equal(r.phase,'Verify date')
+    assert.equal(r.due,p.due.slice(0,10))
+    assert.doesNotMatch(r.search+' '+texasSummary(r),/uniforms/)
+   }
+  }
+ }
+})
+
+test('a separate Texas listing indexes only its own change and product even with two live routes',()=>{
+ const alt=href+'-2'
+ const a=changePage(),b={...changePage({href:alt}),key:'tx3'}
+ b.rows[0][1]='Change Order Notice for paper supplies'
+ const x=productPage('tx','Winter uniforms')
+ const y=productPage('tx4','Printed lanyards',{href:alt})
+ const shifted={...project,due:'2027-01-10T14:00'}
+ for(const blocks of [[a,b,x,y],[y,x,b,a]]){
+  for(const tracker of [[shifted],[project]]){
+   const rows=prepare({blocks,tracker},new Date('2027-01-09T19:00:00Z'))
+   const left=rows.find(r=>!r.project&&r.url===href)
+   const right=rows.find(r=>!r.project&&r.url===alt)
+   for(const r of [left,right]){
+    assert.equal(r.phase,'Verify date')
+    assert.equal(r.status,'Other trade')
+    assert.equal(r.texasReview.length,4)
+   }
+   assert.match(left.search,/winter uniforms/)
+   assert.doesNotMatch(left.search,/paper supplies|lanyards/)
+   assert.match(right.search,/printed lanyards/)
+   assert.doesNotMatch(right.search,/uniforms|for bags/)
+   assert.doesNotMatch(texasSummary(left),/lanyards/)
+   assert.doesNotMatch(texasSummary(right),/uniforms/)
+   assert.doesNotMatch(texasSummary(tracked(rows)),/lanyards|uniforms/)
+   assert.equal(tracked(rows).phase,tracker[0]===project?'Expired':'Verify date')
+  }
+ }
+})

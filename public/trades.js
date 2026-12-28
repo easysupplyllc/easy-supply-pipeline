@@ -101,7 +101,7 @@ export function prepare(data,now=new Date()){
   if(order)currentOrders.add(r)
   // Preserve the subjects behind a generic notice. Classify titles
   // separately so exclusions in one title cannot mask another trade.
-  const titles=order?r.texasReview.flatMap(x=>[x.changeTitle,...(x.products||[]).map(p=>p.label)])
+  const titles=order?r.texasReview.flatMap(x=>[x.changeTitle,x.productTitle,...(x.products||[]).map(p=>p.label)])
    .filter(t=>t&&t!==r.label).sort():[]
   r.tags=trades(r.label)
   if(titles.length){
@@ -204,7 +204,7 @@ export function prepare(data,now=new Date()){
  // routine off-filter copy cannot hide a fit or change order. A failed or
  // initial page still contributes deadline evidence, never priority.
  const screens=new Map(),orderPages=new Map(),projectOrders=new Map()
- const products=new Map()
+ const products=new Map(),listingTitles=new WeakMap()
  const changeOrder=label=>/^Change Order Notice/i.test(label)
  const screenRank=(b,match,label)=>b.stale||b.initial?0:changeOrder(label)?3:match?2:1
  const liveRoutes=new Set(),activeIds=new Set(decisions.map(p=>p.id))
@@ -241,13 +241,16 @@ export function prepare(data,now=new Date()){
      if(copy.changeOrder&&!copy.stale){
       const order=esbdDates?copy:{...copy,changeTitle:label}
       remember(orderPages,route,order)
+      if(!esbdDates)listingTitles.set(copy,{route,changeTitle:label})
       // Different routes can collapse onto one decision. Keep each
       // page once, only for an exact active owner on its reviewed day.
       // Disputes already carry every copy through the hold below.
       if(!esbdDates&&owner&&activeIds.has(owner.id)&&owner.due?.slice(0,10)===due)
        remember(projectOrders,owner.id,order)
      }else if(!esbdDates&&match===1&&!copy.stale&&esbdLink(href)){
-      remember(products,route,{page:copy.page,label,due,clock:copy.clock})
+      const product={page:copy.page,label,due,clock:copy.clock}
+      remember(products,route,product)
+      listingTitles.set(copy,{route,product})
      }
     }
     remember(texasListings,key,copy)
@@ -354,6 +357,19 @@ export function prepare(data,now=new Date()){
   // includes every observation, so never append the same page twice.
   let review=verifyListing&&texas(b)?texasListings.get(esbdKey(id,buyer)):trackedHold&&texasProjects.get(p.id)
   if(orders&&!verifyListing)review=review?[...review,...orders]:orders
+  else if(orders&&!days){
+   // A shifted or elapsed decision leaves a separate listing. Its
+   // review already includes every page, including the product rows.
+   // Label those rows in place on this route only. The original copies
+   // also back unrelated holds on a shared URL and must stay neutral.
+   const route=JSON.stringify([id,buyer,url,due])
+   review=review.map(copy=>{
+    const title=listingTitles.get(copy)
+    if(title?.route!==route)return copy
+    if(title.changeTitle)return {...copy,changeTitle:title.changeTitle}
+    return orders.some(o=>o.products?.includes(title.product))?{...copy,productTitle:title.product.label}:copy
+   })
+  }
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(review?{texasReview:review}:{}),
    ...(gap?{indexHistoryGap:true}:{}),

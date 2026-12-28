@@ -146,29 +146,34 @@ const warningLimit=115000+120000
 // observed work expiry for that path. Never infer a code from a path.
 // Mixed snapshots have a path-only warning followed by one or more
 // exact codes on that same path. Keep each original tuple verbatim.
-// Older coded formats must still reject any unattributed entry.
-function pairedPaths(gaps,grouped,mixed=false){
+// If that warning expires, a separate legacy path can still remain.
+// Derive the format from the complete work list on both write and
+// read. No legacy entry may change meaning under an older format.
+function pairedPaths(gaps){
  if(!Array.isArray(gaps)||gaps.length<2)return
  const paths=[]
- let last='',lastCode='',sharedLegacy=false
+ let last='',lastCode='',sharedLegacy=false,hasLegacy=false
  for(const row of gaps){
   if(!Array.isArray(row))return
-  const legacy=mixed&&row.length===2
+  const legacy=row.length===2
+  if(legacy)hasLegacy=true
   if(!legacy&&(row.length!==3||typeof row[2]!=='string'||!/^\d{7}$/.test(row[2])))return
   const [path,until,code='']=row
   if(typeof path!=='string'||!/^\d+$/.test(path)||path<last||
      !Number.isSafeInteger(until)||until<=0)return
   if(path===last){
-   if(!grouped||code<=lastCode)return
+   if(code<=lastCode)return
    if(!lastCode)sharedLegacy=true
    paths.at(-1)[1]=Math.max(paths.at(-1)[1],until)
   }else paths.push([path,until])
   last=path
   lastCode=code
  }
- if(mixed&&!sharedLegacy)return
- if(grouped&&(paths.length<2||paths.length===gaps.length))return
- return paths
+ const grouped=paths.length<gaps.length
+ if(paths.length<2||hasLegacy&&!grouped)return
+ const format=sharedLegacy?'mixed-codes-v1':hasLegacy?'split-codes-v1':
+  grouped?'grouped-codes-v1':'paired-codes-v1'
+ return {paths,format}
 }
 export async function warningReserve(lists,archive){
  const base=encoded(archive).length
@@ -196,9 +201,9 @@ export async function warningReserve(lists,archive){
   const grouped=paths.length<gaps.length
   const mixed=grouped&&gaps.some(row=>row?.length===2)
   if(mixed||!n&&paths.length<=gaps.length){
-   const paired=pairedPaths(gaps,grouped,mixed)
-   if(paired&&JSON.stringify(paths)===JSON.stringify(paired))
-    joint=encoded([mixed?'mixed-codes-v1':grouped?'grouped-codes-v1':'paired-codes-v1',gaps])
+   const paired=pairedPaths(gaps)
+   if(paired&&JSON.stringify(paths)===JSON.stringify(paired.paths))
+    joint=encoded([paired.format,gaps])
   }
   if(!joint&&n>=2)joint=encoded(['prefix-v1',paths,n,gaps.slice(n)])
   if(!joint)return literal
@@ -215,9 +220,9 @@ export async function warningLists(copy){
  try{
   const raw=await transform(copy,new DecompressionStream('gzip'),warningLimit)
   const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))
-  if(Array.isArray(value)&&['paired-codes-v1','grouped-codes-v1','mixed-codes-v1'].includes(value[0])){
-   const paths=value.length===2&&pairedPaths(value[1],value[0]!=='paired-codes-v1',value[0]==='mixed-codes-v1')
-   if(paths&&encoded([paths,value[1]]).length<=warningLimit)return [paths,value[1]]
+  if(Array.isArray(value)&&['paired-codes-v1','grouped-codes-v1','mixed-codes-v1','split-codes-v1'].includes(value[0])){
+   const pair=value.length===2&&pairedPaths(value[1])
+   if(pair&&pair.format===value[0]&&encoded([pair.paths,value[1]]).length<=warningLimit)return [pair.paths,value[1]]
    return
   }
   if(!Array.isArray(value)||value[0]!=='prefix-v1')return value

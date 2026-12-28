@@ -1,6 +1,8 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['usbrunswickcountync',['NC','www.brunswickcountync.gov','https://www.brunswickcountync.gov/m/FAQ',
+  'County board only. Brunswick County advertises bids on its website or in local newspapers. It has no bidder list.']],
  ['county48381',['TX','randallcounty.gov','https://www.randallcounty.gov/247/Purchasing',
   'County board only. Randall County shares solicitations on Beacon. Complete the free form there to receive attachment links by email.']],
  ['county53077',['WA','www.yakimacounty.us','https://www.yakimacounty.us/2540/Current-Bid-Openings',
@@ -118,6 +120,8 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['board2',['NY','www.chemungcountyny.gov','https://www.chemungcountyny.gov/439/Sealed-Bid-Information',
+  'Chemung County and the City of Elmira use BidNet for bid notices, packages and addenda. Search-only registration is free.','/Bids.aspx']],
  ['city112',['PA','www.buckscounty.gov','https://www.buckscounty.gov/264/Purchasing-Department',
   'Bucks County requires PennBid registration to download solicitations and electronic bid submission through PennBid.']],
  ['board31',['PA','www.luzernecounty.org','https://www.luzernecounty.org/m/faq?cat=63',
@@ -153,7 +157,7 @@ const guidance=new Map([
 export function countyChannel(b){
  const entry=channels.get(b.key)??guidance.get(b.key)
  if(!entry||b.format!=='civic')return
- const [state,host,scopeSource,officeScope]=entry
- if(b.state!==state||b.url!=='https://'+host+'/bids.aspx')return
+ const [state,host,scopeSource,officeScope,path='/bids.aspx']=entry
+ if(b.state!==state||b.url!=='https://'+host+path)return
  return channels.has(b.key)?{limited:true,scopeSource,officeScope}:{scopeSource,officeScope}
 }

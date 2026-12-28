@@ -156,6 +156,7 @@ test('separate purchasing channels qualify only their exact county boards and ne
  const {combine}=await import('../src/network.js')
  const checked='2026-12-27T22:47:54.000Z'
  const cases=[
+  ['usbrunswickcountync','37019',/Brunswick County.*website or.*newspapers.*bidder list/,'m/FAQ'],
   ['usjacksoncountyil','17077',/Jackson County.*Sheriff.*vehicle.*November 2026/,'369/Competitive-Bids'],
   ['county48381','48381',/Randall County.*Beacon.*form.*attachment links.*email/,'247/Purchasing'],
   ['county53077','53077',/Yakima County.*division bids.*Public Purchase.*addenda.*unless/,'2540/Current-Bid-Openings'],
@@ -250,6 +251,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['board2','36015',/Chemung County.*Elmira.*BidNet.*packages.*addenda.*free/,'439/Sealed-Bid-Information'],
   ['city112','42017',/Bucks County.*PennBid.*registration.*download.*electronic/,'264/Purchasing-Department'],
   ['board31','42079',/Luzerne County.*new vendors.*W-9.*application.*delivery/,'m/faq?cat=63'],
   ['cohenrycountyva','51089',/Henry County.*vendor list.*three.*nonresponses/,'229/Vendor-Information'],
@@ -274,6 +276,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
   assert.equal(b.limited,originalLimited)
   assert.equal(countyChannel({...b,url:b.url+'?other'}),undefined)
   assert.equal(countyChannel({...b,state:'WV'}),undefined)
+  if(key==='board2')assert.equal(countyChannel({...b,url:b.url.toLowerCase()}),undefined)
   for(const limited of [false,true]){
    const config={...b,limited,confirmedUrl:b.url}
    const [feed]=combine([{...config,...countyChannel(config),checked,attempted:checked,
