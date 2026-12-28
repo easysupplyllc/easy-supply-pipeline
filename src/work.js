@@ -117,9 +117,9 @@ async function fingerprint(value){
 }
 // Project only the evidence belonging to this observation. A non-fit
 // row can supply the only reported time even after its link is lost.
-function texasEvidence([,href,details,retained,returned,time]){
+function texasEvidence([,href,details,retained,returned,time],displayed){
  return {
-  ...(details===null?{outsideFilter:true}:{}),
+  ...(details===null?{outsideFilter:true}:displayed&&JSON.stringify(details)!==displayed?{differentDetails:true}:{}),
   ...(esbdTime(time)?{esbdTime:time}:{}),
   ...(retained?{retained:true}:{}),
   ...(href&&returned?{recovered:true}:{})
@@ -532,10 +532,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }
    if(clocks.has(i))listing.clock=clocks.get(i)
    // A retained screen can still win the display order. Keep its time
-   // in the comparison until a current fit reports it on this route.
+   // in the comparison until a current copy agrees on the whole
+   // screen. One URL may show different revisions on different pages.
+   // Mirror the serialized fitDetails tuple in reconcileTexas.
+   const displayed=texasCopies&&JSON.stringify([i.label,i.groups,i.posted,i.rev])
    if(s.key==='tx'&&!esbd&&esbdTime(i.close)&&(!texasCopies||
       texasCopies.some(([due,href,details,held,,time])=>
-       details&&!held&&href===i.href&&due===(i.due||'')&&time===i.close)))listing.esbdTime=i.close
+       !held&&href===i.href&&due===(i.due||'')&&time===i.close&&JSON.stringify(details)===displayed)))listing.esbdTime=i.close
    jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county51600'?'City of Fairfax listing only. Confirm deadline, addenda and electronic response in eVA. Registration required.':s.key==='county37101'?'Check the Finance listing by bid number for receipt time, files and addenda. Utilities posts separately.':s.key==='county01073'?'Shared PACA board. Verify the issuing buyer, invitation, addenda and receipt time. Opening is separate.':s.key==='county20173'?'Purchasing listing only. Recheck the county table for addenda, pre-bid requirements and receipt time. The linked file is not a verified packet.':s.key==='county39133'?'County advertisement only. Check the file, issuer, receipt deadline and amendments. The opening may differ from the submission cutoff.':s.key==='county12069'?'First page only. Verify the buyer, due time, amendments and portal requirements on the county detail. A notice may have moved to a later page.':['county39139','county41009'].includes(s.key)?'County listing only. Verify end time, amendments and document access separately.':s.key==='county55079'?'County posting reference only. Confirm solicitation number, deadline, status and addenda with Milwaukee County.':s.key==='county12015'?'Current catalog includes closed contracts. Verify receipt cutoff, status, safety specifications and every addendum on the county detail.':s.key==='county01003'?'Active Bids listing only. Posting ID identifies the county detail. Verify bid number, amendments and receipt time separately from opening.':s.key==='county34011'?'Publication only. Check the county notice for current status, amendments and receipt time.':s.key==='county36093'?'First page only. Check the county notice, addenda, walkthrough, sealed delivery and receipt time. A missing row may have moved to another page.':s.key==='county51087'?'First page only. Check all county notices, amendments, emergency closures and the exact receipt time. A missing row may have moved to another page.':s.key==='county36119'?'County listing only. Posting ID is a board reference. Verify the solicitation number, deadlines, clarifications and amendments separately.':s.key==='county48061'?'County posting only. Check status, meetings, all addenda and the exact receipt time on the county page.':s.key==='county42073'?'County listing only. Media ID identifies the linked file. Verify buyer, solicitation number, amendments and cutoff.':s.key==='county36111'?'County legal notice only. Check the solicitation, amendments and receipt cutoff separately.':s.key==='county34031'?'Public listing only. Proposals require a county portal account. Verify status, amendments and cutoff separately.':s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
    if(esbd){
     const job=jobs.at(-1)
@@ -543,7 +546,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const copies=i.esbdCopies||esbd.map(due=>[due,i.href])
     job.deadlineChecks=copies.map(copy=>{
      const [due,href]=copy
-     return {...texasEvidence(copy),feed:'tx',buyer:i.buyer,href,due,elapsed:dated(due)&&due<day}
+     return {...texasEvidence(copy,displayed),feed:'tx',buyer:i.buyer,href,due,elapsed:dated(due)&&due<day}
     })
     job.note='Texas ESBD pages disagree. Confirm the agency, deadline, time zone and addenda with the issuer.'
    }
@@ -552,8 +555,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.esbdLinks=[]
     for(const copy of texasCopies){
      const href=copy[1]
-     if(href)job.esbdLinks.push({href,...texasEvidence(copy)})
-     else (job.esbdUnlinked??=[]).push(texasEvidence(copy))
+     const evidence=texasEvidence(copy,displayed)
+     if(href)job.esbdLinks.push({href,...evidence})
+     else (job.esbdUnlinked??=[]).push(evidence)
     }
     const details=new Set(texasCopies.map(r=>JSON.stringify(r[2])))
     if(details.size>1)job.esbdVariation=details.has('null')?'filter':'details'

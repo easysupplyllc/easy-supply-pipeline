@@ -1356,3 +1356,53 @@ test('a retained Texas fit cannot lend its time to a current untimed copy',async
  const other={...exact,items:[{...item,href:href+'-different',close:'16:00'}],listingLinks:[href+'-different']}
  assert.equal((await batch([stale,other])).jobs[0].esbdTime,undefined)
 })
+
+test('a current Texas clock on the same route must match the displayed screen revision',async()=>{
+ const timed=(n,patch={})=>({...page(n,{close:'16:00',...patch}),listingLinks:[href],listingClocks:['16:00']})
+ const retained={...timed(1),failure:'layout'}
+ for(const patch of [{label:'Paper bags'},{groups:['Other']},{posted:'2026-12-09'},{rev:'Updated'}]){
+  const other=timed(2,patch)
+  other.returned=[other.checked]
+  for(const pages of [[retained,other],[other,retained]]){
+   const [job]=(await batch(pages)).jobs
+   assert.equal(job.esbdTime,undefined)
+   assert.equal(job.type,'screen')
+   assert.equal(job.esbdVariation,'details')
+   const parts=deadlineSources(job).split('<li>').slice(1)
+   assert.equal(parts.length,2)
+   assert.match(parts.find(s=>s.includes('Listing rechecked')),/16:00 .*Different listing details/)
+   assert.doesNotMatch(parts.find(s=>s.includes('Last saved copy')),/Different listing details|rechecked/)
+  }
+  const [exact]=(await batch([retained,other,timed(3)])).jobs
+  assert.equal(exact.esbdTime,'16:00')
+ }
+})
+
+test('different Texas screens keep separate refresh notes without clocks or detail links',async()=>{
+ const stale={...page(1),failure:'layout'}
+ const changed=page(2,{rev:'Updated'})
+ const lost={...page(3,{},false),failure:'layout',listingLinks:[''],listingClocks:['00:00']}
+ for(const pages of [[stale,changed],[changed,stale],[lost,stale,changed]]){
+  const [job]=(await batch(pages)).jobs
+  const parts=deadlineSources(job).split('<li>').slice(1)
+  assert.equal(parts.length,pages.length)
+  assert.match(parts.find(s=>s.includes('Different listing details')),/href=/)
+  assert.doesNotMatch(parts.find(s=>s.includes('Different listing details')),/Last saved copy|00:00/)
+  assert.match(parts.find(s=>s.includes('href=')&&!s.includes('Different listing details')),/Last saved copy/)
+  if(pages.includes(lost))assert.match(parts.find(s=>s.includes('unavailable')),/00:00 .*Outside product filter.*Last saved copy/)
+ }
+})
+
+test('Texas date review identifies the changed screen without exposing revision text',async()=>{
+ const a={...page(1),failure:'layout'}
+ const b=page(2,{due:'2027-01-10',rev:'internal <revision>'})
+ const recovered={...b,listingLinks:[href],returnAll:b.checked}
+ const [job]=(await batch([recovered,a])).jobs
+ assert.equal(job.due,null)
+ assert.equal(job.type,'verify date')
+ const html=deadlineSources(job)
+ assert.match(html,/Jan 10, 2027.*Different listing details.*Listing rechecked/)
+ assert.doesNotMatch(html,/internal|revision/)
+ assert.equal(job.deadlineChecks.filter(r=>r.differentDetails).length,1)
+ assert.equal(job.deadlineChecks.find(r=>r.retained).differentDetails,undefined)
+})

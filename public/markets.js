@@ -10,7 +10,7 @@ function texasNotes(r){
  const recovery=r.recovered===true&&texasDetail(r.href)?
   (r.retained===true?'Previously rechecked after an interruption':'Listing rechecked after an interruption'):''
  return [esbdTime(r.esbdTime)?r.esbdTime+' (verify zone)':'',
-  r.outsideFilter===true?'Outside product filter':'',recovery,
+  r.outsideFilter===true?'Outside product filter':r.differentDetails===true?'Different listing details':'',recovery,
   r.retained===true?'Last saved copy, refresh unconfirmed':''
  ].filter(Boolean).map(note=>' · '+note).join('')
 }
@@ -23,7 +23,7 @@ export function deadlineSources(job){
   const routes=new Map()
   const unlinked=Array.isArray(job.esbdUnlinked)?job.esbdUnlinked:[]
   const annotated=unlinked.length||job.esbdLinks.some(r=>texasDetail(r?.href)&&
-   (r.recovered===true||r.outsideFilter===true||esbdTime(r.esbdTime)))
+   (r.recovered===true||r.outsideFilter===true||r.differentDetails===true||esbdTime(r.esbdTime)))
   for(const r of job.esbdLinks){
    if(!texasDetail(r?.href))continue
    if(!routes.has(r.href))routes.set(r.href,new Set())
