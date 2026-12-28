@@ -47,23 +47,27 @@ export function deadlineSources(job){
    unlinked.map(r=>'<li>Detail link unavailable'+texasNotes({...r,href:''})+'</li>').join('')+
    '</ol><p>Verify the agency and current posting before using a link.</p></details>'
  }
- const rows=job.deadlineChecks
- if(!Array.isArray(rows)||!rows.length||job.due)return ''
+ // A project keeps its recorded due date during verification. Render
+ // the observed dates separately, even without a pending screening.
+ const decision=job.type==='check source'&&Array.isArray(job.esbdReview)
+ const rows=decision?job.esbdReview:job.deadlineChecks
+ if(!Array.isArray(rows)||!rows.length||!decision&&job.due)return ''
  const names={mdopen:'County listing',gc:'Secondary index',tx:'Texas ESBD',bftxdot:'TxDOT listing'}
  const total=job.deadlineGroup?.observations
  const shown=Number.isSafeInteger(total)&&total>rows.length?' ('+rows.length+' of '+total+' shown)':''
- return '<details><summary>Compare reported dates'+shown+'</summary><ol>'+rows.map(r=>{
-  const label=(Object.hasOwn(names,r.feed)?names[r.feed]:'Listing')+
+ const heading=decision?'Verify Texas agency and deadline':'Compare reported dates'+shown
+ return '<details><summary>'+heading+'</summary><ol>'+rows.map(r=>{
+  const label=decision?'Texas ESBD · '+r.id:(Object.hasOwn(names,r.feed)?names[r.feed]:'Listing')+
    (Number.isSafeInteger(r.addendum)?' · Addendum '+r.addendum:'')
   const date=typeof r.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.due)&&Number.isFinite(Date.parse(r.due))&&
    new Date(r.due).toISOString().startsWith(r.due)?day(r.due):'Unknown'
   const posted=typeof r.posted==='string'&&/^20\d\d-\d\d-\d\d$/.test(r.posted)&&Number.isFinite(Date.parse(r.posted))&&
    new Date(r.posted).toISOString().startsWith(r.posted)?' · Posted '+day(r.posted):''
-  const tx=r.feed==='tx'
+  const tx=decision||r.feed==='tx'
   const href=tx&&!texasDetail(r.href)?'':r.href
   const context=tx?texasNotes(r)+(href?'':' · Detail link unavailable'):''
   return '<li>'+link(href,label)+(r.buyer?' · '+esc(r.buyer):'')+posted+' · '+esc(date)+context+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+
-   (r.feed==='gc'&&r.indexEvidence?.unavailable===true?' · Last saved copy, refresh unconfirmed':'')+'</li>'
+   (!decision&&r.feed==='gc'&&r.indexEvidence?.unavailable===true?' · Last saved copy, refresh unconfirmed':'')+'</li>'
  }).join('')+'</ol><p>Confirm the deadline with the issuer before relying on any listed date.</p></details>'
 }
 export function bonfireChecks(job){

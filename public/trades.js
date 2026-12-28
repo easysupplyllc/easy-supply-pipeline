@@ -1,5 +1,5 @@
 import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
-import {esbdKey,esbdDisputes,esbdRecord} from './esbd-dates.js'
+import {esbdKey,esbdDisputes,esbdRecord,esbdHold} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -154,11 +154,24 @@ export function prepare(data,now=new Date()){
   if(dates.get(title)?.some(x=>x.id===r.id&&x.due>=today&&x.posted<=r.due))parallel.add(title)
  }
  const recycled=new Set([...history].map(i=>i.href))
+ // A disputed ESBD listing is deliberately detached from the tracker.
+ // Carry its verification hold to the separate project card too, before
+ // choosing a display row. Off-filter and stale observations still count.
+ const decisions=data.tracker.filter(p=>p.choice!=='pass'&&!p.parked&&
+  ['Active review','Research hold','Preparing','Sourcing'].includes(p.stage))
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
-  for(const [id,label,buyer,due,href,,removed,posted,,state=b.state] of b.rows)
-   if(!removed&&!(texas(b)&&disputed.has(esbdKey(id,buyer))))primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,
+  for(const [id,label,buyer,due,href,,removed,posted,,state=b.state] of b.rows){
+   if(removed)continue
+   if(texas(b)){
+    const esbdDates=disputed.get(esbdKey(id,buyer))
+    const observation={id,buyer,due,href,esbdDates}
+    for(const p of decisions)if(esbdHold(observation,p))held.add(p.id)
+    if(esbdDates)continue
+   }
+   primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,
     feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted})
+  }
  }
  // Restore listing precedence when the server streams in storage order.
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks

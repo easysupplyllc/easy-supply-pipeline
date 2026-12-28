@@ -1200,7 +1200,9 @@ function reconcileTexas(source,pages,now){
  for(const [key,values] of observations){
   const [id,buyer]=JSON.parse(key),days=disputed.get(key)
   const copies=[...values].sort().map(v=>JSON.parse(v))
-  for(const [due,href,,,,time] of copies)source[texasChecks].push({id,buyer,due,href,esbdDates:days,esbdTime:time})
+  for(const [due,href,details,retained,returned,time] of copies)
+   source[texasChecks].push({id,buyer,due,href,esbdDates:days,esbdTime:time,
+    outsideFilter:details===null,retained,recovered:!!(href&&returned)})
   const item=matches.get(key)?.item
   if(!item)continue
   // Keep identical healthy repeats on the original single receipt.

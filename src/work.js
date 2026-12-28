@@ -1,4 +1,4 @@
-import {esbdRecord,esbdTime} from '../public/esbd-dates.js'
+import {esbdHold,esbdTime} from '../public/esbd-dates.js'
 import {recentCounty,retiredAlias} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
@@ -225,19 +225,27 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  }
  // A page ordering change cannot resolve competing ESBD dates or
  // transfer a decision to a new agency at the same state detail URL.
- const texasHolds=new Map()
+ const texasHolds=new Map(),texasReviews=new Map()
  for(const s of sources)if(s.key==='tx')for(const i of s[texasChecks]||s.items){
   const days=i.esbdDates
   for(const p of live){
-   const linked=i.href&&(p.url===i.href||p.links?.some(l=>l.url===i.href))
-   const owner=esbdRecord(i,[p])
-   const contested=days&&days.some(due=>esbdRecord({...i,due},[p]))
-   const mismatch=owner&&p.due&&i.due&&p.due.slice(0,10)!==i.due
-   if(!(linked&&!owner||contested||mismatch))continue
+   if(!esbdHold(i,p))continue
    if(!texasHolds.has(p.id))texasHolds.set(p.id,[])
    const signal=[i.id,i.buyer,i.href,days||[i.due]]
    if(i.esbdTime)signal.push([i.due,i.esbdTime])
    texasHolds.get(p.id).push(signal)
+   // The keyed listing may be deferred or have left the fit filter.
+   // Preserve the public evidence on the decision itself, without
+   // creating a match or exposing the underlying screen or receipt.
+   if(!texasReviews.has(p.id))texasReviews.set(p.id,new Set())
+   const href=typeof i.href==='string'&&i.href.startsWith('https://www.txsmartbuy.gov/esbd/')?i.href:''
+   texasReviews.get(p.id).add(JSON.stringify({
+    id:i.id,buyer:i.buyer,due:i.due,href,
+    ...(esbdTime(i.esbdTime)?{esbdTime:i.esbdTime}:{}),
+    ...(i.outsideFilter===true?{outsideFilter:true}:{}),
+    ...(i.retained===true?{retained:true}:{}),
+    ...(href&&i.recovered===true?{recovered:true}:{})
+   }))
   }
  }
  for(const [id,checks] of texasHolds){
@@ -313,7 +321,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const hours=p.due?(easternCutoff(p.due)-at)/3600000:Infinity
   if(c?.choice==='draft')holds.add(p.id)
   const type=holds.has(p.id)?'check source':c?.choice==='produce'?'prepare':hours<=72?'deadline':null
-  if(type)jobs.push({type,...duplicateJobs.get(p.id),statusChecks:issuerStatus.get(p.id),clockChecks:conflicts.get(p.id),project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
+  if(type)jobs.push({type,...duplicateJobs.get(p.id),
+   ...(texasReviews.has(p.id)?{esbdReview:[...texasReviews.get(p.id)].sort().map(row=>JSON.parse(row))}:{}),
+   statusChecks:issuerStatus.get(p.id),clockChecks:conflicts.get(p.id),project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
  }
  const identity=(s,i)=>noticeKey(i.id,i.state||(s.key==='tx'?'TX':undefined),i.due,i.label)
  // A receipt on a standalone row must not hide a newly conflicting

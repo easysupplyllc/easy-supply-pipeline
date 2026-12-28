@@ -33,3 +33,15 @@ export function esbdRecord({id,buyer,due},records){
    due&&p.due?.slice(0,10)===due)))
  if(owners.length===1)return owners[0]
 }
+
+// Compare one observation with one decision. A shared URL can flag a
+// reassignment, but cannot grant ownership. A dispute can include the
+// only day that establishes a reviewed alias on a different route.
+export function esbdHold(i,p){
+ const linked=i.href&&(p.url===i.href||p.links?.some(l=>l.url===i.href))
+ if(!linked&&p.code!==i.id)return false
+ const owner=esbdRecord(i,[p])
+ const contested=i.esbdDates&&i.esbdDates.some(due=>esbdRecord({...i,due},[p]))
+ const mismatch=owner&&p.due&&i.due&&p.due.slice(0,10)!==i.due
+ return !!(linked&&!owner||contested||mismatch)
+}

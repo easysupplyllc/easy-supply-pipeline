@@ -1406,3 +1406,48 @@ test('Texas date review identifies the changed screen without exposing revision 
  assert.equal(job.deadlineChecks.filter(r=>r.differentDetails).length,1)
  assert.equal(job.deadlineChecks.find(r=>r.retained).differentDetails,undefined)
 })
+
+test('a Texas decision retains its own evidence after all matches and review receipts leave the queue',async()=>{
+ const a={...page(1,{close:'10:00'},false),listingLinks:[href],listingClocks:['10:00'],unchanged:true}
+ const b={...page(2,{},false),listingLinks:[''],listingClocks:['00:00'],failure:'layout'}
+ const unrelated={...page(3,{buyer:'Texas agency 002'},false),listingLinks:[href+'-other'],listingClocks:['16:00']}
+ const returned={...a,returnAll:a.checked}
+ const lost={...b,returned:[b.checked]}
+ const first=await batch([returned,lost,unrelated],true)
+ assert.deepEqual(first.jobs.map(j=>j.type),['check source'])
+ const job=first.jobs[0]
+ assert.equal(job.due,project.due)
+ assert.equal(job.project,project.id)
+ assert.equal(job.esbdReview.length,2)
+ const html=deadlineSources(job)
+ assert.match(html,/Verify Texas agency and deadline/)
+ const parts=html.split('<li>').slice(1).map(s=>s.split('</li>')[0])
+ assert.match(parts.find(s=>s.includes('10:00')),/TEST123.*Texas agency 001.*10:00 .*Outside product filter.*Listing rechecked/)
+ assert.match(parts.find(s=>s.includes('00:00')),/00:00 .*Outside product filter.*Last saved copy.*Detail link unavailable/)
+ assert.doesNotMatch(parts.find(s=>s.includes('00:00')),/href=|rechecked/)
+ assert.doesNotMatch(html,/16:00|agency 002|other/)
+ assert.deepEqual((await batch([unrelated,lost,returned],true)).jobs[0],job)
+ const [cleared]=(await batch([returned,{...lost,listingClocks:['10:00']}],true)).jobs
+ assert.equal(cleared.type,'prepare')
+ assert.equal(cleared.esbdReview,undefined)
+ assert.equal(deadlineSources(cleared),'')
+ assert.equal((await batch([returned,lost])).jobs.length,0)
+ assert.doesNotMatch(JSON.stringify(combine([returned,lost],Date.parse(now),true)),/TEST123|Texas agency 001/)
+})
+
+test('a dismissed Texas screening does not hide the decision evidence or expose raw revisions',async()=>{
+ const a=page(1,{rev:'unpublished revision',close:'16:00'})
+ const b={...page(2,{},false),listingLinks:[href],listingClocks:['10:00'],failure:'layout'}
+ const [screen]=(await batch([a,b])).jobs
+ const {jobs}=await batch([a,b],true,{[screen.key]:'2027-01-02T00:00:00Z'})
+ assert.deepEqual(jobs.map(j=>j.type),['check source'])
+ assert.doesNotMatch(JSON.stringify(jobs[0]),/unpublished revision|Drawstring bags|Institutional bags/)
+ assert.equal(jobs[0].esbdReview.length,2)
+ const rows=deadlineSources(jobs[0]).split('<li>').slice(1)
+ assert.match(rows.find(r=>r.includes('10:00')),/Outside product filter.*Last saved copy/)
+ assert.doesNotMatch(rows.find(r=>r.includes('16:00')),/Outside product filter|Last saved copy/)
+ const bad={id:'<img>',buyer:'<tag>',href:'https://other.test/',esbdTime:'18:66',recovered:true,feed:'gc'}
+ const review=deadlineSources({...jobs[0],esbdReview:[bad]})
+ assert.match(review,/&lt;img&gt;.*&lt;tag&gt;.*Detail link unavailable/)
+ assert.doesNotMatch(review,/other\.test|href=|<img>|<tag>|18:66|rechecked/)
+})

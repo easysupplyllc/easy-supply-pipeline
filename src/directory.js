@@ -34,11 +34,24 @@ async function* pages(env,now){
   if(i!==-1)yield block(feeds[i],slots.length+i,value,false,now)
  }
 }
+// A secondary Texas detail can be reassigned while the first link
+// still agrees. Include only URLs already visible on this response,
+// never link names, additional documents or unseen project links.
+export function directoryProject(p,vote,texas){
+ const url=p.links?.find(l=>l.url?.startsWith('https://'))?.url
+ const extra=new Set()
+ if(!p.parked&&vote?.choice!=='pass')for(const l of p.links||[])
+  if(l.url!==url&&texas.has(l.url)&&l.url?.startsWith('https://www.txsmartbuy.gov/esbd/'))extra.add(l.url)
+ return {id:p.id,stage:p.stage,choice:vote?.choice,at:vote?.at,name:p.name,agency:p.agency,code:p.code,due:p.due,url,
+  ...(p.parked?{parked:true}:{}),...(extra.size?{links:[...extra].map(url=>({url}))}:{})}
+}
 async function* chunks(env){
- const now=Date.now(),sources=new Set()
+ const now=Date.now(),sources=new Set(),texas=new Set()
  let chunk='{"blocks":[',comma=''
  for await(const b of pages(env,now)){
   if(!b)continue
+  if(b.state==='TX'&&/^tx(?:[1-9]\d*)?$/.test(b.key))
+   for(const row of b.rows)if(!row[6])texas.add(row[4])
   sources.add(b.platform==='GovernmentContracts.us'?'gc':b.key==='nywide'?'ny':/^sc\d+$/.test(b.key)?'sc':/^tx\d+$/.test(b.key)?'tx':b.key)
   chunk+=comma+JSON.stringify(b)
   comma=','
@@ -54,8 +67,7 @@ async function* chunks(env){
  }catch{}
  const tracker=snapshot.records.map(p=>{
   const vote=choices?.find(c=>c.id===p.id&&c.revision===p.revision)
-  return {id:p.id,stage:p.stage,choice:vote?.choice,at:vote?.at,name:p.name,agency:p.agency,code:p.code,due:p.due,
-   url:p.links?.find(l=>l.url?.startsWith('https://'))?.url}
+  return directoryProject(p,vote,texas)
  })
  const meta={sources:sources.size,tracker,decisions:Array.isArray(choices),version:snapshot.version}
  yield chunk+'],'+JSON.stringify(meta).slice(1)
