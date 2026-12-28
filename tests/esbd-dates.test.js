@@ -292,7 +292,8 @@ test('ESBD recovery remains scoped to the last route after the comparison collap
  assert.match(deadlineSources(job),/Listing rechecked after an interruption/)
  seen[job.key]='2027-01-20T00:00:00Z'
  assert.equal((await batch([{...back,checked:now,attempted:now,unchanged:true}],false,seen)).jobs.length,0)
- const again=(await batch([{...back,returned:[now]}],false,seen)).jobs
+ assert.equal((await batch([{...back,returned:[now]}],false,seen)).jobs.length,0)
+ const again=(await batch([{...back,checked:now,attempted:now,returned:[now]}],false,seen)).jobs
  assert.equal(again.length,1)
  const lost=(await batch([{...a,failure:'layout'}],false,seen)).jobs
  assert.match(deadlineSources(lost[0]),/Last saved copy/)
@@ -412,7 +413,7 @@ test('large Texas revisions keep the last exact buyer through a reversion and re
  assert.equal((await last({...tx40,...cached})).key,(await last(back)).key)
 })
 
-test('stale Texas aliases renew once on a witnessed return even without a failed request',async t=>{
+async function texasShard(t){
  const {boardObject,detailedCoverage,texasRegisterHash}=await import('../src/network.js')
  const k='board:tx40',d='dir:tx40',db=new Map()
  const at=n=>new Date(Date.UTC(2026,11,20,tx40.slot%8+n*8,47,55)).toISOString()
@@ -429,8 +430,8 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
  t.mock.method(Date,'now',()=>Date.parse(time))
  t.mock.method(globalThis,'fetch',async(url,{headers})=>{
   assert.equal(url,tx40.url)
-  if(status===304)assert.equal(headers['If-None-Match'],'"forty"')
-  return new Response(body,{status,headers:{etag:'"forty"'}})
+  if(status===304)assert.equal(headers['If-None-Match'],db.get(k).etag)
+  return new Response(body,{status,headers:{etag:status===304?db.get(k).etag:'"forty"'}})
  })
  const jobs=async()=>{
   const boards=[{...tx40,...db.get(k)}]
@@ -444,6 +445,11 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
   assert.ok(Buffer.byteLength(JSON.stringify(db.get(k)))<=115000)
   return jobs()
  }
+ return {db,k,d,at,row,jobs,run,detailedCoverage,texasRegisterHash,get time(){return time},set time(value){time=value}}
+}
+test('stale Texas aliases renew once on a witnessed return even without a failed request',async t=>{
+ const shard=await texasShard(t)
+ const {db,k,d,at,row,jobs,run,detailedCoverage,texasRegisterHash}=shard
  for(const pressure of [false,true]){
   db.clear()
   const both=row('001',id)+row('002',id+'-other')
@@ -457,7 +463,7 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
    old[2]='x'.repeat(114990-Buffer.byteLength(JSON.stringify(page)))
   }
   const first=await jobs()
-  time=at(2)
+  shard.time=at(2)
   const stale=await jobs()
   const back=await run(2)
   for(const buyer of Object.keys(first))assert.equal(new Set([first[buyer],stale[buyer],back[buyer]]).size,3)
@@ -467,7 +473,7 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
   assert.equal(moved[item.buyer],back[item.buyer])
   assert.deepEqual(db.get(k).returned,[null,at(2)])
   assert.deepEqual(await run(4),moved)
-  const [view]=await detailedCoverage([{...tx40,...db.get(k)}],Date.parse(time))
+  const [view]=await detailedCoverage([{...tx40,...db.get(k)}],Date.parse(shard.time))
   assert.equal(view.observations[0].recoveredLinks,1)
   assert.doesNotMatch(JSON.stringify(view.observations),/TEST123|Texas agency|forty/)
  }
@@ -492,7 +498,7 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
   assert.equal(db.get(k).registerSha256,await texasRegisterHash(tx40.key,db.get(d)))
   assert.equal(db.get(k).listingLinks.length,2)
   if(!extra)assert.equal(size(db.get(k)),115000)
-  const [view]=await detailedCoverage([{...tx40,...db.get(k)}],Date.parse(time))
+  const [view]=await detailedCoverage([{...tx40,...db.get(k)}],Date.parse(shard.time))
   assert.equal(view.observations[0].linkedRows,2)
   assert.equal(view.observations[0].recoveredLinks,2)
   assert.equal(view.observations[0].changeEvidence.legacyCodes,1)
@@ -532,7 +538,7 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
  assert.equal(size(compact)<=115000,true)
  assert.equal(compact.returnAll,at(2))
  assert.equal(compact.returned,undefined)
- const [report]=await detailedCoverage([{...tx40,...compact}],Date.parse(time))
+ const [report]=await detailedCoverage([{...tx40,...compact}],Date.parse(shard.time))
  assert.equal(report.observations[0].recoveredLinks,9)
  assert.equal(Object.keys(initial).length,9)
  for(const buyer of Object.keys(initial))assert.notEqual(restored[buyer],priorJobs[buyer])
@@ -555,7 +561,7 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
  const original=await jobs()
  const sparse=await run(2)
  const snapshot=db.get(k)
- const [evidence]=await detailedCoverage([{...tx40,...snapshot}],Date.parse(time))
+ const [evidence]=await detailedCoverage([{...tx40,...snapshot}],Date.parse(shard.time))
  assert.equal(evidence.observations[0].linkedRows,8)
  assert.equal(evidence.observations[0].recoveredLinks,8)
  assert.equal(evidence.observations[0].changeEvidence.legacyCodes,1)
@@ -565,7 +571,7 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
  assert.deepEqual(snapshot.returnSome,[at(2),'101111111'])
  assert.doesNotMatch(JSON.stringify(evidence.observations),/101111111|returnSome|TEST123/)
  for(const returnSome of [[at(2),'11'],[at(3),'101111111'],[at(2),'111111111'],[at(2),'10x111111']]){
-  const [invalid]=await detailedCoverage([{...tx40,...snapshot,returnSome}],Date.parse(time))
+  const [invalid]=await detailedCoverage([{...tx40,...snapshot,returnSome}],Date.parse(shard.time))
   assert.equal(invalid.observations[0].recoveredLinks,0)
  }
  const reordered=await run(3,many.toReversed().join(''))
@@ -573,4 +579,53 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
  assert.equal(db.get(k).returnSome,undefined)
  for(const buyer of Object.keys(original))if(buyer!==owner)
   assert.equal(reordered[buyer],sparse[buyer])
+})
+test('a full legacy page preserves linked recoveries at the last byte across sparse 304 and reorder',async t=>{
+ const shard=await texasShard(t)
+ const {db,k,d,at,row,jobs,run,detailedCoverage,texasRegisterHash}=shard
+ const many=Array.from({length:9},(_,i)=>row('00'+(i+1),id+'-'+i))
+ const size=obj=>Buffer.byteLength(JSON.stringify(obj))
+ // No rotation history or obsolete alerts remain to reclaim. Even
+ // the shortest accepted validator must fund a sparse paired recovery.
+ for(const hole of [false,true]){
+  db.clear()
+  await run(0,many.join(''))
+  const page=db.get(k),directory=db.get(d)
+  page.etag='"a"'
+  const legacy={at:at(0),added:[],revised:[id],removed:[]}
+  page.changes=[legacy]
+  if(hole){
+   const [code,buyer]=page.listingKeys[1]
+   directory.rows.find(r=>r[0]===code&&r[2]===buyer)[4]=''
+   page.listingLinks[1]=''
+   page.registerSha256=await texasRegisterHash(tx40.key,directory)
+  }
+  page.items[0].label+='x'.repeat(115000-size(page))
+  assert.equal(size(page),115000)
+  const before=await jobs(),after=await run(2)
+  const stored=db.get(k)
+  assert.equal(stored.unchanged,true)
+  assert.deepEqual(stored.changes,[legacy])
+  assert.deepEqual(stored.listingLinks,page.listingLinks)
+  assert.equal(stored.registerSha256,await texasRegisterHash(tx40.key,db.get(d)))
+  for(const [i,[,buyer]] of page.listingKeys.entries())
+   assert.equal(before[buyer]!==after[buyer],!hole||i!==1)
+  const inspect=async patch=>(await detailedCoverage([{...tx40,...stored,...patch}],Date.parse(shard.time)))[0].observations[0]
+  const confirmed=await inspect({})
+  assert.equal(confirmed.recoveredLinks,hole?8:9)
+  assert.equal(confirmed.changeEvidence.legacyCodes,1)
+  assert.doesNotMatch(JSON.stringify(confirmed),/TEST123|Texas agency|forty|linkedAt/)
+  assert.equal(stored.linkedAt,Date.parse(at(2)))
+  assert.equal(confirmed.returnStorage,'linked')
+  for(const linkedAt of [Date.parse(at(3)),0,'bad',1.5])
+   assert.equal((await inspect({linkedAt})).recoveredLinks,0)
+  for(const patch of [{returnAll:at(0)},{returnSome:[at(0),'111111111']},{returned:[]}])
+   assert.equal((await inspect(patch)).recoveredLinks,0)
+  const rotated=await run(3,many.toReversed().join(''))
+  assert.equal(db.get(k).linkedAt,undefined)
+  assert.deepEqual(db.get(k).returned,many.map((_,i)=>hole&&i===1?null:at(2)).reverse())
+  for(const [i,[,buyer]] of page.listingKeys.entries())
+   if(page.items[0].buyer!==buyer)assert.equal(rotated[buyer]!==after[buyer],hole&&i===1)
+  assert.deepEqual(await run(4),rotated)
+ }
 })

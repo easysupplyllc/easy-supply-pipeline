@@ -211,6 +211,14 @@ export function partialTexas(coverage,directory){
       const count=d.rows.filter(r=>r[6]===''&&r[4]).length
       requireThat(o.linkedRows===count&&natural(o.recoveredLinks)&&o.recoveredLinks<=count,
        'Texas return count mismatch on page '+page)
+      // Old captures lack the encoding. A shared linked stamp must
+      // account for every active URL, including on sparse pages.
+      if(Object.hasOwn(o,'returnStorage')){
+       const mode=o.returnStorage,n=o.recoveredLinks
+       requireThat(n===0?mode==='none':mode==='rows'||mode==='mask'||
+        (mode==='linked'||mode==='all'&&count===o.read)&&n===count,
+        'Texas return storage mismatch on page '+page)
+      }
       returns.pages++
       returns.linkedRows+=count
       returns.recoveredLinks+=o.recoveredLinks

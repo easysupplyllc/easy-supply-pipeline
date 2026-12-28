@@ -150,18 +150,34 @@ function bindTexasDates(next,archive){
 // A recovered observation belongs to one agency and exact listing URL.
 // A replacement route must not inherit another route's return timestamp.
 function texasReturns(page){
+ if(!hasLinks(page)||['linkedAt','returnAll','returnSome','returned'].filter(k=>Object.hasOwn(page,k)).length!==1)return
+ const checked=Date.parse(page.checked)
+ const valid=stamp=>{
+  if(typeof stamp!=='string')return false
+  const ms=Date.parse(stamp)
+  return ms>0&&ms<=checked&&new Date(ms).toISOString()===stamp
+ }
+ if(Object.hasOwn(page,'linkedAt')){
+  // At capacity only. Every nonempty link on this snapshot shared
+  // one verified recovery. Never interpret it in another page order.
+  if(!Number.isSafeInteger(page.linkedAt)||page.linkedAt<=0||!(page.linkedAt<=checked))return
+  const stamp=new Date(page.linkedAt).toISOString()
+  return page.listingLinks.map(link=>link?stamp:null)
+ }
  // Expand each compact form against its own page, never the next
  // response's order. A partial stamp needs an exact positional mask.
- if(page.returnAll&&hasLinks(page)&&page.listingLinks.every(Boolean))
+ if(valid(page.returnAll)&&page.listingLinks.every(Boolean))
   return page.listingLinks.map(()=>page.returnAll)
- if(Array.isArray(page.returnSome)&&page.returnSome.length===2&&hasLinks(page)){
+ if(Array.isArray(page.returnSome)&&page.returnSome.length===2){
   const [stamp,mask]=page.returnSome
-  if(typeof stamp==='string'&&Date.parse(stamp)<=Date.parse(page.checked)&&
+  if(valid(stamp)&&
      typeof mask==='string'&&mask.length===page.read&&/^[01]+$/.test(mask)&&
      page.listingLinks.every((link,i)=>link||mask[i]==='0'))
    return page.listingLinks.map((_,i)=>mask[i]==='1'?stamp:null)
  }
- return page.returned
+ if(Array.isArray(page.returned)&&page.returned.length===page.read&&
+    page.returned.every((stamp,i)=>stamp===null||page.listingLinks[i]&&valid(stamp)))
+  return page.returned
 }
 function bindTexasReturns(next,prev,board){
  if(!prev||!identifiedPage(prev)||!hasLinks(prev)||!hasLinks(next)||
@@ -182,10 +198,21 @@ function bindTexasReturns(next,prev,board){
   const stamp=stamps.find(Boolean)
   if(stamps.every(s=>s===stamp)){
    next.returnAll=stamp
-   if(!texasFits(next))delete next.returnAll
+   if(texasFits(next))return
+   delete next.returnAll
   }else if(stamps.every(s=>!s||s===stamp)){
    next.returnSome=[stamp,stamps.map(s=>s?'1':'0').join('')]
-   if(!texasFits(next))delete next.returnSome
+   if(texasFits(next))return
+   delete next.returnSome
+  }
+  // A short ETag at the byte limit can leave insufficient room even
+  // for an ISO stamp after dropping the validator. Store milliseconds
+  // only when the existing links are themselves the exact mask.
+  const ms=Date.parse(stamp)
+  if(ms>0&&ms<=Date.parse(next.checked)&&new Date(ms).toISOString()===stamp&&
+     stamps.every((s,i)=>s===(next.listingLinks[i]?stamp:null))){
+   next.linkedAt=ms
+   if(!texasFits(next))delete next.linkedAt
   }
  }
 }
@@ -544,6 +571,7 @@ function remember(b,prev,result){
  if(b.format!=='tx')return result
  delete result.priorSample
  // Rebuild after pairing with the current register, including on a 304.
+ delete result.linkedAt
  delete result.returnAll
  delete result.returnSome
  delete result.returned
@@ -972,6 +1000,8 @@ export async function detailedCoverage(boards,now){
   const paired=tx.sampleWindow.deadlineSample.pages.includes(o.page)&&hasLinks(b)
   o.linkedRows=paired?b.listingLinks.filter(Boolean).length:null
   o.recoveredLinks=paired?texasReturns(b)?.filter((t,i)=>t&&b.listingLinks[i]).length||0:0
+  o.returnStorage=!paired?null:!o.recoveredLinks?'none':
+   b.linkedAt?'linked':b.returnAll?'all':b.returnSome?'mask':'rows'
   o.changeEvidence={
    routes:alerts.reduce((n,a)=>n+(a.routes?.length||0),0),
    legacyCodes:new Set(alerts.filter(a=>!a.routes).flatMap(a=>[...a.added,...a.revised])).size

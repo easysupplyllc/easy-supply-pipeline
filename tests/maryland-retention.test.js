@@ -150,3 +150,29 @@ test('extended evidence yields to ordinary history and current notices at the by
  assert.deepEqual(full.rows.slice(0,expected.rows.length),expected.rows)
  assert.equal(full.rows.length+full.omitted,expected.rows.length+expected.omitted+1)
 })
+
+test('a retired undated copy stops freezing revised Maryland closes at its own UTC cutoff',()=>{
+ const one={...live,due:'2027-02-13'}
+ const two={...one,href:href.replace('701.htm','702.htm'),id:'7770002',label:'Printed towels (7770002)'}
+ const initial=[one,two],revised=initial.map(i=>({...i,due:'2027-02-15'}))
+ const first='2026-12-20T23:59:59.999Z',second='2026-12-21T00:00:00.000Z'
+ const blank=initial.map(i=>({...i,due:null}))
+ const history=[...initial,...blank],remaining=[...initial,blank[1]]
+ const a=register(remaining,register(history,null,first),first)
+ const b=register(initial,a,second)
+ const old=retain(retain(null,{items:history},{items:remaining},first),{items:remaining},{items:initial},second)
+ const retired=retain(old,{items:initial},{items:initial},'2026-12-28T00:00:00.000Z')
+ assert.equal(retired.mdHistory.length,2)
+ for(const [at,ids] of [['2027-01-19T23:59:59.999Z',[one.id,two.id]],
+  ['2027-01-20T00:00:00.000Z',[two.id]],['2027-01-21T00:00:00.000Z',[]]]){
+  for(const items of [revised,revised.toReversed()]){
+   const q=retain(retired,{items:initial},{items},at)
+   const next=register(items,b,at)
+   const missing=next.rows.filter(r=>r[6])
+   assert.deepEqual(q.items.map(i=>i.id).sort(),ids)
+   assert.deepEqual(missing.filter(r=>r[3]).map(r=>r[0]).sort(),ids)
+   assert.deepEqual(missing.filter(r=>!r[3]).map(r=>r[0]).sort(),ids)
+   assert.deepEqual(next.rows.filter(r=>!r[6]).map(r=>r[3]),['2027-02-15','2027-02-15'])
+  }
+ }
+})

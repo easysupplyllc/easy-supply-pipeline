@@ -263,6 +263,16 @@ test('the projected deadline and URL must match the register even when disagreem
   Object.assign(copy[0].observations[0],patch)
   assert.throws(()=>partialTexas(copy,dir),/Texas return count/)
  }
+ for(const patch of [{returnStorage:'linked',recoveredLinks:1},{returnStorage:'all'},
+    {returnStorage:'none',recoveredLinks:1},{returnStorage:null},{returnStorage:'unrecognized'}]){
+  const copy=structuredClone(view)
+  Object.assign(copy[0].observations[0],patch)
+  assert.throws(()=>partialTexas(copy,dir),/Texas return storage/)
+ }
+ observation.returnStorage='linked'
+ observation.recoveredLinks=2
+ assert.equal(partialTexas(view,dir).returns.recoveredLinks,2)
+ delete observation.returnStorage
  delete observation.linkedRows
  observation.recoveredLinks=2
  assert.deepEqual(partialTexas(view,dir).returns,{pages:39,linkedRows:78,recoveredLinks:0})

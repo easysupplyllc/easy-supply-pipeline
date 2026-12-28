@@ -35,7 +35,10 @@ function collect(rows,prior,at){
  const previous=county(prior?.rows||[])
  const index=([id,label,buyer,due,href,,missingSince,posted,,state])=>({id,label,buyer,due,href,posted,state,missingSince})
  const keep=previous.size&&preserveCounty([...previous.values()],[...county([...map.values()]).values()],localDay)
- const parallel=preserveIndexDates((prior?.rows||[]).map(index),rows,localDay)
+ // An expired undated absence cannot turn a live correction into
+ // parallel closes. Match retain() before grouping, not just on output.
+ const witnesses=(prior?.rows||[]).filter(r=>r[3]||!r[6]||r[6]>=cut)
+ const parallel=preserveIndexDates(witnesses.map(index),rows,localDay)
  for(const r of prior?.rows||[]){
   if(map.has(key(r,true)))continue
   const item=index(r)
