@@ -566,7 +566,7 @@ function texasChanges(result,history,recent){
 }
 export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records,stage){
  const absence=(prior,next)=>{
-  const missing=retain(prior.missing,prior,next,at)
+  const missing=retain(prior.missing,prior,next,at,b.format)
   if(b.format==='bonfire')keepBonfireStatus(missing,prior,next,at,records)
   return missing
  }

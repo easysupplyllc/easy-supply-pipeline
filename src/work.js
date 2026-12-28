@@ -1,5 +1,5 @@
 import {esbdHold,esbdTime,esbdKey} from '../public/esbd-dates.js'
-import {recentCounty,retiredAlias} from './backlog.js'
+import {listingDay,recentCounty,retiredAlias} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
@@ -142,10 +142,22 @@ function texasHistory(source,day){
   const identity=JSON.stringify([i.missingSince,i.href,i.due,i.close,i.label,i.groups,i.posted,i.rev])
   groups.get(key).prior.set(identity,i)
  }
+ if(!groups.size)return first
+ // Resolve presence before the main loop drops elapsed listings.
+ // A fresh fit still occupies this exact buyer and code, even if
+ // every day has passed. A failed page alone cannot retire history.
+ for(const i of source.items){
+  if(i.kind!=='Solicitation'||i.missingSince)continue
+  const key=esbdKey(i.id,i.buyer),group=groups.get(key)
+  if(!group)continue
+  const fits=i.esbdCopies?.filter(([,,details])=>details)
+  if(fits?.length&&fits.every(([,,,held])=>held))group.saved=fits
+  else groups.delete(key)
+ }
  for(const r of source[texasChecks]||[]){
   if(r.outsideFilter)groups.get(esbdKey(r.id,r.buyer))?.other.push(r)
  }
- for(const {prior,other} of groups.values()){
+ for(const {prior,other,saved} of groups.values()){
   // Most recent observed absence first, then exact evidence for ties.
   const entries=[...prior].sort(([a,x],[b,y])=>y.missingSince.localeCompare(x.missingSince)||(a<b?-1:a>b?1:0))
   const rows=entries.map(([,i])=>({href:i.href,due:i.due,prior:true,absentOn:i.missingSince.slice(0,10),
@@ -155,15 +167,24 @@ function texasHistory(source,day){
   for(const r of other)rows.push({href:r.href,due:r.due,outsideFilter:true,
    ...(r.esbdTime?{esbdTime:r.esbdTime}:{}),...(r.retained?{retained:true}:{}),
    ...(r.recovered?{recovered:true}:{})})
-  const binding=entries.length>1||other.length?
+  const binding=entries.length>1||other.length||saved?
    ['ESBD history',entries.map(([id])=>id),rows.slice(entries.length),other.map(r=>r.returned)]:null
-  first.set(entries[0][1],{rows,binding})
+  // A retained fit can reach this review only if the ordinary
+  // screen or dispute expired. Bind its revision privately and show
+  // each route with its own clock. Calendar labels are display only.
+  if(saved){
+   binding.push(['Retained fits',saved])
+   for(const copy of saved)rows.push({due:copy[0],href:copy[1],...texasEvidence(copy)})
+  }
+  const display=rows.map(row=>row.due&&row.due<day?{...row,elapsed:true}:row)
+  first.set(entries[0][1],{rows:display,binding})
  }
  return first
 }
 export async function plan(sources,docs,choices,records,now,receipts={}){
  sources=matchCountyTitles(sources)
  const local=eastern(now),day=local.slice(0,10)
+ const txDay=listingDay(now,'tx')
  const at=new Date(now).getTime()
  const unresolved=p=>p.due&&easternCutoff(p.due)===null
  const tracked=records.filter(p=>['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)&&!p.parked)
@@ -276,6 +297,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const href=typeof i.href==='string'&&i.href.startsWith('https://www.txsmartbuy.gov/esbd/')?i.href:''
    texasReviews.get(p.id).add(JSON.stringify({
     id:i.id,buyer:i.buyer,due:i.due,href,
+    ...(dated(i.due)&&i.due<txDay?{elapsed:true}:{}),
     ...(esbdTime(i.esbdTime)?{esbdTime:i.esbdTime}:{}),
     ...(i.outsideFilter===true?{outsideFilter:true}:{}),
     ...(i.retained===true?{retained:true}:{}),
@@ -453,7 +475,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const key=JSON.stringify(route)
    if(!texasAlerts.has(key))texasAlerts.set(key,change.at)
   }
-  const historyByRow=s.key==='tx'?texasHistory(s,day):null
+  const today=s.key==='tx'?txDay:day
+  const historyByRow=s.key==='tx'?texasHistory(s,today):null
   for(const i of [...listings,...(historyByRow?historyByRow.keys():s.missing?.items||[])]){
    const historical=historyByRow?.get(i)
    if(i.kind!=='Solicitation'||s.key==='gc'&&retiredAlias(i,at))continue
@@ -464,7 +487,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(match.target||match.yearPeer&&yearChecks.has(match.yearPeer))continue
    // A western issuer's evening deadline may still be open after ET midnight.
    const esbd=s.key==='tx'&&i.esbdDates
-   if(i.due&&i.due<day&&!(esbd&&esbd.some(d=>!dated(d)||d>=day))&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;if(!elapsed)continue}
+   if(i.due&&i.due<today&&!(esbd&&esbd.some(d=>!dated(d)||d>=today))&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;if(!elapsed)continue}
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
    // Preserve existing receipt fingerprints. href already participates below.
    const occurrence=s.key+'|'+(s.key!=='gc'?listingIdentity(i):shared||countyDates.get(indexTitle(i))?.size>1?indexOccurrence(i):secondaryKey(i))
@@ -548,9 +571,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const until=countyReview?null:receipts[key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
    const promo=!!i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
-   const fit=Math.max(0,fitScore(i,day)-(['gc','syndication'].includes(s.key)?15:0))
+   const fit=Math.max(0,fitScore(i,today)-(['gc','syndication'].includes(s.key)?15:0))
 
-   const screeningRank=rank({key,type,feed:s.key,fit,due:i.due},rankStatus.get(s.key),day)
+   const screeningRank=rank({key,type,feed:s.key,fit,due:i.due},rankStatus.get(s.key),today)
    const listing=s.key==='county48113'?{anticipated:i.anticipated,addenda:i.addenda}:s.key==='county34007'?{opening:i.opening}:s.key==='nyscr'?{packetAccess:'login',reference:'CR#'}:['county36055','county36055plans'].includes(s.key)?{opening:i.opening,requestRequired:true}:s.key==='county36029'?{
     opening:i.opening,
     inventoryKey:i.fileCheck&&type==='verify date'&&s.status==='updated'?await fingerprint(i.rev):undefined
@@ -596,7 +619,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const copies=i.esbdCopies||esbd.map(due=>[due,i.href])
     job.deadlineChecks=copies.map(copy=>{
      const [due,href]=copy
-     return {...texasEvidence(copy,displayed),feed:'tx',buyer:i.buyer,href,due,elapsed:dated(due)&&due<day}
+     return {...texasEvidence(copy,displayed),feed:'tx',buyer:i.buyer,href,due,elapsed:dated(due)&&due<today}
     })
     job.note='Texas ESBD pages disagree. Confirm the agency, deadline, time zone and addenda with the issuer.'
    }
@@ -636,7 +659,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   if(job.indexChecks||job.deadlineChecks||lateReceipts.has(job.key)){
    const until=receipts[job.key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
-   job.screeningRank=rank(job,rankStatus.get(job.feed),day)
+   job.screeningRank=rank(job,rankStatus.get(job.feed),job.feed==='tx'?txDay:day)
   }
   jobs.push(job)
  }

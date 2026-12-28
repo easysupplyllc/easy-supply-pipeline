@@ -1525,3 +1525,115 @@ test('several historic Texas pages yield a single order-independent review with 
  assert.equal((await batch([a,b],false,seen)).jobs.length,0)
  assert.equal((await batch([a,removedPage(2,{...b.missing.items[0],rev:'Updated'})],false,seen)).jobs.length,1)
 })
+
+test('an elapsed Texas fit supersedes its own absence without dismissing a decision or a different buyer',async()=>{
+ const gone=removedPage(1),ended=page(2,{due:'2026-12-26',close:'11:00',href:href+'-final'})
+ const sibling=removedPage(3,{buyer:'Texas agency 002'})
+ const [other]=(await batch([sibling])).jobs
+ const [prior]=(await batch([gone])).jobs
+ assert.equal(prior.key,'1e0591580ad3379acb737ac3')
+ for(const pages of [[gone,ended],[ended,gone]]){
+  const result=await batch(pages)
+  assert.equal(result.past,1)
+  assert.deepEqual(result.jobs,[])
+  assert.deepEqual((await batch([...pages,sibling])).jobs,[other])
+  const held=await batch(pages,true)
+  assert.deepEqual(held.jobs.map(j=>j.type),['check source'])
+  assert.equal(held.jobs[0].due,project.due)
+  assert.match(deadlineSources(held.jobs[0]),/Dec 26, 2026.*11:00.*Date passed/)
+  assert.doesNotMatch(deadlineSources(held.jobs[0]),/10:00|Prior listing/)
+  const passed=await plan(combine(pages,Date.parse(now)),{records:[]},[{...decision,choice:'pass'}],[project],now)
+  assert.deepEqual(passed.jobs,[])
+ }
+ // Removing the current page from this projection must not destroy history.
+ assert.deepEqual((await batch([gone])).jobs,[prior])
+})
+
+test('failed elapsed Texas pages keep independent fit and off-filter evidence until a fit refreshes',async()=>{
+ const gone=removedPage(1)
+ const due='2026-12-26'
+ const current=page(2,{due,close:'12:00',rev:'private revision'})
+ const quiet={...page(3,{due},false),listingLinks:[''],listingClocks:['00:00'],failure:'layout'}
+ const saved={...current,failure:'transient'}
+ const later={...page(4,{due},false),listingLinks:[href+'-quiet'],listingClocks:['19:00']}
+ const pages=[gone,saved,quiet,later]
+ const [old]=(await batch([gone,quiet,later])).jobs
+ const seen={[old.key]:'2027-01-20T00:00:00Z'}
+ const out=await batch(pages,false,seen)
+ assert.equal(out.jobs.length,1)
+ const [job]=out.jobs
+ assert.equal(job.type,'missing')
+ assert.equal(job.esbdTime,undefined)
+ assert.deepEqual((await batch([...pages].reverse())).jobs,[job])
+ assert.doesNotMatch(JSON.stringify(job),/private revision/)
+ const rows=deadlineSources(job).split('<li>').slice(1).map(r=>r.split('</li>')[0])
+ assert.equal(rows.length,4)
+ assert.match(rows[0],/10:00 .*Prior listing/)
+ assert.doesNotMatch(rows[0],/Date passed|Last saved copy/)
+ const match=t=>rows.find(row=>row.includes(t))
+ assert.match(match('12:00'),/Last saved copy.*Date passed/)
+ assert.doesNotMatch(match('12:00'),/Outside product filter/)
+ assert.match(match('00:00'),/Outside product filter.*Last saved copy.*Detail link unavailable.*Date passed/)
+ assert.match(match('19:00'),/Outside product filter.*Date passed/)
+ assert.doesNotMatch(match('19:00'),/Last saved copy/)
+ seen[job.key]=seen[old.key]
+ assert.equal((await batch(pages,false,seen)).jobs.length,0)
+ const changed={...saved,items:[{...saved.items[0],rev:'new revision'}]}
+ assert.equal((await batch([gone,changed,quiet,later],false,seen)).jobs.length,1)
+ assert.deepEqual((await batch(pages,true,seen)).jobs.map(j=>j.type),['check source'])
+ assert.equal((await batch([gone,quiet,current,later,saved])).jobs.length,0)
+ // A nonelapsed or unknown observation still belongs to the active dispute.
+ for(const date of [item.due,'']){
+  const active={...later,listingDays:[date]}
+  for(const fit of [current,saved]){
+   const result=await batch([gone,quiet,fit,active],false,seen)
+   assert.deepEqual(result.jobs.map(j=>j.type),['verify date'])
+   assert.equal(result.jobs[0].due,null)
+   assert.doesNotMatch(deadlineSources(result.jobs[0]),/Prior listing|10:00/)
+  }
+ }
+})
+
+test('Texas work and the directory keep the same closing day through Eastern midnight',async()=>{
+ for(const [due,end] of [['2026-12-27','2026-12-28T06:00:00.000Z'],['2027-07-09','2027-07-10T05:00:00.000Z']]){
+  const instant=Date.parse(end),before=new Date(instant-1).toISOString()
+  const active={...page(1,{due,close:'00:00'}),checked:before,attempted:before}
+  const quiet={...page(2,{due},false),listingLinks:[href+'-other'],listingClocks:['23:59'],checked:before,attempted:before}
+  const gone=removedPage(3,{due,missingSince:before})
+  const run=(list,at)=>plan(combine(list,Date.parse(at)),{records:[]},[],[],at)
+  const cards=at=>prepare({tracker:[],blocks:[{...active,...register(active.items,null,before)}]},new Date(at))
+  assert.equal(cards(before)[0].phase,'Due today')
+  assert.equal(cards(end)[0].phase,'Expired')
+  for(const [list,type] of [[[active],'screen'],[[gone],'missing'],[[active,quiet,gone],'verify date']]){
+   const result=await run(list,before)
+   assert.equal(result.day,end.slice(0,10))
+   assert.deepEqual(result.jobs.map(j=>j.type),[type])
+   assert.doesNotMatch(deadlineSources(result.jobs[0]),/Date passed/)
+   assert.deepEqual((await run(list,end)).jobs,[])
+  }
+  const tracked={...project,due:due+'T23:59'}
+  assert.deepEqual((await plan(combine([active],instant-1),{records:[]},[decision],[tracked],before)).jobs,[])
+ }
+})
+
+test('a conditional Texas refresh cannot drop a missing listing an hour ahead of the directory',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const {retain}=await import('../src/backlog.js')
+ const due='2026-12-27',checked='2026-12-28T04:59:00.000Z'
+ const prior={...removedPage(1,{due,missingSince:checked}),checked,attempted:checked,downloaded:checked,etag:'"one"'}
+ const cached=async(prev,at)=>{
+  const next=await refresh(slots.find(b=>b.key==='tx'),prev,at,async(url,{headers})=>{
+   assert.equal(headers['If-None-Match'],prior.etag)
+   return new Response(null,{status:304})
+  })
+  assert.equal(next.unchanged,true)
+  return next
+ }
+ const at='2026-12-28T05:47:00.000Z'
+ // The default calendar remains Eastern on other sources.
+ assert.deepEqual(retain(prior.missing,prior,prior,at).items,[])
+ const stillDue=await cached(prior,at)
+ assert.deepEqual(stillDue.missing.items,prior.missing.items)
+ const expired=await cached(stillDue,'2026-12-28T06:47:00.000Z')
+ assert.deepEqual(expired.missing.items,[])
+})

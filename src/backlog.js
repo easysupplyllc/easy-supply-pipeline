@@ -17,8 +17,13 @@ export function retiredAlias(i,now){
 export function aliasCut(now){
  return new Date(now-30*86400000).toISOString().slice(0,10)
 }
-export function retain(old,prior,current,at){
- const rows=new Map(),today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
+// Use the directory's calendar for Texas page dates. This never
+// assigns a zone to the printed clock or changes a tracker cutoff.
+export function listingDay(at,format){
+ return new Date(at).toLocaleDateString('sv-SE',{timeZone:format==='tx'?'America/Chicago':'America/New_York'})
+}
+export function retain(old,prior,current,at,format){
+ const rows=new Map(),today=listingDay(at,format)
  // Preserve all observed dates when a Maryland copy disappears.
  // A live correction of that same literal notice is a revision.
  const now=Date.parse(at),removedCut=aliasCut(now)
