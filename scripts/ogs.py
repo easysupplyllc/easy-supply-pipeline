@@ -169,6 +169,12 @@ def possible_ifbs(fragment):
     return [value.replace(chr(0),'') for value in re.findall(pattern,boundaries(fragment),re.I)]
 
 
+def compact_table(fragment):
+    # Indentation between markup is not an independent label boundary.
+    # Only use this reading to reject conflicting inventory evidence.
+    return re.sub(r'(?<=>)\s+(?=<)','',fragment)
+
+
 def update_labels(fragment):
     count=max(len(re.findall(r'\b(?:Revised|New)\s*:',text,re.I))
               for text in markup_views(fragment))
@@ -347,16 +353,21 @@ def listed_files(page,code,html):
     if re.search(r'(?<![a-z0-9_-])bid-'+code+'-',unescape(html.replace(tables[0],'',1)),re.I) or re.search(r'<a\b',outside,re.I):
         raise ValueError('unlisted bid link')
     # A stamp can straddle the inventory or a caption and its rows.
-    # Keep a neutral boundary for both readings, ignoring indentation
-    # between adjacent rows. Never use joined fragments to date a file.
-    unassigned=re.sub(r'(?<=</tr>)\s+(?=<tr\b)','',section,flags=re.I)
-    unassigned=re.sub(r'<tr\b[^>]*>.*?</tr>','<!---->',unassigned,flags=re.S|re.I)
-    if update_labels(unassigned):
+    # Replace each row with a neutral boundary. Also check across
+    # indented captions and row groups, leaving unrelated prose intact.
+    unassigned=re.sub(r'<tr\b[^>]*>.*?</tr>','<!---->',section,flags=re.S|re.I)
+    compact=re.sub(r'<table\b[^>]*>.*?</table>',lambda m:compact_table(m[0]),unassigned,flags=re.S|re.I)
+    if update_labels(unassigned) or compact!=unassigned and update_labels(compact):
         raise ValueError('review unassigned document date')
     # A format in a table caption cannot establish a per-file type.
     # Keep ordinary captions, including nested inline descriptions.
     for caption in re.findall(r'<caption\b[^>]*>(.*?)</caption\s*>',outside,re.S|re.I):
         caption=re.sub('<!--.*?-->','',caption,flags=re.S)
+        # A break may separate words at one position and letters at
+        # another. Neither global joining nor splitting covers both.
+        pattern=r'\b(?:P\x00*D\x00*F|W\x00*o\x00*r\x00*d|E\x00*x\x00*c\x00*e\x00*l)\b'
+        if re.search(pattern,boundaries(compact_table(caption)),re.I):
+            raise ValueError('review file caption')
         for text in markup_views(caption):
             if re.search(r'\b(?:PDF|Word|Excel)\b',text,re.I):
                 raise ValueError('review file caption')

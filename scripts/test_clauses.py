@@ -160,6 +160,90 @@ class Clauses(unittest.TestCase):
                         ocr.assert_called_once()
                         self.assertIn('verify PDF evidence',out['blockers'])
 
+    def test_context_exit_must_dispose_the_entered_source_before_any_later_scan(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as later:
+            later.new_page().insert_text((50,50),'Another synthetic page')
+            payload=later.tobytes()
+        self.install_office(payload,'pdf',source='later',index=1,pages=1).update(page=1,scan={})
+        self.request['clauses'][0]['scan']={}
+        original,shrink=fitz.open,fitz.TOOLS.store_shrink
+        for visit in (1,3):
+            for mode in ('silent','suppressed','revoked exit','revoked inspect','inspection error',
+                         'revoked close','failed close','replace','normal'):
+                q=deepcopy(self.request)
+                events=[]
+                opened=[]
+                class Source:
+                    def __init__(self,doc):
+                        self.doc=doc
+                    def __enter__(self):
+                        events.append('enter')
+                        return self.doc
+                    def __exit__(self,*args):
+                        events.append('exit')
+                        if mode in ('normal','inspection error','revoked inspect'):
+                            self.doc.close()
+                        if mode=='revoked exit':
+                            q['inventoryChecked']=1
+                        return True
+                    @property
+                    def is_closed(self):
+                        events.append('inspect')
+                        q['inventoryChecked']=1 if mode=='revoked inspect' else True
+                        if mode=='inspection error':
+                            raise RuntimeError('private state')
+                        return self.doc.is_closed
+                    def close(self):
+                        events.append('close')
+                        self.doc.close()
+                        q['inventoryChecked']=1 if mode=='revoked close' else True
+                        if mode=='failed close':
+                            raise RuntimeError('private release')
+                def opening(*args,**kwargs):
+                    doc=original(*args,**kwargs)
+                    opened.append(doc)
+                    return Source(doc) if len(opened)==visit else doc
+                def preflight(*args):
+                    if len(opened)==visit and mode in ('suppressed','revoked inspect','normal'):
+                        raise ValueError('private local page')
+                    return {1:'fixture'}
+                def cleanup(amount):
+                    if 'exit' in events and 'cleanup' not in events:
+                        events.append('cleanup')
+                        q['inventoryChecked']=True
+                        if mode=='replace':
+                            tmp=self.pdf.with_suffix('.new')
+                            tmp.write_bytes(self.pdf.read_bytes())
+                            tmp.replace(self.pdf)
+                    return shrink(amount)
+                with self.subTest(visit=visit,mode=mode),patch.object(fitz,'open',opening), \
+                        patch.object(fitz.TOOLS,'store_shrink',cleanup), \
+                        patch.object(clauses,'current_scan',return_value=True), \
+                        patch.object(se,'scan_size',return_value=(20,20)), \
+                        patch.object(se,'preflight_continuations',side_effect=preflight), \
+                        patch.object(se,'reviewed_page',side_effect=ValueError('local')) as ocr:
+                    try:
+                        out=self.run_check(q)
+                        if mode=='normal':
+                            self.assertEqual(ocr.call_count,1 if visit==1 else 2)
+                            self.assertIn('verify PDF evidence',out['blockers'])
+                        else:
+                            self.assertEqual(ocr.call_count,int(visit==3))
+                            self.assertEqual(len(opened),visit)
+                            reason=('issuer changed during review' if mode=='replace' else
+                                    'clause inventory changed during review' if mode.startswith('revoked')
+                                    else 'verify PDF evidence')
+                            self.assertEqual(out,dict(reviewRequired=True,blockers=[reason],rows=[]))
+                        manual=[] if mode in ('normal','inspection error','revoked inspect') else ['close']
+                        self.assertEqual(events,['enter','exit','inspect',*manual,'cleanup'])
+                        self.assertTrue(all(doc.is_closed for doc in opened))
+                    finally:
+                        for doc in opened:
+                            if not doc.is_closed:
+                                doc.close()
+
     def test_failed_entry_requires_confirmed_disposal_before_later_ocr(self):
         from unittest.mock import patch
         import scan_evidence as se

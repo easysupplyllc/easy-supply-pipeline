@@ -1516,6 +1516,20 @@ class Inventory(unittest.TestCase):
                 .replace('</tr><tr>','</tr>\n  <tr>')+'<p><b>e</b>w&#58; 12-21-2026</p>','opaque'),
             ('across-grouped-rows',initial,revised.replace('<table>','<p>Re<em>vi</em></p><table><tbody>')
                 .replace('</table>','</tbody></table>')+'<p>s&#101;d: 12-21-2026</p>','opaque'),
+            ('caption-groups',initial,revised.replace('<table>','<p>Next meeting: 12-10-2026</p><table>\n'
+                '<caption>File dates<br>R<b>e</b>vi</caption>\n <tbody>\n')
+                .replace('</tr><tr>','</tr></tbody>\n <tbody><tr>').replace('</table>','\n</tbody>\n</table>')+
+                '<p>s&#101;d: 12-21-2026</p><p>Reviewed: 12-22-2026</p>','opaque'),
+            ('partial-label-after-groups',initial,revised.replace('<table>','<p>Review: 12-15-2026</p>\n'
+                '<p>N</p><table><colgroup><col></colgroup>\n <tbody>\n')
+                .replace('</table>','\n </tbody></table>')+'<p>e<b>w</b>&#58; 12-21-2026</p>','opaque'),
+            ('two-fractured-formats',initial,revised.replace('<table>','<table><caption>Reviewed: 12-11-2026'
+                '<br>P<br>D<em>F</em><br>or<br>W<em>o</em><br>rd</caption>'),'opaque'),
+            ('fractured-sheet',initial,revised.replace('<table>','<table><caption>Formats<br>E<br>X<b>C</b>'
+                '<!--x-->&#69;<br>L<br>files</caption>'),'opaque'),
+            ('ordinary-grouped-dates',initial,initial.replace('<table>','<p>Published: 12-16-2026</p><table>\n'
+                '<caption>New York wording and excellent resources</caption>\n <tbody>\n')
+                .replace('</table>','\n</tbody>\n</table>')+'<p>Next review: 12-21-2026</p>','unchanged'),
             ('other-dates',initial,initial.replace('<table>','<p>Last reviewed: 12-21-2026</p><table>')+
                 '<p>Next meeting: 01-02-2027</p>','unchanged'),
             ('unrelated-label',initial,revised.replace('<table>','<p>New York</p><table>')+

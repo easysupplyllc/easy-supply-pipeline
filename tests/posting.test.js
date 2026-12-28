@@ -887,3 +887,62 @@ test('one Bonfire detail can need a reference check and a separate missing notic
  assert.doesNotMatch(returned,/original posting|missing|Last saved|<br>/)
  assert.match(returned,/Confirm the solicitation number/)
 })
+
+test('one failed Bonfire detail separates the posted status from a prior owner across two saved decisions',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const load=async(prior,n,code,title='Promotional items')=>({...board,...await refresh(board,prior||{read:0,items:[]},at(n),
+  async()=>typeof code==='number'?new Response(null,{status:code}):Response.json({success:1,payload:{projects:[
+   {ProjectID:'934',ReferenceID:code,ProjectName:title,ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'}
+  ]}},{headers:{etag:'"sample"'}}))})
+ const original=await load(null,0,ref.code)
+ const href=original.items[0].href
+ const old={...ref,url:href,stage:'Preparing',revision:3,links:[{url:href},{url:href}]}
+ const current={...old,id:'ES-998',code:'NEW-934',revision:5}
+ const duplicate={...current,id:'ES-997',stage:'No bid'}
+ const records=[old,current,duplicate]
+ const votes=[old,current].map(({id,revision},i)=>({id,revision,choice:'produce',sequence:31+i}))
+ const replaced=await load(original,1,current.code,'Postponed promotional items')
+ const same=await load(replaced,2,304)
+ const failed=await load(same,3,503)
+ const run=(s,receipts={},owners=records,choices=votes)=>plan(combine([s],Date.parse(s.attempted)),
+  {records:[]},choices,owners,s.attempted,receipts)
+ const holds=r=>r.jobs.filter(j=>j.type==='check source')
+ const listings=r=>r.jobs.filter(j=>j.key)
+ const initial=await run(replaced)
+ const missing=listings(initial).find(j=>j.type==='missing')
+ const alert=listings(initial).find(j=>j.type==='verify date')
+ assert.equal(missing.project,old.id)
+ assert.equal(alert.project,undefined)
+ assert.notEqual(missing.key,alert.key)
+ for(const row of [replaced,same,failed]){
+  const result=await run(row)
+  assert.equal(result.digest,(await run(row,{},records.toReversed(),votes.toReversed())).digest)
+  assert.ok(!result.jobs.some(j=>j.type==='prepare'||j.project===duplicate.id))
+  assert.equal(holds(result).length,2)
+  const a=holds(result).find(j=>j.project===old.id)
+  const b=holds(result).find(j=>j.project===current.id)
+  assert.deepEqual([a.sequence,b.sequence],[31,32])
+  assert.deepEqual(a.statusChecks.map(c=>c.reason).sort(),['absent from listing','verify issuer reference'])
+  assert.equal(b.statusChecks.length,1)
+  assert.equal(b.statusChecks[0].reason,'verify issuer status')
+  assert.equal(b.statusChecks[0].ambiguousOwner,true)
+  assert.doesNotMatch(bonfireChecks(a),/duplicate project records|issuer’s status notice/)
+  assert.doesNotMatch(bonfireChecks(b),/First observed missing|Confirm the solicitation number/)
+  for(const job of [a,b]){
+   assert.ok(job.statusChecks.every(c=>c.href===href&&!!c.retained===(row===failed)))
+   assert.equal(bonfireChecks(job).split('href=').length,2)
+  }
+  for(const [hide,keep] of [[missing,alert],[alert,missing]]){
+   const partial=await run(row,{[hide.key]:'2027-01-02T00:00:00Z'})
+   assert.deepEqual(holds(partial),holds(result))
+   assert.deepEqual(listings(partial).map(j=>j.key),[keep.key])
+  }
+ }
+ const clean=await load(failed,4,current.code)
+ const resumed=await run(clean,{},[old,current])
+ assert.equal(holds(resumed).length,1)
+ assert.equal(holds(resumed)[0].project,old.id)
+ assert.equal(resumed.jobs.find(j=>j.type==='prepare').project,current.id)
+})

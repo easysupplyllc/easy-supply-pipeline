@@ -286,7 +286,7 @@ def check_inventory(folder,request,now):
     @contextmanager
     def open_pdf(data,*,deferred=False):
         # Python skips __exit__ when entry raises. Retain the opened
-        # handle until entry succeeds, then leave closing to the context.
+        # handle and verify disposal independently of the context result.
         nonlocal revoked
         doc=fitz.open(stream=data,filetype='pdf')
         entered=False
@@ -296,7 +296,24 @@ def check_inventory(folder,request,now):
                 entered=True
                 yield source
         finally:
-            if not entered:
+            if entered:
+                # A successful exit (including suppression of a page
+                # failure) need not have released the native document.
+                # Check both sides of inspection before a fallback close
+                # or store cleanup can restore withdrawn evidence.
+                revoked=withdrawal()
+                try:
+                    closed=doc.is_closed
+                    revoked=withdrawal()
+                    if closed is False:
+                        doc.close()
+                    if closed is not True:
+                        raise ValueError('unconfirmed PDF disposal')
+                except Exception:
+                    revoked=withdrawal() or stop('verify PDF evidence')
+                    raise
+                checkpoint()
+            else:
                 # Manual close can restore a withdrawal, or itself
                 # withdraw evidence before store cleanup restores it.
                 revoked=withdrawal()
