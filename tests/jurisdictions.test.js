@@ -221,3 +221,32 @@ test('an empty Blount county board cannot make the separate Ion Wave sample comp
   assert.equal(area.feeds.find(f=>f.key==='iwblounttn').scopeSource,undefined)
  }
 })
+
+test('a mirrored advertisement or response portal does not downgrade or expand county posting coverage',async()=>{
+ const {countyChannel}=await import('../src/county-channels.js')
+ const {combine}=await import('../src/network.js')
+ const checked='2026-12-28T00:47:54.000Z'
+ for(const [key,code,scope,path] of [
+  ['city10','51177',/formal IFBs and RFPs.*eVA/,'368/Bidders-List'],
+  ['city11','51107',/iSupplier.*online.*addenda/,'929/Current-Solicitations']
+ ]){
+  const b=slots.find(x=>x.key===key)
+  assert.match(b.officeScope,scope)
+  assert.equal(b.scopeSource,new URL('/'+path,b.url).href)
+  assert.ok(!slots.some(r=>r.url===b.scopeSource||r.referral===b.scopeSource))
+  assert.equal(b.limited,false)
+  assert.equal(countyChannel({...b,url:b.url+'?other'}),undefined)
+  assert.equal(countyChannel({...b,state:'WV'}),undefined)
+  for(const limited of [false,true]){
+   const config={...b,limited}
+   const [feed]=combine([{...config,...countyChannel(config),checked,attempted:checked,
+    items:[],read:2}],Date.parse(checked))
+   const report=jurisdictionReport([feed],'VA')
+   const area=report.states[0].counties.find(a=>a.code===code)
+   assert.equal(area.feeds.length,1)
+   assert.equal(area.feeds[0].scopeSource,b.scopeSource)
+   assert.equal(area.quality.sampledOnly,limited)
+   assert.equal(report.totals.currentDirect,1)
+  }
+ }
+})

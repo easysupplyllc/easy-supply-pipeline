@@ -234,13 +234,20 @@ async function pairedDirectory(b,prior,archive){
  if(b.key==='syndication')return !!prior.secondarySha256&&prior.secondarySha256===await secondaryHash(prior,archive)
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior))return false
- const keys=new Set(prior.listingKeys.map(k=>JSON.stringify(k)))
+ // Older snapshots can lack optional projections. A present projection
+ // must match the active register by buyer and code, never by row order.
+ const dates=Object.hasOwn(prior,'listingDays'),links=Object.hasOwn(prior,'listingLinks')
+ if(dates&&!hasDays(prior)||links&&!hasLinks(prior))return false
+ const keys=new Map(prior.listingKeys.map((k,i)=>[JSON.stringify(k),i]))
  if(keys.size!==prior.read)return false
  for(const row of archive.rows){
   if(!Array.isArray(row)||typeof row[6]!=='string')return false
   if(row[6]&&(!/^20\d\d-\d\d-\d\d$/.test(row[6])||!Number.isFinite(Date.parse(row[6]))||
      !new Date(row[6]).toISOString().startsWith(row[6])))return false
-  if(row[6]===''&&!keys.delete(JSON.stringify([row[0],row[2]])))return false
+  if(row[6])continue
+  const key=JSON.stringify([row[0],row[2]]),i=keys.get(key)
+  if(!keys.delete(key)||dates&&prior.listingDays[i]!==row[3]||
+     links&&prior.listingLinks[i]!==row[4])return false
  }
  return keys.size===0&&(!Object.hasOwn(prior,'registerSha256')||
   prior.registerSha256===await texasRegisterHash(b.key,archive))
@@ -488,7 +495,8 @@ export async function boardObject(req,store,env){
     // Even an incomplete directory (no dates) needs this final trim.
     texasFits(next)
     bindTexasDates(next,writes[name])
-    bindTexasReturns(next,prior,b)
+    // A broken pair cannot vouch for which URL had returned.
+    if(!broken)bindTexasReturns(next,prior,b)
    }
    try{
     if(gate&&writes[host])await gate(writes[host])

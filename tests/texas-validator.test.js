@@ -157,9 +157,32 @@ test('Texas checks the paired directory before sending a validator and repairs i
   await run(2,true)
   assert.equal(db.get(k).registerSha256,await texasRegisterHash(board.key,db.get(d)))
  }
- db.set(k,signed)
- db.set(d,{...saved,rows:[...saved.rows].reverse()})
- await run(1,true)
+ // A matching archive digest cannot attest to a corrupted projection
+ // on the board. The next scheduled request must repair both halves.
+ const projected={...signed,listingDays:[saved.rows[0][3]],listingLinks:[saved.rows[0][4]]}
+ for(const patch of [{listingDays:['2027-01-03']},{listingLinks:[saved.rows[1][4]]},
+                     {listingLinks:[]},{listingDays:undefined},{listingLinks:['']}]){
+  db.set(k,{...projected,...patch})
+  db.set(d,saved)
+  await run(1,false)
+  assert.equal(db.get(k).priorSample,undefined)
+  assert.deepEqual(db.get(k).listingLinks,['https://www.txsmartbuy.gov/esbd/C'])
+  await run(2,true)
+ }
+ // A full repair can return the same code and URL. Do not
+ // carry an old recovery from the unpaired deadline projection.
+ const priorC=db.get(k),archiveC=db.get(d)
+ db.set(k,{...priorC,listingDays:['2027-01-03'],returnAll:priorC.checked})
+ db.set(d,archiveC)
+ await run(3,false)
+ assert.equal(db.get(k).returned,undefined)
+ assert.equal(db.get(k).returnAll,undefined)
+ await run(4,true)
+ for(const entry of [signed,{...signed,listingDays:projected.listingDays},projected]){
+  db.set(k,entry)
+  db.set(d,{...saved,rows:[...saved.rows].reverse()})
+  await run(1,true)
+ }
  assert.deepEqual(db.get(d).rows,[...saved.rows].reverse())
  const held={...board,...db.get(k),failure:'HTTP 403'}
  assert.equal(combine([held],Date.parse(now),true)[0].observations[0].retrieval,undefined)

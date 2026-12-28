@@ -69,9 +69,19 @@ const channels=new Map([
   'County board only. Ellis County uses Ion Wave for electronic bids, sampled separately.']]
 ])
 
+// A second copy of formal notices or an online response system is
+// useful to reviewers. Neither proves a gap in the posting feed.
+const guidance=new Map([
+ ['city10',['VA','www.spotsylvania.va.us','https://www.spotsylvania.va.us/368/Bidders-List',
+  'Spotsylvania also advertises formal IFBs and RFPs on eVA.']],
+ ['city11',['VA','www.loudoun.gov','https://www.loudoun.gov/929/Current-Solicitations',
+  'Loudoun uses Oracle iSupplier for online bidding. Check the county posting for addenda.']]
+])
+
 export function countyChannel(b){
- const entry=channels.get(b.key)
+ const entry=channels.get(b.key)??guidance.get(b.key)
  if(!entry||b.format!=='civic')return
  const [state,host,scopeSource,officeScope]=entry
- if(b.state===state&&b.url==='https://'+host+'/bids.aspx')return {limited:true,scopeSource,officeScope}
+ if(b.state!==state||b.url!=='https://'+host+'/bids.aspx')return
+ return channels.has(b.key)?{limited:true,scopeSource,officeScope}:{scopeSource,officeScope}
 }
