@@ -314,3 +314,95 @@ test('return costs never borrow cash, credits, evidence or stale versions from a
  a.credits[1].cents++
  assert.deepEqual(recover(b),hold)
 })
+
+import {supplierSettlementsDigest,reconcileSupplierSettlements} from '../scripts/throughput.mjs'
+function deposits(){
+ const b=returnBatch()
+ const allocation=(entry,payment,sale,order,credit,cents)=>({entry,payment,paymentVersion:1,
+  sale,saleVersion:1,order,orderVersion:1,credit,proof:'cost-'+sale,cents})
+ const allocations=[allocation('supplier','c6','invoice','order','memo',200),
+  allocation('allowance','c6','third','reorder','discount',75),
+  allocation('supplier','c3','invoice','order','memo',50)]
+ const row={evidence:'deposit',version:2,day:'2026-12-11',verified:true,
+  returnsHash:returnCostsDigest(b.returns),cents:325,allocations}
+ const earlier={...row,version:1,day:'2026-12-10',cents:200,allocations:[{...allocations[0]}]}
+ return {...b,bank:{asOf:b.review.asOf,verified:true,complete:true,receipts:[row,earlier]}}
+}
+function settle({review:r,costs:c,adjustments:a,returns:x,bank},pin=supplierSettlementsDigest(bank)){
+ return reconcileSupplierSettlements(r.asOf,r.rows,r,ordersDigest(r),c,costsDigest(c),a,adjustmentsDigest(a),
+  x,returnCostsDigest(x),bank,pin)
+}
+test('split supplier deposits reconcile current applications once without pooling the two orders',()=>{
+ const b=deposits(),{bank}=b
+ const expected={...recover(b),supplierReceivedCents:725,supplierReceivableCents:0,
+  unpaidCostCents:150,closingCashChangeCents:575}
+ assert.deepEqual(settle(b),expected)
+ bank.receipts.reverse()
+ bank.receipts.push(structuredClone(bank.receipts[1]))
+ assert.deepEqual(settle(b),expected)
+ bank.receipts=bank.receipts.slice(0,1)
+ assert.deepEqual(settle(b),{...expected,supplierReceivedCents:600,supplierReceivableCents:50,
+  unpaidCostCents:75,closingCashChangeCents:450})
+ assert.equal(recover(b).supplierReceivedCents,400)
+})
+test('each supplier bank proof, credit and payment allocation has one shared capacity across deposit versions',()=>{
+ const hold={status:'verify fulfillment evidence'}
+ for(const edit of [
+  (r,a)=>a.credit='discount',(r,a)=>a.proof='cost-third',(r,a)=>a.entry='freight',
+  (r,a)=>a.sale='third',(r,a)=>a.order='reorder',(r,a)=>a.saleVersion++,(r,a)=>a.orderVersion++,
+  (r,a)=>a.paymentVersion++,(r,a)=>a.payment='c1',(r,a)=>a.payment='c5',
+  (r,a)=>a.cents=0,(r,a)=>{a.cents++;r.allocations[2].cents--},
+  (r,a)=>{a.cents--;r.allocations[1].cents++},
+  (r,a)=>{a.cents-=50;r.allocations[2]={...a,cents:100}},
+  r=>r.cents++,r=>r.day='2026-12-09',r=>r.day='2026-12-21',r=>r.verified=1,
+  r=>r.version=1,r=>r.version=-1,r=>r.evidence='refund',r=>r.evidence='c6',
+  r=>r.evidence='collection',r=>r.evidence='allowance',r=>r.kind='buyer',
+  (r,a,b)=>b.bank.complete=false,(r,a,b)=>b.bank.asOf='2026-12-19',
+  (r,a,b)=>b.bank.receipts.push({...r,evidence:'second deposit',cents:1,allocations:[{...a,cents:1}]}),
+  (r,a,b)=>b.bank.receipts[1].cents++,(r,a,b)=>b.bank.receipts=[]
+ ]){
+  const b=deposits(),r=b.bank.receipts[0]
+  edit(r,r.allocations[0],b)
+  assert.deepEqual(settle(b),hold,String(edit))
+ }
+})
+test('payment corrections require fresh supplier evidence even when net costs and line totals agree',()=>{
+ const b=deposits(),r=b.bank.receipts[0],old=supplierSettlementsDigest(b.bank)
+ const expected=settle(b),hold={status:'verify fulfillment evidence'}
+ const correction=structuredClone(b.review.cash.at(-1))
+ correction.version++
+ correction.day='2026-12-12'
+ b.review.cash.push(correction)
+ b.adjustments.ordersHash=ordersDigest(b.review)
+ b.returns.adjustmentsHash=adjustmentsDigest(b.adjustments)
+ assert.deepEqual(settle(b),hold)
+ r.returnsHash=returnCostsDigest(b.returns)
+ assert.deepEqual(settle(b),hold)
+ for(const row of r.allocations)if(row.payment==='c6')row.paymentVersion++
+ assert.deepEqual(settle(b),hold)
+ r.day='2026-12-12'
+ assert.deepEqual(settle(b,old),hold)
+ assert.deepEqual(settle(b),{...expected,peakCashNeededCents:2700})
+})
+test('a later bank correction cannot wash out a disputed older distribution or a changed return',()=>{
+ const b=deposits(),hold={status:'verify fulfillment evidence'}
+ const expected=settle(b)
+ const conflict=structuredClone(b.bank.receipts[1])
+ conflict.day='2026-12-11'
+ b.bank.receipts.unshift(conflict)
+ assert.deepEqual(settle(b),hold)
+ b.bank.receipts.reverse()
+ assert.deepEqual(settle(b),hold)
+ b.bank.receipts.pop()
+ const current=b.bank.receipts[1]
+ b.returns.entries[0].day='2026-12-12'
+ b.returns.settlements[0].day='2026-12-12'
+ assert.equal(recover(b).status,'reconciled')
+ current.returnsHash=returnCostsDigest(b.returns)
+ assert.deepEqual(settle(b),hold)
+ current.day='2026-12-12'
+ assert.deepEqual(settle(b),expected)
+ b.returns.entries[0].cents--
+ current.returnsHash=returnCostsDigest(b.returns)
+ assert.deepEqual(settle(b),hold)
+})

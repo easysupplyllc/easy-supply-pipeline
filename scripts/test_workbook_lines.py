@@ -1264,6 +1264,46 @@ class MixedScheduleTests(unittest.TestCase):
                     self.assertFalse(multi(steps,lambda:review,tuple(lambda i=i:read_grant(i) for i in range(3))))
                     self.assertEqual(calls,[0,1,2]*(visit-1)+[0,1])
                 self.assertTrue(multi(steps,lambda:review,supply(grants)))
+                from review_signatures import preparation_checklist
+                decisions={'payment':'open','portal actions':'resolved','signatures':'open',
+                           'certifications':'resolved','quotes':'resolved'}
+                preparation=dict(purpose='private preparation review v1',source='authenticated reviewer',
+                    event=q['event'],recipient=recipient,revision=q['revision'],manifestHash=pin,
+                    requirementsHash=handoff.digest(review),authorityHashes=list(map(handoff.digest,grants)),
+                    reviewerHash=handoff.digest('Private reviewer'),approved=True,complete=True,
+                    decisions=decisions,until=shared['until'],**{'from':shared['from']})
+                def checklist(provider=lambda:preparation,readers=None):
+                    return preparation_checklist(c.folder,c.store,data[0],data[1],data[3],schedule,files,proposed,steps,
+                        event=q['event'],recipient=recipient,current_pin=lambda:pin,current_facts=lambda:facts,
+                        current_prices=lambda:approve(schedule),current_inventory=lambda:trusted,current_route=lambda:route,
+                        current_requirements=lambda:review,current_authorities=readers or supply(grants),
+                        current_preparation=provider,now=c.now)
+                closed=dict(matched=False,reviewRequired=True,release=False,pricing='withheld',
+                    unresolved=[],checklist=[],blockers=['renew private preparation and evidence reviews'])
+                ready=dict(closed,matched=True,unresolved=['payment','signatures'],
+                    checklist=['check latest issuer documents and deadline','confirm supplier quotes',
+                               'verify certifications and payment requirements','check signatures and final files',
+                               'portal actions','obtain final submission approval','retain submission receipt'],
+                    blockers=['human verification and submission required'])
+                self.assertEqual(checklist(),ready)
+                resolved=dict(preparation,decisions=dict.fromkeys(decisions,'resolved'))
+                self.assertEqual(checklist(lambda:resolved),dict(ready,unresolved=[]))
+                for change in [dict(source='anonymous vote'),dict(approved=1),dict(approved=False),
+                               dict(manifestHash=newpin),dict(reviewerHash=None),dict(complete=False),
+                               dict(decisions={}),dict(decisions=dict(decisions,quotes='Private quote')),
+                               dict(decisions=dict(decisions,release='resolved')),dict(until=shared['from']),
+                               dict(requirementsHash=pin),dict(authorityHashes=preparation['authorityHashes'][::-1])]:
+                    self.assertEqual(checklist(lambda:dict(preparation,**change)),closed)
+                for changed in (resolved,None):
+                    self.assertEqual(checklist(iter([preparation,changed]).__next__),closed)
+                original=deepcopy(preparation)
+                def revoked():
+                    original['approved']=False
+                    return grants[0]
+                restore=Mock(return_value=grants[1])
+                self.assertEqual(checklist(lambda:original,(revoked,restore,lambda:grants[2])),closed)
+                restore.assert_not_called()
+                self.assertEqual(checklist(),ready)
                 # Every provider can withdraw an earlier live response.
                 # The next callback would silently restore it if reached.
                 for at,target in [(2,1),(3,2),(6,1),(7,6),(8,5),(9,3),(10,2),(11,8),(12,9),(13,4),(None,None)]:

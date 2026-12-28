@@ -120,6 +120,8 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['city66',['NC','www.orangecountync.gov','https://www.orangecountync.gov/List.aspx',
+  'Orange County posts addenda for listed bids and RFPs on its website. Vendors can report a download to Purchasing and request email alerts.']],
  ['county53015',['WA','www.co.cowlitz.wa.us','https://www.co.cowlitz.wa.us/911/Small-Works-Roster',
   'Cowlitz County uses MRSC for its vendor list and small works roster. To stay eligible for those small works projects, renew annually and select the county.','/Bids.aspx']],
  ['board2',['NY','www.chemungcountyny.gov','https://www.chemungcountyny.gov/439/Sealed-Bid-Information',

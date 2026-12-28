@@ -165,6 +165,55 @@ export function returnCostsDigest(input){
 export function reconcileReturnCosts(asOf,entries,review,pin,costs,costPin,adjustments,adjustmentPin,returns,returnPin){
  return reconcileOrders(asOf,entries,review,pin,{costs,costPin,adjustments,adjustmentPin,returns,returnPin})
 }
+// Optional independent review of complete supplier bank credits. Each
+// current deposit binds the exact returns register and all of its
+// allocations. Bank corrections replace the entire prior distribution.
+// The same deposit cannot also appear as a single-line settlement.
+export function supplierSettlementsDigest(bank){
+ return createHash('sha256').update(JSON.stringify(['supplier bank credits v1',bank])).digest('hex')
+}
+export function reconcileSupplierSettlements(asOf,entries,review,pin,costs,costPin,adjustments,adjustmentPin,
+ returns,returnPin,bank,bankPin){
+ return reconcileOrders(asOf,entries,review,pin,{costs,costPin,adjustments,adjustmentPin,returns,returnPin,bank,bankPin})
+}
+function supplierReceipts(multi,asOf,entries,movement,exact,check,apply){
+ const {bank,bankPin,returnPin}=multi
+ check(typeof bankPin==='string'&&bankPin===supplierSettlementsDigest(bank))
+ exact(bank,'asOf verified complete receipts')
+ check(bank.asOf===asOf&&bank.verified===true&&bank.complete===true&&Array.isArray(bank.receipts)&&
+  bank.receipts.length>0&&bank.receipts.length<=2000)
+ const versions=new Map(),current=new Map()
+ for(const r of bank.receipts){
+  exact(r,'evidence version verified day cents returnsHash allocations')
+  check(key(r.evidence)&&money(r.version)&&r.verified===true&&date(r.day)&&r.day<=asOf&&
+   money(r.cents)&&r.cents>0&&typeof r.returnsHash==='string'&&/^[a-f0-9]{64}$/.test(r.returnsHash)&&
+   Array.isArray(r.allocations)&&r.allocations.length>0&&r.allocations.length<=32)
+  let total=0
+  const pairs=new Set()
+  for(const a of r.allocations){
+   exact(a,'entry payment paymentVersion sale saleVersion order orderVersion credit proof cents')
+   const pair=JSON.stringify([a.entry,a.payment])
+   check([a.entry,a.payment,a.sale,a.order,a.credit,a.proof].every(key)&&
+    [a.paymentVersion,a.saleVersion,a.orderVersion,a.cents].every(money)&&a.cents>0&&!pairs.has(pair))
+   pairs.add(pair)
+   total=sum(total,a.cents)
+  }
+  const id=JSON.stringify([r.evidence,r.version])
+  check(total===r.cents&&(!versions.has(id)||isDeepStrictEqual(versions.get(id),r)))
+  versions.set(id,r)
+  if(!current.has(r.evidence)||current.get(r.evidence).version<r.version)current.set(r.evidence,r)
+ }
+ for(const r of current.values()){
+  check(r.returnsHash===returnPin)
+  movement(r)
+  for(const a of r.allocations){
+   const e=entries.get(a.entry)
+   check(e?.allowance&&e.sale===a.sale&&e.credit===a.credit&&e.proof===a.proof&&
+    e.order===a.order&&e.orderVersion===a.orderVersion&&e.saleVersion===a.saleVersion)
+   apply(a,r.day)
+  }
+ }
+}
 function returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,check){
  const x=multi.returns
  check(typeof multi.returnPin==='string'&&multi.returnPin===returnCostsDigest(x))
@@ -193,18 +242,19 @@ function returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,
    check(e.kind==='handling'&&c.kind==='return')
    handlingCents=sum(handlingCents,e.cents)
   }
-  entries.set(e.evidence,{sale:c.sale,day:e.day,remaining:e.cents,allowance})
+  entries.set(e.evidence,{sale:c.sale,order:c.order,credit:e.credit,proof:e.proof,orderVersion:e.orderVersion,
+   saleVersion:e.saleVersion,day:e.day,remaining:e.cents,allowance})
  }
- for(const r of x.settlements){
+ // One capacity per allowance and per paid invoice allocation, shared
+ // by legacy single settlements and independently checked bank splits.
+ const apply=(r,day)=>{
   const e=entries.get(r.entry)
-  check(e&&r.day>=e.day&&e.remaining>=r.cents)
-  exact(r,'day evidence verified entry cents'+(e.allowance?' payment paymentVersion':''))
-  movement(r)
+  check(e&&day>=e.day&&e.remaining>=r.cents)
   e.remaining-=r.cents
-  const cash=dates.get(r.day)??{credit:0,debit:0}
+  const cash=dates.get(day)??{credit:0,debit:0}
   if(e.allowance){
    const payment=latest.get(r.payment)
-   check(payment?.kind==='payment'&&payment.version===r.paymentVersion&&r.day>=payment.day)
+   check(payment?.kind==='payment'&&payment.version===r.paymentVersion&&day>=payment.day)
    const allocation=payment.applications.find(row=>row.appliedTo===e.sale)
    const id=JSON.stringify([r.payment,e.sale]),amount=sum(collected.get(id)??0,r.cents)
    check(allocation&&amount<=allocation.cents)
@@ -217,8 +267,14 @@ function returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,
    handlingPaidCents=sum(handlingPaidCents,r.cents)
    cash.debit=sum(cash.debit,r.cents)
   }
-  dates.set(r.day,cash)
+  dates.set(day,cash)
  }
+ for(const r of x.settlements){
+  exact(r,'day evidence verified entry cents'+(entries.get(r.entry)?.allowance?' payment paymentVersion':''))
+  movement(r)
+  apply(r,r.day)
+ }
+ if(Object.hasOwn(multi,'bank'))supplierReceipts(multi,asOf,entries,movement,exact,check,apply)
  // Keep excess supplier payments on the original invoice. They are
  // neither incoming cash nor offsets against unrelated freight bills.
  let supplierReceivableCents=0,unpaidCostCents=handlingCents-handlingPaidCents

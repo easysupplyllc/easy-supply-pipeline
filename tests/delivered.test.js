@@ -1388,6 +1388,72 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
      }finally{hook.mock.restore();syncBuiltinESMExports();keys[waiting]=saved}
     }
    }
+   // Two lines use the same quote path. A conflicting sibling uses
+   // another copy. Change it after its last check, while testing a
+   // good quote, and optionally change just the pending terms.
+   for(const order of [[1,0,3,2],[0,1,2,3]]){
+    const pick=rows=>order.map(i=>rows[i])
+    const waiting=order.indexOf(3),bad=order.indexOf(1)
+    const valid=order.flatMap((v,i)=>v===0||v===2?[i]:[])
+    const terms='pending terms',dir=join(folders[0],'quotes')
+    const pendingPath=join(dir,sha(terms))
+    writeFileSync(pendingPath,terms)
+    const lines=pick([...requests,{...requests[0],lineId:'L4',termsHash:sha(terms)}])
+    const dirs=pick([...folders,folders[0]])
+    const copy=pick([...structuredClone(replies),null])
+    copy[bad].option.scenario.line.domestic.packCents--
+    for(const r of copy)if(r)r.option=reviewed(r.option,r.context)
+    const keys=lines.map(requestDigest)
+    const answers=copy.map((r,i)=>r?responseDigest(keys[i],r):null)
+    const inspect=()=>reviewQuoteResponses(dirs,lines,keys,copy,answers,context.reviewedAt,true)
+    const good=join(dir,sha('quote')),other=join(folders[1],'quotes',sha('quote'))
+    const stat=fs.lstatSync
+    let count=0
+    const counter=t.mock.method(fs,'lstatSync',function(file,...args){
+     if(file===good)count++
+     return stat.call(this,file,...args)
+    })
+    try{
+     syncBuiltinESMExports()
+     assert.deepEqual(inspect().held,[...valid,bad].sort((a,b)=>a-b))
+    }finally{counter.mock.restore();syncBuiltinESMExports()}
+    for(const mode of ['replace','pending','ambiguous','churn']){
+     let seen=0,fired=false,again=false
+     const hook=t.mock.method(fs,'lstatSync',function(file,...args){
+      const result=stat.call(this,file,...args)
+      if(file===good&&++seen===count){
+       fired=true
+       const path=mode==='ambiguous'?good:other
+       writeFileSync(path+'.new',readFileSync(path))
+       fs.renameSync(path+'.new',path)
+       if(mode==='pending')writeFileSync(pendingPath,'changed terms')
+      }else if(fired&&mode==='churn'&&!again&&file===other){
+       // This parent was quiet on the first pass. During recovery
+       // the other parent changes, invalidating its shared scope.
+       again=true
+       writeFileSync(good+'.new',readFileSync(good))
+       fs.renameSync(good+'.new',good)
+      }
+      return result
+     })
+     try{
+      syncBuiltinESMExports()
+      const actual=inspect()
+      assert.ok(fired)
+      if(mode==='churn'){
+       assert.ok(again)
+       assert.deepEqual(actual,{...overlap,shared:[],held:[0,1,2,3],
+        checks:[0,1,2,3].map(index=>({index,status:index===waiting?'renew request review':'refresh line and grant'}))})
+       continue
+      }
+      const pending=mode==='pending',both=mode==='ambiguous'
+      const held=(both?valid:pending?[bad,waiting]:[bad]).sort((a,b)=>a-b)
+      assert.deepEqual(actual,{...overlap,remaining:pending?[]:[[waiting]],shared:both?[]:[valid],
+       separate:both?[bad]:[],held,checks:held.map(index=>({index,
+        status:index===waiting?'renew request review':'refresh line and grant'}))},mode)
+     }finally{hook.mock.restore();syncBuiltinESMExports();writeFileSync(pendingPath,terms)}
+    }
+   }
    assert.deepEqual(evaluate(requests,replies),all)
   }
   // A single proof cannot support contradictory parties. With its
@@ -1829,16 +1895,22 @@ function concurrentFixture(t){
  t.after(()=>rmSync(root,{recursive:true,force:true}))
  const sha=s=>createHash('sha256').update(s).digest('hex')
  const at=context.reviewedAt,until='2027-02-28',price='4.2100'
- function fixture(n,quoteId=n,allocation=23000){
+ function fixture(n,quoteId=n,allocation=23000,width=1){
   const folder=join(root,String(n)),page='https://example.org/event/'+n
   mkdirSync(join(folder,'quotes'),{recursive:true})
   const write=(file,value)=>writeFileSync(join(folder,file),value)
   const original='issuer '+n,h=sha(original),event=sha('event '+n),key=sha(page).slice(0,24)
   const manifest={event,key,code:'E'+n,page,status:'new',documents:[{file:h+'.pdf',size:original.length,sha256:h}]}
   write(h+'.pdf',original)
-  for(const name of ['manifest','attempt'])write(name+'.json',JSON.stringify(manifest))
   const issuer={event,key,code:manifest.code,page,status:'open',inventoryChecked:true,listingHash:sha('table '+n),
    references:[{id:'notice',sha256:h,kind:'notice',controlling:true,locator:page}]}
+  for(let i=1;i<width;i++){
+   const text='issuer attachment '+n+'/'+i,digest=sha(text)
+   write(digest+'.txt',text)
+   manifest.documents.push({file:digest+'.txt',size:text.length,sha256:digest})
+   issuer.references.push({id:'attachment'+i,sha256:digest,kind:'attachment',controlling:true,locator:page+'/'+i})
+  }
+  for(const name of ['manifest','attempt'])write(name+'.json',JSON.stringify(manifest))
   write('issuer.json',JSON.stringify(issuer))
   const matrix=JSON.parse(execFileSync('python3',['-I','scripts/revisions.py',folder],{input:JSON.stringify(issuer)}))
   const prices=['2.2500',price]
@@ -2028,6 +2100,70 @@ test('mutable cash approvals stop on the first withdrawn property before cleanup
   }
  }
  assert.deepEqual(stress(),combined)
+})
+test('a final bank close cannot substitute the last original or restore a mutable selection on an issuer sweep',t=>{
+ const {fixture,bank,gross,cost,held,at,a}=concurrentFixture(t)
+ const wide=fixture(12,12,23000,12)
+ const list=[wide,a],folders=list.map(x=>x.folder)
+ const run=input=>concurrentCashLocal(folders,input,at,bank)
+ const request=()=>structuredClone(gross(undefined,{},list))
+ const last=join(wide.folder,wide.entry.context.matrix.rows.at(-1).sha256+'.txt')
+ const bytes=readFileSync(last)
+ const original=run(request())
+ assert.equal(original.releases,2)
+ assert.equal(original.release,false)
+ for(const mode of ['replace','getter','failed stamp','close getter','close error']){
+  const input=request(),approval=input.entries[1].alternatives[0].review
+  const trigger=join(bank,cost.hash)
+  let watched,armed=false,fired=false,late=0,called=0
+  const hooks=[],open=fs.openSync,close=fs.closeSync,stat=fs.lstatSync
+  function revoke(){
+   fired=true
+   Object.defineProperty(approval,'verified',{get(){called++;return true},configurable:true})
+  }
+  hooks.push(t.mock.method(fs,'openSync',function(path,...args){
+   if(fired)late++
+   const fd=open.call(this,path,...args)
+   if(path===trigger)watched=fd
+   return fd
+  }))
+  hooks.push(t.mock.method(fs,'closeSync',function(fd){
+   const result=close.call(this,fd)
+   if(fd===watched&&!armed){
+    armed=true
+    if(mode==='replace'){
+     writeFileSync(last+'.new',bytes)
+     fs.renameSync(last+'.new',last)
+     fired=true
+    }else if(mode.startsWith('close')){
+     revoke()
+     if(mode==='close error')throw Error('private failure')
+    }
+   }
+   return result
+  }))
+  hooks.push(t.mock.method(fs,'lstatSync',function(path,...args){
+   if(fired&&mode!=='replace'){
+    late++
+    Object.defineProperty(approval,'verified',{value:true,enumerable:true})
+   }
+   const value=stat.call(this,path,...args)
+   if(armed&&!fired&&path===last){
+    revoke()
+    if(mode==='failed stamp')throw Error('private failure')
+   }
+   return value
+  }))
+  try{
+   syncBuiltinESMExports()
+   assert.deepEqual(run(input),held,mode)
+   assert.deepEqual([armed,fired,called,late],[true,true,0,0],mode)
+  }finally{
+   for(const hook of hooks)hook.mock.restore()
+   syncBuiltinESMExports()
+  }
+ }
+ assert.deepEqual(run(request()),original)
 })
 test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
  const {root,sha,at,until,price,fixture,a,b,request,run,folders,bank,proof,opening,reserve,cost,gross,stress,held}=concurrentFixture(t)
@@ -2555,6 +2691,11 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   const previousDigest=poolDigest({base,windows:series.slice(0,-1)})
   invalidate(()=>recoveryContinuityLocal(folders,revokedSeries,bank,previousDigest,may.report.at),lastProof,supplier,
    {...hold,status:'verify recovery continuity'},()=>{revokedSeries.windows[0].review.verified=false})
+  // A byte-identical original swapped on the final proof close still
+  // breaks the outer chain even if every prior digest matches.
+  const chainInput=structuredClone({base,windows:series})
+  invalidate(()=>recoveryContinuityLocal(folders,chainInput,bank,previousDigest,may.report.at),lastProof,originalPath,
+   {...hold,status:'verify recovery continuity'})
   const outcome=review(series)
   assert.deepEqual(outcome,{status:'historical principal recovery',reviewRequired:true,release:false,
    cutoff:until,heldAtCutoffCents:500,recoveredAfterCutoffCents:500,heldCents:0,through:'2027-05-31',

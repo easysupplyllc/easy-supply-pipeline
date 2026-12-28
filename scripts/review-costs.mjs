@@ -359,6 +359,13 @@ function issuerSnapshot(folder,read=localBytes,io){
   if(!hash(manifest.resumedFrom))throw Error()
   track(join(folder,manifest.resumedFrom+'.receipt.json'))
  }
+ // A cash replay has a private, fixed list of paths and stamps.
+ // Nothing reads caller data between consecutive comparisons. Use
+ // each post-I/O check as the precondition of the following stamp.
+ if(io?.issuerSweep){
+  const entries=[...files]
+  return ()=>io.issuerSweep(folder,directory,entries)
+ }
  return ()=>dirStamp(folder)===directory&&
   [...files].every(([path,stamp])=>file(path)===stamp)
 }
@@ -593,16 +600,50 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   }catch{held.add(i);reasons.set(i,'verify response binding')}
  }
  const finish=(ready=[])=>{
-  for(const i of unanswered)if(!stable[i]()||!approvals[i]())lost.add(i)
-  // A later issuer or pending request check can outlive an earlier
-  // quote, including a same-byte replacement. Recheck the original
-  // file and directory stamps after all request metadata, before a
-  // conflicting reply can put unrelated lines on hold. No byte reads.
-  for(const index of ready){
-   const i=indices[index]
+  // A rename can occur on the last quote lookup, after a sibling
+  // was checked. Watch each parent during this pass. Directory churn
+  // triggers a bounded recheck of the original per-line pins, never
+  // an assumption that every line in the directory was replaced.
+  const parents=new Map()
+  for(const i of [...unanswered,...ready.map(index=>indices[index])]){
    if(lost.has(i))continue
-   try{if(approvals[i]())continue}catch{}
+   const dir=join(folders[i],'quotes')
+   if(!parents.has(dir))parents.set(dir,[])
+   parents.get(dir).push(i)
+  }
+  const version=dir=>{
+   try{
+    const s=io.stat(dir,{bigint:true})
+    if(s.isDirectory())return [s.dev,s.ino,s.mtimeNs,s.ctimeNs].join('/')
+   }catch{}
+  }
+  const before=new Map()
+  for(const dir of parents.keys())before.set(dir,version(dir))
+  const check=i=>{
+   if(lost.has(i))return
+   try{if(stable[i]()&&approvals[i]())return}catch{}
    lost.add(i)
+  }
+  for(const index of ready)check(indices[index])
+  // An unanswered line can lose its terms in place during a quote
+  // check, with no change to the parent directory.
+  for(const i of unanswered)check(i)
+  const retry=[]
+  for(const [dir,lines] of parents){
+   const stamp=version(dir)
+   if(!stamp||!before.get(dir))for(const i of lines)lost.add(i)
+   else if(stamp!==before.get(dir)){
+    before.set(dir,stamp)
+    retry.push(...lines)
+   }
+  }
+  if(retry.length){
+   for(const i of retry)check(i)
+   // Repeated changes during recovery are ambiguous. Check even the
+   // parents that were quiet on the first pass, without looping.
+   for(const [dir,lines] of parents){
+    if(version(dir)!==before.get(dir))for(const i of lines)lost.add(i)
+   }
   }
  }
  const separate=[],shared=[]
@@ -1129,6 +1170,18 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
    return false
   }
   const io=selectionIO(unchanged)
+  io.issuerSweep=(folder,directory,entries)=>{
+   if(io.directory(folder)!==directory)return false
+   for(let i=0;i<entries.length;i++){
+    try{
+     if(fileStamp(entries[i][0])!==entries[i][1])return false
+    }finally{
+     // Pin withdrawal even when the lookup failed or mismatched.
+     if(!unchanged())throw Error()
+    }
+   }
+   return true
+  }
   const seen=new Set(),schedules=[],dates=new Set([pool.until]),lineHolds=[]
   for(const [i,entry] of entries.entries()){
    const pick=pool.selections[i]

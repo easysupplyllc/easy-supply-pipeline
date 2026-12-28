@@ -14,6 +14,7 @@ This does not interpret excerpts, authenticate
 the host, inspect signatures, issue permission, sign, send or release.
 """
 from datetime import datetime,timezone
+from hashlib import sha256
 
 from capabilities import instant
 from private_handoff import digest,require,ReviewSnapshots
@@ -180,3 +181,70 @@ def compare_signature_locations(folder,store,request,receipt,manifest,transcript
     except Exception:
         pass
     return result
+
+
+def preparation_checklist(folder,store,request,receipt,manifest,transcript,files,proposed,plan,*,
+                          event,recipient,current_pin,current_facts,current_prices,current_inventory,
+                          current_route,current_requirements,current_authorities,current_preparation,now=None):
+    """Private, read-only decision list for a reviewed unsigned file set.
+
+    The trusted host must supply a separate, authenticated preparation
+    review. A public vote, a proposal or a digest alone cannot supply it.
+    Decisions are closed only for this exact review. Human actions remain
+    mandatory checks even when every preparation decision was resolved.
+    """
+    hold=dict(matched=False,reviewRequired=True,release=False,pricing='withheld',
+              unresolved=[],checklist=[],blockers=['renew private preparation and evidence reviews'])
+    try:
+        require(type(manifest) is bytes and 0<len(manifest)<=4096)
+        require(type(current_authorities) is tuple and 1<=len(current_authorities)<=12)
+        require(type(proposed) is tuple and len(proposed)==2 and type(proposed[0]) is str)
+        channel={'portal':'portal actions','email':'email delivery','physical':'physical delivery'}[proposed[0]]
+        decisions=('quotes','certifications','payment','signatures',channel)
+        live=ReviewSnapshots()
+        review=live.capture(current_preparation())
+        expected=dict(purpose='private preparation review v1',source='authenticated reviewer',
+                      event=event,recipient=recipient,revision=transcript['revision'],
+                      manifestHash=sha256(manifest).hexdigest(),approved=True,complete=True)
+        require(set(review)==set(expected)|{'reviewerHash','requirementsHash','authorityHashes','decisions','from','until'}
+                and digest({k:review[k] for k in expected})==digest(expected))
+        require(valid_hash(review['reviewerHash']) and valid_hash(review['requirementsHash']) and
+                type(review['authorityHashes']) is list and len(review['authorityHashes'])==len(current_authorities)
+                and all(valid_hash(h) for h in review['authorityHashes']))
+        answers=review['decisions']
+        require(type(answers) is dict and set(answers)==set(decisions) and
+                all(v in ('open','resolved') for v in answers.values()))
+        start,end=instant(review['from']),instant(review['until'])
+        def active():
+            require(start<=(now or datetime.now(timezone.utc))<end)
+        active()
+        def requirements():
+            evidence=live.capture(current_requirements())
+            require(digest(evidence)==review['requirementsHash'] and
+                    instant(evidence['from'])<=start<end<=instant(evidence['until']))
+            return evidence
+        calls=[0]*len(current_authorities)
+        def signer(i):
+            evidence=live.capture(current_authorities[i]())
+            require(digest(evidence)==review['authorityHashes'][i] and
+                    instant(evidence['from'])<=start<end<=instant(evidence['until']))
+            calls[i]+=1
+            if i==len(calls)-1 and calls[i]==2:
+                require(digest(live.capture(current_preparation()))==digest(review))
+                active()
+            return evidence
+        checked=compare_signature_locations(folder,store,request,receipt,manifest,transcript,files,proposed,plan,
+            event=event,recipient=recipient,current_pin=live.pin(current_pin),current_facts=live.provider(current_facts),
+            current_prices=live.provider(current_prices),current_inventory=live.provider(current_inventory),
+            current_route=live.provider(current_route),current_requirements=requirements,
+            current_authorities=tuple(lambda i=i:signer(i) for i in range(len(calls))),now=now)
+        require(checked['matched'] and all(n==2 for n in calls))
+        live.verify()
+        active()
+        return dict(hold,matched=True,unresolved=[d for d in decisions if answers[d]=='open'],
+                    checklist=['check latest issuer documents and deadline','confirm supplier quotes',
+                               'verify certifications and payment requirements','check signatures and final files',
+                               channel,'obtain final submission approval','retain submission receipt'],
+                    blockers=['human verification and submission required'])
+    except Exception:
+        return hold
