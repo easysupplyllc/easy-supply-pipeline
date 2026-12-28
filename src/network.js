@@ -13,7 +13,7 @@ import platformSeed from './platform-seed.json' with {type:'json'}
 import baseline from './dir-seed.json' with {type:'json'}
 import additions from './expansion-seed.json' with {type:'json'}
 import expansion from './expansion.json' with {type:'json'}
-import {register,registerSecondary,secondaryView} from './register.js'
+import {register,registerSecondary,secondaryView,warningLists,warningReserve} from './register.js'
 import {eastern} from './markets.js'
 import inventory from './boards-start.json' with {type:'json'}
 import {parseBoard,CivicLayout,civicReason} from './boards.js'
@@ -379,9 +379,9 @@ async function warningHash(b,checked,lists){
  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
 }
 async function restoreWarnings(b,prior,archive){
- const copy=archive?.indexWarnings
- if(!prior?.warningSha256||!prior.checked||prior.checked!==archive?.checked||
-    !Array.isArray(copy)||copy.length!==2||!copy.every(Array.isArray)||
+ if(!prior?.warningSha256||!prior.checked||prior.checked!==archive?.checked)return
+ const copy=await warningLists(archive.indexWarnings)
+ if(!Array.isArray(copy)||copy.length!==2||!copy.every(Array.isArray)||
     prior.warningSha256!==await warningHash(b,prior.checked,copy))return
  const [paths,gaps]=copy
  const missing={...prior.missing}
@@ -402,9 +402,11 @@ async function saveWarnings(b,board,archive){
  const size=value=>new TextEncoder().encode(JSON.stringify(value)).length
  // Never displace original evidence or turn an otherwise successful
  // capture into a capacity failure for the redundant copy.
- if(size({...board,warningSha256:proof})>115000||size({...archive,indexWarnings:lists})>120000)return
+ if(size({...board,warningSha256:proof})>115000)return
+ const copy=await warningReserve(lists,archive)
+ if(!copy)return
  board.warningSha256=proof
- archive.indexWarnings=structuredClone(lists)
+ archive.indexWarnings=copy
 }
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
@@ -718,6 +720,13 @@ export async function boardObject(req,store,env){
     }else writes[name]=register(rows,history,at)
    }
    if(b.format==='gc'&&writes[name]){
+    // A 304 advances the capture without rebuilding the register.
+    // Retire expired paths before budgeting the next reserve.
+    if(next.unchanged&&writes[name].mdPaths){
+     const paths=writes[name].mdPaths.filter(([,until])=>until>now)
+     if(paths.length)writes[name].mdPaths=paths
+     else delete writes[name].mdPaths
+    }
     if(!next.failure)await saveWarnings(b,next,writes[name])
     else if(prior?.warningSha256)next.warningSha256=prior.warningSha256
    }
@@ -1193,6 +1202,15 @@ export function combine(boards,now,details=false){
   if(details&&['gc','tx','scmore'].includes(b.format)){
    const observation={key:b.key,health,read:b.read}
    if(b.format==='gc'){
+    // Count active work warnings only. Exact (path, code) pairs
+    // can outnumber paths and cannot be derived from directory gaps.
+    const paths=new Set(),exact=new Set()
+    for(const [path,until,code] of b.missing?.mdGaps||[]){
+     if(!Number.isSafeInteger(until)||until<=now||typeof path!=='string'||!/^\d+$/.test(path))continue
+     paths.add(path)
+     if(typeof code==='string'&&/^\d{7}$/.test(code))exact.add(JSON.stringify([path,code]))
+    }
+    observation.workGaps={paths:paths.size,exact:exact.size}
     // Stored pairing only, never a claim about the current origin
     // or a successful revalidation at the next scheduled dispatch.
     observation.warningProofStored=/^[a-f0-9]{64}$/.test(b.warningSha256)

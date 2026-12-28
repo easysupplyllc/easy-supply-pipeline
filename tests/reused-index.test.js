@@ -871,6 +871,13 @@ test('an interrupted index repair preserves independent directory and screening 
   const saved=structuredClone(db)
   const report=()=>combine([{...b,...db.get(k)}],Date.parse(now),true)[0]
   assert.equal(report().observations[0].warningProofStored,true)
+  const sample={...b,...db.get(k),missing:{mdGaps:[...gaps,...gaps,
+   ['708',Date.parse(time(1)),'7770002'],['702',origin,'7770001'],['700',Date.parse(time(2))]]}}
+  const metrics=n=>combine([sample],Date.parse(time(n)),true)[0].observations[0]
+  assert.deepEqual(metrics(0).workGaps,{paths:2,exact:2})
+  assert.deepEqual(metrics(1).workGaps,{paths:2,exact:1})
+  assert.deepEqual(metrics(2).workGaps,{paths:1,exact:1})
+  assert.doesNotMatch(JSON.stringify(metrics(0)),/777000[123]/)
   assert.equal(JSON.stringify(report()).includes(db.get(k).warningSha256),false)
   const directory=await boardObject(new Request('https://boards.internal/'+b.shard+'?directory'),
    {list:()=>new Map([[d,db.get(d)]])})
@@ -927,20 +934,117 @@ test('an interrupted index repair preserves independent directory and screening 
   }
   assert.deepEqual(headers.splice(0),[{},{},{},{}])
   assert.equal(reads,10)
-  // Backup space is optional. Preserve every original scope when
-  // duplicating a large pair would exceed the register limit.
+  // Preserve distinct warning histories when the literal backup cannot
+  // fit. Most expire together, leaving room for plain storage again.
   db.clear()
-  const many=Array.from({length:2900},(_,i)=>[String(i+1000),Date.parse(time(5))])
-  db.set(k,{...a,missing:{items:[],mdGaps:many}})
-  db.set(d,{...register(a.items,null,a.checked),mdPaths:many})
+  const many=Array.from({length:2900},(_,i)=>[String(i+1000),Date.parse(time(3))])
+  const originalPaths=many.concat(paths),originalGaps=many.concat(gaps)
+  db.set(k,{...a,missing:{items:[],mdGaps:originalGaps}})
+  db.set(d,{...register(a.items,null,a.checked),mdPaths:originalPaths})
+  await step(0,active+other)
+  assert.equal(db.get(k).failure,undefined)
+  const {indexWarnings,...base}=db.get(d)
+  assert.ok(indexWarnings instanceof Uint8Array)
+  assert.ok(Buffer.byteLength(JSON.stringify(base))+indexWarnings.length<120000)
+  assert.deepEqual(db.get(k).missing.mdGaps,originalGaps)
+  assert.deepEqual(db.get(d).mdPaths,originalPaths)
+  assert.deepEqual(report().observations[0].workGaps,{paths:2901,exact:1})
+  const compressed=structuredClone(db)
+  const view=await boardObject(new Request('https://boards.internal/'+b.shard+'?directory'),
+   {list:()=>new Map([[d,db.get(d)]])})
+  assert.equal((await view.json()).updates[d].indexWarnings,undefined)
+  // A damaged reserve supplies no missing path or code.
+  db.get(d).indexWarnings[0]^=1
+  delete db.get(d).mdPaths
+  delete db.get(k).missing.mdGaps
+  await step(1,null)
+  assert.equal(db.get(d).mdPaths,undefined)
+  assert.equal(db.get(k).missing.mdGaps,undefined)
+  db.clear()
+  for(const pair of compressed)db.set(...pair)
+  delete db.get(d).mdPaths
+  db.get(k).missing.mdGaps.at(-1)[2]='7770001'
+  db.set('pause:www.governmentcontracts.us',{retryAt:time(2),manualHold:false})
+  await step(1,null)
+  assert.equal(db.get(k).failure,'host cooldown')
+  assert.equal(db.get(k).attempted,time(0))
+  assert.deepEqual(db.get(d).mdPaths,originalPaths)
+  assert.deepEqual(db.get(k).missing.mdGaps,originalGaps)
+  assert.equal(card().indexHistoryGap,true)
+  assert.equal(card().project,undefined)
+  delete db.get(k).missing.mdGaps
+  await step(2,active)
+  assert.deepEqual(db.get(k).missing.mdGaps,originalGaps)
+  assert.deepEqual(db.get(d).mdPaths,originalPaths)
+  assert.equal(db.get(d).rows.filter(r=>r[6]).length,1)
+  await step(3,active)
+  assert.deepEqual(db.get(d).indexWarnings,[paths,gaps])
+  assert.deepEqual(db.get(d).mdPaths,paths)
+  assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+  assert.equal(card().project,undefined)
+  assert.equal(card().indexHistoryGap,true)
+  assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:1})
+  assert.deepEqual(headers.splice(0),[{},{},{},tag?{'If-None-Match':tag}:{}])
+  assert.equal(reads,15)
+  // A missing directory warning cannot be recovered from a work
+  // code when there was no room for a reserve. Test both directions.
+  // Even a packed copy cannot displace the two original scopes.
+  db.clear()
+  const full=Array.from({length:5050},(_,i)=>[String(i+1000),Date.parse(time(2))])
+  db.set(k,{...a,missing:{items:[],mdGaps:gaps}})
+  db.set(d,{...register(a.items,null,a.checked),mdPaths:full.concat(paths)})
   await step(0,active+other)
   assert.equal(db.get(k).failure,undefined)
   assert.equal(db.get(k).warningSha256,undefined)
   assert.equal(db.get(d).indexWarnings,undefined)
-  assert.deepEqual(db.get(k).missing.mdGaps,many)
-  assert.deepEqual(db.get(d).mdPaths,many)
-  assert.deepEqual(headers.splice(0),[{}])
-  assert.equal(reads,11)
+  assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+  assert.deepEqual(db.get(d).mdPaths,full.concat(paths))
+  const noCopy=structuredClone(db)
+  delete db.get(d).mdPaths
+  await step(2,active+other)
+  assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+  assert.equal(db.get(d).mdPaths,undefined)
+  assert.deepEqual(db.get(d).indexWarnings,[[],gaps])
+  assert.equal(card().indexHistoryGap,undefined)
+  assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:1})
+  db.clear()
+  for(const pair of noCopy)db.set(...pair)
+  // Losing a work code without a reserve cannot turn a directory
+  // warning into a work identity. Save only the surviving scope.
+  delete db.get(k).missing.mdGaps
+  await step(2,active)
+  assert.deepEqual(db.get(d).indexWarnings,[paths,[]])
+  assert.equal(db.get(k).missing.mdGaps,undefined)
+  assert.equal(card().indexHistoryGap,true)
+  assert.equal(card().project,undefined)
+  assert.deepEqual(report().observations[0].workGaps,{paths:0,exact:0})
+  assert.deepEqual(headers.splice(0),[{},{},{}])
+  assert.equal(reads,18)
   reads=0
  }
+})
+
+test('the optional warning reserve rejects incomplete or oversized data without editing originals',async t=>{
+ const {warningReserve,warningLists}=await import('../src/register.js')
+ const {gzipSync}=await import('node:zlib')
+ const lists=[[['707',1800000000000]],[['708',1800000000000,'7770003']]]
+ const saved=structuredClone(lists)
+ const reserve=await warningReserve(lists,{})
+ assert.deepEqual(reserve,saved)
+ reserve[0][0][0]='999'
+ assert.deepEqual(lists,saved)
+ const pack=s=>new Uint8Array(gzipSync(s))
+ const ok=pack(JSON.stringify(lists))
+ assert.deepEqual(await warningLists(ok),lists)
+ assert.equal(await warningLists(ok.slice(0,-2)),undefined)
+ assert.equal(await warningLists(pack(JSON.stringify(lists)+' '.repeat(235000))),undefined)
+ assert.equal(await warningLists(new Uint8Array(120001)),undefined)
+ assert.equal(await warningLists(pack(new Uint8Array([91,34,255,34,93]))),undefined)
+ const large=[Array(4300).fill(lists[0][0]),lists[1]]
+ const broken=function(){throw Error('no codec')}
+ t.mock.method(globalThis,'CompressionStream',broken)
+ t.mock.method(globalThis,'DecompressionStream',broken)
+ assert.equal(await warningReserve(large,{rows:['x'.repeat(30000)]}),undefined)
+ assert.equal(await warningLists(ok),undefined)
+ assert.deepEqual(lists,saved)
 })

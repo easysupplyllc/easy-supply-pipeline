@@ -133,6 +133,29 @@ async function transform(bytes,stream,limit){
  for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.length}
  return out
 }
+// The index has two independent warning lists, each bounded by its
+// own original snapshot. Never compress a prefix or accept a partial
+// decode. The caller checks the page and capture proof before reuse.
+const warningLimit=115000+120000
+export async function warningReserve(lists,archive){
+ const base=encoded(archive).length
+ if(encoded({...archive,indexWarnings:lists}).length<=120000)return structuredClone(lists)
+ const room=120000-base-128
+ if(room<1)return
+ try{
+  const raw=encoded(lists)
+  if(raw.length<=warningLimit)return await transform(raw,new CompressionStream('gzip'),room)
+ }catch{} // Optional copy. Both originals still take precedence.
+}
+export async function warningLists(copy){
+ if(Array.isArray(copy))return copy
+ if(!(copy instanceof Uint8Array)||copy.length>120000)return
+ try{
+  const raw=await transform(copy,new DecompressionStream('gzip'),warningLimit)
+  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))
+ }catch{} // A damaged or unsupported copy is never a source of warnings.
+}
+
 export async function unpackSecondary(data){
  // A count without its payload is a broken archive, even if a later
  // writer reset omitted. Only a record with neither field is plain.
