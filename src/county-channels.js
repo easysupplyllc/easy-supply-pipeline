@@ -1,6 +1,8 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['usdouglascountywi',['WI','www.douglascountywi.gov','https://www.douglascountywi.gov/1193/Bids-Contracts',
+  'County board only. Douglas County Highway lists 2026 bids for asphalt, striping and gravel on a separate page, along with asphalt addenda.']],
  ['board7',['TX','www.hidalgocounty.us','https://www.hidalgocounty.us/3116/Current-Solicitations',
   'County board only. Hidalgo County uses OpenGov to post current solicitations and receive electronic bids.']],
  ['coamherstcountyva',['VA','www.amherstcountyva.gov','https://www.amherstcountyva.gov/275/RFPs-Bids',
