@@ -792,6 +792,9 @@ test('a returning Bonfire status notice keeps its ownership warning beside a sec
    [['absent from listing',at(100)],['verify issuer reference',null]])
   assert.ok(job.statusChecks.every(c=>!!c.retained===(rows===failed)))
   const html=bonfireChecks(job)
+  assert.equal(html.split('href=').length,3)
+  assert.match(html,/Verify Bonfire postings \(2\)/)
+  assert.match(html,/Confirm the solicitation number/)
   for(const label of ['Review the issuer’s status notice','Check for duplicate project records','Check the original posting'])
    assert.equal(html.split(label).length,2)
   const revised=await check(rows,[{...active,revision:6}])
@@ -846,4 +849,41 @@ test('a compact Bonfire absence keeps duplicate ownership on its exact code thro
   const unique=await check([loss],[project,{...prior,url:href+'1'}],stale)
   assert.doesNotMatch(bonfireChecks(unique),/duplicate project records/)
  }
+})
+
+test('one Bonfire detail can need a reference check and a separate missing notice',()=>{
+ const href='https://metra.bonfirehub.com/opportunities/932'
+ const other='https://utah.bonfirehub.com/opportunities/932'
+ const loss={href,reason:'absent from listing',ambiguousOwner:true,
+  retained:true,missingSince:'2027-01-01T04:59:59Z'}
+ const replacement={href,reason:'verify issuer reference'}
+ const sibling={href:other,reason:'verify issuer status'}
+ const render=statusChecks=>bonfireChecks({type:'check source',statusChecks})
+ const rows=[replacement,loss,sibling,loss,{...replacement,reason:'internal'},{...loss,href:href+'#other'}]
+ const prev=JSON.stringify(rows)
+ const html=render(rows)
+ assert.equal(JSON.stringify(rows),prev)
+ assert.equal(html,render([sibling,loss,replacement]))
+ assert.match(html,/Verify Bonfire postings \(2\)/)
+ assert.equal(html.split('href=').length,3)
+ const [metra,utah]=html.split('<li>').slice(1)
+ assert.match(metra,/metra · 932/)
+ assert.equal(metra.split('Check the original posting').length,2)
+ const lines=metra.split('<br>')
+ assert.equal(lines.length,2)
+ const original=lines.find(s=>s.includes('Check the original posting'))
+ assert.match(original,/duplicate project records.*First observed missing Dec 31, 2026.*Last saved copy/)
+ const current=lines.find(s=>s.includes('Confirm the solicitation number'))
+ assert.ok(current)
+ assert.doesNotMatch(current,/First observed|Last saved|duplicate project/)
+ assert.match(utah,/utah · 932.*issuer’s status notice/)
+ assert.doesNotMatch(utah,/First observed|Last saved|duplicate project|original posting/)
+ assert.doesNotMatch(html,/internal|#other/)
+ const unique=render([{...loss,ambiguousOwner:false},replacement])
+ assert.match(unique,/Verify Bonfire postings \(1\)/)
+ assert.doesNotMatch(unique,/duplicate project records/)
+ assert.match(unique,/First observed missing/)
+ const returned=render([replacement])
+ assert.doesNotMatch(returned,/original posting|missing|Last saved|<br>/)
+ assert.match(returned,/Confirm the solicitation number/)
 })

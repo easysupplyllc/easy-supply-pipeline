@@ -91,20 +91,31 @@ export function bonfireChecks(job){
   'verify tracker match':'Check for duplicate project records',
   'verify issuer status':'Review the issuer’s status notice',
   'absent from listing':'Check the original posting'}
- const rows=job.statusChecks.flatMap(r=>{
+ // An exact absence and a different number on the same detail can
+ // coexist. Count the issuer link once, keeping each warning's dates
+ // and refresh status on its own line.
+ const routes=new Map()
+ for(const r of job.statusChecks){
   const id=typeof r?.href==='string'&&bonfireDetail(r.href)
-  if(!id||!Object.hasOwn(reasons,r.reason))return []
-  const tenant=new URL(r.href).hostname.split('.')[0]
+  if(!id||typeof r.reason!=='string'||!Object.hasOwn(reasons,r.reason))continue
+  if(!routes.has(r.href)){
+   const tenant=new URL(r.href).hostname.split('.')[0]
+   routes.set(r.href,{heading:link(r.href,tenant+' · '+id),notes:new Set()})
+  }
   // The first observed absence is not a cancellation or closing time.
   const since=r.missingSince
   const exact=typeof since==='string'&&/^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(since)&&
    Number.isFinite(Date.parse(since))&&new Date(since).toISOString()===since.replace(/(T\d\d:\d\d:\d\d)Z$/,'$1.000Z')
   const when=exact?' · First observed missing '+new Date(since).toLocaleString('en-US',{
    timeZone:'America/New_York',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':''
-  return ['<li>'+link(r.href,tenant+' · '+id)+' · '+reasons[r.reason]+
+  routes.get(r.href).notes.add(reasons[r.reason]+
    ((r.reason==='verify issuer status'||r.reason==='absent from listing')&&r.ambiguousOwner===true?' · '+reasons['verify tracker match']:'')+
    (since?' · No longer listed'+when:'')+
-   (r.retained===true?' · Last saved copy, refresh unconfirmed':'')+'</li>']
+   (r.retained===true?' · Last saved copy, refresh unconfirmed':''))
+ }
+ const rows=[...routes.keys()].sort().map(href=>{
+  const {heading,notes}=routes.get(href)
+  return '<li>'+heading+' · '+[...notes].sort().join('<br>')+'</li>'
  })
  return rows.length?'<details><summary>Verify Bonfire postings ('+rows.length+')</summary><ol>'+
   rows.join('')+'</ol><p>Confirm the current reference and deadline with the issuer.</p></details>':''
