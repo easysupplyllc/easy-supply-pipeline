@@ -158,6 +158,9 @@ test('separate purchasing channels qualify only their exact county boards and ne
  const cases=[
   ['usdentoncounty','48121',/Bonfire.*registration/,'1434/Bid-Opportunities'],
   ['city294','53061',/ProcureWare/,'3706/Purchasing-Portal'],
+  ['usmonroecountyfl','12087',/Monroe County.*Bonfire/,'134/Purchasing-Administrative-Oversight'],
+  ['cosummitcountyutah','49043',/Summit County.*U3P/,'2629/Requests-for-Proposals-RFPs-Bids'],
+  ['cowasatchcounty','49051',/Wasatch County.*separate RFPs/,'398/RFPs-and-Bids'],
   ['city111','42029',/Public Purchase/,'174/Procurement-General-Services'],
   ['ussarpy','31153',/eBid/,'270/Purchasing'],
   ['uslucascountyoh','39095',/Oracle and Bid Express/,'3322/Bid-Opportunities'],

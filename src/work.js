@@ -147,6 +147,16 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const linkedConflicts=linkedCountyConflicts(official,copies,records,day,parallel,unverified)
  const dated=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
  const reused=await reusedMaryland(sources,day,fingerprint)
+ // An omission cannot establish reuse or clear an earlier hold.
+ // Bind only the observed path, never a sibling with the same code.
+ const gaps=new Map()
+ for(const source of sources)if(source.key==='gc')for(const [href,until] of source.missing?.mdGaps||[])
+  if(until>at)gaps.set(href,Math.max(until,gaps.get(href)||0))
+ if(gaps.size){
+  issues.push('gc Maryland index history incomplete')
+  for(const href of new Set(copies.filter(i=>marylandSubject(i)&&gaps.has(i.href)).map(i=>i.href)))
+   reused.set(href,await fingerprint(['Maryland history incomplete',href,gaps.get(href),reused.get(href)]))
+ }
  const indexHolds=new Set()
  // An approval attached to an ambiguous detail cannot identify the
  // intended lot. Scope the hold to that URL and code, even if an index
@@ -477,7 +487,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='county34031')listing.packetAccess='login'
    if(s.key==='county36105')listing.requestRequired=true
    if(elapsed)listing.elapsed=true
-   if(shared)listing.reusedIndex=true
+   if(shared){
+    if(gaps.has(i.href))listing.indexHistoryGap=true
+    else listing.reusedIndex=true
+   }
    if((countyReview||shared)&&i.missingSince)listing.missingSince=i.missingSince
    if(s.key==='gc'){
     // Diagnostics only. Never substitute this comparison for a receipt.
@@ -523,11 +536,14 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  jobs.length=0
  for(const job of grouped){
   if(job.elapsed)continue
-  if(job.reusedIndex&&job.deadlineChecks)job.note='Index link reused. '+job.note
-  if(job.reusedIndex&&!job.deadlineChecks){
-   job.deadlineChecks=[{feed:job.feed,href:job.href,due:job.due,indexEvidence:job.indexEvidence,missingSince:job.missingSince}]
-   job.due=null
-   job.note='Index link reused. Check each lot, addendum and deadline separately at the issuer.'
+  if(job.indexHistoryGap||job.reusedIndex){
+   const warning=job.indexHistoryGap?'Index history incomplete. ':'Index link reused. '
+   if(job.deadlineChecks)job.note=warning+job.note
+   else{
+    job.deadlineChecks=[{feed:job.feed,href:job.href,due:job.due,indexEvidence:job.indexEvidence,missingSince:job.missingSince}]
+    job.due=null
+    job.note=warning+'Check each lot, addendum and deadline separately at the issuer.'
+   }
   }
   if(job.indexChecks||job.deadlineChecks||lateReceipts.has(job.key)){
    const until=receipts[job.key]

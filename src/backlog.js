@@ -1,4 +1,4 @@
-import {beforeCutoff} from '../public/cutoff.js'
+import {beforeCutoff,easternCutoff} from '../public/cutoff.js'
 // Keep missing listings separate from live offers. Never interpret disappearance as a cancellation.
 import {bonfireDetail,preserveIndexDates,preserveCounty,countyListing,marylandSubject,listingIdentity as identity} from '../public/notice-key.js'
 import {additions} from './opportunities.js'
@@ -51,14 +51,38 @@ export function retain(old,prior,current,at){
   (absent(i)||i.posted<=i.due&&(!!marylandSubject(i)||recentCounty(i,today)))
  const items=[...rows.values()].filter(i=>i.due?i.due>=today||archive(i):Date.parse(at)-Date.parse(i.missingSince)<7*86400000)
   .sort((a,b)=>Number(archive(a))-Number(archive(b))||b.missingSince.localeCompare(a.missingSince))
+ // Keep a bounded warning for exact Maryland paths whose evidence
+ // could not fit. A gap is not a listing, a removal or proof of reuse.
+ const gaps=new Map()
+ for(const [path,until] of old?.mdGaps||[])if(until>now)gaps.set(path,until)
+ function omitted(i){
+  if(!marylandSubject(i))return
+  const path=i.href.split('/').at(-1).slice(0,-4)
+  const day=i.due||i.missingSince.slice(0,10)
+  const end=Date.parse(day)+31*86400000
+  if(!Number.isFinite(end))return
+  const until=i.due?easternCutoff(new Date(end).toISOString().slice(0,10)+'T00:00'):end
+  if(until>now)gaps.set(path,Math.max(gaps.get(path)||0,until))
+ }
  const encoder=new TextEncoder()
  let bytes=0
- const kept=items.filter(i=>(bytes+=encoder.encode(JSON.stringify(i)).length+1)<96000)
+ // Only retained rows consume space. An oversized earlier entry must
+ // not discard every smaller notice or date witness behind it.
+ function fits(i){
+  const size=encoder.encode(JSON.stringify(i)).length+1
+  if(bytes+size>=96000){omitted(i);return false}
+  bytes+=size
+  return true
+ }
+ const kept=items.filter(fits)
  // Ordinary work and dated overlap evidence have first claim on space.
  const aliases=[...rows.values()].filter(i=>retiredAlias(i,now))
   .sort((a,b)=>b.missingSince.localeCompare(a.missingSince))
- const mdHistory=aliases.filter(i=>(bytes+=encoder.encode(JSON.stringify(i)).length+1)<96000)
- return {items:kept,overflow:items.length-kept.length+aliases.length-mdHistory.length,
+ const mdHistory=aliases.filter(fits)
+ // Bound the metadata with the atomic 115 KB snapshot check,
+ // including on 304. Never truncate an earlier warning to fit.
+ const mdGaps=[...gaps].sort(([a],[b])=>a.localeCompare(b))
+ return {items:kept,...(mdGaps.length?{mdGaps}:{}),overflow:items.length-kept.length+aliases.length-mdHistory.length,
   ...(mdHistory.length?{mdHistory}:{})}
 }
 

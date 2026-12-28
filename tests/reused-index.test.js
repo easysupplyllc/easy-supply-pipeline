@@ -503,3 +503,70 @@ test('an undated Maryland alias loses its task at seven days without clearing a 
   }
  }
 })
+
+test('unrelated backlog pressure cannot spend the remaining bytes on rejected rows or clear a Maryland lot',async()=>{
+ const [a,b]=slots.filter(x=>x.format==='gc')
+ const now='2026-12-28T17:00:00.000Z'
+ const first=page(active),sibling=page(other).items[0],empty={items:[]}
+ const records=[first.items[0],sibling].map((i,n)=>({...project(i.id,i.href),id:'ES-90'+n}))
+ const blank={...first.items[0],label:'Printed tote bags Lot 2 (7770001)',due:null,missingSince:at}
+ const elapsed={...sibling,posted:'2026-12-01',due:'2026-12-12',missingSince:at}
+ const bytes=i=>Buffer.byteLength(JSON.stringify(i))+1
+ const filler={...sibling,id:'OTHER',buyer:'Unrelated',state:'VA',href:'https://example.org/old',
+  missingSince:now,label:'é'}
+ const large={...filler,id:'LARGE',label:'ø'.repeat(600),missingSince:at}
+ for(const reverse of [false,true]){
+  const history=[blank,elapsed]
+  if(reverse)history.reverse()
+  const room=95999-bytes(filler)-bytes(blank)-bytes(elapsed)
+  const activeWork={...filler,label:'é'+'ø'.repeat(Math.floor(room/2))+'x'.repeat(room%2)}
+  const saved=retain({items:[activeWork,large,...history]},empty,empty,now)
+  assert.equal(saved.overflow,1)
+  assert.deepEqual(saved.items,[activeWork,elapsed])
+  assert.deepEqual(saved.mdHistory,[blank])
+  assert.equal([...saved.items,...saved.mdHistory].reduce((n,i)=>n+bytes(i),0),95999)
+  for(const missing of [saved,retain(saved,empty,empty,now)]){
+   const pages=[{...a,items:[first.items[0],sibling],read:2},{...b,items:[],read:0,missing}]
+    .map(p=>({...p,checked:now,attempted:now}))
+   const result=await run(reverse?pages.reverse():pages,{},records,now)
+   assert.deepEqual(result.jobs.filter(j=>j.feed==='gc'&&j.href===blank.href).map(j=>j.type),['verify date'])
+   assert.ok(!result.jobs.some(j=>j.id===sibling.id))
+  }
+ }
+})
+
+test('an omitted Maryland alias requires an exact path check through its own cutoff, never a sibling hold',async()=>{
+ const now='2026-12-28T17:00:00.000Z'
+ const [a,b]=slots.filter(s=>s.format==='gc')
+ const first=page(active).items[0],sibling=page(other).items[0],empty={items:[]}
+ const records=[first,sibling].map((i,n)=>({...project(i.id,i.href),id:'ES-90'+n,revision:1,
+  stage:'Preparing',due:'2027-02-16T16:00'}))
+ const items=[first,sibling].map(i=>({...i,due:'2027-02-16'}))
+ const choices=records.map(({id,revision},n)=>({id,revision,sequence:31+n,choice:n?'pass':'produce'}))
+ const filler={...sibling,href:'https://example.org/x',state:'VA',buyer:'Other',id:'filler',
+  missingSince:now,label:''}
+ filler.label='x'.repeat(95998-Buffer.byteLength(JSON.stringify(filler)))
+ const check=(missing,time,reverse)=>{
+  const pages=[{...a,items,read:2},{...b,items:[],read:0,missing}].map(p=>({...p,checked:time,attempted:time}))
+  return plan(combine(reverse?pages.reverse():pages,Date.parse(time)),{records:[]},choices,records,time)
+ }
+ for(const [due,edge] of [[null,'2027-01-20T00:00:00.000Z'],['2026-12-18','2027-01-18T05:00:00.000Z']]){
+  const earlier={...first,label:'Other lot (7770001)',due,posted:'2026-12-01',missingSince:at}
+  const saved=retain({items:[filler,earlier]},empty,empty,now)
+  assert.equal(saved.overflow,1)
+  assert.equal(saved.items.length,1)
+  const before=new Date(Date.parse(edge)-1).toISOString()
+  const histories=[saved,retain(saved,empty,empty,before)]
+  for(const history of histories)for(const reverse of [true,false]){
+   const held=await check(history,before,reverse)
+   assert.deepEqual(held.jobs.filter(j=>j.project).map(j=>[j.type,j.project]),[['check source','ES-900']])
+   const job=held.jobs.find(j=>j.href===first.href)
+   assert.match(job.note,/history incomplete/i)
+   assert.equal(job.reusedIndex,undefined)
+   assert.equal(job.due,null)
+   assert.ok(!held.jobs.some(j=>j.id===sibling.id))
+   const released=await check(history,edge,reverse)
+   assert.deepEqual(released.jobs.filter(j=>j.project).map(j=>[j.type,j.project]),[['prepare','ES-900']])
+  }
+ }
+})

@@ -139,6 +139,7 @@ export function partialTexas(coverage,directory){
  const {missing,pending}=dispatch(s,directory)
  const dates=new Map(),datePages=[],linkedDates=[],verifiedDates=[]
  const returns={pages:0,linkedRows:0,recoveredLinks:0}
+ const fitReturns={pages:0,linkedFit:0,recoveredFit:0}
  const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
  const all=new Set(),bound=new Set(),verified=[],unbound=[],unavailable=[],unmeasured=[]
@@ -156,6 +157,9 @@ export function partialTexas(coverage,directory){
   if(measuredLinks&&(!o.identified||!o.confirmed||!o.measured||pending.includes(page)||
      !w.deadlineSample?.pages.includes(page)||o.deadlineLinks!==true))
    requireThat(o.linkedRows===null&&o.recoveredLinks===0,'Unpaired Texas returns on page '+page)
+  const fitCounts=Object.hasOwn(o,'linkedFit')||Object.hasOwn(o,'recoveredFit')
+  if(fitCounts)requireThat(measuredLinks&&natural(o.linkedRows)&&o.deadlineLinks===true&&
+   !!o.deadlineSha256,'Unpaired Texas fit returns on page '+page)
   if(unavailablePage(o.health)){
    requireThat(!o.confirmed&&!o.identified&&!o.measured,'Unavailable page claimed')
    unavailable.push(page)
@@ -219,6 +223,16 @@ export function partialTexas(coverage,directory){
         (mode==='linked'||mode==='all'&&count===o.read)&&n===count,
         'Texas return storage mismatch on page '+page)
       }
+      if(fitCounts){
+       const fit=d.rows.filter(r=>r[6]===''&&r[4]&&r[5]===1).length
+       // Neither partition can contain more returns than live links.
+       requireThat(o.linkedFit===fit&&natural(o.recoveredFit)&&o.recoveredFit<=fit&&
+        o.recoveredFit<=o.recoveredLinks&&o.recoveredLinks-o.recoveredFit<=count-fit,
+        'Texas fit return mismatch on page '+page)
+       fitReturns.pages++
+       fitReturns.linkedFit+=fit
+       fitReturns.recoveredFit+=o.recoveredFit
+      }
       returns.pages++
       returns.linkedRows+=count
       returns.recoveredLinks+=o.recoveredLinks
@@ -255,7 +269,7 @@ export function partialTexas(coverage,directory){
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,unwitnessed,settledSample,...(returns.pages?{returns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
+ return {comparable:false,unwitnessed,settledSample,...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,
    uniqueRows:settled.size,repeated:settledRows-settled.size}}:{})}

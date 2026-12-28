@@ -144,6 +144,7 @@ test('a recovered non-fit deadline renews only surviving dispute receipts, once,
   return new Response(body,{status,headers:{etag:'"page"'}})
  })
  const store={
+  list:({prefix})=>new Map([...db].filter(([key])=>key.startsWith(prefix))),
   get:key=>Array.isArray(key)?new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?
    {attempted:time}:db.get(x)])):db.get(key),
   put:values=>{for(const [key,value] of Object.entries(values))db.set(key,structuredClone(value))}
@@ -424,6 +425,7 @@ async function texasShard(t){
  const html=rows=>'<html><body><p class="global-views-pagination-count">Page 40 of 200 Pages</p>'+
   '<div data-view="ESBD.CollectionView">'+rows+'</div></body></html>'
  const store={
+  list:({prefix})=>new Map([...db].filter(([key])=>key.startsWith(prefix))),
   get:key=>Array.isArray(key)?new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?{attempted:time}:db.get(x)])):db.get(key),
   put:values=>{for(const [key,value] of Object.entries(values))db.set(key,structuredClone(value))}
  }
@@ -433,8 +435,12 @@ async function texasShard(t){
   if(status===304)assert.equal(headers['If-None-Match'],db.get(k).etag)
   return new Response(body,{status,headers:{etag:status===304?db.get(k).etag:'"forty"'}})
  })
+ const read=async()=>{
+  const response=await boardObject(new Request('https://boards.internal/'+tx40.shard),store)
+  return (await response.json()).updates[k]
+ }
  const jobs=async()=>{
-  const boards=[{...tx40,...db.get(k)}]
+  const boards=[{...tx40,...await read()}]
   const q=await plan(combine(boards,Date.parse(time)),{records:[]},[],[],time)
   return Object.fromEntries(q.jobs.map(j=>[j.buyer,j.key]))
  }
@@ -445,7 +451,7 @@ async function texasShard(t){
   assert.ok(Buffer.byteLength(JSON.stringify(db.get(k)))<=115000)
   return jobs()
  }
- return {db,k,d,at,row,jobs,run,detailedCoverage,texasRegisterHash,get time(){return time},set time(value){time=value}}
+ return {db,k,d,at,row,jobs,run,read,detailedCoverage,texasRegisterHash,get time(){return time},set time(value){time=value}}
 }
 test('stale Texas aliases renew once on a witnessed return even without a failed request',async t=>{
  const shard=await texasShard(t)
@@ -628,4 +634,81 @@ test('a full legacy page preserves linked recoveries at the last byte across spa
    if(page.items[0].buyer!==buyer)assert.equal(rotated[buyer]!==after[buyer],hole&&i===1)
   assert.deepEqual(await run(4),rotated)
  }
+})
+test('sparse Texas returns survive two full responses under pressure without transferring across pages',async t=>{
+ const shard=await texasShard(t)
+ const {db,k,d,at,row,run,texasRegisterHash,detailedCoverage}=shard
+ const many=Array.from({length:9},(_,i)=>row('00'+(i+1),id+'-'+i))
+ const legacy={at:at(0),added:[],revised:[id],removed:[]}
+ const size=obj=>Buffer.byteLength(JSON.stringify(obj))
+ const seed=async()=>{
+  db.clear()
+  await run(0,many.join(''))
+  const first=db.get(k),dir=db.get(d)
+  dir.rows.find(r=>r[2]===first.listingKeys[1][1])[4]=''
+  first.listingLinks[1]=''
+  first.registerSha256=await texasRegisterHash(tx40.key,dir)
+  first.changes=[legacy]
+  first.etag='"a"'
+  first.items[0].label+='x'.repeat(115000-size(first))
+  await run(2)
+  assert.equal(db.get(k).linkedAt,Date.parse(at(2)))
+ }
+ const moved=n=>[row('001',id+'-new'+'x'.repeat(n)),...many.slice(1)].reverse().join('')
+ await seed()
+ await run(3,moved(0))
+ const probe={...db.get(k)}
+ for(const field of ['previousListed','priorSample','etag','downloaded','returned'])delete probe[field]
+ // The new URL occurs in the item, exact alert and link projection.
+ const padding=Math.floor((115000-size(probe))/3)
+ await seed()
+ const receipts=await run(3,moved(padding))
+ const stored=db.get(k)
+ assert.ok(stored.changes.some(c=>!c.routes&&c.revised.includes(id)))
+ assert.ok(stored.changes.some(c=>c.routes?.some(r=>r[1]===item.buyer)))
+ const view=async()=>{
+  const [result]=await detailedCoverage([{...tx40,...await shard.read()}],Date.parse(shard.time))
+  return result.observations[0]
+ }
+ const check=async()=>{
+  const result=await view()
+  assert.equal(result.recoveredLinks,7)
+  assert.equal(result.linkedFit,9)
+  assert.equal(result.recoveredFit,7)
+  assert.equal(result.changeEvidence.legacyCodes,1)
+  const active=await shard.read()
+  assert.equal(active.esbdPaths,undefined)
+  assert.equal(active.registerSha256,await texasRegisterHash(tx40.key,db.get(d)))
+  assert.deepEqual(active.listingLinks,active.listingKeys.map(([code,buyer])=>
+   db.get(d).rows.find(r=>!r[6]&&r[0]===code&&r[2]===buyer)[4]))
+  const other={...page(1,{href:href+'-0'}),listingLinks:[href+'-0'],
+   checked:shard.time,attempted:shard.time}
+  for(const pages of [[other,{...tx40,...active}],[{...tx40,...active},other]]){
+   const rows=combine(pages,Date.parse(shard.time)).find(r=>r.key==='tx').items
+   assert.equal(rows.length,9)
+   assert.deepEqual(rows.find(r=>r.buyer===item.buyer).esbdCopies.map(c=>c[4]),[null,null])
+   for(const row of rows.filter(r=>r.buyer!==item.buyer&&r.buyer!=='Texas agency 002'))
+    assert.deepEqual(row.esbdCopies.map(c=>c[4]),[at(2)])
+  }
+ }
+ assert.equal(stored.esbdPaths.length,9)
+ await check()
+ const saved=structuredClone(stored)
+ for(const corrupt of [{esbdPaths:[null]},{esbdPaths:stored.esbdPaths.map(()=>false)},
+   {listingLinks:(await shard.read()).listingLinks}]){
+  db.set(k,{...stored,...corrupt})
+  assert.equal((await view()).linkedRows,null)
+  assert.equal((await view()).recoveredLinks,0)
+ }
+ db.set(k,saved)
+ assert.deepEqual(await run(4,moved(padding)),receipts)
+ await check()
+ // The same link returns to its original page after an absence.
+ // Neither the new route nor a peer can supply its earlier stamp.
+ await run(5,many.join(''))
+ assert.deepEqual(db.get(k).returned,[null,null,...Array(7).fill(at(2))])
+ assert.equal((await view()).recoveredFit,7)
+ const next=await shard.jobs()
+ assert.deepEqual(await run(6),next)
+ assert.equal((await view()).recoveredFit,7)
 })

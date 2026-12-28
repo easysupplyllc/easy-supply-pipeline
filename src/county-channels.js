@@ -1,6 +1,12 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['usmonroecountyfl',['FL','www.monroecounty-fl.gov','https://www.monroecounty-fl.gov/134/Purchasing-Administrative-Oversight',
+  'County board only. Monroe County lists open bid opportunities on Bonfire.']],
+ ['cosummitcountyutah',['UT','www.summitcountyutah.gov','https://www.summitcountyutah.gov/2629/Requests-for-Proposals-RFPs-Bids',
+  'County board only. Summit County distributes solicitations through Utah Public Procurement Place (U3P).']],
+ ['cowasatchcounty',['UT','www.wasatchcounty.gov','https://www.wasatchcounty.gov/398/RFPs-and-Bids',
+  'County board only. Wasatch County also publishes requests on a separate RFPs and Bids page.']],
  ['city258',['CO','www.broomfield.org','https://broomfield.org/1737/How-to-do-Business-with-Broomfield',
   'City and county board only. Formal solicitations are advertised on BidNet.']],
  ['uslogancountyco',['CO','www.logancountyco.gov','https://www.logancountyco.gov/264/Links',

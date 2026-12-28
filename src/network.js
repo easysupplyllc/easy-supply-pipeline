@@ -122,6 +122,25 @@ function texasFits(next,reserve=0){
  delete next.downloaded
  return fits()
 }
+// Last resort for a full page. Strip only the literal shared prefix
+// from already witnessed links. Never derive a URL from an item, code
+// or another page. Restore before pairing, reconciliation or export.
+const esbdPrefix='https://www.txsmartbuy.gov/esbd/'
+function packTexas(page){
+ if(!hasLinks(page)||!page.listingLinks.every(link=>!link||link.startsWith(esbdPrefix)))return
+ const {listingLinks,...data}=page
+ data.esbdPaths=listingLinks.map(link=>link?link.slice(esbdPrefix.length):null)
+ if(new TextEncoder().encode(JSON.stringify(data)).length<=115000)return data
+}
+function expandTexas(page){
+ if(!page||!Object.hasOwn(page,'esbdPaths'))return page
+ const {esbdPaths,...data}=page
+ // Reject mixed or malformed projections on the next directory check.
+ data.listingLinks=!Object.hasOwn(data,'listingLinks')&&Array.isArray(esbdPaths)&&
+  esbdPaths.length===page.read&&esbdPaths.every(path=>path===null||typeof path==='string')?
+  esbdPaths.map(path=>path===null?'':esbdPrefix+path):null
+ return data
+}
 // The directory contains non-fit listings too. Project their dates and links
 // into the existing atomic write, aligned to the board's exact identities.
 // Never displace listings or prior identity evidence for this diagnostic.
@@ -144,7 +163,7 @@ function bindTexasDates(next,archive){
  // Do not infer a non-match's detail link from a different page.
  if(values.every(v=>typeof v.href==='string')){
   next.listingLinks=values.map(v=>v.href)
-  if(!texasFits(next))delete next.listingLinks
+  if(!texasFits(next)&&!packTexas(next))delete next.listingLinks
  }
 }
 // A recovered observation belongs to one agency and exact listing URL.
@@ -196,12 +215,14 @@ function bindTexasReturns(next,prev,board){
   if(texasFits(next))return
   delete next.returned
   const stamp=stamps.find(Boolean)
+  const common=stamps.every(s=>!s||s===stamp)
+  const mask=[stamp,stamps.map(s=>s?'1':'0').join('')]
   if(stamps.every(s=>s===stamp)){
    next.returnAll=stamp
    if(texasFits(next))return
    delete next.returnAll
-  }else if(stamps.every(s=>!s||s===stamp)){
-   next.returnSome=[stamp,stamps.map(s=>s?'1':'0').join('')]
+  }else if(common){
+   next.returnSome=mask
    if(texasFits(next))return
    delete next.returnSome
   }
@@ -212,8 +233,14 @@ function bindTexasReturns(next,prev,board){
   if(ms>0&&ms<=Date.parse(next.checked)&&new Date(ms).toISOString()===stamp&&
      stamps.every((s,i)=>s===(next.listingLinks[i]?stamp:null))){
    next.linkedAt=ms
-   if(!texasFits(next))delete next.linkedAt
+   if(texasFits(next)||packTexas(next))return
+   delete next.linkedAt
   }
+  // A full response can fill the last gap or replace just one
+  // route. The active links are then no longer the recovery mask.
+  const field=common?'returnSome':'returned'
+  next[field]=common?mask:stamps
+  if(!packTexas(next))delete next[field]
  }
 }
 // Bind a secondary validator to both halves of its atomic write.
@@ -310,7 +337,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    // The prior measurement now comes from the validated snapshot, even
    // when the last full download had changed the number of listings.
    if(b.format==='tx')retained.previousListed=prev.listed
-   if(retained.missing.statusOnly&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
+   if((retained.missing.statusOnly||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
    return remember(b,prev,retained)
   }
   let body=await listingBody(res,diagnostic)
@@ -388,6 +415,8 @@ export async function boardObject(req,store,env){
  const directory=new URL(req.url).search==='?directory'
  if(req.method!=='POST'){
   const batch=await store.list({prefix:directory?'dir:':'board:'})
+  if(!directory)for(const b of boards)if(b.format==='tx'&&batch.has('board:'+b.key))
+   batch.set('board:'+b.key,expandTexas(batch.get('board:'+b.key)))
   if(directory&&batch.has('dir:syndication'))
    batch.set('dir:syndication',await secondaryView(batch.get('dir:syndication')))
   return Response.json({shard:id,updates:Object.fromEntries(batch)})
@@ -413,7 +442,7 @@ export async function boardObject(req,store,env){
   let slowIndex=0
   await runBatch(due,async b=>{
    const k='board:'+b.key
-   const prior=batch.get(k),host=hostKey(b)
+   const prior=b.format==='tx'?expandTexas(batch.get(k)):batch.get(k),host=hostKey(b)
    if(paused(prior,now))return
    const gate=hostGate(env,b.url)
    const hold=[batch.get(host),batch.get(rateKey(b))].find(r=>paused(r,now))||await gate?.()
@@ -497,6 +526,13 @@ export async function boardObject(req,store,env){
     bindTexasDates(next,writes[name])
     // A broken pair cannot vouch for which URL had returned.
     if(!broken)bindTexasReturns(next,prior,b)
+   }
+   if(b.format==='tx'&&new TextEncoder().encode(JSON.stringify(next)).length>115000){
+    const packed=packTexas(next)
+    if(packed)writes[k]=packed
+    // A failure keeps the original listings and cooldown even
+    // when its diagnostic consumes part of the storage reserve.
+    else if(!next.failure)throw Error('capacity')
    }
    try{
     if(gate&&writes[host])await gate(writes[host])
@@ -944,6 +980,12 @@ export function combine(boards,now,details=false){
   if(key==='gc')for(const change of b.changes||[])s.changes.push({...change,indexPage:b.key})
   else s.changes.push(...(b.changes||[]))
   s.missing.items.push(...missing)
+  if(key==='gc')for(const [path,until] of b.missing?.mdGaps||[]){
+   if(!Number.isSafeInteger(until)||until<=now||typeof path!=='string'||!/^\d+$/.test(path))continue
+   const gaps=s.missing.mdGaps??=new Map()
+   const href='https://www.governmentcontracts.us/government-contracts/opportunity-details/'+path+'.htm'
+   gaps.set(href,Math.max(gaps.get(href)||0,until))
+  }
   if(b.format==='bonfire'&&b.missing?.statusOnly)s.missing.statusOnly=b.missing.statusOnly
   s.missing.overflow+=b.missing?.overflow||0
   sources.set(key,s)
@@ -1007,7 +1049,17 @@ export async function detailedCoverage(boards,now){
   // where no current paired evidence could support a return.
   const paired=tx.sampleWindow.deadlineSample.pages.includes(o.page)&&hasLinks(b)
   o.linkedRows=paired?b.listingLinks.filter(Boolean).length:null
-  o.recoveredLinks=paired?texasReturns(b)?.filter((t,i)=>t&&b.listingLinks[i]).length||0:0
+  const stamps=paired?texasReturns(b):undefined
+  o.recoveredLinks=stamps?.filter(Boolean).length||0
+  // Count returned fit routes separately from directory-only evidence.
+  // These are page observations, never distinct bids or approvals.
+  if(paired){
+   const fit=new Set(b.items.map(i=>JSON.stringify([i.id,i.buyer,i.href])))
+   const matches=b.listingKeys.map(([id,buyer],i)=>!!b.listingLinks[i]&&
+    fit.has(JSON.stringify([id,buyer,b.listingLinks[i]])))
+   o.linkedFit=matches.filter(Boolean).length
+   o.recoveredFit=matches.filter((match,i)=>match&&stamps?.[i]).length
+  }
   o.returnStorage=!paired?null:!o.recoveredLinks?'none':
    b.linkedAt?'linked':b.returnAll?'all':b.returnSome?'mask':'rows'
   o.changeEvidence={

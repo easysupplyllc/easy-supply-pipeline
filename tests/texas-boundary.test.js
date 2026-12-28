@@ -258,6 +258,12 @@ test('the projected deadline and URL must match the register even when disagreem
  assert.deepEqual(result.returns,{pages:40,linkedRows:80,recoveredLinks:0})
  const view=await detailedCoverage(pages,at+59000)
  const observation=view[0].observations[0]
+ assert.deepEqual(result.fitReturns,{pages:40,linkedFit:0,recoveredFit:0})
+ for(const patch of [{linkedFit:1},{recoveredFit:1},{recoveredFit:null}]){
+  const copy=structuredClone(view)
+  Object.assign(copy[0].observations[0],patch)
+  assert.throws(()=>partialTexas(copy,dir),/Texas fit return mismatch/)
+ }
  for(const patch of [{linkedRows:1},{recoveredLinks:3},{recoveredLinks:-1},{recoveredLinks:0.1}]){
   const copy=structuredClone(view)
   Object.assign(copy[0].observations[0],patch)
@@ -274,6 +280,9 @@ test('the projected deadline and URL must match the register even when disagreem
  assert.equal(partialTexas(view,dir).returns.recoveredLinks,2)
  delete observation.returnStorage
  delete observation.linkedRows
+ assert.throws(()=>partialTexas(view,dir),/Unpaired Texas fit/)
+ delete observation.linkedFit
+ delete observation.recoveredFit
  observation.recoveredLinks=2
  assert.deepEqual(partialTexas(view,dir).returns,{pages:39,linkedRows:78,recoveredLinks:0})
  const b=pages[0]
@@ -283,4 +292,30 @@ test('the projected deadline and URL must match the register even when disagreem
  assert.deepEqual((await audit()).linkedDates,numbers(pages.slice(1)))
  b.listingDays[0]='2027-01-09'
  await assert.rejects(audit,/deadline binding mismatch/)
+})
+
+test('returned fit routes and non-fit links have independent capacity in the paired register',async()=>{
+ const [,dir]=await capture(active)
+ const pages=await Promise.all(boards.map(async b=>{
+  const d=dir.blocks.find(r=>r.key===b.key),checked=d.checked
+  const [fit,other]=d.rows
+  fit[5]=1
+  for(const row of d.rows)row[4]='https://www.txsmartbuy.gov/esbd/'+row[0]
+  return {...b,checked,attempted:checked,read:2,listed:2,pageLinks:{confirmed:page(b)},
+   items:[{id:fit[0],buyer:fit[2],href:fit[4]}],listingKeys:d.rows.map(r=>[r[0],r[2]]),
+   listingDays:['',''],listingLinks:[fit[4],other[4]],returnSome:[checked,page(b)%2?'10':'01'],
+   registerSha256:await texasRegisterHash(b.key,d)}
+ }))
+ const view=await detailedCoverage(pages,at+59000)
+ assert.deepEqual(partialTexas(view,dir).fitReturns,{pages:40,linkedFit:40,recoveredFit:20})
+ const observation=view[0].observations[0]
+ for(const patch of [{linkedFit:0},{recoveredFit:2},{recoveredFit:0,recoveredLinks:2},
+  {recoveredFit:1,recoveredLinks:0,returnStorage:'none'}]){
+  const copy=structuredClone(view)
+  Object.assign(copy[0].observations[0],patch)
+  assert.throws(()=>partialTexas(copy,dir),/Texas fit return mismatch/)
+ }
+ delete observation.linkedFit
+ delete observation.recoveredFit
+ assert.equal(partialTexas(view,dir).fitReturns.pages,39)
 })
