@@ -80,15 +80,20 @@ export function prepare(data,now=new Date()){
   }
  }
  const status=(p,match)=>p?.choice==='pass'?'Passed':p?.stage==='No bid'?'No bid':p?.stage==='Screened out'?'Screened out':p?'Tracked':match?'Import match':'Other trade'
- const put=(k,r)=>{
+ const currentOrders=new WeakSet()
+ const put=(k,r,order=false)=>{
   const before=rows.get(k)
   // A later mirror of the same detail does not settle an ESBD
   // disagreement. Prefer live evidence, then the latest observation.
   if(before){
    if(!!before.removed!==!!r.removed){if(r.removed)return}
    else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}
+   // Even when both rows carry a separate alias warning, a newer
+   // mirror cannot clear a current notice on the same decision day.
+   else if(before.due===r.due&&currentOrders.has(before)!==order){if(!order)return}
    else if(before.checked>=r.checked)return
   }
+  if(order)currentOrders.add(r)
   r.tags=trades(r.label)
   r.search=[r.id,r.label,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
   // A reassigned number is searchable evidence, never a new owner.
@@ -184,7 +189,7 @@ export function prepare(data,now=new Date()){
  // Choose a whole current screen for an exact route and day. A
  // routine off-filter copy cannot hide a fit or change order. A failed or
  // initial page still contributes deadline evidence, never priority.
- const screens=new Map()
+ const screens=new Map(),orderPages=new Map()
  const changeOrder=label=>/^Change Order Notice/i.test(label)
  const screenRank=(b,match,label)=>b.stale||b.initial?0:changeOrder(label)?3:match?2:1
  const liveRoutes=new Set(),activeIds=new Set(decisions.map(p=>p.id))
@@ -207,13 +212,15 @@ export function prepare(data,now=new Date()){
    if(removed)continue
    if(texas(b)){
     const key=esbdKey(id,buyer),esbdDates=disputed.get(key)
-    if(valid(due)&&!agedOut(due)&&!(esbdDates?.length>1)){
-     const route=JSON.stringify([id,buyer,href,due])
-     screens.set(route,Math.max(screens.get(route)??0,screenRank(b,match,label)))
-    }
     const observation={id,buyer,due,href,esbdDates}
     const copy={page:Number(b.key.slice(2)||1),id,buyer,due,clock:esbdTime(clock),
      outside:match===0,stale:!!(b.stale||b.initial),unlinked:!href}
+    if(changeOrder(label))copy.changeOrder=true
+    if(valid(due)&&!agedOut(due)&&!(esbdDates?.length>1)){
+     const route=JSON.stringify([id,buyer,href,due])
+     screens.set(route,Math.max(screens.get(route)??0,screenRank(b,match,label)))
+     if(copy.changeOrder&&!copy.stale)remember(orderPages,route,copy)
+    }
     remember(texasListings,key,copy)
     for(const p of decisions)if(esbdHold(observation,p)){
      held.add(p.id)
@@ -274,9 +281,12 @@ export function prepare(data,now=new Date()){
   // route. Keep only the live card even if it uses a project key.
   if(removed&&texas(b)&&(!owner||separate)&&liveRoutes.has(JSON.stringify([id,buyer,url])))continue
   const p=separate?null:owner
-  if(!p&&!removed&&texas(b)){
-   const best=screens.get(JSON.stringify([id,buyer,url,due]))
+  let orders
+  if((!p||activeIds.has(p.id))&&!removed&&texas(b)){
+   const route=JSON.stringify([id,buyer,url,due])
+   const best=screens.get(route)
    if(best!==undefined&&screenRank(b,match,label)<best)continue
+   if(listingPhase==='Open'||listingPhase==='Due today')orders=orderPages.get(route)
   }
   if(p)linked.add(p.id)
   const key=gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
@@ -296,7 +306,11 @@ export function prepare(data,now=new Date()){
   const trackedHold=p&&held.has(p.id)&&['Open','Due today'].includes(listingPhase)&&
    ['Open','Due today'].includes(phase(p.due,'',wall('VA')))
   const verifyListing=verify||separate&&!removed&&listingPhase!=='Expired'
-  const review=verifyListing&&texas(b)?texasListings.get(esbdKey(id,buyer)):trackedHold&&texasProjects.get(p.id)
+  // Keep a change notice tied to its exact page, including when a
+  // different link holds the decision. A disputed listing already
+  // includes every observation, so never append the same page twice.
+  let review=verifyListing&&texas(b)?texasListings.get(esbdKey(id,buyer)):trackedHold&&texasProjects.get(p.id)
+  if(orders&&!verifyListing)review=review?[...review,...orders]:orders
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(review?{texasReview:review}:{}),
    ...(gap?{indexHistoryGap:true}:{}),
@@ -304,7 +318,7 @@ export function prepare(data,now=new Date()){
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
-    changeOrder(label)&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,status:status(p,match),project:p?.id,at:p?.at})
+    changeOrder(label)&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,status:status(p,match),project:p?.id,at:p?.at},!!orders)
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

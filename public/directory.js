@@ -9,7 +9,7 @@ export function texasSummary(row){
  if(!row.texasReview)return ''
  return [...row.texasReview].sort((a,b)=>a.page-b.page||a.id.localeCompare(b.id)||a.buyer.localeCompare(b.buyer))
   .map(r=>['ESBD p. '+r.page,r.id,r.buyer,(r.due||'Unknown day')+(r.clock?' '+r.clock+' (verify zone)':''),
-   r.outside&&'Outside filter',r.stale&&'Stale',r.unlinked&&'No detail link'].filter(Boolean).join(' · ')).join(' / ')
+   r.changeOrder&&'Change order notice',r.outside&&'Outside filter',r.stale&&'Stale',r.unlinked&&'No detail link'].filter(Boolean).join(' · ')).join(' / ')
 }
 export async function mount(root){
  if(!document.querySelector('link[href="/directory.css"]')){

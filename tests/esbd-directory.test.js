@@ -629,3 +629,130 @@ test('an off-filter Texas change order stays visible for verification beside a f
   assert.equal(rows[0].status,'Other trade')
  }
 })
+
+function changePage(patch={}){
+ const order={...page('tx2',{fit:0,...patch}),name:'State notice'}
+ order.rows[0][1]='Change Order Notice for bags'
+ return order
+}
+
+test('a current Texas change notice survives a newer project match or identical local mirror',()=>{
+ const notice=changePage()
+ const newer='2026-12-27T17:30:00Z'
+ const fit={...page('tx'),checked:newer}
+ const mirror={...fit,key:'local',name:'Local'}
+ for(const blocks of [[fit,notice],[notice,fit],[mirror,notice,fit],[notice,mirror],[mirror,notice]]){
+  for(const tracker of [[],[project]]){
+   const rows=cards(blocks,tracker)
+   assert.equal(rows.length,1)
+   const [r]=rows
+   assert.equal(r.phase,'Verify date')
+   assert.equal(r.label,notice.rows[0][1])
+   assert.equal(r.source,notice.name)
+   assert.equal(r.checked,notice.checked)
+   assert.equal(r.project,tracker[0]?.id)
+   assert.equal(r.status,tracker.length?'Tracked':'Other trade')
+   assert.match(texasSummary(r),/p\. 2 .*10:00 .*Change order notice.*Outside filter/)
+   assert.doesNotMatch(texasSummary(r),/p\. 1 /)
+  }
+ }
+ for(const inactive of [{choice:'pass'},{parked:true},{stage:'Canceled'}]){
+  const r=tracked(cards([notice,fit],[{...project,...inactive}]))
+  assert.equal(r.phase,inactive.stage?'Removed':'Open')
+  assert.equal(r.status,inactive.choice?'Passed':'Tracked')
+  assert.equal(texasSummary(r),'')
+ }
+})
+
+test('Texas change notice priority clears on removal, initial data, failure and Eastern expiry',()=>{
+ const fit=page('tx')
+ for(const patch of [{initial:true},{stale:true},{rows:changePage({removed:'2026-12-27'}).rows}]){
+  const old={...changePage(),checked:'2026-12-27T17:10:00Z',...patch}
+  for(const blocks of [[old,fit],[fit,old]]){
+   const r=tracked(cards(blocks))
+   assert.equal(r.phase,'Open')
+   assert.equal(r.source,fit.name)
+   assert.equal(texasSummary(r),'')
+  }
+ }
+ const today='2026-12-27'
+ const blocks=[page('tx',{due:today}),changePage({due:today})]
+ const tracker=[{...project,due:today+'T12:50'}]
+ const before=prepare({blocks,tracker},new Date(now.getTime()-1))
+ assert.equal(tracked(before).phase,'Verify date')
+ const after=cards(blocks,tracker)
+ assert.equal(tracked(after).phase,'Expired')
+ assert.equal(texasSummary(tracked(after)),'')
+ assert.equal(after.find(r=>!r.project).phase,'Verify date')
+})
+
+test('a Texas notice stays on its own page through alias loss, a clock dispute and reinstatement',()=>{
+ const url='https://example.org/regional'
+ const input={...project,code:'MAIN2729',agency:'Region 7 ESC',links:[{url},{url:href}]}
+ const pair={id:input.code,buyer:'Texas agency E0920'}
+ const active=directoryProject(input,{choice:'produce'},new Set([href]))
+ const gone=directoryProject(input,{choice:'produce'},new Set())
+ const notice=changePage(pair)
+ const mirror={...page('local',{id:input.code,buyer:input.agency,href:url}),checked:'2026-12-27T17:20:00Z'}
+ const retired=changePage({...pair,removed:'2026-12-27'})
+ const stale=page('tx',{...pair,clock:'00:00',stale:true})
+ const other=page('tx3',{id:'NEXT111',buyer:'Texas agency 002',clock:'14:00'})
+ for(const blocks of [[notice,mirror],[mirror,notice],[retired,mirror,notice],[notice,other,mirror],[other,mirror,notice]]){
+  const r=tracked(cards(blocks,[active]))
+  assert.equal(r.phase,'Verify date')
+  assert.equal(r.source,notice.name)
+  assert.match(texasSummary(r),/p\. 2 .*10:00 .*Change order notice/)
+  assert.equal(texasSummary(r).includes('NEXT111'),blocks.includes(other))
+ }
+ for(const blocks of [[notice,stale,mirror],[mirror,stale,notice]]){
+  const rows=cards(blocks,[active])
+  for(const r of rows){
+   assert.equal(r.phase,'Verify date')
+   const [first,second]=texasSummary(r).split(' / ')
+   assert.match(first,/p\. 1 .*00:00 .*Stale/)
+   assert.doesNotMatch(first,/Change order/)
+   assert.match(second,/p\. 2 .*10:00 .*Change order notice.*Outside filter/)
+   assert.doesNotMatch(second,/Stale/)
+  }
+ }
+ const changed=changePage({...pair,due:'2027-01-12',href:href+'-new'})
+ for(const blocks of [[mirror,retired],[mirror],[mirror,changed]]){
+  const r=tracked(cards(blocks,[gone]))
+  assert.equal(r.phase,'Open')
+  assert.equal(r.due,due)
+  assert.equal(texasSummary(r),'')
+ }
+})
+
+test('Texas change evidence stays with the reported route and day across a partial return',()=>{
+ const notice=changePage()
+ const other=page('tx3',{href:href+'-alternate'})
+ const renewed={...changePage(),key:'tx4'}
+ const stale={...notice,stale:true}
+ const fit={...page('tx'),checked:'2026-12-27T17:15:00Z'}
+ for(const blocks of [[fit,notice,other,renewed],[renewed,other,notice,fit]]){
+  const rows=cards(blocks,[])
+  assert.equal(rows.length,2)
+  const order=rows.find(r=>r.url===href)
+  assert.deepEqual(order.texasReview.map(r=>r.page).sort(),[2,4])
+  assert.equal(order.phase,'Verify date')
+  const separate=rows.find(r=>r.url!==href)
+  assert.equal(separate.phase,'Open')
+  assert.equal(texasSummary(separate),'')
+ }
+ const single=cards([fit,stale,renewed],[])[0]
+ assert.deepEqual(single.texasReview.map(r=>r.page),[4])
+ const shift=changePage({due:'2027-01-11',clock:'13:15'})
+ const rows=cards([fit,shift])
+ for(const r of rows){
+  assert.equal(r.phase,'Verify date')
+  assert.match(texasSummary(r),/p\. 1 .*2027-01-09 10:00.*p\. 2 .*2027-01-11 13:15 .*Change order notice/)
+  assert.equal(r.texasReview.length,2)
+ }
+ assert.equal(tracked(rows).due,due)
+ assert.deepEqual(rows.find(r=>!r.project).reportedDates,[due,'2027-01-11'])
+ const restored=cards([fit,changePage({removed:'2026-12-27'})])
+ assert.equal(restored.length,1)
+ assert.equal(restored[0].phase,'Open')
+ assert.equal(texasSummary(restored[0]),'')
+})
