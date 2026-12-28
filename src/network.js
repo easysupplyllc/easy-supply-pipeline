@@ -343,6 +343,43 @@ async function indexPairHash(b,board,archive){
  const hash=await crypto.subtle.digest('SHA-256',bytes)
  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
 }
+// Omission histories expire independently. A full listing can repair
+// current rows but cannot recover a title that already aged off the page.
+// Keep just the two warning lists in the register reserve, with the proof
+// on the board. No extra read, and no projection from one list to the other.
+async function warningHash(b,checked,lists){
+ const data=JSON.stringify(['index-warnings-v1',b.key,b.url,checked,lists])
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
+ return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+}
+async function restoreWarnings(b,prior,archive){
+ const copy=archive?.indexWarnings
+ if(!prior?.warningSha256||!prior.checked||prior.checked!==archive?.checked||
+    !Array.isArray(copy)||copy.length!==2||!copy.every(Array.isArray)||
+    prior.warningSha256!==await warningHash(b,prior.checked,copy))return
+ const [paths,gaps]=copy
+ const missing={...prior.missing}
+ const directory={...archive}
+ if(paths.length)directory.mdPaths=structuredClone(paths)
+ else delete directory.mdPaths
+ if(gaps.length)missing.mdGaps=structuredClone(gaps)
+ else delete missing.mdGaps
+ return [{...prior,missing},directory]
+}
+async function saveWarnings(b,board,archive){
+ delete board.warningSha256
+ delete archive.indexWarnings
+ const paths=archive.mdPaths||[],gaps=board.missing?.mdGaps||[]
+ if(!paths.length&&!gaps.length)return
+ const lists=[paths,gaps]
+ const proof=await warningHash(b,board.checked,lists)
+ const size=value=>new TextEncoder().encode(JSON.stringify(value)).length
+ // Never displace original evidence or turn an otherwise successful
+ // capture into a capacity failure for the redundant copy.
+ if(size({...board,warningSha256:proof})>115000||size({...archive,indexWarnings:lists})>120000)return
+ board.warningSha256=proof
+ archive.indexWarnings=structuredClone(lists)
+}
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
  // A secondary pair can survive several outages. Failed snapshots
@@ -447,7 +484,10 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    // The old index digest was for the pre-304 pair. Recompute only
    // after the register gets the new checked time. Never charge the
    // new snapshot for the obsolete digest at its capacity boundary.
-   if(b.format==='gc')delete retained.indexPairSha256
+   if(b.format==='gc'){
+    delete retained.indexPairSha256
+    delete retained.warningSha256
+   }
    if((retained.missing.statusOnly||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
    return remember(b,prev,retained)
   }
@@ -529,6 +569,10 @@ export async function boardObject(req,store,env){
   const batch=await store.list({prefix:directory?'dir:':'board:'})
   if(!directory)for(const b of boards)if(b.format==='tx'&&batch.has('board:'+b.key))
    batch.set('board:'+b.key,expandTexas(batch.get('board:'+b.key)))
+  if(directory)for(const [name,value] of batch)if(value?.indexWarnings){
+   const {indexWarnings,...visible}=value
+   batch.set(name,visible)
+  }
   if(directory&&batch.has('dir:syndication'))
    batch.set('dir:syndication',await secondaryView(batch.get('dir:syndication')))
   return Response.json({shard:id,updates:Object.fromEntries(batch)})
@@ -554,12 +598,12 @@ export async function boardObject(req,store,env){
   let slowIndex=0
   await runBatch(due,async b=>{
    const k='board:'+b.key
-   const prior=b.format==='tx'?expandTexas(batch.get(k)):batch.get(k),host=hostKey(b)
+   const host=hostKey(b)
+   let prior=b.format==='tx'?expandTexas(batch.get(k)):batch.get(k)
    if(paused(prior,now))return
    const gate=hostGate(env,b.url)
    const hold=[batch.get(host),batch.get(rateKey(b))].find(r=>paused(r,now))||await gate?.()
    let rows
-   const last=prior||b
    // Reuse the existing directory read. A broken pair requires a full
    // response at this slot and cannot supply prior rotation evidence.
    const name='dir:'+b.key
@@ -572,9 +616,16 @@ export async function boardObject(req,store,env){
    // Build it within refresh so a full warning reserve follows the
    // ordinary capacity cooldown and cannot split the atomic pair.
    const prefetch=verify||secondary||b.format==='gc'
-   const archive=prefetch?await store.get(name):undefined
+   let archive=prefetch?await store.get(name):undefined
    let indexArchive
    const broken=verify?!await pairedDirectory(b,prior,archive):secondary&&!!archive?.witnessed
+   // Decide validator eligibility on the original bytes. Restoring
+   // warnings can never make a damaged pair eligible for a 304.
+   if(b.format==='gc'&&(!verify||broken)){
+    const repaired=await restoreWarnings(b,prior,archive)
+    if(repaired)[prior,archive]=repaired
+   }
+   const last=prior||b
    // An aligned legacy register without a stamp can carry history
    // across migration. A different timestamp or broken proof cannot.
    const quarantine=secondary&&broken&&(!prior||!!prior.secondarySha256||!archive||
@@ -639,6 +690,10 @@ export async function boardObject(req,store,env){
       gap?{...history,historyGap:true}:history
      writes[name]=await registerSecondary(rows,old,at)
     }else writes[name]=register(rows,history,at)
+   }
+   if(b.format==='gc'&&writes[name]){
+    if(!next.failure)await saveWarnings(b,next,writes[name])
+    else if(prior?.warningSha256)next.warningSha256=prior.warningSha256
    }
    if(b.format==='gc'&&!next.failure&&next.etag&&writes[name]){
     next.indexPairSha256=await indexPairHash(b,next,writes[name])
@@ -1114,6 +1169,7 @@ export function combine(boards,now,details=false){
    if(b.format==='gc'){
     // Stored pairing only, never a claim about the current origin
     // or a successful revalidation at the next scheduled dispatch.
+    observation.warningProofStored=/^[a-f0-9]{64}$/.test(b.warningSha256)
     observation.validatorBound=!!b.indexPairSha256&&validTag(b.etag)&&
      !b.failure&&b.checked===b.attempted&&/^[a-f0-9]{64}$/.test(b.indexPairSha256)
    }

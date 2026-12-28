@@ -826,3 +826,121 @@ test('a conditional index response cannot renew a substituted directory or backl
  assert.equal(combine([{...b,...pressure}],Date.parse(now),true)[0].observations[0].validatorBound,false)
  await step(1,false)
 })
+
+test('an interrupted index repair preserves independent directory and screening warnings without borrowing a pass',async t=>{
+ const {boardObject,dueAt}=await import('../src/network.js')
+ const origin=Date.parse('2026-12-28T04:47:54.000Z')
+ const time=n=>new Date(origin+n*8*3600000).toISOString()
+ const b=slots.find(s=>s.format==='gc'&&dueAt(s,Math.floor(origin/3600000)))
+ const k='board:'+b.key,d='dir:'+b.key,db=new Map()
+ let now,body,tag,interrupted=false,reads=0
+ const headers=[]
+ t.mock.method(Date,'now',()=>Date.parse(now))
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  assert.equal(url,b.url)
+  headers.push(options.headers)
+  return body?new Response(body,{headers:tag?{etag:tag}:{}}):new Response(null,{status:503})
+ })
+ const store={
+  get:key=>{
+   if(Array.isArray(key))return new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?{attempted:now}:db.get(x)]))
+   assert.equal(key,d)
+   reads++
+   return db.get(key)
+  },
+  put:changes=>{
+   if(interrupted)throw Error('interrupted pair')
+   for(const [name,value] of Object.entries(changes))db.set(name,structuredClone(value))
+  }
+ }
+ const step=async(n,html)=>{
+  now=time(n)
+  body=html
+  await boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),store)
+ }
+ const paths=[['707',Date.parse(time(4))]],gaps=[['708',Date.parse(time(5)),'7770003']]
+ const a=page(active+other,time(-1)),href=a.items[0].href
+ const tracker=[{...project('7770001',href),choice:'pass'}]
+ const cards=()=>prepare({blocks:[{...db.get(d),platform:'GovernmentContracts.us',stale:!!db.get(d).failed}],tracker},new Date(now))
+ const card=()=>cards().find(r=>r.platform&&r.url===href&&!r.removed)
+ for(tag of [null,'"index"']){
+  db.clear()
+  db.set(k,{...a,missing:{items:[],mdGaps:gaps}})
+  db.set(d,{...register(a.items,null,a.checked),mdPaths:paths})
+  await step(0,active+other)
+  const saved=structuredClone(db)
+  const report=()=>combine([{...b,...db.get(k)}],Date.parse(now),true)[0]
+  assert.equal(report().observations[0].warningProofStored,true)
+  assert.equal(JSON.stringify(report()).includes(db.get(k).warningSha256),false)
+  const directory=await boardObject(new Request('https://boards.internal/'+b.shard+'?directory'),
+   {list:()=>new Map([[d,db.get(d)]])})
+  assert.equal((await directory.json()).updates[d].indexWarnings,undefined)
+  delete db.get(d).mdPaths
+  db.get(k).missing.mdGaps[0][2]='7770001'
+  const damaged=structuredClone(db)
+  interrupted=true
+  await assert.rejects(step(1,active),e=>e.errors?.[0]?.message==='interrupted pair')
+  interrupted=false
+  assert.deepEqual(db,damaged)
+  await step(1,null)
+  assert.equal(db.get(k).failure,'HTTP 503')
+  assert.equal(db.get(d).failed,true)
+  assert.deepEqual(db.get(d).mdPaths,paths)
+  assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+  assert.equal(card().indexHistoryGap,true)
+  assert.equal(card().project,undefined)
+  assert.equal(cards().find(r=>r.project).status,'Passed')
+  assert.equal(cards().find(r=>r.platform&&r.url===a.items[1].href).indexHistoryGap,undefined)
+  // A second loss after the validator is gone still needs the two
+  // distinct histories. Only the full capture can restart validation.
+  delete db.get(d).mdPaths
+  delete db.get(k).missing.mdGaps
+  await step(2,active)
+  assert.deepEqual(db.get(d).mdPaths,paths)
+  assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+  assert.equal(card().phase,'Verify date')
+  assert.equal(db.get(d).rows.filter(r=>r[6]).length,1)
+  assert.deepEqual(headers.splice(0),[{},{},{},{}])
+  await step(4,active+other)
+  assert.equal(db.get(d).mdPaths,undefined)
+  assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+  assert.equal(card().indexHistoryGap,undefined)
+  await step(5,active+other)
+  assert.equal(db.get(k).missing.mdGaps,undefined)
+  headers.length=0
+  assert.equal(reads,6)
+  assert.equal(report().observations[0].warningProofStored,false)
+  assert.equal(db.get(d).indexWarnings,undefined)
+  // A changed reserve or crossed checkpoint is never a source of
+  // warnings. Keep the independent originals intact instead.
+  for(const change of [
+   (work,dir)=>{dir.indexWarnings[0][0][0]='999'},
+   (work,dir)=>{dir.indexWarnings[1][0][2]='7770001'},
+   (work,dir)=>{dir.checked=time(-1)},
+   work=>{work.warningSha256='0'.repeat(64)}
+  ]){
+   for(const [name,value] of structuredClone(saved))db.set(name,value)
+   change(db.get(k),db.get(d))
+   await step(3,active)
+   assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+   assert.deepEqual(db.get(d).mdPaths,paths)
+  }
+  assert.deepEqual(headers.splice(0),[{},{},{},{}])
+  assert.equal(reads,10)
+  // Backup space is optional. Preserve every original scope when
+  // duplicating a large pair would exceed the register limit.
+  db.clear()
+  const many=Array.from({length:2900},(_,i)=>[String(i+1000),Date.parse(time(5))])
+  db.set(k,{...a,missing:{items:[],mdGaps:many}})
+  db.set(d,{...register(a.items,null,a.checked),mdPaths:many})
+  await step(0,active+other)
+  assert.equal(db.get(k).failure,undefined)
+  assert.equal(db.get(k).warningSha256,undefined)
+  assert.equal(db.get(d).indexWarnings,undefined)
+  assert.deepEqual(db.get(k).missing.mdGaps,many)
+  assert.deepEqual(db.get(d).mdPaths,many)
+  assert.deepEqual(headers.splice(0),[{}])
+  assert.equal(reads,11)
+  reads=0
+ }
+})
