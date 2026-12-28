@@ -106,7 +106,14 @@ test('only attribute a bounded Cumberland RSS check to the exact failed refresh'
   [page(a,other.replace('Bid 26-57','Bid 26-56')),'duplicate code'],
   [page(a,other.replace('Bid 26','Bid 27')),'bid year'],
   [page(a,other.replace('Bid','RFP')),'bid title'],
-  [page(a,other.replace('Printed','Cancelled')),'bid scope'],
+  [page(a,other.replace('Printed','Cancelled')),'status wording'],
+  [page(a,other.replace('Printed','Revised')),'revision wording'],
+  [page(a,other.replace('Printed','Extension')),'extension wording'],
+  [page(a,other.replace('Printed','School District')),'issuer wording'],
+  [page(a,other.replace('Printed','Sole Source')),'sole source wording'],
+  [page(a,other.replace('Printed','S & T')),'entity encoding'],
+  [page(a,other.replace('Printed','Prompt')),'bid scope'],
+  [page(a,other.replace('Printed','Addendum Private 123-456-7890')),'bid scope'],
   [page(a,other.replaceAll('Bags_PN','Revised_PN')),'file reference'],
   [page(a,other.replace('Bags_PN','Private_PN')),'file markup'],
   [page(award),'no recent bids']
@@ -126,7 +133,7 @@ test('only attribute a bounded Cumberland RSS check to the exact failed refresh'
   assert.equal(detail({...data,rssCheck:undefined}).rssCheck,'unclassified')
   assert.equal(detail({...data,failure:'HTTP 403'}).rssCheck,undefined)
   assert.equal(detail({...data,url:b.url+'0'}).rssCheck,undefined)
-  assert.doesNotMatch(JSON.stringify(data),/Private_PN|Awarded|embed|filestorage/)
+  assert.doesNotMatch(JSON.stringify(data),/Private|Awarded|embed|filestorage|123-456-7890/)
   const f=after.failuresByPage[0]
   for(const patch of [{rssCheck:'private'},{civicCheck:'grid'},{failuresByPage:[f,f]},
     {failuresByPage:[{...f,lastAttempt:first}]},{failuresByPage:[{...f,diagnostic:{...f.diagnostic,status:403}}]}])

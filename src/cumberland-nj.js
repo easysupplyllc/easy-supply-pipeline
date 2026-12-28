@@ -9,9 +9,21 @@ export function cumberlandCode(b){
 }
 // Only these labels may leave the parser. Keep XML and issuer text
 // out of failures, including when a later item invalidates earlier rows.
-const checks=new Set(['channel','item boundary','item fields','duplicate reference',
+// Each pattern still rejects the whole refresh. Distinguish procurement
+// wording from markup drift without inferring status or exposing a title.
+// Keep the legacy label for old failures and untrusted text.
+const exclusions=[
+ ['bid scope',/www\.|ignore |instructions|prompt|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i],
+ ['entity encoding',/&(?!amp;)/i],
+ ['issuer wording',/school district|board of education/i],
+ ['sole source wording',/sole source/i],
+ ['status wording',/cancel|award|withdraw|reopen|postpon/i],
+ ['revision wording',/revis|addend/i],
+ ['extension wording',/extension/i]
+]
+const checks=new Set([...exclusions.map(([reason])=>reason),'channel','item boundary','item fields','duplicate reference',
  'publication date','publication order','bid title','duplicate code','bid year',
- 'bid scope','file reference','file markup','no recent bids'])
+ 'file reference','file markup','no recent bids'])
 export const rssReason=value=>checks.has(value)?value:'unclassified'
 export class CumberlandLayout extends Error{
  constructor(reason){
@@ -64,7 +76,7 @@ export function cumberlandNj(b,xml,add,at){
   check('bid title',bid)
   check('duplicate code',!ids.has(bid[1]))
   check('bid year',bid[1].startsWith(posted.slice(2,4)))
-  check('bid scope',!/&(?!amp;)|www\.|ignore |instructions|prompt|\d{3}[ .-]?\d{3}[ .-]?\d{4}|cancel|award|revis|withdraw|reopen|postpon|addend|school district|board of education|sole source|extension/i.test(bid[2]))
+  for(const [reason,pattern] of exclusions)check(reason,!pattern.test(bid[2]))
   ids.add(bid[1])
   const rev=noticeFile(m[2],bid[1])
   if(Date.parse(today)-Date.parse(posted)<=30*86400000)

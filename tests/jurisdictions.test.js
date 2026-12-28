@@ -250,6 +250,9 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['uscoffeecountytn','47031',/Coffee County.*Bids & RFPs.*registration.*separate/,'175/Purchasing'],
+  ['usmadisoncountytn','47113',/Madison County.*Bid Information.*status report.*forms/,'701/Bid-Information'],
+  ['county13185','13185',/Lowndes County.*all addenda/,'363/Bids',true],
   ['county36053','36053',/Madison County.*registration.*BidNet.*specifications/,'m/faq?cat=28',true],
   ['county24035','24035',/Queen Anne’s County.*some.*eMaryland Marketplace.*amendments/,'593/Procurement',true],
   ['coschuylercountyny','36097',/Schuyler County.*Empire State Purchasing Group.*BidNet/,'174/Purchasing'],
@@ -262,7 +265,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
   assert.match(b.officeScope,scope)
   assert.equal(b.scopeSource,new URL('/'+path,b.url).href)
   assert.ok(!slots.some(r=>r.url===b.scopeSource))
-  assert.deepEqual(slots.filter(r=>r.referral===b.scopeSource).map(r=>r.key),key==='county55097'?[key]:[])
+  assert.deepEqual(slots.filter(r=>r.referral===b.scopeSource).map(r=>r.key),['county55097','county13185'].includes(key)?[key]:[])
   assert.equal(b.limited,originalLimited)
   assert.equal(countyChannel({...b,url:b.url+'?other'}),undefined)
   assert.equal(countyChannel({...b,state:'WV'}),undefined)

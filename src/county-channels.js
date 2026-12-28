@@ -118,6 +118,12 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['uscoffeecountytn',['TN','www.coffeecountytn.gov','https://www.coffeecountytn.gov/175/Purchasing',
+  'Coffee County Purchasing directs vendors to Bids & RFPs for all bids. Vendor registration is separate.']],
+ ['usmadisoncountytn',['TN','www.madisoncountytn.gov','https://www.madisoncountytn.gov/701/Bid-Information',
+  'Madison County’s Bid Information page links to the bid board, proposal status report, procedures and forms.']],
+ ['county13185',['GA','www.lowndescounty.com','https://www.lowndescounty.com/363/Bids',
+  'Lowndes County asks bidders to check for changes and include all addenda with their response.']],
  ['county36053',['NY','www.madisoncounty.ny.gov','https://www.madisoncounty.ny.gov/m/faq?cat=28',
   'Madison County requires registration on its bidding site or BidNet to download bid and RFP specifications.']],
  ['county24035',['MD','qac.org','https://qac.org/593/Procurement',
