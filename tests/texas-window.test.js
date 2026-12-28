@@ -27,10 +27,12 @@ async function capture(end,{legacy,late,hold,edit,validated=[]}={}){
  return [await detailedCoverage(data.reverse(),(end+1)*hour),{blocks:blocks.reverse()}]
 }
 test('only the due cohort earns metadata changes, scoped to the same page, code and agency',async()=>{
- const prior=texasWindow(...await capture(tick-1,{legacy:e})).window
+ const prior=texasWindow(...await capture(tick-1,{legacy:e,edit:(board,rows)=>{
+  if(board===a)rows[0][8]='09:00'
+ }})).window
  const args=await capture(tick,{validated:[b],edit:(board,rows)=>{
   if(board===a){
-   Object.assign(rows[0],{1:'revised',3:'2027-02-01',4:'https://example.org/new',5:1,7:'2026-12-15',8:'10 AM'})
+   Object.assign(rows[0],{1:'revised',3:'2027-02-01',4:'https://example.org/new',5:1,7:'2026-12-15',8:'10:00'})
    rows[1][3]='2027-02-02'
   }
   if(board===c)rows[0][2]='other buyer'
@@ -245,4 +247,53 @@ test('a complete capture gap resets field credit before restored mixed cohorts a
   prior=result.window
  }
  assert.deepEqual([total,conditional],[40,20])
+})
+
+test('newly visible Texas times are evidence gains, never edits or disagreement with an untimed copy',async()=>{
+ const frame=end=>capture(end,{edit:(board,rows)=>{
+  const n=page(board),slot=end-(end-board.slot%8+8)%8
+  const phase=Math.floor((slot-tick+8)/8)
+  const add=(id,clock)=>rows.push([id,'sample','owner','2027-01-03','',0,'','2026-12-18',clock])
+  if(n===1){
+   add('gains',['','00:00','14:00'][phase])
+   add('loses',['14:00','','12:00'][phase])
+   add('partial','12:00')
+   add('dispute','11:00')
+  }
+  if(n===2){
+   add('partial',phase?'13:00':'')
+   if(!phase)rows.at(-1).pop()
+   add('dispute',['11:00','14:00',''][phase])
+  }
+  if(n===3)add('partial','')
+  if([4,5,6][phase]===n)add('moves',['','09:00','10:00'][phase])
+  if(n===7||n===8)add(phase?'new':'old',n===7?'12:00':'')
+ }})
+ let previous=texasWindow(...await frame(tick-1)).window
+ const rotations=[],paired=[]
+ for(let end=tick;end<tick+16;end++){
+  const result=texasWindow(...await frame(end),previous)
+  previous=result.window
+  paired.push(...result.compared.filter(r=>r.page===1))
+  if(result.rotation)rotations.push(result.rotation)
+ }
+ assert.equal(paired[0].changed,0)
+ assert.deepEqual(paired[0].clockCoverage,{gained:1,lost:1})
+ assert.equal(paired[1].changed,1)
+ assert.deepEqual(paired[1].changes,{clock:1})
+ assert.deepEqual(paired[1].clockCoverage,{gained:1,lost:0})
+ const [first,second]=rotations
+ assert.deepEqual(first.stable.changes,{})
+ assert.deepEqual(first.moved.changes,{})
+ assert.deepEqual(first.conflictTransitions.stable,{opened:{clock:1}})
+ assert.deepEqual(first.editedCopies,{agreed:{},disputed:{clock:1},resolved:{}})
+ assert.deepEqual(first.clockCoverage,{gained:2,lost:1,partial:1,paired:1})
+ assert.deepEqual(first.conflictTransitions.entered,{})
+ assert.deepEqual(first.conflictTransitions.left,{})
+ assert.deepEqual(second.clockCoverage,{gained:1,lost:0,partial:3,paired:2})
+ assert.deepEqual(second.stable.changes,{clock:1})
+ assert.deepEqual(second.moved.changes,{clock:1})
+ assert.deepEqual(second.conflictTransitions.stable,{})
+ assert.deepEqual(second.editedCopies,{agreed:{clock:1},disputed:{},resolved:{}})
+ assert.doesNotMatch(JSON.stringify(rotations),/owner|partial copy|14:00|11:00/)
 })

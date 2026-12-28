@@ -50,25 +50,40 @@ function unpack(w){
  }
  return {tick,data,origin}
 }
+// Legacy checkpoints already contain the field digest. A missing
+// clock or an empty clock means no time was observed. Keep the raw
+// fingerprints unchanged for the strict 304 and off-slot checks.
+const untimed=new Set([digest(['clock',undefined]),digest(['clock',''])])
+function clockState(values){
+ let known=false,unknown=false
+ for(const value of values)if(untimed.has(value))unknown=true
+ else known=true
+ return !known?'none':unknown?'partial':'timed'
+}
 function compare(page,before,after){
  if(after.retrieval==='revalidated'&&!same(before.rows,after.rows))
   throw Error('Changed Texas register on 304 page '+page)
  const prior=new Map(before.rows.map(row=>[row[0],row]))
  let shared=0,changed=0
- const changes={}
+ const changes={},clockCoverage={gained:0,lost:0}
  for(const row of after.rows){
   const old=prior.get(row[0])
   if(!old)continue
   shared++
   let edited=false
   for(const [i,key] of Object.keys(fields).entries())if(old[i+1]!==row[i+1]){
+   if(key==='clock'&&(untimed.has(old[i+1])||untimed.has(row[i+1]))){
+    if(!untimed.has(old[i+1]))clockCoverage.lost++
+    if(!untimed.has(row[i+1]))clockCoverage.gained++
+    continue
+   }
    changes[key]=(changes[key]??0)+1
    edited=true
   }
   if(edited)changed++
  }
  return {page,retrieval:after.retrieval,entered:after.rows.length-shared,left:before.rows.length-shared,
-  shared,changed,changes}
+  shared,changed,changes,...(clockCoverage.gained||clockCoverage.lost?{clockCoverage}:{})}
 }
 // A rolling sample can contain both sides of a move. Only classify it
 // after all eight cohorts have supplied new, witnessed observations.
@@ -96,13 +111,17 @@ function crossPage(old,data,report){
  // A revised field on a surviving page can still disagree with
  // another copy, even when the set of observed values did not change.
  // Count each field once per identity, independently of page churn.
+ const clockCoverage={gained:0,lost:0,partial:0,paired:0}
  const editedCopies={agreed:{},disputed:{},resolved:{}}
  const conflictTransitions={entered:{},left:{},stable:{},overlap:{},moved:{}}
  let entered=0,shared=0,movedRepeated=0,becameRepeated=0,becameSingle=0,repeatedBoth=0
  const increment=(obj,key)=>obj[key]=(obj[key]??0)+1
  const keys=Object.keys(fields)
  function unpaired(copies,counts){
-  copies.values.forEach((values,i)=>{if(values.size>1)increment(counts,keys[i])})
+  copies.values.forEach((values,i)=>{
+   if(keys[i]==='clock'&&clockState(values)!=='timed')return
+   if(values.size>1)increment(counts,keys[i])
+  })
  }
  for(const [id,copies] of before)if(!after.has(id))unpaired(copies,conflictTransitions.left)
  for(const [id,right] of after){
@@ -122,6 +141,17 @@ function crossPage(old,data,report){
   // side agrees internally. Other fields can still be compared.
   for(const [index,key] of Object.keys(fields).entries()){
    const a=left.values[index],b=right.values[index]
+   if(key==='clock'){
+    // Never infer opening or resolution from losing one clock, or
+    // compare a partial set as though every copy had been timed.
+    const from=clockState(a),to=clockState(b)
+    if(from==='partial'||to==='partial'){clockCoverage.partial++;continue}
+    if(from==='none'||to==='none'){
+     if(from!==to)clockCoverage[from==='none'?'gained':'lost']++
+     continue
+    }
+    clockCoverage.paired++
+   }
    if(right.pages.some(page=>left.byPage.has(page)&&
       left.byPage.get(page)[index]!==right.byPage.get(page)[index])){
     increment(b.size>1?editedCopies.disputed:a.size>1?editedCopies.resolved:editedCopies.agreed,key)
@@ -147,7 +177,7 @@ function crossPage(old,data,report){
   report.moved===totals.moved.identities&&report.changedMembership===totals.overlap.identities&&
   report.movedRepeated===movedRepeated&&report.becameRepeated===becameRepeated&&
   report.becameSingle===becameSingle&&report.repeatedBoth===repeatedBoth)
- return {entered,left,movedRepeated,becameRepeated,becameSingle,repeatedBoth,...totals,conflictTransitions,editedCopies}
+ return {entered,left,movedRepeated,becameRepeated,becameSingle,repeatedBoth,...totals,conflictTransitions,editedCopies,clockCoverage}
 }
 export function texasWindow(coverage,directory,prior){
  const audit=partialTexas(coverage,directory)
