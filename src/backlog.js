@@ -97,7 +97,7 @@ export function keepBonfireStatus(missing,prior,current,at,records){
  for(const row of latest.values())exact.set(pair(row[0],row[1]),row)
  for(const row of missing.items){
   const key=pair(row.href,row.id)
-  if(exact.get(key)?.[2]===row.missingSince)exact.delete(key)
+  if(Date.parse(exact.get(key)?.[2])===Date.parse(row.missingSince))exact.delete(key)
  }
  if(exact.size)missing.statusOnly=[...exact.values()]
  return missing

@@ -51,11 +51,22 @@ function statusChecks(sources,live,records){
    const listed=new Set(s.items.map(i=>i.href))
    for(const [href,id,missingSince] of s.missing?.statusOnly||[])if(!listed.has(href))
     absent.push({href,id,missingSince,kind:'Solicitation'})
-   for(const i of absent)if(i.kind==='Solicitation'&&i.id&&i.missingSince&&!listed.has(i.href)){
-    if(!lost.has(i.href))lost.set(i.href,{codes:new Set(),last:i})
+   // A compact observation can overlap the ordinary backlog. Compare
+   // actual instants (whole seconds sort after fractions as strings).
+   // Keep one exact warning per code and only the newest fallback.
+   const instant=row=>{
+    const ms=Date.parse(row.missingSince)
+    return Number.isFinite(ms)?ms:-Infinity
+   }
+   const newer=(a,b)=>!b||instant(a)>instant(b)||
+    instant(a)===instant(b)&&a.missingSince<b.missingSince
+   const restored=new Set(s.items.map(i=>JSON.stringify([i.href,i.id])))
+   for(const i of absent)if(i.kind==='Solicitation'&&i.id&&i.missingSince&&
+    !restored.has(JSON.stringify([i.href,i.id]))){
+    if(!lost.has(i.href))lost.set(i.href,{codes:new Map()})
     const group=lost.get(i.href)
-    group.codes.add(i.id)
-    if(i.missingSince>group.last.missingSince)group.last=i
+    if(newer(i,group.codes.get(i.id)))group.codes.set(i.id,i)
+    if(!listed.has(i.href)&&newer(i,group.last))group.last=i
    }
   }
   for(const row of [...s.items,...absent]){
@@ -65,6 +76,7 @@ function statusChecks(sources,live,records){
    if(b.format==='civic'?!civicPosting(row.href):b.format==='ion'?
       !/^\/PublicDetail\.aspx\?bidID=\d+&SourceType=1$/.test(url.pathname+url.search):
       !bonfireDetail(row.href))continue
+   if(observedProject&&row.missingSince&&lost.get(row.href)?.codes.get(row.id)!==row)continue
    const alert=row.missingSince?'absent from listing':statusAlert(row.label)?'verify issuer status':null
    // A reused Bonfire detail is a reason to verify the original, even
    // after its disappearance ages out. Never attach the new reference

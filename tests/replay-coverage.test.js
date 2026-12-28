@@ -86,7 +86,10 @@ test('national replay finds changed and retired county guidance even without det
  const run=xs=>replayCoverage(xs,markets,jurisdictionReport([...markets.sources,...xs]))
  assert.deepEqual(run(observed).scopeChanged,[])
  const [a,b,c]=observed
- const changed=run([{...a,officeScope:'old'},b,{...c,scopeSource:'https://example.org/old',officeScope:'retired',limited:true}])
+ const changed=run([{...a,officeScope:'old'},b,{...c,scopeSource:undefined,officeScope:undefined,limited:false}])
+ const retired=run([{...a,scopeSource:'https://example.org/old',officeScope:'retired',limited:true},b,c])
+ assert.deepEqual(retired.scopeChanged,[a.key])
+ assert.deepEqual(retired.qualityChanged,[])
  assert.deepEqual(changed.scopeChanged.sort(),[a.key,c.key].sort())
  assert.deepEqual(changed.delta,[])
  assert.deepEqual(changed.qualityChanged,['VA'])

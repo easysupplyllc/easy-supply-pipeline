@@ -168,7 +168,10 @@ test('separate purchasing channels qualify only their exact county boards and ne
   ['cocecilcountymd','24015',/OpenGov/,'269/Procurement'],
   ['city47','24045',/OpenGov/,'433/New-Bidders-and-New-Vendors'],
   ['usgtcountymi','26055',/MITN/,'169/Bid-Opportunities'],
-  ['usclaycountymo','29047',/solicitation PDFs/,'365/Bid-Opportunities']
+  ['usclaycountymo','29047',/solicitation PDFs/,'365/Bid-Opportunities'],
+  ['uscomalcounty','48091',/Texas Purchasing Group.*BidNet Direct/,'182/Purchasing'],
+  ['cowaynecountyny','36117',/OpenGov.*January 2026/,'745/Purchasing'],
+  ['city13','51161',/through 2024.*eVA.*sealed bids/,'85/Purchasing']
  ]
  for(const [key,code,pattern,path] of cases){
   const b=slots.find(x=>x.key===key)

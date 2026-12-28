@@ -626,3 +626,42 @@ test('two reassigned Bonfire absences preserve an earlier exact loss under press
   assert.deepEqual((await inspect(dropped,unlinked)).map(j=>j.type),['prepare'])
  }
 })
+
+test('Bonfire references compare instants once per route after revision and partial return',async()=>{
+ const {slots}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const [left,right]=[216,217].map(n=>'https://metra.bonfirehub.com/opportunities/'+n)
+ const later=now.replace('Z','.900Z'),same=now.replace('Z','.000Z')
+ const at='2026-12-20T11:00:00.000Z'
+ const original={...a,href:left,id:ref.code,due:'2026-12-19',missingSince:now}
+ const losses=[original,{...original,href:right}]
+ const compact=[[left,'OTHER',later],[right,ref.code,same],[right,ref.code,later]]
+ const {keepBonfireStatus}=await import('../src/backlog.js')
+ const old={items:[],missing:{items:[original],statusOnly:[[left,ref.code,same]]}}
+ const p={...ref,url:left,links:[],stage:'Preparing'}
+ const kept=keepBonfireStatus({items:[original]},old,{items:[]},at,[p])
+ assert.equal(kept.statusOnly,undefined)
+ async function inspect(reverse,code,restored=[],down=false){
+  const p={...ref,stage:'Preparing',url:left,links:[{url:left},{url:right}],code,revision:code===ref.code?3:4}
+  const vote={id:p.id,revision:p.revision,choice:'produce',sequence:17}
+  const items=restored.map(href=>({...a,id:code,href,due:'2027-01-04'}))
+  const s={...board,items,read:items.length,checked:at,attempted:at,...(down?{failure:'layout'}:{}),
+   missing:{items:reverse?losses.toReversed():losses,statusOnly:reverse?compact.toReversed():compact,overflow:0}}
+  const output=await plan(combine([s],Date.parse(at)),{records:[]},[vote],[p],at)
+  const jobs=output.jobs.filter(j=>j.project===p.id)
+  assert.equal(jobs.length,1)
+  assert.equal(jobs[0].revision,p.revision)
+  return jobs[0]
+ }
+ for(const reverse of [true,false]){
+  const revised=await inspect(reverse,'REVISED')
+  assert.deepEqual(revised.statusChecks.map(r=>[r.href,r.reason,r.missingSince]),[
+   [left,'verify issuer reference',later],[right,'verify issuer reference',later]])
+  const exact=await inspect(reverse,ref.code)
+  assert.deepEqual(exact.statusChecks.map(r=>[r.href,r.reason,r.missingSince]),[
+   [left,'absent from listing',now],[right,'absent from listing',later]])
+  const partial=await inspect(reverse,ref.code,[left],true)
+  assert.deepEqual(partial.statusChecks.map(r=>[r.href,r.missingSince,r.retained]),[[right,later,true]])
+  assert.equal((await inspect(reverse,ref.code,[left,right])).type,'prepare')
+ }
+})

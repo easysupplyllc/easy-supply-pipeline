@@ -36,7 +36,13 @@ const channels=new Map([
  ['usgtcountymi',['MI','www.gtcountymi.gov','https://www.gtcountymi.gov/169/Bid-Opportunities',
   'County board only. Grand Traverse posts opportunities on MITN.']],
  ['usclaycountymo',['MO','www.claycountymo.gov','https://claycountymo.gov/365/Bid-Opportunities',
-  'County board only. Clay also lists solicitation PDFs on its Bid Opportunities page.']]
+  'County board only. Clay also lists solicitation PDFs on its Bid Opportunities page.']],
+ ['uscomalcounty',['TX','www.comalcounty.gov','https://www.comalcounty.gov/182/Purchasing',
+  'County board only. Comal directs bidders to the Texas Purchasing Group on BidNet Direct.']],
+ ['cowaynecountyny',['NY','www.waynecountyny.gov','https://www.waynecountyny.gov/745/Purchasing',
+  'County board only. Wayne moved solicitations to OpenGov in January 2026.']],
+ ['city13',['VA','www.roanokecountyva.gov','https://www.roanokecountyva.gov/85/Purchasing',
+  'Past county bids through 2024 only. Roanoke County directs bidders to eVA for current sealed bids.']]
 ])
 
 export function countyChannel(b){
