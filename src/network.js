@@ -14,7 +14,7 @@ import platformSeed from './platform-seed.json' with {type:'json'}
 import baseline from './dir-seed.json' with {type:'json'}
 import additions from './expansion-seed.json' with {type:'json'}
 import expansion from './expansion.json' with {type:'json'}
-import {register,registerSecondary,secondaryView,warningLists,warningReserve} from './register.js'
+import {register,registerSecondary,secondaryView,validPackedHistory,ArchiveUnavailable,warningLists,warningReserve} from './register.js'
 import {eastern} from './markets.js'
 import inventory from './boards-start.json' with {type:'json'}
 import {parseBoard,CivicLayout,civicReason} from './boards.js'
@@ -379,7 +379,7 @@ function bindTexasReturns(next,prev,board){
 export async function secondaryHash(board,archive){
  const packed=archive.removedGzip
  if(Object.hasOwn(archive,'removedCount')!==Object.hasOwn(archive,'removedGzip')||
-    Object.hasOwn(archive,'removedGzip')&&!(packed instanceof Uint8Array))return null
+    Object.hasOwn(archive,'removedGzip')&&!validPackedHistory(archive))return null
  const stamp=packed?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',packed))):null
  const raw=new TextEncoder().encode(JSON.stringify(['secondary-v1',board.checked,board.downloaded,
   board.etag,board.read,board.items,archive.checked,archive.rows,archive.omitted,archive.historyGap,
@@ -529,7 +529,7 @@ function texasChanges(result,history,recent){
  }
  return kept
 }
-export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records){
+export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records,stage){
  const absence=(prior,next)=>{
   const missing=retain(prior.missing,prior,next,at)
   if(b.format==='bonfire')keepBonfireStatus(missing,prior,next,at,records)
@@ -630,6 +630,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    if(!texasFits(result,',"registerSha256":""'.length+64))throw Error('capacity')
   }
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
+  if(stage)await stage()
   return remember(b,prev,result)
  }catch(e){
   if(e===pendingRecovery)diagnostic.stage='snapshot'
@@ -642,7 +643,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   const civicCheck=b.format==='civic'&&diagnostic.stage==='parser'&&e instanceof CivicLayout?e.check:null
   const rssCheck=b.format==='cumberlandNj'&&diagnostic.stage==='parser'&&e instanceof CumberlandLayout?e.check:null
-  return {...(rssCheck?{rssCheck}:{}),...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+  return {...(e instanceof ArchiveUnavailable?{archivePending:true}:{}),...(rssCheck?{rssCheck}:{}),...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry??retry)}
  }
 }
@@ -733,7 +734,15 @@ export async function boardObject(req,store,env){
     if(pendingWarnings)throw pendingRecovery
     rows=r
     if(b.format==='gc')indexArchive=register(r,archive||boardSeed[b.key],at)
-   })
+   },snapshot.records,secondary?async()=>{
+    // Stage history inside the same failure boundary as the board.
+    // A full response never authorizes dropping verified packed rows.
+    const history=archive||boardSeed[b.key]
+    const old=history?.unpaired||quarantine?{rows:[],historyGap:true}:
+     gap?{...history,historyGap:true}:history
+    const protect=!broken&&!!prior?.secondarySha256&&!!archive?.removedGzip
+    indexArchive=await registerSecondary(rows,old,at,protect)
+   }:undefined)
    const writes={[k]:next}
    if(!hold&&b.format==='gc'&&host==='pause:www.governmentcontracts.us'){
     const d=next.diagnostic
@@ -773,13 +782,7 @@ export async function boardObject(req,store,env){
    }else if(indexArchive)writes[name]=indexArchive
    else if(rows){
     const history=(prefetch?archive:await store.get(name))||boardSeed[b.key]
-    if(b.key==='syndication'){
-     // Preserve undigested legacy history with a visible gap, but
-     // never let a substituted register manufacture removals.
-     const old=history?.unpaired||quarantine?{rows:[],historyGap:true}:
-      gap?{...history,historyGap:true}:history
-     writes[name]=await registerSecondary(rows,old,at)
-    }else writes[name]=register(rows,history,at)
+    writes[name]=register(rows,history,at)
    }
    if(b.format==='gc'&&writes[name]){
     // A 304 advances the capture without rebuilding the register.
@@ -1264,7 +1267,7 @@ export function combine(boards,now,details=false){
   // which pages refreshed. Keep the source paths, validators and rows out.
   if(details&&b.key==='syndication'){
    const paired=!b.failure&&b.checked===b.attempted&&/^[a-f0-9]{64}$/.test(b.secondarySha256)
-   s.secondaryCapture={retrieval:b.failure?'retained':!paired?'unwitnessed':
+   s.secondaryCapture={archivePending:!!b.failure&&b.archivePending===true,retrieval:b.failure?'retained':!paired?'unwitnessed':
     b.unchanged?'revalidated':'downloaded',validatorBound:paired&&validTag(b.etag)}
   }
   if(details&&['gc','tx','scmore'].includes(b.format)){

@@ -156,20 +156,33 @@ export async function warningLists(copy){
  }catch{} // A damaged or unsupported copy is never a source of warnings.
 }
 
-export async function unpackSecondary(data){
+export function validPackedHistory(data){
+ const {removedGzip,removedCount,omitted}=data
+ return removedGzip instanceof Uint8Array&&removedGzip.length>0&&removedGzip.length<=115000&&
+  Number.isSafeInteger(removedCount)&&removedCount>=1&&removedCount<=3000&&
+  Number.isSafeInteger(omitted)&&omitted>=removedCount
+}
+export class ArchiveUnavailable extends Error{}
+export async function unpackSecondary(data,protect=false){
  // A count without its payload is a broken archive, even if a later
  // writer reset omitted. Only a record with neither field is plain.
  if(!data||(!Object.hasOwn(data,'removedGzip')&&!Object.hasOwn(data,'removedCount')))return data
  const {removedGzip,removedCount,...base}=data
  try{
-  if(!(removedGzip instanceof Uint8Array)||removedGzip.length>115000||
-     !Number.isSafeInteger(removedCount)||removedCount<1||removedCount>3000||
-     !Number.isSafeInteger(base.omitted)||base.omitted<removedCount)throw Error()
-  const bytes=await transform(removedGzip,new DecompressionStream('gzip'),ceiling)
+  if(!validPackedHistory(data))throw Error()
+  let bytes
+  try{bytes=await transform(removedGzip,new DecompressionStream('gzip'),ceiling)}
+  catch(error){
+   // Only a previously witnessed pair can hold a full replacement.
+   // An unverified or oversized archive is a gap, never a retry gate.
+   if(protect&&error?.message!=='archive size')throw new ArchiveUnavailable()
+   throw error
+  }
   const old=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
   if(!Array.isArray(old)||old.length!==removedCount||!old.every(archived))throw Error()
   return {...base,rows:base.rows.concat(old),omitted:base.omitted-removedCount}
- }catch{
+ }catch(error){
+  if(error instanceof ArchiveUnavailable)throw error
   // Never label a damaged archive as a complete directory capture.
   return {...base,failed:true,historyGap:true}
  }
@@ -190,8 +203,8 @@ export async function secondaryView(data){
  return copy
 }
 
-export async function registerSecondary(rows,prior,at){
- const previous=await unpackSecondary(prior)
+export async function registerSecondary(rows,prior,at,protect=false){
+ const previous=await unpackSecondary(prior,protect)
  const list=collect(rows,previous,at)
  // Disclose a prior gap throughout the retention period, even if every
  // row still present fits after compression. Never reconstruct lost IDs.
@@ -224,7 +237,10 @@ export async function registerSecondary(rows,prior,at){
    best={checked:at,rows:current,omitted:old.length,removedGzip,removedCount:n,...flag}
    low=n
   }catch(error){
-   if(error?.message!=='archive size')break
+   if(error?.message!=='archive size'){
+    if(protect&&best===fallback)throw new ArchiveUnavailable()
+    break
+   }
    high=n-1
   }
  }

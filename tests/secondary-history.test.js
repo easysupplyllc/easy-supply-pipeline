@@ -386,22 +386,89 @@ test('conditional reads age removals but never renew a different or failed direc
   assert.deepEqual(headers.at(-1),{})
   assert.equal(restored.rows.length,40,mode)
   assert.equal(restored.historyGap,new Date(now).toISOString().slice(0,10),mode)
-  assert.deepEqual(expose(),{retrieval:'downloaded',validatorBound:true})
+  assert.deepEqual(expose(),{archivePending:false,retrieval:'downloaded',validatorBound:true})
   const renewed=await run(mode==='twice'||mode==='missing'?62:25,304,'"fresh"')
   assert.equal(renewed.historyGap,restored.historyGap)
   assert.deepEqual(headers.at(-1),{'If-None-Match':'"fresh"'})
-  assert.deepEqual(expose(),{retrieval:'revalidated',validatorBound:true})
+  assert.deepEqual(expose(),{archivePending:false,retrieval:'revalidated',validatorBound:true})
   const details=combine([{...b,...db.get(board)}],now,true)
   assert.equal(JSON.stringify(details).includes(db.get(board).secondarySha256),false)
   assert.equal(JSON.stringify(details).includes('\\"fresh\\"'),false)
   assert.equal(combine([{...b,...db.get(board)}],now)[0].secondaryCapture,undefined)
  }
+ // A full response cannot reconstruct removed rows. An interrupted
+ // store, a decoder outage and a later retry must leave their dates
+ // and original gap intact. Exercise both initially conditional and
+ // unconditional reads. No synthetic removals from the failed write.
+ for(const patch of [{removedCount:0},{removedCount:3001},{removedCount:1.5},{removedCount:'1'},
+    {omitted:0},{omitted:NaN},{removedGzip:new Uint8Array(115001)},{removedGzip:new Uint8Array()},
+    {removedGzip:'abc'}]){
+  assert.equal(await secondaryHash({checked:previous},{...saved,checked:previous,...patch}),null)
+  const corrupt=await decode({...saved,...patch})
+  assert.equal(corrupt.failed,true)
+  assert.equal(corrupt.historyGap,true)
+ }
+ for(const [tag,name] of [['"old"','DecompressionStream'],['no-tag','DecompressionStream'],['"old"','CompressionStream']]){
+  const original=Object.getOwnPropertyDescriptor(globalThis,name)
+  db.clear()
+  const start=-720
+  db.set(dir,saved)
+  await run(start,200,tag)
+  const first=structuredClone(db)
+  const expected=await decode(db.get(dir))
+  assert.equal(expected.rows.length,790)
+  const put=store.put
+  try{
+   Object.defineProperty(globalThis,name,{value:undefined,configurable:true})
+   store.put=()=>{throw Error('interrupted before both writes')}
+   await assert.rejects(run(start+1,200),e=>e.errors?.[0]?.message==='interrupted before both writes')
+   assert.deepEqual(first,db)
+   store.put=put
+   for(const h of [1,3]){
+    const held=await run(start+h,200,'"substitute"')
+    assert.equal(held.failed,true)
+    assert.equal(db.get(board).checked,first.get(board).checked)
+    assert.equal(db.get(board).diagnostic.stage,'snapshot')
+    assert.equal(db.get(board).etag,undefined)
+    assert.equal(db.get(dir).historyGap,stamp)
+    assert.equal(db.get(dir).unpaired,undefined)
+    assert.deepEqual(db.get(dir).removedGzip,first.get(dir).removedGzip)
+    assert.deepEqual(headers.at(-1),h===1&&tag==='"old"'?{'If-None-Match':tag}:{})
+    assert.equal(expose().retrieval,'retained')
+    assert.equal(expose().archivePending,true)
+   }
+  }finally{
+   store.put=put
+   Object.defineProperty(globalThis,name,original)
+  }
+  const pending=structuredClone(db)
+  store.put=()=>{throw Error('repair interrupted')}
+  await assert.rejects(run(start+6,200),e=>e.errors?.[0]?.message==='repair interrupted')
+  assert.deepEqual(db,pending)
+  store.put=put
+  const repaired=await run(start+6,200,'"current"')
+  assert.deepEqual(headers.at(-1),{})
+  assert.equal(repaired.historyGap,stamp)
+  assert.equal(repaired.failed,undefined)
+  assert.equal(repaired.omitted,0)
+  assert.deepEqual(repaired.rows,expected.rows)
+  assert.deepEqual(expose(),{archivePending:false,retrieval:'downloaded',validatorBound:true})
+  assert.deepEqual((await run(start+7,304,'"current"')).rows,expected.rows)
+  assert.deepEqual(headers.at(-1),{'If-None-Match':'"current"'})
+ }
+ // A legacy quarantine can outlive both the board and its witness.
+ db.clear()
+ db.set(dir,{...register([make(77777)],null,previous),unpaired:true})
+ const fresh=await run(0,200)
+ assert.equal(fresh.historyGap,previous.slice(0,10))
+ assert.equal(fresh.rows.length,40)
+ assert.ok(!fresh.rows.some(r=>r[0]===make(77777).id))
  // Losing HTTP support must not lose legitimate removals or prove a
  // listing was reread. A matching retained pair can still be carried.
  db.clear()
  db.set(dir,register([make(77777)],null,previous))
  await run(0,200,'no-tag')
- assert.deepEqual(expose(),{retrieval:'downloaded',validatorBound:false})
+ assert.deepEqual(expose(),{archivePending:false,retrieval:'downloaded',validatorBound:false})
  await run(1,503)
  await run(13,503)
  const restored=await run(37,200)
@@ -409,5 +476,5 @@ test('conditional reads age removals but never renew a different or failed direc
  assert.equal(restored.rows.length,41)
  assert.equal(restored.rows.find(r=>r[0]===make(77777).id)[6],previous.slice(0,10))
  delete db.get(board).secondarySha256
- assert.deepEqual(expose(),{retrieval:'unwitnessed',validatorBound:false})
+ assert.deepEqual(expose(),{archivePending:false,retrieval:'unwitnessed',validatorBound:false})
 })
