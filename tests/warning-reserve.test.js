@@ -243,3 +243,31 @@ test('separate legacy paths do not relax existing formats or admit unmatched dir
  const value=[directory,work]
  assert.equal(await warningReserve(value,archive(await literalSize(value)-1)),undefined)
 })
+
+test('after the last grouped code expires, distinct legacy and exact gaps still fit their bound directory',async()=>{
+ const {gunzipSync,gzipSync}=await import('node:zlib')
+ for(const prefix of [0,1,18]){
+  const gaps=paths.map(([p,u],i)=>i<prefix||i===20?[p,u]:[p,u,String(7000000+i)])
+  const value=[paths,gaps]
+  const packet=['distinct-codes-v1',gaps]
+  const room=await literalSize(packet)
+  assert.ok(room+128<await literalSize(value))
+  const doc=archive(room)
+  const backup=await warningReserve(value,doc)
+  assert.ok(backup instanceof Uint8Array)
+  assert.equal(size(doc)+128+backup.length,120000)
+  assert.deepEqual(JSON.parse(gunzipSync(backup)),packet)
+  assert.deepEqual(await warningLists(backup),value)
+  assert.equal(await warningReserve(value,archive(room-1)),undefined)
+  const wrong=structuredClone(doc)
+  wrong.mdPaths[20][1]--
+  assert.equal(await warningReserve(value,wrong),undefined)
+ }
+ const a=['123',1800000000000],b=['124',1800000000001,'0000001']
+ const unpack=rows=>warningLists(gzipSync(JSON.stringify(['distinct-codes-v1',rows])))
+ assert.deepEqual(await unpack([a,b]),[[a,b.slice(0,2)],[a,b]])
+ for(const bad of [[a,a],[a,b.slice(0,2)],[[...a,b[2]],b],[b,a],[a,b,b],[a,[...b,null]],
+  [a,[b[0],b[1],'bad']],[a,[b[0],0,b[2]]],[a,[...a,b[2]],b],
+  [a,...Array.from({length:5000},(_,i)=>[String(20000+i),b[1],b[2]])]])
+  assert.equal(await unpack(bad),undefined)
+})

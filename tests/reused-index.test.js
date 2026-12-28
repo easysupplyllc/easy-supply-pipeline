@@ -1364,6 +1364,51 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.equal(reads-startSplit,7)
   extraReads+=7
   reset()
+  // The last sibling expires while nearly every path still needs
+  // its own warning. Repair each scope across a separate interruption.
+  const distinct=coded.map((r,i)=>i===0||i===coded.length-1?r.slice(0,2):r.slice())
+  const siblings=structuredClone(distinct)
+  siblings.splice(1,0,[distinct[1][0],Date.parse(time(1)),'0000001'])
+  const distinctStream=new Response(JSON.stringify([originalPaths,distinct])).body.pipeThrough(new CompressionStream('gzip'))
+  const required=(await new Response(distinctStream).arrayBuffer()).byteLength
+  const constrained=structuredClone(first)
+  constrained.rows.at(-1)[1]='z'.repeat(pad-48+bytes-required)
+  db.clear()
+  db.set(k,{...a,missing:{items:[],mdGaps:siblings}})
+  db.set(d,{...constrained,mdPaths:structuredClone(originalPaths)})
+  const startDistinct=reads
+  await step(0,active+other)
+  assert.equal(kind(),'split-codes-v1')
+  delete db.get(d).mdPaths
+  await stop(1)
+  await step(1,active+other)
+  assert.equal(kind(),'distinct-codes-v1')
+  const {indexWarnings:distinctCopy,...savedDirectory}=db.get(d)
+  assert.ok(size(savedDirectory)+128+required>120000)
+  assert.ok(size(savedDirectory)+128+distinctCopy.length<=120000)
+  assert.ok(size(db.get(k))<=115000)
+  assert.deepEqual(db.get(d).mdPaths,originalPaths)
+  assert.deepEqual(db.get(k).missing.mdGaps,distinct)
+  db.get(k).missing.mdGaps.at(-1).push('7770001')
+  await stop(2)
+  await step(2,active+other)
+  assert.equal(kind(),'distinct-codes-v1')
+  assert.deepEqual(db.get(k).missing.mdGaps,distinct)
+  assert.deepEqual(report().observations[0].workGaps,{paths:distinct.length,exact:distinct.length-2})
+  assert.deepEqual(headers.splice(0),[{},{},{},{},{}])
+  await step(3,tag?304:active+other)
+  assert.deepEqual(db.get(d).mdPaths,paths)
+  assert.deepEqual(db.get(k).missing.mdGaps,paths)
+  assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:0})
+  assert.equal(card().project,undefined)
+  assert.equal(card().indexHistoryGap,true)
+  await step(4,tag?304:active+other)
+  assert.equal(db.get(d).mdPaths,undefined)
+  assert.equal(db.get(k).missing.mdGaps,undefined)
+  assert.deepEqual(headers.splice(0),Array(2).fill(tag?{'If-None-Match':tag}:{}))
+  assert.equal(reads-startDistinct,7)
+  extraReads+=7
+  reset()
   // A damaged reserve supplies no missing path or code.
   db.get(d).indexWarnings[0]^=1
   delete db.get(d).mdPaths

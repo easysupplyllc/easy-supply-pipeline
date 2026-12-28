@@ -170,8 +170,9 @@ function pairedPaths(gaps){
   lastCode=code
  }
  const grouped=paths.length<gaps.length
- if(paths.length<2||hasLegacy&&!grouped)return
- const format=sharedLegacy?'mixed-codes-v1':hasLegacy?'split-codes-v1':
+ if(paths.length<2||hasLegacy&&!grouped&&!gaps.some(row=>row.length===3))return
+ const format=sharedLegacy?'mixed-codes-v1':
+  hasLegacy?(grouped?'split-codes-v1':'distinct-codes-v1'):
   grouped?'grouped-codes-v1':'paired-codes-v1'
  return {paths,format}
 }
@@ -198,11 +199,14 @@ export async function warningReserve(lists,archive){
   let n=0
   while(n<paths.length&&n<gaps.length&&JSON.stringify(paths[n])===JSON.stringify(gaps[n]))n++
   let joint
-  const grouped=paths.length<gaps.length
-  const mixed=grouped&&gaps.some(row=>row?.length===2)
+  // After a sibling expires, a path-only row may still coexist with
+  // one code per other path. Only compact that transition against
+  // the complete directory being saved, not a detached path list.
+  const mixed=paths.length<=gaps.length&&gaps.some(row=>row?.length===2)&&gaps.some(row=>row?.length===3)
   if(mixed||!n&&paths.length<=gaps.length){
    const paired=pairedPaths(gaps)
-   if(paired&&JSON.stringify(paths)===JSON.stringify(paired.paths))
+   if(paired&&JSON.stringify(paths)===JSON.stringify(paired.paths)&&
+      (paired.format!=='distinct-codes-v1'||JSON.stringify(paths)===JSON.stringify(archive.mdPaths)))
     joint=encoded([paired.format,gaps])
   }
   if(!joint&&n>=2)joint=encoded(['prefix-v1',paths,n,gaps.slice(n)])
@@ -220,7 +224,7 @@ export async function warningLists(copy){
  try{
   const raw=await transform(copy,new DecompressionStream('gzip'),warningLimit)
   const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))
-  if(Array.isArray(value)&&['paired-codes-v1','grouped-codes-v1','mixed-codes-v1','split-codes-v1'].includes(value[0])){
+  if(Array.isArray(value)&&['paired-codes-v1','grouped-codes-v1','mixed-codes-v1','split-codes-v1','distinct-codes-v1'].includes(value[0])){
    const pair=value.length===2&&pairedPaths(value[1])
    if(pair&&pair.format===value[0]&&encoded([pair.paths,value[1]]).length<=warningLimit)return [pair.paths,value[1]]
    return
