@@ -219,3 +219,83 @@ test('a new register removes only its own stale time and leaves other copies ind
  assert.equal(texasSummary(tracked(current)),'')
  assert.equal(current.filter(r=>r.project).length,1)
 })
+
+test('a local board cannot move a held Texas decision to its own day or removal history',()=>{
+ const url='https://example.org/board'
+ const current=directoryProject({...project,links:[{url},{url:href}]},{choice:'produce'},new Set([href]))
+ const a=page('tx'),b=page('tx2',{fit:0,stale:true,clock:'00:00',href:''})
+ for(const patch of [{removed:'2026-12-27'},{due:'2026-12-26'},{due:''},{due:'2027-02-04'}]){
+  const local=page('local',{...patch,href:url})
+  for(const blocks of [[local,a,b],[b,a,local]]){
+   const rows=cards(blocks,[current]),decision=tracked(rows)
+   assert.equal(rows.filter(r=>r.project).length,1)
+   assert.equal(decision.phase,'Verify date')
+   assert.equal(decision.due,due)
+   assert.match(texasSummary(decision),/p\. 2.*00:00.*Outside filter.*Stale.*No detail link/)
+   const source=rows.find(r=>!r.project&&r.url===url)
+   assert.equal(source.phase,patch.removed?'Removed':patch.due==='2026-12-26'?'Expired':'Verify date')
+   assert.equal(source.due,patch.due??due)
+   assert.equal(texasSummary(source),'')
+  }
+ }
+ const matching=page('local',{href:url})
+ const paired=tracked(cards([matching,a,b],[current]))
+ assert.equal(paired.phase,'Verify date')
+ assert.equal(paired.source,matching.name)
+ assert.equal(paired.url,url)
+ assert.match(texasSummary(paired),/Outside filter/)
+ assert.equal(tracked(cards([matching,a],[current])).phase,'Open')
+})
+
+test('a local close and an Eastern decision can elapse independently during a Texas hold',()=>{
+ const today='2026-12-27',url='https://example.org/board'
+ const a=page('tx',{due:today}),b=page('tx2',{due:today,fit:0,clock:'00:00',stale:true})
+ for(const [time,clock,decision,listing] of [
+  ['11:00','4:00 PM','Expired','Verify date'],
+  ['14:00','9:00 AM','Verify date','Expired']
+ ]){
+  const local=page('local',{due:today,clock,href:url})
+  const rows=cards([a,b,local],[{...project,due:today+'T'+time,url}])
+  assert.equal(tracked(rows).phase,decision)
+  assert.equal(rows.find(r=>r.url===url&&!r.project).phase,listing)
+  assert.equal(rows.filter(r=>r.project).length,1)
+ }
+})
+
+test('a newer mirror of the exact route cannot suppress a disputed Texas listing',()=>{
+ const a=page('tx'),b=page('tx2',{fit:0,clock:'00:00',stale:true})
+ const mirror={...page('mirror'),name:'Mirror',checked:'2026-12-27T17:00:00Z'}
+ for(const blocks of [[a,b,mirror],[mirror,b,a]]){
+  for(const tracker of [[],[project]]){
+   const rows=cards(blocks,tracker)
+   const listing=rows.filter(r=>!r.project)
+   assert.equal(listing.length,1)
+   assert.equal(listing[0].phase,'Verify date')
+   assert.deepEqual(listing[0].reportedTimes,['00:00','10:00'])
+   assert.match(texasSummary(listing[0]),/Outside filter.*Stale/)
+   if(tracker.length)assert.equal(tracked(rows).phase,'Verify date')
+  }
+  const clear=cards(blocks.filter(r=>r!==b),[])
+  assert.equal(clear.length,1)
+  assert.equal(clear[0].source,'Mirror')
+  assert.equal(clear[0].phase,'Open')
+ }
+})
+
+test('held cards can be found by the observed Texas number or buyer without changing ownership',()=>{
+ const reassigned=page('tx3',{id:'OTHER992',buyer:'Texas agency 002',fit:0,clock:'00:00',stale:true})
+ const source=page('tx',{href:href+'-new'})
+ for(const blocks of [[reassigned],[source,reassigned],[reassigned,source]]){
+  const decision=tracked(cards(blocks))
+  assert.equal(decision.phase,'Verify date')
+  assert.equal(decision.id,id)
+  assert.equal(decision.buyer,buyer)
+  assert.match(decision.search,/other992/)
+  assert.match(decision.search,/texas agency 002/)
+  assert.doesNotMatch(decision.search,/https:|00:00/)
+ }
+ for(const p of [project,{...project,choice:'pass'},{...project,parked:true}]){
+  const blocks=p===project?[source]:[reassigned]
+  assert.doesNotMatch(tracked(cards(blocks,[p])).search,/other992|texas agency 002/)
+ }
+})

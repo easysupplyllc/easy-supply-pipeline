@@ -81,9 +81,20 @@ export function prepare(data,now=new Date()){
  const status=(p,match)=>p?.choice==='pass'?'Passed':p?.stage==='No bid'?'No bid':p?.stage==='Screened out'?'Screened out':p?'Tracked':match?'Import match':'Other trade'
  const put=(k,r)=>{
   const before=rows.get(k)
-  if(before&&(!before.removed&&r.removed||!!before.removed===!!r.removed&&before.checked>=r.checked))return
+  // A later mirror of the same detail does not settle an ESBD
+  // disagreement. Prefer live evidence, then the latest observation.
+  if(before){
+   if(!!before.removed!==!!r.removed){if(r.removed)return}
+   else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}
+   else if(before.checked>=r.checked)return
+  }
   r.tags=trades(r.label)
   r.search=[r.id,r.label,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
+  // A reassigned number is searchable evidence, never a new owner.
+  if(r.project&&r.texasReview){
+   const aliases=new Set(r.texasReview.map(x=>[x.id,x.buyer].join(' ').toLowerCase()))
+   r.search+=' '+[...aliases].join(' ')
+  }
   rows.set(k,r)
  }
  // Include retained rows so an active lot never inherits a tracker
@@ -211,11 +222,15 @@ export function prepare(data,now=new Date()){
   const candidate=texas(b)?(days?null:esbdRecord({id,buyer,due},data.tracker)):bonfireDetail(url)?bonfireRecord(url,id,data.tracker):resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||((sameAgency||compatible&&sameDeadline)?ref:null)
   const owner=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
-  // Never let a removed row or a different day take the project key
-  // while its ESBD decision is on hold. Keep the source row in its
-  // own phase and the original decision on its own deadline.
-  const separate=texas(b)&&owner&&texasProjects.has(owner.id)&&
-   (removed||owner.due?.slice(0,10)!==due||phase(owner.due,'',wall('VA'))==='Expired')
+  // An ESBD wall time is evidence for comparison only. Its zone is
+  // unverified, so it cannot expire a same-day notice.
+  const listingPhase=phase(due,removed,wall(state),texas(b)?undefined:clock)
+  // A local board or search index can also match the held project.
+  // Its removal, revised day or earlier close must not hide the
+  // decision. An elapsed decision cannot reopen on a later local close.
+  const separate=owner&&texasProjects.has(owner.id)&&
+   (removed||owner.due?.slice(0,10)!==due||listingPhase==='Expired'||
+    phase(owner.due,'',wall('VA'))==='Expired')
   const p=separate?null:owner
   if(p)linked.add(p.id)
   const key=gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
@@ -232,13 +247,10 @@ export function prepare(data,now=new Date()){
   // A live sibling URL may link this project even though a different
   // exact alias still needs verification. Neither the tracker nor the
   // listing may revive an elapsed or removed card.
-  // An ESBD wall time is evidence for comparison only. Its zone is
-  // unverified, so it cannot expire a same-day notice.
-  const listingPhase=phase(due,removed,wall(state),texas(b)?undefined:clock)
   const trackedHold=p&&held.has(p.id)&&['Open','Due today'].includes(listingPhase)&&
    ['Open','Due today'].includes(phase(p.due,'',wall('VA')))
   const verifyListing=verify||separate&&!removed&&listingPhase!=='Expired'
-  const review=verifyListing?texasListings.get(esbdKey(id,buyer)):trackedHold&&texasProjects.get(p.id)
+  const review=verifyListing&&texas(b)?texasListings.get(esbdKey(id,buyer)):trackedHold&&texasProjects.get(p.id)
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(review?{texasReview:review}:{}),
    ...(gap?{indexHistoryGap:true}:{}),
