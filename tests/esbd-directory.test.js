@@ -299,3 +299,51 @@ test('held cards can be found by the observed Texas number or buyer without chan
   assert.doesNotMatch(tracked(cards(blocks,[p])).search,/other992|texas agency 002/)
  }
 })
+
+test('a clean Texas listing cannot extend the Eastern cutoff when a dispute clears',()=>{
+ const today='2026-12-27'
+ const ended={...project,due:today+'T12:50'}
+ const current=page('tx',{due:today,clock:'23:59'})
+ const peer=page('tx2',{due:today,clock:'00:00',stale:true,fit:0})
+ const clear=page('tx2',{due:today,clock:'23:59',fit:0})
+ const mirror={...page('local',{due:today,clock:'4:00 PM'}),checked:'2026-12-27T17:20:00Z'}
+ for(const blocks of [[current],[peer,current],[current,clear],[mirror,clear,current],[current,clear,mirror]]){
+  const before=prepare({blocks,tracker:[ended]},new Date(now.getTime()-1))
+  assert.equal(tracked(before).phase,blocks.includes(peer)?'Verify date':'Due today')
+  for(const at of [now,new Date('2026-12-28T05:30:00Z')]){
+   const rows=prepare({blocks,tracker:[ended]},at)
+   assert.equal(tracked(rows).phase,'Expired')
+   assert.equal(tracked(rows).due,today)
+   assert.equal(rows.filter(r=>r.project).length,1)
+   const listing=rows.find(r=>!r.project)
+   assert.equal(listing.phase,'Verify date')
+   assert.match(texasSummary(listing),/23:59/)
+   assert.equal(texasSummary(listing).includes('00:00'),blocks.includes(peer))
+  }
+ }
+ const after=prepare({blocks:[current],tracker:[ended]},new Date('2026-12-28T06:00:00Z'))
+ assert.equal(after.length,1)
+ assert.ok(after.every(r=>r.phase==='Expired'))
+})
+
+test('Texas removal history cannot consume an active decision after a route hold disappears',()=>{
+ const removed=page('tx',{removed:'2026-12-27',due:'2026-12-26'})
+ const quiet=page('tx2',{buyer:'Texas agency 002',fit:0,href:href+'-other'})
+ const mirror=page('local',{due:'2026-12-26'})
+ for(const blocks of [[removed],[quiet,removed],[removed,mirror],[mirror,removed,quiet]]){
+  const rows=cards(blocks)
+  assert.equal(tracked(rows).phase,'Open')
+  assert.equal(tracked(rows).due,due)
+  assert.equal(tracked(rows).status,'Tracked')
+  assert.equal(texasSummary(tracked(rows)),'')
+  assert.ok(rows.some(r=>!r.project&&['Expired','Removed'].includes(r.phase)))
+ }
+ for(const blocks of [[removed,page('tx2')],[page('tx2'),removed]]){
+  const rows=cards(blocks)
+  assert.equal(rows.length,1)
+  assert.equal(tracked(rows).phase,'Open')
+ }
+ for(const p of [{...project,choice:'pass'},{...project,parked:true},{...project,stage:'Canceled'}]){
+  assert.equal(tracked(cards([removed],[p])).phase,'Removed')
+ }
+})

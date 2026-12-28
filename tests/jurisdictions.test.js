@@ -250,6 +250,8 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['city203','29183',/St. Charles Business Record.*sealed.*blue ink/,'626/Bid-Opportunities'],
+  ['cogloucestercountynj','34015',/Gloucester County.*mail.*RFQs.*newspaper/,'453/Bid-Request-for-Proposal-Information'],
   ['uscoffeecountytn','47031',/Coffee County.*Bids & RFPs.*registration.*separate/,'175/Purchasing'],
   ['usmadisoncountytn','47113',/Madison County.*Bid Information.*status report.*forms/,'701/Bid-Information'],
   ['county13185','13185',/Lowndes County.*all addenda/,'363/Bids',true],

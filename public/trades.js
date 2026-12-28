@@ -65,6 +65,7 @@ export function prepare(data,now=new Date()){
   if(!local.has(zone))local.set(zone,now.toLocaleString('sv-SE',{timeZone:zone}))
   return local.get(zone)
  }
+ const agedOut=date=>date&&Date.parse(date)<now.getTime()-31*86400000
  const byURL=new Map(),byCode=new Map(),byNotice=new Map()
  // Some board links are shared or reassigned after a listing ages out.
  // The URL alone cannot carry a previous pass to the next notice.
@@ -177,9 +178,20 @@ export function prepare(data,now=new Date()){
   if(!map.has(key))map.set(key,[])
   map.get(key).push(copy)
  }
+ // Resolve exact ownership independently from disputes. Even a clean
+ // listing has no authority to move a decision's Eastern cutoff, and a
+ // removal on the last known page does not cancel a tracked project.
+ const liveRoutes=new Set(),texasOwners=new Set(),activeIds=new Set(decisions.map(p=>p.id))
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
   for(const [id,label,buyer,due,href,match,removed,posted,clock,state=b.state] of b.rows){
+   if(texas(b)&&!agedOut(removed||due)){
+    const owner=esbdRecord({id,buyer,due},data.tracker)
+    if(owner&&activeIds.has(owner.id)){
+     texasOwners.add(owner.id)
+     if(!removed)liveRoutes.add(JSON.stringify([id,buyer,href]))
+    }
+   }
    if(removed)continue
    if(texas(b)){
     const key=esbdKey(id,buyer),esbdDates=disputed.get(key)
@@ -210,7 +222,7 @@ export function prepare(data,now=new Date()){
   const gap=secondary&&indexGaps.has(url)&&!!marylandSubject({id,label,buyer,href:url,state})
   const resolution=gap||reused||contested?{conflict:true}:secondary?primary.resolve(identity,label,{id,state,buyer,due,href:url,posted}):{}
   if(resolution.target)continue
-  if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
+  if(agedOut(removed||due))continue
   const ref=byCode.get(code(id))
   // Shared portals can identify an agency by number instead of the tracker name.
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
@@ -228,9 +240,13 @@ export function prepare(data,now=new Date()){
   // A local board or search index can also match the held project.
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.
-  const separate=owner&&texasProjects.has(owner.id)&&
-   (removed||owner.due?.slice(0,10)!==due||listingPhase==='Expired'||
-    phase(owner.due,'',wall('VA'))==='Expired')
+  const guarded=owner&&(texasProjects.has(owner.id)||texasOwners.has(owner.id))
+  const separate=guarded&&(removed||owner.due?.slice(0,10)!==due||
+   (listingPhase==='Expired')!==(phase(owner.due,'',wall('VA'))==='Expired')||
+   listingPhase==='Expired'&&texasProjects.has(owner.id))
+  // A move between pages can leave a removal alongside the live
+  // route. Keep only the live card even if it uses a project key.
+  if(separate&&removed&&texas(b)&&liveRoutes.has(JSON.stringify([id,buyer,url])))continue
   const p=separate?null:owner
   if(p)linked.add(p.id)
   const key=gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])

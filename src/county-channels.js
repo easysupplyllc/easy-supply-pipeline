@@ -118,6 +118,10 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['city203',['MO','www.sccmo.org','https://www.sccmo.org/626/Bid-Opportunities',
+  'St. Charles County also advertises in the St. Charles Business Record. Check the solicitation for sealed delivery, copy count and blue ink requirements.']],
+ ['cogloucestercountynj',['NJ','www.gloucestercountynj.gov','https://www.gloucestercountynj.gov/453/Bid-Request-for-Proposal-Information',
+  'Gloucester County says it mails written RFQs to prospective bidders when feasible and advertises sealed bids in a local newspaper.']],
  ['uscoffeecountytn',['TN','www.coffeecountytn.gov','https://www.coffeecountytn.gov/175/Purchasing',
   'Coffee County Purchasing directs vendors to Bids & RFPs for all bids. Vendor registration is separate.']],
  ['usmadisoncountytn',['TN','www.madisoncountytn.gov','https://www.madisoncountytn.gov/701/Bid-Information',
