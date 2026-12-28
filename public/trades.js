@@ -181,8 +181,19 @@ export function prepare(data,now=new Date()){
  // Resolve exact ownership independently from disputes. Even a clean
  // listing has no authority to move a decision's Eastern cutoff, and a
  // removal on the last known page does not cancel a tracked project.
+ // Choose a whole current screen for an exact route and day. A
+ // routine off-filter copy cannot hide a fit or change order. A failed or
+ // initial page still contributes deadline evidence, never priority.
+ const screens=new Map()
+ const changeOrder=label=>/^Change Order Notice/i.test(label)
+ const screenRank=(b,match,label)=>b.stale||b.initial?0:changeOrder(label)?3:match?2:1
  const liveRoutes=new Set(),activeIds=new Set(decisions.map(p=>p.id))
- const texasOwners=new Set(decisions.filter(esbdProject).map(p=>p.id))
+ // Secondary SmartBuy links disappear from the directory when the
+ // last state page leaves. The tracker still identifies numbered
+ // agencies and the reviewed regional project independently of URLs.
+ const numbered=buyer=>/^Texas agency [A-Z0-9]+$/.test(buyer)
+ const texasDecision=p=>numbered(p.agency)||esbdProject(p)
+ const texasOwners=new Set(decisions.filter(texasDecision).map(p=>p.id))
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
   for(const [id,label,buyer,due,href,match,removed,posted,clock,state=b.state] of b.rows){
@@ -196,6 +207,10 @@ export function prepare(data,now=new Date()){
    if(removed)continue
    if(texas(b)){
     const key=esbdKey(id,buyer),esbdDates=disputed.get(key)
+    if(valid(due)&&!agedOut(due)&&!(esbdDates?.length>1)){
+     const route=JSON.stringify([id,buyer,href,due])
+     screens.set(route,Math.max(screens.get(route)??0,screenRank(b,match,label)))
+    }
     const observation={id,buyer,due,href,esbdDates}
     const copy={page:Number(b.key.slice(2)||1),id,buyer,due,clock:esbdTime(clock),
      outside:match===0,stale:!!(b.stale||b.initial),unlinked:!href}
@@ -237,9 +252,11 @@ export function prepare(data,now=new Date()){
    resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:
    (b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||
    ((sameAgency||compatible&&sameDeadline)?ref:null)
-  // A mirror can copy either a shared SmartBuy link or an agency
-  // number. Neither can grant a tracker match by URL alone.
-  if(candidate&&!texas(b)&&(esbdDetail(url)||state==='TX'&&/^Texas agency [A-Z0-9]+$/.test(buyer))&&
+  // Check both sides. A reused local link can omit the numbered
+  // buyer entirely, even while the original project has a pass.
+  // Bonfire already requires its exact tenant, project and code.
+  if(candidate&&!texas(b)&&(esbdDetail(url)||state==='TX'&&numbered(buyer)||
+     !bonfireDetail(url)&&texasDecision(candidate))&&
      esbdRecord({id,buyer,due},data.tracker)!==candidate)candidate=null
   const owner=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
@@ -257,6 +274,10 @@ export function prepare(data,now=new Date()){
   // route. Keep only the live card even if it uses a project key.
   if(removed&&texas(b)&&(!owner||separate)&&liveRoutes.has(JSON.stringify([id,buyer,url])))continue
   const p=separate?null:owner
+  if(!p&&!removed&&texas(b)){
+   const best=screens.get(JSON.stringify([id,buyer,url,due]))
+   if(best!==undefined&&screenRank(b,match,label)<best)continue
+  }
   if(p)linked.add(p.id)
   const key=gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&
@@ -283,7 +304,7 @@ export function prepare(data,now=new Date()){
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
-    /^Change Order Notice/i.test(label)&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,status:status(p,match),project:p?.id,at:p?.at})
+    changeOrder(label)&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,status:status(p,match),project:p?.id,at:p?.at})
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

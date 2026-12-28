@@ -473,3 +473,159 @@ test('a regional board mirroring a numbered Texas agency cannot carry a differen
   }
  }
 })
+
+test('a reused local board link cannot carry a Texas decision when no numbered buyer is shown',()=>{
+ const url='https://example.org/regional/notice'
+ for(const input of [
+  {...project,code:'MAIN2729',agency:'Region 7 ESC'},
+  project
+ ]){
+  const alias=input===project?buyer:'Texas agency E0920'
+  const exact={id:input.code,buyer:alias}
+  const retired=page('tx3',{...exact,removed:'2026-12-27'})
+  const a=page('tx',exact),b=page('tx2',{...exact,fit:0,clock:'00:00'})
+  for(const choice of ['pass','produce']){
+   const p=directoryProject({...input,links:[{url},{url:href}]},{choice},new Set())
+   assert.equal(p.links,undefined)
+   for(const patch of [{buyer:'Another district'},{id:'NEW1234'},{id:input.code.toLowerCase()},{buyer:''}]){
+    const local={...page('local',{href:url,id:input.code,buyer:input.agency,...patch}),
+     name:'Local',checked:'2026-12-27T17:00:00Z'}
+    for(const blocks of [[local],[retired,local],[a,local],[local,b,a],[a,b,local]]){
+     const rows=cards(blocks,[p])
+     const listing=rows.find(r=>r.source==='Local')
+     assert.equal(listing.project,undefined)
+     assert.equal(listing.status,'Import match')
+     assert.equal(listing.phase,'Open')
+     assert.equal(texasSummary(listing),'')
+     assert.equal(rows.filter(r=>r.project).length,1)
+     const decision=tracked(rows)
+     assert.equal(decision.status,choice==='pass'?'Passed':'Tracked')
+     assert.equal(decision.phase,choice==='pass'&&blocks.includes(retired)?'Removed':
+      choice==='produce'&&blocks.includes(b)?'Verify date':'Open')
+     if(decision.phase==='Verify date')assert.match(texasSummary(decision),/p\. 2.*00:00/)
+    }
+   }
+   const original=page('local',{id:input.code,buyer:input.agency,href:url})
+   const restored=cards([original],[p])
+   assert.equal(restored.length,1)
+   assert.equal(tracked(restored).url,url)
+  }
+ }
+})
+
+test('a numbered buyer keeps the Eastern cutoff when the last secondary state link ages out',()=>{
+ const url='https://example.org/local'
+ const today='2026-12-27'
+ const input={...project,links:[{url},{url:href}],due:today+'T12:50'}
+ const local=page('local',{href:url,due:today,clock:'4:00 PM'})
+ for(const shown of [new Set(),new Set([href])]){
+  const p=directoryProject(input,{choice:'produce'},shown)
+  const before=prepare({blocks:[local],tracker:[p]},new Date(now.getTime()-1))
+  assert.equal(before.length,1)
+  assert.equal(tracked(before).phase,'Due today')
+  const after=cards([local],[p])
+  assert.equal(tracked(after).phase,'Expired')
+  assert.equal(after.find(r=>!r.project).phase,'Verify date')
+  const removed=cards([page('local',{href:url,removed:today})],[p])
+  assert.equal(tracked(removed).phase,'Expired')
+  assert.equal(removed.find(r=>!r.project).phase,'Removed')
+ }
+})
+
+test('the Texas project guard does not claim unrelated local decisions on the same board',()=>{
+ const url='https://example.org/local'
+ const p={...project,agency:'Regional Schools',url}
+ const local=page('local',{buyer:p.agency,href:url,due:'2027-01-12'})
+ const rows=cards([local],[p])
+ assert.equal(rows.length,1)
+ assert.equal(tracked(rows).due,'2027-01-12')
+})
+
+test('a second page cannot hide a current Texas import match on the same detail and day',()=>{
+ const recent='2026-12-27T17:30:00Z'
+ const fit={...page('tx'),name:'Fit'}
+ const quiet={...page('tx2',{fit:0}),name:'Outside',checked:recent}
+ const change={...page('tx3',{fit:0,clock:'00:00'}),name:'Changed',checked:recent}
+ const retired=page('tx4',{removed:'2026-12-27',clock:'02:00'})
+ for(const peer of [quiet,change,{...change,stale:true},{...change,checked:fit.checked}]){
+  for(const blocks of [[peer,fit,retired],[retired,fit,peer]]){
+   const rows=cards(blocks,[])
+   assert.equal(rows.length,1)
+   const [r]=rows
+   assert.equal(r.status,'Import match')
+   assert.equal(r.source,'Fit')
+   assert.equal(r.checked,fit.checked)
+   if(peer===quiet){
+    assert.equal(r.phase,'Open')
+    assert.equal(texasSummary(r),'')
+   }else{
+    assert.equal(r.phase,'Verify date')
+    assert.deepEqual(r.reportedTimes,['00:00','10:00'])
+    assert.equal(r.stale,!!peer.stale)
+    assert.match(texasSummary(r),/p\. 1.*10:00.*p\. 3.*00:00.*Outside filter/)
+    assert.doesNotMatch(texasSummary(r),/02:00/)
+   }
+  }
+ }
+ const removed=cards([retired,quiet],[])
+ assert.equal(removed.length,1)
+ assert.equal(removed[0].status,'Other trade')
+ const fresh={...fit,checked:'2026-12-27T17:40:00Z'}
+ for(const patch of [{stale:true},{initial:true}]){
+  const old={...fresh,...patch}
+  const rows=cards([old,change],[])
+  assert.equal(rows[0].phase,'Verify date')
+  assert.equal(rows[0].status,'Other trade')
+  assert.equal(rows[0].source,'Changed')
+  assert.match(texasSummary(rows[0]),/10:00.*Stale.*00:00.*Outside filter/)
+  assert.equal(cards([change,fresh],[])[0].status,'Import match')
+ }
+})
+
+test('Texas screen priority does not cross a detail link, day, agency or tracker decision',()=>{
+ const fit=page('tx')
+ for(const patch of [{href:href+'-alt'},{buyer:'Texas agency 002'},{id:'OTHER01'}]){
+  const peer=page('tx2',{fit:0,...patch})
+  const rows=cards([fit,peer],[])
+  assert.equal(rows.length,2)
+  assert.equal(rows.filter(r=>r.status==='Import match').length,1)
+  assert.equal(rows.filter(r=>r.status==='Other trade').length,1)
+ }
+ const changed={...page('tx2',{fit:0,due:'2027-02-03'}),checked:'2026-12-27T17:00:00Z'}
+ const [conflict]=cards([fit,changed],[])
+ assert.equal(conflict.phase,'Verify date')
+ assert.equal(conflict.status,'Other trade')
+ assert.deepEqual(conflict.reportedDates,[due,'2027-02-03'])
+ const quiet=page('tx2',{fit:0})
+ for(const choice of ['pass','produce']){
+  const rows=cards([quiet,fit],[{...project,choice}])
+  assert.equal(rows.length,1)
+  assert.equal(tracked(rows).status,choice==='pass'?'Passed':'Tracked')
+ }
+})
+
+test('an additional state link cannot break the independent Bonfire project identity',()=>{
+ const url='https://example.bonfirehub.com/opportunities/721'
+ const p=directoryProject({...project,agency:'Central District',links:[{url},{url:href}]},
+  {choice:'produce'},new Set([href]))
+ const local=page('local',{buyer:'Central District · Bonfire',href:url})
+ const rows=cards([local],[p])
+ assert.equal(rows.length,1)
+ assert.equal(tracked(rows).url,url)
+ assert.equal(tracked(rows).source,'Texas')
+ const different=page('local',{buyer:'Central District · Bonfire',href:url,id:'OTHER01'})
+ assert.equal(cards([different],[p]).length,2)
+})
+
+test('an off-filter Texas change order stays visible for verification beside a fitted copy',()=>{
+ const fit=page('tx')
+ const notice={...page('tx2',{fit:0}),checked:'2026-12-27T17:00:00Z'}
+ notice.rows[0][1]='Change Order Notice for bags'
+ for(const blocks of [[fit,notice],[notice,fit]]){
+  const rows=cards(blocks,[])
+  assert.equal(rows.length,1)
+  assert.equal(rows[0].phase,'Verify date')
+  assert.equal(rows[0].label,notice.rows[0][1])
+  assert.equal(rows[0].status,'Other trade')
+ }
+})
