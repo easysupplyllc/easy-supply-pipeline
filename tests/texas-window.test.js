@@ -327,3 +327,48 @@ test('a changed day never creates a clock conflict or clears a timed disagreemen
  assert.deepEqual(r.datedClockConflicts,{before:2,after:1,shared:1,moved:1,partial:1})
  assert.doesNotMatch(JSON.stringify(r),/office|sample|00:00|2027-/)
 })
+
+function editClockRoutes(n,fresh,rows){
+ const day='2027-01-03',other='2027-01-04',href='https://example.org/detail'
+ const add=(id,fit,time,date=day,link=href)=>rows.push([id,'sample','office',date,link,fit,'','',time])
+ for(const id of ['move','screen','time','legacy','url','date','gone']){
+  if(n===1&&!(fresh&&id==='gone'))
+   add(id,1,'11:00',fresh&&id==='date'?other:day,href+'-match')
+  if(!fresh&&n===2)add(id,0,'00:00')
+  if(fresh&&n===3&&id!=='gone'){
+   add(id,Number(id==='screen'),id==='time'?'09:00':id==='legacy'?'':'00:00',
+    id==='date'?other:day,id==='url'?'':href)
+   if(id==='legacy')rows.at(-1).pop()
+  }
+ }
+ // A second copy on the old page can change screens while the
+ // original off-filter observation moves intact to another page.
+ if(fresh&&n===2)add('move',1,'11:00')
+ if(n===4)add('move',0,'')
+ if(n===5||n===6||n===7){
+  add('multiple',Number(n===5),n===5?'11:00':'00:00')
+  add('competing fits',Number(n!==7),n===5?'11:00':'00:00')
+  add('no link',Number(n===5),n===5?'11:00':n===6?'00:00':'',day,'')
+ }
+}
+test('a full Texas rotation distinguishes lost links from changed screening on the only timed off-filter copy',async()=>{
+ const frame=(end,hold)=>capture(end,{hold,validated:boards.filter(board=>page(board)>=4),edit:(board,rows)=>{
+  const fresh=end-(end-board.slot%8+8)%8>=tick
+  editClockRoutes(page(board),fresh,rows)
+ }})
+ let prior=texasWindow(...await frame(tick-1)).window
+ for(let end=tick;end<tick+8;end++){
+  if(end===tick+7){
+   const failed=texasWindow(...await frame(end,boards.find(b=>dueAt(b,end))),prior)
+   assert.equal(failed.status,'incomplete')
+   assert.equal(failed.rotation,undefined)
+   assert.deepEqual(failed.window,prior)
+  }
+  const result=texasWindow(...await frame(end),prior)
+  prior=result.window
+  if(end<tick+7){assert.equal(result.rotation,undefined);continue}
+  assert.deepEqual(result.rotation.nonFitClockRoutes,{before:7,after:3,retained:1,
+   changedTime:1,nowFitOnly:1,untimed:1,routeAbsent:1,dayAbsent:1,identityAbsent:1})
+  assert.doesNotMatch(JSON.stringify(result.rotation),/office|sample|example\.org|00:00|2027-/)
+ }
+})

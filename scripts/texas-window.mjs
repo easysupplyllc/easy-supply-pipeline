@@ -123,15 +123,56 @@ function datedDisputes(map){
   for(const [page,values] of copies.byPage){
    const day=values[dayIndex],time=values[timeIndex]
    if(absentDay.has(day))continue
-   if(!days.has(day))days.set(day,{pages:[],times:new Set(),partial:false})
+   if(!days.has(day))days.set(day,{id,pages:[],times:new Set(),partial:false,timed:[]})
    const row=days.get(day)
    row.pages.push(page)
    if(untimed.has(time))row.partial=true
-   else row.times.add(time)
+   else{row.times.add(time);row.timed.push(values)}
   }
   for(const [day,row] of days)if(row.times.size>1)disputes.set(id+':'+day,row)
  }
  return disputes
+}
+// Count only disputes where the fit pages agree on a known time and
+// exactly one timed off-filter copy supplies the dissent. Follow its
+// literal link across the whole next rotation, not just the old page.
+// Missing data or a different filter never establishes a resolution.
+const fitIndex=Object.keys(fields).indexOf('fit')
+const linkIndex=Object.keys(fields).indexOf('link')
+const inside=digest(['fit',1]),outside=digest(['fit',0])
+const noLink=new Set([digest(['link','']),digest(['link',undefined])])
+function soleRoute(row){
+ const times=new Set(),other=[]
+ for(const values of row.timed){
+  if(values[fitIndex]===inside)times.add(values[timeIndex])
+  else if(values[fitIndex]===outside)other.push(values)
+  else return
+ }
+ if(times.size===1&&other.length===1&&!times.has(other[0][timeIndex])&&
+    !noLink.has(other[0][linkIndex]))return other[0]
+}
+function routeEvidence(left,right,after){
+ const counts={before:0,after:0,retained:0,changedTime:0,nowFitOnly:0,
+  untimed:0,routeAbsent:0,dayAbsent:0,identityAbsent:0}
+ for(const row of right.values())if(soleRoute(row))counts.after++
+ for(const row of left.values()){
+  const prior=soleRoute(row)
+  if(!prior)continue
+  counts.before++
+  const next=after.get(row.id)
+  if(!next){counts.identityAbsent++;continue}
+  const day=[...next.byPage.values()].filter(v=>v[dayIndex]===prior[dayIndex])
+  if(!day.length){counts.dayAbsent++;continue}
+  const route=day.filter(v=>v[linkIndex]===prior[linkIndex])
+  if(!route.length){counts.routeAbsent++;continue}
+  const timed=route.filter(v=>!untimed.has(v[timeIndex]))
+  if(!timed.length){counts.untimed++;continue}
+  const off=timed.filter(v=>v[fitIndex]===outside)
+  if(!off.length){counts.nowFitOnly++;continue}
+  if(off.some(v=>v[timeIndex]===prior[timeIndex]))counts.retained++
+  else counts.changedTime++
+ }
+ return counts
 }
 function sharedDisputes(before,after){
  const left=datedDisputes(before),right=datedDisputes(after)
@@ -143,7 +184,7 @@ function sharedDisputes(before,after){
   if(!next.pages.some(n=>row.pages.includes(n)))counts.moved++
   if(row.partial||next.partial)counts.partial++
  }
- return counts
+ return {datedClockConflicts:counts,nonFitClockRoutes:routeEvidence(left,right,after)}
 }
 function crossPage(old,data,report){
  const before=locations(old),after=locations(data)
@@ -224,7 +265,7 @@ function crossPage(old,data,report){
   report.movedRepeated===movedRepeated&&report.becameRepeated===becameRepeated&&
   report.becameSingle===becameSingle&&report.repeatedBoth===repeatedBoth)
  return {entered,left,movedRepeated,becameRepeated,becameSingle,repeatedBoth,...totals,conflictTransitions,editedCopies,clockCoverage,
-  datedClockConflicts:sharedDisputes(before,after)}
+  ...sharedDisputes(before,after)}
 }
 export function texasWindow(coverage,directory,prior){
  const audit=partialTexas(coverage,directory)
