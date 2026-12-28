@@ -1,3 +1,4 @@
+import {cumberlandCode,CumberlandLayout,rssReason} from './cumberland-nj.js'
 import {countyChannel} from './county-channels.js'
 import {esbdDisputes,esbdKey,esbdTime} from '../public/esbd-dates.js'
 import {metroBoard} from './city-record.js'
@@ -584,7 +585,8 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
     e.name==='AbortError'?'aborted':'unknown'
   }
   const civicCheck=b.format==='civic'&&diagnostic.stage==='parser'&&e instanceof CivicLayout?e.check:null
-  return {...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+  const rssCheck=b.format==='cumberlandNj'&&diagnostic.stage==='parser'&&e instanceof CumberlandLayout?e.check:null
+  return {...(rssCheck?{rssCheck}:{}),...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry??retry)}
  }
 }
@@ -1185,6 +1187,8 @@ export function combine(boards,now,details=false){
   if(details&&b.format==='civic'&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
      b.diagnostic.page===1&&b.diagnostic.status===200&&(b.countedGrid||b.civicCheck))
    s.civicCheck=civicReason(b.civicCheck)
+  if(details&&cumberlandCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
+     b.diagnostic.page===1&&b.diagnostic.status===200)s.rssCheck=rssReason(b.rssCheck)
   if(peers?.has(b.key))s.parserPeers={otherHosts:peers.get(b.key),windowHours:48,match:'Civic HTML title class and byte count'}
   if(b.pendingScope)health.condition='initial'
   if(metroBoard(b)&&b.metroRows&&!b.unchanged&&!b.failure)s.metroRows=b.metroRows

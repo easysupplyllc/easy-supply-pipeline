@@ -4,6 +4,7 @@
 // page health and same-slot comparisons. Without it, aggregated pages expose
 // the latest attempt only. Never credit every page
 // from one observation, or treat an attempted check as a successful refresh.
+import {cumberlandCode,rssReason} from '../src/cumberland-nj.js'
 import {civicReason} from '../src/boards.js'
 import {slots,dueAt} from '../src/network.js'
 import {readFileSync} from 'node:fs'
@@ -13,17 +14,20 @@ import {pathToFileURL} from 'node:url'
 // may start seconds later, after a hold expires. Record these observations
 // separately without changing the expected denominator or rotation credit.
 const boards=new Map(slots.map(b=>[b.key,b]))
-// Attribute a grid check only to the same failed attempt. Carry no
+// Attribute a parser check only to the same failed attempt. Carry no
 // notice text and never assign a reason to an unobserved retry.
-function civicEvidence(row){
- if(!Object.hasOwn(row,'civicCheck'))return {}
+function parserEvidence(row){
+ const rss=Object.hasOwn(row,'rssCheck'),civic=Object.hasOwn(row,'civicCheck')
+ if(!rss&&!civic)return {}
  const board=boards.get(row.key),f=row.failuresByPage?.[0],d=f?.diagnostic
- if(board?.format!=='civic'||row.pages!==1||board.url!==row.url||row.health.condition!=='layout'||
+ const field=rss?'rssCheck':'civicCheck',reason=rss?rssReason:civicReason
+ if(!board||rss&&civic||(rss?!cumberlandCode(board):board.format!=='civic')||
+    row.pages!==1||new URL(board.url).hostname!==row.health.host||board.url!==row.url||row.health.condition!=='layout'||
     row.failuresByPage?.length!==1||f.key!==row.key||f.host!==row.health.host||
     f.lastAttempt!==row.health.lastAttempt||f.condition!=='layout'||
-    d?.stage!=='parser'||d.page!==1||d.status!==200||civicReason(row.civicCheck)!==row.civicCheck)
-  throw Error('Unpaired Civic parser check')
- return {civicCheck:row.civicCheck}
+    d?.stage!=='parser'||d.page!==1||d.status!==200||reason(row[field])!==row[field])
+  throw Error(rss?'Unpaired Cumberland parser check':'Unpaired Civic parser check')
+ return {[field]:row[field]}
 }
 function afterExpiry(a,start,at){
  const h=a.health,retry=Date.parse(h.retryAt),b=boards.get(a.key)
@@ -89,7 +93,7 @@ export function compareTick(tick,before,after){
    out.changed.push(key)
    continue
   }
-  const check=civicEvidence(b)
+  const check=parserEvidence(b)
   const at=Date.parse(b.health.lastAttempt)
   const advanced=at>=start&&at<start+3600000&&at>(Date.parse(a.health.lastAttempt)||0)
   if(a.pages===1&&advanced&&(a.health.manualHold||at<Date.parse(a.health.retryAt)))out.holdViolations.push(key)

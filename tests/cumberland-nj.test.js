@@ -91,3 +91,46 @@ test('a reissued Cumberland code on a different notice cannot inherit an earlier
   assert.deepEqual(view.filter(r=>!r.project).map(r=>r.id),[rows[0].id])
  }
 })
+
+test('only attribute a bounded Cumberland RSS check to the exact failed refresh',async()=>{
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ const prior=(await read(html)).data
+ const tick='2026-12-27T05:47:00.000Z'
+ const detail=data=>combine([{...b,...data}],Date.parse(data.attempted),true)[0]
+ const before=detail(prior)
+ assert.equal(before.health.nextCheck,tick)
+ for(const [xml,reason] of [
+  [html.replace('County','City'),'channel'],[html.replace('</rss>',''),'item boundary'],
+  [html.replace('9856','1234'),'item fields'],[page(a,a),'duplicate reference'],
+  [html.replace('Wed, 16','Tue, 16'),'publication date'],[page(a,other.replace('Wed, 16','Thu, 17')),'publication order'],
+  [page(a,other.replace('Bid 26-57','Bid 26-56')),'duplicate code'],
+  [page(a,other.replace('Bid 26','Bid 27')),'bid year'],
+  [page(a,other.replace('Bid','RFP')),'bid title'],
+  [page(a,other.replace('Printed','Cancelled')),'bid scope'],
+  [page(a,other.replaceAll('Bags_PN','Revised_PN')),'file reference'],
+  [page(a,other.replace('Bags_PN','Private_PN')),'file markup'],
+  [page(award),'no recent bids']
+ ]){
+  const {data,rows}=await read(xml,prior,second)
+  assert.equal(data.failure,'layout')
+  assert.equal(rows,undefined)
+  assert.deepEqual(data.items,prior.items)
+  assert.equal(data.checked,first)
+  assert.equal(data.retryAt,'2026-12-27T06:17:55.000Z')
+  assert.equal(sources(data)[0].rssCheck,undefined)
+  const after=detail(data)
+  assert.equal(after.rssCheck,reason)
+  const run=patch=>auditTick(tick,[before],[{...after,...patch}])
+  assert.equal(run({}).failed[0].rssCheck,reason)
+  assert.equal(detail({...data,rssCheck:'private'}).rssCheck,'unclassified')
+  assert.equal(detail({...data,rssCheck:undefined}).rssCheck,'unclassified')
+  assert.equal(detail({...data,failure:'HTTP 403'}).rssCheck,undefined)
+  assert.equal(detail({...data,url:b.url+'0'}).rssCheck,undefined)
+  assert.doesNotMatch(JSON.stringify(data),/Private_PN|Awarded|embed|filestorage/)
+  const f=after.failuresByPage[0]
+  for(const patch of [{rssCheck:'private'},{civicCheck:'grid'},{failuresByPage:[f,f]},
+    {failuresByPage:[{...f,lastAttempt:first}]},{failuresByPage:[{...f,diagnostic:{...f.diagnostic,status:403}}]}])
+   assert.throws(()=>run(patch),/Unpaired/)
+  assert.equal(detail((await read(html,data,'2026-12-27T13:47:55.000Z')).data).rssCheck,undefined)
+ }
+})
