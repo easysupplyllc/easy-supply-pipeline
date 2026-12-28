@@ -15,6 +15,18 @@ function office(b){
 }
 export function lapacCode(b){return office(b)?.fips}
 function check(value){if(!value)throw Error('layout')}
+// Read only an actual, single double-quoted href. Skip quoted
+// attribute contents so a title or data attribute cannot stand in.
+function destination(tag){
+ let link
+ for(const m of tag.matchAll(/"[^"]*"|'[^']*'|\shref\s*=\s*(?:"([^"]*)")?/gi)){
+  if(m[0][0]!==' ')continue
+  check(link===undefined&&m[1])
+  link=m[1]
+ }
+ check(link)
+ return link
+}
 function date(s){
  const m=s.match(/^(\d\d)\/(\d\d)\/(20\d\d)$/)
  check(m)
@@ -50,15 +62,23 @@ export function lapac(b,html,add,at){
  check(page.endsWith('</html>')&&page.includes('<title>LaPAC Solicitations</title>')&&
   page.includes('Louisiana Procurement and Contract Network (LaPAC)')&&
   page.includes('>'+o.heading+'</h3>')&&(page.match(/<h3\b/gi)||[]).length===1&&!/<base\b/i.test(page))
+ const obscured=/\bhidden\b|display\s*:\s*none|visibility\s*:\s*hidden/i
+ check(!obscured.test(page.match(/<h3\b[^>]*>.*?<\/h3>/i)?.[0]||''))
  const tables=[...page.matchAll(/<table class="bid">(.*?)<\/table>/g)]
  check(tables.length===1)
  const body=tables[0][1],header=body.slice(0,body.indexOf('</tr>')+5)
  check(header.replace(/<[^>]*>/g,' ' ).replace(/ +/g,' ').trim()==='Bid Number Description Date Issued Bid Open Date/Time Help')
- for(const key of ['bidno','opendate'])check(header.includes('href="/osp/lapac/dspBid.cfm?search=department&amp;term='+o.term+'&amp;order=ascending&amp;sort='+key+'"'))
+ // Require the two actual sort destinations. A second department
+ // link or a data-href alongside a substituted URL cannot confirm scope.
+ const sorts=[...header.matchAll(/<a\s[^>]*>/gi)].filter(m=>/dspBid\.cfm/i.test(m[0]))
+ check(sorts.length===2&&!obscured.test(header))
+ for(const [i,key] of ['bidno','opendate'].entries()){
+  check(destination(sorts[i][0])==='/osp/lapac/dspBid.cfm?search=department&amp;term='+o.term+'&amp;order=ascending&amp;sort='+key)
+ }
  const data=body.slice(header.length)
  const rows=[...data.matchAll(/<tr class="(odd|even)Row">(.*?)<\/tr>/g)]
  check(rows.length>0&&rows.length<=750&&rows.map(r=>r[0]).join('')===data&&
-  !/\bhidden\b|display\s*:\s*none|visibility\s*:\s*hidden/i.test(data))
+  !obscured.test(data))
  const seen=new Set(),active=[],docs=new Set()
  let previous='9999-12-31',entry
  for(const [,band,row] of rows){
@@ -75,7 +95,8 @@ export function lapac(b,html,add,at){
    check(o.code.test(id)&&id.length<=45&&!seen.has(id.toUpperCase()))
    if(o.fips){
     const encoded=id.replaceAll('-','%2D').replace('#','%23')
-    check(v[4].endsWith('>'+id.split('-')[0]+'</a>')&&
+    check((v[4].match(/<a\s/gi)||[]).length===1&&(v[4].match(/dspBidContact\.cfm\?/gi)||[]).length===1&&
+     v[4].endsWith('>'+id.split('-')[0]+'</a>')&&
      v[4].includes("/osp/lapac/dspBidContact.cfm?bidno="+encoded+"'"))
    }
    seen.add(id.toUpperCase())
@@ -93,10 +114,12 @@ export function lapac(b,html,add,at){
    entry.n++
   }
   const marker=start?'Original':'Addendum '+entry.n
-  const anchors=[...text.matchAll(/<a [^>]*?href="([^"]+)"[^>]*>([^<>]*)<\/a>/gi)]
+  const anchors=[...text.matchAll(/(<a [^>]*>)([^<>]*)<\/a>/gi)]
+   .map(([,tag,label])=>[destination(tag),label])
+  check((text.match(/<strong>(?:Original|Addendum \d+):<\/strong>/gi)||[]).length===1)
   check(anchors.length&&anchors.length===(text.match(/<a /gi)||[]).length&&text.includes('<strong>'+marker+':</strong>')&&
-   anchors[0][2].trim()===entry.raw+(start?'':'-'+entry.n)&&(!start||anchors[0][1].endsWith('.pdf')))
-  for(const [,link] of anchors){
+   anchors[0][1].trim()===entry.raw+(start?'':'-'+entry.n)&&(!start||anchors[0][0].endsWith('.pdf')))
+  for(const [link] of anchors){
    check(/^\/osp\/lapac\/agency\/pdf\/\d{7}(?:-\d\d)?\.(?:pdf|docx|xlsx)$/.test(link)&&!docs.has(link))
    docs.add(link)
   }

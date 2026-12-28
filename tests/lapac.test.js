@@ -97,3 +97,45 @@ test('require matching parish, event, help reference and documents before accept
   }
  }
 })
+
+test('after a parish outage, conflicting routing evidence cannot renew an opening register',async()=>{
+ const id='923456-26-11-3'
+ const local=page.replaceAll('term=1&','term=185&').replace('*** State Procurement ***','Non State - St. Tammany Parish Government')
+  .replaceAll('3000011111',id).replace('>Help</td>',"><a onclick=\"open('/osp/lapac/dspBidContact.cfm?bidno=923456%2D26%2D11%2D3')\">923456</a></td>")
+ const listing=(html,status=200)=>new Response(html,{status,headers:{etag:'"old"','content-type':'text/html'}})
+ const prior=await refresh(st,null,at,async()=>listing(local))
+ assert.equal(prior.read,1)
+ const outage=await refresh(st,prior,'2026-12-21T23:47:54Z',async()=>listing('Unavailable',503))
+ assert.equal(outage.failure,'HTTP 503')
+ assert.equal(outage.diagnostic.stage,'headers')
+ assert.equal(outage.checked,at)
+ assert.equal(outage.read,1)
+ const extra=sort('bidno','').replace('term=1&','term=9&')
+ const conflict="<a onclick=\"open('/osp/lapac/dspBidContact.cfm?bidno=923456%2D26%2D11%2D4')\">923456</a>"
+ const restored='2026-12-22T07:47:54Z'
+ for(const damaged of [local.replace('<th>Description',extra+'<th>Description'),
+  local.replace('href=','data-href='),local.replace('<a onclick=',conflict+'<a onclick='),
+  local.replace('href="/osp/lapac/agency','data-href="/osp/lapac/agency'),
+  local.replace('href="/osp/lapac/agency','href="elsewhere" href="/osp/lapac/agency'),
+  local.replace(/href="[^"]+9000000.pdf"/,"title=' $&'"),
+  local.replace('Addendum 1:</strong>','Addendum 1:</strong><strong>Addendum 2:</strong>'),
+  local.replace('<h3>','<h3 hidden>'),local.replace('<th>Help','<th style="display:none">Help')]){
+  let reads=0,writes=0
+  const next=await refresh(st,outage,restored,async(url,options)=>{
+   reads++
+   assert.equal(url,st.url)
+   assert.equal(options.headers['If-None-Match'],undefined)
+   return listing(damaged)
+  },()=>writes++)
+  assert.deepEqual([reads,writes,next.failure,next.checked,next.read],[1,0,'layout',at,1])
+  assert.deepEqual(next.items,prior.items)
+ }
+ const logs=[]
+ const next=await refresh(st,outage,restored,async()=>listing(local),rows=>logs.push(rows))
+ assert.equal(next.checked,restored)
+ assert.equal(next.failure,undefined)
+ assert.equal(next.read,1)
+ assert.equal(logs.length,1)
+ assert.equal(logs[0][0].due,null)
+ assert.equal(logs[0][0].href,st.url)
+})

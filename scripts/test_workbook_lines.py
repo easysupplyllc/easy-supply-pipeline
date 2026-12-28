@@ -1211,6 +1211,59 @@ class MixedScheduleTests(unittest.TestCase):
                     return other
                 self.assertFalse(multi(providers=(lambda:saved,withdraw_signer)))
                 self.assertTrue(multi())
+                # Two different people countersign for the same bidder.
+                # Both have work on two files. The other files have an
+                # explicit, cited determination that no signature applies.
+                third=handoff.digest('Independent bidder countersigner')
+                first=(handoff.digest('counter on page one'),'electronic','bidder',third)
+                last=(handoff.digest('counter on appendix'),'wet','bidder',third)
+                def countersign(reverse=False):
+                    pairs=((left,first,right),(extra,last))
+                    if reverse:
+                        pairs=((first,left,right),(last,extra))
+                    steps=((hashes[0],()),(hashes[1],pairs[0]),(hashes[2],pairs[1]),(hashes[3],()))
+                    rows=[]
+                    by_person={}
+                    for file,marks in steps:
+                        if not marks:
+                            rows.append(cite(file,'none','special'))
+                        for location,mode,role,who in marks:
+                            rows.append(dict(cite(file,mode,role),locationHash=location,role=role,signerHash=who))
+                            by_person.setdefault(who,[]).append(dict(sha256=file,locationHash=location,mode=mode))
+                    evidence=dict(locations,steps=rows)
+                    grants=[dict(other if who==second else lead,signerHash=who,steps=marks,
+                                 requirementsHash=handoff.digest(evidence)) for who,marks in by_person.items()]
+                    return steps,evidence,grants
+                def supply(grants):
+                    return tuple(lambda g=g:g for g in grants)
+                steps,review,grants=countersign()
+                self.assertTrue(multi(steps,lambda:review,supply(grants)))
+                swapped,fresh,rebound=countersign(True)
+                self.assertTrue(multi(swapped,lambda:fresh,supply(rebound)))
+                self.assertFalse(multi(swapped,lambda:review,supply(grants)))
+                self.assertFalse(multi(swapped,lambda:fresh,supply([grants[1],grants[0],grants[2]])))
+                self.assertFalse(multi(steps,lambda:review,supply([grants[1],grants[0],grants[2]])))
+                for change in [grants[0]['steps'],grants[1]['steps'][:1],grants[1]['steps'][::-1]]:
+                    self.assertFalse(multi(steps,lambda:review,supply([grants[0],dict(grants[1],steps=change),grants[2]])))
+                # Even a newly hashed authority cannot omit either unsigned file.
+                for index in (0,-1):
+                    partial=deepcopy(review)
+                    partial['steps'].pop(index)
+                    changed=[dict(g,requirementsHash=handoff.digest(partial)) for g in grants]
+                    self.assertFalse(multi(steps,lambda:partial,supply(changed)))
+                for visit in (1,2):
+                    live=deepcopy(grants)
+                    calls=[]
+                    def read_grant(i):
+                        calls.append(i)
+                        if i==1 and calls.count(i)==visit:
+                            live[0]['steps'][-1]['locationHash']=last[0]
+                        if i==2:
+                            live[0]['steps'][-1]['locationHash']=extra[0]
+                        return live[i]
+                    self.assertFalse(multi(steps,lambda:review,tuple(lambda i=i:read_grant(i) for i in range(3))))
+                    self.assertEqual(calls,[0,1,2]*(visit-1)+[0,1])
+                self.assertTrue(multi(steps,lambda:review,supply(grants)))
                 # Every provider can withdraw an earlier live response.
                 # The next callback would silently restore it if reached.
                 for at,target in [(2,1),(3,2),(6,1),(7,6),(8,5),(9,3),(10,2),(11,8),(12,9),(13,4),(None,None)]:
