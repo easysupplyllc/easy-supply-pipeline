@@ -129,3 +129,43 @@ test('adjacent SCBO lead movements separate reassignment, overlap and re-entry f
  assert.equal(gap.candidateChanges,null)
  assert.deepEqual(gap.paired,[])
 })
+
+test('Eastern due-day rollover separates still listed SCBO ads from departures and never implies withdrawal',async()=>{
+ const {countyWindow}=await import('../scripts/county-gaps.mjs')
+ const {slots,dueAt}=await import('../src/network.js')
+ const due=change(3,'2026-12-21')
+ const stamp=h=>new Date(Date.parse('2026-12-21T04:47:54.000Z')+h*3600000).toISOString()
+ function sample(h,rows=[due],overlap=true){
+  return {blocks:['sc',...slots.filter(b=>b.format==='scmore').map(b=>b.key)].map(key=>{
+   let n=h
+   const board=slots.find(b=>b.key===key)
+   if(key!=='sc')while(!dueAt(board,Math.floor(Date.parse(stamp(n))/3600000)))n--
+   return {...block,key,name:'South Carolina',checked:stamp(n),rows:key==='sc'?rows:overlap&&key==='sc3'?[due]:[]}
+  })}
+ }
+ const first=countyWindow(sample(0),stamp(0))
+ const expected=[{ad:'111',fips:'45045',keys:['sc','sc3']}]
+ const midnight=countyWindow(sample(0),'2026-12-21T05:00:00.000Z',first.window)
+ assert.equal(midnight.candidateChanges,null)
+ assert.deepEqual(midnight.dueDay,expected)
+ assert.deepEqual(midnight.refreshed,[])
+ for(const rows of [[due],[]]){
+  const next=countyWindow(sample(1,rows),stamp(1),first.window)
+  assert.deepEqual(next.dueDay,rows.length?expected:[{...expected[0],keys:['sc3']}])
+  assert.deepEqual(next.candidateChanges.map(x=>x.reason),['due day'])
+  assert.deepEqual(next.paired,[])
+  assert.equal(next.issuerVerified,false)
+  assert.doesNotMatch(JSON.stringify(next),/Greenville|Plastic|withdraw|https:/)
+  assert.deepEqual(countyWindow(sample(1,rows),stamp(1),midnight.window).dueDay,[])
+ }
+ const single=countyWindow(sample(0,[due],false),stamp(0))
+ for(const rows of [[],[due.with(6,'2026-12-21')],[due.with(1,'Changed')]]){
+  const next=countyWindow(sample(1,rows,false),stamp(1),single.window)
+  assert.deepEqual(next.dueDay,[])
+  assert.equal(next.candidateChanges[0].reason,'left')
+ }
+ const extended=countyWindow(sample(1,[ad],false),stamp(1),single.window)
+ assert.deepEqual(extended.dueDay,[])
+ assert.equal(extended.candidateChanges[0].reason,'edited')
+ assert.deepEqual(countyWindow(sample(2),stamp(2),first.window).dueDay,[])
+})

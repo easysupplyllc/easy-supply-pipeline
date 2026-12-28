@@ -507,7 +507,7 @@ function compareOverlap(entries,now,bound,io,finish,retained=()=>true){
   held.push({index,status:'refresh line and grant'})
   return false
  })
- finish?.()
+ finish?.(ready.map(row=>row.index))
  for(const row of ready){
   const {index,scope,identity,terms,hash}=row
   if(!retained(index)){held.push({index,status:'refresh line and grant'});continue}
@@ -592,8 +592,18 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
    indices.push(i)
   }catch{held.add(i);reasons.set(i,'verify response binding')}
  }
- const finish=()=>{
+ const finish=(ready=[])=>{
   for(const i of unanswered)if(!stable[i]()||!approvals[i]())lost.add(i)
+  // A later issuer or pending request check can outlive an earlier
+  // quote, including a same-byte replacement. Recheck the original
+  // file and directory stamps after all request metadata, before a
+  // conflicting reply can put unrelated lines on hold. No byte reads.
+  for(const index of ready){
+   const i=indices[index]
+   if(lost.has(i))continue
+   try{if(approvals[i]())continue}catch{}
+   lost.add(i)
+  }
  }
  const separate=[],shared=[]
  if(entries.length){

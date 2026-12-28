@@ -146,6 +146,15 @@ export function costsDigest(costs){
 export function reconcileBaseOrders(asOf,entries,review,pin,costs,costPin){
  return reconcileOrders(asOf,entries,review,pin,{costs,costPin})
 }
+// A separately reviewed, complete adjustment register for already
+// recognized base sales. No inventory recovery or cost reversal is
+// inferred. Renew the cost register and effort records independently.
+export function adjustmentsDigest(input){
+ return createHash('sha256').update(JSON.stringify(['base sale adjustments v1',input])).digest('hex')
+}
+export function reconcileAdjustedOrders(asOf,entries,review,pin,costs,costPin,adjustments,adjustmentPin){
+ return reconcileOrders(asOf,entries,review,pin,{costs,costPin,adjustments,adjustmentPin})
+}
 function reconcileOrders(asOf,entries,review,pin,multi){
  const hold={status:'verify fulfillment evidence'}
  try{
@@ -262,6 +271,68 @@ function reconcileOrders(asOf,entries,review,pin,multi){
    if(inflow)received=sum(received,r.cents)
    else paid=sum(paid,r.cents)
   }
+  let refunded=0,adjusted
+  if(multi&&Object.hasOwn(multi,'adjustments')){
+   const a=multi.adjustments
+   check(typeof multi.adjustmentPin==='string'&&multi.adjustmentPin===adjustmentsDigest(a))
+   exact(a,'asOf ordersHash costsHash verified complete credits refunds')
+   check(a.asOf===asOf&&a.ordersHash===pin&&a.costsHash===multi.costPin&&a.verified===true&&a.complete===true&&
+    Array.isArray(a.credits)&&a.credits.length>0&&a.credits.length<=2000&&Array.isArray(a.refunds)&&a.refunds.length<=2000)
+   const credits=new Map(),credited=new Map(),returned=new Map(),repaid=new Map()
+   const movement=r=>{
+    check(key(r.evidence)&&!used.has(r.evidence)&&!latest.has(r.evidence)&&r.verified===true&&
+     date(r.day)&&r.day<=asOf&&positive(r.cents))
+    used.add(r.evidence)
+   }
+   const invoicedCents=sales
+   for(const c of a.credits){
+    exact(c,'evidence day verified kind sale saleVersion order orderVersion quantity cents')
+    movement(c)
+    const sale=live.get(c.sale),order=byOrder.get(c.order)
+    check(sale?.type==='sale'&&sale.version===c.saleVersion&&sale.order===c.order&&
+     order.version===c.orderVersion&&c.day>=sale.day)
+    if(c.kind==='return'){
+     check(positive(c.quantity)&&c.quantity*order.unitCents===c.cents)
+     const units=sum(returned.get(c.sale)||0,c.quantity)
+     check(units<=sale.quantity)
+     returned.set(c.sale,units)
+    }else check(c.kind==='price credit'&&c.quantity===0)
+    const account=open.get(c.sale)
+    account.credit=sum(account.credit,-c.cents)
+    const amount=sum(credited.get(c.sale)||0,c.cents)
+    check(amount<=sale.cents)
+    credited.set(c.sale,amount)
+    sales=sum(sales,-c.cents)
+    credits.set(c.evidence,{row:c,remaining:c.cents})
+   }
+   for(const r of a.refunds){
+    exact(r,'evidence day verified credit receipt receiptVersion cents')
+    movement(r)
+    const credit=credits.get(r.credit),receipt=latest.get(r.receipt)
+    check(credit&&credit.remaining>=r.cents&&r.day>=credit.row.day&&receipt?.kind==='receipt'&&
+     receipt.version===r.receiptVersion&&r.day>=receipt.day)
+    const sale=credit.row.sale,application=receipt.applications.find(row=>row.appliedTo===sale)
+    const id=JSON.stringify([r.receipt,sale]),amount=sum(repaid.get(id)||0,r.cents)
+    check(application&&amount<=application.cents)
+    repaid.set(id,amount)
+    credit.remaining-=r.cents
+    open.get(sale).credit=sum(open.get(sale).credit,r.cents)
+    const total=dates.get(r.day)||{debit:0,credit:0}
+    total.debit=sum(total.debit,r.cents)
+    dates.set(r.day,total)
+    refunded=sum(refunded,r.cents)
+   }
+   // Never offset a buyer overpayment on one invoice with an unpaid
+   // balance on another. Only actual refunds affect dated cash.
+   let refundDueCents=0,receivableCents=0
+   for(const {credit} of open.values()){
+    if(credit<0)refundDueCents=sum(refundDueCents,-credit)
+    else receivableCents=sum(receivableCents,credit)
+   }
+   check(receivableCents-refundDueCents===sales-(received-refunded))
+   adjusted={invoicedCents,creditedCents:invoicedCents-sales,refundedCents:refunded,
+    netReceivedCents:received-refunded,refundDueCents,receivableCents}
+  }
   let balance=0,peak=0
   for(const day of [...dates.keys()].sort()){
    const {debit,credit}=dates.get(day)
@@ -272,13 +343,13 @@ function reconcileOrders(asOf,entries,review,pin,multi){
   const gross=sales-direct,net=sum(gross,-pursuit),cost=sum(direct,pursuit)
   const numerator=BigInt(gross)*60n,denominator=BigInt(minutes)
   const rate=Number(numerator/denominator-(numerator%denominator<0n?1n:0n))
-  check(Number.isSafeInteger(rate)&&balance===received-paid)
+  check(Number.isSafeInteger(rate)&&balance===received-paid-refunded)
   // Do not aggregate unlike units. Report quantity only for the original single order interface.
   const units=fulfilled.get(orders[0].evidence)
   const quantity=multi?{orderCount:orders.length}:{units,remainingUnits:orders[0].quantity-units}
   return {status:'reconciled',path,...quantity,salesCents:sales,
    directCostCents:direct,bidCostCents:pursuit,grossProfitCents:gross,afterBidCostCents:net,
    minutes,grossCentsPerHour:rate,receivedCents:received,paidCents:paid,receivableCents:sales-received,
-   unpaidCostCents:cost-paid,peakCashNeededCents:peak,closingCashChangeCents:balance}
+   unpaidCostCents:cost-paid,peakCashNeededCents:peak,closingCashChangeCents:balance,...adjusted}
  }catch{return hold}
 }

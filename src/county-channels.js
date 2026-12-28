@@ -44,11 +44,23 @@ const channels=new Map([
  ['city13',['VA','www.roanokecountyva.gov','https://www.roanokecountyva.gov/85/Purchasing',
   'Past county bids through 2024 only. Roanoke County directs bidders to eVA for current sealed bids.']],
  ['conassaucountyny',['NY','www.nassaucountyny.gov','https://www.nassaucountyny.gov/1884/Purchasing',
-  'County board only. Nassau maintains separate formal and informal solicitation boards.']],
+  'County board only. Nassau maintains separate formal and informal solicitation boards for information only. Use the vendor portal for originals.']],
  ['city108',['PA','www.yorkcountypa.gov','https://www.yorkcountypa.gov/370/Purchasing',
   'County board only. York County accepts bids and RFPs through PennBid.']],
  ['usblounttn',['TN','www.blounttn.gov','https://www.blounttn.gov/165/Purchasing',
-  'County board only. Blount County lists its current bid calendar on Ion Wave, sampled separately.']]
+  'County board only. Blount County lists its current bid calendar on Ion Wave, sampled separately.']],
+ ['uscolumbiacountyga',['GA','www.columbiacountyga.gov','https://www.columbiacountyga.gov/309/Bid-Contracting-Opportunities',
+  'County board only. Columbia lists current ITBs, RFPs and RFQs on Bonfire.']],
+ ['uscampbellcountyva',['VA','www.campbellcountyva.gov','https://www.campbellcountyva.gov/268/Bids-and-RFPs',
+  'County board only. Campbell also directs vendors to eVA for bid notices.']],
+ ['cogtcountysc',['SC','www.gtcountysc.gov','https://www.gtcountysc.gov/172/Purchasing',
+  'County board only. Georgetown moved current bid opportunities to BidNet Direct in November 2025.']],
+ ['colancastercountysc',['SC','www.lancastercountysc.gov','https://www.lancastercountysc.gov/391/Open-Solicitations',
+  'County board only. Lancaster advises checking both OpenGov and Workday Strategic Sourcing during its transition.']],
+ ['coectorcountytx',['TX','www.ectorcountytx.gov','https://www.ectorcountytx.gov/338/Purchasing',
+  'County board only. Ector publishes solicitations on OpenGov.']],
+ ['uselliscountytx',['TX','www.elliscountytx.gov','https://www.elliscountytx.gov/102/Purchasing',
+  'County board only. Ellis County uses Ion Wave for electronic bids, sampled separately.']]
 ])
 
 export function countyChannel(b){

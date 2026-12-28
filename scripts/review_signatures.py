@@ -1,4 +1,4 @@
-"""Offline comparison of a proposed, unsigned single-signer file set.
+"""Offline comparison of proposed, unsigned file sets.
 
 The host supplies two independent current reviews. current_requirements()
 attests to the issuer instructions, including explicit no-signature decisions.
@@ -8,8 +8,9 @@ current_authority() attests to that exact scope for the bidder and proposed
 signer via an independently authenticated private channel. signer is its
 opaque identity digest. Neither record may be generated from the proposal.
 
-Only one signing step per required file is supported. More complex cases
-stay with human review. This does not interpret excerpts, authenticate
+compare_signatures accepts one step per required file. Independent
+location and signer records use compare_signature_locations below.
+This does not interpret excerpts, authenticate
 the host, inspect signatures, issue permission, sign, send or release.
 """
 from datetime import datetime,timezone
@@ -79,6 +80,101 @@ def compare_signatures(folder,store,request,receipt,manifest,transcript,files,pr
             current_route=read,now=now)
         require(checked['matched'] and len(snapshots)==2 and snapshots[0]==snapshots[1] and
                 digest(request)==initial and (now or datetime.now(timezone.utc))<snapshots[0][1])
+        live.verify()
+        result.update(matched=True,blockers=result['blockers'][1:])
+    except Exception:
+        pass
+    return result
+
+
+def compare_signature_locations(folder,store,request,receipt,manifest,transcript,files,proposed,plan,*,
+                                event,recipient,current_pin,current_facts,current_prices,current_inventory,
+                                current_route,current_requirements,current_authorities,now=None):
+    """Compare ordered (file hash, steps) tuples, without signing or disclosure.
+
+    A step is (location hash, wet/electronic, bidder/partner, signer hash).
+    Empty steps require a cited, explicit no-signature determination.
+    The trusted host supplies one independent scope reader per distinct
+    signer, in first-use order. Each covers exactly that signer's steps
+    and binds the complete requirements, including the other signers.
+    Neither location nor identity may be inferred from the file name.
+    """
+    result=dict(reviewRequired=True,release=False,matched=False,pricing='withheld',
+                blockers=['renew location and signer reviews','verify signature, authorization and delivery'])
+    try:
+        fileset=inventory_rows(files)
+        require(type(plan) is tuple and len(plan)==len(fileset))
+        initial=digest(request)
+        items=request if type(request) is list else [request]
+        require(1<=len(items)<=12)
+        lines=[item['capabilities']['clauses'] for item in items]
+        parties={role:lines[0]['entities'][role] for role in ('bidder','partner')}
+        require(all(line['entities'][role]==value for role,value in parties.items() for line in lines))
+        shared=dict(event=event,revision=transcript['revision'],recipient=recipient,
+                    bidderHash=digest(parties['bidder']),reviewed=True,complete=True)
+        roles,assigned={},{}
+        expected=[]
+        for file,entry in zip(fileset,plan,strict=True):
+            require(type(entry) is tuple and len(entry)==2)
+            h,steps=entry
+            require(type(h) is str and h==file['sha256'] and type(steps) is tuple and len(steps)<=12)
+            locations=set()
+            if not steps:
+                expected.append(dict(sha256=h,mode='none'))
+            for step in steps:
+                require(type(step) is tuple and len(step)==4 and all(type(s) is str for s in step))
+                location,mode,role,signer=step
+                require(valid_hash(location) and location not in locations and mode in ('wet','electronic')
+                        and role in parties and parties[role] and valid_hash(signer)
+                        and signer not in (recipient,event,digest(parties['bidder']),digest(parties['partner']))
+                        and roles.setdefault(signer,role)==role)
+                locations.add(location)
+                item=dict(sha256=h,locationHash=location,mode=mode)
+                assigned.setdefault(signer,[]).append(item)
+                expected.append(dict(item,role=role,signerHash=signer))
+        require(type(current_authorities) is tuple and 1<=len(assigned)==len(current_authorities)<=12)
+        snapshots=[]
+        live=ReviewSnapshots()
+
+        def read():
+            route=live.capture(current_route())
+            review=live.capture(current_requirements())
+            header=dict(shared,purpose='private signature locations v2',routeHash=digest(route))
+            require(set(review)==set(header)|{'steps','from','until'} and
+                    digest({k:review[k] for k in header})==digest(header))
+            start,end=instant(review['from']),instant(review['until'])
+            require(instant(route['from'])<=start<=(now or datetime.now(timezone.utc))<end<=instant(route['until']))
+            require(type(review['steps']) is list and len(review['steps'])==len(expected))
+            for row,step in zip(review['steps'],expected,strict=True):
+                ids=row['clauses']
+                require(type(ids) is list and len(ids)==len(lines))
+                cited=[]
+                for line,identifier in zip(lines,ids,strict=True):
+                    matches=[c for c in line['clauses'] if c['id']==identifier and c['status']=='supported'
+                             and c['scope'] in ('special',step.get('role','bidder'))]
+                    require(len(matches)==1)
+                    cited.append(matches[0])
+                require(row==dict(step,clauses=ids,sourcesHash=digest(cited)))
+            stamps=[]
+            for (signer,steps),provider in zip(assigned.items(),current_authorities,strict=True):
+                authority=live.capture(provider())
+                role=roles[signer]
+                grant=dict(shared,purpose='private signer locations v2',role=role,entityHash=digest(parties[role]),
+                           signerHash=signer,requirementsHash=digest(review),steps=steps)
+                require(set(authority)==set(grant)|{'from','until'} and
+                        digest({k:authority[k] for k in grant})==digest(grant))
+                expiry=instant(authority['until'])
+                require(start<=instant(authority['from'])<=(now or datetime.now(timezone.utc))<expiry<=end)
+                stamps.append((digest(authority),expiry))
+            snapshots.append(stamps)
+            return route
+
+        checked=compare_route(folder,store,request,receipt,manifest,transcript,files,proposed,
+            event=event,recipient=recipient,current_pin=live.pin(current_pin),
+            current_facts=live.provider(current_facts),current_prices=live.provider(current_prices),
+            current_inventory=live.provider(current_inventory),current_route=read,now=now)
+        require(checked['matched'] and len(snapshots)==2 and snapshots[0]==snapshots[1] and
+                digest(request)==initial and (now or datetime.now(timezone.utc))<min(end for _,end in snapshots[0]))
         live.verify()
         result.update(matched=True,blockers=result['blockers'][1:])
     except Exception:

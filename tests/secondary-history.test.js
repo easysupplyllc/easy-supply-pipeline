@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gzipSync} from 'node:zlib'
-import {boardObject,slots} from '../src/network.js'
+import {boardObject,slots,secondaryHash} from '../src/network.js'
 import {register,registerSecondary,unpackSecondary} from '../src/register.js'
 import {officeLeads} from '../scripts/office-leads.mjs'
 
@@ -267,14 +267,61 @@ test('conditional reads age removals but never renew a different or failed direc
   assert.equal(headers.length,count+1)
   return decode(db.get(dir))
  }
+ // Matching timestamps alone cannot authenticate the register. A
+ // missed tick followed by a 304 would promote an unrelated body.
+ for(const mode of ['active','board','archive','count','missing stamp','interrupted']){
+  db.clear()
+  db.set(dir,{...saved,checked:previous})
+  await run(0,200)
+  assert.ok(db.get(dir).removedGzip)
+  if(mode==='active'||mode==='interrupted')db.get(dir).rows[0][0]='BA-111111111111'
+  if(mode==='interrupted'){
+   const failed=await run(1,503)
+   assert.equal(failed.failed,true)
+   assert.equal(failed.historyGap,true)
+   assert.deepEqual(headers.at(-1),{})
+  }
+  if(mode==='board')db.get(board).read++
+  if(mode==='archive')db.get(dir).removedGzip[14]^=1
+  if(mode==='count')delete db.get(dir).removedCount
+  if(mode==='missing stamp')delete db.get(board).secondarySha256
+  const restored=await run(2,200,'"renewed"')
+  assert.deepEqual(headers.at(-1),{},mode)
+  assert.equal(restored.historyGap,'2027-01-26')
+  assert.equal(restored.rows.filter(r=>!r[6]).length,40)
+  assert.ok(!restored.rows.some(r=>r[0]==='BA-111111111111'))
+  assert.equal((await run(3,304,'"renewed"')).historyGap,'2027-01-26')
+  assert.deepEqual(headers.at(-1),{'If-None-Match':'"renewed"'})
+ }
+ db.clear()
+ db.set(dir,{...saved,checked:previous})
+ await run(0,200)
+ const packedBytes=db.get(dir).removedGzip
+ const codec=Object.getOwnPropertyDescriptor(globalThis,'DecompressionStream')
+ try{
+  Object.defineProperty(globalThis,'DecompressionStream',{value:undefined,configurable:true})
+  const interrupted=await run(1)
+  assert.equal(interrupted.historyGap,true)
+  assert.equal(interrupted.failed,true)
+  assert.deepEqual(db.get(dir).removedGzip,packedBytes)
+ }finally{Object.defineProperty(globalThis,'DecompressionStream',codec)}
+ const intact=await decode(db.get(dir))
+ assert.equal(intact.rows.length,790)
+ assert.equal(intact.failed,undefined)
+ const delayed=await run(3)
+ assert.deepEqual(headers.at(-1),{'If-None-Match':'"old"'})
+ assert.equal(delayed.rows.length,40)
+ assert.equal(delayed.historyGap,undefined)
+ assert.deepEqual(db.get(dir).removedGzip,packedBytes)
  for(const packed of [true,false]){
   const baseline=packed?saved:{...register(current,null,next),historyGap:stamp}
   for(const mode of ['normal','missing','failed','mismatch','validator','outage']){
    db.clear()
    db.set(board,{checked:previous,attempted:previous,downloaded:previous,read:40,items:[],etag:'"old"'})
+   db.get(board).secondarySha256=await secondaryHash(db.get(board),{...baseline,checked:previous})
    if(mode!=='missing')db.set(dir,{...baseline,checked:mode==='mismatch'?next:previous,failed:mode==='failed'})
    const before=await run(1,mode==='outage'?503:304,mode==='validator'?'"other"':'W/"old"')
-   assert.deepEqual(headers.at(-1),{'If-None-Match':'"old"'})
+   assert.deepEqual(headers.at(-1),['missing','failed','mismatch'].includes(mode)?{}:{'If-None-Match':'"old"'})
    if(mode==='normal'){
     assert.equal(before.historyGap,stamp)
     assert.equal(before.rows.length,packed?790:40)
@@ -288,7 +335,9 @@ test('conditional reads age removals but never renew a different or failed direc
    assert.notEqual(before.checked,new Date(now).toISOString())
    assert.equal(db.get(board).etag,undefined)
    if(mode!=='missing')assert.deepEqual(db.get(dir).removedGzip,baseline.removedGzip)
-   const recovered=await run(5,200,'"fresh"')
+   // An unsolicited 304 without a validator is an HTTP failure.
+   // Respect the resulting eight-hour cooldown before recovery.
+   const recovered=await run(['failed','mismatch','missing'].includes(mode)?9:5,200,'"fresh"')
    assert.deepEqual(headers.at(-1),{})
    assert.equal(recovered.failed,undefined)
    assert.equal(recovered.rows.filter(r=>!r[6]).length,40)

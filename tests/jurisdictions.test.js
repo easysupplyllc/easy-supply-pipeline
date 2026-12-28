@@ -172,15 +172,22 @@ test('separate purchasing channels qualify only their exact county boards and ne
   ['uscomalcounty','48091',/Texas Purchasing Group.*BidNet Direct/,'182/Purchasing'],
   ['cowaynecountyny','36117',/OpenGov.*January 2026/,'745/Purchasing'],
   ['city13','51161',/through 2024.*eVA.*sealed bids/,'85/Purchasing'],
-  ['conassaucountyny','36059',/formal and informal solicitation boards/,'1884/Purchasing'],
+  ['conassaucountyny','36059',/formal and informal solicitation boards for information only/,'1884/Purchasing'],
   ['city108','42133',/PennBid/,'370/Purchasing'],
-  ['usblounttn','47009',/Ion Wave, sampled separately/,'165/Purchasing']
+  ['usblounttn','47009',/Ion Wave, sampled separately/,'165/Purchasing'],
+  ['uscolumbiacountyga','13073',/Bonfire/,'309/Bid-Contracting-Opportunities'],
+  ['uscampbellcountyva','51031',/eVA/,'268/Bids-and-RFPs'],
+  ['cogtcountysc','45043',/BidNet Direct.*November 2025/,'172/Purchasing'],
+  ['colancastercountysc','45057',/OpenGov and Workday/,'391/Open-Solicitations'],
+  ['coectorcountytx','48135',/OpenGov/,'338/Purchasing'],
+  ['uselliscountytx','48139',/Ion Wave.*sampled separately/,'102/Purchasing',['iwelliscounty']]
  ]
- for(const [key,code,pattern,path] of cases){
+ for(const [key,code,pattern,path,referrals=[]] of cases){
   const b=slots.find(x=>x.key===key)
   assert.match(b.officeScope,pattern)
   assert.ok(b.scopeSource.endsWith('/'+path))
-  assert.ok(!slots.some(r=>r.url===b.scopeSource||r.referral===b.scopeSource))
+  assert.ok(!slots.some(r=>r.url===b.scopeSource))
+  assert.deepEqual(slots.filter(r=>r.referral===b.scopeSource).map(r=>r.key),referrals)
   for(const patch of [{key:'other'},{state:'XX'},{format:'ion'},{url:b.url+'?other'}])
    assert.equal(countyChannel({...b,...patch}),undefined)
   for(const [read,failure] of [[0,null],[2,null],[2,'HTTP 403']]){

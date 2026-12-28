@@ -189,8 +189,22 @@ function bindTexasReturns(next,prev,board){
   }
  }
 }
+// Bind a secondary validator to both halves of its atomic write.
+// Hash the packed bytes directly so a temporary decoder outage never
+// forces decompression, loss of archived rows or another request.
+export async function secondaryHash(board,archive){
+ const packed=archive.removedGzip
+ if(Object.hasOwn(archive,'removedCount')!==Object.hasOwn(archive,'removedGzip')||
+    Object.hasOwn(archive,'removedGzip')&&!(packed instanceof Uint8Array))return null
+ const stamp=packed?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',packed))):null
+ const raw=new TextEncoder().encode(JSON.stringify(['secondary-v1',board.checked,board.downloaded,
+  board.etag,board.read,board.items,archive.checked,archive.rows,archive.omitted,archive.historyGap,
+  archive.removedCount,stamp]))
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('')
+}
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.failed||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
+ if(b.key==='syndication')return !!prior.secondarySha256&&prior.secondarySha256===await secondaryHash(prior,archive)
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior))return false
  const keys=new Set(prior.listingKeys.map(k=>JSON.stringify(k)))
@@ -374,10 +388,12 @@ export async function boardObject(req,store,env){
    // Reuse the existing directory read. A broken pair requires a full
    // response at this slot and cannot supply prior rotation evidence.
    const name='dir:'+b.key
-   const verify=!hold&&b.key!=='syndication'&&!!prior&&!prior.failure&&
+   const verify=!hold&&!!prior&&!prior.failure&&
     (b.format==='tx'||canRevalidate(prior,at))
    const archive=verify?await store.get(name):undefined
-   const previous=verify&&!await pairedDirectory(b,prior,archive)?
+   const broken=verify&&!await pairedDirectory(b,prior,archive)
+   const gap=b.key==='syndication'&&broken
+   const previous=broken?
     {...prior,etag:undefined,...(b.format==='tx'?{pageLinks:undefined,listed:undefined}:{})}:
     // Legacy snapshots can support identity drift, never reuse their
     // validator before a full response establishes the register hash.
@@ -418,7 +434,26 @@ export async function boardObject(req,store,env){
     if(old)writes[name]={...old,failed:true}
    }else if(rows){
     const history=(verify?archive:await store.get(name))||boardSeed[b.key]
-    writes[name]=b.key==='syndication'?await registerSecondary(rows,history,at):register(rows,history,at)
+    if(b.key==='syndication'){
+     // Preserve undigested legacy history with a visible gap, but
+     // never let a substituted register manufacture removals.
+     const old=history?.unpaired||gap&&prior.secondarySha256?{rows:[],historyGap:true}:
+      gap?{...history,historyGap:true}:history
+     writes[name]=await registerSecondary(rows,old,at)
+    }else writes[name]=register(rows,history,at)
+   }
+   if(b.key==='syndication'&&writes[name]){
+    if(gap&&next.failure){
+     writes[name].historyGap=true
+     if(prior.secondarySha256)writes[name].unpaired=true
+    }
+    if(!next.failure&&next.etag){
+     next.secondarySha256=await secondaryHash(next,writes[name])
+     if(!next.secondarySha256||new TextEncoder().encode(JSON.stringify(next)).length>115000){
+      delete next.secondarySha256
+      delete next.etag
+     }
+    }
    }
    if(b.format==='tx'&&!next.failure&&writes[name]){
     next.registerSha256=await texasRegisterHash(b.key,writes[name])

@@ -169,3 +169,72 @@ test('no partial metrics from unsupported allocations, proof reuse or contradict
   assert.deepEqual(reconcile(x),hold,edit.toString())
  }
 })
+
+import {adjustmentsDigest,reconcileAdjustedOrders} from '../scripts/throughput.mjs'
+function adjustedBatch(){
+ const b=batch(),{review,costs}=b
+ const common={verified:true,day:'2026-12-10'}
+ const link={...common,saleVersion:1,orderVersion:1}
+ const adjustments={asOf:review.asOf,verified:true,complete:true,ordersHash:ordersDigest(review),costsHash:costsDigest(costs),
+  credits:[{...link,evidence:'memo',sale:'invoice',order:'order',quantity:2,cents:1000,kind:'return'},
+   {...link,evidence:'discount',sale:'third',order:'reorder',quantity:0,cents:100,kind:'price credit'}],
+  refunds:[{...common,evidence:'refund',credit:'memo',receipt:'c1',receiptVersion:2,cents:500}]}
+ return {...b,adjustments}
+}
+function adjust({review,costs,adjustments},entries=review.rows,pin=adjustmentsDigest(adjustments)){
+ return reconcileAdjustedOrders(review.asOf,entries,review,ordersDigest(review),costs,costsDigest(costs),adjustments,pin)
+}
+test('partial returns reduce recognized sales once and refunds move cash without offsetting other orders',()=>{
+ const b=adjustedBatch()
+ const expected={...reconcile(b),invoicedCents:5600,creditedCents:1100,salesCents:4500,
+  grossProfitCents:1100,afterBidCostCents:850,grossCentsPerHour:942,refundedCents:500,
+  netReceivedCents:3550,receivableCents:1200,refundDueCents:250,peakCashNeededCents:3550,closingCashChangeCents:0}
+ assert.deepEqual(adjust(b),expected)
+ assert.deepEqual(adjust(b,b.review.rows.toReversed()),expected)
+ const a=b.adjustments
+ a.credits.reverse()
+ a.refunds[0].day='2026-12-16'
+ assert.deepEqual(adjust(b),{...expected,peakCashNeededCents:3050})
+ a.refunds=[]
+ assert.deepEqual(adjust(b),{...expected,peakCashNeededCents:3050,refundedCents:0,netReceivedCents:4050,
+  closingCashChangeCents:500,refundDueCents:750})
+ a.credits[1].quantity=6
+ a.credits[1].cents=3000
+ assert.equal(adjust(b).grossCentsPerHour,-772)
+})
+test('credits and repayments must match the current sale, evidence, per-invoice receipt allocation and cost review',()=>{
+ const hold={status:'verify fulfillment evidence'}
+ for(const edit of [
+  (c,r,a)=>a.credits.push({...c,evidence:'copy',quantity:5,cents:2500}),
+  (c,r,a)=>a.credits.push({...c,evidence:'copy',kind:'price credit',quantity:0,cents:2001}),
+  (c,r,a)=>a.refunds.push({...r,evidence:'copy',cents:501}),
+  (c,r,a)=>a.refunds.push({...r}), (c,r,a)=>a.credits[1].quantity=1,
+  (c,r,a)=>a.complete=1,(c,r,a)=>a.costsHash=a.ordersHash,(c,r,a)=>a.asOf='2026-12-21',
+  c=>c.cents--,c=>c.saleVersion++,c=>c.order='reorder',c=>c.orderVersion++,c=>c.kind='void',
+  c=>c.day='2026-12-09',c=>c.evidence='c1',c=>c.evidence='cost-third',c=>c.verified=1,
+  (c,r)=>r.day='2026-12-21',(c,r)=>r.day='2026-12-09',(c,r)=>r.evidence=c.evidence,
+  (c,r)=>r.receiptVersion--,(c,r)=>r.credit='missing',(c,r)=>r.verified=false,
+  (c,r)=>{r.receipt='c3';r.receiptVersion=1},
+  (c,r)=>{r.receipt='c2';r.receiptVersion=1},
+  (c,r)=>{r.receipt='c2';r.receiptVersion=1;r.day='2026-12-16';r.cents=751}
+ ]){
+  const b=adjustedBatch(),a=b.adjustments
+  edit(a.credits[0],a.refunds[0],a)
+  assert.deepEqual(adjust(b),hold,edit.toString())
+ }
+ const b=adjustedBatch(),{review,costs,adjustments:a}=b
+ const prior=structuredClone(review.rows[6]),original=adjustmentsDigest(a)
+ review.rows[6].version=2
+ review.rows[6].directCostCents+=100
+ review.rows[4].minutes+=10
+ const entries=[prior,...review.rows]
+ for(const i of [5,6])review.cash[i].applications[0].version=2
+ a.ordersHash=ordersDigest(review)
+ a.credits[1].saleVersion=2
+ assert.deepEqual(adjust(b,entries),hold)
+ Object.assign(costs.proofs[3],{version:2,cents:1000})
+ assert.deepEqual(adjust(b,entries),hold)
+ a.costsHash=costsDigest(costs)
+ assert.deepEqual(adjust(b,entries,original),hold)
+ assert.equal(adjust(b,entries).grossCentsPerHour,750)
+})

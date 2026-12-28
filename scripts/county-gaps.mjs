@@ -107,12 +107,12 @@ function locations(pages){
  for(const item of ads.values())item.keys.sort()
  return ads
 }
-function movement(before,after){
+function movement(before,after,due){
  const a=locations(before),b=locations(after),changes=[]
  for(const ad of [...new Set([...a.keys(),...b.keys()])].sort()){
   const from=a.get(ad),to=b.get(ad)
   const overlap=from&&to&&from.keys.some(k=>to.keys.includes(k))
-  const reason=!from?'entered':!to?'left':from.fips!==to.fips?'buyer':
+  const reason=!from?'entered':!to?(due.has(ad)?'due day':'left'):from.fips!==to.fips?'buyer':
    from.sum!==to.sum?'edited':!overlap?'moved':
    from.keys.join()!==to.keys.join()?'membership':null
   if(reason)changes.push({ad,reason,from:from?.fips??null,to:to?.fips??null,
@@ -124,7 +124,14 @@ export function countyWindow(directory,asOf,prior){
  const {excluded,absent,conflicts,candidates}=countyGaps(directory,asOf)
  check(!excluded.length&&!absent.length&&!conflicts.length)
  const leads=new Map(candidates.flatMap(c=>c.notices.map(n=>[n.url,[c.fips,n.fit]])))
- const sources=[]
+ const sources=[],dueDayAds=new Map()
+ const before=prior===undefined?null:pages(prior)
+ const today=eastern(asOf).slice(0,10)
+ // The Eastern day can change within one dispatch interval. Only an
+ // unchanged, still-listed ad can explain an exit by this date filter.
+ // Never infer the issuer's closing time or count another observation.
+ const rollover=before&&tick(asOf)-tick(prior.asOf)<=1&&eastern(prior.asOf).slice(0,10)<today?
+  locations(before):null
  for(const key of allowed){
   const b=directory.blocks.find(b=>b.key===key),rows=[],seen=new Set()
   check(b.name==='South Carolina')
@@ -137,17 +144,20 @@ export function countyWindow(directory,asOf,prior){
     (gone===''||date(gone)&&posted<=gone&&gone<=b.checked.slice(0,10)))
    seen.add(ad)
    if(leads.has(url))rows.push([ad,...leads.get(url),hash(row)])
+   if(rollover&&gone===''&&due===today&&rollover.get(ad)?.sum===hash(row)){
+    if(!dueDayAds.has(ad))dueDayAds.set(ad,{ad,fips:rollover.get(ad).fips,keys:[]})
+    dueDayAds.get(ad).keys.push(key)
+   }
   }
   sources.push([key,b.checked,hash(b.rows),rows])
  }
  const window={asOf,sources,sha256:hash([asOf,sources])},now=pages(window)
  const paired=new Map(),refreshed=[]
  let candidateChanges=null
- if(prior!==undefined){
-  const before=pages(prior)
+ if(before){
   check(prior.asOf<=asOf)
   const adjacent=tick(asOf)===tick(prior.asOf)+1
-  if(adjacent)candidateChanges=movement(before,now)
+  if(adjacent)candidateChanges=movement(before,now,dueDayAds)
   for(const [key,b] of now){
    const a=before.get(key)
    if(tick(a.checked)===tick(b.checked)){
@@ -162,7 +172,9 @@ export function countyWindow(directory,asOf,prior){
    }
   }
  }
+ for(const row of dueDayAds.values())row.keys.sort()
  return {reviewRequired:true,issuerVerified:false,window,candidateChanges,refreshed:refreshed.sort(),
+  dueDay:[...dueDayAds.values()].sort((a,b)=>a.ad.localeCompare(b.ad)),
   paired:[...paired.values()].sort((a,b)=>a.ad.localeCompare(b.ad))}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

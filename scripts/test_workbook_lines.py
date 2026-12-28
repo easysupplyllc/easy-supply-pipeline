@@ -1160,6 +1160,57 @@ class MixedScheduleTests(unittest.TestCase):
                 # The same workbook can have a different ordered selection.
                 # Require fresh route, file and signature evidence for that order.
                 self.assertTrue(signatures())
+                from review_signatures import compare_signature_locations
+                second=handoff.digest('Independent partner signer')
+                hashes=[f['sha256'] for f in trusted['files']]
+                left=(handoff.digest('page one'),'wet','bidder',signer)
+                right=(handoff.digest('page two'),'electronic','partner',second)
+                extra=(handoff.digest('appendix'),'wet','bidder',signer)
+                proposed_steps=((hashes[0],()),(hashes[1],(left,right)),(hashes[2],(extra,)),(hashes[3],()))
+                entries=[cite(hashes[0],'none','special'),dict(cite(hashes[1],'wet','bidder'),
+                    locationHash=left[0],role='bidder',signerHash=signer),
+                    dict(cite(hashes[1],'electronic','partner'),locationHash=right[0],role='partner',signerHash=second),
+                    dict(cite(hashes[2],'wet','bidder'),locationHash=extra[0],role='bidder',signerHash=signer),
+                    cite(hashes[3],'none','special')]
+                locations=dict(shared,purpose='private signature locations v2',routeHash=handoff.digest(route),steps=entries)
+                def authority(role,who,steps,review=locations):
+                    return dict(shared,purpose='private signer locations v2',role=role,entityHash=handoff.digest(facts[role]),
+                                signerHash=who,requirementsHash=handoff.digest(review),
+                                steps=[{k:entries[i][k] for k in ('sha256','locationHash','mode')} for i in steps])
+                lead=authority('bidder',signer,[1,3])
+                other=authority('partner',second,[2])
+                def multi(steps=proposed_steps,review=lambda:locations,providers=(lambda:lead,lambda:other)):
+                    out=compare_signature_locations(c.folder,c.store,data[0],data[1],data[3],schedule,files,proposed,
+                        steps,event=q['event'],recipient=recipient,current_pin=lambda:pin,current_facts=lambda:facts,
+                        current_prices=lambda:approve(schedule),current_inventory=lambda:trusted,current_route=lambda:route,
+                        current_requirements=review,current_authorities=providers,now=c.now)
+                    self.assertEqual(out,dict(matched=out['matched'],reviewRequired=True,release=False,pricing='withheld',
+                        blockers=([] if out['matched'] else ['renew location and signer reviews'])+
+                        ['verify signature, authorization and delivery']))
+                    return out['matched']
+                self.assertTrue(multi())
+                for pair in [(right,left),(left,),(left,left),(left,(left[0],*right[1:])),
+                             (left,(*right[:3],signer)),(left,(right[0],'wet',*right[2:]))]:
+                    self.assertFalse(multi(proposed_steps[:1]+((hashes[1],pair),)+proposed_steps[2:]))
+                self.assertFalse(multi(providers=(lambda:lead,)))
+                self.assertFalse(multi(providers=(lambda:other,lambda:lead)))
+                for change in [dict(steps=lead['steps'][:1]),dict(steps=lead['steps'][::-1]),
+                               dict(until=shared['from']),dict(entityHash=other['entityHash']),
+                               dict(complete=1),dict(requirementsHash=pin),dict(release=True)]:
+                    self.assertFalse(multi(providers=(lambda:dict(lead,**change),lambda:other)))
+                altered=deepcopy(locations)
+                altered['steps'][2].update(cite(hashes[1],'electronic','bidder'))
+                self.assertFalse(multi(review=lambda:altered,providers=(
+                    lambda:authority('bidder',signer,[1,3],altered),lambda:authority('partner',second,[2],altered))))
+                changed_scope=dict(other,until='2026-12-21T00:00:00Z')
+                self.assertFalse(multi(providers=(lambda:lead,iter([other,changed_scope]).__next__)))
+                self.assertFalse(multi(providers=(lambda:lead,iter([other,None]).__next__)))
+                saved=deepcopy(lead)
+                def withdraw_signer():
+                    saved['reviewed']=1
+                    return other
+                self.assertFalse(multi(providers=(lambda:saved,withdraw_signer)))
+                self.assertTrue(multi())
                 # Every provider can withdraw an earlier live response.
                 # The next callback would silently restore it if reached.
                 for at,target in [(2,1),(3,2),(6,1),(7,6),(8,5),(9,3),(10,2),(11,8),(12,9),(13,4),(None,None)]:

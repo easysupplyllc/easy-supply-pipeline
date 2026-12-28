@@ -1335,6 +1335,59 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
      syncBuiltinESMExports()
     }
    }
+   // One inconsistent answer and one unanswered line. The last
+   // pending metadata lookup may replace another folder's quote
+   // after its own turn. The two valid replies still agree.
+   for(const order of [[0,1,2,3],[3,2,0,1],[1,3,2,0]]){
+    const pick=values=>order.map(i=>values[i])
+    const lines=pick([...requests,{...requests[0],lineId:'L4'}])
+    const dirs=pick([...folders,folders[0]])
+    const copy=pick([...structuredClone(replies),null])
+    const bad=order.indexOf(1),waiting=order.indexOf(3)
+    const valid=order.flatMap((v,i)=>v===0||v===2?[i]:[])
+    copy[bad].option.scenario.line.domestic.packCents--
+    for(const r of copy)if(r)r.option=reviewed(r.option,r.context)
+    const keys=lines.map(requestDigest)
+    const answers=copy.map((r,i)=>r?responseDigest(keys[i],r):null)
+    const inspect=()=>reviewQuoteResponses(dirs,lines,keys,copy,answers,context.reviewedAt,true)
+    const terms=join(dirs[waiting],'quotes',sha('terms'))
+    const path=join(dirs[bad],'quotes',sha('quote'))
+    const stat=fs.lstatSync
+    let count=0
+    const counter=t.mock.method(fs,'lstatSync',function(file,...args){
+     if(file===terms)count++
+     return stat.call(this,file,...args)
+    })
+    try{
+     syncBuiltinESMExports()
+     const baseline=inspect()
+     assert.deepEqual(baseline.held,[...valid,bad].sort((a,b)=>a-b))
+     assert.deepEqual(baseline.remaining,[[waiting]])
+    }finally{counter.mock.restore();syncBuiltinESMExports()}
+    for(const revoke of [false,true]){
+     let n=0,changed=false,restored=false
+     const saved=keys[waiting]
+     const hook=t.mock.method(fs,'lstatSync',function(file,...args){
+      const result=stat.call(this,file,...args)
+      if(file===terms&&++n===count){
+       changed=true
+       writeFileSync(path+'.new',readFileSync(path))
+       fs.renameSync(path+'.new',path)
+       if(revoke)keys[waiting]=null
+      }else if(changed&&revoke){keys[waiting]=saved;restored=true}
+      return result
+     })
+     try{
+      syncBuiltinESMExports()
+      const actual=inspect()
+      assert.ok(changed)
+      const held=(revoke?[bad,waiting]:[bad]).sort((a,b)=>a-b)
+      assert.deepEqual(actual,{...overlap,remaining:revoke?[]:[[waiting]],shared:[valid],held,
+       checks:held.map(index=>({index,status:index===waiting?'renew request review':'refresh line and grant'}))})
+      if(revoke)assert.ok(restored)
+     }finally{hook.mock.restore();syncBuiltinESMExports();keys[waiting]=saved}
+    }
+   }
    assert.deepEqual(evaluate(requests,replies),all)
   }
   // A single proof cannot support contradictory parties. With its
