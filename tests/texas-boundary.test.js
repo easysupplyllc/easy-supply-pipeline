@@ -455,3 +455,41 @@ test('Texas repeated closing times require the same buyer, code and closing date
  assert.deepEqual(partialTexas(held,dir).clockOverlap,
   {untimed:2,partial:0,complete:0,partialConflicts:0,completeConflicts:0})
 })
+
+test('only active same-day copies can expose a fit to a non-fit clock conflict',async()=>{
+ const [,dir]=await capture(active)
+ const pages=await Promise.all(boards.map(async b=>{
+  const d=dir.blocks.find(r=>r.key===b.key),checked=d.checked,n=page(b)
+  const time=['','00:00','23:59','00:00','','08:00'][n]||''
+  const fit=n===1||n===3||n===5
+  const day=n<=4?'2027-01-09':'2027-01-10'
+  d.rows[1]=['Shared','','Buyer',day,'',Number(fit),'','',time]
+  // A removed fit would change the result if included.
+  d.rows.push(['Shared','','Buyer','2027-01-09','',1,'2026-12-25','','09:00'])
+  return {...b,checked,attempted:checked,read:2,listed:2,pageLinks:{confirmed:n},
+   items:fit?[{id:'Shared',buyer:'Buyer',due:day,close:time}]:[],
+   listingKeys:[[b.key,'Buyer'],['Shared','Buyer']],listingDays:['',day],
+   ...(time?{listingClocks:['',time]}:{}),unchanged:n===2,registerSha256:await texasRegisterHash(b.key,d)}
+ }))
+ const captureView=()=>detailedCoverage(pages,at+59000)
+ const first=await captureView(),audit=view=>partialTexas(view,dir).mixedClocks
+ const expected={groups:2,incomplete:2,conflicts:1,nonFitRequired:1}
+ assert.deepEqual(audit(first),expected)
+ assert.equal(first[0].observations.find(o=>o.page===2).retrieval,'revalidated')
+ for(const key of Object.keys(expected)){
+  const wrong=structuredClone(first)
+  wrong[0].sampleWindow.mixedClocks[key]--
+  assert.throws(()=>audit(wrong),/mixed clock/)
+ }
+ const legacy=structuredClone(first)
+ delete legacy[0].sampleWindow.mixedClocks
+ assert.equal(audit(legacy),undefined)
+ const third=pages.find(b=>page(b)===3),block=dir.blocks.find(d=>d.key===third.key)
+ third.items[0].close=third.listingClocks[1]=block.rows[1][8]='09:00'
+ third.registerSha256=await texasRegisterHash(third.key,block)
+ assert.deepEqual(audit(await captureView()),{...expected,nonFitRequired:0})
+ pages.find(b=>page(b)===2).manualHold=true
+ assert.deepEqual(audit(await captureView()),{...expected,nonFitRequired:0})
+ pages.find(b=>page(b)===4).manualHold=true
+ assert.deepEqual(audit(await captureView()),{groups:1,incomplete:1,conflicts:0,nonFitRequired:0})
+})

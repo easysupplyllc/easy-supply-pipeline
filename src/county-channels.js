@@ -1,6 +1,12 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['uskendallcountytx',['TX','www.kendallcountytx.gov','https://www.kendallcountytx.gov/503/Auction-Bid-Opportunities',
+  'County board only. Kendall County posts solicitations on Beacon Bid. Suppliers fill out a form to receive a link to the attachments by email.']],
+ ['cograntcountynm',['NM','www.grantcountynm.gov','https://grantcountynm.gov/185/Purchasing',
+  'County board only. Grant County directs vendors to Public Purchase for registration and links to its Vendor Registry solicitation list.']],
+ ['usbentoncountymn',['MN','www.bentoncountymn.gov','https://www.bentoncountymn.gov/256/Public-Works-Highway',
+  'County board only. Benton County links to QuestCDN for Highway projects open for bidding.']],
  ['usdouglascountywi',['WI','www.douglascountywi.gov','https://www.douglascountywi.gov/1193/Bids-Contracts',
   'County board only. Douglas County Highway lists 2026 bids for asphalt, striping and gravel on a separate page, along with asphalt addenda.']],
  ['board7',['TX','www.hidalgocounty.us','https://www.hidalgocounty.us/3116/Current-Solicitations',

@@ -839,6 +839,7 @@ test('an interrupted index repair preserves independent directory and screening 
  t.mock.method(globalThis,'fetch',async(url,options)=>{
   assert.equal(url,b.url)
   headers.push(options.headers)
+  if(body===304)return new Response(null,{status:304,headers:{etag:tag}})
   return body?new Response(body,{headers:tag?{etag:tag}:{}}):new Response(null,{status:503})
  })
  const store={
@@ -1035,6 +1036,92 @@ test('an interrupted index repair preserves independent directory and screening 
    assert.equal(report().observations[0].warningRecoveryPending,false)
    assert.deepEqual(headers.splice(0),[tag&&!damage?{'If-None-Match':tag}:{}])
   }
+  reset()
+  // Give the board enough space for its proof, but not the packed
+  // recovery seal. The directory still has independent headroom.
+  const press=async n=>{
+   db.clear()
+   db.set(k,{...a,missing:{items:[],mdGaps:originalGaps},
+    changes:[{at:time(-1),added:[],revised:['x'.repeat(n)],removed:[]}]})
+   db.set(d,{...register(a.items,null,a.checked),mdPaths:originalPaths})
+   await step(0,active+other)
+   assert.equal(db.get(k).failure,undefined)
+  }
+  const size=v=>Buffer.byteLength(JSON.stringify(v))
+  await press(0)
+  const {warningRecoverySha,indexPairSha256,...without}=db.get(k)
+  assert.ok(warningRecoverySha)
+  await press(114980-size(without))
+  const crowded=structuredClone(db)
+  assert.equal(db.get(k).warningRecoverySha,undefined)
+  assert.ok(db.get(k).warningSha256)
+  assert.ok(size(db.get(k))<=115000)
+  assert.deepEqual(headers.splice(0),[{},{}])
+  for(const lost of ['directory','work']){
+   db.clear()
+   for(const pair of structuredClone(crowded))db.set(...pair)
+   if(lost==='directory')delete db.get(d).mdPaths
+   else db.get(k).missing.mdGaps.at(-1)[2]='7770001'
+   try{
+    globalThis.DecompressionStream=class {constructor(){throw Error('offline')}}
+    db.set('pause:www.governmentcontracts.us',{retryAt:time(2),manualHold:false})
+    await step(1,null)
+    assert.equal(db.get(k).attempted,time(0))
+    assert.equal(db.get(k).failure,'host cooldown')
+    assert.deepEqual(headers,[])
+    await step(2,active+other)
+    assert.equal(db.get(k).checked,time(0))
+    assert.equal(db.get(k).failure,'unavailable')
+    assert.equal(report().observations[0].warningRecoveryPending,true)
+    assert.deepEqual(db.get(d).mdPaths,lost==='work'?originalPaths:undefined)
+    assert.deepEqual(db.get(k).missing.mdGaps,lost==='directory'?originalGaps:undefined)
+    const hidden=await boardObject(new Request('https://boards.internal/'+b.shard+'?directory'),
+     {list:()=>new Map([[d,db.get(d)]])})
+    assert.doesNotMatch(await hidden.text(),/indexWarnings|warningRecoverySha/)
+   }finally{globalThis.DecompressionStream=codec}
+   await step(3,active+other)
+   assert.equal(db.get(k).checked,time(3))
+   assert.deepEqual(db.get(d).mdPaths,paths)
+   assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+   assert.equal(db.get(d).warningRecoverySha,undefined)
+   assert.equal(card().indexHistoryGap,true)
+   assert.equal(card().project,undefined)
+   assert.deepEqual(headers.splice(0),[{},{}])
+   await step(4,tag?304:active+other)
+   assert.equal(db.get(k).checked,time(4))
+   assert.equal(db.get(d).mdPaths,undefined)
+   assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+   assert.deepEqual(headers.splice(0),[tag?{'If-None-Match':tag}:{}])
+  }
+  reset()
+  // The ordinary proof still authenticates a decodable copy if
+  // neither seal survived. An unsolicited 304 after the validator
+  // expires must not advance either capture or project a pass.
+  for(const pair of structuredClone(crowded))db.set(...pair)
+  const {indexWarnings:backup,...directoryBase}=db.get(d)
+  assert.ok(size(directoryBase)+backup.length+128<=120000)
+  assert.ok(directoryBase.warningRecoverySha)
+  delete db.get(d).warningRecoverySha
+  delete db.get(d).mdPaths
+  db.get(k).missing.mdGaps.at(-1)[2]='7770001'
+  await step(3,304)
+  assert.equal(db.get(k).checked,time(0))
+  assert.ok(db.get(k).failure)
+  assert.equal(db.get(d).failed,true)
+  assert.deepEqual(db.get(d).mdPaths,originalPaths)
+  assert.deepEqual(db.get(k).missing.mdGaps,originalGaps)
+  assert.equal(card().project,undefined)
+  assert.deepEqual(headers.splice(0),[{}])
+  // During a host pause expired entries stop affecting each scope
+  // on its own deadline. No fresh capture or network access.
+  db.set('pause:www.governmentcontracts.us',{retryAt:time(6),manualHold:false})
+  for(const n of [4,5]){
+   await step(n,null)
+   assert.equal(db.get(k).attempted,time(3))
+   assert.equal(card().indexHistoryGap,undefined)
+   assert.deepEqual(report().observations[0].workGaps,n===4?{paths:1,exact:1}:{paths:0,exact:0})
+  }
+  assert.deepEqual(headers,[])
   reset()
   const extraReads=reads-baselineReads
   // A damaged reserve supplies no missing path or code.

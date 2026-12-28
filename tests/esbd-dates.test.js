@@ -1095,13 +1095,14 @@ test('a full Texas repair keeps competing non-fit times and exact returns at the
 test('oversize Texas repairs retain exact clocks, partial returns and review through a later outage',async t=>{
  const {db,k,d,at,row,run,read,detailedCoverage}=await texasShard(t)
  const size=v=>Buffer.byteLength(JSON.stringify(v))
- for(const count of [47,4,53,3]){
+ for(const count of [8,47,4,53,3]){
   db.clear()
   const root=count===3?'notice-'+('long-path-'.repeat(440)):''
-  const sparse=count===47,tail=count===4
+  const both=count===8,sparse=count===47||both,tail=count===4
   // No common stem. Long unrelated routes and just one timed non-fit
   // listing, or distinct roots with a long literal common ending.
-  const path=i=>String.fromCharCode(65+i%26).repeat(sparse?410:3300)+'ref-'+i+
+  const path=i=>both?'p'.repeat(256)+String.fromCharCode(65+i).repeat(1850)+'ref-'+i+'-'+'z'.repeat(256):
+   String.fromCharCode(65+i%26).repeat(sparse?410:3300)+'ref-'+i+
    (tail?'-public-notice'.repeat(20):'-'+String.fromCharCode(65+i%26).repeat(56))
   const rows=Array.from({length:count},(_,i)=>row(String(i+1).padStart(3,'0'),
    sparse||tail?path(i):root+'ref-'+i+'-reference-'.repeat(9))
@@ -1129,7 +1130,7 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
   // Allow the retired route to be pruned from the change log.
   // Even without clocks or returns, the short page would lose every link.
   const old=rest.changes.flatMap(c=>c.routes).find(r=>r[2].includes('ref-1-'))
-  const padding=115000-size(literal)+size(old)+1+(sparse?65:count===3||tail?100:120)
+  const padding=115000-size(literal)+size(old)+1+(both?2400:sparse?65:count===3||tail?100:120)
   assert.ok(padding<95000,padding)
   const fixed=await repair(padding)
   const packed=db.get(k)
@@ -1165,6 +1166,20 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
     assert.equal((await read()).listingClocks,null)
    }
   }
+  if(both){
+   const {stem,middles,suffix}=packed.esbdPaths
+   assert.equal(stem,'p'.repeat(256))
+   assert.equal(suffix,'z'.repeat(256))
+   assert.deepEqual(middles.map(p=>stem+p+suffix),esbdPaths)
+   for(const esbdPaths of [{stem,middles},{middles,suffix},{stem,suffix},{stem,middles,suffix,heads:middles},
+      {stem,middles,suffix:'../'.repeat(15)},{stem:stem+'a',middles,suffix},
+      {stem,middles:middles.slice(1),suffix},{stem,middles:middles.with(-1,null),suffix}]){
+    db.set(k,{...packed,esbdPaths})
+    const bad=await read()
+    assert.equal(bad.listingLinks,null)
+    assert.equal(bad.listingClocks,null)
+   }
+  }
   if(tail){
    const {heads,suffix}=packed.esbdPaths
    assert.equal(suffix.length,256)
@@ -1191,7 +1206,7 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
    db.set(k,{...packed,...patch})
    assert.equal((await read()).listingClocks,null)
   }
-  const changedPaths=tail?{...packed.esbdPaths,suffix:'X'.repeat(64)}:
+  const changedPaths=both?{...packed.esbdPaths,middles:packed.esbdPaths.middles.toReversed()}:tail?{...packed.esbdPaths,suffix:'X'.repeat(64)}:
    root?{...packed.esbdPaths,stem:'T'.repeat(60)}:packed.esbdPaths.with(-1,'changed')
   for(const patch of [{heldTimes:packed.heldTimes.slice(0,-4)+'0130'},{esbdPaths:changedPaths},
     ...(sparse?[{heldTimes:'1'+'0'.repeat(count-1)+'|0000'}]:[])]){
@@ -1217,5 +1232,17 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
   await run(7,next)
   assert.equal((await report(await read())).recoveredLinks,count)
   await verify(await read())
+  if(both){
+   // The oversized board discarded its ETag. After the pressure lifts,
+   // re-establish a validator, then revalidate the non-fit midnight.
+   db.get(k).missing=null
+   await run(8,next)
+   assert.equal(db.get(k).etag,'"forty"')
+   await run(9,null)
+   assert.equal(db.get(k).unchanged,true)
+   assert.deepEqual((await read()).listingClocks,listingClocks)
+   await verify(await read())
+   assert.equal((await report(await read())).recoveredLinks,count)
+  }
  }
 })

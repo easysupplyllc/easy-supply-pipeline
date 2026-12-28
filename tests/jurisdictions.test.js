@@ -156,6 +156,9 @@ test('separate purchasing channels qualify only their exact county boards and ne
  const {combine}=await import('../src/network.js')
  const checked='2026-12-27T22:47:54.000Z'
  const cases=[
+  ['uskendallcountytx','48259',/Kendall County.*Beacon Bid.*attachments/,'503/Auction-Bid-Opportunities'],
+  ['cograntcountynm','35017',/Grant County.*Public Purchase.*Vendor Registry/,'185/Purchasing'],
+  ['usbentoncountymn','27009',/Benton County.*QuestCDN.*Highway/,'256/Public-Works-Highway'],
   ['usdouglascountywi','55031',/Douglas County.*Highway.*2026.*asphalt.*gravel.*addenda/,'1193/Bids-Contracts'],
   ['board7','48215',/Hidalgo.*OpenGov.*solicitations.*electronic bids/,'3116/Current-Solicitations'],
   ['coamherstcountyva','51009',/Amherst.*local newspapers.*public facilities.*direct solicitation/,'275/RFPs-Bids'],

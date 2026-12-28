@@ -196,6 +196,13 @@ function packTexas(page){
   const left=common(n=>n),right=common(n=>-1-n)
   if(left&&left>=right)data.esbdPaths={stem:paths[0].slice(0,left),tails:paths.map(p=>p.slice(left))}
   else if(right)data.esbdPaths={suffix:paths[0].slice(-right),heads:paths.map(p=>p.slice(0,-right))}
+  // If neither edge alone suffices, keep both around the literal
+  // middle of each path. Never double count overlapping characters.
+  if(left&&right&&!fits()&&(left+right)*paths.length<=115000&&
+     paths.every(p=>p.length>=left+right)){
+   data.esbdPaths={stem:paths[0].slice(0,left),suffix:paths[0].slice(-right),
+    middles:paths.map(p=>p.slice(left,-right))}
+  }
  }
  if(!page.failure&&!fits())return
  // Prefer the compact failure to expanding every URL again. A hold
@@ -207,12 +214,15 @@ function expandTexas(page){
  const {esbdPaths:paths,heldRows,agencyRows,heldTimes,...data}=page
  let esbdPaths=paths
  if(paths&&!Array.isArray(paths)){
-  const left=Object.hasOwn(paths,'stem')
-  const edge=left?paths.stem:paths.suffix,parts=left?paths.tails:paths.heads
-  esbdPaths=Object.keys(paths).length===2&&typeof edge==='string'&&/^[A-Za-z0-9_~-]{32,256}$/.test(edge)&&
+  const left=Object.hasOwn(paths,'stem'),right=Object.hasOwn(paths,'suffix')
+  const edge=v=>typeof v==='string'&&/^[A-Za-z0-9_~-]{32,256}$/.test(v)
+  const parts=left&&right?paths.middles:left?paths.tails:paths.heads
+  const stem=left?paths.stem:'',suffix=right?paths.suffix:''
+  esbdPaths=(left||right)&&Object.keys(paths).length===(left&&right?3:2)&&
+   (!left||edge(stem))&&(!right||edge(suffix))&&
    Array.isArray(parts)&&parts.length===page.read&&parts.length>1&&
-   edge.length*parts.length<=115000&&parts.every(p=>typeof p==='string')?
-   parts.map(p=>left?edge+p:p+edge):null
+   (stem.length+suffix.length)*parts.length<=115000&&parts.every(p=>typeof p==='string')?
+   parts.map(p=>stem+p+suffix):null
  }
  const compact=Object.hasOwn(page,'agencyRows')
  if(compact||Object.hasOwn(page,'heldRows')){
@@ -424,7 +434,10 @@ async function restoreWarnings(b,prior,archive){
  const bytes=archive.indexWarnings
  let copy=await warningLists(bytes),pending=false
  if(!copy&&bytes instanceof Uint8Array&&bytes.length<=120000){
-  const seal=prior.warningRecoverySha
+  // A crowded board may have stored the seal beside the backup.
+  // Its root proof always comes from the other half of the pair.
+  if(Object.hasOwn(prior,'warningRecoverySha')&&Object.hasOwn(archive,'warningRecoverySha'))return
+  const seal=Object.hasOwn(prior,'warningRecoverySha')?prior.warningRecoverySha:archive.warningRecoverySha
   if(!validSeal(seal)||
      seal[0]!==await recoveryHash(b,prior.checked,prior.warningSha256,bytes,seal.slice(1)))return
   pending=true
@@ -445,6 +458,7 @@ async function saveWarnings(b,board,archive){
  delete board.warningRecoverySha
  delete board.warningSha256
  delete archive.indexWarnings
+ delete archive.warningRecoverySha
  const paths=archive.mdPaths||[],gaps=board.missing?.mdGaps||[]
  if(!paths.length&&!gaps.length)return
  const lists=[paths,gaps]
@@ -461,6 +475,13 @@ async function saveWarnings(b,board,archive){
   const scopes=await Promise.all(lists.map((list,i)=>scopeHash(b,board.checked,list,i)))
   const seal=[await recoveryHash(b,board.checked,proof,copy,scopes),...scopes]
   if(size({...board,warningRecoverySha:seal})<=115000)board.warningRecoverySha=seal
+  else{
+   // Match warningReserve's binary allowance, including overhead
+   // for a later failure. Never evict rows to fit the recovery seal.
+   const {indexWarnings,...rest}=archive
+   if(size({...rest,warningRecoverySha:seal})+indexWarnings.length+128<=120000)
+    archive.warningRecoverySha=seal
+  }
  }
 }
 async function pairedDirectory(b,prior,archive){
@@ -656,8 +677,8 @@ export async function boardObject(req,store,env){
   const batch=await store.list({prefix:directory?'dir:':'board:'})
   if(!directory)for(const b of boards)if(b.format==='tx'&&batch.has('board:'+b.key))
    batch.set('board:'+b.key,expandTexas(batch.get('board:'+b.key)))
-  if(directory)for(const [name,value] of batch)if(value?.indexWarnings){
-   const {indexWarnings,...visible}=value
+  if(directory)for(const [name,value] of batch)if(value&&(Object.hasOwn(value,'indexWarnings')||Object.hasOwn(value,'warningRecoverySha'))){
+   const {indexWarnings,warningRecoverySha,...visible}=value
    batch.set(name,visible)
   }
   if(directory&&batch.has('dir:syndication'))
@@ -1438,15 +1459,22 @@ export async function detailedCoverage(boards,now){
    const timedPage=hasClocks(b)
    // A zero on a paired page is different from a missing observation.
    // Count all rows to expose loss of non-fit times on sparse pages.
+   const fits=b.items.map(i=>esbdKey(i.id,i.buyer)).sort()
+   const screened=new Set(fits)
    o.timedRows=timedPage?b.listingClocks.filter(Boolean).length:0
    b.listingKeys.forEach(([id,buyer],i)=>{
     const day=b.listingDays[i]
     if(!day)return
     const key=JSON.stringify([id,buyer,day])
-    if(!copies.has(key))copies.set(key,{count:0,unknown:false,times:new Set()})
+    if(!copies.has(key))copies.set(key,{count:0,fit:0,unknown:false,times:new Set(),fitTimes:null})
     const group=copies.get(key)
     group.count++
-    if(timedPage&&b.listingClocks[i])group.times.add(b.listingClocks[i])
+    const fit=screened.has(esbdKey(id,buyer))
+    if(fit)group.fit++
+    if(timedPage&&b.listingClocks[i]){
+     group.times.add(b.listingClocks[i])
+     if(fit)(group.fitTimes??=new Set()).add(b.listingClocks[i])
+    }
     else group.unknown=true
    })
    if(timedPage){
@@ -1467,7 +1495,6 @@ export async function detailedCoverage(boards,now){
    const proof=JSON.stringify(['esbd-dates-v1',b.key,b.checked,links,rows])
    // A fit count alone cannot distinguish same-sized swaps. Bind
    // the exact screening subset, even before link projections exist.
-   const fits=b.items.map(i=>esbdKey(i.id,i.buyer)).sort()
    const fitProof=JSON.stringify(['esbd-fit-v1',b.key,b.checked,fits])
    const fitHash=await crypto.subtle.digest('SHA-256',encoder.encode(fitProof))
    o.fitSha256=Array.from(new Uint8Array(fitHash),n=>n.toString(16).padStart(2,'0')).join('')
@@ -1481,13 +1508,25 @@ export async function detailedCoverage(boards,now){
  }))
  if(tx.sampleWindow.deadlineSample.pages.length){
   const overlap={untimed:0,partial:0,complete:0,partialConflicts:0,completeConflicts:0}
-  for(const {count,unknown,times} of copies.values()){
+  // A non-fit copy can be the only reason for a time dispute.
+  // Measure the active sample independently of retained work alerts.
+  const mixed={groups:0,incomplete:0,conflicts:0,nonFitRequired:0}
+  for(const {count,fit,unknown,times,fitTimes} of copies.values()){
    if(count<2)continue
+   if(fit&&fit<count){
+    mixed.groups++
+    if(unknown)mixed.incomplete++
+    if(times.size>1){
+     mixed.conflicts++
+     if(!fitTimes||fitTimes.size<2)mixed.nonFitRequired++
+    }
+   }
    if(!times.size){overlap.untimed++;continue}
    overlap[unknown?'partial':'complete']++
    if(times.size>1)overlap[unknown?'partialConflicts':'completeConflicts']++
   }
   tx.sampleWindow.clockOverlap=overlap
+  tx.sampleWindow.mixedClocks=mixed
  }
  return sources
 }
