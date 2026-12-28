@@ -1,6 +1,8 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['county12075',['FL','www.levycounty.org','https://www.levycounty.org/422/Solicitations',
+  'County board only. Levy County uses OpenGov to publish solicitations and receive vendor responses. Check the portal for addenda.']],
  ['usjacksoncountyil',['IL','www.jacksoncounty-il.gov','https://www.jacksoncounty-il.gov/369/Competitive-Bids',
   'County board only. The Jackson County Sheriff’s Office posted separate vehicle bids in November 2026. Check the posting date and deadline.']],
  ['uswilsoncountytn',['TN','www.wilsoncountytn.gov','https://www.wilsoncountytn.gov/344/Current-Solicitations-Bids-RFPs-RFQs',
@@ -112,6 +114,8 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['county24035',['MD','qac.org','https://qac.org/593/Procurement',
+  'Queen Anne’s County also lists some requests on eMaryland Marketplace. Check the county posting for attachments and amendments.']],
  ['coschuylercountyny',['NY','www.schuylercountyny.gov','https://www.schuylercountyny.gov/174/Purchasing',
   'Schuyler County directs vendors to the Empire State Purchasing Group on BidNet to register and view bids and RFPs.']],
  ['cosccwi',['WI','www.sccwi.gov','https://www.sccwi.gov/155/Facilities-Management-Division',
