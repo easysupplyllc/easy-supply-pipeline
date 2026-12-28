@@ -313,6 +313,11 @@ def check_inventory(folder,request,now):
                     page_error=error
                     revoked=withdrawal()
                     raise
+            # A truthy document exit can suppress a failed temporary
+            # model close. Keep that fatal signal distinct from a
+            # source-local page error, even after normal outer cleanup.
+            if page_error is not None:
+                raise page_error
         except Exception as error:
             if entered and error is not page_error:
                 revoked=withdrawal() or stop('verify PDF evidence')
