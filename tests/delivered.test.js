@@ -1824,7 +1824,7 @@ test('identical reviewed terms permit different pursuit efforts without transfer
 import fs from 'node:fs'
 import {syncBuiltinESMExports} from 'node:module'
 import {poolDigest,concurrentCashLocal,reconcileCashLocal,reconcileExpensesLocal,reconcileOutsideLocal,outsideDriversLocal,outsideRecoveryLocal,recoveryContinuityLocal,recoveryCutoffLocal,recoveryMovementsLocal,recoveryAgingLocal,recoveryClearanceLocal} from '../scripts/review-costs.mjs'
-test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
+function concurrentFixture(t){
  const root=mkdtempSync(join(tmpdir(),'concurrent-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
  const sha=s=>createHash('sha256').update(s).digest('hex')
@@ -1881,42 +1881,8 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   return {pool,entries,review:{at,verified:true,evidence:'private review',digest:poolDigest(pool)}}
  }
  const run=(list=[a,b],change={},first={})=>concurrentCashLocal(list.map(x=>x.folder),request(list,change,first),at)
- const result=run()
- assert.deepEqual(result,{status:'modeled',release:false,reviewRequired:true,releases:2,until,availableCents:24200,
-  peakCents:24200,peakOn:'2027-01-31',shortOn:null,shortfallCents:0,lineHolds:[],endingTiedCents:0,
-  exposureCentDays:3000*10+24000*30+1600*2+22600*18})
- assert.deepEqual(run([b,a]),result)
- const tight=run([a,b],{availableCents:24199})
- assert.equal(tight.shortfallCents,1)
- assert.equal(tight.shortOn,'2027-01-31')
- const late=run([a,b],{},{collection:'delay'})
- assert.equal(late.status,'shared cash shortfall')
- assert.equal(late.peakCents,45200)
- assert.equal(late.shortOn,'2027-02-02')
- const lost=run([a,b],{},{price:'2.2500',collection:'downside'})
- assert.equal(lost.endingTiedCents,22600)
- assert.equal(lost.peakCents,45200)
- assert.doesNotMatch(JSON.stringify(lost),/private|Bidder|event|quote|digest|probability/i)
- const small=run([a,fixture(3,3,22599)])
- assert.deepEqual(small.lineHolds,[1])
- assert.equal(small.status,'allocation shortfall')
  const held={status:'verify concurrent cash',release:false,reviewRequired:true}
- assert.deepEqual(run([a,a]),held)
- assert.deepEqual(run([a,fixture(4,1)]),held)
- for(const change of [{availableCents:1.5},{until:'2027-03-01'},{currency:'EUR'},{bidder:'Other'},
-  {facility:1},{revenue:1},{options:1},{evidence:''}])assert.deepEqual(run([a,b],change),held)
- for(const pick of [{price:'4.21'},{collection:'downside'},{collection:'other'},{odds:1}])
-  assert.deepEqual(run([a,b],{},pick),held)
- const data=request(),folders=[a.folder,b.folder]
- // Exercise actual CLI initialization at a fixed fixture time.
- const cli=(args,value,clock=at)=>JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',
-  "const Real=Date; globalThis.Date=class extends Real{constructor(...a){super(...(a.length?a:['"+clock+"']))}};"+
-  "await import('./scripts/review-costs.mjs')",'scripts/review-costs.mjs',...args],{input:JSON.stringify(value)}))
- assert.deepEqual(cli(['--concurrent',...folders],data),result)
- assert.equal(cli([a.folder,'--sensitivity'],a.entry).conditional[0].points[1].settlement.peakCents,22600)
- assert.deepEqual(concurrentCashLocal(folders,data,context.deadline),held)
- data.pool.availableCents++
- assert.deepEqual(concurrentCashLocal(folders,data,at),held)
+ const folders=[a.folder,b.folder]
  // Opening cash precedes every listed obligation, including same-day holds.
  const bank=join(root,'balance')
  mkdirSync(bank)
@@ -1936,26 +1902,38 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   return x
  }
  const stress=(x=gross())=>concurrentCashLocal(folders,x,at,bank)
+ return {root,sha,at,until,price,fixture,a,b,request,run,folders,bank,proof,opening,reserve,cost,gross,stress,held}
+}
+test('mutable cash approvals stop on the first withdrawn property before cleanup can restore it',t=>{
+ const {a,bank,opening,cost,gross,stress,held}=concurrentFixture(t)
  const combined=stress()
- assert.deepEqual(combined,{status:'shared cash shortfall',release:false,reviewRequired:true,releases:2,
-  until,openingCents:25200,obligations:2,endingOutsideCents:2601,endingTiedCents:2601,
-  peakCents:25201,peakOn:'2027-02-08',shortOn:'2027-02-08',shortfallCents:1,lineHolds:[],
-  exposureCentDays:result.exposureCentDays+1000+20*2601})
- assert.deepEqual(cli(['--reserved',bank,...folders],gross([cost,reserve])),combined)
+ assert.equal(combined.status,'shared cash shortfall')
  // The first collection of issuer, supplier and stress evidence also
  // belongs to the review. A later restoration cannot repair that read.
  for(const stage of ['issuer directory','manifest','issuer open','quote stamp','quote read','stress close','bank start',
-  'failed open','failed descriptor','subtree open','subtree descriptor']){
+  'failed open','failed descriptor','subtree open','subtree descriptor','getter descriptor','failed getter descriptor',
+  'array getter descriptor','failed array getter descriptor']){
   const input=Object.freeze(structuredClone(gross()))
   const selected=input.entries[1].alternatives[0],review=selected.review
   const subtree=stage.startsWith('subtree')
+  const accessor=stage.includes('getter')
+  const [owner,property]=stage.includes('array')?[input.entries,'1']:[review,'verified']
+  const original=Object.getOwnPropertyDescriptor(owner,property)
+  let invoked=0
   const evidence=input.entries[0].alternatives[0].evidence
   const supplier=join(a.folder,'quotes',evidence.quoteHash)
   const terms=join(a.folder,'quotes',evidence.stress.hash)
   let fired=false,restored=false,late=0,closed=0
   const files=new Map(),hooks=[]
   const touch=()=>{
-   if(subtree){
+   if(accessor){
+    if(!fired)Object.defineProperty(owner,property,{configurable:true,get(){invoked++;return original.value}})
+    else{
+     restored=true
+     Object.defineProperty(owner,property,original)
+    }
+    fired=true
+   }else if(subtree){
     if(fired)restored=true
     selected.review=fired?review:structuredClone(review)
     fired=true
@@ -1972,7 +1950,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     }
     const initial=file===join(a.folder,'issuer.json')
     if(!fired&&initial&&(method==='openSync'&&stage==='failed open'||
-       method==='fstatSync'&&stage==='failed descriptor')){
+       method==='fstatSync'&&stage.startsWith('failed ')&&stage.endsWith('descriptor'))){
      touch()
      throw Error('unavailable')
     }
@@ -1990,7 +1968,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
       stage==='manifest'&&file===join(a.folder,'manifest.json')||
       stage==='quote stamp'&&file===supplier||stage==='bank start'&&file===bank)||
      method==='openSync'&&initial&&['issuer open','subtree open'].includes(stage)||
-     method==='fstatSync'&&initial&&stage==='subtree descriptor'||
+     method==='fstatSync'&&initial&&(stage==='subtree descriptor'||accessor)||
      method==='readFileSync'&&stage==='quote read'&&file===supplier||
      method==='closeSync'&&stage==='stress close'&&file===terms))touch()
     return result
@@ -1998,7 +1976,9 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   }
   try{
    syncBuiltinESMExports()
-   assert.deepEqual(stress(input),held,stage)
+   const outcome=stress(input)
+   assert.equal(invoked,0,stage)
+   assert.deepEqual(outcome,held,stage)
    const cleanup=stage.endsWith('descriptor')
    assert.deepEqual([fired,restored,closed,late,files.size],[true,cleanup,Number(cleanup),0,0],stage)
   }finally{
@@ -2047,6 +2027,51 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    syncBuiltinESMExports()
   }
  }
+ assert.deepEqual(stress(),combined)
+})
+test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
+ const {root,sha,at,until,price,fixture,a,b,request,run,folders,bank,proof,opening,reserve,cost,gross,stress,held}=concurrentFixture(t)
+ const result=run()
+ assert.deepEqual(result,{status:'modeled',release:false,reviewRequired:true,releases:2,until,availableCents:24200,
+  peakCents:24200,peakOn:'2027-01-31',shortOn:null,shortfallCents:0,lineHolds:[],endingTiedCents:0,
+  exposureCentDays:3000*10+24000*30+1600*2+22600*18})
+ assert.deepEqual(run([b,a]),result)
+ const tight=run([a,b],{availableCents:24199})
+ assert.equal(tight.shortfallCents,1)
+ assert.equal(tight.shortOn,'2027-01-31')
+ const late=run([a,b],{},{collection:'delay'})
+ assert.equal(late.status,'shared cash shortfall')
+ assert.equal(late.peakCents,45200)
+ assert.equal(late.shortOn,'2027-02-02')
+ const lost=run([a,b],{},{price:'2.2500',collection:'downside'})
+ assert.equal(lost.endingTiedCents,22600)
+ assert.equal(lost.peakCents,45200)
+ assert.doesNotMatch(JSON.stringify(lost),/private|Bidder|event|quote|digest|probability/i)
+ const small=run([a,fixture(3,3,22599)])
+ assert.deepEqual(small.lineHolds,[1])
+ assert.equal(small.status,'allocation shortfall')
+ assert.deepEqual(run([a,a]),held)
+ assert.deepEqual(run([a,fixture(4,1)]),held)
+ for(const change of [{availableCents:1.5},{until:'2027-03-01'},{currency:'EUR'},{bidder:'Other'},
+  {facility:1},{revenue:1},{options:1},{evidence:''}])assert.deepEqual(run([a,b],change),held)
+ for(const pick of [{price:'4.21'},{collection:'downside'},{collection:'other'},{odds:1}])
+  assert.deepEqual(run([a,b],{},pick),held)
+ const data=request()
+ // Exercise actual CLI initialization at a fixed fixture time.
+ const cli=(args,value,clock=at)=>JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',
+  "const Real=Date; globalThis.Date=class extends Real{constructor(...a){super(...(a.length?a:['"+clock+"']))}};"+
+  "await import('./scripts/review-costs.mjs')",'scripts/review-costs.mjs',...args],{input:JSON.stringify(value)}))
+ assert.deepEqual(cli(['--concurrent',...folders],data),result)
+ assert.equal(cli([a.folder,'--sensitivity'],a.entry).conditional[0].points[1].settlement.peakCents,22600)
+ assert.deepEqual(concurrentCashLocal(folders,data,context.deadline),held)
+ data.pool.availableCents++
+ assert.deepEqual(concurrentCashLocal(folders,data,at),held)
+ const combined=stress()
+ assert.deepEqual(combined,{status:'shared cash shortfall',release:false,reviewRequired:true,releases:2,
+  until,openingCents:25200,obligations:2,endingOutsideCents:2601,endingTiedCents:2601,
+  peakCents:25201,peakOn:'2027-02-08',shortOn:'2027-02-08',shortfallCents:1,lineHolds:[],
+  exposureCentDays:result.exposureCentDays+1000+20*2601})
+ assert.deepEqual(cli(['--reserved',bank,...folders],gross([cost,reserve])),combined)
  assert.deepEqual(stress(),combined)
  const only=stress(gross([reserve]))
  assert.equal(only.peakCents,25200)

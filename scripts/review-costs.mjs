@@ -1071,7 +1071,14 @@ function requestGuard(root){
    if(Object.getPrototypeOf(obj)!==proto||'toJSON' in obj)return false
    const now=Object.keys(obj)
    if(now.length!==keys.length||Array.isArray(obj)&&obj.length!==keys.length)return false
-   for(let i=0;i<keys.length;i++)if(now[i]!==keys[i]||obj[keys[i]]!==values[i])return false
+   // An enumerable data property can become an accessor without
+   // changing its name or apparent value. Do not call it, even if
+   // cleanup will restore the original descriptor after this check.
+   for(let i=0;i<keys.length;i++){
+    if(now[i]!==keys[i])return false
+    const current=Object.getOwnPropertyDescriptor(obj,keys[i])
+    if(!current||!Object.hasOwn(current,'value')||current.value!==values[i])return false
+   }
   }
   return true
  }
