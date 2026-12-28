@@ -477,7 +477,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   }
   const today=s.key==='tx'?txDay:day
   const historyByRow=s.key==='tx'?texasHistory(s,today):null
-  for(const i of [...listings,...(historyByRow?historyByRow.keys():s.missing?.items||[])]){
+  const candidates=[...listings,...(historyByRow?historyByRow.keys():s.missing?.items||[])]
+  // Different Texas agencies can publish the same code, date and
+  // trade. Break their ranking ties independently of page order.
+  // Stable sorting keeps a fit ahead of its own retained history.
+  if(s.key==='tx')candidates.sort((a,b)=>a.buyer<b.buyer?-1:a.buyer>b.buyer?1:0)
+  for(const i of candidates){
    const historical=historyByRow?.get(i)
    if(i.kind!=='Solicitation'||s.key==='gc'&&retiredAlias(i,at))continue
    const shared=s.key==='gc'&&marylandSubject(i)&&reused.get(i.href)

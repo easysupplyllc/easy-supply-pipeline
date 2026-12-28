@@ -1637,3 +1637,24 @@ test('a conditional Texas refresh cannot drop a missing listing an hour ahead of
  const expired=await cached(stillDue,'2026-12-28T06:47:00.000Z')
  assert.deepEqual(expired.missing.items,[])
 })
+
+test('tied Texas agencies keep their queue order and digest as search pages move',async()=>{
+ const gone=removedPage(1)
+ const saved={...page(2,{due:'2026-12-25',close:'01:15'}),failure:'layout'}
+ const quiet={...page(3,{due:'2026-12-25'},false),listingLinks:[''],listingClocks:['00:00']}
+ const other={buyer:'Texas agency 002'}
+ for(const pages of [[gone,saved,quiet,removedPage(4,other)],[page(1),page(2,other)]]){
+  const original=await batch(pages)
+  assert.equal(original.total,2)
+  const [first,second]=original.jobs
+  assert.equal(first.buyer,item.buyer)
+  assert.equal(second.buyer,other.buyer)
+  const seen={[first.key]:'2027-01-20T00:00:00Z'}
+  for(const order of [[...pages].reverse(),[pages.at(-1),...pages.slice(0,-1)]]){
+   const moved=await batch(order)
+   assert.deepEqual(moved.jobs,original.jobs)
+   assert.equal(moved.digest,original.digest)
+   assert.deepEqual((await batch(order,false,seen)).jobs,[second])
+  }
+ }
+})
