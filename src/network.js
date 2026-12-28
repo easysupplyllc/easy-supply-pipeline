@@ -131,10 +131,37 @@ function packTexas(page){
  const {listingLinks,...data}=page
  data.esbdPaths=listingLinks.map(link=>link?link.slice(esbdPrefix.length):null)
  if(new TextEncoder().encode(JSON.stringify(data)).length<=115000)return data
+ if(!page.failure)return
+ // A cooldown or a second diagnostic may exceed the reserve even
+ // after prefix packing. Reuse exact identity/date triples within
+ // this same failed snapshot. Links remain literal, even for fits.
+ if(identifiedPage(page)){
+  const triples=new Map(page.items.map((r,i)=>[JSON.stringify([r.id,r.buyer,r.due||'']),i]))
+  data.heldRows=page.listingKeys.map(([id,buyer],i)=>{
+   const row=[id,buyer,page.listingDays[i]]
+   return triples.get(JSON.stringify(row))??row
+  })
+  delete data.listingKeys
+  delete data.listingDays
+ }
+ // Prefer the compact failure to expanding every URL again. A hold
+ // must always persist, including when no fit triples could be reused.
+ return data
 }
 function expandTexas(page){
  if(!page||!Object.hasOwn(page,'esbdPaths'))return page
- const {esbdPaths,...data}=page
+ const {esbdPaths,heldRows,...data}=page
+ if(Object.hasOwn(page,'heldRows')){
+  const triples=page.failure&&!Object.hasOwn(page,'listingKeys')&&!Object.hasOwn(page,'listingDays')&&
+   Array.isArray(heldRows)&&heldRows.length===page.read&&heldRows.map(row=>{
+    if(Array.isArray(row))return row
+    const r=Number.isSafeInteger(row)&&row>=0&&page.items[row]
+    return r&&[r.id,r.buyer,r.due||'']
+   })
+  const valid=triples&&triples.every(r=>r&&r.length===3&&r.every(v=>typeof v==='string'))
+  data.listingKeys=valid?triples.map(([id,buyer])=>[id,buyer]):null
+  data.listingDays=valid?triples.map(r=>r[2]):null
+ }
  // Reject mixed or malformed projections on the next directory check.
  data.listingLinks=!Object.hasOwn(data,'listingLinks')&&Array.isArray(esbdPaths)&&
   esbdPaths.length===page.read&&esbdPaths.every(path=>path===null||typeof path==='string')?
@@ -1095,6 +1122,12 @@ export async function detailedCoverage(boards,now){
    const rows=b.listingKeys.map(([id,buyer],i)=>
     JSON.stringify([id,buyer,b.listingDays[i],links?b.listingLinks[i]:null])).sort()
    const proof=JSON.stringify(['esbd-dates-v1',b.key,b.checked,links,rows])
+   // A fit count alone cannot distinguish same-sized swaps. Bind
+   // the exact screening subset, even before link projections exist.
+   const fits=b.items.map(i=>esbdKey(i.id,i.buyer)).sort()
+   const fitProof=JSON.stringify(['esbd-fit-v1',b.key,b.checked,fits])
+   const fitHash=await crypto.subtle.digest('SHA-256',encoder.encode(fitProof))
+   o.fitSha256=Array.from(new Uint8Array(fitHash),n=>n.toString(16).padStart(2,'0')).join('')
    o.deadlineLinks=links
    const hash=await crypto.subtle.digest('SHA-256',encoder.encode(proof))
    o.deadlineSha256=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')

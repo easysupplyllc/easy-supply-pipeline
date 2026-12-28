@@ -319,3 +319,34 @@ test('returned fit routes and non-fit links have independent capacity in the pai
  delete observation.recoveredFit
  assert.equal(partialTexas(view,dir).fitReturns.pages,39)
 })
+
+test('a same-count substitution cannot move a fit or its return to another identity',async()=>{
+ const [,dir]=await capture(active)
+ const pages=await Promise.all(boards.map(async b=>{
+  const d=dir.blocks.find(r=>r.key===b.key),checked=d.checked
+  d.rows[0][5]=1
+  for(const row of d.rows)row[4]='https://www.txsmartbuy.gov/esbd/'+row[0]
+  const [fit]=d.rows
+  return {...b,checked,attempted:checked,read:2,listed:2,pageLinks:{confirmed:page(b)},
+   items:[{id:fit[0],buyer:fit[2],href:fit[4]}],listingKeys:d.rows.map(r=>[r[0],r[2]]),
+   listingDays:['',''],listingLinks:d.rows.map(r=>r[4]),returnAll:checked,
+   registerSha256:await texasRegisterHash(b.key,d)}
+ }))
+ for(const links of [true,false]){
+  const b=pages[0],items=b.items
+  if(!links)delete b.listingLinks
+  const view=await detailedCoverage(pages,at+59000)
+  const obs=view[0].observations.find(o=>o.key===b.key)
+  assert.equal(partialTexas(view,dir).fitPages.length,40)
+  const original=obs.fitSha256
+  delete obs.fitSha256
+  assert.equal(partialTexas(view,dir).fitPages.length,39)
+  obs.fitSha256=original
+  b.items=[{id:'Shared',buyer:'Buyer',href:'https://www.txsmartbuy.gov/esbd/Shared'}]
+  const swapped=await detailedCoverage(pages,at+59000)
+  assert.equal(swapped[0].observations.find(o=>o.key===b.key).recoveredFit,obs.recoveredFit)
+  assert.throws(()=>partialTexas(swapped,dir),/fit identity/)
+  assert.throws(()=>texasFrame(swapped,dir),/fit identity/)
+  b.items=items
+ }
+})

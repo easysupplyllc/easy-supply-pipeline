@@ -760,3 +760,63 @@ test('a recovered Texas link cannot stamp a different fitted route for the same 
  assert.equal(copies.find(c=>c[1]===href)[4],null)
  assert.equal(copies.find(c=>c[1]===projected)[4],base.checked)
 })
+
+test('a host hold on a compressed Texas page preserves the scheduled proof through a later failure',async t=>{
+ const shard=await texasShard(t)
+ const {db,k,d,at,row,run,read,texasRegisterHash,detailedCoverage}=shard
+ const many=Array.from({length:9},(_,i)=>row('00'+(i+1),id+'-'+i))
+ many[1]=many[1].replace('Drawstring bags','Road resurfacing')
+ const size=p=>Buffer.byteLength(JSON.stringify(p))
+ const host='pause:www.txsmartbuy.gov'
+ await run(0,many.join(''))
+ const base=db.get(k)
+ base.esbdPaths=base.listingLinks.map(link=>link.slice('https://www.txsmartbuy.gov/esbd/'.length))
+ delete base.listingLinks
+ delete base.etag
+ delete base.downloaded
+ base.changes=[{at:at(0),added:[],revised:[id],removed:[]}]
+ base.items[0].label+='x'.repeat(115000-size(base))
+ const hash=await texasRegisterHash(tx40.key,db.get(d))
+ db.set(host,{manualHold:false,retryAt:at(2)})
+ await run(1,null,true)
+ assert.equal(fetch.mock.callCount(),1)
+ const held=db.get(k)
+ assert.equal(held.heldRows.filter(Array.isArray).length,1)
+ {
+  const {listingKeys,listingDays,listingLinks}=await read()
+  assert.deepEqual(listingKeys,base.listingKeys)
+  assert.deepEqual(listingDays,base.listingDays)
+  assert.deepEqual(listingLinks,base.esbdPaths.map(path=>'https://www.txsmartbuy.gov/esbd/'+path))
+ }
+ for(const patch of [{heldRows:[]},{heldRows:held.heldRows.with(0,999)},
+                     {heldRows:held.heldRows.with(0,['x'])},{listingDays:base.listingDays}]){
+  db.set(k,{...held,...patch})
+  assert.equal((await read()).listingKeys,null)
+ }
+ db.set(k,held)
+ assert.equal(held.failure,'host cooldown')
+ assert.equal(held.attempted,at(0))
+ assert.equal(held.retryAt,at(2))
+ assert.equal(held.retainedRegisterSha256,hash)
+ assert.equal(size(held)<=115000,true,'hold '+size(held))
+ await run(2,'malformed',true)
+ const failed=db.get(k)
+ assert.equal(failed.failure,'layout')
+ assert.equal(failed.retainedRegisterSha256,hash)
+ assert.equal(size(failed)<=115000,true,'failure '+size(failed))
+ const moved=many.slice()
+ moved[2]=row('003',id+'-new')
+ const recovered=await run(3,moved.reverse().join(''))
+ const current=await read()
+ assert.deepEqual(current.returned,many.map((_,i)=>i===2?null:at(3)).reverse())
+ const [view]=await detailedCoverage([{...tx40,...current}],Date.parse(at(3)))
+ assert.equal(view.observations[0].recoveredFit,7)
+ assert.equal(view.observations[0].recoveredLinks,8)
+ assert.equal(fetch.mock.callCount(),3)
+ assert.deepEqual(await run(4),recovered)
+ const rebound=await run(5,moved.join(''))
+ assert.deepEqual(rebound,recovered)
+ const stale=await run(7)
+ assert.ok(Object.keys(stale).every(buyer=>stale[buyer]!==rebound[buyer]))
+ assert.deepEqual((await read()).returned,Array(9).fill(at(7)))
+})

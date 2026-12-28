@@ -139,6 +139,7 @@ export function partialTexas(coverage,directory){
  const {missing,pending}=dispatch(s,directory)
  const dates=new Map(),datePages=[],linkedDates=[],verifiedDates=[]
  const returns={pages:0,linkedRows:0,recoveredLinks:0}
+ const fitPages=[],wrongFit=[]
  const fitReturns={pages:0,linkedFit:0,recoveredFit:0}
  const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
@@ -153,6 +154,9 @@ export function partialTexas(coverage,directory){
    [o.confirmed,o.identified,o.measured].every(x=>typeof x==='boolean'),'Invalid observation '+b.key)
   // Old captures have no denominator. Never count their return
   // diagnostics, or accept claimed recoveries on a pending page.
+  const fitProof=Object.hasOwn(o,'fitSha256')
+  if(fitProof)requireThat(o.identified&&o.confirmed&&o.measured&&!pending.includes(page)&&
+   w.deadlineSample?.pages.includes(page)&&o.deadlineSha256,'Unpaired Texas fit identity on page '+page)
   const measuredLinks=Object.hasOwn(o,'linkedRows')
   if(measuredLinks&&(!o.identified||!o.confirmed||!o.measured||pending.includes(page)||
      !w.deadlineSample?.pages.includes(page)||o.deadlineLinks!==true))
@@ -210,6 +214,12 @@ export function partialTexas(coverage,directory){
      requireThat(typeof links==='boolean'&&createHash('sha256').update(proof).digest('hex')===o.deadlineSha256,
       'Texas deadline binding mismatch on page '+page)
      verifiedDates.push(page)
+     if(fitProof){
+      const fits=d.rows.filter(r=>r[6]===''&&r[5]===1).map(r=>JSON.stringify([r[0],r[2]])).sort()
+      const payload=JSON.stringify(['esbd-fit-v1',d.key,d.checked,fits])
+      if(createHash('sha256').update(payload).digest('hex')!==o.fitSha256)wrongFit.push(page)
+      else fitPages.push(page)
+     }
      if(links)linkedDates.push(page)
      if(links&&measuredLinks){
       const count=d.rows.filter(r=>r[6]===''&&r[4]).length
@@ -262,6 +272,7 @@ export function partialTexas(coverage,directory){
   'Partial coverage disagreement')
  requireThat(!mismatches.length,'Directory identity mismatch on Texas pages '+mismatches.join(','))
  requireThat(!changed.length,'Directory metadata mismatch on Texas pages '+changed.join(','))
+ requireThat(!wrongFit.length,'Texas fit identity mismatch on pages '+wrongFit.join(','))
  if(w.deadlineSample!==undefined)requireThat(equal(w.deadlineSample?.pages,datePages)&&
   w.deadlineSample.conflicts===[...dates.values()].filter(days=>days.size>1).length,
   'Texas deadline sample disagreement')
@@ -269,7 +280,7 @@ export function partialTexas(coverage,directory){
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,unwitnessed,settledSample,...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
+ return {comparable:false,unwitnessed,settledSample,...(fitPages.length?{fitPages}:{}),...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,
    uniqueRows:settled.size,repeated:settledRows-settled.size}}:{})}
