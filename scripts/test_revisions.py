@@ -5,6 +5,55 @@ from revisions import matrix
 
 
 class RevisionTests(unittest.TestCase):
+    def test_failed_reads_and_cleanup_cannot_revive_an_interrupted_review(self):
+        import os, capabilities, revisions
+        from unittest.mock import patch
+        path=self.folder/'manifest.json'
+        original=os.fdopen
+        for reader in (revisions.read_regular,capabilities.read):
+            for stage in ('read','failed read','failed close','close'):
+                approved=True
+                calls=[]
+                def check():
+                    if not approved:
+                        raise ValueError('withdrawn')
+                class Stream:
+                    def __init__(self,*args,**kwargs):
+                        self.inner=original(*args,**kwargs)
+                    def __enter__(self):
+                        return self
+                    def __exit__(self,*exc):
+                        self.close()
+                    def read(self,size):
+                        nonlocal approved
+                        calls.append('read')
+                        data=self.inner.read(size)
+                        if 'read' in stage:
+                            approved=False
+                            if stage=='failed read':
+                                raise OSError('interrupted read')
+                        return data
+                    def close(self):
+                        nonlocal approved
+                        calls.append('close')
+                        self.inner.close()
+                        approved='read' in stage
+                        if stage=='failed close':
+                            raise OSError('interrupted cleanup')
+                with self.subTest(reader=reader.__module__,stage=stage),patch.object(os,'fdopen',Stream):
+                    with self.assertRaises(ValueError),revisions.reviewing((check,)):
+                        try:reader(path)
+                        except (OSError,ValueError):pass
+                        approved=True
+                        # A parser can catch failures and try the next proof.
+                        try:reader(path)
+                        except (OSError,ValueError):pass
+                        approved=True
+                    self.assertEqual(calls,['read','close'])
+                # An independent comparison starts with its own checks.
+                with revisions.reviewing((check,)):
+                    self.assertEqual(reader(path),path.read_bytes())
+
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

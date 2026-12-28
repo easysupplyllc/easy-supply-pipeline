@@ -150,10 +150,17 @@ function bindTexasDates(next,archive){
 // A recovered observation belongs to one agency and exact listing URL.
 // A replacement route must not inherit another route's return timestamp.
 function texasReturns(page){
- // Only a complete uniform vector can use the compact representation.
- // Expand against its own links before joining a subsequent response.
+ // Expand each compact form against its own page, never the next
+ // response's order. A partial stamp needs an exact positional mask.
  if(page.returnAll&&hasLinks(page)&&page.listingLinks.every(Boolean))
   return page.listingLinks.map(()=>page.returnAll)
+ if(Array.isArray(page.returnSome)&&page.returnSome.length===2&&hasLinks(page)){
+  const [stamp,mask]=page.returnSome
+  if(typeof stamp==='string'&&Date.parse(stamp)<=Date.parse(page.checked)&&
+     typeof mask==='string'&&mask.length===page.read&&/^[01]+$/.test(mask)&&
+     page.listingLinks.every((link,i)=>link||mask[i]==='0'))
+   return page.listingLinks.map((_,i)=>mask[i]==='1'?stamp:null)
+ }
  return page.returned
 }
 function bindTexasReturns(next,prev,board){
@@ -172,9 +179,13 @@ function bindTexasReturns(next,prev,board){
   next.returned=stamps
   if(texasFits(next))return
   delete next.returned
-  if(stamps.every(s=>s===stamps[0])){
-   next.returnAll=stamps[0]
+  const stamp=stamps.find(Boolean)
+  if(stamps.every(s=>s===stamp)){
+   next.returnAll=stamp
    if(!texasFits(next))delete next.returnAll
+  }else if(stamps.every(s=>!s||s===stamp)){
+   next.returnSome=[stamp,stamps.map(s=>s?'1':'0').join('')]
+   if(!texasFits(next))delete next.returnSome
   }
  }
 }
@@ -499,6 +510,7 @@ function remember(b,prev,result){
  delete result.priorSample
  // Rebuild after pairing with the current register, including on a 304.
  delete result.returnAll
+ delete result.returnSome
  delete result.returned
  if(prev?.pageLinks?.confirmed===pageNumber(b)&&prev.attempted===prev.checked&&!prev.manualHold&&!prev.retryAt&&!prev.failures&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
    txTick(Date.parse(result.checked))-txTick(Date.parse(prev.checked))===8){

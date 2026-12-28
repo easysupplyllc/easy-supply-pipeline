@@ -481,6 +481,37 @@ test('fixed shares close on the calendar day before a full leap-day replacement,
   split.replacements=leap.replacements
   split.award.from='2028-03-01'
   assert.equal(trace(split).award.activeShares,2)
+  // Two successive single-party periods. The written split starts
+  // on replacement day, so neither period actually shares this lot.
+  const separate=(day,index)=>{
+   const r=solo(day,0),s=r.replacements[0].schedule
+   const [first,...rest]=s.rows
+   s.rows=[{...first,through:'2028-02-27'},{...first,from:'2028-02-28',
+    incumbent:'next party',evidence:'second interval'},...rest]
+   const chosen=s.rows[index]
+   r.reference.incumbent=chosen.incumbent
+   Object.assign(r.award,{from:chosen.from,through:chosen.through,
+    incumbent:chosen.incumbent,allocationEvidence:chosen.evidence})
+   return r
+  }
+  const early=separate('2028-02-27',0),late=separate('2028-02-28',1)
+  for(const [r,start,end] of [[early,'2028-01-01','2028-02-27'],[late,'2028-02-28','2028-02-28']]){
+   const result=trace(r)
+   assert.equal(result.periods,3)
+   assert.deepEqual(result.allocationTerm,{from:'2028-01-01',through:'2028-02-28',periods:2,splitPeriods:0})
+   assert.deepEqual([result.award.validFrom,result.award.validThrough],[start,end])
+   assert.equal(result.award.guaranteedEach,null)
+   assert.equal(result.release,false)
+   assert.doesNotMatch(JSON.stringify(result),/party|second interval|exclusive|price|cents|sales/i)
+  }
+  assert.equal(trace(early).window.transition,undefined)
+  assert.equal(trace(late).window.transition.incumbent,'no exact match')
+  assert.deepEqual(trace(early,pins(late)),hold)
+  assert.deepEqual(trace({...late,award:early.award}),hold)
+  const mismatch=structuredClone(late)
+  mismatch.award.allocationEvidence=early.award.allocationEvidence
+  assert.deepEqual(trace(mismatch),hold)
+  assert.deepEqual(trace(leap).allocationTerm,{from:'2028-02-29',through,periods:2,splitPeriods:1})
   for(const edit of [
    r=>r.replacements[0].schedule.rows[0].through='2028-02-29',
    r=>r.replacements[1].schedule.rows[1].from='2028-03-02',

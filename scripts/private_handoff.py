@@ -106,7 +106,10 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
                 check()
             return result
         def read(path):
-            return observe(capabilities.read(path))
+            with reviewing(checks):
+                return observe(capabilities.read(path))
+        def directory(path):
+            return stat.S_ISDIR(observe(path.lstat()).st_mode)
         def identity(path):
             return observe(file_identity(path))
         observe(None)
@@ -141,7 +144,7 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         # A fresh attempt, withdrawal or document substitution also
         # invalidates the review, even if private support never changed.
         def issuer_metadata():
-            require(stat.S_ISDIR(folder.lstat().st_mode))
+            require(directory(folder))
             files=tuple(read(folder/name)
                         for name in ('issuer.json','manifest.json','attempt.json'))
             issuer,inventory,attempt=(json.loads(raw,object_pairs_hook=unique) for raw in files)
@@ -158,7 +161,7 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         # Pin the authenticated selection before any supplier or issuer
         # read. Replacing an earlier file with identical bytes during
         # the first replay must not establish a new baseline.
-        require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (folder,store)))
+        require(all(directory(p) for p in (folder,store)))
         files={store/'records.json',folder/'issuer.json',folder/'manifest.json',folder/'attempt.json'}
         pinned={path:identity(path) for path in files}
         selected=set()
@@ -168,7 +171,7 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
                 if 'adjudication' in binding:
                     selected.add(binding['adjudication']['hash'])
         require(selected and all(valid_hash(h) for h in selected))
-        require(stat.S_ISDIR((store/'evidence').lstat().st_mode))
+        require(directory(store/'evidence'))
         for h in sorted(selected):
             path=store/'evidence'/h
             pinned[path]=identity(path)
@@ -190,7 +193,7 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         # Stop before replaying the source packet when it already changed.
         require(all(identity(path)==stamp for path,stamp in pinned.items()))
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
-        require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (store,store/'evidence')))
+        require(all(directory(p) for p in (store,store/'evidence')))
         require(register_digest()==register)
         for h in sorted(selected):
             require(sha256(read(store/'evidence'/h)).hexdigest()==h)
@@ -202,7 +205,7 @@ def verify(folder,store,request,receipt,staged,manifest,*,event,recipient,curren
         require(issuer_metadata()==metadata and register_digest()==register)
         # The final issuer pass reads files sequentially. A file read
         # earlier can be withdrawn while another is being checked.
-        require(all(stat.S_ISDIR(p.lstat().st_mode) for p in (folder,store,store/'evidence')))
+        require(all(directory(p) for p in (folder,store,store/'evidence')))
         require(all(identity(path)==stamp for path,stamp in pinned.items()))
         require(m['requestHash']==digest(request) and m['receiptHash']==digest(receipt))
         require(start<=(now if now is not None else datetime.now(timezone.utc))<end)

@@ -171,7 +171,10 @@ test('separate purchasing channels qualify only their exact county boards and ne
   ['usclaycountymo','29047',/solicitation PDFs/,'365/Bid-Opportunities'],
   ['uscomalcounty','48091',/Texas Purchasing Group.*BidNet Direct/,'182/Purchasing'],
   ['cowaynecountyny','36117',/OpenGov.*January 2026/,'745/Purchasing'],
-  ['city13','51161',/through 2024.*eVA.*sealed bids/,'85/Purchasing']
+  ['city13','51161',/through 2024.*eVA.*sealed bids/,'85/Purchasing'],
+  ['conassaucountyny','36059',/formal and informal solicitation boards/,'1884/Purchasing'],
+  ['city108','42133',/PennBid/,'370/Purchasing'],
+  ['usblounttn','47009',/Ion Wave, sampled separately/,'165/Purchasing']
  ]
  for(const [key,code,pattern,path] of cases){
   const b=slots.find(x=>x.key===key)
@@ -190,5 +193,21 @@ test('separate purchasing channels qualify only their exact county boards and ne
    assert.equal(area.status,failure?'check':'current')
    assert.equal(feed.url,b.url)
   }
+ }
+})
+
+test('an empty Blount county board cannot make the separate Ion Wave sample complete',async()=>{
+ const {combine}=await import('../src/network.js')
+ const checked='2026-12-27T23:47:59.000Z'
+ for(const failure of [null,'HTTP 403']){
+  const boards=slots.filter(b=>['usblounttn','iwblounttn'].includes(b.key)).map(b=>({...b,confirmedUrl:b.url,
+   read:0,items:[],checked,attempted:checked,failure:b.key==='iwblounttn'?failure:null}))
+  const report=jurisdictionReport(combine(boards,Date.parse(checked)),'TN')
+  const area=report.states[0].counties.find(c=>c.code==='47009')
+  assert.equal(report.totals.currentDirect,1)
+  assert.equal(area.feeds.length,2)
+  assert.equal(area.quality.sampledOnly,true)
+  assert.equal(area.quality.partial,!!failure)
+  assert.equal(area.feeds.find(f=>f.key==='iwblounttn').scopeSource,undefined)
  }
 })

@@ -346,7 +346,12 @@ def listed_files(page,code,html):
     outside=re.sub(r'<tr\b[^>]*>.*?</tr>','',tables[0],flags=re.S|re.I)
     if re.search(r'(?<![a-z0-9_-])bid-'+code+'-',unescape(html.replace(tables[0],'',1)),re.I) or re.search(r'<a\b',outside,re.I):
         raise ValueError('unlisted bid link')
-    if update_labels(re.sub(r'<tr\b[^>]*>.*?</tr>',' ',section,flags=re.S|re.I)):
+    # A stamp can straddle the inventory or a caption and its rows.
+    # Keep a neutral boundary for both readings, ignoring indentation
+    # between adjacent rows. Never use joined fragments to date a file.
+    unassigned=re.sub(r'(?<=</tr>)\s+(?=<tr\b)','',section,flags=re.I)
+    unassigned=re.sub(r'<tr\b[^>]*>.*?</tr>','<!---->',unassigned,flags=re.S|re.I)
+    if update_labels(unassigned):
         raise ValueError('review unassigned document date')
     # A format in a table caption cannot establish a per-file type.
     # Keep ordinary captions, including nested inline descriptions.

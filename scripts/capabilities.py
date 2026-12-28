@@ -15,7 +15,6 @@ digest bind content only. They do not authenticate the reviewer.
 Never signs, releases or sends files.
 """
 import json
-import os
 import stat
 import sys
 from datetime import datetime, timezone
@@ -23,17 +22,13 @@ from hashlib import sha256
 from pathlib import Path
 
 import clauses
-from revisions import observed, valid_hash
+from revisions import checked_call, observed, read_regular, valid_hash
 
 
 def read(path):
-    if not stat.S_ISREG(path.lstat().st_mode):
+    if not stat.S_ISREG(checked_call(path.lstat).st_mode):
         raise ValueError()
-    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as stream:
-        data=stream.read(12000001)
-    if not data or len(data)>12000000:
-        raise ValueError()
-    return data
+    return read_regular(path)
 
 
 def instant(value):
@@ -222,7 +217,7 @@ def evaluate(folder,store,request,now):
     result=dict(reviewRequired=True,blockers=report['blockers'][:],matched=0)
     if result['blockers']:
         return result
-    if not all(stat.S_ISDIR(p.lstat().st_mode) for p in (store,store/'evidence')):
+    if not all(stat.S_ISDIR(checked_call(p.lstat).st_mode) for p in (store,store/'evidence')):
         raise ValueError()
     raw=observed(read(store/'records.json'))
     records=json.loads(raw,object_pairs_hook=unique_fields)

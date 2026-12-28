@@ -222,7 +222,7 @@ export function replacementHistory(bytes,review,comparable,documents,pins,showWi
   check(Array.isArray(replacements)&&replacements.length>=2&&replacements.length<=8&&
    Array.isArray(documents)&&Array.isArray(pins)&&documents.length===replacements.length&&pins.length===documents.length)
   const hashes=new Set([mapping.hash,reference.hash])
-  let selected=-1,period
+  let selected=-1,period,selectedPeriods
   for(const [i,entry] of replacements.entries()){
    const doc=documents[i],prior=replacements[i-1]
    check(pins[i]===replacementDigest(review,i+1)&&Buffer.isBuffer(doc)&&doc.length>0&&doc.length<=maxComparable)
@@ -241,6 +241,7 @@ export function replacementHistory(bytes,review,comparable,documents,pins,showWi
    const periods=schedulePeriods(s,{...award,hash:s.hash})
    if(entry.effective<=mapping.asOf){
     selected=i
+    selectedPeriods=periods
     period=periods.find(p=>p.date<=mapping.asOf&&mapping.asOf<=p.last)
    }
   }
@@ -262,6 +263,15 @@ export function replacementHistory(bytes,review,comparable,documents,pins,showWi
    if(next&&end===previousDay(next.effective))limits.push('schedule replaced')
    check(limits.length&&checked.award.validFrom<=mapping.asOf&&mapping.asOf<=end)
    checked.window={through:end,limits}
+   if(showWindow==='transition'){
+    // The signed schedule includes superseded rows. Count only the
+    // intervals that can take effect under this instrument, separately
+    // from the selected supplier's narrower price comparison window.
+    const through=next?previousDay(next.effective):schedule.through
+    const effective=selectedPeriods.filter(p=>p.date<=through)
+    checked.allocationTerm={from:schedule.from,through,periods:effective.length,
+     splitPeriods:effective.filter(p=>p.active.length>1).length}
+   }
    // Compare only the executed successor in force on the very next
    // day. A superseded schedule may itself change on that same date.
    // No identity inference, price carry, sales or volume projection.

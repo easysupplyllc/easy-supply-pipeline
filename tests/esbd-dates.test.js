@@ -541,4 +541,36 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
  assert.equal(db.get(k).returnAll,undefined)
  assert.deepEqual(db.get(k).returned,[...Array(8).fill(at(2)),null])
  for(const buyer of Object.keys(initial).filter(b=>b!==item.buyer))assert.equal(changed[buyer],restored[buyer])
+ // A paired legacy register can contain a date without a detail URL.
+ // Preserve the other eight recoveries without crediting that row.
+ db.clear()
+ await run(0,many.join(''))
+ const partial=db.get(k),archive=db.get(d)
+ const [code,owner]=partial.listingKeys[1]
+ archive.rows.find(r=>r[0]===code&&r[2]===owner)[4]=''
+ partial.listingLinks[1]=''
+ partial.registerSha256=await texasRegisterHash(tx40.key,archive)
+ partial.changes=[{at:at(0),added:[id],revised:[],removed:[]}]
+ partial.items.find(i=>i.buyer===owner).label+='y'.repeat(114980-size(partial))
+ const original=await jobs()
+ const sparse=await run(2)
+ const snapshot=db.get(k)
+ const [evidence]=await detailedCoverage([{...tx40,...snapshot}],Date.parse(time))
+ assert.equal(evidence.observations[0].linkedRows,8)
+ assert.equal(evidence.observations[0].recoveredLinks,8)
+ assert.equal(evidence.observations[0].changeEvidence.legacyCodes,1)
+ for(const buyer of Object.keys(original))assert.equal(original[buyer]===sparse[buyer],buyer===owner)
+ assert.equal(snapshot.returnAll,undefined)
+ assert.equal(snapshot.returned,undefined)
+ assert.deepEqual(snapshot.returnSome,[at(2),'101111111'])
+ assert.doesNotMatch(JSON.stringify(evidence.observations),/101111111|returnSome|TEST123/)
+ for(const returnSome of [[at(2),'11'],[at(3),'101111111'],[at(2),'111111111'],[at(2),'10x111111']]){
+  const [invalid]=await detailedCoverage([{...tx40,...snapshot,returnSome}],Date.parse(time))
+  assert.equal(invalid.observations[0].recoveredLinks,0)
+ }
+ const reordered=await run(3,many.toReversed().join(''))
+ assert.deepEqual(db.get(k).returned,many.map((_,i)=>i===1?null:at(2)).reverse())
+ assert.equal(db.get(k).returnSome,undefined)
+ for(const buyer of Object.keys(original))if(buyer!==owner)
+  assert.equal(reordered[buyer],sparse[buyer])
 })

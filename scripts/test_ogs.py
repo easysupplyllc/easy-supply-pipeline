@@ -1510,6 +1510,16 @@ class Inventory(unittest.TestCase):
             ('caption-bare',initial,revised.replace('<table>','<table><caption>Revised: 12-21-2026</caption>'),'opaque'),
             ('split-label',initial,revised.replace('update">File</a>','update">File</a> (Revi<b>sed</b>: 12-21-2026)'),'opaque'),
             ('after-table',initial,revised+'<p>(Revised: 12-21-2026)</p>','opaque'),
+            ('across-table',initial,revised.replace('<table>','<p>(Revi</p><table>')+
+                '<p>sed: 12-21-2026)</p>','opaque'),
+            ('across-adjacent-rows',initial,revised.replace('<table>','<table><caption>N<!--x--></caption>')
+                .replace('</tr><tr>','</tr>\n  <tr>')+'<p><b>e</b>w&#58; 12-21-2026</p>','opaque'),
+            ('across-grouped-rows',initial,revised.replace('<table>','<p>Re<em>vi</em></p><table><tbody>')
+                .replace('</table>','</tbody></table>')+'<p>s&#101;d: 12-21-2026</p>','opaque'),
+            ('other-dates',initial,initial.replace('<table>','<p>Last reviewed: 12-21-2026</p><table>')+
+                '<p>Next meeting: 01-02-2027</p>','unchanged'),
+            ('unrelated-label',initial,revised.replace('<table>','<p>New York</p><table>')+
+                '<p>Published: 12-21-2026</p>','changed'),
             ('comment-update',initial,revised.replace('update">File','update">File<!-- (Revised: 12-21-2026) -->'),'opaque'),
             ('template-date',initial,revised+'<template>(New&#58; 12-21-2026)</template>','opaque'),
             ('inactive-split',initial,revised+'<template>(<b>Revised</b>: 12-21-2026)</template>','opaque'),
@@ -1600,7 +1610,7 @@ class Inventory(unittest.TestCase):
                     self.assertNotIn('submissionChanged',drift)
                     final=revised
                 else:
-                    self.assertEqual(drift['submissionChanged'],label in ('clock','combined','removed','added','both-clocks','new-stamp','inline-stamp','valid-caption'))
+                    self.assertEqual(drift['submissionChanged'],label in ('clock','combined','removed','added','both-clocks','new-stamp','inline-stamp','valid-caption','unrelated-label'))
                     self.assertEqual(drift['openingChanged'],label in ('opening','removed','added','both-clocks','new-stamp'))
                     self.assertEqual(drift['observedInventoryDigest']==stop['inventoryDigest'],label not in ('combined','new-stamp','inline-stamp'))
                 saved=(folder/'attempt.json').read_bytes()

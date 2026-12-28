@@ -1241,6 +1241,31 @@ class MixedScheduleTests(unittest.TestCase):
                 # *inside* a successful rebuild or final matrix. The next
                 # lookup would restore it, hiding the loss from the caller.
                 import revisions
+                # A successful initial issuer read can lose approval and
+                # immediately restore it on close, before the outer replay.
+                original_open=revisions.os.fdopen
+                record=deepcopy(terms)
+                trace=[]
+                def opened(*args,**kwargs):
+                    stream=original_open(*args,**kwargs)
+                    def read(size):
+                        data=stream.read(size)
+                        trace.append('read')
+                        record['reviewed']=1
+                        return data
+                    def close():
+                        stream.close()
+                        trace.append('close')
+                        record['reviewed']=True
+                    return Mock(read=read,close=close)
+                with patch.object(revisions.os,'fdopen',side_effect=opened), \
+                        patch.object(handoff,'compare_staged',wraps=rebuild) as comparison:
+                    grant=Mock(return_value=scope)
+                    self.assertFalse(signatures(review=lambda:record,authorization=grant))
+                    self.assertEqual(trace,['read','close'])
+                    self.assertEqual(grant.call_count,1)
+                    comparison.assert_not_called()
+                self.assertTrue(signatures())
                 for boundary in ('register','grant','nested manifest','final manifest','swap','clean'):
                     records=[deepcopy(terms),deepcopy(terms)]
                     calls=[]

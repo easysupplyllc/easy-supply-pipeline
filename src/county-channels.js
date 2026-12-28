@@ -42,7 +42,13 @@ const channels=new Map([
  ['cowaynecountyny',['NY','www.waynecountyny.gov','https://www.waynecountyny.gov/745/Purchasing',
   'County board only. Wayne moved solicitations to OpenGov in January 2026.']],
  ['city13',['VA','www.roanokecountyva.gov','https://www.roanokecountyva.gov/85/Purchasing',
-  'Past county bids through 2024 only. Roanoke County directs bidders to eVA for current sealed bids.']]
+  'Past county bids through 2024 only. Roanoke County directs bidders to eVA for current sealed bids.']],
+ ['conassaucountyny',['NY','www.nassaucountyny.gov','https://www.nassaucountyny.gov/1884/Purchasing',
+  'County board only. Nassau maintains separate formal and informal solicitation boards.']],
+ ['city108',['PA','www.yorkcountypa.gov','https://www.yorkcountypa.gov/370/Purchasing',
+  'County board only. York County accepts bids and RFPs through PennBid.']],
+ ['usblounttn',['TN','www.blounttn.gov','https://www.blounttn.gov/165/Purchasing',
+  'County board only. Blount County lists its current bid calendar on Ion Wave, sampled separately.']]
 ])
 
 export function countyChannel(b){

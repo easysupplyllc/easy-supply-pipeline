@@ -2,7 +2,7 @@
 Provide an independently checked listing and references. No automatic release.
 """
 import json, math, os, re, stat, sys
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from contextvars import ContextVar
 from hashlib import sha256
 from pathlib import Path
@@ -39,6 +39,16 @@ def observed(value):
     return value
 
 
+def checked_call(fn,*args):
+    # A caller may catch a failed lookup. Observe the original responses
+    # before cleanup or the next lookup can conceal a withdrawal.
+    observed(None)
+    try:
+        return fn(*args)
+    finally:
+        observed(None)
+
+
 def valid_hash(h):
     return isinstance(h,str) and bool(re.fullmatch('[a-f0-9]{64}',h))
 
@@ -68,21 +78,30 @@ def read_metadata(path):
 
 
 def read_regular(path):
-    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
-    with os.fdopen(fd,'rb') as stream:
-        before=os.fstat(fd)
+    observed(None)
+    # Register cleanup before each check. Closing the stream and its
+    # descriptor are independent, even if one close or check fails.
+    with ExitStack() as cleanup:
+        cleanup.callback(observed,None)
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        cleanup.callback(os.close,fd)
+        observed(None)
+        cleanup.callback(observed,None)
+        stream=os.fdopen(fd,'rb',closefd=False)
+        cleanup.callback(stream.close)
+        before=checked_call(os.fstat,fd)
         if not stat.S_ISREG(before.st_mode) or not 0<before.st_size<=12000000:
             raise ValueError('invalid metadata file')
-        raw=stream.read(before.st_size+1)
+        raw=checked_call(stream.read,before.st_size+1)
         try:
-            after=path.lstat()
+            after=checked_call(path.lstat)
         except FileNotFoundError as exc:
             # A disappearance after opening is not a first retrieval.
             raise ValueError('metadata disappeared') from exc
         if (len(raw)!=before.st_size or not os.path.samestat(before,after) or
                 before.st_ctime_ns!=after.st_ctime_ns or before.st_size!=after.st_size):
             raise ValueError('metadata changed')
-    return raw
+        return raw
 
 
 def continuation_matches(archive,ref,manifest,carried):
@@ -233,7 +252,7 @@ def matrix(folder,issuer):
             blockers.append('verify carried files at issuer')
         if valid_hash(ref):
             archive=folder/(ref+'.receipt.json')
-            if archive.is_symlink() or not archive.is_file():
+            if checked_call(archive.is_symlink) or not checked_call(archive.is_file):
                 blockers.append('missing continuation receipt')
             elif not continuation_matches(archive,ref,manifest,carried):
                 blockers.append('continuation mismatch')
@@ -245,9 +264,9 @@ def matrix(folder,issuer):
         f=folder/d['file']
         if h in docs:
             blockers.append('duplicate file reference')
-        if observed(f.is_symlink()) or not observed(f.is_file()):
+        if checked_call(f.is_symlink) or not checked_call(f.is_file):
             docs[h]='missing'
-        elif observed(f.stat()).st_size!=d['size'] or d['size']>12_000_000 or sha256(observed(f.read_bytes())).hexdigest()!=h:
+        elif checked_call(f.stat).st_size!=d['size'] or d['size']>12_000_000 or sha256(checked_call(f.read_bytes)).hexdigest()!=h:
             docs[h]='corrupt'
         else:
             docs[h]='matched'
