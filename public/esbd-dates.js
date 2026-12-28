@@ -42,6 +42,7 @@ export function esbdHold(i,p){
  if(!linked&&p.code!==i.id)return false
  const owner=esbdRecord(i,[p])
  const contested=i.esbdDates&&i.esbdDates.some(due=>esbdRecord({...i,due},[p]))
- const mismatch=owner&&p.due&&i.due&&p.due.slice(0,10)!==i.due
+ // A missing listing day cannot confirm a dated decision.
+ const mismatch=owner&&p.due&&p.due.slice(0,10)!==i.due
  return !!(linked&&!owner||contested||mismatch)
 }

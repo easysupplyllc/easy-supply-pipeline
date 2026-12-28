@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {register} from '../src/register.js'
 import {directoryProject} from '../src/directory.js'
+import {texasSummary} from '../public/directory.js'
 import {prepare} from '../public/trades.js'
 import {esbdHold} from '../public/esbd-dates.js'
 
@@ -99,4 +101,121 @@ test('only separately listed Texas aliases can hold a project via its secondary 
  assert.equal(directoryProject(input,{choice:'pass'},shown).links,undefined)
  assert.equal(directoryProject(input,null,new Set()).links,undefined)
  assert.equal(input.links.length,5)
+})
+
+test('a sole changed Texas date cannot replace the decision or hide it in history',()=>{
+ for(const day of ['2027-01-11','2026-12-26','']){
+  const change=page('tx2',{due:day,fit:0,stale:true,clock:'00:00'})
+  const rows=cards([change])
+  const decision=tracked(rows)
+  assert.equal(decision.due,due)
+  assert.equal(decision.phase,'Verify date')
+  assert.equal(decision.status,'Tracked')
+  assert.equal(rows.filter(r=>r.project).length,1)
+  const listing=rows.find(r=>!r.project)
+  assert.equal(listing.due,day)
+  assert.equal(listing.phase,day==='2026-12-26'?'Expired':'Verify date')
+  assert.equal(listing.status,'Other trade')
+  assert.equal(texasSummary(listing),listing.phase==='Expired'?'':texasSummary(decision))
+  assert.match(texasSummary(decision),/p\. 2.*00:00.*verify zone.*Outside filter.*Stale/)
+ }
+ const elapsed={...project,due:'2026-12-26T11:00'}
+ const rows=cards([page('tx')],[elapsed])
+ assert.equal(tracked(rows).phase,'Expired')
+ assert.equal(tracked(rows).due,'2026-12-26')
+ assert.equal(rows.find(r=>!r.project).phase,'Verify date')
+ assert.equal(texasSummary(tracked(rows)),'')
+ const exact=cards([page('tx')])
+ assert.equal(exact.length,1)
+ assert.equal(tracked(exact).phase,'Open')
+ assert.equal(texasSummary(tracked(exact)),'')
+})
+
+test('a retained removal cannot swallow a live Texas hold on a reassigned route',()=>{
+ const removed=page('tx',{removed:'2026-12-27',clock:'18:35'})
+ const other=page('tx3',{buyer:'Texas agency 002',fit:0,clock:'11:00'})
+ for(const blocks of [[removed,other],[other,removed]]){
+  const rows=cards(blocks)
+  const decision=tracked(rows)
+  assert.equal(decision.phase,'Verify date')
+  assert.equal(decision.due,due)
+  assert.equal(rows.filter(r=>r.project).length,1)
+  assert.equal(rows.find(r=>r.removed)?.phase,'Removed')
+  assert.equal(rows.find(r=>r.buyer==='Texas agency 002').phase,'Open')
+  assert.match(texasSummary(decision),/p\. 3.*Texas agency 002.*11:00/)
+  assert.doesNotMatch(texasSummary(decision),/18:35/)
+ }
+ const clean=cards([removed,page('tx2')])
+ assert.equal(tracked(clean).phase,'Open')
+ assert.equal(texasSummary(tracked(clean)),'')
+})
+
+test('directory evidence keeps each day, time, screen and missing route on its own Texas page',()=>{
+ const a=page('tx'),b=page('tx2',{due:'2027-01-11',clock:'00:00',fit:0,href:'',stale:true})
+ const c=page('tx10',{due:'2027-01-11',clock:'18:81',href:href+'-alt'})
+ const retired=page('tx4',{clock:'12:34',removed:'2026-12-27'})
+ const summaries=[]
+ for(const blocks of [[a,b,c,retired],[retired,c,b,a],[b,a,c,retired]]){
+  const rows=cards(blocks)
+  const summary=texasSummary(tracked(rows))
+  summaries.push(summary)
+  assert.match(summary,/p\. 1 .*2027-01-09 10:00 \(verify zone\)/)
+  assert.match(summary,/p\. 2 .*2027-01-11 00:00 \(verify zone\).*Outside filter.*Stale.*No detail link/)
+  assert.match(summary,/p\. 10 .*2027-01-11/)
+  assert.doesNotMatch(summary,/18:81|12:34|https:|2027-01-11 10:00|2027-01-09 00:00/)
+  assert.equal(summary.indexOf('p. 2 ')<summary.indexOf('p. 10 '),true)
+  for(const row of rows.filter(r=>!r.project&&!r.removed)){
+   assert.equal(texasSummary(row),summary)
+   assert.equal(row.reportedTimes,undefined)
+  }
+ }
+ assert.equal(new Set(summaries).size,1)
+ const returned=cards([a,page('tx2',{fit:1,clock:'10:00'})])
+ assert.equal(tracked(returned).phase,'Open')
+ assert.equal(texasSummary(tracked(returned)),'')
+})
+
+test('a same-day listing without a verified zone cannot revive an elapsed project during a route hold',()=>{
+ const today='2026-12-27'
+ const ended={...project,due:today+'T11:00'}
+ const current=page('tx',{due:today,clock:'19:00'})
+ const other=page('tx2',{buyer:'Texas agency 002',fit:0,clock:'10:00'})
+ const rows=cards([current,other],[ended])
+ assert.equal(tracked(rows).phase,'Expired')
+ assert.equal(rows.find(r=>!r.project&&r.buyer===buyer).phase,'Verify date')
+ assert.equal(rows.find(r=>r.buyer!==buyer).phase,'Open')
+})
+
+test('an absent day cannot clear a dated Texas decision, even without a competing page',()=>{
+ for(const day of ['',null,undefined]){
+  assert.equal(esbdHold({id,buyer,due:day,href:''},project),true)
+  assert.equal(esbdHold({id,buyer:'Another agency',due:day,href:''},project),false)
+  assert.equal(esbdHold({id,buyer,due:day,href:''},{...project,due:null}),false)
+ }
+ assert.equal(esbdHold({id,buyer,due,href},project),false)
+})
+
+test('a new register removes only its own stale time and leaves other copies independently reviewable',()=>{
+ const at='2026-12-27T15:00:00Z',later='2026-12-27T17:00:00Z'
+ const raw={id,buyer,href,due,label:'Test bags',kind:'Solicitation',groups:['Bags'],close:'10:00'}
+ const initial=register([raw],null,at)
+ const held=register([{...raw,groups:[],close:'00:00'}],null,at)
+ const third=register([{...raw,href:href+'-alt',close:'11:00'}],null,at)
+ const blocks=(next,last=third)=>[
+  {key:'tx',state:'TX',...initial},{key:'tx2',state:'TX',...next},
+  {key:'tx3',state:'TX',...last}]
+ const first=cards(blocks({...held,stale:true}))
+ const evidence=texasSummary(tracked(first))
+ assert.match(evidence,/00:00 \(verify zone\) · Outside filter · Stale/)
+ const changed=register([{...raw,close:''}],held,later)
+ const second=cards(blocks(changed))
+ assert.equal(tracked(second).phase,'Verify date')
+ assert.doesNotMatch(texasSummary(tracked(second)),/00:00|Outside filter|Stale/)
+ assert.match(texasSummary(tracked(second)),/11:00/)
+ assert.equal(texasSummary(tracked(first)),evidence)
+ const retired=register([],third,later)
+ const current=cards(blocks(changed,retired))
+ assert.equal(tracked(current).phase,'Open')
+ assert.equal(texasSummary(tracked(current)),'')
+ assert.equal(current.filter(r=>r.project).length,1)
 })

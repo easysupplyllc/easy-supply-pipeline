@@ -3,6 +3,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const size=25
 const unique=a=>[...new Set(a.filter(Boolean))].sort()
 const fmt=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+// Use the same literal evidence for the directory and its CSV. Never
+// pair a time from one page with a day or filter from another.
+export function texasSummary(row){
+ if(!row.texasReview)return ''
+ return [...row.texasReview].sort((a,b)=>a.page-b.page||a.id.localeCompare(b.id)||a.buyer.localeCompare(b.buyer))
+  .map(r=>['ESBD p. '+r.page,r.id,r.buyer,(r.due||'Unknown day')+(r.clock?' '+r.clock+' (verify zone)':''),
+   r.outside&&'Outside filter',r.stale&&'Stale',r.unlinked&&'No detail link'].filter(Boolean).join(' · ')).join(' / ')
+}
 export async function mount(root){
  if(!document.querySelector('link[href="/directory.css"]')){
   const style=document.createElement('link')
@@ -43,9 +51,10 @@ export async function mount(root){
   el('#dirList').innerHTML=results.slice(start,start+size).map(r=>{
    const dates=r.reportedDates?.map(d=>d||'Unknown').join(' / ')
    const times=r.reportedTimes?' · '+r.reportedTimes.join(' / ')+' (verify zone)':''
+   const review=texasSummary(r)
    const title=esc(r.label)
    const link=/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
-   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small></div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span></div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
+   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small></div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${review?'<small>'+esc(review)+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
   }).join('')
  }
  function filter(){
@@ -74,8 +83,9 @@ export async function mount(root){
   const cell=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
   const fields=['id','label','buyer','state','tags','due','phase','status','source','checked','url','reportedDates']
   if(results.some(r=>r.reportedTimes))fields.push('reportedTimes')
+  if(results.some(r=>r.texasReview))fields.push('texasReview')
   if(results.some(r=>r.indexHistoryGap))fields.push('indexHistoryGap')
-  const csv=[fields.join(','),...results.map(r=>fields.map(k=>cell(k==='reportedDates'?r[k]?.map(d=>d||'Unknown').join(' / '):r[k])).join(','))].join('\r\n')
+  const csv=[fields.join(','),...results.map(r=>fields.map(k=>cell(k==='texasReview'?texasSummary(r):k==='reportedDates'?r[k]?.map(d=>d||'Unknown').join(' / '):r[k])).join(','))].join('\r\n')
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}))
   a.download='easy-supply-notices.csv'

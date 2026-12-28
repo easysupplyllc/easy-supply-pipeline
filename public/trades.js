@@ -1,5 +1,5 @@
 import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
-import {esbdKey,esbdDisputes,esbdRecord,esbdHold} from './esbd-dates.js'
+import {esbdTime,esbdKey,esbdDisputes,esbdRecord,esbdHold} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -159,14 +159,27 @@ export function prepare(data,now=new Date()){
  // choosing a display row. Off-filter and stale observations still count.
  const decisions=data.tracker.filter(p=>p.choice!=='pass'&&!p.parked&&
   ['Active review','Research hold','Preparing','Sourcing'].includes(p.stage))
+ // Keep page evidence separate from the display row. Two copies of a
+ // single route can have different days, screens and refresh status.
+ const texasProjects=new Map(),texasListings=new Map()
+ function remember(map,key,copy){
+  if(!map.has(key))map.set(key,[])
+  map.get(key).push(copy)
+ }
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
-  for(const [id,label,buyer,due,href,,removed,posted,,state=b.state] of b.rows){
+  for(const [id,label,buyer,due,href,match,removed,posted,clock,state=b.state] of b.rows){
    if(removed)continue
    if(texas(b)){
-    const esbdDates=disputed.get(esbdKey(id,buyer))
+    const key=esbdKey(id,buyer),esbdDates=disputed.get(key)
     const observation={id,buyer,due,href,esbdDates}
-    for(const p of decisions)if(esbdHold(observation,p))held.add(p.id)
+    const copy={page:Number(b.key.slice(2)||1),id,buyer,due,clock:esbdTime(clock),
+     outside:match===0,stale:!!(b.stale||b.initial),unlinked:!href}
+    remember(texasListings,key,copy)
+    for(const p of decisions)if(esbdHold(observation,p)){
+     held.add(p.id)
+     remember(texasProjects,p.id,copy)
+    }
     if(esbdDates)continue
    }
    primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,
@@ -196,8 +209,14 @@ export function prepare(data,now=new Date()){
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const days=texas(b)&&disputed.get(esbdKey(id,buyer))
   const candidate=texas(b)?(days?null:esbdRecord({id,buyer,due},data.tracker)):bonfireDetail(url)?bonfireRecord(url,id,data.tracker):resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:(b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||((sameAgency||compatible&&sameDeadline)?ref:null)
-  const p=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
+  const owner=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
+  // Never let a removed row or a different day take the project key
+  // while its ESBD decision is on hold. Keep the source row in its
+  // own phase and the original decision on its own deadline.
+  const separate=texas(b)&&owner&&texasProjects.has(owner.id)&&
+   (removed||owner.due?.slice(0,10)!==due||phase(owner.due,'',wall('VA'))==='Expired')
+  const p=separate?null:owner
   if(p)linked.add(p.id)
   const key=gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&
@@ -218,11 +237,14 @@ export function prepare(data,now=new Date()){
   const listingPhase=phase(due,removed,wall(state),texas(b)?undefined:clock)
   const trackedHold=p&&held.has(p.id)&&['Open','Due today'].includes(listingPhase)&&
    ['Open','Due today'].includes(phase(p.due,'',wall('VA')))
+  const verifyListing=verify||separate&&!removed&&listingPhase!=='Expired'
+  const review=verifyListing?texasListings.get(esbdKey(id,buyer)):trackedHold&&texasProjects.get(p.id)
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
+   ...(review?{texasReview:review}:{}),
    ...(gap?{indexHistoryGap:true}:{}),
    ...(verify&&days.length===1?{reportedTimes:esbd.reportedTimes(esbdKey(id,buyer))}:{}),
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
-   phase:verify?'Verify date':p?.stage==='Canceled'?'Removed':
+   phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
     /^Change Order Notice/i.test(label)&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,status:status(p,match),project:p?.id,at:p?.at})
  }
@@ -234,6 +256,7 @@ export function prepare(data,now=new Date()){
   const stateOfBid=p.stage==='Canceled'?'Removed':phase(p.due,'',wall('VA'))
   const verify=held.has(p.id)&&['Open','Due today'].includes(stateOfBid)
   put(p.id,{id:p.code||p.id,label:p.name,buyer:p.agency,state,source:'Easy Supply',due:p.due?.slice(0,10),url:p.url,project:p.id,
+   ...(verify&&texasProjects.has(p.id)?{texasReview:texasProjects.get(p.id)}:{}),
    phase:verify?'Verify date':stateOfBid,status:status(p,false),at:p.at})
  }
  return [...rows.values()]
