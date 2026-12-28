@@ -444,9 +444,10 @@ async function texasShard(t){
   const q=await plan(combine(boards,Date.parse(time)),{records:[]},[],[],time)
   return Object.fromEntries(q.jobs.map(j=>[j.buyer,j.key]))
  }
- async function run(n,rows){
+ async function run(n,rows,failed=false){
   time=at(n);status=rows?200:304;body=rows?html(rows):null
   await boardObject(new Request('https://boards.internal/'+tx40.shard,{method:'POST'}),store)
+  if(failed){assert.ok(db.get(k).failure);return}
   assert.equal(db.get(k).checked,time)
   assert.ok(Buffer.byteLength(JSON.stringify(db.get(k)))<=115000)
   return jobs()
@@ -711,4 +712,51 @@ test('sparse Texas returns survive two full responses under pressure without tra
  const next=await shard.jobs()
  assert.deepEqual(await run(6),next)
  assert.equal((await view()).recoveredFit,7)
+})
+
+test('an outage cannot turn an unpaired register into recovered Texas routes',async t=>{
+ const shard=await texasShard(t)
+ const {db,k,d,at,row,run,read,detailedCoverage}=shard
+ const both=row('001',id)+row('002',id+'-other')
+ const reverse=row('002',id+'-other')+row('001',id)
+ for(const corrupt of ['none','before','during','substitute','no proof','wrong page','reordered']){
+  db.clear()
+  await run(0,both)
+  if(corrupt==='before')db.get(k).listingDays[0]='2027-02-14'
+  // A failed full read, followed by another failure, must keep the
+  // original pairing requirement. Failed pages have no live credit.
+  for(const n of [1,2]){
+   await run(n,'malformed',true)
+   const previous=await read()
+   assert.equal(previous.failure,'layout')
+   assert.equal(previous.checked,at(0))
+   assert.equal(db.get(d).failed,true)
+   const [held]=await detailedCoverage([{...tx40,...previous}],Date.parse(at(n)))
+   assert.equal(held.observations[0].identified,false)
+   assert.equal(held.observations[0].recoveredLinks,undefined)
+  }
+  if(corrupt==='during')db.get(k).listingDays[1]='2027-02-15'
+  if(corrupt==='substitute')db.get(d).rows[0][1]='Replacement'
+  if(corrupt==='no proof')delete db.get(k).retainedRegisterSha256
+  if(corrupt==='wrong page')
+   db.get(k).retainedRegisterSha256=await shard.texasRegisterHash('tx2',db.get(d))
+  if(corrupt==='reordered')db.get(d).rows.reverse()
+  const resumed=await run(3,reverse)
+  const eligible=['none','reordered'].includes(corrupt)
+  const current=await read()
+  assert.deepEqual(current.returned,eligible?[at(3),at(3)]:undefined,corrupt)
+  assert.equal(current.retainedRegisterSha256,undefined)
+  assert.equal(current.priorSample,undefined)
+  assert.equal(current.registerSha256,await shard.texasRegisterHash(tx40.key,db.get(d)))
+  assert.deepEqual(await run(4),resumed)
+  assert.deepEqual(db.get(k).returned,current.returned)
+ }
+})
+test('a recovered Texas link cannot stamp a different fitted route for the same buyer',async()=>{
+ const projected=href+'-other',base=page(1)
+ const b={...base,listingLinks:[projected],returnAll:base.checked}
+ const [source]=combine([b],Date.parse(now))
+ const copies=source.items[0].esbdCopies
+ assert.equal(copies.find(c=>c[1]===href)[4],null)
+ assert.equal(copies.find(c=>c[1]===projected)[4],base.checked)
 })

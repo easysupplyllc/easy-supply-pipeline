@@ -257,7 +257,11 @@ export async function secondaryHash(board,archive){
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('')
 }
 async function pairedDirectory(b,prior,archive){
- if(!archive||archive.failed||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
+ if(!archive||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
+ // A failed Texas read retains the last register for comparison only.
+ // Require the original page witness through every failed interval.
+ const recovery=b.format==='tx'&&!!prior.failure
+ if(recovery?archive.failed!==true||!prior.retainedRegisterSha256:archive.failed)return false
  if(b.key==='syndication')return !!prior.secondarySha256&&prior.secondarySha256===await secondaryHash(prior,archive)
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior))return false
@@ -266,7 +270,8 @@ async function pairedDirectory(b,prior,archive){
  const dates=Object.hasOwn(prior,'listingDays'),links=Object.hasOwn(prior,'listingLinks')
  if(dates&&!hasDays(prior)||links&&!hasLinks(prior))return false
  const keys=new Map(prior.listingKeys.map((k,i)=>[JSON.stringify(k),i]))
- if(keys.size!==prior.read)return false
+ const fit=new Map(prior.items.map(item=>[esbdKey(item.id,item.buyer),item]))
+ if(keys.size!==prior.read||fit.size!==prior.items.length)return false
  for(const row of archive.rows){
   if(!Array.isArray(row)||typeof row[6]!=='string')return false
   if(row[6]&&(!/^20\d\d-\d\d-\d\d$/.test(row[6])||!Number.isFinite(Date.parse(row[6]))||
@@ -275,9 +280,17 @@ async function pairedDirectory(b,prior,archive){
   const key=JSON.stringify([row[0],row[2]]),i=keys.get(key)
   if(!keys.delete(key)||dates&&prior.listingDays[i]!==row[3]||
      links&&prior.listingLinks[i]!==row[4])return false
+  // No 304 can repair an altered screening projection. A legacy
+  // directory may omit a URL, but it cannot witness a different one.
+  const item=fit.get(key)
+  if(row[5]!==Number(!!item)||item&&((item.due||'')!==row[3]||
+     row[4]!==''&&item.href!==row[4]))return false
+  fit.delete(key)
  }
- return keys.size===0&&(!Object.hasOwn(prior,'registerSha256')||
-  prior.registerSha256===await texasRegisterHash(b.key,archive))
+ if(keys.size||fit.size)return false
+ if(!recovery&&!Object.hasOwn(prior,'registerSha256'))return true
+ const witness=recovery?prior.retainedRegisterSha256:prior.registerSha256
+ return witness===await texasRegisterHash(b.key,archive)
 }
 // Four recent page deltas are useful for diagnostics, but their lifetime
 // depends on unrelated listings. Retain the latest alert behind each
@@ -451,8 +464,7 @@ export async function boardObject(req,store,env){
    // Reuse the existing directory read. A broken pair requires a full
    // response at this slot and cannot supply prior rotation evidence.
    const name='dir:'+b.key
-   const verify=!hold&&!!prior&&!prior.failure&&
-    (b.format==='tx'||canRevalidate(prior,at))
+   const verify=!hold&&!!prior&&(b.format==='tx'||canRevalidate(prior,at))
    const archive=verify?await store.get(name):undefined
    const broken=verify&&!await pairedDirectory(b,prior,archive)
    const gap=b.key==='syndication'&&broken
@@ -495,6 +507,12 @@ export async function boardObject(req,store,env){
    }else if(next.failure){
     const old=(verify?archive:await store.get(name))||boardSeed[b.key]
     if(old)writes[name]={...old,failed:true}
+    if(b.format==='tx'&&!broken){
+     // A hold skips pairing until the next eligible dispatch. Never
+     // mint a digest from unverified bytes or retain the validator.
+     const proof=prior?.failure?prior.retainedRegisterSha256:prior?.registerSha256
+     if(proof)next.retainedRegisterSha256=proof
+    }
    }else if(rows){
     const history=(verify?archive:await store.get(name))||boardSeed[b.key]
     if(b.key==='syndication'){
@@ -812,9 +830,10 @@ function reconcileTexas(source,pages,now){
    b.listingKeys.forEach(([id,buyer],i)=>{
     const key=esbdKey(id,buyer),item=fit.get(key)
     keys.add(key)
-    if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,item,returns?.[i])
+    const exact=!links||b.listingLinks[i]===item?.href
+    if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,exact?item:null,returns?.[i])
     if(item){
-     add(id,buyer,item.due,item.href,item,returns?.[i])
+     add(id,buyer,item.due,item.href,item,exact?returns?.[i]:null)
      fit.delete(key)
     }
    })
@@ -980,11 +999,16 @@ export function combine(boards,now,details=false){
   if(key==='gc')for(const change of b.changes||[])s.changes.push({...change,indexPage:b.key})
   else s.changes.push(...(b.changes||[]))
   s.missing.items.push(...missing)
-  if(key==='gc')for(const [path,until] of b.missing?.mdGaps||[]){
+  if(key==='gc')for(const [path,until,code] of b.missing?.mdGaps||[]){
    if(!Number.isSafeInteger(until)||until<=now||typeof path!=='string'||!/^\d+$/.test(path))continue
    const gaps=s.missing.mdGaps??=new Map()
    const href='https://www.governmentcontracts.us/government-contracts/opportunity-details/'+path+'.htm'
    gaps.set(href,Math.max(gaps.get(href)||0,until))
+   if(typeof code==='string'&&/^\d{7}$/.test(code)){
+    const codes=s.missing.mdGapCodes??=new Map()
+    const key=JSON.stringify([href,code])
+    codes.set(key,Math.max(codes.get(key)||0,until))
+   }
   }
   if(b.format==='bonfire'&&b.missing?.statusOnly)s.missing.statusOnly=b.missing.statusOnly
   s.missing.overflow+=b.missing?.overflow||0

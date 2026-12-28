@@ -570,3 +570,44 @@ test('an omitted Maryland alias requires an exact path check through its own cut
   }
  }
 })
+
+test('a completely evicted Maryland reference cannot release an exact project or hold an unrelated code',async()=>{
+ const [a,b]=slots.filter(s=>s.format==='gc')
+ const now='2026-12-28T17:00:00.000Z',empty={items:[]}
+ const first=page(active).items[0],second=page(gone).items[0],third=page(other).items[0]
+ assert.equal(first.href,second.href)
+ const records=[first,second,{...third,href:first.href},{...first,href:third.href},first]
+  .map((i,n)=>({...project(i.id,i.href),id:'ES-90'+n,stage:'Preparing',revision:1,due:'2027-02-16T16:00'}))
+ const choices=records.map(({id,revision},n)=>({id,revision,sequence:31+n,choice:n===4?'pass':'produce'}))
+ const filler={...third,id:'unrelated',buyer:'Other',state:'VA',href:'https://example.org/other',label:'',
+  due:'2027-03-10',missingSince:now}
+ filler.label='x'.repeat(95998-Buffer.byteLength(JSON.stringify(filler)))
+ const history=[{...first,posted:'2026-12-01',due:'2026-12-18',missingSince:at},
+  {...second,due:null,missingSince:at}]
+ async function check(missing,time,reverse){
+  const pages=[{...a,missing},{...b}].map(p=>({...p,items:[],read:0,checked:time,attempted:time}))
+  const sources=combine(reverse?pages.reverse():pages,Date.parse(time))
+  const q=await plan(sources,{records:[]},choices,records,time)
+  assert.equal(q.jobs.filter(j=>j.project).length,4)
+  assert.ok(q.jobs.every(j=>j.project?j.sequence===Number(j.project.at(-1))+31:j.id===filler.id))
+  return q.jobs.filter(j=>j.type==='check source').map(j=>j.project).sort()
+ }
+ for(const reverse of [true,false]){
+  const saved=retain({items:[filler,...(reverse?history.toReversed():history)]},empty,empty,now)
+  assert.equal(saved.overflow,2)
+  assert.deepEqual(saved.items,[filler])
+  assert.equal(saved.mdHistory,undefined)
+  for(const [time,expected] of [
+   ['2027-01-18T04:59:59.999Z',['ES-900','ES-901']],
+   ['2027-01-18T05:00:00.000Z',['ES-901']],
+   ['2027-01-20T00:00:00.000Z',[]]
+  ]){
+   for(const missing of [saved,retain(saved,empty,empty,time)])
+    assert.deepEqual(await check(missing,time,reverse),expected)
+  }
+  // Older snapshots only recorded the path. They cannot identify
+  // which project was omitted when no literal copy survived.
+  const legacy={...saved,mdGaps:saved.mdGaps.map(([path,until])=>[path,until])}
+  assert.deepEqual(await check(legacy,now,reverse),[])
+ }
+})

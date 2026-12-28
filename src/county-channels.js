@@ -1,6 +1,12 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['city75',['GA','www.accgov.com','https://www.accgov.com/bids',
+  'County board only. Athens-Clarke uses OpenGov for most solicitations.']],
+ ['usdawsoncountyga',['GA','www.dawsoncountyga.gov','https://www.dawsoncountyga.gov/315/Purchasing',
+  'County board only. Dawson directs new solicitations to BidNet Direct. Its Open Bids link still points to Vendor Registry.']],
+ ['uslumpkincounty',['GA','www.lumpkincounty.gov','https://www.lumpkincounty.gov/222/Purchasing',
+  'County board only. Lumpkin links to BidNet Direct and advertises bids and proposals in The Dahlonega Nugget.']],
  ['cosanjuancountywa',['WA','www.sanjuancountywa.gov','https://www.sanjuancountywa.gov/2074/Current-Bid-Documents',
   'County board only. San Juan County also posts Public Works bid documents separately and uses MRSC vendor rosters.']],
  ['uswhitmancounty',['WA','www.whitmancounty.gov','https://www.whitmancounty.gov/516/Engineering-Projects-Related-Documents',

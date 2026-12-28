@@ -156,6 +156,9 @@ test('separate purchasing channels qualify only their exact county boards and ne
  const {combine}=await import('../src/network.js')
  const checked='2026-12-27T22:47:54.000Z'
  const cases=[
+  ['city75','13059',/Athens-Clarke.*OpenGov/,'bids'],
+  ['usdawsoncountyga','13085',/Dawson.*BidNet Direct.*Vendor Registry/,'315/Purchasing'],
+  ['uslumpkincounty','13187',/Lumpkin.*BidNet Direct.*Dahlonega Nugget/,'222/Purchasing'],
   ['usdentoncounty','48121',/Bonfire.*registration/,'1434/Bid-Opportunities'],
   ['city294','53061',/ProcureWare/,'3706/Purchasing-Portal'],
   ['usmonroecountyfl','12087',/Monroe County.*Bonfire/,'134/Purchasing-Administrative-Oversight'],

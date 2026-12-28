@@ -92,3 +92,31 @@ test('Philadelphia retains the city-county link through access holds without cre
  assert.equal(record([sample({attempted:null})]).status,'check')
  assert.equal(record([healthy]).status,'current')
 })
+
+test('a failed shared feed retains its own outage and next eligible slot without borrowing sibling freshness',()=>{
+ const board=slots.find(b=>b.key==='nywide')
+ const retryAt='2026-12-27T03:17:54.456Z'
+ const [lost]=combine([{...board,checked,attempted:at,read:197,failure:'unavailable',failures:1,retryAt,
+  diagnostic:{stage:'request',transport:'timeout',duration:'15s+',extra:'private'}}],Date.parse(at))
+ const view=patch=>office([goods,{...lost,health:{...lost.health,...patch}}])
+ const failed=view({})
+ assert.equal(failed.status,'partial')
+ assert.equal(failed.feeds[0].status,'current')
+ const channel=failed.feeds[1]
+ assert.equal(channel.condition,'transient')
+ assert.deepEqual(channel.outage,{retainedAt:checked,lastAttempt:at,nextCheck:lost.health.nextCheck})
+ assert.equal(channel.checked,undefined)
+ assert.equal(channel.read,undefined)
+ assert.doesNotMatch(JSON.stringify(channel),/private|197|timeout/)
+ for(const patch of [{lastSuccess:retryAt},{lastAttempt:'bad'},{lastSuccess:at},
+                     {lastSuccess:null},{lastAttempt:null},{failures:0}])
+  assert.equal(view(patch).feeds[1].outage,undefined)
+ for(const patch of [{manualHold:true},{manualHold:null},{nextCheck:at},{nextCheck:'bad'},
+                     {retryAt:'bad'},{retryAt:'2027-01-01T00:00:00.000Z'}])
+  assert.deepEqual(view(patch).feeds[1].outage,{retainedAt:checked,lastAttempt:at})
+ for(const condition of ['capacity','rate_limit','http','unknown text'])
+  assert.equal(view({condition}).feeds[1].condition,condition==='unknown text'?'check':condition)
+ assert.equal(office([wide,goods]).feeds[1].outage,undefined)
+ assert.equal(office([lost,lost,goods]).feeds[1].outage,undefined)
+ assert.equal(office([goods,{...lost,url:'https://example.org/'}]).feeds[1].outage,undefined)
+})

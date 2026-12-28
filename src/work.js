@@ -166,9 +166,15 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   if(!ambiguous.has(i.href))ambiguous.set(i.href,[])
   ambiguous.get(i.href).push(i)
  }
- if(ambiguous.size)for(const p of live)for(const url of new Set([p.url,...(p.links||[]).map(l=>l.url)])){
-  const rows=ambiguous.get(url)
-  if(!rows?.some(i=>i.id===p.code))continue
+ // A full backlog can evict every copy, including the only row
+ // carrying a project's code. Preserve that hold without creating
+ // a listing from a gap or attaching the decision to another code.
+ const omitted=new Set()
+ for(const source of sources)if(source.key==='gc')for(const [key,until] of source.missing?.mdGapCodes||[])
+  if(until>at)omitted.add(key)
+ if(ambiguous.size||omitted.size)for(const p of live)for(const url of new Set([p.url,...(p.links||[]).map(l=>l.url)])){
+  const rows=ambiguous.get(url)||[]
+  if(!rows.some(i=>i.id===p.code)&&!omitted.has(JSON.stringify([url,p.code])))continue
   // A different lot on that URL need not block an independently
   // identified county posting. Require a current, exact witness.
   // Existing date and amendment holds remain authoritative below.

@@ -17,6 +17,19 @@ const evidence={
 }
 const stamp=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString()===t
 
+// A retained snapshot may still be inside its freshness window when the
+// next attempt fails. Keep both times separate from credited samples.
+function outage(r,h){
+ const {lastSuccess,lastAttempt,nextCheck,retryAt}=h
+ if(r.status!=='failed'||!Number.isSafeInteger(h.failures)||h.failures<1||
+    !stamp(lastSuccess)||lastSuccess!==r.checked||!stamp(lastAttempt)||lastAttempt<=lastSuccess)return
+ // The retained snapshot may be the original seed.
+ const result={retainedAt:lastSuccess,lastAttempt}
+ if(h.manualHold===false&&stamp(nextCheck)&&nextCheck>lastAttempt&&
+    (retryAt===null||stamp(retryAt)&&nextCheck>=retryAt))result.nextCheck=nextCheck
+ return result
+}
+
 // The accounting unit is one purchasing authority, even when
 // several counties share it. Never treat prior rows as a live sample.
 function observation(inputs,key,scope,host,matches,min,max){
@@ -26,10 +39,13 @@ function observation(inputs,key,scope,host,matches,min,max){
  const [r]=rows,h=r.health
  if(!h||h.host!==host||r.referral||r.originVerified===false||!matches(r))return hold('source')
  const goods=key==='ny'
- const conditions=['restricted','challenge','stale','layout','moved','initial','deferred','empty']
+ const conditions=['restricted','challenge','stale','layout','moved','initial','deferred','empty','transient','rate_limit','http','capacity']
  if(r.status!=='updated'||h.condition!=='current'||h.stale!==false||h.manualHold!==false||
-    h.retryAt!==null||h.failures!==0)return {...hold('health'),
-     condition:conditions.includes(h.condition)?h.condition:'check',stale:h.stale===true}
+    h.retryAt!==null||h.failures!==0){
+  const condition=conditions.includes(h.condition)?h.condition:'check'
+  const history=condition!=='check'&&outage(r,h)
+  return {...hold('health'),condition,stale:h.stale===true,...(history?{outage:history}:{})}
+ }
  // Reject retained seeds and a previous success paired with a later attempt.
  if(!stamp(r.checked)||h.lastAttempt!==r.checked||h.lastSuccess!==r.checked||
     (goods?r.attempted!==r.checked:r.refreshed!==1))return hold('observation')

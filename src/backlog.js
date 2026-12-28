@@ -54,7 +54,14 @@ export function retain(old,prior,current,at){
  // Keep a bounded warning for exact Maryland paths whose evidence
  // could not fit. A gap is not a listing, a removal or proof of reuse.
  const gaps=new Map()
- for(const [path,until] of old?.mdGaps||[])if(until>now)gaps.set(path,until)
+ // Keep each omitted code's own cutoff even when multiple notices
+ // shared one path. Legacy path-only warnings remain unattributed.
+ function gap(path,until,code){
+  if(!Number.isSafeInteger(until)||until<=now)return
+  const key=JSON.stringify([path,code])
+  if((gaps.get(key)?.[1]||0)<until)gaps.set(key,code?[path,until,code]:[path,until])
+ }
+ for(const row of old?.mdGaps||[])gap(...row)
  function omitted(i){
   if(!marylandSubject(i))return
   const path=i.href.split('/').at(-1).slice(0,-4)
@@ -62,7 +69,7 @@ export function retain(old,prior,current,at){
   const end=Date.parse(day)+31*86400000
   if(!Number.isFinite(end))return
   const until=i.due?easternCutoff(new Date(end).toISOString().slice(0,10)+'T00:00'):end
-  if(until>now)gaps.set(path,Math.max(gaps.get(path)||0,until))
+  gap(path,until,i.id)
  }
  const encoder=new TextEncoder()
  let bytes=0
@@ -81,7 +88,7 @@ export function retain(old,prior,current,at){
  const mdHistory=aliases.filter(fits)
  // Bound the metadata with the atomic 115 KB snapshot check,
  // including on 304. Never truncate an earlier warning to fit.
- const mdGaps=[...gaps].sort(([a],[b])=>a.localeCompare(b))
+ const mdGaps=[...gaps.values()].sort(([a,,x=''],[b,,y=''])=>a.localeCompare(b)||x.localeCompare(y))
  return {items:kept,...(mdGaps.length?{mdGaps}:{}),overflow:items.length-kept.length+aliases.length-mdHistory.length,
   ...(mdHistory.length?{mdHistory}:{})}
 }

@@ -172,6 +172,19 @@ test('Texas checks the paired directory before sending a validator and repairs i
  // A full repair can return the same code and URL. Do not
  // carry an old recovery from the unpaired deadline projection.
  const priorC=db.get(k),archiveC=db.get(d)
+ // An unchanged register is not enough to validate an altered fit
+ // projection. Repair from the issuer in one scheduled request.
+ const [fit]=priorC.items
+ assert.ok(fit)
+ for(const items of [[],[fit,fit],[{...fit,buyer:'Other'}],[{...fit,href:fit.href+'2'}],
+                     [{...fit,due:'2027-01-05'}]]){
+  db.set(k,{...priorC,items})
+  db.set(d,archiveC)
+  await run(3,false)
+  assert.deepEqual(db.get(k).items,[fit])
+  assert.equal(db.get(k).priorSample,undefined)
+  await run(4,true)
+ }
  db.set(k,{...priorC,listingDays:['2027-01-03'],returnAll:priorC.checked})
  db.set(d,archiveC)
  await run(3,false)
