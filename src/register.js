@@ -1,4 +1,5 @@
 // Compact per-listing rows, separate from the import queue. Ordinary removal history lasts 30 days.
+import {easternCutoff} from '../public/cutoff.js'
 import {preserveIndexDates,preserveCounty,countyListing,marylandSubject} from '../public/notice-key.js'
 function key([id,label,buyer,due,href,,,posted,,state],versions=false){
  if(!countyListing({id,href})&&!marylandSubject({id,label,buyer,href,state}))return JSON.stringify([id,buyer,href])
@@ -61,7 +62,35 @@ function collect(rows,prior,at){
 }
 
 export function register(rows,prior,at){
- return bounded(collect(rows,prior,at),at,115000)
+ const list=collect(rows,prior,at),result=bounded(list,at,115000)
+ if(!result.omitted&&!prior?.mdPaths)return result
+ // The directory can lose a different row than the work backlog.
+ // Keep only the observed path and the last time it can still matter.
+ // An omission cannot tell us the subject or supply a tracker match.
+ const gaps=new Map(),now=Date.parse(at)
+ function warn(path,until){
+  if(typeof path==='string'&&/^\d+$/.test(path)&&Number.isSafeInteger(until)&&until>now)
+   gaps.set(path,Math.max(until,gaps.get(path)||0))
+ }
+ for(const [path,until] of prior?.mdPaths||[])warn(path,until)
+ const kept=new Set(result.rows)
+ for(const row of list){
+  if(kept.has(row))continue
+  const [id,label,buyer,due,href,,removed,,,state]=row
+  if(!marylandSubject({id,label,buyer,href,state}))continue
+  const day=validDay(due)?due:removed||at.slice(0,10)
+  if(!validDay(day))continue
+  const end=Date.parse(day)+31*86400000
+  warn(href.split('/').at(-1).slice(0,-4),validDay(due)?
+   easternCutoff(new Date(end).toISOString().slice(0,10)+'T00:00'):end)
+ }
+ if(gaps.size){
+  result.mdPaths=[...gaps].sort(([a],[b])=>a.localeCompare(b))
+  // Do not displace current listings or truncate warnings. Leave the
+  // earlier atomic snapshot intact if even the metadata reserve is full.
+  if(encoded(result).length>120000)throw Error('capacity')
+ }
+ return result
 }
 function bounded(list,at,limit,prefix=false){
  let size=0

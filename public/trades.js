@@ -88,7 +88,11 @@ export function prepare(data,now=new Date()){
  }
  // Include retained rows so an active lot never inherits a tracker
  // decision from a different notice formerly using the same detail URL.
- const subjects=new Map(),shared=new Set()
+ const subjects=new Map(),shared=new Set(),indexGaps=new Set()
+ for(const b of data.blocks)if(b.platform==='GovernmentContracts.us')
+  for(const [path,until] of b.mdPaths||[])
+   if(typeof path==='string'&&/^\d+$/.test(path)&&Number.isSafeInteger(until)&&until>now.getTime())
+    indexGaps.add('https://www.governmentcontracts.us/government-contracts/opportunity-details/'+path+'.htm')
  // Retained dates can contradict a current county listing even when
  // the surviving mirror agrees. Require exact titles and overlapping
  // publication intervals. This is a warning only, never an extension.
@@ -164,7 +168,10 @@ export function prepare(data,now=new Date()){
   const reused=shared.has(url)&&(countyListing({id,href:url})?label:secondary&&marylandSubject({id,label,buyer,href:url,state}))
   const contested=b.key==='mdopen'&&countyListing({id,href:url})?parallel.has(label+' ('+id+')'):
    secondary&&marylandSubject({id,label,buyer,href:url,state})&&parallel.has(supplement(label)?.base||label)
-  const resolution=reused||contested?{conflict:true}:secondary?primary.resolve(identity,label,{id,state,buyer,due,href:url,posted}):{}
+  // Keep the displayed index notice separate while any page lacks
+  // evidence for that URL. Do not turn the gap into an issuer conflict.
+  const gap=secondary&&indexGaps.has(url)&&!!marylandSubject({id,label,buyer,href:url,state})
+  const resolution=gap||reused||contested?{conflict:true}:secondary?primary.resolve(identity,label,{id,state,buyer,due,href:url,posted}):{}
   if(resolution.target)continue
   if((removed||due)&&Date.parse(removed||due)<now.getTime()-31*86400000)continue
   const ref=byCode.get(code(id))
@@ -179,7 +186,7 @@ export function prepare(data,now=new Date()){
   const p=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
   if(p)linked.add(p.id)
-  const key=contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
+  const key=gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&
    dates.get(label+' ('+id+')')?.some(x=>x.id===id&&due!==x.due&&x.posted<=due&&posted<=x.due)
   // An expired county or index row can still hold a different, live
@@ -197,6 +204,7 @@ export function prepare(data,now=new Date()){
   const trackedHold=p&&held.has(p.id)&&['Open','Due today'].includes(listingPhase)&&
    ['Open','Due today'].includes(phase(p.due,'',wall('VA')))
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
+   ...(gap?{indexHistoryGap:true}:{}),
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
    phase:verify?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||

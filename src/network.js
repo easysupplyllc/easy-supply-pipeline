@@ -514,7 +514,12 @@ export async function boardObject(req,store,env){
    // response at this slot and cannot supply prior rotation evidence.
    const name='dir:'+b.key
    const verify=!hold&&!!prior&&(b.format==='tx'||canRevalidate(prior,at))
-   const archive=verify?await store.get(name):undefined
+   // The index archive is already read once on every outcome.
+   // Build it within refresh so a full warning reserve follows the
+   // ordinary capacity cooldown and cannot split the atomic pair.
+   const prefetch=verify||b.format==='gc'
+   const archive=prefetch?await store.get(name):undefined
+   let indexArchive
    const broken=verify&&!await pairedDirectory(b,prior,archive)
    const gap=b.key==='syndication'&&broken
    const previous=broken?
@@ -525,7 +530,10 @@ export async function boardObject(req,store,env){
    const next=hold?{
     read:last.read,listingKeys:last.listingKeys,listingDays:last.listingDays,listingLinks:last.listingLinks,listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
-   }:await refresh(b,previous,at,fetch,r=>{rows=r})
+   }:await refresh(b,previous,at,fetch,r=>{
+    rows=r
+    if(b.format==='gc')indexArchive=register(r,archive||boardSeed[b.key],at)
+   })
    const writes={[k]:next}
    if(!hold&&b.format==='gc'&&host==='pause:www.governmentcontracts.us'){
     const d=next.diagnostic
@@ -544,7 +552,7 @@ export async function boardObject(req,store,env){
     batch.set(key,writes[key])
    }
    if(next.unchanged){
-    const old=verify?archive:await store.get(name)
+    const old=prefetch?archive:await store.get(name)
     // A validator belongs to a specific listing, not to whatever
     // directory happens to be on disk. A missing or unpaired archive
     // needs a full refresh. Never promote a seed to a current capture.
@@ -554,7 +562,7 @@ export async function boardObject(req,store,env){
     }else if(old)writes[name]={...old,checked:at}
     else delete next.etag
    }else if(next.failure){
-    const old=(verify?archive:await store.get(name))||boardSeed[b.key]
+    const old=(prefetch?archive:await store.get(name))||boardSeed[b.key]
     if(old)writes[name]={...old,failed:true}
     if(b.format==='tx'&&!broken){
      // A hold skips pairing until the next eligible dispatch. Never
@@ -562,8 +570,9 @@ export async function boardObject(req,store,env){
      const proof=prior?.failure?prior.retainedRegisterSha256:prior?.registerSha256
      if(proof)next.retainedRegisterSha256=proof
     }
-   }else if(rows){
-    const history=(verify?archive:await store.get(name))||boardSeed[b.key]
+   }else if(indexArchive)writes[name]=indexArchive
+   else if(rows){
+    const history=(prefetch?archive:await store.get(name))||boardSeed[b.key]
     if(b.key==='syndication'){
      // Preserve undigested legacy history with a visible gap, but
      // never let a substituted register manufacture removals.

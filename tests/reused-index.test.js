@@ -611,3 +611,120 @@ test('a completely evicted Maryland reference cannot release an exact project or
   assert.deepEqual(await check(legacy,now,reverse),[])
  }
 })
+
+test('a full directory cannot pass a current index lot on the strength of an omitted title',async()=>{
+ const now='2026-12-28T03:00:00.000Z',first=page(active).items[0]
+ const tracker=[{...project(first.id,first.href),choice:'pass',name:'Old lot',due:'2027-02-15'}]
+ const current={...first,due:'2027-02-15'}
+ const sibling={...current,href:page(other).items[0].href,label:'Different link'}
+ const filler=Array.from({length:470},(_,i)=>({...first,state:'VA',buyer:'Filler',id:'N'+i,
+  label:'x'.repeat(165),href:'https://example.org/'+i}))
+ const block=value=>({...value,platform:'GovernmentContracts.us'})
+ const index=block(register([current,sibling],null,now))
+ const cards=(history,time,reverse=false)=>{
+  const blocks=[...history.map(block),index]
+  return prepare({blocks:reverse?blocks.reverse():blocks,tracker},new Date(time))
+ }
+ const full=(id,due)=>{
+  const prior=register([{...first,id,due,posted:'2026-12-01',label:'Old lot ('+id+')'}],null,at)
+  const saved=register(filler,prior,now)
+  assert.ok(saved.omitted>0)
+  assert.ok(!saved.rows.some(r=>r[4]===first.href))
+  return saved
+ }
+ const old=full(first.id,'2026-12-18'),blank=full('7770002',null)
+ const edge='2027-01-18T05:00:00.000Z',end='2027-01-28T00:00:00.000Z'
+ assert.deepEqual(old.mdPaths,[['707',Date.parse(edge)]])
+ assert.deepEqual(blank.mdPaths,[['707',Date.parse(end)]])
+ const returned=register([current],{...old,rows:[]},now)
+ assert.deepEqual(returned.mdPaths,old.mdPaths)
+ assert.equal(returned.omitted,0)
+ const {montgomeryUrl}=await import('../public/notice-key.js')
+ const issuer={...current,label:'Printed tote bags Lot 1',buyer:'County Purchasing',href:montgomeryUrl+'&number='+first.id}
+ const authority={key:'mdopen',platform:'County',...register([issuer],null,now)}
+ const combined=prepare({blocks:[authority,block(returned)],tracker:[]},new Date(now))
+ assert.equal(combined.find(r=>r.url===issuer.href).phase,'Open')
+ assert.equal(combined.find(r=>r.url===first.href).phase,'Verify date')
+ assert.equal(register([],returned,edge).mdPaths,undefined)
+ const before=time=>new Date(Date.parse(time)-1).toISOString()
+ for(const reverse of [true,false]){
+  for(const rows of [[old],[old,blank],[old,blank].map(b=>register([],b,'2027-01-02T00:00:00.000Z'))]){
+   const results=cards(rows,before(edge),reverse)
+   const live=results.find(r=>r.url===first.href&&r.platform)
+   assert.equal(live.phase,'Verify date')
+   assert.equal(live.indexHistoryGap,true)
+   assert.equal(live.project,undefined)
+   assert.equal(live.status,'Import match')
+   assert.equal(results.find(r=>r.project).status,'Passed')
+   assert.equal(results.find(r=>r.url===sibling.href).phase,'Open')
+   assert.ok(!results.some(r=>r.id==='7770002'))
+  }
+  for(const [rows,time] of [[[old],edge],[[old,blank],end]]){
+   const live=cards(rows,time,reverse).find(r=>r.url===first.href&&r.platform)
+   assert.equal(live.phase,'Open')
+   assert.equal(live.indexHistoryGap,undefined)
+  }
+  const both=cards([old,blank],before(end),reverse)
+  assert.equal(both.find(r=>r.url===first.href&&r.platform).indexHistoryGap,true)
+ }
+})
+
+test('directory path warnings survive stale reads and capacity errors without touching the queue',async t=>{
+ const {boardObject,dueAt}=await import('../src/network.js')
+ const {directory}=await import('../src/directory.js')
+ const time='2026-12-28T02:47:56.000Z',now=Date.parse(time)
+ const b=slots.find(x=>x.format==='gc'&&dueAt(x,Math.floor(now/3600000)))
+ const name='dir:'+b.key,k='board:'+b.key
+ const current=page(active),original=register(current.items,null,at)
+ const paths=[['707',now+1],['708',now]]
+ const prior={...original,mdPaths:paths}
+ t.mock.method(Date,'now',()=>now)
+ const read=async value=>{
+  const env={REVIEW_LOG:{getByName(id){
+   return {fetch:async()=>id==='notice-batches-v2-'+b.shard?
+    Response.json({shard:b.shard,updates:{[name]:value}}):new Response(null,{status:503})}
+  }}}
+  const data=await (await directory(env)).json()
+  return data.blocks.find(r=>r.key===b.key)
+ }
+ const stale=await read({...prior,failed:true})
+ assert.equal(stale.stale,true)
+ assert.deepEqual(stale.mdPaths,[paths[0]])
+ const card=prepare({blocks:[stale],tracker:[]},new Date(now))[0]
+ assert.equal(card.indexHistoryGap,true)
+ assert.equal(card.phase,'Verify date')
+ assert.equal(prepare({blocks:[stale],tracker:[]},new Date(now+1))[0].phase,'Open')
+ const full={...original,mdPaths:Array.from({length:230},(_,i)=>[String(1000+i),now+3600000])}
+ const body=Array.from({length:560},(_,i)=>row('7770001',i,'18','01/13/2027',10000+i)
+  .replace('Printed tote bags','Road construction '+'x'.repeat(114))).join('')
+ const calls=[],db=new Map([[name,full],[k,current]])
+ const store={get:key=>{
+  if(Array.isArray(key))return new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?{attempted:time}:db.get(x)]))
+  calls.push(key)
+  return db.get(key)
+ },put:values=>{for(const [key,value] of Object.entries(values))db.set(key,value)}}
+ t.mock.method(globalThis,'fetch',async()=>new Response(body))
+ await boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),store)
+ assert.deepEqual(calls,[name])
+ assert.equal(fetch.mock.callCount(),1)
+ assert.equal(db.get(k).failure,'capacity')
+ assert.equal(db.get(k).checked,at)
+ assert.deepEqual(db.get(k).items,current.items)
+ assert.deepEqual(db.get(name),{...full,failed:true})
+ assert.equal(db.get(k).missing?.mdGaps,undefined)
+ // The same response fits after the older warnings expire. Use the
+ // existing archive read and never carry a failed validator forward.
+ const later=new Date(now+8*3600000).toISOString()
+ Date.now.mock.mockImplementation(()=>Date.parse(later))
+ const nextStore={...store,get:key=>Array.isArray(key)?new Map(key.map(x=>[x,
+  x.startsWith('board:')&&x!==k?{attempted:later}:db.get(x)])):store.get(key)}
+ await boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),nextStore)
+ assert.deepEqual(calls,[name,name])
+ assert.equal(db.get(k).checked,later)
+ assert.equal(db.get(k).failure,undefined)
+ assert.equal(db.get(name).checked,later)
+ assert.ok(db.get(name).omitted>0)
+ assert.ok(db.get(name).mdPaths.length>0)
+ assert.ok(db.get(name).mdPaths.every(([,until])=>until>Date.parse(later)))
+ assert.equal(db.get(k).missing.mdGaps,undefined)
+})
