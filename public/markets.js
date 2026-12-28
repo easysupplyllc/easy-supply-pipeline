@@ -63,6 +63,7 @@ export function bonfireChecks(job){
   const when=exact?' · First observed missing '+new Date(since).toLocaleString('en-US',{
    timeZone:'America/New_York',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':''
   return ['<li>'+link(r.href,tenant+' · '+id)+' · '+reasons[r.reason]+
+   (r.reason==='verify issuer status'&&r.ambiguousOwner===true?' · '+reasons['verify tracker match']:'')+
    (since?' · No longer listed'+when:'')+
    (r.retained===true?' · Last saved copy, refresh unconfirmed':'')+'</li>']
  })

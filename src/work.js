@@ -91,11 +91,14 @@ function statusChecks(sources,live,records){
     // Repeated links inside one record still represent one owner.
     const prior=lost.get(row.href)
     const reassigned=checkReference||prior?.last===row&&!prior.codes.has(p.code)
+    // A returned status notice may still have competing owners.
+    // Preserve both checks without assigning the notice to either one.
+    const ambiguous=checkReference&&p.code===row.id&&!bonfireRecord(row.href,row.id,records)
     const reason=p.code!==row.id?(reassigned?'verify issuer reference':null):
-     alert||(checkReference&&!bonfireRecord(row.href,row.id,records)?'verify tracker match':null)
+     alert||(ambiguous?'verify tracker match':null)
     if(!reason)continue
     if(!checks.has(p.id))checks.set(p.id,[])
-    checks.get(p.id).push({feed:s.key,href:row.href,reason,...(retained?{retained:true}:{}),missingSince:row.missingSince||null})
+    checks.get(p.id).push({feed:s.key,href:row.href,reason,...(ambiguous&&alert?{ambiguousOwner:true}:{}),...(retained?{retained:true}:{}),missingSince:row.missingSince||null})
    }
   }
  }

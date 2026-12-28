@@ -745,3 +745,59 @@ test('Bonfire partial return preserves the other exact loss across compact and f
   assert.deepEqual((await inspect(unlinked,records))[1],[['prepare',undefined]])
  }
 })
+
+test('a returning Bonfire status notice keeps its ownership warning beside a second reassigned route',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const boards=['bfmetra','bfutah'].map(key=>slots.find(b=>b.key===key))
+ const routes=boards.map(b=>new URL('/opportunities/932',b.url).href)
+ const active={...ref,stage:'Preparing',revision:5,due:'2027-03-01T12:00',url:routes[0],
+  links:routes.concat(routes).map(url=>({url}))}
+ const duplicate={...active,id:'ES-998',stage:'No bid',links:[]}
+ const vote={id:active.id,revision:5,choice:'produce',sequence:19}
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const step=async(i,prior,n,code,label='Promotional items')=>{
+  const b=boards[i]
+  const response=async()=>typeof code==='number'?new Response(null,{status:code}):
+   Response.json({success:1,payload:{projects:[{ProjectID:'932',ReferenceID:code,ProjectVisibilityID:1,
+    ProjectName:label,DateClose:n===0?'2026-12-21 17:00:00':'2027-02-24 17:00:00'}]}},{headers:{etag:'"listing"'}})
+  return {...b,...await refresh(b,prior||{items:[],read:0},at(n),response,undefined,[active,duplicate])}
+ }
+ const pair=async(prior,n,codes,label)=>Promise.all(boards.map((_,i)=>step(i,prior?.[i],n,codes[i],i?undefined:label)))
+ const original=await pair(null,0,[ref.code,ref.code])
+ const replaced=await pair(original,100,['FIRST','SECOND'])
+ const swapped=await pair(replaced,101,['SECOND','FIRST'])
+ const restored=await pair(swapped,102,[ref.code,'THIRD'],'Postponed promotional items')
+ const repeated=await pair(restored,103,[304,304])
+ const failed=await pair(repeated,104,[503,503])
+ const check=async(rows,owners,decision=vote)=>{
+  const time=rows[0].attempted
+  const result=await plan(combine(rows,Date.parse(time)),{records:[]},[decision],owners,time)
+  assert.ok(!result.jobs.some(j=>j.type==='prepare'||j.possibleExtension||j.project===duplicate.id))
+  // A changed closing day has its own keyed listing review. It
+  // must not create a second decision hold or duplicate that review.
+  const keyed=result.jobs.filter(j=>j.project===active.id&&j.key)
+  assert.equal(new Set(keyed.map(j=>j.key)).size,keyed.length)
+  const jobs=result.jobs.filter(j=>j.project===active.id&&j.type==='check source')
+  assert.equal(jobs.length,1)
+  return jobs[0]
+ }
+ for(const rows of [restored,repeated,failed]){
+  const job=await check(rows,[active,duplicate])
+  assert.deepEqual(job,await check(rows.toReversed(),[duplicate,active]))
+  const status=job.statusChecks.filter(c=>c.href===routes[0])
+  assert.equal(status.length,1)
+  assert.equal(status[0].reason,'verify issuer status')
+  assert.equal(status[0].ambiguousOwner,true)
+  assert.deepEqual(job.statusChecks.filter(c=>c.href===routes[1]).map(c=>[c.reason,c.missingSince]).sort(),
+   [['absent from listing',at(100)],['verify issuer reference',null]])
+  assert.ok(job.statusChecks.every(c=>!!c.retained===(rows===failed)))
+  const html=bonfireChecks(job)
+  for(const label of ['Review the issuer’s status notice','Check for duplicate project records','Check the original posting'])
+   assert.equal(html.split(label).length,2)
+  const revised=await check(rows,[{...active,revision:6}])
+  assert.equal(revised.sequence,0)
+  assert.equal(revised.revision,6)
+  assert.doesNotMatch(bonfireChecks(revised),/duplicate project records/)
+  assert.match(bonfireChecks(revised),/issuer’s status notice/)
+ }
+})
