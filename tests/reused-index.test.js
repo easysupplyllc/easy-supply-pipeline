@@ -1181,6 +1181,47 @@ test('an interrupted index repair preserves independent directory and screening 
   headers.length=0
   reset()
   const extraReads=reads-baselineReads
+  // Every work entry carries its own exact code, unlike the directory.
+  // Squeeze out the literal backup without dropping a single prior row.
+  const beforePaired=reads
+  const coded=originalPaths.map(([path,until],i)=>[path,until,String(7000000+i)])
+  const raw=JSON.stringify([originalPaths,coded])
+  const stream=new Response(raw).body.pipeThrough(new CompressionStream('gzip'))
+  const bytes=(await new Response(stream).arrayBuffer()).byteLength
+  const first=register(a.items,null,a.checked)
+  const pad=120000-128-bytes-size(base)+64
+  first.rows.push(['historic','z'.repeat(pad-48),'','','',0,'2026-12-27','','',''])
+  db.clear()
+  db.set(k,{...a,missing:{items:[],mdGaps:coded}})
+  db.set(d,{...first,mdPaths:originalPaths})
+  await step(0,active+other)
+  const {indexWarnings:codedBackup,...original}=db.get(d)
+  assert.ok(codedBackup instanceof Uint8Array)
+  assert.ok(size(original)+128+bytes>120000)
+  assert.ok(size(original)+128+codedBackup.length<=120000)
+  assert.ok(size(db.get(k))<=115000)
+  assert.deepEqual(original.rows.at(-1),first.rows.at(-1))
+  assert.ok(db.get(k).warningRecoverySha)
+  delete db.get(d).mdPaths
+  db.get(k).missing.mdGaps.at(-1)[2]='7770001'
+  try{
+   globalThis.DecompressionStream=class {constructor(){throw Error('offline')}}
+   await step(1,active+other)
+   assert.equal(report().observations[0].warningRecoveryPending,true)
+   assert.equal(db.get(k).checked,time(0))
+  }finally{globalThis.DecompressionStream=codec}
+  await step(2,active+other)
+  assert.deepEqual(db.get(d).mdPaths,originalPaths)
+  assert.deepEqual(db.get(k).missing.mdGaps,coded)
+  assert.deepEqual(report().observations[0].workGaps,{paths:coded.length,exact:coded.length})
+  assert.equal(card().project,undefined)
+  assert.deepEqual(headers.splice(0),[{},{},{}])
+  await step(3,tag?304:active+other)
+  assert.deepEqual(db.get(d).mdPaths,paths)
+  assert.deepEqual(db.get(k).missing.mdGaps,[coded.at(-1)])
+  assert.deepEqual(headers.splice(0),[tag?{'If-None-Match':tag}:{}])
+  reset()
+  assert.equal(reads-beforePaired,4)
   // A damaged reserve supplies no missing path or code.
   db.get(d).indexWarnings[0]^=1
   delete db.get(d).mdPaths
@@ -1213,7 +1254,7 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.equal(card().indexHistoryGap,true)
   assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:1})
   assert.deepEqual(headers.splice(0),[{},{},tag?{'If-None-Match':tag}:{}])
-  assert.equal(reads,15+extraReads)
+  assert.equal(reads,19+extraReads)
   // A missing directory warning cannot be recovered from a work
   // code when there was no room for a reserve. Test both directions.
   // Even a packed copy cannot displace the two original scopes.
@@ -1247,7 +1288,7 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.equal(card().project,undefined)
   assert.deepEqual(report().observations[0].workGaps,{paths:0,exact:0})
   assert.deepEqual(headers.splice(0),[{},{},{}])
-  assert.equal(reads,18+extraReads)
+  assert.equal(reads,22+extraReads)
   reads=0
  }
 })

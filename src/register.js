@@ -138,6 +138,24 @@ async function transform(bytes,stream,limit){
 // own original snapshot. Never compress a prefix or accept a partial
 // decode. The caller checks the page and capture proof before reuse.
 const warningLimit=115000+120000
+// A work warning may include the exact seven-digit notice code while
+// the directory records just the path and expiry. Use this representation
+// only for a complete one-to-one match. Never reconstruct a code from a
+// path, combine duplicate paths or substitute a different expiry.
+function pairedPaths(gaps){
+ if(!Array.isArray(gaps)||gaps.length<2)return
+ const paths=[]
+ let last=''
+ for(const row of gaps){
+  if(!Array.isArray(row)||row.length!==3)return
+  const [path,until,code]=row
+  if(typeof path!=='string'||!/^\d+$/.test(path)||path<=last||
+     !Number.isSafeInteger(until)||until<=0||typeof code!=='string'||!/^\d{7}$/.test(code))return
+  paths.push([path,until])
+  last=path
+ }
+ return paths
+}
 export async function warningReserve(lists,archive){
  const base=encoded(archive).length
  if(encoded({...archive,indexWarnings:lists}).length<=120000)return structuredClone(lists)
@@ -160,8 +178,14 @@ export async function warningReserve(lists,archive){
   const [paths,gaps]=lists
   let n=0
   while(n<paths.length&&n<gaps.length&&JSON.stringify(paths[n])===JSON.stringify(gaps[n]))n++
-  if(n<2)return literal
-  const joint=encoded(['prefix-v1',paths,n,gaps.slice(n)])
+  let joint
+  if(n>=2)joint=encoded(['prefix-v1',paths,n,gaps.slice(n)])
+  else{
+   if(n||paths.length!==gaps.length)return literal
+   const paired=pairedPaths(gaps)
+   if(!paired||JSON.stringify(paths)!==JSON.stringify(paired))return literal
+   joint=encoded(['paired-codes-v1',gaps])
+  }
   if(joint.length<raw.length){
    try{return await transform(joint,new CompressionStream('gzip'),literal?literal.length-1:room)}
    catch{} // Fall back only if the first copy fit in full.
@@ -175,6 +199,11 @@ export async function warningLists(copy){
  try{
   const raw=await transform(copy,new DecompressionStream('gzip'),warningLimit)
   const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))
+  if(Array.isArray(value)&&value[0]==='paired-codes-v1'){
+   const paths=value.length===2&&pairedPaths(value[1])
+   if(paths&&encoded([paths,value[1]]).length<=warningLimit)return [paths,value[1]]
+   return
+  }
   if(!Array.isArray(value)||value[0]!=='prefix-v1')return value
   const [,paths,n,tail]=value
   if(value.length!==4||!Array.isArray(paths)||!Number.isSafeInteger(n)||n<2||

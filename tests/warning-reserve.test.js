@@ -39,25 +39,28 @@ test('the full shared prefix can fit after the literal warning reserve exceeds c
 })
 
 test('failure of the second compression retains only a complete literal that fits',async()=>{
- const bytes=await literalSize(lists)
- const Native=globalThis.CompressionStream
- for(const spare of [0,-1]){
-  let calls=0
-  try{
-   globalThis.CompressionStream=class extends Native{
-    constructor(format){
-     if(++calls===2)throw Error('codec unavailable')
-     super(format)
+ const withCodes=[paths,paths.map((r,i)=>[...r,String(7000000+i)])]
+ for(const value of [lists,withCodes]){
+  const bytes=await literalSize(value)
+  const Native=globalThis.CompressionStream
+  for(const spare of [0,-1]){
+   let calls=0
+   try{
+    globalThis.CompressionStream=class extends Native{
+     constructor(format){
+      if(++calls===2)throw Error('codec unavailable')
+      super(format)
+     }
     }
-   }
-   const copy=await warningReserve(lists,archive(bytes+spare))
-   assert.equal(calls,2)
-   if(spare<0)assert.equal(copy,undefined)
-   else{
-    assert.equal(copy.length,bytes)
-    assert.deepEqual(await warningLists(copy),lists)
-   }
-  }finally{globalThis.CompressionStream=Native}
+    const copy=await warningReserve(value,archive(bytes+spare))
+    assert.equal(calls,2)
+    if(spare<0)assert.equal(copy,undefined)
+    else{
+     assert.equal(copy.length,bytes)
+     assert.deepEqual(await warningLists(copy),value)
+    }
+   }finally{globalThis.CompressionStream=Native}
+  }
  }
 })
 
@@ -77,4 +80,46 @@ test('an interrupted first encoding is not a size measurement',async()=>{
   assert.equal(calls,1)
   assert.deepEqual(page,before)
  }finally{globalThis.CompressionStream=Native}
+})
+
+test('aligned exact work codes can retain both full histories beyond the literal gzip limit',async()=>{
+ const pairs=paths.slice(0,2900)
+ const coded=pairs.map(([path,until],i)=>[path,until,String(7000000+i)])
+ const value=[pairs,coded],original=structuredClone(value)
+ const bytes=await literalSize(value)
+ assert.ok(size({missing:{mdGaps:coded}})<115000)
+ for(const over of [1,128]){
+  const doc=archive(bytes-over)
+  const copy=await warningReserve(value,doc)
+  assert.ok(copy instanceof Uint8Array)
+  assert.ok(copy.length+128+size(doc)<=120000)
+  const saved=await warningLists(copy)
+  assert.deepEqual(saved,original)
+  saved[1][0][0]='0'
+  assert.deepEqual(saved[0],pairs)
+  assert.equal(await warningLists(copy.slice(0,-1)),undefined)
+ }
+ for(const changed of [
+  [coded[1],coded[0],...coded.slice(2)],
+  [[coded[0][0],coded[0][1]+1,coded[0][2]],...coded.slice(1)],
+  [pairs[0],...coded.slice(1)],
+  [coded[0],...coded],
+  [[...pairs[0],'ABC1234'],...coded.slice(1)]
+ ]){
+  const uneven=[pairs,changed]
+  assert.equal(await warningReserve(uneven,archive(await literalSize(uneven)-1)),undefined)
+ }
+ assert.deepEqual(value,original)
+})
+
+test('coded reserve decoding rejects partial, ambiguous and overexpanded histories',async()=>{
+ const {gzipSync}=await import('node:zlib')
+ const a=['123',1800000000000,'0000001'],b=['124',1800000000001,'0000002']
+ const pack=rows=>gzipSync(JSON.stringify(['paired-codes-v1',rows]))
+ assert.deepEqual(await warningLists(pack([a,b])),[[a.slice(0,2),b.slice(0,2)],[a,b]])
+ for(const rows of [null,[a],[a,a],[b,a],[a,b.slice(0,2)],[a,[...b,1]],
+  [a,['124',-1,'0000002']],[a,['124',b[1],1234567]],[a,['X',b[1],'0000002']],
+  Array.from({length:5000},(_,i)=>[String(i+10000),b[1],b[2]])]){
+  assert.equal(await warningLists(pack(rows)),undefined)
+ }
 })
