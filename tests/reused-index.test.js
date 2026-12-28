@@ -728,3 +728,101 @@ test('directory path warnings survive stale reads and capacity errors without to
  assert.ok(db.get(name).mdPaths.every(([,until])=>until>Date.parse(later)))
  assert.equal(db.get(k).missing.mdGaps,undefined)
 })
+
+test('a conditional index response cannot renew a substituted directory or backlog with matching timestamps',async t=>{
+ const {boardObject,dueAt}=await import('../src/network.js')
+ const origin=Date.parse('2026-12-28T04:47:54.000Z')
+ const time=n=>new Date(origin+n*8*3600000).toISOString()
+ const b=slots.find(s=>s.format==='gc'&&dueAt(s,Math.floor(origin/3600000)))
+ const k='board:'+b.key,d='dir:'+b.key
+ const db=new Map(),gets=[],requests=[]
+ const tag='"index-data"'
+ let now
+ t.mock.method(Date,'now',()=>Date.parse(now))
+ t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+  requests.push([url,headers])
+  return headers['If-None-Match']?new Response(null,{status:304,headers:{etag:tag}}):
+   new Response(active+other,{headers:{etag:tag}})
+ })
+ const store={
+  get:key=>{
+   if(Array.isArray(key))return new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?{attempted:now}:db.get(x)]))
+   gets.push(key)
+   return db.get(key)
+  },
+  put:entries=>{
+   assert.deepEqual(Object.keys(entries).sort(),[k,d])
+   for(const [name,value] of Object.entries(entries))db.set(name,structuredClone(value))
+  }
+ }
+ async function step(n,conditional){
+  now=time(n)
+  await boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),store)
+  assert.deepEqual(gets.splice(0),[d])
+  assert.deepEqual(requests.splice(0),[[b.url,conditional?{'If-None-Match':tag}:{}]])
+  assert.equal(db.get(k).checked,now)
+  assert.equal(db.get(d).checked,now)
+  assert.equal(!!db.get(k).unchanged,conditional)
+ }
+ const prior=page(gone,time(-1))
+ const href=prior.items[0].href
+ const edge=Date.parse(time(2)),later=Date.parse(time(3))
+ db.set(k,{...prior,missing:{items:[],mdGaps:[['707',edge,'7770001'],['707',later,'7770002']]}})
+ db.set(d,{...register(prior.items,null,time(-1)),mdPaths:[['707',later]]})
+ await step(0,false)
+ const saved=structuredClone(db)
+ for(const change of [
+  (work,directory)=>{directory.rows.find(r=>!r[6])[1]='Unrelated live lot'},
+  (work,directory)=>{directory.rows=directory.rows.filter(r=>!r[6])},
+  (work,directory)=>{directory.mdPaths[0][1]--},
+  (work,directory)=>{directory.omitted++},
+  work=>{work.missing.mdGaps[0][2]='7770003'},
+  work=>{work.missing.items=[]},
+  work=>{work.items[0].label='Unrelated lot'},
+  work=>{delete work.indexPairSha256}
+ ]){
+  for(const [key,value] of structuredClone(saved))db.set(key,value)
+  change(db.get(k),db.get(d))
+  await step(1,false)
+  assert.deepEqual(db.get(k).items, saved.get(k).items)
+  assert.deepEqual(db.get(d).rows.filter(r=>!r[6]),saved.get(d).rows.filter(r=>!r[6]))
+  await step(2,true)
+ }
+ for(const [key,value] of saved)db.set(key,value)
+ const tracker=[{...project('7770001',href),choice:'pass'}]
+ for(const n of [1,2,3]){
+  await step(n,n<3)
+  const current=db.get(k),directory=db.get(d)
+  const card=prepare({blocks:[{...directory,platform:'GovernmentContracts.us'}],tracker},new Date(now))
+   .find(r=>r.platform&&r.url===href&&!r.removed)
+  assert.equal(card.indexHistoryGap,n<3?true:undefined)
+  assert.equal(card.project,undefined) // The other literal lot is still retained.
+  assert.deepEqual(current.missing.mdGaps?.map(r=>r[2])||[],n===1?['7770001','7770002']:n===2?['7770002']:[])
+  assert.equal(current.missing.items[0].missingSince,time(0))
+  assert.equal(current.downloaded,n===3?now:time(0))
+  const report=combine([{...b,...current}],Date.parse(now),true)
+  assert.equal(report[0].observations[0].validatorBound,true)
+  assert.equal(JSON.stringify(report).includes(current.indexPairSha256),false)
+  assert.equal(JSON.stringify(report).includes(tag.slice(1,-1)),false)
+ }
+ // At the last byte the validator must yield, not the history or
+ // active work. Size the existing alert before a new full download.
+ const load=async size=>{
+  const old=page(active+other,time(-1))
+  old.missing={items:[],mdGaps:[['707',later,'7770002']]}
+  old.changes=[{at:time(-1),added:[],revised:['x'.repeat(size)],removed:[]}]
+  db.set(k,old)
+  db.set(d,register(old.items,null,time(-1)))
+  await step(0,false)
+  return db.get(k)
+ }
+ const sample=await load(1)
+ assert.ok(sample.indexPairSha256)
+ const pressure=await load(2+115000-Buffer.byteLength(JSON.stringify(sample)))
+ assert.equal(pressure.etag,undefined)
+ assert.equal(pressure.indexPairSha256,undefined)
+ assert.ok(Buffer.byteLength(JSON.stringify(pressure))<=115000)
+ assert.deepEqual(pressure.missing.mdGaps,sample.missing.mdGaps)
+ assert.equal(combine([{...b,...pressure}],Date.parse(now),true)[0].observations[0].validatorBound,false)
+ await step(1,false)
+})

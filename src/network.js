@@ -327,6 +327,16 @@ export async function secondaryHash(board,archive){
   archive.removedCount,stamp]))
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('')
 }
+// The same instant can cover several index pages. A validator belongs
+// to one URL and both halves of that page, including independent losses
+// from the work backlog and the public register. Never expose this seal.
+async function indexPairHash(b,board,archive){
+ const bytes=new TextEncoder().encode(JSON.stringify(['index-pair-v1',b.key,b.url,
+  board.checked,board.downloaded,board.etag,board.read,board.items,board.missing,board.changes,
+  archive.checked,archive.rows,archive.omitted,archive.mdPaths]))
+ const hash=await crypto.subtle.digest('SHA-256',bytes)
+ return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+}
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
  // A failed Texas read retains the last register for comparison only.
@@ -334,6 +344,7 @@ async function pairedDirectory(b,prior,archive){
  const recovery=b.format==='tx'&&!!prior.failure
  if(recovery?archive.failed!==true||!prior.retainedRegisterSha256:archive.failed)return false
  if(b.key==='syndication')return !!prior.secondarySha256&&prior.secondarySha256===await secondaryHash(prior,archive)
+ if(b.format==='gc')return !!prior.indexPairSha256&&prior.indexPairSha256===await indexPairHash(b,prior,archive)
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior))return false
  // Older snapshots can lack optional projections. A present projection
@@ -424,6 +435,10 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    // The prior measurement now comes from the validated snapshot, even
    // when the last full download had changed the number of listings.
    if(b.format==='tx')retained.previousListed=prev.listed
+   // The old index digest was for the pre-304 pair. Recompute only
+   // after the register gets the new checked time. Never charge the
+   // new snapshot for the obsolete digest at its capacity boundary.
+   if(b.format==='gc')delete retained.indexPairSha256
    if((retained.missing.statusOnly||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
    return remember(b,prev,retained)
   }
@@ -606,6 +621,16 @@ export async function boardObject(req,store,env){
       gap?{...history,historyGap:true}:history
      writes[name]=await registerSecondary(rows,old,at)
     }else writes[name]=register(rows,history,at)
+   }
+   if(b.format==='gc'&&!next.failure&&next.etag&&writes[name]){
+    next.indexPairSha256=await indexPairHash(b,next,writes[name])
+    if(new TextEncoder().encode(JSON.stringify(next)).length>115000){
+     // Prefer a full listing on the next scheduled visit. Losing the
+     // optimization cannot discard an absence or its review warning.
+     delete next.indexPairSha256
+     delete next.etag
+     delete next.downloaded
+    }
    }
    if(b.key==='syndication'&&writes[name]){
     if(gap&&next.failure){
@@ -1056,6 +1081,12 @@ export function combine(boards,now,details=false){
   // which pages refreshed. Keep the source paths, validators and rows out.
   if(details&&['gc','tx','scmore'].includes(b.format)){
    const observation={key:b.key,health,read:b.read}
+   if(b.format==='gc'){
+    // Stored pairing only, never a claim about the current origin
+    // or a successful revalidation at the next scheduled dispatch.
+    observation.validatorBound=!!b.indexPairSha256&&validTag(b.etag)&&
+     !b.failure&&b.checked===b.attempted&&/^[a-f0-9]{64}$/.test(b.indexPairSha256)
+   }
    if(b.format==='tx'){
     observation.page=pageNumber(b)
     const live=liveTexas(health)
