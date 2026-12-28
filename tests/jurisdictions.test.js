@@ -251,6 +251,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['county24001','24001',/Allegany County.*Public Works.*online specifications.*official plans.*plan holder/,'371/Bid-Information-Awards',true],
   ['city66','37135',/Orange County.*addenda.*website.*download.*email alerts/,'List.aspx'],
   ['county53015','53015',/Cowlitz County.*MRSC.*vendor list.*small works.*annually/i,'911/Small-Works-Roster',true],
   ['board2','36015',/Chemung County.*Elmira.*BidNet.*packages.*addenda.*free/,'439/Sealed-Bid-Information'],

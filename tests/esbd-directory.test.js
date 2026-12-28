@@ -1008,3 +1008,52 @@ test('Texas verification evidence and searchable aliases are stable when shards 
  assert.deepEqual(all.find(r=>!r.project&&r.buyer===buyer).texasReview.map(r=>r.page),[5,34])
  assert.deepEqual(input,original)
 })
+
+test('a disputed Texas detail keeps current amendment subjects on their own clocks through outage and return',()=>{
+ const first=changePage(),second={...changePage({clock:'11:30'}),key:'tx5'}
+ first.rows[0][1]='Change Order Notice 01'
+ second.rows[0][1]='Change Order Notice 02 for uniforms <blue>'
+ const product=productPage('tx','Medical gloves')
+ const alternate={...changePage({href:href+'-alt'}),key:'tx4'}
+ alternate.rows[0][1]='Change Order Notice for pens'
+ const peer=productPage('tx6','Printed lanyards',{buyer:'Texas agency 099'})
+ const alias={...project,id:'ES-Z',agency:peer.rows[0][2]}
+ for(const patch of [{},{stale:true},{initial:true},{},{rows:changePage({removed:'2026-12-27'}).rows},{}]){
+  const blocks=[first,{...second,...patch},alternate,peer,product].map((b,order)=>({...b,order}))
+  const snapshot=structuredClone(blocks)
+  const rows=cards(blocks,[project,alias])
+  assert.deepEqual(cards(blocks.toReversed(),[alias,project]).sort(byKey),[...rows].sort(byKey))
+  assert.deepEqual(blocks,snapshot)
+  function byKey(a,b){return (a.project||a.url).localeCompare(b.project||b.url)}
+  const order=rows.find(r=>!r.project&&r.buyer===buyer&&r.url===href)
+  if(patch.rows){
+   assert.equal(order,undefined)
+   assert.match(tracked(rows).search,/medical gloves/)
+   assert.doesNotMatch(tracked(rows).search,/uniforms/)
+   continue
+  }
+  assert.equal(order.phase,'Verify date')
+  assert.equal(order.status,'Other trade')
+  assert.deepEqual(order.reportedTimes,['10:00','11:30'])
+  const live=!patch.stale&&!patch.initial
+  assert.equal(order.search.includes('uniforms'),live)
+  assert.equal(order.tags.includes('Apparel & textiles'),live)
+  assert.equal(texasSummary(order).includes(second.rows[0][1]),live)
+  if(live)assert.match(texasReviewHTML(order),/p\. 5 .*11:30 .*uniforms &lt;blue&gt;/)
+  assert.doesNotMatch(order.search,/gloves|pens|lanyards/)
+  for(const r of rows.filter(r=>r!==order)){
+   assert.doesNotMatch(r.search+' '+texasSummary(r),/uniforms|Medical gloves/i)
+   if(r.project)assert.equal(r.phase,'Verify date')
+  }
+ }
+})
+
+test('a Texas change notice cannot inherit a legacy positive product screen',()=>{
+ const notice=changePage({fit:1})
+ for(const blocks of [[notice],[notice,page('tx',{clock:'09:00'})]]){
+  const [r]=cards(blocks,[])
+  assert.equal(r.phase,'Verify date')
+  assert.equal(r.status,'Other trade')
+  assert.equal(tracked(cards(blocks)).status,'Tracked')
+ }
+})

@@ -120,6 +120,8 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['county24001',['MD','www.alleganygov.org','https://www.alleganygov.org/371/Bid-Information-Awards',
+  'Allegany County has no bidder list. For Public Works bids, online specifications are for reference only. Obtain official plans and specifications from the department to register as a plan holder.']],
  ['city66',['NC','www.orangecountync.gov','https://www.orangecountync.gov/List.aspx',
   'Orange County posts addenda for listed bids and RFPs on its website. Vendors can report a download to Purchasing and request email alerts.']],
  ['county53015',['WA','www.co.cowlitz.wa.us','https://www.co.cowlitz.wa.us/911/Small-Works-Roster',

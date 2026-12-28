@@ -27,6 +27,18 @@ function destination(tag){
  check(link)
  return link
 }
+// A withdrawal can appear only on an amendment. Read inline emphasis
+// as part of the same word, but keep line breaks between status words.
+// A request for a voided check is not a voided solicitation.
+function withdrawn(text){
+ const status=text.split(/<strong>(?:Original|Addendum \d+):/i)[0]
+  .replace(/<br\s*\/?>|&(?:nbsp|#160|#xa0);/gi,' ').replace(/<[^>]*>/g,'').trim()
+ const held=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
+ return held.test(text)||held.test(status)||
+  /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted)\b/i.test(status)||
+  /^no longer\s+accepting\s+(?:bids|responses|proposals|offers)[.!]?$/i.test(status)||
+  /^(?:bids|responses|proposals|offers)\s+(?:are\s+)?no longer\s+accepted[.!]?$/i.test(status)
+}
 function date(s){
  const m=s.match(/^(\d\d)\/(\d\d)\/(20\d\d)$/)
  check(m)
@@ -123,7 +135,7 @@ export function lapac(b,html,add,at){
    check(/^\/osp\/lapac\/agency\/pdf\/\d{7}(?:-\d\d)?\.(?:pdf|docx|xlsx)$/.test(link)&&!docs.has(link))
    docs.add(link)
   }
-  entry.held||=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i.test(text)
+  entry.held||=withdrawn(text)
   if(!entry.left&&!entry.held&&entry.day>=today){
    const rev='Opening '+entry.day+(entry.n?' · Addenda '+entry.n:'')
    active.push([entry.id,entry.name,null,url,b.name,entry.issued,rev])

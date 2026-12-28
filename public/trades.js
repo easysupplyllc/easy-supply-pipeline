@@ -246,7 +246,7 @@ export function prepare(data,now=new Date()){
      if(copy.changeOrder&&!copy.stale){
       const order=esbdDates?copy:{...copy,changeTitle:label}
       remember(orderPages,route,order)
-      if(!esbdDates)listingTitles.set(copy,{route,changeTitle:label})
+      if(!esbdDates||esbdLink(href))listingTitles.set(copy,{route,changeTitle:label})
       // Different routes can collapse onto one decision. Keep each
       // page once, only for an exact active owner on its reviewed day.
       // Disputes already carry every copy through the hold below.
@@ -362,10 +362,11 @@ export function prepare(data,now=new Date()){
   // includes every observation, so never append the same page twice.
   let review=verifyListing&&texas(b)?texasListings.get(esbdKey(id,buyer)):trackedHold&&texasProjects.get(p.id)
   if(orders&&!verifyListing)review=review?[...review,...orders]:orders
-  else if(orders&&!days){
+  else if(orders){
    // A shifted or elapsed decision leaves a separate listing. Its
    // review already includes every page, including the product rows.
-   // Label those rows in place on this route only. The original copies
+   // With conflicting clocks only the notice titles survive, never
+   // supporting products. Label this route only. The original copies
    // also back unrelated holds on a shared URL and must stay neutral.
    const route=JSON.stringify([id,buyer,url,due])
    review=review.map(copy=>{
@@ -382,7 +383,8 @@ export function prepare(data,now=new Date()){
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
-    changeOrder(label)&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,status:status(p,match),project:p?.id,at:p?.at},!!orders)
+    changeOrder(label)&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
+   status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},!!orders)
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

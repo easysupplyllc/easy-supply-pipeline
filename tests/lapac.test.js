@@ -139,3 +139,35 @@ test('after a parish outage, conflicting routing evidence cannot renew an openin
  assert.equal(logs[0][0].due,null)
  assert.equal(logs[0][0].href,st.url)
 })
+
+test('interrupted mixed LaPAC recovery excludes withdrawn events without losing adjacent openings',async()=>{
+ for(const source of [b,st]){
+  const state=source===b
+  const heading=state?start:start.replaceAll('term=1&','term=185&')
+   .replace('*** State Procurement ***','Non State - St. Tammany Parish Government')
+  const code=n=>state?'300001111'+n:'923456-26-11-'+n
+  function event(n,status){
+   const id=code(n)
+   const row=rows.replaceAll('3000011111',id).replaceAll('900000','90000'+n)
+    .replace('Schedule Change',status)
+   return state?row:row.replace('>Help</td>',"><a onclick=\"open('/osp/lapac/dspBidContact.cfm?bidno="+
+    id.replaceAll('-','%2D')+"')\">923456</a></td>")
+  }
+  const open=event(1,'Include a voided check'),last=event(3,'Paper bids no longer accepted')
+  const old=await refresh(source,null,at,async()=>new Response(heading+open+event(2,'Updated color')+last+end))
+  assert.equal(old.read,3)
+  const outage=await refresh(source,old,'2026-12-21T16:47:55Z',async()=>new Response('',{status:503}))
+  const broken=heading+open+event(2,'Withdrawn')+last.replace('Addendum 1','Addendum 2')+end
+  let writes=0
+  const retained=await refresh(source,outage,'2026-12-21T17:47:55Z',async()=>new Response(broken),()=>writes++)
+  assert.deepEqual([retained.failure,retained.checked,retained.read,writes],['layout',at,3,0])
+  for(const status of ['Withdrawn','Bid voided','<strong>Solicitation retracted</strong>','With<span>drawn</span>',
+   'No longer&nbsp;accepting bids','Bid <b>cancelled</b>','Responses are no longer accepted']){
+   const logs=[]
+   const html=heading+open+event(2,status)+last+end
+   const next=await refresh(source,retained,'2026-12-21T18:47:55Z',async()=>new Response(html),items=>logs.push(items))
+   assert.deepEqual([next.failure,next.read,logs.length],[undefined,2,1],status)
+   assert.deepEqual(logs[0].map(r=>[r.id,r.due,r.href]),[1,3].map(n=>[code(n),null,source.url]))
+  }
+ }
+})
