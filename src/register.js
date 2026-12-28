@@ -140,20 +140,27 @@ async function transform(bytes,stream,limit){
 const warningLimit=115000+120000
 // A work warning may include the exact seven-digit notice code while
 // the directory records just the path and expiry. Use this representation
-// only for a complete one-to-one match. Never reconstruct a code from a
-// path, combine duplicate paths or substitute a different expiry.
-function pairedPaths(gaps){
+// only when the entire ordered directory matches exactly. A grouped
+// copy keeps every work code and its own expiry. The directory can
+// share that representation only if each path expires at the latest
+// observed work expiry for that path. Never infer a code from a path.
+function pairedPaths(gaps,grouped){
  if(!Array.isArray(gaps)||gaps.length<2)return
  const paths=[]
- let last=''
+ let last='',lastCode=''
  for(const row of gaps){
   if(!Array.isArray(row)||row.length!==3)return
   const [path,until,code]=row
-  if(typeof path!=='string'||!/^\d+$/.test(path)||path<=last||
+  if(typeof path!=='string'||!/^\d+$/.test(path)||path<last||
      !Number.isSafeInteger(until)||until<=0||typeof code!=='string'||!/^\d{7}$/.test(code))return
-  paths.push([path,until])
+  if(path===last){
+   if(!grouped||code<=lastCode)return
+   paths.at(-1)[1]=Math.max(paths.at(-1)[1],until)
+  }else paths.push([path,until])
   last=path
+  lastCode=code
  }
+ if(grouped&&(paths.length<2||paths.length===gaps.length))return
  return paths
 }
 export async function warningReserve(lists,archive){
@@ -181,10 +188,11 @@ export async function warningReserve(lists,archive){
   let joint
   if(n>=2)joint=encoded(['prefix-v1',paths,n,gaps.slice(n)])
   else{
-   if(n||paths.length!==gaps.length)return literal
-   const paired=pairedPaths(gaps)
+   if(n||paths.length>gaps.length)return literal
+   const grouped=paths.length<gaps.length
+   const paired=pairedPaths(gaps,grouped)
    if(!paired||JSON.stringify(paths)!==JSON.stringify(paired))return literal
-   joint=encoded(['paired-codes-v1',gaps])
+   joint=encoded([grouped?'grouped-codes-v1':'paired-codes-v1',gaps])
   }
   if(joint.length<raw.length){
    try{return await transform(joint,new CompressionStream('gzip'),literal?literal.length-1:room)}
@@ -199,8 +207,8 @@ export async function warningLists(copy){
  try{
   const raw=await transform(copy,new DecompressionStream('gzip'),warningLimit)
   const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))
-  if(Array.isArray(value)&&value[0]==='paired-codes-v1'){
-   const paths=value.length===2&&pairedPaths(value[1])
+  if(Array.isArray(value)&&['paired-codes-v1','grouped-codes-v1'].includes(value[0])){
+   const paths=value.length===2&&pairedPaths(value[1],value[0]==='grouped-codes-v1')
    if(paths&&encoded([paths,value[1]]).length<=warningLimit)return [paths,value[1]]
    return
   }

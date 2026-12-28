@@ -123,3 +123,43 @@ test('coded reserve decoding rejects partial, ambiguous and overexpanded histori
   assert.equal(await warningLists(pack(rows)),undefined)
  }
 })
+
+test('one shared path can retain several independent codes when the literal backup overflows',async()=>{
+ const directory=paths.slice(0,2600)
+ const gaps=directory.map(([path,until],i)=>[path,until,String(7000000+i)])
+ const [path,until]=directory[20]
+ gaps.splice(20,0,[path,until-1000,'0000001'])
+ gaps.splice(22,0,[path,until-500,'9000000'])
+ const value=[directory,gaps],original=structuredClone(value)
+ const bytes=await literalSize(value)
+ for(const over of [1,128]){
+  const page=archive(bytes-over)
+  const backup=await warningReserve(value,page)
+  assert.ok(backup instanceof Uint8Array)
+  assert.ok(size(page)+128+backup.length<=120000)
+  assert.deepEqual(await warningLists(backup),original)
+  assert.equal(await warningLists(backup.slice(0,-1)),undefined)
+ }
+ const changed=structuredClone(directory)
+ changed[20][1]--
+ for(const mismatch of [[changed,gaps],[directory,[gaps[1],gaps[0],...gaps.slice(2)]],
+  [directory,[...gaps.slice(0,21),gaps[20],...gaps.slice(21)]],
+  [directory,[...gaps.slice(0,20),gaps[21],gaps[20],...gaps.slice(22)]]]){
+  assert.equal(await warningReserve(mismatch,archive(await literalSize(mismatch)-1)),undefined)
+ }
+ assert.deepEqual(value,original)
+})
+
+test('grouped code payloads require ordered unique pairs and bounded reconstruction',async()=>{
+ const {gzipSync}=await import('node:zlib')
+ const a=['123',1800000000000,'0000001'],b=['123',1800000000001,'0000002'],c=['124',1800000000002,'0000001']
+ const pack=(rows,tag='grouped-codes-v1')=>gzipSync(JSON.stringify([tag,rows]))
+ const rows=[a,b,c]
+ assert.deepEqual(await warningLists(pack(rows)),[[b.slice(0,2),c.slice(0,2)],rows])
+ assert.equal(await warningLists(pack(rows,'paired-codes-v1')),undefined)
+ const huge=Array.from({length:5000},(_,i)=>[String(i+10000),b[1],b[2]])
+ huge.unshift([huge[0][0],a[1],a[2]])
+ for(const bad of [[a,c],[a,b],[a,a,c],[a,[a[0],b[1],a[2]],c],[b,a,c],[a,c,b],
+  [a,b,c.slice(0,2)],[a,b,[c[0],0,c[2]]],[a,b,[c[0],c[1],'ABC1234']],huge])
+  assert.equal(await warningLists(pack(bad)),undefined)
+})
