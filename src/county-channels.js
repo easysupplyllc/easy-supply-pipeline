@@ -120,6 +120,8 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['county53015',['WA','www.co.cowlitz.wa.us','https://www.co.cowlitz.wa.us/911/Small-Works-Roster',
+  'Cowlitz County uses MRSC for its vendor list and small works roster. To stay eligible for those small works projects, renew annually and select the county.','/Bids.aspx']],
  ['board2',['NY','www.chemungcountyny.gov','https://www.chemungcountyny.gov/439/Sealed-Bid-Information',
   'Chemung County and the City of Elmira use BidNet for bid notices, packages and addenda. Search-only registration is free.','/Bids.aspx']],
  ['city112',['PA','www.buckscounty.gov','https://www.buckscounty.gov/264/Purchasing-Department',

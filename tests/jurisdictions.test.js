@@ -251,6 +251,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['county53015','53015',/Cowlitz County.*MRSC.*vendor list.*small works.*annually/i,'911/Small-Works-Roster',true],
   ['board2','36015',/Chemung County.*Elmira.*BidNet.*packages.*addenda.*free/,'439/Sealed-Bid-Information'],
   ['city112','42017',/Bucks County.*PennBid.*registration.*download.*electronic/,'264/Purchasing-Department'],
   ['board31','42079',/Luzerne County.*new vendors.*W-9.*application.*delivery/,'m/faq?cat=63'],
@@ -276,7 +277,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
   assert.equal(b.limited,originalLimited)
   assert.equal(countyChannel({...b,url:b.url+'?other'}),undefined)
   assert.equal(countyChannel({...b,state:'WV'}),undefined)
-  if(key==='board2')assert.equal(countyChannel({...b,url:b.url.toLowerCase()}),undefined)
+  if(key==='board2'||key==='county53015')assert.equal(countyChannel({...b,url:b.url.toLowerCase()}),undefined)
   for(const limited of [false,true]){
    const config={...b,limited,confirmedUrl:b.url}
    const [feed]=combine([{...config,...countyChannel(config),checked,attempted:checked,
