@@ -405,10 +405,32 @@ async function warningHash(b,checked,lists){
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
 }
+// A valid compressed backup may be temporarily unreadable. Bind its
+// bytes and both original scopes independently so only the damaged
+// scope is withheld until the next scheduled recovery. Never block a
+// fresh capture on the basis of corrupt or substituted backup bytes.
+async function recoveryHash(b,checked,proof,bytes,scopes){
+ const digest=await crypto.subtle.digest('SHA-256',bytes)
+ return warningHash(b,checked,['packed-v1',proof,Array.from(new Uint8Array(digest)),...scopes])
+}
+const validSeal=seal=>Array.isArray(seal)&&seal.length===3&&
+ seal.every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s))
+const pendingRecovery=Error('warning recovery pending')
+const scopeHash=(b,checked,list,i)=>warningHash(b,checked,['scope-v1',i,list])
 async function restoreWarnings(b,prior,archive){
  if(!prior?.warningSha256||!prior.checked||prior.checked!==archive?.checked)return
- const copy=await warningLists(archive.indexWarnings)
- if(!Array.isArray(copy)||copy.length!==2||!copy.every(Array.isArray)||
+ const original=[archive.mdPaths||[],prior.missing?.mdGaps||[]]
+ if(prior.warningSha256===await warningHash(b,prior.checked,original))return
+ const bytes=archive.indexWarnings
+ let copy=await warningLists(bytes),pending=false
+ if(!copy&&bytes instanceof Uint8Array&&bytes.length<=120000){
+  const seal=prior.warningRecoverySha
+  if(!validSeal(seal)||
+     seal[0]!==await recoveryHash(b,prior.checked,prior.warningSha256,bytes,seal.slice(1)))return
+  pending=true
+  copy=await Promise.all(original.map(async(list,i)=>
+   seal[i+1]===await scopeHash(b,prior.checked,list,i)?list:[]))
+ }else if(!Array.isArray(copy)||copy.length!==2||!copy.every(Array.isArray)||
     prior.warningSha256!==await warningHash(b,prior.checked,copy))return
  const [paths,gaps]=copy
  const missing={...prior.missing}
@@ -417,9 +439,10 @@ async function restoreWarnings(b,prior,archive){
  else delete directory.mdPaths
  if(gaps.length)missing.mdGaps=structuredClone(gaps)
  else delete missing.mdGaps
- return [{...prior,missing},directory]
+ return [{...prior,missing},directory,pending]
 }
 async function saveWarnings(b,board,archive){
+ delete board.warningRecoverySha
  delete board.warningSha256
  delete archive.indexWarnings
  const paths=archive.mdPaths||[],gaps=board.missing?.mdGaps||[]
@@ -434,6 +457,11 @@ async function saveWarnings(b,board,archive){
  if(!copy)return
  board.warningSha256=proof
  archive.indexWarnings=copy
+ if(copy instanceof Uint8Array){
+  const scopes=await Promise.all(lists.map((list,i)=>scopeHash(b,board.checked,list,i)))
+  const seal=[await recoveryHash(b,board.checked,proof,copy,scopes),...scopes]
+  if(size({...board,warningRecoverySha:seal})<=115000)board.warningRecoverySha=seal
+ }
 }
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
@@ -542,6 +570,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    if(b.format==='gc'){
     delete retained.indexPairSha256
     delete retained.warningSha256
+    delete retained.warningRecoverySha
    }
    if((retained.missing.statusOnly||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
    return remember(b,prev,retained)
@@ -603,6 +632,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
   return remember(b,prev,result)
  }catch(e){
+  if(e===pendingRecovery)diagnostic.stage='snapshot'
   const failure=/^(HTTP \d+|large|layout|capacity|challenge|login|successor portal)$/.test(e.message)?e.message:e.name==='SyntaxError'?'layout':'unavailable'
   if(failure==='unavailable'&&['request','body'].includes(diagnostic.stage)){
    const elapsed=Date.now()-started
@@ -677,9 +707,10 @@ export async function boardObject(req,store,env){
    const broken=verify?!await pairedDirectory(b,prior,archive):secondary&&!!archive?.witnessed
    // Decide validator eligibility on the original bytes. Restoring
    // warnings can never make a damaged pair eligible for a 304.
+   let pendingWarnings=false
    if(b.format==='gc'&&(!verify||broken)){
     const repaired=await restoreWarnings(b,prior,archive)
-    if(repaired)[prior,archive]=repaired
+    if(repaired)[prior,archive,pendingWarnings]=repaired
    }
    const last=prior||b
    // An aligned legacy register without a stamp can carry history
@@ -697,6 +728,9 @@ export async function boardObject(req,store,env){
     read:last.read,listingKeys:last.listingKeys,listingDays:last.listingDays,listingLinks:last.listingLinks,...(Object.hasOwn(last,'listingClocks')?{listingClocks:last.listingClocks}:{}),listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
    }:await refresh(b,previous,at,fetch,r=>{
+    // A full download cannot reconstruct omissions from earlier
+    // captures. Keep the previous pair until both scopes are known.
+    if(pendingWarnings)throw pendingRecovery
     rows=r
     if(b.format==='gc')indexArchive=register(r,archive||boardSeed[b.key],at)
    })
@@ -756,7 +790,11 @@ export async function boardObject(req,store,env){
      else delete writes[name].mdPaths
     }
     if(!next.failure)await saveWarnings(b,next,writes[name])
-    else if(prior?.warningSha256)next.warningSha256=prior.warningSha256
+    else if(prior?.warningSha256){
+     next.warningSha256=prior.warningSha256
+     if(validSeal(prior.warningRecoverySha))next.warningRecoverySha=prior.warningRecoverySha
+     if(pendingWarnings)next.warningRecoveryPending=true
+    }
    }
    if(b.format==='gc'&&!next.failure&&next.etag&&writes[name]){
     next.indexPairSha256=await indexPairHash(b,next,writes[name])
@@ -1243,6 +1281,7 @@ export function combine(boards,now,details=false){
     observation.workGaps={paths:paths.size,exact:exact.size}
     // Stored pairing only, never a claim about the current origin
     // or a successful revalidation at the next scheduled dispatch.
+    observation.warningRecoveryPending=!!b.failure&&b.warningRecoveryPending===true
     observation.warningProofStored=/^[a-f0-9]{64}$/.test(b.warningSha256)
     observation.validatorBound=!!b.indexPairSha256&&validTag(b.etag)&&
      !b.failure&&b.checked===b.attempted&&/^[a-f0-9]{64}$/.test(b.indexPairSha256)

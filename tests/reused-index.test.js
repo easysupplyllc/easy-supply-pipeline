@@ -953,6 +953,90 @@ test('an interrupted index repair preserves independent directory and screening 
   const view=await boardObject(new Request('https://boards.internal/'+b.shard+'?directory'),
    {list:()=>new Map([[d,db.get(d)]])})
   assert.equal((await view.json()).updates[d].indexWarnings,undefined)
+  assert.deepEqual(headers.splice(0),[{}])
+  const baselineReads=reads
+  // When a codec outage coincides with damage to the original, a
+  // successful listing alone cannot replace an intact packed history.
+  const codec=globalThis.DecompressionStream
+  const reset=()=>{
+   db.clear()
+   for(const pair of structuredClone(compressed))db.set(...pair)
+  }
+  for(const lost of ['work','directory','both']){
+   reset()
+   const start=reads
+   if(lost!=='work')delete db.get(d).mdPaths
+   if(lost!=='directory')db.get(k).missing.mdGaps.at(-1)[2]='7770001'
+   const broken=structuredClone(db)
+   try{
+    globalThis.DecompressionStream=class {constructor(){throw Error('temporarily unavailable')}}
+    interrupted=true
+    await assert.rejects(step(1,active),e=>e.errors?.[0]?.message==='interrupted pair')
+    interrupted=false
+    assert.deepEqual(db,broken)
+    await step(1,active)
+    const old=db.get(k)
+    assert.equal(old.checked,time(0))
+    assert.equal(old.attempted,time(1))
+    assert.equal(old.failure,'unavailable')
+    assert.equal(old.diagnostic.stage,'snapshot')
+    assert.equal(old.etag,undefined)
+    assert.equal(db.get(d).failed,true)
+    assert.deepEqual(db.get(d).indexWarnings,indexWarnings)
+    assert.deepEqual(db.get(d).rows,base.rows)
+    assert.deepEqual(db.get(d).mdPaths,lost==='work'?originalPaths:undefined)
+    assert.deepEqual(old.missing.mdGaps,lost==='directory'?originalGaps:undefined)
+    assert.equal(report().observations[0].warningRecoveryPending,true)
+    assert.equal(report().observations[0].validatorBound,false)
+    assert.doesNotMatch(JSON.stringify(report().observations),/7770001|warningRecoverySha|temporarily unavailable/)
+    await step(2,null)
+    assert.equal(db.get(k).failure,'HTTP 503')
+    assert.deepEqual(db.get(d).indexWarnings,indexWarnings)
+    assert.equal(report().observations[0].warningRecoveryPending,true)
+   }finally{
+    globalThis.DecompressionStream=codec
+    interrupted=false
+   }
+   const held=structuredClone(db)
+   interrupted=true
+   await assert.rejects(step(3,active),e=>e.errors?.[0]?.message==='interrupted pair')
+   interrupted=false
+   assert.deepEqual(db,held)
+   await step(3,active)
+   assert.equal(db.get(k).checked,time(3))
+   assert.equal(db.get(k).warningRecoverySha,undefined)
+   assert.deepEqual(db.get(d).indexWarnings,[paths,gaps])
+   assert.deepEqual(db.get(d).mdPaths,paths)
+   assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+   assert.equal(db.get(d).rows.filter(r=>r[6]).length,1)
+   assert.equal(report().observations[0].warningRecoveryPending,false)
+   assert.equal(card().indexHistoryGap,true)
+   assert.equal(card().project,undefined)
+   assert.equal(cards().find(r=>r.project).status,'Passed')
+   assert.equal(reads-start,5)
+   assert.deepEqual(headers.splice(0),[{},{},{},{},{}])
+  }
+  // No dependency on a decoder with intact originals. Never defer a
+  // new capture over a replaced archive or another page's metadata.
+  for(const damage of [null,'bytes','proof']){
+   reset()
+   if(damage){
+    delete db.get(d).mdPaths
+    if(damage==='bytes')db.get(d).indexWarnings[5]^=1
+    else db.get(k).warningRecoverySha[1]='0'.repeat(64)
+   }
+   try{
+    globalThis.DecompressionStream=class {constructor(){throw Error('temporarily unavailable')}}
+    await step(1,active)
+   }finally{globalThis.DecompressionStream=codec}
+   assert.equal(db.get(k).checked,time(1))
+   assert.deepEqual(db.get(d).mdPaths,damage?undefined:originalPaths)
+   assert.deepEqual(db.get(k).missing.mdGaps,originalGaps)
+   assert.equal(report().observations[0].warningRecoveryPending,false)
+   assert.deepEqual(headers.splice(0),[tag&&!damage?{'If-None-Match':tag}:{}])
+  }
+  reset()
+  const extraReads=reads-baselineReads
   // A damaged reserve supplies no missing path or code.
   db.get(d).indexWarnings[0]^=1
   delete db.get(d).mdPaths
@@ -984,8 +1068,8 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.equal(card().project,undefined)
   assert.equal(card().indexHistoryGap,true)
   assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:1})
-  assert.deepEqual(headers.splice(0),[{},{},{},tag?{'If-None-Match':tag}:{}])
-  assert.equal(reads,15)
+  assert.deepEqual(headers.splice(0),[{},{},tag?{'If-None-Match':tag}:{}])
+  assert.equal(reads,15+extraReads)
   // A missing directory warning cannot be recovered from a work
   // code when there was no room for a reserve. Test both directions.
   // Even a packed copy cannot displace the two original scopes.
@@ -1019,7 +1103,7 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.equal(card().project,undefined)
   assert.deepEqual(report().observations[0].workGaps,{paths:0,exact:0})
   assert.deepEqual(headers.splice(0),[{},{},{}])
-  assert.equal(reads,18)
+  assert.equal(reads,18+extraReads)
   reads=0
  }
 })
