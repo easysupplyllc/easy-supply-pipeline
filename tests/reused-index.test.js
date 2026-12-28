@@ -1409,6 +1409,83 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.equal(reads-startDistinct,7)
   extraReads+=7
   reset()
+  // Lost gzip support must not discard an already sealed, unchanged
+  // copy. A later interruption may need that copy to repair both lists.
+  const regrouped=distinct.concat([['707',Date.parse(time(2)),'7770002']])
+  db.clear()
+  db.set(k,{...a,missing:{items:[],mdGaps:structuredClone(regrouped)}})
+  db.set(d,{...constrained,mdPaths:structuredClone(originalPaths)})
+  const startRegroup=reads
+  await step(0,active+other)
+  assert.equal(kind(),'mixed-codes-v1')
+  const savedMixed=structuredClone(db)
+  const encoder=globalThis.CompressionStream
+  const offline=class {constructor(){throw Error('codec unavailable')}}
+  try{
+   globalThis.CompressionStream=globalThis.DecompressionStream=offline
+   await step(1,tag?304:active+other)
+   const {indexWarnings:backup,...directory}=db.get(d)
+   assert.ok(backup instanceof Uint8Array)
+   assert.deepEqual(backup,savedMixed.get(d).indexWarnings)
+   assert.ok(size(directory)+128+backup.length<=120000)
+   assert.equal(db.get(k).checked,time(1))
+   assert.notEqual(db.get(k).warningSha256,savedMixed.get(k).warningSha256)
+   assert.ok(db.get(k).warningRecoverySha)
+   assert.notDeepEqual(db.get(k).warningRecoverySha,savedMixed.get(k).warningRecoverySha)
+   db.get(k).missing.mdGaps.at(-1)[2]='7770001'
+   delete db.get(d).mdPaths
+   await stop(2)
+   await step(2,active+other)
+   assert.equal(report().observations[0].warningRecoveryPending,true)
+   assert.equal(db.get(k).checked,time(1))
+   assert.equal(db.get(k).etag,undefined)
+   assert.equal(db.get(k).missing.mdGaps,undefined)
+   assert.equal(db.get(d).mdPaths,undefined)
+  }finally{
+   globalThis.CompressionStream=encoder
+   globalThis.DecompressionStream=codec
+  }
+  await stop(3)
+  await step(3,active+other)
+  assert.deepEqual(db.get(d).mdPaths,paths)
+  assert.deepEqual(db.get(k).missing.mdGaps,paths)
+  assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:0})
+  assert.equal(card().project,undefined)
+  assert.equal(card().indexHistoryGap,true)
+  assert.deepEqual(headers.splice(0),[{},tag?{'If-None-Match':tag}:{},{},{},{},{}])
+  assert.equal(reads-startRegroup,6)
+  extraReads+=6
+  // A crossed timestamp, bad seal, substituted bytes or independently
+  // expired code disqualifies the copy, even with intact originals.
+  for(const damage of ['stamp','seal','bytes','expiry','tight','overflow']){
+   db.clear()
+   for(const pair of structuredClone(savedMixed))db.set(...pair)
+   if(damage==='stamp')db.get(d).checked=time(-1)
+   if(damage==='seal')db.get(k).warningRecoverySha[2]='0'.repeat(64)
+   if(damage==='bytes')db.get(d).indexWarnings[0]^=1
+   if(damage==='tight'||damage==='overflow'){
+    const {indexWarnings,...rest}=db.get(d)
+    db.get(d).rows.at(-1)[1]+='z'.repeat(120000-128-size(rest)-indexWarnings.length+Number(damage==='overflow'))
+   }
+   try{
+    globalThis.CompressionStream=offline
+    await step(damage==='expiry'?2:1,active+other)
+   }finally{globalThis.CompressionStream=encoder}
+   assert.equal(db.get(k).failure,undefined)
+   if(damage==='tight'){
+    const {indexWarnings,...rest}=db.get(d)
+    assert.deepEqual(indexWarnings,savedMixed.get(d).indexWarnings)
+    assert.equal(size(rest)+128+indexWarnings.length,120000)
+   }else{
+    assert.equal(db.get(d).indexWarnings,undefined)
+    assert.equal(db.get(k).warningSha256,undefined)
+   }
+   assert.deepEqual(db.get(d).mdPaths,originalPaths)
+   assert.deepEqual(db.get(k).missing.mdGaps,damage==='expiry'?distinct:regrouped)
+   assert.deepEqual(headers.splice(0),[tag&&damage==='expiry'?{'If-None-Match':tag}:{}])
+   extraReads++
+  }
+  reset()
   // A damaged reserve supplies no missing path or code.
   db.get(d).indexWarnings[0]^=1
   delete db.get(d).mdPaths

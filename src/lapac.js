@@ -34,10 +34,13 @@ function withdrawn(text){
  const status=text.split(/<strong>(?:Original|Addendum \d+):/i)[0]
   .replace(/<br\s*\/?>|&(?:nbsp|#160|#xa0);/gi,' ').replace(/<[^>]*>/g,'').trim()
  const held=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
+ // Reopening language requires issuer review even if the earlier
+ // withdrawal has disappeared from this copy of the list.
  return held.test(text)||held.test(status)||
-  /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted)\b/i.test(status)||
-  /^no longer\s+accepting\s+(?:bids|responses|proposals|offers)[.!]?$/i.test(status)||
-  /^(?:bids|responses|proposals|offers)\s+(?:are\s+)?no longer\s+accepted[.!]?$/i.test(status)
+  /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
+  /^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+(?:for (?:bids|responses|proposals|offers)|(?:of )?(?:bid|event|solicitation|rfp|rfq|itb))\b)/i.test(status)||
+  /^no longer\s+accepting\s+(?:bids|responses|proposals|offers)(?:[.!]|$)/i.test(status)||
+  /^(?:bids|responses|proposals|offers)\s+(?:are\s+)?no longer\s+accepted(?:[.!]|$)/i.test(status)
 }
 function date(s){
  const m=s.match(/^(\d\d)\/(\d\d)\/(20\d\d)$/)
@@ -92,7 +95,7 @@ export function lapac(b,html,add,at){
  check(rows.length>0&&rows.length<=750&&rows.map(r=>r[0]).join('')===data&&
   !obscured.test(data))
  const seen=new Set(),active=[],docs=new Set()
- let previous='9999-12-31',entry
+ let previous='9999-12-31',entry,lastIssued
  for(const [,band,row] of rows){
   const cells=[...row.matchAll(/<td( rowspan="\d+"| class="txt")?>(.*?)<\/td>/g)]
   check(cells.map(c=>c[0]).join('')===row)
@@ -121,10 +124,11 @@ export function lapac(b,html,add,at){
    previous=day
    entry={id,raw,band,issued,day,name:description(text,o),left:span?Number(span.split('"')[1])-1:0,n:0,held:false}
   }else{
-   check(entry.band===band&&issued>=entry.issued)
+   check(entry.band===band&&issued>=lastIssued)
    entry.left--
    entry.n++
   }
+  lastIssued=issued
   const marker=start?'Original':'Addendum '+entry.n
   const anchors=[...text.matchAll(/(<a [^>]*>)([^<>]*)<\/a>/gi)]
    .map(([,tag,label])=>[destination(tag),label])

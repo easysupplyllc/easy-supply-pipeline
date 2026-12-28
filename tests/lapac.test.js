@@ -171,3 +171,33 @@ test('interrupted mixed LaPAC recovery excludes withdrawn events without losing 
   }
  }
 })
+
+test('a later LaPAC amendment cannot reinstate a held event or commit a malformed final row',async()=>{
+ const first=rows.replaceAll('rowspan="2"','rowspan="3"')
+ const last=rows.slice(rows.lastIndexOf('<tr')).replace('Addendum 1','Addendum 2')
+  .replace('1111-1','1111-2').replace('9000001','9000002').replace('12/10','12/18')
+ const other=rows.replaceAll('3000011111','3000011112').replaceAll('900000','900001')
+ const list=(one,two)=>start+other+first.replace('Schedule Change',one)+last.replace('Schedule Change',two)+end
+ const clean=list('Road reopening schedule','Reinstatement of fencing')
+ const old=await refresh(b,null,at,async()=>new Response(clean))
+ assert.equal(old.read,2)
+ assert.equal(old.items[1].rev,'Opening 2026-12-22 · Addenda 2')
+ for(const [one,two] of [['Bid voided','Bid reinstated'],['Schedule change','Bid has been reinstated'],
+  ['No longer accepting proposals','Reopened'],['Re-opened for bids','New opening date'],
+  ['Solicitation retracted','New date'],['Bids are no longer accepted. See notice','New date'],
+  ['Replacement','Reinstatement of solicitation'],['Reopened','New date']]){
+  const logs=[]
+  const result=await refresh(b,old,at,async()=>new Response(list(one,two)),items=>logs.push(items))
+  assert.deepEqual([result.read,result.failure,logs.length],[1,undefined,1],one+' / '+two)
+  assert.deepEqual(logs[0].map(x=>[x.id,x.due]),[['3000011112',null]])
+ }
+ const malformed=list('Withdrawn','Reinstated')
+ for(const broken of [malformed.replace('12/18','12/09'),malformed.replace('Addendum 2','Addendum 3'),
+  malformed.replace('1111-2','1111-1'),malformed.replace('9000002','9000001'),
+  malformed.replace('12/18/2026</td>','12/18/2026</td><td>extra</td>')]){
+  let writes=0
+  const result=await refresh(b,old,at,async()=>new Response(broken),()=>writes++)
+  assert.deepEqual([writes,result.failure,result.checked],[0,'layout',at])
+  assert.deepEqual(result.items,old.items)
+ }
+})

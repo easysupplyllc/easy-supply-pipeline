@@ -1057,3 +1057,51 @@ test('a Texas change notice cannot inherit a legacy positive product screen',()=
   assert.equal(tracked(cards(blocks)).status,'Tracked')
  }
 })
+
+test('Texas amendment titles follow the detail through a clock then day dispute and a reassigned mirror',()=>{
+ const a=changePage()
+ a.rows[0][1]='Change Order Notice for bedding'
+ const later='2027-01-11'
+ const next={...changePage({clock:'11:15'}),key:'tx5'}
+ next.rows[0][1]='Change Order Notice for printed decals <red>'
+ const product={...productPage('tx','Coffee filters'),checked:'2026-12-27T17:30:00Z'}
+ const alt={...changePage({href:href+'-alt'}),key:'tx7'}
+ alt.rows[0][1]='Change Order Notice for boots'
+ const other={id:'NEXT998',buyer:'Texas agency 009'}
+ const mirror={...productPage('local','Local furniture',other),name:'Local'}
+ const owner={...project,code:other.id,agency:other.buyer,id:'ES-Y'}
+ const tracker=[project,owner]
+ for(const shifted of [false,true]){
+  const second=structuredClone(next)
+  if(shifted)second.rows[0][3]=later
+  for(const patch of [{},{stale:true},{initial:true},{}]){
+   const blocks=[product,mirror,a,{...second,...patch},alt].map((b,order)=>({...b,order}))
+   const rows=cards(blocks,tracker)
+   assert.deepEqual(rows,cards(blocks.toReversed(),tracker))
+   const r=rows.find(r=>!r.project&&r.url===href)
+   assert.equal(r.phase,'Verify date')
+   assert.equal(r.status,'Other trade')
+   assert.equal(r.due,null)
+   assert.deepEqual(r.reportedDates,shifted?[due,later]:[due])
+   assert.deepEqual(r.reportedTimes,shifted?undefined:['10:00','11:15'])
+   assert.match(r.search,/bedding/)
+   const fresh=!patch.stale&&!patch.initial
+   assert.equal(r.search.includes('decals'),fresh)
+   assert.equal(r.tags.includes('Promotional & print'),fresh)
+   assert.doesNotMatch(r.search+' '+texasSummary(r),/coffee|boots|furniture/i)
+   if(fresh)assert.match(texasReviewHTML(r),/p\. 5 [^/]*11:15 [^/]*decals &lt;red&gt;/)
+   for(const x of rows.filter(x=>x!==r)){
+    assert.doesNotMatch(x.search+' '+texasSummary(x),/decals|bedding/i)
+    if(x.project)assert.equal(x.phase,'Verify date')
+   }
+   assert.match(rows.find(x=>x.project===owner.id).search,/local furniture/)
+   assert.doesNotMatch(tracked(rows).search,/next998|furniture/)
+   const expired=prepare({blocks,tracker},new Date('2027-01-10T20:00:00Z'))
+   assert.equal(tracked(expired).phase,'Expired')
+   const historical=expired.find(x=>!x.project&&x.url===href)
+   assert.equal(historical.phase,shifted?'Verify date':'Expired')
+   assert.doesNotMatch(historical.search,/bedding/)
+   if(shifted&&fresh)assert.match(historical.search,/decals/)
+  }
+ }
+})

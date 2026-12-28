@@ -120,6 +120,8 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['county13139',['GA','www.hallcounty.org','https://www.hallcounty.org/DocumentCenter/View/22199/How-to-Do-Business-with-Hall-County-Hand-Out-2026',
+  'Hall County posts addenda on its website and emails them to suppliers who received or requested the original solicitation. Check the posting for mandatory conferences.']],
  ['county24001',['MD','www.alleganygov.org','https://www.alleganygov.org/371/Bid-Information-Awards',
   'Allegany County has no bidder list. For Public Works bids, online specifications are for reference only. Obtain official plans and specifications from the department to register as a plan holder.']],
  ['city66',['NC','www.orangecountync.gov','https://www.orangecountync.gov/List.aspx',

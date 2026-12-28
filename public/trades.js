@@ -240,13 +240,16 @@ export function prepare(data,now=new Date()){
      copy.changeOrder=true
      copy.href=href
     }
-    if(valid(due)&&!agedOut(due)&&!(esbdDates?.length>1)){
+    if(valid(due)&&!agedOut(due)){
      const route=JSON.stringify([id,buyer,href,due])
-     screens.set(route,Math.max(screens.get(route)??0,screenRank(b,match,label)))
-     if(copy.changeOrder&&!copy.stale){
+     // A disagreement between days has no winning product screen.
+     // Keep live amendment subjects on their own pages for review.
+     const dayConflict=esbdDates?.length>1
+     if(!dayConflict)screens.set(route,Math.max(screens.get(route)??0,screenRank(b,match,label)))
+     if(copy.changeOrder&&!copy.stale&&(!dayConflict||due>=wall('TX').slice(0,10)&&esbdLink(href))){
       const order=esbdDates?copy:{...copy,changeTitle:label}
       remember(orderPages,route,order)
-      if(!esbdDates||esbdLink(href))listingTitles.set(copy,{route,changeTitle:label})
+      if(!esbdDates||esbdLink(href))listingTitles.set(copy,{route,changeTitle:label,dayConflict})
       // Different routes can collapse onto one decision. Keep each
       // page once, only for an exact active owner on its reviewed day.
       // Disputes already carry every copy through the hold below.
@@ -336,7 +339,8 @@ export function prepare(data,now=new Date()){
    const route=JSON.stringify([id,buyer,url,due])
    const best=screens.get(route)
    if(best!==undefined&&screenRank(b,match,label)<best)continue
-   if(listingPhase==='Open'||listingPhase==='Due today')orders=orderPages.get(route)
+   if((listingPhase==='Open'||listingPhase==='Due today')&&
+      (!(days?.length>1)||changeOrder(label)&&!b.stale&&!b.initial))orders=orderPages.get(route)
   }
   if(p&&orders)orders=projectOrders.get(p.id)||orders
   if(p)linked.add(p.id)
@@ -371,7 +375,9 @@ export function prepare(data,now=new Date()){
    const route=JSON.stringify([id,buyer,url,due])
    review=review.map(copy=>{
     const title=listingTitles.get(copy)
-    if(title?.route!==route)return copy
+    // A disputed listing groups days by exact buyer, code and link.
+    // The title stays beside its own reported date, never a product.
+    if(!title||(title.dayConflict?copy.href!==url:title.route!==route))return copy
     if(title.changeTitle)return {...copy,changeTitle:title.changeTitle}
     return orders.some(o=>o.products?.includes(title.product))?{...copy,productTitle:title.product.label}:copy
    })

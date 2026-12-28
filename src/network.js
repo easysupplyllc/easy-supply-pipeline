@@ -468,7 +468,7 @@ async function restoreWarnings(b,prior,archive){
  else delete missing.mdGaps
  return [{...prior,missing},directory,pending]
 }
-async function saveWarnings(b,board,archive){
+async function saveWarnings(b,board,archive,prior,previous){
  delete board.warningRecoverySha
  delete board.warningSha256
  delete archive.indexWarnings
@@ -481,7 +481,16 @@ async function saveWarnings(b,board,archive){
  // Never displace original evidence or turn an otherwise successful
  // capture into a capacity failure for the redundant copy.
  if(size({...board,warningSha256:proof})>115000)return
- const copy=await warningReserve(lists,archive)
+ let copy=await warningReserve(lists,archive)
+ // A transient encoder outage need not destroy the only repair copy.
+ // Reuse sealed bytes only for the exact same two histories on this
+ // page. Recheck the space after the new rows and bind a fresh seal
+ // below. No extra storage read, decompression or validator grant.
+ if(!copy&&prior?.checked&&prior.checked===previous?.checked&&
+    previous.indexWarnings instanceof Uint8Array&&
+    size(archive)+previous.indexWarnings.length+128<=120000&&
+    prior.warningSha256===await warningHash(b,prior.checked,lists)&&
+    await verifiedRecovery(b,prior,previous))copy=previous.indexWarnings
  if(!copy)return
  board.warningSha256=proof
  archive.indexWarnings=copy
@@ -834,7 +843,7 @@ export async function boardObject(req,store,env){
      if(paths.length)writes[name].mdPaths=paths
      else delete writes[name].mdPaths
     }
-    if(!next.failure)await saveWarnings(b,next,writes[name])
+    if(!next.failure)await saveWarnings(b,next,writes[name],prior,archive)
     else if(prior?.warningSha256){
      next.warningSha256=prior.warningSha256
      if(validSeal(prior.warningRecoverySha))next.warningRecoverySha=prior.warningRecoverySha
