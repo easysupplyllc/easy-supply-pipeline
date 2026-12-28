@@ -413,7 +413,7 @@ test('large Texas revisions keep the last exact buyer through a reversion and re
 })
 
 test('stale Texas aliases renew once on a witnessed return even without a failed request',async t=>{
- const {boardObject,detailedCoverage}=await import('../src/network.js')
+ const {boardObject,detailedCoverage,texasRegisterHash}=await import('../src/network.js')
  const k='board:tx40',d='dir:tx40',db=new Map()
  const at=n=>new Date(Date.UTC(2026,11,20,tx40.slot%8+n*8,47,55)).toISOString()
  let time,status,body
@@ -471,4 +471,74 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
   assert.equal(view.observations[0].recoveredLinks,1)
   assert.doesNotMatch(JSON.stringify(view.observations),/TEST123|Texas agency|forty/)
  }
+ // Size a real paired revalidation to the byte immediately on either
+ // side of the return boundary, including multibyte text and legacy
+ // code-only evidence. A later rotation must keep that same receipt.
+ const size=obj=>Buffer.byteLength(JSON.stringify(obj))
+ for(const extra of [0,1]){
+  db.clear()
+  await run(0,row('001',id)+row('002',id+'-other'))
+  const page=db.get(k),legacy={at:at(0),added:[id],revised:[],removed:[]}
+  page.changes=[legacy]
+  const boundary={...page,unchanged:true,previousListed:page.listed,returned:[at(2),at(2)]}
+  const room=115000+extra-size(boundary)
+  page.items[0].label+='é'.repeat(Math.floor(room/2))+'x'.repeat(room%2)
+  assert.equal(size(boundary),115000+extra)
+  const first=await jobs()
+  const renewed=await run(2)
+  assert.deepEqual(db.get(k).returned,[at(2),at(2)])
+  assert.deepEqual(db.get(k).changes,[legacy])
+  for(const buyer of Object.keys(first))assert.notEqual(renewed[buyer],first[buyer])
+  assert.equal(db.get(k).registerSha256,await texasRegisterHash(tx40.key,db.get(d)))
+  assert.equal(db.get(k).listingLinks.length,2)
+  if(!extra)assert.equal(size(db.get(k)),115000)
+  const [view]=await detailedCoverage([{...tx40,...db.get(k)}],Date.parse(time))
+  assert.equal(view.observations[0].linkedRows,2)
+  assert.equal(view.observations[0].recoveredLinks,2)
+  assert.equal(view.observations[0].changeEvidence.legacyCodes,1)
+  // The next full response changes the synthetic padding only. A
+  // different buyer on the same link cannot inherit a recovery.
+  await run(3,row('001',id)+row('003',id+'-other'))
+  assert.deepEqual(db.get(k).returned,[at(2),null])
+  const [stale]=await detailedCoverage([{...tx40,...db.get(k)}],Date.parse(at(5)))
+  assert.equal(stale.observations[0].recoveredLinks,undefined)
+ }
+ // A consecutive revalidation can squeeze the already-witnessed
+ // return out even though the previous-rotation diagnostic itself fits.
+ db.clear()
+ await run(0,row('001',id)+row('002',id+'-other'))
+ const full=db.get(k)
+ full.returned=[at(0),null]
+ const rotation={...full,unchanged:true,previousListed:full.listed,priorSample:{
+  confirmed:40,listingKeys:full.listingKeys,read:2,listed:full.listed,checked:at(0)}}
+ full.items[0].label+='y'.repeat(115036-size(rotation))
+ const same=await jobs()
+ assert.deepEqual(await run(1),same)
+ assert.deepEqual(db.get(k).returned,full.returned)
+ assert.equal(db.get(k).priorSample,undefined)
+ assert.equal(db.get(k).etag,full.etag)
+ // Many simultaneous recoveries can exceed even the space reclaimed
+ // from both diagnostics and the validator. Bind once to this exact
+ // page, expand before the next join and do not transfer to a new URL.
+ db.clear()
+ const many=Array.from({length:9},(_,i)=>row('00'+(i+1),id+'-'+i))
+ const initial=await run(0,many.join(''))
+ const previous=db.get(k)
+ previous.changes=[{at:at(0),added:[id],revised:[],removed:[]}]
+ previous.items[0].label+='x'.repeat(114990-size(previous))
+ const priorJobs=await jobs()
+ const restored=await run(2)
+ const compact=db.get(k)
+ assert.equal(size(compact)<=115000,true)
+ assert.equal(compact.returnAll,at(2))
+ assert.equal(compact.returned,undefined)
+ const [report]=await detailedCoverage([{...tx40,...compact}],Date.parse(time))
+ assert.equal(report.observations[0].recoveredLinks,9)
+ assert.equal(Object.keys(initial).length,9)
+ for(const buyer of Object.keys(initial))assert.notEqual(restored[buyer],priorJobs[buyer])
+ many[0]=row('001',id+'-new')
+ const changed=await run(3,many.reverse().join(''))
+ assert.equal(db.get(k).returnAll,undefined)
+ assert.deepEqual(db.get(k).returned,[...Array(8).fill(at(2)),null])
+ for(const buyer of Object.keys(initial).filter(b=>b!==item.buyer))assert.equal(changed[buyer],restored[buyer])
 })

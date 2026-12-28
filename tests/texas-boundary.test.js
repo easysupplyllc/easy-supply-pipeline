@@ -38,6 +38,11 @@ test('an intact previous rotation loses credit at :47 before the first shard ret
   assert.deepEqual(w.pending,numbers(active.filter(b=>!advanced.includes(b))))
   assert.deepEqual(partialTexas(...args).pending,w.pending)
   assert.equal(partialTexas(...args).settled.uniqueRows,41-w.pending.length)
+  const pending=rows[0].observations.find(o=>o.page===w.pending[0])
+  assert.equal(pending.linkedRows,null)
+  assert.equal(pending.recoveredLinks,0)
+  pending.recoveredLinks=1
+  assert.throws(()=>partialTexas(...args),/Unpaired Texas returns/)
  }
  const done=await capture(active)
  assert.equal(done[0][0].sampleWindow.drift.comparable,true)
@@ -250,6 +255,17 @@ test('the projected deadline and URL must match the register even when disagreem
  const result=await audit()
  assert.deepEqual(result.verifiedDates,numbers(boards))
  assert.deepEqual(result.linkedDates,numbers(boards))
+ assert.deepEqual(result.returns,{pages:40,linkedRows:80,recoveredLinks:0})
+ const view=await detailedCoverage(pages,at+59000)
+ const observation=view[0].observations[0]
+ for(const patch of [{linkedRows:1},{recoveredLinks:3},{recoveredLinks:-1},{recoveredLinks:0.1}]){
+  const copy=structuredClone(view)
+  Object.assign(copy[0].observations[0],patch)
+  assert.throws(()=>partialTexas(copy,dir),/Texas return count/)
+ }
+ delete observation.linkedRows
+ observation.recoveredLinks=2
+ assert.deepEqual(partialTexas(view,dir).returns,{pages:39,linkedRows:78,recoveredLinks:0})
  const b=pages[0]
  b.listingLinks.reverse()
  await assert.rejects(audit,/deadline binding mismatch/)

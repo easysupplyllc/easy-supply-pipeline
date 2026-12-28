@@ -450,3 +450,56 @@ test('restored spellings on a reassigned supplement retain only their own postin
  assert.equal(cards(after).find(r=>r.url===issuer.href).phase,'Verify date')
  assert.equal(cards('2027-01-16T05:00:00.000Z').find(r=>r.url===issuer.href).phase,'Expired')
 })
+
+test('an undated Maryland alias loses its task at seven days without clearing a reused URL',async()=>{
+ const [a,b]=slots.filter(b=>b.format==='gc')
+ const current=page(active).items[0],sibling=page(other).items[0]
+ const old={...current,label:current.label.replace('Lot 1','Lot 2'),due:null}
+ const prior={items:[old]},empty={items:[]}
+ const first=retain(null,prior,empty,at)
+ const index=register([],register(prior.items,null,at),at)
+ const records=[current,sibling].map((i,n)=>({...project(i.id,i.href),id:'ES-90'+n,revision:3,
+  due:'2027-02-16T16:00',stage:'Preparing'}))
+ const choices=records.map(({id,revision},n)=>({id,revision,sequence:31+n,choice:'produce'}))
+ const items=[current,sibling].map(i=>({...i,due:'2027-02-16'}))
+ const check=(now,missing,done={},rows=[],reverse=false)=>{
+  const pages=[{...a,items,read:2},{...b,items:rows,read:rows.length,missing}]
+   .map(p=>({...p,checked:now,attempted:now}))
+  return plan(combine(reverse?pages.reverse():pages,Date.parse(now)),{records:[]},choices,records,now,done)
+ }
+ const early='2026-12-27T15:59:59.999Z',edge='2026-12-27T16:00:00.000Z'
+ const previous=await check(early,first)
+ assert.ok(previous.jobs.some(j=>j.type==='missing'))
+ const retired=retain(first,empty,empty,edge)
+ assert.equal(retired.items.length,0)
+ const held=[['check source','ES-900'],['prepare','ES-901']]
+ const decisions=result=>result.jobs.filter(j=>j.project).map(j=>[j.type,j.project])
+ for(const history of [first,retired])for(const reverse of [true,false]){
+  const result=await check(edge,history,{},[],reverse)
+  assert.deepEqual(decisions(result),held)
+  assert.deepEqual(result.jobs.filter(j=>!j.project).map(j=>j.type),['verify date'])
+  const repeated=await check(edge,history,defer(previous),[],reverse)
+  assert.equal(repeated.jobs.filter(j=>!j.project).length,0)
+ }
+ const returned={...old,due:'2027-02-17'}
+ const next=retain(retired,empty,{items:[returned]},edge)
+ assert.deepEqual(next,{items:[],overflow:0})
+ const renewed=await check(edge,next,defer(previous),[returned])
+ assert.deepEqual(decisions(renewed),held)
+ assert.equal(renewed.jobs.filter(j=>j.reusedIndex).length,2)
+ const end='2027-01-19T23:59:59.999Z',after='2027-01-20T00:00:00.000Z'
+ for(const now of [end,after]){
+  const fresh=retain(retired,empty,empty,now)
+  for(const history of [fresh,retired,first]){
+   const out=await check(now,history)
+   assert.deepEqual(out.jobs.filter(j=>j.type==='prepare').map(j=>j.project).sort(),
+    now===end?['ES-901']:['ES-900','ES-901'])
+  }
+  for(const archive of [index,register([],index,now)]){
+   const cards=prepare({tracker:records,blocks:[archive,register(items,null,now)].map(x=>({
+    ...x,platform:'GovernmentContracts.us'}))},new Date(now))
+   const card=cards.find(r=>r.label===current.label&&!r.removed)
+   assert.equal(card.project,now===end?undefined:'ES-900')
+  }
+ }
+})

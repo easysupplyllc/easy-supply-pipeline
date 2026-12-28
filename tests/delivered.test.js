@@ -1891,16 +1891,22 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  assert.deepEqual(cli(['--reserved',bank,...folders],gross([cost,reserve])),combined)
  // The first collection of issuer, supplier and stress evidence also
  // belongs to the review. A later restoration cannot repair that read.
- for(const stage of ['issuer directory','manifest','issuer open','quote stamp','quote read','stress close','bank start']){
+ for(const stage of ['issuer directory','manifest','issuer open','quote stamp','quote read','stress close','bank start',
+  'failed open','failed descriptor','subtree open','subtree descriptor']){
   const input=Object.freeze(structuredClone(gross()))
-  const review=input.entries[1].alternatives[0].review
+  const selected=input.entries[1].alternatives[0],review=selected.review
+  const subtree=stage.startsWith('subtree')
   const evidence=input.entries[0].alternatives[0].evidence
   const supplier=join(a.folder,'quotes',evidence.quoteHash)
   const terms=join(a.folder,'quotes',evidence.stress.hash)
-  let fired=false,restored=false,late=0
+  let fired=false,restored=false,late=0,closed=0
   const files=new Map(),hooks=[]
   const touch=()=>{
-   if(fired){restored=true;review.verified=true}
+   if(subtree){
+    if(fired)restored=true
+    selected.review=fired?review:structuredClone(review)
+    fired=true
+   }else if(fired){restored=true;review.verified=true}
    else{fired=true;review.verified=false}
   }
   for(const method of ['lstatSync','openSync','fstatSync','readFileSync','closeSync']){
@@ -1911,6 +1917,18 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      if(method==='openSync'||method==='readFileSync')late++
      if(!restored)touch()
     }
+    const initial=file===join(a.folder,'issuer.json')
+    if(!fired&&initial&&(method==='openSync'&&stage==='failed open'||
+       method==='fstatSync'&&stage==='failed descriptor')){
+     touch()
+     throw Error('unavailable')
+    }
+    // A cleanup handler can restore the exact original even when a
+    // failed descriptor read never supplied bytes.
+    if(fired&&initial&&method==='closeSync'&&stage.endsWith('descriptor')){
+     closed++
+     touch()
+    }
     const result=call.call(this,arg,...args)
     if(method==='openSync')files.set(result,file)
     if(method==='closeSync')files.delete(arg)
@@ -1918,7 +1936,8 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      method==='lstatSync'&&(stage==='issuer directory'&&file===a.folder||
       stage==='manifest'&&file===join(a.folder,'manifest.json')||
       stage==='quote stamp'&&file===supplier||stage==='bank start'&&file===bank)||
-     method==='openSync'&&stage==='issuer open'&&file===join(a.folder,'issuer.json')||
+     method==='openSync'&&initial&&['issuer open','subtree open'].includes(stage)||
+     method==='fstatSync'&&initial&&stage==='subtree descriptor'||
      method==='readFileSync'&&stage==='quote read'&&file===supplier||
      method==='closeSync'&&stage==='stress close'&&file===terms))touch()
     return result
@@ -1927,7 +1946,8 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   try{
    syncBuiltinESMExports()
    assert.deepEqual(stress(input),held,stage)
-   assert.deepEqual([fired,restored,late,files.size],[true,false,0,0],stage)
+   const cleanup=stage.endsWith('descriptor')
+   assert.deepEqual([fired,restored,closed,late,files.size],[true,cleanup,Number(cleanup),0,0],stage)
   }finally{
    for(const hook of hooks)hook.mock.restore()
    syncBuiltinESMExports()

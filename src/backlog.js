@@ -8,11 +8,23 @@ export function recentCounty(i,today){
     ![i.posted,i.due].every(d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)))return false
  return i.posted<=i.due&&i.due<today&&Date.parse(today)-Date.parse(i.due)<=30*86400000
 }
+// A missing, undated Maryland search hit stops being a job after
+// seven days. It can still establish URL reuse while the directory
+// retains its removal day (UTC, unlike an issuer's Eastern due date).
+export function retiredAlias(i,now){
+ return !i.due&&i.missingSince&&now-Date.parse(i.missingSince)>=7*86400000&&!!marylandSubject(i)
+}
+export function aliasCut(now){
+ return new Date(now-30*86400000).toISOString().slice(0,10)
+}
 export function retain(old,prior,current,at){
  const rows=new Map(),today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
  // Preserve all observed dates when a Maryland copy disappears.
  // A live correction of that same literal notice is a revision.
- const previous=[...(old?.items||[]),...prior.items]
+ const now=Date.parse(at),removedCut=aliasCut(now)
+ const saved=[...(old?.items||[]),...(old?.mdHistory||[])].filter(i=>
+  !retiredAlias(i,now)||i.missingSince.slice(0,10)>=removedCut)
+ const previous=[...saved,...prior.items]
  const priorRows=previous.filter(countyListing)
  const parallel=preserveIndexDates(previous,current.items,today)
  const separate=preserveCounty(priorRows,current.items.filter(countyListing),today)
@@ -22,7 +34,7 @@ export function retain(old,prior,current,at){
   const k=key(i)
   if(!live.has(k))rows.set(marylandSubject(i)?JSON.stringify([k,i.due,i.posted]):k,missing?{...i,missingSince:at}:i)
  }
- for(const i of old?.items||[])keep(i)
+ for(const i of saved)keep(i)
  for(const i of prior.items)if(i.kind==='Solicitation')keep(i,true)
  // Preserve recently elapsed Montgomery candidates as conflict evidence
  // across issuer or index removal. Reserve space for all live missing work first.
@@ -42,7 +54,12 @@ export function retain(old,prior,current,at){
  const encoder=new TextEncoder()
  let bytes=0
  const kept=items.filter(i=>(bytes+=encoder.encode(JSON.stringify(i)).length+1)<96000)
- return {items:kept,overflow:items.length-kept.length}
+ // Ordinary work and dated overlap evidence have first claim on space.
+ const aliases=[...rows.values()].filter(i=>retiredAlias(i,now))
+  .sort((a,b)=>b.missingSince.localeCompare(a.missingSince))
+ const mdHistory=aliases.filter(i=>(bytes+=encoder.encode(JSON.stringify(i)).length+1)<96000)
+ return {items:kept,overflow:items.length-kept.length+aliases.length-mdHistory.length,
+  ...(mdHistory.length?{mdHistory}:{})}
 }
 
 // Retain the latest observed reference for a missing project and the

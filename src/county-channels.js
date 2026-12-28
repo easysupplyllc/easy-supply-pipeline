@@ -22,7 +22,21 @@ const channels=new Map([
  ['uslucascountyoh',['OH','www.lucascountyoh.gov','https://lucascountyoh.gov/3322/Bid-Opportunities',
   'County board only. Lucas lists bids on Oracle and Bid Express.']],
  ['city39',['MD','www.frederickcountymd.gov','https://www.frederickcountymd.gov/2706/Vendor-Registration',
-  'County board only. Frederick publishes solicitations on OpenGov.']]
+  'County board only. Frederick publishes solicitations on OpenGov.']],
+ ['coburlingtoncountynj',['NJ','www.burlingtoncountynj.gov','https://burlingtoncountynj.gov/490/Bid-Solicitations',
+  'County board only. Burlington lists formal bids and RFPs on Ion Wave.']],
+ ['cocapemaycountynj',['NJ','www.capemaycountynj.gov','https://capemaycountynj.gov/1072/Bids-and-RFPs',
+  'County board only. Cape May directs bidders to its Purchasing Portal.']],
+ ['uswebbcountytx',['TX','www.webbcountytx.gov','https://legacy.webbcountytx.gov/PurchasingAgent/',
+  'County board only. Webb lists current bids and proposals on eBid through Ion Wave.']],
+ ['cocecilcountymd',['MD','www.cecilcountymd.gov','https://www.cecilcountymd.gov/269/Procurement',
+  'County board only. Cecil uses OpenGov for electronic solicitations.']],
+ ['city47',['MD','www.wicomicocounty.org','https://www.wicomicocounty.org/433/New-Bidders-and-New-Vendors',
+  'County board only. Wicomico posts electronic bids on OpenGov.']],
+ ['usgtcountymi',['MI','www.gtcountymi.gov','https://www.gtcountymi.gov/169/Bid-Opportunities',
+  'County board only. Grand Traverse posts opportunities on MITN.']],
+ ['usclaycountymo',['MO','www.claycountymo.gov','https://claycountymo.gov/365/Bid-Opportunities',
+  'County board only. Clay also lists solicitation PDFs on its Bid Opportunities page.']]
 ])
 
 export function countyChannel(b){

@@ -161,7 +161,14 @@ test('separate purchasing channels qualify only their exact county boards and ne
   ['city111','42029',/Public Purchase/,'174/Procurement-General-Services'],
   ['ussarpy','31153',/eBid/,'270/Purchasing'],
   ['uslucascountyoh','39095',/Oracle and Bid Express/,'3322/Bid-Opportunities'],
-  ['city39','24021',/OpenGov/,'2706/Vendor-Registration']
+  ['city39','24021',/OpenGov/,'2706/Vendor-Registration'],
+  ['coburlingtoncountynj','34005',/Ion Wave/,'490/Bid-Solicitations'],
+  ['cocapemaycountynj','34009',/Purchasing Portal/,'1072/Bids-and-RFPs'],
+  ['uswebbcountytx','48479',/eBid.*Ion Wave/,'PurchasingAgent/'],
+  ['cocecilcountymd','24015',/OpenGov/,'269/Procurement'],
+  ['city47','24045',/OpenGov/,'433/New-Bidders-and-New-Vendors'],
+  ['usgtcountymi','26055',/MITN/,'169/Bid-Opportunities'],
+  ['usclaycountymo','29047',/solicitation PDFs/,'365/Bid-Opportunities']
  ]
  for(const [key,code,pattern,path] of cases){
   const b=slots.find(x=>x.key===key)

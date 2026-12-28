@@ -94,6 +94,9 @@ export function prepare(data,now=new Date()){
  // publication intervals. This is a warning only, never an extension.
  const dates=new Map(),today=wall('MD').slice(0,10)
  const cut=new Date(Date.parse(today)-30*86400000).toISOString().slice(0,10)
+ // Undated removals carry the directory's UTC observation date.
+ // Only dated closes have a local midnight boundary.
+ const removedCut=new Date(now.getTime()-30*86400000).toISOString().slice(0,10)
  const valid=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
  const esbd=esbdDisputes(),staleTexas=new Set()
  const texas=b=>b.state==='TX'&&/^tx(?:[1-9]\d*)?$/.test(b.key)
@@ -107,10 +110,10 @@ export function prepare(data,now=new Date()){
    }
    const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
    if(md&&b.platform==='GovernmentContracts.us'&&!observed(posted,due)&&
-      (due?retainedIndexDate(due,today):!removed||removed>=cut))
+      (due?retainedIndexDate(due,today):!removed||removed>=removedCut))
     incomplete.push({id,due,posted,buyer,label,href,state})
    // A missing close does not establish that this URL is unique.
-   if(!md||b.platform==='GovernmentContracts.us'&&(due?!retainedIndexDate(due,today):removed&&removed<cut))continue
+   if(!md||b.platform==='GovernmentContracts.us'&&(due?!retainedIndexDate(due,today):removed&&removed<removedCut))continue
    if(b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})&&
       observed(posted,due)){
     // The removal can predate the close by weeks. Use the retained

@@ -138,6 +138,7 @@ export function partialTexas(coverage,directory){
   Array.isArray(s.observations)&&Array.isArray(directory?.blocks),'Incomplete observations')
  const {missing,pending}=dispatch(s,directory)
  const dates=new Map(),datePages=[],linkedDates=[],verifiedDates=[]
+ const returns={pages:0,linkedRows:0,recoveredLinks:0}
  const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
  const all=new Set(),bound=new Set(),verified=[],unbound=[],unavailable=[],unmeasured=[]
@@ -149,6 +150,12 @@ export function partialTexas(coverage,directory){
   if(missing.includes(page))continue
   requireThat(obs.length===1&&o.page===page&&o.health?.host==='www.txsmartbuy.gov'&&natural(o.read)&&
    [o.confirmed,o.identified,o.measured].every(x=>typeof x==='boolean'),'Invalid observation '+b.key)
+  // Old captures have no denominator. Never count their return
+  // diagnostics, or accept claimed recoveries on a pending page.
+  const measuredLinks=Object.hasOwn(o,'linkedRows')
+  if(measuredLinks&&(!o.identified||!o.confirmed||!o.measured||pending.includes(page)||
+     !w.deadlineSample?.pages.includes(page)||o.deadlineLinks!==true))
+   requireThat(o.linkedRows===null&&o.recoveredLinks===0,'Unpaired Texas returns on page '+page)
   if(unavailablePage(o.health)){
    requireThat(!o.confirmed&&!o.identified&&!o.measured,'Unavailable page claimed')
    unavailable.push(page)
@@ -200,6 +207,14 @@ export function partialTexas(coverage,directory){
       'Texas deadline binding mismatch on page '+page)
      verifiedDates.push(page)
      if(links)linkedDates.push(page)
+     if(links&&measuredLinks){
+      const count=d.rows.filter(r=>r[6]===''&&r[4]).length
+      requireThat(o.linkedRows===count&&natural(o.recoveredLinks)&&o.recoveredLinks<=count,
+       'Texas return count mismatch on page '+page)
+      returns.pages++
+      returns.linkedRows+=count
+      returns.recoveredLinks+=o.recoveredLinks
+     }
     }
     for(const [id,,buyer,due,,,removed] of d.rows)if(!removed){
      const key=JSON.stringify([id,buyer])
@@ -232,7 +247,7 @@ export function partialTexas(coverage,directory){
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,unwitnessed,settledSample,...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
+ return {comparable:false,unwitnessed,settledSample,...(returns.pages?{returns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,
    uniqueRows:settled.size,repeated:settledRows-settled.size}}:{})}

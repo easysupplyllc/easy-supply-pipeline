@@ -1,5 +1,5 @@
 import {esbdRecord} from '../public/esbd-dates.js'
-import {recentCounty} from './backlog.js'
+import {recentCounty,retiredAlias} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
@@ -363,7 +363,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(!texasAlerts.has(key))texasAlerts.set(key,change.at)
   }
   for(const i of [...listings,...(s.missing?.items||[])]){
-   if(i.kind!=='Solicitation')continue
+   if(i.kind!=='Solicitation'||s.key==='gc'&&retiredAlias(i,at))continue
    const shared=s.key==='gc'&&marylandSubject(i)&&reused.get(i.href)
    const elapsed=elapsedCounty.has(i)||s.key==='gc'&&!!i.due&&earlier(i)
    const contested=dispute(s,i)

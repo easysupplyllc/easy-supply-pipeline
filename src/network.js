@@ -17,7 +17,7 @@ import {register,registerSecondary,secondaryView} from './register.js'
 import {eastern} from './markets.js'
 import inventory from './boards-start.json' with {type:'json'}
 import {parseBoard} from './boards.js'
-import {retain,keepBonfireStatus} from './backlog.js'
+import {retain,keepBonfireStatus,aliasCut,retiredAlias} from './backlog.js'
 import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
 
@@ -104,10 +104,22 @@ export async function texasRegisterHash(key,archive){
 // Directory proofs and recovery stamps are added after refresh, including
 // on conditional reads. Reclaim diagnostic history before dropping a
 // witness. Never remove the latest live, absent or legacy alert here.
-function texasFits(next){
- const fits=()=>new TextEncoder().encode(JSON.stringify(next)).length<=115000
+function texasFits(next,reserve=0){
+ const fits=()=>new TextEncoder().encode(JSON.stringify(next)).length+reserve<=115000
  if(fits())return true
  next.changes=texasChanges(next,next.changes||[],0)
+ if(fits())return true
+ // Rotation history is diagnostic. Do not let it evict current links
+ // or their receipt stamps, including on the first paired 304.
+ for(const field of ['previousListed','priorSample']){
+  if(!Object.hasOwn(next,field))continue
+  delete next[field]
+  if(fits())return true
+ }
+ // A full download next time is safer than forgetting a return.
+ // Keep unchanged: it describes this read, independent of the next.
+ delete next.etag
+ delete next.downloaded
  return fits()
 }
 // The directory contains non-fit listings too. Project their dates and links
@@ -137,20 +149,33 @@ function bindTexasDates(next,archive){
 }
 // A recovered observation belongs to one agency and exact listing URL.
 // A replacement route must not inherit another route's return timestamp.
+function texasReturns(page){
+ // Only a complete uniform vector can use the compact representation.
+ // Expand against its own links before joining a subsequent response.
+ if(page.returnAll&&hasLinks(page)&&page.listingLinks.every(Boolean))
+  return page.listingLinks.map(()=>page.returnAll)
+ return page.returned
+}
 function bindTexasReturns(next,prev,board){
  if(!prev||!identifiedPage(prev)||!hasLinks(prev)||!hasLinks(next)||
     !prev.attempted)return
  // A missed dispatch can make retained aliases stale without logging
  // a request failure. A subsequent paired 304 is also a recovery.
  const recovered=!liveTexas(boardHealth({...board,...prev},Date.parse(next.checked)))
- if(!recovered&&!prev.returned)return
+ const prior=texasReturns(prev)
+ if(!recovered&&!prior)return
  const key=(page,i)=>JSON.stringify([page.listingKeys[i],page.listingLinks[i]])
  const old=new Map(prev.listingKeys.map((_,i)=>[key(prev,i),
-  recovered?next.checked:prev.returned[i]]))
+  recovered?next.checked:prior[i]]))
  const stamps=next.listingKeys.map((_,i)=>next.listingLinks[i]&&old.get(key(next,i))||null)
  if(stamps.some(Boolean)){
   next.returned=stamps
-  if(!texasFits(next))delete next.returned
+  if(texasFits(next))return
+  delete next.returned
+  if(stamps.every(s=>s===stamps[0])){
+   next.returnAll=stamps[0]
+   if(!texasFits(next))delete next.returnAll
+  }
  }
 }
 async function pairedDirectory(b,prior,archive){
@@ -279,10 +304,9 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   if(b.format==='tx'){
    result.changes=texasChanges(result,history,4)
-   // Under pressure discard superseded diagnostics before sacrificing
-   // attribution. Stripping routes would re-open unrelated agencies.
-   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)
-    result.changes=texasChanges(result,history,0)
+   // Account for the mandatory register witness before accepting
+   // the page. It is added after the parser, even for an omitted row.
+   if(!texasFits(result,',"registerSha256":""'.length+64))throw Error('capacity')
   }
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
   return remember(b,prev,result)
@@ -387,6 +411,9 @@ export async function boardObject(req,store,env){
    }
    if(b.format==='tx'&&!next.failure&&writes[name]){
     next.registerSha256=await texasRegisterHash(b.key,writes[name])
+    // A prior sample may have fit before the register hash was known.
+    // Even an incomplete directory (no dates) needs this final trim.
+    texasFits(next)
     bindTexasDates(next,writes[name])
     bindTexasReturns(next,prior,b)
    }
@@ -471,6 +498,7 @@ function remember(b,prev,result){
  if(b.format!=='tx')return result
  delete result.priorSample
  // Rebuild after pairing with the current register, including on a 304.
+ delete result.returnAll
  delete result.returned
  if(prev?.pageLinks?.confirmed===pageNumber(b)&&prev.attempted===prev.checked&&!prev.manualHold&&!prev.retryAt&&!prev.failures&&!prev.failure&&identifiedPage(prev)&&Number.isSafeInteger(prev.listed)&&prev.listed>0&&prev.listed>=prev.read&&
    txTick(Date.parse(result.checked))-txTick(Date.parse(prev.checked))===8){
@@ -661,13 +689,13 @@ function reconcileTexas(source,pages,now){
   }
   if(identifiedPage(b)){
    identified++
-   const links=hasLinks(b),days=hasDays(b)
+   const links=hasLinks(b),days=hasDays(b),returns=texasReturns(b)
    b.listingKeys.forEach(([id,buyer],i)=>{
     const key=esbdKey(id,buyer),item=fit.get(key)
     keys.add(key)
-    if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,item,b.returned?.[i])
+    if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,item,returns?.[i])
     if(item){
-     add(id,buyer,item.due,item.href,item,b.returned?.[i])
+     add(id,buyer,item.due,item.href,item,returns?.[i])
      fit.delete(key)
     }
    })
@@ -726,7 +754,7 @@ export function combine(boards,now,details=false){
  const sources=new Map()
  // Index pages can fail independently. Match exact copies before version
  // grouping, including retained absences, without exposing a page register.
- const currentMD=new Set()
+ const currentMD=new Set(),removedCut=aliasCut(now)
  const signature=i=>JSON.stringify([i.id,i.buyer,i.href,i.label,i.due,i.posted,i.kind,i.groups,i.rev,i.missingSince])
  // A retained revision and a different live revision can share the
  // same URL, lot and date. Bind both before indexVersions picks a row.
@@ -817,9 +845,14 @@ export function combine(boards,now,details=false){
   else if(health.stale&&s.status==='updated')s.status='stale'
   if(b.checked<s.checked)s.checked=b.checked
   s.read+=b.read
+  // Re-evaluate expiry even on a stored page that missed its refresh.
+  // Merge evidence before variant and outage binding, without emitting
+  // a second job when another page still has the same posting.
+  const missing=key==='gc'?[...(b.missing?.items||[]),...(b.missing?.mdHistory||[])].filter(i=>
+   !retiredAlias(i,now)||i.missingSince.slice(0,10)>=removedCut):b.missing?.items||[]
   if(key==='gc'&&!health.manualHold&&!health.stale&&
      (health.condition==='current'||health.condition==='empty')){
-   for(const row of [...b.items,...(b.missing?.items||[])])
+   for(const row of [...b.items,...missing])
     if(marylandSubject(row)&&(row.missingSince||health.condition==='current'))currentMD.add(signature(row))
   }
   s.items.push(...b.items)
@@ -827,7 +860,7 @@ export function combine(boards,now,details=false){
   // change was observed without treating it as an issuer amendment.
   if(key==='gc')for(const change of b.changes||[])s.changes.push({...change,indexPage:b.key})
   else s.changes.push(...(b.changes||[]))
-  s.missing.items.push(...(b.missing?.items||[]))
+  s.missing.items.push(...missing)
   if(b.format==='bonfire'&&b.missing?.statusOnly)s.missing.statusOnly=b.missing.statusOnly
   s.missing.overflow+=b.missing?.overflow||0
   sources.set(key,s)
@@ -887,7 +920,11 @@ export async function detailedCoverage(boards,now){
   // Count page-local evidence, not events or issuer amendments. Make
   // the migration from code-only alerts observable without exposing IDs.
   const alerts=texasChanges(b,b.changes||[],0)
-  o.recoveredLinks=hasLinks(b)?b.returned?.filter(Boolean).length||0:0
+  // Distinguish zero recoveries on a linked sample from a page
+  // where no current paired evidence could support a return.
+  const paired=tx.sampleWindow.deadlineSample.pages.includes(o.page)&&hasLinks(b)
+  o.linkedRows=paired?b.listingLinks.filter(Boolean).length:null
+  o.recoveredLinks=paired?texasReturns(b)?.filter((t,i)=>t&&b.listingLinks[i]).length||0:0
   o.changeEvidence={
    routes:alerts.reduce((n,a)=>n+(a.routes?.length||0),0),
    legacyCodes:new Set(alerts.filter(a=>!a.routes).flatMap(a=>[...a.added,...a.revised])).size
