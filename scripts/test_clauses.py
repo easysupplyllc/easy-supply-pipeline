@@ -2036,6 +2036,71 @@ class Clauses(unittest.TestCase):
     def test_native_triple_compares_the_final_footer_before_reading_a_shared_page(self):
         self.native_triple(False)
 
+    def test_deferred_ocr_error_cannot_hide_loss_of_its_original_page(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as later:
+            later.new_page().insert_text((50,50),'Independent synthetic original')
+            payload=later.tobytes()
+        self.install_office(payload,'pdf',source='later',index=1,pages=1).update(page=1,scan={})
+        self.request['clauses'][0]['scan']={}
+        close,shrink=fitz.Document.__exit__,fitz.TOOLS.store_shrink
+        for mode in ('local','orphan','resize','revoked','replaced'):
+            for exit_mode in ('suppress','raise','normal'):
+                q=deepcopy(self.request)
+                events=[]
+                def pages(page):
+                    try:
+                        yield page
+                    finally:
+                        events.append('iterator')
+                        if mode=='orphan':
+                            page.parent.delete_page(page.number)
+                        if mode=='resize':
+                            page.set_cropbox(fitz.Rect(0,0,200,200))
+                        if mode=='revoked':
+                            q['inventoryChecked']=1
+                        raise RuntimeError('private iterator cleanup')
+                def reading(page,read):
+                    if events:
+                        events.append('later')
+                        raise ValueError('private second page')
+                    stream=pages(page)
+                    next(stream)
+                    stream.close()
+                def closing(doc,*args):
+                    result=close(doc,*args)
+                    if events==['iterator']:
+                        events.append('source')
+                        q['inventoryChecked']=True
+                        if exit_mode=='raise':
+                            raise RuntimeError('private source cleanup')
+                        return exit_mode=='suppress'
+                    return result
+                def cleanup(amount):
+                    if events==['iterator','source']:
+                        events.append('store')
+                        if mode=='replaced':
+                            tmp=self.pdf.with_suffix('.new')
+                            tmp.write_bytes(self.pdf.read_bytes())
+                            tmp.replace(self.pdf)
+                    return shrink(amount)
+                with self.subTest(mode=mode,exit=exit_mode),patch.object(fitz.Document,'__exit__',closing), \
+                        patch.object(fitz.TOOLS,'store_shrink',cleanup), \
+                        patch.object(clauses,'current_scan',return_value=True), \
+                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                        patch.object(se,'reviewed_page',side_effect=reading):
+                    out=self.run_check(q)
+                    if mode=='local' and exit_mode!='raise':
+                        self.assertEqual(events,['iterator','source','store','later'])
+                        self.assertIn('verify PDF evidence',out['blockers'])
+                        continue
+                    self.assertEqual(events,['iterator','source','store'])
+                    reason=('verify PDF evidence' if mode=='local' else
+                            'clause inventory changed during review' if mode=='revoked' else
+                            'issuer changed during review')
+                    self.assertEqual(out,dict(reviewRequired=True,blockers=[reason],rows=[]))
+
     def test_deferred_original_loss_stops_later_scans_and_invalidates_intervening_workbook(self):
         from io import BytesIO
         from unittest.mock import patch

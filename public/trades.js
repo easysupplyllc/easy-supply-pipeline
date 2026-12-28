@@ -1,4 +1,4 @@
-import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
+import {bonfireDetail,bonfireRecord,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
 import {esbdTime,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
@@ -389,7 +389,7 @@ export function prepare(data,now=new Date()){
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
-    changeOrder(label)&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
+    (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
    status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},!!orders)
  }
  for(const p of data.tracker){

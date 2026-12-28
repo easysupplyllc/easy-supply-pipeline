@@ -5,7 +5,7 @@ import {metroBoard} from './city-record.js'
 import {sampleOcean} from './ocean.js'
 import {directGrid,checkedLanding,checkTarget} from './county-ion.js'
 import {indexVersions,indexOccurrence} from './index-versions.js'
-import {marylandSubject,listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
+import {statusAlert,marylandSubject,listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
 import countyBoards from './county-boards.json' with {type:'json'}
 import {listingBody,cooldown,paused,boardHealth,hostGate,hostFailure} from './feed-health.js'
@@ -580,9 +580,10 @@ function texasChanges(result,history,recent){
  return kept
 }
 export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records,stage){
+ let bonfireNotices
  const absence=(prior,next)=>{
   const missing=retain(prior.missing,prior,next,at,b.format)
-  if(b.format==='bonfire')keepBonfireStatus(missing,prior,next,at,records)
+  if(b.format==='bonfire')keepBonfireStatus(missing,prior,next,at,records,bonfireNotices)
   return missing
  }
  const prior=prev||b
@@ -623,7 +624,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
     delete retained.warningSha256
     delete retained.warningRecoverySha
    }
-   if((retained.missing.statusOnly||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
+   if((retained.missing.statusOnly||retained.missing.statusNotices||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
    return remember(b,prev,retained)
   }
   let body=await listingBody(res,diagnostic)
@@ -643,7 +644,13 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   diagnostic.stage='parser'
   let oceanRows
   const summaries=b.format==='fairfaxVa'?new Map():undefined
-  const next=parseBoard(b,body,false,b.format==='ocean'?rows=>{oceanRows=rows}:log,at,summaries)
+  const capture=b.format==='bonfire'?rows=>{
+   // An issuer can replace a product title with just “Cancelled”.
+   // Keep only the public identity, outside the screening projection.
+   bonfireNotices=rows.filter(r=>!r.groups.length&&statusAlert(r.label)).map(r=>[r.href,r.id])
+   if(log)log(rows)
+  }:log
+  const next=parseBoard(b,body,false,b.format==='ocean'?rows=>{oceanRows=rows}:capture,at,summaries)
   // Renew screening after text edits without retaining a description
   // or exposing any of its contact details in the source snapshot.
   if(summaries)for(const item of next.items){
@@ -1406,7 +1413,10 @@ export function combine(boards,now,details=false){
     codes.set(key,Math.max(codes.get(key)||0,until))
    }
   }
-  if(b.format==='bonfire'&&b.missing?.statusOnly)s.missing.statusOnly=b.missing.statusOnly
+  if(b.format==='bonfire'){
+   if(b.missing?.statusOnly)s.missing.statusOnly=b.missing.statusOnly
+   if(b.missing?.statusNotices)s.missing.statusNotices=b.missing.statusNotices
+  }
   s.missing.overflow+=b.missing?.overflow||0
   sources.set(key,s)
  }

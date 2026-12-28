@@ -946,3 +946,69 @@ test('one failed Bonfire detail separates the posted status from a prior owner a
  assert.equal(holds(resumed)[0].project,old.id)
  assert.equal(resumed.jobs.find(j=>j.type==='prepare').project,current.id)
 })
+
+test('an off-filter Bonfire cancellation survives an outage and reassignment without transferring a decision',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const b=slots.find(x=>x.key==='bfmetra')
+ const href='https://metra.bonfirehub.com/opportunities/937'
+ const a={...ref,url:href,links:[{url:href}],stage:'Preparing',revision:8}
+ const other={...a,id:'ES-998',code:'NEXT-937',revision:4}
+ const owners=[a,other]
+ const votes=owners.map(({id,revision},i)=>({id,revision,choice:'produce',sequence:41+i}))
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const item=(p,title='Cancelled')=>({ProjectID:'937',ProjectName:title,ReferenceID:p.code,
+  ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'})
+ const load=async(prior,n,body,records=owners)=>({...b,...await refresh(b,prior||{read:0,items:[]},at(n),
+  async()=>typeof body==='number'?new Response(null,{status:body}):
+   Response.json({success:1,payload:{projects:body}},{headers:{etag:'"sample"'}}),undefined,records)})
+ const run=(s,records=owners,choices=votes)=>plan(combine([s],Date.parse(s.attempted)),
+  {records:[]},choices,records,s.attempted)
+ const open=await load(null,0,[item(a,'Promotional items')])
+ assert.equal(open.items[0].href,href)
+ const alert=await load(open,1,[item(a),{...item(other),ProjectID:'999'}])
+ const confirmed=await load(alert,2,304)
+ const failed=await load(confirmed,3,503)
+ const swapped=await load(failed,4,[item(other,'Withdrawn')])
+ const conflict=await load(swapped,5,[item(other),item(other,'Promotional items')])
+ assert.equal(conflict.failure,'layout')
+ for(const s of [alert,confirmed,failed,swapped,conflict]){
+  const current=s===swapped||s===conflict?other:a
+  const jobs=(await run(s)).jobs
+  assert.deepEqual(s.items,[])
+  assert.equal(jobs.length,2)
+  for(const [i,p] of owners.entries()){
+   const j=jobs.find(x=>x.project===p.id)
+   assert.equal(j.type,'check source')
+   assert.equal(j.sequence,41+i)
+   const reasons=j.statusChecks.map(r=>r.reason).sort()
+   assert.deepEqual(reasons,current===p?['verify issuer status']:p===a?
+    ['absent from listing','verify issuer reference']:['verify issuer reference'])
+   assert.ok(j.statusChecks.every(r=>r.href===href&&!!r.retained===!!s.failure))
+  }
+  assert.deepEqual((await run(s,owners.toReversed(),votes.toReversed())).jobs,jobs)
+  assert.doesNotMatch(JSON.stringify(s.missing),/ES-99|produce|Cancelled|Withdrawn|opportunities\/999/)
+ }
+ const clean=await load(conflict,6,[item(other,'Promotional items')])
+ const jobs=(await run(clean)).jobs
+ assert.deepEqual(jobs.filter(j=>j.type==='prepare').map(j=>j.project),[other.id])
+ assert.ok(jobs.find(j=>j.project===a.id).statusChecks.every(r=>r.reason!=='verify issuer status'))
+ const revised=await run(clean,[a,{...other,revision:5}])
+ assert.ok(!revised.jobs.some(j=>j.type==='prepare'))
+})
+
+test('Bonfire status headlines stay out of open directory listings on their own route',()=>{
+ const href='https://metra.bonfirehub.com/opportunities/937'
+ const p={...ref,stage:'Preparing',url:href,choice:'produce'}
+ for(const label of ['Cancelled','Re-opened promotional items','Withdrawn']){
+  const rows=[[p.code,label,p.agency,'2027-01-04',href,0,'',''],
+   [p.code,'Promotional items',p.agency,'2027-01-04',href+'1',1,'','']]
+  for(const tracker of [[],[p]]){
+   const result=prepare({tracker,blocks:[{key:'bfmetra',state:'IL',name:'Metra',rows}]},new Date(now))
+   assert.equal(result.find(r=>r.url===href).phase,'Verify date')
+   assert.equal(result.find(r=>r.url===href+'1').phase,'Open')
+   assert.equal(result.find(r=>r.url===href+'1').project,undefined)
+   const history=prepare({tracker:[],blocks:[{key:'bfmetra',state:'IL',name:'Metra',rows}]},new Date('2027-01-06T17:00Z'))
+   assert.ok(history.every(r=>r.phase==='Expired'))
+  }
+ }
+})

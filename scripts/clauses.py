@@ -369,30 +369,49 @@ def check_inventory(folder,request,now):
             raise
         checkpoint()
 
+    def verify_page(doc,page,n,bounds):
+        # An OCR reader can lose the original while unwinding an
+        # iterator. Check ownership before touching page geometry.
+        try:
+            valid=(native_read(getattr,page,'parent') is doc and
+                   native_read(getattr,page,'number')==n-1 and
+                   native_read(scan_evidence.scan_size,page)==bounds)
+        except Exception:
+            valid=False
+        require_original(valid)
+
     def read_scans(doc,source,needed,*,deferred=False):
         for n in sorted(needed):
             checkpoint()
             try:
                 page=native_read(doc.__getitem__,n-1)
-                if deferred:
-                    bounds,render=needed[n]
-                    require_original(native_read(getattr,page,'number')==n-1 and
-                                     native_read(scan_evidence.scan_size,page)==bounds)
             except Exception:
                 if deferred:
                     require_original(False)
                 raise
+            if deferred:
+                bounds,render=needed[n]
+                verify_page(doc,page,n,bounds)
             checkpoint()
             # Catch a withdrawal even when OCR raises and a later exit
             # restores the original flag. Keep clean OCR errors local.
             try:
                 reading=scan_evidence.reviewed_page(page,native_read)
-            finally:
+            except scan_evidence.ModelCloseError:
+                # The shared native store cannot be read again.
                 checkpoint()
+                raise
+            except Exception:
+                checkpoint()
+                if deferred:
+                    verify_page(doc,page,n,bounds)
+                raise
+            checkpoint()
             try:
                 size=native_read(scan_evidence.scan_size,page)
                 if deferred:
-                    require_original(native_read(getattr,page,'number')==n-1 and size==bounds and
+                    require_original(native_read(getattr,page,'parent') is doc and
+                                     native_read(getattr,page,'number')==n-1 and size==bounds and
                                      reading and reading[0]==render)
             except Exception:
                 if deferred:
