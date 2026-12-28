@@ -166,7 +166,12 @@ function packTexas(page){
  // server hold. Keep literal HHmm values, including midnight, and a
  // distinct placeholder for unknowns. Use no other row as a clock.
  if(!fits()&&hasClocks(page)){
-  const heldTimes=page.listingClocks.map(v=>v?v.replace(':',''):'----').join('')
+  const times=page.listingClocks.map(v=>v.replace(':',''))
+  const fixed=times.map(v=>v||'----').join('')
+  // A single midnight among unknowns should not cost four bytes for
+  // every unknown. The mask and values belong to this exact row order.
+  const sparse=times.map(v=>v?'1':'0').join('')+'|'+times.join('')
+  const heldTimes=sparse.length<fixed.length?sparse:fixed
   if(JSON.stringify({heldTimes}).length<JSON.stringify({listingClocks:page.listingClocks}).length){
    data.heldTimes=heldTimes
    delete data.listingClocks
@@ -176,14 +181,21 @@ function packTexas(page){
  // Keep both pieces together. A missing stem cannot look like a
  // complete URL list, and no part comes from another page or an ID.
  if(!fits()&&data.esbdPaths.length>1&&data.esbdPaths.every(Boolean)){
-  let stem=data.esbdPaths[0].match(/^[A-Za-z0-9_~-]{32,256}/)?.[0]||''
-  for(const path of data.esbdPaths){
+  const paths=data.esbdPaths
+  // Distinct roots may share only an ending. Compare exact characters
+  // at the same edge. Restore both parts before interpreting the URL.
+  const common=offset=>{
    let n=0
-   while(n<stem.length&&path[n]===stem[n])n++
-   stem=stem.slice(0,n)
-   if(n<32)break
+   while(n<256){
+    const i=offset(n),c=paths[0].at(i)
+    if(!c||!/[A-Za-z0-9_~-]/.test(c)||!paths.every(p=>p.at(i)===c))break
+    n++
+   }
+   return n>=32&&n*paths.length<=115000?n:0
   }
-  if(stem.length>=32&&stem.length*data.esbdPaths.length<=115000)data.esbdPaths={stem,tails:data.esbdPaths.map(p=>p.slice(stem.length))}
+  const left=common(n=>n),right=common(n=>-1-n)
+  if(left&&left>=right)data.esbdPaths={stem:paths[0].slice(0,left),tails:paths.map(p=>p.slice(left))}
+  else if(right)data.esbdPaths={suffix:paths[0].slice(-right),heads:paths.map(p=>p.slice(0,-right))}
  }
  if(!page.failure&&!fits())return
  // Prefer the compact failure to expanding every URL again. A hold
@@ -195,11 +207,12 @@ function expandTexas(page){
  const {esbdPaths:paths,heldRows,agencyRows,heldTimes,...data}=page
  let esbdPaths=paths
  if(paths&&!Array.isArray(paths)){
-  const {stem,tails}=paths
-  esbdPaths=typeof stem==='string'&&/^[A-Za-z0-9_~-]{32,256}$/.test(stem)&&
-   Array.isArray(tails)&&tails.length===page.read&&tails.length>1&&
-   stem.length*tails.length<=115000&&tails.every(p=>typeof p==='string')?
-   tails.map(p=>stem+p):null
+  const left=Object.hasOwn(paths,'stem')
+  const edge=left?paths.stem:paths.suffix,parts=left?paths.tails:paths.heads
+  esbdPaths=Object.keys(paths).length===2&&typeof edge==='string'&&/^[A-Za-z0-9_~-]{32,256}$/.test(edge)&&
+   Array.isArray(parts)&&parts.length===page.read&&parts.length>1&&
+   edge.length*parts.length<=115000&&parts.every(p=>typeof p==='string')?
+   parts.map(p=>left?edge+p:p+edge):null
  }
  const compact=Object.hasOwn(page,'agencyRows')
  if(compact||Object.hasOwn(page,'heldRows')){
@@ -232,9 +245,22 @@ function expandTexas(page){
   esbdPaths.map(path=>path===null?'':esbdPrefix+path):null
  if(Object.hasOwn(page,'heldTimes')){
   const valid=(page.failure||compact)&&identifiedPage(data)&&hasLinks(data)&&
-   !Object.hasOwn(page,'listingClocks')&&typeof heldTimes==='string'&&heldTimes.length===4*page.read&&
-   /[0-9]/.test(heldTimes)&&/^(?:----|(?:[01]\d|2[0-3])[0-5]\d)+$/.test(heldTimes)
-  data.listingClocks=valid?heldTimes.match(/.{4}/g).map(v=>v==='----'?'':v.slice(0,2)+':'+v.slice(2)):null
+   !Object.hasOwn(page,'listingClocks')&&typeof heldTimes==='string'
+  let fixed=valid?heldTimes:''
+  if(fixed.includes('|')){
+   const [mask,values,...extra]=fixed.split('|')
+   const validMask=!extra.length&&mask.length===page.read&&/^[01]+$/.test(mask)&&
+    fixed.length<4*page.read&&/^[0-9]+$/.test(values)&&values.length===4*mask.replaceAll('0','').length
+   if(!validMask)fixed=''
+   else{
+    const clocks=values.match(/.{4}/g)
+    let i=0
+    fixed=mask.replace(/[01]/g,bit=>bit==='1'?clocks[i++]:'----')
+   }
+  }
+  data.listingClocks=fixed.length===4*page.read&&/[0-9]/.test(fixed)&&
+   /^(?:----|(?:[01]\d|2[0-3])[0-5]\d)+$/.test(fixed)?
+   fixed.match(/.{4}/g).map(v=>v==='----'?'':v.slice(0,2)+':'+v.slice(2)):null
  }
  return data
 }
@@ -1368,6 +1394,9 @@ export async function detailedCoverage(boards,now){
    // A page with no clock can still be a copy of a timed notice.
    // Count exact dated groups, not pairs or page appearances.
    const timedPage=hasClocks(b)
+   // A zero on a paired page is different from a missing observation.
+   // Count all rows to expose loss of non-fit times on sparse pages.
+   o.timedRows=timedPage?b.listingClocks.filter(Boolean).length:0
    b.listingKeys.forEach(([id,buyer],i)=>{
     const day=b.listingDays[i]
     if(!day)return

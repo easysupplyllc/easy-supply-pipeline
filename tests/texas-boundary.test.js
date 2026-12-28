@@ -379,6 +379,17 @@ test('Texas clock evidence separates legacy days, shifted time, unknown values a
  delete wrong[0].sampleWindow.clockOverlap
  assert.equal(audit(wrong).clockOverlap,undefined)
  const clock=rows=>rows[0].observations.find(o=>o.page===2)
+ assert.equal(clock(original).timedRows,1)
+ assert.equal(original[0].observations.find(o=>o.page===4).timedRows,0)
+ assert.deepEqual(audit(original).clockRows,{pages:40,untimed:37,partial:2,complete:1,timed:4,unknown:76})
+ for(const [page,timedRows] of [[2,0],[2,2],[4,1],[1,'2'],[4,null]]){
+  const edited=structuredClone(original)
+  edited[0].observations.find(o=>o.page===page).timedRows=timedRows
+  assert.throws(()=>audit(edited),/clock rows/)
+ }
+ const legacy=structuredClone(original)
+ for(const o of legacy[0].observations)delete o.timedRows
+ assert.equal(audit(legacy).clockRows,undefined)
  for(const patch of [{timedFit:0},{timedFit:2},{timedFit:'1'}]){
   const edited=structuredClone(original)
   Object.assign(clock(edited),patch)
@@ -410,6 +421,10 @@ test('Texas clock evidence separates legacy days, shifted time, unknown values a
  const held=await view()
  assert.deepEqual(audit(held).clockSample,{pages:[1,3],timed:3,conflicts:0})
  assert.deepEqual(audit(held).clockOverlap,{...overlap,partialConflicts:0})
+ assert.equal(clock(held).timedRows,undefined)
+ clock(held).timedRows=1
+ assert.throws(()=>audit(held),/Unpaired Texas clock rows/)
+ delete clock(held).timedRows
  const obs=rows=>rows[0].observations.find(o=>o.page===2)
  obs(held).clockSha256=obs(original).clockSha256
  assert.throws(()=>audit(held),/Unpaired Texas clock/)

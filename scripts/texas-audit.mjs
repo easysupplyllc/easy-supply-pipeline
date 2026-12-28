@@ -142,6 +142,7 @@ export function partialTexas(coverage,directory){
  const fitPages=[],wrongFit=[]
  const clockSample={pages:[],timed:0,conflicts:0},times=new Map()
  const clockFits={pages:0,timed:0,timedFit:0}
+ const clockRows={pages:0,untimed:0,partial:0,complete:0,timed:0,unknown:0}
  const copies=new Map()
  const fitReturns={pages:0,linkedFit:0,recoveredFit:0}
  const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
@@ -160,6 +161,9 @@ export function partialTexas(coverage,directory){
   const clockProof=Object.hasOwn(o,'clockSha256')
   if(clockProof)requireThat(o.identified&&o.confirmed&&o.measured&&!pending.includes(page)&&
    w.deadlineSample?.pages.includes(page)&&o.deadlineSha256&&w.clockSample,'Unpaired Texas clock on page '+page)
+  const measuredClocks=Object.hasOwn(o,'timedRows')
+  if(measuredClocks)requireThat(o.identified&&o.confirmed&&o.measured&&!pending.includes(page)&&
+   w.deadlineSample?.pages.includes(page)&&o.deadlineSha256&&w.clockSample,'Unpaired Texas clock rows on page '+page)
   const fitProof=Object.hasOwn(o,'fitSha256')
   const timedFit=Object.hasOwn(o,'timedFit')
   if(timedFit)requireThat(clockProof&&fitProof,'Unpaired Texas timed fit on page '+page)
@@ -234,6 +238,16 @@ export function partialTexas(coverage,directory){
      // the digest. Check the other half even when no clock is claimed.
      if(w.clockSample&&!clockProof)requireThat(!d.rows.some(r=>!r[6]&&r[8]),
       'Missing Texas clock on page '+page)
+     if(measuredClocks){
+      const count=d.rows.filter(r=>r[6]===''&&r[8]).length
+      requireThat(o.timedRows===count&&clockProof===(count>0),'Texas clock rows disagreement on page '+page)
+      if(rows.length){
+       clockRows.pages++
+       clockRows[count===0?'untimed':count===rows.length?'complete':'partial']++
+       clockRows.timed+=count
+       clockRows.unknown+=rows.length-count
+      }
+     }
      if(clockProof){
       const timed=d.rows.filter(r=>r[6]==='').map(([id,,buyer,due,,,,,time=''])=>{
        if(time){
@@ -339,7 +353,7 @@ export function partialTexas(coverage,directory){
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,unwitnessed,settledSample,...(clockOverlap?{clockOverlap}:{}),...(clockFits.pages?{clockFits}:{}),
+ return {comparable:false,unwitnessed,settledSample,...(clockRows.pages?{clockRows}:{}),...(clockOverlap?{clockOverlap}:{}),...(clockFits.pages?{clockFits}:{}),
   ...(clockSample.pages.length?{clockSample}:{}),...(fitPages.length?{fitPages}:{}),...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,

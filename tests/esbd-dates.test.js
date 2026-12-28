@@ -1095,12 +1095,18 @@ test('a full Texas repair keeps competing non-fit times and exact returns at the
 test('oversize Texas repairs retain exact clocks, partial returns and review through a later outage',async t=>{
  const {db,k,d,at,row,run,read,detailedCoverage}=await texasShard(t)
  const size=v=>Buffer.byteLength(JSON.stringify(v))
- for(const count of [53,3]){
+ for(const count of [47,4,53,3]){
   db.clear()
   const root=count===3?'notice-'+('long-path-'.repeat(440)):''
-  const rows=Array.from({length:count},(_,i)=>row(String(i+1).padStart(3,'0'),root+'ref-'+i+'-reference-'.repeat(9))
+  const sparse=count===47,tail=count===4
+  // No common stem. Long unrelated routes and just one timed non-fit
+  // listing, or distinct roots with a long literal common ending.
+  const path=i=>String.fromCharCode(65+i%26).repeat(sparse?410:3300)+'ref-'+i+
+   (tail?'-public-notice'.repeat(20):'-'+String.fromCharCode(65+i%26).repeat(56))
+  const rows=Array.from({length:count},(_,i)=>row(String(i+1).padStart(3,'0'),
+   sparse||tail?path(i):root+'ref-'+i+'-reference-'.repeat(9))
    .replace('Drawstring bags',i%3?'Drawstring bags':'Road resurfacing')
-   .replace('12:00 PM',i%3===0?'12:00 AM':i%3===1?'TBD':'11:59 PM'))
+   .replace('12:00 PM',sparse&&i?'TBD':i%3===0?'12:00 AM':i%3===1?'TBD':'11:59 PM'))
   const next=rows.with(1,rows[1].replace('ref-1','new-1')).reverse().join('')
   await run(0,rows.join(''))
   const seed=structuredClone(db)
@@ -1123,7 +1129,7 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
   // Allow the retired route to be pruned from the change log.
   // Even without clocks or returns, the short page would lose every link.
   const old=rest.changes.flatMap(c=>c.routes).find(r=>r[2].includes('ref-1-'))
-  const padding=115000-size(literal)+size(old)+1+(count===3?100:120)
+  const padding=115000-size(literal)+size(old)+1+(sparse?65:count===3||tail?100:120)
   assert.ok(padding<95000,padding)
   const fixed=await repair(padding)
   const packed=db.get(k)
@@ -1150,6 +1156,24 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
   const archive=db.get(d)
   assert.ok(packed.heldTimes)
   assert.doesNotMatch(JSON.stringify(await report(fixed)),/long-path|heldTimes|agencyRows|esbdPaths/)
+  if(sparse){
+   assert.equal(packed.heldTimes,'0'.repeat(count-1)+'1|0000')
+   assert.equal((await report(fixed)).timedFit,0)
+   for(const heldTimes of ['1|0000','0'.repeat(count)+'|0000','1'.repeat(count)+'|0000',
+     packed.heldTimes+'0000',packed.heldTimes.replace('|','2'),packed.heldTimes.replace('|0000','|2400')]){
+    db.set(k,{...packed,heldTimes})
+    assert.equal((await read()).listingClocks,null)
+   }
+  }
+  if(tail){
+   const {heads,suffix}=packed.esbdPaths
+   assert.equal(suffix.length,256)
+   for(const esbdPaths of [{heads},{suffix},{heads,suffix,stem:suffix,tails:heads},{heads,suffix:'../'.repeat(20)},
+      {heads:heads.slice(1),suffix},{heads:heads.with(0,null),suffix}]){
+    db.set(k,{...packed,esbdPaths})
+    assert.equal((await read()).listingLinks,null)
+   }
+  }
   if(root){
    const {stem,tails}=packed.esbdPaths
    assert.equal(stem.length,256)
@@ -1167,8 +1191,10 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
    db.set(k,{...packed,...patch})
    assert.equal((await read()).listingClocks,null)
   }
-  for(const patch of [{heldTimes:packed.heldTimes.slice(0,-4)+'0130'},
-    {esbdPaths:root?{...packed.esbdPaths,stem:'T'.repeat(60)}:packed.esbdPaths.with(-1,'changed')}]){
+  const changedPaths=tail?{...packed.esbdPaths,suffix:'X'.repeat(64)}:
+   root?{...packed.esbdPaths,stem:'T'.repeat(60)}:packed.esbdPaths.with(-1,'changed')
+  for(const patch of [{heldTimes:packed.heldTimes.slice(0,-4)+'0130'},{esbdPaths:changedPaths},
+    ...(sparse?[{heldTimes:'1'+'0'.repeat(count-1)+'|0000'}]:[])]){
    db.set(k,{...packed,...patch})
    db.set(d,archive)
    await run(3,next)
