@@ -424,6 +424,10 @@ def check_inventory(folder,request,now):
                         page=native_read(doc.__getitem__,n-1)
                         pending[source][n]=(native_read(scan_evidence.scan_size,page),renders[n])
                     checkpoint()
+        except scan_evidence.ModelCloseError:
+            # The temporary model shares the native store with every
+            # other document. Stop before spending another OCR pass.
+            revoked=withdrawal() or stop('verify PDF evidence')
         except Exception:
             revoked=withdrawal()
             pending.pop(source,None)
@@ -462,6 +466,11 @@ def check_inventory(folder,request,now):
                 try:
                     read_scans(doc,source,proofs,deferred=True)
                     read_ok=True
+                except scan_evidence.ModelCloseError:
+                    # Skip even the next native warning read. The outer
+                    # close and store cleanup still check for withdrawal.
+                    revoked=withdrawal() or stop('verify PDF evidence')
+                    raise
                 except Exception:
                     if revoked:
                         raise

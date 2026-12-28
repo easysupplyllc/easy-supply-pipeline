@@ -91,3 +91,29 @@ class Boundaries(unittest.TestCase):
                 self.assertRaisesRegex(ValueError,'review changed'):
             se.verify_panels(self.page,self.pix,3,[self.region],self.read)
         self.assertEqual(len(calls),1)
+
+    def test_model_close_failure_and_suppressed_body_are_distinct(self):
+        for stage in ('entry','exit','suppressed','ordinary'):
+            calls=[]
+            class Model:
+                def __enter__(self):
+                    if stage=='entry':
+                        raise ValueError('entry')
+                    return self
+                def close(self):
+                    calls.append('close')
+                    if stage in ('entry','exit'):
+                        raise RuntimeError('private close')
+                def __exit__(self,*args):
+                    self.close()
+                    return stage=='suppressed'
+            with self.subTest(stage=stage),patch.object(fitz,'open',Model):
+                if stage in ('entry','exit'):
+                    with self.assertRaisesRegex(se.ModelCloseError,'^review PDF cleanup$'):
+                        with se._model(self.read):
+                            raise ValueError('body')
+                else:
+                    with self.assertRaisesRegex(ValueError,'^body$'):
+                        with se._model(self.read):
+                            raise ValueError('body')
+                self.assertEqual(calls,['close'])

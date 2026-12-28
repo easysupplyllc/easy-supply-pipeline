@@ -1840,11 +1840,15 @@ class Clauses(unittest.TestCase):
         original_exit=fitz.Document.__exit__
         shrink=fitz.TOOLS.store_shrink
         for stage in ('clean','preflight','exit','cleanup','exit after OCR error','cleanup after OCR error',
-                      'withdraw on exit','withdraw on cleanup','late cleanup','clean'):
+                      'withdraw on exit','withdraw on cleanup','late cleanup','model close','model withdraw','clean'):
             q=deepcopy(case.request)
             visits=[]
             def read(page):
                 visits.append((len(page.parent),page.number))
+                if stage.startswith('model ') and len(visits)==2:
+                    if stage=='model withdraw':
+                        q['reviewedSources']['workbook']['fullText']=False
+                    raise se.ModelCloseError('private temporary document')
                 if 'OCR error' in stage and len(visits)==2:
                     raise RuntimeError('private OCR error')
                 return replay(page)
@@ -1870,7 +1874,7 @@ class Clauses(unittest.TestCase):
                     patch.object(se,'read_page',side_effect=read):
                 out=case.run_check(q)
                 self.assertEqual(office_read.call_count,0 if stage=='preflight' else 1)
-                count=0 if stage=='preflight' else 4 if stage in ('clean','late cleanup') else 2 if 'OCR error' in stage else 3
+                count=0 if stage=='preflight' else 4 if stage in ('clean','late cleanup') else 2 if 'OCR error' in stage or stage.startswith('model ') else 3
                 self.assertEqual(visits,[(3,0),(3,1),(3,2),(1,0)][:count])
                 if stage=='clean':
                     self.assertFalse(out['blockers'])
@@ -2134,6 +2138,38 @@ class Clauses(unittest.TestCase):
                     return pages[p.number][0]
                 if not mode:
                     self.check_deferred_cleanup(attach,data,clean,quote,proof,replay)
+                    # The printed scan body is read after OCR. A change
+                    # here must prevent binding its proof or returning any
+                    # earlier rows, including those from another original.
+                    for replace in (False,True):
+                        q=deepcopy(case.request)
+                        path=case.folder/'issuer.json'
+                        visits=[]
+                        original_page=se.read_page
+                        def body_digest(samples):
+                            value=sha256(samples)
+                            if isinstance(samples,memoryview):
+                                visits.append('digest')
+                                q['clauses'][0]['reviewed']=False
+                                if replace:
+                                    path.write_bytes(path.read_bytes())
+                            return value
+                        def printed(p):
+                            if len(p.parent)!=1:
+                                return replay(p)
+                            with patch.object(se,'sha256',side_effect=body_digest), \
+                                    patch.object(se.subprocess,'run') as engine, \
+                                    patch.object(se,'ink_binding') as binding:
+                                engine.return_value.stdout=b'level\ttext\n'
+                                try:
+                                    return original_page(p)
+                                finally:
+                                    visits.append((engine.call_count,binding.call_count))
+                        with self.subTest(printed_body=replace),patch.object(se,'read_page',side_effect=printed):
+                            out=case.run_check(q)
+                            reason='issuer' if replace else 'clause inventory'
+                            self.assertEqual(visits,['digest',(1,0)])
+                            self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
                 with patch.object(se,'read_page',side_effect=replay) as ocr:
                     for reverse in (False,True):
                         if reverse:
@@ -2179,7 +2215,7 @@ class Clauses(unittest.TestCase):
                         # A later margin operation or model close can
                         # restore a flag before the outer call returns.
                         from contextlib import ExitStack
-                        for boundary in ('images','trace','first glyph','model','model error','both','clean'):
+                        for boundary in ('images','trace','first glyph','model','model error','both','close error','exit both','enter both','clean'):
                             q=deepcopy(case.request)
                             path=case.folder/'issuer.json'
                             saved=path.read_bytes()
@@ -2189,10 +2225,17 @@ class Clauses(unittest.TestCase):
                                 if seen and flag['reviewed'] is False:
                                     flag['reviewed']=True
                                 seen.append(name)
-                                if name==boundary or name=='model' and boundary=='model error' or name=='first glyph' and boundary=='both':
+                                if name=='close' and boundary=='close error':
+                                    raise RuntimeError('private native cleanup')
+                                if (name==boundary or name=='model' and boundary=='model error' or
+                                        name=='first glyph' and boundary=='both' or
+                                        name=='enter' and boundary=='enter both' or
+                                        name=='close' and boundary=='exit both'):
                                     flag['reviewed']=False
-                                    if boundary=='both':
+                                    if boundary in ('both','enter both','exit both'):
                                         path.write_bytes(saved)
+                                    if boundary=='exit both':
+                                        raise RuntimeError('private native cleanup')
                                     if boundary=='model error':
                                         raise RuntimeError('private model render')
                             def watch(fn,name):
@@ -2205,6 +2248,8 @@ class Clauses(unittest.TestCase):
                                 if seen:
                                     return original(*args)
                                 with ExitStack() as hooks:
+                                    if boundary=='enter both':
+                                        hooks.enter_context(patch.object(fitz.Document,'__enter__',watch(fitz.Document.__enter__,'enter')))
                                     for kind,method,name in [(fitz.Page,'get_images','images'),
                                                              (fitz.Page,'get_texttrace','trace'),
                                                              (fitz.Page,'insert_text','first glyph'),
@@ -2220,10 +2265,12 @@ class Clauses(unittest.TestCase):
                                     self.assertEqual(seen,['images','trace','first glyph','next glyph','model','close'])
                                 else:
                                     ocr.assert_not_called()
-                                    reason='issuer' if boundary=='both' else 'clause inventory'
-                                    self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
-                                    stop={'both':'first glyph','model error':'model'}.get(boundary,boundary)
-                                    self.assertEqual(seen[seen.index(stop)+1:],[] if stop in ('images','trace') else ['close'])
+                                    reason='issuer' if boundary.endswith('both') else 'clause inventory'
+                                    blocker='verify PDF evidence' if boundary=='close error' else reason+' changed during review'
+                                    self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[blocker]))
+                                    stop={'both':'first glyph','model error':'model','enter both':'enter',
+                                          'exit both':'close','close error':'close'}.get(boundary,boundary)
+                                    self.assertEqual(seen[seen.index(stop)+1:],[] if stop in ('images','trace','close') else ['close'])
                         panels=se.verify_panels
                         for stage in ('margin','appendix','failed appendix'):
                             for kind in ('typed','issuer','both'):

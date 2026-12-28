@@ -85,6 +85,10 @@ def _direct(fn,*args,**kwargs):
     return fn(*args,**kwargs)
 
 
+class ModelCloseError(ValueError):
+    """A failed temporary PDF cleanup invalidates the scan session."""
+
+
 @contextmanager
 def _model(read):
     # Keep the handle even when the checkpoint following construction
@@ -92,6 +96,7 @@ def _model(read):
     # entry still needs cleanup, after observing the failure.
     doc=None
     entered=False
+    body_error=None
     def create():
         nonlocal doc
         doc=fitz.open()
@@ -99,13 +104,29 @@ def _model(read):
     try:
         with read(create) as model:
             entered=True
-            yield read(lambda:model)
+            try:
+                yield read(lambda:model)
+            except Exception as error:
+                body_error=error
+                raise
+        # A native context must never turn a body failure into success.
+        if body_error is not None:
+            raise body_error
+    except Exception as error:
+        if entered and error is not body_error:
+            raise ModelCloseError('review PDF cleanup') from None
+        raise
     finally:
         try:
             read(lambda:None)
         finally:
             if doc is not None and not entered:
-                read(doc.close)
+                try:
+                    doc.close()
+                except Exception:
+                    raise ModelCloseError('review PDF cleanup') from None
+                finally:
+                    read(lambda:None)
 
 
 def _span(view,start,end,read):
