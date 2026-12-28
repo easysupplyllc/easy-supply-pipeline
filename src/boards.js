@@ -88,20 +88,32 @@ const cityScopes=new Map([
   title:'williamsburg, va',address:'401 Lafayette Street Williamsburg, VA 23185',
   categories:{17:['Emergency Purchases','emergency'],19:['RFP - Request for Proposal','bid']}}]
 ])
+// Only locally defined checks may leave the parser. Keep the failure
+// class and cooldown unchanged, including for older captures.
+const checks=new Set(['form','category','section','card identity','archive status','role conflict',
+ 'card count','duplicate','office','grid','open filter','card fields','card order','excluded notice',
+ 'status','closing time','notice'])
+export const civicReason=value=>checks.has(value)?value:'unclassified'
+export class CivicLayout extends Error{
+ constructor(check){
+  super('layout')
+  this.check=civicReason(check)
+ }
+}
 // Civic category totals count cards, including cross-listed notices. Verify
 // each section before deduplication so a truncated page cannot retire rows.
 export function countedCivic(html,total,selector,scope,archive=false){
  const roles=[],active=new Set(),closed=new Set()
  const forms=html.match(/<form\b[^>]*id="frmCategories"[^>]*>[^]*?<\/form>/gi)||[]
- if(forms.length!==1)throw Error('layout')
+ if(forms.length!==1)throw new CivicLayout('form')
  for(const [key,value] of [['Status',archive?'':'open'],['CatID',''],['showAllBids',archive?'on':'']]){
   const fields=forms[0].match(new RegExp('<input\\b[^>]*\\bname="'+key+'"[^>]*>','gi'))||[]
-  if(fields.length!==1||!fields[0].includes('name="'+key+'" value="'+value+'"'))throw Error('layout')
+  if(fields.length!==1||!fields[0].includes('name="'+key+'" value="'+value+'"'))throw new CivicLayout('form')
  }
  const sections=html.split('class="bidsHeader listHeader"').slice(1)
  const categories=new Set(),options=new Map(),optionIds=new Set()
  for(const [,id,name] of selector.matchAll(/<option value="([1-9]\d*)">([^<>]+)<\/option>/g)){
-  if(optionIds.has(id)||options.has(name)||scope&&scope.categories[id]?.[0]!==name)throw Error('layout')
+  if(optionIds.has(id)||options.has(name)||scope&&scope.categories[id]?.[0]!==name)throw new CivicLayout('category')
   optionIds.add(id)
   options.set(name,id)
  }
@@ -109,32 +121,32 @@ export function countedCivic(html,total,selector,scope,archive=false){
  for(const section of sections){
   const [head,...cards]=section.split(/class="listItemsRow bid(?: alt)?"/)
   const header=head.match(/^>\s*<span>([^<]+)<\/span>\s*<span>([1-9]\d*) Bids?<\/span>\s*<\/div>/)
-  if(!header||categories.has(header[1])||cards.length!==Number(header[2]))throw Error('layout')
-  if(!options.has(header[1]))throw Error('layout')
+  if(!header||categories.has(header[1])||cards.length!==Number(header[2]))throw new CivicLayout('section')
+  if(!options.has(header[1]))throw new CivicLayout('category')
   categories.add(header[1])
   const seen=new Set()
   for(const card of cards){
    const id=card.match(/class="bidTitle"[^>]*>\s*<span><a href="bids\.aspx\?bidID=([1-9]\d*)"/i)?.[1]
    const status=card.match(/id="BidStatus(\d+)">Status:<\/span>\s*<br>\s*<span id="BidCloses(\d+)">Closes:<\/span>/)
    if(!id||seen.has(id)||!status||status[1]!==status[2]||status[1]!==id+options.get(header[1])||
-      [...card.matchAll(/bids\.aspx\?bidID=(\d+)/gi)].some(m=>m[1]!==id))throw Error('layout')
+      [...card.matchAll(/bids\.aspx\?bidID=(\d+)/gi)].some(m=>m[1]!==id))throw new CivicLayout('card identity')
    if(archive){
     const parts=card.split('class="bidStatus"')
     if(parts.length!==2||parts[0].split('class="bidTitle"').length!==2||
-       !parts[1].includes(status[0])||!/^\s*<\/div>\s*<div>\s*<span>(?:Closed|Awarded|Cancelled)<\/span><br>/.test(parts[1].split(status[0])[1]))throw Error('layout')
+       !parts[1].includes(status[0])||!/^\s*<\/div>\s*<div>\s*<span>(?:Closed|Awarded|Cancelled)<\/span><br>/.test(parts[1].split(status[0])[1]))throw new CivicLayout('archive status')
    }
    if(scope){
     const role=scope.categories[options.get(header[1])][1]
     if(role==='bid')active.add(id)
     if(role==='closed'||role==='emergency')closed.add(id)
-    if(active.has(id)&&closed.has(id))throw Error('layout')
+    if(active.has(id)&&closed.has(id))throw new CivicLayout('role conflict')
     roles.push({id,role})
    }
    seen.add(id)
    count++
   }
  }
- if(count!==total||count!==(html.match(/class="listItemsRow bid(?: alt)?"/g)||[]).length)throw Error('layout')
+ if(count!==total||count!==(html.match(/class="listItemsRow bid(?: alt)?"/g)||[]).length)throw new CivicLayout('card count')
  return roles
 }
 // Bind reviewed county grids to a local address even on an empty refresh.
@@ -279,7 +291,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    // Contradictory repeated cards were previously last-write-wins.
    // Fail the snapshot so the prior verified data survives both orders.
    if(seenCivic.has(identity)){
-    if(seenCivic.get(identity)!==JSON.stringify(item))throw Error('layout')
+    if(seenCivic.get(identity)!==JSON.stringify(item))throw new CivicLayout('duplicate')
     return
    }
    seenCivic.set(identity,JSON.stringify(item))
@@ -385,23 +397,23 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    add('SCBO '+print,m[1],due,'/printad?a='+print,m[2],iso(m[3]))
   }
  }else if(b.format==='civic'){
-  if(b.fips&&!countyTitle(b,html))throw Error('layout')
+  if(b.fips&&!countyTitle(b,html))throw new CivicLayout('office')
   if(/all new bids[^<]{0,60}platform: procurenow|partnered with opengov(?:-procurement)?[^<]{0,70}transition|new eprocurement portal|has (?:moved|transitioned) to (?:a new )?(?:eprocurement|opengov)/i.test(html))throw Error('successor portal')
   const parts=html.split(/class="bidTitle"/i).slice(1)
-  if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw Error('layout')
+  if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw new CivicLayout('grid')
   // Boards admitted from a verified empty grid must remain on Open Bids.
   // A filtered page, a stray empty banner or a template change cannot clear prior rows.
   let roles=[]
   if(b.archiveProof||b.countedGrid){
    const ids=new Set(parts.map(x=>x.match(/href="\/?bids\.aspx\?bidID=(\d+)"/i)?.[1]))
    if((html.match(/class="bidStatus"/gi)||[]).length!==parts.length||
-    [...html.matchAll(/bids\.aspx\?bidID=(\d+)/gi)].some(m=>!ids.has(m[1])))throw Error('layout')
+    [...html.matchAll(/bids\.aspx\?bidID=(\d+)/gi)].some(m=>!ids.has(m[1])))throw new CivicLayout('card count')
    const selectors=html.match(/<select\b[^>]*id="CatID"[^>]*>[^]*?<\/select>/gi)||[]
    const toggles=html.match(/<input\b[^>]*id="showAllBids"[^>]*>/gi)||[]
    const empty=html.match(/There are no open bid postings at this time\./gi)||[]
    if(selectors.length!==1||!selectors[0].includes('<option value="showStatus" selected>Open Bids</option>')||
     selectors[0].match(/<option\b[^>]*\bselected\b/gi)?.length!==1||toggles.length!==1||/\bchecked\b/i.test(toggles[0])||
-    empty.length!==(parts.length?0:1)||(!parts.length&&/bidID=\d|class="bidStatus"/i.test(html)))throw Error('layout')
+    empty.length!==(parts.length?0:1)||(!parts.length&&/bidID=\d|class="bidStatus"/i.test(html)))throw new CivicLayout('open filter')
    const scope=b.fips==='13321'?{categories:{17:[worthCategory,'bid']}}:
     b.fips==='18003'?{categories:{17:['Surveyor','bid']}}:b.fips==='45075'?{categories:{18:['Orangeburg County Bid Opportunities','bid']}}:cityScopes.get(b.fips)
    if(b.countedGrid)roles=countedCivic(html,parts.length,selectors[0],scope)
@@ -409,23 +421,23 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   for(const [index,x] of parts.entries()){
    const a=x.match(/href="(?:\/)?bids\.aspx\?bidID=(\d+)"[^>]*>([\s\S]*?)<\/a>/i)
    const status=clean(x.split(/class="bidStatus"/i)[1]).slice(0,180)
-   if(!a||!status.includes('Closes:'))throw Error('layout')
+   if(!a||!status.includes('Closes:'))throw new CivicLayout('card fields')
    // A standing redirect can itself be an "Open" posting in several categories.
    // Require an explicit migration statement within the card, not a vendor
    // mention, a single bid's delivery instructions or a link in the footer.
    const card=clean(x.split(/class="bidStatus"/i)[0])
    if(/\b(?:all (?:new |future |current )?(?:solicitations|bids|bid opportunities) (?:are|will be) (?:available|posted|listed) (?:only )?(?:on|through|via)|(?:purchasing division|purchasing department|procurement office|county) has (?:moved|transitioned) to) (?:public purchase|bidnet direct|opengov|bonfire)\b/i.test(card))throw Error('successor portal')
    if(roles.length){
-    if(roles[index].id!==a[1])throw Error('layout')
+    if(roles[index].id!==a[1])throw new CivicLayout('card order')
     if(roles[index].role!=='bid')continue
-    if(/\b(?:bid tab(?:ulation)?|responders list|notice of intent|sole source|attendee sheet|emergency procurement)\b/i.test(clean(a[2])))throw Error('layout')
+    if(/\b(?:bid tab(?:ulation)?|responders list|notice of intent|sole source|attendee sheet|emergency procurement)\b/i.test(clean(a[2])))throw new CivicLayout('excluded notice')
    }
-   if(!/Closes:\s*Open\b/i.test(status)){if(b.archiveProof||b.countedGrid)throw Error('layout');continue}
+   if(!/Closes:\s*Open\b/i.test(status)){if(b.archiveProof||b.countedGrid)throw new CivicLayout('status');continue}
    if(b.fips==='18003'&&allenNotice(x,a[1],a[2],card,eastern(at).slice(0,10)))continue
    // Never borrow dates or times from a following meeting, script or footer.
    const field=status.match(/Closes:\s*Open\s+(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))\b(?:\s+((?:1[0-2]|0?[1-9]):[0-5]\d\s*[AP]M)\b)?/i)
    const due=field?day(field[1]):null
-   if(b.countedGrid&&(!due||!field[2]))throw Error('layout')
+   if(b.countedGrid&&(!due||!field[2]))throw new CivicLayout('closing time')
    if(!due&&/Bid Opening:?\s*\d{1,2}\/\d{1,2}\/(?:20)?(?:1\d|2[0-5])\b/i.test(clean(x.split('class="bidStatus"')[0])))continue
    const code=clean(x.match(/Bid No\.<\/strong>([^<]+)/i)?.[1]).replace(/^Ref\.\s*#?/i,'')
    if(b.fips==='13321'){
@@ -439,13 +451,13 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
     if(due<today||Date.parse(due)-Date.parse(today)>366*86400000||
        (x.split('class="bidStatus"')[0].match(/Bid No\.<\/strong>/g)||[]).length!==1||
        !close||field[1]!==close[1]||field[2]!==close[2]||!/^FY\d\d-\d{4}$/.test(code)||
-       !scrub(clean(a[2]),'')||clean(a[2]).length>145||/[<>]/.test(a[2]))throw Error('layout')
+       !scrub(clean(a[2]),'')||clean(a[2]).length>145||/[<>]/.test(a[2]))throw new CivicLayout('notice')
    }
    const label=b.fips==='29037'?cassTitle(a[2],clean(x.slice(a.index+a[0].length).split(/class="bidStatus"/i)[0]),due,field[2]):a[2]
    add(code||b.key+'-'+a[1],label,due,'/bids.aspx?bidID='+a[1],null,null,due?field[2]:undefined)
   }
-  if(b.fips==='13321'&&(!count||count!==parts.length))throw Error('layout')
-  if(b.fips==='18003'&&!count)throw Error('layout')
+  if(b.fips==='13321'&&(!count||count!==parts.length))throw new CivicLayout('card count')
+  if(b.fips==='18003'&&!count)throw new CivicLayout('card count')
  }else if(b.format==='nyogs'){
   // Centralized contracts only. Opening dates are not submission deadlines.
   if(b.url!=='https://ogs.ny.gov/procurement/bid-opportunities')throw Error('layout')

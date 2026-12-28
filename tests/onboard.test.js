@@ -531,14 +531,41 @@ test('independent Virginia cities exclude closed category cards even when marked
  const good=danville(cats)
  const previous=await refresh(d,null,d.checked,async()=>new Response(good))
  assert.equal(previous.items.length,1)
- for(const bad of [danville([...cats,[9,'Unknown',5]]),danville([cats[1],[17,cats[3][1],2]]),
-  danville([[17,cats[3][1],2],cats[1]]),good.replace('24541','24542'),good.replace('1 Bid','2 Bids'),
-  good.replace('BidStatus120','BidStatus119'),good.replaceAll('Paper towels','Notice of Intent'),
-  good.replace('9:15 AM','9:16 AM').replace('BidStatus216','BidStatus215'),
-  good.replace('bidID=2">Paper towels','bidID=2">Other goods')]){
-  const held=await refresh(d,previous,'2026-12-22T02:47:00Z',async()=>new Response(bad))
+ const {combine}=await import('../src/network.js')
+ const time='2026-12-22T02:47:00Z'
+ for(const [check,bad] of [
+  ['category',danville([...cats,[9,'Confidential marker',5]])],
+  ['role conflict',danville([cats[1],[17,cats[3][1],2]])],
+  ['role conflict',danville([[17,cats[3][1],2],cats[1]])],
+  ['office',good.replace('24541','24542')],
+  ['section',good.replace('1 Bid','2 Bids')],
+  ['card identity',good.replace('BidStatus120','BidStatus119')],
+  ['excluded notice',good.replaceAll('Paper towels','Notice of Intent')],
+  ['card identity',good.replace('9:15 AM','9:16 AM').replace('BidStatus216','BidStatus215')],
+  ['duplicate',good.replace('bidID=2">Paper towels','bidID=2">Other goods')],
+  ['closing time',good.replaceAll('9:15 AM','TBD')],
+  ['open filter',good.replace('Open Bids','Closed Bids')],
+  ['form',good.replace('value="open"','value="closed"')],
+  ['status',good.replaceAll('Open 1/4','Closed 1/4')],
+  ['grid',good.split('<div class="bidsHeader')[0]],
+  ['card count',good.replace('class="bidStatus"','class="bad"')]
+ ]){
+  const held=await refresh(d,previous,time,async()=>new Response(bad))
   assert.equal(held.failure,'layout')
   assert.deepEqual(held.items,previous.items)
+  assert.equal(held.checked,previous.checked)
+  const board={...d,...held},now=Date.parse(time)
+  const report=b=>combine([b],now,true)[0]
+  assert.equal(report(board).civicCheck,check)
+  assert.doesNotMatch(JSON.stringify(report(board)),/Confidential marker/)
+  assert.equal(combine([board],now)[0].civicCheck,undefined)
+  assert.equal(report({...board,civicCheck:undefined}).civicCheck,'unclassified')
+  assert.equal(report({...board,civicCheck:'Confidential marker'}).civicCheck,'unclassified')
+  assert.equal(report({...board,failure:'HTTP 403'}).civicCheck,undefined)
+  assert.equal(report({...board,format:'tx'}).civicCheck,undefined)
+  const resumed=await refresh(d,held,'2026-12-22T10:47:00Z',async()=>new Response(good))
+  assert.equal(resumed.failure,undefined)
+  assert.equal(report({...d,...resumed}).civicCheck,undefined)
  }
 })
 test('GA and NC county grids bind each empty and active refresh to its own office and full open view',async()=>{

@@ -156,6 +156,8 @@ test('separate purchasing channels qualify only their exact county boards and ne
  const {combine}=await import('../src/network.js')
  const checked='2026-12-27T22:47:54.000Z'
  const cases=[
+  ['uswinonacounty','27169',/Winona.*transportation.*QuestCDN/,'221/Bid-Information'],
+  ['uschippewacountywi','55017',/Chippewa County Housing Authority.*separate/,'310/Bids-RFPs'],
   ['city75','13059',/Athens-Clarke.*OpenGov/,'bids'],
   ['usdawsoncountyga','13085',/Dawson.*BidNet Direct.*Vendor Registry/,'315/Purchasing'],
   ['uslumpkincounty','13187',/Lumpkin.*BidNet Direct.*Dahlonega Nugget/,'222/Purchasing'],
@@ -235,22 +237,24 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {countyChannel}=await import('../src/county-channels.js')
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
- for(const [key,code,scope,path] of [
+ for(const [key,code,scope,path,originalLimited=false] of [
+  ['county55097','55097',/Portage County.*VendorNet/,'340/Purchasing-Department',true],
   ['city10','51177',/formal IFBs and RFPs.*eVA/,'368/Bidders-List'],
   ['city11','51107',/iSupplier.*online.*addenda/,'929/Current-Solicitations']
  ]){
   const b=slots.find(x=>x.key===key)
   assert.match(b.officeScope,scope)
   assert.equal(b.scopeSource,new URL('/'+path,b.url).href)
-  assert.ok(!slots.some(r=>r.url===b.scopeSource||r.referral===b.scopeSource))
-  assert.equal(b.limited,false)
+  assert.ok(!slots.some(r=>r.url===b.scopeSource))
+  assert.deepEqual(slots.filter(r=>r.referral===b.scopeSource).map(r=>r.key),key==='county55097'?[key]:[])
+  assert.equal(b.limited,originalLimited)
   assert.equal(countyChannel({...b,url:b.url+'?other'}),undefined)
   assert.equal(countyChannel({...b,state:'WV'}),undefined)
   for(const limited of [false,true]){
-   const config={...b,limited}
+   const config={...b,limited,confirmedUrl:b.url}
    const [feed]=combine([{...config,...countyChannel(config),checked,attempted:checked,
     items:[],read:2}],Date.parse(checked))
-   const report=jurisdictionReport([feed],'VA')
+   const report=jurisdictionReport([feed],b.state)
    const area=report.states[0].counties.find(a=>a.code===code)
    assert.equal(area.feeds.length,1)
    assert.equal(area.feeds[0].scopeSource,b.scopeSource)

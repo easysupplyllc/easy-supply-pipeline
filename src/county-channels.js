@@ -1,6 +1,10 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['uswinonacounty',['MN','www.winonacounty.gov','https://www.winonacounty.gov/221/Bid-Information',
+  'County board only. Winona lists transportation bids separately and directs vendors to QuestCDN for plans.']],
+ ['uschippewacountywi',['WI','www.chippewacountywi.gov','https://www.chippewacountywi.gov/310/Bids-RFPs',
+  'County board only. The Chippewa County Housing Authority has a separate page for bids and proposals.']],
  ['city75',['GA','www.accgov.com','https://www.accgov.com/bids',
   'County board only. Athens-Clarke uses OpenGov for most solicitations.']],
  ['usdawsoncountyga',['GA','www.dawsoncountyga.gov','https://www.dawsoncountyga.gov/315/Purchasing',
@@ -90,6 +94,8 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['county55097',['WI','www.co.portage.wi.gov','https://www.co.portage.wi.gov/340/Purchasing-Department',
+  'Portage County also posts solicitations on Wisconsin VendorNet and uses it for bid alerts.']],
  ['city10',['VA','www.spotsylvania.va.us','https://www.spotsylvania.va.us/368/Bidders-List',
   'Spotsylvania also advertises formal IFBs and RFPs on eVA.']],
  ['city11',['VA','www.loudoun.gov','https://www.loudoun.gov/929/Current-Solicitations',

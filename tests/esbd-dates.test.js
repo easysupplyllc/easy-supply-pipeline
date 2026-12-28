@@ -820,3 +820,70 @@ test('a host hold on a compressed Texas page preserves the scheduled proof throu
  assert.ok(Object.keys(stale).every(buyer=>stale[buyer]!==rebound[buyer]))
  assert.deepEqual((await read()).returned,Array(9).fill(at(7)))
 })
+
+test('mixed Texas pages keep independent agency codes, deadlines and literal routes at the failure limit',async t=>{
+ const {db,k,d,at,row,run,read,texasRegisterHash,detailedCoverage}=await texasShard(t)
+ const size=p=>Buffer.byteLength(JSON.stringify(p))
+ const host='pause:www.txsmartbuy.gov'
+ for(const [count,fits] of [[9,1],[19,2],[53,0]]){
+  db.clear()
+  const many=Array.from({length:count},(_,i)=>row(String(i+1).padStart(3,'0'),'literal-'+(900-i))
+   .replace('ID: '+id,'ID: RFQ-'+i)
+   .replace('01/09/2027',i===3?'TBD':'0'+(1+Math.floor(i/28))+'/'+String(i%28+1).padStart(2,'0')+'/2027')
+   .replace('Drawstring bags',i<fits?'Drawstring bags':'Road resurfacing'))
+  await run(0,many.join(''))
+  const base=db.get(k)
+  assert.equal(base.items.length,fits)
+  assert.equal(base.read,count)
+  const {listingKeys,listingDays,listingLinks}=await read()
+  assert.equal(listingDays[3],'')
+  base.esbdPaths=base.listingLinks.map(link=>link.slice('https://www.txsmartbuy.gov/esbd/'.length))
+  delete base.listingLinks
+  delete base.etag
+  delete base.downloaded
+  // Preserve pending removals even if the entire live page is non-fit.
+  base.missing={items:[{...item,label:'é'}],overflow:0}
+  base.missing.items[0].label+='x'.repeat(115000-size(base))
+  assert.equal(size(base),115000)
+  const calls=fetch.mock.callCount(),hash=await texasRegisterHash(tx40.key,db.get(d))
+  db.set(host,{manualHold:false,retryAt:at(2)})
+  await run(1,null,true)
+  assert.equal(fetch.mock.callCount(),calls)
+  assert.equal(db.get(k).attempted,at(0))
+  assert.equal(db.get(k).retryAt,at(2))
+  await run(2,'malformed',true)
+  const failed=db.get(k)
+  assert.equal(failed.failure,'layout')
+  assert.equal(failed.diagnostic.stage,'parser')
+  assert.equal(failed.attempted,at(2))
+  assert.equal(failed.retainedRegisterSha256,hash)
+  assert.equal(failed.checked,at(0))
+  assert.ok(size(failed)<=115000,'failed '+count+': '+size(failed))
+  const view=await read()
+  assert.deepEqual(view.listingKeys,listingKeys)
+  assert.deepEqual(view.listingDays,listingDays)
+  assert.deepEqual(view.listingLinks,listingLinks)
+  assert.deepEqual(view.missing,base.missing)
+  assert.equal(view.agencyRows,undefined)
+  const i=fits,entry=failed.agencyRows[i]
+  for(const patch of [{heldRows:failed.agencyRows},{listingKeys},{listingDays},
+    {agencyRows:failed.agencyRows.with(i,entry.with(2,'123'))},
+    {agencyRows:failed.agencyRows.with(i,entry.with(1,42))},{agencyRows:[]}]){
+   db.set(k,{...failed,...patch})
+   assert.equal((await read()).listingKeys,null)
+  }
+  // A well-formed but substituted non-fit identity breaks the entire pair.
+  db.set(k,{...failed,agencyRows:failed.agencyRows.with(i,entry.with(1,'900'))})
+  await run(3,many.join(''))
+  assert.equal((await read()).returned,undefined)
+  db.set(k,failed)
+  db.set(d,{...db.get(d),checked:at(0),failed:true})
+  const moved=many.with(count-1,many.at(-1).replace('literal-','replaced-')).reverse()
+  await run(3,moved.join(''))
+  const current=await read()
+  assert.deepEqual(current.returned,[null,...Array(count-1).fill(at(3))])
+  const [source]=await detailedCoverage([{...tx40,...current}],Date.parse(at(3)))
+  assert.equal(source.observations[0].recoveredFit,fits)
+  assert.equal(source.observations[0].recoveredLinks,count-1)
+ }
+})

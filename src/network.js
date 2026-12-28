@@ -16,7 +16,7 @@ import expansion from './expansion.json' with {type:'json'}
 import {register,registerSecondary,secondaryView} from './register.js'
 import {eastern} from './markets.js'
 import inventory from './boards-start.json' with {type:'json'}
-import {parseBoard} from './boards.js'
+import {parseBoard,CivicLayout,civicReason} from './boards.js'
 import {retain,keepBonfireStatus,aliasCut,retiredAlias} from './backlog.js'
 import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
@@ -126,6 +126,7 @@ function texasFits(next,reserve=0){
 // from already witnessed links. Never derive a URL from an item, code
 // or another page. Restore before pairing, reconciliation or export.
 const esbdPrefix='https://www.txsmartbuy.gov/esbd/'
+const agencyPrefix='Texas agency '
 function packTexas(page){
  if(!hasLinks(page)||!page.listingLinks.every(link=>!link||link.startsWith(esbdPrefix)))return
  const {listingLinks,...data}=page
@@ -143,6 +144,16 @@ function packTexas(page){
   })
   delete data.listingKeys
   delete data.listingDays
+  // A mostly non-fit page has few item references. Remove only
+  // verified literal prefixes and fixed date punctuation. Preserve
+  // leading zeroes, undated notices, row order and all path bytes.
+  if(new TextEncoder().encode(JSON.stringify(data)).length>115000&&
+     data.heldRows.every(row=>!Array.isArray(row)||row[1].startsWith(agencyPrefix)&&
+      row[1].length>agencyPrefix.length&&(!row[2]||/^20\d\d-\d\d-\d\d$/.test(row[2])))){
+   data.agencyRows=data.heldRows.map(row=>Array.isArray(row)?
+    [row[0],row[1].slice(agencyPrefix.length),row[2].slice(2).replaceAll('-','')]:row)
+   delete data.heldRows
+  }
  }
  // Prefer the compact failure to expanding every URL again. A hold
  // must always persist, including when no fit triples could be reused.
@@ -150,11 +161,21 @@ function packTexas(page){
 }
 function expandTexas(page){
  if(!page||!Object.hasOwn(page,'esbdPaths'))return page
- const {esbdPaths,heldRows,...data}=page
- if(Object.hasOwn(page,'heldRows')){
-  const triples=page.failure&&!Object.hasOwn(page,'listingKeys')&&!Object.hasOwn(page,'listingDays')&&
-   Array.isArray(heldRows)&&heldRows.length===page.read&&heldRows.map(row=>{
-    if(Array.isArray(row))return row
+ const {esbdPaths,heldRows,agencyRows,...data}=page
+ const compact=Object.hasOwn(page,'agencyRows')
+ if(compact||Object.hasOwn(page,'heldRows')){
+  const rows=compact?agencyRows:heldRows
+  const triples=page.failure&&!(compact&&Object.hasOwn(page,'heldRows'))&&
+   !Object.hasOwn(page,'listingKeys')&&!Object.hasOwn(page,'listingDays')&&
+   Array.isArray(rows)&&rows.length===page.read&&rows.map(row=>{
+    if(Array.isArray(row)){
+     if(!compact)return row
+     const [id,agency,date]=row
+     if(row.length!==3||typeof agency!=='string'||!agency||typeof date!=='string'||
+        date&&!/^\d{6}$/.test(date))return null
+     const due=date&&'20'+date.slice(0,2)+'-'+date.slice(2,4)+'-'+date.slice(4)
+     return [id,agencyPrefix+agency,due]
+    }
     const r=Number.isSafeInteger(row)&&row>=0&&page.items[row]
     return r&&[r.id,r.buyer,r.due||'']
    })
@@ -444,7 +465,8 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    diagnostic.transport=signal?.aborted||e.name==='TimeoutError'?'timeout':
     e.name==='AbortError'?'aborted':'unknown'
   }
-  return {...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+  const civicCheck=b.format==='civic'&&diagnostic.stage==='parser'&&e instanceof CivicLayout?e.check:null
+  return {...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry??retry)}
  }
 }
@@ -964,6 +986,11 @@ export function combine(boards,now,details=false){
   const s=sources.get(key)||{name:key==='scmore'?'SCBO · additional categories':key==='nywide'?'NYC · services and construction':b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
    url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
   const health=boardHealth(b,now)
+  // A legacy parser failure has no sub-check. Do not infer one
+  // from another host's response size, title or retained notices.
+  if(details&&b.format==='civic'&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
+     b.diagnostic.page===1&&b.diagnostic.status===200&&(b.countedGrid||b.civicCheck))
+   s.civicCheck=civicReason(b.civicCheck)
   if(peers?.has(b.key))s.parserPeers={otherHosts:peers.get(b.key),windowHours:48,match:'Civic HTML title class and byte count'}
   if(b.pendingScope)health.condition='initial'
   if(metroBoard(b)&&b.metroRows&&!b.unchanged&&!b.failure)s.metroRows=b.metroRows

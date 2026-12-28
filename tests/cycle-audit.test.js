@@ -301,3 +301,20 @@ test('a rolling checkpoint rejects missing or older attempts and successes on th
  assert.deepEqual(audit.changed,['one'])
  assert.deepEqual(audit.healthy,['tx/a','tx/b'])
 })
+
+test('only the current Civic parser attempt can explain a failed county grid',async()=>{
+ const {slots}=await import('../src/network.js')
+ const {key,url}=slots.find(b=>b.key==='county51590')
+ const host=new URL(url).hostname
+ const before={...old,key,url,health:{...old.health,host}}
+ const error={key,host,lastAttempt:stamp,condition:'layout',diagnostic:{stage:'parser',page:1,status:200}}
+ const row={...before,health:{...before.health,lastAttempt:stamp},failuresByPage:[error],civicCheck:'role conflict'}
+ const run=patch=>auditTick(tick,[before],[{...row,...patch}])
+ assert.equal(run({}).failed[0].civicCheck,'role conflict')
+ assert.equal(run({civicCheck:'unclassified'}).failed[0].civicCheck,'unclassified')
+ assert.equal(auditTick(tick,[row],[row]).failed.length,0)
+ for(const patch of [{civicCheck:'untrusted'}, {failuresByPage:[]},{failuresByPage:[error,error]},
+  ...[{lastAttempt:tick},{host:'other'},{key:'other'},{condition:'http'},
+      {diagnostic:{stage:'request'}}].map(change=>({failuresByPage:[{...error,...change}]}))])
+  assert.throws(()=>run(patch),/Unpaired Civic/)
+})
