@@ -1,6 +1,8 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['usfranklinmo',['MO','www.franklinmo.gov','https://www.franklinmo.gov/213/Bids',
+  'County board only. Franklin County links to BidNet Direct for current bids and also names Vendor Registry in its guidance.']],
  ['uswinonacounty',['MN','www.winonacounty.gov','https://www.winonacounty.gov/221/Bid-Information',
   'County board only. Winona lists transportation bids separately and directs vendors to QuestCDN for plans.']],
  ['uschippewacountywi',['WI','www.chippewacountywi.gov','https://www.chippewacountywi.gov/310/Bids-RFPs',

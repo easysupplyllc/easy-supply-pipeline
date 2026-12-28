@@ -107,9 +107,9 @@ export function prepare(data,now=new Date()){
  const incomplete=[]
  const observed=(posted,due)=>valid(posted)&&valid(due)&&posted<=today&&posted<=due&&due>=cut
  for(const b of data.blocks){
-  for(const [id,label,buyer,due,href,,removed,posted,,state=b.state] of b.rows){
+  for(const [id,label,buyer,due,href,,removed,posted,clock,state=b.state] of b.rows){
    if(texas(b)&&!removed){
-    esbd.add(id,buyer,due)
+    esbd.add(id,buyer,due,clock)
     if(b.stale||b.initial)staleTexas.add(esbdKey(id,buyer))
    }
    const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
@@ -200,11 +200,14 @@ export function prepare(data,now=new Date()){
   // A live sibling URL may link this project even though a different
   // exact alias still needs verification. Neither the tracker nor the
   // listing may revive an elapsed or removed card.
-  const listingPhase=phase(due,removed,wall(state),clock)
+  // An ESBD wall time is evidence for comparison only. Its zone is
+  // unverified, so it cannot expire a same-day notice.
+  const listingPhase=phase(due,removed,wall(state),texas(b)?undefined:clock)
   const trackedHold=p&&held.has(p.id)&&['Open','Due today'].includes(listingPhase)&&
    ['Open','Due today'].includes(phase(p.due,'',wall('VA')))
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(gap?{indexHistoryGap:true}:{}),
+   ...(verify&&days.length===1?{reportedTimes:esbd.reportedTimes(esbdKey(id,buyer))}:{}),
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
    phase:verify?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||

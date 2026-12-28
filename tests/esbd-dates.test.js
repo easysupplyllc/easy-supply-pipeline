@@ -887,3 +887,121 @@ test('mixed Texas pages keep independent agency codes, deadlines and literal rou
   assert.equal(source.observations[0].recoveredLinks,count-1)
  }
 })
+
+test('a time-only Texas revision reopens just that screening and survives a packed server hold',async t=>{
+ const {db,k,d,at,row,run,read,detailedCoverage}=await texasShard(t)
+ const a=row('001',id),b=row('002',id+'-2').replace('12:00 PM','09:07 am')
+ const first=await run(0,a+b)
+ const changed=a.replace('12:00 PM','12:00 AM')
+ const next=await run(1,changed+b)
+ assert.notEqual(first[item.buyer],next[item.buyer])
+ assert.equal(first['Texas agency 002'],next['Texas agency 002'])
+ assert.deepEqual((await read()).listingClocks,['00:00','09:07'])
+ assert.deepEqual(db.get(d).rows.filter(r=>!r[6]).map(r=>r[8]),['00:00','09:07'])
+ assert.deepEqual(await run(2),next)
+ const base=db.get(k)
+ for(const field of ['previousListed','priorSample','etag','downloaded'])delete base[field]
+ base.esbdPaths=base.listingLinks.map(link=>link.slice('https://www.txsmartbuy.gov/esbd/'.length))
+ delete base.listingLinks
+ base.missing={items:[{...item,id:'ABSENT',missingSince:at(0)}],overflow:0}
+ const size=p=>Buffer.byteLength(JSON.stringify(p))
+ base.missing.items[0].label+='x'.repeat(115000-size(base))
+ const archive=db.get(d)
+ const calls=fetch.mock.callCount()
+ fetch.mock.mockImplementationOnce(async()=>new Response(null,{status:503,headers:{'retry-after':'115200'}}))
+ await run(3,null,true)
+ const failed=db.get(k)
+ assert.equal(failed.failure,'HTTP 503')
+ assert.equal(failed.retryAt,at(7))
+ assert.equal(failed.serverHold,true)
+ assert.equal(failed.diagnostic.status,503)
+ assert.ok(size(failed)<=115000,'sparse failed '+size(failed))
+ assert.equal(failed.heldTimes,'00000907')
+ for(const heldTimes of ['0000097','24000907','00000960',10000000,'0000x907']){
+  db.set(k,{...failed,heldTimes})
+  assert.equal((await read()).listingClocks,null)
+ }
+ db.set(k,failed)
+ assert.deepEqual((await read()).missing,base.missing)
+ assert.deepEqual((await read()).listingClocks,base.listingClocks)
+ for(const n of [4,5,6])await run(n,null,true)
+ assert.equal(fetch.mock.callCount(),calls+1)
+ assert.deepEqual(db.get(k),failed)
+ const saved=db.get(d)
+ for(const patch of [{heldTimes:'09070000'},{heldTimes:'----0907'},{listingClocks:['09:07','00:00']},{listingClocks:['25:00','09:07']},
+  {items:failed.items.with(0,{...failed.items[0],posted:'2026-12-01'})},
+  {items:failed.items.with(0,{...failed.items[0],close:'01:00'})},
+  {agencyRows:[0,[id,'002','270109','extra']]},{agencyRows:[0,[id,'002','270230']]},
+  {agencyRows:[0,[id,'002','270108']]}]){
+  db.set(k,{...failed,...patch})
+  db.set(d,saved)
+  await run(7,b+changed)
+  assert.equal((await read()).returned,undefined,JSON.stringify(Object.keys(patch)))
+  assert.deepEqual((await read()).listingClocks,['09:07','00:00'])
+ }
+ db.set(k,failed)
+ db.set(d,{...archive,failed:true})
+ const restored=await run(7,b+changed.replace('12:00 AM','1:01 PM').replace('Posted','Addendum Posted'))
+ const current=await read()
+ assert.deepEqual(current.returned,[at(7),at(7)])
+ assert.deepEqual(current.listingClocks,['09:07','13:01'])
+ const [report]=await detailedCoverage([{...tx40,...current}],Date.parse(at(7)))
+ assert.deepEqual(report.sampleWindow.clockSample,{pages:[40],timed:2,conflicts:0})
+ assert.match(report.observations[0].clockSha256,/^[a-f0-9]{64}$/)
+ assert.doesNotMatch(JSON.stringify(report.observations),/13:01|09:07/)
+ assert.deepEqual(await run(8),restored)
+})
+
+test('Texas same-day clock disagreements keep the tracker and directory on review across page order',async()=>{
+ const a={...page(1,{close:'13:15'}),listingLinks:[href],listingClocks:['13:15']}
+ const b={...page(2,{},false),listingLinks:[href],listingClocks:['10:00']}
+ const normal=(await batch([a])).jobs[0]
+ assert.equal(normal.esbdTime,'13:15')
+ const receipt={[normal.key]:'2027-01-15T00:00:00Z'}
+ const after=(await batch([{...a,items:[{...a.items[0],close:'13:16'}],listingClocks:['13:16']}],false,receipt)).jobs
+ assert.equal(after.length,1)
+ const cards=pages=>prepare({tracker:[{...project,choice:'pass'}],blocks:pages.map(p=>({...p,
+  ...register([{...item,groups:p.items.length?item.groups:[],close:p.listingClocks[0]}],null,p.checked)}))},new Date(now))
+ let key
+ for(const rows of [[a,b],[b,a],[a,{...b,failure:'layout'}]]){
+  const job=(await batch(rows,false,receipt)).jobs[0]
+  assert.equal(job.type,'verify date')
+  assert.equal(job.due,null)
+  if(!rows[1].failure)assert.equal(job.key,key??=job.key)
+  assert.deepEqual(job.deadlineChecks.map(c=>c.esbdTime).sort(),['10:00','13:15'])
+  assert.match(deadlineSources(job),/10:00/)
+  assert.match(deadlineSources(job),/13:15/)
+  const tracked=await batch(rows,true,{[job.key]:'2027-01-15T00:00:00Z'})
+  assert.deepEqual(tracked.jobs.map(x=>x.type),['check source'])
+  const card=cards(rows).find(r=>r.reportedDates)
+  assert.equal(card.phase,'Verify date')
+  assert.equal(card.project,undefined)
+  assert.deepEqual(card.reportedTimes,['10:00','13:15'])
+ }
+ const legacy={...b}
+ delete legacy.listingClocks
+ for(const other of [legacy,{...b,listingClocks:['13:15']}]){
+  assert.equal((await batch([a,other])).jobs[0].type,'screen')
+ }
+ const nonfit={...a,items:[]}
+ assert.deepEqual((await batch([nonfit,b],true)).jobs.map(j=>j.type),['check source'])
+ assert.deepEqual((await batch([nonfit,b])).jobs,[])
+})
+
+test('Texas clocks require a single unambiguous time and a matched projected date',async t=>{
+ const {row,run,read,db,k,d}=await texasShard(t)
+ for(const clock of ['13:77 PM','TBD','12:30 PM or 1 PM','9:00 AM PST','test@example.com']){
+  db.clear()
+  await run(0,row('001',id).replace('12:00 PM',clock))
+  assert.equal(db.get(d).rows[0][8],'')
+  assert.equal((await read()).items[0].close,undefined)
+ }
+ db.clear()
+ const a=row('001',id)
+ await run(0,a)
+ db.get(k).listingClocks=['11:59']
+ await run(1,a)
+ assert.deepEqual(fetch.mock.calls.at(-1).arguments[1].headers,{})
+ assert.equal((await read()).priorSample,undefined)
+ assert.equal((await read()).items[0].close,'12:00')
+})

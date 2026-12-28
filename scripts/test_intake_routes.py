@@ -50,3 +50,19 @@ class Intakes(unittest.TestCase):
             p['revision']='other'
             self.assertEqual(check()['unique'],0)
             self.assertEqual(len(check()['errors']),2)
+
+    def test_different_clock_same_day_stops_before_download(self):
+        job=dict(self.job,esbdTime='10:00')
+        texas_esbd.inventory(job,self.html)
+        for stamp in ('10:01','22:00',None,1000,''):
+            with self.assertRaises(ValueError):
+                texas_esbd.inventory(dict(job,esbdTime=stamp),self.html)
+        requests=[]
+        def fetch(url):
+            requests.append(url)
+            return self.html.replace('10:00 AM','10:00 PM').encode()
+        with patch('batch.time.sleep'):
+            r,=batch.Batch(self.root,fetch).run(dict(jobs=[job],issues=[]))
+        self.assertEqual(r['status'],'incomplete')
+        self.assertEqual(requests,[job['href']])
+        self.assertFalse((self.root/r['event']/'manifest.json').exists())

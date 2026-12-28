@@ -156,6 +156,7 @@ test('separate purchasing channels qualify only their exact county boards and ne
  const {combine}=await import('../src/network.js')
  const checked='2026-12-27T22:47:54.000Z'
  const cases=[
+  ['usfranklinmo','29071',/Franklin.*BidNet Direct.*Vendor Registry/,'213/Bids'],
   ['uswinonacounty','27169',/Winona.*transportation.*QuestCDN/,'221/Bid-Information'],
   ['uschippewacountywi','55017',/Chippewa County Housing Authority.*separate/,'310/Bids-RFPs'],
   ['city75','13059',/Athens-Clarke.*OpenGov/,'bids'],

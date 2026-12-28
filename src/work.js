@@ -1,4 +1,4 @@
-import {esbdRecord} from '../public/esbd-dates.js'
+import {esbdRecord,esbdTime} from '../public/esbd-dates.js'
 import {recentCounty,retiredAlias} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
@@ -219,7 +219,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const mismatch=owner&&p.due&&i.due&&p.due.slice(0,10)!==i.due
    if(!(linked&&!owner||contested||mismatch))continue
    if(!texasHolds.has(p.id))texasHolds.set(p.id,[])
-   texasHolds.get(p.id).push([i.id,i.buyer,i.href,days||[i.due]])
+   const signal=[i.id,i.buyer,i.href,days||[i.due]]
+   if(i.esbdTime)signal.push([i.due,i.esbdTime])
+   texasHolds.get(p.id).push(signal)
   }
  }
  for(const [id,checks] of texasHolds){
@@ -457,6 +459,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(texasCopies)binding.splice(1,8,['ESBD copies',texasCopies],
     alerts.size?[...alerts].sort(([a],[b])=>a<b?-1:1):null)
    else if(esbd)binding.push(['ESBD reported dates',esbd])
+   else if(s.key==='tx'&&esbdTime(i.close))binding.push(['ESBD reported time',i.close])
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(i.indexVersions)binding.push(i.indexVersions)
    // The public version list contains only the link, label and posting
@@ -513,15 +516,18 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     }
    }
    if(clocks.has(i))listing.clock=clocks.get(i)
+   // Do not apply the newest copy's time to a different URL.
+   if(s.key==='tx'&&!esbd&&esbdTime(i.close))listing.esbdTime=i.close
    jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county51600'?'City of Fairfax listing only. Confirm deadline, addenda and electronic response in eVA. Registration required.':s.key==='county37101'?'Check the Finance listing by bid number for receipt time, files and addenda. Utilities posts separately.':s.key==='county01073'?'Shared PACA board. Verify the issuing buyer, invitation, addenda and receipt time. Opening is separate.':s.key==='county20173'?'Purchasing listing only. Recheck the county table for addenda, pre-bid requirements and receipt time. The linked file is not a verified packet.':s.key==='county39133'?'County advertisement only. Check the file, issuer, receipt deadline and amendments. The opening may differ from the submission cutoff.':s.key==='county12069'?'First page only. Verify the buyer, due time, amendments and portal requirements on the county detail. A notice may have moved to a later page.':['county39139','county41009'].includes(s.key)?'County listing only. Verify end time, amendments and document access separately.':s.key==='county55079'?'County posting reference only. Confirm solicitation number, deadline, status and addenda with Milwaukee County.':s.key==='county12015'?'Current catalog includes closed contracts. Verify receipt cutoff, status, safety specifications and every addendum on the county detail.':s.key==='county01003'?'Active Bids listing only. Posting ID identifies the county detail. Verify bid number, amendments and receipt time separately from opening.':s.key==='county34011'?'Publication only. Check the county notice for current status, amendments and receipt time.':s.key==='county36093'?'First page only. Check the county notice, addenda, walkthrough, sealed delivery and receipt time. A missing row may have moved to another page.':s.key==='county51087'?'First page only. Check all county notices, amendments, emergency closures and the exact receipt time. A missing row may have moved to another page.':s.key==='county36119'?'County listing only. Posting ID is a board reference. Verify the solicitation number, deadlines, clarifications and amendments separately.':s.key==='county48061'?'County posting only. Check status, meetings, all addenda and the exact receipt time on the county page.':s.key==='county42073'?'County listing only. Media ID identifies the linked file. Verify buyer, solicitation number, amendments and cutoff.':s.key==='county36111'?'County legal notice only. Check the solicitation, amendments and receipt cutoff separately.':s.key==='county34031'?'Public listing only. Proposals require a county portal account. Verify status, amendments and cutoff separately.':s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
    if(esbd){
     const job=jobs.at(-1)
     job.due=null
     const copies=i.esbdCopies||esbd.map(due=>[due,i.href])
-    job.deadlineChecks=copies.map(([due,href,,retained])=>({
+    job.deadlineChecks=copies.map(([due,href,,retained,,time])=>({
+     ...(esbdTime(time)?{esbdTime:time}:{}),
      feed:'tx',buyer:i.buyer,href,due,elapsed:dated(due)&&due<day,...(retained?{retained:true}:{})
     }))
-    job.note='Texas ESBD pages disagree. Confirm the agency, closing date and addenda with the issuer.'
+    job.note='Texas ESBD pages disagree. Confirm the agency, deadline, time zone and addenda with the issuer.'
    }
    else if(texasCopies){
     const job=jobs.at(-1)

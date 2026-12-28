@@ -140,6 +140,7 @@ export function partialTexas(coverage,directory){
  const dates=new Map(),datePages=[],linkedDates=[],verifiedDates=[]
  const returns={pages:0,linkedRows:0,recoveredLinks:0}
  const fitPages=[],wrongFit=[]
+ const clockSample={pages:[],timed:0,conflicts:0},times=new Map()
  const fitReturns={pages:0,linkedFit:0,recoveredFit:0}
  const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
@@ -154,6 +155,9 @@ export function partialTexas(coverage,directory){
    [o.confirmed,o.identified,o.measured].every(x=>typeof x==='boolean'),'Invalid observation '+b.key)
   // Old captures have no denominator. Never count their return
   // diagnostics, or accept claimed recoveries on a pending page.
+  const clockProof=Object.hasOwn(o,'clockSha256')
+  if(clockProof)requireThat(o.identified&&o.confirmed&&o.measured&&!pending.includes(page)&&
+   w.deadlineSample?.pages.includes(page)&&o.deadlineSha256&&w.clockSample,'Unpaired Texas clock on page '+page)
   const fitProof=Object.hasOwn(o,'fitSha256')
   if(fitProof)requireThat(o.identified&&o.confirmed&&o.measured&&!pending.includes(page)&&
    w.deadlineSample?.pages.includes(page)&&o.deadlineSha256,'Unpaired Texas fit identity on page '+page)
@@ -214,6 +218,22 @@ export function partialTexas(coverage,directory){
      requireThat(typeof links==='boolean'&&createHash('sha256').update(proof).digest('hex')===o.deadlineSha256,
       'Texas deadline binding mismatch on page '+page)
      verifiedDates.push(page)
+     if(clockProof){
+      const timed=d.rows.filter(r=>r[6]==='').map(([id,,buyer,due,,,,,time=''])=>{
+       if(time){
+        requireThat(typeof time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time),'Invalid Texas clock')
+        const key=JSON.stringify([id,buyer,due])
+        if(!times.has(key))times.set(key,new Set())
+        times.get(key).add(time)
+        clockSample.timed++
+       }
+       return JSON.stringify([id,buyer,due,time])
+      }).sort()
+      const payload=JSON.stringify(['esbd-clock-v1',d.key,d.checked,timed])
+      requireThat(createHash('sha256').update(payload).digest('hex')===o.clockSha256,
+       'Texas clock binding mismatch on page '+page)
+      clockSample.pages.push(page)
+     }
      if(fitProof){
       const fits=d.rows.filter(r=>r[6]===''&&r[5]===1).map(r=>JSON.stringify([r[0],r[2]])).sort()
       const payload=JSON.stringify(['esbd-fit-v1',d.key,d.checked,fits])
@@ -273,6 +293,10 @@ export function partialTexas(coverage,directory){
  requireThat(!mismatches.length,'Directory identity mismatch on Texas pages '+mismatches.join(','))
  requireThat(!changed.length,'Directory metadata mismatch on Texas pages '+changed.join(','))
  requireThat(!wrongFit.length,'Texas fit identity mismatch on pages '+wrongFit.join(','))
+ clockSample.conflicts=[...times.values()].filter(v=>v.size>1).length
+ if(w.clockSample!==undefined)requireThat(equal(w.clockSample?.pages,clockSample.pages)&&
+  w.clockSample.timed===clockSample.timed&&w.clockSample.conflicts===clockSample.conflicts,
+  'Texas clock sample disagreement')
  if(w.deadlineSample!==undefined)requireThat(equal(w.deadlineSample?.pages,datePages)&&
   w.deadlineSample.conflicts===[...dates.values()].filter(days=>days.size>1).length,
   'Texas deadline sample disagreement')
@@ -280,7 +304,7 @@ export function partialTexas(coverage,directory){
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,unwitnessed,settledSample,...(fitPages.length?{fitPages}:{}),...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
+ return {comparable:false,unwitnessed,settledSample,...(clockSample.pages.length?{clockSample}:{}),...(fitPages.length?{fitPages}:{}),...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,
    uniqueRows:settled.size,repeated:settledRows-settled.size}}:{})}

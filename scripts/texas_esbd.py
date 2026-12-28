@@ -17,11 +17,15 @@ def inventory(j,html):
         return unescape(v).strip()
     title=re.findall(r'<div class="esbd-result-title"><h4>([^<]+)</h4>',html)
     close=field('Response Due Date')+' '+field('Response Due Time')
+    # Compare literal issuer wall times only. The listing does not
+    # establish an offset, an extension, or permission to submit.
+    local=datetime.strptime(close,'%m/%d/%Y %I:%M %p')
     status=field('Status')
     if (not title or unescape(title[0]).strip()!=j['label'] or field('Solicitation ID')!=j['id']
         or 'Texas agency '+field('Agency/Texas SmartBuy Member Number')!=j['buyer']
         or status not in ('Posted','Addendum Posted') or
-        datetime.strptime(close,'%m/%d/%Y %I:%M %p').date().isoformat()!=j['due']):
+        local.date().isoformat()!=j['due']
+        or 'esbdTime' in j and j['esbdTime']!=local.strftime('%H:%M')):
         raise ValueError('verify Texas notice')
     refs=[]
     urls={}

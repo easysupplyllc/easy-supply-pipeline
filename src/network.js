@@ -1,5 +1,5 @@
 import {countyChannel} from './county-channels.js'
-import {esbdDisputes,esbdKey} from '../public/esbd-dates.js'
+import {esbdDisputes,esbdKey,esbdTime} from '../public/esbd-dates.js'
 import {metroBoard} from './city-record.js'
 import {sampleOcean} from './ocean.js'
 import {directGrid,checkedLanding,checkTarget} from './county-ion.js'
@@ -155,13 +155,26 @@ function packTexas(page){
    delete data.heldRows
   }
  }
+ // A sparse page may have too few repeated triples to pay for a
+ // server hold. Keep literal HHmm values, including midnight, and a
+ // distinct placeholder for unknowns. Use no other row as a clock.
+ if(new TextEncoder().encode(JSON.stringify(data)).length>115000&&hasClocks(page)){
+  data.heldTimes=page.listingClocks.map(v=>v?v.replace(':',''):'----').join('')
+  delete data.listingClocks
+ }
  // Prefer the compact failure to expanding every URL again. A hold
  // must always persist, including when no fit triples could be reused.
  return data
 }
 function expandTexas(page){
- if(!page||!Object.hasOwn(page,'esbdPaths'))return page
- const {esbdPaths,heldRows,agencyRows,...data}=page
+ if(!page||!['esbdPaths','heldRows','agencyRows','heldTimes'].some(k=>Object.hasOwn(page,k)))return page
+ const {esbdPaths,heldRows,agencyRows,heldTimes,...data}=page
+ if(Object.hasOwn(page,'heldTimes')){
+  const valid=page.failure&&Array.isArray(esbdPaths)&&!Object.hasOwn(page,'listingClocks')&&
+   typeof heldTimes==='string'&&heldTimes.length===4*page.read&&
+   /^(?:----|(?:[01]\d|2[0-3])[0-5]\d)+$/.test(heldTimes)
+  data.listingClocks=valid?heldTimes.match(/.{4}/g).map(v=>v==='----'?'':v.slice(0,2)+':'+v.slice(2)):null
+ }
  const compact=Object.hasOwn(page,'agencyRows')
  if(compact||Object.hasOwn(page,'heldRows')){
   const rows=compact?agencyRows:heldRows
@@ -179,7 +192,10 @@ function expandTexas(page){
     const r=Number.isSafeInteger(row)&&row>=0&&page.items[row]
     return r&&[r.id,r.buyer,r.due||'']
    })
-  const valid=triples&&triples.every(r=>r&&r.length===3&&r.every(v=>typeof v==='string'))
+  const valid=Array.isArray(esbdPaths)&&triples&&triples.every(r=>r&&r.length===3&&
+   r.every(v=>typeof v==='string')&&r[0]&&r[1]&&(!r[2]||
+    /^20\d\d-\d\d-\d\d$/.test(r[2])&&Number.isFinite(Date.parse(r[2]))&&
+    new Date(r[2]).toISOString().startsWith(r[2])))
   data.listingKeys=valid?triples.map(([id,buyer])=>[id,buyer]):null
   data.listingDays=valid?triples.map(r=>r[2]):null
  }
@@ -195,13 +211,14 @@ function expandTexas(page){
 function bindTexasDates(next,archive){
  delete next.listingLinks
  delete next.listingDays
+ delete next.listingClocks
  if(archive.omitted!==0||!identifiedPage(next))return
  const days=new Map()
- for(const [id,,buyer,due,href,,removed] of archive.rows){
+ for(const [id,,buyer,due,href,,removed,,clock] of archive.rows){
   if(removed)continue
   const key=esbdKey(id,buyer)
   if(days.has(key)||typeof due!=='string')return
-  days.set(key,{due,href})
+  days.set(key,{due,href,clock:esbdTime(clock)})
  }
  if(days.size!==next.read)return
  const values=next.listingKeys.map(pair=>days.get(JSON.stringify(pair)))
@@ -212,6 +229,12 @@ function bindTexasDates(next,archive){
  if(values.every(v=>typeof v.href==='string')){
   next.listingLinks=values.map(v=>v.href)
   if(!texasFits(next)&&!packTexas(next))delete next.listingLinks
+ }
+ // Store only paired observations. A legacy or untimed register
+ // does not attest to a closing time. Never evict a route for this.
+ if(values.some(v=>v.clock)){
+  next.listingClocks=values.map(v=>v.clock)
+  if(!texasFits(next)&&!packTexas(next))delete next.listingClocks
  }
 }
 // A recovered observation belongs to one agency and exact listing URL.
@@ -316,7 +339,8 @@ async function pairedDirectory(b,prior,archive){
  // Older snapshots can lack optional projections. A present projection
  // must match the active register by buyer and code, never by row order.
  const dates=Object.hasOwn(prior,'listingDays'),links=Object.hasOwn(prior,'listingLinks')
- if(dates&&!hasDays(prior)||links&&!hasLinks(prior))return false
+ const clocks=Object.hasOwn(prior,'listingClocks')
+ if(dates&&!hasDays(prior)||links&&!hasLinks(prior)||clocks&&!hasClocks(prior))return false
  const keys=new Map(prior.listingKeys.map((k,i)=>[JSON.stringify(k),i]))
  const fit=new Map(prior.items.map(item=>[esbdKey(item.id,item.buyer),item]))
  if(keys.size!==prior.read||fit.size!==prior.items.length)return false
@@ -327,11 +351,13 @@ async function pairedDirectory(b,prior,archive){
   if(row[6])continue
   const key=JSON.stringify([row[0],row[2]]),i=keys.get(key)
   if(!keys.delete(key)||dates&&prior.listingDays[i]!==row[3]||
-     links&&prior.listingLinks[i]!==row[4])return false
+     links&&prior.listingLinks[i]!==row[4]||
+     (clocks?prior.listingClocks[i]:'')!==esbdTime(row[8]))return false
   // No 304 can repair an altered screening projection. A legacy
   // directory may omit a URL, but it cannot witness a different one.
   const item=fit.get(key)
   if(row[5]!==Number(!!item)||item&&((item.due||'')!==row[3]||
+     (item.posted||'')!==(row[7]||'')||(item.close||'')!==(row[8]||'')||
      row[4]!==''&&item.href!==row[4]))return false
   fit.delete(key)
  }
@@ -466,7 +492,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
     e.name==='AbortError'?'aborted':'unknown'
   }
   const civicCheck=b.format==='civic'&&diagnostic.stage==='parser'&&e instanceof CivicLayout?e.check:null
-  return {...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+  return {...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry??retry)}
  }
 }
@@ -528,7 +554,7 @@ export async function boardObject(req,store,env){
     // validator before a full response establishes the register hash.
     b.format==='tx'&&prior&&!prior.registerSha256?{...prior,etag:undefined}:prior
    const next=hold?{
-    read:last.read,listingKeys:last.listingKeys,listingDays:last.listingDays,listingLinks:last.listingLinks,listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
+    read:last.read,listingKeys:last.listingKeys,listingDays:last.listingDays,listingLinks:last.listingLinks,...(Object.hasOwn(last,'listingClocks')?{listingClocks:last.listingClocks}:{}),listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
    }:await refresh(b,previous,at,fetch,r=>{
     rows=r
@@ -782,6 +808,7 @@ function texasWindow(pages,now){
  // Count settled identities directly, never by subtracting old row counts.
  const settledIds=new Set(),registerPages=[]
  const dates=esbdDisputes(),datePages=[]
+ const clockSample={pages:[],timed:0,conflicts:0},clocks=new Map()
  let received=0,revalidated=0,eligible=0
  let measured=0,tail=null,confirmedPages=0,identified=0
  for(let n=1;n<=end;n++){
@@ -824,6 +851,16 @@ function texasWindow(pages,now){
     if(witnessed&&hasDays(b)){
      datePages.push(n)
      b.listingKeys.forEach(([id,buyer],i)=>dates.add(id,buyer,b.listingDays[i]))
+     if(hasClocks(b)){
+      clockSample.pages.push(n)
+      b.listingKeys.forEach(([id,buyer],i)=>{
+       const value=b.listingClocks[i],key=JSON.stringify([id,buyer,b.listingDays[i]])
+       if(!value)return
+       clockSample.timed++
+       if(!clocks.has(key))clocks.set(key,new Set())
+       clocks.get(key).add(value)
+      })
+     }
     }
     received++
     if(b.unchanged)revalidated++
@@ -848,7 +885,8 @@ function texasWindow(pages,now){
  // A count of zero covers only these paired pages. Never report it
  // as confirmation of an issuer deadline or a complete state register.
  const deadlineSample={pages:datePages,conflicts:dates.conflicts().size}
- return {end,through,settled,registerPages,deadlineSample,pending,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
+ clockSample.conflicts=[...clocks.values()].filter(times=>times.size>1).length
+ return {end,through,settled,registerPages,deadlineSample,clockSample,pending,missing,unavailable,unmeasured,measured,current,verified,tail,overlap,navigation,drift}
 }
 function confirmedTexas(b,n){
  return Number.isSafeInteger(n)&&n>0&&b.pageLinks?.confirmed===n&&b.checked===b.attempted
@@ -860,6 +898,10 @@ function identifiedPage(b){
 function hasDays(b){
  return Array.isArray(b.listingDays)&&b.listingDays.length===b.read&&
   b.listingDays.every(d=>typeof d==='string')
+}
+function hasClocks(b){
+ return hasDays(b)&&Array.isArray(b.listingClocks)&&b.listingClocks.length===b.read&&
+  b.listingClocks.every(t=>t===''||esbdTime(t))&&b.listingClocks.some(Boolean)
 }
 function hasLinks(b){
  return hasDays(b)&&Array.isArray(b.listingLinks)&&b.listingLinks.length===b.read&&
@@ -875,21 +917,24 @@ function reconcileTexas(source,pages,now){
  for(const b of pages){
   const retained=!liveTexas(boardHealth(b,now))
   const fit=new Map(b.items.map(i=>[esbdKey(i.id,i.buyer),i]))
-  function add(id,buyer,due,href,item,returned){
+  function add(id,buyer,due,href,item,returned,time){
+   const clock=esbdTime(time??item?.close)
    const key=esbdKey(id,buyer)
-   dates.add(id,buyer,due)
+   dates.add(id,buyer,due,clock)
    if(!observations.has(key))observations.set(key,new Set())
    const fitDetails=item?[item.label,item.groups,item.posted,item.rev]:null
-   observations.get(key).add(JSON.stringify([due||'',href||'',fitDetails,retained,returned||null]))
+   const copy=[due||'',href||'',fitDetails,retained,returned||null]
+   if(clock)copy.push(clock)
+   observations.get(key).add(JSON.stringify(copy))
   }
   if(identifiedPage(b)){
    identified++
-   const links=hasLinks(b),days=hasDays(b),returns=texasReturns(b)
+   const links=hasLinks(b),days=hasDays(b),returns=texasReturns(b),timed=hasClocks(b)
    b.listingKeys.forEach(([id,buyer],i)=>{
     const key=esbdKey(id,buyer),item=fit.get(key)
     keys.add(key)
     const exact=!links||b.listingLinks[i]===item?.href
-    if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,exact?item:null,returns?.[i])
+    if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,exact?item:null,returns?.[i],timed?b.listingClocks[i]:undefined)
     if(item){
      add(id,buyer,item.due,item.href,item,exact?returns?.[i]:null)
      fit.delete(key)
@@ -910,7 +955,7 @@ function reconcileTexas(source,pages,now){
  for(const [key,values] of observations){
   const [id,buyer]=JSON.parse(key),days=disputed.get(key)
   const copies=[...values].sort().map(v=>JSON.parse(v))
-  for(const [due,href] of copies)source[texasChecks].push({id,buyer,due,href,esbdDates:days})
+  for(const [due,href,,,,time] of copies)source[texasChecks].push({id,buyer,due,href,esbdDates:days,esbdTime:time})
   const item=matches.get(key)?.item
   if(!item)continue
   // Keep identical healthy repeats on the original single receipt.
@@ -1154,6 +1199,13 @@ export async function detailedCoverage(boards,now){
    legacyCodes:new Set(alerts.filter(a=>!a.routes).flatMap(a=>[...a.added,...a.revised])).size
   }
   if(tx.sampleWindow.deadlineSample.pages.includes(o.page)){
+   if(hasClocks(b)){
+    const timed=b.listingKeys.map(([id,buyer],i)=>
+     JSON.stringify([id,buyer,b.listingDays[i],b.listingClocks[i]])).sort()
+    const bytes=encoder.encode(JSON.stringify(['esbd-clock-v1',b.key,b.checked,timed]))
+    const digest=await crypto.subtle.digest('SHA-256',bytes)
+    o.clockSha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+   }
    const links=hasLinks(b)
    const rows=b.listingKeys.map(([id,buyer],i)=>
     JSON.stringify([id,buyer,b.listingDays[i],links?b.listingLinks[i]:null])).sort()

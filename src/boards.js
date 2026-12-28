@@ -509,7 +509,11 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    const a=x.match(/href="(\/esbd\/[^"]+)"[^>]*>([^<]*)</i),s=clean(x)
    const info=s.match(/Solicitation ID:\s*(.*?) Due Date:\s*(.*?) Due Time:\s*(.*?) Agency\/Texas SmartBuy Member Number:\s*(.*?) Status:\s*(.*?) Posting Date:\s*([^ ]+)/)
    if(!a||!info)throw Error('layout')
-   if(/^(Posted|Addendum Posted)$/.test(info[5]))add(info[1],a[2],day(info[2]),a[1],'Texas agency '+info[4],day(info[6]),info[5]+' '+(s.match(/Last Updated: ([\d/: apm]+)/i)?.[1]||''))
+   // Keep the reported wall time separate from the day. Never
+   // infer a zone, parse surrounding text or choose between times.
+   const m=info[3].match(/^(0?[1-9]|1[0-2]):([0-5]\d)\s*([AP])M$/i)
+   const close=m?String(+m[1]%12+(/p/i.test(m[3])?12:0)).padStart(2,'0')+':'+m[2]:''
+   if(/^(Posted|Addendum Posted)$/.test(info[5]))add(info[1],a[2],day(info[2]),a[1],'Texas agency '+info[4],day(info[6]),info[5]+' '+(s.match(/Last Updated: ([\d/: apm]+)/i)?.[1]||''),close)
   }
   // A page with duplicate identities would store a different active
   // count in the directory and the board. Preserve the prior pair.

@@ -42,9 +42,10 @@ export async function mount(root){
   el('#dirCount').textContent=results.length?(start+1)+'–'+Math.min(start+size,results.length)+' of '+results.length.toLocaleString()+' notices':'No results. Try All dates or clear a filter.'
   el('#dirList').innerHTML=results.slice(start,start+size).map(r=>{
    const dates=r.reportedDates?.map(d=>d||'Unknown').join(' / ')
+   const times=r.reportedTimes?' · '+r.reportedTimes.join(' / ')+' (verify zone)':''
    const title=esc(r.label)
    const link=/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
-   return `<article><div><b>${esc(dates||r.due||'Undated')}</b><small>${r.phase}</small></div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span></div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
+   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small></div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span></div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
   }).join('')
  }
  function filter(){
@@ -72,6 +73,7 @@ export async function mount(root){
  el('#csv').onclick=()=>{
   const cell=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
   const fields=['id','label','buyer','state','tags','due','phase','status','source','checked','url','reportedDates']
+  if(results.some(r=>r.reportedTimes))fields.push('reportedTimes')
   if(results.some(r=>r.indexHistoryGap))fields.push('indexHistoryGap')
   const csv=[fields.join(','),...results.map(r=>fields.map(k=>cell(k==='reportedDates'?r[k]?.map(d=>d||'Unknown').join(' / '):r[k])).join(','))].join('\r\n')
   const a=document.createElement('a')

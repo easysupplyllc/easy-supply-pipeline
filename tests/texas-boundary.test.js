@@ -350,3 +350,37 @@ test('a same-count substitution cannot move a fit or its return to another ident
   b.items=items
  }
 })
+
+test('Texas clock evidence separates legacy days, shifted time, unknown values and retained copies',async()=>{
+ const [,dir]=await capture(active)
+ const pages=await Promise.all(boards.map(async b=>{
+  const d=dir.blocks.find(r=>r.key===b.key),checked=d.checked,n=page(b)
+  const times=n===1?['00:15','12:00']:n===2?['','12:15']:n===3?['','12:00']:null
+  for(const [i,r] of d.rows.entries()){
+   r[3]='2027-01-09'
+   r.push('2026-12-09',times?.[i]||'')
+  }
+  return {...b,checked,attempted:checked,read:2,listed:2,pageLinks:{confirmed:n},items:[],
+   listingKeys:d.rows.map(r=>[r[0],r[2]]),listingDays:d.rows.map(r=>r[3]),
+   ...(times?{listingClocks:times}:{}),unchanged:n===3,registerSha256:await texasRegisterHash(b.key,d)}
+ }))
+ const audit=rows=>partialTexas(rows,dir),view=()=>detailedCoverage(pages,at+59000)
+ const original=await view()
+ assert.deepEqual(audit(original).clockSample,{pages:[1,2,3],timed:4,conflicts:1})
+ assert.equal(original[0].sampleWindow.deadlineSample.conflicts,0)
+ const first=pages.find(b=>page(b)===1)
+ first.listingClocks.reverse()
+ const swapped=await view()
+ assert.throws(()=>audit(swapped),/clock binding mismatch/)
+ first.listingClocks.reverse()
+ const duplicate=structuredClone(original)
+ duplicate[0].sampleWindow.clockSample.conflicts=0
+ assert.throws(()=>audit(duplicate),/clock sample disagreement/)
+ const second=pages.find(b=>page(b)===2)
+ second.manualHold=true
+ const held=await view()
+ assert.deepEqual(audit(held).clockSample,{pages:[1,3],timed:3,conflicts:0})
+ const obs=rows=>rows[0].observations.find(o=>o.page===2)
+ obs(held).clockSha256=obs(original).clockSha256
+ assert.throws(()=>audit(held),/Unpaired Texas clock/)
+})

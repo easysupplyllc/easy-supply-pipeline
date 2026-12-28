@@ -1,4 +1,5 @@
 import {bonfireDetail} from './notice-key.js'
+import {esbdTime} from './esbd-dates.js'
 import {pricePlan} from './targets.js'
 const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k])
 const link=(href,label)=>/^https:\/\//.test(href)?'<a class="sourceLink" href="'+esc(href)+'" rel="noopener noreferrer" target="_blank">'+esc(label)+'</a>':esc(label)
@@ -36,7 +37,8 @@ export function deadlineSources(job){
    new Date(r.due).toISOString().startsWith(r.due)?day(r.due):'Unknown'
   const posted=typeof r.posted==='string'&&/^20\d\d-\d\d-\d\d$/.test(r.posted)&&Number.isFinite(Date.parse(r.posted))&&
    new Date(r.posted).toISOString().startsWith(r.posted)?' · Posted '+day(r.posted):''
-  return '<li>'+link(r.href,label)+(r.buyer?' · '+esc(r.buyer):'')+posted+' · '+esc(date)+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+
+  const time=r.feed==='tx'&&esbdTime(r.esbdTime)?' · '+r.esbdTime+' (verify zone)':''
+  return '<li>'+link(r.href,label)+(r.buyer?' · '+esc(r.buyer):'')+posted+' · '+esc(date)+time+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+
    ((r.feed==='tx'&&r.retained===true||r.feed==='gc'&&r.indexEvidence?.unavailable===true)?' · Last saved copy, refresh unconfirmed':'')+'</li>'
  }).join('')+'</ol><p>Confirm the deadline with the issuer before relying on any listed date.</p></details>'
 }
@@ -144,7 +146,7 @@ export async function mount(root,projects){
   const labels={'check source':'Verify source',prepare:'Bid preparation',deadline:'Due within 72 hours',recheck:'Check revision',missing:'No longer listed · verify',screen:'Screen notice','verify date':'Verify deadline'}
   const rows=work.jobs.map(j=>{
    const p=projects.find(x=>x.id===j.project)
-   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+deadlineSources(j)+bonfireChecks(j)+'</div></div>'
+   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+(j.feed==='tx'&&esbdTime(j.esbdTime)?' · '+j.esbdTime+' (verify zone)':'')+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+deadlineSources(j)+bonfireChecks(j)+'</div></div>'
   }).join('')
   const k=work.output
   const score=k?'<div class="marketIntro"><b>Decision-ready today · '+k.ids.length+' / '+k.goal+'</b><p>'+esc(k.day)+' ET · '+k.streak+' / '+k.days+' consecutive completed days at goal · First deliveries only</p>'+k.ids.map(id=>'<a class="sourceLink" href="#'+esc(id)+'">'+esc(id)+'</a>').join(' · ')+'</div>':''
