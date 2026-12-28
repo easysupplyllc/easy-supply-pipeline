@@ -146,19 +146,25 @@ export async function warningReserve(lists,archive){
  try{
   const raw=encoded(lists)
   if(raw.length>warningLimit)return
-  const literal=await transform(raw,new CompressionStream('gzip'),room)
-  if(room-literal.length>=256)return literal
+  let literal
+  try{literal=await transform(raw,new CompressionStream('gzip'),room)}
+  catch(error){
+   // Only a size overflow warrants a second encoding. An interrupted
+   // stream never supplies a fallback or evidence of a capacity limit.
+   if(!(error instanceof ArchiveCapacity))return
+  }
+  if(literal&&room-literal.length>=256)return literal
   // Two sorted lists can share many identical omissions, farther
   // apart than gzip's history. Only try another encoding when the
-  // original reserve leaves too little room for a recovery seal.
+  // original reserve overflows or leaves little room for its seal.
   const [paths,gaps]=lists
   let n=0
   while(n<paths.length&&n<gaps.length&&JSON.stringify(paths[n])===JSON.stringify(gaps[n]))n++
   if(n<2)return literal
   const joint=encoded(['prefix-v1',paths,n,gaps.slice(n)])
   if(joint.length<raw.length){
-   try{return await transform(joint,new CompressionStream('gzip'),literal.length-1)}
-   catch{} // The complete first copy still fits.
+   try{return await transform(joint,new CompressionStream('gzip'),literal?literal.length-1:room)}
+   catch{} // Fall back only if the first copy fit in full.
   }
   return literal
  }catch{} // Optional copy. Both originals still take precedence.
