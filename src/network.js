@@ -159,26 +159,46 @@ function packTexas(page){
    delete data.heldRows
   }
  }
- if(!page.failure)return data.agencyRows&&new TextEncoder().encode(JSON.stringify(data)).length<=115000?data:undefined
+ if(!page.failure&&!data.agencyRows)return
+ const fits=()=>new TextEncoder().encode(JSON.stringify(data)).length<=115000
  // A sparse page may have too few repeated triples to pay for a
  // server hold. Keep literal HHmm values, including midnight, and a
  // distinct placeholder for unknowns. Use no other row as a clock.
- if(new TextEncoder().encode(JSON.stringify(data)).length>115000&&hasClocks(page)){
-  data.heldTimes=page.listingClocks.map(v=>v?v.replace(':',''):'----').join('')
-  delete data.listingClocks
+ if(!fits()&&hasClocks(page)){
+  const heldTimes=page.listingClocks.map(v=>v?v.replace(':',''):'----').join('')
+  if(JSON.stringify({heldTimes}).length<JSON.stringify({listingClocks:page.listingClocks}).length){
+   data.heldTimes=heldTimes
+   delete data.listingClocks
+  }
  }
+ // Even a three-row response can repeat a long literal path stem.
+ // Keep both pieces together. A missing stem cannot look like a
+ // complete URL list, and no part comes from another page or an ID.
+ if(!fits()&&data.esbdPaths.length>1&&data.esbdPaths.every(Boolean)){
+  let stem=data.esbdPaths[0].match(/^[A-Za-z0-9_~-]{32,256}/)?.[0]||''
+  for(const path of data.esbdPaths){
+   let n=0
+   while(n<stem.length&&path[n]===stem[n])n++
+   stem=stem.slice(0,n)
+   if(n<32)break
+  }
+  if(stem.length>=32&&stem.length*data.esbdPaths.length<=115000)data.esbdPaths={stem,tails:data.esbdPaths.map(p=>p.slice(stem.length))}
+ }
+ if(!page.failure&&!fits())return
  // Prefer the compact failure to expanding every URL again. A hold
  // must always persist, including when no fit triples could be reused.
  return data
 }
 function expandTexas(page){
  if(!page||!['esbdPaths','heldRows','agencyRows','heldTimes'].some(k=>Object.hasOwn(page,k)))return page
- const {esbdPaths,heldRows,agencyRows,heldTimes,...data}=page
- if(Object.hasOwn(page,'heldTimes')){
-  const valid=page.failure&&Array.isArray(esbdPaths)&&!Object.hasOwn(page,'listingClocks')&&
-   typeof heldTimes==='string'&&heldTimes.length===4*page.read&&
-   /^(?:----|(?:[01]\d|2[0-3])[0-5]\d)+$/.test(heldTimes)
-  data.listingClocks=valid?heldTimes.match(/.{4}/g).map(v=>v==='----'?'':v.slice(0,2)+':'+v.slice(2)):null
+ const {esbdPaths:paths,heldRows,agencyRows,heldTimes,...data}=page
+ let esbdPaths=paths
+ if(paths&&!Array.isArray(paths)){
+  const {stem,tails}=paths
+  esbdPaths=typeof stem==='string'&&/^[A-Za-z0-9_~-]{32,256}$/.test(stem)&&
+   Array.isArray(tails)&&tails.length===page.read&&tails.length>1&&
+   stem.length*tails.length<=115000&&tails.every(p=>typeof p==='string')?
+   tails.map(p=>stem+p):null
  }
  const compact=Object.hasOwn(page,'agencyRows')
  if(compact||Object.hasOwn(page,'heldRows')){
@@ -209,6 +229,12 @@ function expandTexas(page){
  data.listingLinks=!Object.hasOwn(data,'listingLinks')&&Array.isArray(esbdPaths)&&
   esbdPaths.length===page.read&&esbdPaths.every(path=>path===null||typeof path==='string')?
   esbdPaths.map(path=>path===null?'':esbdPrefix+path):null
+ if(Object.hasOwn(page,'heldTimes')){
+  const valid=(page.failure||compact)&&identifiedPage(data)&&hasLinks(data)&&
+   !Object.hasOwn(page,'listingClocks')&&typeof heldTimes==='string'&&heldTimes.length===4*page.read&&
+   /[0-9]/.test(heldTimes)&&/^(?:----|(?:[01]\d|2[0-3])[0-5]\d)+$/.test(heldTimes)
+  data.listingClocks=valid?heldTimes.match(/.{4}/g).map(v=>v==='----'?'':v.slice(0,2)+':'+v.slice(2)):null
+ }
  return data
 }
 // The directory contains non-fit listings too. Project their dates and links
@@ -1286,6 +1312,7 @@ export async function detailedCoverage(boards,now){
  if(!tx)return sources
  const pages=new Map(boards.filter(b=>b.format==='tx').map(b=>[b.key,b]))
  const encoder=new TextEncoder()
+ const copies=new Map()
  await Promise.all(tx.observations.map(async o=>{
   if(!o.identified)return
   const b=pages.get(o.key)
@@ -1316,7 +1343,20 @@ export async function detailedCoverage(boards,now){
    legacyCodes:new Set(alerts.filter(a=>!a.routes).flatMap(a=>[...a.added,...a.revised])).size
   }
   if(tx.sampleWindow.deadlineSample.pages.includes(o.page)){
-   if(hasClocks(b)){
+   // A page with no clock can still be a copy of a timed notice.
+   // Count exact dated groups, not pairs or page appearances.
+   const timedPage=hasClocks(b)
+   b.listingKeys.forEach(([id,buyer],i)=>{
+    const day=b.listingDays[i]
+    if(!day)return
+    const key=JSON.stringify([id,buyer,day])
+    if(!copies.has(key))copies.set(key,{count:0,unknown:false,times:new Set()})
+    const group=copies.get(key)
+    group.count++
+    if(timedPage&&b.listingClocks[i])group.times.add(b.listingClocks[i])
+    else group.unknown=true
+   })
+   if(timedPage){
     const timed=b.listingKeys.map(([id,buyer],i)=>
      JSON.stringify([id,buyer,b.listingDays[i],b.listingClocks[i]])).sort()
     // This count is independent of link recovery. Only credit a fit
@@ -1346,6 +1386,16 @@ export async function detailedCoverage(boards,now){
   const digest=await crypto.subtle.digest('SHA-256',encoder.encode(data))
   o.identitySha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
  }))
+ if(tx.sampleWindow.deadlineSample.pages.length){
+  const overlap={untimed:0,partial:0,complete:0,partialConflicts:0,completeConflicts:0}
+  for(const {count,unknown,times} of copies.values()){
+   if(count<2)continue
+   if(!times.size){overlap.untimed++;continue}
+   overlap[unknown?'partial':'complete']++
+   if(times.size>1)overlap[unknown?'partialConflicts':'completeConflicts']++
+  }
+  tx.sampleWindow.clockOverlap=overlap
+ }
  return sources
 }
 export async function network(env,details=false){

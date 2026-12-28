@@ -1091,3 +1091,105 @@ test('a full Texas repair keeps competing non-fit times and exact returns at the
  assert.equal((await report(again)).observations[0].recoveredLinks,52)
  assert.equal((await report(again)).observations[0].recoveredFit,38)
 })
+
+test('oversize Texas repairs retain exact clocks, partial returns and review through a later outage',async t=>{
+ const {db,k,d,at,row,run,read,detailedCoverage}=await texasShard(t)
+ const size=v=>Buffer.byteLength(JSON.stringify(v))
+ for(const count of [53,3]){
+  db.clear()
+  const root=count===3?'notice-'+('long-path-'.repeat(440)):''
+  const rows=Array.from({length:count},(_,i)=>row(String(i+1).padStart(3,'0'),root+'ref-'+i+'-reference-'.repeat(9))
+   .replace('Drawstring bags',i%3?'Drawstring bags':'Road resurfacing')
+   .replace('12:00 PM',i%3===0?'12:00 AM':i%3===1?'TBD':'11:59 PM'))
+  const next=rows.with(1,rows[1].replace('ref-1','new-1')).reverse().join('')
+  await run(0,rows.join(''))
+  const seed=structuredClone(db)
+  const repair=async n=>{
+   db.clear()
+   for(const pair of structuredClone(seed))db.set(...pair)
+   db.get(k).missing={items:[{...item,id:'ABSENT',buyer:'Texas agency 999',missingSince:at(0),
+    label:'é'+'x'.repeat(n)}],overflow:0}
+   await run(1,'malformed',true)
+   await run(2,next)
+   return read()
+  }
+  const normal=await repair(0)
+  const {listingLinks,listingDays,listingKeys,listingClocks,previousListed,priorSample,
+   etag,downloaded,returned,...rest}=normal
+  const esbdPaths=listingLinks.map(link=>link.slice('https://www.txsmartbuy.gov/esbd/'.length))
+  const agencyRows=listingKeys.map(([code,buyer])=>[code,buyer.slice(13),'270109'])
+  const returnSome=[at(2),'1'.repeat(count-2)+'01']
+  const literal={...rest,esbdPaths,agencyRows,listingClocks,returnSome}
+  // Allow the retired route to be pruned from the change log.
+  // Even without clocks or returns, the short page would lose every link.
+  const old=rest.changes.flatMap(c=>c.routes).find(r=>r[2].includes('ref-1-'))
+  const padding=115000-size(literal)+size(old)+1+(count===3?100:120)
+  assert.ok(padding<95000,padding)
+  const fixed=await repair(padding)
+  const packed=db.get(k)
+  assert.deepEqual(fixed.listingClocks,listingClocks)
+  assert.deepEqual(fixed.listingLinks,listingLinks)
+  assert.deepEqual(fixed.listingDays,listingDays)
+  assert.deepEqual(fixed.listingKeys,listingKeys)
+  assert.equal(fixed.missing.items[0].label.length,padding+1)
+  assert.ok(size(packed)<=115000)
+  const peer={...page(1,{close:'13:00'}),listingClocks:['13:00'],listingLinks:[href]}
+  const verify=async board=>{
+   for(const pages of [[peer,{...tx40,...board}],[{...tx40,...board},peer]]){
+    const q=await batch(pages,true)
+    const job=q.jobs.find(j=>j.buyer===item.buyer)
+    assert.equal(job.type,'verify date')
+    assert.deepEqual(job.deadlineChecks.map(r=>r.esbdTime).sort(),['00:00','13:00'])
+   }
+  }
+  await verify(fixed)
+  const report=async board=>(await detailedCoverage([{...tx40,...board}],Date.parse(board.checked)))[0].observations[0]
+  assert.equal((await report(fixed)).clockSha256,(await report(normal)).clockSha256)
+  assert.equal((await report(fixed)).recoveredLinks,count-1)
+  assert.equal((await report(fixed)).recoveredFit,fixed.items.length-1)
+  const archive=db.get(d)
+  assert.ok(packed.heldTimes)
+  assert.doesNotMatch(JSON.stringify(await report(fixed)),/long-path|heldTimes|agencyRows|esbdPaths/)
+  if(root){
+   const {stem,tails}=packed.esbdPaths
+   assert.equal(stem.length,256)
+   for(const esbdPaths of [{tails},{stem},{stem:stem+'a',tails},{stem:'../'.repeat(12),tails},
+     {stem,tails:tails.slice(1)},{stem,tails:tails.with(0,null)}]){
+    db.set(k,{...packed,esbdPaths})
+    const bad=await read()
+    assert.equal(bad.listingLinks,null)
+    assert.equal(bad.listingClocks,null)
+   }
+  }
+  for(const patch of [{heldTimes:'----'.repeat(count)},{heldTimes:'2460'.repeat(count)},
+    {listingClocks},{heldTimes:packed.heldTimes.slice(4)},{registerSha256:null},
+    {attempted:at(1)},{agencyRows:packed.agencyRows.with(0,0)}]){
+   db.set(k,{...packed,...patch})
+   assert.equal((await read()).listingClocks,null)
+  }
+  for(const patch of [{heldTimes:packed.heldTimes.slice(0,-4)+'0130'},
+    {esbdPaths:root?{...packed.esbdPaths,stem:'T'.repeat(60)}:packed.esbdPaths.with(-1,'changed')}]){
+   db.set(k,{...packed,...patch})
+   db.set(d,archive)
+   await run(3,next)
+   assert.equal((await report(await read())).recoveredLinks,0)
+  }
+  db.set(k,packed)
+  db.set(d,archive)
+  await run(3,next)
+  assert.equal((await report(await read())).recoveredLinks,count-1)
+  fetch.mock.mockImplementationOnce(async()=>new Response(null,{status:503,headers:{'retry-after':'86400'}}))
+  await run(4,null,true)
+  const failed=await read(),calls=fetch.mock.callCount()
+  assert.equal(failed.diagnostic.status,503)
+  assert.equal(failed.retryAt,at(7))
+  assert.deepEqual(failed.listingClocks,listingClocks)
+  assert.deepEqual(failed.listingLinks,listingLinks)
+  await run(5,null,true)
+  assert.equal(fetch.mock.callCount(),calls)
+  await verify(await read())
+  await run(7,next)
+  assert.equal((await report(await read())).recoveredLinks,count)
+  await verify(await read())
+ }
+})

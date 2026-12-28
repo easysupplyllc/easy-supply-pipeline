@@ -142,6 +142,7 @@ export function partialTexas(coverage,directory){
  const fitPages=[],wrongFit=[]
  const clockSample={pages:[],timed:0,conflicts:0},times=new Map()
  const clockFits={pages:0,timed:0,timedFit:0}
+ const copies=new Map()
  const fitReturns={pages:0,linkedFit:0,recoveredFit:0}
  const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
@@ -221,6 +222,14 @@ export function partialTexas(coverage,directory){
      requireThat(typeof links==='boolean'&&createHash('sha256').update(proof).digest('hex')===o.deadlineSha256,
       'Texas deadline binding mismatch on page '+page)
      verifiedDates.push(page)
+     if(w.clockOverlap!==undefined){
+      for(const [id,,buyer,day,,,removed,,time] of d.rows){
+       if(removed||!day)continue
+       const key=JSON.stringify([id,buyer,day])
+       if(!copies.has(key))copies.set(key,[])
+       copies.get(key).push(time||'')
+      }
+     }
      // A capacity loss can erase every projected time, including
      // the digest. Check the other half even when no clock is claimed.
      if(w.clockSample&&!clockProof)requireThat(!d.rows.some(r=>!r[6]&&r[8]),
@@ -312,6 +321,17 @@ export function partialTexas(coverage,directory){
  if(w.clockSample!==undefined)requireThat(equal(w.clockSample?.pages,clockSample.pages)&&
   w.clockSample.timed===clockSample.timed&&w.clockSample.conflicts===clockSample.conflicts,
   'Texas clock sample disagreement')
+ let clockOverlap
+ if(w.clockOverlap!==undefined){
+  const repeats=[...copies.values()].filter(group=>group.length>1)
+  const complete=repeats.filter(group=>group.every(Boolean))
+  const partial=repeats.filter(group=>group.some(Boolean)&&group.includes(''))
+  const conflicts=groups=>groups.filter(group=>new Set(group.filter(Boolean)).size>1).length
+  clockOverlap={untimed:repeats.length-partial.length-complete.length,partial:partial.length,
+   complete:complete.length,partialConflicts:conflicts(partial),completeConflicts:conflicts(complete)}
+  requireThat(w.clockSample&&verifiedDates.length&&verifiedDates.length===datePages.length&&
+   Object.keys(clockOverlap).every(k=>clockOverlap[k]===w.clockOverlap?.[k]),'Texas clock overlap disagreement')
+ }
  if(w.deadlineSample!==undefined)requireThat(equal(w.deadlineSample?.pages,datePages)&&
   w.deadlineSample.conflicts===[...dates.values()].filter(days=>days.size>1).length,
   'Texas deadline sample disagreement')
@@ -319,7 +339,7 @@ export function partialTexas(coverage,directory){
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,unwitnessed,settledSample,...(clockFits.pages?{clockFits}:{}),
+ return {comparable:false,unwitnessed,settledSample,...(clockOverlap?{clockOverlap}:{}),...(clockFits.pages?{clockFits}:{}),
   ...(clockSample.pages.length?{clockSample}:{}),...(fitPages.length?{fitPages}:{}),...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,

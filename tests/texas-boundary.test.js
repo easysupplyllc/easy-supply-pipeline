@@ -371,6 +371,13 @@ test('Texas clock evidence separates legacy days, shifted time, unknown values a
  assert.deepEqual(audit(original).clockSample,{pages:[1,2,3],timed:4,conflicts:1})
  assert.equal(original[0].sampleWindow.deadlineSample.conflicts,0)
  assert.deepEqual(audit(original).clockFits,{pages:3,timed:4,timedFit:1})
+ const overlap={untimed:0,partial:1,complete:0,partialConflicts:1,completeConflicts:0}
+ assert.deepEqual(audit(original).clockOverlap,overlap)
+ const wrong=structuredClone(original)
+ wrong[0].sampleWindow.clockOverlap.partialConflicts=0
+ assert.throws(()=>audit(wrong),/clock overlap/)
+ delete wrong[0].sampleWindow.clockOverlap
+ assert.equal(audit(wrong).clockOverlap,undefined)
  const clock=rows=>rows[0].observations.find(o=>o.page===2)
  for(const patch of [{timedFit:0},{timedFit:2},{timedFit:'1'}]){
   const edited=structuredClone(original)
@@ -402,7 +409,34 @@ test('Texas clock evidence separates legacy days, shifted time, unknown values a
  second.manualHold=true
  const held=await view()
  assert.deepEqual(audit(held).clockSample,{pages:[1,3],timed:3,conflicts:0})
+ assert.deepEqual(audit(held).clockOverlap,{...overlap,partialConflicts:0})
  const obs=rows=>rows[0].observations.find(o=>o.page===2)
  obs(held).clockSha256=obs(original).clockSha256
  assert.throws(()=>audit(held),/Unpaired Texas clock/)
+})
+
+test('Texas repeated closing times require the same buyer, code and closing date on settled pages',async()=>{
+ const [,dir]=await capture(active)
+ const pages=await Promise.all(boards.map(async b=>{
+  const d=dir.blocks.find(r=>r.key===b.key),checked=d.checked,n=page(b)
+  const times=n===1?['00:00','12:00']:n===2?['23:59','12:05']:['','']
+  for(const [i,r] of d.rows.entries()){
+   r[0]=i?'Shared':n<3?'Pair':n<6?'Unknown':'Undated'
+   r[2]=n===3&&i?'Another buyer':'Buyer'
+   r[3]=!i&&n>=6?'':i&&n>=4?'2027-01-10':'2027-01-09'
+   r.push('',times[i])
+  }
+  d.rows.push(['Pair','','Buyer','2027-01-09','',0,'2026-12-26','',''])
+  return {...b,checked,attempted:checked,read:2,listed:2,pageLinks:{confirmed:n},items:[],
+   listingKeys:d.rows.slice(0,2).map(r=>[r[0],r[2]]),listingDays:d.rows.slice(0,2).map(r=>r[3]),
+   ...(n<3?{listingClocks:times}:{}),unchanged:n===2,registerSha256:await texasRegisterHash(b.key,d)}
+ }))
+ const all=await detailedCoverage(pages,at+59000)
+ assert.deepEqual(partialTexas(all,dir).clockOverlap,
+  {untimed:2,partial:0,complete:2,partialConflicts:0,completeConflicts:2})
+ const late=pages.find(b=>page(b)===1)
+ late.manualHold=true
+ const held=await detailedCoverage(pages,at+59000)
+ assert.deepEqual(partialTexas(held,dir).clockOverlap,
+  {untimed:2,partial:0,complete:0,partialConflicts:0,completeConflicts:0})
 })
