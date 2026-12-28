@@ -1,6 +1,10 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['county48381',['TX','randallcounty.gov','https://www.randallcounty.gov/247/Purchasing',
+  'County board only. Randall County shares solicitations on Beacon. Complete the free form there to receive attachment links by email.']],
+ ['county53077',['WA','www.yakimacounty.us','https://www.yakimacounty.us/2540/Current-Bid-Openings',
+  'Yakima County Purchasing may omit division bids. Register with Public Purchase for addenda alerts and submit there unless the solicitation specifies otherwise.']],
  ['county12075',['FL','www.levycounty.org','https://www.levycounty.org/422/Solicitations',
   'County board only. Levy County uses OpenGov to publish solicitations and receive vendor responses. Check the portal for addenda.']],
  ['usjacksoncountyil',['IL','www.jacksoncounty-il.gov','https://www.jacksoncounty-il.gov/369/Competitive-Bids',
@@ -114,6 +118,8 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['county36053',['NY','www.madisoncounty.ny.gov','https://www.madisoncounty.ny.gov/m/faq?cat=28',
+  'Madison County requires registration on its bidding site or BidNet to download bid and RFP specifications.']],
  ['county24035',['MD','qac.org','https://qac.org/593/Procurement',
   'Queen Anne’s County also lists some requests on eMaryland Marketplace. Check the county posting for attachments and amendments.']],
  ['coschuylercountyny',['NY','www.schuylercountyny.gov','https://www.schuylercountyny.gov/174/Purchasing',

@@ -157,6 +157,8 @@ test('separate purchasing channels qualify only their exact county boards and ne
  const checked='2026-12-27T22:47:54.000Z'
  const cases=[
   ['usjacksoncountyil','17077',/Jackson County.*Sheriff.*vehicle.*November 2026/,'369/Competitive-Bids'],
+  ['county48381','48381',/Randall County.*Beacon.*form.*attachment links.*email/,'247/Purchasing'],
+  ['county53077','53077',/Yakima County.*division bids.*Public Purchase.*addenda.*unless/,'2540/Current-Bid-Openings'],
   ['county12075','12075',/Levy County.*OpenGov.*solicitations.*responses/,'422/Solicitations'],
   ['uswilsoncountytn','47189',/Wilson County.*Vendor Registry.*expired/i,'344/Current-Solicitations-Bids-RFPs-RFQs'],
   ['uskendallcountytx','48259',/Kendall County.*Beacon Bid.*attachments/,'503/Auction-Bid-Opportunities'],
@@ -248,6 +250,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['county36053','36053',/Madison County.*registration.*BidNet.*specifications/,'m/faq?cat=28',true],
   ['county24035','24035',/Queen Anne’s County.*some.*eMaryland Marketplace.*amendments/,'593/Procurement',true],
   ['coschuylercountyny','36097',/Schuyler County.*Empire State Purchasing Group.*BidNet/,'174/Purchasing'],
   ['cosccwi','55109',/St. Croix County Facilities.*Rivertown Newspapers.*builders exchanges/,'155/Facilities-Management-Division'],
