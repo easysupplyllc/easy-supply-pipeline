@@ -92,7 +92,8 @@ const cityScopes=new Map([
 // class and cooldown unchanged, including for older captures.
 const checks=new Set(['form','category','section','card identity','archive status','role conflict',
  'card count','duplicate','office','grid','open filter','card fields','card order','excluded notice',
- 'status','closing time','notice'])
+ 'status','closing time','notice','office title','office address','office URL','office category',
+ 'office category with empty banner'])
 export const civicReason=value=>checks.has(value)?value:'unclassified'
 export class CivicLayout extends Error{
  constructor(check){
@@ -206,8 +207,24 @@ function allenNotice(x,id,title,card,today){
     !/^<\/span><br>\s*<span><\/span>\s*<\/div>\s*<div\s*$/.test(x.split('</a>')[1]?.split('class="bidStatus"')[0]))throw Error('layout')
  return false
 }
+const civicTitle=html=>clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+// Diagnose an already rejected response only. Losing the last card
+// can coincide with losing the county option. A banner alone cannot
+// establish an empty grid or supersede the last verified snapshot.
+function officeFailure(b,html){
+ if(!orangeburgGrid(b))return 'office'
+ if(civicTitle(html)!=='bid postings • '+b.name.toLowerCase()+' • civicengage')return 'office title'
+ if(!clean(html).includes(addressGrids.get(b.fips)[3]))return 'office address'
+ if(!html.includes('<meta property="og:url" content="'+b.url+'"'))return 'office URL'
+ if(!html.includes(orangeburgOption)){
+  const banner=/There are no open bid postings at this time\./i.test(html)
+  return banner&&!/bidID=\d|class="bid(?:Status|Title)"/i.test(html)?'office category with empty banner':'office category'
+ }
+ return 'office'
+}
+const orangeburgOption='<option value="18">Orangeburg County Bid Opportunities</option>'
 export function countyTitle(b,html){
- const title=clean(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]).toLowerCase()
+ const title=civicTitle(html)
  if(b.fips==='13321'&&(!worthGrid(b)||!html.includes('<meta property="og:url" content="'+worthUrl+'"')||
     !html.includes('<option value="17">'+worthCategory+'</option>')||/<base\b/i.test(html)))return false
  if(b.fips==='18003')return allenGrid(b)&&title==='bid postings • allen county, in • civicengage'&&
@@ -218,7 +235,7 @@ export function countyTitle(b,html){
  // another tenant or silently include a different agency category.
  if(b.fips==='45075'&&(!orangeburgGrid(b)||
     !html.includes('<meta property="og:url" content="'+b.url+'"')||
-    !html.includes('<option value="18">Orangeburg County Bid Opportunities</option>')))return false
+    !html.includes(orangeburgOption)))return false
  if(addressGrids.has(b.fips)){
   const [state,county,host,address,path='/bids.aspx']=addressGrids.get(b.fips)
   return b.state===state&&b.key==='county'+b.fips&&b.countedGrid===true&&
@@ -397,7 +414,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    add('SCBO '+print,m[1],due,'/printad?a='+print,m[2],iso(m[3]))
   }
  }else if(b.format==='civic'){
-  if(b.fips&&!countyTitle(b,html))throw new CivicLayout('office')
+  if(b.fips&&!countyTitle(b,html))throw new CivicLayout(officeFailure(b,html))
   if(/all new bids[^<]{0,60}platform: procurenow|partnered with opengov(?:-procurement)?[^<]{0,70}transition|new eprocurement portal|has (?:moved|transitioned) to (?:a new )?(?:eprocurement|opengov)/i.test(html))throw Error('successor portal')
   const parts=html.split(/class="bidTitle"/i).slice(1)
   if(!parts.length&&!/There are no open bid postings at this time/i.test(html))throw new CivicLayout('grid')

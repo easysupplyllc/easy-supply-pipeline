@@ -740,6 +740,35 @@ test('Orangeburg SC binds the hosted public grid to the county and the closing f
  assert.deepEqual(good.items.map(i=>[i.id,i.due,i.close]),[['FY27-0120','2027-01-20','2:00 PM']])
  const changed=await run(body.replace('2:00','1:30'),good,next)
  assert.deepEqual(changed.changes[0].revised,['FY27-0120'])
+ // The last listed card may leave the category selector at closing.
+ // An empty banner is diagnostic only. It cannot retire the retained row.
+ const option='<option value="18">'+category+'</option>'
+ const banner='There are no open bid postings at this time.'
+ const empty=body.replace(option,'').replace(card,banner)
+ const detail=(result,at)=>combine([{...board,...result}],Date.parse(at),true)[0]
+ for(const [reason,html] of [
+  ['office title',empty.replace('County, SC','City, SC')],
+  ['office address',empty.replace('1437','1438')],
+  ['office URL',empty.replace(url,url.toLowerCase())],
+  ['office category',body.replace(option,'')],
+  ['office category',empty.replace(banner,'')],
+  ['office category',empty.replace(banner,banner+card)],
+  ['office category',body.replaceAll(category,'Confidential marker')],
+  ['office category with empty banner',empty]
+ ]){
+  const failed=await run(html,good,next)
+  assert.equal(failed.failure,'layout')
+  assert.equal(failed.checked,first)
+  assert.deepEqual(failed.items,good.items)
+  assert.equal(detail(failed,next).civicCheck,reason)
+  assert.doesNotMatch(JSON.stringify(detail(failed,next)),/Confidential marker/)
+  assert.equal(combine([{...board,...failed}],Date.parse(next))[0].civicCheck,undefined)
+  const later='2026-12-27T13:47:55.000Z'
+  const resumed=await run(body,failed,later)
+  assert.equal(resumed.failure,undefined)
+  assert.equal(detail(resumed,later).civicCheck,undefined)
+  assert.equal(resumed.checked,later)
+ }
  for(const bad of [body.replace('29115','29114'),body.replace('1437','1438'),body.replace('Open</span>','Closed</span>'),
   body.replace('1 Bid','2 Bids'),body.replace('20218','20118'),body.replace('1/20','2/29'),body.replace('FY27','XX27'),
   body.replace('1/20/2027','1/20/2026'),body.replace('1/20/2027','1/20/2028'),
