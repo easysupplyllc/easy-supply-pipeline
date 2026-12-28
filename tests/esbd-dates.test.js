@@ -169,13 +169,18 @@ test('a recovered non-fit deadline renews only surviving dispute receipts, once,
  const restored=await run(2,row('TEST456','003')+row(id))
  assert.deepEqual(db.get(k).returned,[null,at(2)])
  assert.equal(new Set([first.key,failed.key,restored.key]).size,3)
- assert.equal((await run(3,null,304,true)).key,restored.key)
+ const revalidated=await run(3,null,304,true)
+ assert.equal(revalidated.key,restored.key)
+ assert.equal(revalidated.deadlineChecks[1].recovered,true)
+ assert.match(deadlineSources(revalidated),/12:00 .*Outside product filter.*Listing rechecked after an interruption/)
  assert.equal((await run(4,row(id)+row('TEST456','003'),200,true)).key,restored.key)
  assert.deepEqual(db.get(k).returned,[at(2),null])
  const shifted=row(id).replace('-alt','-moved')
  const moved=await run(5,shifted,200,true)
  assert.equal(db.get(k).returned,undefined)
  assert.notEqual(moved.key,restored.key)
+ assert.equal(moved.deadlineChecks[1].recovered,undefined)
+ assert.doesNotMatch(deadlineSources(moved),/rechecked/)
  assert.equal((await run(6,null,304,true)).key,moved.key)
  await run(7,null,503,true)
  const renewed=await run(8,shifted)
@@ -1266,4 +1271,88 @@ test('Texas verification keeps the conflicting off-filter clock attached to its 
   assert.equal((html.match(/Last saved copy/g)||[]).length,route===undefined?0:1)
   assert.deepEqual((await batch(rows,true)).jobs.map(j=>j.type),['check source','verify date'])
  }
+})
+
+test('a failed off-filter Texas page keeps its only time when the detail disappears',async()=>{
+ const fit=page(1)
+ const link=href+'-quiet'
+ const other={...page(2,{},false),listingLinks:[link],listingClocks:['00:00']}
+ const recovered={...other,returned:[other.checked],unchanged:true}
+ const [first]=(await batch([fit,recovered])).jobs
+ assert.equal(first.type,'screen')
+ assert.equal(first.esbdTime,undefined)
+ assert.equal(first.deadlineChecks,undefined)
+ assert.deepEqual(first.esbdLinks.find(r=>r.href===link),
+  {href:link,esbdTime:'00:00',outsideFilter:true,recovered:true})
+ const seen={[first.key]:'2027-01-20T00:00:00Z'}
+ assert.equal((await batch([recovered,fit],false,seen)).jobs.length,0)
+ const held={...recovered,failure:'layout'}
+ const [outage]=(await batch([held,fit],false,seen)).jobs
+ const details=job=>deadlineSources(job).split('<li>').slice(1).map(s=>s.split('</li>')[0])
+ const saved=details(outage)
+ assert.equal(saved.length,2)
+ assert.match(saved.find(s=>s.includes('-quiet')),/00:00 \(verify zone\).*Outside product filter.*Previously rechecked.*Last saved copy/)
+ assert.doesNotMatch(saved.find(s=>!s.includes('-quiet')),/00:00|rechecked|Last saved copy/)
+ seen[outage.key]='2027-01-20T00:00:00Z'
+ // An old or pressure-limited register may preserve a time without a
+ // route. Even a leftover positional stamp cannot restore the link.
+ const missing={...held,listingLinks:['']}
+ const [lost]=(await batch([fit,missing],false,seen)).jobs
+ assert.equal(lost.esbdTime,undefined)
+ assert.deepEqual(lost.esbdLinks,[{href}])
+ assert.deepEqual(lost.esbdUnlinked,[{outsideFilter:true,esbdTime:'00:00',retained:true}])
+ const row=details(lost).find(s=>s.includes('00:00'))
+ assert.match(row,/Detail link unavailable.*Outside product filter.*Last saved copy/)
+ assert.doesNotMatch(row,/href=|rechecked/)
+ assert.equal(lost.key,(await batch([missing,fit])).jobs[0].key)
+ const changed=page(1,{rev:'Updated item description'})
+ assert.notEqual((await batch([missing,changed])).jobs[0].key,lost.key)
+ const [restored]=(await batch([changed,recovered])).jobs
+ assert.match(details(restored).find(s=>s.includes('-quiet')),/00:00.*Listing rechecked after an interruption/)
+ assert.doesNotMatch(deadlineSources(restored),/Last saved copy|unavailable/)
+ assert.equal((await batch([missing])).jobs.length,0)
+})
+
+test('one Texas URL can have a retained off-filter time and a different current screen',async()=>{
+ const current={...page(1),listingLinks:[href],unchanged:true}
+ const older={...page(2,{},false),listingLinks:[href],listingClocks:['14:30'],failure:'layout'}
+ const [job]=(await batch([current,older])).jobs
+ assert.equal(job.esbdTime,undefined)
+ const rows=deadlineSources(job).split('<li>').slice(1)
+ assert.equal(rows.length,2)
+ assert.match(rows.find(s=>s.includes('14:30')),/Outside product filter.*Last saved copy/)
+ assert.doesNotMatch(rows.find(s=>!s.includes('14:30')),/Outside product filter|Last saved copy/)
+ const timed={...current,items:[{...item,close:'10:00'}],listingClocks:['10:00'],returned:[current.checked]}
+ const [dispute]=(await batch([older,timed])).jobs
+ assert.equal(dispute.due,null)
+ assert.equal(dispute.type,'verify date')
+ const checks=deadlineSources(dispute).split('<li>').slice(1)
+ assert.match(checks.find(s=>s.includes('10:00')),/Listing rechecked after an interruption/)
+ assert.doesNotMatch(checks.find(s=>s.includes('14:30')),/rechecked/)
+ assert.deepEqual((await batch([older,timed],true)).jobs.map(j=>j.type),['check source','verify date'])
+})
+
+test('Texas route annotations never render other origins, raw fields or unverified times',()=>{
+ const bad={esbdTime:'17:60<img>',recovered:'yes',outsideFilter:true}
+ const html=deadlineSources({feed:'tx',esbdLinks:[{href},{...bad,href:'https://other.test/invalid'}],
+  esbdUnlinked:[{...bad,href:'https://other.test/injected'}]})
+ assert.doesNotMatch(html,/other\.test|17:60|<img>|rechecked/)
+ assert.match(html,/Detail link unavailable.*Outside product filter/)
+ assert.equal(html.match(/href=/g).length,1)
+})
+
+test('a retained Texas fit cannot lend its time to a current untimed copy',async()=>{
+ const stale={...page(1,{close:'16:00'}),listingLinks:[href],listingClocks:['16:00'],failure:'layout'}
+ const plain=page(2)
+ for(const rows of [[stale],[plain,stale],[stale,plain]]){
+  const [job]=(await batch(rows)).jobs
+  assert.equal(job.esbdTime,undefined)
+  assert.match(deadlineSources(job),/16:00 \(verify zone\).*Last saved copy/)
+ }
+ const exact={...page(2,{close:'16:00'}),listingLinks:[href],listingClocks:['16:00']}
+ const [confirmed]=(await batch([stale,exact])).jobs
+ assert.equal(confirmed.esbdTime,'16:00')
+ assert.equal((await batch([stale,{...exact,items:[]}])).jobs[0].esbdTime,undefined)
+ const other={...exact,items:[{...item,href:href+'-different',close:'16:00'}],listingLinks:[href+'-different']}
+ assert.equal((await batch([stale,other])).jobs[0].esbdTime,undefined)
 })

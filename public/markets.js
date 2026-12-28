@@ -5,24 +5,46 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&
 const link=(href,label)=>/^https:\/\//.test(href)?'<a class="sourceLink" href="'+esc(href)+'" rel="noopener noreferrer" target="_blank">'+esc(label)+'</a>':esc(label)
 const day=s=>s?new Date(s.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'Unknown'
 const stamp=s=>s?new Date(s).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':'Pending'
+const texasDetail=href=>typeof href==='string'&&href.startsWith('https://www.txsmartbuy.gov/esbd/')
+function texasNotes(r){
+ const recovery=r.recovered===true&&texasDetail(r.href)?
+  (r.retained===true?'Previously rechecked after an interruption':'Listing rechecked after an interruption'):''
+ return [esbdTime(r.esbdTime)?r.esbdTime+' (verify zone)':'',
+  r.outsideFilter===true?'Outside product filter':'',recovery,
+  r.retained===true?'Last saved copy, refresh unconfirmed':''
+ ].filter(Boolean).map(note=>' · '+note).join('')
+}
 // Preserve individual observations even when the same link appears
 // twice. The work queue deliberately leaves the response deadline unset.
 export function deadlineSources(job){
  if(job.feed==='tx'&&Array.isArray(job.esbdLinks)&&!job.deadlineChecks){
+  // Keep distinct evidence on a shared URL. For plain link lists from
+  // older workers, prefer the current copy as before.
   const routes=new Map()
+  const unlinked=Array.isArray(job.esbdUnlinked)?job.esbdUnlinked:[]
+  const annotated=unlinked.length||job.esbdLinks.some(r=>texasDetail(r?.href)&&
+   (r.recovered===true||r.outsideFilter===true||esbdTime(r.esbdTime)))
   for(const r of job.esbdLinks){
-   if(typeof r?.href==='string'&&r.href.startsWith('https://www.txsmartbuy.gov/esbd/'))
-    routes.set(r.href,r.retained===true&&routes.get(r.href)!==false)
+   if(!texasDetail(r?.href))continue
+   if(!routes.has(r.href))routes.set(r.href,new Set())
+   const notes=routes.get(r.href)
+   if(!annotated&&r.retained!==true)notes.clear()
+   if(annotated||!notes.has(''))notes.add(texasNotes(r))
   }
   const warning=job.esbdVariation==='filter'?'Some observations fall outside the product filter.':
    job.esbdVariation==='details'?(routes.size===1?'Same Texas listing, different details.':'Texas listings show different details.'):''
-  const recovery=job.esbdRecovered===true?'Listing rechecked after an interruption.':''
+  const recovery=!annotated&&job.esbdRecovered===true?'Listing rechecked after an interruption.':''
   const notes=[warning,recovery].filter(Boolean).join(' ')
-  if(!routes.size||routes.size===1&&!notes&&routes.get(job.href)!==true)return ''
+  if(!routes.size&&!unlinked.length)return ''
+  if(routes.size===1&&!notes&&!unlinked.length){
+   const only=routes.get(job.href)
+   if(!only||only.size===1&&only.has(''))return ''
+  }
   const title=routes.size>1?'Compare Texas listings ('+routes.size+')':'Review Texas listing'
   return '<details><summary>'+title+'</summary>'+(notes?'<p>'+notes+'</p>':'')+'<ol>'+
-   [...routes].map(([href,retained])=>'<li>'+link(href,href.slice(href.indexOf('/esbd/')+6))+
-    (retained?' · Last saved copy, refresh unconfirmed':'')+'</li>').join('')+
+   [...routes].flatMap(([href,notes])=>[...notes].map(note=>
+    '<li>'+link(href,href.slice(href.indexOf('/esbd/')+6))+note+'</li>')).join('')+
+   unlinked.map(r=>'<li>Detail link unavailable'+texasNotes({...r,href:''})+'</li>').join('')+
    '</ol><p>Verify the agency and current posting before using a link.</p></details>'
  }
  const rows=job.deadlineChecks
@@ -37,13 +59,11 @@ export function deadlineSources(job){
    new Date(r.due).toISOString().startsWith(r.due)?day(r.due):'Unknown'
   const posted=typeof r.posted==='string'&&/^20\d\d-\d\d-\d\d$/.test(r.posted)&&Number.isFinite(Date.parse(r.posted))&&
    new Date(r.posted).toISOString().startsWith(r.posted)?' · Posted '+day(r.posted):''
-  const time=r.feed==='tx'&&esbdTime(r.esbdTime)?' · '+r.esbdTime+' (verify zone)':''
-  const context=r.feed==='tx'?[
-   r.outsideFilter===true?'Outside product filter':'',
-   !r.href?'Detail link unavailable':''
-  ].filter(Boolean).map(note=>' · '+note).join(''):''
-  return '<li>'+link(r.href,label)+(r.buyer?' · '+esc(r.buyer):'')+posted+' · '+esc(date)+time+context+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+
-   ((r.feed==='tx'&&r.retained===true||r.feed==='gc'&&r.indexEvidence?.unavailable===true)?' · Last saved copy, refresh unconfirmed':'')+'</li>'
+  const tx=r.feed==='tx'
+  const href=tx&&!texasDetail(r.href)?'':r.href
+  const context=tx?texasNotes(r)+(href?'':' · Detail link unavailable'):''
+  return '<li>'+link(href,label)+(r.buyer?' · '+esc(r.buyer):'')+posted+' · '+esc(date)+context+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+
+   (r.feed==='gc'&&r.indexEvidence?.unavailable===true?' · Last saved copy, refresh unconfirmed':'')+'</li>'
  }).join('')+'</ol><p>Confirm the deadline with the issuer before relying on any listed date.</p></details>'
 }
 export function bonfireChecks(job){
