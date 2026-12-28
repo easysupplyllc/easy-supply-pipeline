@@ -360,7 +360,9 @@ test('Texas clock evidence separates legacy days, shifted time, unknown values a
    r[3]='2027-01-09'
    r.push('2026-12-09',times?.[i]||'')
   }
-  return {...b,checked,attempted:checked,read:2,listed:2,pageLinks:{confirmed:n},items:[],
+  if(n===2)d.rows[1][5]=1
+  const items=n===2?[{id:'Shared',buyer:'Buyer',due:d.rows[1][3],close:'12:15'}]:[]
+  return {...b,checked,attempted:checked,read:2,listed:2,pageLinks:{confirmed:n},items,
    listingKeys:d.rows.map(r=>[r[0],r[2]]),listingDays:d.rows.map(r=>r[3]),
    ...(times?{listingClocks:times}:{}),unchanged:n===3,registerSha256:await texasRegisterHash(b.key,d)}
  }))
@@ -368,6 +370,26 @@ test('Texas clock evidence separates legacy days, shifted time, unknown values a
  const original=await view()
  assert.deepEqual(audit(original).clockSample,{pages:[1,2,3],timed:4,conflicts:1})
  assert.equal(original[0].sampleWindow.deadlineSample.conflicts,0)
+ assert.deepEqual(audit(original).clockFits,{pages:3,timed:4,timedFit:1})
+ const clock=rows=>rows[0].observations.find(o=>o.page===2)
+ for(const patch of [{timedFit:0},{timedFit:2},{timedFit:'1'}]){
+  const edited=structuredClone(original)
+  Object.assign(clock(edited),patch)
+  assert.throws(()=>audit(edited),/Texas timed fit/)
+ }
+ const old=structuredClone(original)
+ delete clock(old).timedFit
+ assert.deepEqual(audit(old).clockFits,{pages:2,timed:3,timedFit:0})
+ const board=pages.find(b=>page(b)===2)
+ board.items[0].close='12:16'
+ const altered=await view()
+ assert.throws(()=>audit(altered),/Texas timed fit/)
+ board.items[0].close='12:15'
+ const times=board.listingClocks
+ delete board.listingClocks
+ const lost=await view()
+ assert.throws(()=>audit(lost),/Missing Texas clock/)
+ board.listingClocks=times
  const first=pages.find(b=>page(b)===1)
  first.listingClocks.reverse()
  const swapped=await view()

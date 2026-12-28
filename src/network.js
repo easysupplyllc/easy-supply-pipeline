@@ -132,12 +132,16 @@ function packTexas(page){
  const {listingLinks,...data}=page
  data.esbdPaths=listingLinks.map(link=>link?link.slice(esbdPrefix.length):null)
  if(new TextEncoder().encode(JSON.stringify(data)).length<=115000)return data
- if(!page.failure)return
+ // A full repair can have room for the paths but lose every clock
+ // and return stamp. Share the literal compact triples with failures.
+ // Live rows must stay independent of fitted items: an edited item
+ // cannot change the identity behind a stored time or recovery mask.
+ if(!page.failure&&(!identifiedPage(page)||!page.registerSha256))return
  // A cooldown or a second diagnostic may exceed the reserve even
  // after prefix packing. Reuse exact identity/date triples within
  // this same failed snapshot. Links remain literal, even for fits.
  if(identifiedPage(page)){
-  const triples=new Map(page.items.map((r,i)=>[JSON.stringify([r.id,r.buyer,r.due||'']),i]))
+  const triples=new Map(page.failure?page.items.map((r,i)=>[JSON.stringify([r.id,r.buyer,r.due||'']),i]):[])
   data.heldRows=page.listingKeys.map(([id,buyer],i)=>{
    const row=[id,buyer,page.listingDays[i]]
    return triples.get(JSON.stringify(row))??row
@@ -147,7 +151,7 @@ function packTexas(page){
   // A mostly non-fit page has few item references. Remove only
   // verified literal prefixes and fixed date punctuation. Preserve
   // leading zeroes, undated notices, row order and all path bytes.
-  if(new TextEncoder().encode(JSON.stringify(data)).length>115000&&
+  if((!page.failure||new TextEncoder().encode(JSON.stringify(data)).length>115000)&&
      data.heldRows.every(row=>!Array.isArray(row)||row[1].startsWith(agencyPrefix)&&
       row[1].length>agencyPrefix.length&&(!row[2]||/^20\d\d-\d\d-\d\d$/.test(row[2])))){
    data.agencyRows=data.heldRows.map(row=>Array.isArray(row)?
@@ -155,6 +159,7 @@ function packTexas(page){
    delete data.heldRows
   }
  }
+ if(!page.failure)return data.agencyRows&&new TextEncoder().encode(JSON.stringify(data)).length<=115000?data:undefined
  // A sparse page may have too few repeated triples to pay for a
  // server hold. Keep literal HHmm values, including midnight, and a
  // distinct placeholder for unknowns. Use no other row as a clock.
@@ -178,7 +183,8 @@ function expandTexas(page){
  const compact=Object.hasOwn(page,'agencyRows')
  if(compact||Object.hasOwn(page,'heldRows')){
   const rows=compact?agencyRows:heldRows
-  const triples=page.failure&&!(compact&&Object.hasOwn(page,'heldRows'))&&
+  const live=compact&&page.checked===page.attempted&&/^[a-f0-9]{64}$/.test(page.registerSha256)
+  const triples=(page.failure||live)&&!(compact&&Object.hasOwn(page,'heldRows'))&&
    !Object.hasOwn(page,'listingKeys')&&!Object.hasOwn(page,'listingDays')&&
    Array.isArray(rows)&&rows.length===page.read&&rows.map(row=>{
     if(Array.isArray(row)){
@@ -189,7 +195,7 @@ function expandTexas(page){
      const due=date&&'20'+date.slice(0,2)+'-'+date.slice(2,4)+'-'+date.slice(4)
      return [id,agencyPrefix+agency,due]
     }
-    const r=Number.isSafeInteger(row)&&row>=0&&page.items[row]
+    const r=page.failure&&Number.isSafeInteger(row)&&row>=0&&page.items[row]
     return r&&[r.id,r.buyer,r.due||'']
    })
   const valid=Array.isArray(esbdPaths)&&triples&&triples.every(r=>r&&r.length===3&&
@@ -1257,6 +1263,11 @@ export async function detailedCoverage(boards,now){
    if(hasClocks(b)){
     const timed=b.listingKeys.map(([id,buyer],i)=>
      JSON.stringify([id,buyer,b.listingDays[i],b.listingClocks[i]])).sort()
+    // This count is independent of link recovery. Only credit a fit
+    // that retained the same agency, code, calendar day and clock.
+    const matches=new Set(timed)
+    o.timedFit=b.items.filter(r=>esbdTime(r.close)&&
+     matches.has(JSON.stringify([r.id,r.buyer,r.due||'',r.close]))).length
     const bytes=encoder.encode(JSON.stringify(['esbd-clock-v1',b.key,b.checked,timed]))
     const digest=await crypto.subtle.digest('SHA-256',bytes)
     o.clockSha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')

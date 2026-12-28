@@ -1005,3 +1005,89 @@ test('Texas clocks require a single unambiguous time and a matched projected dat
  assert.equal((await read()).priorSample,undefined)
  assert.equal((await read()).items[0].close,'12:00')
 })
+
+test('a full Texas repair keeps competing non-fit times and exact returns at the path packing limit',async t=>{
+ const {db,k,d,at,row,run,read,detailedCoverage,texasRegisterHash}=await texasShard(t)
+ const size=v=>Buffer.byteLength(JSON.stringify(v))
+ const rows=Array.from({length:53},(_,i)=>row(String(i+1).padStart(3,'0'),'route-'+i+'-reference-'.repeat(4))
+  .replace('Drawstring bags',i%4?'Drawstring bags':'Road resurfacing')
+  .replace('12:00 PM',i%5?'12:00 PM':i?'TBD':'12:00 AM'))
+ const next=rows.with(1,rows[1].replace('route-1','moved-1')).reverse().join('')
+ await run(0,rows.join(''))
+ const seed=structuredClone(db)
+ const repair=async padding=>{
+  db.clear()
+  for(const [key,value] of structuredClone(seed))db.set(key,value)
+  db.get(k).missing={items:[{...item,id:'ABSENT',buyer:'Texas agency 999',missingSince:at(0),
+   label:'é'+'x'.repeat(padding)}],overflow:0}
+  await run(1,'layout',true)
+  await run(2,next)
+ }
+ await repair(0)
+ const probe=await read()
+ const {listingLinks,listingClocks,returned,etag,downloaded,previousListed,priorSample,...rest}=probe
+ const paths=listingLinks.map(link=>link.slice('https://www.txsmartbuy.gov/esbd/'.length))
+ // Leave a few bytes after path packing, without room for either
+ // the clock array or a sparse return mask in the original format.
+ const padding=114998-size({...rest,esbdPaths:paths})
+ assert.ok(padding>0&&padding<95000,padding)
+ await repair(padding)
+ const restored=await read()
+ assert.equal(db.get(d).omitted,0)
+ assert.equal(restored.registerSha256,await texasRegisterHash(tx40.key,db.get(d)))
+ assert.deepEqual(restored.listingLinks,listingLinks)
+ assert.deepEqual(restored.listingClocks,listingClocks)
+ assert.equal(restored.listingClocks.at(-1),'00:00')
+ assert.equal(restored.listingClocks.at(-6),'')
+ assert.equal(restored.missing.items[0].label.length,padding+1)
+ const report=async board=>(await detailedCoverage([{...tx40,...board}],Date.parse(board.checked)))[0]
+ const summary=await report(restored)
+ assert.deepEqual(summary.sampleWindow.clockSample,{pages:[40],timed:43,conflicts:0})
+ const [o]=summary.observations
+ assert.equal(o.timedFit,31)
+ assert.equal(o.recoveredLinks,52)
+ assert.equal(o.recoveredFit,38)
+ assert.equal(o.clockSha256,(await report(probe)).observations[0].clockSha256)
+ const peer={...page(1,{close:'13:00'}),listingClocks:['13:00'],listingLinks:[href]}
+ const check=async board=>{
+  const pages=[peer,{...tx40,...board}]
+  const q=await batch(pages,true)
+  assert.equal(q.jobs[0].type,'check source')
+  const job=q.jobs.find(j=>j.buyer===item.buyer)
+  assert.equal(job.type,'verify date')
+  assert.deepEqual(job.deadlineChecks.map(r=>r.esbdTime).sort(),['00:00','13:00'])
+  return job.key
+ }
+ const key=await check(restored)
+ const saved=structuredClone(db),packed=db.get(k)
+ assert.ok(packed.agencyRows.every(Array.isArray))
+ assert.equal(packed.etag,undefined)
+ assert.equal(restored.agencyRows,undefined)
+ assert.equal(restored.esbdPaths,undefined)
+ assert.equal(packed.returnSome[1],'1'.repeat(51)+'01')
+ assert.doesNotMatch(JSON.stringify(o),/route-|moved-|agencyRows|returnSome|00:00"/)
+ // Failed pages may reference fitted triples. Successful captures
+ // must remain literal, and malformed forms cannot renew evidence.
+ for(const patch of [{agencyRows:packed.agencyRows.with(1,0)},{registerSha256:null},
+   {attempted:at(1)},{listingDays:restored.listingDays},{heldRows:packed.agencyRows},
+   {agencyRows:packed.agencyRows.with(0,[id,'053','270230'])}]){
+  db.set(k,{...packed,...patch})
+  assert.equal((await read()).listingKeys,null)
+ }
+ for(const patch of [{listingClocks:listingClocks.with(-1,'')},
+   {agencyRows:packed.agencyRows.with(-1,[id,'001','270110'])},
+   {esbdPaths:paths.with(-1,'other')}]){
+  db.set(k,{...packed,...patch})
+  db.set(d,saved.get(d))
+  await run(3,next)
+  const repaired=await read()
+  assert.equal((await report(repaired)).observations[0].recoveredLinks,0)
+  assert.deepEqual(repaired.listingClocks,listingClocks)
+ }
+ for(const [name,value] of saved)db.set(name,value)
+ await run(3,next)
+ const again=await read()
+ assert.equal(await check(again),key)
+ assert.equal((await report(again)).observations[0].recoveredLinks,52)
+ assert.equal((await report(again)).observations[0].recoveredFit,38)
+})

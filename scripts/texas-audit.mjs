@@ -141,6 +141,7 @@ export function partialTexas(coverage,directory){
  const returns={pages:0,linkedRows:0,recoveredLinks:0}
  const fitPages=[],wrongFit=[]
  const clockSample={pages:[],timed:0,conflicts:0},times=new Map()
+ const clockFits={pages:0,timed:0,timedFit:0}
  const fitReturns={pages:0,linkedFit:0,recoveredFit:0}
  const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
@@ -159,6 +160,8 @@ export function partialTexas(coverage,directory){
   if(clockProof)requireThat(o.identified&&o.confirmed&&o.measured&&!pending.includes(page)&&
    w.deadlineSample?.pages.includes(page)&&o.deadlineSha256&&w.clockSample,'Unpaired Texas clock on page '+page)
   const fitProof=Object.hasOwn(o,'fitSha256')
+  const timedFit=Object.hasOwn(o,'timedFit')
+  if(timedFit)requireThat(clockProof&&fitProof,'Unpaired Texas timed fit on page '+page)
   if(fitProof)requireThat(o.identified&&o.confirmed&&o.measured&&!pending.includes(page)&&
    w.deadlineSample?.pages.includes(page)&&o.deadlineSha256,'Unpaired Texas fit identity on page '+page)
   const measuredLinks=Object.hasOwn(o,'linkedRows')
@@ -218,6 +221,10 @@ export function partialTexas(coverage,directory){
      requireThat(typeof links==='boolean'&&createHash('sha256').update(proof).digest('hex')===o.deadlineSha256,
       'Texas deadline binding mismatch on page '+page)
      verifiedDates.push(page)
+     // A capacity loss can erase every projected time, including
+     // the digest. Check the other half even when no clock is claimed.
+     if(w.clockSample&&!clockProof)requireThat(!d.rows.some(r=>!r[6]&&r[8]),
+      'Missing Texas clock on page '+page)
      if(clockProof){
       const timed=d.rows.filter(r=>r[6]==='').map(([id,,buyer,due,,,,,time=''])=>{
        if(time){
@@ -233,6 +240,14 @@ export function partialTexas(coverage,directory){
       requireThat(createHash('sha256').update(payload).digest('hex')===o.clockSha256,
        'Texas clock binding mismatch on page '+page)
       clockSample.pages.push(page)
+      if(timedFit){
+       const observed=d.rows.filter(r=>r[6]===''&&r[8])
+       requireThat(observed.length>0&&o.timedFit===observed.filter(r=>r[5]===1).length,
+        'Texas timed fit disagreement on page '+page)
+       clockFits.pages++
+       clockFits.timed+=observed.length
+       clockFits.timedFit+=o.timedFit
+      }
      }
      if(fitProof){
       const fits=d.rows.filter(r=>r[6]===''&&r[5]===1).map(r=>JSON.stringify([r[0],r[2]])).sort()
@@ -304,7 +319,8 @@ export function partialTexas(coverage,directory){
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,unwitnessed,settledSample,...(clockSample.pages.length?{clockSample}:{}),...(fitPages.length?{fitPages}:{}),...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
+ return {comparable:false,unwitnessed,settledSample,...(clockFits.pages?{clockFits}:{}),
+  ...(clockSample.pages.length?{clockSample}:{}),...(fitPages.length?{fitPages}:{}),...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,
    uniqueRows:settled.size,repeated:settledRows-settled.size}}:{})}
