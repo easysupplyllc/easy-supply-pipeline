@@ -801,3 +801,49 @@ test('a returning Bonfire status notice keeps its ownership warning beside a sec
   assert.match(bonfireChecks(revised),/issuer’s status notice/)
  }
 })
+
+test('a compact Bonfire absence keeps duplicate ownership on its exact code through reassignment',async()=>{
+ const href='https://metra.bonfirehub.com/opportunities/933'
+ const project={...ref,url:href,links:[{url:href},{url:href}],stage:'Preparing',revision:6}
+ const prior={...project,id:'ES-998',stage:'No bid',links:[]}
+ const vote={id:project.id,choice:'produce',sequence:12,revision:5}
+ const loss=[href,ref.code,'2026-12-19T10:00:00Z']
+ const other=[href,'OTHER',now]
+ const check=async(statusOnly,owners,stale=false,items=[])=>{
+  const s={key:'bfmetra',format:'bonfire',status:'updated',read:items.length,items,checked:now,
+   health:{lastSuccess:now,lastAttempt:now,condition:items.length?'current':'empty',stale},missing:{items:[],statusOnly}}
+  const result=await plan([s],{records:[]},[vote],owners,now)
+  const holds=result.jobs.filter(j=>j.type==='check source')
+  assert.equal(holds.length,1)
+  const [job]=holds
+  assert.equal(job.sequence,0)
+  assert.equal(job.revision,6)
+  assert.equal(job.statusChecks.length,1)
+  return job
+ }
+ for(const stale of [true,false]){
+  const job=await check([other,loss,loss],[project,prior],stale)
+  assert.deepEqual(job,await check([loss,other],[prior,project],stale))
+  const [row]=job.statusChecks
+  assert.equal(row.reason,'absent from listing')
+  assert.equal(row.missingSince,loss[2])
+  assert.equal(row.ambiguousOwner,true)
+  assert.equal(!!row.retained,stale)
+  const html=bonfireChecks(job)
+  assert.match(html,/Check the original posting.*Check for duplicate project records.*First observed missing/)
+  assert.equal(html.split('href=').length,2)
+  const reassigned=await check([other],[project,prior],stale)
+  assert.equal(reassigned.statusChecks[0].reason,'verify issuer reference')
+  assert.doesNotMatch(bonfireChecks(reassigned),/duplicate project records/)
+  const listing={id:project.code,href,kind:'Solicitation',label:'Promotional items',
+   buyer:project.agency,due:'2027-01-04',groups:['Promotional products']}
+  const restored=await check([loss,other],[project,prior],stale,[listing])
+  assert.equal(restored.statusChecks[0].reason,'verify tracker match')
+  assert.doesNotMatch(bonfireChecks(restored),/First observed missing/)
+  const postponed=await check([loss],[project,prior],stale,[{...listing,label:'Postponed promotional items'}])
+  assert.equal(postponed.statusChecks[0].reason,'verify issuer status')
+  assert.equal(postponed.statusChecks[0].ambiguousOwner,true)
+  const unique=await check([loss],[project,{...prior,url:href+'1'}],stale)
+  assert.doesNotMatch(bonfireChecks(unique),/duplicate project records/)
+ }
+})
