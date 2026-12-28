@@ -117,3 +117,78 @@ class Boundaries(unittest.TestCase):
                         with se._model(self.read):
                             raise ValueError('body')
                 self.assertEqual(calls,['close'])
+
+    def test_counter_hash_uses_the_exact_model_checked_stream(self):
+        with fitz.open() as doc:
+            page=doc.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            raw=fitz.Document.xref_stream_raw
+            for stage in ('repeat','empty','mutable','error','loss','clean'):
+                sources=[]
+                def stream(target,*args):
+                    sources.append('source' if target is doc else 'model')
+                    value=raw(target,*args)
+                    if stage=='empty':
+                        return None
+                    if stage=='mutable':
+                        return bytearray(value)
+                    if stage in ('error','loss'):
+                        self.valid=stage!='loss'
+                        raise RuntimeError('read failed')
+                    if stage=='repeat' and len(sources)>2:
+                        return b'not compared'
+                    return value
+                self.valid=True
+                with self.subTest(stage=stage),patch.object(fitz.Document,'xref_stream_raw',stream):
+                    if stage in ('repeat','clean'):
+                        self.assertEqual(se.printed_pagination(page,self.read),expected)
+                        self.assertEqual(sources,['source','model'])
+                    else:
+                        with self.assertRaises(RuntimeError if stage=='error' else ValueError):
+                            se.printed_pagination(page,self.read)
+                        self.assertEqual(sources,['source'])
+
+    def test_nested_model_failure_preserves_observed_loss_before_close(self):
+        case=self
+        for stage in ('entry','source','reference'):
+            for broken in (False,True):
+                calls=[]
+                self.valid=True
+                class Model:
+                    def __enter__(self):
+                        calls.append('entry')
+                        if stage=='entry':
+                            case.valid=False
+                            raise RuntimeError('entry failed')
+                        return self
+                    def close(self):
+                        calls.append('close')
+                        case.valid=True
+                        if broken:
+                            raise RuntimeError('private cleanup')
+                    def __exit__(self,*args):
+                        self.close()
+                def load(name):
+                    calls.append(name)
+                    if name==stage:
+                        case.valid=False
+                        raise RuntimeError('private failure')
+                lost=[]
+                def checked(fn,*args):
+                    try:
+                        return fn(*args)
+                    finally:
+                        if not self.valid:
+                            lost.append(calls[-1])
+                            raise ValueError('review changed')
+                with self.subTest(stage=stage,broken=broken),patch.object(fitz,'open',Model):
+                    with self.assertRaisesRegex(ValueError,'^review PDF cleanup$' if broken else '^review changed$'):
+                        with se._model(checked):
+                            checked(load,'source')
+                            checked(load,'reference')
+                    self.assertEqual(lost,[stage])
+                    self.assertEqual(calls,['entry','source','reference'][:1+('entry','source','reference').index(stage)]+['close'])

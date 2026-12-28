@@ -194,14 +194,20 @@ def printed_pagination(page,read=_direct):
         standard=standard.replace(f'/N {ap} 0 R',f'/N {appearance} 0 R')
         form=object_text(model,ap).replace(f'/Helv {face} 0 R',f'/Helv {font} 0 R')
         require(object_text(doc,annot_ref)==standard and object_text(doc,appearance)==form and
-                object_text(doc,font)==object_text(model,face) and
-                read(doc.xref_stream_raw,appearance)==read(model.xref_stream_raw,ap))
+                object_text(doc,font)==object_text(model,face))
+        # Hash only the immutable original that actually matched this
+        # model. A second native read after cleanup can supply different
+        # bytes, and two missing streams must never count as a match.
+        original=read(doc.xref_stream_raw,appearance)
+        require(type(original) is bytes and original)
+        reference=read(model.xref_stream_raw,ap)
+        require(type(reference) is bytes and original==reference)
     # In this narrow path the counter must be the only native text.
     trace=read(page.get_texttrace)
     require(read(page.get_text).strip()==text and len(trace)==1 and
             ''.join(chr(c[0]) for c in trace[0]['chars'])==text and
             r.contains(fitz.Rect(trace[0]['bbox'])))
-    digest=read(sha256,read(doc.xref_stream_raw,appearance))
+    digest=read(sha256,original)
     return dict(page=number,total=total,rect=list(r),appearanceHash=read(digest.hexdigest))
 
 
