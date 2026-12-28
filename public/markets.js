@@ -5,7 +5,8 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&
 const link=(href,label)=>/^https:\/\//.test(href)?'<a class="sourceLink" href="'+esc(href)+'" rel="noopener noreferrer" target="_blank">'+esc(label)+'</a>':esc(label)
 const day=s=>s?new Date(s.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'Unknown'
 const stamp=s=>s?new Date(s).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':'Pending'
-const texasDetail=href=>typeof href==='string'&&href.startsWith('https://www.txsmartbuy.gov/esbd/')
+const texasPrefix='https://www.txsmartbuy.gov/esbd/'
+const texasDetail=href=>typeof href==='string'&&href.startsWith(texasPrefix)
 function texasNotes(r){
  const recovery=r.recovered===true&&texasDetail(r.href)?
   (r.retained===true?'Previously rechecked after an interruption':'Listing rechecked after an interruption'):''
@@ -17,14 +18,23 @@ function texasNotes(r){
 // Preserve individual observations even when the same link appears
 // twice. The work queue deliberately leaves the response deadline unset.
 export function deadlineSources(job){
- if(job.feed==='tx'&&Array.isArray(job.esbdLinks)&&!job.deadlineChecks){
+ // On tracked revisions the heading links to the project. Preserve
+ // the only issuer route here, even on an otherwise quiet listing.
+ // An explicit set of observations always takes precedence.
+ const tracked=job.feed==='tx'&&job.project&&(job.type==='recheck'||job.type==='missing')
+ let links=job.esbdLinks
+ if(tracked&&links===undefined){
+  if(Array.isArray(job.esbdUnlinked))links=[]
+  else if(texasDetail(job.href)&&/^[^\s/?#]+$/.test(job.href.slice(texasPrefix.length)))links=[{href:job.href}]
+ }
+ if(job.feed==='tx'&&Array.isArray(links)&&!job.deadlineChecks){
   // Keep distinct evidence on a shared URL. For plain link lists from
   // older workers, prefer the current copy as before.
   const routes=new Map()
   const unlinked=Array.isArray(job.esbdUnlinked)?job.esbdUnlinked:[]
-  const annotated=unlinked.length||job.esbdLinks.some(r=>texasDetail(r?.href)&&
+  const annotated=unlinked.length||links.some(r=>texasDetail(r?.href)&&
    (r.recovered===true||r.outsideFilter===true||r.differentDetails===true||esbdTime(r.esbdTime)))
-  for(const r of job.esbdLinks){
+  for(const r of links){
    if(!texasDetail(r?.href))continue
    if(!routes.has(r.href))routes.set(r.href,new Set())
    const notes=routes.get(r.href)
@@ -36,14 +46,15 @@ export function deadlineSources(job){
   const recovery=!annotated&&job.esbdRecovered===true?'Listing rechecked after an interruption.':''
   const notes=[warning,recovery].filter(Boolean).join(' ')
   if(!routes.size&&!unlinked.length)return ''
-  if(routes.size===1&&!notes&&!unlinked.length){
+  if(!tracked&&routes.size===1&&!notes&&!unlinked.length){
    const only=routes.get(job.href)
    if(!only||only.size===1&&only.has(''))return ''
   }
-  const title=routes.size>1?'Compare Texas listings ('+routes.size+')':'Review Texas listing'
+  const title=routes.size>1?'Compare Texas listings ('+routes.size+')':
+   job.type==='missing'?'Check prior Texas listing':'Review Texas listing'
   return '<details><summary>'+title+'</summary>'+(notes?'<p>'+notes+'</p>':'')+'<ol>'+
    [...routes].flatMap(([href,notes])=>[...notes].map(note=>
-    '<li>'+link(href,href.slice(href.indexOf('/esbd/')+6))+note+'</li>')).join('')+
+    '<li>'+link(href,href.slice(texasPrefix.length))+note+'</li>')).join('')+
    unlinked.map(r=>'<li>Detail link unavailable'+texasNotes({...r,href:''})+'</li>').join('')+
    '</ol><p>Verify the agency and current posting before using a link.</p></details>'
  }
