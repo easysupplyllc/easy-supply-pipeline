@@ -37,3 +37,35 @@ test('a tracked link fallback requires a Texas detail and a listing job',()=>{
  assert.equal(deadlineSources({...job,feed:'other'}),'')
  assert.equal(deadlineSources({...job,type:'check source'}),'')
 })
+
+test('the queue separates a historical Texas clock from the headline across worker versions',async t=>{
+ const {mount}=await import('../public/markets.js')
+ const {location,fetch}=globalThis
+ t.after(()=>{
+  globalThis.fetch=fetch
+  if(location===undefined)delete globalThis.location
+  else globalThis.location=location
+ })
+ globalThis.location={hash:''}
+ const review={known:[],expiry:[],repeated:[],updates:[],decisionsAvailable:true}
+ const root={isConnected:true}
+ const old={...job,type:'missing',due:'2027-01-09',label:'Bags',esbdTime:'10:00'}
+ const row={href,due:old.due,esbdTime:'10:00',prior:true,absentOn:'2026-12-28'}
+ for(const listing of [old,{...old,esbdHistory:[row]},{...old,project:undefined,esbdHistory:[row]}]){
+  const work={version:1,jobs:[listing],total:1,rows:1,issues:[]}
+  globalThis.fetch=async path=>Response.json({
+   '/api/markets':{version:1,groups:[],sources:[],review},'/api/market-watch':{},
+   '/api/work/all':work,'/api/coverage':[]
+  }[path])
+  await mount(root,[{id:job.project}])
+  const small=root.innerHTML.match(/<small>(.*?)<\/small>/)[1]
+  assert.match(small,/Verify prior Texas listing.*Prior date.*Jan 9, 2027/)
+  assert.doesNotMatch(small,/10:00|No longer listed/)
+  assert.match(root.innerHTML,/href="https:\/\/www\.txsmartbuy\.gov\/esbd\/TEST123"/)
+  if(listing.esbdHistory)assert.match(root.innerHTML,/10:00 .*Prior listing.*Dec 28, 2026 UTC/)
+ }
+ const bad={...row,absentOn:'2026-12-32<img>',href:'https://other.test/TEST',esbdTime:'10:65'}
+ const html=deadlineSources({...old,esbdHistory:[bad]})
+ assert.doesNotMatch(html,/other\.test|<img>|10:65|Missing from page|href=/)
+ assert.match(html,/Prior listing.*Detail link unavailable/)
+})

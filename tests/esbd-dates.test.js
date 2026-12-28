@@ -1451,3 +1451,77 @@ test('a dismissed Texas screening does not hide the decision evidence or expose 
  assert.match(review,/&lt;img&gt;.*&lt;tag&gt;.*Detail link unavailable/)
  assert.doesNotMatch(review,/other\.test|href=|<img>|<tag>|18:66|rechecked/)
 })
+
+const removedPage=(n,patch={})=>({
+ ...page(n),read:0,listingKeys:[],listingDays:[],items:[],
+ missing:{items:[{...item,close:'10:00',missingSince:now,...patch}]}
+})
+test('a missing Texas time is historical even when a project takes the heading link',async()=>{
+ for(const tracked of [false,true]){
+  const gone=removedPage(1)
+  const job=(await batch([gone],tracked)).jobs.find(j=>j.type==='missing')
+  assert.equal(job.esbdTime,undefined)
+  assert.equal(job.project,tracked?project.id:undefined)
+  const html=deadlineSources(job)
+  assert.match(html,/Check prior Texas listing/)
+  assert.match(html,/TEST123.*Jan 9, 2027.*10:00 .*Prior listing/)
+  assert.doesNotMatch(html,/rechecked|Outside product filter/)
+  const seen={[job.key]:'2027-01-20T00:00:00Z'}
+  assert.ok(!(await batch([gone],tracked,seen)).jobs.some(j=>j.type==='missing'))
+  const next=(await batch([removedPage(1,{close:'00:00'})],tracked,seen)).jobs.find(j=>j.type==='missing')
+  assert.match(deadlineSources(next),/00:00 .*Prior listing/)
+  assert.doesNotMatch(deadlineSources(next),/10:00/)
+ }
+})
+
+test('a missing fit keeps off-filter returns separate through link loss, revalidation and a new screen',async()=>{
+ const gone=removedPage(1,{rev:'private revision'})
+ const other={...page(2,{due:'2027-01-12'},false),listingLinks:[href+'-quiet'],listingClocks:['00:00']}
+ const restored={...other,returnAll:other.checked,unchanged:true}
+ const unrelated={...page(3,{buyer:'Texas agency 002'},false),listingLinks:[href],listingClocks:['19:30']}
+ const seen={},until='2027-01-20T00:00:00Z'
+ const [initial]=(await batch([gone])).jobs
+ seen[initial.key]=until
+ for(const copy of [other,restored,{...restored,failure:'layout'},{...restored,listingLinks:[''],failure:'layout'}]){
+  const pages=[copy,unrelated,gone]
+  const out=await batch(pages,false,seen)
+  assert.equal(out.jobs.length,1)
+  const [job]=out.jobs
+  assert.equal(job.type,'missing')
+  assert.equal(job.esbdTime,undefined)
+  assert.deepEqual((await batch(pages.reverse())).jobs,[job])
+  const html=deadlineSources(job)
+  const rows=html.split('<li>').slice(1).map(r=>r.split('</li>')[0])
+  assert.equal(rows.length,2)
+  assert.match(rows[0],/Jan 9, 2027.*10:00 .*Prior listing/)
+  assert.doesNotMatch(rows[0],/Outside product filter|rechecked|Last saved copy/)
+  assert.match(rows[1],/Jan 12, 2027.*00:00 .*Outside product filter/)
+  assert.equal(rows[1].includes('Last saved copy'),!!copy.failure)
+  assert.equal(rows[1].includes('rechecked'),!!(copy.returnAll&&copy.listingLinks[0]))
+  assert.equal(rows[1].includes('Detail link unavailable'),!copy.listingLinks[0])
+  assert.doesNotMatch(JSON.stringify(job),/19:30|agency 002|private revision/)
+  seen[job.key]=until
+  assert.equal((await batch([gone,copy],false,seen)).jobs.length,0)
+ }
+ const {jobs}=await batch([gone,restored],true,seen)
+ assert.deepEqual(jobs.map(j=>j.type),['check source'])
+ assert.doesNotMatch(deadlineSources(jobs[0]),/10:00|Prior listing/)
+ const current=page(4,{rev:'New description',close:'15:00'})
+ const [active]=(await batch([gone,restored,current],false,seen)).jobs
+ assert.equal(active.type,'verify date')
+ assert.equal(active.due,null)
+ assert.doesNotMatch(deadlineSources(active),/10:00|Prior listing/)
+ assert.match(deadlineSources(active),/15:00/)
+})
+
+test('several historic Texas pages yield a single order-independent review with no current deadline inference',async()=>{
+ const a=removedPage(1),b=removedPage(2,{missingSince:'2026-12-27T12:00:00.000Z',href:href+'-old',close:'12:00'})
+ const [first]=(await batch([a,b])).jobs
+ assert.deepEqual((await batch([b,a,a])).jobs,[first])
+ assert.equal(first.esbdTime,undefined)
+ assert.equal(deadlineSources(first).match(/Prior listing/g).length,2)
+ assert.match(deadlineSources(first),/TEST123-old.*12:00/)
+ const seen={[first.key]:'2027-01-20T00:00:00Z'}
+ assert.equal((await batch([a,b],false,seen)).jobs.length,0)
+ assert.equal((await batch([a,removedPage(2,{...b.missing.items[0],rev:'Updated'})],false,seen)).jobs.length,1)
+})

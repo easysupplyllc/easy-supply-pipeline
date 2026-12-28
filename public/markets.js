@@ -22,12 +22,13 @@ export function deadlineSources(job){
  // the only issuer route here, even on an otherwise quiet listing.
  // An explicit set of observations always takes precedence.
  const tracked=job.feed==='tx'&&job.project&&(job.type==='recheck'||job.type==='missing')
+ const history=job.feed==='tx'&&job.type==='missing'&&Array.isArray(job.esbdHistory)&&job.esbdHistory.length>0
  let links=job.esbdLinks
- if(tracked&&links===undefined){
+ if(!history&&tracked&&links===undefined){
   if(Array.isArray(job.esbdUnlinked))links=[]
   else if(texasDetail(job.href)&&/^[^\s/?#]+$/.test(job.href.slice(texasPrefix.length)))links=[{href:job.href}]
  }
- if(job.feed==='tx'&&Array.isArray(links)&&!job.deadlineChecks){
+ if(!history&&job.feed==='tx'&&Array.isArray(links)&&!job.deadlineChecks){
   // Keep distinct evidence on a shared URL. For plain link lists from
   // older workers, prefer the current copy as before.
   const routes=new Map()
@@ -61,22 +62,25 @@ export function deadlineSources(job){
  // A project keeps its recorded due date during verification. Render
  // the observed dates separately, even without a pending screening.
  const decision=job.type==='check source'&&Array.isArray(job.esbdReview)
- const rows=decision?job.esbdReview:job.deadlineChecks
- if(!Array.isArray(rows)||!rows.length||!decision&&job.due)return ''
+ const rows=history?job.esbdHistory:decision?job.esbdReview:job.deadlineChecks
+ if(!Array.isArray(rows)||!rows.length||!history&&!decision&&job.due)return ''
  const names={mdopen:'County listing',gc:'Secondary index',tx:'Texas ESBD',bftxdot:'TxDOT listing'}
  const total=job.deadlineGroup?.observations
  const shown=Number.isSafeInteger(total)&&total>rows.length?' ('+rows.length+' of '+total+' shown)':''
- const heading=decision?'Verify Texas agency and deadline':'Compare reported dates'+shown
+ const heading=history?'Check prior Texas listing':decision?'Verify Texas agency and deadline':'Compare reported dates'+shown
  return '<details><summary>'+heading+'</summary><ol>'+rows.map(r=>{
-  const label=decision?'Texas ESBD · '+r.id:(Object.hasOwn(names,r.feed)?names[r.feed]:'Listing')+
+  const label=history?(texasDetail(r.href)?r.href.slice(texasPrefix.length):'Texas ESBD'):decision?'Texas ESBD · '+r.id:(Object.hasOwn(names,r.feed)?names[r.feed]:'Listing')+
    (Number.isSafeInteger(r.addendum)?' · Addendum '+r.addendum:'')
   const date=typeof r.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.due)&&Number.isFinite(Date.parse(r.due))&&
    new Date(r.due).toISOString().startsWith(r.due)?day(r.due):'Unknown'
   const posted=typeof r.posted==='string'&&/^20\d\d-\d\d-\d\d$/.test(r.posted)&&Number.isFinite(Date.parse(r.posted))&&
    new Date(r.posted).toISOString().startsWith(r.posted)?' · Posted '+day(r.posted):''
-  const tx=decision||r.feed==='tx'
+  const tx=history||decision||r.feed==='tx'
   const href=tx&&!texasDetail(r.href)?'':r.href
-  const context=tx?texasNotes(r)+(href?'':' · Detail link unavailable'):''
+  const absent=history&&r.prior&&typeof r.absentOn==='string'&&/^20\d\d-\d\d-\d\d$/.test(r.absentOn)&&
+   Number.isFinite(Date.parse(r.absentOn))&&new Date(r.absentOn).toISOString().startsWith(r.absentOn)
+  const prior=history&&r.prior?' · Prior listing'+(absent?' · Missing from page on '+day(r.absentOn)+' UTC':''):''
+  const context=tx?texasNotes(r)+prior+(href?'':' · Detail link unavailable'):''
   return '<li>'+link(href,label)+(r.buyer?' · '+esc(r.buyer):'')+posted+' · '+esc(date)+context+(r.elapsed===true?' · Date passed':'')+(r.missingSince?' · No longer listed':'')+
    (!decision&&r.feed==='gc'&&r.indexEvidence?.unavailable===true?' · Last saved copy, refresh unconfirmed':'')+'</li>'
  }).join('')+'</ol><p>Confirm the deadline with the issuer before relying on any listed date.</p></details>'
@@ -186,7 +190,9 @@ export async function mount(root,projects){
   const labels={'check source':'Verify source',prepare:'Bid preparation',deadline:'Due within 72 hours',recheck:'Check revision',missing:'No longer listed · verify',screen:'Screen notice','verify date':'Verify deadline'}
   const rows=work.jobs.map(j=>{
    const p=projects.find(x=>x.id===j.project)
-   return '<div class="marketItem"><div><small>'+esc(labels[j.type])+' · '+day(j.due)+(j.feed==='tx'&&esbdTime(j.esbdTime)?' · '+j.esbdTime+' (verify zone)':'')+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+deadlineSources(j)+bonfireChecks(j)+'</div></div>'
+   const prior=j.feed==='tx'&&j.type==='missing'
+   const title=prior?'Verify prior Texas listing · Prior date':labels[j.type]
+   return '<div class="marketItem"><div><small>'+esc(title)+' · '+day(j.due)+(!prior&&j.feed==='tx'&&esbdTime(j.esbdTime)?' · '+j.esbdTime+' (verify zone)':'')+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+deadlineSources(j)+bonfireChecks(j)+'</div></div>'
   }).join('')
   const k=work.output
   const score=k?'<div class="marketIntro"><b>Decision-ready today · '+k.ids.length+' / '+k.goal+'</b><p>'+esc(k.day)+' ET · '+k.streak+' / '+k.days+' consecutive completed days at goal · First deliveries only</p>'+k.ids.map(id=>'<a class="sourceLink" href="#'+esc(id)+'">'+esc(id)+'</a>').join(' · ')+'</div>':''
