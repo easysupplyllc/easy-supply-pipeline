@@ -145,7 +145,22 @@ export async function warningReserve(lists,archive){
  if(room<1)return
  try{
   const raw=encoded(lists)
-  if(raw.length<=warningLimit)return await transform(raw,new CompressionStream('gzip'),room)
+  if(raw.length>warningLimit)return
+  const literal=await transform(raw,new CompressionStream('gzip'),room)
+  if(room-literal.length>=256)return literal
+  // Two sorted lists can share many identical omissions, farther
+  // apart than gzip's history. Only try another encoding when the
+  // original reserve leaves too little room for a recovery seal.
+  const [paths,gaps]=lists
+  let n=0
+  while(n<paths.length&&n<gaps.length&&JSON.stringify(paths[n])===JSON.stringify(gaps[n]))n++
+  if(n<2)return literal
+  const joint=encoded(['prefix-v1',paths,n,gaps.slice(n)])
+  if(joint.length<raw.length){
+   try{return await transform(joint,new CompressionStream('gzip'),literal.length-1)}
+   catch{} // The complete first copy still fits.
+  }
+  return literal
  }catch{} // Optional copy. Both originals still take precedence.
 }
 export async function warningLists(copy){
@@ -153,7 +168,13 @@ export async function warningLists(copy){
  if(!(copy instanceof Uint8Array)||copy.length>120000)return
  try{
   const raw=await transform(copy,new DecompressionStream('gzip'),warningLimit)
-  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))
+  const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))
+  if(!Array.isArray(value)||value[0]!=='prefix-v1')return value
+  const [,paths,n,tail]=value
+  if(value.length!==4||!Array.isArray(paths)||!Number.isSafeInteger(n)||n<2||
+     n>paths.length||!Array.isArray(tail))return
+  const lists=[paths,paths.slice(0,n).concat(tail)]
+  if(encoded(lists).length<=warningLimit)return [paths,structuredClone(lists[1])]
  }catch{} // A damaged or unsupported copy is never a source of warnings.
 }
 

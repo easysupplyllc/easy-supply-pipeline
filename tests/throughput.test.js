@@ -238,3 +238,79 @@ test('credits and repayments must match the current sale, evidence, per-invoice 
  assert.deepEqual(adjust(b,entries,original),hold)
  assert.equal(adjust(b,entries).grossCentsPerHour,750)
 })
+
+import {returnCostsDigest,reconcileReturnCosts} from '../scripts/throughput.mjs'
+function returnBatch(){
+ const b=adjustedBatch()
+ const common={verified:true,day:'2026-12-10'}
+ const link={...common,credit:'memo',proof:'cost-invoice',saleVersion:1,orderVersion:1}
+ const costs={verified:true,complete:true,asOf:b.review.asOf,adjustmentsHash:adjustmentsDigest(b.adjustments),
+  entries:[{...link,evidence:'supplier',kind:'supplier credit',cents:650},
+   {...link,evidence:'freight',kind:'handling',cents:200},
+   {...link,evidence:'allowance',kind:'supplier credit',credit:'discount',proof:'cost-third',cents:75}],
+  settlements:[{...common,evidence:'collection',entry:'supplier',payment:'c3',paymentVersion:1,cents:400},
+   {...common,evidence:'paid',entry:'freight',cents:150}]}
+ return {...b,returns:costs}
+}
+function recover({review:r,costs:c,adjustments:a,returns:x},pin=returnCostsDigest(x)){
+ return reconcileReturnCosts(r.asOf,r.rows,r,ordersDigest(r),c,costsDigest(c),a,adjustmentsDigest(a),x,pin)
+}
+test('supplier allowances change margin only once and leave outstanding cash separate by cost and order',()=>{
+ const b=returnBatch(),x=b.returns
+ const expected={...adjust(b),originalDirectCostCents:3400,supplierCreditCents:725,handlingCents:200,
+  supplierReceivedCents:400,handlingPaidCents:150,supplierReceivableCents:250,
+  directCostCents:2875,grossProfitCents:1625,afterBidCostCents:1375,grossCentsPerHour:1392,
+  unpaidCostCents:75,peakCashNeededCents:3700,closingCashChangeCents:250}
+ assert.deepEqual(recover(b),expected)
+ x.entries.reverse()
+ x.settlements.reverse()
+ assert.deepEqual(recover(b),expected)
+ x.settlements[0].day='2026-12-16'
+ assert.deepEqual(recover(b),{...expected,peakCashNeededCents:3550})
+ x.settlements=[]
+ assert.deepEqual(recover(b),{...expected,supplierReceivedCents:0,handlingPaidCents:0,
+  supplierReceivableCents:650,unpaidCostCents:225,peakCashNeededCents:3550,closingCashChangeCents:0})
+ x.entries=x.entries.filter(e=>e.kind==='handling')
+ x.entries[0].cents=1301
+ assert.equal(recover(b).grossCentsPerHour,-173)
+ assert.equal(recover(b).minutes,70)
+})
+test('return costs never borrow cash, credits, evidence or stale versions from a different invoice',()=>{
+ const hold={status:'verify fulfillment evidence'}
+ for(const edit of [
+  (x,e)=>e.proof='cost-fees',(x,e)=>e.credit='discount',(x,e)=>e.saleVersion++,(x,e)=>e.orderVersion++,
+  (x,e)=>e.kind='inventory',(x,e)=>e.verified=1,(x,e)=>e.cents=2001,(x,e)=>e.day='2026-12-09',
+  (x,e)=>e.evidence='cost-third',(x,e)=>e.evidence='memo',x=>x.entries[1].credit='discount',
+  x=>x.entries[2].kind='handling',x=>x.entries[1].quantity=2,x=>x.complete=false,
+  x=>x.asOf='2026-12-21',x=>x.adjustmentsHash='x',x=>x.entries=[],
+  (x,e)=>x.entries.push({...e,evidence:'again',cents:1351}),
+  (x,e,s)=>s.paymentVersion++,(x,e,s)=>s.payment='c2',(x,e,s)=>s.payment='c5',
+  (x,e,s)=>s.payment='c6',(x,e,s)=>s.day='2026-12-09',(x,e,s)=>s.day='2026-12-21',
+  (x,e,s)=>s.evidence='refund',(x,e,s)=>s.evidence='c1',(x,e,s)=>s.entry='freight',
+  (x,e,s)=>s.cents=651,x=>x.settlements[1].cents=201,
+  (x,e,s)=>x.settlements.push({...s,evidence:'repeat',cents:251}),
+  (x,e,s)=>{s.payment='c6';s.cents=125;x.settlements.push({...s,evidence:'duplicate'})}
+ ]){
+  const b=returnBatch(),x=b.returns
+  edit(x,x.entries[0],x.settlements[0])
+  assert.deepEqual(recover(b),hold,edit.toString())
+ }
+ const b=returnBatch(),x=b.returns,a=b.adjustments,old=returnCostsDigest(x)
+ b.review.rows[1].version=2
+ b.review.rows[1].directCostCents+=100
+ b.costs.proofs[0].version=2
+ b.costs.proofs[0].cents+=100
+ for(const r of b.review.cash)for(const v of r.applications)if(v.appliedTo==='invoice')v.version=2
+ a.ordersHash=ordersDigest(b.review)
+ a.costsHash=costsDigest(b.costs)
+ a.credits[0].saleVersion=2
+ assert.equal(adjust(b).grossProfitCents,1000)
+ assert.deepEqual(recover(b),hold)
+ x.adjustmentsHash=adjustmentsDigest(a)
+ assert.deepEqual(recover(b),hold)
+ x.entries[0].saleVersion=x.entries[1].saleVersion=2
+ assert.deepEqual(recover(b,old),hold)
+ assert.equal(recover(b).grossProfitCents,1525)
+ a.credits[1].cents++
+ assert.deepEqual(recover(b),hold)
+})

@@ -104,6 +104,47 @@ function locations(data){
  }
  return map
 }
+// Time comparisons require the same day, even if every page is timed.
+// Keep a separate count of positive disputes within a day. A third,
+// untimed copy cannot erase two observed times. Losing that copy or
+// the day itself is never proof of a resolution.
+const dayIndex=Object.keys(fields).indexOf('due')
+const timeIndex=Object.keys(fields).indexOf('clock')
+const absentDay=new Set([digest(['due','']),digest(['due',undefined])])
+function singleDay(copies){
+ const days=copies.values[dayIndex]
+ if(days.size===1&&!absentDay.has([...days][0]))return [...days][0]
+}
+function datedDisputes(map){
+ const disputes=new Map()
+ for(const [id,copies] of map){
+  if(copies.pages.length<2)continue
+  const days=new Map()
+  for(const [page,values] of copies.byPage){
+   const day=values[dayIndex],time=values[timeIndex]
+   if(absentDay.has(day))continue
+   if(!days.has(day))days.set(day,{pages:[],times:new Set(),partial:false})
+   const row=days.get(day)
+   row.pages.push(page)
+   if(untimed.has(time))row.partial=true
+   else row.times.add(time)
+  }
+  for(const [day,row] of days)if(row.times.size>1)disputes.set(id+':'+day,row)
+ }
+ return disputes
+}
+function sharedDisputes(before,after){
+ const left=datedDisputes(before),right=datedDisputes(after)
+ const counts={before:left.size,after:right.size,shared:0,moved:0,partial:0}
+ for(const [id,row] of left){
+  const next=right.get(id)
+  if(!next)continue
+  counts.shared++
+  if(!next.pages.some(n=>row.pages.includes(n)))counts.moved++
+  if(row.partial||next.partial)counts.partial++
+ }
+ return counts
+}
 function crossPage(old,data,report){
  const before=locations(old),after=locations(data)
  const bucket=()=>({identities:0,changed:0,conflicted:0,changes:{},conflicts:{}})
@@ -119,7 +160,7 @@ function crossPage(old,data,report){
  const keys=Object.keys(fields)
  function unpaired(copies,counts){
   copies.values.forEach((values,i)=>{
-   if(keys[i]==='clock'&&clockState(values)!=='timed')return
+   if(keys[i]==='clock'&&(!singleDay(copies)||clockState(values)!=='timed'))return
    if(values.size>1)increment(counts,keys[i])
   })
  }
@@ -145,6 +186,11 @@ function crossPage(old,data,report){
     // Never infer opening or resolution from losing one clock, or
     // compare a partial set as though every copy had been timed.
     const from=clockState(a),to=clockState(b)
+    if(from==='none'&&to==='none')continue
+    if(!singleDay(left)||singleDay(left)!==singleDay(right)){
+     increment(clockCoverage,'unpairedDay')
+     continue
+    }
     if(from==='partial'||to==='partial'){clockCoverage.partial++;continue}
     if(from==='none'||to==='none'){
      if(from!==to)clockCoverage[from==='none'?'gained':'lost']++
@@ -177,7 +223,8 @@ function crossPage(old,data,report){
   report.moved===totals.moved.identities&&report.changedMembership===totals.overlap.identities&&
   report.movedRepeated===movedRepeated&&report.becameRepeated===becameRepeated&&
   report.becameSingle===becameSingle&&report.repeatedBoth===repeatedBoth)
- return {entered,left,movedRepeated,becameRepeated,becameSingle,repeatedBoth,...totals,conflictTransitions,editedCopies,clockCoverage}
+ return {entered,left,movedRepeated,becameRepeated,becameSingle,repeatedBoth,...totals,conflictTransitions,editedCopies,clockCoverage,
+  datedClockConflicts:sharedDisputes(before,after)}
 }
 export function texasWindow(coverage,directory,prior){
  const audit=partialTexas(coverage,directory)

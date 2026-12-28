@@ -106,6 +106,60 @@ class Clauses(unittest.TestCase):
                     self.assertEqual(out,dict(reviewRequired=True,blockers=expected,rows=[]))
                     ocr.assert_not_called()
 
+    def test_failed_entry_may_have_released_the_native_source_already(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as later:
+            later.new_page().insert_text((50,50),'Another synthetic file')
+            payload=later.tobytes()
+        self.install_office(payload,'pdf',source='later',index=1,pages=1).update(page=1,scan={})
+        self.request['clauses'][0]['scan']={}
+        enter,close=fitz.Document.__enter__,fitz.Document.close
+        shrink=fitz.TOOLS.store_shrink
+        for visit in (1,3):
+            for lost in (False,True):
+                q=deepcopy(self.request)
+                opened=[]
+                events=[]
+                def entering(doc):
+                    opened.append(doc)
+                    if len(opened)!=visit:
+                        return enter(doc)
+                    events.append('entry')
+                    doc.close()
+                    if lost:
+                        q['inventoryChecked']=1
+                    raise RuntimeError('private entry')
+                def closing(doc):
+                    if len(opened)==visit and doc is opened[-1]:
+                        events.append('close')
+                    return close(doc)
+                def cleanup(amount):
+                    if events and events[-1]!='cleanup':
+                        events.append('cleanup')
+                        q['inventoryChecked']=True
+                    return shrink(amount)
+                with self.subTest(visit=visit,lost=lost),patch.object(fitz.Document,'__enter__',entering), \
+                        patch.object(fitz.Document,'close',closing),patch.object(fitz.TOOLS,'store_shrink',cleanup), \
+                        patch.object(clauses,'current_scan',return_value=True), \
+                        patch.object(se,'scan_size',return_value=(20,20)), \
+                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}) as preflight, \
+                        patch.object(se,'reviewed_page',side_effect=ValueError('local')) as ocr:
+                    out=self.run_check(q)
+                    self.assertEqual(events,['entry','close','cleanup'])
+                    self.assertTrue(all(doc.is_closed for doc in opened))
+                    if lost or visit==3:
+                        self.assertEqual(len(opened),visit)
+                        self.assertEqual(preflight.call_count,visit-1)
+                        ocr.assert_not_called()
+                        reason='clause inventory changed during review' if lost else 'issuer changed during review'
+                        self.assertEqual(out,dict(reviewRequired=True,blockers=[reason],rows=[]))
+                    else:
+                        self.assertEqual(len(opened),3)
+                        self.assertEqual(preflight.call_count,1)
+                        ocr.assert_called_once()
+                        self.assertIn('verify PDF evidence',out['blockers'])
+
     def test_failed_source_entry_closes_once_before_initial_or_deferred_cleanup(self):
         from unittest.mock import patch
         import scan_evidence as se

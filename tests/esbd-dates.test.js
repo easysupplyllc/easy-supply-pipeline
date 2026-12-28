@@ -1246,3 +1246,24 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
   }
  }
 })
+
+test('Texas verification keeps the conflicting off-filter clock attached to its own evidence',async()=>{
+ const a={...page(1,{close:'13:15'}),listingLinks:[href],listingClocks:['13:15']}
+ const b={...page(2,{},false),listingClocks:['00:00']}
+ const unknown={...page(3,{},false),listingLinks:[href+'-unknown']}
+ for(const route of [undefined,'',href+'-other']){
+  const copy=route===undefined?b:{...b,listingLinks:[route],failure:'layout'}
+  const rows=[a,copy,unknown]
+  const [job]=(await batch(rows)).jobs
+  assert.equal(job.due,null)
+  assert.equal(job.key,(await batch(rows.reverse())).jobs[0].key)
+  assert.deepEqual(job.deadlineChecks.filter(x=>x.outsideFilter).map(x=>[x.href,x.esbdTime]).sort(),
+   [[route||'','00:00'],[href+'-unknown',undefined]].sort())
+  const html=deadlineSources(job)
+  assert.equal((html.match(/Outside product filter/g)||[]).length,2)
+  assert.equal((html.match(/Detail link unavailable/g)||[]).length,route?0:1)
+  assert.match(html,/00:00 \(verify zone\)/)
+  assert.equal((html.match(/Last saved copy/g)||[]).length,route===undefined?0:1)
+  assert.deepEqual((await batch(rows,true)).jobs.map(j=>j.type),['check source','verify date'])
+ }
+})

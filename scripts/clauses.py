@@ -301,7 +301,16 @@ def check_inventory(folder,request,now):
                 # withdraw evidence before store cleanup restores it.
                 revoked=withdrawal()
                 try:
-                    doc.close()
+                    # Some entry failures already dispose of the source.
+                    # A second close would turn a local failure into a
+                    # store failure. Only an explicit True proves disposal.
+                    try:
+                        closed=getattr(doc,'is_closed',False) is True
+                    except Exception:
+                        closed=False
+                    revoked=withdrawal()
+                    if not closed:
+                        doc.close()
                 except Exception:
                     revoked=withdrawal() or stop('issuer changed during review' if deferred else 'verify PDF evidence')
                     raise

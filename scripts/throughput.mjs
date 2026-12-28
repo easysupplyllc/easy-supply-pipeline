@@ -155,6 +155,80 @@ export function adjustmentsDigest(input){
 export function reconcileAdjustedOrders(asOf,entries,review,pin,costs,costPin,adjustments,adjustmentPin){
  return reconcileOrders(asOf,entries,review,pin,{costs,costPin,adjustments,adjustmentPin})
 }
+// Optional fourth reviewed register. The adjustments pin already binds
+// the exact cost and order reviews. Each allowance reduces recognized
+// cost once. Only a separate settlement moves cash. No salvage value,
+// unverified recovery, pooled balances or automatic labor adjustment.
+export function returnCostsDigest(input){
+ return createHash('sha256').update(JSON.stringify(['base return costs v1',input])).digest('hex')
+}
+export function reconcileReturnCosts(asOf,entries,review,pin,costs,costPin,adjustments,adjustmentPin,returns,returnPin){
+ return reconcileOrders(asOf,entries,review,pin,{costs,costPin,adjustments,adjustmentPin,returns,returnPin})
+}
+function returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,check){
+ const x=multi.returns
+ check(typeof multi.returnPin==='string'&&multi.returnPin===returnCostsDigest(x))
+ exact(x,'asOf adjustmentsHash verified complete entries settlements')
+ check(x.asOf===asOf&&x.adjustmentsHash===multi.adjustmentPin&&x.verified===true&&x.complete===true&&
+  Array.isArray(x.entries)&&x.entries.length>0&&x.entries.length<=2000&&
+  Array.isArray(x.settlements)&&x.settlements.length<=2000)
+ const proofs=new Map(multi.costs.proofs.map(p=>[p.evidence,p]))
+ const entries=new Map(),claimed=new Map(),collected=new Map()
+ let supplierCreditCents=0,handlingCents=0,supplierReceivedCents=0,handlingPaidCents=0
+ for(const e of x.entries){
+  exact(e,'day evidence verified credit proof saleVersion orderVersion kind cents')
+  movement(e)
+  const c=credits.get(e.credit)?.row,p=proofs.get(e.proof)
+  check(c&&p&&p.appliedTo===c.sale&&p.order===c.order&&e.saleVersion===c.saleVersion&&
+   e.orderVersion===c.orderVersion&&e.day>=c.day)
+  const allowance=e.kind==='supplier credit'
+  if(allowance){
+   const amount=sum(claimed.get(e.proof)??0,e.cents)
+   check(amount<=p.cents)
+   claimed.set(e.proof,amount)
+   supplierCreditCents=sum(supplierCreditCents,e.cents)
+   const account=open.get(c.sale)
+   account.debit=sum(account.debit,-e.cents)
+  }else{
+   check(e.kind==='handling'&&c.kind==='return')
+   handlingCents=sum(handlingCents,e.cents)
+  }
+  entries.set(e.evidence,{sale:c.sale,day:e.day,remaining:e.cents,allowance})
+ }
+ for(const r of x.settlements){
+  const e=entries.get(r.entry)
+  check(e&&r.day>=e.day&&e.remaining>=r.cents)
+  exact(r,'day evidence verified entry cents'+(e.allowance?' payment paymentVersion':''))
+  movement(r)
+  e.remaining-=r.cents
+  const cash=dates.get(r.day)??{credit:0,debit:0}
+  if(e.allowance){
+   const payment=latest.get(r.payment)
+   check(payment?.kind==='payment'&&payment.version===r.paymentVersion&&r.day>=payment.day)
+   const allocation=payment.applications.find(row=>row.appliedTo===e.sale)
+   const id=JSON.stringify([r.payment,e.sale]),amount=sum(collected.get(id)??0,r.cents)
+   check(allocation&&amount<=allocation.cents)
+   collected.set(id,amount)
+   supplierReceivedCents=sum(supplierReceivedCents,r.cents)
+   const account=open.get(e.sale)
+   account.debit=sum(account.debit,r.cents)
+   cash.credit=sum(cash.credit,r.cents)
+  }else{
+   handlingPaidCents=sum(handlingPaidCents,r.cents)
+   cash.debit=sum(cash.debit,r.cents)
+  }
+  dates.set(r.day,cash)
+ }
+ // Keep excess supplier payments on the original invoice. They are
+ // neither incoming cash nor offsets against unrelated freight bills.
+ let supplierReceivableCents=0,unpaidCostCents=handlingCents-handlingPaidCents
+ for(const {debit} of open.values()){
+  if(debit<0)supplierReceivableCents=sum(supplierReceivableCents,-debit)
+  else unpaidCostCents=sum(unpaidCostCents,debit)
+ }
+ return {originalDirectCostCents:direct,supplierCreditCents,handlingCents,supplierReceivedCents,
+  handlingPaidCents,supplierReceivableCents,unpaidCostCents}
+}
 function reconcileOrders(asOf,entries,review,pin,multi){
  const hold={status:'verify fulfillment evidence'}
  try{
@@ -271,7 +345,7 @@ function reconcileOrders(asOf,entries,review,pin,multi){
    if(inflow)received=sum(received,r.cents)
    else paid=sum(paid,r.cents)
   }
-  let refunded=0,adjusted
+  let refunded=0,adjusted,costCash=0
   if(multi&&Object.hasOwn(multi,'adjustments')){
    const a=multi.adjustments
    check(typeof multi.adjustmentPin==='string'&&multi.adjustmentPin===adjustmentsDigest(a))
@@ -332,6 +406,13 @@ function reconcileOrders(asOf,entries,review,pin,multi){
    check(receivableCents-refundDueCents===sales-(received-refunded))
    adjusted={invoicedCents,creditedCents:invoicedCents-sales,refundedCents:refunded,
     netReceivedCents:received-refunded,refundDueCents,receivableCents}
+   if(Object.hasOwn(multi,'returns')){
+    const r=returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,check)
+    direct=sum(direct-r.supplierCreditCents,r.handlingCents)
+    costCash=r.supplierReceivedCents-r.handlingPaidCents
+    check(r.unpaidCostCents-r.supplierReceivableCents===sum(sum(direct,pursuit)-paid,costCash))
+    Object.assign(adjusted,r)
+   }
   }
   let balance=0,peak=0
   for(const day of [...dates.keys()].sort()){
@@ -343,7 +424,7 @@ function reconcileOrders(asOf,entries,review,pin,multi){
   const gross=sales-direct,net=sum(gross,-pursuit),cost=sum(direct,pursuit)
   const numerator=BigInt(gross)*60n,denominator=BigInt(minutes)
   const rate=Number(numerator/denominator-(numerator%denominator<0n?1n:0n))
-  check(Number.isSafeInteger(rate)&&balance===received-paid-refunded)
+  check(Number.isSafeInteger(rate)&&balance===sum(sum(received-paid,-refunded),costCash))
   // Do not aggregate unlike units. Report quantity only for the original single order interface.
   const units=fulfilled.get(orders[0].evidence)
   const quantity=multi?{orderCount:orders.length}:{units,remainingUnits:orders[0].quantity-units}

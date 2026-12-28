@@ -1,6 +1,10 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['usjacksoncountyil',['IL','www.jacksoncounty-il.gov','https://www.jacksoncounty-il.gov/369/Competitive-Bids',
+  'County board only. The Jackson County Sheriff’s Office posted separate vehicle bids in November 2026. Check the posting date and deadline.']],
+ ['uswilsoncountytn',['TN','www.wilsoncountytn.gov','https://www.wilsoncountytn.gov/344/Current-Solicitations-Bids-RFPs-RFQs',
+  'County board only. Wilson County’s Current Solicitations page embeds a Vendor Registry link for expired bids. Confirm current openings separately.']],
  ['uskendallcountytx',['TX','www.kendallcountytx.gov','https://www.kendallcountytx.gov/503/Auction-Bid-Opportunities',
   'County board only. Kendall County posts solicitations on Beacon Bid. Suppliers fill out a form to receive a link to the attachments by email.']],
  ['cograntcountynm',['NM','www.grantcountynm.gov','https://grantcountynm.gov/185/Purchasing',
@@ -108,6 +112,8 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['coschuylercountyny',['NY','www.schuylercountyny.gov','https://www.schuylercountyny.gov/174/Purchasing',
+  'Schuyler County directs vendors to the Empire State Purchasing Group on BidNet to register and view bids and RFPs.']],
  ['cosccwi',['WI','www.sccwi.gov','https://www.sccwi.gov/155/Facilities-Management-Division',
   'St. Croix County Facilities also advertises its bids and proposals in Rivertown Newspapers and on builders exchanges.']],
  ['county55097',['WI','www.co.portage.wi.gov','https://www.co.portage.wi.gov/340/Purchasing-Department',

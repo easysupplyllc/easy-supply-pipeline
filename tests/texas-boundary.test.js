@@ -493,3 +493,48 @@ test('only active same-day copies can expose a fit to a non-fit clock conflict',
  pages.find(b=>page(b)===4).manualHold=true
  assert.deepEqual(audit(await captureView()),{groups:1,incomplete:1,conflicts:0,nonFitRequired:0})
 })
+
+test('dated clock conflicts distinguish missing routes from exact and competing links',async()=>{
+ const [,dir]=await capture(active)
+ const pages=await Promise.all(boards.map(async b=>{
+  const d=dir.blocks.find(r=>r.key===b.key),checked=d.checked,n=page(b)
+  const id=n<=3?'First':n<=5?'Second':n<=7?'Third':'Other'
+  const day=n>7?'':'2027-01-09',time=n===3?'':n%2?'00:00':'13:00'
+  const route='https://www.txsmartbuy.gov/esbd/'+(n===5?'replacement':id)
+  const fit=n===1||n===4||n===6
+  d.rows[1]=[id,'','Buyer',day,route,Number(fit),'','',time]
+  return {...b,checked,attempted:checked,read:2,listed:2,pageLinks:{confirmed:n},
+   items:fit?[{id,buyer:'Buyer',due:day,href:route,close:time}]:[],
+   listingKeys:[[b.key,'Buyer'],[id,'Buyer']],listingDays:['',day],
+   ...(n!==3&&n!==7?{listingLinks:['',route]}:{}),
+   ...(time?{listingClocks:['',time]}:{}),unchanged:n===2,registerSha256:await texasRegisterHash(b.key,d)}
+ }))
+ const view=()=>detailedCoverage(pages,at+59000)
+ const first=await view(),audit=v=>partialTexas(v,dir)
+ assert.equal(audit(first).clockSample.conflicts,3)
+ const expected={same:1,different:1,missing:1}
+ assert.deepEqual(audit(first).clockRoutes,expected)
+ for(const field of Object.keys(expected)){
+  const bad=structuredClone(first)
+  bad[0].sampleWindow.clockRoutes[field]=0
+  assert.throws(()=>audit(bad),/clock routes/)
+ }
+ const legacy=structuredClone(first)
+ delete legacy[0].sampleWindow.clockRoutes
+ assert.equal(audit(legacy).clockRoutes,undefined)
+ legacy[0].sampleWindow.clockSample.conflicts=4
+ assert.equal(audit(legacy).clockSample.conflicts,3)
+ legacy[0].sampleWindow.clockSample.conflicts=5
+ assert.throws(()=>audit(legacy),/clock sample/)
+ const seven=pages.find(b=>page(b)===7)
+ seven.listingLinks=['','https://www.txsmartbuy.gov/esbd/Third']
+ assert.deepEqual(audit(await view()).clockRoutes,{same:2,different:1,missing:0})
+ seven.manualHold=true
+ assert.deepEqual(audit(await view()).clockRoutes,{same:1,different:1,missing:0})
+ const five=pages.find(b=>page(b)===5),d=dir.blocks.find(r=>r.key===five.key)
+ five.listingDays[1]=d.rows[1][3]='2027-01-10'
+ five.registerSha256=await texasRegisterHash(five.key,d)
+ assert.deepEqual(audit(await view()).clockRoutes,{same:1,different:0,missing:0})
+ delete pages.find(b=>page(b)===2).listingLinks
+ assert.deepEqual(audit(await view()).clockRoutes,{same:0,different:0,missing:1})
+})

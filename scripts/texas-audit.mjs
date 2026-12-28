@@ -143,7 +143,7 @@ export function partialTexas(coverage,directory){
  const clockSample={pages:[],timed:0,conflicts:0},times=new Map()
  const clockFits={pages:0,timed:0,timedFit:0}
  const clockRows={pages:0,untimed:0,partial:0,complete:0,timed:0,unknown:0}
- const copies=new Map(),screening=new Map()
+ const copies=new Map(),screening=new Map(),routes=new Map(),undated=new Map()
  const fitReturns={pages:0,linkedFit:0,recoveredFit:0}
  const settled=new Set(),mismatches=[],unwitnessed=[],changed=[]
  let settledPages=0,settledRows=0,downloaded=0,revalidated=0
@@ -254,12 +254,21 @@ export function partialTexas(coverage,directory){
       }
      }
      if(clockProof){
-      const timed=d.rows.filter(r=>r[6]==='').map(([id,,buyer,due,,,,,time=''])=>{
+      const timed=d.rows.filter(r=>r[6]==='').map(([id,,buyer,due,href,,,,time=''])=>{
        if(time){
         requireThat(typeof time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time),'Invalid Texas clock')
         const key=JSON.stringify([id,buyer,due])
-        if(!times.has(key))times.set(key,new Set())
-        times.get(key).add(time)
+        if(due){
+         if(!times.has(key))times.set(key,new Set())
+         times.get(key).add(time)
+         if(!routes.has(key))routes.set(key,[])
+         routes.get(key).push(links?href:'')
+        }else if(w.clockRoutes===undefined){
+         // Earlier snapshots also counted disagreements with no day.
+         // Check their original totals without awarding dated credit.
+         if(!undated.has(key))undated.set(key,new Set())
+         undated.get(key).add(time)
+        }
         clockSample.timed++
        }
        return JSON.stringify([id,buyer,due,time])
@@ -338,8 +347,24 @@ export function partialTexas(coverage,directory){
  requireThat(!wrongFit.length,'Texas fit identity mismatch on pages '+wrongFit.join(','))
  clockSample.conflicts=[...times.values()].filter(v=>v.size>1).length
  if(w.clockSample!==undefined)requireThat(equal(w.clockSample?.pages,clockSample.pages)&&
-  w.clockSample.timed===clockSample.timed&&w.clockSample.conflicts===clockSample.conflicts,
+  w.clockSample.timed===clockSample.timed&&
+  (w.clockSample.conflicts===clockSample.conflicts||
+   w.clockSample.conflicts===clockSample.conflicts+[...undated.values()].filter(v=>v.size>1).length),
   'Texas clock sample disagreement')
+ let clockRoutes
+ if(w.clockRoutes!==undefined){
+  const counts={same:0,different:0,missing:0}
+  for(const [key,values] of times){
+   if(values.size<2)continue
+   const links=routes.get(key)
+   if(!links.every(Boolean))counts.missing++
+   else if(new Set(links).size>1)counts.different++
+   else counts.same++
+  }
+  requireThat(w.clockSample&&verifiedDates.length&&verifiedDates.length===datePages.length&&
+   Object.keys(counts).every(k=>counts[k]===w.clockRoutes?.[k]),'Texas clock routes disagreement')
+  clockRoutes=counts
+ }
  let clockOverlap
  if(w.clockOverlap!==undefined){
   const repeats=[...copies.values()].filter(group=>group.length>1)
@@ -371,7 +396,7 @@ export function partialTexas(coverage,directory){
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,unwitnessed,settledSample,...(clockRows.pages?{clockRows}:{}),...(clockOverlap?{clockOverlap}:{}),...(mixedClocks?{mixedClocks}:{}),...(clockFits.pages?{clockFits}:{}),
+ return {comparable:false,unwitnessed,settledSample,...(clockRoutes?{clockRoutes}:{}),...(clockRows.pages?{clockRows}:{}),...(clockOverlap?{clockOverlap}:{}),...(mixedClocks?{mixedClocks}:{}),...(clockFits.pages?{clockFits}:{}),
   ...(clockSample.pages.length?{clockSample}:{}),...(fitPages.length?{fitPages}:{}),...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,

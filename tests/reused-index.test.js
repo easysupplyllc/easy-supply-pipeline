@@ -1123,6 +1123,63 @@ test('an interrupted index repair preserves independent directory and screening 
   }
   assert.deepEqual(headers,[])
   reset()
+  // A seal belongs to exactly one half of this capture. Conflicting
+  // locations, even identical ones, must force a fresh download.
+  for(const damage of ['double','wrong','changed bytes']){
+   reset()
+   const work=db.get(k),dir=db.get(d)
+   if(damage==='double')dir.warningRecoverySha=work.warningRecoverySha
+   if(damage==='wrong')work.warningRecoverySha[0]='f'.repeat(64)
+   if(damage==='changed bytes')dir.indexWarnings[10]^=1
+   await step(1,active+other)
+   assert.deepEqual(headers.splice(0),[{}])
+   assert.deepEqual(db.get(d).mdPaths,originalPaths)
+   assert.deepEqual(db.get(k).missing.mdGaps,originalGaps)
+   assert.equal(db.get(d).warningRecoverySha,undefined)
+   await step(2,tag?304:active+other)
+   assert.deepEqual(headers.splice(0),[tag?{'If-None-Match':tag}:{}])
+  }
+  // Leave only 64 spare bytes beyond the literal gzip allowance.
+  // Both original histories must survive, with independently verified
+  // expiry and no invented code on the shared paths.
+  const {gzipSync}=await import('node:zlib')
+  const literal=gzipSync(JSON.stringify([originalPaths,originalGaps]))
+  const length=120000-128-64-literal.length-size(base)
+  assert.ok(length>0)
+  db.clear()
+  const old=register(a.items,null,a.checked)
+  old.rows.push(['historic','z'.repeat(length-48),'','','',0,'2026-12-27','','',''])
+  db.set(k,{...a,missing:{items:[],mdGaps:originalGaps},
+   changes:[{at:time(-1),added:[],revised:['x'.repeat(114980-size(without))],removed:[]}]})
+  db.set(d,{...old,mdPaths:originalPaths})
+  await step(0,active+other)
+  assert.deepEqual(headers.splice(0),[{}])
+  const {indexWarnings:packed,warningRecoverySha:seal,...plain}=db.get(d)
+  const spare=120000-128-size(plain)-literal.length
+  assert.ok(spare>0&&spare<128,spare)
+  assert.ok(seal)
+  assert.ok(size({...plain,warningRecoverySha:seal})+packed.length+128<=120000)
+  assert.ok(size(db.get(k))<=115000)
+  assert.equal(db.get(k).warningRecoverySha,undefined)
+  assert.deepEqual(plain.rows.at(-1),old.rows.at(-1))
+  delete db.get(d).mdPaths
+  db.get(k).missing.mdGaps.at(-1)[2]='7770001'
+  try{
+   globalThis.DecompressionStream=class {constructor(){throw Error('offline')}}
+   await step(1,active+other)
+   assert.equal(report().observations[0].warningRecoveryPending,true)
+   assert.equal(db.get(k).checked,time(0))
+  }finally{globalThis.DecompressionStream=codec}
+  await step(2,active+other)
+  assert.deepEqual(db.get(d).mdPaths,originalPaths)
+  assert.deepEqual(db.get(k).missing.mdGaps,originalGaps)
+  assert.equal(card().project,undefined)
+  assert.deepEqual(headers.splice(0),[{},{}])
+  await step(3,active+other)
+  assert.deepEqual(db.get(d).mdPaths,paths)
+  assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+  headers.length=0
+  reset()
   const extraReads=reads-baselineReads
   // A damaged reserve supplies no missing path or code.
   db.get(d).indexWarnings[0]^=1
@@ -1211,6 +1268,14 @@ test('the optional warning reserve rejects incomplete or oversized data without 
  assert.equal(await warningLists(pack(JSON.stringify(lists)+' '.repeat(235000))),undefined)
  assert.equal(await warningLists(new Uint8Array(120001)),undefined)
  assert.equal(await warningLists(pack(new Uint8Array([91,34,255,34,93]))),undefined)
+ const prefix=Array(2).fill(lists[0][0])
+ for(const malformed of [['prefix-v1',prefix,3,[]],['prefix-v1',prefix,'2',[]],
+  ['prefix-v1',prefix,-2,[]],['prefix-v1',prefix,2,null],['prefix-v1',prefix,2,[],[]],
+  ['prefix-v1',Array(5600).fill(lists[0][0]),5600,[]]])
+  assert.equal(await warningLists(pack(JSON.stringify(malformed))),undefined)
+ const decoded=await warningLists(pack(JSON.stringify(['prefix-v1',prefix,2,lists[1]])))
+ decoded[0][0][0]='999'
+ assert.deepEqual(decoded[1],prefix.concat(lists[1]))
  const large=[Array(4300).fill(lists[0][0]),lists[1]]
  const broken=function(){throw Error('no codec')}
  t.mock.method(globalThis,'CompressionStream',broken)

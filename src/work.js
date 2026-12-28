@@ -525,7 +525,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const job=jobs.at(-1)
     job.due=null
     const copies=i.esbdCopies||esbd.map(due=>[due,i.href])
-    job.deadlineChecks=copies.map(([due,href,,retained,,time])=>({
+    job.deadlineChecks=copies.map(([due,href,details,retained,,time])=>({
+     ...(details===null?{outsideFilter:true}:{}),
      ...(esbdTime(time)?{esbdTime:time}:{}),
      feed:'tx',buyer:i.buyer,href,due,elapsed:dated(due)&&due<day,...(retained?{retained:true}:{})
     }))

@@ -297,3 +297,33 @@ test('newly visible Texas times are evidence gains, never edits or disagreement 
  assert.deepEqual(second.editedCopies,{agreed:{clock:1},disputed:{},resolved:{}})
  assert.doesNotMatch(JSON.stringify(rotations),/owner|partial copy|14:00|11:00/)
 })
+
+test('a changed day never creates a clock conflict or clears a timed disagreement across routes',async()=>{
+ const frame=end=>capture(end,{edit:(board,rows)=>{
+  const fresh=end-(end-board.slot%8+8)%8>=tick,n=page(board)
+  const add=(id,day,time,fit=0)=>rows.push([id,'sample','office',day,'',fit,'','',time])
+  const day='2027-01-03',later='2027-01-04'
+  if(n<=2){
+   add('split',n===1?day:later,n===1?'00:00':'13:00')
+   add('revision',fresh?later:day,n===1||fresh?'00:00':'13:00',n===1?1:0)
+   add('no date','',n===1?'09:00':'12:00')
+   if(fresh)add('entered',n===1?day:later,n===1?'00:00':'13:00')
+  }
+  if(n===(fresh?4:3))add('new day',fresh?later:day,fresh?'12:00':'00:00')
+  if((fresh?[8,9,10]:[5,6,7]).includes(n))
+   add('partial move',day,n%3===2?'00:00':n%3===0?'13:00':'',Number(n%3===2))
+ }})
+ let previous=texasWindow(...await frame(tick-1)).window,r
+ for(let end=tick;end<tick+8;end++){
+  const out=texasWindow(...await frame(end),previous)
+  previous=out.window
+  r=out.rotation
+ }
+ assert.deepEqual(r.conflictTransitions.stable,{persistent:{due:1,fit:1}})
+ assert.deepEqual(r.conflictTransitions.entered,{due:1})
+ assert.deepEqual(r.moved.changes,{due:1})
+ assert.deepEqual(r.editedCopies,{agreed:{due:1},disputed:{},resolved:{}})
+ assert.deepEqual(r.clockCoverage,{gained:0,lost:0,partial:1,paired:0,unpairedDay:4})
+ assert.deepEqual(r.datedClockConflicts,{before:2,after:1,shared:1,moved:1,partial:1})
+ assert.doesNotMatch(JSON.stringify(r),/office|sample|00:00|2027-/)
+})

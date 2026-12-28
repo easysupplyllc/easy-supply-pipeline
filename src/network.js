@@ -429,6 +429,17 @@ const validSeal=seal=>Array.isArray(seal)&&seal.length===3&&
  seal.every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s))
 const pendingRecovery=Error('warning recovery pending')
 const scopeHash=(b,checked,list,i)=>warningHash(b,checked,['scope-v1',i,list])
+async function verifiedRecovery(b,prior,archive){
+ // Even when the original lists are intact, a damaged reserve must
+ // not be carried forward by a conditional request.
+ const board=Object.hasOwn(prior,'warningRecoverySha')
+ if(board===Object.hasOwn(archive,'warningRecoverySha'))return
+ const seal=board?prior.warningRecoverySha:archive.warningRecoverySha
+ const bytes=archive.indexWarnings
+ if(!validSeal(seal)||!prior.warningSha256||!(bytes instanceof Uint8Array)||
+    !bytes.length||bytes.length>120000)return
+ if(seal[0]===await recoveryHash(b,prior.checked,prior.warningSha256,bytes,seal.slice(1)))return seal
+}
 async function restoreWarnings(b,prior,archive){
  if(!prior?.warningSha256||!prior.checked||prior.checked!==archive?.checked)return
  const original=[archive.mdPaths||[],prior.missing?.mdGaps||[]]
@@ -436,12 +447,8 @@ async function restoreWarnings(b,prior,archive){
  const bytes=archive.indexWarnings
  let copy=await warningLists(bytes),pending=false
  if(!copy&&bytes instanceof Uint8Array&&bytes.length<=120000){
-  // A crowded board may have stored the seal beside the backup.
-  // Its root proof always comes from the other half of the pair.
-  if(Object.hasOwn(prior,'warningRecoverySha')&&Object.hasOwn(archive,'warningRecoverySha'))return
-  const seal=Object.hasOwn(prior,'warningRecoverySha')?prior.warningRecoverySha:archive.warningRecoverySha
-  if(!validSeal(seal)||
-     seal[0]!==await recoveryHash(b,prior.checked,prior.warningSha256,bytes,seal.slice(1)))return
+  const seal=await verifiedRecovery(b,prior,archive)
+  if(!seal)return
   pending=true
   copy=await Promise.all(original.map(async(list,i)=>
    seal[i+1]===await scopeHash(b,prior.checked,list,i)?list:[]))
@@ -496,7 +503,12 @@ async function pairedDirectory(b,prior,archive){
  // Require the original page witness through every failed interval.
  const recovery=b.format==='tx'&&!!prior.failure
  if(recovery?archive.failed!==true||!prior.retainedRegisterSha256:archive.failed)return false
- if(b.format==='gc')return !!prior.indexPairSha256&&prior.indexPairSha256===await indexPairHash(b,prior,archive)
+ if(b.format==='gc'){
+  if(!prior.indexPairSha256||prior.indexPairSha256!==await indexPairHash(b,prior,archive))return false
+  if(Object.hasOwn(prior,'warningRecoverySha')||Object.hasOwn(archive,'warningRecoverySha'))
+   return !!await verifiedRecovery(b,prior,archive)
+  return true
+ }
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior))return false
  // Older snapshots can lack optional projections. A present projection
@@ -1089,6 +1101,7 @@ function texasWindow(pages,now){
        const value=b.listingClocks[i],key=JSON.stringify([id,buyer,b.listingDays[i]])
        if(!value)return
        clockSample.timed++
+       if(!b.listingDays[i])return
        if(!clocks.has(key))clocks.set(key,new Set())
        clocks.get(key).add(value)
       })
@@ -1458,7 +1471,7 @@ export async function detailedCoverage(boards,now){
   if(tx.sampleWindow.deadlineSample.pages.includes(o.page)){
    // A page with no clock can still be a copy of a timed notice.
    // Count exact dated groups, not pairs or page appearances.
-   const timedPage=hasClocks(b)
+   const timedPage=hasClocks(b),links=hasLinks(b)
    // A zero on a paired page is different from a missing observation.
    // Count all rows to expose loss of non-fit times on sparse pages.
    const fits=b.items.map(i=>esbdKey(i.id,i.buyer)).sort()
@@ -1475,6 +1488,9 @@ export async function detailedCoverage(boards,now){
     if(fit)group.fit++
     if(timedPage&&b.listingClocks[i]){
      group.times.add(b.listingClocks[i])
+     const route=links?b.listingLinks[i]:''
+     if(!route)group.missingRoute=true
+     else (group.routes??=new Set()).add(route)
      if(fit)(group.fitTimes??=new Set()).add(b.listingClocks[i])
     }
     else group.unknown=true
@@ -1491,7 +1507,6 @@ export async function detailedCoverage(boards,now){
     const digest=await crypto.subtle.digest('SHA-256',bytes)
     o.clockSha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
    }
-   const links=hasLinks(b)
    const rows=b.listingKeys.map(([id,buyer],i)=>
     JSON.stringify([id,buyer,b.listingDays[i],links?b.listingLinks[i]:null])).sort()
    const proof=JSON.stringify(['esbd-dates-v1',b.key,b.checked,links,rows])
@@ -1513,8 +1528,12 @@ export async function detailedCoverage(boards,now){
   // A non-fit copy can be the only reason for a time dispute.
   // Measure the active sample independently of retained work alerts.
   const mixed={groups:0,incomplete:0,conflicts:0,nonFitRequired:0}
-  for(const {count,fit,unknown,times,fitTimes} of copies.values()){
+  // Only timed observations can supply a route for a disagreement.
+  // A third untimed listing cannot fill a missing link on either side.
+  const clockRoutes={same:0,different:0,missing:0}
+  for(const {count,fit,unknown,times,fitTimes,routes,missingRoute} of copies.values()){
    if(count<2)continue
+   if(times.size>1)clockRoutes[missingRoute?'missing':routes.size>1?'different':'same']++
    if(fit&&fit<count){
     mixed.groups++
     if(unknown)mixed.incomplete++
@@ -1527,6 +1546,7 @@ export async function detailedCoverage(boards,now){
    overlap[unknown?'partial':'complete']++
    if(times.size>1)overlap[unknown?'partialConflicts':'completeConflicts']++
   }
+  tx.sampleWindow.clockRoutes=clockRoutes
   tx.sampleWindow.clockOverlap=overlap
   tx.sampleWindow.mixedClocks=mixed
  }
