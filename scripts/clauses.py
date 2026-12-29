@@ -432,6 +432,20 @@ def check_inventory(folder,request,now):
             valid=False
         require_original(valid)
 
+    def scan_snapshot(value,depth=0):
+        # OCR can reuse line and panel buffers on the next page. Detach
+        # only the plain transcript and geometry, never native objects or
+        # arbitrary copy hooks. The deepest word index is five levels in.
+        kind=type(value)
+        if kind is str or kind is int or kind is float or kind is bool or value is None:
+            return value
+        require_original(depth<8)
+        if kind is dict:
+            require_original(all(type(k) is str for k in value))
+            return {k:scan_snapshot(v,depth+1) for k,v in value.items()}
+        require_original(kind is list or kind is tuple)
+        return kind(scan_snapshot(v,depth+1) for v in value)
+
     def read_scans(doc,source,needed,*,deferred=False):
         for n in sorted(needed):
             checkpoint()
@@ -450,6 +464,8 @@ def check_inventory(folder,request,now):
             # restores the original flag. Keep clean OCR errors local.
             try:
                 reading=read(scan_evidence.reviewed_page,page,read)
+                if type(reading) is tuple:
+                    reading=scan_snapshot(reading)
             except scan_evidence.ModelCloseError:
                 # No more native work on this store, even geometry.
                 raise

@@ -200,6 +200,34 @@ def document_digest(path):
 
 
 def matrix(folder,issuer):
+    outer=_review_checks.get()
+    if not outer:
+        return _matrix(folder,issuer)
+    # The manifest and attempt form one retrieval. A later file can
+    # change either in place without changing the directory timestamp.
+    # Keep both identities live until this inventory finishes, including
+    # on stream and descriptor cleanup. Never call a provider here.
+    def identity(path):
+        try:
+            info=path.lstat()
+        finally:
+            # Run only the enclosing observations, not this new guard.
+            for check in outer:
+                check()
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError('invalid issuer metadata')
+        return info.st_dev,info.st_ino,info.st_size,info.st_ctime_ns,info.st_mtime_ns
+    observed(None)
+    pins=[(path,identity(path)) for path in (folder/'manifest.json',folder/'attempt.json')]
+    def stable():
+        for path,before in pins:
+            if identity(path)!=before:
+                raise ValueError('metadata changed during review')
+    with reviewing((stable,)):
+        return _matrix(folder,issuer)
+
+
+def _matrix(folder,issuer):
     manifest=observed(read_metadata(folder/'manifest.json'))
     attempt=observed(read_metadata(folder/'attempt.json'))
     event=manifest['event']

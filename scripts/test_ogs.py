@@ -1533,6 +1533,17 @@ class Inventory(unittest.TestCase):
                 '<p>Continued — Page 2</p>s<b>ed</b>: 12-21-2026</caption>'),'opaque'),
             ('continued-cells',initial,revised.replace('<table>','<table><caption>Format<br>E<br>x'
                 '<span>Page <b>2</b> of 3 (continued)</span>c<br>el<br>Resources</caption>'),'opaque'),
+            ('continued-date-lines',initial,revised.replace('<table>','<table><caption>Published: 12-21-2026'
+                '<br>Revi<br>Page 2 of 3<br>Continued<br>12-21-2026<br>s<b>ed</b>: 12-21-2026</caption>'),'opaque'),
+            ('continued-dated-format',initial,revised.replace('<table>','<table><caption>Sources<br>W<b>o</b>'
+                '<br>Continued<br>Page 2<br>12/21/2026<br>rd<br>Reviewed 12/21/2026</caption>'),'opaque'),
+            ('continued-duplicate',initial,revised.replace('<table>','<table><caption>New York<br>N'
+                '<br>Page 2<br>(continued)<br>12/21/2026<br>ew: 12/21/2026<br>Ne'
+                '<br>Continued<br>Page 3<br>12/21/2026<br>w: 12/21/2026</caption>'),'opaque'),
+            ('continued-two-lines-neutral',initial,initial.replace('<table>','<table><caption>Reviewed: 12-21-2026'
+                '<br>New York<br>Page 2 of 3<br>Continued<br>12-21-2026<br>Meeting: 12-21-2026</caption>'),'unchanged'),
+            ('continued-prose-date',initial,initial.replace('<table>','<table><caption>Wor<br>Page 2<br>'
+                'Continued discussion<br>12-21-2026<br>d<br>Notes</caption>'),'unchanged'),
             ('continued-neutral',initial,initial.replace('<table>','<table><caption>Reviewed: 12-21-2026'
                 '<br>New York<br>Page 2 of 3 – Continued · 12-21-2026<br>Meeting: 12-21-2026</caption>'),'unchanged'),
             ('continued-prose',initial,initial.replace('<table>','<table><caption>Wor<br>Continued discussion'

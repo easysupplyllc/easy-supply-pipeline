@@ -2226,6 +2226,54 @@ class Clauses(unittest.TestCase):
                     self.assertEqual(events,['lost','exit','cleanup'])
                     self.assertEqual(result,dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[]))
 
+    def test_later_scan_cannot_supply_prior_words_or_panel_bounds(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as doc:
+            doc.new_page().insert_text((35,50),'Independent source')
+            later=self.install_office(doc.tobytes(),'pdf',source='later',index=1,pages=1)
+        later.update(page=1,scan={})
+        first=self.request['clauses'][0]
+        target=('fixture',[[(first['excerpt'],96,12,15,130,30)]],
+                dict(panels=[[0,0,150,40]],mixed=False))
+        first['scan']=dict(deepcopy(se.locate(target,first['excerpt'])),
+                           visualConfirmed=True,transcriptionConfirmed=True)
+        for stage in ('line','panel','proxy','clean'):
+            observed=[]
+            class Lines(list):
+                def __iter__(self):
+                    observed.append('unexpected reader')
+                    return super().__iter__()
+
+            source=deepcopy(target)
+            if stage=='line':
+                source[1][0][0]=('A different clause',96,12,15,130,30)
+            if stage=='panel':
+                source[2]['panels'][0][2]=100
+            if stage=='proxy':
+                source[1][0]=Lines(source[1][0])
+
+            def reading(page,read):
+                observed.append('ocr')
+                if len(observed)==1:
+                    return source
+                # A reused buffer now contains the requested evidence.
+                source[1][0][:]=target[1][0]
+                source[2]['panels'][0][:]=target[2]['panels'][0]
+                return ('fixture',[])
+
+            with self.subTest(stage=stage),patch.object(clauses,'current_scan',return_value=True), \
+                    patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                    patch.object(se,'reviewed_page',side_effect=reading):
+                out=self.run_check()
+                if stage=='proxy':
+                    self.assertEqual(observed,['ocr'])
+                    self.assertEqual(out['rows'],[])
+                else:
+                    self.assertEqual(observed,['ocr','ocr'])
+                    self.assertEqual('bidder' in out['missing'],stage!='clean')
+                    self.assertIn('partner',out['missing'])
+
     def test_prior_deferred_page_loss_stops_geometry_warning_and_other_document(self):
         from unittest.mock import patch
         import scan_evidence as se

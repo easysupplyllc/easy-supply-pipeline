@@ -326,6 +326,7 @@ test('state purchasing directions remain gaps regardless of similarly named acti
   ['TN','Edison','www.tn.gov',/without registering.*registration for awards.*category codes/],
   ['CT','CTsource','portal.ct.gov',/Bid Board.*without registering.*require registration/],
   ['MD','eMaryland Marketplace Advantage','procurement.maryland.gov',/schools.*eMMA.*NAICS/],
+  ['ME','Maine VSS','www.maine.gov',/goods.*Public Access.*Vendor Self-Service.*RFQs.*October 1, 2025/],
   ['MI','SIGMA VSS','www.michigan.gov',/open bids.*planned projects.*omit/],
   ['HI','HIePRO and HANDS','spo.hawaii.gov',/addenda.*submit through HIePRO.*HANDS.*without registering/],
   ['ID','IPRO','purchasing.idaho.gov',/open bids.*segment and family.*agency sites/],
@@ -367,9 +368,11 @@ test('manual portal links belong only to verified state gaps, never a county, mo
  const html=manualRoutes(report)
  assert.deepEqual(report,copy)
  assert.match(html,/CA · Cal eProcure/)
- assert.match(html,/No verified guide for CO, ME, NH\./)
+ assert.match(html,/ME · Maine VSS/)
+ assert.ok(html.includes('https://www.maine.gov/dafs/bbm/procurementservices/vendors"'))
+ assert.match(html,/No verified guide for CO, NH\./)
  assert.match(html,/www\.state\.wv\.us/)
- assert.equal(html.match(/Official guidance/g).length,23)
+ assert.equal(html.match(/Official guidance/g).length,24)
  assert.equal(manualRoutes({...report,states:report.states.toReversed()}),html)
  const find=st=>report.states.find(x=>x.state===st).portal
  const g=find('CA').guidance
@@ -380,7 +383,7 @@ test('manual portal links belong only to verified state gaps, never a county, mo
   g.source=source
   const view=manualRoutes(report)
   assert.match(view,/&lt;img src=x&gt; &amp; &quot;script&quot;/)
-  assert.match(view,/No verified guide for CA, CO, ME, NH\./)
+  assert.match(view,/No verified guide for CA, CO, NH\./)
   assert.doesNotMatch(view,/monitored Texas|false credit|<img|evil|Cal eProcure/)
  }
  assert.throws(()=>manualRoutes(jurisdictionReport([],'CA')),/Incomplete/)

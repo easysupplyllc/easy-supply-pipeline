@@ -55,7 +55,9 @@ const statusParts=new RegExp('\\b(?:'+[
  'responses','proposals','offers','are','closed','awarded','suspended','suspension',
  'acceptance','bidding','resumed','resumption','restarted','ended','stopped','have','being','again','will','be','we',
  'see','not','further','any','more','accept','resumes','resume','later','prior','beyond','without','unless','except',
- 'by','via','through','from','with','at','in','on','using','over','per','after','before','until'
+ 'by','via','through','from','with','at','in','using','over','after','before','until',
+ 'the','this','fax','email','e-mail','mail','portal','telephone','phone','person','post','courier','online','web',
+ 'hand','delivery','per','on'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
 // may precede the status. Inline emphasis alone never starts a line.
@@ -72,10 +74,10 @@ function statusLines(fragment){
  // A terminal mark can precede a wrapped channel limitation.
  // Keep the line boundary so an independent restart is still seen.
  for(let i=0;i<lines.length;i++)if(/[.!]$/.test(lines[i])&&qualified(i+1)){
-  const next=lines.slice(i+1,i+4).join(' ').replace(/^[:;,–—-]\s*/,'')
+  const next=lines.slice(i+1,i+6).join(' ').replace(/^[:;,–—-]\s*/,'')
   // "For more information" after a full stop is a new sentence.
   // Require a concrete channel or condition to override punctuation.
-  if(/^(?:(?:by|via|through|using|over|in) (?:the |this )?(?:mail|fax|e-?mail|portal|phone|person|post|courier|online|web)|unless|without|except)\b/i.test(next))
+  if(/^(?:(?:by|via|through|using|over|in) (?:the |this )?(?:mail|fax|e-?mail|portal|(?:tele)?phone|person|post|courier|online|web|hand delivery)|unless|without|except)\b/i.test(next))
    lines[i]=lines[i].slice(0,-1)
  }
  // Inspect short wrapped phrases without building every possible

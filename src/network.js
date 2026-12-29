@@ -407,7 +407,8 @@ const countedCivic=b=>b.format==='civic'&&b.countedGrid===true
 // to one URL and both halves of that page, including independent losses
 // from the work backlog and the public register. Never expose this seal.
 async function listingPairHash(b,board,archive){
- const scope=countedCivic(b)?['civic-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:['index-pair-v1']
+ const scope=countedCivic(b)?['civic-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:
+  b.format==='bonfire'?['bonfire-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:['index-pair-v1']
  const bytes=new TextEncoder().encode(JSON.stringify([...scope,b.key,b.url,
   board.checked,board.downloaded,board.etag,board.read,board.items,board.missing,board.changes,
   archive.checked,archive.rows,archive.omitted,archive.mdPaths]))
@@ -532,6 +533,9 @@ async function pairedDirectory(b,prior,archive){
   return true
  }
  if(countedCivic(b))return !!prior.civicPairSha256&&prior.civicPairSha256===await listingPairHash(b,prior,archive)
+ // A tenant can reuse a detail for another reference without changing
+ // the count. Legacy or mismatched pairs need one regular full read.
+ if(b.format==='bonfire')return !!prior.bonfirePairSha256&&prior.bonfirePairSha256===await listingPairHash(b,prior,archive)
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior))return false
  // Older snapshots can lack optional projections. A present projection
@@ -627,6 +631,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    // after the register gets the new checked time. Never charge the
    // new snapshot for the obsolete digest at its capacity boundary.
    if(countedCivic(b))delete retained.civicPairSha256
+   if(b.format==='bonfire')delete retained.bonfirePairSha256
    if(b.format==='gc'){
     delete retained.indexPairSha256
     delete retained.warningSha256
@@ -878,8 +883,8 @@ export async function boardObject(req,store,env){
      if(pendingWarnings)next.warningRecoveryPending=true
     }
    }
-   if((b.format==='gc'||countedCivic(b))&&!next.failure&&next.etag&&writes[name]){
-    const proof=countedCivic(b)?'civicPairSha256':'indexPairSha256'
+   if((b.format==='gc'||countedCivic(b)||b.format==='bonfire')&&!next.failure&&next.etag&&writes[name]){
+    const proof=countedCivic(b)?'civicPairSha256':b.format==='bonfire'?'bonfirePairSha256':'indexPairSha256'
     next[proof]=await listingPairHash(b,next,writes[name])
     if(new TextEncoder().encode(JSON.stringify(next)).length>115000){
      // Prefer a full listing on the next scheduled visit. Losing the

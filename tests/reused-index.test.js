@@ -2039,6 +2039,58 @@ test('an interrupted index repair preserves independent directory and screening 
    }
    assert.deepEqual(headers.splice(0),[{},{"If-None-Match":tag},{},{"If-None-Match":tag}])
   }
+  // Two path histories on the same page expire in opposite orders.
+  // A failed conditional response retires the tag. The literal reserve
+  // can repair each original independently on following full reads.
+  if(tag){
+   db.clear()
+   tag='"index"'
+   const bothPaths=[...paths,['708',Date.parse(time(7))]]
+   const bothGaps=[['707',Date.parse(time(6)),'7770001'],...gaps]
+   db.set(k,{...a,missing:{items:[],mdGaps:bothGaps}})
+   db.set(d,{...register(a.items,null,a.checked),mdPaths:bothPaths})
+   await step(0,active+other)
+   tag='"unrelated"'
+   await step(1,304)
+   assert.deepEqual(headers.splice(0),[{},{"If-None-Match":'"index"'}])
+   assert.equal(db.get(k).failure,'layout')
+   assert.equal(db.get(k).etag,undefined)
+   assert.equal(db.get(d).failed,true)
+   db.get(d).mdPaths.shift()
+   db.get(k).missing.mdGaps.pop()
+   tag='"replacement"'
+   await step(2,other)
+   assert.deepEqual(db.get(d).mdPaths,bothPaths)
+   assert.deepEqual(db.get(k).missing.mdGaps,bothGaps)
+   assert.equal(db.get(k).etag,tag)
+   // Reserve damage cannot replace the original paths or work codes.
+   db.get(d).indexWarnings[1][0][2]='7770099'
+   await step(3,304)
+   assert.deepEqual(db.get(d).indexWarnings,[bothPaths,bothGaps])
+   const condition={'If-None-Match':tag}
+   tag=null
+   await step(4,active+other)
+   assert.deepEqual(headers.splice(0),[{},condition,condition])
+   assert.equal(db.get(k).etag,undefined)
+   assert.deepEqual(db.get(d).mdPaths,bothPaths.slice(1))
+   assert.deepEqual(db.get(k).missing.mdGaps,bothGaps)
+   assert.equal(card().indexHistoryGap,undefined)
+   db.get(d).mdPaths=[]
+   db.get(k).missing.mdGaps[0][2]='7770099'
+   tag='"index"'
+   await step(5,active+other)
+   assert.deepEqual(db.get(d).mdPaths,bothPaths.slice(1))
+   assert.deepEqual(db.get(k).missing.mdGaps,bothGaps.slice(0,1))
+   await step(6,304)
+   assert.equal(db.get(k).missing.mdGaps,undefined)
+   assert.equal(cards().find(r=>r.platform&&r.id==='7770003').indexHistoryGap,true)
+   await step(7,304)
+   assert.equal(db.get(d).mdPaths,undefined)
+   assert.equal(db.get(d).indexWarnings,undefined)
+   assert.equal(report().observations[0].warningProofStored,false)
+   assert.equal(cards().filter(r=>r.status==='Passed').length,1)
+   assert.deepEqual(headers.splice(0),[{},...Array(2).fill({'If-None-Match':tag})])
+  }
   reads=0
  }
 })

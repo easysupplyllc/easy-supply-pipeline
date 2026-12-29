@@ -703,3 +703,57 @@ test('distinct debit histories cannot overdraw a superseded allocation or borrow
  b.reversals.bankHash=supplierSettlementsDigest(b.bank)
  assert.deepEqual(reverseBank(b),expected)
 })
+
+test('shared historical allocation objects stay isolated by deposit and correction version',()=>{
+ const b=correctedDebits(),hold={status:'verify fulfillment evidence'}
+ const [current,old,sibling]=b.bank.receipts
+ const [a,second,split,last]=b.reversals.debits
+ const extra={...a,evidence:'independent debit',cents:65,version:5}
+ b.reversals.debits.push(extra)
+ const expected=reverseBank(b)
+ assert.equal(expected.supplierReversedCents,175)
+ const previous=reversalsDigest(b.reversals)
+ old.allocations.push({...current.allocations[1],cents:30})
+ old.cents+=30
+ current.version=3
+ split.depositVersion=extra.depositVersion=3
+ split.version=4
+ // Both historical versions and a second deposit deliberately share
+ // the same allocation array. None of these amounts moves current cash.
+ b.bank.receipts.push({...old,version:2},{...old,evidence:sibling.evidence})
+ a.depositVersion=second.depositVersion=1
+ a.cents=second.cents=190
+ const correction=(d,version,depositVersion,cents)=>({...split,evidence:d.evidence,version,
+  depositVersion,cents:cents+30,allocations:split.allocations.map((line,i)=>({...line,cents:i?30:cents}))})
+ const first=correction(extra,1,1,10)
+ const next=correction(extra,2,2,20)
+ const moved={...a,version:2,depositVersion:2,cents:180}
+ const other={...second,evidence:'independent sibling',cents:10}
+ const final={...last,evidence:other.evidence,cents:1}
+ b.reversals.debits.push(first,next,moved,other,final)
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ assert.deepEqual(reverseBank(b,previous),hold)
+ const original=structuredClone(b),result=reverseBank(b)
+ assert.deepEqual(b,original)
+ assert.equal(result.supplierReversedCents,176)
+ assert.equal(result.netSupplierReceivedCents,expected.netSupplierReceivedCents-1)
+ assert.equal(result.closingCashChangeCents,expected.closingCashChangeCents-1)
+ const pin=reversalsDigest(b.reversals)
+ for(const d of [a,second,first,next,moved,other]){
+  const x=structuredClone(b),line=x.reversals.debits[b.reversals.debits.indexOf(d)]
+  line.cents++
+  if(line.allocations)line.allocations[0].cents++
+  for(let i=0;i<2;i++){
+   assert.deepEqual(reverseBank(x,pin),hold)
+   assert.deepEqual(reverseBank(x),hold)
+   x.reversals.debits.reverse()
+   x.bank.receipts.reverse()
+   x.reversals.bankHash=supplierSettlementsDigest(x.bank)
+  }
+ }
+ b.reversals.debits.reverse()
+ b.bank.receipts.reverse()
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ assert.deepEqual(reverseBank(b,pin),hold)
+ assert.deepEqual(reverseBank(b),result)
+})

@@ -14,6 +14,7 @@ import {output} from '../src/output.js'
 import {feeds,eastern} from '../src/markets.js'
 import {directoryProject} from '../src/directory.js'
 import {snapshot,index} from '../src/pipeline.js'
+import seeds from '../src/issuer-start.json' with {type:'json'}
 import updates from '../src/updates.json' with {type:'json'}
 import {prepare} from '../public/trades.js'
 
@@ -82,6 +83,13 @@ function watchAudit(watch,work,tracker,now,prior){
  // to have their own slot numbering. Never use them as a live check.
  const known=new Map(targets(snapshot.records,[],'').map(d=>[key(d),d]))
  const rows=new Map(),slotsSeen=new Set(),at=new Date(now).toISOString()
+ // Legacy captures may lack the last write time. When present it
+ // bounds stored attempts, but never renews the per-target check.
+ const stamp=watch.attempted
+ if(stamp!==undefined){
+  check(typeof stamp==='string','Invalid watch capture time')
+  validateObservation({attempted:stamp},at)
+ }
  for(const r of watch.records){
   check(r&&typeof r.id==='string'&&typeof r.revision==='string'&&typeof r.url==='string'&&
    Number.isSafeInteger(r.n)&&r.n>=0&&(r.kind===undefined||r.kind==='listing'),'Invalid watch identity')
@@ -90,6 +98,10 @@ function watchAudit(watch,work,tracker,now,prior){
   check((!d||d.kind===r.kind&&d.n===r.n)&&typeof r.failed==='boolean'&&
    (r.failed&&r.hash==null||typeof r.hash==='string'&&/^[a-f0-9]{64}$/.test(r.hash)),'Watch evidence mismatch')
   validateObservation(r,at)
+  // GET can append exact deployment seeds after the last stored
+  // rotation. A matching URL alone cannot excuse a later observation.
+  if(stamp&&(r.attempted??r.checked)>stamp)
+   check(seeds.some(seed=>equal(seed,r)),'Observation after watch capture')
   rows.set(identity,r)
   slotsSeen.add(slot)
  }

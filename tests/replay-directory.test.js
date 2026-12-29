@@ -108,6 +108,7 @@ test('full work cross-checks current revisions and latest visible sequences with
  }
 })
 
+import seeds from '../src/issuer-start.json' with {type:'json'}
 import {targets} from '../src/market-watch.js'
 
 test('watch replay binds visible holds to active revisions without inferring approval or disclosing routes',async()=>{
@@ -150,6 +151,30 @@ test('watch replay binds visible holds to active revisions without inferring app
   assert.equal(replay(withRow({checked:old,attempted:old})).watch.review,0)
   assert.equal(replay(withRow({checked:old,attempted:undefined})).watch.review,0)
   const retry={...failed,checked:old,changed:earlier}
+  // The envelope may reflect a retry for a different target. It
+  // cannot make an old success current or predate a stored attempt.
+  const capture=(attempted,records,w=work)=>replayDirectory(data,release,at,w,{...watch,attempted,records})
+  const priorTime=new Date(Date.parse(at)-60000).toISOString()
+  const before=rest.map(r=>({...r,checked:priorTime,attempted:priorTime}))
+  for(const stamp of ['invalid',null,new Date(Date.parse(at)+1).toISOString(),priorTime])
+   assert.throws(()=>capture(stamp,[...before,doc]),/watch/i)
+  assert.throws(()=>capture(priorTime,[...before,retry],held),/watch/i)
+  assert.throws(()=>capture(priorTime,[...before,{...doc,attempted:undefined}]),/watch/i)
+  const legacy={...doc,checked:priorTime,attempted:undefined}
+  const baseline=capture(priorTime,[...before,legacy])
+  const later=capture(at,[...before,legacy],work)
+  assert.deepEqual(later.watch.window,baseline.watch.window)
+  assert.equal(capture(at,[...before,retry],held).watch.review,1)
+  // A fresh deployment can append an exact checked-in baseline
+  // to the previously stored envelope. No field substitution.
+  const seed=seeds.find(s=>!docs.some(d=>d.id===s.id&&d.revision===s.revision&&d.n===s.n))
+  assert.ok(seed)
+  const early=new Date(Date.parse(seed.attempted)-1).toISOString()
+  const stale=docs.map(d=>({...d,checked:early,attempted:early}))
+  const parked={...data,tracker:data.tracker.map(d=>({...d,choice:'pass',at}))}
+  const seeded=extra=>replayDirectory(parked,release,at,work,{...watch,attempted:early,records:[...stale,extra]})
+  assert.equal(seeded(structuredClone(seed)).watch.targets,0)
+  assert.throws(()=>seeded({...seed,hash:'e'.repeat(64)}),/watch/i)
   for(const bad of [{...retry,attempted:earlier},{...retry,changed:at},
     {...retry,checked:null},{...retry,failed:false},{...doc,checked:null},{...doc,attempted:old}]){
    assert.throws(()=>replay([...rest,bad],held),/watch/i)

@@ -54,6 +54,60 @@ class RevisionTests(unittest.TestCase):
                 with revisions.reviewing((lambda:None,)):
                     self.assertFalse(matrix(self.folder,self.issuer)['blockers'])
 
+    def test_prior_metadata_rewrite_stops_the_next_reader_even_if_close_restores_bytes(self):
+        import os, revisions
+        from unittest.mock import patch
+        opening,attach,closing=os.open,os.fdopen,os.close
+        manifest=self.folder/'manifest.json'
+        attempt=self.folder/'attempt.json'
+        original=self.folder/self.manifest['documents'][0]['file']
+        for earlier,later in [(manifest,attempt),(manifest,original),(attempt,original)]:
+            for stage in ('read','failed read','failed close'):
+                data=earlier.read_bytes()
+                stamp=self.folder.stat().st_mtime_ns
+                events=[]
+                tracked=set()
+                def start(path,*args):
+                    fd=opening(path,*args)
+                    if path==later:
+                        tracked.add(fd)
+                    elif events:
+                        events.append('later file')
+                    return fd
+                class Reader:
+                    def read(self,n):
+                        raw=self.inner.read(n)
+                        earlier.write_bytes(b' ' * len(data))
+                        events.append('changed')
+                        if stage=='failed read':
+                            raise OSError('interrupted')
+                        return raw
+                    def close(self):
+                        self.inner.close()
+                        earlier.write_bytes(data)
+                        events.append('closed')
+                        if stage=='failed close':
+                            raise OSError('failed close')
+                def wrap(fd,*args,**kwargs):
+                    stream=attach(fd,*args,**kwargs)
+                    if fd not in tracked:
+                        return stream
+                    out=Reader()
+                    out.inner=stream
+                    return out
+                def end(fd):
+                    closing(fd)
+                    tracked.discard(fd)
+                with self.subTest(earlier=earlier,later=later,stage=stage),patch.object(os,'open',start), \
+                        patch.object(os,'fdopen',wrap),patch.object(os,'close',end):
+                    with self.assertRaises((ValueError,OSError)),revisions.reviewing((lambda:None,)):
+                        matrix(self.folder,self.issuer)
+                    self.assertEqual(events,['changed','closed'])
+                    self.assertEqual(stamp,self.folder.stat().st_mtime_ns)
+                    self.assertFalse(tracked)
+                with revisions.reviewing((lambda:None,)):
+                    self.assertFalse(matrix(self.folder,self.issuer)['blockers'])
+
     def test_failed_reads_and_cleanup_cannot_revive_an_interrupted_review(self):
         import os, capabilities, revisions
         from unittest.mock import patch

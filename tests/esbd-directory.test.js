@@ -1683,3 +1683,29 @@ test('a midnight product stays visible while repeated amendment clocks return in
   assert.deepEqual(blocks,original)
  }
 })
+
+test('one matching amendment cannot suppress a product page beside a competing subject on the same route',()=>{
+ const fit=productPage('tx','Bags'),repeat=productPage('tx4','Bags')
+ const bags=changePage(),boots=productPage('tx3','Change Order Notice for boots',{fit:0})
+ const peer=productPage('tx3',boots.rows[0][1],{buyer:'Texas agency 002',fit:0})
+ const earlier=productPage('tx3',boots.rows[0][1],{due:'2026-12-26',fit:0})
+ for(const other of [boots,peer,earlier,{...boots,stale:true},boots]){
+  const blocks=[fit,bags,other,repeat],original=structuredClone(blocks)
+  for(const tracker of [[],[project],[{...project,due:'2027-01-15'}]]){
+   for(const input of [blocks,blocks.toReversed()]){
+    const rows=cards(input,tracker)
+    const row=rows.find(x=>x.buyer===buyer&&x.label===bags.rows[0][1])
+    assert.equal(row.phase,'Verify date')
+    assert.equal(row.status,tracker[0]===project&&other!==earlier?'Tracked':'Other trade')
+    assert.equal(row.search.includes('boots'),other===boots)
+    for(const summary of [texasSummary(row),texasReviewHTML(row)]){
+     assert.equal(summary.match(/Import match · Bags/g)?.length||0,other===boots?2:0)
+     if(other===boots)for(const page of [1,4])
+      assert.match(summary,new RegExp('p[.] '+page+' [^/]*10:00 [^/]*Import match · Bags'))
+    }
+    for(const x of rows.filter(x=>x!==row))assert.doesNotMatch(texasSummary(x),/Import match/)
+   }
+  }
+  assert.deepEqual(blocks,original)
+ }
+})

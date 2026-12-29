@@ -78,6 +78,8 @@ const stateGuides=new Map([
   'Select Public Access in VSS for state agency solicitations. The Department of Education requires vendor registration through the Finance and Administration Cabinet.']],
  ['MD',['eMaryland Marketplace Advantage','https://procurement.maryland.gov/how-to-do-business-with-the-state-of-maryland/',
   'Maryland agencies, local governments and schools post on eMMA. Registered businesses receive notices for their selected NAICS codes.']],
+ ['ME',['Maine VSS','https://www.maine.gov/dafs/bbm/procurementservices/vendors',
+  'For goods, use Public Access in Vendor Self-Service (VSS) to find Requests for Quotations (RFQs). Maine moved solicitations to VSS on October 1, 2025.']],
  ['MI',['SIGMA VSS','https://www.michigan.gov/dtmb/procurement/contractconnect/vendor-opportunity-dashboard',
   'Check SIGMA VSS for open bids. The weekly opportunity dashboard includes planned projects and may omit opportunities.']],
  ['MO',['MissouriBUYS','https://missouribuys.mo.gov/bid-board',

@@ -1300,3 +1300,86 @@ test('a full Bonfire recovery can discard the optional validator without losing 
  assert.equal(small.downloaded,at(4))
  assert.deepEqual(requests,Array(6).fill({}))
 })
+
+test('a Bonfire validator belongs to one committed board and directory through recovery and reassignment',async t=>{
+ const {boardObject,slots}=await import('../src/network.js')
+ const b=slots.find(s=>s.key==='bfmetra')
+ const k='board:'+b.key,d='dir:'+b.key
+ const request=()=>boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),store)
+ const at=n=>new Date(Date.parse(now)+8*n*3600000).toISOString()
+ let stamp,reply,fail=false
+ const calls=[],writes=[]
+ const db=new Map([[k,{read:0,items:[]}],[d,{rows:[]}]])
+ const store={
+  get:key=>structuredClone(Array.isArray(key)?new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?
+   {attempted:stamp}:db.get(x)])):db.get(key)),
+  put:batch=>{
+   assert.deepEqual(Object.keys(batch).sort(),[k,d])
+   assert.equal(batch[k].checked,batch[d].checked)
+   writes.push(structuredClone(batch))
+   if(fail)throw Error('interrupted')
+   for(const [key,value] of Object.entries(batch))db.set(key,structuredClone(value))
+  }
+ }
+ t.mock.method(Date,'now',()=>Date.parse(stamp))
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  assert.equal(url,b.url)
+  calls.push(options.headers['If-None-Match'])
+  return reply()
+ })
+ const fits=(n,start=0)=>Array.from({length:n},(_,i)=>({ProjectID:i+start+1000,
+  ProjectName:'Printed drawstring bags and embroidered uniforms for field operations lot '+(i+start),
+  ReferenceID:'SUPPLY-'+(i+start+1000),ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'}))
+ const run=async(n,projects,tag='"v1"')=>{
+  stamp=at(n)
+  reply=()=>projects?Response.json({success:1,payload:{projects}},{headers:{etag:tag}}):new Response(null,{status:304})
+  const count=calls.length
+  if(fail)await assert.rejects(request(),/Board batch incomplete/)
+  else assert.equal((await request()).status,204)
+  assert.equal(calls.length,count+1)
+  assert.equal(writes.length,calls.length)
+  return db.get(k)
+ }
+ const initial=await run(0,fits(120))
+ const next=await run(1,fits(120,50))
+ assert.equal(next.missing.items.length,50)
+ const snapshot=structuredClone(db)
+ const big=fits(209,80)
+ for(const row of big.slice(0,3))row.ProjectName+=' with separate packaging by delivery location'
+ const large='"'+'x'.repeat(160)+'"'
+ fail=true
+ await run(2,big,large)
+ assert.deepEqual(db,snapshot)
+ fail=false
+ const recovered=await run(3,big,large)
+ assert.equal(recovered.failure,undefined)
+ assert.equal(recovered.items.length,209)
+ assert.equal(recovered.missing.items.length,80)
+ assert.equal(recovered.changes.length,3)
+ assert.equal(recovered.etag,undefined)
+ assert.equal(recovered.bonfirePairSha256,undefined)
+ assert.deepEqual(writes[2][k].changes.slice(1),recovered.changes.slice(1))
+ assert.equal(db.get(d).rows.filter(r=>!r[6]).length,209)
+ const compact=await run(4,big.slice(0,21),'"v2"')
+ assert.match(compact.bonfirePairSha256,/^[a-f0-9]{64}$/)
+ const reused=await run(5,null)
+ assert.equal(reused.unchanged,true)
+ assert.notEqual(reused.bonfirePairSha256,compact.bonfirePairSha256)
+ assert.deepEqual(reused.changes,compact.changes)
+ const current=structuredClone(db)
+ const changed=structuredClone(big.slice(0,21))
+ changed[0].ReferenceID='NEW-1080'
+ for(const damage of [()=>delete db.get(k).bonfirePairSha256,
+  ()=>db.get(d).rows[0][1]='Unrelated title',()=>db.get(d).omitted++,
+  ()=>db.get(k).changes.pop(),()=>db.get(k).missing.items.pop(),()=>db.get(k).items[0].label='Replaced']){
+  for(const [key,value] of current)db.set(key,structuredClone(value))
+  damage()
+  const result=await run(6,changed,'"v3"')
+  assert.equal(calls.at(-1),undefined)
+  assert.equal(result.items[0].id,'NEW-1080')
+  assert.equal(db.get(d).rows.find(r=>!r[6]&&r[4]===result.items[0].href)[0],'NEW-1080')
+  assert.match(result.bonfirePairSha256,/^[a-f0-9]{64}$/)
+ }
+ assert.deepEqual(calls.slice(0,6),[undefined,initial.etag,next.etag,next.etag,undefined,'"v2"'])
+ assert.doesNotMatch(JSON.stringify(combine([{...b,...db.get(k)}],Date.parse(stamp),true)),/bonfirePairSha256/)
+})

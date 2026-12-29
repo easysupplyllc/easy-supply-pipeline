@@ -186,7 +186,9 @@ def caption_view(view):
     marker=r'(?:Continued|\(continued\))'
     gap=r'[\s\x00–—·:-]{1,16}'
     heading=rf'(?:{page}{gap}{marker}|{marker}{gap}{page})'
-    stamp=r'(?:[\s·–—:-]{1,16}[0-9]{1,2}[-/][0-9]{1,2}[-/]20[0-9]{2})?'
+    # The header date may occupy a separate cell or line. Only
+    # bridge a single numeric date after the complete page marker.
+    stamp=r'(?:[\s\x00·–—:-]{1,16}[0-9]{1,2}[-/][0-9]{1,2}[-/]20[0-9]{2})?'
     return re.sub(rf'(?<=\x00)\s*{heading}{stamp}\s*(?=\x00)','',view,flags=re.I)
 
 
