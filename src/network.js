@@ -1,3 +1,5 @@
+import {openCode,OpenLayout,openReason} from './county-open.js'
+import {westchesterCode,WestchesterLayout,westchesterReason} from './westchester.js'
 import {clarkCode,ClarkLayout,clarkReason} from './clark-wa.js'
 import {skagitCode,SkagitLayout,skagitReason} from './skagit.js'
 import {cumberlandCode,CumberlandLayout,rssReason} from './cumberland-nj.js'
@@ -728,8 +730,12 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const ionCheck=leeGrid(b)&&diagnostic.stage==='parser'&&diagnostic.page===2&&e instanceof IonLayout?e.check:null
   const clarkCheck=clarkCode(b)&&diagnostic.stage==='parser'&&e instanceof ClarkLayout?e.check:null
   const skagitCheck=skagitCode(b)&&diagnostic.stage==='parser'&&e instanceof SkagitLayout?e.check:null
+  const westchesterCheck=westchesterCode(b)&&diagnostic.stage==='parser'&&e instanceof WestchesterLayout?e.check:null
+  const openCheck=openCode(b)&&diagnostic.stage==='parser'&&e instanceof OpenLayout?e.check:null
   const rssCheck=b.format==='cumberlandNj'&&diagnostic.stage==='parser'&&e instanceof CumberlandLayout?e.check:null
-  return {...(e instanceof ArchiveUnavailable?{archivePending:true}:{}),...(ionCheck?{ionCheck}:{}),...(clarkCheck?{clarkCheck}:{}),...(skagitCheck?{skagitCheck}:{}),...(rssCheck?{rssCheck}:{}),...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
+  return {...(e instanceof ArchiveUnavailable?{archivePending:true}:{}),...(ionCheck?{ionCheck}:{}),...(clarkCheck?{clarkCheck}:{}),...(skagitCheck?{skagitCheck}:{}),
+   ...(westchesterCheck?{westchesterCheck}:{}),
+   ...(openCheck?{openCheck}:{}),...(rssCheck?{rssCheck}:{}),...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry??retry)}
  }
 }
@@ -1348,6 +1354,10 @@ export function combine(boards,now,details=false){
      b.diagnostic.page===1&&b.diagnostic.status===200)s.rssCheck=rssReason(b.rssCheck)
   if(details&&leeGrid(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
      b.diagnostic.page===2&&b.diagnostic.status===200)s.ionCheck=ionReason(b.ionCheck)
+  if(details&&b.westchesterCheck&&westchesterCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
+     b.diagnostic.page===1&&b.diagnostic.status===200)s.westchesterCheck=westchesterReason(b.westchesterCheck)
+  if(details&&b.openCheck&&openCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
+     b.diagnostic.page===1&&b.diagnostic.status===200)s.openCheck=openReason(b.openCheck)
   if(details&&b.clarkCheck&&clarkCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
      b.diagnostic.page===1&&b.diagnostic.status===200)s.clarkCheck=clarkReason(b.clarkCheck)
   if(details&&skagitCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&

@@ -74,3 +74,40 @@ test('A stale, malformed or contradictory Westchester table preserves prior rows
   assert.equal(held.rows,undefined)
  }
 })
+
+test('Westchester reports a bounded check for the failed listing only',async()=>{
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ const saved=(await run(page(a))).data
+ const view=(data,details=true)=>combine([{...b,...data}],Date.parse(data.attempted),details)[0]
+ const before=view(saved),tick=before.health.nextCheck
+ assert.equal(tick,'2026-12-27T01:47:00.000Z')
+ for(const [reason,html] of [
+  ['page identity',page(a).replace('County Logo','City Logo')],
+  ['table',page(a).replace('recordTable','untrusted')],
+  ['posting',page(a.replace('PROPOSAL','UNKNOWN'))],
+  ['notice text',page(a.replace('Printed merchandise','Cancelled'))],
+  ['clock',page(a.replace('4:00:00','0:00:00'))],
+  ['due window',page(a.replace('Jan 13, 2027','Dec 14, 2026'))],
+  ['clarification',page(a.replace('Dec 22, 2026','Feb 22, 2027'))],
+  ['file binding',page(a.replace('41001_Base','41002_Base'))],
+  ['file revision',page(a.replace('.14.56.43','.02.56.43'))],
+  ['duplicate',page(a+' '+a)]
+ ]){
+  const {data,rows}=await run(html,saved,next)
+  assert.equal(data.failure,'layout')
+  assert.deepEqual(data.items,saved.items)
+  assert.equal(rows,undefined)
+  assert.equal(view(data,false).westchesterCheck,undefined)
+  const after=view(data)
+  assert.equal(after.westchesterCheck,reason)
+  const audit=patch=>auditTick(tick,[before],[{...after,...patch}])
+  assert.equal(audit({}).failed[0].westchesterCheck,reason)
+  assert.doesNotMatch(JSON.stringify(audit({})),/untrusted|41002_Base/)
+  for(const patch of [{westchesterCheck:'unknown'},{openCheck:'table'},
+    {failuresByPage:[{...after.failuresByPage[0],lastAttempt:first}]}])
+   assert.throws(()=>audit(patch),/Unpaired/)
+  assert.equal(view({...data,westchesterCheck:'untrusted'}).westchesterCheck,'unclassified')
+  assert.equal(view({...data,westchesterCheck:undefined}).westchesterCheck,undefined)
+  assert.equal(view((await run(page(a),data,'2026-12-27T09:47:55.000Z')).data).westchesterCheck,undefined)
+ }
+})

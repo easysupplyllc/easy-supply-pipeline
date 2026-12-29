@@ -123,3 +123,49 @@ test('a county detail reassigned to another code cannot inherit a pass',async()=
  const cards=prepare({tracker,blocks:[{...register(rows,null,now),key:oh.key,state:'OH'}]},new Date(now))
  assert.deepEqual(cards.filter(r=>!r.project).map(r=>r.id),['27-100'])
 })
+
+test('open bid checks preserve the last good board and bind to one failed parser attempt',async()=>{
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ for(const b of [oh,or,fl]){
+  const page=b===fl?lake():grid(b,a)
+  const saved=(await read(b,page)).data
+  const view=(data,details=true)=>combine([{...b,...data}],Date.parse(data.attempted),details)[0]
+  const before=view(saved),tick=before.health.nextCheck
+  const when=offset=>new Date(Date.parse(tick)+offset*3600000+55000).toISOString()
+  for(const [reason,html] of [
+   ['page identity',page.replace('<title>','<title>untrusted')],
+   ['notice text',page.replace('Printed tote bags','Withdrawn')],
+   ...b===fl?[
+    ['pager',page.replace('Previous','Next')],
+    ['status',page.replace('Under Review','Unknown')]
+   ]:[
+    ['filters',page.replace('All Categories','One Category')],
+    ['count',page.replace('count">1','count">2')],
+    ['column',page.replace('Bid Name','Title')],
+    ['detail',page.replace('/bids/111/','/bids/changed/')],
+    ['status',page.replace('>Open</span>','>Closed</span>')],
+    ['categories',page.replace('Categories</span>','Categories</span>untrusted')],
+    ['date window',page.replace('January 6, 2027','December 25, 2026')],
+    ['empty',grid(b)]
+   ]
+  ]){
+   const {data,rows}=await read(b,html,saved,when(0))
+   assert.equal(data.failure,'layout')
+   assert.deepEqual(data.items,saved.items)
+   assert.equal(rows,undefined)
+   assert.equal(view(data,false).openCheck,undefined)
+   const after=view(data)
+   assert.equal(after.openCheck,reason)
+   const audit=patch=>auditTick(tick,[before],[{...after,...patch}])
+   assert.equal(audit({}).failed[0].openCheck,reason)
+   for(const patch of [{openCheck:'untrusted'},{westchesterCheck:'table'},
+    {failuresByPage:[{...after.failuresByPage[0],diagnostic:{page:1,stage:'body',status:200}}]}])
+    assert.throws(()=>audit(patch),/Unpaired/)
+   assert.equal(view({...data,openCheck:undefined}).openCheck,undefined)
+   assert.equal(view({...data,openCheck:'untrusted'}).openCheck,'unclassified')
+   const offline=await refresh(b,data,when(8),async()=>new Response(null,{status:503}))
+   assert.equal(view(offline).openCheck,undefined)
+   assert.equal(view((await read(b,page,offline,when(16))).data).openCheck,undefined)
+  }
+ }
+})
