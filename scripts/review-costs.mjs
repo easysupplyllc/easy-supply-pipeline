@@ -384,13 +384,15 @@ function issuerSnapshot(folder,read=localBytes,io){
  return ()=>dirStamp(folder)===directory&&
   [...files].every(([path,stamp])=>file(path)===stamp)
 }
-function needSnapshot(folder,request,pin,additional=[],io){
+function needSnapshot(folder,request,pin,additional=[],io,proofs){
  const read=io?.read??localBytes,file=io?.file??fileStamp,dirStamp=io?.directory??directoryStamp
  const dir=join(folder,'quotes'),directory=dirStamp(dir)
  const files=[request.specHash,request.termsHash,...additional].map(h=>{
   if(!hash(h))throw Error()
   const path=join(dir,h)
-  return [path,file(path)]
+  const stamp=file(path)
+  proofs?.push([path,stamp])
+  return [path,stamp]
  })
  const issuer=issuerSnapshot(folder,read,io)
  return ()=>{
@@ -400,7 +402,7 @@ function needSnapshot(folder,request,pin,additional=[],io){
   }catch{return false}
  }
 }
-function reviewNeeds(folders,requests,pins,now,stable,io){
+function reviewNeeds(folders,requests,pins,now,stable,io,proofs){
  const read=io?.read??localBytes,stat=io?.stat??lstatSync
  const result={reviewRequired:true,release:false,groups:[],held:[]}
  if(!instant(now)||![folders,requests,pins].every(Array.isArray)||!requests.length||requests.length>32||
@@ -427,7 +429,7 @@ function reviewNeeds(folders,requests,pins,now,stable,io){
       !instant(r.through)||r.through<r.deadline||r.through.slice(0,10)<r.order||
       r.reviewedAt>now||now>=r.deadline||now.slice(0,10)!==r.reviewedAt.slice(0,10)||
       r.specHash===r.termsHash||!stat(folder).isDirectory()||!stat(join(folder,'quotes')).isDirectory())throw Error()
-   stable[i]=needSnapshot(folder,r,pins[i],[],io)
+   stable[i]=needSnapshot(folder,r,pins[i],[],io,proofs?.[i])
    for(const h of [r.specHash,r.termsHash]){
     if(!hash(h)||createHash('sha256').update(read(join(folder,'quotes',h))).digest('hex')!==h)throw Error()
    }
@@ -578,6 +580,9 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   return true
  }
  const io=selectionIO(observe)
+ // Preserve the individual original stamps even when two requests
+ // refer to identical bytes in different folders.
+ const proofFiles=needs.map(()=>[])
  // A quote can be replaced while an unanswered request is being
  // checked, before the first comparison opens the quote itself.
  const approvals=needs.map((_,i)=>{
@@ -589,11 +594,12 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
    if(!hash(key)||!hash(need)||!hash(reply)||responseDigest(need,answer)!==reply)throw Error()
    const dir=join(folder,'quotes'),path=join(dir,key)
    const root=io.directory(folder),directory=io.directory(dir),stamp=io.file(path)
+   proofFiles[i].push([path,stamp])
    return ()=>same()&&responseDigest(need,responses[i])===reply&&io.directory(folder)===root&&
     io.directory(dir)===directory&&io.file(path)===stamp
   }catch{return ()=>false}
  })
- const pending=reviewNeeds(folders,needs,pins,now,stable,io)
+ const pending=reviewNeeds(folders,needs,pins,now,stable,io,proofFiles)
  const reasons=new Map(pending.held.map(i=>[i,'renew request review']))
  const held=new Set(pending.held),entries=[],indices=[],unanswered=new Set()
  for(let i=0;i<needs.length;i++){
@@ -652,7 +658,31 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
     retry.push(...lines)
    }
   }
-  if(retry.length){
+  // A sibling may rewrite a previously checked file in place. A
+  // directory timestamp cannot detect that. Compare earlier proofs
+  // once per distinct path, with each line's own original grant.
+  // Changed directories already get a complete replay below.
+  const paths=new Map(),retrying=new Set(retry)
+  // A successful last reply has already checked its quote after
+  // every preceding sibling. A failed reply cannot vouch for a
+  // shared path. This is a bounded cross-check, not a file lock.
+  const lastIndex=indices[ready.at(-1)]
+  const last=!lost.has(lastIndex)&&proofFiles[lastIndex]?.[0]?.[0]
+  for(const index of ready){
+   const i=indices[index]
+   if(lost.has(i)||retrying.has(i))continue
+   for(const [path,stamp] of proofFiles[i]){
+    if(path===last)continue
+    if(!paths.has(path))paths.set(path,[])
+    paths.get(path).push([i,stamp])
+   }
+  }
+  for(const [path,owners] of paths){
+   let actual
+   try{actual=io.file(path)}catch{}
+   for(const [i,stamp] of owners)if(actual!==stamp)lost.add(i)
+  }
+  if(retry.length||paths.size){
    for(const i of retry)check(i)
    // Repeated changes during recovery are ambiguous. Check even the
    // parents that were quiet on the first pass, without looping.

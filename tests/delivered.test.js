@@ -1417,15 +1417,23 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
      syncBuiltinESMExports()
      assert.deepEqual(inspect().held,[...valid,bad].sort((a,b)=>a-b))
     }finally{counter.mock.restore();syncBuiltinESMExports()}
-    for(const mode of ['replace','pending','ambiguous','churn']){
+    for(const mode of ['replace','pending','ambiguous','churn','rewrite quote','rewrite spec','rewrite terms']){
      let seen=0,fired=false,again=false
      const hook=t.mock.method(fs,'lstatSync',function(file,...args){
       const result=stat.call(this,file,...args)
       if(file===good&&++seen===count){
        fired=true
-       const path=mode==='ambiguous'?good:other
-       writeFileSync(path+'.new',readFileSync(path))
-       fs.renameSync(path+'.new',path)
+       if(mode.startsWith('rewrite ')){
+        // Modify a previously checked sibling without any rename,
+        // length change or parent directory notification.
+        const name=mode.slice(8)
+        const path=join(folders[1],'quotes',sha(name))
+        writeFileSync(path,name.toUpperCase())
+       }else{
+        const path=mode==='ambiguous'?good:other
+        writeFileSync(path+'.new',readFileSync(path))
+        fs.renameSync(path+'.new',path)
+       }
        if(mode==='pending')writeFileSync(pendingPath,'changed terms')
       }else if(fired&&mode==='churn'&&!again&&file===other){
        // This parent was quiet on the first pass. During recovery
@@ -1451,7 +1459,15 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
       assert.deepEqual(actual,{...overlap,remaining:pending?[]:[[waiting]],shared:both?[]:[valid],
        separate:both?[bad]:[],held,checks:held.map(index=>({index,
         status:index===waiting?'renew request review':'refresh line and grant'}))},mode)
-     }finally{hook.mock.restore();syncBuiltinESMExports();writeFileSync(pendingPath,terms)}
+     }finally{
+      hook.mock.restore()
+      syncBuiltinESMExports()
+      writeFileSync(pendingPath,terms)
+      if(mode.startsWith('rewrite ')){
+       const name=mode.slice(8)
+       writeFileSync(join(folders[1],'quotes',sha(name)),name)
+      }
+     }
     }
    }
    assert.deepEqual(evaluate(requests,replies),all)

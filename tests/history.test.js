@@ -743,6 +743,30 @@ test('eight full instruments keep a crossing split separate from a shorter compa
   const expired=structuredClone(input)
   expired.mapping.asOf=expired.reference.asOf=expired.award.asOf=selected.through
   assert.deepEqual(run(expired),hold)
+  // The comparable covers this exact day only. A fresh set of
+  // pins cannot complete a partial replacement, convert units or
+  // borrow an expired term from any other document in the chain.
+  const sibling=(i+3)%versions.length
+  for(const edit of [
+   e=>e.kind='executed partial amendment',
+   e=>e.schedule.complete=false,
+   e=>e.schedule.rows.splice(1,1),
+   e=>e.schedule.buyerPack++,
+   e=>e.schedule.buyerUom='different unit',
+   e=>e.schedule.through=date(119)
+  ]){
+   const changed=structuredClone(input)
+   edit(changed.replacements[sibling])
+   assert.deepEqual(run(changed),hold,String(edit))
+   changed.reference.through=selected.through
+   assert.deepEqual(run(changed),hold,String(edit))
+  }
+  const independent=structuredClone(input)
+  independent.reference.through=selected.through
+  assert.deepEqual(run(independent).window,{through:selected.through,limits:['comparable expires','share period ends']})
+  independent.reference.from=selected.through
+  assert.deepEqual(run(independent),hold)
+  assert.deepEqual(run(input),out)
   const corrupt=structuredClone(input)
   corrupt.replacements[(i+1)%8].schedule.rows.at(-1).shareBps--
   assert.deepEqual(run(corrupt),hold)
