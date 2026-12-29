@@ -115,8 +115,10 @@ export function bonfireChecks(job){
   // is not evidence that the tracked number was ever listed here.
   const absence=r.reason==='verify issuer reference'?
    ' · A different solicitation '+(when?'was first reported missing on '+when:'is missing from this link'):
-   ' · No longer listed'+(when?' · First observed missing '+when:'')
-  routes.get(r.href).notes.add(reasons[r.reason]+
+   (r.retained===true?' · No longer listed in saved results':' · No longer listed')+(when?' · First observed missing '+when:'')
+  const reason=r.retained===true&&r.reason==='verify listing scope'?
+   'Saved listing was outside the product filter':reasons[r.reason]
+  routes.get(r.href).notes.add(reason+
    ((r.reason==='verify issuer status'||r.reason==='verify listing scope'||r.reason==='absent from listing')&&r.ambiguousOwner===true?' · '+reasons['verify tracker match']:'')+
    (since?absence:'')+
    (r.retained===true?' · Last saved copy, refresh unconfirmed':''))

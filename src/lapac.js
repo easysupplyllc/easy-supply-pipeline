@@ -74,6 +74,12 @@ function statusLines(fragment){
   // Use the same concrete delivery check for periods within a line
   // as for a full stop followed by an explicit break.
   .replace(/([.!]) +(?=[a-z])/gi,'$1\n')
+  // Adjacent sentences may lose the space at an inline tag. Limit
+  // unspaced splits to status subjects and delivery qualifications.
+  .replace(/[.!](?=[a-z])/gi,(mark,p,text)=>{
+   const next=text.slice(p+1)
+   return channel.test(next)||/^(?:we|no|bidding|bid|acceptance|responses|bids|proposals|offers|resumption|suspension|reinstatement|re-?open(?:ed|ing)?|electronically)\b/i.test(next)?mark+'\n':mark
+  })
   .split('\n').map(s=>s.trim()).filter(Boolean)
  // A separator sometimes occupies a line of its own. Look through
  // only that separator, never across a later independent status.

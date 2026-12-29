@@ -11,6 +11,10 @@ import clauses
 import revisions
 
 
+RENDER=sha256(b'synthetic render').hexdigest()
+SECOND_RENDER=sha256(b'second synthetic render').hexdigest()
+
+
 class Clauses(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
@@ -143,7 +147,7 @@ class Clauses(unittest.TestCase):
                         patch.object(fitz.Document,'close',closing),patch.object(fitz.TOOLS,'store_shrink',cleanup), \
                         patch.object(clauses,'current_scan',return_value=True), \
                         patch.object(se,'scan_size',return_value=(20,20)), \
-                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}) as preflight, \
+                        patch.object(se,'preflight_continuations',return_value={1:RENDER}) as preflight, \
                         patch.object(se,'reviewed_page',side_effect=ValueError('local')) as ocr:
                     out=self.run_check(q)
                     self.assertEqual(events,['entry','close','cleanup'])
@@ -208,7 +212,7 @@ class Clauses(unittest.TestCase):
                 def preflight(*args):
                     if len(opened)==visit and mode in ('suppressed','revoked inspect','normal'):
                         raise ValueError('private local page')
-                    return {1:'fixture'}
+                    return {1:RENDER}
                 def cleanup(amount):
                     if 'exit' in events and 'cleanup' not in events:
                         events.append('cleanup')
@@ -294,7 +298,7 @@ class Clauses(unittest.TestCase):
                         patch.object(fitz.TOOLS,'store_shrink',cleanup), \
                         patch.object(clauses,'current_scan',return_value=True), \
                         patch.object(se,'scan_size',return_value=(20,20)), \
-                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                        patch.object(se,'preflight_continuations',return_value={1:RENDER}), \
                         patch.object(se,'reviewed_page',side_effect=ValueError('local')) as ocr:
                     try:
                         out=self.run_check(q)
@@ -359,7 +363,7 @@ class Clauses(unittest.TestCase):
                         patch.object(fitz.Document,'close',closing),patch.object(fitz.TOOLS,'store_shrink',cleanup), \
                         patch.object(clauses,'current_scan',return_value=True), \
                         patch.object(se,'scan_size',return_value=(20,20)), \
-                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}) as preflight, \
+                        patch.object(se,'preflight_continuations',return_value={1:RENDER}) as preflight, \
                         patch.object(se,'reviewed_page') as ocr:
                     out=self.run_check(q)
                     self.assertEqual(events,['entry','close','cleanup'])
@@ -2076,7 +2080,7 @@ class Clauses(unittest.TestCase):
                             close(doc,*args)
                             return True
                         return close(doc,*args)
-                    preflight=se.preflight_continuations if stage=='layout' else lambda *args:{1:'fixture'}
+                    preflight=se.preflight_continuations if stage=='layout' else lambda *args:{1:RENDER}
                     with self.subTest(stage=stage,mode=mode),patch.object(fitz.Document,'__getitem__',lookup), \
                             patch.object(fitz.Document,'__exit__',closing),patch.object(se,'scan_size',measure), \
                             patch.object(se,'preflight_continuations',preflight),patch.object(se,'printed_pagination') as counter, \
@@ -2142,7 +2146,7 @@ class Clauses(unittest.TestCase):
 
                 with self.subTest(mode=mode),patch.object(fitz.Document,'__getitem__',lookup), \
                         patch.object(fitz.Page,'get_text',extract),patch.object(fitz.Document,'__exit__',closing), \
-                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                        patch.object(se,'preflight_continuations',return_value={1:RENDER}), \
                         patch.object(clauses,'current_scan',return_value=True),patch.object(se,'reviewed_page') as ocr:
                     result=self.run_check(q)
                     self.assertEqual(events,['lost','exit'])
@@ -2196,7 +2200,7 @@ class Clauses(unittest.TestCase):
                         raise se.ModelCloseError('private close')
                     if mode=='ocr failure':
                         raise ValueError('private OCR')
-                    return ('fixture',[])
+                    return (RENDER,[])
                 def measure(page):
                     if lost:
                         events.append('later geometry')
@@ -2220,7 +2224,7 @@ class Clauses(unittest.TestCase):
                 with self.subTest(mode=mode),patch.object(fitz.Document,'__getitem__',get), \
                         patch.object(fitz.Document,'__exit__',closing),patch.object(fitz.Page,'get_text',extract), \
                         patch.object(fitz.TOOLS,'store_shrink',cleanup),patch.object(se,'scan_size',measure), \
-                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                        patch.object(se,'preflight_continuations',return_value={1:RENDER}), \
                         patch.object(clauses,'current_scan',return_value=True),patch.object(se,'reviewed_page',reading):
                     result=self.run_check()
                     self.assertEqual(events,['lost','exit','cleanup'])
@@ -2234,7 +2238,7 @@ class Clauses(unittest.TestCase):
             later=self.install_office(doc.tobytes(),'pdf',source='later',index=1,pages=1)
         later.update(page=1,scan={})
         first=self.request['clauses'][0]
-        target=('fixture',[[(first['excerpt'],96,12,15,130,30)]],
+        target=(RENDER,[[(first['excerpt'],96,12,15,130,30)]],
                 dict(panels=[[0,0,150,40]],mixed=False))
         first['scan']=dict(deepcopy(se.locate(target,first['excerpt'])),
                            visualConfirmed=True,transcriptionConfirmed=True)
@@ -2260,10 +2264,10 @@ class Clauses(unittest.TestCase):
                 # A reused buffer now contains the requested evidence.
                 source[1][0][:]=target[1][0]
                 source[2]['panels'][0][:]=target[2]['panels'][0]
-                return ('fixture',[])
+                return (RENDER,[])
 
             with self.subTest(stage=stage),patch.object(clauses,'current_scan',return_value=True), \
-                    patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                    patch.object(se,'preflight_continuations',return_value={1:RENDER}), \
                     patch.object(se,'reviewed_page',side_effect=reading):
                 out=self.run_check()
                 if stage=='proxy':
@@ -2290,8 +2294,8 @@ class Clauses(unittest.TestCase):
         size=(400.,300.,1200,900)
         def line(text,y,n):
             return [(text,96,40,y,360,y+30,(1,n,1,1,1))]
-        target=[('first',[line('Earlier conditions',100,1),line(left,790,2)]),
-                ('second',[line(right,80,1),line('Later conditions',340,2)])]
+        target=[(RENDER,[line('Earlier conditions',100,1),line(left,790,2)]),
+                (SECOND_RENDER,[line(right,80,1),line('Later conditions',340,2)])]
         scan=se.continuation([(r,size) for r in target],1,excerpt,2)
         for page in scan['pages']:
             page.update(visualConfirmed=True,transcriptionConfirmed=True)
@@ -2321,13 +2325,13 @@ class Clauses(unittest.TestCase):
                     q['inventoryChecked']=False
                 if stage in ('model','withdraw'):
                     raise se.ModelCloseError('private cleanup')
-                return ('first',[])
+                return (RENDER,[])
             measure=se.original_size
             def original(doc,n,read):
                 result=measure(doc,n,read)
                 return list(result) if stage=='dimensions' and n==2 else result
             with self.subTest(stage=stage),patch.object(clauses,'current_scan',return_value=True), \
-                    patch.object(se,'preflight_continuations',return_value={1:'first',2:'second'}), \
+                    patch.object(se,'preflight_continuations',return_value={1:RENDER,2:SECOND_RENDER}), \
                     patch.object(se,'original_size',side_effect=original),patch.object(se,'reviewed_page',side_effect=reading):
                 result=self.run_check(q)
                 if stage in ('invalid','expanded','dimensions','model','withdraw'):
@@ -2392,6 +2396,67 @@ class Clauses(unittest.TestCase):
                 else:
                     self.assertEqual(events,['first','second','read'] if stage=='swap' else ['first'])
                     self.assertEqual(result,dict(reviewRequired=True,rows=[],blockers=['issuer changed during review']))
+
+    def test_last_preflight_rejects_invalid_digests_before_close_or_cleanup_can_restore_evidence(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        for i in range(2):
+            with fitz.open() as doc:
+                doc.new_page().insert_text((50,50),'Synthetic appendix '+str(i))
+                self.install_office(doc.tobytes(),'pdf',source='appendix'+str(i),index=i,pages=1).update(page=1,scan={})
+        close,shrink=fitz.Document.__exit__,fitz.TOOLS.store_shrink
+        token=sha256(b'page').hexdigest()
+        for bad in (token[:-1],token.upper(),'0'*63+'g','0'*63+'\n','０'*64,token):
+            for stage in ('clean','suppressed','close','cleanup','inventory','replaced'):
+                q=deepcopy(self.request)
+                events=[]
+                def preflight(doc,pairs,singles,checkpoint):
+                    if not singles:
+                        return {}
+                    events.append('prepare')
+                    if len(events)==1:
+                        return {1:token}
+                    if stage=='inventory':
+                        q['inventoryChecked']=False
+                    return {1:bad}
+                def closing(doc,*args):
+                    result=close(doc,*args)
+                    if events==['prepare','prepare']:
+                        events.append('exit')
+                        q['inventoryChecked']=True
+                        if stage=='close':
+                            raise RuntimeError('private exit')
+                        if stage=='suppressed':
+                            return True
+                    return result
+                def cleanup(amount):
+                    result=shrink(amount)
+                    if events==['prepare','prepare','exit']:
+                        events.append('cleanup')
+                        if stage=='replaced':
+                            temp=self.pdf.with_suffix('.new')
+                            temp.write_bytes(self.pdf.read_bytes())
+                            temp.replace(self.pdf)
+                        if stage=='cleanup':
+                            raise RuntimeError('private cleanup')
+                    return result
+                with self.subTest(token=bad,stage=stage),patch.object(se,'preflight_continuations',side_effect=preflight), \
+                        patch.object(clauses,'current_scan',return_value=True),patch.object(fitz.Document,'__exit__',closing), \
+                        patch.object(fitz.TOOLS,'store_shrink',cleanup),patch.object(se,'reviewed_page',return_value=(token,[])) as ocr:
+                    result=self.run_check(q)
+                    self.assertEqual(events,['prepare','prepare','exit','cleanup'])
+                    if bad==token and stage in ('clean','suppressed'):
+                        self.assertEqual(ocr.call_count,2)
+                        self.assertIn('bidder',result['missing'])
+                        self.assertIn('partner',result['missing'])
+                        continue
+                    ocr.assert_not_called()
+                    reason='issuer changed during review'
+                    if stage=='inventory':
+                        reason='clause inventory changed during review'
+                    elif bad==token and stage in ('close','cleanup'):
+                        reason='verify PDF evidence'
+                    self.assertEqual(result,dict(reviewRequired=True,rows=[],blockers=[reason]))
 
     def test_prior_deferred_page_loss_stops_geometry_warning_and_other_document(self):
         from unittest.mock import patch
@@ -2479,14 +2544,14 @@ class Clauses(unittest.TestCase):
                         if len(seen)==2 and stage in ('iterator','inventory'):
                             list(stream())
                         if len(seen)==2 and (stage.startswith('render') or stage=='empty'):
-                            return Proof(('fixture',[]))
+                            return Proof((RENDER,[]))
                         if len(seen)==2 and stage=='late proof':
-                            return LateProof(('fixture',[]))
+                            return LateProof((RENDER,[]))
                         if len(seen)==2 and stage.startswith('model'):
                             with se._model(read) as model:
                                 read(renumber)
                             events.append('late model')
-                        return ('fixture',[])
+                        return (RENDER,[])
 
                     def size(page):
                         if 'transfer' in events:
@@ -2535,7 +2600,7 @@ class Clauses(unittest.TestCase):
                             patch.object(fitz.Document,'__getitem__',get), \
                             patch.object(fitz.TOOLS,'mupdf_warnings',warn),patch.object(se,'scan_size',size), \
                             patch.object(clauses,'current_scan',return_value=True), \
-                            patch.object(se,'preflight_continuations',return_value={1:'fixture',2:'fixture'}), \
+                            patch.object(se,'preflight_continuations',return_value={1:RENDER,2:RENDER}), \
                             patch.object(se,'reviewed_page',side_effect=reading):
                         out=self.run_check(q)
                         if stage=='clean':
@@ -2568,7 +2633,7 @@ class Clauses(unittest.TestCase):
                         raise ValueError('private OCR detail')
                     if mode=='model':
                         raise se.ModelCloseError('private model detail')
-                    return ('fixture',[])
+                    return (RENDER,[])
                 def measure(page):
                     if not saved:
                         return size(page)
@@ -2593,7 +2658,7 @@ class Clauses(unittest.TestCase):
                 with self.subTest(mode=mode),patch.object(fitz.Document,'__exit__',closing), \
                         patch.object(fitz.TOOLS,'mupdf_warnings',warning), \
                         patch.object(clauses,'current_scan',return_value=True), \
-                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                        patch.object(se,'preflight_continuations',return_value={1:RENDER}), \
                         patch.object(se,'reviewed_page',side_effect=reading),patch.object(se,'scan_size',measure):
                     result=self.run_check()
                     self.assertEqual(observed,['ocr']+['geometry']*int(mode.startswith('during'))+['exit'])
@@ -2651,7 +2716,7 @@ class Clauses(unittest.TestCase):
                 with self.subTest(mode=mode,exit=exit_mode),patch.object(fitz.Document,'__exit__',closing), \
                         patch.object(fitz.TOOLS,'store_shrink',cleanup), \
                         patch.object(clauses,'current_scan',return_value=True), \
-                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                        patch.object(se,'preflight_continuations',return_value={1:RENDER}), \
                         patch.object(se,'reviewed_page',side_effect=reading):
                     out=self.run_check(q)
                     if mode=='local' and exit_mode!='raise':

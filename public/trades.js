@@ -85,6 +85,7 @@ export function prepare(data,now=new Date()){
  // A numbered removal can lack a detail URL. Keep the issuer's
  // provenance out of the public card and independent of the link.
  const stateRows=new WeakMap()
+ const elapsedScreen=3
  const reviewedHistory=r=>r.project&&r.due&&(stateRows.has(r)||esbdDetail(r.url))&&reviewedDays.get(r.project)===r.due
  // Resolve simultaneous notices consistently even if the directory
  // streams the pages in reverse. Prefer an actual link over a blank.
@@ -124,6 +125,13 @@ export function prepare(data,now=new Date()){
     if(historyKey(before)>=historyKey(r))return
    }
    else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}
+   // A future date elsewhere keeps both routes under review. The
+   // newest crawl can still show an expired product on this route.
+   // Compare actual screen dates before their masked display dates.
+   else if(!r.removed&&r.reportedDates&&before.reportedDates&&
+      (stateRows.get(before)===elapsedScreen)!==(stateRows.get(r)===elapsedScreen)){
+    if(stateRows.get(r)===elapsedScreen)return
+   }
    // Even when both rows carry a separate alias warning, a newer
    // mirror cannot clear a current notice on the same decision day.
    else if(sameDay&&priorRank!==rank){if(priorRank>rank)return}
@@ -175,7 +183,7 @@ export function prepare(data,now=new Date()){
  // Only dated closes have a local midnight boundary.
  const removedCut=new Date(now.getTime()-30*86400000).toISOString().slice(0,10)
  const valid=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
- const esbd=esbdDisputes(),staleTexas=new Set(),undatedRoutes=new Set()
+ const esbd=esbdDisputes(),staleTexas=new Set()
  const texas=b=>b.state==='TX'&&/^tx(?:[1-9]\d*)?$/.test(b.key)
  const incomplete=[]
  const observed=(posted,due)=>valid(posted)&&valid(due)&&posted<=today&&posted<=due&&due>=cut
@@ -183,7 +191,6 @@ export function prepare(data,now=new Date()){
   for(const [id,label,buyer,due,href,,removed,posted,clock,state=b.state] of b.rows){
    if(texas(b)&&!removed){
     esbd.add(id,buyer,due,clock)
-    if(!valid(due)&&esbdLink(href))undatedRoutes.add(JSON.stringify([id,buyer,href]))
     if(b.stale||b.initial)staleTexas.add(esbdKey(id,buyer))
    }
    const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
@@ -448,12 +455,10 @@ export function prepare(data,now=new Date()){
    secondary&&marylandSubject({id,label,buyer,href:url,state}))
   // Keep a single warning for a disputed listing, including a close
   // that has passed on just one copy. Never reopen fully elapsed rows.
-  // An undated warning keeps its own card even after the last
-  // dated detail expires. Do not transfer that unknown day to a
-  // different route. A future dated disagreement still holds both.
-  const unknownHere=days&&listingPhase==='Expired'&&esbdLink(url)?
-   undatedRoutes.has(JSON.stringify([id,buyer,url])):true
-  const verify=days&&!removed&&days.some(d=>valid(d)?d>=wall('TX').slice(0,10):unknownHere)
+  // An undated page contributes its own review, even when stale.
+  // Let that row win over elapsed titles on the same route. Only
+  // another dated day can keep an expired observation in dispute.
+  const verify=days&&!removed&&days.some(d=>valid(d)?d>=wall('TX').slice(0,10):listingPhase!=='Expired')
   // A live sibling URL may link this project even though a different
   // exact alias still needs verification. Neither the tracker nor the
   // listing may revive an elapsed or removed card.
@@ -490,7 +495,7 @@ export function prepare(data,now=new Date()){
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
     (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
    status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
-    texas(b)?(b.stale||b.initial?2:valid(due)?0:1):undefined,clock)
+    texas(b)?(verify&&listingPhase==='Expired'?elapsedScreen:b.stale||b.initial?2:valid(due)?0:1):undefined,clock)
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

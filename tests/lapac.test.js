@@ -563,3 +563,41 @@ test('punctuation separates independent statuses inside one amendment without wi
    ids.map(n=>['300001111'+n,'Opening 2026-12-22 · Addenda 1',null,b.url]))
  }
 })
+
+test('parish amendments keep adjacent refusals separate from delivery conditions and later restarts',async()=>{
+ const local=start.replaceAll('term=1&','term=185&')
+  .replace('*** State Procurement ***','Non State - St. Tammany Parish Government')
+ function event(n,notice){
+  return rows.replaceAll('3000011111','923456-26-11-'+n).replaceAll('900000','90000'+n)
+   .replace('>Help</td>',"><a onclick=\"open('/osp/lapac/dspBidContact.cfm?bidno=923456%2D26%2D11%2D"+n+"')\">923456</a></td>")
+   .replace('Schedule Change',notice)
+ }
+ const list=(a,c)=>local+event(3,a)+event(4,c)+end
+ const old=await refresh(st,null,at,async()=>new Response(list('New terms','Delivery')))
+ assert.equal(old.read,2)
+ const outage=await refresh(st,old,'2026-12-21T23:47:54Z',async()=>new Response('',{status:503}))
+ const limit='No <b>offers</b> will be accepted.<br />via:<br />elec<i>tronic</i> mail'
+ const method='We will not accept <i>bids</i> through the portal'
+ const stop='No further re<b>sponses</b> will be accepted'
+ const restart='We have re<b>started</b> accepting proposals'
+ for(const [hold,clauses] of [
+  [true,[limit+'; '+stop,stop+'; '+limit,method+' &mdash; '+stop+'! '+limit,
+   limit+'; '+method+'.'+restart,method+'!'+stop,
+   limit+'; '+method+' &ndash; '+restart,limit+'; '+stop+' via fax. '+restart]],
+  [false,[limit+'; '+method,method+'; '+limit,limit+'; '+stop+' via fax',
+   limit+'; '+method+'.We have restarted accepting payments',
+   method+'; '+stop+'!<br />by:<br />electronic <b>trans</b>mission',
+   limit+'.'+stop+'.By electronic mail only',stop+'.By electronic mail only; '+limit]]
+ ])for(const clause of clauses)for(const last of [true,false]){
+  const html=last?list(method,clause):list(clause,method)
+  const writes=[]
+  const run=s=>refresh(st,outage,'2026-12-22T07:47:54Z',async()=>new Response(s),items=>writes.push(items))
+  const bad=await run(html.replace('9000041-00.docx','9000031-00.docx'))
+  assert.deepEqual([bad.failure,bad.checked,bad.items,writes.length],['layout',at,old.items,0])
+  const result=await run(html)
+  const ids=hold?[last?3:4]:[3,4]
+  assert.deepEqual([result.failure,result.read,writes.length],[undefined,ids.length,1],clause)
+  assert.deepEqual(writes[0].map(r=>[r.id,r.rev,r.due,r.href]),
+   ids.map(n=>['923456-26-11-'+n,'Opening 2026-12-22 · Addenda 1',null,st.url]))
+ }
+})

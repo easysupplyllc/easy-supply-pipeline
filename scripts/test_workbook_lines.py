@@ -571,6 +571,63 @@ class QuantityTests(unittest.TestCase):
                     target.write_bytes(before)
         self.assertTrue(verify())
 
+        # During the nested workbook replay a separate manifest stamp
+        # can coincide with replacement of the open receipt. Even a
+        # restored caller grant at descriptor close must not allow a
+        # second provider lookup or an independently staged draft.
+        import os
+        opening,closing,lookup=os.open,os.close,type(archive).lstat
+        for mode in ('receipt','grant','both'):
+            for broken in (False,True):
+                grant={'reviewed':True}
+                facts=Mock(return_value=grant)
+                authority=Mock(return_value=sha256(manifest).hexdigest())
+                pending=set()
+                events=[]
+                nested=[]
+                rebuild=handoff.compare_staged
+                def compare(*args):
+                    nested.append(True)
+                    try:
+                        return rebuild(*args)
+                    finally:
+                        nested.pop()
+                def start(p,*args):
+                    fd=opening(p,*args)
+                    if nested and p==archive:
+                        pending.add(fd)
+                    return fd
+                def stamp(p):
+                    before=lookup(p)
+                    if pending and not events and p==c.folder/'manifest.json':
+                        events.append('stamp')
+                        if mode!='grant':
+                            tmp=archive.with_suffix('.new')
+                            tmp.write_bytes(content)
+                            tmp.replace(archive)
+                        if mode!='receipt':
+                            grant['reviewed']=1
+                    return before
+                def end(fd):
+                    closing(fd)
+                    if fd in pending:
+                        pending.remove(fd)
+                        events.append('close')
+                        grant['reviewed']=True
+                        if broken:
+                            raise OSError('private receipt close')
+                with self.subTest(mode=mode,broken=broken),patch.object(os,'open',start), \
+                        patch.object(os,'close',end),patch.object(type(archive),'lstat',stamp), \
+                        patch.object(handoff,'compare_staged',side_effect=compare):
+                    result=handoff.compare_approved(c.folder,c.store,case.requests,receipt,staged,manifest,
+                        event=q['event'],recipient='e'*64,current_pin=authority,current_facts=facts,now=c.now)
+                    self.assertEqual(events,['stamp','close'])
+                    self.assertFalse(pending)
+                    self.assertEqual((authority.call_count,facts.call_count),(1,1))
+                    self.assertEqual(result,dict(reviewRequired=True,release=False,matched=False,pricing='withheld',
+                        blockers=['renew independent private handoff']))
+        self.assertTrue(verify())
+
     def test_each_only_delivery_cannot_be_reinterpreted_as_pack_or_shifted(self):
         addresses=['East Dock – 1','West Dock – 2','North Dock – 3']
         case,routed=self.routed_case(addresses)

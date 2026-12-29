@@ -439,7 +439,7 @@ def check_inventory(folder,request,now):
         # for the requested pages, before filtering any citations.
         require_original(type(values) is dict and len(values)<=12)
         require_original(all(type(n) is int and type(token) is str and
-                             0<len(token)<=64 for n,token in values.items()))
+                             re.fullmatch(r'[0-9a-f]{64}',token) for n,token in values.items()))
         requested=set(singles)|pairs|{n+1 for n in pairs}
         require_original(requested.issubset(values))
         return {n:values[n] for n in requested}

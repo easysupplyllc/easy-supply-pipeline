@@ -1908,3 +1908,82 @@ test('an unlinked undated notice cannot keep an elapsed Texas detail in the curr
   assert.deepEqual(blocks,saved)
  }
 })
+
+test('an expired Texas subject cannot replace the undated warning when its detail changes hands',()=>{
+ const cutoff=new Date('2027-01-10T06:00:00Z')
+ const earlier=new Date(+cutoff-1)
+ const agency='Texas agency 209'
+ const prior=productPage('tx','Change Order Notice for sweaters',{clock:'',fit:0})
+ const held=productPage('tx2','Change Order Notice for cushions',{due:'',clock:'',fit:0})
+ const separate=productPage('tx3','Change Order Notice for ribbons',{due:'',href:'',clock:'00:00',fit:0})
+ const next=productPage('tx4','Leather cases',{buyer:agency,due:'2027-01-16'})
+ for(const patch of [{stale:true},{initial:true}])for(const reused of [false,true]){
+  const old={...held,...patch,checked:'2026-12-26T10:00:00Z'}
+  const blocks=[prior,old,separate,...(reused?[next]:[])].map((b,order)=>({...b,order}))
+  const saved=structuredClone(blocks)
+  for(const tracker of [[project],[{...project,choice:'pass'}],[]]){
+   for(const at of [earlier,cutoff]){
+    const rows=prepare({blocks,tracker},at)
+    assert.deepEqual(rows,prepare({blocks:blocks.toReversed(),tracker},at))
+    const current=rows.filter(r=>r.phase==='Verify date')
+    const route=current.find(r=>r.url===href)
+    assert.equal(current.length,2)
+    assert.equal(route.stale,true)
+    assert.equal(route.status,'Other trade')
+    assert.deepEqual(route.reportedDates,['',due])
+    assert.deepEqual(current.filter(noticeSearch('sweaters')),at===earlier?[route]:[])
+    assert.deepEqual(current.filter(noticeSearch('cushions '+href)),at===cutoff?[route]:[])
+    const blank=current.find(r=>!r.url)
+    assert.deepEqual(rows.filter(noticeSearch('ribbons')),[blank])
+    for(const view of [texasSummary(route),texasReviewHTML(route)]){
+     assert.match(view,/p\. 2 [^/]*Unknown day [^/]*Time unavailable [^/]*Stale/)
+     assert.doesNotMatch(view,/ribbons|Leather cases|209/)
+     if(at===cutoff)assert.doesNotMatch(view,/sweaters/)
+    }
+    if(tracker.length){
+     const p=tracked(rows)
+     assert.equal(p.phase,'Expired')
+     assert.equal(p.status,tracker[0].choice==='pass'?'Passed':'Tracked')
+     assert.equal(p.due,due)
+     assert.equal(texasSummary(p),'')
+    }
+    const open=rows.filter(r=>r.phase==='Open')
+    assert.equal(open.length,Number(reused))
+    if(reused){
+     assert.equal(open[0].buyer,agency)
+     assert.equal(open[0].status,'Import match')
+     assert.deepEqual(rows.filter(noticeSearch('Leather cases '+href)),open)
+     assert.equal(texasSummary(open[0]),'')
+    }
+   }
+   const gone=structuredClone(blocks)
+   gone[1].rows[0][6]='2027-01-10'
+   const after=prepare({blocks:gone,tracker},cutoff)
+   assert.deepEqual(after.filter(noticeSearch('sweaters')).map(r=>r.phase),['Expired'])
+   assert.deepEqual(after.filter(noticeSearch('cushions')),[])
+  }
+  assert.deepEqual(blocks,saved)
+ }
+})
+
+test('a later date on another page cannot elect an elapsed title over the surviving Texas screen',()=>{
+ const cutoff=new Date('2027-01-10T06:00:00Z')
+ const newer={...productPage('tx','Imported blankets'),checked:'2027-01-09T18:00:00Z'}
+ const moved=productPage('tx3','Change Order Notice for tools',{due:'2027-01-19',href:href+'-B',fit:0})
+ for(const route of [href,''])for(const day of ['','2027-01-17']){
+  const elapsed=structuredClone(newer)
+  elapsed.rows[0][4]=route
+  const survivor=productPage('tx2','Change Order Notice for aprons',{fit:0,href:route,due:day,stale:true})
+  for(const blocks of [[elapsed,survivor,moved],[moved,survivor,elapsed]]){
+   const rows=prepare({blocks,tracker:[project]},cutoff)
+   const warning=rows.find(r=>!r.project&&r.url===route)
+   assert.equal(warning.phase,'Verify date')
+   assert.equal(warning.status,'Other trade')
+   assert.equal(warning.stale,true)
+   assert.deepEqual(rows.filter(noticeSearch('aprons')),[warning])
+   assert.deepEqual(rows.filter(noticeSearch('blankets')),[])
+   assert.doesNotMatch(texasSummary(warning),/tools|blankets/)
+   assert.equal(tracked(rows).phase,'Expired')
+  }
+ }
+})

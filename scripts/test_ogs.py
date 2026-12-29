@@ -1550,6 +1550,20 @@ class Inventory(unittest.TestCase):
             ('paired-headers',initial,revised.replace('<table>','<table><caption>Types<br>Ne'
                 '<br>Page 1<br>Continued<br>Page 2<br>w: 12-21-2026<br>N'
                 '<br>12/21/2026<br>Page 2<br>Continued<br>Page 3<br>ew: 12/21/2026</caption>'),'opaque'),
+            ('repeated-counter-suffix',initial,revised.replace('<table>','<table><caption>Notes<br>R<b>e</b>'
+                '<br>Page 1 of 3<br>Continued<br>Page 2 of 3<br>v<i>i</i>'
+                '<br>Page 2 of 3<br>12-21-2026<br>Continued<br>Page 3 of 3</caption><tbody>')
+                .replace('</tr><tr>','</tr></tbody>\n <tbody><tr>').replace('</table>','</tbody></table>')+
+                '<p>s&#101;d: 12-21-2026</p>','opaque'),
+            ('repeated-counter-prefix',initial,revised.replace('<table>','<p>N</p><table>\n<caption>'
+                'Page 1<br>Continued<br>Page 2<br>e<br>Page 2<br>Continued<br>Page 3</caption>\n<tbody>')
+                .replace('</table>','</tbody></table>')+'<p>w&#58; 12-21-2026</p>','opaque'),
+            ('repeated-counter-neutral',initial,initial.replace('<table>','<table><caption>Notes<br>Re'
+                '<br>Page 1<br>Continued<br>Page 2<br>view'
+                '<br>Page 2<br>Continued<br>Page 3</caption><tbody>')
+                .replace('</table>','</tbody></table>')+'<p>ed: 12-21-2026</p>','unchanged'),
+            ('counter-outside-caption',initial,initial+'<p>Revi<br>Page 2<br>Continued<br>Page 3'
+                '<br>sed: 12-21-2026</p>','unchanged'),
             ('paired-counter-prose',initial,initial.replace('<table>','<table><caption>Published: 12-21-2026'
                 '<br>New York<br>Page 1<br>12-21-2026<br>Continued<br>Page 2<br>Next meeting</caption>'),'unchanged'),
             ('date-without-counter',initial,initial.replace('<table>','<table><caption>Wor<br>12-21-2026'

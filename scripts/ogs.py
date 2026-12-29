@@ -379,6 +379,16 @@ def listed_files(page,code,html):
     compact=re.sub(r'<table\b[^>]*>.*?</table>',lambda m:compact_table(m[0]),unassigned,flags=re.S|re.I)
     if update_labels(unassigned) or compact!=unassigned and update_labels(compact):
         raise ValueError('review unassigned document date')
+    # A continued caption can start or finish a stamp on the other
+    # side of a row group. Keep its opening and closing boundaries
+    # while removing only recognized running headers inside captions.
+    # Never pass decoded text back through the markup parser.
+    parts=re.split(r'(<caption\b[^>]*>.*?</caption\s*>)',compact,flags=re.S|re.I)
+    if len(parts)>1:
+        joined=''.join(caption_view(boundaries(part)) if i%2 else boundaries(part)
+                       for i,part in enumerate(parts))
+        if re.search(UPDATE_LABEL,joined,re.I):
+            raise ValueError('review unassigned document date')
     # A format in a table caption cannot establish a per-file type.
     # Keep ordinary captions, including nested inline descriptions.
     for caption in re.findall(r'<caption\b[^>]*>(.*?)</caption\s*>',outside,re.S|re.I):

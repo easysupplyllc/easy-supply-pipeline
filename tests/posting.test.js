@@ -1602,3 +1602,61 @@ test('a third Bonfire code linked during an outage never inherits another codeâ€
  assert.match(malformed,/A different solicitation is missing from this link/)
  assert.doesNotMatch(malformed,/No longer listed|<img|Invalid Date|reported missing on/)
 })
+
+test('a newly linked Bonfire pair keeps exact loss and other-number evidence on separate tenants',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const boards=['bfmetra','bfwestada'].map(key=>slots.find(b=>b.key===key))
+ const urls=boards.map(b=>new URL('/opportunities/979',b.url).href)
+ const owners=['ORIGINAL','REVISED','THIRD'].map((code,i)=>({...ref,id:'ES-'+(990-i),code,
+  revision:i+1,stage:'Preparing',url:urls[0],links:urls.map(url=>({url}))}))
+ const votes=owners.slice(0,2).map(({id,revision},i)=>({id,revision,sequence:31+i,choice:'produce'}))
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const load=async(i,prior,n,code)=>{
+  const b=boards[i],calls=[]
+  const capture=await refresh(b,prior||{read:0,items:[]},at(n),async u=>{
+   calls.push(u)
+   if(code===503)return new Response(null,{status:503})
+   const projects=code?[{ProjectID:979,ProjectVisibilityID:1,ReferenceID:code,
+    ProjectName:'Bridge inspection',DateClose:'2027-01-04 17:00:00'}]:[]
+   return Response.json({success:1,payload:{projects}})
+  },undefined,n?owners:owners.slice(0,2))
+  assert.deepEqual(calls,[b.url])
+  assert.equal(capture.failure,code===503?'HTTP 503':undefined)
+  return {...b,...capture}
+ }
+ const check=async(a,b,expected)=>{
+  const time=[a.attempted,b.attempted].sort().at(-1)
+  const run=async sources=>(await plan(combine(sources,Date.parse(time)),{records:[]},votes,owners,time)).jobs
+  const jobs=await run([a,b])
+  assert.deepEqual(jobs,await run([b,a]))
+  const job=jobs.find(j=>j.project===owners[2].id)
+  assert.deepEqual([job.type,job.sequence,job.revision],['check source',0,3])
+  assert.deepEqual(job.statusChecks.map(c=>[c.feed,c.href,c.reason,c.missingSince,!!c.retained]),
+   expected.map(([i,reason,n,old])=>[boards[i].key,urls[i],reason,n===null?null:at(n),!!old]))
+  const html=bonfireChecks(job)
+  assert.equal(html.match(/<li>/g).length,2)
+  for(const [i,,,old] of expected){
+   const line=html.split('<li>').find(s=>s.includes(urls[i])).split('</li>')[0]
+   assert.equal(line.includes('Last saved copy'),!!old)
+   assert.doesNotMatch(line,/Check the current listing.*Last saved copy/)
+  }
+  return html
+ }
+ const old=await load(0,null,0,'ORIGINAL'),other=await load(1,null,0,'REVISED')
+ const present=await load(0,old,1,'THIRD'),absent=await load(1,other,1,null)
+ const down=await load(0,present,2,503),still=await load(1,absent,2,null)
+ const scope='verify listing scope',loss='absent from listing',fallback='verify issuer reference'
+ const held=await check(down,still,[[0,scope,null,true],[1,fallback,1]])
+ assert.match(held,/outside the product filter/)
+ assert.doesNotMatch(held,/First observed missing/)
+ const gone=await load(0,down,3,null),outage=await load(1,still,3,503)
+ const both=await check(gone,outage,[[0,loss,3],[1,fallback,1,true]])
+ assert.match(both,/First observed missing Dec 21, 2026.*5:00.*AM ET/)
+ assert.match(both,/A different solicitation was first reported missing on Dec 20, 2026.*1:00.*PM ET/)
+ const back=await load(1,outage,4,'THIRD'),retained=await load(0,gone,4,503)
+ const returned=await check(retained,back,[[0,loss,3,true],[1,scope,null]])
+ assert.match(returned,/First observed missing Dec 21, 2026/)
+ assert.doesNotMatch(returned,/different solicitation/)
+ const exact=await load(0,retained,5,'THIRD'),lost=await load(1,back,5,null)
+ await check(exact,lost,[[0,scope,null],[1,loss,5]])
+})
