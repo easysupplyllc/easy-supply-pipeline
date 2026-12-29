@@ -50,6 +50,19 @@ export function noticeSearch(value){
  return r=>links.every(url=>r.url===url||r.texasReview?.some(x=>x.changeOrder&&x.href===url))&&
   words.every(w=>r.search.includes(w))
 }
+// Screen directory titles independently of the narrower import flag.
+export function supplyLead(r){
+ if(!['Other trade','Import match'].includes(r.status))return false
+ if(/\b(?:citric acid|collection, transportation|lead wool|blanket material|uniform program management|rental services|laundry services|dry cleaning services)\b/i.test(r.label))return false
+ return r.status==='Import match'||/\b(?:bags?|cartons?|packaging|can liners?|bin liners?|paper supplies|instructional and paper|paper towels?|cooling towels?|napkins?|gloves?|decals?|labels?|lanyards?|drinkware|mugs?|tumblers?|bottles?|cutlery|disposable cups?|wipes|notebooks?|stickers?|patches|medals?|plastic containers?|embroidered apparel|sweatshirts?|hoodies?|polo shirts?|socks|hygiene kits?)\b/i.test(r.label)
+}
+function leadNote(r){
+ if(r.id==='SRC0000278'&&r.state==='SC'&&r.due==='2027-01-12'&&/egg stock cartons/i.test(r.label))
+  return '2×6 foam cartons · one farm · SCPro login · verify quantity, origin and delivery · est. 2–5 h'
+ if(r.id==='2141952'&&r.state==='NY'&&r.due==='2027-01-14'&&/cooking bags/i.test(r.label))
+  return 'Hot-fill bags · verify model, volume, origin and delivery · est. 3–7 h'
+ return ''
+}
 export async function mount(root){
  if(!document.querySelector('link[href="/directory.css"]')){
   const style=document.createElement('link')
@@ -63,14 +76,14 @@ export async function mount(root){
  if(!root.isConnected)return
  let rows=prepare(data)
  const params=new URLSearchParams(location.hash.split('?')[1])
- const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date','History','All dates'],status:['All decisions','Passed','No bid','Screened out','Tracked','Import match','Other trade']}
+ const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date','History','All dates'],status:['All decisions','Supply leads','Passed','No bid','Screened out','Tracked','Import match','Other trade']}
  const historyGap=data.blocks.some(b=>b.historyGap)
  const omitted=data.blocks.reduce((n,b)=>n+(b.omitted||0),0)
  root.innerHTML=`<div class="title"><div><h1>Contract directory</h1><p><span id="dirHealth"></span></p></div><button class="btn" id="csv">Export CSV</button></div>
  <form class="filters"><input type="search" name="q" aria-label="Search notices" placeholder="Title, buyer, bid # or ESBD link" maxlength="2049">
  ${Object.entries(choices).map(([k,a])=>'<select name="'+k+'" aria-label="'+k+'">'+a.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>').join('')}</form>
- <div class="shortcuts"><button>Import matches</button><button>Verify date</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
- <p class="mnote">Search indexes may repeat buyer notices. Combine an exact ESBD link with a buyer or keyword to narrow matching cards. Trade tags use listing titles. Check exact deadlines and amendments with the buyer. History includes expired and removed listings for up to 30 days plus tracked projects. Some sources show a sample.${omitted?' '+omitted+' entries over storage limits.':''}${historyGap?' Earlier BidAuthor history is incomplete.':''}${data.decisions?'':' Decision log unavailable.'}</p>
+ <div class="shortcuts"><button>Supply leads</button><button>Import matches</button><button>Verify date</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
+ <p class="mnote">Supply leads are title matches, not reviewed bids. Indexes may repeat buyer notices. Combine an exact ESBD link with a buyer or keyword to narrow matching cards. Trade tags use listing titles. Check exact deadlines and amendments with the buyer. History includes expired and removed listings for up to 30 days plus tracked projects. Some sources show a sample.${omitted?' '+omitted+' entries over storage limits.':''}${historyGap?' Earlier BidAuthor history is incomplete.':''}${data.decisions?'':' Decision log unavailable.'}</p>
  <div id="dirCount" aria-live="polite"></div><div id="dirList"></div><div class="shortcuts"><button id="prev">Previous</button><button id="next">Next</button></div>`
  const el=s=>root.querySelector(s),form=el('form'),controls=form.elements
  for(const [k,v] of params)if(k==='q'||(Object.hasOwn(choices,k)&&choices[k].includes(v)))controls.namedItem(k).value=v.slice(0,2049)
@@ -94,7 +107,7 @@ export async function mount(root){
    const title=esc(r.label)
    const orderTitle=r.texasReview?.some(x=>x.changeOrder&&x.href===r.url)
    const link=(!orderTitle||detail(r.url))&&/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
-   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small></div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
+   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small></div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
   }).join('')
  }
  function filter(){
@@ -103,8 +116,9 @@ export async function mount(root){
   history.replaceState(null,'','#Directory'+(url.size?'?'+url:''))
   const matches=noticeSearch(f.q)
   results=rows.filter(r=>(f.platform==='All platforms'||f.platform===r.platform)&&(f.trade==='All trades'||r.tags.includes(f.trade))&&(f.state==='All states'||r.state===f.state)&&
-   (f.status==='All decisions'||r.status===f.status)&&(f.when==='All dates'||(f.when==='Open'?['Open','Due today'].includes(r.phase):f.when==='History'?['Expired','Removed'].includes(r.phase):f.when===r.phase))&&matches(r))
+   (f.status==='Supply leads'?supplyLead(r):f.status==='All decisions'||r.status===f.status)&&(f.when==='All dates'||(f.when==='Open'?['Open','Due today'].includes(r.phase):f.when==='History'?['Expired','Removed'].includes(r.phase):f.when===r.phase))&&matches(r))
   results.sort((a,b)=>f.when==='History'?(b.removed||b.due||'').localeCompare(a.removed||a.due||''):(a.due||'z').localeCompare(b.due||'z'))
+  if(f.status==='Supply leads')results.sort((a,b)=>Number(!!a.stale)-Number(!!b.stale))
   page=0
   draw()
  }
