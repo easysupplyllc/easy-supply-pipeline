@@ -1,6 +1,6 @@
 {
-  "version": 183,
-  "asOf": "Dec 29, 2026 · 3:00 pm ET",
+  "version": 184,
+  "asOf": "Dec 29, 2026 · 4:51 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -1606,10 +1606,20 @@
       "parked": false
     },
     "ES-017": {
-      "check": "Dec 18 Q&A pp. 3–8, 11, 15–16: no active license at bid. Own license current or in progress at execution; verify 30-day completion and manufacturer coverage against ITB p. 22. Disclose manufacturing partners; service subcontractors require prior written approval. Awardee COI Jan 18. Verify p. 2 certification, §3.6 policies and invoice requirement. Questions closed. Licensing guide pp. 5–7: $200 application, insurance, samples and design approvals. University-funded orders royalty exempt; verify annual minimum. P. 28: shipping at actual cost plus a percentage separate from delivery discount. Q35 fixed discount, increases subject to approval.",
-      "action": "Verify manufacturer licensing coverage, any required service-partner approval, three incorporated policies and upcoming answers.",
-      "detail": "Dec 18 amendment p. 1 extends receipt to Jan 15, 4:30 pm CT / 5:30 pm ET. No advance intent or Edison registration. Partial categories allowed; enter or attach pricing, not a link alone. Logo references: see Source links. Full color on white or black only. Approval required before use.",
+      "check": "Dec 18 Q&A 10–11, 17, 23, 33, 41, 46, 53 and 65: standard decoration bundled. Confirm delivery, licensing, §3.6 policies and certifications. Identify any service subcontractors. Verify catalog access and latest amendments before signing. Awardee COI Jan 18.",
+      "action": "Collect both quotes, finish the priced catalog with minimums, then sign the 31-page packet.",
+      "detail": "Bid production · Open Files & links → Current unsigned bid. Includes the supplement, sample invoice and bundled decoration schedule (pp. 29–31). Attach priced catalog; a link alone is insufficient. Amended deadline Jan 15, 4:30 pm CT / 5:30 pm ET.",
       "links": [
+        {
+          "name": "Current unsigned bid · 31 pages · includes invoice and decoration",
+          "url": "https://chatgpt.com/library?file_id=libfile_fde3_f-5f804267d20081919a3de057fd95a99d_0b776643fd088191b33dcc0f1255c696&account_id=personal",
+          "unavailable": false
+        },
+        {
+          "name": "APSU ordering catalog",
+          "url": "https://apsu.us/",
+          "unavailable": false
+        },
         {
           "name": "Source listing",
           "url": "https://www.apsu.edu/procurement/vendors/bids/index.php",
@@ -1708,11 +1718,23 @@
       "basis": "Multiple awards, no guaranteed orders or share. Annual spend unavailable; cost unweighted.",
       "tasks": [
         {
-          "label": "Verify licensing scope and timing for vendor and manufacturers",
+          "label": "Prepare unsigned bid with sample invoice and bundled decoration",
+          "done": true
+        },
+        {
+          "label": "Collect Factory Direct and domestic apparel quotes with minimums and freight",
           "done": false
         },
         {
-          "label": "Check §3.6 policies, certification and submission route",
+          "label": "Attach priced catalog and verify portal access",
+          "done": false
+        },
+        {
+          "label": "Confirm licensing, service partners, policies and certifications",
+          "done": false
+        },
+        {
+          "label": "Check amendments, sign and submit by Jan 15",
           "done": false
         }
       ],
@@ -1750,7 +1772,8 @@
           "sha256": "9a9359d17e20dca968fd6cbe6d0eea867154d5335e029bb9d1a831730e6d173c",
           "revision": "2026-12-18-QA-20b1059d"
         }
-      ]
+      ],
+      "stage": "Preparing"
     },
     "ES-019": {
       "action": "Obtain the item list, reconcile the Jan 1 start and confirm the 15-item condition.",
