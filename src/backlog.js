@@ -22,7 +22,7 @@ export function aliasCut(now){
 export function listingDay(at,format){
  return new Date(at).toLocaleDateString('sv-SE',{timeZone:format==='tx'?'America/Chicago':'America/New_York'})
 }
-export function retain(old,prior,current,at,format){
+export function retain(old,prior,current,at,format,present){
  const rows=new Map(),today=listingDay(at,format)
  // Preserve all observed dates when a Maryland copy disappears.
  // A live correction of that same literal notice is a revision.
@@ -36,6 +36,8 @@ export function retain(old,prior,current,at,format){
  const key=i=>parallel(i)||countyListing(i)&&separate(i)?JSON.stringify([identity(i),i.due,i.posted]):identity(i)
  const live=new Set(current.items.filter(i=>i.kind==='Solicitation').map(key))
  function keep(i,missing=false){
+  // Never charge a visible linked posting against the absence budget.
+  if(present?.has(JSON.stringify([i.href,i.id])))return
   const k=key(i)
   if(!live.has(k))rows.set(marylandSubject(i)?JSON.stringify([k,i.due,i.posted]):k,missing?{...i,missingSince:at}:i)
  }
@@ -101,7 +103,7 @@ export function retain(old,prior,current,at,format){
 // Retain the latest observed reference for a missing project and the
 // last disappearance of each linked exact code. No tracker attributes
 // enter the board snapshot. A return clears only that exact absence.
-export function keepBonfireStatus(missing,prior,current,at,records,notices){
+export function keepBonfireStatus(missing,prior,current,at,records,notices,outside){
  const linked=new Map()
  for(const p of records){
   if(p.parked||!['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)||
@@ -111,6 +113,12 @@ export function keepBonfireStatus(missing,prior,current,at,records,notices){
    linked.get(href).add(p.code)
   }
  }
+ const visible=(rows,name)=>(rows??(prior===current&&prior.missing?.[name]||[])).filter(([href])=>linked.has(href))
+ const alerts=visible(notices,'statusNotices')
+ const excluded=visible(outside,'outsideScreen')
+ const postings=[...alerts,...excluded]
+ const present=new Set(postings.map(row=>JSON.stringify(row)))
+ missing??=retain(prior.missing,prior,current,at,'bonfire',present)
  if(!linked.size)return missing
  // A reassigned detail replaces the generic fallback. Another
  // linked code on that route can still be absent, even if its full
@@ -118,15 +126,13 @@ export function keepBonfireStatus(missing,prior,current,at,records,notices){
  const listed=new Set()
  // A 304 revalidates the previous public status, never a new title.
  // A full list replaces it, even when no status notices remain.
- const alerts=(notices??(prior===current&&prior.missing?.statusNotices||[])).filter(([href])=>linked.has(href))
- if(alerts.length){
-  missing.statusNotices=alerts
-  for(const [href,id] of alerts){
-   listed.add(href)
-   linked.get(href).delete(id)
-  }
-  missing.items=missing.items.filter(i=>!alerts.some(([href,id])=>i.href===href&&i.id===id))
+ if(alerts.length)missing.statusNotices=alerts
+ if(excluded.length)missing.outsideScreen=excluded
+ for(const [href,id] of postings){
+  listed.add(href)
+  linked.get(href).delete(id)
  }
+ if(present.size)missing.items=missing.items.filter(i=>!present.has(JSON.stringify([i.href,i.id])))
  for(const row of current.items){
   listed.add(row.href)
   linked.get(row.href)?.delete(row.id)
@@ -141,6 +147,7 @@ export function keepBonfireStatus(missing,prior,current,at,records,notices){
   latest.set(href,Math.max(latest.get(href)??-Infinity,ms))
  }
  for(const [href,id] of prior.missing?.statusNotices||[])note(href,id,at)
+ for(const [href,id] of prior.missing?.outsideScreen||[])note(href,id,at)
  for(const row of prior.missing?.statusOnly||[])note(...row)
  for(const row of prior.missing?.items||[])note(row.href,row.id,row.missingSince)
  for(const row of prior.items)if(row.kind==='Solicitation')note(row.href,row.id,at)

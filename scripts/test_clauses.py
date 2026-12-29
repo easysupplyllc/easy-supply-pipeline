@@ -2036,6 +2036,57 @@ class Clauses(unittest.TestCase):
     def test_native_triple_compares_the_final_footer_before_reading_a_shared_page(self):
         self.native_triple(False)
 
+    def test_deferred_same_size_page_transfer_precedes_geometry_and_model_failures(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as other:
+            other.new_page().insert_text((50,50),'Alternate synthetic original')
+            self.install_office(other.tobytes(),'pdf',source='later',index=1,pages=1).update(page=1,scan={})
+            self.request['clauses'][0]['scan']={}
+            size,close,warnings=se.scan_size,fitz.Document.__exit__,fitz.TOOLS.mupdf_warnings
+            for mode in ('success','error','model','during size','during failed size'):
+                observed=[]
+                saved=[]
+                def reading(page,read):
+                    observed.append('ocr')
+                    saved.append((page,page.parent))
+                    if not mode.startswith('during'):
+                        page.parent=other
+                    if mode=='error':
+                        raise ValueError('private OCR detail')
+                    if mode=='model':
+                        raise se.ModelCloseError('private model detail')
+                    return ('fixture',[])
+                def measure(page):
+                    if not saved:
+                        return size(page)
+                    observed.append('geometry')
+                    result=size(page)
+                    page.parent=other
+                    if mode=='during failed size':
+                        raise RuntimeError('private size error')
+                    return result
+                def warning(*args):
+                    if saved:
+                        observed.append('warning')
+                    return warnings(*args)
+                def closing(doc,*args):
+                    if saved:
+                        observed.append('exit')
+                        page,parent=saved[0]
+                        page.parent=parent
+                        close(doc,*args)
+                        return True
+                    return close(doc,*args)
+                with self.subTest(mode=mode),patch.object(fitz.Document,'__exit__',closing), \
+                        patch.object(fitz.TOOLS,'mupdf_warnings',warning), \
+                        patch.object(clauses,'current_scan',return_value=True), \
+                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                        patch.object(se,'reviewed_page',side_effect=reading),patch.object(se,'scan_size',measure):
+                    result=self.run_check()
+                    self.assertEqual(observed,['ocr']+['geometry']*int(mode.startswith('during'))+['exit'])
+                    self.assertEqual(result,dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[]))
+
     def test_deferred_ocr_error_cannot_hide_loss_of_its_original_page(self):
         from unittest.mock import patch
         import scan_evidence as se

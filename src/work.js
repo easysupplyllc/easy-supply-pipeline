@@ -53,6 +53,8 @@ function statusChecks(sources,live,records){
   if(observedProject){
    for(const [href,id] of s.missing?.statusNotices||[])
     postings.push({href,id,kind:'Solicitation',statusNotice:true})
+   for(const [href,id] of s.missing?.outsideScreen||[])
+    postings.push({href,id,kind:'Solicitation',outsideScreen:true})
    const listed=new Set(postings.map(i=>i.href))
    // Treat compact and full absences alike. Below, exact returns
    // suppress their own loss and listed routes have no fallback.
@@ -84,7 +86,7 @@ function statusChecks(sources,live,records){
       !/^\/PublicDetail\.aspx\?bidID=\d+&SourceType=1$/.test(url.pathname+url.search):
       !bonfireDetail(row.href))continue
    if(observedProject&&row.missingSince&&lost.get(row.href)?.codes.get(row.id)!==row)continue
-   const alert=row.missingSince?'absent from listing':row.statusNotice||statusAlert(row.label)?'verify issuer status':null
+   const alert=row.missingSince?'absent from listing':row.outsideScreen?'verify listing scope':row.statusNotice||statusAlert(row.label)?'verify issuer status':null
    // A reused Bonfire detail is a reason to verify the original, even
    // after its disappearance ages out. Never attach the new reference
    // to that decision, or let a removed alias block an exact return.

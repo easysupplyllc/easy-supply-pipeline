@@ -1012,3 +1012,58 @@ test('Bonfire status headlines stay out of open directory listings on their own 
   }
  }
 })
+
+test('a linked Bonfire notice outside screening is present until its own first absence, even under pressure',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const b=slots.find(x=>x.key==='bfmetra')
+ const href='https://metra.bonfirehub.com/opportunities/932'
+ const a={...ref,url:href,links:[{url:href},{url:href}],stage:'Preparing',revision:9}
+ const other={...a,id:'ES-998',code:'NEXT-932',revision:5}
+ const idle={...a,id:'ES-997',code:'OLD-932',url:href+'0',links:[],parked:true}
+ const owners=[a,other,idle]
+ const votes=[a,other].map(({id,revision},i)=>({id,revision,choice:'produce',sequence:51+i}))
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const entry=(p,title='Bridge inspection',n='932')=>({ProjectID:n,ProjectName:title,ReferenceID:p.code,
+  ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'})
+ const load=async(prior,n,body,records=owners)=>({...b,...await refresh(b,prior||{read:0,items:[]},at(n),
+  async()=>typeof body==='number'?new Response(null,{status:body}):
+   Response.json({success:1,payload:{projects:body}},{headers:{etag:'"body"'}}),undefined,records)})
+ const run=async(s,records=owners,choices=votes)=>(await plan(combine([s],Date.parse(s.attempted)),
+  {records:[]},choices,records,s.attempted)).jobs
+ const open=await load(null,0,[entry(a,'Promotional items')])
+ const alert=await load(open,1,[entry(a,'Cancelled')])
+ const present=await load(alert,2,[entry(a),entry(idle,'Cancelled','9320'),entry(other,'Withdrawn','123')])
+ const confirmed=await load(present,3,304)
+ const outage=await load(confirmed,4,503)
+ for(const s of [present,confirmed,outage]){
+  assert.equal(s.failure,s===outage?'HTTP 503':undefined)
+  assert.deepEqual(s.items,[])
+  assert.deepEqual(s.missing.items,[])
+  assert.doesNotMatch(JSON.stringify(s.missing),/OLD-932|opportunities\/123|Bridge|ES-99/)
+  const jobs=await run(s)
+  assert.equal(jobs.length,2)
+  const exact=jobs.find(j=>j.project===a.id)
+  assert.deepEqual(exact.statusChecks.map(c=>[c.reason,c.missingSince,!!c.retained]),
+   [['verify listing scope',null,s===outage]])
+  assert.match(bonfireChecks(exact),/outside the product filter/)
+  assert.doesNotMatch(bonfireChecks(exact),/No longer listed|status notice/)
+  assert.deepEqual(jobs.find(j=>j.project===other.id).statusChecks.map(c=>c.reason),['verify issuer reference'])
+  assert.deepEqual(jobs,await run(s,owners.toReversed(),votes.toReversed()))
+ }
+ const switched=await load(outage,5,[entry(other,'Cancelled')])
+ const gone=await load(switched,6,[])
+ const repeated=await load(gone,7,304)
+ for(const s of [gone,repeated]){
+  assert.deepEqual(s.missing.statusOnly,[[href,a.code,at(5)],[href,other.code,at(6)]])
+  for(const job of await run(s))assert.deepEqual(job.statusChecks.map(c=>c.missingSince),[at(job.project===a.id?5:6)])
+ }
+ const moved={...a,revision:10,url:href+'8',links:[]}
+ const revised=await load(repeated,8,304,[moved,other])
+ assert.deepEqual(revised.missing.statusOnly,[[href,other.code,at(6)]])
+ assert.ok(!(await run(revised,[moved,other])).some(j=>j.project===a.id&&j.statusChecks))
+ const old={...open.items[0],label:'x'.repeat(97000),missingSince:now}
+ const crowded=await load({...open,items:[],missing:{items:[old]}},1,[entry(a)])
+ assert.equal(crowded.missing.overflow,0)
+ assert.deepEqual(crowded.missing.items,[])
+ assert.deepEqual((await run(crowded)).find(j=>j.project===a.id).statusChecks.map(c=>c.reason),['verify listing scope'])
+})

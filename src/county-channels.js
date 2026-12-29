@@ -120,6 +120,14 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['costeubencountyny',['NY','www.steubencountyny.gov','https://www.steubencountyny.gov/332/Purchasing',
+  'Steuben County asks prospective vendors to mail contact details and a description of goods to Purchasing. Check each solicitation for bid delivery instructions.']],
+ ['usjeffcomo',['MO','www.jeffcomo.gov','https://jeffcomo.gov/176/New-Vendor-Requests',
+  'Jefferson County offers optional vendor registration for bid alerts. Vendors can submit bids or proposals without that form.']],
+ ['usdesotocountyms',['MS','www.desotocountyms.gov','https://desotocountyms.gov/216/Procurement',
+  'DeSoto County uses Vendor Self-Serve exclusively for vendor registration. Check each solicitation for submission instructions.']],
+ ['county06023',['CA','humboldtgov.org','https://www.humboldtgov.org/280/Purchasing',
+  'Humboldt County requires online signup for bid alerts. Its vendor interest form shares details with departments without enrolling the vendor.']],
  ['county13139',['GA','www.hallcounty.org','https://www.hallcounty.org/DocumentCenter/View/22199/How-to-Do-Business-with-Hall-County-Hand-Out-2026',
   'Hall County posts addenda on its website and emails them to suppliers who received or requested the original solicitation. Check the posting for mandatory conferences.']],
  ['county24001',['MD','www.alleganygov.org','https://www.alleganygov.org/371/Bid-Information-Awards',

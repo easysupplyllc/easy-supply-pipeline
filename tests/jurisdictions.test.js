@@ -251,6 +251,10 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['costeubencountyny','36101',/Steuben County.*mail.*Purchasing.*bid delivery/,'332/Purchasing'],
+  ['usjeffcomo','29099',/Jefferson County.*optional.*alerts.*submit/,'https://jeffcomo.gov/176/New-Vendor-Requests'],
+  ['usdesotocountyms','28033',/DeSoto County.*Vendor Self-Serve.*registration.*submission/,'https://desotocountyms.gov/216/Procurement'],
+  ['county06023','06023',/Humboldt County.*alerts.*interest form.*enroll/,'https://www.humboldtgov.org/280/Purchasing',true],
   ['county13139','13139',/Hall County.*addenda.*website.*email.*suppliers.*solicitation/,'DocumentCenter/View/22199/How-to-Do-Business-with-Hall-County-Hand-Out-2026',true],
   ['county24001','24001',/Allegany County.*Public Works.*online specifications.*official plans.*plan holder/,'371/Bid-Information-Awards',true],
   ['city66','37135',/Orange County.*addenda.*website.*download.*email alerts/,'List.aspx'],
@@ -274,7 +278,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  ]){
   const b=slots.find(x=>x.key===key)
   assert.match(b.officeScope,scope)
-  assert.equal(b.scopeSource,new URL('/'+path,b.url).href)
+  assert.equal(b.scopeSource,path.startsWith('https://')?path:new URL('/'+path,b.url).href)
   assert.ok(!slots.some(r=>r.url===b.scopeSource))
   assert.deepEqual(slots.filter(r=>r.referral===b.scopeSource).map(r=>r.key),['county55097','county13185'].includes(key)?[key]:[])
   assert.equal(b.limited,originalLimited)

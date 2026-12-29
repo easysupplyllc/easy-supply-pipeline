@@ -201,3 +201,35 @@ test('a later LaPAC amendment cannot reinstate a held event or commit a malforme
   assert.deepEqual(result.items,old.items)
  }
 })
+
+test('split withdrawal and return language on the last parish event never clears a hold or masks a broken revision',async()=>{
+ const heading=start.replaceAll('term=1&','term=185&')
+  .replace('*** State Procurement ***','Non State - St. Tammany Parish Government')
+ const event=n=>rows.replaceAll('3000011111','923456-26-11-'+n).replaceAll('900000','90000'+n)
+  .replace('>Help</td>',"><a onclick=\"open('/osp/lapac/dspBidContact.cfm?bidno=923456%2D26%2D11%2D"+n+"')\">923456</a></td>")
+ const second=event(2).replaceAll('rowspan="2"','rowspan="3"')
+ const last=event(2).slice(event(2).lastIndexOf('<tr')).replace('Addendum 1','Addendum 2')
+  .replace('11-2-1','11-2-2').replace('9000021','9000022').replace('12/10','12/18')
+ const list=(a,c)=>heading+event(1)+second.replace('Schedule Change',a)+last.replace('Schedule Change',c)+end
+ const old=await refresh(st,null,at,async()=>new Response(list('Voided check','Road re-opening schedule')))
+ assert.equal(old.read,2)
+ const outage=await refresh(st,old,'2026-12-21T23:47:54Z',async()=>new Response('',{status:503}))
+ const restored='2026-12-22T07:47:54Z'
+ for(const [a,c] of [['With&shy;drawn','Rein&#173;stated'],['Updated','Bid rein&#xAD;stated'],
+  ['Bid re\u200btracted','Updated'],['Updated','Re&#8203;opened for bids'],
+  ['With<br />drawn','Updated'],['Updated','Bid rein<br />stated'],
+  ['<b>No</b> <i>longer</i> accepting bids','New date'],['Updated','Bid <i>re</i><b>opened</b>']]){
+  const html=list(a,c)
+  for(const damaged of [html.replace('12/18','12/09'),html.replace('11-2-2','11-1-2'),
+   html.replace('11-2-2','11-1-2').replace('12/18','12/09'),html.replace('11%2D2','11%2D1')]){
+   let writes=0
+   const fail=await refresh(st,outage,restored,async()=>new Response(damaged),()=>writes++)
+   assert.deepEqual([fail.failure,fail.checked,writes],['layout',at,0])
+   assert.deepEqual(fail.items,old.items)
+  }
+  const logs=[]
+  const next=await refresh(st,outage,restored,async()=>new Response(html),items=>logs.push(items))
+  assert.deepEqual([next.failure,next.read,logs.length],[undefined,1,1],a+' / '+c)
+  assert.deepEqual(logs[0].map(i=>[i.id,i.due,i.href]),[['923456-26-11-1',null,st.url]])
+ }
+})

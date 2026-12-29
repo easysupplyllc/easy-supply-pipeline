@@ -89,6 +89,7 @@ export function bonfireChecks(job){
  if(job.type!=='check source'||!Array.isArray(job.statusChecks))return ''
  const reasons={'verify issuer reference':'Confirm the solicitation number',
   'verify tracker match':'Check for duplicate project records',
+  'verify listing scope':'Check the current listing outside the product filter',
   'verify issuer status':'Review the issuer’s status notice',
   'absent from listing':'Check the original posting'}
  // An exact absence and a different number on the same detail can
@@ -109,7 +110,7 @@ export function bonfireChecks(job){
   const when=exact?' · First observed missing '+new Date(since).toLocaleString('en-US',{
    timeZone:'America/New_York',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':''
   routes.get(r.href).notes.add(reasons[r.reason]+
-   ((r.reason==='verify issuer status'||r.reason==='absent from listing')&&r.ambiguousOwner===true?' · '+reasons['verify tracker match']:'')+
+   ((r.reason==='verify issuer status'||r.reason==='verify listing scope'||r.reason==='absent from listing')&&r.ambiguousOwner===true?' · '+reasons['verify tracker match']:'')+
    (since?' · No longer listed'+when:'')+
    (r.retained===true?' · Last saved copy, refresh unconfirmed':''))
  }

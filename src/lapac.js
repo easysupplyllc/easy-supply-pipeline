@@ -31,12 +31,22 @@ function destination(tag){
 // as part of the same word, but keep line breaks between status words.
 // A request for a voided check is not a voided solicitation.
 function withdrawn(text){
- const status=text.split(/<strong>(?:Original|Addendum \d+):/i)[0]
-  .replace(/<br\s*\/?>|&(?:nbsp|#160|#xa0);/gi,' ').replace(/<[^>]*>/g,'').trim()
- const held=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
+ const fragment=text.split(/<strong>(?:Original|Addendum \d+):/i)[0]
+  .replace(/&(?:nbsp|#160|#xa0);/gi,' ')
+  .replace(/[\u00ad\u200b]|&(?:shy|ZeroWidthSpace|#0*(?:173|8203)|#x0*(?:ad|200b));/gi,'')
+ // Line breaks may divide a word or separate two words. Keep both
+ // interpretations confined to the status, never document references.
+ const plain=fragment.replace(/<br\s*\/?>/gi,' ')
+ return heldStatus(plain.replace(/<[^>]*>/g,'').trim())||
+  heldStatus(fragment.replace(/<[^>]*>/g,'').trim())||
+  heldStatus(plain.replace(/<[^>]*>/g,' ').replace(/ +/g,' ').trim())||
+  heldWords.test(text)
+}
+const heldWords=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
+function heldStatus(status){
  // Reopening language requires issuer review even if the earlier
  // withdrawal has disappeared from this copy of the list.
- return held.test(text)||held.test(status)||
+ return heldWords.test(status)||
   /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
   /^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+(?:for (?:bids|responses|proposals|offers)|(?:of )?(?:bid|event|solicitation|rfp|rfq|itb))\b)/i.test(status)||
   /^no longer\s+accepting\s+(?:bids|responses|proposals|offers)(?:[.!]|$)/i.test(status)||

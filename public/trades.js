@@ -80,12 +80,15 @@ export function prepare(data,now=new Date()){
   }
  }
  const status=(p,match)=>p?.choice==='pass'?'Passed':p?.stage==='No bid'?'No bid':p?.stage==='Screened out'?'Screened out':p?'Tracked':match?'Import match':'Other trade'
- const currentOrders=new WeakSet()
+ const currentOrders=new WeakMap()
  // Resolve simultaneous notices consistently even if the directory
  // streams the pages in reverse. Prefer an actual link over a blank.
  const orderKey=r=>JSON.stringify([esbdDetail(r.url)?0:r.url?1:2,r.url,r.buyer,r.label,r.source])
- const put=(k,r,order=false)=>{
+ const put=(k,r,rank=0)=>{
   const before=rows.get(k)
+  // During a day dispute all cards display a null deadline. A dated,
+  // current amendment still takes precedence over an undated warning.
+  const priorRank=currentOrders.get(before)||0
   // A later mirror of the same detail does not settle an ESBD
   // disagreement. Prefer live evidence, then the latest observation.
   if(before){
@@ -93,8 +96,8 @@ export function prepare(data,now=new Date()){
    else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}
    // Even when both rows carry a separate alias warning, a newer
    // mirror cannot clear a current notice on the same decision day.
-   else if(before.due===r.due&&currentOrders.has(before)!==order){if(!order)return}
-   else if(order&&currentOrders.has(before)&&before.checked===r.checked&&before.due===r.due){
+   else if(before.due===r.due&&priorRank!==rank){if(priorRank>rank)return}
+   else if(rank&&priorRank&&before.checked===r.checked&&before.due===r.due){
     if(orderKey(before)<=orderKey(r))return
    }else if(before.checked>=r.checked)return
   }
@@ -103,10 +106,10 @@ export function prepare(data,now=new Date()){
   // so storage arrival order cannot change an otherwise identical card.
   if(r.texasReview)r.texasReview=[...r.texasReview].sort((a,b)=>
    a.page-b.page||a.id.localeCompare(b.id)||a.buyer.localeCompare(b.buyer))
-  if(order)currentOrders.add(r)
+  if(rank)currentOrders.set(r,rank)
   // Preserve the subjects behind a generic notice. Classify titles
   // separately so exclusions in one title cannot mask another trade.
-  const titles=order?r.texasReview.flatMap(x=>[x.changeTitle,x.productTitle,...(x.products||[]).map(p=>p.label)])
+  const titles=rank?r.texasReview.flatMap(x=>[x.changeTitle,x.productTitle,...(x.products||[]).map(p=>p.label)])
    .filter(t=>t&&t!==r.label).sort():[]
   r.tags=trades(r.label)
   if(titles.length){
@@ -240,7 +243,12 @@ export function prepare(data,now=new Date()){
      copy.changeOrder=true
      copy.href=href
     }
-    if(valid(due)&&!agedOut(due)){
+    // A missing day can supply a title for its own disputed detail.
+    // It cannot pair with a product or establish a project deadline.
+    if(esbdDates?.length>1&&!due&&copy.changeOrder&&!copy.stale&&esbdLink(href)){
+     remember(orderPages,JSON.stringify([id,buyer,href,due]),copy)
+     listingTitles.set(copy,{changeTitle:label,dayConflict:true})
+    }else if(valid(due)&&!agedOut(due)){
      const route=JSON.stringify([id,buyer,href,due])
      // A disagreement between days has no winning product screen.
      // Keep live amendment subjects on their own pages for review.
@@ -339,7 +347,7 @@ export function prepare(data,now=new Date()){
    const route=JSON.stringify([id,buyer,url,due])
    const best=screens.get(route)
    if(best!==undefined&&screenRank(b,match,label)<best)continue
-   if((listingPhase==='Open'||listingPhase==='Due today')&&
+   if((listingPhase==='Open'||listingPhase==='Due today'||!due&&days?.length>1)&&
       (!(days?.length>1)||changeOrder(label)&&!b.stale&&!b.initial))orders=orderPages.get(route)
   }
   if(p&&orders)orders=projectOrders.get(p.id)||orders
@@ -390,7 +398,7 @@ export function prepare(data,now=new Date()){
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
     (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
-   status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},!!orders)
+   status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0)
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

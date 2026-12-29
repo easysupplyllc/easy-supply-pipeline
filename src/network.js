@@ -498,14 +498,21 @@ async function saveWarnings(b,board,archive,prior,previous){
  if(copy instanceof Uint8Array){
   const scopes=await Promise.all(lists.map((list,i)=>scopeHash(b,board.checked,list,i)))
   const seal=[await recoveryHash(b,board.checked,proof,copy,scopes),...scopes]
-  if(size({...board,warningRecoverySha:seal})<=115000)board.warningRecoverySha=seal
-  else{
-   // Match warningReserve's binary allowance, including overhead
-   // for a later failure. Never evict rows to fit the recovery seal.
+  const sealed={...board,warningRecoverySha:seal}
+  const fits=size(sealed)<=115000
+  // Budget for the fixed-width listing digest before choosing a side.
+  // A 304 can add just enough metadata to move the seal. Reserve
+  // space only here, never write a placeholder or renew an old hash.
+  if(!fits||board.etag&&size({...sealed,indexPairSha256:'0'.repeat(64)})>115000){
    const {indexWarnings,...rest}=archive
-   if(size({...rest,warningRecoverySha:seal})+indexWarnings.length+128<=120000)
+   if(size({...rest,warningRecoverySha:seal})+indexWarnings.length+128<=120000){
     archive.warningRecoverySha=seal
+    return
+   }
   }
+  // If only the board fits, preserve the repair evidence first.
+  // The final pair check can still retire an oversized validator.
+  if(fits)board.warningRecoverySha=seal
  }
 }
 async function pairedDirectory(b,prior,archive){
@@ -581,11 +588,10 @@ function texasChanges(result,history,recent){
  return kept
 }
 export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records,stage){
- let bonfireNotices
+ let bonfireNotices,outsideScreen
  const absence=(prior,next)=>{
-  const missing=retain(prior.missing,prior,next,at,b.format)
-  if(b.format==='bonfire')keepBonfireStatus(missing,prior,next,at,records,bonfireNotices)
-  return missing
+  if(b.format==='bonfire')return keepBonfireStatus(null,prior,next,at,records,bonfireNotices,outsideScreen)
+  return retain(prior.missing,prior,next,at,b.format)
  }
  const prior=prev||b
  let diagnostic={page:1,stage:'request'}
@@ -625,7 +631,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
     delete retained.warningSha256
     delete retained.warningRecoverySha
    }
-   if((retained.missing.statusOnly||retained.missing.statusNotices||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
+   if((retained.missing.statusOnly||retained.missing.statusNotices||retained.missing.outsideScreen||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
    return remember(b,prev,retained)
   }
   let body=await listingBody(res,diagnostic)
@@ -648,7 +654,10 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const capture=b.format==='bonfire'?rows=>{
    // An issuer can replace a product title with just “Cancelled”.
    // Keep only the public identity, outside the screening projection.
-   bonfireNotices=rows.filter(r=>!r.groups.length&&statusAlert(r.label)).map(r=>[r.href,r.id])
+   bonfireNotices=[]
+   outsideScreen=[]
+   for(const r of rows)if(!r.groups.length)
+    (statusAlert(r.label)?bonfireNotices:outsideScreen).push([r.href,r.id])
    if(log)log(rows)
   }:log
   const next=parseBoard(b,body,false,b.format==='ocean'?rows=>{oceanRows=rows}:capture,at,summaries)
@@ -1420,6 +1429,7 @@ export function combine(boards,now,details=false){
   if(b.format==='bonfire'){
    if(b.missing?.statusOnly)s.missing.statusOnly=b.missing.statusOnly
    if(b.missing?.statusNotices)s.missing.statusNotices=b.missing.statusNotices
+   if(b.missing?.outsideScreen)s.missing.outsideScreen=b.missing.outsideScreen
   }
   s.missing.overflow+=b.missing?.overflow||0
   sources.set(key,s)

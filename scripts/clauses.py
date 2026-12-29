@@ -373,9 +373,10 @@ def check_inventory(folder,request,now):
         # An OCR reader can lose the original while unwinding an
         # iterator. Check ownership before touching page geometry.
         try:
-            valid=(native_read(getattr,page,'parent') is doc and
-                   native_read(getattr,page,'number')==n-1 and
-                   native_read(scan_evidence.scan_size,page)==bounds)
+            def owned():
+                return (native_read(getattr,page,'parent') is doc and
+                        native_read(getattr,page,'number')==n-1)
+            valid=owned() and native_read(scan_evidence.scan_size,page)==bounds and owned()
         except Exception:
             valid=False
         require_original(valid)
@@ -398,8 +399,17 @@ def check_inventory(folder,request,now):
             try:
                 reading=scan_evidence.reviewed_page(page,native_read)
             except scan_evidence.ModelCloseError:
-                # The shared native store cannot be read again.
+                # The shared native store cannot be read again. Observe
+                # only Python fields already held by the page wrapper.
                 checkpoint()
+                if deferred:
+                    try:
+                        state=vars(page)
+                        owned=(state.get('parent') is doc and type(state.get('number')) is int
+                               and state['number']==n-1)
+                    except Exception:
+                        owned=False
+                    require_original(owned)
                 raise
             except Exception:
                 checkpoint()
@@ -408,11 +418,12 @@ def check_inventory(folder,request,now):
                 raise
             checkpoint()
             try:
-                size=native_read(scan_evidence.scan_size,page)
                 if deferred:
-                    require_original(native_read(getattr,page,'parent') is doc and
-                                     native_read(getattr,page,'number')==n-1 and size==bounds and
-                                     reading and reading[0]==render)
+                    verify_page(doc,page,n,bounds)
+                    size=bounds
+                    require_original(reading and reading[0]==render)
+                else:
+                    size=native_read(scan_evidence.scan_size,page)
             except Exception:
                 if deferred:
                     require_original(False)

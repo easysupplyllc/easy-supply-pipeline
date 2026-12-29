@@ -1057,6 +1057,65 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.ok(db.get(k).warningSha256)
   assert.ok(size(db.get(k))<=115000)
   assert.deepEqual(headers.splice(0),[{},{}])
+  if(tag){
+   // The original board fits exactly. The 304 adds "unchanged", so
+   // the independent directory must take the new seal, even offline.
+   await press(115000-size({...without,warningRecoverySha,indexPairSha256}))
+   assert.equal(size(db.get(k)),115000)
+   assert.ok(db.get(k).warningRecoverySha)
+   const before=structuredClone(db)
+   const encoder=globalThis.CompressionStream
+   try{
+    globalThis.CompressionStream=globalThis.DecompressionStream=class {constructor(){throw Error('offline')}}
+    interrupted=true
+    await assert.rejects(step(1,304),e=>e.errors?.[0]?.message==='interrupted pair')
+    interrupted=false
+    assert.deepEqual(db,before)
+    await step(1,304)
+    const work=db.get(k),{indexWarnings,...archive}=db.get(d)
+    assert.equal(work.etag,tag)
+    assert.ok(work.indexPairSha256)
+    assert.equal(work.warningRecoverySha,undefined)
+    assert.ok(archive.warningRecoverySha)
+    assert.notDeepEqual(archive.warningRecoverySha,before.get(k).warningRecoverySha)
+    assert.deepEqual(indexWarnings,before.get(d).indexWarnings)
+    assert.ok(size(archive)+128+indexWarnings.length<=120000)
+    assert.ok(size(work)<=115000)
+    assert.deepEqual(archive.mdPaths,originalPaths)
+    assert.deepEqual(work.missing.mdGaps,originalGaps)
+    assert.deepEqual(headers.splice(0),[{},...Array(2).fill({'If-None-Match':tag})])
+    const moved=structuredClone(db)
+    await step(2,304)
+    assert.equal(db.get(k).etag,tag)
+    assert.equal(db.get(k).checked,time(2))
+    assert.deepEqual(db.get(d).indexWarnings,indexWarnings)
+    assert.deepEqual(headers.splice(0),[{'If-None-Match':tag}])
+    // Preserve path and code but change their independent expiry.
+    for(const lost of ['work','directory']){
+     db.clear()
+     for(const pair of structuredClone(moved))db.set(...pair)
+     const dir=db.get(d),work=db.get(k)
+     const list=lost==='work'?work.missing.mdGaps:dir.mdPaths
+     list.at(-1)[1]=Date.parse(time(6))
+     await step(2,active+other)
+     assert.equal(report().observations[0].warningRecoveryPending,true)
+     assert.equal(db.get(k).checked,time(1))
+     assert.equal(db.get(k).etag,undefined)
+     assert.deepEqual(db.get(d).mdPaths,lost==='directory'?undefined:originalPaths)
+     assert.deepEqual(db.get(k).missing.mdGaps,lost==='work'?undefined:originalGaps)
+     assert.deepEqual(headers.splice(0),[{}])
+    }
+   }finally{
+    interrupted=false
+    globalThis.CompressionStream=encoder
+    globalThis.DecompressionStream=codec
+   }
+   await step(3,active+other)
+   assert.deepEqual(headers.splice(0),[{}])
+   assert.deepEqual(db.get(d).mdPaths,paths)
+   assert.deepEqual(db.get(k).missing.mdGaps,gaps)
+   assert.equal(card().project,undefined)
+  }
   for(const lost of ['directory','work']){
    db.clear()
    for(const pair of structuredClone(crowded))db.set(...pair)
