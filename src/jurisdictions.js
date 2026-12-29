@@ -92,6 +92,8 @@ const stateGuides=new Map([
   'Formal solicitations are public on eVP. Nightly alerts match commodity codes. Ariba responses require active NC eProcurement status and a sourcing contact.']],
  ['ND',['NDBuys','https://www.omb.nd.gov/doing-business-state/bidders/bidding-opportunities-and-resources/suppliers-viewing-and-responding',
   'North Dakota directs suppliers to Open Opportunities for state and university listings. Registration is required to respond.']],
+ ['NH',['NH Bureau of Purchase and Property','https://www.nheconomy.com/new-hampshire-apex-accelerator/government-markets/state-government',
+  'Start with Purchase and Property for most state goods. Check agency websites for specialized purchases and USNH Purchasing for university opportunities.']],
  ['OH',['OhioBuys','https://dam.assets.ohio.gov/image/upload/v1755169998/procure.ohio.gov/pdf/Bidders_Suppliers/OhioBuysTraining/S-11_OhioBuys_Accessing_and_Reviewing_the_Public_Solicitations_JA.pdf#page=1',
   'Choose Public Solicitations on OhioBuys. After the browser check, filter by keyword, commodity, solicitation ID or status.']],
  ['OK',['Oklahoma Supplier Portal','https://oklahoma.gov/content/dam/ok/en/omes/documents/supplier-bid-submission-guide-UA.pdf',

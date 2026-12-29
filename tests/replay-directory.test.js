@@ -431,3 +431,29 @@ test('watch capture time cannot roll back through a retry, a deployment seed or 
  assert.equal(next.delta.leftReview,1)
  assert.doesNotMatch(JSON.stringify(next),/ES-|https:|a{32}/)
 })
+
+test('same-envelope watch replacements cannot refresh an older sibling or erase a retained retry',()=>{
+ const stamp=n=>new Date(Date.parse(at)+n).toISOString()
+ const make=i=>({id:'private-'+i,url:'https://example.org/private',n:i,revision:'v1',kind:'listing'})
+ const success=(target,n)=>[target,{...target,checked:stamp(n),attempted:stamp(n),failed:false,hash:'a'.repeat(64)}]
+ const [a,b,c,d]=[0,1,2,3].map(make)
+ const renew=t=>({...t,revision:'v2'})
+ const before=[success(a,-2),success(b,-1),success(c,-3),success(d,-1)]
+ const prior=watchWindow(at,before,undefined,at).window
+ const retry=[c,{...before[2][1],attempted:at,failed:true}]
+ const next=[success(renew(b),0),retry,success(d,-4),success(renew(a),-2)]
+ const after=watchWindow(stamp(1),next,prior,at)
+ assert.deepEqual(after.delta,{paired:2,added:2,removed:2,enteredReview:2,stillHeld:0,leftReview:0,
+  newerChecks:0,regressed:1,missing:0})
+ assert.equal(after.evidence.quarantined,1)
+ assert.deepEqual(watchWindow(stamp(1),next.toReversed(),prior,at),after)
+ const held=watchWindow(stamp(2),next.with(2,before[3]),after.window,at)
+ assert.equal(held.delta.stillHeld,2)
+ assert.equal(held.delta.newerChecks,0)
+ const clean=watchWindow(stamp(4),next.with(2,success(d,3)),held.window,stamp(3))
+ assert.equal(clean.delta.stillHeld,1)
+ assert.equal(clean.delta.leftReview,1)
+ assert.equal(clean.delta.newerChecks,1)
+ assert.equal(clean.evidence.quarantined,0)
+ assert.doesNotMatch(JSON.stringify(clean),/private|https:|a{32}/)
+})

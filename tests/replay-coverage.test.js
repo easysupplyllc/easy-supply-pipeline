@@ -140,3 +140,52 @@ test('shared authority totals and scope must agree separately in every state cap
  assert.equal(national.detailCoverage.unexamined.length,51)
  assert.doesNotMatch(JSON.stringify([national,result]),/https?:|unverified/)
 })
+
+import {detailSample,detailWindow} from '../scripts/detail-window.mjs'
+
+test('bounded detail replay rotates unexamined states and rejects mismatches before advancing',()=>{
+ const boards=combine(slots,Date.parse(checked))
+ const inputs=[...markets.sources,...boards]
+ const report=jurisdictionReport(inputs)
+ const detail=st=>jurisdictionReport(inputs,st)
+ const stamp=n=>new Date(Date.parse(checked)+n*3600000).toISOString()
+ const run=(n,w,...ds)=>detailWindow(stamp(n),w,boards,markets,report,...ds)
+ const priority=['TX','NH','MD','NY','TX']
+ let w
+ for(let i=0;i<8;i++){
+  const selected=detailSample(w,priority)
+  assert.equal(new Set(selected).size,12)
+  for(const state of ['KY','PA','NY','TX','NH','MD'])assert.ok(selected.includes(state))
+  const prior=structuredClone(w)
+  const result=run(i,w,...selected.map(detail))
+  assert.deepEqual(w,prior)
+  assert.equal(result.detailCoverage.reports,12)
+  assert.equal(result.detailCoverage.unexamined.length,39)
+  w=result.window
+  assert.equal(Object.keys(w.checked).length,Math.min(51,12+i*6))
+ }
+ assert.equal(Object.keys(w.checked).length,51)
+ const next=detailSample(w,priority)
+ assert.deepEqual(next.slice(6),['AZ','CA','CO','CT','DC','DE'])
+ const exact=detail('NY')
+ const snapshot=structuredClone(w)
+ for(const edit of [d=>d.shared.areas++,d=>delete d.scope,d=>d.quality.direct.stale++,
+  d=>d.states[0].counties[0].status='altered',d=>d.totals.direct++]){
+  const bad=structuredClone(exact)
+  edit(bad)
+  assert.throws(()=>run(8,w,detail('PA'),bad),/Verify jurisdiction/)
+ }
+ assert.throws(()=>run(7,w,exact))
+ assert.throws(()=>run(8,w))
+ assert.throws(()=>run(8,w,exact,exact))
+ assert.throws(()=>detailWindow(stamp(8),w,boards.slice(1),markets,report,exact))
+ assert.throws(()=>detailSample(w,['unknown']))
+ for(const bad of [{...w,vintage:2025},{...w,checked:{NY:stamp(9)}},{...w,checked:{XX:w.at}}])
+  assert.throws(()=>detailSample(bad))
+ assert.deepEqual(w,snapshot)
+ const partial=run(8,w,exact)
+ assert.equal(partial.window.checked.NY,stamp(8))
+ assert.equal(partial.window.checked.PA,w.checked.PA)
+ assert.equal(partial.detailCoverage.unexamined.length,50)
+ assert.doesNotMatch(JSON.stringify(partial),/https:|Buyer|county/i)
+})

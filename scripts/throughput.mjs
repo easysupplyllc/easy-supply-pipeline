@@ -207,6 +207,92 @@ export function sourcingOutcomes(asOf,entries,review,pin){
  }catch{return hold}
 }
 
+// Optional private supplement to sourcingOutcomes. A second trusted
+// review binds the exact selection to independently pinned fulfillment,
+// costs and adjustments. Omitted wins have unknown volume. Never use a
+// second invoice, a same-day split or a renewal as a later release.
+export function sourcingVolumeDigest(selectionPin,batches){
+ return createHash('sha256').update(JSON.stringify(['sourcing base volume v1',selectionPin,batches])).digest('hex')
+}
+export function sourcingVolume(asOf,entries,review,selectionPin,batches,pin){
+ const hold={reviewRequired:true,release:false,status:'verify sourcing volume'}
+ try{
+  const check=ok=>{if(!ok)throw Error('review')}
+  const history=sourcingOutcomes(asOf,entries,review,selectionPin)
+  check(history.context&&Array.isArray(batches)&&batches.length<=review.history.length&&
+   typeof pin==='string'&&pin===sourcingVolumeDigest(selectionPin,batches))
+  const wins=new Map(),journals=new Map(),used=new Set()
+  for(const r of review.history){
+   if(r.result?.status==='won'){
+    wins.set(r.event,r)
+    journals.set(r.event,[])
+   }else if(r.result)used.add(r.result.evidence)
+  }
+  for(const r of entries){
+   used.add(r.evidence)
+   journals.get(r.event)?.push(r)
+  }
+  const keyOf=r=>JSON.stringify([r.buyer,r.product,r.path])
+  const totals=new Map()
+  for(const batch of batches){
+   const {orders,orderPin,costs,costPin,adjustments,adjustmentPin}=batch
+   check(isDeepStrictEqual(batch,{orders,orderPin,costs,costPin,adjustments,adjustmentPin}))
+   const {event,path,revision}=orders,row=wins.get(event)
+   check(row&&wins.delete(event)&&path===row.path)
+   const journal=journals.get(event),latest=current(asOf,journal)
+   for(const id of [row.receipt,row.result.evidence]){
+    const proof=latest.get(id)
+    check(proof.revision===revision&&(proof.basis===undefined||proof.basis==='base'))
+   }
+   // Even no credits requires a separately pinned complete register.
+   const empty={asOf,ordersHash:orderPin,costsHash:costPin,verified:true,complete:true,credits:[],refunds:[]}
+   const none=isDeepStrictEqual(adjustments,empty)
+   check(adjustmentPin===adjustmentsDigest(adjustments))
+   const args=[asOf,journal,orders,orderPin,costs,costPin]
+   const result=none?reconcileBaseOrders(...args):reconcileAdjustedOrders(...args,adjustments,adjustmentPin)
+   check(result.status==='reconciled')
+   // Each reconciliation enforces local uniqueness. Also reject
+   // evidence spent in a different event or as a loss document.
+   const external=new Set()
+   for(const list of [orders.cash,costs.proofs,adjustments.credits,adjustments.refunds])
+    for(const x of list)external.add(x.evidence)
+   for(const id of external){check(!used.has(id));used.add(id)}
+   const days=new Map(),net=new Map()
+   for(const r of orders.rows){
+    if(r.type==='order'){
+     check(r.day>=row.result.day)
+     days.set(r.evidence,r.day)
+    }
+    if(r.type==='sale')net.set(r.order,sum(net.get(r.order)??0,r.cents))
+   }
+   for(const c of adjustments.credits)net.set(c.order,sum(net.get(c.order),-c.cents))
+   const first=[...days.values()].sort()[0]
+   const id=keyOf(row),volume=totals.get(id)??{reviewedWins:0,baseOrders:0,fullyCredited:0,
+    netSalesCents:0,laterOrdersWithSales:0,laterNetSalesCents:0}
+   volume.reviewedWins++
+   volume.baseOrders+=result.orderCount
+   volume.netSalesCents=sum(volume.netSalesCents,result.salesCents)
+   let total=0
+   for(const [order,cents] of net){
+    check(money(cents)&&days.has(order))
+    total=sum(total,cents)
+    if(!cents)volume.fullyCredited++
+    else if(days.get(order)>first){
+     volume.laterOrdersWithSales++
+     volume.laterNetSalesCents=sum(volume.laterNetSalesCents,cents)
+    }
+   }
+   check(total===result.salesCents&&net.size===result.orderCount)
+   totals.set(id,volume)
+  }
+  const context=history.context.map(r=>{
+   const volume=totals.get(keyOf(review.candidates[r.index]))
+   return {...r,unknownWins:r.won-(volume?.reviewedWins??0),volume:volume?{...volume}:null}
+  })
+  return {...history,status:'reviewed sourcing volume',context}
+ }catch{return hold}
+}
+
 // Local, single base order, one buyer unit and price. A trusted reviewer
 // independently pins the complete selected journal rows and the cash
 // applications through asOf. Pass only JSON data. No forecasts, credit

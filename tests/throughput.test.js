@@ -814,3 +814,91 @@ test('sourcing keeps complete final outcomes by exact buyer, product and path wi
  assert.deepEqual(run({...review,candidates:review.candidates.toReversed()},journal,pin),hold)
  assert.deepEqual(run(),expected)
 })
+
+import {sourcingDigest,sourcingVolume,sourcingVolumeDigest} from '../scripts/throughput.mjs'
+function repeatOrders(){
+ const {review:orders,costs,adjustments}=adjustedBatch(),asOf=orders.asOf
+ orders.rows[5].day='2026-12-09'
+ const scope={buyer:'Private institution',product:'Private item',path:'partner'}
+ const win={...offer,...scope,status:'won',revision:'r1',basis:'base'}
+ const award={...base,...scope,evidence:'award',type:'award',revision:'r1',cents:9500000}
+ const event='unknown',other={...win,event,evidence:'other'},letter={...award,event,evidence:'letter'}
+ const row=(r,a)=>({...scope,event:r.event,receipt:r.evidence,version:r.version,
+  result:{day:a.day,verified:true,status:'won',evidence:a.evidence}})
+ const candidate={...scope,event:'new'}
+ const review={verified:true,complete:true,history:[row(win,award),row(other,letter)],
+  candidates:[{...candidate,buyer:'Other',event:'explore'},candidate,{...candidate,path:'direct'},
+   {...candidate,event:'probe'}]}
+ return {asOf,entries:[win,award,other,letter,...orders.rows],review,orders,costs,adjustments}
+}
+function volumeProof(b){
+ const {orders,costs}=b,orderPin=ordersDigest(orders),costPin=costsDigest(costs)
+ const adjustments={...b.adjustments,ordersHash:orderPin,costsHash:costPin}
+ return {orders,orderPin,costs,costPin,adjustments,adjustmentPin:adjustmentsDigest(adjustments)}
+}
+function volumeRun(b,batches=[volumeProof(b)],selection=sourcingDigest(b.asOf,b.entries,b.review),
+ pin=sourcingVolumeDigest(selection,batches)){
+ return sourcingVolume(b.asOf,b.entries,b.review,selection,batches,pin)
+}
+
+test('repeat sourcing volume counts distinct later base orders with net sales on the same reviewed win',()=>{
+ const b=repeatOrders(),saved=structuredClone(b)
+ const result=volumeRun(b)
+ const volume={reviewedWins:1,baseOrders:2,fullyCredited:0,netSalesCents:4500,
+  laterOrdersWithSales:1,laterNetSalesCents:1500}
+ const row=index=>({index,won:0,lost:0,pending:0,unknownWins:0,volume:null})
+ const hit=index=>({...row(index),won:2,unknownWins:1,volume})
+ assert.deepEqual(result,{status:'reviewed sourcing volume',release:false,reviewRequired:true,start:'2025-12-21',
+  context:[row(0),hit(1),row(2),hit(3)]})
+ assert.notEqual(result.context[1].volume,result.context[3].volume)
+ assert.deepEqual(b,saved)
+ assert.deepEqual(volumeRun(b,[]).context[1],{...row(1),won:2,unknownWins:2})
+ b.entries.push({...b.orders.rows[5]})
+ b.entries.reverse()
+ b.orders.rows.reverse()
+ assert.deepEqual(volumeRun(b),result)
+ // Several invoices are still one order. Same-day splits do not
+ // prove another release, including after a corrected order date.
+ const same=repeatOrders()
+ same.orders.rows[5].day=same.orders.rows[0].day
+ assert.deepEqual(volumeRun(same).context[1].volume,{...volume,laterOrdersWithSales:0,laterNetSalesCents:0})
+ const paid=repeatOrders()
+ paid.adjustments.credits=[]
+ paid.adjustments.refunds=[]
+ assert.deepEqual(volumeRun(paid).context[1].volume,{...volume,netSalesCents:5600,laterNetSalesCents:1600})
+ const returned=repeatOrders()
+ Object.assign(returned.adjustments.credits[1],{kind:'return',quantity:8,cents:1600})
+ assert.deepEqual(volumeRun(returned).context[1].volume,{...volume,fullyCredited:1,netSalesCents:3000,
+  laterOrdersWithSales:0,laterNetSalesCents:0})
+ assert.doesNotMatch(JSON.stringify(result),/Private|award|probe|invoice|partner|9500000/)
+})
+
+test('recurring volume holds on withdrawn, reused, superseded or incomplete proof even after repinning',()=>{
+ const b=repeatOrders(),batch=volumeProof(b),pin=sourcingDigest(b.asOf,b.entries,b.review)
+ const prior=sourcingVolumeDigest(pin,[batch])
+ const hold={status:'verify sourcing volume',release:false,reviewRequired:true}
+ assert.deepEqual(volumeRun(b,[batch,batch]),hold)
+ assert.deepEqual(volumeRun(b,[],pin,prior),hold)
+ for(const field of ['orderPin','costPin','adjustmentPin'])assert.deepEqual(volumeRun(b,[{...batch,[field]:'x'}]),hold)
+ for(const edit of [
+  x=>x.entries[0].revision='superseded',x=>x.entries[1].revision='another',
+  x=>x.entries[1].basis='renewal',x=>x.orders.rows[5].basis='renewal',
+  x=>x.orders.rows[5].day='2026-11-30',x=>x.entries[1].void=true,
+  x=>x.entries.push({...x.orders.rows[5],version:2,void:true}),
+  x=>x.entries.push({...x.orders.rows[6],version:2,quantity:7}),
+  x=>x.entries.push({...x.orders.rows[0],version:1,unit:'other'}),
+  x=>x.adjustments.credits[1].saleVersion=2,x=>x.adjustments.complete=false,
+  x=>x.costs.proofs[0].evidence='letter',x=>x.orders.cash[1].evidence='other',
+  x=>x.adjustments.credits[1].evidence='letter',x=>x.review.history[0].path='direct',
+  x=>x.review.history[0].product='something else',x=>x.review.history[0].version=2,
+  x=>x.adjustments={...x.adjustments,credits:[],refunds:[],verified:false},
+  x=>x.adjustments={...x.adjustments,credits:[],refunds:[],extra:true}
+ ]){
+  const next=repeatOrders()
+  edit(next)
+  assert.deepEqual(volumeRun(next),hold,String(edit))
+ }
+ b.review.candidates.reverse()
+ assert.deepEqual(volumeRun(b,[batch],pin,prior),hold)
+ assert.deepEqual(volumeRun(b).context[0].volume,volumeRun(repeatOrders()).context[1].volume)
+})

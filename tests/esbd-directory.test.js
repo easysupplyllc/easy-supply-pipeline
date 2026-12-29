@@ -1765,3 +1765,50 @@ test('SmartBuy search never folds case, truncates a long reference or promotes h
  for(const query of [long.toLowerCase(),long.slice(0,100),long+'?file=1',long+'#section',href+'-hidden',
   href+'x'.repeat(2100),href+'-other','paper bags'])assert.equal(noticeSearch(query)(row),false)
 })
+
+test('a split Texas day keeps each live unlinked subject on its page, separate from reassigned links',()=>{
+ const alt=href+'-New%20Lot',later='2027-01-12',other='Texas agency 002'
+ const changes=[
+  productPage('tx','Change Order Notice for pens',{fit:0}),
+  productPage('tx2','Change Order Notice for blankets',{href:alt,due:later,fit:0}),
+  productPage('tx3','Change Order Notice for hats <navy>',{href:'',fit:0}),
+  productPage('tx4','Change Order Notice for tumblers',{href:'',due:later,clock:'00:00',fit:1}),
+  productPage('tx5','Change Order Notice for gloves',{href:'',stale:true}),
+  productPage('tx6','Other agency uniforms',{buyer:other}),
+  productPage('tx7','Change Order Notice for boots',{href:href+'?nav',fit:0})
+ ]
+ const blocks=changes.map((b,order)=>({...b,order})),saved=structuredClone(blocks)
+ for(const tracker of [[project],[{...project,choice:'pass'}],[]]){
+  for(const at of [now,new Date('2027-01-10T16:00:00Z')]){
+   const rows=prepare({blocks,tracker},at)
+   assert.deepEqual(rows,prepare({blocks:blocks.toReversed(),tracker},at))
+   const blank=rows.find(r=>r.label.includes('tumblers')||r.label.includes('hats'))
+   assert.equal(blank.phase,'Verify date')
+   assert.equal(blank.status,'Other trade')
+   assert.equal(blank.url,'')
+   assert.deepEqual(blank.reportedDates,[due,later])
+   const live=at===now
+   for(const text of [texasSummary(blank),texasReviewHTML(blank)]){
+    assert.equal(/p\. 3 [^/]*No detail link · Change Order Notice for hats/.test(text),live)
+    assert.match(text,/p\. 4 [^/]*00:00 [^/]*No detail link · Change Order Notice for tumblers/)
+    assert.doesNotMatch(text,/gloves|pens|blankets|boots|nav\?/)
+   }
+   if(live)assert.match(texasReviewHTML(blank),/hats &lt;navy&gt;/)
+   assert.equal(noticeSearch('hats')(blank),live)
+   assert.ok(noticeSearch('tumblers')(blank))
+   for(const row of rows.filter(x=>x!==blank))
+    assert.doesNotMatch(row.search+' '+texasSummary(row),/hats|tumblers/i)
+   for(const url of [href,alt]){
+    const visible=rows.filter(x=>x.url===url||texasReviewHTML(x).includes('href="'+url+'"'))
+    assert.deepEqual(rows.filter(noticeSearch(url)),visible)
+    assert.deepEqual(rows.filter(noticeSearch('TuMbLeRs '+url)),[blank])
+    assert.deepEqual(rows.filter(noticeSearch(url+' hats')),live?[blank]:[])
+   }
+   assert.deepEqual(rows.filter(noticeSearch(alt+' '+href+' tumblers')),[blank])
+   assert.deepEqual(rows.filter(noticeSearch('uniforms '+href)),rows.filter(x=>x.buyer===other))
+   for(const q of [alt.toLowerCase(),href+'?nav',href+'#anchor','http://www.txsmartbuy.gov/esbd/TEST123'])
+    assert.deepEqual(rows.filter(noticeSearch('tumblers '+q)),[])
+  }
+ }
+ assert.deepEqual(blocks,saved)
+})

@@ -77,7 +77,10 @@ function statusLines(fragment){
  // A terminal mark can precede a wrapped channel limitation.
  // Keep the line boundary so an independent restart is still seen.
  for(let i=0;i<lines.length;i++)if(/[.!]$/.test(lines[i])&&qualified(i+1)){
-  const next=lines.slice(i+1,i+6).join(' ').replace(/^[:;,–—-]\s*/,'')
+  // A delivery label can end in a colon or dash on its own
+  // line. Still require a named method immediately after it.
+  const next=lines.slice(i+1,i+7).join(' ').replace(/^[:;,–—-]\s*/,'')
+   .replace(/^(by|via|through|using|over|in)\s*[:–—-]\s*/i,'$1 ')
   // "For more information" after a full stop is a new sentence.
   // Require a concrete channel or condition to override punctuation.
   if(adverb(qualifier(i+1))||

@@ -137,8 +137,11 @@ export function manualRoutes(report){
    continue
   }
   const u=new URL(g.source)
+  // NH's Department of Business and Economic Affairs publishes
+  // its purchasing directory outside .gov. Allow only this page.
+  const nh=state==='NH'&&g.source==='https://www.nheconomy.com/new-hampshire-apex-accelerator/government-markets/state-government'
   if(u.protocol!=='https:'||u.username||u.password||u.port||
-     !(u.hostname.endsWith('.gov')||['www.state.wv.us','www.dms.myflorida.com'].includes(u.hostname))){
+     !(nh||u.hostname.endsWith('.gov')||['www.state.wv.us','www.dms.myflorida.com'].includes(u.hostname))){
    missing.push(state)
    continue
   }

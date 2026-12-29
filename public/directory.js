@@ -39,12 +39,16 @@ export const texasReviewHTML=row=>reviewText(row,true)
 // identify several cards and never establishes ownership or a date.
 export function noticeSearch(value){
  if(value.length>2048)return ()=>false
- const query=value.trim()
- if(detail(query))return r=>r.url===query||
-  !!r.texasReview?.some(x=>x.changeOrder&&x.href===query)
- if(/^https?:\/\/www\.txsmartbuy\.gov\//i.test(query))return ()=>false
- const words=query.toLowerCase().replace(/\bpainters?\b/g,'painting').split(/\s+/)
- return r=>words.every(w=>r.search.includes(w))
+ // Combine exact links and text on the same card so a buyer or
+ // subject can narrow a shared route. Never normalize a link as text.
+ const links=[],words=[]
+ for(const term of value.trim().split(/\s+/)){
+  if(detail(term))links.push(term)
+  else if(/^https?:\/\/www\.txsmartbuy\.gov\//i.test(term))return ()=>false
+  else words.push(term.toLowerCase().replace(/\bpainters?\b/g,'painting'))
+ }
+ return r=>links.every(url=>r.url===url||r.texasReview?.some(x=>x.changeOrder&&x.href===url))&&
+  words.every(w=>r.search.includes(w))
 }
 export async function mount(root){
  if(!document.querySelector('link[href="/directory.css"]')){
@@ -66,7 +70,7 @@ export async function mount(root){
  <form class="filters"><input type="search" name="q" aria-label="Search notices" placeholder="Title, buyer, bid # or ESBD link" maxlength="2049">
  ${Object.entries(choices).map(([k,a])=>'<select name="'+k+'" aria-label="'+k+'">'+a.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>').join('')}</form>
  <div class="shortcuts"><button>Import matches</button><button>Verify date</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
- <p class="mnote">Search indexes may repeat buyer notices. Trade tags use listing titles. Check exact deadlines and amendments with the buyer. History includes expired and removed listings for up to 30 days plus tracked projects. Some sources show a sample.${omitted?' '+omitted+' entries over storage limits.':''}${historyGap?' Earlier BidAuthor history is incomplete.':''}${data.decisions?'':' Decision log unavailable.'}</p>
+ <p class="mnote">Search indexes may repeat buyer notices. Combine an exact ESBD link with a buyer or keyword to narrow matching cards. Trade tags use listing titles. Check exact deadlines and amendments with the buyer. History includes expired and removed listings for up to 30 days plus tracked projects. Some sources show a sample.${omitted?' '+omitted+' entries over storage limits.':''}${historyGap?' Earlier BidAuthor history is incomplete.':''}${data.decisions?'':' Decision log unavailable.'}</p>
  <div id="dirCount" aria-live="polite"></div><div id="dirList"></div><div class="shortcuts"><button id="prev">Previous</button><button id="next">Next</button></div>`
  const el=s=>root.querySelector(s),form=el('form'),controls=form.elements
  for(const [k,v] of params)if(k==='q'||(Object.hasOwn(choices,k)&&choices[k].includes(v)))controls.namedItem(k).value=v.slice(0,2049)

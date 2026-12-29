@@ -291,7 +291,11 @@ export function prepare(data,now=new Date()){
     }
     // The last dated copy can leave before the undated amendments.
     // It cannot pair with a product or establish a project deadline.
-    if(!due&&copy.changeOrder&&!copy.stale&&esbdLink(href)){
+    // A blank route can have its own disputed card. Keep each
+    // amendment beside its page there, without lending its title
+    // to a linked card, tracker hold or malformed navigation URL.
+    const localTitle=esbdLink(href)||href===''&&esbdDates?.length>1
+    if(!due&&copy.changeOrder&&!copy.stale&&localTitle){
      const route=JSON.stringify([id,buyer,href,''])
      // Keep the neutral copy in any linked project's warning list.
      remember(orderPages,route,{...copy,changeTitle:label})
@@ -302,10 +306,10 @@ export function prepare(data,now=new Date()){
      // Keep live amendment subjects on their own pages for review.
      const dayConflict=esbdDates?.length>1
      if(!dayConflict)screens.set(route,Math.max(screens.get(route)??0,screenRank(b,match,label)))
-     if(copy.changeOrder&&!copy.stale&&(!dayConflict||due>=wall('TX').slice(0,10)&&esbdLink(href))){
+     if(copy.changeOrder&&!copy.stale&&(!dayConflict||due>=wall('TX').slice(0,10)&&localTitle)){
       const order=esbdDates?copy:{...copy,changeTitle:label}
       remember(orderPages,route,order)
-      if(!esbdDates||esbdLink(href))listingTitles.set(copy,{route,changeTitle:label,dayConflict})
+      if(!esbdDates||localTitle)listingTitles.set(copy,{route,changeTitle:label,dayConflict})
       // Different routes can collapse onto one decision. Keep each
       // page once, only for an exact active owner on its reviewed day.
       // Disputes already carry every copy through the hold below.

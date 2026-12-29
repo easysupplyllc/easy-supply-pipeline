@@ -234,17 +234,24 @@ test('split withdrawal and return language on the last parish event never clears
  const outage=await refresh(st,old,'2026-12-21T23:47:54Z',async()=>new Response('',{status:503}))
  const restored='2026-12-22T07:47:54Z'
  const method='We will not accept bids.<br />via<br />elec<br />tronic sub<b>mission</b>'
- for(const status of [method,method+'<br />Bidding will resume']){
+ const split='We will not accept bids.<br />vi<br />a<br />:<br />elec<br />tronic sub<b>mission</b>'
+ const by='No bids will be accepted!<br />by&mdash;<br />courier'
+ for(const [status,count] of [[method,2],[method+'<br />Bidding will resume',1],
+  [split,2],[by,2],[split+'<br />We are not accepting proposals.',1],
+  [by+'<br />No further offers will be accepted',1],
+  [split+'<br />Bid acceptance has resumed',1],
+  ['We will not accept bids.<br />via:<br />See delivery instructions',1]]){
   const html=list('Updated',status)
   const logs=[]
   const run=s=>refresh(st,outage,restored,async()=>new Response(s),items=>logs.push(items))
   for(const invalid of [html.replace('12/18/2026</td>','12/18/2026</td><td>occupied</td>'),
-   html.replace('11-2-2','11-1-2')]){
+   html.replace('11-2-2','11-1-2'),
+   html.replace(/<a [^>]*11%2D2'[^>]*>923456<\/a>/,'$&$&')]){
    const bad=await run(invalid)
    assert.deepEqual([bad.failure,bad.items,logs.length],['layout',old.items,0])
   }
   const result=await run(html)
-  assert.equal(result.read,status===method?2:1)
+  assert.equal(result.read,count,status)
   assert.deepEqual(logs[0].map(r=>[r.id,r.href,r.due]),
    [1,2].slice(0,result.read).map(n=>['923456-26-11-'+n,st.url,null]))
  }
