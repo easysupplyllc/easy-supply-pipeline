@@ -7,7 +7,8 @@ import {pathToFileURL} from 'node:url'
 import {createHash} from 'node:crypto'
 import {isDeepStrictEqual as equal} from 'node:util'
 import {slots} from '../src/network.js'
-import {feeds} from '../src/markets.js'
+import {output} from '../src/output.js'
+import {feeds,eastern} from '../src/markets.js'
 import {directoryProject} from '../src/directory.js'
 import {snapshot,index} from '../src/pipeline.js'
 import updates from '../src/updates.json' with {type:'json'}
@@ -89,6 +90,11 @@ export function replayDirectory(data,release,at,work){
  check(groups.size===data.sources,'Source count mismatch')
  const projects=new Map(snapshot.records.map(p=>[p.id,p]))
  const decisions=work===undefined?undefined:decisionAudit(work,data.tracker,projects)
+ // Capture both responses on the same Eastern operating day. Replay
+ // the entire projection, including missing days versus logged zeroes.
+ // Delivery counts do not establish that an offer was submitted.
+ if(decisions)check(work.day===eastern(at).slice(0,10)&&
+  equal(work.output,output(work.day,snapshot.records,updates.deliveries)),'Delivery pace mismatch')
  for(const r of data.tracker){
   const p=projects.get(r.id)
   check(p&&projects.delete(r.id),'Unknown or repeated project')
@@ -110,7 +116,7 @@ export function replayDirectory(data,release,at,work){
  check(!visible.size,'Missing project card')
  return {at,version:data.version,blocks:data.blocks.length,sources:data.sources,rows,seeds,stale,
   cards:cards.length,projects:data.tracker.length,reverseOrder:true,
-  inputDigest:digest([data,release,at]),cardDigest:digest(cards),...(decisions?{decisions,workDigest:digest(work)}:{})}
+  inputDigest:digest([data,release,at]),cardDigest:digest(cards),...(decisions?{decisions,paceVerified:true,workDigest:digest(work)}:{})}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{

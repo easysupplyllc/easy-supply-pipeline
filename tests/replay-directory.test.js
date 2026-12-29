@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {directory} from '../src/directory.js'
-import {index} from '../src/pipeline.js'
+import {output} from '../src/output.js'
+import {index,snapshot} from '../src/pipeline.js'
 import {replayDirectory} from '../scripts/replay-directory.mjs'
 
 const release=JSON.parse(JSON.stringify(index))
@@ -69,13 +70,25 @@ test('full work cross-checks current revisions and latest visible sequences with
  }
  const jobs=[a,b,c,d].map(({id,revision},i)=>({project:id,revision,sequence:pendingChoices[i]?.sequence??i-1,
   type:['prepare','check source','deadline','check source'][i]}))
- const work={version:release.version,decisionSequence:floor+3,total:jobs.length,jobs,issues:[],pendingChoices}
+ const day='2026-12-28'
+ const work={day,output:output(day,snapshot.records,updates.deliveries),version:release.version,decisionSequence:floor+3,total:jobs.length,jobs,issues:[],pendingChoices}
  const check=w=>replayDirectory(data,release,at,w)
  const original=structuredClone(work)
  const result=check(work)
  assert.deepEqual(work,original)
  assert.deepEqual(result.decisions,{sequence:floor+3,reconciledThrough:floor,pending:2,checkedJobs:4})
  assert.doesNotMatch(JSON.stringify(result),/ES-|https:|pass|produce|draft|prepare/)
+ assert.equal(result.paceVerified,true)
+ for(const edit of [
+  w=>w.output.ids.push('extra'),w=>w.output.streak++,w=>w.output.shortfall++,w=>w.output.goal--,
+  w=>w.output.pace.firstDeliveries++,w=>w.output.pace.completedWeek.reverse(),
+  w=>w.output.pace.completedWeek[0].count=999,w=>delete w.output,w=>w.output.extra='private',
+  w=>{w.day='2026-12-29';w.output=output(w.day,snapshot.records,updates.deliveries)}
+ ]){
+  const copy=structuredClone(work)
+  edit(copy)
+  assert.throws(()=>check(copy),/Delivery pace mismatch/,String(edit))
+ }
  const reordered=check({...work,pendingChoices:pendingChoices.toReversed()})
  assert.deepEqual(reordered.decisions,result.decisions)
  assert.notEqual(reordered.workDigest,result.workDigest)
