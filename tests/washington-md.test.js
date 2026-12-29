@@ -73,3 +73,59 @@ test('Washington MD holds orphaned, conflicting or unverified components and rej
  assert.equal(single.missing.items.length,2)
  assert.equal((await run(good,single)).missing.items.length,1)
 })
+
+test('Washington MD cannot silently skip an extra component without a width marker',async()=>{
+ const good=grid([technical,pricing]),prior=await run(good)
+ const extra='<tr id="ctl00_mainContent_rgBidList_ctl00__2"><td>private</td></tr>'
+ const failed=await run(good.replace('</form>',extra+'</form>'),prior)
+ assert.equal(failed.failure,'layout')
+ assert.deepEqual(failed.items,prior.items)
+})
+
+test('Washington MD attributes only the failing second response and clears the category on recovery',async()=>{
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ const good=grid([technical,pricing]),saved=await run(good)
+ const tick='2026-12-26T14:47:00.000Z',when='2026-12-26T14:47:56.000Z'
+ const report=(x,details=true)=>combine([{...b,...x}],Date.parse(x.attempted),details)[0]
+ const before=report(saved)
+ assert.equal(report(await run(good,saved,root+root,when)).washCheck,undefined)
+ for(const [reason,html] of [
+  ['form target',good.replace(path,path+'x')],
+  ['pagination',good.replace('1</strong> pages','2</strong> pages')],
+  ['heading',good.replace('Current Bid','Closed Bid')],
+  ['row count',good.replace('__1','_other')],
+  ['detail keys',good.replace('"45"','"12"')],
+  ['reference',good.replace('Addendum 1','Addendum private')],
+  ['office or date',good.replace('ET','CT')],
+  ['title',good.replace('Plastic','withdrawn')],
+  ['component dates',good.replace('12/18','12/17')],
+  ['component method',good.replaceAll('RFP','IFB')],
+  ['component topic',good.replace('Plastic','Paper')],
+  ['component marker',good.replace('TECHNICAL','technical')],
+  ['duplicate component',grid([technical,pricing,['46',pricing[1],pricing[2]]])],
+  ['component count',grid([pricing])],
+  ['component count',good.replace('(TECHNICAL ONLY)','- Lot B (PRICING ONLY)')]
+ ]){
+  let calls=0,writes=0
+  const get=(old,body,time)=>refresh(b,old,time,async url=>{
+   calls++
+   return new Response(url===b.url?root:body,{headers:{'content-type':'text/html'}})
+  },()=>writes++)
+  const failed=await get(saved,html,when),row=report(failed)
+  assert.deepEqual([failed.failure,failed.checked,calls,writes],['layout',at,2,0],reason)
+  assert.deepEqual(failed.items,saved.items)
+  assert.equal(row.washCheck,reason)
+  assert.equal(row.ionCheck,undefined)
+  assert.equal(report(failed,false).washCheck,undefined)
+  assert.equal(report({...failed,washCheck:'private'}).washCheck,'unclassified')
+  const audit=patch=>auditTick(tick,[before],[{...row,...patch}])
+  assert.equal(audit({}).failed[0].washCheck,reason)
+  assert.doesNotMatch(JSON.stringify([{...row,items:undefined,changes:undefined,missing:undefined},audit({})]),/example~|private|withdrawn|Plastic bags|PUR-/)
+  const f=row.failuresByPage[0]
+  for(const patch of [{washCheck:'private'},{ionCheck:'reference'},{washCheck:'reference digits'},
+   {failuresByPage:[{...f,lastAttempt:at}]},{failuresByPage:[{...f,diagnostic:{...f.diagnostic,page:1}}]}])
+   assert.throws(()=>audit(patch),/Unpaired/)
+  const back=await get(failed,good,'2026-12-26T22:47:57.000Z')
+  assert.deepEqual([back.read,report(back).washCheck,calls,writes],[2,undefined,4,1])
+ }
+})

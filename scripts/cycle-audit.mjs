@@ -4,7 +4,7 @@
 // page health and same-slot comparisons. Without it, aggregated pages expose
 // the latest attempt only. Never credit every page
 // from one observation, or treat an attempted check as a successful refresh.
-import {ionReason,leeGrid} from '../src/county-ion.js'
+import {ionReason,leeGrid,washReason,washGrid} from '../src/county-ion.js'
 import {westchesterCode,westchesterReason} from '../src/westchester.js'
 import {summitOhioCode,summitOhioReason} from '../src/summit-oh.js'
 import {openCode,openReason} from '../src/county-open.js'
@@ -25,6 +25,7 @@ const boards=new Map(slots.map(b=>[b.key,b]))
 const parserChecks=[
  ['rssCheck','Cumberland',cumberlandCode,rssReason],
  ['civicCheck','Civic',b=>b.format==='civic',civicReason],
+ ['washCheck','Washington MD',washGrid,washReason,2],
  ['ionCheck','Lee',leeGrid,ionReason,2],
  ['westchesterCheck','Westchester',westchesterCode,westchesterReason],
  ['summitOhioCheck','Summit OH',summitOhioCode,summitOhioReason],

@@ -8,7 +8,7 @@ import {countyChannel} from './county-channels.js'
 import {esbdDisputes,esbdKey,esbdTime} from '../public/esbd-dates.js'
 import {metroBoard} from './city-record.js'
 import {sampleOcean} from './ocean.js'
-import {IonLayout,ionReason,leeGrid,directGrid,checkedLanding,checkTarget} from './county-ion.js'
+import {IonLayout,ionReason,leeGrid,washGrid,washReason,directGrid,checkedLanding,checkTarget} from './county-ion.js'
 import {indexVersions,indexOccurrence} from './index-versions.js'
 import {statusAlert,marylandSubject,listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
@@ -728,14 +728,16 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
     e.name==='AbortError'?'aborted':'unknown'
   }
   const civicCheck=b.format==='civic'&&diagnostic.stage==='parser'&&e instanceof CivicLayout?e.check:null
-  const ionCheck=leeGrid(b)&&diagnostic.stage==='parser'&&diagnostic.page===2&&e instanceof IonLayout?e.check:null
+  const gridFailure=diagnostic.stage==='parser'&&diagnostic.page===2&&e instanceof IonLayout
+  const ionCheck=gridFailure&&leeGrid(b)?ionReason(e.check):null
+  const washCheck=gridFailure&&washGrid(b)?washReason(e.check):null
   const clarkCheck=clarkCode(b)&&diagnostic.stage==='parser'&&e instanceof ClarkLayout?e.check:null
   const skagitCheck=skagitCode(b)&&diagnostic.stage==='parser'&&e instanceof SkagitLayout?e.check:null
   const westchesterCheck=westchesterCode(b)&&diagnostic.stage==='parser'&&e instanceof WestchesterLayout?e.check:null
   const summitOhioCheck=summitOhioCode(b)&&diagnostic.stage==='parser'&&e instanceof SummitOhioLayout?e.check:null
   const openCheck=openCode(b)&&diagnostic.stage==='parser'&&e instanceof OpenLayout?e.check:null
   const rssCheck=b.format==='cumberlandNj'&&diagnostic.stage==='parser'&&e instanceof CumberlandLayout?e.check:null
-  return {...(e instanceof ArchiveUnavailable?{archivePending:true}:{}),...(ionCheck?{ionCheck}:{}),...(clarkCheck?{clarkCheck}:{}),...(skagitCheck?{skagitCheck}:{}),
+  return {...(e instanceof ArchiveUnavailable?{archivePending:true}:{}),...(ionCheck?{ionCheck}:{}),...(washCheck?{washCheck}:{}),...(clarkCheck?{clarkCheck}:{}),...(skagitCheck?{skagitCheck}:{}),
    ...(westchesterCheck?{westchesterCheck}:{}),
    ...(summitOhioCheck?{summitOhioCheck}:{}),
    ...(openCheck?{openCheck}:{}),...(rssCheck?{rssCheck}:{}),...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
@@ -1355,6 +1357,8 @@ export function combine(boards,now,details=false){
    s.civicCheck=civicReason(b.civicCheck)
   if(details&&cumberlandCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
      b.diagnostic.page===1&&b.diagnostic.status===200)s.rssCheck=rssReason(b.rssCheck)
+  if(details&&washGrid(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
+     b.diagnostic.page===2&&b.diagnostic.status===200)s.washCheck=washReason(b.washCheck)
   if(details&&leeGrid(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
      b.diagnostic.page===2&&b.diagnostic.status===200)s.ionCheck=ionReason(b.ionCheck)
   if(details&&b.westchesterCheck&&westchesterCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&

@@ -41,12 +41,17 @@ export function countyIonCode(b){
 // Only an exact configured referral may skip the usual landing request.
 export const directGrid=b=>!!countyIonCode(b)&&!!portals.get(b.key)[5]
 // Keep reasons bounded. A form target can contain a transient token.
-const reasons=new Set(['form target','heading','pagination','row count','detail keys','row identity',
- 'office or date','reference','reference digits','reference letters','reference suffix',
- 'reference addendum','method','title','date or duplicate'])
+const common=['form target','heading','pagination','row count','detail keys','row identity',
+ 'office or date','reference','method','title','date or duplicate']
+const reasons=new Set([...common,'reference digits','reference letters','reference suffix',
+ 'reference addendum'])
+const components=new Set([...common,'component dates','component method','component topic',
+ 'component marker','duplicate component','component count'])
+export const washGrid=b=>b.key==='iwwashcomd'&&countyIonCode(b)==='24043'
+export const washReason=value=>components.has(value)?value:'unclassified'
 export const ionReason=value=>reasons.has(value)?value:'unclassified'
 export class IonLayout extends Error{
- constructor(reason){super('layout');this.check=ionReason(reason)}
+ constructor(reason){super('layout');this.check=components.has(reason)?reason:ionReason(reason)}
 }
 // Classify rejected references only. Never expose a fragment of a new
 // identifier or infer an accepted method from a malformed code.
@@ -122,7 +127,8 @@ export function countyGrid(b,body){
  }
  // A row without the width marker is skipped by the generic reader.
  // Even if the remaining keys agree, do not accept a partial register.
- if(leeGrid(b))check(count>0&&(body.match(/\sid="ctl00_mainContent_rgBidList_ctl00__\d+"/g)||[]).length===count,'row count')
+ if(leeGrid(b))check(count>0,'row count')
+ if(leeGrid(b)||washGrid(b))check((body.match(/\sid="ctl00_mainContent_rgBidList_ctl00__\d+"/g)||[]).length===count,'row count')
  if(count===0){
   // A blank page or a zero counter alone cannot erase the last grid.
   check((body.match(/id="ctl00_mainContent_rgBidList_ctl00"/g)||[]).length===1&&
@@ -156,8 +162,8 @@ export function countyGrid(b,body){
    // pair is not a complete solicitation. Never synthesize one deadline
    // from differently closing or differently issued components.
    for(const group of parts.values()){
-    if(group.titles.size===1)check(!group.marked)
-    else check(group.titles.size<=12&&group.technical===1&&group.pricing===group.titles.size-1)
+    if(group.titles.size===1)check(!group.marked,'component count')
+    else check(group.titles.size<=12&&group.technical===1&&group.pricing===group.titles.size-1,'component count')
    }
   },
   revision(code){
@@ -200,21 +206,25 @@ export function countyGrid(b,body){
      !/cancel|withdraw|postpon|award|ignore |instructions|prompt|www\.|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title),'title')
    }
    if(wash){
-    check(/^PUR-[1-9]\d{2,5}(?: Addendum [1-9]\d{0,2})?$/.test(id)&&cells[4]==='Purchasing'&&
-     close.endsWith(' (ET)')&&title.length<=140&&!/cancel|withdraw|postpon|award|@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title))
+    check(/^PUR-[1-9]\d{2,5}(?: Addendum [1-9]\d{0,2})?$/.test(id),'reference')
+    check(cells[4]==='Purchasing'&&close.endsWith(' (ET)'),'office or date')
+    check(title.length<=140&&!/cancel|withdraw|postpon|award|@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title),'title')
     if(!parts.has(code))parts.set(code,{posted,close,kind:cells[3],titles:new Set(),entries:[],technical:0,pricing:0,marked:false})
     const group=parts.get(code)
-    check(group.posted===posted&&group.close===close&&group.kind===cells[3]&&!group.titles.has(title.toLowerCase()))
+    check(group.posted===posted&&group.close===close,'component dates')
+    check(group.kind===cells[3],'component method')
+    check(!group.titles.has(title.toLowerCase()),'duplicate component')
     group.titles.add(title.toLowerCase())
     group.entries.push([keys[i].match(/"BidID":"(\d+)"/)[1],id,title])
     const type=title.match(/(?: - (TECHNICAL|PRICING) ONLY| \((TECHNICAL|PRICING) ONLY\))$/)
     if(type){
      const topic=title.slice(0,type.index).split(' - ')[0].trim()
-     check(cells[3]==='RFP'&&topic.length>=5&&(!group.topic||topic===group.topic))
+     check(cells[3]==='RFP','component method')
+     check(topic.length>=5&&(!group.topic||topic===group.topic),'component topic')
      group.topic=topic
      group.marked=true
      group[(type[1]||type[2]).toLowerCase()]++
-    }else check(!/technical only|pricing only/i.test(title))
+    }else check(!/technical only|pricing only/i.test(title),'component marker')
    }
    check(code&&(wash||!codes.has(code))&&title&&day(posted)&&day(close)&&day(posted)<=day(close)&&
     /^\d{1,2}\/\d{1,2}\/20\d\d (0?[1-9]|1[012]):[0-5]\d:[0-5]\d [AP]M \((ET|CT)\)$/.test(close),'date or duplicate')
