@@ -246,6 +246,74 @@ class RevisionTests(unittest.TestCase):
         for name in ['manifest','attempt']:
             write(self.folder/(name+'.json'),self.manifest)
 
+    def test_scoped_continuation_stays_pinned_during_later_lookups_and_cleanup(self):
+        import json, os, revisions
+        from copy import deepcopy
+        from unittest.mock import patch
+        current=self.manifest
+        current.update(checked=2000,started=1800,listingHash=self.issuer['listingHash'])
+        for doc,ref in zip(current['documents'],self.issuer['references']):
+            doc['sourceId']=ref['id']
+        prior=dict(deepcopy(current),status='incomplete',checked=1800,budgetStop=True)
+        del prior['started']
+        prior['documents'].pop()
+        raw=json.dumps(prior,sort_keys=True).encode()
+        key=current['resumedFrom']=digest(raw)
+        self.issuer['verifiedContinuation']=dict(receipt=key,files={})
+        self.save()
+        archive=self.folder/(key+'.receipt.json')
+        archive.write_bytes(raw)
+        document=self.folder/current['documents'][0]['file']
+        manifest=self.folder/'manifest.json'
+        opening,closing,lookup=os.open,os.close,Path.lstat
+        for mode in ('stamp','stamp error','document close','receipt close','nested withdrawal'):
+            events=[]
+            descriptors={}
+            target=manifest if mode=='receipt close' else archive
+            data=target.read_bytes()
+            mtime=self.folder.stat().st_mtime_ns
+            approved=True
+            def approval():
+                if not approved:
+                    raise ValueError('review withdrawn')
+            def change():
+                nonlocal approved
+                events.append('changed')
+                if mode=='nested withdrawal':
+                    approved=False
+                else:
+                    target.write_bytes(b' '*len(data))
+                    target.write_bytes(data)
+            def stamp(path):
+                info=lookup(path)
+                if path==document and mode.startswith('stamp') and not events:
+                    change()
+                    if mode=='stamp error':
+                        raise OSError('interrupted')
+                return info
+            def start(path,*args):
+                if events:
+                    events.append('later read')
+                fd=opening(path,*args)
+                descriptors[fd]=path
+                return fd
+            def close(fd):
+                closing(fd)
+                path=descriptors.pop(fd)
+                if (mode=='receipt close' and path==archive or
+                        mode in ('document close','nested withdrawal') and path==document):
+                    change()
+            with self.subTest(mode=mode),patch.object(Path,'lstat',stamp),patch.object(os,'open',start), \
+                    patch.object(os,'close',close):
+                with self.assertRaises((ValueError,OSError)),revisions.reviewing((approval,)),revisions.reviewing((lambda:None,)):
+                    matrix(self.folder,self.issuer)
+                self.assertEqual(events,['changed'])
+                self.assertFalse(descriptors)
+                self.assertEqual(self.folder.stat().st_mtime_ns,mtime)
+            approved=True
+            with revisions.reviewing((approval,)):
+                self.assertEqual(matrix(self.folder,self.issuer)['blockers'],[])
+
     def test_continuation_rechecks_every_prior_file_even_without_carry(self):
         import json
         from copy import deepcopy

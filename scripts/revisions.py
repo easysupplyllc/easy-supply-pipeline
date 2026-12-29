@@ -223,11 +223,17 @@ def matrix(folder,issuer):
         for path,before in pins:
             if identity(path)!=before:
                 raise ValueError('metadata changed during review')
+    def pin_receipt(archive):
+        # Resolve the single continuation only from the checked manifest.
+        # Keep it under the same guard through the remaining document
+        # reads, even when no earlier file was carried into this attempt.
+        pins.append((archive,identity(archive)))
+        observed(None)
     with reviewing((stable,)):
-        return _matrix(folder,issuer)
+        return _matrix(folder,issuer,pin_receipt)
 
 
-def _matrix(folder,issuer):
+def _matrix(folder,issuer,pin_receipt=None):
     manifest=observed(read_metadata(folder/'manifest.json'))
     attempt=observed(read_metadata(folder/'attempt.json'))
     event=manifest['event']
@@ -313,8 +319,11 @@ def _matrix(folder,issuer):
             archive=folder/(ref+'.receipt.json')
             if checked_call(archive.is_symlink) or not checked_call(archive.is_file):
                 blockers.append('missing continuation receipt')
-            elif not continuation_matches(archive,ref,manifest,carried):
-                blockers.append('continuation mismatch')
+            else:
+                if pin_receipt is not None:
+                    pin_receipt(archive)
+                if not continuation_matches(archive,ref,manifest,carried):
+                    blockers.append('continuation mismatch')
     docs={}
     for d in manifest['documents']:
         h=d.get('sha256')

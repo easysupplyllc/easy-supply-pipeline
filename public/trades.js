@@ -175,7 +175,7 @@ export function prepare(data,now=new Date()){
  // Only dated closes have a local midnight boundary.
  const removedCut=new Date(now.getTime()-30*86400000).toISOString().slice(0,10)
  const valid=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
- const esbd=esbdDisputes(),staleTexas=new Set()
+ const esbd=esbdDisputes(),staleTexas=new Set(),undatedRoutes=new Set()
  const texas=b=>b.state==='TX'&&/^tx(?:[1-9]\d*)?$/.test(b.key)
  const incomplete=[]
  const observed=(posted,due)=>valid(posted)&&valid(due)&&posted<=today&&posted<=due&&due>=cut
@@ -183,6 +183,7 @@ export function prepare(data,now=new Date()){
   for(const [id,label,buyer,due,href,,removed,posted,clock,state=b.state] of b.rows){
    if(texas(b)&&!removed){
     esbd.add(id,buyer,due,clock)
+    if(!valid(due)&&esbdLink(href))undatedRoutes.add(JSON.stringify([id,buyer,href]))
     if(b.stale||b.initial)staleTexas.add(esbdKey(id,buyer))
    }
    const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
@@ -447,7 +448,12 @@ export function prepare(data,now=new Date()){
    secondary&&marylandSubject({id,label,buyer,href:url,state}))
   // Keep a single warning for a disputed listing, including a close
   // that has passed on just one copy. Never reopen fully elapsed rows.
-  const verify=days&&!removed&&days.some(d=>!valid(d)||d>=wall('TX').slice(0,10))
+  // An undated warning keeps its own card even after the last
+  // dated detail expires. Do not transfer that unknown day to a
+  // different route. A future dated disagreement still holds both.
+  const unknownHere=days&&listingPhase==='Expired'&&esbdLink(url)?
+   undatedRoutes.has(JSON.stringify([id,buyer,url])):true
+  const verify=days&&!removed&&days.some(d=>valid(d)?d>=wall('TX').slice(0,10):unknownHere)
   // A live sibling URL may link this project even though a different
   // exact alias still needs verification. Neither the tracker nor the
   // listing may revive an elapsed or removed card.

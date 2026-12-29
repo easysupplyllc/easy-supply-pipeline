@@ -356,7 +356,8 @@ test('loss of both reassigned Bonfire details cannot restore the old decision af
   const display=bonfireChecks(held)
   assert.equal(display.match(/Confirm the solicitation number/g).length,routes.length)
   assert.equal(display.match(/Last saved copy/g)?.length||0,pair===lost?0:1)
-  assert.equal(display.match(/No longer listed/g)?.length||0,pair[1]===down?0:routes.length)
+  assert.equal(display.match(/A different solicitation was first reported missing on/g)?.length||0,pair[1]===down?0:routes.length)
+  assert.doesNotMatch(display,/No longer listed|First observed missing/)
   for(const c of held.statusChecks){
    assert.ok(display.includes('href="'+c.href+'"'))
    assert.equal(!!c.retained,c.href===b&&[down,retained].includes(pair[1]))
@@ -1539,4 +1540,65 @@ for(const shared of [false,true])test(shared?
  assert.equal(db.get(k).etag,etag)
  assert.deepEqual(await run(8,null,true),after)
  assert.deepEqual(db.get(d).rows.filter(r=>!r[6]).map(r=>r[4]).sort(),[b.url,next.url])
+})
+
+test('a third Bonfire code linked during an outage never inherits another code’s disappearance or vote',async()=>{
+ const {refresh,slots}=await import('../src/network.js')
+ const board=slots.find(x=>x.key==='bfmetra')
+ const url='https://metra.bonfirehub.com/opportunities/977'
+ const owners=['OLD','OTHER','NEW'].map((code,i)=>({...ref,id:'ES-'+(999-i),code,revision:i+1,
+  url,links:[{url}],stage:'Preparing'}))
+ const votes=owners.slice(0,2).map(({id,revision},i)=>({id,revision,choice:'produce',sequence:23+i}))
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const entry=ReferenceID=>({ProjectID:977,ReferenceID,ProjectName:'Bridge inspection',ProjectVisibilityID:1,
+  DateClose:'2027-01-04 17:00:00'})
+ const capture=async(prior,n,body,validator)=>{
+  const requests=[]
+  const result=await refresh(board,prior||{items:[],read:0},at(n),async(u,{headers})=>{
+   requests.push([u,headers['If-None-Match']])
+   return typeof body==='number'?new Response(null,{status:body}):
+    Response.json({success:1,payload:{projects:body}},{headers:{etag:'"v'+n+'"'}})
+  },undefined,n<2?owners.slice(0,2):owners)
+  assert.deepEqual(requests,[[board.url,validator]])
+  assert.equal(result.failure,body===503?'HTTP 503':undefined)
+  return {...board,...result}
+ }
+ const verify=async(s,expected)=>{
+  const run=async records=>(await plan(combine([s],Date.parse(s.attempted)),{records:[]},votes,records,s.attempted)).jobs
+  const jobs=await run(owners)
+  assert.deepEqual(jobs,await run(owners.toReversed()))
+  assert.equal(jobs.length,3)
+  for(const [i,p] of owners.entries()){
+   const job=jobs.find(j=>j.project===p.id)
+   assert.deepEqual([job.type,job.sequence,job.revision],['check source',votes[i]?.sequence??0,p.revision])
+   const checks=job.statusChecks
+   assert.ok(checks.every(c=>!!c.retained===!!s.failure))
+   assert.deepEqual(checks.filter(c=>c.reason==='absent from listing').map(c=>c.missingSince),expected[i])
+  }
+  return bonfireChecks(jobs.find(j=>j.project===owners[2].id))
+ }
+ const first=await capture(null,0,[entry('OLD')])
+ const changed=await capture(first,1,[entry('OTHER')],'"v0"')
+ const failed=await capture(changed,2,503,'"v1"')
+ assert.deepEqual(failed.missing,changed.missing)
+ assert.match(await verify(failed,[[at(1)],[],[]]),/Confirm the solicitation number.*Last saved copy/)
+ const absent=await capture(failed,3,[])
+ const retry=await capture(absent,4,304,'"v3"')
+ const down=await capture(retry,5,503,'"v3"')
+ for(const s of [absent,retry,down]){
+  const view=await verify(s,[[at(1)],[at(3)],[]])
+  assert.match(view,/A different solicitation was first reported missing on Dec 21, 2026.*5:00.*AM ET/)
+  assert.doesNotMatch(view,/No longer listed|Check the original posting|First observed missing/)
+  assert.equal(view.includes('Last saved copy'),s===down)
+ }
+ const own=await capture(down,6,[entry('NEW')])
+ assert.match(await verify(own,[[at(1)],[at(3)],[]]),/outside the product filter/)
+ const gone=await capture(own,7,[],'"v6"')
+ const view=await verify(gone,[[at(1)],[at(3)],[at(7)]])
+ assert.match(view,/First observed missing Dec 22, 2026.*1:00.*PM ET/)
+ assert.doesNotMatch(view,/different solicitation/)
+ const malformed=bonfireChecks({type:'check source',statusChecks:[
+  {href:url,reason:'verify issuer reference',missingSince:'<img src=x>'}]})
+ assert.match(malformed,/A different solicitation is missing from this link/)
+ assert.doesNotMatch(malformed,/No longer listed|<img|Invalid Date|reported missing on/)
 })

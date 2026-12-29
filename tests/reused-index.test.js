@@ -2208,7 +2208,8 @@ test('parallel Maryland pages expire their own path and work warnings through st
  }
 })
 
-for(const packed of [false,true,'damaged'])test(packed==='damaged'?
+for(const packed of [false,true,'damaged','split'])test(packed==='split'?
+ 'opposite seal locations recover on shared cooldown after a 304 and a rejected pair':packed==='damaged'?
  'a corrupt reserve with intact originals stays independent of a sibling waiting for its decoder':packed?
  'pending compressed warnings stay local across a rejected repair and a sibling losing its ETag':
  'adjacent index pages recover independently after shared cooldown and a rejected paired write',async t=>{
@@ -2223,7 +2224,7 @@ for(const packed of [false,true,'damaged'])test(packed==='damaged'?
  const pair=i=>[db.get(boards[i]),db.get(dirs[i])]
  const until=n=>Date.parse(time(n))
  const expected=pages.map((b,i)=>{
-  const first=page(active+other,time(-1))
+  const first=page(active+other,time(packed==='split'?-3:-1))
   const many=packed?Array.from({length:2900},(_,j)=>[String(1000+j),until(3)]):[]
   const paths=many.concat([['707',until(4+i)]]),gaps=many.concat([['708',until(5-i),'7770003']])
   db.set(boards[i],{...first,missing:{items:[],mdGaps:structuredClone(gaps)}})
@@ -2271,7 +2272,7 @@ for(const packed of [false,true,'damaged'])test(packed==='damaged'?
    assert.equal(b.checked,n===1?time(0):time(n))
    assert.equal(b.checked,d.checked)
    assert.equal(b.failure,n===1?'host cooldown':undefined)
-   if(packed&&n===1){
+   if(packed&&packed!=='split'&&n===1){
     if(packed==='damaged'&&i===0){
      assert.equal(b.warningRecoveryPending,undefined)
      assert.deepEqual(d.mdPaths,paths)
@@ -2288,6 +2289,50 @@ for(const packed of [false,true,'damaged'])test(packed==='damaged'?
    assert.deepEqual(d.mdPaths??[],paths.filter(([,end])=>end>until(n)))
    assert.deepEqual(b.missing.mdGaps??[],gaps.filter(([,end])=>end>until(n)))
   }
+ }
+ if(packed==='split'){
+  // Measure the second board's normal overhead, then put enough
+  // history on it to require the seal on the directory side.
+  const second=db.get(boards[1])
+  second.changes=[{at:time(-3),added:[],removed:[],revised:['']}]
+  const initial=structuredClone(db)
+  await step(-2)
+  const {warningRecoverySha,...rest}=pair(1)[0]
+  assert.ok(warningRecoverySha)
+  const padding=115000-Buffer.byteLength(JSON.stringify(rest))-80
+  for(const [k,v] of initial)db.set(k,v)
+  pair(1)[0].changes[0].revised[0]='x'.repeat(padding)
+  await step(-1)
+  await step(0,[0,1])
+  for(const i of [0,1]){
+   const parts=pair(i)
+   assert.equal(parts[0].unchanged,true)
+   assert.ok(parts[i].warningRecoverySha)
+   assert.equal(parts[1-i].warningRecoverySha,undefined)
+   delete parts[i].warningRecoverySha
+  }
+  delete pair(0)[1].mdPaths
+  delete pair(1)[0].missing.mdGaps
+  db.set(host,{retryAt:time(2),manualHold:false})
+  // Neither page may use its sibling's scope or validator. A
+  // readable reserve remains bound to its own independent digest.
+  await step(1,[],1)
+  assert.equal(pair(0)[0].etag,undefined)
+  assert.equal(pair(1)[0].etag,tag)
+  await step(2,[],0)
+  assert.equal(pair(0)[0].failure,'host cooldown')
+  assert.equal(pair(1)[0].etag,undefined)
+  await step(3)
+  await step(4,[0,1])
+  await step(5,[0,1])
+  for(const i of [0,1]){
+   const [board,archive]=pair(i)
+   assert.equal(archive.indexWarnings,undefined)
+   assert.ok(!archive.rows.some(r=>r[6]))
+   assert.deepEqual(board.missing.items,[])
+   assert.equal(board.read,2)
+  }
+  return
  }
  await step(0)
  if(packed==='damaged'){

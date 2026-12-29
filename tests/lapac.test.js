@@ -521,3 +521,45 @@ test('each amended event owns its electronic restriction, restart and document c
   }
  }
 })
+
+test('punctuation separates independent statuses inside one amendment without widening delivery limits',async()=>{
+ const limit='No offers will be accepted.<br />by:<br />electronic transmission'
+ const other=rows.replaceAll('3000011111','3000011112').replaceAll('900000','900001')
+ const list=(a,c)=>start+rows.replace('Schedule Change',a)+other.replace('Schedule Change',c)+end
+ const old=await refresh(b,null,at,async()=>new Response(list('Terms','Date')))
+ const outage=await refresh(b,old,'2026-12-21T16:47:54Z',async()=>new Response('',{status:503}))
+ for(const [hold,clauses] of [
+  [true,[limit+'; Bidding will resume',
+   limit+' - Bid<br />acceptance will resume',
+   limit+' &mdash; Re-opened for bids',
+   limit+' &mdash; We have re<br />started accepting offers',
+   limit+'! Responses are accepted again',
+   limit+'.<br />Update: Bid accep<b>tance</b> has resumed',
+   limit+'<br />&#8211; Accep<br />tance of bids has ended.',
+   limit+'; No further bids will be accepted',
+   'Update: Bidding resumes. '+limit,
+   'We will not accept proposals via fax; we will resume accepting bids',
+   'Notice: No bids will be accepted. For more information see notice',
+   'Update &ndash; No proposals will be accepted!<br />See terms']],
+  [false,[limit+'; Bidding instructions updated',
+   limit+' &mdash; We have restarted accepting payments',
+   limit+'; No further offers will be accepted via email',
+   limit+'. Update: No bids will be accepted after noon',
+   'No bids will be accepted. By electronic mail only',
+   'Offers will not be accepted! Via the portal; use courier',
+   'Road: Reopening for traffic; acceptance of payments resumed',
+   'Terms: No bids will be accepted.<br />via:<br />e-mail',
+   'Delivery update; we will not accept offers unless signed',
+   'Bids will not be accepted; by mail only']]
+ ])for(const clause of clauses)for(const last of [false,true]){
+  const html=last?list(limit,clause):list(clause,limit),writes=[]
+  const run=s=>refresh(b,outage,'2026-12-22T00:47:54Z',async()=>new Response(s),items=>writes.push(items))
+  const bad=await run(html.replace('9000011-00.docx','9000001-00.docx'))
+  assert.deepEqual([bad.failure,bad.checked,bad.items,writes.length],['layout',at,old.items,0])
+  const ok=await run(html)
+  const ids=hold?[last?1:2]:[1,2]
+  assert.deepEqual([ok.failure,ok.read,writes.length],[undefined,ids.length,1],clause)
+  assert.deepEqual(writes[0].map(r=>[r.id,r.rev,r.due,r.href]),
+   ids.map(n=>['300001111'+n,'Opening 2026-12-22 · Addenda 1',null,b.url]))
+ }
+})

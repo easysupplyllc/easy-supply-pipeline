@@ -1540,6 +1540,22 @@ class Inventory(unittest.TestCase):
             ('continued-duplicate',initial,revised.replace('<table>','<table><caption>New York<br>N'
                 '<br>Page 2<br>(continued)<br>12/21/2026<br>ew: 12/21/2026<br>Ne'
                 '<br>Continued<br>Page 3<br>12/21/2026<br>w: 12/21/2026</caption>'),'opaque'),
+            ('date-before-marker',initial,revised.replace('<table>','<table><caption>Notes<br>Rev'
+                '<br>12-21-2026<br>Continued<br>Page 2<br>i<b>sed</b>: 12-21-2026</caption>'),'opaque'),
+            ('date-between-counter-and-marker',initial,revised.replace('<table>','<table><caption>Types<br>P'
+                '<br>Page 1 of 3<br>12/21/2026<br>(continued)<br>D<b>F</b></caption>'),'opaque'),
+            ('paired-counters',initial,revised.replace('<table>','<table><caption>Published: 12-21-2026<br>Wor'
+                '<br>Page 1 of 3<br>12-21-2026<br>Continued<br>Page 2 of 3<br>d<br>Notes</caption><tbody>')
+                .replace('</tr><tr>','</tr></tbody><tbody><tr>').replace('</table>','</tbody></table>'),'opaque'),
+            ('paired-headers',initial,revised.replace('<table>','<table><caption>Types<br>Ne'
+                '<br>Page 1<br>Continued<br>Page 2<br>w: 12-21-2026<br>N'
+                '<br>12/21/2026<br>Page 2<br>Continued<br>Page 3<br>ew: 12/21/2026</caption>'),'opaque'),
+            ('paired-counter-prose',initial,initial.replace('<table>','<table><caption>Published: 12-21-2026'
+                '<br>New York<br>Page 1<br>12-21-2026<br>Continued<br>Page 2<br>Next meeting</caption>'),'unchanged'),
+            ('date-without-counter',initial,initial.replace('<table>','<table><caption>Wor<br>12-21-2026'
+                '<br>Continued<br>d<br>Publication</caption>'),'unchanged'),
+            ('date-in-discussion',initial,initial.replace('<table>','<table><caption>Wor<br>Page 1 of 3'
+                '<br>12-21-2026<br>Continued discussion<br>Page 2 of 3<br>d</caption>'),'unchanged'),
             ('continued-two-lines-neutral',initial,initial.replace('<table>','<table><caption>Reviewed: 12-21-2026'
                 '<br>New York<br>Page 2 of 3<br>Continued<br>12-21-2026<br>Meeting: 12-21-2026</caption>'),'unchanged'),
             ('continued-prose-date',initial,initial.replace('<table>','<table><caption>Wor<br>Page 2<br>'

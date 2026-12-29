@@ -39,7 +39,7 @@ function withdrawn(text){
  const plain=fragment.replace(/<br\s*\/?>/gi,' ')
  // Flattening a wrapped refusal can discard a restriction after
  // terminal punctuation. Evaluate those clauses with line context.
- const inline=plain===fragment
+ const inline=plain===fragment&&!/[.!]/.test(fragment)
  return heldStatus(plain.replace(/<[^>]*>/g,'').trim(),inline)||
   heldStatus(fragment.replace(/<[^>]*>/g,'').trim(),inline)||
   heldStatus(plain.replace(/<[^>]*>/g,' ').replace(/ +/g,' ').trim(),inline)||
@@ -66,7 +66,15 @@ function statusLines(fragment){
   .replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'\0')
   .replace(/[\0\n]+/g,part=>part.includes('\n')?'\n':'\0')
   .replace(statusParts,word=>word.replace(/[\0\n]/g,''))
-  .replace(/[ \0]+/g,' ').split('\n').map(s=>s.trim()).filter(Boolean)
+  .replace(/[ \0]+/g,' ')
+  // A second status need not start on a new HTML line. Split only
+  // before a status subject, after joining words broken by markup.
+  // A colon introducing a method ("by: fax") stays with its label.
+  .replace(/(?:[:;,–—]| - )\s*(?=(?:we|no|bidding|bid\s+acceptance|acceptance|responses|bids|proposals|offers|resumption|suspension|reinstatement|re-?open(?:ed|ing)?\s+for\s+(?:bids|responses|offers|proposals))\b)/gi,'\n')
+  // Use the same concrete delivery check for periods within a line
+  // as for a full stop followed by an explicit break.
+  .replace(/([.!]) +(?=[a-z])/gi,'$1\n')
+  .split('\n').map(s=>s.trim()).filter(Boolean)
  // A separator sometimes occupies a line of its own. Look through
  // only that separator, never across a later independent status.
  // An adverb on its own can qualify acceptance. Do not consume

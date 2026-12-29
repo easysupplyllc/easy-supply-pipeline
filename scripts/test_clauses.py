@@ -2342,6 +2342,57 @@ class Clauses(unittest.TestCase):
                 self.assertNotIn('private cleanup',str(result))
                 self.assertTrue(result['reviewRequired'])
 
+    def test_preflight_identifiers_are_pinned_before_later_geometry_and_source_reuse(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        for i in range(2):
+            with fitz.open() as doc:
+                doc.new_page().insert_text((50,50),'Synthetic source '+str(i))
+                row=self.install_office(doc.tobytes(),'pdf',source='appendix'+str(i),index=i,pages=1)
+                row.update(page=1,scan={})
+        original=se.original_size
+        first,second=sha256(b'first').hexdigest(),sha256(b'second').hexdigest()
+        for stage in ('mutable','subclass','mapping','missing','wrong key','oversize','swap','reuse','clean'):
+            events=[]
+            class Identifier(str):
+                def __eq__(self,other):
+                    events.append('compared')
+                    return True
+            class Lookup(dict):
+                def __getitem__(self,key):
+                    events.append('lookup')
+                    return first
+            shared={1:first}
+            def preflight(doc,pairs,singles,checkpoint):
+                if not singles:
+                    return {}
+                if not events:
+                    events.append('first')
+                    return {'mutable':{1:bytearray(first.encode())},'subclass':{1:Identifier(first)},
+                            'mapping':Lookup(shared),'missing':{},'wrong key':{True:first},
+                            'oversize':{1:first+'a'}}.get(stage,shared)
+                events.append('second')
+                shared[1]=first
+                return {1:second}
+            def size(doc,n,read):
+                if stage in ('swap','reuse') and events==['first']:
+                    shared[1]=second
+                return original(doc,n,read)
+            def reading(page,read):
+                events.append('read')
+                return (second if stage=='swap' or events.count('read')==2 else first,[])
+            with self.subTest(stage=stage),patch.object(se,'preflight_continuations',side_effect=preflight), \
+                    patch.object(clauses,'current_scan',return_value=True),patch.object(se,'original_size',side_effect=size), \
+                    patch.object(se,'reviewed_page',side_effect=reading):
+                result=self.run_check()
+                if stage in ('clean','reuse'):
+                    self.assertEqual(events,['first','second','read','read'])
+                    self.assertIn('bidder',result['missing'])
+                    self.assertIn('partner',result['missing'])
+                else:
+                    self.assertEqual(events,['first','second','read'] if stage=='swap' else ['first'])
+                    self.assertEqual(result,dict(reviewRequired=True,rows=[],blockers=['issuer changed during review']))
+
     def test_prior_deferred_page_loss_stops_geometry_warning_and_other_document(self):
         from unittest.mock import patch
         import scan_evidence as se

@@ -1860,3 +1860,51 @@ test('unlinked amendments keep both subjects after the dated pages leave a mixed
  assert.doesNotMatch(p.search+' '+texasSummary(p),/decals|towels/)
  assert.equal(p.phase,'Verify date')
 })
+
+test('an unlinked undated notice cannot keep an elapsed Texas detail in the current queue',()=>{
+ const amendment=(n,title,patch={})=>productPage('tx'+n,'Change Order Notice for '+title,
+  {fit:0,due:'',clock:'',href:'',...patch})
+ const returned=amendment(5,'shirts',{href,due})
+ const elapsed=new Date('2027-01-10T06:00:00Z')
+ const before=new Date(+elapsed-1)
+ for(const retired of [false,true])for(const initial of [false,true]){
+  const removal=retired?{removed:'2026-12-27'}:{}
+  const blank=[amendment(2,'pens',removal),amendment(3,'decals',{...removal,clock:'00:00'}),
+   {...amendment(4,'cartons'),stale:!initial,initial}]
+  const blocks=[...blank,returned].map((b,order)=>({...b,order}))
+  const saved=structuredClone(blocks)
+  for(const tracker of [[project],[{...project,choice:'pass'}],[]]){
+   for(const at of [before,elapsed]){
+    const rows=prepare({blocks,tracker},at)
+    assert.deepEqual(rows,prepare({blocks:blocks.toReversed(),tracker},at))
+    const unlinked=rows.find(r=>!r.url&&!r.project)
+    assert.equal(unlinked.phase,'Verify date')
+    assert.equal(unlinked.stale,true)
+    assert.deepEqual(unlinked.reportedDates,['',due])
+    assert.equal(noticeSearch('pens decals')(unlinked),!retired)
+    assert.doesNotMatch(unlinked.search+' '+texasSummary(unlinked),/shirts/)
+    const linked=rows.find(r=>r.url===href&&!r.project)
+    assert.equal(linked.phase,at===elapsed?'Expired':'Verify date')
+    assert.equal(linked.due,at===elapsed?due:null)
+    assert.equal(linked.status,'Other trade')
+    assert.doesNotMatch(linked.search+' '+texasSummary(linked),/cartons|decals|pens/)
+    if(at===elapsed)assert.equal(texasSummary(linked),'')
+    else assert.match(texasSummary(linked),/Time unavailable.*shirts/)
+    if(tracker.length){
+     const p=tracked(rows)
+     assert.equal(p.phase,'Expired')
+     assert.equal(p.status,tracker[0].choice==='pass'?'Passed':'Tracked')
+     assert.doesNotMatch(p.search,/shirts|pens|decals|cartons/)
+    }
+   }
+   // An undated screen on the very same detail still needs review.
+   const extra=amendment(6,'aprons',{href})
+   const rows=prepare({blocks:[...blocks,extra],tracker},elapsed)
+   const live=rows.find(r=>r.url===href&&!r.project)
+   assert.equal(live.phase,'Verify date')
+   assert.match(live.search,/aprons/)
+   assert.doesNotMatch(live.search,/shirts|decals|pens|cartons/)
+  }
+  assert.deepEqual(blocks,saved)
+ }
+})

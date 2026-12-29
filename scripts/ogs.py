@@ -185,11 +185,15 @@ def caption_view(view):
     page=r'Page[\s\x00]{1,16}[0-9]{1,4}(?:[\s\x00]{1,16}of[\s\x00]{1,16}[0-9]{1,4})?'
     marker=r'(?:Continued|\(continued\))'
     gap=r'[\s\x00–—·:-]{1,16}'
-    heading=rf'(?:{page}{gap}{marker}|{marker}{gap}{page})'
-    # The header date may occupy a separate cell or line. Only
-    # bridge a single numeric date after the complete page marker.
-    stamp=r'(?:[\s\x00·–—:-]{1,16}[0-9]{1,2}[-/][0-9]{1,2}[-/]20[0-9]{2})?'
-    return re.sub(rf'(?<=\x00)\s*{heading}{stamp}\s*(?=\x00)','',view,flags=re.I)
+    # Page footers and the next page's header can both survive a
+    # table export. Require a page counter and an explicit marker.
+    # A numeric date alone or a prose continuation stays visible.
+    stamp=r'[0-9]{1,2}[-/][0-9]{1,2}[-/]20[0-9]{2}'
+    separator=rf'{gap}(?:{stamp}{gap})?'
+    heading=rf'(?:{page}{separator}{marker}(?:{separator}{page})?|{marker}{separator}{page})'
+    header=rf'(?:{stamp}{gap})?{heading}(?:{gap}{stamp})?'
+    return re.sub(rf'(?<=\x00)\s*{header}\s*(?=\x00)','',view,flags=re.I)
+
 
 
 def update_labels(fragment):

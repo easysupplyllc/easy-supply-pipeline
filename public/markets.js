@@ -109,11 +109,16 @@ export function bonfireChecks(job){
   const since=r.missingSince
   const exact=typeof since==='string'&&/^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(since)&&
    Number.isFinite(Date.parse(since))&&new Date(since).toISOString()===since.replace(/(T\d\d:\d\d:\d\d)Z$/,'$1.000Z')
-  const when=exact?' · First observed missing '+new Date(since).toLocaleString('en-US',{
+  const when=exact?new Date(since).toLocaleString('en-US',{
    timeZone:'America/New_York',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':''
+  // A fallback tracks the last number on this URL. Its disappearance
+  // is not evidence that the tracked number was ever listed here.
+  const absence=r.reason==='verify issuer reference'?
+   ' · A different solicitation '+(when?'was first reported missing on '+when:'is missing from this link'):
+   ' · No longer listed'+(when?' · First observed missing '+when:'')
   routes.get(r.href).notes.add(reasons[r.reason]+
    ((r.reason==='verify issuer status'||r.reason==='verify listing scope'||r.reason==='absent from listing')&&r.ambiguousOwner===true?' · '+reasons['verify tracker match']:'')+
-   (since?' · No longer listed'+when:'')+
+   (since?absence:'')+
    (r.retained===true?' · Last saved copy, refresh unconfirmed':''))
  }
  const rows=[...routes.keys()].sort().map(href=>{

@@ -433,6 +433,17 @@ def check_inventory(folder,request,now):
             valid=False
         require_original(valid)
 
+    def stored_renders(values,pairs,singles):
+        # A later native dimension read can reuse the preflight map
+        # before a deferred page is queued. Pin only plain identifiers
+        # for the requested pages, before filtering any citations.
+        require_original(type(values) is dict and len(values)<=12)
+        require_original(all(type(n) is int and type(token) is str and
+                             0<len(token)<=64 for n,token in values.items()))
+        requested=set(singles)|pairs|{n+1 for n in pairs}
+        require_original(requested.issubset(values))
+        return {n:values[n] for n in requested}
+
     def stored_geometry(size):
         # Never retain a mutable size or a comparison hook across pages.
         require_original(type(size) is tuple and bool(size) and all(
@@ -556,6 +567,7 @@ def check_inventory(folder,request,now):
                 renders=scan_evidence.preflight_continuations(doc,sorted(pairs),singles,checkpoint)
                 if pairs or singles:
                     checkpoint()
+                    renders=stored_renders(renders,pairs,singles)
                 # Skip OCR for superseded citations. Check the entire pair
                 # first, retaining pages needed by another current proof.
                 # This is only a rejection filter: replay all text, geometry
