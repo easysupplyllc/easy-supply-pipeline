@@ -83,7 +83,19 @@ test('Skagit diagnostics identify only the failing stage on a paired HTML attemp
   ['archive slug',page.replace('towels/','towels_2/')],
   ['archive suffix',page.replace('towels/','towels')],
   ['archive structure',page.replace(root,new URL(b.url).pathname)],
-  ['absolute archive',page.replace(root,b.url+'2026-archive/')],
+  ['archive structure',page.replace(root,b.url+'current/')],
+  ['archive year',page.replace(root,b.url+'2027-archive/')],
+  ['archive suffix',page.replace(root,b.url+'2026-archive/').replace('towels/','towels/?changed')],
+  ['archive slug',page.replace(root,b.url+'2026-archive/../2026-archive/')],
+  ['archive slug',page.replace(root,b.url+'2026-archive/%2e%2e/')],
+  ['archive slug',page.replace(root,b.url+'2026-archive/#')],
+  ['archive link',page.replace(root,b.url.replace('.gov/','.gov.example.org/')+'2026-archive/')],
+  ['archive link',page.replace(root,b.url.replace('https:','http:')+'2026-archive/')],
+  ['archive link',page.replace('/services/',new URL(b.url).origin+'/services/')],
+  ['duplicate',page.replace(card,card+card.replace(root,b.url+'2026-archive/'))],
+  ['duplicate',page.replace(root+'soap/',b.url+'2026-archive/towels/')],
+  ['dates',page.replace(root,b.url+'2026-archive/').replace('12/21/26','2/29/27')],
+  ['title',page.replace(root,b.url+'2026-archive/').replace('Roster only','Withdrawn')],
   ['archive link',page.replace(root,'https://example.org/'+root)],
   ['duplicate',page.replace(card,card+card)],
   ['current results',page.replace('12/21/26</td><td>','12/21/26</td><td><a href="/x">Results</a>')],
@@ -110,4 +122,34 @@ test('Skagit diagnostics identify only the failing stage on a paired HTML attemp
   assert.equal(report(restored).skagitCheck,undefined)
   assert.equal(restored.failure,undefined)
  }
+})
+
+test('Skagit unifies issuer absolute and relative notices without resolving links or salvaging a partial table',async()=>{
+ const absolute=b.url+'2026-archive/'
+ const mixed=page.replace(root,absolute)
+ const all=page.replaceAll(root,absolute)
+ const expected=parseBoard(b,page,true,null,at)
+ for(const html of [mixed,all]){
+  assert.deepEqual(parseBoard(b,html,true,null,at),expected)
+  assert.equal(parseBoard(b,html,true,null,'2027-01-10T12:00:00Z').read,0)
+ }
+ let requests=0
+ const run=(prev,html,time)=>refresh(b,prev,time,async(url,opts)=>{
+  requests++
+  assert.equal(url,b.url)
+  assert.equal(opts.redirect,'manual')
+  return new Response(html,{headers:{'content-type':'text/html'}})
+ })
+ const prior=await run(null,page,at)
+ const update=all.replace('Roster only','New')
+ const bad=await run(prior,update.replace('soap/','soap%2f/'),'2026-12-22T07:59:20Z')
+ assert.equal(bad.skagitCheck,'archive slug')
+ assert.equal(bad.checked,prior.checked)
+ assert.deepEqual(bad.items,prior.items)
+ const restored=await run(bad,update,'2026-12-22T07:59:50Z')
+ assert.equal(requests,3)
+ assert.equal(restored.failure,undefined)
+ assert.equal(restored.skagitCheck,undefined)
+ assert.equal(restored.items[0].href,prior.items[0].href)
+ assert.equal(restored.items[0].label,'New paper towels')
 })

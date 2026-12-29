@@ -42,18 +42,19 @@ export function skagit(b,html,add,at,day){
  check('row structure',rows.length&&rows.length<=150&&body.replace(row,'')===header)
  const seen=new Set(),active=[]
  let latest=''
- for(const [,path,label,start,end,results] of rows){
+ for(const [,href,label,start,end,results] of rows){
   const posted=day(start),due=day(end)
   check('dates',posted&&due&&posted<=due&&/^\d{1,2}\/\d{1,2}\/(?:20)?\d\d$/.test(start)&&
    /^\d{1,2}\/\d{1,2}\/(?:20)?\d\d$/.test(end))
-  if(path.startsWith('/services/public-health/community-services/')){
+  if(href.startsWith('/services/public-health/community-services/')){
    check('funding scope',/\b(?:NOFA|Behavioral Health Services)\b/.test(label))
    continue
   }
   const prefix=root+posted.slice(0,4)+'-archive/'
-  // Distinguish an archive rollover from a changed route or slug.
-  // All remain layout failures until the issuer format is verified.
-  check('absolute archive',!path.startsWith(b.url))
+  // Match only the literal issuer prefix already bound by skagitCode.
+  // Validate the raw tail before any URL resolution. Both spellings
+  // share a duplicate key, including for retired notices.
+  const path=href.startsWith(b.url)?root+href.slice(b.url.length):href
   check('archive link',path.startsWith(root))
   check('archive structure',/^20\d\d-archive\//.test(path.slice(root.length)))
   check('archive year',path.startsWith(prefix))

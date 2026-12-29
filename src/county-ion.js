@@ -42,10 +42,20 @@ export function countyIonCode(b){
 export const directGrid=b=>!!countyIonCode(b)&&!!portals.get(b.key)[5]
 // Keep reasons bounded. A form target can contain a transient token.
 const reasons=new Set(['form target','heading','pagination','row count','detail keys','row identity',
- 'office or date','reference','method','title','date or duplicate'])
+ 'office or date','reference','reference digits','reference letters','reference suffix',
+ 'reference addendum','method','title','date or duplicate'])
 export const ionReason=value=>reasons.has(value)?value:'unclassified'
 export class IonLayout extends Error{
  constructor(reason){super('layout');this.check=ionReason(reason)}
+}
+// Classify rejected references only. Never expose a fragment of a new
+// identifier or infer an accepted method from a malformed code.
+function leeReferenceFailure(id){
+ const parts=/^(?:SS|B|Q|RFP)(\d+)([A-Z]*)(.*)$/.exec(id)
+ if(!parts)return 'reference'
+ if(parts[1].length!==6)return 'reference digits'
+ if(parts[2].length!==3)return 'reference letters'
+ return /^ addendum/i.test(parts[3])?'reference addendum':'reference suffix'
 }
 export const leeGrid=b=>b.key==='iwleegov'&&countyIonCode(b)==='12071'
 function check(ok,reason){if(!ok)throw new IonLayout(reason)}
@@ -182,7 +192,8 @@ export function countyGrid(b,body){
     const kind=cells[3]
     check(cells[4]===portals.get(b.key)[3]&&close.endsWith(' (ET)')&&
      /^\d{1,2}\/\d{1,2}\/20\d\d$/.test(posted),'office or date')
-    check(/^(?:SS|B|Q|RFP)\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id),'reference')
+    if(!/^(?:SS|B|Q|RFP)\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id))
+     throw new IonLayout(leeReferenceFailure(id))
     check(id.startsWith('SS')?/^(Single|Sole) Source$/.test(kind):
       id.startsWith('B')?/^IB(?:-C|-DOT-C)?$/.test(kind):kind===(id.startsWith('Q')?'RFQ':'RFP'),'method')
     check(/^[a-zA-Z0-9 &.,'()–\/-]{3,120}$/.test(title)&&
