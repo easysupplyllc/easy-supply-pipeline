@@ -1,5 +1,5 @@
 {
-  "version": 182,
+  "version": 183,
   "asOf": "Dec 29, 2026 · 3:00 pm ET",
   "changes": {
     "ES-010": {
@@ -1735,6 +1735,20 @@
           "revision": "2026-12-18-QA-20b1059d",
           "sourceCopy": true,
           "url": "https://www.apsu.edu/procurement/vendors/bids/ITB27018BrandedPromotionalProductsServices.pdf#page=22"
+        },
+        {
+          "name": "Factory Direct · 46 products · blank quote sheet",
+          "path": "/files/ES-017/APSU-Factory-Quote.xlsx",
+          "size": 1813976,
+          "sha256": "ef6d0cd7328a7e2ee90bfcaa4605a5ac1f7b1fd0a59a2da00156407f3430a702",
+          "revision": "2026-12-18-QA-20b1059d"
+        },
+        {
+          "name": "Domestic Express · 7 apparel styles · blank quote sheet",
+          "path": "/files/ES-017/APSU-Domestic-Quote.xlsx",
+          "size": 268245,
+          "sha256": "9a9359d17e20dca968fd6cbe6d0eea867154d5335e029bb9d1a831730e6d173c",
+          "revision": "2026-12-18-QA-20b1059d"
         }
       ]
     },
