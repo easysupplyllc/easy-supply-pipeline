@@ -1,0 +1,60 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {documentObject,targets,requiresReview,watchRecords} from '../src/market-watch.js'
+import {snapshot} from '../src/pipeline.js'
+import {watchWindow} from '../scripts/watch-window.mjs'
+
+const stamp='2026-12-28T12:00:00.000Z'
+const at='2026-12-28T12:04:00.000Z'
+const row=(n,file,extra={})=>({id:'Test',revision:'v1',url:'https://example.org/'+file,n,
+ checked:stamp,attempted:stamp,hash:'a'.repeat(64),failed:false,...extra})
+const a=row(1,'a.pdf'),b=row(8,'b.pdf',{failed:true,changed:stamp,previous:'b'.repeat(64)})
+const docs=[{...a,n:7},{...b,n:14}]
+test('a link insertion moves only the displayed slot of exact watches, never a hold or a check',()=>{
+ const prior=watchWindow(stamp,[[a,a],[b,b]],undefined,stamp).window
+ for(const list of [[a,b],[b,a]]){
+  const saved=structuredClone(list)
+  const moved=watchRecords(list,docs)
+  assert.deepEqual(list,saved)
+  assert.deepEqual(moved,list.map(r=>({...r,n:r.n+6,observedSlot:r.n})))
+  const pairs=docs.map(d=>[d,moved.find(r=>r.url===d.url)])
+  assert.deepEqual(pairs.map(([,r])=>requiresReview(r,Date.parse(at))),[false,true])
+  const {delta}=watchWindow(at,pairs,prior,stamp)
+  assert.equal(delta.paired,0)
+  assert.equal(delta.newerChecks,0)
+  assert.equal(delta.added,2)
+  assert.equal(delta.removed,2)
+ }
+ assert.deepEqual(watchRecords(docs,docs),docs)
+ assert.deepEqual(watchRecords([a,b],[{...a,n:b.n},{...b,n:a.n}]),
+  [{...a,n:b.n,observedSlot:a.n},{...b,n:a.n,observedSlot:b.n}])
+})
+test('watch slot changes require exact unambiguous identities on both sides',()=>{
+ for(const patch of [{id:'Second'},{revision:'v2'},{url:a.url+'-other'},{kind:'listing'}]){
+  assert.deepEqual(watchRecords([a],[{...docs[0],...patch}]),[a])
+ }
+ for(const n of [null,undefined,-1,'1',1.5]){
+  const invalid={...a,n}
+  assert.deepEqual(watchRecords([invalid],docs),[invalid])
+ }
+ for(const [input,current] of [
+  [[a],[...docs,{...a,n:9}]],[[a,{...a,n:9}],docs],
+  [[a,{...b,n:1}],docs],[[a,{...b,n:7}],[docs[0]]],
+  [[a,b],[docs[0],{...docs[1],n:7}]]
+ ])assert.deepEqual(watchRecords(input,current),input)
+ const other={...a,id:'Second'}
+ assert.deepEqual(watchRecords([a,other],docs),[{...a,n:7,observedSlot:1},other])
+})
+test('public read reconciles exact links without writing or refreshing a retained error',async()=>{
+ const target=targets(snapshot.records,[],'').find(d=>!d.kind)
+ const old={...target,n:target.n+100,attempted:stamp,failed:true,reason:'invalid document'}
+ const saved={format:2,cursor:2,attempted:stamp,records:[old]}
+ const read=()=>documentObject(new Request('https://watch.internal/read'),{get:async()=>structuredClone(saved)})
+ const view=await (await read()).json()
+ assert.deepEqual(view,await (await read()).json())
+ assert.equal(view.attempted,stamp)
+ assert.equal(view.cursor,2)
+ const matching=view.records.filter(r=>r.id===target.id&&r.url===target.url&&r.revision===target.revision)
+ assert.deepEqual(matching,[{...old,n:target.n,observedSlot:old.n}])
+ assert.equal(requiresReview(matching[0]),true)
+})

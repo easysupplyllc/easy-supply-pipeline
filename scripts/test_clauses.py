@@ -2452,6 +2452,79 @@ class Clauses(unittest.TestCase):
                 reason='clause inventory' if stage=='inventory' else 'issuer'
                 self.assertEqual(result,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
 
+    def test_failed_pair_digest_before_an_independent_original(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as doc:
+            doc.new_page().insert_text((50,50),'Synthetic independent original')
+            data=doc.tobytes()
+        single=self.install_office(data,'pdf',source='later',index=1,pages=1)
+        single.update(page=1,scan={})
+        self.request['clauses'][0].update(page=1,nextPage=2,scan={})
+        close,shrink=fitz.Document.__exit__,fitz.TOOLS.store_shrink
+        for stage in ('local','mismatch','lost','inventory','cleanup','replace'):
+            for failure in ('construct','read'):
+                q=deepcopy(self.request)
+                events=[]
+                independent=[]
+                def panels(page,*args):
+                    events.append(page.number+1)
+                    current[:]=[page]
+                current=[]
+                def fail():
+                    if events==[1,2]:
+                        if stage=='inventory':
+                            q['inventoryChecked']=False
+                        if stage=='lost':
+                            vars(current[0])['number']=0
+                        raise RuntimeError('private digest failure')
+                class Digest:
+                    def __init__(self,data):
+                        if failure=='construct':
+                            fail()
+                        self.value=sha256(data).hexdigest()
+                    def hexdigest(self):
+                        fail()
+                        if events[-2:]==['cleanup',1]:
+                            independent.append(self.value)
+                        return self.value
+                def read_later(page,read):
+                    return (independent[0] if stage=='local' else RENDER),[]
+                def exit_doc(doc,*args):
+                    if events==[1,2]:
+                        q['inventoryChecked']=True
+                        vars(current[0])['number']=1
+                        events.append('exit')
+                        close(doc,*args)
+                        return True
+                    return close(doc,*args)
+                def cleanup(amount):
+                    shrink(amount)
+                    if events and events[-1]=='exit':
+                        events.append('cleanup')
+                        if stage=='replace':
+                            self.pdf.write_bytes(self.pdf.read_bytes())
+                        if stage=='cleanup':
+                            raise RuntimeError('private cleanup failure')
+                with self.subTest(stage=stage,failure=failure),patch.object(se,'sha256',Digest), \
+                        patch.object(se,'printed_pagination',return_value=None), \
+                        patch.object(se,'image_regions',return_value=([fitz.Rect(0,0,50,50)],False)), \
+                        patch.object(se,'verify_panels',side_effect=panels), \
+                        patch.object(clauses,'current_scan',return_value=True), \
+                        patch.object(fitz.Document,'__exit__',exit_doc),patch.object(fitz.TOOLS,'store_shrink',cleanup), \
+                        patch.object(se,'reviewed_page',side_effect=read_later) as ocr:
+                    result=self.run_check(q)
+                    self.assertNotIn('private',str(result))
+                    self.assertEqual(events,[1,2,'exit','cleanup']+([1] if stage in ('local','mismatch') else []))
+                    if stage=='local':
+                        self.assertIn('verify PDF evidence',result['blockers'])
+                        self.assertEqual(ocr.call_count,1)
+                    else:
+                        self.assertEqual(ocr.call_count,int(stage=='mismatch'))
+                        reason={'inventory':'clause inventory changed during review',
+                                'cleanup':'verify PDF evidence'}.get(stage,'issuer changed during review')
+                        self.assertEqual(result,dict(reviewRequired=True,rows=[],blockers=[reason]))
+
     def test_last_preflight_rejects_invalid_digests_before_close_or_cleanup_can_restore_evidence(self):
         from unittest.mock import patch
         import scan_evidence as se

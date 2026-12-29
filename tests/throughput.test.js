@@ -1004,3 +1004,74 @@ test('independent renewal chains keep path, win counts and corrected cash proofs
   record.evidence=saved
  }
 })
+
+import {sourcingContribution} from '../scripts/throughput.mjs'
+function contributionRun(b,batches=[volumeProof(b)],selection=sourcingDigest(b.asOf,b.entries,b.review),
+ pin=sourcingVolumeDigest(selection,batches)){
+ return sourcingContribution(b.asOf,b.entries,b.review,selection,batches,pin)
+}
+const contributionHold={reviewRequired:true,release:false,status:'verify sourcing contribution'}
+test('recorded contribution uses adjusted sales and actual minutes only for reconciled wins',()=>{
+ const b=repeatOrders(),saved=structuredClone(b)
+ const result=contributionRun(b)
+ const one={directCostCents:3400,bidCostCents:250,minutes:70,grossProfitCents:1100,
+  afterBidCostCents:850,grossCentsPerHour:942}
+ assert.equal(result.status,'reviewed sourcing contribution')
+ assert.equal(result.release,false)
+ assert.equal(result.reviewRequired,true)
+ assert.deepEqual(result.context.map(x=>x.reviewedContribution),[null,one,null,one])
+ assert.equal(result.context[1].unknownWins,1)
+ assert.notEqual(result.context[1].reviewedContribution,result.context[3].reviewedContribution)
+ assert.deepEqual(b,saved)
+ assert.doesNotMatch(JSON.stringify(result),/Private|probe|invoice|partner|9500000/)
+ assert.ok(contributionRun(b,[]).context.every(r=>r.reviewedContribution===null))
+ const selection=sourcingDigest(b.asOf,b.entries,b.review),old=sourcingVolumeDigest(selection,[volumeProof(b)])
+ Object.assign(b.adjustments.credits[1],{kind:'return',quantity:8,cents:1600})
+ assert.deepEqual(contributionRun(b,undefined,selection,old),contributionHold)
+ assert.deepEqual(contributionRun(b).context[1].reviewedContribution,{...one,grossProfitCents:-400,
+  afterBidCostCents:-650,grossCentsPerHour:-343})
+ const prior=structuredClone(b.orders.rows[4])
+ b.entries.push(prior)
+ Object.assign(b.orders.rows[4],{minutes:80,version:2})
+ assert.deepEqual(contributionRun(b,undefined,selection),contributionHold)
+ assert.equal(contributionRun(b).context[1].reviewedContribution.grossCentsPerHour,-300)
+ for(const patch of [{minutes:0},{minutes:1.5},{verified:false},{void:true}]){
+  const next=repeatOrders()
+  Object.assign(next.orders.rows[4],patch)
+  assert.deepEqual(contributionRun(next),contributionHold)
+ }
+})
+
+test('two renewal chains on a shared scope pool minutes once and bind distinct corrected awards and receipts',()=>{
+ const pair=renewals(),{b,links}=pair
+ const second=JSON.parse(JSON.stringify(renewals(),(k,v)=>
+  ['event','evidence','order','appliedTo','sale','receipt','credit','from','to'].includes(k)?'next-'+v:v))
+ const extra=second.b
+ extra.orders.rows[4].minutes=30
+ extra.adjustments.credits[1].cents=200
+ b.entries.push(...extra.entries.slice(0,4),...extra.orders.rows)
+ b.review.history.push(...extra.review.history)
+ links.push(...second.links)
+ const batches=()=>[b,extra].map(volumeProof)
+ const stats=()=>contributionRun(b,batches())
+ const subset=()=>renewalRun(pair,batches())
+ const first=stats()
+ assert.deepEqual(first.context[1].reviewedContribution,{directCostCents:6800,bidCostCents:500,
+  minutes:100,grossProfitCents:2100,afterBidCostCents:1600,grossCentsPerHour:1260})
+ assert.equal(first.context[1].unknownWins,2)
+ assert.deepEqual(subset().context[1].renewalSubset,{linkedWins:2,unknownVolume:0,linkedBaseNetSalesCents:8900})
+ b.entries.reverse()
+ assert.deepEqual(contributionRun(b,batches().reverse()),first)
+ b.entries.push({...extra.entries[3],version:2})
+ assert.deepEqual(subset(),renewalHold)
+ links[1].fromVersion=2
+ assert.equal(subset().context[1].renewalSubset.linkedWins,2)
+ extra.review.history[1].receipt='other'
+ assert.deepEqual(subset(),renewalHold)
+ assert.deepEqual(stats(),contributionHold)
+ extra.review.history[1].receipt='next-other'
+ assert.deepEqual(stats(),first)
+ extra.adjustments.refunds[0].receipt='c1'
+ assert.deepEqual(stats(),contributionHold)
+ assert.deepEqual(subset(),renewalHold)
+})

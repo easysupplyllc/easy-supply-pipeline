@@ -2208,7 +2208,8 @@ test('parallel Maryland pages expire their own path and work warnings through st
  }
 })
 
-for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExpiry'])test(
+for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExpiry','decoder'])test(
+ packed==='decoder'?'mixed originals survive repeated decoder failures, expiry and interrupted recovery on both pages':
  packed==='pathExpiry'?'only the unchanged sibling can reuse packed bytes when a path expires during encoder outage':
  packed==='gapExpiry'?'only the unchanged sibling can reuse packed bytes when a work gap expires during encoder outage':
  packed==='encoder'?
@@ -2219,7 +2220,8 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
  'adjacent index pages recover independently after shared cooldown and a rejected paired write',async t=>{
  const {boardObject,dueAt}=await import('../src/network.js')
  const expired=packed==='pathExpiry'?0:packed==='gapExpiry'?1:-1
- const split=packed==='split'||packed==='encoder'||expired>=0
+ const decoder=packed==='decoder'
+ const split=packed==='split'||packed==='encoder'||expired>=0||decoder
  const origin=Date.parse('2026-12-28T04:47:54.000Z')
  const time=n=>new Date(origin+n*8*3600000).toISOString()
  const due=slots.filter(s=>s.format==='gc'&&dueAt(s,Math.floor(origin/3600000)))
@@ -2234,6 +2236,7 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
   const many=packed?Array.from({length:2900},(_,j)=>[String(1000+j),until(3)]):[]
   const paths=many.concat([['707',until(4+i)]]),gaps=many.concat([['708',until(5-i),'7770003']])
   if(i===expired)(i?gaps:paths).push(['709',until(0)])
+  if(decoder)(i?gaps:paths).push(['710',until(2)])
   db.set(boards[i],{...first,missing:{items:[],mdGaps:structuredClone(gaps)}})
   db.set(dirs[i],{...register(first.items,null,first.checked),mdPaths:structuredClone(paths)})
   return {paths,gaps}
@@ -2248,7 +2251,7 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
  })
  async function step(slot,conditional=[],failed=-1){
   n=slot
-  const held=n===1&&expired<0
+  const held=decoder?n===1||n===2:n===1&&expired<0
   const prior=structuredClone(pair(failed)),reads=[],writes=[]
   const store={
    get:k=>{
@@ -2280,6 +2283,16 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
    assert.equal(b.checked,held?time(0):time(n))
    assert.equal(b.checked,d.checked)
    assert.equal(b.failure,held?'host cooldown':undefined)
+   if(decoder&&held){
+    assert.equal(b.warningRecoveryPending,true)
+    assert.equal(b.etag,undefined)
+    assert.equal(b.indexPairSha256,undefined)
+    assert.equal(d.failed,true)
+    assert.deepEqual(d.mdPaths??[],i?paths:[])
+    assert.deepEqual(b.missing.mdGaps??[],i?[]:gaps)
+    assert.ok(d.indexWarnings instanceof Uint8Array)
+    continue
+   }
    if(packed&&!split&&held){
     if(packed==='damaged'&&i===0){
      assert.equal(b.warningRecoveryPending,undefined)
@@ -2346,6 +2359,31 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
    await step(2,[expired])
    await step(3,expired===1?[0,1]:[0])
    await step(4,expired===1?[0]:[1])
+   return
+  }
+  if(decoder){
+   await step(0,[0,1])
+   const sealed=structuredClone([pair(0),pair(1)])
+   delete pair(0)[1].mdPaths
+   delete pair(1)[0].missing.mdGaps
+   db.set(host,{retryAt:time(2),manualHold:false})
+   const codec=t.mock.method(globalThis,'DecompressionStream',function(){throw Error('offline')})
+   try{
+    await step(1)
+    db.set(host,{retryAt:time(3),manualHold:false})
+    await step(2,[],1)
+    for(const i of [0,1]){
+     assert.deepEqual(pair(i)[1].indexWarnings,sealed[i][1].indexWarnings)
+     assert.deepEqual(pair(i)[i].warningRecoverySha,sealed[i][i].warningRecoverySha)
+    }
+   }finally{codec.mock.restore()}
+   // No conditional on either unrepaired page. Interrupt the other
+   // pair this time, then recover beside the successful first write.
+   await step(3,[],0)
+   assert.equal(pair(0)[0].warningRecoveryPending,true)
+   await step(4,[1])
+   await step(5,[0,1])
+   for(const i of [0,1])assert.equal(pair(i)[1].indexWarnings,undefined)
    return
   }
   if(packed==='encoder'){

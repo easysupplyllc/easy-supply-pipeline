@@ -215,7 +215,22 @@ export function sourcingVolumeDigest(selectionPin,batches){
  return createHash('sha256').update(JSON.stringify(['sourcing base volume v1',selectionPin,batches])).digest('hex')
 }
 export function sourcingVolume(asOf,entries,review,selectionPin,batches,pin){
- const hold={reviewRequired:true,release:false,status:'verify sourcing volume'}
+ return reviewedVolume(asOf,entries,review,selectionPin,batches,pin,false)
+}
+// Private, descriptive subset only. Use the same complete batch proofs,
+// including credits and recorded effort. No rate for unreviewed wins,
+// no imputation for losses and no extrapolation to an upcoming offer.
+export function sourcingContribution(asOf,entries,review,selectionPin,batches,pin){
+ return reviewedVolume(asOf,entries,review,selectionPin,batches,pin,true)
+}
+function grossRate(gross,minutes){
+ const numerator=BigInt(gross)*60n,denominator=BigInt(minutes)
+ const rate=Number(numerator/denominator-(numerator%denominator<0n?1n:0n))
+ if(!Number.isSafeInteger(rate))throw Error('Rate out of range')
+ return rate
+}
+function reviewedVolume(asOf,entries,review,selectionPin,batches,pin,contribution){
+ const hold={reviewRequired:true,release:false,status:contribution?'verify sourcing contribution':'verify sourcing volume'}
  try{
   const check=ok=>{if(!ok)throw Error('review')}
   const history=sourcingOutcomes(asOf,entries,review,selectionPin)
@@ -233,7 +248,7 @@ export function sourcingVolume(asOf,entries,review,selectionPin,batches,pin){
    journals.get(r.event)?.push(r)
   }
   const keyOf=r=>JSON.stringify([r.buyer,r.product,r.path])
-  const totals=new Map()
+  const totals=new Map(),costByScope=new Map()
   for(const batch of batches){
    const {orders,orderPin,costs,costPin,adjustments,adjustmentPin}=batch
    check(isDeepStrictEqual(batch,{orders,orderPin,costs,costPin,adjustments,adjustmentPin}))
@@ -269,6 +284,11 @@ export function sourcingVolume(asOf,entries,review,selectionPin,batches,pin){
    const first=[...days.values()].sort()[0]
    const id=keyOf(row),volume=totals.get(id)??{reviewedWins:0,baseOrders:0,fullyCredited:0,
     netSalesCents:0,laterOrdersWithSales:0,laterNetSalesCents:0}
+   if(contribution){
+    const costs=costByScope.get(id)??{directCostCents:0,bidCostCents:0,minutes:0}
+    for(const k of Object.keys(costs))costs[k]=sum(costs[k],result[k])
+    costByScope.set(id,costs)
+   }
    volume.reviewedWins++
    volume.baseOrders+=result.orderCount
    volume.netSalesCents=sum(volume.netSalesCents,result.salesCents)
@@ -286,10 +306,17 @@ export function sourcingVolume(asOf,entries,review,selectionPin,batches,pin){
    totals.set(id,volume)
   }
   const context=history.context.map(r=>{
-   const volume=totals.get(keyOf(review.candidates[r.index]))
-   return {...r,unknownWins:r.won-(volume?.reviewedWins??0),volume:volume?{...volume}:null}
+   const id=keyOf(review.candidates[r.index]),volume=totals.get(id)
+   const row={...r,unknownWins:r.won-(volume?.reviewedWins??0),volume:volume?{...volume}:null}
+   if(!contribution)return row
+   const costs=costByScope.get(id)
+   if(!costs)return {...row,reviewedContribution:null}
+   // Combine the underlying totals, never average per-order rates.
+   const gross=sum(volume.netSalesCents,-costs.directCostCents)
+   return {...row,reviewedContribution:{...costs,grossProfitCents:gross,
+    afterBidCostCents:sum(gross,-costs.bidCostCents),grossCentsPerHour:grossRate(gross,costs.minutes)}}
   })
-  return {...history,status:'reviewed sourcing volume',context}
+  return {...history,status:contribution?'reviewed sourcing contribution':'reviewed sourcing volume',context}
  }catch{return hold}
 }
 
@@ -843,9 +870,8 @@ function reconcileOrders(asOf,entries,review,pin,multi){
    balance=sum(balance,credit)
   }
   const gross=sales-direct,net=sum(gross,-pursuit),cost=sum(direct,pursuit)
-  const numerator=BigInt(gross)*60n,denominator=BigInt(minutes)
-  const rate=Number(numerator/denominator-(numerator%denominator<0n?1n:0n))
-  check(Number.isSafeInteger(rate)&&balance===sum(sum(received-paid,-refunded),costCash))
+  const rate=grossRate(gross,minutes)
+  check(balance===sum(sum(received-paid,-refunded),costCash))
   // Do not aggregate unlike units. Report quantity only for the original single order interface.
   const units=fulfilled.get(orders[0].evidence)
   const quantity=multi?{orderCount:orders.length}:{units,remainingUnits:orders[0].quantity-units}

@@ -51,10 +51,39 @@ export async function inspectDoc(doc,prior,at,fetcher=fetch){
   return {...result,hash,checked:at,failed:false,reason:null}
  }catch(e){return {...result,failed:true,reason:/^HTTP [1-5]\d{2}$/.test(e.message)?e.message:['TimeoutError','TypeError'].includes(e.name)?e.name:'invalid document'}}
 }
+// A release can insert unmonitored links ahead of an existing file.
+// Present the current display index on GET, retaining the observed
+// position. Never rewrite storage, timestamps, hashes or review flags.
+// Leave ambiguous groups untouched for the strict release audit.
+export function watchRecords(records,docs=targets(snapshot.records,[],'')){
+ const group=r=>JSON.stringify([r.id,r.revision])
+ const blocked=new Set()
+ for(const entries of [records,docs]){
+  const names=new Set(),slots=new Set()
+  for(const r of entries){
+   const k=group(r),slot=JSON.stringify([k,r.n]),name=JSON.stringify([k,r.url])
+   if(!Number.isSafeInteger(r.n)||r.n<0||slots.has(slot)||names.has(name))blocked.add(k)
+   names.add(name)
+   slots.add(slot)
+  }
+ }
+ const next=records.map(r=>{
+  const d=docs.find(x=>same(x,r)&&x.kind===r.kind)
+  return !d||r.n===d.n?r:{...r,n:d.n,observedSlot:r.n}
+ })
+ // A retained, no longer monitored link can still occupy a new slot.
+ const seen=new Set()
+ for(const r of next){
+  const k=group(r),slot=JSON.stringify([k,r.n])
+  if(seen.has(slot))blocked.add(k)
+  seen.add(slot)
+ }
+ return next.map((r,i)=>blocked.has(group(r))?records[i]:r)
+}
 export async function documentObject(req,storage){
  const old=await storage.get('watches')||{records:initial,cursor:0}
  // On a deploy, include verified baselines for newly reviewed versions immediately.
- if(req.method==='GET')return Response.json({...old,records:[...old.records,...additional.filter(a=>!old.records.some(x=>same(a,x)))]})
+ if(req.method==='GET')return Response.json({...old,records:watchRecords([...old.records,...additional.filter(a=>!old.records.some(x=>same(a,x)))])})
  const choices=await req.json()
  const retry=new URL(req.url).pathname==='/retry'
  const at=new Date().toISOString()

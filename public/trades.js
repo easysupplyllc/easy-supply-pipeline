@@ -114,6 +114,14 @@ export function prepare(data,now=new Date()){
    else if(r.removed&&!!reviewedHistory(before)!==!!reviewedHistory(r)){
     if(reviewedHistory(before))return
    }
+   // Rechecking an already withdrawn page does not make it the
+   // latest withdrawal. Keep the whole winning row for History, CSV
+   // and exact search. A reviewed day still takes precedence above.
+   else if(r.removed&&before.removed!==r.removed&&
+      (texasDecisions.has(r.project)||esbdDetail(r.url)||stateRows.has(before)&&stateRows.has(r))&&
+      valid(before.removed)&&valid(r.removed)){
+    if(before.removed>r.removed)return
+   }
    // Two page removals can share a capture time. Select a stable
    // history row without reviving either notice or borrowing a title.
    else if(r.removed&&before.checked===r.checked&&
@@ -436,11 +444,15 @@ export function prepare(data,now=new Date()){
   if(removed&&texas(b)&&(!owner||separate)&&liveRoutes.has(JSON.stringify([id,buyer,url])))continue
   const p=separate?null:owner
   let orders
-  if((!p||activeIds.has(p.id))&&!removed&&texas(b)){
+  if(!removed&&texas(b)){
    const route=JSON.stringify([id,buyer,url,due||''])
    const best=screens.get(route)
-   if(best!==undefined&&screenRank(b,match,label)<best)continue
-   if((listingPhase==='Open'||listingPhase==='Due today'||!due)&&
+   // An inactive decision keeps its own status and never inherits
+   // change-order priority. A later failed or initial copy still
+   // cannot replace a fresh title on that exact route and day.
+   const active=!p||activeIds.has(p.id)
+   if(best&&(active?screenRank(b,match,label)<best:b.stale||b.initial))continue
+   if(active&&(listingPhase==='Open'||listingPhase==='Due today'||!due)&&
       (due&&!(days?.length>1)||changeOrder(label)&&!b.stale&&!b.initial))orders=orderPages.get(route)
   }
   if(p&&orders)orders=projectOrders.get(p.id)||orders

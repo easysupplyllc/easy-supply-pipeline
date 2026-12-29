@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url'
 import {createHash} from 'node:crypto'
 import {isDeepStrictEqual as equal} from 'node:util'
 import {watchWindow,validateObservation} from './watch-window.mjs'
-import {targets,requiresReview} from '../src/market-watch.js'
+import {targets,requiresReview,watchRecords} from '../src/market-watch.js'
 import {easternCutoff} from '../public/cutoff.js'
 import {slots} from '../src/network.js'
 import {output} from '../src/output.js'
@@ -82,6 +82,8 @@ function watchAudit(watch,work,tracker,now,prior){
  // Bind known slots even on inactive targets, but allow older revisions
  // to have their own slot numbering. Never use them as a live check.
  const known=new Map(targets(snapshot.records,[],'').map(d=>[key(d),d]))
+ const baseline=watchRecords(seeds)
+ const observed=new Set()
  const rows=new Map(),slotsSeen=new Set(),at=new Date(now).toISOString()
  // Legacy captures may lack the last write time. When present it
  // bounds stored attempts, but never renews the per-target check.
@@ -97,11 +99,18 @@ function watchAudit(watch,work,tracker,now,prior){
   check(!rows.has(identity)&&!slotsSeen.has(slot),'Duplicate watch identity')
   check((!d||d.kind===r.kind&&d.n===r.n)&&typeof r.failed==='boolean'&&
    (r.failed&&r.hash==null||typeof r.hash==='string'&&/^[a-f0-9]{64}$/.test(r.hash)),'Watch evidence mismatch')
+  // A display-only reindex must still have a unique original
+  // position. Never count that old slot as a matching checkpoint.
+  if(Object.hasOwn(r,'observedSlot'))
+   check(d&&Number.isSafeInteger(r.observedSlot)&&r.observedSlot>=0&&r.observedSlot!==r.n,'Invalid watch origin')
+  const origin=JSON.stringify([r.id,r.revision,r.observedSlot??r.n])
+  check(!observed.has(origin),'Duplicate watch origin')
+  observed.add(origin)
   validateObservation(r,at)
   // GET can append exact deployment seeds after the last stored
   // rotation. A matching URL alone cannot excuse a later observation.
   if(stamp&&(r.attempted??r.checked)>stamp)
-   check(seeds.some(seed=>equal(seed,r)),'Observation after watch capture')
+   check(baseline.some(seed=>equal(seed,r)),'Observation after watch capture')
   rows.set(identity,r)
   slotsSeen.add(slot)
  }

@@ -2045,3 +2045,71 @@ test('Supply leads uses scoped product titles without promotion from stale, conf
   assert.equal(supplyLead(tracked(cards(blocks))),false)
  }
 })
+
+test('same-clock Texas withdrawals keep the fresh subject on the exact reviewed route, even after a pass',()=>{
+ const later='2026-12-27T17:30:00Z',removed='2026-12-27'
+ const old=productPage('tx','Printed decals')
+ const fresh=productPage('tx2','Bulk gloves')
+ const revised=productPage('tx2','Disposable cutlery')
+ const gone=b=>{
+  const x=structuredClone(b)
+  x.rows[0][6]=removed
+  return x
+ }
+ for(const patch of [{stale:true},{initial:true}]){
+  const unavailable={...old,...patch,checked:later}
+  for(const owner of [null,project,{...project,choice:'pass'},{...project,parked:true},{...project,stage:'Canceled'}]){
+   const tracker=owner?[owner]:[]
+   for(const [a,b,winner,withdrawn] of [
+    [old,gone(fresh),old,false],[unavailable,fresh,fresh,false],
+    [gone(old),gone(fresh),null,true],[unavailable,revised,revised,false],
+    [gone(old),revised,revised,false],[unavailable,gone(revised),unavailable,false]
+   ]){
+    const blocks=[a,b].map((x,order)=>({...x,order}))
+    const rows=cards(blocks,tracker)
+    assert.deepEqual(rows,cards(blocks.toReversed(),tracker))
+    const row=owner?tracked(rows):rows[0]
+    if(withdrawn){
+     assert.ok(rows.some(r=>r.phase==='Removed'))
+     assert.ok(rows.filter(r=>r.phase==='Open').every(r=>r.project))
+     continue
+    }
+    assert.equal(row.label,winner.rows[0][1])
+    assert.equal(row.checked,winner.checked)
+    assert.equal(row.phase,owner?.stage==='Canceled'?'Removed':'Open')
+    assert.equal(row.status,!owner?'Import match':owner.choice==='pass'?'Passed':'Tracked')
+    assert.equal(supplyLead(row),!owner)
+    for(const title of ['decals','gloves','cutlery'])
+     assert.equal(noticeSearch(href+' '+title)(row),row.label.includes(title))
+    assert.equal(texasSummary(row),'')
+   }
+  }
+ }
+})
+
+test('later page checks cannot roll an exact Texas History card back to an earlier withdrawal',()=>{
+ const older=productPage('tx','Printed decals',{removed:'2026-12-24'})
+ older.checked='2026-12-27T17:00:00Z'
+ const latest=productPage('tx2','Bulk gloves',{removed:'2026-12-26'})
+ const retired=productPage('tx3','Old cartons',{removed:'2026-12-25'})
+ const live=productPage('tx4','New cutlery')
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,stage:'Canceled'}]]){
+  for(const back of [false,true]){
+   const blocks=[older,latest,retired,...back?[live]:[]]
+   for(let i=0;i<blocks.length;i++){
+    const rotated=blocks.slice(i).concat(blocks.slice(0,i))
+    for(const input of [rotated,rotated.toReversed()]){
+     const rows=cards(input,tracker)
+     const [row]=rows.filter(noticeSearch(href+' '+(back?'cutlery':'gloves')))
+     assert.ok(row)
+     assert.equal(row.label,back?'New cutlery':'Bulk gloves')
+     assert.equal(row.removed,back?'':'2026-12-26')
+     assert.equal(row.checked,latest.checked)
+     assert.equal(rows.filter(noticeSearch(href+' decals')).length,0)
+     if(!back)assert.equal(row.phase,'Removed')
+     if(tracker.length)assert.equal(tracked(rows).status,tracker[0].choice==='pass'?'Passed':'Tracked')
+    }
+   }
+  }
+ }
+})

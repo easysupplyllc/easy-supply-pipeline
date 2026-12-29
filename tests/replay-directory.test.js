@@ -492,3 +492,20 @@ test('a retained watch revision and a deployment seed cannot replace a missing a
  assert.deepEqual([final.delta.leftReview,final.delta.newerChecks,final.evidence.quarantined],[1,1,0])
  assert.doesNotMatch(JSON.stringify(missing),/ES-|https:|a{32}|former/)
 })
+
+test('a projected document slot still requires a unique original slot and an exact current target',async()=>{
+ const data=await fixture()
+ for(const r of data.tracker){delete r.choice;delete r.at}
+ const day='2026-12-28',work={day,output:output(day,snapshot.records,updates.deliveries),version:release.version,
+  decisionSequence:updates.workSequence??2,total:0,jobs:[],issues:[],pendingChoices:[]}
+ const docs=targets(snapshot.records,[],day).map(d=>({...d,checked:at,attempted:at,failed:false,hash:'b'.repeat(64)}))
+ const file=docs.find(d=>!d.kind&&docs.some(x=>x.id===d.id&&x.n!==d.n))
+ const peer=docs.find(x=>x.id===file.id&&x.n!==file.n)
+ const run=patch=>replayDirectory(data,release,at,work,{format:2,attempted:at,
+  records:docs.map(d=>d===file?{...d,...patch}:d)})
+ assert.equal(run({observedSlot:100}).watch.missing,0)
+ for(const observedSlot of [peer.n,file.n,-1,null,'1',.5])
+  assert.throws(()=>run({observedSlot}),/watch origin/i)
+ for(const patch of [{n:100},{kind:'listing'},{revision:'previous'},{url:file.url+'?other'}])
+  assert.throws(()=>run({observedSlot:101,...patch}),/watch/i)
+})
