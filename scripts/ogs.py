@@ -175,11 +175,25 @@ def compact_table(fragment):
     return re.sub(r'(?<=>)\s+(?=<)','',fragment)
 
 
+UPDATE_LABEL=r'\b(?:R\x00*e\x00*v\x00*i\x00*s\x00*e\x00*d|N\x00*e\x00*w)[\s\x00]*:'
+
+
+def caption_view(view):
+    # A running page header may interrupt a label in copied tables.
+    # Only bridge a tag-delimited continuation marker with a page
+    # number. Never use this alternate reading to extract a field.
+    page=r'Page[\s\x00]{1,16}[0-9]{1,4}(?:[\s\x00]{1,16}of[\s\x00]{1,16}[0-9]{1,4})?'
+    marker=r'(?:Continued|\(continued\))'
+    gap=r'[\s\x00–—·:-]{1,16}'
+    heading=rf'(?:{page}{gap}{marker}|{marker}{gap}{page})'
+    stamp=r'(?:[\s·–—:-]{1,16}[0-9]{1,2}[-/][0-9]{1,2}[-/]20[0-9]{2})?'
+    return re.sub(rf'(?<=\x00)\s*{heading}{stamp}\s*(?=\x00)','',view,flags=re.I)
+
+
 def update_labels(fragment):
     count=max(len(re.findall(r'\b(?:Revised|New)\s*:',text,re.I))
               for text in markup_views(fragment))
-    pattern=r'\b(?:R\x00*e\x00*v\x00*i\x00*s\x00*e\x00*d|N\x00*e\x00*w)[\s\x00]*:'
-    return max(count,len(re.findall(pattern,boundaries(fragment),re.I)))
+    return max(count,len(re.findall(UPDATE_LABEL,boundaries(fragment),re.I)))
 
 
 def notice_body(html,code):
@@ -366,7 +380,11 @@ def listed_files(page,code,html):
         # A break may separate words at one position and letters at
         # another. Neither global joining nor splitting covers both.
         pattern=r'\b(?:P\x00*D\x00*F|W\x00*o\x00*r\x00*d|E\x00*x\x00*c\x00*e\x00*l)\b'
-        if re.search(pattern,boundaries(compact_table(caption)),re.I):
+        view=boundaries(compact_table(caption))
+        continued=caption_view(view)
+        if (re.search(pattern,view,re.I)
+                or re.search(pattern,continued,re.I)
+                or re.search(UPDATE_LABEL,continued,re.I)):
             raise ValueError('review file caption')
         for text in markup_views(caption):
             if re.search(r'\b(?:PDF|Word|Excel)\b',text,re.I):

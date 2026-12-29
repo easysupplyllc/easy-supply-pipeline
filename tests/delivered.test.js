@@ -2112,8 +2112,17 @@ test('a final bank close cannot substitute the last original or restore a mutabl
  const original=run(request())
  assert.equal(original.releases,2)
  assert.equal(original.release,false)
- for(const mode of ['replace','getter','failed stamp','close getter','close error']){
+ for(const mode of ['replace','getter','failed stamp','close getter','close error',
+  'terms','terms error','quote directory','quote directory error','quote','quote error']){
   const input=request(),approval=input.entries[1].alternatives[0].review
+  // A sealed selection and a different mutable approval share the
+  // same bank sweep. No later lookup may restore that approval.
+  const evidence=input.entries[0].alternatives[0].evidence
+  Object.freeze(evidence)
+  Object.freeze(input.entries[0])
+  const dir=join(wide.folder,'quotes')
+  const watchedPath=mode.startsWith('terms')?join(dir,evidence.stress.hash):
+   mode.startsWith('quote directory')?dir:mode.startsWith('quote')?join(dir,evidence.quoteHash):last
   const trigger=join(bank,cost.hash)
   let watched,armed=false,fired=false,late=0,called=0
   const hooks=[],open=fs.openSync,close=fs.closeSync,stat=fs.lstatSync
@@ -2148,9 +2157,9 @@ test('a final bank close cannot substitute the last original or restore a mutabl
     Object.defineProperty(approval,'verified',{value:true,enumerable:true})
    }
    const value=stat.call(this,path,...args)
-   if(armed&&!fired&&path===last){
+   if(armed&&!fired&&path===watchedPath){
     revoke()
-    if(mode==='failed stamp')throw Error('private failure')
+    if(mode==='failed stamp'||mode.endsWith(' error'))throw Error('private failure')
    }
    return value
   }))

@@ -289,6 +289,21 @@ function compareEvidence(folder,input,session,read=localBytes,io){
    try{stresses.set(key,file(join(dir,key)))}catch{stresses.set(key,null)}
   }
   session.issuer=issuer
+  // Only the pool replay supplies an issuer sweep with a final
+  // descriptor check. Pin the selected dependencies as private path
+  // and stamp pairs before rechecking them alongside the bank files.
+  if(io?.issuerSweep)session.pinSelected=index=>{
+   const key=alternatives[index].evidence.stress.hash
+   const terms=stresses.get(key),keys=claims.get(index)
+   if(!terms||!directory||!keys)throw Error()
+   const stamps=[[fileStamp,join(dir,key),terms],[directoryStamp,dir,directory]]
+   for(const k of keys){
+    const proof=proofs.get(k)
+    if(!proof)throw Error()
+    stamps.push([fileStamp,proof.path,proof.stamp])
+   }
+   return ()=>issuer()&&io.selectedSweep(stamps)
+  }
   session.current=index=>{
    const key=alternatives[index].evidence.stress.hash
    if(!stresses.get(key)||file(join(dir,key))!==stresses.get(key))return 'verify sensitivity inputs'
@@ -1182,6 +1197,18 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
    }
    return true
   }
+  // The issuer's final check immediately precedes this fixed list.
+  // No caller properties are read between stamps. Each lookup still
+  // checks the entire request on success, mismatch and exception.
+  io.selectedSweep=stamps=>{
+   for(let i=0;i<stamps.length;i++){
+    const entry=stamps[i]
+    try{
+     if(entry[0](entry[1])!==entry[2])return false
+    }finally{if(!unchanged())throw Error()}
+   }
+   return true
+  }
   const seen=new Set(),schedules=[],dates=new Set([pool.until]),lineHolds=[]
   for(const [i,entry] of entries.entries()){
    const pick=pool.selections[i]
@@ -1201,7 +1228,7 @@ function runPool(folders,input,now,cashFolder,capture,scope=input){
    if(!selected?.settlement||!flows[pick.collection])return hold
    // The next selection can never restore a review withdrawn while
    // checking the issuer or the selected quote on this one.
-   selections.push(()=>session.issuer()&&!session.current(index))
+   selections.push(session.pinSelected(index))
    const {evidence:e,scenario:{plan,line,route}}=alternatives[index]
    if('reuse' in e||[c,plan,line,line[route],c.priceGrid].some(obj=>
     ['options','optionVolume','sharedEstimate','facility','financing','revenue','recognizedRevenue','draws'].some(k=>k in obj)))return hold

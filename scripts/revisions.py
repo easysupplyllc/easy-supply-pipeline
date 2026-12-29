@@ -74,7 +74,22 @@ def parse_metadata(raw):
 
 
 def read_metadata(path):
-    return parse_metadata(observed(read_regular(path)))
+    if not _review_checks.get():
+        return parse_metadata(observed(read_regular(path)))
+    # Equal bytes after cleanup cannot justify a changed issuer folder
+    # or an in-place rewrite. Observe both sides of descriptor disposal
+    # before moving on to the next file or consulting another provider.
+    def stamp(source,kind):
+        info=checked_call(source.lstat)
+        if not kind(info.st_mode):
+            raise ValueError('invalid issuer source')
+        return info.st_dev,info.st_ino,info.st_size,info.st_ctime_ns,info.st_mtime_ns
+    directory=stamp(path.parent,stat.S_ISDIR)
+    original=stamp(path,stat.S_ISREG)
+    data=observed(read_regular(path))
+    if original!=stamp(path,stat.S_ISREG) or directory!=stamp(path.parent,stat.S_ISDIR):
+        raise ValueError('metadata changed during review')
+    return parse_metadata(data)
 
 
 def read_regular(path):

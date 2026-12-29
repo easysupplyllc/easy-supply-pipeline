@@ -1440,7 +1440,7 @@ class MixedScheduleTests(unittest.TestCase):
                         self.assertEqual(trace,['read','close'])
                         self.assertEqual(grant.call_count,1)
                     self.assertTrue(signatures())
-                for boundary in ('register','grant','nested manifest','final manifest','swap','clean'):
+                for boundary in ('register','grant','nested manifest','final manifest','folder stamp','failed folder stamp','swap','clean'):
                     records=[deepcopy(terms),deepcopy(terms)]
                     calls=[]
                     events=[]
@@ -1468,6 +1468,21 @@ class MixedScheduleTests(unittest.TestCase):
                                   'grant' if path.parent==c.store/'evidence' else 'other')
                         return data
                     def nested_metadata(path):
+                        if inside and path.stem=='manifest' and boundary.endswith('folder stamp'):
+                            lookup=type(path).lstat
+                            def inspect(p):
+                                value=lookup(p)
+                                if p==path.parent:
+                                    watch(boundary)
+                                    if boundary.startswith('failed'):
+                                        raise OSError('private directory lookup')
+                                return value
+                            try:
+                                with patch.object(type(path),'lstat',inspect):
+                                    return metadata_of(path)
+                            finally:
+                                # Simulate cleanup restoring the original answer.
+                                records[0]['reviewed']=True
                         data=metadata_of(path)
                         if inside or replayed:
                             watch(('nested' if inside else 'final')+' '+path.stem)

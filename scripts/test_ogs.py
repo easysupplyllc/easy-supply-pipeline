@@ -1527,6 +1527,16 @@ class Inventory(unittest.TestCase):
                 '<br>P<br>D<em>F</em><br>or<br>W<em>o</em><br>rd</caption>'),'opaque'),
             ('fractured-sheet',initial,revised.replace('<table>','<table><caption>Formats<br>E<br>X<b>C</b>'
                 '<!--x-->&#69;<br>L<br>files</caption>'),'opaque'),
+            ('continued-caption',initial,revised.replace('<table>','<table><caption>Published: 12-21-2026'
+                '<br>W<em>o</em><br>Page 2 of 3 – Continued · 12-21-2026<br>rd<br>Next meeting</caption>'),'opaque'),
+            ('continued-revision',initial,revised.replace('<table>','<table><caption>Notes<br>Revi'
+                '<p>Continued — Page 2</p>s<b>ed</b>: 12-21-2026</caption>'),'opaque'),
+            ('continued-cells',initial,revised.replace('<table>','<table><caption>Format<br>E<br>x'
+                '<span>Page <b>2</b> of 3 (continued)</span>c<br>el<br>Resources</caption>'),'opaque'),
+            ('continued-neutral',initial,initial.replace('<table>','<table><caption>Reviewed: 12-21-2026'
+                '<br>New York<br>Page 2 of 3 – Continued · 12-21-2026<br>Meeting: 12-21-2026</caption>'),'unchanged'),
+            ('continued-prose',initial,initial.replace('<table>','<table><caption>Wor<br>Continued discussion'
+                '<br>d<br>Resources</caption>'),'unchanged'),
             ('ordinary-grouped-dates',initial,initial.replace('<table>','<p>Published: 12-16-2026</p><table>\n'
                 '<caption>New York wording and excellent resources</caption>\n <tbody>\n')
                 .replace('</table>','\n</tbody>\n</table>')+'<p>Next review: 12-21-2026</p>','unchanged'),

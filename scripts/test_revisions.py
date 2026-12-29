@@ -5,6 +5,55 @@ from revisions import matrix
 
 
 class RevisionTests(unittest.TestCase):
+    def test_nested_inventory_cannot_accept_a_replaced_folder_or_metadata_during_close(self):
+        import os, revisions
+        from unittest.mock import patch
+        opening,closing=os.open,os.close
+        for target in ('manifest.json','attempt.json'):
+            for mode in ('equal','same inode','folder','failed close','clean'):
+                path=self.folder/target
+                data=path.read_bytes()
+                handles=set()
+                events=[]
+                def start(p,*args):
+                    fd=opening(p,*args)
+                    if p==path:
+                        handles.add(fd)
+                    elif events:
+                        events.append('later read')
+                    return fd
+                def end(fd):
+                    closing(fd)
+                    if fd not in handles:
+                        return
+                    handles.remove(fd)
+                    events.append('close')
+                    if mode=='folder':
+                        moved=self.folder.with_name(self.folder.name+'-moved')
+                        self.folder.rename(moved)
+                        moved.rename(self.folder)
+                        os.utime(self.folder,ns=(0,0))
+                    elif mode=='same inode':
+                        path.write_bytes(data)
+                        os.utime(path,ns=(0,0))
+                    elif mode!='clean':
+                        temp=path.with_suffix('.tmp')
+                        temp.write_bytes(data)
+                        temp.replace(path)
+                        if mode=='failed close':
+                            raise OSError('private close error')
+                with self.subTest(target=target,mode=mode),patch.object(os,'open',start),patch.object(os,'close',end):
+                    if mode=='clean':
+                        with revisions.reviewing((lambda:None,)):
+                            self.assertFalse(matrix(self.folder,self.issuer)['blockers'])
+                    else:
+                        with self.assertRaises((ValueError,OSError)),revisions.reviewing((lambda:None,)):
+                            matrix(self.folder,self.issuer)
+                        self.assertEqual(events,['close'])
+                    self.assertFalse(handles)
+                with revisions.reviewing((lambda:None,)):
+                    self.assertFalse(matrix(self.folder,self.issuer)['blockers'])
+
     def test_failed_reads_and_cleanup_cannot_revive_an_interrupted_review(self):
         import os, capabilities, revisions
         from unittest.mock import patch
