@@ -1716,3 +1716,92 @@ test('a revised owner drops one Bonfire tenant before an identical reference ret
  await capture(3,split,[503,'RETURN'])
  await capture(4,split,['RETURN','RETURN'])
 })
+
+test('tied Bonfire screens stay ordered through a code replacement, compact loss and independent pass',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const boards=['bfmetra','bfwestada'].map(k=>slots.find(b=>b.key===k))
+ const routes=boards.map(b=>new URL('/opportunities/980',b.url).href)
+ const initial=routes.map((url,i)=>({id:'ES-'+(995-i),code:'RETURN',revision:1,agency:'Synthetic',
+  stage:'Preparing',due:'2027-03-02T12:00',url,links:routes.map(url=>({url}))}))
+ const votes=initial.map(({id,revision},i)=>({id,revision,sequence:51+i,choice:'produce'}))
+ const split=initial.map((p,i)=>({...p,revision:2,links:[{url:routes[i]}]}))
+ const rejoin=[{...initial[0],revision:3},split[1]]
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const state=[]
+ async function capture(n,owners,codes){
+  for(const [i,code] of codes.entries()){
+   const b=boards[i],calls=[]
+   const result=await refresh(b,state[i]||{read:0,items:[]},at(n),async u=>{
+    calls.push(u)
+    if(code===503)return new Response(null,{status:503})
+    const projects=code?[{ProjectID:980,ProjectVisibilityID:1,ReferenceID:code,
+     ProjectName:i===1?'Canceled - uniforms':'School uniforms',DateClose:n<2?'2027-01-04 17:00:00':'2027-03-02 17:00:00'}]:[]
+    return Response.json({success:1,payload:{projects}})
+   },undefined,owners)
+   assert.deepEqual(calls,[b.url])
+   assert.equal(result.failure,code===503?'HTTP 503':undefined)
+   state[i]={...b,...result}
+  }
+  const run=(rows,records)=>plan(combine(rows,Date.parse(at(n))),{records:[]},votes,records,at(n))
+  const result=await run(state,owners)
+  const reversed=await run(state.toReversed(),owners.toReversed())
+  assert.deepEqual(result.jobs,reversed.jobs)
+  assert.equal(result.digest,reversed.digest)
+  return result.jobs
+ }
+ const checks=jobs=>jobs.find(r=>r.type==='check source'&&r.project===initial[0].id)
+ const first=await capture(0,initial,['RETURN','RETURN'])
+ assert.equal(checks(first).sequence,51)
+ const tied=first.filter(r=>!r.project)
+ assert.deepEqual(tied.map(r=>[r.feed,r.type]),[['bfmetra','screen'],['bfwestada','verify date']])
+ assert.notEqual(tied[0].key,tied[1].key)
+ await capture(1,split,[null,'RETURN'])
+ // The exact absence has aged out of the 30-day register. Keep the
+ // compact observation through a later replacement and a sibling outage.
+ const aged=await capture(145,split,[null,503])
+ assert.deepEqual(state[0].missing.items,[])
+ assert.equal(checks(aged).statusChecks[0].missingSince,at(1))
+ const joined=checks(await capture(146,rejoin,['NEXT','RETURN']))
+ assert.deepEqual([joined.revision,joined.sequence],[3,0])
+ assert.deepEqual(joined.statusChecks.map(r=>[r.href,r.reason,r.missingSince]),[
+  [routes[0],'absent from listing',at(1)],[routes[0],'verify issuer reference',null],
+  [routes[1],'verify issuer status',null]])
+ const lost=checks(await capture(147,rejoin,[null,503]))
+ assert.equal(lost.statusChecks[0].missingSince,at(1))
+ assert.equal(lost.statusChecks[1].ambiguousOwner,true)
+ const fixed=[{...rejoin[0],revision:4,code:'NEXT'},rejoin[1]]
+ const changed=checks(await capture(148,fixed,[null,'RETURN']))
+ assert.deepEqual([changed.revision,changed.sequence,changed.statusChecks[0].missingSince],[4,0,at(147)])
+ votes.push({id:fixed[1].id,revision:2,choice:'pass',sequence:53})
+ const down=await capture(149,fixed,[503,503])
+ assert.ok(!down.some(r=>r.project===fixed[1].id))
+ assert.ok(checks(down).statusChecks.every(r=>r.retained))
+ assert.equal(checks(down).statusChecks[0].missingSince,at(147))
+ const returned=checks(await capture(150,fixed,['NEXT','RETURN']))
+ assert.equal(returned.sequence,0)
+ assert.deepEqual(returned.statusChecks.map(r=>[r.href,r.reason]),[[routes[1],'verify issuer reference']])
+})
+
+test('the eight-job preview keeps the same Bonfire details at a tied cutoff and honors exact deferral',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const projects=Array.from({length:10},(_,i)=>({ProjectID:810+i,ProjectVisibilityID:1,
+  ReferenceID:'SHARED',ProjectName:'School uniforms',DateClose:'2027-01-04 17:00:00'}))
+ const run=async(rows,receipts={})=>{
+  const data=await refresh(board,{read:0,items:[]},now,async()=>Response.json({success:1,payload:{projects:rows}}),undefined,[])
+  return plan(combine([{...board,...data}],Date.parse(now)),{records:[]},[],[],now,receipts)
+ }
+ const before=await run(projects)
+ assert.equal(before.total,10)
+ assert.equal(new Set(before.jobs.map(j=>j.key)).size,10)
+ const deferred={[before.jobs[7].key]:'2026-12-21T10:00:00Z'}
+ const expected=before.jobs.filter((_,i)=>i!==7)
+ for(const rows of [projects.toReversed(),projects.slice(5).concat(projects.slice(0,5))]){
+  const result=await run(rows)
+  assert.deepEqual(result.jobs.slice(0,8),before.jobs.slice(0,8))
+  assert.equal(result.digest,before.digest)
+  const after=await run(rows,deferred)
+  assert.equal(after.deferred,1)
+  assert.deepEqual(after.jobs,expected)
+ }
+})

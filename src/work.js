@@ -691,7 +691,20 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   jobs.push(job)
  }
  const priority=j=>({'check source':0,deadline:1,prepare:2,recheck:3,missing:3}[j.type]??4)
- jobs.sort((a,b)=>priority(a)-priority(b)||(b.screeningRank?.score??0)-(a.screeningRank?.score??0)||(b.fit||0)-(a.fit||0)||(a.due||'').localeCompare(b.due||'')||String(a.id||a.project).localeCompare(String(b.id||b.project)))
+ // Independent tenants can publish the same number, score and day.
+ // A tie at the end of the short queue must not turn arrival order
+ // into a priority or change the work digest. Preserve the existing
+ // within-feed order for grouped versions and Texas buyer evidence.
+ const routeTie=(a,b)=>{
+  const feed=a.feed||'',other=b.feed||''
+  if(feed!==other)return feed<other?-1:1
+  if(statusBoards.get(feed)?.format!=='bonfire')return 0
+  const left=a.href||'',right=b.href||''
+  return left===right?0:left<right?-1:1
+ }
+ jobs.sort((a,b)=>priority(a)-priority(b)||(b.screeningRank?.score??0)-(a.screeningRank?.score??0)||
+  (b.fit||0)-(a.fit||0)||(a.due||'').localeCompare(b.due||'')||
+  String(a.id||a.project).localeCompare(String(b.id||b.project))||routeTie(a,b))
  const decisionSequence=Math.max(0,...(choices||[]).map(c=>c.sequence))
  issues.sort();limited.sort()
  const digest=await fingerprint([day,snapshot.version,decisionSequence,issues,limited,signals,jobs])
