@@ -2226,6 +2226,85 @@ class Clauses(unittest.TestCase):
                     self.assertEqual(events,['lost','exit','cleanup'])
                     self.assertEqual(result,dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[]))
 
+    def test_prior_deferred_page_loss_stops_geometry_warning_and_other_document(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open(stream=self.pdf.read_bytes(),filetype='pdf') as other:
+            with fitz.open() as appendix:
+                appendix.new_page().insert_text((50,50),'Synthetic independent original')
+                self.install_office(appendix.tobytes(),'pdf',source='later',index=2,pages=1).update(page=1,scan={})
+            for i in (0,1):
+                self.request['clauses'][i]['scan']={}
+            measure,warnings,close=se.scan_size,fitz.TOOLS.mupdf_warnings,fitz.Document.__exit__
+            for stage in ('geometry','warning','iterator','inventory','clean'):
+                for suppress in (False,True):
+                    seen=[]
+                    events=[]
+                    q=deepcopy(self.request)
+
+                    def transfer():
+                        events.append('transfer')
+                        seen[0][0].parent=other
+
+                    def stream():
+                        try:
+                            yield 'synthetic'
+                        finally:
+                            transfer()
+                            if stage=='inventory':
+                                q['inventoryChecked']=False
+                            raise RuntimeError('private iterator failure')
+
+                    def reading(page,read):
+                        events.append('ocr')
+                        seen.append((page,page.parent))
+                        if len(seen)==2 and stage in ('iterator','inventory'):
+                            list(stream())
+                        return ('fixture',[])
+
+                    def size(page):
+                        if 'transfer' in events:
+                            events.append('late size')
+                        result=measure(page)
+                        if stage=='geometry' and len(seen)==1 and page.number==1:
+                            transfer()
+                            if suppress:
+                                raise ValueError('private geometry')
+                        return result
+
+                    def warn(*args):
+                        if 'transfer' in events:
+                            events.append('late warning')
+                        result=warnings(*args)
+                        if stage=='warning' and len(seen)==2:
+                            transfer()
+                            if suppress:
+                                raise ValueError('private warning')
+                        return result
+
+                    def exit_doc(doc,*args):
+                        if seen and doc is seen[0][1]:
+                            events.append('exit')
+                            seen[0][0].parent=doc
+                            q['inventoryChecked']=True
+                            close(doc,*args)
+                            return suppress
+                        return close(doc,*args)
+
+                    with self.subTest(stage=stage,suppress=suppress),patch.object(fitz.Document,'__exit__',exit_doc), \
+                            patch.object(fitz.TOOLS,'mupdf_warnings',warn),patch.object(se,'scan_size',size), \
+                            patch.object(clauses,'current_scan',return_value=True), \
+                            patch.object(se,'preflight_continuations',return_value={1:'fixture',2:'fixture'}), \
+                            patch.object(se,'reviewed_page',side_effect=reading):
+                        out=self.run_check(q)
+                        if stage=='clean':
+                            self.assertEqual(events,['ocr','ocr','exit','ocr'])
+                        else:
+                            self.assertEqual(events,['ocr']*(1 if stage=='geometry' else 2)+['transfer','exit'])
+                            reason='clause inventory' if stage=='inventory' else 'issuer'
+                            self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
+                        self.assertTrue(all(doc.is_closed for _,doc in seen))
+
     def test_deferred_same_size_page_transfer_precedes_geometry_and_model_failures(self):
         from unittest.mock import patch
         import scan_evidence as se

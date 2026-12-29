@@ -84,13 +84,17 @@ export function prepare(data,now=new Date()){
  const reviewedDays=new Map(data.tracker.filter(p=>typeof p.due==='string').map(p=>[p.id,p.due.slice(0,10)]))
  // A numbered removal can lack a detail URL. Keep the issuer's
  // provenance out of the public card and independent of the link.
- const stateHistory=new WeakSet()
- const reviewedHistory=r=>r.project&&r.due&&(stateHistory.has(r)||esbdDetail(r.url))&&reviewedDays.get(r.project)===r.due
+ const stateRows=new WeakMap()
+ const reviewedHistory=r=>r.project&&r.due&&(stateRows.has(r)||esbdDetail(r.url))&&reviewedDays.get(r.project)===r.due
  // Resolve simultaneous notices consistently even if the directory
  // streams the pages in reverse. Prefer an actual link over a blank.
- const orderKey=r=>JSON.stringify([esbdDetail(r.url)?0:r.url?1:2,r.url,r.buyer,r.label,r.source])
- const put=(k,r,rank=0,stateRemoval=false)=>{
-  if(stateRemoval)stateHistory.add(r)
+ // A disputed card can mask both the original day and which page
+ // was stale. Rank the source observation before comparing routes.
+ const orderKey=r=>JSON.stringify([stateRows.get(r)??3,
+  esbdLink(r.url)?0:!r.url?2:esbdDetail(r.url)?3:1,
+  r.url,r.buyer,r.label,r.source,r.posted,r.id,r.platform,r.status,r.phase])
+ const put=(k,r,rank=0,observation)=>{
+  if(observation!==undefined)stateRows.set(r,observation)
   const before=rows.get(k)
   // During a day dispute all cards display a null deadline. A dated,
   // current amendment still takes precedence over an undated warning.
@@ -109,18 +113,22 @@ export function prepare(data,now=new Date()){
    // Two page removals can share a capture time. Select a stable
    // history row without reviving either notice or borrowing a title.
    else if(r.removed&&before.checked===r.checked&&
-      [before,r].some(x=>stateHistory.has(x)||esbdDetail(x.url))){
+      [before,r].some(x=>stateRows.has(x)||esbdDetail(x.url))){
     // The comparison must be symmetric when the other row is
     // unlinked. Only an actual issuer route gets the link preference.
-    const historyKey=x=>JSON.stringify([stateHistory.has(x),esbdLink(x.url),
-     x.removed,x.due,orderKey(x),x.posted,x.status,x.id,x.platform,x.stale])
+    const historyKey=x=>JSON.stringify([stateRows.has(x),esbdLink(x.url),
+     x.removed,x.due,x.url,x.buyer,x.label,x.source,x.posted,x.status,x.id,x.platform,x.stale])
     if(historyKey(before)>=historyKey(r))return
    }
    else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}
    // Even when both rows carry a separate alias warning, a newer
    // mirror cannot clear a current notice on the same decision day.
    else if(sameDay&&priorRank!==rank){if(priorRank>rank)return}
-   else if(rank&&priorRank&&before.checked===r.checked&&sameDay){
+   // Multiple current pages can also share the same capture instant.
+   // Compare whole rows only after resolving holds and change orders.
+   else if(before.checked===r.checked&&sameDay&&
+      (rank&&priorRank||r.project&&texasDecisions.has(r.project)||
+       stateRows.has(before)||stateRows.has(r))){
     if(orderKey(before)<=orderKey(r))return
    }else if(before.checked>=r.checked)return
   }
@@ -244,7 +252,8 @@ export function prepare(data,now=new Date()){
  // agencies and the reviewed regional project independently of URLs.
  const numbered=buyer=>/^Texas agency [A-Z0-9]+$/.test(buyer)
  const texasDecision=p=>numbered(p.agency)||esbdProject(p)
- const texasOwners=new Set(decisions.filter(texasDecision).map(p=>p.id))
+ const texasDecisions=new Set(data.tracker.filter(texasDecision).map(p=>p.id))
+ const texasOwners=new Set(decisions.filter(p=>texasDecisions.has(p.id)).map(p=>p.id))
  // Numbered observations can be the only connection between a
  // regional project and a reissued state notice. Keep the exact pair
  // even if only its dated removal still identifies that decision.
@@ -256,6 +265,7 @@ export function prepare(data,now=new Date()){
    let owner
    if(texas(b)&&!agedOut(removed||due)){
     owner=esbdRecord({id,buyer,due},data.tracker)
+    if(owner)texasDecisions.add(owner.id)
     if(owner&&activeIds.has(owner.id)){
      texasOwners.add(owner.id)
      if(!removed)liveRoutes.add(JSON.stringify([id,buyer,href]))
@@ -271,7 +281,7 @@ export function prepare(data,now=new Date()){
     const key=esbdKey(id,buyer),esbdDates=disputed.get(key)
     const observation={id,buyer,due,href,esbdDates}
     const copy={page:Number(b.key.slice(2)||1),id,buyer,due,clock:esbdTime(clock),
-     outside:match===0,stale:!!(b.stale||b.initial),unlinked:!href}
+     outside:match===0,stale:!!(b.stale||b.initial),unlinked:!esbdLink(href)}
     if(changeOrder(label)){
      copy.changeOrder=true
      copy.href=href
@@ -464,7 +474,8 @@ export function prepare(data,now=new Date()){
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
     (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
-   status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,removed&&texas(b))
+   status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
+    texas(b)?(b.stale||b.initial?2:valid(due)?0:1):undefined)
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue
@@ -477,5 +488,9 @@ export function prepare(data,now=new Date()){
    ...(verify&&texasProjects.has(p.id)?{texasReview:texasProjects.get(p.id)}:{}),
    phase:verify?'Verify date':stateOfBid,status:status(p,false),at:p.at})
  }
+ // Raw routes are identity evidence until all holds and removals are
+ // resolved. Navigation URLs must not become title links or CSV targets.
+ for(const r of rows.values())
+  if((stateRows.has(r)||esbdDetail(r.url))&&!esbdLink(r.url))r.url=''
  return [...rows.values()]
 }

@@ -279,3 +279,49 @@ test('a failed retry retaining only the timestamp cannot conceal a same-time pro
  assert.equal(replaced.delta.paired,0)
  assert.doesNotMatch(JSON.stringify(again),/private|https:|a{32}|b{32}/)
 })
+
+test('timestamp-only watch checkpoints bind the target and never renew a failed retry at the age boundary',async()=>{
+ const {createHash}=await import('node:crypto')
+ const stamp=n=>new Date(Date.parse(at)+n).toISOString()
+ for(const kind of [undefined,'listing']){
+  const t={id:'private',revision:'R1',url:'https://example.org/private',kind,n:2}
+  const age=(kind?3:6)*3600000
+  const first={kind,checked:at,hash:'e'.repeat(64)}
+  const run=(ms,r,w,target=t)=>watchWindow(stamp(ms),[[target,r]],w)
+  const base=run(0,first).window
+  const aged=run(age+1,{checked:at,hash:first.hash},base)
+  assert.equal(aged.delta.enteredReview,1)
+  const retry={checked:at,failed:true}
+  const exact=run(age,retry,base)
+  assert.equal(exact.evidence.failedPastThreshold,0)
+  const lost=run(age+1,retry,exact.window)
+  assert.equal(lost.evidence.failedPastThreshold,1)
+  assert.equal(lost.delta.stillHeld,1)
+  const row=lost.window.rows[0]
+  assert.deepEqual(row,[base.rows[0][0],at,'review',null,true,base.rows[0][3]])
+  const seal=rows=>{
+   const when=lost.window.at
+   return {at:when,rows,digest:createHash('sha256').update(JSON.stringify([when,rows])).digest('hex')}
+  }
+  // Recompute the outer checksum to exercise semantic validation.
+  for(const [i,value] of [[0,''],[1,null],[1,stamp(age+3)],[2,'fresh'],[2,'missing'],
+    [3,row[5]],[4,false],[5,'invalid'],[5,null]]){
+   assert.throws(()=>run(age+2,first,seal([row.with(i,value)])),/checkpoint/)
+  }
+  const changed={...first,hash:'f'.repeat(64)}
+  for(const edit of [{id:'other'},{revision:'R2'},{url:t.url+'/2'},{n:3},{kind:kind?undefined:'listing'}]){
+   const target={...t,...edit}
+   const next=run(age+2,{...changed,kind:target.kind},lost.window,target)
+   assert.deepEqual([next.delta.paired,next.delta.added,next.delta.removed,next.delta.newerChecks],[0,1,1,0])
+   assert.equal(next.evidence.sameCheckChanges,0)
+  }
+  const back=run(age+2,changed,lost.window)
+  assert.equal(back.evidence.sameCheckChanges,1)
+  assert.equal(back.delta.newerChecks,0)
+  const legacy=run(age+2,changed,seal([row.slice(0,3)]))
+  assert.equal(legacy.evidence.sameCheckChanges,0)
+  assert.equal(legacy.delta.stillHeld,1)
+  assert.throws(()=>run(age+2,{...first,kind:'other'},lost.window),/checkpoint/)
+  assert.doesNotMatch(JSON.stringify(lost),/private|https:|e{32}/)
+ }
+})

@@ -1884,6 +1884,48 @@ test('an interrupted index repair preserves independent directory and screening 
    assert.equal(cards().find(r=>r.id==='7770003'&&!r.removed).indexHistoryGap,undefined)
    assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:1})
    assert.deepEqual(headers.splice(0),[{},{}])
+   const firstFailure=structuredClone(db)
+   // The other original disappears before a second failed read.
+   // A host hold spans the work expiry, with no issuer call or
+   // conditional reuse until a full paired save has succeeded.
+   if(missing==='work')delete db.get(d).mdPaths
+   else delete db.get(k).missing.mdGaps
+   await stop(90,null)
+   await step(90,null)
+   assert.deepEqual(headers.splice(0),[{},{}])
+   assert.equal(db.get(k).failure,'HTTP 503')
+   assert.equal(db.get(k).checked,time(88))
+   assert.deepEqual(db.get(k).missing.mdGaps,two.slice(1))
+   assert.deepEqual(db.get(d).mdPaths,omitted)
+   db.set('pause:www.governmentcontracts.us',{retryAt:time(95),manualHold:false})
+   for(const n of [93,94]){
+    if(n===93)await stop(n,null)
+    const held=structuredClone(db)
+    await step(n,null)
+    if(n===94)assert.deepEqual(db,held)
+    assert.equal(db.get(k).failure,'host cooldown')
+    assert.equal(db.get(k).checked,time(88))
+    const expires=two[1][1]
+    const gapsAt=ms=>combine([{...b,...db.get(k)}],ms,true)[0].observations[0].workGaps
+    assert.deepEqual(gapsAt(expires-1),{paths:1,exact:1})
+    assert.deepEqual(gapsAt(expires),{paths:0,exact:0})
+    const metric=report().observations[0]
+    assert.equal(metric.validatorBound,false)
+    assert.deepEqual(metric.workGaps,n===93?{paths:1,exact:1}:{paths:0,exact:0})
+    assert.equal(cards().find(r=>r.id==='7770003'&&!r.removed).indexHistoryGap,undefined)
+    assert.deepEqual(headers,[])
+   }
+   await stop(95,returned)
+   await step(95,returned)
+   assert.deepEqual(headers.splice(0),[{},{}])
+   verifyReturn(undefined)
+   assert.equal(report().observations[0].validatorBound,!!tag)
+   await step(96,tag?304:returned)
+   assert.deepEqual(headers.splice(0),[conditional])
+   assert.equal(db.get(k).checked,time(96))
+   verifyReturn(undefined)
+   db.clear()
+   for(const pair of firstFailure)db.set(...pair)
    for(const n of [93,94]){
     await stop(n,returned)
     await step(n,returned)

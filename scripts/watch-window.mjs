@@ -36,6 +36,9 @@ export function watchWindow(at,pairs,prior){
   const old=before?.get(id),checked=r?.checked??null
   check(r?.hash==null||hex(r.hash))
   const proof=r?.hash?digest([id,r.hash]):null
+  // A timestamp-only retry may omit the target kind. Keep the
+  // configured age limit and reject a contradictory echo.
+  check(r?.kind===undefined||r.kind===target.kind)
   if(r&&!checked)evidence.noTimestamp++
   if(r?.failed&&checked&&requiresReview({checked,kind:target.kind},now))evidence.failedPastThreshold++
   // A retry may preserve an older success. Different bytes at that
@@ -47,7 +50,7 @@ export function watchWindow(at,pairs,prior){
   const priorProof=checked&&old?.checked===checked?(old.proof??old.priorProof):null
   const conflict=!!(priorProof&&proof&&priorProof!==proof)
   if(conflict)evidence.sameCheckChanges++
-  const review=requiresReview(r,now)
+  const review=requiresReview(r&&{...r,kind:target.kind},now)
   // Losing an established fingerprint breaks continuity even if
   // the old timestamp later returns with apparently fresh bytes.
   const lost=old?.checked&&old.proof&&(!proof||!checked||checked<old.checked)

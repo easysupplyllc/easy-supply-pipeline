@@ -350,11 +350,27 @@ test('prospective cessation across two LaPAC addenda respects channel limits and
   [true,['Offers will no longer be accepted','No bids will be accepted.',
    'Proposals<br />wi<br />ll<br />no<br />longer<br />be<br />accep<br />ted<br />See notice',
    'Date extended<br />No<br />responses will be ac<b>cep</b>ted',
-   'We are no longer accepting bids. See addendum']],
+   'We are no longer accepting bids. See addendum',
+   'No further proposals will be accepted',
+   'Bids will not be accepted','We will not accept any more offers',
+   'Pricing update<br />We<br />will<br />n<b>ot</b><br />accept<br />any<br />further<br />respon<br />ses<br />See addendum',
+   'Bid acceptance will resume','Acceptance of proposals<br />wi<br />ll<br />res<br />ume',
+   'Bidding resumes tomorrow','Bids will be accepted again',
+   'Offers will not be accepted<br />via fax<br />Bidding has resumed']],
   [false,['Offers will no longer be accepted via fax','No bids will be accepted<br />by email',
    'No bids will be accepted after the deadline','No bids will be accepted<br />af<br />ter the deadline',
    'We are no longer accepting offers<br />through the portal',
-   'No deliveries will be accepted','Road work will no longer be accepted','No checks will be accepted']]
+   'No deliveries will be accepted','Road work will no longer be accepted','No checks will be accepted',
+   'We will not accept bids after 12/21/2026 at noon',
+   'Bids will not be accepted<br />—<br />by<br />mail<br />after 10 AM',
+   'No bids will be accepted<br />la<br />ter<br />than<br />noon',
+   'No further bids will be accepted<br />prior to 10 AM',
+   'Bids will no longer be accepted<br />bey<br />ond the revised cutoff',
+   'No bids will be accepted<br />without an original signature',
+   'No bids will be accepted<br />unless submitted via the portal',
+   'No bids will be accepted<br />except through the portal',
+   'Work will resume','Acceptance of payments will resume','Deliveries resume tomorrow',
+   'We will not accept any more deliveries','Bids will not be accepted until January']]
  ])for(const phrase of phrases)for(const html of [list(phrase,limit),list(limit,phrase)]){
   const logs=[]
   const run=s=>refresh(b,outage,'2026-12-22T07:47:54Z',async()=>new Response(s),items=>logs.push(items))

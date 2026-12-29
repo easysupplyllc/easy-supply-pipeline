@@ -72,10 +72,14 @@ const stateGuides=new Map([
   'Check SIGMA VSS for open bids. The weekly opportunity dashboard includes planned projects and may omit opportunities.']],
  ['MO',['MissouriBUYS','https://missouribuys.mo.gov/bid-board',
   'Use the MOVERS board for solicitations issued on or after September 18, 2024. The older board covers earlier notices.']],
+ ['MS',['MAGIC','https://www.dfa.ms.gov/vendors',
+  'Registered Mississippi vendors can search for RFx notices, subscribe to product alerts and respond electronically through MAGIC.']],
  ['NC',['eVP','https://eprocurement.nc.gov/viewing-and-responding-solicitations-evp/download',
   'Formal solicitations are public on eVP. Nightly alerts match commodity codes. Ariba responses require active NC eProcurement status and a sourcing contact.']],
  ['ND',['NDBuys','https://www.omb.nd.gov/doing-business-state/bidders/bidding-opportunities-and-resources/suppliers-viewing-and-responding',
   'North Dakota directs suppliers to Open Opportunities for state and university listings. Registration is required to respond.']],
+ ['OK',['Oklahoma Supplier Portal','https://oklahoma.gov/content/dam/ok/en/omes/documents/supplier-bid-submission-guide-UA.pdf',
+  'In Bidding Opportunities, select Public Events. Participation requires a bidder or supplier login. Closed bids leave public view during evaluation.']],
  ['RI',['Ocean State Procures','https://ridop.ri.gov/vendor-resources/all-solicitations',
   'Check OSP for state bids and master price agreements. Register to bid in OSP. Use RIVIP for municipal, school and other external notices.']],
  ['SD',['ESM Solutions','https://www.sd.gov/kb_view.do?sys_kb_id=4fa24c8c4739cf10854b61d2e16d435c&sysparm_class_name=kb_template_kcs_article',
@@ -84,6 +88,8 @@ const stateGuides=new Map([
   'Virginia lists active solicitations on the public bulletin board. Registered vendors receive alerts for matching commodities or services.']],
  ['WI',['VendorNet','https://doa.wi.gov/DEO/VendorNetUserGuide.pdf#page=3',
   'Browse without registering. VendorNet includes state agencies, UW campuses and participating municipalities. Register on eSupplier for alerts and follow each notice’s response instructions.']],
+ ['WV',['wvOASIS','https://www.state.wv.us/admin/purchase/oasis.html',
+  'In Vendor Self-Service, choose View Published Solicitations. Search by category or keyword, open the solicitation number and check Attachments for the final assembly and other files.']],
  ['WY',['Public Purchase','https://ai.wyo.gov/divisions/general-services/purchasing/bid-opportunities',
   'Wyoming Purchasing uses Public Purchase for distribution and responses. Vendor registration can take up to 24 hours.']]
 ])

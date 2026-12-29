@@ -1521,3 +1521,62 @@ test('simultaneous numbered history prefers the exact detail independently of or
   }
  }
 })
+
+test('same-time Texas details keep one whole issuer row through withdrawals and live return',()=>{
+ const regional={...project,code:'MAIN2729',agency:'Region 7 ESC',url:'https://example.org/region'}
+ const pair={id:regional.code,buyer:'Texas agency E0920'}
+ const a=productPage('tx','Uniforms',{...pair,href:href+'-A'})
+ const b=productPage('tx2','Gloves',{...pair,href:href+'-B'})
+ const blank=productPage('tx3','Pens',{...pair,href:''})
+ const bad=productPage('tx4','Decals',{...pair,href:href+'?page=3'})
+ const local=productPage('local','Local bags',{id:regional.code,buyer:regional.agency,href:regional.url})
+ const removed=(row,day='2026-12-26')=>{
+  const copy=structuredClone(row)
+  copy.rows[0][6]=day
+  return copy
+ }
+ const later=row=>({...row,checked:'2026-12-27T17:10:00Z'})
+ for(const patch of [{choice:'pass'},{parked:true},{stage:'Canceled'},{}]){
+  const tracker=[{...regional,...patch}]
+  for(const [blocks,expected] of [
+   [[bad,blank,local,b,a],a],
+   [[a,removed(b),bad,blank,local],a],
+   [[removed(b),later(removed(a)),bad,blank,local],blank],
+   [[removed(a),later(removed(b)),blank,bad],blank],
+   [[removed(a),later(removed(b)),later(bad),later(blank),later(a)],later(a)],
+   [[a,b,blank,later(b)],later(b)]
+  ]){
+   const original=structuredClone(blocks)
+   for(let i=0;i<blocks.length;i++){
+    const rotated=blocks.slice(i).concat(blocks.slice(0,i))
+    for(const input of [rotated,rotated.toReversed()]){
+     const rows=cards(input,tracker),p=tracked(rows)
+     assert.equal(rows.filter(r=>r.project).length,1)
+     assert.deepEqual([p.url,p.label,p.checked,p.due,p.removed],
+      [expected.rows[0][4],expected.rows[0][1],expected.checked,due,''])
+     assert.equal(p.status,patch.choice?'Passed':'Tracked')
+     assert.equal(p.phase,patch.stage?'Removed':'Open')
+    }
+   }
+   assert.deepEqual(original,blocks)
+  }
+ }
+})
+
+test('a malformed Texas detail can warn of reassignment but never supplies a directory link',()=>{
+ for(const url of [href+'?page=2',href+'#top',href+'/docs','https://www.txsmartbuy.gov/esbd/']){
+  const bad=productPage('tx','Old caps',{href:url})
+  const prior=productPage('tx2','Old bags',{href:url,removed:'2026-12-26'})
+  for(const input of [[bad],[prior]]){
+   const [row]=cards(input,[])
+   assert.equal(row.url,'')
+   assert.equal(row.label,input[0].rows[0][1])
+  }
+  const rows=cards([bad],[{...project,code:'DIFFERENT',url}])
+  const owner=tracked(rows)
+  assert.equal(owner.phase,'Verify date')
+  assert.equal(owner.url,'')
+  assert.match(texasSummary(owner),/No detail link/)
+  assert.equal(rows.find(r=>!r.project).project,undefined)
+ }
+})

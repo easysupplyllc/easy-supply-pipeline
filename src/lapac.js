@@ -51,6 +51,7 @@ const statusParts=new RegExp('\\b(?:'+[
  'reinstatement','reinstated','no','longer','accepting','accepted','for','of',
  'responses','proposals','offers','are','closed','awarded','suspended','suspension',
  'acceptance','bidding','resumed','resumption','restarted','ended','stopped','have','being','again','will','be','we',
+ 'not','further','any','more','accept','resumes','resume','later','prior','beyond','without','unless','except',
  'by','via','through','from','with','at','in','on','using','over','per','after','before','until'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
@@ -75,7 +76,7 @@ function statusLines(fragment){
   // A notice can follow a wrapped cessation. Check each complete
   // phrase, retaining the next line when it limits just one channel.
   let phrase=''
-  for(let j=i;j<Math.min(i+6,lines.length);j++){
+  for(let j=i;j<Math.min(i+8,lines.length);j++){
    phrase+=(j===i?'':' ')+lines[j]
    if(cessation.test(phrase)&&!qualified(j+1))return true
   }
@@ -84,16 +85,25 @@ function statusLines(fragment){
   return heldStatus(line)
  })
 }
-const channel=/^(?:(?:[:–—-]|&[nm]dash;)\s*)?(?:for|of|by|via|through|from|with|at|in|on|using|over|per|after|before|until)\b/i
-const cessation=/^(?:(?:we are )?no longer\s+accepting\s+(?:bids|responses|proposals|offers)|no (?:bids|responses|proposals|offers) will be accepted|(?:bids|responses|proposals|offers)\s+(?:will no longer be|(?:are\s+)?no longer(?:\s+being)?)\s+accepted|(?:bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:has )?(?:stopped|ended))(?:[.!]|$|[:;,–—-]\s*(?=see\b))/i
+const channel=/^(?:(?:[:–—-]|&[nm]dash;)\s*)?(?:for|of|by|via|through|from|with|at|in|on|using|over|per|after|before|until|later|prior|beyond|without|unless|except)\b/i
+// A future refusal can concern all responses, or only late or
+// nonconforming ones. Match complete clauses, never derive a cutoff.
+const replies='(?:bids|responses|proposals|offers)'
+const cessation=new RegExp('^(?:'+[
+ '(?:we are )?no longer accepting '+replies,
+ 'no (?:further |more )?'+replies+' will be accepted',
+ 'we will not accept (?:any )?(?:more |further )?'+replies,
+ replies+' (?:will (?:no longer|not) be|(?:are )?no longer(?: being)?) accepted',
+ '(?:bid acceptance|acceptance of '+replies+') (?:has )?(?:stopped|ended)'
+].join('|').replaceAll(' ','\\s+')+')(?:[.!]|$|[:;,–—-]\\s*(?=see\\b))','i')
 const heldWords=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
 function heldStatus(status){
  // Reopening language requires issuer review even if the earlier
  // withdrawal has disappeared from this copy of the list.
  return heldWords.test(status)||
-  /^(?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:(?:has )?(?:resumed|restarted)|(?:is |has been )?reinstated)\b/i.test(status)||
+  /^(?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:(?:has )?(?:resumed|restarted)|resumes|will resume|(?:is |has been )?reinstated)\b/i.test(status)||
   /^(?:reinstatement|resumption|suspension) of (?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\b/i.test(status)||
-  /^(?:bids|responses|proposals|offers)\s+(?:are (?:being )?|have been )?accepted again\b/i.test(status)||
+  /^(?:bids|responses|proposals|offers)\s+(?:are (?:being )?|have been |will be )?accepted again\b/i.test(status)||
   /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|suspension|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
   /^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+(?:for (?:bids|responses|proposals|offers)|(?:of )?(?:bid|event|solicitation|rfp|rfq|itb))\b)/i.test(status)||
   cessation.test(status)
