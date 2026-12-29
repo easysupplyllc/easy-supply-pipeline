@@ -1425,7 +1425,9 @@ test('a Bonfire status losing its last owner leaves no visibility claim on a lat
  assert.deepEqual(requests,[undefined,'"v"','"v"',undefined,undefined])
 })
 
-test('losing the last Bonfire link cannot retire a committed alert until both writes land',async t=>{
+for(const shared of [false,true])test(shared?
+ 'a second code keeps a Bonfire route through expiry, an off-filter replacement and two interrupted writes':
+ 'losing the last Bonfire link cannot retire a committed alert until both writes land',async t=>{
  const {snapshot}=await import('../src/pipeline.js')
  const {boardObject,slots}=await import('../src/network.js')
  const board=slots.find(b=>b.key==='bfmetra'),k='board:'+board.key,d='dir:'+board.key
@@ -1491,6 +1493,7 @@ test('losing the last Bonfire link cannot retire a committed alert until both wr
  assert.deepEqual(removed.statusNotices,staged.statusNotices)
  assert.deepEqual(removed.statusOnly,original)
  records.push(next)
+ if(shared)records.push(owner(783,'OTHER','ES-997'))
  const back=await run(4,[first,reassigned,relocated],false)
  assert.deepEqual(back.statusNotices,[[b.url,'NEW'],[next.url,next.code]])
  assert.deepEqual(back.statusOnly,original)
@@ -1506,6 +1509,30 @@ test('losing the last Bonfire link cannot retire a committed alert until both wr
  assert.equal(writes[6][k].etag,etag)
  assert.equal(db.get(k).etag,'"v"')
  assert.deepEqual(db.get(k).missing,back)
+ if(shared){
+  // The second owner was added before the interrupted capture. Only
+  // that code survives the expiry, and the new body is not a notice.
+  etag='"v3"'
+  const out=[reassigned,{...entry(783,'OTHER'),ProjectName:'Bridge inspection'}]
+  const proposed=await run(7,out,false,true)
+  assert.deepEqual(proposed.statusNotices,[[b.url,'NEW']])
+  assert.deepEqual(proposed.outsideScreen,[[next.url,'OTHER']])
+  assert.deepEqual(proposed.statusOnly,original)
+  assert.equal(db.get(k).etag,'"v"')
+  assert.deepEqual(db.get(k).missing,back)
+  assert.deepEqual(await run(8,out,false),proposed)
+  assert.equal(db.get(k).etag,etag)
+  assert.deepEqual(await run(9,null,true),proposed)
+  assert.deepEqual(db.get(d).rows.filter(r=>!r[6]).map(r=>r[4]).sort(),[b.url,next.url])
+  etag='"v4"'
+  const lost=await run(10,[reassigned],true)
+  assert.equal(lost.outsideScreen,undefined)
+  assert.deepEqual(lost.statusOnly,[...original,[next.url,'OTHER',at(10)]])
+  assert.deepEqual(await run(11,null,true),lost)
+  etag='"v5"'
+  assert.deepEqual(await run(12,out,true),proposed)
+  return
+ }
  const after=await run(7,latest,false)
  assert.deepEqual(after.statusNotices,[[b.url,'NEW']])
  assert.deepEqual(after.statusOnly,original)

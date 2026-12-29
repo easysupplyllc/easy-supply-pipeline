@@ -54,10 +54,10 @@ const statusParts=new RegExp('\\b(?:'+[
  'reinstatement','reinstated','no','longer','accepting','accepted','for','of',
  'responses','proposals','offers','are','closed','awarded','suspended','suspension',
  'acceptance','bidding','resumed','resumption','restarted','ended','stopped','have','being','again','will','be','we',
- 'see','not','further','any','more','accept','resumes','resume','later','prior','beyond','without','unless','except',
+ 'see','not','further','any','more','accept','resumes','resume','restart','later','prior','beyond','without','unless','except',
  'by','via','through','from','with','at','in','using','over','after','before','until',
  'the','this','fax','email','e-mail','mail','portal','telephone','phone','person','post','courier','online','web',
- 'hand','delivery','per','on','electronic','electronically','submission','format','only','means','transmission'
+ 'hand','delivery','per','on','electronic','electronically','submissions','submission','format','only','means','transmissions','transmission'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
 // may precede the status. Inline emphasis alone never starts a line.
@@ -84,7 +84,7 @@ function statusLines(fragment){
   // "For more information" after a full stop is a new sentence.
   // Require a concrete channel or condition to override punctuation.
   if(adverb(qualifier(i+1))||
-     /^(?:(?:by|via|through|using|over|in) (?:the |this )?(?:mail|fax|e-?mail|portal|(?:tele)?phone|person|post|courier|online|web|hand delivery|electronic (?:mail|submission|format|portal|means|transmission))|unless|without|except)\b/i.test(next))
+     /^(?:(?:by|via|through|using|over|in) (?:the |this )?(?:mail|fax|e-?mail|portal|(?:tele)?phone|person|post|courier|online|web|hand delivery|electronic (?:mail|submissions?|format|portal|means|transmissions?))|unless|without|except)\b/i.test(next))
    lines[i]=lines[i].slice(0,-1)
  }
  // Inspect short wrapped phrases without building every possible
@@ -125,6 +125,7 @@ function heldStatus(status,checkCessation=true){
  // Reopening language requires issuer review even if the earlier
  // withdrawal has disappeared from this copy of the list.
  return heldWords.test(status)||
+  /^we (?:(?:will (?:resume|restart)|(?:have )?(?:resumed|restarted)) accepting (?:bids|responses|proposals|offers)|are accepting (?:bids|responses|proposals|offers) again)\b/i.test(status)||
   /^(?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:(?:has )?(?:resumed|restarted)|resumes|will resume|(?:is |has been )?reinstated)\b/i.test(status)||
   /^(?:reinstatement|resumption|suspension) of (?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\b/i.test(status)||
   /^(?:bids|responses|proposals|offers)\s+(?:are (?:being )?|have been |will be )?accepted again\b/i.test(status)||
@@ -174,12 +175,20 @@ export function lapac(b,html,add,at){
  const tables=[...page.matchAll(/<table class="bid">(.*?)<\/table>/g)]
  check(tables.length===1)
  const body=tables[0][1],header=body.slice(0,body.indexOf('</tr>')+5)
- check(header.replace(/<[^>]*>/g,' ' ).replace(/ +/g,' ').trim()==='Bid Number Description Date Issued Bid Open Date/Time Help')
+ const labels=['Bid Number','Description','Date Issued','Bid Open Date/Time','Help']
+ const visible=value=>value.replace(/<[^>]*>/g,' ').replace(/ +/g,' ').trim()
+ check(visible(header)===labels.join(' '))
  // Require the two actual sort destinations. A second department
  // link or a data-href alongside a substituted URL cannot confirm scope.
  const sorts=[...header.matchAll(/<a\s[^>]*>/gi)].filter(m=>/dspBid\.cfm/i.test(m[0]))
- check(sorts.length===2&&!obscured.test(header))
+ // Some sort controls use icons. Bind the destination to the
+ // enclosing column even when the label sits beside the anchor.
+ const columns=[...header.matchAll(/<(th|td)\b[^>]*>(.*?)<\/\1>/gi)]
+ check(sorts.length===2&&columns.length===labels.length&&!obscured.test(header)&&
+  columns.every((column,i)=>visible(column[2])===labels[i]))
  for(const [i,key] of ['bidno','opendate'].entries()){
+  const column=columns[i===0?0:3]
+  check(column.index<=sorts[i].index&&sorts[i].index<column.index+column[0].length)
   check(destination(sorts[i][0])==='/osp/lapac/dspBid.cfm?search=department&amp;term='+o.term+'&amp;order=ascending&amp;sort='+key)
  }
  const data=body.slice(header.length)
@@ -224,8 +233,10 @@ export function lapac(b,html,add,at){
   const marker=start?'Original':'Addendum '+entry.n
   const anchors=[...text.matchAll(/(<a [^>]*>)([^<>]*)<\/a>/gi)]
    .map(([,tag,label])=>[destination(tag),label])
+  const labelAt=text.indexOf('<strong>'+marker+':</strong>')
   check((text.match(/<strong>(?:Original|Addendum \d+):<\/strong>/gi)||[]).length===1)
-  check(anchors.length&&anchors.length===(text.match(/<a /gi)||[]).length&&text.includes('<strong>'+marker+':</strong>')&&
+  check(anchors.length&&anchors.length===(text.match(/<a /gi)||[]).length&&
+   labelAt>=0&&text.search(/<a /i)>labelAt&&
    anchors[0][1].trim()===entry.raw+(start?'':'-'+entry.n)&&(!start||anchors[0][0].endsWith('.pdf')))
   for(const [link] of anchors){
    check(/^\/osp\/lapac\/agency\/pdf\/\d{7}(?:-\d\d)?\.(?:pdf|docx|xlsx)$/.test(link)&&!docs.has(link))

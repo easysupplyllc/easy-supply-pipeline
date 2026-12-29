@@ -5,6 +5,7 @@ approval. Citations must match original PDF pages, workbook cells or
 Word table cells. Scan-only pages require separate review. See test_clauses.py.
 """
 import json
+import math
 import sys
 import stat
 import re
@@ -432,19 +433,33 @@ def check_inventory(folder,request,now):
             valid=False
         require_original(valid)
 
-    def scan_snapshot(value,depth=0):
+    def stored_geometry(size):
+        # Never retain a mutable size or a comparison hook across pages.
+        require_original(type(size) is tuple and bool(size) and all(
+            (type(v) is int or type(v) is float and math.isfinite(v)) and v>0 for v in size))
+        return size
+
+    def scan_snapshot(value,budget,depth=0):
         # OCR can reuse line and panel buffers on the next page. Detach
         # only the plain transcript and geometry, never native objects or
         # arbitrary copy hooks. The deepest word index is five levels in.
+        # Depth alone does not bound the expansion of reused lists.
+        # The reader caps the whole TSV at 2 MB. Even a minimum-size
+        # word occupies more bytes than the nodes in its parsed record.
+        budget[0]-=1
+        require_original(budget[0]>=0)
         kind=type(value)
-        if kind is str or kind is int or kind is float or kind is bool or value is None:
+        if kind is float:
+            require_original(math.isfinite(value))
             return value
-        require_original(depth<8)
+        if kind is str or kind is int or kind is bool or value is None:
+            return value
+        require_original(depth<8 and (kind is dict or kind is list or kind is tuple))
+        require_original(len(value)<=budget[0])
         if kind is dict:
             require_original(all(type(k) is str for k in value))
-            return {k:scan_snapshot(v,depth+1) for k,v in value.items()}
-        require_original(kind is list or kind is tuple)
-        return kind(scan_snapshot(v,depth+1) for v in value)
+            return {k:scan_snapshot(v,budget,depth+1) for k,v in value.items()}
+        return kind(scan_snapshot(v,budget,depth+1) for v in value)
 
     def read_scans(doc,source,needed,*,deferred=False):
         for n in sorted(needed):
@@ -465,7 +480,7 @@ def check_inventory(folder,request,now):
             try:
                 reading=read(scan_evidence.reviewed_page,page,read)
                 if type(reading) is tuple:
-                    reading=scan_snapshot(reading)
+                    reading=scan_snapshot(reading,[2000000])
             except scan_evidence.ModelCloseError:
                 # No more native work on this store, even geometry.
                 raise
@@ -486,7 +501,7 @@ def check_inventory(folder,request,now):
                     observed=read(lambda:reading[0])
                     require_original(type(observed) is str and type(render) is str and observed==render)
                 else:
-                    size=read(scan_evidence.scan_size,page)
+                    size=stored_geometry(read(scan_evidence.scan_size,page))
             except Exception:
                 if deferred:
                     require_original(False)
@@ -569,7 +584,8 @@ def check_inventory(folder,request,now):
                 if needed and len(scan_sources)>1:
                     pending[source]={}
                     for n in sorted(needed):
-                        pending[source][n]=(scan_evidence.original_size(doc,n,native_read),renders[n])
+                        size=stored_geometry(scan_evidence.original_size(doc,n,native_read))
+                        pending[source][n]=(size,renders[n])
                     checkpoint()
         except scan_evidence.ModelCloseError:
             # The temporary model shares the native store with every

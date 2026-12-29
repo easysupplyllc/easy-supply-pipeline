@@ -2208,7 +2208,8 @@ test('parallel Maryland pages expire their own path and work warnings through st
  }
 })
 
-for(const packed of [false,true])test(packed?
+for(const packed of [false,true,'damaged'])test(packed==='damaged'?
+ 'a corrupt reserve with intact originals stays independent of a sibling waiting for its decoder':packed?
  'pending compressed warnings stay local across a rejected repair and a sibling losing its ETag':
  'adjacent index pages recover independently after shared cooldown and a rejected paired write',async t=>{
  const {boardObject,dueAt}=await import('../src/network.js')
@@ -2260,9 +2261,10 @@ for(const packed of [false,true])test(packed?
   else assert.equal((await request).status,204)
   assert.deepEqual(reads.toSorted(),[0,1])
   // Independent encoders may finish in either order.
-  assert.deepEqual(packed?writes.toSorted():writes,reads)
+  const order=packed?reads.toSorted():reads
+  assert.deepEqual(packed?writes.toSorted():writes,order)
   const dispatched=calls.splice(0)
-  assert.deepEqual(packed?dispatched.sort(([a],[b])=>a-b):dispatched,n===1?[]:reads.map(i=>[i,conditional.includes(i)?tag:undefined]))
+  assert.deepEqual(packed?dispatched.sort(([a],[b])=>a-b):dispatched,n===1?[]:order.map(i=>[i,conditional.includes(i)?tag:undefined]))
   for(const [i,{paths,gaps}] of expected.entries()){
    if(i===failed){assert.deepEqual(pair(i),prior);continue}
    const [b,d]=pair(i)
@@ -2270,6 +2272,12 @@ for(const packed of [false,true])test(packed?
    assert.equal(b.checked,d.checked)
    assert.equal(b.failure,n===1?'host cooldown':undefined)
    if(packed&&n===1){
+    if(packed==='damaged'&&i===0){
+     assert.equal(b.warningRecoveryPending,undefined)
+     assert.deepEqual(d.mdPaths,paths)
+     assert.deepEqual(b.missing.mdGaps,gaps)
+     continue
+    }
     assert.equal(b.warningRecoveryPending,true)
     assert.ok(d.indexWarnings instanceof Uint8Array)
     assert.deepEqual(d.mdPaths??[],i===0?[]:paths)
@@ -2282,17 +2290,30 @@ for(const packed of [false,true])test(packed?
   }
  }
  await step(0)
- db.get(dirs[0]).mdPaths=[]
+ if(packed==='damaged'){
+  const reserve=db.get(dirs[0]).indexWarnings
+  assert.ok(reserve instanceof Uint8Array)
+  reserve[0]^=1
+ }else db.get(dirs[0]).mdPaths=[]
  db.get(boards[1]).missing.mdGaps=[]
  db.set(host,{retryAt:time(2),manualHold:false})
  if(packed){
   const codec=t.mock.method(globalThis,'DecompressionStream',function(){throw Error('decoder unavailable')})
   await step(1)
   codec.mock.restore()
-  await step(2,[],0)
-  assert.equal(pair(0)[0].warningRecoveryPending,true)
-  assert.equal(pair(1)[0].etag,undefined)
-  assert.equal(pair(1)[0].indexPairSha256,undefined)
+  if(packed==='damaged'){
+   await step(2,[],1)
+   assert.equal(pair(1)[0].warningRecoveryPending,true)
+   assert.equal(pair(0)[0].etag,tag)
+   // Lose the directory original after repair. Only the rebuilt
+   // reserve can restore it. Its sibling still has its initial seal.
+   db.get(dirs[0]).mdPaths=[]
+  }else{
+   await step(2,[],0)
+   assert.equal(pair(0)[0].warningRecoveryPending,true)
+   assert.equal(pair(1)[0].etag,undefined)
+   assert.equal(pair(1)[0].indexPairSha256,undefined)
+  }
   await step(3)
   await step(4,[0,1])
   await step(5,[0,1])

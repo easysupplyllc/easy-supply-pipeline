@@ -2274,6 +2274,74 @@ class Clauses(unittest.TestCase):
                     self.assertEqual('bidder' in out['missing'],stage!='clean')
                     self.assertIn('partner',out['missing'])
 
+    def test_continuation_keeps_both_pages_before_independent_source_reuses_buffers(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as doc:
+            for _ in range(2):
+                doc.new_page(width=400,height=300)
+            first=self.install_office(doc.tobytes(),'pdf',pages=2)
+        with fitz.open() as doc:
+            doc.new_page().insert_text((35,50),'Independent source')
+            later=self.install_office(doc.tobytes(),'pdf',source='later',index=1,pages=1)
+        later.update(page=1,scan={})
+        excerpt='Synthetic clause for bidder\funless waived in writing'
+        left,right=excerpt.split('\f')
+        size=(400.,300.,1200,900)
+        def line(text,y,n):
+            return [(text,96,40,y,360,y+30,(1,n,1,1,1))]
+        target=[('first',[line('Earlier conditions',100,1),line(left,790,2)]),
+                ('second',[line(right,80,1),line('Later conditions',340,2)])]
+        scan=se.continuation([(r,size) for r in target],1,excerpt,2)
+        for page in scan['pages']:
+            page.update(visualConfirmed=True,transcriptionConfirmed=True)
+        scan.update(sequenceConfirmed=True,continuationConfirmed=True,qualifiersConfirmed=True)
+        first.update(page=1,nextPage=2,excerpt=excerpt,scan=scan)
+        for stage in ('before','after','box','invalid','expanded','dimensions','model','withdraw','clean'):
+            q=deepcopy(self.request)
+            pair=deepcopy(target)
+            if stage=='before':
+                pair[0][1][0]=line('Earlier exception',100,1)
+            if stage=='after':
+                pair[1][1][1]=line('Later exception',340,2)
+            if stage=='box':
+                pair[1][1][0]=line(right,81,1)
+            if stage=='expanded':
+                pair[1]+=({'panels':[[0]*2000]*1001},)
+            if stage=='invalid':
+                pair[1]+=({'panels':[[0,0,float('nan'),200]]},)
+            seen=[]
+            def reading(page,read):
+                seen.append(page.number)
+                if len(seen)<=2:
+                    return pair[page.number]
+                for actual,expected in zip(pair,target):
+                    actual[1][:]=deepcopy(expected[1])
+                if stage=='withdraw':
+                    q['inventoryChecked']=False
+                if stage in ('model','withdraw'):
+                    raise se.ModelCloseError('private cleanup')
+                return ('first',[])
+            measure=se.original_size
+            def original(doc,n,read):
+                result=measure(doc,n,read)
+                return list(result) if stage=='dimensions' and n==2 else result
+            with self.subTest(stage=stage),patch.object(clauses,'current_scan',return_value=True), \
+                    patch.object(se,'preflight_continuations',return_value={1:'first',2:'second'}), \
+                    patch.object(se,'original_size',side_effect=original),patch.object(se,'reviewed_page',side_effect=reading):
+                result=self.run_check(q)
+                if stage in ('invalid','expanded','dimensions','model','withdraw'):
+                    self.assertEqual(seen,{'invalid':[0,1],'expanded':[0,1],'dimensions':[]}.get(stage,[0,1,0]))
+                    self.assertEqual(result['rows'],[])
+                    reason={'model':'verify PDF evidence','withdraw':'clause inventory changed during review'}
+                    self.assertEqual(result['blockers'],[reason.get(stage,'issuer changed during review')])
+                else:
+                    self.assertEqual(seen,[0,1,0])
+                    self.assertEqual('bidder' in result['missing'],stage!='clean')
+                    self.assertIn('partner',result['missing'])
+                self.assertNotIn('private cleanup',str(result))
+                self.assertTrue(result['reviewRequired'])
+
     def test_prior_deferred_page_loss_stops_geometry_warning_and_other_document(self):
         from unittest.mock import patch
         import scan_evidence as se

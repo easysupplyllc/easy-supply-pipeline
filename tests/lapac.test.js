@@ -476,3 +476,48 @@ test('prospective cessation across two LaPAC addenda respects channel limits and
   assert.deepEqual(logs[0].map(r=>[r.id,r.due,r.href]),ids.map(id=>[id,null,b.url]))
  }
 })
+
+test('each amended event owns its electronic restriction, restart and document chain',async()=>{
+ const channel='No proposals will be accepted.<br />via<br />elec<br />tronic<br />submis<br />sions'
+ const transmission='We will not accept bids!<br />by electronic trans<b>mis</b>sion<br />s'
+ const event=(n,status)=>{
+  const block=rows.replaceAll('rowspan="2"','rowspan="3"')+
+   rows.slice(rows.lastIndexOf('<tr')).replace('Addendum 1','Addendum 2')
+    .replace('1111-1','1111-2').replace('9000001','9000002').replace('12/10','12/18')
+  return block.replaceAll('3000011111','300001111'+n).replaceAll('900000','90000'+n)
+   .replace('Schedule Change',n===1?channel:transmission).replace('Schedule Change',status)
+ }
+ const list=(a,c)=>start+event(1,a)+event(2,c)+end
+ const old=await refresh(b,null,at,async()=>new Response(start+rows+end))
+ const outage=await refresh(b,old,'2026-12-21T23:47:54Z',async()=>new Response('',{status:503}))
+ const next='2026-12-22T07:47:54Z'
+ for(const [a,c,ids] of [
+  ['We will resume accepting payments','Delivery restarts tomorrow',[1,2]],
+  ['We<br />will<br />resu<b>me</b><br />accepting<br />bids','New date',[2]],
+  ['Check specifications','We have re<br />started accepting offers',[1]],
+  ['We are accepting proposals again','Revised quantities',[2]],
+  ['No further offers will be accepted.','By mail only',[2]],
+  ['New date','Bids will no longer be accepted',[1]],
+  ['We will resume accepting cartons','Bidding will resume',[1]]
+ ]){
+  const html=list(a,c),logs=[]
+  const run=s=>refresh(b,outage,next,async()=>new Response(s),items=>logs.push(items))
+  const ok=await run(html)
+  assert.deepEqual([ok.failure,ok.read,logs.length],[undefined,ids.length,1],a+' / '+c)
+  assert.deepEqual(logs.pop().map(r=>[r.id,r.rev,r.due,r.href]),
+   ids.map(n=>['300001111'+n,'Opening 2026-12-22 · Addenda 2',null,b.url]))
+  for(const damaged of [
+   html.replace('sort=opendate','sort=bidno'),
+   html.replace('Description</th><th>Date Issued','Description Date</th><th>Issued'),
+   html.replace(sort('bidno','Bid Number')+'<th>Description</th>', '<th>Bid Number</th>'+sort('bidno','Description')),
+   html.replace(sort('opendate','Bid Open Date/Time')+'<th>Help</th>', '<th>Bid Open Date/Time</th>'+sort('opendate','Help')),
+   html.replace('9000022-00.docx','9000012-00.docx'),
+   html.replace(/<strong>Addendum 2:<\/strong>(<a [^>]*9000022-00.docx[^>]*>.*?<\/a>)/,'$1<strong>Addendum 2:</strong>'),
+   html.replace(/<a [^>]*9000022-00.docx[^>]*>.*?<\/a>/,'')
+  ]){
+   assert.notEqual(damaged,html)
+   const bad=await run(damaged)
+   assert.deepEqual([bad.failure,bad.checked,bad.items,logs.length],['layout',at,old.items,0])
+  }
+ }
+})
