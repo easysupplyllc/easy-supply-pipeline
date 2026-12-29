@@ -157,11 +157,17 @@ export function manualRoutes(report){
  }
  if(seen.size!==51||!seen.has('DC')||report.totals?.states!==50||
     guides.length+missing.length!==50-report.totals.statePortals)throw Error('Incomplete state summary')
- const local=localOffices(report)
- const note=local.length?'<div class="marketItem"><div><b>Where to look for local bids</b>'+
+ const local=localOffices(report),ak=local.find(g=>g.state==='AK')
+ const counties=local.filter(g=>g.state!=='AK')
+ const names=g=>esc(g.areas.map(r=>r.name).join(', '))
+ const note=(counties.length?'<div class="marketItem"><div><b>Where to look for local bids</b>'+
   '<p>The 2022 Census of Governments lists these areas without a separate county government. Check state agencies, cities, towns, regional councils and school districts separately.</p>'+
-  local.map(g=>'<p>'+esc(g.state)+' · '+esc(g.areas.map(r=>r.name).join(', '))+'</p>').join('')+
-  '</div>'+link(local[0].source,'Census Appendix A')+'</div>':''
+  counties.map(g=>'<p>'+esc(g.state)+' · '+names(g)+'</p>').join('')+
+  '</div>'+link(counties[0].source,'Census Appendix A')+'</div>':'')+
+  (ak?'<div class="marketItem"><div><b>Alaska’s unorganized borough</b>'+
+   '<p>These census areas have no separate borough government. Check state agencies, cities, tribal governments and school districts for bids. Local coverage remains unverified.</p>'+
+   '<p>'+names(ak)+'</p><p>'+link(ak.governmentSource,'Borough governments')+'</p></div>'+
+   link(ak.source,'2026 Census areas')+'</div>':'')
  return note+'<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
   (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
   guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url})=>

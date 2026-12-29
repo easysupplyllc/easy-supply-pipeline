@@ -438,14 +438,14 @@ test('manual guidance loads only on demand with one read per open panel and isol
 
 import {countyStructure,localOffices} from '../public/county-offices.js'
 
-test('county government evidence keeps all twelve geographic gaps separate from procurement coverage',()=>{
+test('Massachusetts and Rhode Island keep all twelve geographic gaps separate from procurement coverage',()=>{
  const summary=jurisdictionReport([])
- const groups=localOffices(summary)
+ const groups=localOffices(summary).filter(g=>g.state!=='AK')
  assert.deepEqual(groups.map(g=>[g.state,g.areas.map(r=>r.code)]),[
   ['MA',['25003','25009','25011','25013','25015','25017','25027']],
   ['RI',['44001','44003','44005','44007','44009']]
  ])
- assert.deepEqual(summary.states.filter(s=>s.noCountyGovernment).map(s=>s.state),['MA','RI'])
+ assert.deepEqual(summary.states.filter(s=>s.noCountyGovernment).map(s=>s.state),['AK','MA','RI'])
  assert.equal(summary.totals.areas,3144)
  for(const {state,areas,source} of groups){
   const d=jurisdictionReport([],state),r=d.states[0]
@@ -472,8 +472,41 @@ test('county government evidence keeps all twelve geographic gaps separate from 
   x=>x.areas[0]=x.areas[1]]){
   const copy=structuredClone(summary)
   edit(copy.states.find(x=>x.state==='RI').noCountyGovernment)
-  assert.deepEqual(localOffices(copy),groups.slice(0,1))
+  assert.deepEqual(localOffices(copy).filter(g=>g.state!=='AK'),groups.slice(0,1))
   assert.doesNotMatch(manualRoutes(copy),/Providence County|<img|redirect/)
  }
  assert.deepEqual(localOffices({...summary,vintage:2025}),[])
+})
+
+test('Alaska uses the current statistical areas, without treating them as purchasing authorities',()=>{
+ const report=jurisdictionReport([]),detail=jurisdictionReport([],'AK').states[0]
+ const group=localOffices(report).find(r=>r.state==='AK')
+ const expected=['02016','02050','02063','02066','02070','02105','02158','02180','02198','02240','02290']
+ assert.ok(group)
+ assert.deepEqual(group.areas.map(r=>r.code),expected)
+ assert.equal(group.year,2026)
+ assert.match(group.source,/^https:\/\/tigerweb\.geo\.census\.gov\/.*2026_acs26_ak\.html$/)
+ assert.match(group.governmentSource,/2022ISD\.pdf#page=24$/)
+ assert.deepEqual(detail.noCountyGovernment,report.states.find(r=>r.state==='AK').noCountyGovernment)
+ assert.deepEqual([detail.areas,detail.direct,detail.gaps],[30,0,30])
+ assert.deepEqual(detail.counties.filter(r=>r.countyGovernment),group.areas.map(r=>({...r,status:'gap',countyGovernment:'none'})))
+ assert.equal(countyStructure('AK',[...detail.counties,{code:'02261',name:'Valdez-Cordova Census Area',status:'gap'}]),undefined)
+ const view=manualRoutes(report)
+ assert.match(view,/Chugach Census Area, Copper River Census Area/)
+ assert.doesNotMatch(view,/Valdez-Cordova|Petersburg Census Area|Anchorage Municipality/)
+ for(const bad of [{name:'Valdez-Cordova Census Area'},{status:'current'},{sharedAuthority:'county'},{code:'02261'}]){
+  assert.equal(countyStructure('AK',detail.counties.map(r=>r.code==='02063'?{...r,...bad}:r)),undefined)
+ }
+ for(const edit of [g=>g.year=2022,g=>g.source+='?other',g=>delete g.governmentSource,
+  g=>g.governmentSource='https://example.org/',g=>g.areas[1].code='02261',g=>g.areas.pop()]){
+  const copy=structuredClone(report)
+  edit(copy.states.find(r=>r.state==='AK').noCountyGovernment)
+  const html=manualRoutes(copy)
+  assert.doesNotMatch(html,/Chugach|tigerweb|example\.org/)
+  assert.match(html,/Census Appendix A/)
+ }
+ const only=structuredClone(report)
+ for(const s of only.states)if(s.state!=='AK')delete s.noCountyGovernment
+ assert.match(manualRoutes(only),/Chugach Census Area/)
+ assert.doesNotMatch(manualRoutes(only),/Census Appendix A/)
 })
