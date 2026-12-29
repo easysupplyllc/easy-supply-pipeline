@@ -127,9 +127,13 @@ export function prepare(data,now=new Date()){
   // disagreement. Prefer live evidence, then the latest observation.
   if(before){
    if(!!before.removed!==!!r.removed){if(r.removed)return}
-   // Keep the whole winning row for History, CSV and exact search.
-   // A live reissue still takes precedence above on its own key.
-   else if(r.removed&&(texasDecisions.has(r.project)||esbdDetail(r.url)||
+   // Keep the whole winning row for History, CSV and search.
+   // Equivalent untracked index listings can disappear on different
+   // days. Use the last observed removal, even if an older copy was
+   // rechecked later. A live copy still wins above. Distinct lots,
+   // reused paths and numbered supplements keep their separate keys.
+   else if(r.removed&&(!r.project&&k.startsWith('GC|')||
+      texasDecisions.has(r.project)||esbdDetail(r.url)||
       stateRows.has(before)||stateRows.has(r))){
     if(preferHistory(before,r))return
    }

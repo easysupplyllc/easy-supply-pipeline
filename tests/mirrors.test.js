@@ -1209,3 +1209,41 @@ test('a same-day county repost keeps live and missing addenda on one lot, indepe
  assert.equal(cards.find(r=>r.url===current.href).phase,'Verify date')
  assert.equal(cards.find(r=>r.url===missing.href).phase,'Removed')
 })
+
+test('an index recrawl cannot move the missing date back to an older copy',async()=>{
+ const {noticeCSV}=await import('../public/directory.js')
+ const {register}=await import('../src/register.js')
+ const board=(items,missing,checked=at)=>{
+  const previous=register(items,null,'2026-12-15T12:00:00Z')
+  const absent=register([],previous,missing+'T14:00:00Z')
+  return {platform:'GovernmentContracts.us',state:'NY',...register([],absent,checked)}
+ }
+ const a={...index,posted:'2026-12-12',groups:[],href:index.href+'/older'}
+ const b={...index,posted:'2026-12-13',href:index.href+'/later'}
+ const early=board([a],'2026-12-17'),late=board([b],'2026-12-18','2026-12-19T15:00:00Z')
+ const view=blocks=>prepare({tracker:[],blocks},new Date(at))
+ const expected=view([late])
+ assert.equal(expected[0].removed,'2026-12-18')
+ for(const blocks of [[early,late],[late,early]]){
+  assert.deepEqual(view(blocks),expected)
+  const csv=noticeCSV(view(blocks))
+  assert.match(csv,/later/)
+  assert.doesNotMatch(csv,/older|2026-12-17/)
+ }
+ // A single page can retain two paths. Keep its whole winning
+ // observation as priority-preserving input order changes.
+ const together={...early,rows:[...early.rows,...late.rows]}
+ for(const list of [together.rows,together.rows.toReversed()]){
+  const copy={...together,rows:list}
+  assert.deepEqual(view([copy]),view([{...early,rows:late.rows}]))
+  const returned=block([a],'GovernmentContracts.us')
+  assert.deepEqual(view([copy,returned]),view([returned]))
+  assert.deepEqual(view([returned,copy]),view([returned]))
+ }
+ const tied=board([a,b],'2026-12-18')
+ const winner=view([tied])
+ assert.deepEqual(view([{...tied,rows:tied.rows.toReversed()}]),winner)
+ assert.ok(tied.rows.some(r=>JSON.stringify(view([{...tied,rows:[r]}]))===JSON.stringify(winner)))
+ const lot=board([{...a,label:'Paper towels (Lot 2)'}],'2026-12-19')
+ assert.equal(view([tied,lot]).length,2)
+})
