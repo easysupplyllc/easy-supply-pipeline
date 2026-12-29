@@ -86,7 +86,26 @@ export function prepare(data,now=new Date()){
  // provenance out of the public card and independent of the link.
  const stateRows=new WeakMap()
  const elapsedScreen=3
- const reviewedHistory=r=>r.project&&r.due&&(stateRows.has(r)||esbdDetail(r.url))&&reviewedDays.get(r.project)===r.due
+ // Compare only rows already assigned to the same decision. Its
+ // reviewed issuer day wins first, then that day on a local board.
+ // Neither a changed link nor a later crawl can transfer the pass.
+ function historyRank(r){
+  if(!r.project||!valid(r.due)||reviewedDays.get(r.project)!==r.due)return 0
+  if(stateRows.has(r)||esbdLink(r.url))return 2
+  return r.state==='TX'&&texasDecisions.has(r.project)?1:0
+ }
+ const historyKey=x=>JSON.stringify([stateRows.has(x),esbdLink(x.url),
+  x.removed,x.due,x.url,x.buyer,x.label,x.source,x.posted,x.status,x.id,x.platform,x.stale,x.state])
+ function preferHistory(a,b){
+  const rank=historyRank(a)-historyRank(b)
+  if(rank)return rank>0
+  // Rechecking an already withdrawn page is not a new withdrawal.
+  // Use one ordering for local and state rows, even on a three-way tie.
+  const day=r=>valid(r.removed)?r.removed:''
+  if(day(a)!==day(b))return day(a)>day(b)
+  if(a.checked!==b.checked)return a.checked>b.checked
+  return historyKey(a)>=historyKey(b)
+ }
  // Resolve simultaneous notices consistently even if the directory
  // streams the pages in reverse. Prefer an actual link over a blank.
  // A disputed card can mask both the original day and which page
@@ -108,29 +127,11 @@ export function prepare(data,now=new Date()){
   // disagreement. Prefer live evidence, then the latest observation.
   if(before){
    if(!!before.removed!==!!r.removed){if(r.removed)return}
-   // A reused Texas detail can have several dated removals. Prefer
-   // the reviewed day to a later crawl of an unrelated lot. A live
-   // copy still takes precedence above, regardless of arrival order.
-   else if(r.removed&&!!reviewedHistory(before)!==!!reviewedHistory(r)){
-    if(reviewedHistory(before))return
-   }
-   // Rechecking an already withdrawn page does not make it the
-   // latest withdrawal. Keep the whole winning row for History, CSV
-   // and exact search. A reviewed day still takes precedence above.
-   else if(r.removed&&before.removed!==r.removed&&
-      (texasDecisions.has(r.project)||esbdDetail(r.url)||stateRows.has(before)&&stateRows.has(r))&&
-      valid(before.removed)&&valid(r.removed)){
-    if(before.removed>r.removed)return
-   }
-   // Two page removals can share a capture time. Select a stable
-   // history row without reviving either notice or borrowing a title.
-   else if(r.removed&&before.checked===r.checked&&
-      [before,r].some(x=>stateRows.has(x)||esbdDetail(x.url))){
-    // The comparison must be symmetric when the other row is
-    // unlinked. Only an actual issuer route gets the link preference.
-    const historyKey=x=>JSON.stringify([stateRows.has(x),esbdLink(x.url),
-     x.removed,x.due,x.url,x.buyer,x.label,x.source,x.posted,x.status,x.id,x.platform,x.stale])
-    if(historyKey(before)>=historyKey(r))return
+   // Keep the whole winning row for History, CSV and exact search.
+   // A live reissue still takes precedence above on its own key.
+   else if(r.removed&&(texasDecisions.has(r.project)||esbdDetail(r.url)||
+      stateRows.has(before)||stateRows.has(r))){
+    if(preferHistory(before,r))return
    }
    else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}
    // A future date elsewhere keeps both routes under review. The

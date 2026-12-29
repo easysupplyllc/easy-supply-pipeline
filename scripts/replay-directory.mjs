@@ -83,7 +83,7 @@ function watchAudit(watch,work,tracker,now,prior){
  // to have their own slot numbering. Never use them as a live check.
  const known=new Map(targets(snapshot.records,[],'').map(d=>[key(d),d]))
  const baseline=watchRecords(seeds)
- const observed=new Set()
+ const observed=new Map(),sharedSeeds=new Set()
  const rows=new Map(),slotsSeen=new Set(),at=new Date(now).toISOString()
  // Legacy captures may lack the last write time. When present it
  // bounds stored attempts, but never renews the per-target check.
@@ -104,16 +104,28 @@ function watchAudit(watch,work,tracker,now,prior){
   if(Object.hasOwn(r,'observedSlot'))
    check(d&&Number.isSafeInteger(r.observedSlot)&&r.observedSlot>=0&&r.observedSlot!==r.n,'Invalid watch origin')
   const origin=JSON.stringify([r.id,r.revision,r.observedSlot??r.n])
-  check(!observed.has(origin),'Duplicate watch origin')
-  observed.add(origin)
+  // Only an exact bundled baseline may share an old index with
+  // storage. Both must resolve independently to distinct live slots.
+  const shared=Object.hasOwn(r,'deploymentSeed')
+  const original=shared?{...r}:r
+  if(shared){
+   delete original.deploymentSeed
+   check(r.deploymentSeed===true&&d&&!sharedSeeds.has(origin)&&baseline.some(seed=>equal(seed,original)),
+    'Invalid watch seed')
+   sharedSeeds.add(origin)
+  }else{
+   check(!observed.has(origin),'Duplicate watch origin')
+   observed.set(origin,d)
+  }
   validateObservation(r,at)
   // GET can append exact deployment seeds after the last stored
   // rotation. A matching URL alone cannot excuse a later observation.
   if(stamp&&(r.attempted??r.checked)>stamp)
-   check(baseline.some(seed=>equal(seed,r)),'Observation after watch capture')
+   check(baseline.some(seed=>equal(seed,original)),'Observation after watch capture')
   rows.set(identity,r)
   slotsSeen.add(slot)
  }
+ for(const origin of sharedSeeds)check(observed.get(origin),'Missing watch origin peer')
  let missing=0,review=0
  for(const d of wanted){
   const r=rows.get(key(d))

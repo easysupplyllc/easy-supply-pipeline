@@ -1015,7 +1015,7 @@ test('recorded contribution uses adjusted sales and actual minutes only for reco
  const b=repeatOrders(),saved=structuredClone(b)
  const result=contributionRun(b)
  const one={directCostCents:3400,bidCostCents:250,minutes:70,grossProfitCents:1100,
-  afterBidCostCents:850,grossCentsPerHour:942}
+  afterBidCostCents:850,grossCentsPerHour:942,afterBidCostCentsPerHour:728}
  assert.equal(result.status,'reviewed sourcing contribution')
  assert.equal(result.release,false)
  assert.equal(result.reviewRequired,true)
@@ -1029,7 +1029,7 @@ test('recorded contribution uses adjusted sales and actual minutes only for reco
  Object.assign(b.adjustments.credits[1],{kind:'return',quantity:8,cents:1600})
  assert.deepEqual(contributionRun(b,undefined,selection,old),contributionHold)
  assert.deepEqual(contributionRun(b).context[1].reviewedContribution,{...one,grossProfitCents:-400,
-  afterBidCostCents:-650,grossCentsPerHour:-343})
+  afterBidCostCents:-650,grossCentsPerHour:-343,afterBidCostCentsPerHour:-558})
  const prior=structuredClone(b.orders.rows[4])
  b.entries.push(prior)
  Object.assign(b.orders.rows[4],{minutes:80,version:2})
@@ -1057,7 +1057,7 @@ test('two renewal chains on a shared scope pool minutes once and bind distinct c
  const subset=()=>renewalRun(pair,batches())
  const first=stats()
  assert.deepEqual(first.context[1].reviewedContribution,{directCostCents:6800,bidCostCents:500,
-  minutes:100,grossProfitCents:2100,afterBidCostCents:1600,grossCentsPerHour:1260})
+  minutes:100,grossProfitCents:2100,afterBidCostCents:1600,grossCentsPerHour:1260,afterBidCostCentsPerHour:960})
  assert.equal(first.context[1].unknownWins,2)
  assert.deepEqual(subset().context[1].renewalSubset,{linkedWins:2,unknownVolume:0,linkedBaseNetSalesCents:8900})
  b.entries.reverse()
@@ -1074,4 +1074,54 @@ test('two renewal chains on a shared scope pool minutes once and bind distinct c
  extra.adjustments.refunds[0].receipt='c1'
  assert.deepEqual(stats(),contributionHold)
  assert.deepEqual(subset(),renewalHold)
+})
+
+test('direct and partner hourly rates isolate a fully returned reorder, corrected allocations and effort',()=>{
+ const partner=repeatOrders()
+ const direct=JSON.parse(JSON.stringify(repeatOrders(),(k,v)=>{
+  if(['event','evidence','order','appliedTo','sale','receipt','credit'].includes(k))return 'own-'+v
+  return k==='path'?'direct':v
+ }))
+ direct.orders.rows[4].minutes=19
+ Object.assign(direct.adjustments.credits[1],{kind:'return',quantity:8,cents:1600})
+ partner.entries.push(...direct.entries.slice(0,2),...direct.orders.rows)
+ partner.review.history.push(direct.review.history[0])
+ const batches=()=>[partner,direct].map(volumeProof)
+ const run=()=>contributionRun(partner,batches())
+ const original=run(),row=original.context[2]
+ assert.deepEqual([row.won,row.unknownWins,row.volume.fullyCredited],[1,0,1])
+ assert.deepEqual(row.reviewedContribution,{directCostCents:3400,bidCostCents:250,minutes:19,
+  grossProfitCents:-400,afterBidCostCents:-650,grossCentsPerHour:-1264,afterBidCostCentsPerHour:-2053})
+ const selection=sourcingDigest(partner.asOf,partner.entries,partner.review)
+ const previous=sourcingVolumeDigest(selection,batches())
+ const [a,b]=direct.orders.cash[6].applications
+ a.cents+=50
+ assert.deepEqual(run(),contributionHold)
+ b.cents-=50
+ assert.deepEqual(contributionRun(partner,batches(),selection,previous),contributionHold)
+ assert.deepEqual(run(),original)
+ const proof=batches()
+ proof[1].adjustmentPin=proof[0].adjustmentPin
+ assert.deepEqual(contributionRun(partner,proof),contributionHold)
+ partner.entries.push({...direct.orders.rows[4]})
+ Object.assign(direct.orders.rows[4],{version:2,minutes:20})
+ assert.deepEqual(contributionRun(partner,batches(),selection),contributionHold)
+ const corrected=run()
+ assert.equal(corrected.context[2].reviewedContribution.afterBidCostCentsPerHour,-1950)
+ assert.deepEqual(corrected.context[1],original.context[1])
+ assert.deepEqual(contributionRun(partner,batches().reverse()),corrected)
+})
+
+test('a safe gross hourly rate cannot hide an out-of-range rate after pursuit costs',()=>{
+ const b=repeatOrders()
+ b.orders.rows[4].minutes=1
+ const limit=Math.floor(Number.MAX_SAFE_INTEGER/60)
+ const set=fee=>{b.costs.proofs[2].cents=b.orders.rows[3].cents=fee}
+ set(limit+1100)
+ const row=contributionRun(b).context[1].reviewedContribution
+ assert.equal(row.grossCentsPerHour,66000)
+ assert.equal(row.afterBidCostCentsPerHour,-limit*60)
+ set(limit+1101)
+ assert.deepEqual(contributionRun(b),contributionHold)
+ assert.equal(volumeRun(b).context[1].volume.netSalesCents,4500)
 })

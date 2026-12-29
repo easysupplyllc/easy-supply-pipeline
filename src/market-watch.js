@@ -55,35 +55,51 @@ export async function inspectDoc(doc,prior,at,fetcher=fetch){
 // Present the current display index on GET, retaining the observed
 // position. Never rewrite storage, timestamps, hashes or review flags.
 // Leave ambiguous groups untouched for the strict release audit.
-export function watchRecords(records,docs=targets(snapshot.records,[],'')){
+export function watchRecords(records,docs=targets(snapshot.records,[],''),baselines=[]){
  const group=r=>JSON.stringify([r.id,r.revision])
- const blocked=new Set()
- for(const entries of [records,docs]){
-  const names=new Set(),slots=new Set()
+ const slot=r=>JSON.stringify([group(r),r.n])
+ const seeds=baselines.filter(a=>!records.some(r=>same(a,r)))
+ const all=[...records,...seeds]
+ const blocked=new Set(),shared=new Set()
+ // A baseline and a later storage snapshot have independent link
+ // numbering. Protect uniqueness within each origin and across the
+ // final view. Never excuse duplicate URLs or an unknown peer.
+ for(const entries of [records,seeds,docs]){
+  const slots=new Set()
   for(const r of entries){
-   const k=group(r),slot=JSON.stringify([k,r.n]),name=JSON.stringify([k,r.url])
-   if(!Number.isSafeInteger(r.n)||r.n<0||slots.has(slot)||names.has(name))blocked.add(k)
-   names.add(name)
-   slots.add(slot)
+   if(!Number.isSafeInteger(r.n)||r.n<0||slots.has(slot(r)))blocked.add(group(r))
+   slots.add(slot(r))
   }
  }
- const next=records.map(r=>{
+ for(const entries of [all,docs]){
+  const names=new Set()
+  for(const r of entries){
+   const key=JSON.stringify([group(r),r.url])
+   if(names.has(key))blocked.add(group(r))
+   names.add(key)
+  }
+ }
+ const stored=new Set(records.map(slot))
+ for(const r of seeds)if(stored.has(slot(r)))shared.add(slot(r))
+ const next=all.map((r,i)=>{
   const d=docs.find(x=>same(x,r)&&x.kind===r.kind)
-  return !d||r.n===d.n?r:{...r,n:d.n,observedSlot:r.n}
+  const collision=shared.has(slot(r))
+  if(collision&&!d)blocked.add(group(r))
+  const moved=d&&r.n!==d.n?{...r,n:d.n,observedSlot:r.n}:r
+  return collision&&i>=records.length?{...moved,deploymentSeed:true}:moved
  })
  // A retained, no longer monitored link can still occupy a new slot.
  const seen=new Set()
  for(const r of next){
-  const k=group(r),slot=JSON.stringify([k,r.n])
-  if(seen.has(slot))blocked.add(k)
-  seen.add(slot)
+  if(seen.has(slot(r)))blocked.add(group(r))
+  seen.add(slot(r))
  }
- return next.map((r,i)=>blocked.has(group(r))?records[i]:r)
+ return next.map((r,i)=>blocked.has(group(r))?all[i]:r)
 }
 export async function documentObject(req,storage){
  const old=await storage.get('watches')||{records:initial,cursor:0}
  // On a deploy, include verified baselines for newly reviewed versions immediately.
- if(req.method==='GET')return Response.json({...old,records:watchRecords([...old.records,...additional.filter(a=>!old.records.some(x=>same(a,x)))])})
+ if(req.method==='GET')return Response.json({...old,records:watchRecords(old.records,undefined,additional)})
  const choices=await req.json()
  const retry=new URL(req.url).pathname==='/retry'
  const at=new Date().toISOString()

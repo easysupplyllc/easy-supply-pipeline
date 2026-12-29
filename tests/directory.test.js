@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {noticeSearch,texasSummary,texasReviewHTML} from '../public/directory.js'
+import {noticeCSV,noticeSearch,texasSummary,texasReviewHTML} from '../public/directory.js'
 import {register} from '../src/register.js'
 import {directory} from '../src/directory.js'
 import {trades,fitScore,prepare} from '../public/trades.js'
@@ -129,4 +129,22 @@ test('exact ESBD searches follow a reassigned amendment without borrowing its ol
    }
   }
  }
+})
+
+test('only missing observations carry a UTC absence date across directory export and reappearance',()=>{
+ const item={...row,id:'TEST123',label:'=Gloves, "blue"',buyer:'Texas agency 001',
+  href:'https://www.txsmartbuy.gov/esbd/TEST123',due:'2027-01-11'}
+ const first=register([item],null,at)
+ const absent=register([],first,'2026-12-20T01:20:00Z')
+ const next=register([],absent,'2026-12-22T01:20:00Z')
+ const card=b=>prepare({blocks:[{...b,state:'TX',key:'tx'}],tracker:[]},new Date('2026-12-23T01:20:00Z'))[0]
+ const back=card(register([item],next,'2026-12-23T01:00:00Z'))
+ const missing=card(next)
+ const canceled={...back,phase:'Removed'}
+ const [fields,old,live,decision]=noticeCSV([missing,back,canceled]).split('\r\n')
+ assert.match(fields,/,missingSinceUTC$/)
+ assert.ok(old.includes(`"'=Gloves, ""blue"""`))
+ assert.match(old,/"2027-01-11","Removed".*"2026-12-22T01:20:00Z".*"2026-12-20"$/)
+ for(const line of [live,decision])assert.match(line,/,""$/)
+ assert.doesNotMatch(noticeCSV([back,canceled]),/missingSinceUTC|2026-12-20/)
 })

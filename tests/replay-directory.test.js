@@ -109,7 +109,7 @@ test('full work cross-checks current revisions and latest visible sequences with
 })
 
 import seeds from '../src/issuer-start.json' with {type:'json'}
-import {targets} from '../src/market-watch.js'
+import {targets,watchRecords} from '../src/market-watch.js'
 
 test('watch replay binds visible holds to active revisions without inferring approval or disclosing routes',async()=>{
  const data=await fixture()
@@ -508,4 +508,36 @@ test('a projected document slot still requires a unique original slot and an exa
   assert.throws(()=>run({observedSlot}),/watch origin/i)
  for(const patch of [{n:100},{kind:'listing'},{revision:'previous'},{url:file.url+'?other'}])
   assert.throws(()=>run({observedSlot:101,...patch}),/watch/i)
+})
+
+test('a shared original watch position needs an exact deployment seed and a distinct current peer',async()=>{
+ const data=await fixture()
+ for(const r of data.tracker){delete r.choice;delete r.at}
+ const day='2026-12-28'
+ const docs=targets(snapshot.records,[],day)
+ const same=(a,b)=>a.id===b.id&&a.revision===b.revision
+ const seed=seeds.find(s=>docs.some(d=>same(d,s)&&d.url===s.url&&s.n!==d.n)&&
+  docs.some(d=>same(d,s)&&d.url!==s.url&&d.n!==s.n))
+ assert.ok(seed)
+ const peer=docs.find(d=>same(d,seed)&&d.url!==seed.url&&d.n!==seed.n)
+ const rows=docs.filter(d=>!same(d,seed)||d.url!==seed.url)
+  .map(d=>({...d,n:d===peer?seed.n:d.n,checked:at,attempted:at,failed:false,hash:'b'.repeat(64)}))
+ const records=watchRecords(rows,docs,[seed]),appended=records.at(-1)
+ const jobs=[{project:seed.id,revision:seed.revision,sequence:0,type:'check source'}]
+ const run=(entries,holds=jobs)=>{
+  const work={day,output:output(day,snapshot.records,updates.deliveries),version:release.version,
+   decisionSequence:updates.workSequence??2,total:holds.length,jobs:holds,issues:[],pendingChoices:[]}
+  return replayDirectory(data,release,at,work,{format:2,attempted:at,records:entries}).watch
+ }
+ assert.equal(appended.deploymentSeed,true)
+ const check=run(records)
+ assert.equal(check.missing,0)
+ assert.equal(check.review,1)
+ assert.deepEqual(check.window,run(records.toReversed()).window)
+ assert.throws(()=>run(records,[]),/Missing watch hold/)
+ for(const patch of [{deploymentSeed:false},{deploymentSeed:undefined},{observedSlot:123},
+  {hash:'c'.repeat(64)},{checked:at,attempted:at},{failed:true},{extra:true}]){
+  assert.throws(()=>run(records.with(-1,{...appended,...patch})),/watch/i)
+ }
+ assert.throws(()=>run(records.filter(r=>r.url!==peer.url)),/watch/i)
 })

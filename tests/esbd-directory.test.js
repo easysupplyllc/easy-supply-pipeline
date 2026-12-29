@@ -2113,3 +2113,49 @@ test('later page checks cannot roll an exact Texas History card back to an earli
   }
  }
 })
+
+test('a reviewed local withdrawal beats another Texas lot until its own issuer history is available',()=>{
+ const url='https://example.org/office'
+ const a=productPage('local','Local gloves',{href:url,removed:'2026-12-25'})
+ const b=productPage('local2','Local bottles',{href:url,removed:'2026-12-26'})
+ const wrong=productPage('tx2','Later decals',{href:href+'-new',due:'2027-01-16',removed:'2026-12-27'})
+ const exact=productPage('tx3','Reviewed bags',{href:href+'-old',removed:'2026-12-24'})
+ const back=productPage('tx4','Undated lanyards',{href:href+'-return',due:'',removed:''})
+ for(const patch of [{choice:'pass'},{stage:'Canceled'},{parked:true}]){
+  const tracker=[{...project,url,...patch}]
+  for(const issuer of [false,true])for(const live of [false,true]){
+   const all=[a,wrong,b,...issuer?[exact]:[],...live?[back]:[]]
+   const saved=structuredClone({all,tracker})
+   for(let i=0;i<all.length;i++){
+    const list=all.slice(i).concat(all.slice(0,i))
+    for(const blocks of [list,list.toReversed()]){
+     const rows=cards(blocks,tracker),p=tracked(rows)
+     assert.deepEqual([p.label,p.due,p.url,p.removed,p.phase,p.status],
+      [issuer?'Reviewed bags':'Local bottles',due,issuer?href+'-old':url,
+       issuer?'2026-12-24':'2026-12-26','Removed',patch.choice?'Passed':'Tracked'])
+     assert.equal(rows.filter(noticeSearch(href+'-new')).length,0)
+     assert.equal(rows.filter(noticeSearch(href+'-old bags')).length,Number(issuer))
+     assert.doesNotMatch(p.search+' '+texasSummary(p),/gloves|decals|lanyards/)
+     const hits=rows.filter(noticeSearch(href+'-return lanyards'))
+     assert.equal(hits.length,Number(live))
+     if(live){
+      assert.equal(hits[0].project,undefined)
+      assert.equal(hits[0].phase,'Verify date')
+      assert.equal(supplyLead(hits[0]),true)
+     }
+    }
+   }
+   assert.deepEqual({all,tracker},saved)
+  }
+ }
+})
+
+test('tied Texas local removals with different deadlines and routes have one stable winner',()=>{
+ const a=productPage('local','First gloves',{href:'https://example.org/a',due:'2027-01-11',removed:'2026-12-26'})
+ const b=productPage('local2','Second pens',{href:'https://example.org/b',due:'2027-01-17',removed:'2026-12-26'})
+ const tracker=[{...project,choice:'pass'}]
+ const first=tracked(cards([a,b],tracker)),second=tracked(cards([b,a],tracker))
+ assert.equal(first.phase,'Removed')
+ assert.deepEqual(first,second)
+ assert.ok([a,b].some(({rows:[r]})=>first.label===r[1]&&first.url===r[4]&&first.due===r[3]))
+})

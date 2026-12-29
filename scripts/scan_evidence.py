@@ -86,6 +86,13 @@ def _direct(fn,*args,**kwargs):
     return fn(*args,**kwargs)
 
 
+def _render_hash(data,read):
+    # Resolve the method inside its own checkpoint. A descriptor can
+    # fail or invalidate the page before the returned method runs.
+    digest=read(sha256,data)
+    return read(read(getattr,digest,'hexdigest'))
+
+
 class ModelCloseError(ValueError):
     """A failed temporary PDF cleanup invalidates the scan session."""
 
@@ -208,8 +215,7 @@ def printed_pagination(page,read=_direct):
     require(read(page.get_text).strip()==text and len(trace)==1 and
             ''.join(chr(c[0]) for c in trace[0]['chars'])==text and
             r.contains(fitz.Rect(trace[0]['bbox'])))
-    digest=read(sha256,original)
-    return dict(page=number,total=total,rect=list(r),appearanceHash=read(digest.hexdigest))
+    return dict(page=number,total=total,rect=list(r),appearanceHash=_render_hash(original,read))
 
 
 def verify_panels(page,pix,zoom,regions,read=_direct):
@@ -356,8 +362,7 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
             checked(native_margins,page,pix,zoom,region,checked)
         else:
             checked(verify_panels,page,pix,zoom,regions,checked)
-        digest=checked(sha256,checked(pix.tobytes,'png'))
-        token=checked(digest.hexdigest)
+        token=_render_hash(checked(pix.tobytes,'png'),checked)
         # Stop before another page can run native code or overwrite
         # the cause of this failure. The caller still pins the full map.
         if type(token) is not str or not re.fullmatch(r'[0-9a-f]{64}',token):
@@ -407,7 +412,7 @@ def read_page(page):
     if pagination or len(regions)>1 or not (mixed and framed):
         read(verify_panels,page,pix,zoom,regions,read)
     png=read(pix.tobytes,'png')
-    digest=read(read(sha256,png).hexdigest)
+    digest=_render_hash(png,read)
     width,height=read(getattr,pix,'width'),read(getattr,pix,'height')
     output=read(subprocess.run,['tesseract','stdin','stdout','-l','eng','tsv'],
                           input=png,capture_output=True,check=True,timeout=25).stdout
@@ -437,7 +442,7 @@ def read_page(page):
             extent.include_rect(region)
         body=read(page.get_pixmap,matrix=fitz.Matrix(zoom,zoom),clip=extent,colorspace=fitz.csRGB,alpha=False)
         rows=list(lines.values())
-        meta=dict(panels=bounds,mixed=True,pagination=pagination,bodyHash=read(read(sha256,read(getattr,body,'samples_mv')).hexdigest))
+        meta=dict(panels=bounds,mixed=True,pagination=pagination,bodyHash=_render_hash(read(getattr,body,'samples_mv'),read))
         return digest,rows,dict(meta,panelProof=read(ink_binding,[rows,meta],digest))
     if len(bounds)>1:
         return digest,list(lines.values()),dict(panels=bounds,mixed=mixed)

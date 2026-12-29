@@ -313,8 +313,12 @@ function reviewedVolume(asOf,entries,review,selectionPin,batches,pin,contributio
    if(!costs)return {...row,reviewedContribution:null}
    // Combine the underlying totals, never average per-order rates.
    const gross=sum(volume.netSalesCents,-costs.directCostCents)
+   // Only this reviewed subset's recorded bid costs and minutes.
+   // Keep the gross rate distinct and round each from its own total.
+   const afterBidCostCents=sum(gross,-costs.bidCostCents)
    return {...row,reviewedContribution:{...costs,grossProfitCents:gross,
-    afterBidCostCents:sum(gross,-costs.bidCostCents),grossCentsPerHour:grossRate(gross,costs.minutes)}}
+    afterBidCostCents,grossCentsPerHour:grossRate(gross,costs.minutes),
+    afterBidCostCentsPerHour:grossRate(afterBidCostCents,costs.minutes)}}
   })
   return {...history,status:contribution?'reviewed sourcing contribution':'reviewed sourcing volume',context}
  }catch{return hold}

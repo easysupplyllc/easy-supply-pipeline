@@ -2208,7 +2208,8 @@ test('parallel Maryland pages expire their own path and work warnings through st
  }
 })
 
-for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExpiry','decoder'])test(
+for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExpiry','decoder','transient'])test(
+ packed==='transient'?'decoder outage without a hold and independent HTTP failure restore each page before reuse':
  packed==='decoder'?'mixed originals survive repeated decoder failures, expiry and interrupted recovery on both pages':
  packed==='pathExpiry'?'only the unchanged sibling can reuse packed bytes when a path expires during encoder outage':
  packed==='gapExpiry'?'only the unchanged sibling can reuse packed bytes when a work gap expires during encoder outage':
@@ -2220,7 +2221,8 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
  'adjacent index pages recover independently after shared cooldown and a rejected paired write',async t=>{
  const {boardObject,dueAt}=await import('../src/network.js')
  const expired=packed==='pathExpiry'?0:packed==='gapExpiry'?1:-1
- const decoder=packed==='decoder'
+ const transient=packed==='transient'
+ const decoder=packed==='decoder'||transient
  const split=packed==='split'||packed==='encoder'||expired>=0||decoder
  const origin=Date.parse('2026-12-28T04:47:54.000Z')
  const time=n=>new Date(origin+n*8*3600000).toISOString()
@@ -2247,11 +2249,12 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
   const i=pages.findIndex(b=>b.url===url)
   const etag=headers['If-None-Match']
   calls.push([i,etag])
+  if(transient&&n===2&&i===0)return new Response('',{status:502})
   return new Response(etag?null:active+other,{status:etag?304:200,headers:packed&&n===2&&i===1?{}:{etag:tag}})
  })
  async function step(slot,conditional=[],failed=-1){
   n=slot
-  const held=decoder?n===1||n===2:n===1&&expired<0
+  const held=transient?false:decoder?n===1||n===2:n===1&&expired<0
   const prior=structuredClone(pair(failed)),reads=[],writes=[]
   const store={
    get:k=>{
@@ -2280,10 +2283,21 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
   for(const [i,{paths,gaps}] of expected.entries()){
    if(i===failed){assert.deepEqual(pair(i),prior);continue}
    const [b,d]=pair(i)
-   assert.equal(b.checked,held?time(0):time(n))
+   const offline=transient&&n===1,http=transient&&n===2&&i===0
+   assert.equal(b.checked,held||offline||http?time(0):time(n))
    assert.equal(b.checked,d.checked)
-   assert.equal(b.failure,held?'host cooldown':undefined)
-   if(decoder&&held){
+   assert.equal(b.failure,held?'host cooldown':offline?'unavailable':http?'HTTP 502':undefined)
+   if(http){
+    assert.equal(b.warningRecoveryPending,undefined)
+    assert.equal(b.etag,undefined)
+    assert.equal(b.indexPairSha256,undefined)
+    assert.equal(d.failed,true)
+    assert.deepEqual(d.mdPaths,paths)
+    assert.deepEqual(b.missing.mdGaps,gaps)
+    continue
+   }
+   if(offline)assert.equal(b.diagnostic.stage,'snapshot')
+   if(decoder&&held||offline){
     assert.equal(b.warningRecoveryPending,true)
     assert.equal(b.etag,undefined)
     assert.equal(b.indexPairSha256,undefined)
@@ -2366,8 +2380,25 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
    const sealed=structuredClone([pair(0),pair(1)])
    delete pair(0)[1].mdPaths
    delete pair(1)[0].missing.mdGaps
-   db.set(host,{retryAt:time(2),manualHold:false})
+   if(!transient)db.set(host,{retryAt:time(2),manualHold:false})
    const codec=t.mock.method(globalThis,'DecompressionStream',function(){throw Error('offline')})
+   if(transient){
+    try{await step(1)}finally{codec.mock.restore()}
+    assert.equal(db.has(host),false)
+    await step(2)
+    assert.equal(db.has(host),false)
+    assert.equal(pair(1)[0].etag,undefined)
+    await step(3)
+    await step(4,[0,1])
+    await step(5,[0,1])
+    for(const [b,d] of [pair(0),pair(1)]){
+     assert.equal(d.indexWarnings,undefined)
+     assert.equal(d.rows.length,2)
+     assert.equal(b.read,2)
+     assert.ok(!d.rows.some(r=>r[6]))
+    }
+    return
+   }
    try{
     await step(1)
     db.set(host,{retryAt:time(3),manualHold:false})

@@ -72,6 +72,17 @@ function leadNote(r){
   return 'Hot-fill bags · verify model, volume, origin and delivery · est. 3–7 h'
  return ''
 }
+// This is the register's first missing UTC day, not an issuer
+// cancellation or the date of the latest successful refresh.
+export function noticeCSV(results){
+ const cell=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
+ const fields=['id','label','buyer','state','tags','due','phase','status','source','checked','url','reportedDates']
+ if(results.some(r=>r.reportedTimes))fields.push('reportedTimes')
+ if(results.some(r=>r.texasReview))fields.push('texasReview')
+ if(results.some(r=>r.indexHistoryGap))fields.push('indexHistoryGap')
+ if(results.some(r=>r.removed))fields.push('missingSinceUTC')
+ return [fields.join(','),...results.map(r=>fields.map(k=>cell(k==='missingSinceUTC'?r.removed:k==='texasReview'?texasSummary(r):k==='reportedDates'?r[k]?.map(d=>d||'Unknown').join(' / '):r[k])).join(','))].join('\r\n')
+}
 export async function mount(root){
  if(!document.querySelector('link[href="/directory.css"]')){
   const style=document.createElement('link')
@@ -116,7 +127,7 @@ export async function mount(root){
    const title=esc(r.label)
    const orderTitle=r.texasReview?.some(x=>x.changeOrder&&x.href===r.url)
    const link=(!orderTitle||detail(r.url))&&/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
-   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small></div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
+   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small>${r.removed?'<small>Missing from sample since '+esc(r.removed)+' UTC</small>':''}</div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
   }).join('')
  }
  function filter(){
@@ -148,12 +159,7 @@ export async function mount(root){
  }
  for(const [id,delta] of [['#prev',-1],['#next',1]])el(id).onclick=()=>{page+=delta;draw();el('#dirCount').scrollIntoView({block:'center'})}
  el('#csv').onclick=()=>{
-  const cell=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
-  const fields=['id','label','buyer','state','tags','due','phase','status','source','checked','url','reportedDates']
-  if(results.some(r=>r.reportedTimes))fields.push('reportedTimes')
-  if(results.some(r=>r.texasReview))fields.push('texasReview')
-  if(results.some(r=>r.indexHistoryGap))fields.push('indexHistoryGap')
-  const csv=[fields.join(','),...results.map(r=>fields.map(k=>cell(k==='texasReview'?texasSummary(r):k==='reportedDates'?r[k]?.map(d=>d||'Unknown').join(' / '):r[k])).join(','))].join('\r\n')
+  const csv=noticeCSV(results)
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}))
   a.download='easy-supply-notices.csv'

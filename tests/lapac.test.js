@@ -583,11 +583,16 @@ test('parish amendments keep adjacent refusals separate from delivery conditions
  for(const [hold,clauses] of [
   [true,[limit+'; '+stop,stop+'; '+limit,method+' &mdash; '+stop+'! '+limit,
    limit+'; '+method+'.'+restart,method+'!'+stop,
-   limit+'; '+method+' &ndash; '+restart,limit+'; '+stop+' via fax. '+restart]],
+   limit+'; '+method+' &ndash; '+restart,limit+'; '+stop+' via fax. '+restart,
+   limit+' after 2 p.m.'+restart,method+' before 11 a.m.<br />'+stop,
+   stop+' after 11:30 a.m. '+restart,limit+' by 4 P.M.!'+stop,
+   limit+' after 3 p.<b>m.</b>Bid acceptance resumes tomorrow']],
   [false,[limit+'; '+method,method+'; '+limit,limit+'; '+stop+' via fax',
    limit+'; '+method+'.We have restarted accepting payments',
    method+'; '+stop+'!<br />by:<br />electronic <b>trans</b>mission',
-   limit+'.'+stop+'.By electronic mail only',stop+'.By electronic mail only; '+limit]]
+   limit+'.'+stop+'.By electronic mail only',stop+'.By electronic mail only; '+limit,
+   stop+' after 4:30 p.m. We will resume accepting payments',
+   method+' until 8 A.M.'+stop+' after 4 P.M.',limit+' by 2 p.m. Delivery will resume']]
  ])for(const clause of clauses)for(const last of [true,false]){
   const html=last?list(method,clause):list(clause,method)
   const writes=[]

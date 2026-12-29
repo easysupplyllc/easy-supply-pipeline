@@ -58,3 +58,23 @@ test('public read reconciles exact links without writing or refreshing a retaine
  assert.deepEqual(matching,[{...old,n:target.n,observedSlot:old.n}])
  assert.equal(requiresReview(matching[0]),true)
 })
+
+test('a deployment baseline may share a historical position with an independent stored watch only',()=>{
+ const stored={...b,n:a.n}
+ const original=structuredClone([a,stored,docs])
+ for(const current of [docs,[a,docs[1]],[docs[0],stored]]){
+  const [record,seed]=watchRecords([stored],current,[a])
+  assert.deepEqual(record,{...stored,n:current[1].n,...current[1].n===stored.n?{}:{observedSlot:stored.n}})
+  assert.deepEqual(seed,{...a,n:current[0].n,deploymentSeed:true,...current[0].n===a.n?{}:{observedSlot:a.n}})
+  assert.equal(requiresReview(record,Date.parse(at)),true)
+  assert.equal(requiresReview(seed,Date.parse(at)),false)
+ }
+ assert.deepEqual([a,stored,docs],original)
+ // A stored observation wins over a baseline for the same link.
+ assert.deepEqual(watchRecords([stored],docs,[a,b]),watchRecords([stored],docs,[a]))
+ for(const current of [[docs[0]],[docs[1]],[docs[0],{...docs[1],kind:'listing'}],[docs[0],{...docs[1],n:7}]]){
+  assert.deepEqual(watchRecords([stored],current,[a]),[stored,a])
+ }
+ assert.deepEqual(watchRecords([stored,a],docs),[stored,a])
+ assert.deepEqual(watchRecords([],docs,[stored,a]),[stored,a])
+})

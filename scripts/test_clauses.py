@@ -2463,7 +2463,9 @@ class Clauses(unittest.TestCase):
         self.request['clauses'][0].update(page=1,nextPage=2,scan={})
         close,shrink=fitz.Document.__exit__,fitz.TOOLS.store_shrink
         for stage in ('local','mismatch','lost','inventory','cleanup','replace'):
-            for failure in ('construct','read'):
+            for failure in ('construct','read','lookup','restore'):
+                if failure=='restore' and stage not in ('lost','inventory'):
+                    continue
                 q=deepcopy(self.request)
                 events=[]
                 independent=[]
@@ -2483,7 +2485,23 @@ class Clauses(unittest.TestCase):
                         if failure=='construct':
                             fail()
                         self.value=sha256(data).hexdigest()
+                    @property
                     def hexdigest(self):
+                        if failure=='lookup':
+                            fail()
+                        if failure=='restore' and events==[1,2]:
+                            if stage=='lost':
+                                vars(current[0])['number']=0
+                            else:
+                                q['inventoryChecked']=False
+                            def restore():
+                                events.append('called after withdrawal')
+                                vars(current[0])['number']=1
+                                q['inventoryChecked']=True
+                                return self.value
+                            return restore
+                        return self.finish
+                    def finish(self):
                         fail()
                         if events[-2:]==['cleanup',1]:
                             independent.append(self.value)
