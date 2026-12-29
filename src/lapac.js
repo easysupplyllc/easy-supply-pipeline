@@ -40,7 +40,21 @@ function withdrawn(text){
  return heldStatus(plain.replace(/<[^>]*>/g,'').trim())||
   heldStatus(fragment.replace(/<[^>]*>/g,'').trim())||
   heldStatus(plain.replace(/<[^>]*>/g,' ').replace(/ +/g,' ').trim())||
-  heldWords.test(text)
+  heldWords.test(text)||heldStatus(statusBoundaries(fragment))
+}
+// Some breaks split a status word while adjacent breaks separate
+// words. Join fragments only for the status vocabulary. Do not
+// change the title, references or the text of the document links.
+const statusParts=new RegExp('\\b(?:'+[
+ 'solicitation','event','bids','bid','rfp','rfq','itb','is','has','been',
+ 'voided','retracted','re-opened','re-opening','re-open','reopened','reopening','reopen',
+ 'reinstatement','reinstated','no','longer','accepting','accepted','for','of',
+ 'responses','proposals','offers','are','closed','awarded'
+].map(word=>[...word].join('\\x00?')).join('|')+')\\b','gi')
+function statusBoundaries(fragment){
+ return fragment.replace(/<[^>]*>/g,'\0').replace(/\0+/g,'\0')
+  .replace(statusParts,word=>word.replaceAll('\0',''))
+  .replace(/[\s\0]+/g,' ').trim()
 }
 const heldWords=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
 function heldStatus(status){

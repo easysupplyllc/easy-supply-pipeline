@@ -772,7 +772,12 @@ class MixedScheduleTests(unittest.TestCase):
     def test_split_docks_keep_independent_quantities_across_last_evidence_read(self):
         self.same_dock(True,split=True)
 
-    def same_dock(self,mixed,split=False):
+    def test_email_and_physical_checklists_keep_their_own_route_and_line_evidence(self):
+        for method in ('email','physical'):
+            with self.subTest(method=method):
+                self.same_dock(True,split=True,method=method)
+
+    def same_dock(self,mixed,split=False,method='portal'):
         fixture=CaseScheduleTests()
         self.addCleanup(fixture.doCleanups)
         def address(row):
@@ -814,6 +819,16 @@ class MixedScheduleTests(unittest.TestCase):
         original=case.path.read_bytes()
         recipient='e'*64
         for item,row in zip(case.requests,'324',strict=True):
+            if method!='portal':
+                proof=item['capabilities']
+                docs=proof['clauses']
+                docs['response']['method']=method
+                for clause in docs['clauses']:
+                    if 'response' in clause:
+                        clause['response']['method']=method
+                for binding in proof['bindings']:
+                    clause=next(x for x in docs['clauses'] if x['id']==binding['clause'])
+                    binding['clauseDigest']=sha256(json.dumps(clause,sort_keys=True).encode()).hexdigest()
             m=item['mapping']
             m['quantity']['value']=quantity(row)
             m['eachPerCase']['value']=1 if mixed and row=='2' else 24
@@ -1090,11 +1105,12 @@ class MixedScheduleTests(unittest.TestCase):
                 case.path.write_bytes(original)
             self.assertTrue(review())
             from review_route import compare_route
-            target='https://example.invalid/Private/event/07'
-            proposed=('portal',target)
+            target={'portal':'https://example.invalid/Private/event/07','email':'Private@example.invalid',
+                    'physical':'Private Receiving Desk 7'}[method]
+            proposed=(method,target)
             sources=[[row for row in item['capabilities']['clauses']['clauses']
                       if row['scope'] in ('route','deadline')] for item in data[0]]
-            route=dict(purpose='private response route v1',method='portal',event=q['event'],
+            route=dict(purpose='private response route v1',method=method,event=q['event'],
                        recipient=recipient,revision=q['revision'],destinationHash=sha256(target.encode()).hexdigest(),
                        sourcesHash=handoff.digest(sources),responseHash=handoff.digest(facts['response']),
                        reviewed=True,complete=True,inventoryHash=handoff.digest(trusted),
@@ -1109,9 +1125,9 @@ class MixedScheduleTests(unittest.TestCase):
                 return out['matched']
             self.assertTrue(compare())
             for value in [target.lower(),target+' ',target+'\n',target+'#other',address('3'),recipient,None]:
-                self.assertFalse(compare(('portal',value)))
-            for method in ['physical','email']:
-                self.assertFalse(compare((method,target),lambda:dict(route,method=method)))
+                self.assertFalse(compare((method,value)))
+            for alternate in {'portal','physical','email'}-{method}:
+                self.assertFalse(compare((alternate,target),lambda:dict(route,method=alternate)))
             for change in [dict(reviewed=1),dict(complete=False),dict(approved=True),dict(recipient='c'*64),
                            dict(revision='d'*64),dict(event='f'*64),dict(responseHash=handoff.digest({})),
                            dict(sourcesHash=handoff.digest(sources[::-1])),dict(inventoryHash=pin),
@@ -1265,7 +1281,8 @@ class MixedScheduleTests(unittest.TestCase):
                     self.assertEqual(calls,[0,1,2]*(visit-1)+[0,1])
                 self.assertTrue(multi(steps,lambda:review,supply(grants)))
                 from review_signatures import preparation_checklist
-                decisions={'payment':'open','portal actions':'resolved','signatures':'open',
+                action='portal actions' if method=='portal' else method+' delivery'
+                decisions={'payment':'open',action:'resolved','signatures':'open',
                            'certifications':'resolved','quotes':'resolved'}
                 preparation=dict(purpose='private preparation review v1',source='authenticated reviewer',
                     event=q['event'],recipient=recipient,revision=q['revision'],manifestHash=pin,
@@ -1283,7 +1300,7 @@ class MixedScheduleTests(unittest.TestCase):
                 ready=dict(closed,matched=True,unresolved=['payment','signatures'],
                     checklist=['check latest issuer documents and deadline','confirm supplier quotes',
                                'verify certifications and payment requirements','check signatures and final files',
-                               'portal actions','obtain final submission approval','retain submission receipt'],
+                               action,'obtain final submission approval','retain submission receipt'],
                     blockers=['human verification and submission required'])
                 self.assertEqual(checklist(),ready)
                 resolved=dict(preparation,decisions=dict.fromkeys(decisions,'resolved'))
@@ -1304,6 +1321,39 @@ class MixedScheduleTests(unittest.TestCase):
                 self.assertEqual(checklist(lambda:original,(revoked,restore,lambda:grants[2])),closed)
                 restore.assert_not_called()
                 self.assertEqual(checklist(),ready)
+                # The selected order is the reverse of workbook construction.
+                # Only positions and outstanding decisions may leave the check.
+                lines=[dict(line=item['mapping']['line'],quotes='open' if pos==0 else 'resolved',
+                            certifications='open' if pos==2 else 'resolved') for pos,item in enumerate(data[0])]
+                choices=dict(lines=lines,payment='resolved',signatures='open',**{action:'open'})
+                detail=dict(preparation,purpose='private preparation review v2',decisions=choices)
+                expected=dict(ready,unresolved=['line 1 quotes','line 3 certifications','signatures',action])
+                self.assertEqual(checklist(lambda:detail),expected)
+                for altered in (lines[:2],lines[::-1],[lines[0]]*3,[dict(lines[0],quotes=1),*lines[1:]],
+                                [*lines[:2],dict(lines[2],price=1)]):
+                    self.assertEqual(checklist(lambda:dict(detail,decisions=dict(choices,lines=altered))),closed)
+                for change in (dict(source='anonymous vote'),dict(decisions=decisions),dict(manifestHash=newpin),
+                               dict(decisions=dict(choices,quotes='resolved'))):
+                    self.assertEqual(checklist(lambda:dict(detail,**change)),closed)
+                changed=deepcopy(detail)
+                changed['decisions']['lines'][0]['quotes']='resolved'
+                self.assertEqual(checklist(iter([detail,changed]).__next__),closed)
+                for subject,key in ((facts,'revision'),(grants[0],'reviewed')):
+                    saved=subject[key]
+                    visits=[]
+                    def replace():
+                        visits.append(1)
+                        if len(visits)==2:
+                            subject[key]=None
+                        return detail
+                    try:
+                        self.assertEqual(checklist(replace),closed)
+                        self.assertEqual(len(visits),2)
+                    finally:
+                        subject[key]=saved
+                self.assertEqual(checklist(lambda:detail),expected)
+                if method!='portal':
+                    return
                 # Every provider can withdraw an earlier live response.
                 # The next callback would silently restore it if reached.
                 for at,target in [(2,1),(3,2),(6,1),(7,6),(8,5),(9,3),(10,2),(11,8),(12,9),(13,4),(None,None)]:

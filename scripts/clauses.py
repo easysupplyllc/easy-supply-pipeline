@@ -32,7 +32,7 @@ def normalized(value):
     return ' '.join(value.split())
 
 
-def current_scan(scan,number,pair,excerpt,renders,doc):
+def current_scan(scan,number,pair,excerpt,renders,doc,read):
     """Cheap rejection only. Every surviving locator still needs full replay."""
     if not isinstance(scan,dict) or not isinstance(excerpt,str):
         return False
@@ -47,7 +47,7 @@ def current_scan(scan,number,pair,excerpt,renders,doc):
     if (not isinstance(parts,list) or len(parts)!=(2 if pair else 1) or
             len(quotes)!=len(parts) or len(normalized(excerpt))>1000):
         return False
-    if pair and (scan.get('dimensions')!=list(scan_evidence.scan_size(doc[number-1])) or
+    if pair and (scan.get('dimensions')!=list(scan_evidence.original_size(doc,number,read)) or
                  any(scan.get(k) is not True for k in ('sequenceConfirmed','continuationConfirmed','qualifiersConfirmed'))):
         return False
     for page,(part,quote) in enumerate(zip(parts,quotes),number):
@@ -357,6 +357,8 @@ def check_inventory(folder,request,now):
                 except Exception as error:
                     page_error=error
                     revoked=withdrawal()
+                    if isinstance(error,scan_evidence.OriginalPageError):
+                        revoked=revoked or stop('issuer changed during review')
                     raise
             # A truthy document exit can suppress a failed temporary
             # model close. Keep that fatal signal distinct from a
@@ -404,12 +406,9 @@ def check_inventory(folder,request,now):
                 checkpoint()
                 if deferred:
                     try:
-                        state=vars(page)
-                        owned=(state.get('parent') is doc and type(state.get('number')) is int
-                               and state['number']==n-1)
-                    except Exception:
-                        owned=False
-                    require_original(owned)
+                        scan_evidence.check_original(doc,page,n)
+                    except scan_evidence.OriginalPageError:
+                        require_original(False)
                 raise
             except Exception:
                 checkpoint()
@@ -484,7 +483,7 @@ def check_inventory(folder,request,now):
                         continue
                     n=c.get('page')
                     pair='nextPage' in c
-                    if current_review(c) and current_scan(c['scan'],n,pair,c.get('excerpt'),renders,doc):
+                    if current_review(c) and current_scan(c['scan'],n,pair,c.get('excerpt'),renders,doc,native_read):
                         needed.add(n)
                         if pair:
                             needed.add(n+1)
@@ -501,8 +500,7 @@ def check_inventory(folder,request,now):
                 if needed and len(scan_sources)>1:
                     pending[source]={}
                     for n in sorted(needed):
-                        page=native_read(doc.__getitem__,n-1)
-                        pending[source][n]=(native_read(scan_evidence.scan_size,page),renders[n])
+                        pending[source][n]=(scan_evidence.original_size(doc,n,native_read),renders[n])
                     checkpoint()
         except scan_evidence.ModelCloseError:
             # The temporary model shares the native store with every

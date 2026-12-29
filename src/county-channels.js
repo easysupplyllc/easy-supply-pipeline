@@ -1,6 +1,8 @@
 // Public guidance only. No tenant requests, packet claims or changes to
 // the monitored URLs. Bind each qualification to the exact county board.
 const channels=new Map([
+ ['city53',['NC','www.gastongov.com','https://www.gastongov.com/244/Purchasing',
+  'County board only. Gaston County departments handle most pricing. Public Works and Information Technology announce upcoming requests separately.']],
  ['usbrunswickcountync',['NC','www.brunswickcountync.gov','https://www.brunswickcountync.gov/m/FAQ',
   'County board only. Brunswick County advertises bids on its website or in local newspapers. It has no bidder list.']],
  ['county48381',['TX','randallcounty.gov','https://www.randallcounty.gov/247/Purchasing',
@@ -120,6 +122,12 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['copittsylvaniacountyva',['VA','www.pittsylvaniacountyva.gov','https://www.pittsylvaniacountyva.gov/441/Doing-Business-with-Pittsylvania-County',
+  'Pittsylvania County offers optional bid alerts. Suppliers must check the county website for all solicitation documents and addenda.']],
+ ['colouisacounty',['VA','www.louisacounty.gov','https://www.louisacounty.gov/574/Procurement-Information',
+  'Louisa County recommends eVA registration for suppliers. Its procurement page links to vendor terms and a guide to proposals.']],
+ ['cobutlercountypa',['PA','www.butlercountypa.gov','https://www.butlercountypa.gov/837/Cooperative-Purchasing',
+  'Butler County also buys through cooperative contracts, including COSTARS, Sourcewell and TIPS. Check each notice for supplier eligibility.']],
  ['costeubencountyny',['NY','www.steubencountyny.gov','https://www.steubencountyny.gov/332/Purchasing',
   'Steuben County asks prospective vendors to mail contact details and a description of goods to Purchasing. Check each solicitation for bid delivery instructions.']],
  ['usjeffcomo',['MO','www.jeffcomo.gov','https://jeffcomo.gov/176/New-Vendor-Requests',

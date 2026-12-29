@@ -192,6 +192,8 @@ def preparation_checklist(folder,store,request,receipt,manifest,transcript,files
     review. A public vote, a proposal or a digest alone cannot supply it.
     Decisions are closed only for this exact review. Human actions remain
     mandatory checks even when every preparation decision was resolved.
+    V1 covers the whole selection. V2 binds separate quote and certificate
+    choices to each selected line, returning only its one-based position.
     """
     hold=dict(matched=False,reviewRequired=True,release=False,pricing='withheld',
               unresolved=[],checklist=[],blockers=['renew private preparation and evidence reviews'])
@@ -203,7 +205,9 @@ def preparation_checklist(folder,store,request,receipt,manifest,transcript,files
         decisions=('quotes','certifications','payment','signatures',channel)
         live=ReviewSnapshots()
         review=live.capture(current_preparation())
-        expected=dict(purpose='private preparation review v1',source='authenticated reviewer',
+        detailed=review.get('purpose')=='private preparation review v2'
+        purpose='private preparation review v2' if detailed else 'private preparation review v1'
+        expected=dict(purpose=purpose,source='authenticated reviewer',
                       event=event,recipient=recipient,revision=transcript['revision'],
                       manifestHash=sha256(manifest).hexdigest(),approved=True,complete=True)
         require(set(review)==set(expected)|{'reviewerHash','requirementsHash','authorityHashes','decisions','from','until'}
@@ -212,8 +216,30 @@ def preparation_checklist(folder,store,request,receipt,manifest,transcript,files
                 type(review['authorityHashes']) is list and len(review['authorityHashes'])==len(current_authorities)
                 and all(valid_hash(h) for h in review['authorityHashes']))
         answers=review['decisions']
-        require(type(answers) is dict and set(answers)==set(decisions) and
-                all(v in ('open','resolved') for v in answers.values()))
+        unresolved=[]
+        if detailed:
+            # A shared SKU, dock or signer cannot close a sibling's choices.
+            # The independent manifest pins the exact ordered request.
+            require(type(request) is list and 2<=len(request)<=12 and type(answers) is dict
+                    and set(answers)=={'lines',*decisions[2:]} and type(answers['lines']) is list
+                    and len(answers['lines'])==len(request))
+            seen=set()
+            for pos,(item,row) in enumerate(zip(request,answers['lines'],strict=True),1):
+                line=item['mapping']['line']
+                require(type(line) is str and line and line not in seen and type(row) is dict and
+                        set(row)=={'line','quotes','certifications'} and row['line']==line)
+                seen.add(line)
+                for key in decisions[:2]:
+                    require(row[key] in ('open','resolved'))
+                    if row[key]=='open':
+                        unresolved.append(f'line {pos} {key}')
+            decisions=decisions[2:]
+        else:
+            require(type(answers) is dict and set(answers)==set(decisions))
+        for key in decisions:
+            require(answers[key] in ('open','resolved'))
+            if answers[key]=='open':
+                unresolved.append(key)
         start,end=instant(review['from']),instant(review['until'])
         def active():
             require(start<=(now or datetime.now(timezone.utc))<end)
@@ -241,7 +267,7 @@ def preparation_checklist(folder,store,request,receipt,manifest,transcript,files
         require(checked['matched'] and all(n==2 for n in calls))
         live.verify()
         active()
-        return dict(hold,matched=True,unresolved=[d for d in decisions if answers[d]=='open'],
+        return dict(hold,matched=True,unresolved=unresolved,
                     checklist=['check latest issuer documents and deadline','confirm supplier quotes',
                                'verify certifications and payment requirements','check signatures and final files',
                                channel,'obtain final submission approval','retain submission receipt'],

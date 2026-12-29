@@ -89,6 +89,7 @@ export function prepare(data,now=new Date()){
   // During a day dispute all cards display a null deadline. A dated,
   // current amendment still takes precedence over an undated warning.
   const priorRank=currentOrders.get(before)||0
+  const sameDay=(before?.due||null)===(r.due||null)
   // A later mirror of the same detail does not settle an ESBD
   // disagreement. Prefer live evidence, then the latest observation.
   if(before){
@@ -96,8 +97,8 @@ export function prepare(data,now=new Date()){
    else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}
    // Even when both rows carry a separate alias warning, a newer
    // mirror cannot clear a current notice on the same decision day.
-   else if(before.due===r.due&&priorRank!==rank){if(priorRank>rank)return}
-   else if(rank&&priorRank&&before.checked===r.checked&&before.due===r.due){
+   else if(sameDay&&priorRank!==rank){if(priorRank>rank)return}
+   else if(rank&&priorRank&&before.checked===r.checked&&sameDay){
     if(orderKey(before)<=orderKey(r))return
    }else if(before.checked>=r.checked)return
   }
@@ -243,11 +244,13 @@ export function prepare(data,now=new Date()){
      copy.changeOrder=true
      copy.href=href
     }
-    // A missing day can supply a title for its own disputed detail.
+    // The last dated copy can leave before the undated amendments.
     // It cannot pair with a product or establish a project deadline.
-    if(esbdDates?.length>1&&!due&&copy.changeOrder&&!copy.stale&&esbdLink(href)){
-     remember(orderPages,JSON.stringify([id,buyer,href,due]),copy)
-     listingTitles.set(copy,{changeTitle:label,dayConflict:true})
+    if(!due&&copy.changeOrder&&!copy.stale&&esbdLink(href)){
+     const route=JSON.stringify([id,buyer,href,''])
+     // Keep the neutral copy in any linked project's warning list.
+     remember(orderPages,route,{...copy,changeTitle:label})
+     listingTitles.set(copy,{route,changeTitle:label,dayConflict:esbdDates?.length>1})
     }else if(valid(due)&&!agedOut(due)){
      const route=JSON.stringify([id,buyer,href,due])
      // A disagreement between days has no winning product screen.
@@ -344,11 +347,11 @@ export function prepare(data,now=new Date()){
   const p=separate?null:owner
   let orders
   if((!p||activeIds.has(p.id))&&!removed&&texas(b)){
-   const route=JSON.stringify([id,buyer,url,due])
+   const route=JSON.stringify([id,buyer,url,due||''])
    const best=screens.get(route)
    if(best!==undefined&&screenRank(b,match,label)<best)continue
-   if((listingPhase==='Open'||listingPhase==='Due today'||!due&&days?.length>1)&&
-      (!(days?.length>1)||changeOrder(label)&&!b.stale&&!b.initial))orders=orderPages.get(route)
+   if((listingPhase==='Open'||listingPhase==='Due today'||!due)&&
+      (due&&!(days?.length>1)||changeOrder(label)&&!b.stale&&!b.initial))orders=orderPages.get(route)
   }
   if(p&&orders)orders=projectOrders.get(p.id)||orders
   if(p)linked.add(p.id)
@@ -380,7 +383,7 @@ export function prepare(data,now=new Date()){
    // With conflicting clocks only the notice titles survive, never
    // supporting products. Label this route only. The original copies
    // also back unrelated holds on a shared URL and must stay neutral.
-   const route=JSON.stringify([id,buyer,url,due])
+   const route=JSON.stringify([id,buyer,url,due||''])
    review=review.map(copy=>{
     const title=listingTitles.get(copy)
     // A disputed listing groups days by exact buyer, code and link.

@@ -252,6 +252,31 @@ def verify_panels(page,pix,zoom,regions,read=_direct):
     require(not refs and not expected)
 
 
+class OriginalPageError(ValueError):
+    """The page no longer belongs to the reviewed document."""
+
+
+def check_original(doc,page,n):
+    # Read only wrapper fields, even when a native operation failed.
+    try:
+        state=vars(page)
+        if (state.get('parent') is doc and type(state.get('number')) is int
+                and state['number']==n-1):
+            return
+    except Exception:
+        pass
+    raise OriginalPageError('review original page')
+
+
+def original_size(doc,n,read=_direct):
+    page=read(doc.__getitem__,n-1)
+    check_original(doc,page,n)
+    try:
+        return read(scan_size,page)
+    finally:
+        check_original(doc,page,n)
+
+
 def preflight_continuation(doc,number):
     preflight_continuations(doc,[number])
 
@@ -264,17 +289,23 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
     """
     # Sample at native boundaries even on failure. A later metadata
     # callback or document exit could restore a withdrawn review.
+    current=None
     def checked(fn,*args,**kwargs):
         try:
             return fn(*args,**kwargs)
         finally:
             if checkpoint:
                 checkpoint()
+            if current is not None:
+                check_original(doc,*current)
 
     def original(n):
+        nonlocal current
         page=checked(doc.__getitem__,n-1)
         if checked(getattr,page,'number')!=n-1:
-            raise ValueError('review scan page')
+            raise OriginalPageError('review scan page')
+        current=(page,n)
+        check_original(doc,page,n)
         return page
 
     def layout(n,paired):

@@ -1471,6 +1471,62 @@ test('an interrupted index repair preserves independent directory and screening 
   // Lost gzip support must not discard an already sealed, unchanged
   // copy. A later interruption may need that copy to repair both lists.
   const regrouped=distinct.concat([['707',Date.parse(time(2)),'7770002']])
+  // When only expiring work codes free space, the seal must move
+  // back to the board without transferring those codes to the index.
+  if(tag){
+   const start=reads
+   const shrinking=regrouped.concat(Array.from({length:12},(_,i)=>['707',Date.parse(time(1)),String(7000100+i)]))
+   const setup=async (n,padding)=>{
+    db.clear()
+    db.set(k,{...a,missing:{items:[],mdGaps:structuredClone(shrinking)},
+     changes:[{at:time(-1),added:[],revised:['x'.repeat(n)],removed:[]}]})
+    const dir=structuredClone(constrained)
+    dir.rows.at(-1)[1]+='z'.repeat(padding)
+    db.set(d,{...dir,mdPaths:structuredClone(originalPaths)})
+    await step(0,active+other)
+    assert.equal(db.get(k).failure,undefined)
+    assert.equal(kind(),'mixed-codes-v1')
+   }
+   await setup(0,0)
+   const {warningRecoverySha:seal,...lean}=db.get(k)
+   assert.ok(seal)
+   const pressure=115000-size(lean)-10
+   await setup(pressure,0)
+   const used=()=>{
+    const {indexWarnings,...rest}=db.get(d)
+    return size(rest)+indexWarnings.length+128
+   }
+   assert.ok(db.get(d).warningRecoverySha)
+   await setup(pressure,120000-used())
+   assert.equal(used(),120000)
+   assert.equal(db.get(k).warningRecoverySha,undefined)
+   assert.ok(db.get(d).warningRecoverySha)
+   assert.ok(db.get(k).indexPairSha256)
+   const old=structuredClone(db)
+   interrupted=true
+   try{await assert.rejects(step(1,304),e=>e.errors?.[0]?.message==='interrupted pair')}
+   finally{interrupted=false}
+   assert.deepEqual(db,old)
+   await step(1,304)
+   assert.ok(used()<=120000)
+   assert.ok(size(db.get(k))<=115000)
+   assert.equal(db.get(d).warningRecoverySha,undefined)
+   assert.ok(db.get(k).warningRecoverySha)
+   assert.ok(db.get(k).indexPairSha256)
+   assert.deepEqual(db.get(k).missing.mdGaps,regrouped)
+   assert.deepEqual(db.get(d).mdPaths,originalPaths)
+   delete db.get(d).mdPaths
+   db.get(k).missing.mdGaps.at(-1)[2]='7770001'
+   await stop(2)
+   await step(2,active+other)
+   assert.deepEqual(db.get(d).mdPaths,originalPaths)
+   assert.deepEqual(db.get(k).missing.mdGaps,distinct)
+   assert.equal(card().indexHistoryGap,true)
+   assert.equal(card().project,undefined)
+   assert.equal(reads-start,7)
+   assert.deepEqual(headers.splice(0),[{},{},{},...Array(2).fill({'If-None-Match':tag}),{},{}])
+   extraReads+=7
+  }
   db.clear()
   db.set(k,{...a,missing:{items:[],mdGaps:structuredClone(regrouped)}})
   db.set(d,{...constrained,mdPaths:structuredClone(originalPaths)})

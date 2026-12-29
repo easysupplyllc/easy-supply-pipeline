@@ -1165,3 +1165,54 @@ test('an unknown day does not grant a new Texas route, transfer a title or survi
   assert.equal(tracked(rows).phase,patch.removed?'Open':'Verify date')
  }
 })
+
+test('undated amendments survive the removal of the last dated copies only for their buyer and route',()=>{
+ const at=new Date('2027-01-11T18:00:00Z')
+ const second={...project,id:'ES-Y',agency:'Texas agency 009',due:'2027-01-16T15:00'}
+ const tracker=[project,second]
+ function notice(key,subject,patch){
+  const row={...changePage({due:'',clock:'',...patch}),key}
+  row.rows[0][1]='Change Order Notice for '+subject
+  return row
+ }
+ const first=notice('tx2','printed decals <red>',{clock:'09:00',fit:1})
+ const next=notice('tx3','uniforms',{due:null})
+ const other=notice('tx4','boots',{buyer:second.agency})
+ const moved=notice('tx5','glassware',{href:href+'-new'})
+ const mirror={...page('tx6',{due:'',clock:''}),checked:'2027-01-11T17:30:00Z'}
+ const stale=notice('tx7','badges',{stale:true})
+ for(const removed of ['', '2027-01-11'])for(const clock of ['','10:00']){
+  const historical=notice('tx','bedding',{due,removed})
+  const later=notice('tx8','jackets',{due:'2027-01-15',removed})
+  const b=structuredClone(next)
+  b.rows[0][8]=clock
+  const blocks=[historical,later,first,b,mirror,other,moved,stale].map((v,order)=>({...v,order}))
+  const rows=prepare({blocks,tracker},at)
+  assert.deepEqual(rows,prepare({blocks:blocks.toReversed(),tracker},at))
+  assert.equal(tracked(rows).phase,'Expired')
+  assert.equal(rows.find(x=>x.project===second.id).phase,'Verify date')
+  for(const row of rows.filter(r=>r.project))assert.doesNotMatch(row.search+' '+texasSummary(row),/decals|uniforms|boots|glassware/)
+  const live=rows.filter(r=>!r.project)
+  assert.equal(live.length,3)
+  for(const row of live){
+   assert.equal(row.phase,'Verify date')
+   assert.equal(row.status,'Other trade')
+   assert.doesNotMatch(row.search+' '+texasSummary(row),/bedding|badges|Import match/i)
+   if(row.buyer===second.agency){
+    assert.match(evidence(row),/boots/)
+    assert.doesNotMatch(evidence(row),/decals|uniforms|glassware/)
+   }else if(row.url!==href){
+    assert.match(evidence(row),/glassware/)
+    assert.doesNotMatch(evidence(row),/decals|uniforms|boots/)
+   }else{
+    assert.match(row.search,/decals/)
+    assert.match(row.search,/uniforms/)
+    assert.doesNotMatch(evidence(row),/glassware|boots/)
+    assert.equal(row.search.includes('jackets'),!removed)
+    assert.match(texasSummary(row),/Unknown day 09:00/)
+    assert.doesNotMatch(texasReviewHTML(row),/<red>/)
+   }
+  }
+ }
+ function evidence(r){return r.search+' '+texasSummary(r)}
+})

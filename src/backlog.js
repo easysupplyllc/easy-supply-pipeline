@@ -100,10 +100,7 @@ export function retain(old,prior,current,at,format,present){
   ...(mdHistory.length?{mdHistory}:{})}
 }
 
-// Retain the latest observed reference for a missing project and the
-// last disappearance of each linked exact code. No tracker attributes
-// enter the board snapshot. A return clears only that exact absence.
-export function keepBonfireStatus(missing,prior,current,at,records,notices,outside){
+function linkedBonfireRoutes(records,at){
  const linked=new Map()
  for(const p of records){
   if(p.parked||!['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)||
@@ -113,6 +110,30 @@ export function keepBonfireStatus(missing,prior,current,at,records,notices,outsi
    linked.get(href).add(p.code)
   }
  }
+ return linked
+}
+
+// A validator covers the response bytes. The saved projection omits
+// unrelated, off-filter details. If a decision now needs one of those
+// routes, use the same scheduled GET without a conditional header.
+export function bonfireReusable(board,prior,records,at){
+ const known=new Set(prior.items.map(row=>row.href))
+ for(const group of [prior.missing?.statusNotices,prior.missing?.outsideScreen])
+  for(const [href] of group||[])known.add(href)
+ // Each accepted public project has a unique detail on this tenant.
+ // A complete projection also proves which routes were absent.
+ if(prior.read===known.size)return true
+ const prefix=new URL(board.url).origin+'/opportunities/'
+ for(const href of linkedBonfireRoutes(records,at).keys())
+  if(href.startsWith(prefix)&&!known.has(href))return false
+ return true
+}
+
+// Retain the latest observed reference for a missing project and the
+// last disappearance of each linked exact code. No tracker attributes
+// enter the board snapshot. A return clears only that exact absence.
+export function keepBonfireStatus(missing,prior,current,at,records,notices,outside){
+ const linked=linkedBonfireRoutes(records,at)
  const visible=(rows,name)=>(rows??(prior===current&&prior.missing?.[name]||[])).filter(([href])=>linked.has(href))
  const alerts=visible(notices,'statusNotices')
  const excluded=visible(outside,'outsideScreen')

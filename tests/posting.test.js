@@ -1067,3 +1067,44 @@ test('a linked Bonfire notice outside screening is present until its own first a
  assert.deepEqual(crowded.missing.items,[])
  assert.deepEqual((await run(crowded)).find(j=>j.project===a.id).statusChecks.map(c=>c.reason),['verify listing scope'])
 })
+
+test('Bonfire conditional checks cannot skip a newly linked or relinked public notice',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(x=>x.key==='bfmetra')
+ const href='https://metra.bonfirehub.com/opportunities/802'
+ const p={...ref,stage:'Preparing',revision:9,url:href,links:[{url:href}]}
+ const off={...p,parked:true}
+ const foreign={...p,url:href.replace('metra','utah'),links:[]}
+ const at=n=>new Date(Date.parse(now)+n*3*3600000).toISOString()
+ for(const [title,reason] of [['Cancelled','verify issuer status'],['Bridge replacement','verify listing scope']]){
+  const entry=(id,name)=>({ProjectID:id,ReferenceID:id==='802'?p.code:'OTHER',ProjectVisibilityID:1,
+   ProjectName:name,DateClose:'2027-01-04 17:00:00'})
+  const projects=[entry('802',title),entry('803','Withdrawn')]
+  const load=async(prior,n,records,conditional)=>{
+   const calls=[]
+   const result=await refresh(board,prior,at(n),async(url,{headers})=>{
+    calls.push([url,headers['If-None-Match']])
+    return headers['If-None-Match']?new Response(null,{status:304}):
+     Response.json({success:1,payload:{projects}},{headers:{etag:'"same"'}})
+   },undefined,records)
+   assert.deepEqual(calls,[[board.url,conditional?'"same"':undefined]])
+   assert.equal(result.failure,undefined)
+   assert.doesNotMatch(JSON.stringify(result.missing),/OTHER|803|Bridge|ES-999/)
+   return {...board,...result}
+  }
+  const first=await load(null,0,[off],false)
+  const idle=await load(first,1,[off,foreign],true)
+  assert.doesNotMatch(JSON.stringify(idle.missing),/802/)
+  const active=await load(idle,2,[p],false)
+  const same=await load(active,3,[p,foreign],true)
+  const dropped=await load(same,4,[off],true)
+  assert.doesNotMatch(JSON.stringify(dropped.missing),/802/)
+  const returned=await load(dropped,5,[p],false)
+  for(const s of [active,same,returned]){
+   const q=await plan(combine([s],Date.parse(s.checked)),{records:[]},
+    [{id:p.id,revision:p.revision,choice:'produce',sequence:4}],[p],s.checked)
+   assert.deepEqual(q.jobs.find(j=>j.project===p.id).statusChecks.map(c=>[c.reason,c.missingSince]),[[reason,null]])
+   assert.deepEqual(s.items,[])
+  }
+ }
+})

@@ -211,13 +211,23 @@ test('split withdrawal and return language on the last parish event never clears
  const last=event(2).slice(event(2).lastIndexOf('<tr')).replace('Addendum 1','Addendum 2')
   .replace('11-2-1','11-2-2').replace('9000021','9000022').replace('12/10','12/18')
  const list=(a,c)=>heading+event(1)+second.replace('Schedule Change',a)+last.replace('Schedule Change',c)+end
+ for(const text of ['Road re<br />opening for traffic','Bid requires a vo<b>id</b>ed check',
+  'No<br />longer<br />accepting paper bids','Re<br />opening<br />for maintenance']){
+  const candidate=await refresh(st,null,at,async()=>new Response(list('Materials',text)))
+  assert.equal(candidate.read,2,text)
+ }
  const old=await refresh(st,null,at,async()=>new Response(list('Voided check','Road re-opening schedule')))
  assert.equal(old.read,2)
  const outage=await refresh(st,old,'2026-12-21T23:47:54Z',async()=>new Response('',{status:503}))
  const restored='2026-12-22T07:47:54Z'
  for(const [a,c] of [['With&shy;drawn','Rein&#173;stated'],['Updated','Bid rein&#xAD;stated'],
   ['Bid re\u200btracted','Updated'],['Updated','Re&#8203;opened for bids'],
-  ['With<br />drawn','Updated'],['Updated','Bid rein<br />stated'],
+  ['With<br />drawn','Updated'],
+  ['Bid<br />re<i>in</i><br />stated','Updated'],
+  ['Updated','No<br />long<b>er</b><br />acc<br />epting <i>bids</i>'],
+  ['Updated','Re<br /><b>opened</b><br />for<br />prop<i>osals</i>'],
+  ['Res<br />ponses<br />are<br />no<br />longer<br />ac<b>cept</b>ed','Updated'],
+  ['Updated','Solicita<br />tion<b>has</b>been<br />ret<b>rac</b>ted'],['Updated','Bid rein<br />stated'],
   ['<b>No</b> <i>longer</i> accepting bids','New date'],['Updated','Bid <i>re</i><b>opened</b>']]){
   const html=list(a,c)
   for(const damaged of [html.replace('12/18','12/09'),html.replace('11-2-2','11-1-2'),

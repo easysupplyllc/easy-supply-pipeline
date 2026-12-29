@@ -192,6 +192,7 @@ test('separate purchasing channels qualify only their exact county boards and ne
   ['coburlingtoncountynj','34005',/Ion Wave/,'490/Bid-Solicitations'],
   ['cocapemaycountynj','34009',/Purchasing Portal/,'1072/Bids-and-RFPs'],
   ['uswebbcountytx','48479',/eBid.*Ion Wave/,'PurchasingAgent/'],
+  ['city53','37071',/Gaston County.*Public Works.*Information Technology.*separately/,'244/Purchasing'],
   ['cocecilcountymd','24015',/OpenGov/,'269/Procurement'],
   ['city47','24045',/OpenGov/,'433/New-Bidders-and-New-Vendors'],
   ['usgtcountymi','26055',/MITN/,'169/Bid-Opportunities'],
@@ -251,6 +252,9 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['copittsylvaniacountyva','51143',/Pittsylvania County.*alerts.*website.*documents and addenda/,'441/Doing-Business-with-Pittsylvania-County'],
+  ['colouisacounty','51109',/Louisa County.*eVA.*vendor terms/,'574/Procurement-Information'],
+  ['cobutlercountypa','42019',/Butler County.*cooperative.*COSTARS.*Sourcewell.*TIPS/,'837/Cooperative-Purchasing'],
   ['costeubencountyny','36101',/Steuben County.*mail.*Purchasing.*bid delivery/,'332/Purchasing'],
   ['usjeffcomo','29099',/Jefferson County.*optional.*alerts.*submit/,'https://jeffcomo.gov/176/New-Vendor-Requests'],
   ['usdesotocountyms','28033',/DeSoto County.*Vendor Self-Serve.*registration.*submission/,'https://desotocountyms.gov/216/Procurement'],

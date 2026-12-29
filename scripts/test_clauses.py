@@ -2036,6 +2036,57 @@ class Clauses(unittest.TestCase):
     def test_native_triple_compares_the_final_footer_before_reading_a_shared_page(self):
         self.native_triple(False)
 
+    def test_preflight_and_pending_bounds_never_follow_a_transferred_page(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        with fitz.open() as other:
+            other.new_page().insert_text((50,50),'Independent source')
+            self.install_office(other.tobytes(),'pdf',source='later',index=1,pages=1).update(page=1,scan={})
+            self.request['clauses'][0]['scan']={}
+            get,size,close=fitz.Document.__getitem__,se.scan_size,fitz.Document.__exit__
+            for stage in ('layout','pending'):
+                for mode in ('lookup','size','size error'):
+                    events=[]
+                    saved=[]
+                    def transfer(page):
+                        saved.append((page,page.parent))
+                        page.parent=other
+                        events.append('lost')
+                    def lookup(doc,n):
+                        if saved:
+                            events.append('later lookup')
+                        page=get(doc,n)
+                        if n==0 and not saved:
+                            if mode=='lookup':
+                                transfer(page)
+                        return page
+                    def measure(page):
+                        events.append('size')
+                        result=size(page)
+                        if not saved:
+                            transfer(page)
+                        if mode=='size error':
+                            raise ValueError('private native failure')
+                        return result
+                    def closing(doc,*args):
+                        if saved:
+                            events.append('exit')
+                            page,parent=saved[0]
+                            page.parent=parent
+                            close(doc,*args)
+                            return True
+                        return close(doc,*args)
+                    preflight=se.preflight_continuations if stage=='layout' else lambda *args:{1:'fixture'}
+                    with self.subTest(stage=stage,mode=mode),patch.object(fitz.Document,'__getitem__',lookup), \
+                            patch.object(fitz.Document,'__exit__',closing),patch.object(se,'scan_size',measure), \
+                            patch.object(se,'preflight_continuations',preflight),patch.object(se,'printed_pagination') as counter, \
+                            patch.object(clauses,'current_scan',return_value=True),patch.object(se,'reviewed_page') as ocr:
+                        result=self.run_check()
+                        self.assertEqual(result,dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[]))
+                        self.assertEqual(events,['size']*int(mode!='lookup')+['lost','exit'])
+                        counter.assert_not_called()
+                        ocr.assert_not_called()
+
     def test_deferred_same_size_page_transfer_precedes_geometry_and_model_failures(self):
         from unittest.mock import patch
         import scan_evidence as se
