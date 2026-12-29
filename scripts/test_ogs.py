@@ -15,6 +15,18 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 
 class Inventory(unittest.TestCase):
+    def test_caption_header_across_maximum_inventory(self):
+        names=['solicitation']+['attachment-'+str(i) for i in range(1,24)]
+        groups=''.join('<tbody>'+row.format(name)+'</tbody>' for name in names)
+        base='IFB 12345 total of twenty-four (24) files<table><caption>Notes<br>Revi<br>Page 1</caption>'
+        for qualifier in ('Continued discussion','Continued','(continued)'):
+            body=base+groups+'</table><p>'+qualifier+'<br>Page 2<br>sed: 12-22-2026</p>'
+            if qualifier=='Continued discussion':
+                self.assertEqual(len(ogs.inventory(page,job['id'],body)),24)
+            else:
+                with self.assertRaisesRegex(ValueError,'unassigned document date'):
+                    ogs.inventory(page,job['id'],body)
+
     @patch('batch.time.sleep')
     def test_replacement_or_stamp_change_does_not_overwrite_last_success(self,_):
         from batch import digest,load
@@ -1558,6 +1570,23 @@ class Inventory(unittest.TestCase):
             ('repeated-counter-prefix',initial,revised.replace('<table>','<p>N</p><table>\n<caption>'
                 'Page 1<br>Continued<br>Page 2<br>e<br>Page 2<br>Continued<br>Page 3</caption>\n<tbody>')
                 .replace('</table>','</tbody></table>')+'<p>w&#58; 12-21-2026</p>','opaque'),
+            ('header-over-suffix',initial,revised.replace('<table>','<table><caption>Notes<br>R<b>e</b>'
+                '<br>Page 1 of 3<br>Continued<br>Page 2 of 3<br>vi<br>Page 2 of 3</caption><tbody>')
+                .replace('</tr><tr>','</tr></tbody><tbody><tr>').replace('</table>','</tbody></table>')+
+                '<p>12-21-2026<br>Continued<br>Page 3 of 3<br>sed: 12-22-2026</p>','opaque'),
+            ('header-over-prefix',initial,revised.replace('<table>','<p>N<br>Page 1<br>12/19/2026</p>'
+                '<table><caption>Continued<br>Page 2<br>e<br>Page 2<br>Continued<br>Page 3</caption><tbody>')
+                .replace('</table>','</tbody></table>')+'<p>w: 12-21-2026</p>','opaque'),
+            ('header-both-edges',initial,revised.replace('<table>','<p>Re<br>Page 1</p>'
+                '<table><caption>Continued<br>Page 2<br>vis<br>Page 2<br>12-20-2026</caption><tbody>')
+                .replace('update">File</a>','update">File</a> (New: 12-19-2026)')
+                .replace('</table>','</tbody></table>')+'<p>(continued)<br>Page 3<br>ed: 12-22-2026</p>','opaque'),
+            ('header-outside-with-caption',initial,initial.replace('<table>','<table><caption>Files</caption>')+
+                '<p>Revi<br>Page 2<br>Continued<br>Page 3<br>sed: 12-21-2026</p>','unchanged'),
+            ('caption-date-only',initial,initial.replace('<table>','<p>Ne</p><table><caption>12-21-2026</caption>')+
+                '<p>Page 1<br>Continued<br>Page 2<br>w: 12-21-2026</p>','unchanged'),
+            ('header-suffix-prose',initial,initial.replace('<table>','<table><caption>Ne<br>Page 1</caption>')+
+                '<p>Continued discussion<br>Page 2<br>w: 12-21-2026</p>','unchanged'),
             ('repeated-counter-neutral',initial,initial.replace('<table>','<table><caption>Notes<br>Re'
                 '<br>Page 1<br>Continued<br>Page 2<br>view'
                 '<br>Page 2<br>Continued<br>Page 3</caption><tbody>')

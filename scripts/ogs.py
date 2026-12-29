@@ -178,7 +178,7 @@ def compact_table(fragment):
 UPDATE_LABEL=r'\b(?:R\x00*e\x00*v\x00*i\x00*s\x00*e\x00*d|N\x00*e\x00*w)[\s\x00]*:'
 
 
-def caption_view(view):
+def caption_view(view,caption_letters=None):
     # A running page header may interrupt a label in copied tables.
     # Only bridge a tag-delimited continuation marker with a page
     # number. Never use this alternate reading to extract a field.
@@ -192,7 +192,14 @@ def caption_view(view):
     separator=rf'{gap}(?:{stamp}{gap})?'
     heading=rf'(?:{page}{separator}{marker}(?:{separator}{page})?|{marker}{separator}{page})'
     header=rf'(?:{stamp}{gap})?{heading}(?:{gap}{stamp})?'
-    return re.sub(rf'(?<=\x00)\s*{header}\s*(?=\x00)','',view,flags=re.I)
+    def bridge(match):
+        # A counter may start before the caption or finish beyond
+        # the row groups. Require a header word inside a caption so
+        # an isolated date cannot join unrelated outside paragraphs.
+        if caption_letters is not None and caption_letters.find('1',match.start(),match.end())<0:
+            return match.group()
+        return ''
+    return re.sub(rf'(?<=\x00)\s*{header}\s*(?=\x00)',bridge,view,flags=re.I)
 
 
 
@@ -381,13 +388,20 @@ def listed_files(page,code,html):
         raise ValueError('review unassigned document date')
     # A continued caption can start or finish a stamp on the other
     # side of a row group. Keep its opening and closing boundaries
-    # while removing only recognized running headers inside captions.
+    # while removing only headers anchored in caption text.
     # Never pass decoded text back through the markup parser.
     parts=re.split(r'(<caption\b[^>]*>.*?</caption\s*>)',compact,flags=re.S|re.I)
     if len(parts)>1:
-        joined=''.join(caption_view(boundaries(part)) if i%2 else boundaries(part)
-                       for i,part in enumerate(parts))
-        if re.search(UPDATE_LABEL,joined,re.I):
+        views=[boundaries(part) for part in parts]
+        joined=''.join(caption_view(view) if i%2 else view for i,view in enumerate(views))
+        # A run of row groups represents one boundary, regardless
+        # of file count. Keep the ordinary reading above. Positions
+        # in this mask refer only to this alternate decoded view.
+        views=[re.sub(r'\x00+',chr(0),view) for view in views]
+        mask=''.join(''.join('1' if c.isalpha() else '0' for c in view) if i%2 else '0'*len(view)
+                     for i,view in enumerate(views))
+        across=caption_view(''.join(views),mask)
+        if re.search(UPDATE_LABEL,joined,re.I) or re.search(UPDATE_LABEL,across,re.I):
             raise ValueError('review unassigned document date')
     # A format in a table caption cannot establish a per-file type.
     # Keep ordinary captions, including nested inline descriptions.
