@@ -580,14 +580,22 @@ test('parish amendments keep adjacent refusals separate from delivery conditions
  const method='We will not accept <i>bids</i> through the portal'
  const stop='No further re<b>sponses</b> will be accepted'
  const restart='We have re<b>started</b> accepting proposals'
+ const grouped=(status,zone)=>limit+' after 4 p.m. ('+zone+') &mdash; '+status+
+  '; '+stop+'<br />via:<br />fax after 5 p.m. ('+zone+')'
+ const zones=['CT','CST','Central Time','C.D.T.']
  for(const [hold,clauses] of [
-  [true,[limit+'; '+stop,stop+'; '+limit,method+' &mdash; '+stop+'! '+limit,
+  [true,[...zones.flatMap(z=>['Re-<b>opened</b> for proposals','Reopening of solicitation',
+   'Rein<br />stated for bids','Reinstatement of bid acceptance',
+   'Re-opening of<br />RFP'].map(status=>grouped(status,z))),
+   limit+'; '+stop,stop+'; '+limit,method+' &mdash; '+stop+'! '+limit,
    limit+'; '+method+'.'+restart,method+'!'+stop,
    limit+'; '+method+' &ndash; '+restart,limit+'; '+stop+' via fax. '+restart,
    limit+' after 2 p.m.'+restart,method+' before 11 a.m.<br />'+stop,
    stop+' after 11:30 a.m. '+restart,limit+' by 4 P.M.!'+stop,
    limit+' after 3 p.<b>m.</b>Bid acceptance resumes tomorrow']],
-  [false,[limit+'; '+method,method+'; '+limit,limit+'; '+stop+' via fax',
+  [false,[...zones.flatMap(z=>['Reopening of bridge','Payment portal: Reopened for online payments',
+   'Reinstatement of fencing','Re-opened for traffic','Reinstated for payments'].map(status=>grouped(status,z))),
+   limit+'; '+method,method+'; '+limit,limit+'; '+stop+' via fax',
    limit+'; '+method+'.We have restarted accepting payments',
    method+'; '+stop+'!<br />by:<br />electronic <b>trans</b>mission',
    limit+'.'+stop+'.By electronic mail only',stop+'.By electronic mail only; '+limit,

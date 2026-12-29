@@ -2215,3 +2215,67 @@ test('a stale product cannot turn a current off-filter Texas reissue into a supp
   assert.doesNotMatch(noticeCSV([active]),/gloves|bags|labels/)
  }
 })
+
+test('a stale Texas mirror cannot replace a current product or resurrect a lead on the same issuer detail',()=>{
+ const product=productPage('tx','Printed labels')
+ const outside=productPage('tx2','Roof repair',{fit:0})
+ for(const source of [product,outside]){
+  const local=structuredClone(source===product?outside:product)
+  local.key='local'
+  local.checked='2026-12-27T17:45:00Z'
+  for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,stage:'Canceled'}]]){
+   const expected=cards([source],tracker)
+   for(const patch of [{stale:true},{initial:true}]){
+    const mirror={...local,...patch}
+    for(const blocks of [[source,mirror],[mirror,source]]){
+     const rows=cards(blocks,tracker)
+     assert.deepEqual(rows,expected)
+     assert.equal(rows.filter(supplyLead).length,!tracker.length&&source===product?1:0)
+     assert.equal(rows.filter(noticeSearch(href+' '+local.rows[0][1])).length,0)
+    }
+   }
+  }
+ }
+})
+
+test('stale local copies stay out of Texas clock disputes through midnight, withdrawal and return',()=>{
+ const first=productPage('tx','Change Order Notice for gloves',{clock:'00:00',fit:0})
+ const second=productPage('tx2','Change Order Notice for decals',{clock:'13:00',fit:0})
+ const unknown=productPage('tx3','Change Order Notice for socks',{due:'',clock:'',fit:0})
+ const lost=structuredClone(unknown)
+ lost.rows[0][6]='2027-01-09'
+ const mirror={...productPage('local','Printed lanyards',{stale:true}),checked:'2027-01-09T23:00:00Z'}
+ const cutoff=new Date('2027-01-10T06:00:00Z')
+ for(const tracker of [[],[project],[{...project,choice:'pass'}]]){
+  for(const extra of [unknown,lost,unknown])for(const at of [new Date(+cutoff-1),cutoff]){
+   const blocks=[first,second,extra].map((b,order)=>({...b,order}))
+   const expected=prepare({blocks,tracker},at)
+   const all=[...blocks,{...mirror,order:3}]
+   for(const input of [all,all.toReversed()]){
+    const rows=prepare({blocks:input,tracker},at)
+    assert.deepEqual(rows,expected)
+    assert.doesNotMatch(noticeCSV(rows),/lanyards/)
+    const r=rows.find(x=>!x.project&&x.url===href)
+    assert.equal(r.phase,at===cutoff&&extra===lost?'Expired':'Verify date')
+    if(at!==cutoff)assert.match(texasSummary(r),/00:00.*gloves.*13:00.*decals/)
+    else if(extra===unknown)assert.match(r.label,/socks/)
+   }
+  }
+ }
+})
+
+test('mirror suppression needs a current, exact, dated SmartBuy screen',()=>{
+ const local={...productPage('local','Local labels',{stale:true}),checked:'2026-12-27T17:45:00Z'}
+ const only=cards([local],[])
+ for(const patch of [{stale:true},{initial:true},{removed:'2026-12-27'},{href:href+'a'},
+   {href:href.toLowerCase()},{buyer:'Texas agency 002'},{id:'TEST124'}]){
+  const screen={...productPage('tx','Other services',{fit:0,...patch}),initial:patch.initial}
+  assert.deepEqual(cards([local,screen],[]).filter(noticeSearch('Local labels')),only)
+ }
+ for(const patch of [{due:'2027-01-11'},{due:''},{href:''},{href:href+'?next=1'}]){
+  const screen=productPage('tx','Other services',{fit:0,...patch})
+  const copy=productPage('local','Local labels',{stale:true,...(patch.due?{}:patch)})
+  copy.checked=local.checked
+  assert.equal(cards([screen,copy],[]).filter(noticeSearch('Local labels')).length,1)
+ }
+})

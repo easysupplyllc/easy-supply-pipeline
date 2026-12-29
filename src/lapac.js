@@ -70,7 +70,10 @@ function statusLines(fragment){
   // A second status need not start on a new HTML line. Split only
   // before a status subject, after joining words broken by markup.
   // A colon introducing a method ("by: fax") stays with its label.
-  .replace(/(?:[:;,–—]| - )\s*(?=(?:we|no|bidding|bid\s+acceptance|acceptance|responses|bids|proposals|offers|resumption|suspension|reinstatement|re-?open(?:ed|ing)?\s+for\s+(?:bids|responses|offers|proposals))\b)/gi,'\n')
+  .replace(/(?:[:;,–—]| - )\s*(?=(?:we|no|bidding|bid\s+acceptance|acceptance|responses|bids|proposals|offers|resumption|suspension|reinstatement)\b)/gi,'\n')
+  // Split a reopening only with an explicit bid subject. A road or
+  // payment portal can also reopen between two delivery clauses.
+  .replace(/(?:[:;,–—]| - )\s*(?=(?:re-?open(?:ed|ing)?|reinstated)\s+(?:for\s+(?:bids|responses|offers|proposals)|(?:of\s+)?(?:bid|event|solicitation|rfp|rfq|itb))\b)/gi,'\n')
   // Use the same concrete delivery check for periods within a line
   // as for a full stop followed by an explicit break.
   .replace(/([.!]) +(?=[a-z])/gi,'$1\n')

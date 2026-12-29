@@ -305,6 +305,11 @@ export function prepare(data,now=new Date()){
       !bonfireDetail(href)&&!esbdDetail(href)&&byURL.has(href))
     liveMirrors.add(mirrorKey(href,id,buyer,due))
    if(texas(b)){
+    // A later failed local crawl can mask a current product or put
+    // it back after reclassification. Match the literal dated detail
+    // even during a dispute, independently of any tracker decision.
+    if(state==='TX'&&valid(due)&&!agedOut(due)&&esbdLink(href)&&!b.stale&&!b.initial)
+     liveMirrors.add(mirrorKey(href,id,buyer,due))
     const key=esbdKey(id,buyer),esbdDates=disputed.get(key)
     const observation={id,buyer,due,href,esbdDates}
     const copy={page:Number(b.key.slice(2)||1),id,buyer,due,clock:esbdTime(clock),
@@ -420,7 +425,7 @@ export function prepare(data,now=new Date()){
   // A stale alias otherwise survives as a second listing when its
   // fresh twin links to the project, or wins by a later check time.
   // Never suppress a different code, agency, date or state observation.
-  if(candidate&&reviewedPairs.has(candidate.id)&&!removed&&!texas(b)&&state==='TX'&&
+  if((esbdLink(url)||candidate&&reviewedPairs.has(candidate.id))&&!removed&&!texas(b)&&state==='TX'&&
      !secondary&&(b.stale||b.initial)&&liveMirrors.has(mirrorKey(url,id,buyer,due)))continue
   const inactiveDispute=candidate&&!activeIds.has(candidate.id)&&(
    dispute&&(texas(b)||texasDecision(candidate)||esbdDetail(url))||
