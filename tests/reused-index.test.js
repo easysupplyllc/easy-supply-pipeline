@@ -2208,14 +2208,18 @@ test('parallel Maryland pages expire their own path and work warnings through st
  }
 })
 
-for(const packed of [false,true,'damaged','split','encoder'])test(packed==='encoder'?
+for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExpiry'])test(
+ packed==='pathExpiry'?'only the unchanged sibling can reuse packed bytes when a path expires during encoder outage':
+ packed==='gapExpiry'?'only the unchanged sibling can reuse packed bytes when a work gap expires during encoder outage':
+ packed==='encoder'?
  'one interrupted encoder keeps both differently placed recovery seals through the next shared hold':packed==='split'?
  'opposite seal locations recover on shared cooldown after a 304 and a rejected pair':packed==='damaged'?
  'a corrupt reserve with intact originals stays independent of a sibling waiting for its decoder':packed?
  'pending compressed warnings stay local across a rejected repair and a sibling losing its ETag':
  'adjacent index pages recover independently after shared cooldown and a rejected paired write',async t=>{
  const {boardObject,dueAt}=await import('../src/network.js')
- const split=packed==='split'||packed==='encoder'
+ const expired=packed==='pathExpiry'?0:packed==='gapExpiry'?1:-1
+ const split=packed==='split'||packed==='encoder'||expired>=0
  const origin=Date.parse('2026-12-28T04:47:54.000Z')
  const time=n=>new Date(origin+n*8*3600000).toISOString()
  const due=slots.filter(s=>s.format==='gc'&&dueAt(s,Math.floor(origin/3600000)))
@@ -2229,6 +2233,7 @@ for(const packed of [false,true,'damaged','split','encoder'])test(packed==='enco
   const first=page(active+other,time(split?-3:-1))
   const many=packed?Array.from({length:2900},(_,j)=>[String(1000+j),until(3)]):[]
   const paths=many.concat([['707',until(4+i)]]),gaps=many.concat([['708',until(5-i),'7770003']])
+  if(i===expired)(i?gaps:paths).push(['709',until(0)])
   db.set(boards[i],{...first,missing:{items:[],mdGaps:structuredClone(gaps)}})
   db.set(dirs[i],{...register(first.items,null,first.checked),mdPaths:structuredClone(paths)})
   return {paths,gaps}
@@ -2243,6 +2248,7 @@ for(const packed of [false,true,'damaged','split','encoder'])test(packed==='enco
  })
  async function step(slot,conditional=[],failed=-1){
   n=slot
+  const held=n===1&&expired<0
   const prior=structuredClone(pair(failed)),reads=[],writes=[]
   const store={
    get:k=>{
@@ -2267,14 +2273,14 @@ for(const packed of [false,true,'damaged','split','encoder'])test(packed==='enco
   const order=packed?reads.toSorted():reads
   assert.deepEqual(packed?writes.toSorted():writes,order)
   const dispatched=calls.splice(0)
-  assert.deepEqual(packed?dispatched.sort(([a],[b])=>a-b):dispatched,n===1?[]:order.map(i=>[i,conditional.includes(i)?tag:undefined]))
+  assert.deepEqual(packed?dispatched.sort(([a],[b])=>a-b):dispatched,held?[]:order.map(i=>[i,conditional.includes(i)?tag:undefined]))
   for(const [i,{paths,gaps}] of expected.entries()){
    if(i===failed){assert.deepEqual(pair(i),prior);continue}
    const [b,d]=pair(i)
-   assert.equal(b.checked,n===1?time(0):time(n))
+   assert.equal(b.checked,held?time(0):time(n))
    assert.equal(b.checked,d.checked)
-   assert.equal(b.failure,n===1?'host cooldown':undefined)
-   if(packed&&!split&&n===1){
+   assert.equal(b.failure,held?'host cooldown':undefined)
+   if(packed&&!split&&held){
     if(packed==='damaged'&&i===0){
      assert.equal(b.warningRecoveryPending,undefined)
      assert.deepEqual(d.mdPaths,paths)
@@ -2306,6 +2312,42 @@ for(const packed of [false,true,'damaged','split','encoder'])test(packed==='enco
   pair(1)[0].changes[0].revised[0]='x'.repeat(padding)
   await step(-1)
   const before=structuredClone([pair(0),pair(1)])
+  if(expired>=0){
+   // Interrupt both encoders. A one-sided expiry invalidates the
+   // entire reserve on that page, even with identical HTTP tags.
+   const codec=t.mock.method(globalThis,'CompressionStream',function(){throw Error('offline')})
+   try{
+    await step(0,[0,1])
+    assert.equal(codec.mock.callCount(),2)
+   }finally{codec.mock.restore()}
+   const peer=1-expired
+   for(const i of [0,1]){
+    const [b,d]=pair(i)
+    assert.equal(b.unchanged,true)
+    assert.equal(b.etag,tag)
+    assert.ok(b.indexPairSha256)
+    assert.notEqual(b.indexPairSha256,before[i][0].indexPairSha256)
+    if(i===expired){
+     assert.equal(b.warningSha256,undefined)
+     assert.equal(b.warningRecoverySha,undefined)
+     assert.equal(d.warningRecoverySha,undefined)
+     assert.equal(d.indexWarnings,undefined)
+    }else{
+     assert.deepEqual(d.indexWarnings,before[i][1].indexWarnings)
+     assert.ok(pair(i)[i].warningRecoverySha)
+     assert.notDeepEqual(pair(i)[i].warningRecoverySha,before[i][i].warningRecoverySha)
+    }
+   }
+   // A peer's proof cannot authorize a conditional read here.
+   pair(expired)[0].indexPairSha256=pair(peer)[0].indexPairSha256
+   await step(1,[peer])
+   assert.ok(pair(expired)[1].indexWarnings instanceof Uint8Array)
+   assert.ok(pair(expired)[expired].warningRecoverySha)
+   await step(2,[expired])
+   await step(3,expired===1?[0,1]:[0])
+   await step(4,expired===1?[0]:[1])
+   return
+  }
   if(packed==='encoder'){
    // Let either page hit the outage first. Both must be authenticated
    // at the new instant, with no assumptions about completion order.

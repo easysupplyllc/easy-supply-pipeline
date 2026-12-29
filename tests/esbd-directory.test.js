@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {register} from '../src/register.js'
 import {directoryProject} from '../src/directory.js'
-import {texasSummary,texasReviewHTML,noticeSearch} from '../public/directory.js'
+import {supplyLead,texasSummary,texasReviewHTML,noticeSearch} from '../public/directory.js'
 import {prepare} from '../public/trades.js'
 import {esbdHold} from '../public/esbd-dates.js'
 
@@ -1985,5 +1985,63 @@ test('a later date on another page cannot elect an elapsed title over the surviv
    assert.doesNotMatch(texasSummary(warning),/tools|blankets/)
    assert.equal(tracked(rows).phase,'Expired')
   }
+ }
+})
+
+test('Supply leads follows a second live Texas amendment through withdrawal, return and Central midnight',()=>{
+ const cutoff=new Date('2027-01-10T06:00:00Z'),earlier=new Date(+cutoff-1)
+ const first=productPage('tx','Change Order Notice 100',{fit:0,due:'2027-01-10'})
+ first.checked='2027-01-09T20:00:00Z'
+ const dated=productPage('tx2','Change Order Notice for lanyards',{fit:0})
+ const mirror=productPage('local','Other services',{fit:0})
+ mirror.checked='2027-01-09T23:10:00Z'
+ const unrelated=productPage('tx3','Change Order Notice for mugs',{buyer:'Texas agency 999',fit:0,due:'2027-01-12'})
+ for(const tracker of [[],[project],[{...project,choice:'pass'}]]){
+  for(const visible of [true,false,true]){
+   const second=structuredClone(dated)
+   if(!visible)second.rows[0][6]='2027-01-09'
+   for(const at of [earlier,cutoff]){
+    const blocks=[mirror,first,second,unrelated].map((b,order)=>({...b,order}))
+    const rows=prepare({blocks,tracker},at)
+    assert.deepEqual(rows,prepare({blocks:blocks.toReversed(),tracker},at))
+    const row=rows.find(r=>!r.project&&r.buyer===buyer)
+    const shown=visible&&at===earlier
+    assert.equal(row.phase,'Verify date')
+    assert.equal(row.status,'Other trade')
+    assert.equal(row.label,first.rows[0][1])
+    assert.equal(supplyLead(row),shown)
+    const hits=rows.filter(noticeSearch('lanyards '+href))
+    assert.deepEqual(hits.filter(r=>r.phase==='Verify date'),shown?[row]:[])
+    const history=hits.filter(r=>r.phase==='Removed')
+    assert.equal(history.length,Number(!visible&&tracker[0]?.choice==='pass'))
+    for(const text of [texasReviewHTML(row),texasSummary(row)]){
+     assert.equal(text.includes('lanyards'),shown)
+     assert.doesNotMatch(text,/mugs|Other services/)
+    }
+    assert.equal(rows.filter(supplyLead).length,shown?2:1)
+    if(tracker.length){
+     const p=tracked(rows)
+     assert.equal(p.status,tracker[0].choice==='pass'?'Passed':'Tracked')
+     assert.equal(supplyLead(p),false)
+    }
+   }
+  }
+ }
+})
+
+test('Supply leads uses scoped product titles without promotion from stale, conflicting or excluded evidence',()=>{
+ const notice=productPage('tx','Change Order Notice 88',{fit:0})
+ for(const [patch,title,match] of [
+  [{},'Drawstring bags',true],[{},'Laundry services for bags',false],
+  [{stale:true},'Bulk gloves',false],[{initial:true},'Decals',false],
+  [{fit:0},'Drinkware',false],[{clock:'12:00'},'Lanyards',false],
+  [{due:'2027-01-13'},'Bottles',false],[{removed:'2026-12-27'},'Cutlery',false],
+  [{href:href+'-B'},'Kits and bags',false],[{buyer:'Texas agency 002'},'Notebooks',false]
+ ]){
+  const blocks=[notice,{...productPage('tx2',title,patch),initial:!!patch.initial}]
+  const r=cards(blocks,[]).find(r=>r.label===notice.rows[0][1])
+  assert.equal(r.status,'Other trade')
+  assert.equal(supplyLead(r),match,title)
+  assert.equal(supplyLead(tracked(cards(blocks))),false)
  }
 })

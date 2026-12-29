@@ -54,3 +54,44 @@ export function localOffices(report){
  }
  return groups
 }
+
+// Connecticut OPM, County Equivalency Request, Attachment 1, p. 3.
+// Check the crosswalk against ACS26 geography and the state register.
+// The region is a statistical unit. A council is a separate lead for
+// research, with no assumption about who purchases for member towns.
+const regions=[
+ ['09110','Capitol','Capitol Region'],
+ ['09120','Greater Bridgeport','Connecticut Metropolitan'],
+ ['09130','Lower Connecticut River Valley'],
+ ['09140','Naugatuck Valley'],
+ ['09150','Northeastern Connecticut'],
+ ['09160','Northwest Hills'],
+ ['09170','South Central Connecticut','South Central Regional'],
+ ['09180','Southeastern Connecticut'],
+ ['09190','Western Connecticut']
+]
+function planningEvidence(){
+ return {
+  source:'https://portal.ct.gov/SOTS/Register-Manual/Section-VII/Regional-Councils-of-Governments',
+  geography:'https://tigerweb.geo.census.gov/tigerwebmain/Files/acs26/tigerweb_acs26_county_ct.html',
+  reviewed:'2026-12-29',monitored:false,
+  areas:regions.map(([code,name,council=name])=>({code,name:name+' Planning Region',council:council+' Council of Governments'}))
+ }
+}
+export function planningGaps(state,rows){
+ if(state!=='CT'||rows.length!==regions.length)return
+ const expected=planningEvidence()
+ if(expected.areas.every(({code,name})=>rows.some(r=>r.code===code&&r.name===name&&r.status==='gap'&&
+   !r.sharedAuthority&&!r.feeds&&!r.countyGovernment)))return expected
+}
+export function councilGuide(report){
+ if(report.vintage!==2026)return
+ const matches=report.states.filter(r=>r.state==='CT'),ct=matches[0]
+ if(matches.length!==1||ct.direct!==0||ct.current!==0||ct.gaps!==regions.length||
+    ct.areas!==regions.length||ct.noCountyGovernment||ct.sharedAuthorities)return
+ const actual=ct.planningCouncils,expected=planningEvidence()
+ if(actual?.monitored!==false||actual.source!==expected.source||actual.geography!==expected.geography||
+    actual.reviewed!==expected.reviewed||!Array.isArray(actual.areas)||actual.areas.length!==regions.length)return
+ if(expected.areas.every(({code,name,council})=>actual.areas.some(r=>
+   r?.code===code&&r.name===name&&r.council===council)))return expected
+}

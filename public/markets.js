@@ -1,4 +1,4 @@
-import {localOffices} from './county-offices.js'
+import * as offices from './county-offices.js'
 import {bonfireDetail} from './notice-key.js'
 import {esbdTime} from './esbd-dates.js'
 import {pricePlan} from './targets.js'
@@ -157,7 +157,9 @@ export function manualRoutes(report){
  }
  if(seen.size!==51||!seen.has('DC')||report.totals?.states!==50||
     guides.length+missing.length!==50-report.totals.statePortals)throw Error('Incomplete state summary')
- const local=localOffices(report),ak=local.find(g=>g.state==='AK')
+ // An open tab may still have the previous geography module.
+ const ct=offices.councilGuide?.(report)
+ const local=offices.localOffices(report),ak=local.find(g=>g.state==='AK')
  const counties=local.filter(g=>g.state!=='AK')
  const names=g=>esc(g.areas.map(r=>r.name).join(', '))
  const note=(counties.length?'<div class="marketItem"><div><b>Where to look for local bids</b>'+
@@ -167,7 +169,13 @@ export function manualRoutes(report){
   (ak?'<div class="marketItem"><div><b>Alaska’s unorganized borough</b>'+
    '<p>These census areas have no separate borough government. Check state agencies, cities, tribal governments and school districts for bids. Local coverage remains unverified.</p>'+
    '<p>'+names(ak)+'</p><p>'+link(ak.governmentSource,'Borough governments')+'</p></div>'+
-   link(ak.source,'2026 Census areas')+'</div>':'')
+   link(ak.source,'2026 Census areas')+'</div>':'')+
+  (ct?'<div class="marketItem"><div><b>Connecticut planning regions</b>'+
+   '<p>Check each council and its member towns separately. Purchasing authority and bid coverage remain unverified.</p>'+
+   '<details><summary>Find a regional council</summary>'+
+   ct.areas.map(r=>'<p>'+esc(r.name)+' · '+esc(r.council)+'</p>').join('')+
+   '<p>'+link(ct.geography,'2026 planning regions')+'</p></details></div>'+
+   link(ct.source,'State council directory')+'</div>':'')
  return note+'<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
   (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
   guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url})=>

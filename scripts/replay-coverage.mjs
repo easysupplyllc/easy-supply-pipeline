@@ -105,7 +105,8 @@ export function replayCoverage(coverage,markets,geography,...details){
   if(!old||old.areas!==r.areas)throw Error('Different geography')
   // Include timing and channel changes even when both sides have
   // identical direct counts and the same number of shared areas.
-  if(!isDeepStrictEqual(old.noCountyGovernment,r.noCountyGovernment))structureChanged.push(state)
+  if(!isDeepStrictEqual(old.noCountyGovernment,r.noCountyGovernment)||
+     !isDeepStrictEqual(old.planningCouncils,r.planningCouncils))structureChanged.push(state)
   if(!isDeepStrictEqual(old.sharedAuthorities,r.sharedAuthorities))sharedChanged.push(state)
   // National responses already include complete state portal evidence.
   // A changed sample or sibling condition need not change a single total.

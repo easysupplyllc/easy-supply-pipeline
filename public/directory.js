@@ -53,8 +53,17 @@ export function noticeSearch(value){
 // Screen directory titles independently of the narrower import flag.
 export function supplyLead(r){
  if(!['Other trade','Import match'].includes(r.status))return false
- if(/\b(?:citric acid|collection, transportation|lead wool|blanket material|uniform program management|rental services|laundry services|dry cleaning services)\b/i.test(r.label))return false
- return r.status==='Import match'||/\b(?:bags?|cartons?|packaging|can liners?|bin liners?|paper supplies|instructional and paper|paper towels?|cooling towels?|napkins?|gloves?|decals?|labels?|lanyards?|drinkware|mugs?|tumblers?|bottles?|cutlery|disposable cups?|wipes|notebooks?|stickers?|patches|medals?|plastic containers?|embroidered apparel|sweatshirts?|hoodies?|polo shirts?|socks|hygiene kits?)\b/i.test(r.label)
+ // Use the same page-scoped subjects as search. A generic amendment
+ // can hide a product title. Never scan buyer aliases, unrelated links
+ // or the raw register, and apply exclusions to each title separately.
+ const matches=(title,fit=false)=>{
+  if(!title)return false
+  if(/\b(?:citric acid|collection, transportation|lead wool|blanket material|uniform program management|rental services|laundry services|dry cleaning services)\b/i.test(title))return false
+  return fit||/\b(?:bags?|cartons?|packaging|can liners?|bin liners?|paper supplies|instructional and paper|paper towels?|cooling towels?|napkins?|gloves?|decals?|labels?|lanyards?|drinkware|mugs?|tumblers?|bottles?|cutlery|disposable cups?|wipes|notebooks?|stickers?|patches|medals?|plastic containers?|embroidered apparel|sweatshirts?|hoodies?|polo shirts?|socks|hygiene kits?)\b/i.test(title)
+ }
+ if(matches(r.label,r.status==='Import match'))return true
+ return r.phase==='Verify date'&&!!r.texasReview?.some(x=>
+  matches(x.changeTitle)||matches(x.productTitle)||x.products?.some(p=>matches(p.label)))
 }
 function leadNote(r){
  if(r.id==='SRC0000278'&&r.state==='SC'&&r.due==='2027-01-12'&&/egg stock cartons/i.test(r.label))

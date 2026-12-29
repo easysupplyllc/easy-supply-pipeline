@@ -208,3 +208,18 @@ test('national replay detects missing government evidence even without local det
  assert.deepEqual(replayCoverage(boards,markets,report,ma).detail[0].changed,['25003'])
  assert.throws(()=>detailWindow(checked,undefined,boards,markets,report,ma),/Verify jurisdiction/)
 })
+
+test('unverified planning council substitutions stop replay even when all nine areas remain gaps',()=>{
+ const boards=combine(slots,Date.parse(checked)),inputs=[...boards,...markets.sources]
+ const report=jurisdictionReport(inputs),ct=jurisdictionReport(inputs,'CT')
+ assert.deepEqual(replayCoverage(boards,markets,report,ct).structureChanged,[])
+ for(const copy of [report,ct]){
+  const groups=copy.states.find(r=>r.state==='CT').planningCouncils.areas
+  groups[0].council=groups[1].council
+ }
+ const audit=replayCoverage(boards,markets,report,ct)
+ assert.deepEqual(audit.structureChanged,['CT'])
+ assert.deepEqual(audit.before,audit.replay)
+ assert.deepEqual(audit.detail[0].changed,[])
+ assert.throws(()=>detailWindow(checked,undefined,boards,markets,report,ct),/Verify jurisdiction/)
+})

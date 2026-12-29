@@ -436,7 +436,7 @@ test('manual guidance loads only on demand with one read per open panel and isol
  assert.equal(other.innerHTML,undefined)
 })
 
-import {countyStructure,localOffices} from '../public/county-offices.js'
+import {countyStructure,localOffices,planningGaps} from '../public/county-offices.js'
 
 test('Massachusetts and Rhode Island keep all twelve geographic gaps separate from procurement coverage',()=>{
  const summary=jurisdictionReport([])
@@ -502,11 +502,45 @@ test('Alaska uses the current statistical areas, without treating them as purcha
   const copy=structuredClone(report)
   edit(copy.states.find(r=>r.state==='AK').noCountyGovernment)
   const html=manualRoutes(copy)
-  assert.doesNotMatch(html,/Chugach|tigerweb|example\.org/)
+  assert.doesNotMatch(html,/Chugach|2026_acs26_ak|example\.org/)
   assert.match(html,/Census Appendix A/)
  }
  const only=structuredClone(report)
  for(const s of only.states)if(s.state!=='AK')delete s.noCountyGovernment
  assert.match(manualRoutes(only),/Chugach Census Area/)
  assert.doesNotMatch(manualRoutes(only),/Census Appendix A/)
+})
+
+test('Connecticut planning regions identify councils without assigning purchasing or coverage',()=>{
+ const report=jurisdictionReport([]),summary=report.states.find(r=>r.state==='CT')
+ const detail=jurisdictionReport([],'CT'),ct=detail.states[0]
+ const group=ct.planningCouncils
+ assert.ok(group)
+ assert.deepEqual(group,summary.planningCouncils)
+ assert.equal(summary.noCountyGovernment,undefined)
+ assert.deepEqual([ct.gaps,ct.direct,ct.current,detail.shared.areas],[9,0,0,0])
+ assert.equal(group.monitored,false)
+ assert.deepEqual(group.areas.map(({code,name})=>[code,name]),counties.CT)
+ assert.equal(new Set(group.areas.map(r=>r.council)).size,9)
+ assert.equal(group.areas.find(r=>r.code==='09120').council,'Connecticut Metropolitan Council of Governments')
+ assert.equal(group.areas.find(r=>r.code==='09170').council,'South Central Regional Council of Governments')
+ assert.deepEqual(ct.counties,counties.CT.map(([code,name])=>({code,name,status:'gap'})))
+ assert.deepEqual(planningGaps('CT',ct.counties.toReversed()),group)
+ for(const patch of [{name:'Fairfield County'},{code:'09120'},{status:'current'},{sharedAuthority:'test'},{feeds:[]}])
+  assert.equal(planningGaps('CT',[{...ct.counties[0],...patch},...ct.counties.slice(1)]),undefined)
+ const html=manualRoutes(report)
+ assert.match(html,/Greater Bridgeport Planning Region.*Connecticut Metropolitan Council of Governments/)
+ assert.match(html,/Western Connecticut Planning Region/)
+ assert.match(html,/portal\.ct\.gov\/SOTS\/Register-Manual/)
+ assert.equal(html.match(/Official guidance/g).length,26)
+ for(const edit of [r=>r.gaps--,r=>r.direct++,r=>r.noCountyGovernment={},r=>delete r.planningCouncils,
+  r=>r.planningCouncils.source+='?redirect',r=>r.planningCouncils.monitored=true,
+  r=>r.planningCouncils.areas[1].council='<img>',r=>r.planningCouncils.areas[1].code='09110',
+  r=>r.planningCouncils.areas[3].name='Fairfield County',r=>r.planningCouncils.areas.pop()]){
+  const copy=structuredClone(report)
+  edit(copy.states.find(r=>r.state==='CT'))
+  const rendered=manualRoutes(copy)
+  assert.doesNotMatch(rendered,/Planning Region|<img|redirect/)
+  assert.match(rendered,/Census Appendix A/)
+ }
 })

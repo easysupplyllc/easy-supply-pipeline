@@ -1660,3 +1660,59 @@ test('a newly linked Bonfire pair keeps exact loss and other-number evidence on 
  const exact=await load(0,retained,5,'THIRD'),lost=await load(1,back,5,null)
  await check(exact,lost,[[0,scope,null],[1,loss,5]])
 })
+
+test('a revised owner drops one Bonfire tenant before an identical reference returns to both',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const boards=['bfmetra','bfwestada'].map(key=>slots.find(b=>b.key===key))
+ const routes=boards.map(b=>new URL('/opportunities/980',b.url).href)
+ const initial=routes.map((url,i)=>({...ref,id:'ES-'+(995-i),code:'RETURN',revision:1,
+  stage:'Preparing',url,links:routes.map(url=>({url}))}))
+ const votes=initial.map(({id,revision},i)=>({id,revision,sequence:51+i,choice:'produce'}))
+ const split=initial.map((p,i)=>({...p,revision:2,links:[{url:routes[i]}]}))
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const state=[]
+ async function capture(n,owners,codes){
+  for(const [i,code] of codes.entries()){
+   const b=boards[i],calls=[]
+   const result=await refresh(b,state[i]||{read:0,items:[]},at(n),async u=>{
+    calls.push(u)
+    if(code===503)return new Response(null,{status:503})
+    const projects=code?[{ProjectID:980,ProjectVisibilityID:1,ReferenceID:code,
+     ProjectName:'Bridge inspection',DateClose:'2027-01-04 17:00:00'}]:[]
+    return Response.json({success:1,payload:{projects}})
+   },undefined,owners)
+   assert.deepEqual(calls,[b.url])
+   assert.equal(result.failure,code===503?'HTTP 503':undefined)
+   state[i]={...b,...result}
+  }
+  const run=async(rows,records)=>(await plan(combine(rows,Date.parse(at(n))),{records:[]},votes,records,at(n))).jobs
+  const jobs=await run(state,owners)
+  assert.deepEqual(jobs,await run(state.toReversed(),owners.toReversed()))
+  assert.equal(jobs.length,2)
+  for(const [i,p] of owners.entries()){
+   const job=jobs.find(j=>j.project===p.id)
+   assert.deepEqual([job.type,job.sequence,job.revision],['check source',owners===initial?51+i:0,p.revision])
+   const html=bonfireChecks(job)
+   if(owners===initial){
+    assert.equal(job.statusChecks.length,2)
+    assert.ok(job.statusChecks.every(r=>r.ambiguousOwner))
+    assert.match(html,/duplicate project records/)
+    continue
+   }
+   const [r]=job.statusChecks
+   assert.deepEqual(job.statusChecks.map(x=>x.href),[routes[i]])
+   assert.equal(r.ambiguousOwner,undefined)
+   assert.equal(!!r.retained,codes[i]===503)
+   assert.equal(r.missingSince,n===2&&i===1?at(1):null)
+   assert.equal(r.reason,r.missingSince?'absent from listing':'verify listing scope')
+   assert.equal(html.includes(routes[1-i]),false)
+   assert.equal(html.includes('Last saved copy'),codes[i]===503)
+   assert.doesNotMatch(html,/duplicate project records/)
+  }
+ }
+ await capture(0,initial,['RETURN','RETURN'])
+ await capture(1,initial,[null,null])
+ await capture(2,split,['RETURN',503])
+ await capture(3,split,[503,'RETURN'])
+ await capture(4,split,['RETURN','RETURN'])
+})

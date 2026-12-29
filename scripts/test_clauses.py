@@ -2397,6 +2397,61 @@ class Clauses(unittest.TestCase):
                     self.assertEqual(events,['first','second','read'] if stage=='swap' else ['first'])
                     self.assertEqual(result,dict(reviewRequired=True,rows=[],blockers=['issuer changed during review']))
 
+    def test_bad_last_pair_render_stops_before_independent_page_and_cleanup(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        # The independent page is in the same original. A failure in
+        # its model must never mask the invalid second continuation.
+        pair,single=self.request['clauses'][:2]
+        pair.update(page=1,nextPage=2,scan={})
+        single.update(page=3,scan={})
+        close,shrink=fitz.Document.__exit__,fitz.TOOLS.store_shrink
+        for stage in ('clean','model','cleanup','close','inventory','replacement'):
+            q=deepcopy(self.request)
+            events=[]
+            def panels(page,*args):
+                events.append(page.number+1)
+                if page.number==2 and stage=='model':
+                    raise se.ModelCloseError('private model failure')
+            class Digest:
+                def __init__(self,data):
+                    self.value=sha256(data).hexdigest()
+                def hexdigest(self):
+                    if events==[1,2]:
+                        if stage=='inventory':
+                            q['inventoryChecked']=False
+                        return self.value[:-1]
+                    return self.value
+            def exit_doc(doc,*args):
+                value=close(doc,*args)
+                if events and type(events[-1]) is int:
+                    events.append('exit')
+                    q['inventoryChecked']=True
+                    if stage=='close':
+                        raise RuntimeError('private exit')
+                return value
+            def cleanup(amount):
+                value=shrink(amount)
+                if events and events[-1]=='exit':
+                    events.append('cleanup')
+                    if stage=='replacement':
+                        self.pdf.write_bytes(self.pdf.read_bytes())
+                    if stage=='cleanup':
+                        raise RuntimeError('private cleanup')
+                return value
+            with self.subTest(stage=stage),patch.object(se,'sha256',Digest), \
+                    patch.object(se,'printed_pagination',return_value=None), \
+                    patch.object(se,'image_regions',return_value=([fitz.Rect(0,0,50,50)],False)), \
+                    patch.object(se,'verify_panels',side_effect=panels), \
+                    patch.object(clauses,'current_scan',return_value=True), \
+                    patch.object(fitz.Document,'__exit__',exit_doc),patch.object(fitz.TOOLS,'store_shrink',cleanup), \
+                    patch.object(se,'reviewed_page') as ocr:
+                result=self.run_check(q)
+                ocr.assert_not_called()
+                self.assertEqual(events,[1,2,'exit','cleanup'])
+                reason='clause inventory' if stage=='inventory' else 'issuer'
+                self.assertEqual(result,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
+
     def test_last_preflight_rejects_invalid_digests_before_close_or_cleanup_can_restore_evidence(self):
         from unittest.mock import patch
         import scan_evidence as se

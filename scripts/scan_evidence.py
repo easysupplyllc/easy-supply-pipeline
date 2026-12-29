@@ -33,6 +33,7 @@ from hashlib import sha256
 import io
 import json
 import math
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -356,7 +357,12 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
         else:
             checked(verify_panels,page,pix,zoom,regions,checked)
         digest=checked(sha256,checked(pix.tobytes,'png'))
-        renders[n]=checked(digest.hexdigest)
+        token=checked(digest.hexdigest)
+        # Stop before another page can run native code or overwrite
+        # the cause of this failure. The caller still pins the full map.
+        if type(token) is not str or not re.fullmatch(r'[0-9a-f]{64}',token):
+            raise OriginalPageError('review original render')
+        renders[n]=token
         del pix
     return renders
 
