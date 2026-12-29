@@ -5,6 +5,7 @@
 // the latest attempt only. Never credit every page
 // from one observation, or treat an attempted check as a successful refresh.
 import {ionReason,leeGrid} from '../src/county-ion.js'
+import {clarkCode,clarkReason} from '../src/clark-wa.js'
 import {skagitCode,skagitReason} from '../src/skagit.js'
 import {cumberlandCode,rssReason} from '../src/cumberland-nj.js'
 import {civicReason} from '../src/boards.js'
@@ -22,6 +23,7 @@ const parserChecks=[
  ['rssCheck','Cumberland',cumberlandCode,rssReason],
  ['civicCheck','Civic',b=>b.format==='civic',civicReason],
  ['ionCheck','Lee',leeGrid,ionReason,2],
+ ['clarkCheck','Clark',clarkCode,clarkReason],
  ['skagitCheck','Skagit',skagitCode,skagitReason]
 ]
 function parserEvidence(row){

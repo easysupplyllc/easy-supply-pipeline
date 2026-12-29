@@ -61,3 +61,61 @@ test('Clark WA rejects partial, stale-scope, reordered and contradictory samples
   assert.deepEqual(next.items,saved.items)
  }
 })
+
+test('Clark exposes a bounded reason only for its paired parser attempt, with no partial register',async()=>{
+ const {combine}=await import('../src/network.js')
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ const tick='2026-12-29T16:47:00.000Z',attempt='2026-12-29T16:47:55.010Z'
+ const report=(r,details=true)=>combine([{...b,...r}],Date.parse(r.attempted),details)[0]
+ const logs=[]
+ const run=(old,html,when=attempt)=>refresh(b,old,when,async(url,opts)=>{
+  assert.equal(url,b.url)
+  assert.deepEqual(opts.headers,{})
+  return new Response(html,{status:html?200:503,headers:{'content-type':'text/html'}})
+ },items=>logs.push(items))
+ const saved=await run(null,page,'2026-12-29T08:47:54.000Z')
+ const before=report(saved)
+ assert.equal(before.health.nextCheck,tick)
+ assert.equal(logs.pop().length,1)
+ for(const [reason,damaged] of [
+  ['identity',page.replace('Clark County, WA','Clark County, NV')],
+  ['pager',page.replace('page=1','page=2')],
+  ['view',page.replace('rfp_embed','bid_embed')],
+  ['card count',page.replace(row(9),'')],
+  ['field count',page.replace('Closing Date:','Opening Date:')],
+  ['heading',page.replace('891','untrusted')],
+  ['dates',page.replace('Wednesday, January 6, 2027','untrusted')],
+  ['structure',page.replace('</div></div></div><nav','</div></div><nav')],
+  ['duplicate',page.replace('891','900')],
+  ['calendar',page.replace('January 6','January 7')],
+  ['order',page.replace('December 2','November 25')],
+  ['title',page.replace('Paper towels','untrusted@example.org')],
+  ['status',page.replace('Paper towels','Withdrawn untrusted')],
+  ['length',page.replace('Paper towels','x'.repeat(150))],
+  ['freshness',page.replaceAll('Wednesday, December 2, 2026','Monday, June 1, 2026')
+   .replaceAll('Wednesday, December 16, 2026','Friday, June 12, 2026')
+   .replace('Wednesday, January 6, 2027','Friday, June 12, 2026')]
+ ]){
+  const failure=await run(saved,damaged)
+  assert.deepEqual([failure.failure,failure.clarkCheck,logs.length],['layout',reason,0])
+  assert.equal(failure.checked,saved.checked)
+  assert.deepEqual(failure.items,saved.items)
+  assert.equal(report(failure,false).clarkCheck,undefined)
+  assert.equal(report({...failure,clarkCheck:undefined}).clarkCheck,undefined)
+  assert.equal(report({...failure,clarkCheck:'untrusted'}).clarkCheck,'unclassified')
+  const row=report(failure)
+  const audit=patch=>auditTick(tick,[before],[{...row,...patch}])
+  assert.equal(audit({}).failed[0].clarkCheck,reason)
+  assert.doesNotMatch(JSON.stringify([failure,audit({})]),/untrusted|example.org/)
+  for(const patch of [{clarkCheck:'unknown'},{skagitCheck:'title'},
+   {failuresByPage:[{...row.failuresByPage[0],lastAttempt:tick}]},
+   {failuresByPage:[{...row.failuresByPage[0],diagnostic:{stage:'headers',page:1,status:200}}]}])
+   assert.throws(()=>audit(patch),/Unpaired/)
+ }
+ const failure=await run(saved,page.replace('891','900'))
+ const offline=await run(failure,null,'2026-12-30T00:47:54.000Z')
+ assert.equal(report(offline).clarkCheck,undefined)
+ const restored=await run(offline,page,'2026-12-30T08:47:54.000Z')
+ assert.equal(report(restored).clarkCheck,undefined)
+ assert.deepEqual(logs.pop().map(x=>[x.id,x.due]),[['RFP 900','2027-01-06']])
+})
