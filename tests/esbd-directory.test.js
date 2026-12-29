@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {register} from '../src/register.js'
 import {directoryProject} from '../src/directory.js'
-import {texasSummary,texasReviewHTML} from '../public/directory.js'
+import {texasSummary,texasReviewHTML,noticeSearch} from '../public/directory.js'
 import {prepare} from '../public/trades.js'
 import {esbdHold} from '../public/esbd-dates.js'
 
@@ -1708,4 +1708,60 @@ test('one matching amendment cannot suppress a product page beside a competing s
   }
   assert.deepEqual(blocks,original)
  }
+})
+
+test('identical Texas subjects keep their own links when the last clock disappears and its page retires',()=>{
+ const title='Change Order Notice for paper bags',alt=href+'-alt'
+ const peer=productPage('tx3',title,{fit:0,href:alt,due:'',clock:''})
+ const blank={due:'',clock:''}
+ for(const patch of [{},blank,{...blank,removed:'2026-12-27'},blank,{}]){
+  const first=productPage('tx2',title,{fit:0,...patch})
+  const blocks=[first,peer].map((b,order)=>({...b,order}))
+  const saved=structuredClone(blocks)
+  for(const tracker of [[],[project]]){
+   const list=cards(blocks,tracker)
+   assert.deepEqual(list,cards(blocks.toReversed(),tracker))
+   const live=list.filter(r=>!r.project&&r.phase==='Verify date')
+   assert.deepEqual(live.map(r=>r.url).sort(),patch.removed?[alt]:[href,alt])
+   for(const r of live){
+    assert.equal(r.status,'Other trade')
+    assert.match(r.search,/paper bags/)
+    assert.ok(!r.due)
+   }
+   if(tracker.length){
+    assert.equal(tracked(list).due,due)
+    assert.doesNotMatch(tracked(list).search,/paper bags/)
+   }
+   // Search follows the exact visible links, including alternate
+   // amendments on a tracked card. A removal remains in History.
+   for(const url of [href,alt]){
+    const hits=list.filter(noticeSearch(' '+url+' '))
+    assert.deepEqual(hits,list.filter(x=>x.url===url||texasSummary(x).split(' / ').some(v=>v.endsWith(' · '+url))))
+   }
+   assert.deepEqual(list.filter(noticeSearch('Paper BAGS')),list.filter(x=>!x.project))
+   for(const r of list.filter(x=>x.phase==='Verify date')){
+    const local=!tracker.length&&patch.due===''
+    for(const [html,view] of [texasSummary(r),texasReviewHTML(r)].entries()){
+     const second=!patch.removed&&(!local||r.url===href)
+     const third=!local||r.url===alt
+     assert.equal(view.includes('ESBD p. 2 '),second)
+     assert.equal(view.includes('ESBD p. 3 '),third)
+     assert.equal(view.includes(alt),third&&(!html||r.url!==alt))
+     if(html&&r.url===alt)assert.match(view,/ESBD p[.] 3 .*Title link/)
+     assert.equal(view.includes('10:00'),second&&patch.clock!=='')
+     assert.equal((view.match(/Time unavailable/g)||[]).length,
+      Number(third)+Number(second&&patch.clock===''))
+    }
+   }
+  }
+  assert.deepEqual(blocks,saved)
+ }
+})
+
+test('SmartBuy search never folds case, truncates a long reference or promotes hidden routes',()=>{
+ const long=href+'-A'.repeat(60)+'%20Lot'
+ const row={url:href,search:'painting and repair',texasReview:[{href:long,changeOrder:true},{href:href+'-hidden'}]}
+ for(const query of [href,long,'Painters repair',''])assert.equal(noticeSearch(query)(row),true)
+ for(const query of [long.toLowerCase(),long.slice(0,100),long+'?file=1',long+'#section',href+'-hidden',
+  href+'x'.repeat(2100),href+'-other','paper bags'])assert.equal(noticeSearch(query)(row),false)
 })

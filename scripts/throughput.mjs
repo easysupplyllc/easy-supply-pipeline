@@ -81,7 +81,7 @@ function current(asOf,entries){
  }
  return latest
 }
-export function throughput(asOf,entries){
+function journalRows(asOf,entries){
  if(!date(asOf)||!Array.isArray(entries))throw Error('Use an ET calendar date and an array')
  const prior=+asOf.slice(0,4)-1
  const anniversary=prior+asOf.slice(4)
@@ -110,6 +110,10 @@ export function throughput(asOf,entries){
   }
   rows.push({...r,offer})
  }
+ return {start,excluded,rows}
+}
+export function throughput(asOf,entries){
+ const {start,excluded,rows}=journalRows(asOf,entries)
  return {asOf,rollingStart:start,excluded,month:windowStats(asOf.slice(0,7)+'-01',rows),rolling:windowStats(start,rows)}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
@@ -117,6 +121,90 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const result=throughput(asOf,entries)
  const ready=output(asOf,snapshot.records,updates.deliveries)
  console.log(JSON.stringify({...result,ready:ready.pace},null,2))
+}
+
+// Private sourcing context for an already ordered set of candidates.
+// A trusted reviewer supplies the pin independently over the entire
+// JSON selection, including document assignments and journal corrections.
+// One canonical event per offer. No fuzzy buyer or product matching,
+// scoring, rate extrapolation, sales credit or change to discovery order.
+export function sourcingDigest(asOf,entries,review){
+ return createHash('sha256').update(JSON.stringify(['sourcing results v1',asOf,entries,review])).digest('hex')
+}
+export function sourcingOutcomes(asOf,entries,review,pin){
+ const hold={reviewRequired:true,release:false,status:'verify sourcing evidence'}
+ try{
+  const check=ok=>{if(!ok)throw Error('review')}
+  const fields=(o,s)=>check(o&&Object.getPrototypeOf(o)===Object.prototype&&
+   isDeepStrictEqual(Object.keys(o).sort(),s.split(' ').sort()))
+  check(Array.isArray(entries)&&entries.length<=50000&&typeof pin==='string'&&pin===sourcingDigest(asOf,entries,review))
+  fields(review,'verified complete history candidates')
+  const {history,candidates}=review
+  check(review.verified===true&&review.complete===true&&Array.isArray(history)&&history.length<=10000&&
+   Array.isArray(candidates)&&candidates.length>0&&candidates.length<=1000)
+  const {start,rows}=journalRows(asOf,entries)
+  const submitted=new Map(),evidence=new Map(),used=new Set(entries.map(r=>r.evidence))
+  for(const r of rows){
+   if(r.type==='offer'&&r.day>=start)submitted.set(r.event,r)
+   if(['award','order','sale'].includes(r.type)){
+    if(!evidence.has(r.event))evidence.set(r.event,[])
+    evidence.get(r.event).push(r)
+   }
+  }
+  // A prospective candidate may already have screening effort or
+  // approval. Never feed an event its own submission or outcome.
+  const events=new Set(entries.filter(r=>['offer','award','order','sale'].includes(r.type)).map(r=>r.event))
+  const counts=new Map()
+  const scope=r=>{
+   check(key(r.event)&&key(r.buyer)&&key(r.product)&&['direct','partner'].includes(r.path))
+   return JSON.stringify([r.buyer,r.product,r.path])
+  }
+  // Reconcile all qualifying final offers, even losses and pending
+  // results outside the proposed buyers. A missing row is not a loss.
+  for(const row of history){
+   fields(row,'event buyer product path receipt version result')
+   const id=scope(row),offer=submitted.get(row.event),result=row.result
+   check(offer&&offer.evidence===row.receipt&&offer.version===row.version&&submitted.delete(row.event))
+   const actual=evidence.get(row.event)??[]
+   const consistent=r=>['buyer','product','path'].every(k=>r[k]===undefined||r[k]===row[k])
+   check(consistent(offer)&&actual.every(r=>consistent(r)&&offer.status==='won'&&r.day>=offer.day))
+   const totals=counts.get(id)??{won:0,lost:0,pending:0}
+   if(offer.status==='received'){
+    check(result===null)
+    totals.pending++
+   }else{
+    fields(result,'day status evidence verified')
+    check(result.verified===true&&result.status===offer.status&&key(result.evidence)&&
+     date(result.day)&&result.day>=offer.day&&result.day<=asOf)
+    if(offer.status==='won'){
+     // Several awarded lots can support only one event outcome.
+     const award=actual.find(r=>r.type==='award'&&r.evidence===result.evidence)
+     check(award&&award.day===result.day)
+     totals.won++
+    }else{
+     // A loss needs a separate reviewed source, never an old
+     // receipt, a recycled observation or an absence of orders.
+     check(offer.status==='lost'&&!used.has(result.evidence))
+     used.add(result.evidence)
+     totals.lost++
+    }
+   }
+   counts.set(id,totals)
+  }
+  check(!submitted.size)
+  const selected=new Map()
+  const context=candidates.map((candidate,index)=>{
+   fields(candidate,'event buyer product path')
+   const totals=counts.get(scope(candidate))
+   check(!events.has(candidate.event))
+   const prior=selected.get(candidate.event)
+   if(prior)check(prior.buyer===candidate.buyer&&prior.product===candidate.product&&!prior.paths.has(candidate.path))
+   else selected.set(candidate.event,{buyer:candidate.buyer,product:candidate.product,paths:new Set()})
+   selected.get(candidate.event).paths.add(candidate.path)
+   return {index,...(totals??{won:0,lost:0,pending:0})}
+  })
+  return {...hold,status:'reviewed sourcing history',start,context}
+ }catch{return hold}
 }
 
 // Local, single base order, one buyer unit and price. A trusted reviewer

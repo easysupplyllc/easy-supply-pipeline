@@ -777,6 +777,9 @@ class MixedScheduleTests(unittest.TestCase):
             with self.subTest(method=method):
                 self.same_dock(True,split=True,method=method)
 
+    def test_shared_dock_physical_review_keeps_equal_lines_separate(self):
+        self.same_dock(True,method='physical')
+
     def same_dock(self,mixed,split=False,method='portal'):
         fixture=CaseScheduleTests()
         self.addCleanup(fixture.doCleanups)
@@ -1172,8 +1175,8 @@ class MixedScheduleTests(unittest.TestCase):
                     blockers=([] if out['matched'] else ['renew signature requirements and bidder authority review'])+
                     ['verify signature, authorization and delivery']))
                 return out['matched']
-            if split:
-                # The same workbook can have a different ordered selection.
+            if split or method!='portal':
+                # Exercise both orders, including equal quantities at one dock.
                 # Require fresh route, file and signature evidence for that order.
                 self.assertTrue(signatures())
                 from review_signatures import compare_signature_locations
@@ -1280,6 +1283,30 @@ class MixedScheduleTests(unittest.TestCase):
                     self.assertFalse(multi(steps,lambda:review,tuple(lambda i=i:read_grant(i) for i in range(3))))
                     self.assertEqual(calls,[0,1,2]*(visit-1)+[0,1])
                 self.assertTrue(multi(steps,lambda:review,supply(grants)))
+                # A bidder countersigner may have a shorter term. Changes
+                # to the route or file roster during that review cannot
+                # be cured by restoring the earlier value one call later.
+                early='2026-12-20T12:00:00Z'
+                later='2026-12-21T00:00:00Z'
+                staggered=[dict(g,until=end) for g,end in zip(grants,[later,early,shared['until']],strict=True)]
+                self.assertTrue(multi(steps,lambda:review,supply(staggered)))
+                for subject,key in ((route,'destinationHash'),(trusted['files'][1],'sha256')):
+                    saved=subject[key]
+                    calls=[]
+                    def changed_grant(i):
+                        calls.append(i)
+                        if i==1 and calls.count(i)==2:
+                            subject[key]=pin
+                        if i==2:
+                            subject[key]=saved
+                        return staggered[i]
+                    try:
+                        readers=tuple(lambda i=i:changed_grant(i) for i in range(3))
+                        self.assertFalse(multi(steps,lambda:review,readers))
+                        self.assertEqual(calls,[0,1,2,0,1])
+                    finally:
+                        subject[key]=saved
+                self.assertTrue(multi(steps,lambda:review,supply(staggered)))
                 from review_signatures import preparation_checklist
                 action='portal actions' if method=='portal' else method+' delivery'
                 decisions={'payment':'open',action:'resolved','signatures':'open',
@@ -1321,7 +1348,7 @@ class MixedScheduleTests(unittest.TestCase):
                 self.assertEqual(checklist(lambda:original,(revoked,restore,lambda:grants[2])),closed)
                 restore.assert_not_called()
                 self.assertEqual(checklist(),ready)
-                # The selected order is the reverse of workbook construction.
+                # Use the exact selected order even with equal products at one dock.
                 # Only positions and outstanding decisions may leave the check.
                 lines=[dict(line=item['mapping']['line'],quotes='open' if pos==0 else 'resolved',
                             certifications='open' if pos==2 else 'resolved') for pos,item in enumerate(data[0])]
@@ -1351,6 +1378,26 @@ class MixedScheduleTests(unittest.TestCase):
                         self.assertEqual(len(visits),2)
                     finally:
                         subject[key]=saved
+                self.assertEqual(checklist(lambda:detail),expected)
+                if not split:
+                    left,_,right=facts['lines']
+                    for field in ('sku','quantity','destinationHash'):
+                        self.assertEqual(left[field],right[field])
+                # One shorter independent grant limits all decisions. Its
+                # new hash alone cannot extend the preparation period.
+                bounded=dict(detail,authorityHashes=list(map(handoff.digest,staggered)),until=early)
+                self.assertEqual(checklist(lambda:bounded,supply(staggered)),expected)
+                over=dict(bounded,until='2026-12-20T12:00:01Z')
+                self.assertEqual(checklist(lambda:over,supply(staggered)),closed)
+                renewed=[staggered[0],grants[1],staggered[2]]
+                self.assertEqual(checklist(lambda:bounded,supply(renewed)),closed)
+                fresh=dict(over,authorityHashes=list(map(handoff.digest,renewed)))
+                self.assertEqual(checklist(lambda:fresh,supply(renewed)),expected)
+                self.assertEqual(checklist(iter([bounded,fresh]).__next__,supply(staggered)),closed)
+                changed=deepcopy(fresh)
+                changed['decisions']['lines'][::2]=changed['decisions']['lines'][::-2]
+                self.assertEqual(checklist(lambda:changed,supply(renewed)),closed)
+                self.assertEqual(checklist(lambda:dict(fresh,manifestHash=newpin),supply(renewed)),closed)
                 self.assertEqual(checklist(lambda:detail),expected)
                 if method!='portal':
                     return

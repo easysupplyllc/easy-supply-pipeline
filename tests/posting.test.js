@@ -1383,3 +1383,44 @@ test('a Bonfire validator belongs to one committed board and directory through r
  assert.deepEqual(calls.slice(0,6),[undefined,initial.etag,next.etag,next.etag,undefined,'"v2"'])
  assert.doesNotMatch(JSON.stringify(combine([{...b,...db.get(k)}],Date.parse(stamp),true)),/bonfirePairSha256/)
 })
+
+test('a Bonfire status losing its last owner leaves no visibility claim on a later relink',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const url='https://metra.bonfirehub.com/opportunities/780'
+ const owner={...ref,stage:'Preparing',revision:1,url,links:[]}
+ const successor={...owner,id:'ES-998',code:'NEW-780'}
+ const other={...owner,id:'ES-996',code:'SECOND',url:url.slice(0,-1)+'1'}
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const entry=(p,id)=>({ProjectID:id,ReferenceID:p.code,ProjectName:'Withdrawn',
+  ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'})
+ const rows=[entry(owner,780),entry(other,781)]
+ const requests=[]
+ const run=(prev,n,records,body)=>refresh(board,prev,at(n),async(u,options)=>{
+  assert.equal(u,board.url)
+  requests.push(options.headers['If-None-Match'])
+  return typeof body==='number'?new Response(null,{status:body}):
+   Response.json({success:1,payload:{projects:body}},{headers:{etag:'"v"'}})
+ },undefined,records)
+ const all=[owner,successor,other]
+ const first=await run({read:0,items:[]},0,all,rows)
+ const second=await run(first,1,all,[entry(successor,780),rows[1]])
+ assert.deepEqual(second.missing.statusOnly,[[url,owner.code,at(1)]])
+ const tight={...second,changes:[{at:at(1),added:[],revised:[]}]}
+ tight.changes[0].added.push('x'.repeat(114994-Buffer.byteLength(JSON.stringify(tight))))
+ const saved=structuredClone(tight)
+ const dropped=await run(tight,2,[other],304)
+ assert.deepEqual(tight,saved)
+ assert.equal(dropped.unchanged,true)
+ assert.deepEqual(dropped.missing.statusNotices,[[other.url,other.code]])
+ assert.equal(dropped.missing.statusOnly,undefined)
+ assert.ok(Buffer.byteLength(JSON.stringify(dropped))<=115000)
+ const failed=await run(dropped,3,all,503)
+ assert.deepEqual(failed.missing,dropped.missing)
+ assert.equal(failed.checked,at(2))
+ const back=await run(failed,4,all.toReversed(),rows)
+ assert.equal(back.failure,undefined)
+ assert.deepEqual(back.missing.statusNotices,[[url,owner.code],[other.url,other.code]])
+ assert.equal(back.missing.statusOnly,undefined)
+ assert.deepEqual(requests,[undefined,'"v"','"v"',undefined,undefined])
+})

@@ -757,3 +757,60 @@ test('shared historical allocation objects stay isolated by deposit and correcti
  assert.deepEqual(reverseBank(b,pin),hold)
  assert.deepEqual(reverseBank(b),result)
 })
+
+test('sourcing keeps complete final outcomes by exact buyer, product and path without ranking new buyers last',async()=>{
+ const {sourcingDigest,sourcingOutcomes}=await import('../scripts/throughput.mjs')
+ const asOf='2026-12-20',day='2026-12-08'
+ const scope={buyer:'Private buyer',product:'Private product',path:'direct'}
+ const win={...offer,status:'won',evidence:'final',sequence:2}
+ const award={...base,type:'award',day,evidence:'letter',cents:500,path:'direct'}
+ const loss={...offer,event:'two',evidence:'another'}
+ const pending={...offer,event:'three',evidence:'open',status:'received'}
+ const journal=[offer,win,award,{...award,evidence:'second lot'},loss,pending,
+  {...offer,event:'old',day:'2025-12-20',evidence:'expired'},
+  {...offer,event:'other',evidence:'voided',void:true}]
+ const row=(r,evidence)=>({...scope,event:r.event,receipt:r.evidence,version:r.version,
+  result:evidence?{status:r.status,evidence,day,verified:true}:null})
+ const candidate={...scope,event:'new'}
+ const review={complete:true,verified:true,history:[row(win,'letter'),{...row(loss,'notice'),path:'partner'},
+  row(pending)],candidates:[{...candidate,event:'first look',buyer:'Unknown'},candidate,{...candidate,path:'partner'},
+   {...candidate,event:'new line',product:'Different'}]}
+ const run=(r=review,entries=journal,pin=sourcingDigest(asOf,entries,r))=>sourcingOutcomes(asOf,entries,r,pin)
+ const empty=index=>({index,won:0,lost:0,pending:0})
+ const expected={status:'reviewed sourcing history',reviewRequired:true,release:false,start:'2025-12-21',
+  context:[empty(0),{...empty(1),won:1,pending:1},{...empty(2),lost:1},empty(3)]}
+ const hold={status:'verify sourcing evidence',reviewRequired:true,release:false}
+ assert.deepEqual(run(),expected)
+ assert.deepEqual(run({...review,history:review.history.toReversed()},journal.toReversed()),expected)
+ assert.deepEqual(run(review,[...journal,loss,award]),expected)
+ assert.deepEqual(run({...review,history:[]},[]),{...expected,context:[0,1,2,3].map(empty)})
+ const pin=sourcingDigest(asOf,journal,review)
+ for(const edit of [
+  r=>r.history.splice(1,1),r=>r.history.push(r.history[0]),r=>r.history[0].receipt=offer.evidence,
+  r=>r.history[0].path='partner',r=>r.history[0].result.evidence='notice',
+  r=>r.history[1].result.verified=false,r=>r.history[1].result.evidence=offer.evidence,
+  r=>r.history[1].result.day='2026-11-30',r=>r.history[1].result.day='2026-12-21',
+  r=>r.history[1].result=null,r=>r.history[2].result=r.history[1].result,
+  r=>r.candidates[2].product='different',r=>r.candidates[0].event=win.event,
+  r=>r.candidates.push(candidate),r=>r.complete=false,r=>r.verified=1,r=>r.release=true
+ ]){
+  const changed=structuredClone(review)
+  edit(changed)
+  assert.deepEqual(run(changed),hold,String(edit))
+ }
+ for(const extra of [{...award,version:2,void:true},{...award,evidence:'contradiction',event:loss.event},
+  {...award,evidence:'early',day:'2026-11-30'},{...award,evidence:'sale',type:'sale',event:pending.event},
+  {...loss,version:2,verified:false},{...pending,sequence:2,evidence:'newer',timely:false},
+  {...loss,evidence:'conflicting sequence'},{...loss,version:2,status:'won'}]){
+  assert.deepEqual(run(review,[...journal,extra]),hold)
+ }
+ for(const extra of [{...award,evidence:'wrong',buyer:'Other'},{...award,evidence:'different',product:'Other'},
+  {...award,evidence:'different',path:'partner'}])assert.deepEqual(run(review,[...journal,extra]),hold)
+ assert.deepEqual(run(review,[...journal,{...base,event:'new',type:'effort',evidence:'effort',minutes:5}]),expected)
+ const updated=[...journal,{...loss,version:2,status:'received'}]
+ const corrected={...review,history:review.history.with(1,{...review.history[1],version:2,result:null})}
+ assert.deepEqual(run(corrected,updated,pin),hold)
+ assert.deepEqual(run(corrected,updated),{...expected,context:expected.context.with(2,{...empty(2),pending:1})})
+ assert.deepEqual(run({...review,candidates:review.candidates.toReversed()},journal,pin),hold)
+ assert.deepEqual(run(),expected)
+})

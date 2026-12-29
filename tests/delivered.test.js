@@ -1417,6 +1417,46 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
      syncBuiltinESMExports()
      assert.deepEqual(inspect().held,[...valid,bad].sort((a,b)=>a-b))
     }finally{counter.mock.restore();syncBuiltinESMExports()}
+    // The last reply shares its quote with another line. A pending
+    // terms check can change it in place, as can a recovery of the
+    // other directory. Keep the unanswered terms independent.
+    let pendingReads=0
+    const measure=t.mock.method(fs,'lstatSync',function(file,...args){
+     if(file===pendingPath)pendingReads++
+     return stat.call(this,file,...args)
+    })
+    try{syncBuiltinESMExports();inspect()}
+    finally{measure.mock.restore();syncBuiltinESMExports()}
+    for(const duringRetry of [false,true]){
+     let n=0,started=false,edited=false
+     const mutate=()=>{
+      edited=true
+      writeFileSync(good,'QUOTE')
+     }
+     const hook=t.mock.method(fs,'lstatSync',function(file,...args){
+      const result=stat.call(this,file,...args)
+      if(file===pendingPath&&++n===pendingReads){
+       started=true
+       if(duringRetry){
+        writeFileSync(other+'.new',readFileSync(other))
+        fs.renameSync(other+'.new',other)
+       }else mutate()
+      }else if(started&&duringRetry&&!edited&&file===other)mutate()
+      return result
+     })
+     try{
+      syncBuiltinESMExports()
+      const out=inspect()
+      assert.ok(edited)
+      const held=duringRetry?[...valid,bad].sort((a,b)=>a-b):valid
+      assert.deepEqual(out,{...overlap,remaining:[[waiting]],shared:[],separate:duringRetry?[]:[bad],
+       held,checks:held.map(index=>({index,status:'refresh line and grant'}))})
+     }finally{
+      hook.mock.restore()
+      syncBuiltinESMExports()
+      writeFileSync(good,'quote')
+     }
+    }
     for(const mode of ['replace','pending','ambiguous','churn','rewrite quote','rewrite spec','rewrite terms']){
      let seen=0,fired=false,again=false
      const hook=t.mock.method(fs,'lstatSync',function(file,...args){

@@ -233,6 +233,21 @@ test('split withdrawal and return language on the last parish event never clears
  assert.equal(old.read,2)
  const outage=await refresh(st,old,'2026-12-21T23:47:54Z',async()=>new Response('',{status:503}))
  const restored='2026-12-22T07:47:54Z'
+ const method='We will not accept bids.<br />via<br />elec<br />tronic sub<b>mission</b>'
+ for(const status of [method,method+'<br />Bidding will resume']){
+  const html=list('Updated',status)
+  const logs=[]
+  const run=s=>refresh(st,outage,restored,async()=>new Response(s),items=>logs.push(items))
+  for(const invalid of [html.replace('12/18/2026</td>','12/18/2026</td><td>occupied</td>'),
+   html.replace('11-2-2','11-1-2')]){
+   const bad=await run(invalid)
+   assert.deepEqual([bad.failure,bad.items,logs.length],['layout',old.items,0])
+  }
+  const result=await run(html)
+  assert.equal(result.read,status===method?2:1)
+  assert.deepEqual(logs[0].map(r=>[r.id,r.href,r.due]),
+   [1,2].slice(0,result.read).map(n=>['923456-26-11-'+n,st.url,null]))
+ }
  for(const [a,c] of [['With&shy;drawn','Rein&#173;stated'],['Updated','Bid rein&#xAD;stated'],
   ['Bid re\u200btracted','Updated'],['Updated','Re&#8203;opened for bids'],
   ['With<br />drawn','Updated'],
@@ -350,6 +365,10 @@ test('prospective cessation across two LaPAC addenda respects channel limits and
  const limit='Offers will no longer be accepted<br />by mail'
  for(const [held,phrases] of [
   [true,[wrapped,shorter,
+   wrapped+'.<br />by electronic mail<br />Bid acceptance has resumed',
+   'No more bids will be accepted!<br />electronically<br />We will not accept bids.',
+   'Offers will not be accepted.<br />Electronic invoices must list a PO number',
+   'Bids will not be accepted.<br />Electronically sign the acknowledgment',
    'Bid<b>acceptance</b><br />has ended.<br />See acknowledgment instructions',
    'No bids will be accepted.<br />by fax<br />No further<br />offers will be accepted',
    'Bid <b>acceptance</b> has ended.<br />via mail<br />Bids will not be accepted.',
@@ -379,6 +398,12 @@ test('prospective cessation across two LaPAC addenda respects channel limits and
    'Bidding resumes tomorrow','Bids will be accepted again',
    'Offers will not be accepted<br />via fax<br />Bidding has resumed']],
   [false,[shorter+'<br />after noon',
+   wrapped+'.<br />by elec<b>tronic</b><br />mail',
+   shorter+'!<br />&mdash;<br />via elec<br />tronic sub<br />mission',
+   'No bids will be accepted.<br />in electronic format',
+   'Bids will no longer be accepted.<br />electro<br />nically',
+   'Bids will not be accepted!<br />electronically only.',
+   'Bid acceptance has ended.<br />through the electronic portal',
    'Bid<b>acceptance</b><br />has ended.<br />by <b>fa</b>x',
    'No bids will be accepted!<br />by<br />cou<br />rier',
    'Bids will not be accepted.<br />via e-<br />mail',

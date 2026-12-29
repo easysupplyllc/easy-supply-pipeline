@@ -696,6 +696,36 @@ test('successive year-end replacements cannot inherit a voided or missing instru
    edit(damaged)
    assert.deepEqual(run(damaged),hold,String(edit))
   }
+  // Across New Year the two signed schedules can appear to add
+  // up to 100% if the replacement inherits its missing share.
+  // Both must reconcile independently, even outside the active day.
+  for(const i of [1,2]){
+   const partial=structuredClone(input)
+   const before=partial.replacements[i-1].schedule
+   const next=partial.replacements[i].schedule
+   before.rows[0].through=i===1?'2026-12-30':'2026-12-31'
+   next.rows[1].from=i===1?'2027-01-01':'2027-01-02'
+   assert.deepEqual(run(partial),hold)
+   // Closing either gap alone is insufficient, including when the
+   // first grant is valid through the last day it could be used.
+   for(const j of [i-1,i]){
+    const one=structuredClone(partial)
+    one.replacements[j]=structuredClone(versions[j])
+    assert.deepEqual(run(one),hold)
+   }
+   // A corrected unit with the same total each count cannot
+   // repair a different instrument or use the old ordered pins.
+   const wrong=structuredClone(input)
+   Object.assign(wrong.replacements[i].schedule,{buyerUom:'each',buyerPack:1,release:300})
+   assert.deepEqual(run(wrong),hold)
+   assert.deepEqual(run(input,docs,pins(wrong)),hold)
+   assert.deepEqual(run(input,docs,pins(partial)),hold)
+   const overlap=structuredClone(input)
+   const rows=overlap.replacements[i].schedule.rows
+   rows.push({...rows[0],through:next.from,evidence:'temporary partial grant'})
+   assert.deepEqual(run(overlap),hold)
+   assert.deepEqual(run(input),out)
+  }
   for(let i=0;i<versions.length;i++){
    assert.deepEqual(run(input,docs.with(i,Buffer.alloc(0))),hold)
    assert.deepEqual(run(input,docs,pins(input).with(i,undefined)),hold)

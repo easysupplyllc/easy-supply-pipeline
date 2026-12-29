@@ -31,6 +31,18 @@ function reviewText(row,html){
 }
 export const texasSummary=row=>reviewText(row,false)
 export const texasReviewHTML=row=>reviewText(row,true)
+// Exact SmartBuy paths are case sensitive. Match only a title link
+// or a change link exposed in the same review. A shared link may
+// identify several cards and never establishes ownership or a date.
+export function noticeSearch(value){
+ if(value.length>2048)return ()=>false
+ const query=value.trim()
+ if(detail(query))return r=>r.url===query||
+  !!r.texasReview?.some(x=>x.changeOrder&&x.href===query)
+ if(/^https?:\/\/www\.txsmartbuy\.gov\//i.test(query))return ()=>false
+ const words=query.toLowerCase().replace(/\bpainters?\b/g,'painting').split(/\s+/)
+ return r=>words.every(w=>r.search.includes(w))
+}
 export async function mount(root){
  if(!document.querySelector('link[href="/directory.css"]')){
   const style=document.createElement('link')
@@ -48,13 +60,13 @@ export async function mount(root){
  const historyGap=data.blocks.some(b=>b.historyGap)
  const omitted=data.blocks.reduce((n,b)=>n+(b.omitted||0),0)
  root.innerHTML=`<div class="title"><div><h1>Contract directory</h1><p><span id="dirHealth"></span></p></div><button class="btn" id="csv">Export CSV</button></div>
- <form class="filters"><input type="search" name="q" aria-label="Search notices" placeholder="Title, buyer or bid number" maxlength="100">
+ <form class="filters"><input type="search" name="q" aria-label="Search notices" placeholder="Title, buyer, bid # or ESBD link" maxlength="2049">
  ${Object.entries(choices).map(([k,a])=>'<select name="'+k+'" aria-label="'+k+'">'+a.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>').join('')}</form>
- <div class="shortcuts"><button>Import matches</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
+ <div class="shortcuts"><button>Import matches</button><button>Verify date</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
  <p class="mnote">Search indexes may repeat buyer notices. Trade tags use listing titles. Check exact deadlines and amendments with the buyer. History includes expired and removed listings for up to 30 days plus tracked projects. Some sources show a sample.${omitted?' '+omitted+' entries over storage limits.':''}${historyGap?' Earlier BidAuthor history is incomplete.':''}${data.decisions?'':' Decision log unavailable.'}</p>
  <div id="dirCount" aria-live="polite"></div><div id="dirList"></div><div class="shortcuts"><button id="prev">Previous</button><button id="next">Next</button></div>`
  const el=s=>root.querySelector(s),form=el('form'),controls=form.elements
- for(const [k,v] of params)if(k==='q'||(Object.hasOwn(choices,k)&&choices[k].includes(v)))controls.namedItem(k).value=v.slice(0,100)
+ for(const [k,v] of params)if(k==='q'||(Object.hasOwn(choices,k)&&choices[k].includes(v)))controls.namedItem(k).value=v.slice(0,2049)
  let page=0,results=[]
  function health(){
   const states=unique(data.blocks.map(b=>b.state).filter(s=>s&&s!=='US')).length
@@ -80,11 +92,11 @@ export async function mount(root){
  }
  function filter(){
   const f=Object.fromEntries(new FormData(form)),url=new URLSearchParams()
-  for(const [k,v] of Object.entries(f))if(v&&v!==choices[k]?.[0])url.set(k,v)
+  for(const [k,v] of Object.entries(f))if(v&&v!==choices[k]?.[0])url.set(k,v.slice(0,2049))
   history.replaceState(null,'','#Directory'+(url.size?'?'+url:''))
-  const words=f.q.toLowerCase().trim().replace(/\bpainters?\b/g,'painting').split(/\s+/)
+  const matches=noticeSearch(f.q)
   results=rows.filter(r=>(f.platform==='All platforms'||f.platform===r.platform)&&(f.trade==='All trades'||r.tags.includes(f.trade))&&(f.state==='All states'||r.state===f.state)&&
-   (f.status==='All decisions'||r.status===f.status)&&(f.when==='All dates'||(f.when==='Open'?['Open','Due today'].includes(r.phase):f.when==='History'?['Expired','Removed'].includes(r.phase):f.when===r.phase))&&words.every(w=>r.search.includes(w)))
+   (f.status==='All decisions'||r.status===f.status)&&(f.when==='All dates'||(f.when==='Open'?['Open','Due today'].includes(r.phase):f.when==='History'?['Expired','Removed'].includes(r.phase):f.when===r.phase))&&matches(r))
   results.sort((a,b)=>f.when==='History'?(b.removed||b.due||'').localeCompare(a.removed||a.due||''):(a.due||'z').localeCompare(b.due||'z'))
   page=0
   draw()
@@ -94,6 +106,11 @@ export async function mount(root){
  el('.shortcuts').onclick=e=>{
   if(!e.target.matches('button'))return
   const v=e.target.textContent
+  if(v==='Verify date'){
+   controls.when.value=v
+   filter()
+   return
+  }
   form.reset()
   if(v==='Passed'){controls.status.value=v;controls.when.value='All dates'}
   else if(v!=='Reset')controls.status.value=v==='Import matches'?'Import match':v

@@ -649,6 +649,21 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   // An unanswered line can lose its terms in place during a quote
   // check, with no change to the parent directory.
   for(const i of unanswered)check(i)
+  // A pending lookup or a different directory's recovery follows
+  // even the last reply. It can rewrite that quote in place without
+  // touching its parent. Check one stamp against every original owner.
+  const lastIndex=indices[ready.at(-1)]
+  const last=!lost.has(lastIndex)&&proofFiles[lastIndex]?.[0]?.[0]
+  const checkLast=()=>{
+   if(!last)return
+   let actual
+   try{actual=io.file(last)}catch{}
+   for(const index of ready){
+    const i=indices[index]
+    if(proofFiles[i].some(([path,stamp])=>path===last&&stamp!==actual))lost.add(i)
+   }
+  }
+  if(unanswered.size)checkLast()
   const retry=[]
   for(const [dir,lines] of parents){
    const stamp=version(dir)
@@ -666,8 +681,6 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   // A successful last reply has already checked its quote after
   // every preceding sibling. A failed reply cannot vouch for a
   // shared path. This is a bounded cross-check, not a file lock.
-  const lastIndex=indices[ready.at(-1)]
-  const last=!lost.has(lastIndex)&&proofFiles[lastIndex]?.[0]?.[0]
   for(const index of ready){
    const i=indices[index]
    if(lost.has(i)||retrying.has(i))continue
@@ -684,6 +697,12 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   }
   if(retry.length||paths.size){
    for(const i of retry)check(i)
+   if(retry.length){
+    // A replacement may coincide with an in-place edit in the
+    // unanswered folder even if only the other parent changed.
+    for(const i of unanswered)if(!retrying.has(i))check(i)
+    checkLast()
+   }
    // Repeated changes during recovery are ambiguous. Check even the
    // parents that were quiet on the first pass, without looping.
    for(const [dir,lines] of parents){

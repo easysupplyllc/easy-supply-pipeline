@@ -57,7 +57,7 @@ const statusParts=new RegExp('\\b(?:'+[
  'see','not','further','any','more','accept','resumes','resume','later','prior','beyond','without','unless','except',
  'by','via','through','from','with','at','in','using','over','after','before','until',
  'the','this','fax','email','e-mail','mail','portal','telephone','phone','person','post','courier','online','web',
- 'hand','delivery','per','on'
+ 'hand','delivery','per','on','electronic','electronically','submission','format','only'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
 // may precede the status. Inline emphasis alone never starts a line.
@@ -69,15 +69,19 @@ function statusLines(fragment){
   .replace(/[ \0]+/g,' ').split('\n').map(s=>s.trim()).filter(Boolean)
  // A separator sometimes occupies a line of its own. Look through
  // only that separator, never across a later independent status.
- const qualified=i=>channel.test(lines[i])||
-  /^[:;,–—-]$/.test(lines[i])&&channel.test(lines[i+1])
+ // An adverb on its own can qualify acceptance. Do not consume
+ // a separate direction such as "Electronically sign this form".
+ const adverb=line=>/^(?:[:;,–—-]\s*)?electronically(?: only)?[.!]?$/i.test(line)
+ const qualifier=i=>/^[:;,–—-]$/.test(lines[i])?lines[i+1]:lines[i]
+ const qualified=i=>channel.test(qualifier(i))||adverb(qualifier(i))
  // A terminal mark can precede a wrapped channel limitation.
  // Keep the line boundary so an independent restart is still seen.
  for(let i=0;i<lines.length;i++)if(/[.!]$/.test(lines[i])&&qualified(i+1)){
   const next=lines.slice(i+1,i+6).join(' ').replace(/^[:;,–—-]\s*/,'')
   // "For more information" after a full stop is a new sentence.
   // Require a concrete channel or condition to override punctuation.
-  if(/^(?:(?:by|via|through|using|over|in) (?:the |this )?(?:mail|fax|e-?mail|portal|(?:tele)?phone|person|post|courier|online|web|hand delivery)|unless|without|except)\b/i.test(next))
+  if(adverb(qualifier(i+1))||
+     /^(?:(?:by|via|through|using|over|in) (?:the |this )?(?:mail|fax|e-?mail|portal|(?:tele)?phone|person|post|courier|online|web|hand delivery|electronic (?:mail|submission|format|portal))|unless|without|except)\b/i.test(next))
    lines[i]=lines[i].slice(0,-1)
  }
  // Inspect short wrapped phrases without building every possible
