@@ -2207,3 +2207,77 @@ test('parallel Maryland pages expire their own path and work warnings through st
   assert.deepEqual(cards,prepare({blocks:blocks.toReversed(),tracker},new Date(now)))
  }
 })
+
+test('adjacent index pages recover independently after shared cooldown and a rejected paired write',async t=>{
+ const {boardObject,dueAt}=await import('../src/network.js')
+ const origin=Date.parse('2026-12-28T04:47:54.000Z')
+ const time=n=>new Date(origin+n*8*3600000).toISOString()
+ const due=slots.filter(s=>s.format==='gc'&&dueAt(s,Math.floor(origin/3600000)))
+ const pages=due.filter(b=>b.shard===due[0].shard).slice(0,2)
+ assert.equal(pages.length,2)
+ const host='pause:www.governmentcontracts.us',tag='"shared"',db=new Map(),calls=[]
+ const boards=pages.map(b=>'board:'+b.key),dirs=pages.map(b=>'dir:'+b.key)
+ const pair=i=>[db.get(boards[i]),db.get(dirs[i])]
+ const until=n=>Date.parse(time(n))
+ const expected=pages.map((b,i)=>{
+  const first=page(active+other,time(-1))
+  const paths=[['707',until(4+i)]],gaps=[['708',until(5-i),'7770003']]
+  db.set(boards[i],{...first,missing:{items:[],mdGaps:structuredClone(gaps)}})
+  db.set(dirs[i],{...register(first.items,null,first.checked),mdPaths:structuredClone(paths)})
+  return {paths,gaps}
+ })
+ let n
+ t.mock.method(Date,'now',()=>until(n))
+ t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+  const i=pages.findIndex(b=>b.url===url)
+  const etag=headers['If-None-Match']
+  calls.push([i,etag])
+  return new Response(etag?null:active+other,{status:etag?304:200,headers:{etag:tag}})
+ })
+ async function step(slot,conditional=[],failed=-1){
+  n=slot
+  const prior=structuredClone(pair(failed)),reads=[],writes=[]
+  const store={
+   get:k=>{
+    if(Array.isArray(k))return structuredClone(new Map(k.map(key=>[key,
+     key.startsWith('board:')&&!boards.includes(key)?{attempted:time(n)}:db.get(key)])))
+    reads.push(dirs.indexOf(k))
+    return structuredClone(db.get(k))
+   },
+   put:batch=>{
+    const i=boards.findIndex(k=>batch[k])
+    assert.deepEqual(Object.keys(batch).sort(),[boards[i],dirs[i]])
+    writes.push(i)
+    if(i===failed)throw Error('interrupted pair')
+    for(const [k,v] of Object.entries(batch))db.set(k,structuredClone(v))
+   }
+  }
+  const request=boardObject(new Request('https://boards.internal/'+pages[0].shard,{method:'POST'}),store)
+  if(failed>=0)await assert.rejects(request,e=>e.errors?.length===1&&e.errors[0].message==='interrupted pair')
+  else assert.equal((await request).status,204)
+  assert.deepEqual(reads.toSorted(),[0,1])
+  assert.deepEqual(writes,reads)
+  assert.deepEqual(calls.splice(0),n===1?[]:reads.map(i=>[i,conditional.includes(i)?tag:undefined]))
+  for(const [i,{paths,gaps}] of expected.entries()){
+   if(i===failed){assert.deepEqual(pair(i),prior);continue}
+   const [b,d]=pair(i)
+   assert.equal(b.checked,n===1?time(0):time(n))
+   assert.equal(b.checked,d.checked)
+   assert.equal(b.failure,n===1?'host cooldown':undefined)
+   assert.deepEqual(d.mdPaths??[],paths.filter(([,end])=>end>until(n)))
+   assert.deepEqual(b.missing.mdGaps??[],gaps.filter(([,end])=>end>until(n)))
+  }
+ }
+ await step(0)
+ db.get(dirs[0]).mdPaths=[]
+ db.get(boards[1]).missing.mdGaps=[]
+ db.set(host,{retryAt:time(2),manualHold:false})
+ await step(1,[],0)
+ await step(2,[],1)
+ await step(3,[0])
+ await step(4,[0,1])
+ // The first full response reaches 24 hours one slot earlier.
+ await step(5,[1])
+ await step(6,[0])
+ for(const k of dirs)assert.equal(db.get(k).indexWarnings,undefined)
+})

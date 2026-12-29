@@ -1424,3 +1424,74 @@ test('a Bonfire status losing its last owner leaves no visibility claim on a lat
  assert.equal(back.missing.statusOnly,undefined)
  assert.deepEqual(requests,[undefined,'"v"','"v"',undefined,undefined])
 })
+
+test('losing the last Bonfire link cannot retire a committed alert until both writes land',async t=>{
+ const {snapshot}=await import('../src/pipeline.js')
+ const {boardObject,slots}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra'),k='board:'+board.key,d='dir:'+board.key
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const url=n=>'https://metra.bonfirehub.com/opportunities/'+n
+ const owner=(n,code,id)=>({...ref,id,code,stage:'Preparing',revision:1,url:url(n),links:[]})
+ const a=owner(781,'FIRST','ES-999'),b=owner(782,'SECOND','ES-998')
+ const next=owner(783,a.code,a.id)
+ const records=[a,b],db=new Map([[k,{read:0,items:[]}],[d,{rows:[]}]])
+ t.mock.property(snapshot,'records',records)
+ let stamp,body,interrupt
+ const reads=[],writes=[],requests=[]
+ const store={
+  get:key=>{
+   if(Array.isArray(key))return structuredClone(new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?
+    {attempted:stamp}:db.get(x)])))
+   reads.push(key)
+   return structuredClone(db.get(key))
+  },
+  put:batch=>{
+   assert.deepEqual(Object.keys(batch).sort(),[k,d])
+   assert.equal(batch[k].checked,batch[d].checked)
+   writes.push(structuredClone(batch))
+   if(interrupt)throw Error('interrupted')
+   for(const key of [k,d])db.set(key,structuredClone(batch[key]))
+  }
+ }
+ t.mock.method(Date,'now',()=>Date.parse(stamp))
+ t.mock.method(globalThis,'fetch',async(u,{headers})=>{
+  assert.equal(u,board.url)
+  requests.push(headers['If-None-Match'])
+  return body?Response.json({success:1,payload:{projects:body}},{headers:{etag:'"v"'}}):new Response(null,{status:304})
+ })
+ const entry=(ProjectID,ReferenceID)=>({ProjectID,ReferenceID,ProjectName:'Withdrawn',
+  ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'})
+ const run=async(n,projects,conditional,failed=false)=>{
+  stamp=at(n)
+  body=projects
+  interrupt=failed
+  const prior=structuredClone(db)
+  const request=boardObject(new Request('https://boards.internal/'+board.shard,{method:'POST'}),store)
+  if(failed){
+   await assert.rejects(request,e=>e.errors?.length===1&&e.errors[0].message==='interrupted')
+   assert.deepEqual(db,prior)
+  }else assert.equal((await request).status,204)
+  assert.deepEqual(reads.splice(0),[d])
+  assert.deepEqual(requests.splice(0),[conditional?'"v"':undefined])
+  assert.equal(writes.length,n+1)
+  return writes[n][k].missing
+ }
+ const first=entry(781,a.code),reassigned=entry(782,'NEW'),relocated=entry(783,next.code)
+ await run(0,[first,entry(782,b.code)],false)
+ const changed=await run(1,[first,reassigned],true)
+ const original=[[b.url,b.code,at(1)]]
+ assert.deepEqual(changed.statusOnly,original)
+ records.shift()
+ const staged=await run(2,null,true,true)
+ assert.deepEqual(staged.statusNotices,[[b.url,'NEW']])
+ assert.deepEqual(db.get(k).missing,changed)
+ const removed=await run(3,null,true)
+ assert.deepEqual(removed.statusNotices,staged.statusNotices)
+ assert.deepEqual(removed.statusOnly,original)
+ records.push(next)
+ const back=await run(4,[first,reassigned,relocated],false)
+ assert.deepEqual(back.statusNotices,[[b.url,'NEW'],[next.url,next.code]])
+ assert.deepEqual(back.statusOnly,original)
+ assert.deepEqual(await run(5,null,true),back)
+ assert.deepEqual(db.get(d).rows.filter(r=>!r[6]).map(r=>r[4]).sort(),[a.url,b.url,next.url])
+})
