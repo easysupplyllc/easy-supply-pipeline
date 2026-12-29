@@ -1317,3 +1317,38 @@ test('a new Texas close on a formerly passed or canceled route needs independent
   }
  }
 })
+
+test('a newer Texas removal for another day cannot replace the reviewed history beside a reissue',()=>{
+ const old=page('tx',{removed:'2026-12-26'})
+ old.rows[0][1]='Reviewed uniforms'
+ const wrong={...page('tx4',{removed:'2026-12-27',due:'2027-01-07'}),checked:'2026-12-27T17:00:00Z'}
+ wrong.rows[0][1]='Unrelated jackets'
+ const day='2027-01-15'
+ const mirror={...page('local',{due:day}),checked:'2026-12-27T17:40:00Z'}
+ mirror.rows[0][1]='Local patches'
+ const change=changePage({due:day})
+ change.rows[0][1]='Change Order Notice for lanyards'
+ for(const patch of [{choice:'pass'},{stage:'Canceled'},{parked:true}]){
+  const tracker=[{...project,...patch}]
+  for(const blocks of [[old,wrong,change,mirror],[mirror,change,wrong,old],[old,wrong],[wrong,old]]){
+   const rows=cards(blocks,tracker),p=tracked(rows)
+   assert.deepEqual([p.due,p.label,p.phase,p.removed],[due,'Reviewed uniforms','Removed','2026-12-26'])
+   assert.equal(p.status,patch.choice?'Passed':'Tracked')
+   assert.doesNotMatch(p.search+' '+texasSummary(p),/jackets|patches|lanyards/)
+   if(blocks.includes(change)){
+    const live=rows.filter(r=>!r.project&&!r.removed)
+    assert.equal(live.length,1)
+    assert.deepEqual([live[0].label,live[0].due,live[0].phase,live[0].status],
+     [change.rows[0][1],day,'Verify date','Other trade'])
+    assert.doesNotMatch(live[0].search+' '+texasSummary(live[0]),/jackets|uniforms|patches/)
+   }
+  }
+  // A live copy on the reviewed day still outranks either removal.
+  const current=page('tx5')
+  for(const blocks of [[current,old,wrong],[wrong,old,current]]){
+   const p=tracked(cards(blocks,tracker))
+   assert.equal(p.label,'Bags')
+   assert.equal(p.phase,patch.stage?'Removed':'Open')
+  }
+ }
+})

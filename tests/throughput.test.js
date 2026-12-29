@@ -550,3 +550,66 @@ test('split debits require complete, distinct, current allocations on just one d
  assert.deepEqual(reverseBank(b,old),hold)
  assert.equal(reverseBank(b).supplierReversedCents,205)
 })
+
+function correctedDebits(){
+ const b=reversedBatch()
+ const [r]=b.bank.receipts
+ const next=structuredClone(r)
+ next.evidence='later deposit'
+ next.day='2026-12-14'
+ for(const [receipt,a,c] of [[r,120,30],[next,80,45]]){
+  receipt.cents=a+c
+  receipt.allocations.splice(2)
+  receipt.allocations[0].cents=a
+  receipt.allocations[1].cents=c
+ }
+ next.cents+=50
+ next.allocations.push(deposits().bank.receipts[0].allocations[2])
+ b.bank.receipts.push(next)
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ const [first]=b.reversals.debits
+ first.version=1
+ first.cents=120
+ const {entry,payment,...base}=first
+ const second={...first,evidence:'second debit',deposit:next.evidence,cents:80,day:'2026-12-15'}
+ b.reversals.debits.push(second,{...base,version:2,day:'2026-12-13',cents:85,
+  allocations:[{entry,payment,cents:55},{entry:'allowance',payment,cents:30}]},
+  {...second,version:2,day:'2026-12-16',cents:25})
+ return b
+}
+
+test('only explicit corrections replace debits, preserving each deposit and its cash date',()=>{
+ const b=correctedDebits(),original=structuredClone(b)
+ const expected={...settle(b),supplierReversedCents:110,netSupplierReceivedCents:615,
+  supplierReceivableCents:80,unpaidCostCents:120,closingCashChangeCents:465}
+ assert.deepEqual(reverseBank(b),expected)
+ assert.deepEqual(b,original)
+ const pin=reversalsDigest(b.reversals)
+ const [first,,split]=b.reversals.debits
+ b.reversals.debits.reverse()
+ b.bank.receipts.reverse()
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ assert.deepEqual(reverseBank(b),expected)
+ b.bank.receipts.at(-1).day=first.day=split.day='2026-12-10'
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ assert.deepEqual(reverseBank(b),{...expected,peakCashNeededCents:3785})
+ assert.deepEqual(reverseBank(b,pin),{status:'verify fulfillment evidence'})
+})
+
+test('corrections cannot hide conflicting evidence or spend a sibling deposit balance',()=>{
+ for(const edit of [
+  a=>delete a.version,(a,b,c)=>delete c.version,a=>a.version=-1,a=>a.version=1.5,
+  a=>a.verified=false,a=>a.day='2026-12-30',a=>a.deposit='later deposit',
+  (a,b,c)=>c.version=1,(a,b,c)=>c.allocations[0].cents--,
+  (a,b,c,d)=>d.day='2026-12-13',(a,b,c,d)=>d.cents=81,(a,b,c,d)=>d.depositVersion=1,
+  (a,b,c,d,rows)=>rows.push({...a,cents:119}),
+  (a,b,c,d,rows)=>rows.push({...d,cents:56,evidence:'independent debit'})
+ ]){
+  const x=correctedDebits(),rows=x.reversals.debits
+  edit(...rows,rows)
+  for(let i=0;i<2;i++){
+   assert.deepEqual(reverseBank(x),{status:'verify fulfillment evidence'},String(edit))
+   rows.reverse()
+  }
+ }
+})

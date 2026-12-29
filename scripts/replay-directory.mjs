@@ -6,6 +6,8 @@ import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {createHash} from 'node:crypto'
 import {isDeepStrictEqual as equal} from 'node:util'
+import {targets,requiresReview} from '../src/market-watch.js'
+import {easternCutoff} from '../public/cutoff.js'
 import {slots} from '../src/network.js'
 import {output} from '../src/output.js'
 import {feeds,eastern} from '../src/markets.js'
@@ -62,7 +64,41 @@ function decisionAudit(work,tracker,projects){
  }
  return {sequence:latest,reconciledThrough:floor,pending:pending.size,checkedJobs:checked.size}
 }
-export function replayDirectory(data,release,at,work){
+// Optional fifth input: the same interval's /api/market-watch. Only
+// require holds in one direction: work can have other reasons for review.
+// A missing check is never a negative finding or permission to proceed.
+function watchAudit(watch,work,tracker,now){
+ check(work&&watch?.format===2&&Array.isArray(watch.records)&&
+  !work.issues.includes('monitor unavailable'),'Missing watch capture')
+ const passed=new Set(tracker.filter(r=>r.choice==='pass').map(r=>r.id))
+ const active=snapshot.records.filter(p=>!passed.has(p.id)&&(easternCutoff(p.due)??Infinity)>now)
+ const wanted=targets(active,[],work.day)
+ const holds=new Set(work.jobs.filter(j=>j.type==='check source').map(j=>j.project))
+ const key=r=>JSON.stringify([r.id,r.revision,r.url])
+ const rows=new Map()
+ for(const r of watch.records){
+  check(r&&typeof r.id==='string'&&typeof r.revision==='string'&&typeof r.url==='string'&&
+   !rows.has(key(r)),'Invalid or duplicate watch identity')
+  rows.set(key(r),r)
+ }
+ let missing=0,review=0
+ for(const d of wanted){
+  const r=rows.get(key(d))
+  if(!r)missing++
+  else{
+   check(r.kind===d.kind&&r.n===d.n&&typeof r.failed==='boolean'&&
+    (r.failed||typeof r.hash==='string'&&/^[a-f0-9]{64}$/.test(r.hash)),'Watch evidence mismatch')
+   for(const stamp of [r.checked,r.attempted,r.changed])if(stamp!=null)
+    check(typeof stamp==='string'&&Date.parse(stamp)<=now&&new Date(stamp).toISOString()===stamp,'Invalid watch instant')
+  }
+  if(requiresReview(r,now)){
+   check(holds.has(d.id),'Missing watch hold')
+   review++
+  }
+ }
+ return {targets:wanted.length,missing,review,digest:digest(watch)}
+}
+export function replayDirectory(data,release,at,work,watch){
  const now=new Date(at)
  check(Number.isFinite(+now)&&now.toISOString()===at,'UTC capture instant required')
  check(equal(wire(index),release)&&data?.version===snapshot.version,'Release mismatch')
@@ -104,6 +140,7 @@ export function replayDirectory(data,release,at,work){
   check(equal(wire(directoryProject(p,r,routes)),r),'Project projection mismatch')
  }
  check(!projects.size,'Missing project')
+ const evidence=watch===undefined?undefined:watchAudit(watch,work,data.tracker,+now)
  const cards=prepare(data,now)
  check(equal(cards,prepare({...data,blocks:data.blocks.toReversed()},now)),'Shard order changed cards')
  const visible=new Map(data.tracker.map(r=>[r.id,r]))
@@ -116,13 +153,13 @@ export function replayDirectory(data,release,at,work){
  check(!visible.size,'Missing project card')
  return {at,version:data.version,blocks:data.blocks.length,sources:data.sources,rows,seeds,stale,
   cards:cards.length,projects:data.tracker.length,reverseOrder:true,
-  inputDigest:digest([data,release,at]),cardDigest:digest(cards),...(decisions?{decisions,paceVerified:true,workDigest:digest(work)}:{})}
+  ...(evidence?{watch:evidence}:{}),inputDigest:digest([data,release,at]),cardDigest:digest(cards),...(decisions?{decisions,paceVerified:true,workDigest:digest(work)}:{})}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
-  const [file,release,at,work]=process.argv.slice(2)
+  const [file,release,at,work,watch]=process.argv.slice(2)
   const read=p=>JSON.parse(readFileSync(p,'utf8'))
-  console.log(JSON.stringify(replayDirectory(read(file),read(release),at,work?read(work):undefined)))
+  console.log(JSON.stringify(replayDirectory(read(file),read(release),at,work?read(work):undefined,watch?read(watch):undefined)))
  }catch{
   console.error('Directory verification failed. Check captures, revision and UTC instant.')
   process.exitCode=1

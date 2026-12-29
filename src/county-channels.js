@@ -122,6 +122,10 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['cocravencountync',['NC','www.cravencountync.gov','https://www.cravencountync.gov/269/How-To-Do-Business-With-Craven-County',
+  'Craven County requests a W-9 with its commodity supplier application. Registration does not guarantee alerts. Check the bid board and contact the official listed for the bid.']],
+ ['board0',['NC','www.co.davidson.nc.us','https://www.co.davidson.nc.us/List.aspx',
+  'Davidson County lists separate alerts for furniture, equipment, RFPs and RFQs. Bid tabulations show prices already submitted.','/Bids.aspx']],
  ['city34',['VA','www.rockinghamcountyva.gov','https://www.rockinghamcountyva.gov/690/Procurement',
   'Rockingham County Finance lists at least three competitive quotes for small purchases above $5,000 and below $80,000. Check the county policy at either threshold and the solicitation for the response method.']],
  ['usbeaufortcountync',['NC','www.beaufortcountync.gov','https://www.beaufortcountync.gov/List.aspx',

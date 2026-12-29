@@ -185,6 +185,9 @@ test('a later LaPAC amendment cannot reinstate a held event or commit a malforme
  for(const [one,two] of [['Bid voided','Bid reinstated'],['Schedule change','Bid has been reinstated'],
   ['No longer accepting proposals','Reopened'],['Re-opened for bids','New opening date'],
   ['Solicitation retracted','New date'],['Bids are no longer accepted. See notice','New date'],
+  ['No longer accepting bids by mail','Solicitation sus<br /><b>pen</b>ded'],
+  ['Schedule change','Bid suspen<i>sion</i>'],
+  ['No longer accepting bids via fax','Proposals<br />no longer accepted: see addendum'],
   ['Replacement','Reinstatement of solicitation'],['Reopened','New date']]){
   const logs=[]
   const result=await refresh(b,old,at,async()=>new Response(list(one,two)),items=>logs.push(items))
@@ -289,6 +292,9 @@ test('wrapped Jefferson commodities remain distinct from status and channel rest
   ['title',true,['Reinstated','No longer accepting bids','Res<br />ponses are no longer accepted','Bid retracted']],
   ['amendment',true,['No longer<br />accepting<br />offers<br />See notice','Responses<br />are no longer<br />accepted<br />See notice']],
   ['amendment',false,['No longer accepting bids<br />by mail','No longer<br />accepting bids<br />via fax',
+   'No longer accepting bids<br />— <b>vi</b>a fax',
+   'No longer accepting bids<br />thro<br /><b>u</b>gh the portal',
+   'Bids are no longer accepted<br />: by mail',
    'Proposals are no longer accepted<br />through this portal','Reopening<br />for payments']]
  ])for(const line of examples){
   const html=list(...(field==='title'?['<br />'+line,'']:['','<br />'+line]))

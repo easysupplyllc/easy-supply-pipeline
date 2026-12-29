@@ -49,7 +49,8 @@ const statusParts=new RegExp('\\b(?:'+[
  'solicitation','event','bids','bid','rfp','rfq','itb','is','has','been',
  'voided','retracted','re-opened','re-opening','re-open','reopened','reopening','reopen',
  'reinstatement','reinstated','no','longer','accepting','accepted','for','of',
- 'responses','proposals','offers','are','closed','awarded'
+ 'responses','proposals','offers','are','closed','awarded','suspended','suspension',
+ 'by','via','through','from','with','at','in','on','using','over','per'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
 // may precede the status. Inline emphasis alone never starts a line.
@@ -78,14 +79,14 @@ function statusLines(fragment){
   return heldStatus(line)
  })
 }
-const channel=/^(?:for|of|by|via|through|from|with|at|in|on|using|over|per)\b/i
-const cessation=/^(?:no longer\s+accepting\s+(?:bids|responses|proposals|offers)|(?:bids|responses|proposals|offers)\s+(?:are\s+)?no longer\s+accepted)(?:[.!]|$)/i
+const channel=/^(?:(?:[:–—-]|&[nm]dash;)\s*)?(?:for|of|by|via|through|from|with|at|in|on|using|over|per)\b/i
+const cessation=/^(?:no longer\s+accepting\s+(?:bids|responses|proposals|offers)|(?:bids|responses|proposals|offers)\s+(?:are\s+)?no longer\s+accepted)(?:[.!]|$|[:;,–—-]\s*(?=see\b))/i
 const heldWords=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
 function heldStatus(status){
  // Reopening language requires issuer review even if the earlier
  // withdrawal has disappeared from this copy of the list.
  return heldWords.test(status)||
-  /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
+  /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|suspension|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
   /^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+(?:for (?:bids|responses|proposals|offers)|(?:of )?(?:bid|event|solicitation|rfp|rfq|itb))\b)/i.test(status)||
   cessation.test(status)
 }

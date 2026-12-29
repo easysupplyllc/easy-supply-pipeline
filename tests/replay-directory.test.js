@@ -107,3 +107,49 @@ test('full work cross-checks current revisions and latest visible sequences with
   assert.throws(()=>check(copy),/capture|choice|decision|projection/,String(edit))
  }
 })
+
+import {targets} from '../src/market-watch.js'
+
+test('watch replay binds visible holds to active revisions without inferring approval or disclosing routes',async()=>{
+ const data=await fixture()
+ for(const r of data.tracker){delete r.choice;delete r.at}
+ const day='2026-12-28',floor=updates.workSequence??2
+ const work={day,output:output(day,snapshot.records,updates.deliveries),version:release.version,
+  decisionSequence:floor,total:0,jobs:[],issues:[],pendingChoices:[]}
+ const docs=targets(snapshot.records,[],day).map(d=>({...d,checked:at,attempted:at,failed:false,hash:'a'.repeat(64)}))
+ const watch={format:2,records:docs}
+ const replay=(rows,w=work)=>replayDirectory(data,release,at,w,{...watch,records:rows})
+ const first=replay(docs)
+ assert.ok(first.watch.targets>0)
+ assert.equal(first.watch.review,0)
+ assert.equal(first.watch.missing,0)
+ assert.doesNotMatch(JSON.stringify(first),/ES-|https:|aaa{20}/)
+ assert.throws(()=>replayDirectory(data,release,at,undefined,watch),/watch/i)
+ assert.throws(()=>replayDirectory(data,release,at,work,null),/watch/i)
+ for(const kind of ['listing',undefined]){
+  const doc=docs.find(r=>r.kind===kind)
+  const rest=docs.filter(r=>r!==doc)
+  const held={...work,jobs:[{project:doc.id,revision:doc.revision,sequence:0,type:'check source'}],total:1}
+  const boundary=new Date(Date.parse(at)-(kind?3:6)*3600000)
+  const withRow=patch=>[...rest,{...doc,...patch}]
+  assert.equal(replay(withRow({checked:boundary.toISOString()})).watch.review,0)
+  for(const rows of [rest,withRow({revision:'former'}),withRow({url:doc.url+'?other'}),
+    withRow({checked:new Date(+boundary-1).toISOString()}),withRow({changed:at}),withRow({failed:true}),
+    withRow({checked:undefined,failed:true,hash:undefined})]){
+   assert.throws(()=>replay(rows),/watch/i)
+   assert.throws(()=>replay(rows,{...held,jobs:[{...held.jobs[0],type:'deadline'}]}),/watch/i)
+   const result=replay(rows,held)
+   assert.equal(result.watch.review,1)
+   assert.equal(result.watch.missing,Number(!rows.some(r=>r.id===doc.id&&r.url===doc.url&&r.revision===doc.revision)))
+   assert.equal(replay(rows.toReversed(),held).watch.review,1)
+  }
+  for(const rows of [[...docs,doc],withRow({kind:kind?undefined:'listing'}),withRow({n:99}),
+    withRow({hash:null}),withRow({checked:'2027-01-01T00:00:00.000Z'}),withRow({failed:'false'})])
+   assert.throws(()=>replay(rows,held),/watch/i)
+  const passed=structuredClone(data)
+  Object.assign(passed.tracker.find(r=>r.id===doc.id),{choice:'pass',at})
+  const after=replayDirectory(passed,release,at,work,{...watch,records:rest})
+  assert.equal(after.watch.review,0)
+  assert.ok(after.watch.targets<first.watch.targets)
+ }
+})

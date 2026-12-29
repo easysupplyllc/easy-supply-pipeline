@@ -1706,6 +1706,51 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.deepEqual(report().observations[0].workGaps,{paths:0,exact:0})
   assert.deepEqual(headers.splice(0),[{},{},{}])
   assert.equal(reads,26+extraReads)
+  // An elapsed lot drops out behind a full backlog just as a different
+  // code on the same path expires. Neither original can spare a seal.
+  const startLoss=reads
+  const pressurePaths=full.concat(Array.from({length:141},(_,i)=>[String(6050+i),Date.parse(time(2))]),paths)
+  const filler={...a.items[1],id:'other',buyer:'Other',state:'VA',href:'https://example.org/x',
+   label:'',due:'2027-02-01',missingSince:time(-1)}
+  filler.label='x'.repeat(95998-size(filler))
+  const lost=page(row('7770004',4,'18','12/25/2026'),time(-1)).items[0]
+  const newGap=[['707',Date.parse('2027-01-25T05:00Z'),'7770004']]
+  const setupLoss=async padding=>{
+   db.clear()
+   db.set(k,{...a,items:[...a.items,lost],missing:{items:[filler],mdGaps:[['707',Date.parse(time(0)),'7770002']]},
+    changes:[{at:time(-1),added:[],revised:['x'.repeat(padding)],removed:[]}]})
+   db.set(d,{...register(a.items,null,a.checked),mdPaths:pressurePaths})
+   await step(0,active+other)
+   assert.equal(db.get(k).failure,undefined)
+   assert.deepEqual(db.get(k).missing.mdGaps,newGap)
+   assert.deepEqual(db.get(d).mdPaths,pressurePaths)
+   assert.equal(db.get(d).indexWarnings,undefined)
+  }
+  await setupLoss(0)
+  await setupLoss(114920-size(db.get(k)))
+  assert.ok(size(db.get(k))>114780&&size(db.get(k))<=115000)
+  assert.ok(size(db.get(d))>119780&&size(db.get(d))<=120000)
+  const noReserve=structuredClone(db)
+  for(const missing of [k,d]){
+   db.clear()
+   for(const pair of structuredClone(noReserve))db.set(...pair)
+   if(missing===k)delete db.get(k).missing.mdGaps
+   else delete db.get(d).mdPaths
+   db.set('pause:www.governmentcontracts.us',{retryAt:time(2),manualHold:false})
+   await stop(1)
+   await step(1,null)
+   assert.equal(db.get(k).failure,'host cooldown')
+   assert.equal(db.get(k).attempted,time(0))
+   assert.deepEqual(db.get(k).missing.mdGaps,missing===k?undefined:newGap)
+   assert.deepEqual(db.get(d).mdPaths,missing===d?undefined:pressurePaths)
+   await step(2,active+other)
+   assert.equal(db.get(k).failure,undefined)
+   assert.deepEqual(db.get(k).missing.mdGaps,missing===k?undefined:newGap)
+   assert.deepEqual(db.get(d).mdPaths,missing===d?undefined:paths)
+   assert.deepEqual(report().observations[0].workGaps,missing===k?{paths:0,exact:0}:{paths:1,exact:1})
+  }
+  assert.deepEqual(headers.splice(0),[{},{},{},{}])
+  assert.equal(reads-startLoss,8)
   reads=0
  }
 })

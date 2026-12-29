@@ -252,6 +252,8 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['cocravencountync','37049',/Craven County.*W-9.*commodity.*does not guarantee alerts.*bid board/,'269/How-To-Do-Business-With-Craven-County'],
+  ['board0','37057',/Davidson County.*furniture.*RFPs and RFQs.*tabulations/,'List.aspx'],
   ['city34','51165',/Rockingham County Finance.*three competitive quotes.*5,000.*80,000.*threshold/,'690/Procurement'],
   ['usbeaufortcountync','37013',/Beaufort County.*alerts.*proposals.*qualifications.*surplus.*county sales/,'List.aspx'],
   ['county39023','39023',/Clark County highway.*prime contractors.*County Engineer.*addenda/,'389/Contract-Projects',true],
@@ -292,7 +294,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
   assert.equal(b.limited,originalLimited)
   assert.equal(countyChannel({...b,url:b.url+'?other'}),undefined)
   assert.equal(countyChannel({...b,state:'WV'}),undefined)
-  if(key==='board2'||key==='county53015')assert.equal(countyChannel({...b,url:b.url.toLowerCase()}),undefined)
+  if(key==='board0'||key==='board2'||key==='county53015')assert.equal(countyChannel({...b,url:b.url.toLowerCase()}),undefined)
   for(const limited of [false,true]){
    const config={...b,limited,confirmedUrl:b.url}
    const [feed]=combine([{...config,...countyChannel(config),checked,attempted:checked,

@@ -81,6 +81,8 @@ export function prepare(data,now=new Date()){
  }
  const status=(p,match)=>p?.choice==='pass'?'Passed':p?.stage==='No bid'?'No bid':p?.stage==='Screened out'?'Screened out':p?'Tracked':match?'Import match':'Other trade'
  const currentOrders=new WeakMap()
+ const reviewedDays=new Map(data.tracker.filter(p=>typeof p.due==='string').map(p=>[p.id,p.due.slice(0,10)]))
+ const reviewedHistory=r=>r.project&&r.due&&esbdDetail(r.url)&&reviewedDays.get(r.project)===r.due
  // Resolve simultaneous notices consistently even if the directory
  // streams the pages in reverse. Prefer an actual link over a blank.
  const orderKey=r=>JSON.stringify([esbdDetail(r.url)?0:r.url?1:2,r.url,r.buyer,r.label,r.source])
@@ -94,6 +96,12 @@ export function prepare(data,now=new Date()){
   // disagreement. Prefer live evidence, then the latest observation.
   if(before){
    if(!!before.removed!==!!r.removed){if(r.removed)return}
+   // A reused Texas detail can have several dated removals. Prefer
+   // the reviewed day to a later crawl of an unrelated lot. A live
+   // copy still takes precedence above, regardless of arrival order.
+   else if(r.removed&&!!reviewedHistory(before)!==!!reviewedHistory(r)){
+    if(reviewedHistory(before))return
+   }
    // Two page removals can share a capture time. Select a stable
    // history row without reviving either notice or borrowing a title.
    else if(r.removed&&esbdDetail(r.url)&&before.checked===r.checked){

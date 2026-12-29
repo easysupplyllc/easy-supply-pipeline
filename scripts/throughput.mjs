@@ -193,35 +193,52 @@ function bankReversals(multi,asOf,receipts,open,dates,movement,exact,check){
  exact(x,'asOf verified complete bankHash debits')
  check(x.asOf===asOf&&x.complete===true&&x.verified===true&&x.bankHash===bankPin&&
   Array.isArray(x.debits)&&x.debits.length>0&&x.debits.length<=2000)
- const consumed=new Map()
- let reversed=0
+ // Each correction is explicit. Never silently replace an unversioned
+ // debit, move its identity to another deposit or mask a disputed pair.
+ const versions=new Set(),current=new Map()
  for(const d of x.debits){
   // One bank debit has one custody record and one cash date. Allow
   // an explicit split only within the same current deposit version.
   const split=Object.hasOwn(d,'allocations')
-  exact(d,'evidence verified day cents deposit depositVersion '+(split?'allocations':'entry payment'))
-  movement(d)
+  const versioned=Object.hasOwn(d,'version')
+  exact(d,'evidence verified day cents deposit depositVersion '+(versioned?'version ':'')+(split?'allocations':'entry payment'))
+  const old=current.get(d.evidence)
+  check(key(d.evidence)&&d.verified===true&&date(d.day)&&d.day<=asOf&&
+   (!versioned||money(d.version))&&(!old||versioned&&Object.hasOwn(old,'version')&&old.deposit===d.deposit))
+  const id=JSON.stringify([d.evidence,versioned?d.version:null])
+  check(!versions.has(id))
+  versions.add(id)
   const receipt=receipts.get(d.deposit)
   check(receipt&&receipt.version===d.depositVersion&&receipt.day<=d.day)
   const parts=split?d.allocations:[d]
   check(Array.isArray(parts)&&parts.length>=(split?2:1)&&parts.length<=receipt.allocations.length)
   let total=0
-  const seen=new Set()
+  const lines=new Map()
   for(const part of parts){
    if(split)exact(part,'entry payment cents')
    const line=receipt.allocations.find(a=>a.entry===part.entry&&a.payment===part.payment)
-   check(line&&!seen.has(line)&&money(part.cents)&&part.cents>0)
-   seen.add(line)
+   check(line&&!lines.has(line)&&money(part.cents)&&part.cents>0&&part.cents<=line.cents)
+   lines.set(line,part.cents)
    total=sum(total,part.cents)
+  }
+  check(total===d.cents)
+  if(!old||old.version<d.version)current.set(d.evidence,{...d,lines})
+ }
+ const deposits=new Map()
+ let reversed=0
+ for(const d of current.values()){
+  movement(d)
+  const consumed=deposits.get(d.deposit)??new Map()
+  deposits.set(d.deposit,consumed)
+  for(const [line,cents] of d.lines){
    // Single and split debits draw from the same original allocation.
    // A reversal never restores gross settlement capacity.
-   const used=sum(consumed.get(line)??0,part.cents)
+   const used=sum(consumed.get(line)??0,cents)
    check(used<=line.cents)
    consumed.set(line,used)
    const account=open.get(line.sale)
-   account.debit=sum(account.debit,-part.cents)
+   account.debit=sum(account.debit,-cents)
   }
-  check(total===d.cents)
   const cash=dates.get(d.day)??{credit:0,debit:0}
   cash.debit=sum(cash.debit,d.cents)
   dates.set(d.day,cash)
