@@ -1352,3 +1352,33 @@ test('a newer Texas removal for another day cannot replace the reviewed history 
   }
  }
 })
+
+test('a live Texas day dispute cannot erase inactive history or assign a mirror to a decision',()=>{
+ const history=productPage('tx','Reviewed uniforms',{removed:'2026-12-26',href:href+'-old'})
+ const wrong=productPage('tx4','Unrelated jackets',{removed:'2026-12-27',due:'2027-01-07',href:href+'-other'})
+ const a=changePage({due})
+ a.rows[0][1]='Change Order Notice for lanyards'
+ const b=productPage('tx3','Current decals',{due:'2027-01-15'})
+ const mirror={...productPage('local','Local patches',{}),checked:'2026-12-27T17:40:00Z'}
+ for(const patch of [{choice:'pass'},{parked:true},{stage:'Canceled'}]){
+  const tracker=[{...project,...patch}]
+  for(const old of [history,productPage('tx','Reviewed uniforms',{removed:'2026-12-26'}),null]){
+   for(const local of [[],[mirror]]){
+    const blocks=[a,b,wrong,...local,...(old?[old]:[])]
+    for(const input of [blocks,blocks.toReversed()]){
+     const rows=cards(input,tracker),p=tracked(rows)
+     assert.deepEqual([p.due,p.label,p.phase,p.status],[due,old?'Reviewed uniforms':project.name,
+      old||patch.stage?'Removed':'Open',patch.choice?'Passed':'Tracked'])
+     assert.doesNotMatch(p.search+' '+texasSummary(p),/lanyards|decals|jackets|patches/)
+     assert.equal(rows.filter(r=>r.project).length,1)
+     const live=rows.filter(r=>!r.project&&!r.removed)
+     assert.equal(live.length,1)
+     assert.deepEqual([live[0].due,live[0].phase,live[0].reportedDates],[null,'Verify date',[due,'2027-01-15']])
+     assert.match(live[0].search,/lanyards/)
+     assert.doesNotMatch(live[0].search,/uniforms|jackets|patches/)
+    }
+   }
+  }
+  assert.equal(tracked(cards([history,mirror,a],tracker)).phase,patch.stage?'Removed':'Open')
+ }
+})

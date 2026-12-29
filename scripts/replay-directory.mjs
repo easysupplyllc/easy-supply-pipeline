@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {createHash} from 'node:crypto'
 import {isDeepStrictEqual as equal} from 'node:util'
+import {watchWindow} from './watch-window.mjs'
 import {targets,requiresReview} from '../src/market-watch.js'
 import {easternCutoff} from '../public/cutoff.js'
 import {slots} from '../src/network.js'
@@ -67,7 +68,7 @@ function decisionAudit(work,tracker,projects){
 // Optional fifth input: the same interval's /api/market-watch. Only
 // require holds in one direction: work can have other reasons for review.
 // A missing check is never a negative finding or permission to proceed.
-function watchAudit(watch,work,tracker,now){
+function watchAudit(watch,work,tracker,now,prior){
  check(work&&watch?.format===2&&Array.isArray(watch.records)&&
   !work.issues.includes('monitor unavailable'),'Missing watch capture')
  const passed=new Set(tracker.filter(r=>r.choice==='pass').map(r=>r.id))
@@ -96,9 +97,12 @@ function watchAudit(watch,work,tracker,now){
    review++
   }
  }
- return {targets:wanted.length,missing,review,digest:digest(watch)}
+ const pairs=wanted.map(d=>[d,rows.get(key(d))])
+ return {targets:wanted.length,missing,review,digest:digest(watch),
+  ...watchWindow(new Date(now).toISOString(),pairs,prior)}
 }
-export function replayDirectory(data,release,at,work,watch){
+export function replayDirectory(data,release,at,work,watch,prior){
+ check(prior===undefined||watch!==undefined,'Missing current watch capture')
  const now=new Date(at)
  check(Number.isFinite(+now)&&now.toISOString()===at,'UTC capture instant required')
  check(equal(wire(index),release)&&data?.version===snapshot.version,'Release mismatch')
@@ -140,7 +144,7 @@ export function replayDirectory(data,release,at,work,watch){
   check(equal(wire(directoryProject(p,r,routes)),r),'Project projection mismatch')
  }
  check(!projects.size,'Missing project')
- const evidence=watch===undefined?undefined:watchAudit(watch,work,data.tracker,+now)
+ const evidence=watch===undefined?undefined:watchAudit(watch,work,data.tracker,+now,prior)
  const cards=prepare(data,now)
  check(equal(cards,prepare({...data,blocks:data.blocks.toReversed()},now)),'Shard order changed cards')
  const visible=new Map(data.tracker.map(r=>[r.id,r]))
@@ -157,9 +161,9 @@ export function replayDirectory(data,release,at,work,watch){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
-  const [file,release,at,work,watch]=process.argv.slice(2)
+  const [file,release,at,work,watch,prior]=process.argv.slice(2)
   const read=p=>JSON.parse(readFileSync(p,'utf8'))
-  console.log(JSON.stringify(replayDirectory(read(file),read(release),at,work?read(work):undefined,watch?read(watch):undefined)))
+  console.log(JSON.stringify(replayDirectory(read(file),read(release),at,work?read(work):undefined,watch?read(watch):undefined,prior?read(prior):undefined)))
  }catch{
   console.error('Directory verification failed. Check captures, revision and UTC instant.')
   process.exitCode=1

@@ -122,6 +122,10 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['uswashingtoncountymn',['MN','www.washingtoncountymn.gov','https://www.washingtoncountymn.gov/List.aspx',
+  'Washington County lists Vendor Information separately from department bid alerts. Check Library and Community Corrections for supplies. Public Works covers roads and bridges.']],
+ ['usrockislandcountyil',['IL','www.rockislandcountyil.gov','https://www.rockislandcountyil.gov/List.aspx',
+  'Rock Island County lists Bidders Information separately from department alerts for Fleet, the Jail and the Sheriff. Check the posting for response instructions.']],
  ['cocravencountync',['NC','www.cravencountync.gov','https://www.cravencountync.gov/269/How-To-Do-Business-With-Craven-County',
   'Craven County requests a W-9 with its commodity supplier application. Registration does not guarantee alerts. Check the bid board and contact the official listed for the bid.']],
  ['board0',['NC','www.co.davidson.nc.us','https://www.co.davidson.nc.us/List.aspx',

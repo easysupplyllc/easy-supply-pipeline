@@ -331,8 +331,9 @@ export function prepare(data,now=new Date()){
   const sameAgency=compatible&&!secondary&&code(buyer)
   const requireCode=['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
-  const days=texas(b)&&disputed.get(esbdKey(id,buyer))
-  let candidate=texas(b)?(days?null:esbdRecord({id,buyer,due},data.tracker)):
+  const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
+  const days=texas(b)&&dispute
+  let candidate=texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
    bonfireDetail(url)?bonfireRecord(url,id,data.tracker):
    resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:
    (b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||
@@ -343,6 +344,12 @@ export function prepare(data,now=new Date()){
   if(candidate&&!texas(b)&&(esbdDetail(url)||state==='TX'&&numbered(buyer)||
      !bonfireDetail(url)&&texasDecision(candidate))&&
      esbdRecord({id,buyer,due},data.tracker)!==candidate)candidate=null
+  // Live disagreements concern the current pages. A removal can
+  // still identify an inactive project on its reviewed day. A newer
+  // local copy cannot settle the dispute or displace that history.
+  const inactiveDispute=dispute&&candidate&&!activeIds.has(candidate.id)&&
+   (texas(b)||texasDecision(candidate)||esbdDetail(url))
+  if(inactiveDispute&&removed&&(!valid(due)||candidate.due?.slice(0,10)!==due))candidate=null
   const owner=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
   // An ESBD wall time is evidence for comparison only. Its zone is
@@ -358,7 +365,7 @@ export function prepare(data,now=new Date()){
   // transfer its pass or cancellation onto a live reissue or an undated lot.
   const changedDay=owner&&(!due||owner.due?.slice(0,10)!==due)
   const reissue=changedDay&&(!removed||!due)&&(texas(b)||texasDecision(owner)||esbdDetail(url))
-  const separate=reissue||guarded&&(removed||changedDay||
+  const separate=reissue||inactiveDispute&&!removed||guarded&&(removed||changedDay||
    (listingPhase==='Expired')!==(phase(owner.due,'',wall('VA'))==='Expired')||
    listingPhase==='Expired'&&texasProjects.has(owner.id))
   // A move between pages can leave a removal alongside the live

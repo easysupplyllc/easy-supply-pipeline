@@ -188,6 +188,11 @@ test('a later LaPAC amendment cannot reinstate a held event or commit a malforme
   ['No longer accepting bids by mail','Solicitation sus<br /><b>pen</b>ded'],
   ['Schedule change','Bid suspen<i>sion</i>'],
   ['No longer accepting bids via fax','Proposals<br />no longer accepted: see addendum'],
+  ['No longer accepting bids<br />–<br />via fax','No longer<br />accepting bids'],
+  ['Change in delivery','Bid acceptance has resumed'],
+  ['Schedule Change','Bidding<br />resu<b>me</b>d'],
+  ['Schedule Change','Acceptance of<br />proposals has resumed'],
+  ['Schedule Change','Responses are being accepted again'],
   ['Replacement','Reinstatement of solicitation'],['Reopened','New date']]){
   const logs=[]
   const result=await refresh(b,old,at,async()=>new Response(list(one,two)),items=>logs.push(items))
@@ -295,7 +300,10 @@ test('wrapped Jefferson commodities remain distinct from status and channel rest
    'No longer accepting bids<br />— <b>vi</b>a fax',
    'No longer accepting bids<br />thro<br /><b>u</b>gh the portal',
    'Bids are no longer accepted<br />: by mail',
-   'Proposals are no longer accepted<br />through this portal','Reopening<br />for payments']]
+   'Proposals are no longer accepted<br />through this portal','Reopening<br />for payments',
+   'Bids are no longer accepted<br />:<br />by mail',
+   'No longer accepting bids<br />&mdash;<br />vi<br />a fax',
+   'Construction resumed','Acceptance of payments has resumed']]
  ])for(const line of examples){
   const html=list(...(field==='title'?['<br />'+line,'']:['','<br />'+line]))
   const logs=[]

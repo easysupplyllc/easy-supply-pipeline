@@ -252,6 +252,8 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['uswashingtoncountymn','27163',/Washington County.*Vendor Information.*Library.*Community Corrections.*Public Works/,'List.aspx'],
+  ['usrockislandcountyil','17161',/Rock Island County.*Bidders Information.*Fleet.*Jail.*Sheriff/,'List.aspx'],
   ['cocravencountync','37049',/Craven County.*W-9.*commodity.*does not guarantee alerts.*bid board/,'269/How-To-Do-Business-With-Craven-County'],
   ['board0','37057',/Davidson County.*furniture.*RFPs and RFQs.*tabulations/,'List.aspx'],
   ['city34','51165',/Rockingham County Finance.*three competitive quotes.*5,000.*80,000.*threshold/,'690/Procurement'],

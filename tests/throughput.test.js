@@ -613,3 +613,50 @@ test('corrections cannot hide conflicting evidence or spend a sibling deposit ba
   }
  }
 })
+
+test('a superseded debit may cite its own superseded deposit without funding current cash',()=>{
+ const hold={status:'verify fulfillment evidence'}
+ const b=correctedDebits(),expected=reverseBank(b)
+ const [a,,split]=b.reversals.debits
+ const oldPin=reversalsDigest(b.reversals)
+ a.depositVersion=1
+ a.cents=175 // allowed on the original allocation only
+ assert.deepEqual(reverseBank(b,oldPin),hold)
+ assert.deepEqual(reverseBank(b),expected)
+ const [receipt,earlier]=b.bank.receipts
+ const next=structuredClone(receipt)
+ next.version++
+ b.bank.receipts.push(next)
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ assert.deepEqual(reverseBank(b),hold)
+ b.reversals.debits.push({...split,version:3,depositVersion:3})
+ assert.deepEqual(reverseBank(b),expected)
+ const pin=reversalsDigest(b.reversals)
+ earlier.day='2026-12-11'
+ assert.deepEqual(reverseBank(b),hold)
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ assert.deepEqual(reverseBank(b,pin),hold)
+ for(const edit of [
+  r=>r.day='2026-12-13',r=>r.returnsHash='a'.repeat(64),
+  (r,l)=>l.proof='other',(r,l)=>l.paymentVersion++,(r,l)=>l.saleVersion++,
+  (r,l)=>{l.cents=r.cents=174},(r,l)=>{l.cents=r.cents=3000},
+  (r,l,d)=>d.depositVersion=0,(r,l,d)=>d.depositVersion='1',
+  (r,l,d)=>d.depositVersion=3,(r,l,d)=>d.day='2026-12-10',
+  (r,l,d,x)=>x.reversals.debits.at(-1).depositVersion=2,
+  (r,l,d,x)=>x.reversals.debits.push({...d,evidence:'new debit'}),
+  (r,l,d,x)=>x.bank.receipts.push({...r,day:'2026-12-12'})
+ ]){
+  const x=structuredClone(b),r=x.bank.receipts[1]
+  edit(r,r.allocations[0],x.reversals.debits[0],x)
+  for(let i=0;i<2;i++){
+   x.bank.receipts.reverse()
+   x.reversals.debits.reverse()
+   x.reversals.bankHash=supplierSettlementsDigest(x.bank)
+   assert.deepEqual(reverseBank(x),hold,String(edit))
+  }
+ }
+ b.bank.receipts.reverse()
+ b.reversals.debits.reverse()
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ assert.deepEqual(reverseBank(b),expected)
+})

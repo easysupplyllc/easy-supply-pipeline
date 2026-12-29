@@ -1386,10 +1386,10 @@ test('an interrupted index repair preserves independent directory and screening 
   db.set(k,{...a,missing:{items:[],mdGaps:structuredClone(combined)}})
   db.set(d,{...initial,mdPaths:structuredClone(originalPaths)})
   const kind=()=>JSON.parse(gunzipSync(db.get(d).indexWarnings).toString())[0]
-  const stop=async n=>{
+  const stop=async(n,response=active+other)=>{
    const before=structuredClone(db)
    interrupted=true
-   try{await assert.rejects(step(n,active+other),e=>e.errors?.[0]?.message==='interrupted pair')}
+   try{await assert.rejects(step(n,response),e=>e.errors?.[0]?.message==='interrupted pair')}
    finally{interrupted=false}
    assert.deepEqual(db,before)
   }
@@ -1751,6 +1751,36 @@ test('an interrupted index repair preserves independent directory and screening 
   }
   assert.deepEqual(headers.splice(0),[{},{},{},{}])
   assert.equal(reads-startLoss,8)
+  // With room on the board, the path contraction on the next
+  // revalidation can restore both scopes. An interrupted pair must
+  // leave the entire original capture intact for the second attempt.
+  await setupLoss(0)
+  const response=tag?304:active+other
+  await stop(2,response)
+  await step(2,response)
+  assert.equal(db.get(k).checked,time(2))
+  assert.deepEqual(db.get(d).mdPaths,paths)
+  assert.deepEqual(db.get(d).indexWarnings,[paths,newGap])
+  assert.deepEqual(db.get(k).missing.mdGaps,newGap)
+  const renewed=structuredClone(db)
+  for(const missing of [k,d]){
+   db.clear()
+   for(const pair of structuredClone(renewed))db.set(...pair)
+   if(missing===k)delete db.get(k).missing.mdGaps
+   else delete db.get(d).mdPaths
+   await stop(3)
+   await step(3,active+other)
+   assert.equal(db.get(k).checked,time(3))
+   assert.deepEqual(db.get(k).missing.mdGaps,newGap)
+   assert.deepEqual(db.get(d).mdPaths,paths)
+   assert.deepEqual(db.get(d).indexWarnings,[paths,newGap])
+   assert.equal(card().indexHistoryGap,true)
+   assert.equal(card().project,undefined)
+   assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:1})
+  }
+  const conditional=tag?{'If-None-Match':tag}:{}
+  assert.deepEqual(headers.splice(0),[{},conditional,conditional,{},{},{},{}])
+  assert.equal(reads-startLoss,15)
   reads=0
  }
 })

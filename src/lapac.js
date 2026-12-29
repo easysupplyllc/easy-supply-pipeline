@@ -50,6 +50,7 @@ const statusParts=new RegExp('\\b(?:'+[
  'voided','retracted','re-opened','re-opening','re-open','reopened','reopening','reopen',
  'reinstatement','reinstated','no','longer','accepting','accepted','for','of',
  'responses','proposals','offers','are','closed','awarded','suspended','suspension',
+ 'acceptance','bidding','resumed','have','being','again',
  'by','via','through','from','with','at','in','on','using','over','per'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
@@ -59,6 +60,10 @@ function statusLines(fragment){
   .replace(/[\0\n]+/g,part=>part.includes('\n')?'\n':'\0')
   .replace(statusParts,word=>word.replace(/[\0\n]/g,''))
   .replace(/[ \0]+/g,' ').split('\n').map(s=>s.trim()).filter(Boolean)
+ // A separator sometimes occupies a line of its own. Look through
+ // only that separator, never across a later independent status.
+ const qualified=i=>channel.test(lines[i])||
+  /^(?:[:–—-]|&[nm]dash;)$/i.test(lines[i])&&channel.test(lines[i+1])
  // Inspect short wrapped phrases without building every possible
  // suffix. Keep qualifications such as "for traffic" on the next line.
  return lines.some((line,i)=>{
@@ -72,10 +77,10 @@ function statusLines(fragment){
   let phrase=''
   for(let j=i;j<Math.min(i+6,lines.length);j++){
    phrase+=(j===i?'':' ')+lines[j]
-   if(cessation.test(phrase)&&!channel.test(lines[j+1]))return true
+   if(cessation.test(phrase)&&!qualified(j+1))return true
   }
   if(heldStatus(phrase))return true
-  if(channel.test(lines[i+1]))return false
+  if(qualified(i+1))return false
   return heldStatus(line)
  })
 }
@@ -86,6 +91,8 @@ function heldStatus(status){
  // Reopening language requires issuer review even if the earlier
  // withdrawal has disappeared from this copy of the list.
  return heldWords.test(status)||
+  /^(?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:has\s+)?resumed\b/i.test(status)||
+  /^(?:bids|responses|proposals|offers)\s+(?:are (?:being )?|have been )?accepted again\b/i.test(status)||
   /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|suspension|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
   /^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+(?:for (?:bids|responses|proposals|offers)|(?:of )?(?:bid|event|solicitation|rfp|rfq|itb))\b)/i.test(status)||
   cessation.test(status)

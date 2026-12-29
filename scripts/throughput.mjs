@@ -187,7 +187,7 @@ export function reconcileSupplierReversals(asOf,entries,review,pin,costs,costPin
  return reconcileOrders(asOf,entries,review,pin,
   {costs,costPin,adjustments,adjustmentPin,returns,returnPin,bank,bankPin,reversals,reversalPin})
 }
-function bankReversals(multi,asOf,receipts,open,dates,movement,exact,check){
+function bankReversals(multi,asOf,{current:receipts,versions:history},open,dates,movement,exact,check){
  const {reversals:x,reversalPin,bankPin}=multi
  check(typeof reversalPin==='string'&&reversalPin===reversalsDigest(x))
  exact(x,'asOf verified complete bankHash debits')
@@ -195,10 +195,10 @@ function bankReversals(multi,asOf,receipts,open,dates,movement,exact,check){
   Array.isArray(x.debits)&&x.debits.length>0&&x.debits.length<=2000)
  // Each correction is explicit. Never silently replace an unversioned
  // debit, move its identity to another deposit or mask a disputed pair.
- const versions=new Set(),current=new Map()
+ const versions=new Set(),current=new Map(),ordered=[]
  for(const d of x.debits){
   // One bank debit has one custody record and one cash date. Allow
-  // an explicit split only within the same current deposit version.
+  // an explicit split only within the same named deposit version.
   const split=Object.hasOwn(d,'allocations')
   const versioned=Object.hasOwn(d,'version')
   exact(d,'evidence verified day cents deposit depositVersion '+(versioned?'version ':'')+(split?'allocations':'entry payment'))
@@ -208,7 +208,9 @@ function bankReversals(multi,asOf,receipts,open,dates,movement,exact,check){
   const id=JSON.stringify([d.evidence,versioned?d.version:null])
   check(!versions.has(id))
   versions.add(id)
-  const receipt=receipts.get(d.deposit)
+  check(key(d.deposit)&&money(d.depositVersion))
+  const receipt=history.get(JSON.stringify([d.deposit,d.depositVersion]))
+  if(versioned)ordered.push(d)
   check(receipt&&receipt.version===d.depositVersion&&receipt.day<=d.day)
   const parts=split?d.allocations:[d]
   check(Array.isArray(parts)&&parts.length>=(split?2:1)&&parts.length<=receipt.allocations.length)
@@ -224,9 +226,17 @@ function bankReversals(multi,asOf,receipts,open,dates,movement,exact,check){
   check(total===d.cents)
   if(!old||old.version<d.version)current.set(d.evidence,{...d,lines})
  }
- const deposits=new Map()
+ // Check the whole chain, even when the newest correction arrived
+ // first. Only a superseded debit may still cite an earlier receipt.
+ ordered.sort((a,b)=>a.version-b.version)
+ const deposits=new Map(),last=new Map()
+ for(const d of ordered){
+  check(d.depositVersion>=(last.get(d.evidence)??0))
+  last.set(d.evidence,d.depositVersion)
+ }
  let reversed=0
  for(const d of current.values()){
+  check(receipts.get(d.deposit).version===d.depositVersion)
   movement(d)
   const consumed=deposits.get(d.deposit)??new Map()
   deposits.set(d.deposit,consumed)
@@ -273,17 +283,35 @@ function supplierReceipts(multi,asOf,entries,movement,exact,check,apply){
   versions.set(id,r)
   if(!current.has(r.evidence)||current.get(r.evidence).version<r.version)current.set(r.evidence,r)
  }
- for(const r of current.values()){
+ // Replay each historical receipt cited by a debit in isolation
+ // against the pinned allowances and payments. It neither supplies
+ // cash nor consumes capacity from the corrected distribution.
+ const validate=(r,trial)=>{
   check(r.returnsHash===returnPin)
-  movement(r)
   for(const a of r.allocations){
    const e=entries.get(a.entry)
    check(e?.allowance&&e.sale===a.sale&&e.credit===a.credit&&e.proof===a.proof&&
     e.order===a.order&&e.orderVersion===a.orderVersion&&e.saleVersion===a.saleVersion)
-   apply(a,r.day)
+   apply(a,r.day,trial)
   }
  }
- return current
+ if(Object.hasOwn(multi,'reversals')){
+  const debits=multi.reversals.debits
+  check(Array.isArray(debits)&&debits.length<=2000)
+  const seen=new Set()
+  for(const d of debits){
+   const r=versions.get(JSON.stringify([d.deposit,d.depositVersion]))
+   check(r)
+   if(current.get(d.deposit)===r||seen.has(r))continue
+   seen.add(r)
+   validate(r,{entries:new Map(),payments:new Map()})
+  }
+ }
+ for(const r of current.values()){
+  movement(r)
+  validate(r)
+ }
+ return {current,versions}
 }
 function returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,check){
  const x=multi.returns
@@ -318,17 +346,20 @@ function returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,
  }
  // One capacity per allowance and per paid invoice allocation, shared
  // by legacy single settlements and independently checked bank splits.
- const apply=(r,day)=>{
+ const apply=(r,day,trial)=>{
   const e=entries.get(r.entry)
-  check(e&&day>=e.day&&e.remaining>=r.cents)
-  e.remaining-=r.cents
+  const available=trial?.entries.get(r.entry)??e?.remaining
+  check(e&&day>=e.day&&available>=r.cents)
+  if(trial)trial.entries.set(r.entry,available-r.cents)
+  else e.remaining-=r.cents
   const cash=dates.get(day)??{credit:0,debit:0}
   if(e.allowance){
    const payment=latest.get(r.payment)
    check(payment?.kind==='payment'&&payment.version===r.paymentVersion&&day>=payment.day)
    const allocation=payment.applications.find(row=>row.appliedTo===e.sale)
-   const id=JSON.stringify([r.payment,e.sale]),amount=sum(collected.get(id)??0,r.cents)
+   const id=JSON.stringify([r.payment,e.sale]),amount=sum(trial?.payments.get(id)??collected.get(id)??0,r.cents)
    check(allocation&&amount<=allocation.cents)
+   if(trial)return trial.payments.set(id,amount)
    collected.set(id,amount)
    supplierReceivedCents=sum(supplierReceivedCents,r.cents)
    const account=open.get(e.sale)

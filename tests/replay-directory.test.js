@@ -153,3 +153,34 @@ test('watch replay binds visible holds to active revisions without inferring app
   assert.ok(after.watch.targets<first.watch.targets)
  }
 })
+
+import {watchWindow} from '../scripts/watch-window.mjs'
+
+test('only same-target observations after the prior capture count as new watch checks',()=>{
+ for(const kind of ['listing',undefined]){
+  const a={id:'ES-private',revision:'revision 1',url:'https://example.org/one',kind,n:0}
+  const b={...a,n:1,url:'https://example.org/two'}
+  const stamp=offset=>new Date(Date.parse(at)+offset).toISOString()
+  const near={kind,checked:stamp(-(kind?3:6)*3600000)}
+  const prior=watchWindow(at,[[a,near],[b,undefined]]).window
+  assert.deepEqual(prior,watchWindow(at,[[b,undefined],[a,near]]).window)
+  assert.doesNotMatch(JSON.stringify(prior),/ES-|revision|https:/)
+  const stale=watchWindow(stamp(1),[[a,near],[b,{checked:at}]],prior)
+  assert.deepEqual(stale.delta,{paired:2,removed:0,added:0,enteredReview:1,stillHeld:0,
+   leftReview:1,newerChecks:0,regressed:0,missing:0})
+  const next=watchWindow(stamp(3),[[a,{checked:stamp(2)}],[b,undefined]],stale.window)
+  assert.deepEqual(next.delta,{paired:2,removed:0,added:0,enteredReview:1,stillHeld:0,
+   leftReview:1,newerChecks:1,regressed:1,missing:1})
+  for(const edit of [{revision:'rev2'},{id:'other'},{n:5},{url:b.url},{kind:kind?undefined:'listing'}]){
+   const {delta}=watchWindow(stamp(4),[[{...a,...edit},{checked:stamp(4)}]],prior)
+   assert.deepEqual([delta.added,delta.removed,delta.paired,delta.newerChecks],[1,2,0,0])
+  }
+  for(const r of [{...near,failed:true},{...near,changed:at},undefined]){
+   assert.equal(watchWindow(stamp(3),[[a,r]],stale.window).delta.stillHeld,1)
+  }
+  for(const bad of [null,{...prior,at:stamp(-1)},{...prior,rows:[]},prior])
+   assert.throws(()=>watchWindow(bad===prior?at:stamp(4),[],bad),/checkpoint/)
+  assert.throws(()=>watchWindow(at,[[a,near],[a,near]]),/checkpoint/)
+  assert.throws(()=>watchWindow(at,[[a,{checked:stamp(1)}]]),/checkpoint/)
+ }
+})
