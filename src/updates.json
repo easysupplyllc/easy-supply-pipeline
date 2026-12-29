@@ -1,6 +1,6 @@
 {
-  "version": 180,
-  "asOf": "Dec 29, 2026 · 6:04 am ET",
+  "version": 181,
+  "asOf": "Dec 29, 2026 · 2:27 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -1686,7 +1686,27 @@
           "done": false
         }
       ],
-      "rank": 12
+      "rank": 12,
+      "files": [
+        {
+          "name": "28-page ITB",
+          "url": "https://www.apsu.edu/procurement/vendors/bids/ITB27018BrandedPromotionalProductsServices.pdf",
+          "path": "/files/apsu.pdf",
+          "sha256": "4ded0769b02d1defd36c51249723a1aad12fe710dc55912632d47e533e0089ec",
+          "size": 457535,
+          "pages": 28
+        },
+        {
+          "name": "Factory quoting reference · scope and cost sheets (pp. 22–28)",
+          "path": "/files/ES-017/ES-017-Scope-and-Pricing-22-28.pdf",
+          "size": 171305,
+          "sha256": "dbcc34c1ae666a880ee0559d1234a010ac8b8e9816129c7b4d6199ebe30e2e6d",
+          "pages": 7,
+          "revision": "2026-12-18-QA-20b1059d",
+          "sourceCopy": true,
+          "url": "https://www.apsu.edu/procurement/vendors/bids/ITB27018BrandedPromotionalProductsServices.pdf#page=22"
+        }
+      ]
     },
     "ES-019": {
       "action": "Obtain the item list, reconcile the Jan 1 start and confirm the 15-item condition.",
