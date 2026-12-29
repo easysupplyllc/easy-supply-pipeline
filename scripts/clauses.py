@@ -421,7 +421,13 @@ def check_inventory(folder,request,now):
             def owned():
                 return (native_read(getattr,page,'parent') is doc and
                         native_read(getattr,page,'number')==n-1)
-            valid=owned() and native_read(scan_evidence.scan_size,page)==bounds and owned()
+            # Equality and its truth conversion can each invoke a
+            # reader. Sample between them before reusing the wrapper.
+            if not owned():
+                require_original(False)
+            measured=native_read(scan_evidence.scan_size,page)
+            same=native_read(lambda:measured==bounds)
+            valid=native_read(bool,same) and owned()
         except Exception:
             valid=False
         require_original(valid)
@@ -469,6 +475,10 @@ def check_inventory(folder,request,now):
                 if deferred:
                     require_original(False)
                 raise
+            # reviewed_page returns a plain tuple. Do not retain an
+            # alternate accessor that can swap the result at citation
+            # time, after the original is closed and no longer guarded.
+            require_original(type(reading) is tuple and len(reading) in (2,3))
             sizes[source,n]=size
             scans[source,n]=reading
 

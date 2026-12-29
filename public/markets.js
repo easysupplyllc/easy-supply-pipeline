@@ -122,6 +122,59 @@ export function bonfireChecks(job){
  return rows.length?'<details><summary>Verify Bonfire postings ('+rows.length+')</summary><ol>'+
   rows.join('')+'</ol><p>Confirm the current reference and deadline with the issuer.</p></details>':''
 }
+// Only state portal gaps with reviewed public instructions. A local
+// board, statewide sample or historical award is not a manual route.
+export function manualRoutes(report){
+ const seen=new Set(),guides=[],missing=[]
+ for(const {state,portal} of report.states){
+  if(!/^[A-Z]{2}$/.test(state)||seen.has(state))throw Error('Invalid state summary')
+  seen.add(state)
+  if(state==='DC'||portal?.status!=='gap')continue
+  const g=portal.guidance
+  if(g?.monitored!==false||portal.feeds||![g.system,g.instructions,g.reviewed,g.source].every(v=>typeof v==='string'&&v.trim())||
+     !/^\d{4}-\d\d-\d\d$/.test(g.reviewed)||!URL.canParse(g.source)){
+   missing.push(state)
+   continue
+  }
+  const u=new URL(g.source)
+  if(u.protocol!=='https:'||u.username||u.password||u.port||
+     !(u.hostname.endsWith('.gov')||['www.state.wv.us','www.dms.myflorida.com'].includes(u.hostname))){
+   missing.push(state)
+   continue
+  }
+  guides.push({state,g,url:u.href})
+ }
+ if(seen.size!==51||!seen.has('DC')||report.totals?.states!==50||
+    guides.length+missing.length!==50-report.totals.statePortals)throw Error('Incomplete state summary')
+ return '<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
+  (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
+  guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url})=>
+   '<div class="marketItem"><div><b>'+state+' · '+esc(g.system)+'</b><p>'+esc(g.instructions)+
+   '</p><small>Guide reviewed '+esc(g.reviewed)+'</small></div>'+link(url,'Official guidance')+'</div>').join('')
+}
+
+// Load only on expansion. A late response belongs to that disclosure
+// alone, never a later tab, and a failed load can be retried.
+export function bindManualRoutes(panel){
+ const body=panel.querySelector('[data-routes]')
+ let pending=false,loaded=false
+ panel.ontoggle=async()=>{
+  if(!panel.open||pending||loaded)return
+  pending=true
+  body.textContent='Checking state guidance…'
+  try{
+   const response=await fetch('/api/jurisdictions',{cache:'no-store'})
+   if(!response.ok)throw Error('Unavailable')
+   const html=manualRoutes(await response.json())
+   if(!panel.isConnected)return
+   body.innerHTML=html
+   loaded=true
+  }catch{
+   if(panel.isConnected)body.textContent='State guidance unavailable. Close and reopen to retry.'
+  }finally{pending=false}
+ }
+}
+const guidePanel='<details class="queueDrop" data-state-guides><summary>State portals to check manually</summary><div data-routes aria-live="polite"></div></details>'
 async function load(key=''){
  const r=await fetch('/api/markets'+(key?'/'+key:''),{cache:'no-store'})
  if(!r.ok)throw Error('Unavailable')
@@ -156,6 +209,7 @@ export async function mount(root,projects){
   ticket++
   root.innerHTML=intro+alert+'<div class="marketTabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+'<button class="health" data-tab="Sources">'+(count?count+' feeds need attention':assisted?'Daily backup in use':initialized===sources.length?'Source status':initialized+' of '+sources.length+' scheduled checks complete')+'</button></div>'+
   (tab==='Review queue'?review():tab==='Products'?(g?detail(g):list()):tab==='Sources'?health():tab==='Price targets'?'<div id="priceList"><p>Loading prices…</p></div>':access())
+  if(tab==='Sources'||tab==='Buyer access')bindManualRoutes(root.querySelector('[data-state-guides]'))
   if(tab==='Price targets')pricing(++ticket)
   if(g&&tab==='Products')renderRows(g,++ticket)
  }
@@ -244,7 +298,7 @@ export async function mount(root,projects){
    '<p class="mnote">¹ Distinct source, buyer and event combinations. A buying unit may be a department. Record types include purchases, awards, contracts and notices. Multiple orders can be releases under one contract.<br>² Includes archived records. No match changes a pipeline decision.</p>'
  }
  function access(){
-  return '<div class="marketIntro"><b>Vendor registration and quote invitations</b><p>Use the agency’s current instructions. Registration and eligibility must be verified separately for each event.</p></div><section class="sheet">'+routes.map(r=>'<div class="marketItem"><div><b>'+esc(r.name)+'</b><p>'+esc(r.action)+'</p></div>'+link(r.href,'Official route')+'</div>').join('')+'</section>'
+  return '<div class="marketIntro"><b>Vendor registration and quote invitations</b><p>Use the agency’s current instructions. Registration and eligibility must be verified separately for each event.</p></div>'+guidePanel+'<section class="sheet">'+routes.map(r=>'<div class="marketItem"><div><b>'+esc(r.name)+'</b><p>'+esc(r.action)+'</p></div>'+link(r.href,'Official route')+'</div>').join('')+'</section>'
  }
  function docs(){
   return '<h2 class="marketSection">Public document checks</h2><p class="mnote">Selected issuer pages are checked hourly for changed links and text. Three original files rotate each hour. Unlisted attachments and gated portals need separate review.</p>'+
@@ -259,7 +313,7 @@ export async function mount(root,projects){
  }
  function health(){
   return '<div class="marketIntro"><b>Collection status</b><p>Six core notice feeds check hourly. BidAuthor checks hourly. Bonfire, JAGGAER, other boards and product searches rotate every eight hours. Order, award and contract sources check twice daily. Federal awards also have a daily backup if the direct worker request fails. A failed refresh keeps the last validated sample. Initial data comes from the deployment snapshot.</p></div>'+
-   directory()+'<h2 class="marketSection">Core feeds and historical data</h2><section class="sheet">'+sources.map(s=>'<div class="marketItem"><div><b>'+esc(s.name)+'</b><p>'+esc(s.kind)+' · '+s.read.toLocaleString('en-US')+' rows'+(s.limited?' in a capped sample':'')+' · '+s.matched+' matches</p><small>Last valid data '+stamp(s.checked)+' · Last worker attempt '+stamp(s.attempted)+'</small></div><div class="feedStatus"><b class="'+(['updated','initial','backup'].includes(s.status)?'':'warning')+'">'+esc(({initial:'Initial sample',backup:'Daily backup',offline:'Storage unavailable',updated:'Updated',failed:'Check failed',stale:'Stale'})[s.status])+'</b>'+(s.reason?'<small>Worker · '+esc(s.reason)+'</small>':'')+link(s.href,'Source')+'</div></div>').join('')+'</section><h2 class="marketSection">Milwaukee competition labels</h2><p>Across '+sum('awards')+' awarded entries, '+sum('one')+' end with “Only Bidder” and '+sum('singleCompliant')+' with “Only Complying Bidder.” Other labels remain separate. This includes all categories.</p>'+docs()
+   guidePanel+directory()+'<h2 class="marketSection">Core feeds and historical data</h2><section class="sheet">'+sources.map(s=>'<div class="marketItem"><div><b>'+esc(s.name)+'</b><p>'+esc(s.kind)+' · '+s.read.toLocaleString('en-US')+' rows'+(s.limited?' in a capped sample':'')+' · '+s.matched+' matches</p><small>Last valid data '+stamp(s.checked)+' · Last worker attempt '+stamp(s.attempted)+'</small></div><div class="feedStatus"><b class="'+(['updated','initial','backup'].includes(s.status)?'':'warning')+'">'+esc(({initial:'Initial sample',backup:'Daily backup',offline:'Storage unavailable',updated:'Updated',failed:'Check failed',stale:'Stale'})[s.status])+'</b>'+(s.reason?'<small>Worker · '+esc(s.reason)+'</small>':'')+link(s.href,'Source')+'</div></div>').join('')+'</section><h2 class="marketSection">Milwaukee competition labels</h2><p>Across '+sum('awards')+' awarded entries, '+sum('one')+' end with “Only Bidder” and '+sum('singleCompliant')+' with “Only Complying Bidder.” Other labels remain separate. This includes all categories.</p>'+docs()
  }
  function detail(g){
   const links=projects.filter(p=>g.projects.includes(p.id))

@@ -37,9 +37,12 @@ function withdrawn(text){
  // Line breaks may divide a word or separate two words. Keep both
  // interpretations confined to the status, never document references.
  const plain=fragment.replace(/<br\s*\/?>/gi,' ')
- return heldStatus(plain.replace(/<[^>]*>/g,'').trim())||
-  heldStatus(fragment.replace(/<[^>]*>/g,'').trim())||
-  heldStatus(plain.replace(/<[^>]*>/g,' ').replace(/ +/g,' ').trim())||
+ // Flattening a wrapped refusal can discard a restriction after
+ // terminal punctuation. Evaluate those clauses with line context.
+ const inline=plain===fragment
+ return heldStatus(plain.replace(/<[^>]*>/g,'').trim(),inline)||
+  heldStatus(fragment.replace(/<[^>]*>/g,'').trim(),inline)||
+  heldStatus(plain.replace(/<[^>]*>/g,' ').replace(/ +/g,' ').trim(),inline)||
   heldWords.test(text)||statusLines(fragment)
 }
 // Some breaks split a status word while adjacent breaks separate
@@ -51,7 +54,7 @@ const statusParts=new RegExp('\\b(?:'+[
  'reinstatement','reinstated','no','longer','accepting','accepted','for','of',
  'responses','proposals','offers','are','closed','awarded','suspended','suspension',
  'acceptance','bidding','resumed','resumption','restarted','ended','stopped','have','being','again','will','be','we',
- 'not','further','any','more','accept','resumes','resume','later','prior','beyond','without','unless','except',
+ 'see','not','further','any','more','accept','resumes','resume','later','prior','beyond','without','unless','except',
  'by','via','through','from','with','at','in','on','using','over','per','after','before','until'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
@@ -66,6 +69,15 @@ function statusLines(fragment){
  // only that separator, never across a later independent status.
  const qualified=i=>channel.test(lines[i])||
   /^[:;,–—-]$/.test(lines[i])&&channel.test(lines[i+1])
+ // A terminal mark can precede a wrapped channel limitation.
+ // Keep the line boundary so an independent restart is still seen.
+ for(let i=0;i<lines.length;i++)if(/[.!]$/.test(lines[i])&&qualified(i+1)){
+  const next=lines.slice(i+1,i+4).join(' ').replace(/^[:;,–—-]\s*/,'')
+  // "For more information" after a full stop is a new sentence.
+  // Require a concrete channel or condition to override punctuation.
+  if(/^(?:(?:by|via|through|using|over|in) (?:the |this )?(?:mail|fax|e-?mail|portal|phone|person|post|courier|online|web)|unless|without|except)\b/i.test(next))
+   lines[i]=lines[i].slice(0,-1)
+ }
  // Inspect short wrapped phrases without building every possible
  // suffix. Keep qualifications such as "for traffic" on the next line.
  return lines.some((line,i)=>{
@@ -100,7 +112,7 @@ const cessation=new RegExp('^(?:'+[
  '(?:bid acceptance|acceptance of '+replies+') (?:has )?(?:stopped|ended)'
 ].join('|').replaceAll(' ','\\s+')+')(?:[.!]|$|\\s*[:;,–—-]\\s*(?=see\\b))','i')
 const heldWords=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
-function heldStatus(status){
+function heldStatus(status,checkCessation=true){
  // Reopening language requires issuer review even if the earlier
  // withdrawal has disappeared from this copy of the list.
  return heldWords.test(status)||
@@ -109,7 +121,7 @@ function heldStatus(status){
   /^(?:bids|responses|proposals|offers)\s+(?:are (?:being )?|have been |will be )?accepted again\b/i.test(status)||
   /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|suspension|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
   /^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+(?:for (?:bids|responses|proposals|offers)|(?:of )?(?:bid|event|solicitation|rfp|rfq|itb))\b)/i.test(status)||
-  cessation.test(status)
+  checkCessation&&cessation.test(status)
 }
 function date(s){
  const m=s.match(/^(\d\d)\/(\d\d)\/(20\d\d)$/)

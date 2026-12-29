@@ -1256,3 +1256,47 @@ test('a second Bonfire outage retains exact losses, status and competing owners 
  }
  assert.deepEqual(headers.slice(6),[{'If-None-Match':'"v"'},{'If-None-Match':'"v"'},{'If-None-Match':'"v"'},{},{},{'If-None-Match':'"v"'}])
 })
+
+test('a full Bonfire recovery can discard the optional validator without losing revision history or status',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(x=>x.key==='bfmetra')
+ const url='https://metra.bonfirehub.com/opportunities/780'
+ const first={...ref,code:'OLD-780',stage:'Preparing',revision:1,url,links:[]}
+ const later={...first,id:'ES-998',code:'NEW-780'}
+ const records=[first,later]
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const entry=(i,title,code='SUPPLY-'+i)=>({ProjectID:i,ProjectName:title,ReferenceID:code,
+  ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'})
+ const fits=(n,start=0)=>Array.from({length:n},(_,i)=>entry(i+start+1000,
+  'Printed drawstring bags and embroidered uniforms for field operations lot '+(i+start)))
+ const requests=[]
+ const load=(prev,n,projects,etag)=>refresh(board,prev,at(n),async(u,options)=>{
+  assert.equal(u,board.url)
+  requests.push(options.headers)
+  return Response.json({success:1,payload:{projects}},{headers:etag?{etag}:{}})
+ },undefined,records)
+ const prior=await load({items:[],read:0},0,[entry(780,'Road repairs',first.code),...fits(120)])
+ const next=await load(prior,1,[entry(780,'Cancelled',later.code),...fits(120,50)])
+ const body=[entry(780,'Withdrawn',later.code),...fits(209,80)]
+ for(const row of body.slice(1,3))row.ProjectName+=' with separate packaging by delivery location'
+ const tag='"'+('0123456789abcdef'.repeat(10))+'"'
+ const full=await load(next,2,[...body,...fits(1,289)],tag)
+ assert.equal(full.failure,'capacity')
+ assert.deepEqual(full.missing,next.missing)
+ assert.equal(full.checked,at(1))
+ const saved=structuredClone(full)
+ const expected=await load(full,3,body)
+ const bytes=x=>Buffer.byteLength(JSON.stringify(x))
+ assert.ok(bytes(expected)<=115000&&bytes({...expected,etag:tag,downloaded:at(3)})>115000)
+ const back=await load(full,3,body,tag)
+ assert.deepEqual(full,saved)
+ assert.equal(back.failure,undefined)
+ assert.deepEqual(back,expected)
+ assert.deepEqual([back.checked,back.items.length,back.missing.items.length,back.changes.length],[at(3),209,80,3])
+ assert.deepEqual(back.missing.statusOnly,[[url,first.code,at(1)]])
+ assert.deepEqual(back.missing.statusNotices,[[url,later.code]])
+ const small=await load(back,4,body.slice(0,21),'"small"')
+ assert.equal(small.etag,'"small"')
+ assert.equal(small.downloaded,at(4))
+ assert.deepEqual(requests,Array(6).fill({}))
+})

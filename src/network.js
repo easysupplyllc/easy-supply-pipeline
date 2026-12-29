@@ -698,7 +698,15 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    // the page. It is added after the parser, even for an omitted row.
    if(!texasFits(result,',"registerSha256":""'.length+64))throw Error('capacity')
   }
-  if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
+  if(new TextEncoder().encode(JSON.stringify(result)).length>115000){
+   // A full Bonfire response can fit without its optional cache
+   // validator. Prefer the complete fresh evidence to another outage.
+   // Never truncate a listing, revision or retained absence to fit.
+   if(b.format!=='bonfire'||!result.etag)throw Error('capacity')
+   delete result.etag
+   delete result.downloaded
+   if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
+  }
   if(stage)await stage()
   return remember(b,prev,result)
  }catch(e){

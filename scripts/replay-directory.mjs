@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {createHash} from 'node:crypto'
 import {isDeepStrictEqual as equal} from 'node:util'
-import {watchWindow} from './watch-window.mjs'
+import {watchWindow,validateObservation} from './watch-window.mjs'
 import {targets,requiresReview} from '../src/market-watch.js'
 import {easternCutoff} from '../public/cutoff.js'
 import {slots} from '../src/network.js'
@@ -81,7 +81,7 @@ function watchAudit(watch,work,tracker,now,prior){
  // Bind known slots even on inactive targets, but allow older revisions
  // to have their own slot numbering. Never use them as a live check.
  const known=new Map(targets(snapshot.records,[],'').map(d=>[key(d),d]))
- const rows=new Map(),slotsSeen=new Set()
+ const rows=new Map(),slotsSeen=new Set(),at=new Date(now).toISOString()
  for(const r of watch.records){
   check(r&&typeof r.id==='string'&&typeof r.revision==='string'&&typeof r.url==='string'&&
    Number.isSafeInteger(r.n)&&r.n>=0&&(r.kind===undefined||r.kind==='listing'),'Invalid watch identity')
@@ -89,8 +89,7 @@ function watchAudit(watch,work,tracker,now,prior){
   check(!rows.has(identity)&&!slotsSeen.has(slot),'Duplicate watch identity')
   check((!d||d.kind===r.kind&&d.n===r.n)&&typeof r.failed==='boolean'&&
    (r.failed&&r.hash==null||typeof r.hash==='string'&&/^[a-f0-9]{64}$/.test(r.hash)),'Watch evidence mismatch')
-  for(const stamp of [r.checked,r.attempted,r.changed])if(stamp!=null)
-   check(typeof stamp==='string'&&Date.parse(stamp)<=now&&new Date(stamp).toISOString()===stamp,'Invalid watch instant')
+  validateObservation(r,at)
   rows.set(identity,r)
   slotsSeen.add(slot)
  }
@@ -105,7 +104,7 @@ function watchAudit(watch,work,tracker,now,prior){
  }
  const pairs=wanted.map(d=>[d,rows.get(key(d))])
  return {targets:wanted.length,missing,review,digest:digest(watch),
-  ...watchWindow(new Date(now).toISOString(),pairs,prior)}
+  ...watchWindow(at,pairs,prior)}
 }
 export function replayDirectory(data,release,at,work,watch,prior){
  check(prior===undefined||watch!==undefined,'Missing current watch capture')

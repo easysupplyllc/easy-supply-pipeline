@@ -6,6 +6,18 @@ import {requiresReview} from '../src/market-watch.js'
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
 const valid=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString()===t
 function check(ok){if(!ok)throw Error('Invalid private watch checkpoint')}
+// Success stamps are retained on retries. An older success can
+// carry an even older change, but a failed attempt cannot create
+// either one. Legacy baselines may have no attempt field.
+export function validateObservation(row,at){
+ if(row==null)return
+ if(row.failed===false)check(row.checked!=null)
+ const {checked,attempted,changed}=row
+ for(const t of [checked,attempted,changed])if(t!=null)check(valid(t)&&t<=at)
+ if(changed!=null)check(checked!=null&&changed<=checked)
+ if(attempted!=null&&checked!=null)
+  check(row.failed===true?checked<=attempted:checked===attempted)
+}
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)
 function unpack(w){
  check(w&&valid(w.at)&&Array.isArray(w.rows)&&w.digest===digest([w.at,w.rows]))
@@ -39,7 +51,7 @@ export function watchWindow(at,pairs,prior){
   for(const field of ['id','revision','url','n','kind'])
    check(r?.[field]===undefined||r[field]===target[field])
   const old=before?.get(id),checked=r?.checked??null
-  check(checked===null||valid(checked)&&checked<=at)
+  validateObservation(r,at)
   check(r?.hash==null||hex(r.hash))
   const proof=r?.hash?digest([id,r.hash]):null
   // A timestamp-only retry may omit the target kind. Keep the

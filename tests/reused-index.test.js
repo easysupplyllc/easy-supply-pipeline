@@ -2008,6 +2008,36 @@ test('an interrupted index repair preserves independent directory and screening 
    assert.deepEqual(headers.splice(0),[{'If-None-Match':'"repaired"'}])
    assert.equal(db.get(k).checked,time(retry+1))
    inspect()
+   // The next full listing no longer advertises any validator.
+   // Evict a second lot at the same tick that the first work
+   // warning expires. An interrupted write cannot age either scope.
+   tag=null
+   const prior=db.get(d)
+   prior.rows=prior.rows.filter(r=>r[0]!=='filler')
+   const newer=register(page(row('7770007',7,'20','01/18/2027',708)).items,null,time(84)).rows[0]
+   const extra=[...pad]
+   extra[0]='other'
+   extra[1]=''
+   prior.rows.push(extra,newer)
+   extra[1]='y'.repeat(114996-size(prior.rows))
+   const renewed=[['708',Date.parse('2027-02-18T05:00Z')]]
+   await stop(85,returned)
+   assert.deepEqual(db.get(d).mdPaths,dropped)
+   assert.deepEqual(db.get(k).missing.mdGaps,two)
+   await step(85,returned)
+   assert.deepEqual(headers.splice(0),[{},{}])
+   assert.equal(db.get(k).etag,undefined)
+   assert.equal(report().observations[0].validatorBound,false)
+   tag='"next"'
+   for(const n of [85,86,87,94,95]){
+    if(n!==85)await step(n,n===87||n===95?304:returned)
+    assert.equal(db.get(k).checked,time(n))
+    assert.deepEqual(db.get(k).missing?.mdGaps,n<94?two.slice(1):undefined)
+    assert.deepEqual(db.get(d).mdPaths,renewed)
+    assert.equal(cards().find(x=>x.id==='7770003'&&!x.removed).indexHistoryGap,true)
+    assert.equal(cards().filter(x=>x.status==='Passed').length,1)
+   }
+   assert.deepEqual(headers.splice(0),[{},{"If-None-Match":tag},{},{"If-None-Match":tag}])
   }
   reads=0
  }

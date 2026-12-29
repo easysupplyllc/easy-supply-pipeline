@@ -346,7 +346,10 @@ export function prepare(data,now=new Date()){
   if(!orders)continue
   // A repeated title is redundant only when the clock evidence
   // agrees too. Keep a partial return on its own page.
-  const extra=matches.filter(p=>!orders.some(o=>o.clock===p.clock&&words(o.changeTitle).includes(words(p.label))))
+  // With mixed clocks a single matching notice cannot speak
+  // for the other pages. Keep the product's own evidence once.
+  const extra=matches.filter(p=>!orders.every(o=>o.clock===p.clock)||
+   !orders.some(o=>words(o.changeTitle).includes(words(p.label))))
   if(!extra.length)continue
   const first=orders.reduce((a,b)=>a.page<=b.page?a:b)
   first.products=extra.sort((a,b)=>a.page-b.page||a.label.localeCompare(b.label))

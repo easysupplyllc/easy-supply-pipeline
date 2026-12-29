@@ -1655,3 +1655,31 @@ test('a reclassified Texas page cannot borrow the clock of an amendment with the
  const same=tracked(cards([a,productPage('tx','Bags',{clock:'00:00'})]))
  assert.doesNotMatch(texasSummary(same),/Import match|Time unavailable/)
 })
+
+test('a midnight product stays visible while repeated amendment clocks return independently',()=>{
+ const product=productPage('tx','Bags',{clock:'00:00'})
+ const another=productPage('tx4','Change Order Notice for bags',{clock:'00:00',href:href+'-new'})
+ const lost=productPage('tx5','Change Order Notice for bags',{clock:'',href:''})
+ for(const [first,second] of [['',''],['00:00',''],['','00:00'],['00:00','00:00']]){
+  const orders=[changePage({clock:first}),{...changePage({clock:second}),key:'tx3'}]
+  const blocks=[product,...orders,another,lost]
+  const original=structuredClone(blocks)
+  for(const input of [blocks,blocks.toReversed()])for(const tracker of [[project],[{...project,due:'2027-01-13'}],[]]){
+   const list=cards(input,tracker),active=tracker[0]===project
+   const r=active?tracked(list):list.find(x=>!x.project&&x.url===href)
+   assert.equal(r.phase,'Verify date')
+   assert.equal(r.status,active?'Tracked':'Other trade')
+   for(const text of [texasReviewHTML(r),texasSummary(r)]){
+    assert.equal((text.match(/Import match · Bags/g)||[]).length,first&&second?0:1)
+    if(!first||!second)assert.match(text,/p\. 1 [^/]*00:00 \(verify zone\) · Import match · Bags/)
+    for(const [index,clock] of [first,second].entries()){
+     const line=text.split(' / ').find(x=>x.startsWith('ESBD p. '+(index+2)+' ')).split(' · ESBD p.')[0]
+     assert.equal(line.includes('Time unavailable'),!clock)
+     assert.equal(line.includes('00:00'),!!clock)
+    }
+   }
+   for(const other of list.filter(x=>x!==r))assert.doesNotMatch(texasSummary(other),/Import match/)
+  }
+  assert.deepEqual(blocks,original)
+ }
+})

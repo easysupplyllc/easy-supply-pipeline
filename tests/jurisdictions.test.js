@@ -317,6 +317,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
 
 test('state purchasing directions remain gaps regardless of similarly named activity',()=>{
  const guides=[
+  ['CA','Cal eProcure','fiscal.ca.gov',/California State Contracts Register.*advertised bids.*agreements/],
   ['FL','MyFloridaMarketPlace','www.dms.myflorida.com',/Vendor Information Portal.*SAP Business Network.*VIP account/],
   ['KY','Vendor Self Service','www.education.ky.gov',/Public Access.*state agency.*Education.*registration/],
   ['OH','OhioBuys','dam.assets.ohio.gov',/Public Solicitations.*browser check.*commodity.*status/],
@@ -356,4 +357,66 @@ test('state purchasing directions remain gaps regardless of similarly named acti
   portal.guidance.monitored=true
   assert.equal(jurisdictionReport([],state).states[0].portal.guidance.monitored,false)
  }
+})
+
+import {manualRoutes,bindManualRoutes} from '../public/markets.js'
+
+test('manual portal links belong only to verified state gaps, never a county, monitored state or unsafe destination',()=>{
+ const report=jurisdictionReport([])
+ const copy=structuredClone(report)
+ const html=manualRoutes(report)
+ assert.deepEqual(report,copy)
+ assert.match(html,/CA · Cal eProcure/)
+ assert.match(html,/No verified guide for CO, ME, NH\./)
+ assert.match(html,/www\.state\.wv\.us/)
+ assert.equal(html.match(/Official guidance/g).length,23)
+ assert.equal(manualRoutes({...report,states:report.states.toReversed()}),html)
+ const find=st=>report.states.find(x=>x.state===st).portal
+ const g=find('CA').guidance
+ find('TX').guidance={...g,system:'monitored Texas'}
+ find('CO').guidance={...g,monitored:true,system:'false credit'}
+ find('MD').guidance.instructions='<img src=x> & "script"'
+ for(const source of ['https://example.org','javascript:alert(1)','https://example.gov@evil.org','https://user@example.gov','https://example.gov:4433','bad']){
+  g.source=source
+  const view=manualRoutes(report)
+  assert.match(view,/&lt;img src=x&gt; &amp; &quot;script&quot;/)
+  assert.match(view,/No verified guide for CA, CO, ME, NH\./)
+  assert.doesNotMatch(view,/monitored Texas|false credit|<img|evil|Cal eProcure/)
+ }
+ assert.throws(()=>manualRoutes(jurisdictionReport([],'CA')),/Incomplete/)
+ report.states.push(report.states[0])
+ assert.throws(()=>manualRoutes(report),/Invalid/)
+})
+
+test('manual guidance loads only on demand with one read per open panel and isolated retry',async t=>{
+ const body={},panel={isConnected:true,open:false,querySelector:()=>body}
+ const calls=[]
+ let finish
+ t.mock.method(globalThis,'fetch',(url,options)=>{
+  calls.push([url,options])
+  return new Promise(resolve=>{finish=resolve})
+ })
+ bindManualRoutes(panel)
+ await panel.ontoggle()
+ assert.equal(calls.length,0)
+ panel.open=true
+ const first=panel.ontoggle()
+ await panel.ontoggle()
+ assert.deepEqual(calls,[['/api/jurisdictions',{cache:'no-store'}]])
+ finish(new Response('',{status:503}))
+ await first
+ assert.match(body.textContent,/retry/)
+ const second=panel.ontoggle()
+ finish(Response.json(jurisdictionReport([])))
+ await second
+ assert.match(body.innerHTML,/CA · Cal eProcure/)
+ await panel.ontoggle()
+ assert.equal(calls.length,2)
+ const other={},removed={...panel,querySelector:()=>other}
+ bindManualRoutes(removed)
+ const last=removed.ontoggle()
+ removed.isConnected=false
+ finish(Response.json(jurisdictionReport([])))
+ await last
+ assert.equal(other.innerHTML,undefined)
 })

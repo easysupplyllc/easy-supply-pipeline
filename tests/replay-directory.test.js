@@ -146,9 +146,20 @@ test('watch replay binds visible holds to active revisions without inferring app
   }
   const boundary=new Date(Date.parse(at)-(kind?3:6)*3600000)
   const withRow=patch=>[...rest,{...doc,...patch}]
-  assert.equal(replay(withRow({checked:boundary.toISOString()})).watch.review,0)
+  const old=boundary.toISOString(),earlier=new Date(+boundary-1).toISOString()
+  assert.equal(replay(withRow({checked:old,attempted:old})).watch.review,0)
+  assert.equal(replay(withRow({checked:old,attempted:undefined})).watch.review,0)
+  const retry={...failed,checked:old,changed:earlier}
+  for(const bad of [{...retry,attempted:earlier},{...retry,changed:at},
+    {...retry,checked:null},{...retry,failed:false},{...doc,checked:null},{...doc,attempted:old}]){
+   assert.throws(()=>replay([...rest,bad],held),/watch/i)
+   for(const rows of [[...rest,retry,{...bad,revision:'former'}],[{...bad,revision:'former'},retry,...rest]])
+    assert.throws(()=>replay(rows,held),/watch/i)
+   assert.throws(()=>watchWindow(at,[[doc,bad]]),/checkpoint/i)
+  }
+  assert.equal(replay([retry,...rest,{...former,attempted:undefined}],held).watch.review,1)
   for(const rows of [rest,withRow({revision:'former'}),withRow({url:doc.url+'?other'}),
-    withRow({checked:new Date(+boundary-1).toISOString()}),withRow({changed:at}),withRow({failed:true}),
+    withRow({checked:earlier,attempted:earlier}),withRow({changed:at}),withRow({failed:true}),
     withRow({checked:undefined,failed:true,hash:undefined})]){
    assert.throws(()=>replay(rows),/watch/i)
    assert.throws(()=>replay(rows,{...held,jobs:[{...held.jobs[0],type:'deadline'}]}),/watch/i)
@@ -192,9 +203,10 @@ test('only same-target observations after the prior capture count as new watch c
    const {delta}=watchWindow(stamp(4),[[{...a,...edit},{checked:stamp(4)}]],prior)
    assert.deepEqual([delta.added,delta.removed,delta.paired,delta.newerChecks],[1,2,0,0])
   }
-  for(const r of [{...near,failed:true},{...near,changed:at},undefined]){
+  for(const r of [{...near,failed:true},{...near,changed:near.checked},undefined]){
    assert.equal(watchWindow(stamp(3),[[a,r]],stale.window).delta.stillHeld,1)
   }
+  assert.throws(()=>watchWindow(stamp(3),[[a,{...near,changed:at}]],stale.window),/checkpoint/)
   for(const bad of [null,{...prior,at:stamp(-1)},{...prior,rows:[]},prior])
    assert.throws(()=>watchWindow(bad===prior?at:stamp(4),[],bad),/checkpoint/)
   assert.throws(()=>watchWindow(at,[[a,near],[a,near]]),/checkpoint/)

@@ -2238,7 +2238,8 @@ class Clauses(unittest.TestCase):
             measure,warnings,close=se.scan_size,fitz.TOOLS.mupdf_warnings,fitz.Document.__exit__
             lookup=fitz.Document.__getitem__
             for stage in ('geometry','warning','iterator','inventory','lookup','number','lookup inventory',
-                          'render','render inventory','empty','model','model inventory','clean'):
+                          'render','render inventory','empty','model','model inventory',
+                          'compare','compare inventory','truth','truth inventory','late proof','clean'):
                 for suppress in (False,True):
                     seen=[]
                     events=[]
@@ -2275,6 +2276,25 @@ class Clauses(unittest.TestCase):
                         if stage.endswith('inventory'):
                             q['inventoryChecked']=False
 
+                    class Comparison:
+                        def __bool__(self):
+                            renumber()
+                            return True
+
+                    class Bounds(tuple):
+                        def __eq__(self,other):
+                            if stage.startswith('truth'):
+                                return Comparison()
+                            renumber()
+                            return True
+
+                    class LateProof(tuple):
+                        # A tuple proxy can present a valid render now
+                        # and different evidence after the source closes.
+                        def __bool__(self):
+                            events.append('late proof' if 'exit' in events else 'transfer')
+                            return True
+
                     class Proof(tuple):
                         def __bool__(self):
                             if stage=='empty':
@@ -2293,6 +2313,8 @@ class Clauses(unittest.TestCase):
                             list(stream())
                         if len(seen)==2 and (stage.startswith('render') or stage=='empty'):
                             return Proof(('fixture',[]))
+                        if len(seen)==2 and stage=='late proof':
+                            return LateProof(('fixture',[]))
                         if len(seen)==2 and stage.startswith('model'):
                             with se._model(read) as model:
                                 read(renumber)
@@ -2303,6 +2325,8 @@ class Clauses(unittest.TestCase):
                         if 'transfer' in events:
                             events.append('late size')
                         result=measure(page)
+                        if len(seen)==2 and stage.startswith(('compare','truth')):
+                            return Bounds(result)
                         if stage=='geometry' and len(seen)==1 and page.number==1:
                             transfer()
                             if suppress:
