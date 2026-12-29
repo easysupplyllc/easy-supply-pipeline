@@ -276,9 +276,11 @@ export function texasWindow(coverage,directory,prior){
  if(previous)check(tick>=previous.tick)
  // Keep the last complete frame through a split read. A later gap
  // starts a new baseline with no comparison, even if counts still agree.
- if(audit.settledSample.pages!==boards.length)
-  return {status:'incomplete',through,window:prior??null,compared:[]}
- texasFrame(coverage,directory)
+ const incomplete=audit.settledSample.pages!==boards.length
+ const held={status:'incomplete',through,window:prior??null,compared:[]}
+ if(incomplete){
+  if(!previous||tick!==previous.tick+1)return held
+ }else texasFrame(coverage,directory)
  const data=Array(boards.length).fill(null)
  for(const o of tx.observations){
   if(!witnessed.includes(o.page))continue
@@ -286,11 +288,13 @@ export function texasWindow(coverage,directory,prior){
   const rows=d.rows.filter(r=>r[6]==='').map(fingerprint).sort((a,b)=>a[0]<b[0]?-1:1)
   data[o.page-1]={checked:d.checked,retrieval:o.retrieval,rows}
  }
+ const byPage=(a,b)=>a.page-b.page
  const compared=[],seeded=[]
  const status=!previous?'baseline':tick===previous.tick?'same interval':
   tick===previous.tick+1?'adjacent':'skipped interval'
  for(const b of boards){
   const page=number(b),before=previous?.data[page-1],after=data[page-1]
+  if(incomplete&&!after)continue
   if(status==='same interval'||status==='adjacent'&&!dueAt(b,tick)){
    if(!same(before,after))throw Error('Unscheduled register change page '+page)
    continue
@@ -301,6 +305,10 @@ export function texasWindow(coverage,directory,prior){
   if(status==='adjacent'&&before)compared.push(compare(page,before,after))
   else seeded.push(page)
  }
+ // A failed sibling cannot invalidate independently witnessed pages.
+ // Keep diagnostics outside rotation accounting and preserve the old
+ // checkpoint so a subsequent gap cannot earn continuity.
+ if(incomplete)return {...held,isolated:compared.sort(byPage)}
  let origin,rotation
  if(status==='same interval')origin=prior.origin
  if(status==='adjacent'&&compared.length===boards.filter(b=>dueAt(b,tick)).length&&
@@ -310,7 +318,6 @@ export function texasWindow(coverage,directory,prior){
   }else origin=prior.origin??pack(prior.through,previous.data)
  }
  const window=pack(through,data,origin)
- const byPage=(a,b)=>a.page-b.page
  return {status,through,witnessed:witnessed.length,seeded:seeded.sort((a,b)=>a-b),
   compared:compared.sort(byPage),rotation,window}
 }

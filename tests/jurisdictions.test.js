@@ -320,6 +320,8 @@ test('state purchasing directions remain gaps regardless of similarly named acti
   ['CT','CTsource','portal.ct.gov',/Bid Board.*without registering.*require registration/],
   ['MD','eMaryland Marketplace Advantage','procurement.maryland.gov',/schools.*eMMA.*NAICS/],
   ['MI','SIGMA VSS','www.michigan.gov',/open bids.*planned projects.*omit/],
+  ['MO','MissouriBUYS','missouribuys.mo.gov',/MOVERS.*September 18, 2024.*earlier/],
+  ['WI','VendorNet','doa.wi.gov',/without registering.*UW campuses.*eSupplier/],
   ['NC','eVP','eprocurement.nc.gov',/public.*commodity codes.*Ariba.*sourcing contact/],
   ['ND','NDBuys','www.omb.nd.gov',/Open Opportunities.*university.*Registration/],
   ['SD','ESM Solutions','www.sd.gov',/vendor link.*quotes.*agency link/],

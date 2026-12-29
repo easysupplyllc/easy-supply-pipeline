@@ -1816,6 +1816,7 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.equal(reads-startLoss,23)
   // A new date for the second omitted code does not prove continuity
   // with the old lot, nor does it inherit the passed sibling's review.
+  const beforeReturn=structuredClone(db)
   const returned=active+other+row('7770005',5,'30','02/11/2027')
   await stop(8,returned)
   await step(8,returned)
@@ -1839,6 +1840,30 @@ test('an interrupted index repair preserves independent directory and screening 
    verifyReturn(remaining)
   }
   headers.splice(0)
+  // An independent directory omission on 708 can outlive one
+  // work loss on 707 but expire before the other. Start from an
+  // unsealed paired capture so a stale ETag cannot renew either.
+  db.clear()
+  for(const pair of beforeReturn)db.set(...pair)
+  const omitted=[['708',Date.parse(time(89))]]
+  db.get(d).mdPaths=omitted
+  delete db.get(d).indexWarnings
+  for(const key of ['indexPairSha256','warningSha256','warningRecoverySha'])delete db.get(k)[key]
+  for(const [n,remaining] of [[8,two],[85,two.slice(1)],[88,two.slice(1)],[89,two.slice(1)],[94,undefined]]){
+   const response=n===89&&tag?304:returned
+   await stop(n,response)
+   await step(n,response)
+   assert.deepEqual(headers.splice(0),Array(2).fill(n===89?conditional:{}))
+   assert.equal(db.get(k).checked,time(n))
+   assert.deepEqual(db.get(k).missing?.mdGaps,remaining)
+   assert.deepEqual(db.get(d).mdPaths,n<89?omitted:undefined)
+   const live=cards().filter(r=>!r.removed)
+   const sibling=live.find(r=>r.id==='7770003')
+   assert.equal(sibling.indexHistoryGap,n<89?true:undefined)
+   assert.equal(live.filter(r=>r.status==='Passed').length,1)
+   const fresh=live.find(r=>r.id==='7770005')
+   assert.deepEqual([fresh.due,fresh.project,fresh.indexHistoryGap],['2027-02-11',undefined,undefined])
+  }
   reads=0
  }
 })

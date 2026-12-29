@@ -82,11 +82,15 @@ export function prepare(data,now=new Date()){
  const status=(p,match)=>p?.choice==='pass'?'Passed':p?.stage==='No bid'?'No bid':p?.stage==='Screened out'?'Screened out':p?'Tracked':match?'Import match':'Other trade'
  const currentOrders=new WeakMap()
  const reviewedDays=new Map(data.tracker.filter(p=>typeof p.due==='string').map(p=>[p.id,p.due.slice(0,10)]))
- const reviewedHistory=r=>r.project&&r.due&&esbdDetail(r.url)&&reviewedDays.get(r.project)===r.due
+ // A numbered removal can lack a detail URL. Keep the issuer's
+ // provenance out of the public card and independent of the link.
+ const stateHistory=new WeakSet()
+ const reviewedHistory=r=>r.project&&r.due&&(stateHistory.has(r)||esbdDetail(r.url))&&reviewedDays.get(r.project)===r.due
  // Resolve simultaneous notices consistently even if the directory
  // streams the pages in reverse. Prefer an actual link over a blank.
  const orderKey=r=>JSON.stringify([esbdDetail(r.url)?0:r.url?1:2,r.url,r.buyer,r.label,r.source])
- const put=(k,r,rank=0)=>{
+ const put=(k,r,rank=0,stateRemoval=false)=>{
+  if(stateRemoval)stateHistory.add(r)
   const before=rows.get(k)
   // During a day dispute all cards display a null deadline. A dated,
   // current amendment still takes precedence over an undated warning.
@@ -240,7 +244,8 @@ export function prepare(data,now=new Date()){
  // Numbered observations can be the only connection between a
  // regional project and a reissued state notice. Keep the exact pair
  // even if only its dated removal still identifies that decision.
- const inactivePairs=new Map()
+ const inactivePairs=new Map(),liveMirrors=new Set()
+ const mirrorKey=(url,id,buyer,due)=>JSON.stringify([url,id,buyer,due])
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
   for(const [id,label,buyer,due,href,match,removed,posted,clock,state=b.state] of b.rows){
@@ -255,6 +260,9 @@ export function prepare(data,now=new Date()){
     }
    }
    if(removed)continue
+   if(!texas(b)&&state==='TX'&&href&&valid(due)&&!b.stale&&!b.initial&&
+      !bonfireDetail(href)&&!esbdDetail(href)&&byURL.has(href))
+    liveMirrors.add(mirrorKey(href,id,buyer,due))
    if(texas(b)){
     const key=esbdKey(id,buyer),esbdDates=disputed.get(key)
     const observation={id,buyer,due,href,esbdDates}
@@ -362,6 +370,11 @@ export function prepare(data,now=new Date()){
   // Live disagreements concern the current pages. A removal can
   // still identify an inactive project on its reviewed day. A newer
   // local copy cannot settle the dispute or displace that history.
+  // A stale alias otherwise survives as a second listing when its
+  // fresh twin links to the project, or wins by a later check time.
+  // Never suppress a different code, agency, date or state observation.
+  if(candidate&&reviewedPairs.has(candidate.id)&&!removed&&!texas(b)&&state==='TX'&&
+     !secondary&&(b.stale||b.initial)&&liveMirrors.has(mirrorKey(url,id,buyer,due)))continue
   const inactiveDispute=candidate&&!activeIds.has(candidate.id)&&(
    dispute&&(texas(b)||texasDecision(candidate)||esbdDetail(url))||
    !texas(b)&&!bonfireDetail(url)&&(detachedMirrors.has(candidate.id)||
@@ -447,7 +460,7 @@ export function prepare(data,now=new Date()){
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
     (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
-   status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0)
+   status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,removed&&texas(b))
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

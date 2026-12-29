@@ -1458,3 +1458,38 @@ test('a stale regional alias cannot displace numbered history during a staggered
   assert.equal(tracked(cards([old,mirror({})],tracker)).label,'Local patches')
  }
 })
+
+test('a blank state detail retains its reviewed history without duplicating stale local aliases',()=>{
+ const regional={...project,code:'MAIN2729',agency:'Region 7 ESC',url:'https://example.org/esc'}
+ const pair={id:regional.code,buyer:'Texas agency E0920',href:''}
+ const old=productPage('tx','Reviewed uniforms',{...pair,removed:'2026-12-26'})
+ const blank=productPage('tx2','Undated bottles',{...pair,due:''})
+ const local={id:regional.code,buyer:regional.agency,href:regional.url}
+ const current=productPage('local','Current patches',local)
+ const changed=productPage('local2','New decals',{...local,id:'MAIN2730'})
+ const prior={...productPage('local3','Old pens',local),checked:'2026-12-27T17:40:00Z'}
+ const withdrawn={...productPage('local4','Removed caps',{...local,removed:'2026-12-27'}),checked:prior.checked}
+ for(const patch of [{choice:'pass'},{parked:true},{stage:'Canceled'}]){
+  const tracker=[{...regional,...patch}]
+  for(const copy of [{...prior,stale:true},{...prior,initial:true}]){
+   for(const extras of [[],[blank],[current],[current,blank]]){
+    const blocks=[old,copy,changed,withdrawn,...extras]
+    const original=structuredClone({blocks,tracker})
+    for(const input of [blocks,blocks.toReversed()]){
+     const rows=cards(input,tracker),p=tracked(rows)
+     const linked=extras.includes(current)&&!extras.includes(blank)
+     assert.deepEqual([p.label,p.due,p.status],[linked?'Current patches':'Reviewed uniforms',due,
+      patch.choice?'Passed':'Tracked'])
+     assert.doesNotMatch(p.search,/decals|pens|caps|bottles/)
+     assert.equal(rows.filter(r=>r.project).length,1)
+     const fresh=rows.find(r=>r.id==='MAIN2730')
+     assert.deepEqual([fresh.project,fresh.label,fresh.phase],[undefined,'New decals','Open'])
+     const others=rows.filter(r=>!r.project&&r.url===local.href&&r.id===local.id)
+     assert.deepEqual(others.map(r=>[r.label,r.phase]),linked?[]:
+      [[extras.includes(current)?'Current patches':'Old pens','Verify date']])
+    }
+    assert.deepEqual({blocks,tracker},original)
+   }
+  }
+ }
+})

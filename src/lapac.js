@@ -50,7 +50,7 @@ const statusParts=new RegExp('\\b(?:'+[
  'voided','retracted','re-opened','re-opening','re-open','reopened','reopening','reopen',
  'reinstatement','reinstated','no','longer','accepting','accepted','for','of',
  'responses','proposals','offers','are','closed','awarded','suspended','suspension',
- 'acceptance','bidding','resumed','resumption','restarted','have','being','again',
+ 'acceptance','bidding','resumed','resumption','restarted','ended','stopped','have','being','again',
  'by','via','through','from','with','at','in','on','using','over','per'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
@@ -85,7 +85,7 @@ function statusLines(fragment){
  })
 }
 const channel=/^(?:(?:[:–—-]|&[nm]dash;)\s*)?(?:for|of|by|via|through|from|with|at|in|on|using|over|per)\b/i
-const cessation=/^(?:no longer\s+accepting\s+(?:bids|responses|proposals|offers)|(?:bids|responses|proposals|offers)\s+(?:are\s+)?no longer\s+accepted)(?:[.!]|$|[:;,–—-]\s*(?=see\b))/i
+const cessation=/^(?:no longer\s+accepting\s+(?:bids|responses|proposals|offers)|(?:bids|responses|proposals|offers)\s+(?:are\s+)?no longer\s+(?:being\s+)?accepted|(?:bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:has )?(?:stopped|ended))(?:[.!]|$|[:;,–—-]\s*(?=see\b))/i
 const heldWords=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
 function heldStatus(status){
  // Reopening language requires issuer review even if the earlier

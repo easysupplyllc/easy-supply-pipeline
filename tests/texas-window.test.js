@@ -372,3 +372,24 @@ test('a full Texas rotation distinguishes lost links from changed screening on t
   assert.doesNotMatch(JSON.stringify(result.rotation),/office|sample|example\.org|00:00|2027-/)
  }
 })
+
+test('a failed Texas page isolates adjacent page checks without advancing a full checkpoint',async()=>{
+ const prior=texasWindow(...await capture(tick-1)).window
+ const edit=target=>(board,rows)=>{if(board===target)rows[0][1]='new private title'}
+ const args=await capture(tick,{hold:a,validated:[c],edit:edit(b)})
+ const r=texasWindow(...args,prior)
+ assert.deepEqual(r.window,prior)
+ assert.deepEqual(r.compared,[])
+ assert.equal(r.rotation,undefined)
+ assert.deepEqual(r.isolated.map(x=>x.page),[b,c,d,e].map(page).sort((x,y)=>x-y))
+ assert.deepEqual(r.isolated.find(x=>x.page===page(b)).changes,{title:1})
+ assert.equal(r.isolated.find(x=>x.page===page(c)).retrieval,'revalidated')
+ assert.doesNotMatch(JSON.stringify(r.isolated),/buyer|private|example/)
+ assert.equal(texasWindow(...args).isolated,undefined)
+ assert.equal(texasWindow(...args,texasWindow(...await capture(tick-2)).window).isolated,undefined)
+ const broken=await capture(tick,{late:a,validated:[c],edit:edit(c)})
+ assert.throws(()=>texasWindow(...broken,prior),/304/)
+ const restored=texasWindow(...await capture(tick),r.window)
+ assert.equal(restored.compared.length,5)
+ assert.equal(restored.isolated,undefined)
+})

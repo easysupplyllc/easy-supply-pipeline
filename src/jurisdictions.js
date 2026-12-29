@@ -66,6 +66,8 @@ const stateGuides=new Map([
   'Maryland agencies, local governments and schools post on eMMA. Registered businesses receive notices for their selected NAICS codes.']],
  ['MI',['SIGMA VSS','https://www.michigan.gov/dtmb/procurement/contractconnect/vendor-opportunity-dashboard',
   'Check SIGMA VSS for open bids. The weekly opportunity dashboard includes planned projects and may omit opportunities.']],
+ ['MO',['MissouriBUYS','https://missouribuys.mo.gov/bid-board',
+  'Use the MOVERS board for solicitations issued on or after September 18, 2024. The older board covers earlier notices.']],
  ['NC',['eVP','https://eprocurement.nc.gov/viewing-and-responding-solicitations-evp/download',
   'Formal solicitations are public on eVP. Nightly alerts match commodity codes. Ariba responses require active NC eProcurement status and a sourcing contact.']],
  ['ND',['NDBuys','https://www.omb.nd.gov/doing-business-state/bidders/bidding-opportunities-and-resources/suppliers-viewing-and-responding',
@@ -74,6 +76,8 @@ const stateGuides=new Map([
   'Use South Dakota’s vendor link for invitations for bids, quotes and proposals. The agency link is for state buyers.']],
  ['VA',['eVA','https://dgs.virginia.gov/procurement/statewide-procurement/types-of-solicitations',
   'Virginia lists active solicitations on the public bulletin board. Registered vendors receive alerts for matching commodities or services.']],
+ ['WI',['VendorNet','https://doa.wi.gov/DEO/VendorNetUserGuide.pdf#page=3',
+  'Browse without registering. VendorNet includes state agencies, UW campuses and participating municipalities. Register on eSupplier for alerts and follow each notice’s response instructions.']],
  ['WY',['Public Purchase','https://ai.wyo.gov/divisions/general-services/purchasing/bid-opportunities',
   'Wyoming Purchasing uses Public Purchase for distribution and responses. Vendor registration can take up to 24 hours.']]
 ])
