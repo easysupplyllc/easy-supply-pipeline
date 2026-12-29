@@ -336,3 +336,33 @@ test('wrapped Jefferson commodities remain distinct from status and channel rest
   assert.deepEqual(logs[0].map(x=>[x.id,x.due,x.href]),ids.map(id=>[id,null,jeff.url]))
  }
 })
+
+test('prospective cessation across two LaPAC addenda respects channel limits and validates every reference',async()=>{
+ const first=rows.replaceAll('rowspan="2"','rowspan="3"')
+ const second=rows.slice(rows.lastIndexOf('<tr')).replace('Addendum 1','Addendum 2')
+  .replace('1111-1','1111-2').replace('9000001','9000002').replace('12/10','12/18')
+ const sibling=rows.replaceAll('3000011111','3000011112').replaceAll('900000','900001')
+ const list=(a,c)=>start+sibling+first.replace('Schedule Change',a)+second.replace('Schedule Change',c)+end
+ const old=await refresh(b,null,at,async()=>new Response(list('Schedule','Extension')))
+ const outage=await refresh(b,old,'2026-12-21T23:47:54Z',async()=>new Response('',{status:503}))
+ const limit='Offers will no longer be accepted<br />by mail'
+ for(const [held,phrases] of [
+  [true,['Offers will no longer be accepted','No bids will be accepted.',
+   'Proposals<br />wi<br />ll<br />no<br />longer<br />be<br />accep<br />ted<br />See notice',
+   'Date extended<br />No<br />responses will be ac<b>cep</b>ted',
+   'We are no longer accepting bids. See addendum']],
+  [false,['Offers will no longer be accepted via fax','No bids will be accepted<br />by email',
+   'No bids will be accepted after the deadline','No bids will be accepted<br />af<br />ter the deadline',
+   'We are no longer accepting offers<br />through the portal',
+   'No deliveries will be accepted','Road work will no longer be accepted','No checks will be accepted']]
+ ])for(const phrase of phrases)for(const html of [list(phrase,limit),list(limit,phrase)]){
+  const logs=[]
+  const run=s=>refresh(b,outage,'2026-12-22T07:47:54Z',async()=>new Response(s),items=>logs.push(items))
+  const bad=await run(html.replace('1111-2','1111-3'))
+  assert.deepEqual([bad.failure,bad.items,logs.length],['layout',old.items,0])
+  const result=await run(html)
+  const ids=['3000011112','3000011111'].slice(0,held?1:2)
+  assert.deepEqual([result.failure,result.read,logs.length],[undefined,ids.length,1],phrase)
+  assert.deepEqual(logs[0].map(r=>[r.id,r.due,r.href]),ids.map(id=>[id,null,b.url]))
+ }
+})

@@ -279,7 +279,7 @@ export function texasWindow(coverage,directory,prior){
  const incomplete=audit.settledSample.pages!==boards.length
  const held={status:'incomplete',through,window:prior??null,compared:[]}
  if(incomplete){
-  if(!previous||tick!==previous.tick+1)return held
+  if(!previous||tick===previous.tick||tick-previous.tick>8)return held
  }else texasFrame(coverage,directory)
  const data=Array(boards.length).fill(null)
  for(const o of tx.observations){
@@ -289,6 +289,20 @@ export function texasWindow(coverage,directory,prior){
   data[o.page-1]={checked:d.checked,retrieval:o.retrieval,rows}
  }
  const byPage=(a,b)=>a.page-b.page
+ // During a multi-hour outage, the last complete frame may still
+ // contain the exact previous observation for this tick's five pages.
+ // Compare just those pairs, without crediting any intervening tick
+ // or changing the full checkpoint. Never compare a carried page.
+ if(incomplete&&tick>previous.tick+1){
+  const slotPairs=[]
+  const slot=p=>Math.floor((Date.parse(p.checked)-offset)/hour)
+  for(const b of boards.filter(b=>dueAt(b,tick))){
+   const page=number(b),before=previous.data[page-1],after=data[page-1]
+   if(before&&after&&slot(before)===tick-8&&slot(after)===tick)
+    slotPairs.push(compare(page,before,after))
+  }
+  return {...held,slotPairs:slotPairs.sort(byPage)}
+ }
  const compared=[],seeded=[]
  const status=!previous?'baseline':tick===previous.tick?'same interval':
   tick===previous.tick+1?'adjacent':'skipped interval'

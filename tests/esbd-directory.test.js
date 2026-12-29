@@ -1493,3 +1493,31 @@ test('a blank state detail retains its reviewed history without duplicating stal
   }
  }
 })
+
+test('simultaneous numbered history prefers the exact detail independently of order and stale regional dates',()=>{
+ const regional={...project,code:'MAIN2729',agency:'Region 7 ESC',url:'https://example.org/region'}
+ const pair={id:regional.code,buyer:'Texas agency E0920',removed:'2026-12-26'}
+ const detail=productPage('tx','Linked uniforms',{...pair,href:href+'-reviewed'})
+ const blank=productPage('tx2','Unlinked pens',{...pair,href:''})
+ const local={id:regional.code,buyer:regional.agency,href:regional.url}
+ const stale={...productPage('local','Expired copy',{...local,due:'2027-01-18'}),stale:true,checked:'2026-12-27T17:40:00Z'}
+ const withdrawn=productPage('local2','Local decals',{...local,removed:'2026-12-27'})
+ const restored=productPage('tx3','New shirts',{...pair,removed:'',href:''})
+ for(const patch of [{choice:'pass'},{stage:'Canceled'},{parked:true}]){
+  const tracker=[{...regional,...patch}]
+  for(const live of [false,true]){
+   const blocks=[blank,detail,withdrawn,stale,...(live?[restored]:[])]
+   for(const input of [blocks,blocks.toReversed(),[detail,blank,...blocks.slice(2)]]){
+    const rows=cards(input,tracker),p=tracked(rows)
+    assert.deepEqual([p.label,p.url,p.due,p.removed],[live?'New shirts':'Linked uniforms',
+     live?'':href+'-reviewed',due,live?'':pair.removed])
+    assert.equal(p.status,patch.choice?'Passed':'Tracked')
+    assert.equal(p.phase,live&&!patch.stage?'Open':'Removed')
+    assert.doesNotMatch(p.search,/pens|decals|expired copy/)
+    assert.equal(rows.length,2)
+    const copy=rows.find(r=>!r.project)
+    assert.deepEqual([copy.url,copy.due,copy.phase],[regional.url,'2027-01-18','Verify date'])
+   }
+  }
+ }
+})

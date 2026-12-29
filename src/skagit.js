@@ -10,6 +10,7 @@ export function skagitCode(b){
 // or a partial result in a retained snapshot.
 const checks=new Set(['scope','page identity','page structure','heading','table','columns',
  'row structure','dates','funding scope','archive link','duplicate','current results',
+ 'absolute archive','archive year','archive structure','archive suffix','archive slug',
  'title','identifier','freshness'])
 export const skagitReason=value=>checks.has(value)?value:'unclassified'
 export class SkagitLayout extends Error{
@@ -50,8 +51,15 @@ export function skagit(b,html,add,at,day){
    continue
   }
   const prefix=root+posted.slice(0,4)+'-archive/'
+  // Distinguish an archive rollover from a changed route or slug.
+  // All remain layout failures until the issuer format is verified.
+  check('absolute archive',!path.startsWith(b.url))
+  check('archive link',path.startsWith(root))
+  check('archive structure',/^20\d\d-archive\//.test(path.slice(root.length)))
+  check('archive year',path.startsWith(prefix))
+  check('archive suffix',path.endsWith('/'))
   const slug=path.slice(prefix.length,-1)
-  check('archive link',path===prefix+slug+'/'&&/^[a-z0-9-]{1,300}$/.test(slug))
+  check('archive slug',/^[a-z0-9-]{1,300}$/.test(slug))
   check('duplicate',!seen.has(path))
   seen.add(path)
   if(posted<=today&&due>latest)latest=due

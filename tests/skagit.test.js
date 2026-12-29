@@ -79,6 +79,12 @@ test('Skagit diagnostics identify only the failing stage on a paired HTML attemp
   ['dates',page.replace('12/21/26','2/29/27')],
   ['funding scope',page.replace('NOFA','untrusted')],
   ['archive link',page.replace(root,'//example.org/')],
+  ['archive year',page.replace(root,root.replace('2026','2027'))],
+  ['archive slug',page.replace('towels/','towels_2/')],
+  ['archive suffix',page.replace('towels/','towels')],
+  ['archive structure',page.replace(root,new URL(b.url).pathname)],
+  ['absolute archive',page.replace(root,b.url+'2026-archive/')],
+  ['archive link',page.replace(root,'https://example.org/'+root)],
   ['duplicate',page.replace(card,card+card)],
   ['current results',page.replace('12/21/26</td><td>','12/21/26</td><td><a href="/x">Results</a>')],
   ['title',page.replace('Roster only','Withdrawn untrusted')]

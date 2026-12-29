@@ -13,14 +13,15 @@ function unpack(w){
  for(const row of w.rows){
   // The previous checkpoint format lacks fingerprints. Its times
   // still compare, but it cannot establish continuity of content.
-  check(Array.isArray(row)&&(row.length===3||row.length===5))
-  const [id,checked,state,proof,quarantine]=row
-  if(row.length===5)check((proof===null||hex(proof))&&typeof quarantine==='boolean'&&
+  check(Array.isArray(row)&&(row.length===3||row.length===5||row.length===6))
+  const [id,checked,state,proof,quarantine,priorProof]=row
+  if(row.length>=5)check((proof===null||hex(proof))&&typeof quarantine==='boolean'&&
    (!quarantine||state!=='fresh')&&(state!=='missing'||proof===null))
+  if(row.length===6)check(hex(priorProof)&&proof===null&&quarantine&&state==='review'&&valid(checked))
   check(hex(id)&&!rows.has(id)&&
    ['missing','review','fresh'].includes(state)&&
    (checked===null?state!=='fresh':state!=='missing'&&valid(checked)&&checked<=w.at))
-  rows.set(id,{checked,state,proof,quarantine})
+  rows.set(id,{checked,state,proof,quarantine,priorProof})
  }
  return rows
 }
@@ -40,7 +41,11 @@ export function watchWindow(at,pairs,prior){
   // A retry may preserve an older success. Different bytes at that
   // same instant are inconsistent. Keep the offline warning across
   // repeated reads and failures until a new successful observation.
-  const conflict=!!(checked&&old?.checked===checked&&old.proof&&proof&&old.proof!==proof)
+  // A failed retry can omit the hash but retain the check time.
+  // Keep just that target's earlier digest for comparison. Never
+  // report it as current evidence or carry it to a different check.
+  const priorProof=checked&&old?.checked===checked?(old.proof??old.priorProof):null
+  const conflict=!!(priorProof&&proof&&priorProof!==proof)
   if(conflict)evidence.sameCheckChanges++
   const review=requiresReview(r,now)
   // Losing an established fingerprint breaks continuity even if
@@ -48,7 +53,9 @@ export function watchWindow(at,pairs,prior){
   const lost=old?.checked&&old.proof&&(!proof||!checked||checked<old.checked)
   const quarantine=conflict||!!lost||!!(old?.quarantine&&(review||!proof||!checked||checked<=prior.at))
   if(quarantine)evidence.quarantined++
-  return [id,checked,!r?'missing':review||quarantine?'review':'fresh',proof,quarantine]
+  const row=[id,checked,!r?'missing':review||quarantine?'review':'fresh',proof,quarantine]
+  if(!proof&&quarantine&&priorProof)row.push(priorProof)
+  return row
  }).sort(([a],[b])=>a.localeCompare(b))
  const window={at,rows,digest:digest([at,rows])}
  const current=unpack(window)

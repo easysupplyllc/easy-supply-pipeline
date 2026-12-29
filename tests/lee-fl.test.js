@@ -63,3 +63,50 @@ test('Lee holds prior rows on a changed buyer, form, access path, grid or kind',
   assert.equal(rows,undefined)
  }
 })
+
+test('Lee pairs a fixed grid diagnostic with only the rejected second response and keeps the prior register',async()=>{
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ const saved=(await run()).data
+ const tick='2026-12-26T15:47:00.000Z',when='2026-12-26T15:47:57.000Z'
+ const report=(x,details=true)=>combine([{...b,...x}],Date.parse(x.attempted),details)[0]
+ const before=report(saved)
+ for(const [reason,html] of [
+  ['row count',grid.replace('</form>','<tr id="ctl00_mainContent_rgBidList_ctl00__2"><td>untrusted</td></tr></form>')],
+  ['row count',grid.replace('width="25%"','width="25%" id="ctl00_mainContent_rgBidList_ctl00__1"')],
+  ['form target',grid.replace('%7e1','%7e2')],
+  ['heading',grid.replace('Current Bid','Closed Bid')],
+  ['pagination',grid.replace('1</strong> pages','2</strong> pages')],
+  ['detail keys',grid.replace('"13"','"12"')],
+  ['row identity',grid.replace('__1','__0')],
+  ['office or date',grid.replace('ET','CT')],
+  ['reference',grid.replace('B270012','X270012')],
+  ['method',grid.replace('Single Source','IB')],
+  ['title',grid.replace('printed','withdrawn')],
+  ['date or duplicate',grid.replace('12/18','12/32')]
+ ]){
+  let writes=0,calls=0
+  const get=(old,body,time)=>refresh(b,old,time,async url=>{
+   calls++
+   return new Response(url===b.url?root:body,{headers:{'content-type':'text/html'}})
+  },()=>writes++)
+  const failed=await get(saved,html,when)
+  assert.deepEqual([failed.failure,failed.checked,writes,calls],['layout',at,0,2],reason)
+  assert.deepEqual(failed.items,saved.items)
+  const row=report(failed)
+  assert.equal(report(failed,false).ionCheck,undefined)
+  const audit=patch=>auditTick(tick,[before],[{...row,...patch}])
+  assert.equal(row.ionCheck,reason)
+  assert.equal(audit({}).failed[0].ionCheck,reason)
+  assert.doesNotMatch(JSON.stringify([row,audit({})]),/test~|test%7e|untrusted|withdrawn/)
+  assert.deepEqual(audit({referral:b.url}).changed,[b.key])
+  assert.throws(()=>auditTick(tick,[{...before,referral:b.url}],[{...row,referral:b.url}]),/Unpaired/)
+  const f=row.failuresByPage[0]
+  for(const patch of [{ionCheck:'untrusted'},{civicCheck:'grid'},
+   {failuresByPage:[{...f,lastAttempt:at}]},
+   {failuresByPage:[{...f,diagnostic:{...f.diagnostic,page:1}}]}])
+   assert.throws(()=>audit(patch),/Unpaired/,JSON.stringify(patch))
+  assert.equal(report({...failed,ionCheck:'untrusted'}).ionCheck,'unclassified')
+  const back=await get(failed,grid,'2026-12-26T23:47:55.000Z')
+  assert.deepEqual([back.read,back.failure,report(back).ionCheck,writes,calls],[2,undefined,undefined,1,4])
+ }
+})

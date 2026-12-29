@@ -1849,10 +1849,12 @@ test('an interrupted index repair preserves independent directory and screening 
   db.get(d).mdPaths=omitted
   delete db.get(d).indexWarnings
   for(const key of ['indexPairSha256','warningSha256','warningRecoverySha'])delete db.get(k)[key]
+  let beforeExpiry
   for(const [n,remaining] of [[8,two],[85,two.slice(1)],[88,two.slice(1)],[89,two.slice(1)],[94,undefined]]){
    const response=n===89&&tag?304:returned
    await stop(n,response)
    await step(n,response)
+   if(n===88)beforeExpiry=structuredClone(db)
    assert.deepEqual(headers.splice(0),Array(2).fill(n===89?conditional:{}))
    assert.equal(db.get(k).checked,time(n))
    assert.deepEqual(db.get(k).missing?.mdGaps,remaining)
@@ -1863,6 +1865,32 @@ test('an interrupted index repair preserves independent directory and screening 
    assert.equal(live.filter(r=>r.status==='Passed').length,1)
    const fresh=live.find(r=>r.id==='7770005')
    assert.deepEqual([fresh.due,fresh.project,fresh.indexHistoryGap],['2027-02-11',undefined,undefined])
+  }
+  // Lose either original just before the directory path expires.
+  // A failed read cannot extend that path, erase the unrelated code
+  // or renew the validator. A later full response must stand alone.
+  for(const missing of ['work','directory']){
+   db.clear()
+   for(const pair of structuredClone(beforeExpiry))db.set(...pair)
+   if(missing==='work')delete db.get(k).missing.mdGaps
+   else delete db.get(d).mdPaths
+   await stop(89,null)
+   await step(89,null)
+   assert.equal(db.get(k).failure,'HTTP 503')
+   assert.equal(db.get(k).checked,time(88))
+   assert.deepEqual(db.get(k).missing.mdGaps,two.slice(1))
+   // Keep the sealed bytes on failure, without extending their effect.
+   assert.deepEqual(db.get(d).mdPaths,omitted)
+   assert.equal(cards().find(r=>r.id==='7770003'&&!r.removed).indexHistoryGap,undefined)
+   assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:1})
+   assert.deepEqual(headers.splice(0),[{},{}])
+   for(const n of [93,94]){
+    await stop(n,returned)
+    await step(n,returned)
+    assert.deepEqual(headers.splice(0),Array(2).fill(n===94?conditional:{}))
+    assert.equal(db.get(k).checked,time(n))
+    verifyReturn(n===93?two.slice(1):undefined)
+   }
   }
   reads=0
  }

@@ -4,6 +4,7 @@
 // page health and same-slot comparisons. Without it, aggregated pages expose
 // the latest attempt only. Never credit every page
 // from one observation, or treat an attempted check as a successful refresh.
+import {ionReason,leeGrid} from '../src/county-ion.js'
 import {skagitCode,skagitReason} from '../src/skagit.js'
 import {cumberlandCode,rssReason} from '../src/cumberland-nj.js'
 import {civicReason} from '../src/boards.js'
@@ -20,18 +21,19 @@ const boards=new Map(slots.map(b=>[b.key,b]))
 const parserChecks=[
  ['rssCheck','Cumberland',cumberlandCode,rssReason],
  ['civicCheck','Civic',b=>b.format==='civic',civicReason],
+ ['ionCheck','Lee',leeGrid,ionReason,2],
  ['skagitCheck','Skagit',skagitCode,skagitReason]
 ]
 function parserEvidence(row){
  const matches=parserChecks.filter(([field])=>Object.hasOwn(row,field))
  if(!matches.length)return {}
  const board=boards.get(row.key),f=row.failuresByPage?.[0],d=f?.diagnostic
- const [field,name,scope,reason]=matches[0]
+ const [field,name,scope,reason,page=1]=matches[0]
  if(!board||matches.length!==1||!scope(board)||
     row.pages!==1||new URL(board.url).hostname!==row.health.host||board.url!==row.url||row.health.condition!=='layout'||
     row.failuresByPage?.length!==1||f.key!==row.key||f.host!==row.health.host||
     f.lastAttempt!==row.health.lastAttempt||f.condition!=='layout'||
-    d?.stage!=='parser'||d.page!==1||d.status!==200||reason(row[field])!==row[field])
+    d?.stage!=='parser'||d.page!==page||page===2&&row.referral!==board.referral||d.status!==200||reason(row[field])!==row[field])
   throw Error('Unpaired '+name+' parser check')
  return {[field]:row[field]}
 }

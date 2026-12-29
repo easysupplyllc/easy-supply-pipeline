@@ -248,3 +248,34 @@ test('a missing or regressed watch cannot substitute a different fingerprint at 
   assert.doesNotMatch(JSON.stringify(restored),/private|https:|c{32}|d{32}/)
  }
 })
+
+test('a failed retry retaining only the timestamp cannot conceal a same-time proof change',()=>{
+ const stamp=n=>new Date(Date.parse(at)+n).toISOString()
+ const t={id:'private',revision:'r',url:'https://example.org/private',kind:'listing',n:0}
+ const first={kind:t.kind,checked:at,hash:'a'.repeat(64)}
+ const second={...first,hash:'b'.repeat(64)}
+ const run=(n,row,prior,target=t)=>watchWindow(stamp(n),[[target,row]],prior?.window)
+ const baseline=run(0,first)
+ const retry={...first,failed:true,hash:null}
+ const lost=run(1,retry,baseline),again=run(2,retry,lost)
+ assert.equal(again.window.rows[0][3],null)
+ for(const [row,changes] of [[first,0],[second,1]]){
+  const back=run(3,row,again)
+  assert.equal(back.evidence.sameCheckChanges,changes)
+  assert.equal(back.delta.stillHeld,1)
+  assert.equal(back.delta.newerChecks,0)
+  assert.equal(run(4,row,back).evidence.sameCheckChanges,0)
+  const restored=run(4,{...row,checked:stamp(4)},back)
+  assert.equal(restored.delta.leftReview,1)
+  assert.equal(restored.delta.newerChecks,1)
+  assert.equal(restored.window.rows[0].length,5)
+ }
+ for(const other of [undefined,{...retry,checked:null},{...retry,checked:stamp(2)}]){
+  const gap=run(3,other,again)
+  assert.equal(run(4,second,gap).evidence.sameCheckChanges,0)
+ }
+ const replaced=run(3,second,again,{...t,revision:'next'})
+ assert.equal(replaced.evidence.sameCheckChanges,0)
+ assert.equal(replaced.delta.paired,0)
+ assert.doesNotMatch(JSON.stringify(again),/private|https:|a{32}|b{32}/)
+})

@@ -108,8 +108,12 @@ export function prepare(data,now=new Date()){
    }
    // Two page removals can share a capture time. Select a stable
    // history row without reviving either notice or borrowing a title.
-   else if(r.removed&&esbdDetail(r.url)&&before.checked===r.checked){
-    const historyKey=x=>JSON.stringify([x.removed,x.due,orderKey(x),x.posted,x.status])
+   else if(r.removed&&before.checked===r.checked&&
+      [before,r].some(x=>stateHistory.has(x)||esbdDetail(x.url))){
+    // The comparison must be symmetric when the other row is
+    // unlinked. Only an actual issuer route gets the link preference.
+    const historyKey=x=>JSON.stringify([stateHistory.has(x),esbdLink(x.url),
+     x.removed,x.due,orderKey(x),x.posted,x.status,x.id,x.platform,x.stale])
     if(historyKey(before)>=historyKey(r))return
    }
    else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}

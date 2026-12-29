@@ -50,8 +50,8 @@ const statusParts=new RegExp('\\b(?:'+[
  'voided','retracted','re-opened','re-opening','re-open','reopened','reopening','reopen',
  'reinstatement','reinstated','no','longer','accepting','accepted','for','of',
  'responses','proposals','offers','are','closed','awarded','suspended','suspension',
- 'acceptance','bidding','resumed','resumption','restarted','ended','stopped','have','being','again',
- 'by','via','through','from','with','at','in','on','using','over','per'
+ 'acceptance','bidding','resumed','resumption','restarted','ended','stopped','have','being','again','will','be','we',
+ 'by','via','through','from','with','at','in','on','using','over','per','after','before','until'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
 // may precede the status. Inline emphasis alone never starts a line.
@@ -84,8 +84,8 @@ function statusLines(fragment){
   return heldStatus(line)
  })
 }
-const channel=/^(?:(?:[:–—-]|&[nm]dash;)\s*)?(?:for|of|by|via|through|from|with|at|in|on|using|over|per)\b/i
-const cessation=/^(?:no longer\s+accepting\s+(?:bids|responses|proposals|offers)|(?:bids|responses|proposals|offers)\s+(?:are\s+)?no longer\s+(?:being\s+)?accepted|(?:bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:has )?(?:stopped|ended))(?:[.!]|$|[:;,–—-]\s*(?=see\b))/i
+const channel=/^(?:(?:[:–—-]|&[nm]dash;)\s*)?(?:for|of|by|via|through|from|with|at|in|on|using|over|per|after|before|until)\b/i
+const cessation=/^(?:(?:we are )?no longer\s+accepting\s+(?:bids|responses|proposals|offers)|no (?:bids|responses|proposals|offers) will be accepted|(?:bids|responses|proposals|offers)\s+(?:will no longer be|(?:are\s+)?no longer(?:\s+being)?)\s+accepted|(?:bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:has )?(?:stopped|ended))(?:[.!]|$|[:;,–—-]\s*(?=see\b))/i
 const heldWords=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
 function heldStatus(status){
  // Reopening language requires issuer review even if the earlier

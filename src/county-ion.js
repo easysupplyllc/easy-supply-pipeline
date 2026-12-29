@@ -40,7 +40,15 @@ export function countyIonCode(b){
 // Some counties publish a stable direct Current Bid Opportunities link.
 // Only an exact configured referral may skip the usual landing request.
 export const directGrid=b=>!!countyIonCode(b)&&!!portals.get(b.key)[5]
-function check(ok){if(!ok)throw Error('layout')}
+// Keep reasons bounded. A form target can contain a transient token.
+const reasons=new Set(['form target','heading','pagination','row count','detail keys','row identity',
+ 'office or date','reference','method','title','date or duplicate'])
+export const ionReason=value=>reasons.has(value)?value:'unclassified'
+export class IonLayout extends Error{
+ constructor(reason){super('layout');this.check=ionReason(reason)}
+}
+export const leeGrid=b=>b.key==='iwleegov'&&countyIonCode(b)==='12071'
+function check(ok,reason){if(!ok)throw new IonLayout(reason)}
 // County landing links are dynamic. Compare only with the form of the
 // page reached on this request. ASP.NET can render ~ as %7e in the action.
 export function checkedLanding(b,body){
@@ -63,7 +71,7 @@ export function checkedLanding(b,body){
 export function checkTarget(body,path){
  const forms=body.match(/<form\b[^>]*>/gi)||[]
  check(forms.length===1&&!/<base\b/i.test(body)&&forms[0].replace(/%7e/gi,'~')===
-  '<form method="post" action="./'+path+'" id="aspnetForm" enctype="multipart/form-data">')
+  '<form method="post" action="./'+path+'" id="aspnetForm" enctype="multipart/form-data">','form target')
 }
 export function countyGrid(b,body){
  if(!portals.has(b.key))return
@@ -76,11 +84,11 @@ export function countyGrid(b,body){
  }
  const titles=[...body.matchAll(/<title>\s*([^<]+?)\s*<\/title>/gi)]
  check(titles.length===1&&titles[0][1]===portals.get(b.key)[3]&&
-  body.includes('id="ctl00_mainContent_lblPageHeader">Current Bid Opportunities</span>'))
+  body.includes('id="ctl00_mainContent_lblPageHeader">Current Bid Opportunities</span>'),'heading')
  // Match displayed ordinals to the same table's public detail IDs. A
  // partial grid, new pagination or conflicting key must keep the prior data.
  const totals=[...body.matchAll(/class="rgWrap rgInfoPart">\s*&nbsp;<strong>(\d+)<\/strong> items in <strong>(\d+)<\/strong> pages/g)]
- check(totals.length===1&&+totals[0][2]===1)
+ check(totals.length===1&&+totals[0][2]===1,'pagination')
  const count=+totals[0][1]
  let sharedRows
  if(b.key===omaha||b.key===tarrant){
@@ -102,7 +110,9 @@ export function countyGrid(b,body){
   sharedRows=data.match(/<tr\b[^>]*>[^]*?<\/tr>/gi)||[]
   check(sharedRows.length===count&&(body.match(/id="ctl00_mainContent_rgBidList_ctl00__/g)||[]).length===count)
  }
- if(b.key==='iwleegov')check(count>0)
+ // A row without the width marker is skipped by the generic reader.
+ // Even if the remaining keys agree, do not accept a partial register.
+ if(leeGrid(b))check(count>0&&(body.match(/\sid="ctl00_mainContent_rgBidList_ctl00__\d+"/g)||[]).length===count,'row count')
  if(count===0){
   // A blank page or a zero counter alone cannot erase the last grid.
   check((body.match(/id="ctl00_mainContent_rgBidList_ctl00"/g)||[]).length===1&&
@@ -117,16 +127,16 @@ export function countyGrid(b,body){
    /<\/tfoot>\s*<tbody>\s*<tr class="rgNoRecords">\s*<td colspan="6"[^>]*><div>No records to display\.<\/div><\/td>\s*<\/tr>\s*<\/tbody>\s*$/.test(table))
   return {count,row(){check(false)}}
  }
- check(!body.includes('rgNoRecords'))
+ check(!body.includes('rgNoRecords'),'row count')
  const grids=[...body.matchAll(/"_clientKeyValues":\{([^\n]{0,10000}?)\},"_controlToFocus":"","_currentPageIndex":0,/g)]
- check(grids.length===1&&count>0&&count<=100)
+ check(grids.length===1&&count>0&&count<=100,'detail keys')
  const keys=grids[0][1].split(','),ids=new Set(),codes=new Set()
  const wash=b.key==='iwwashcomd'
  const parts=new Map()
- check(keys.length===count)
+ check(keys.length===count,'detail keys')
  for(const [i,key] of keys.entries()){
   const match=/^"(\d+)":\{"BidID":"([1-9]\d{0,14})"\}$/.exec(key)
-  check(match&&match[1]===String(i)&&!ids.has(match[2]))
+  check(match&&match[1]===String(i)&&!ids.has(match[2]),'detail keys')
   ids.add(match[2])
  }
  return {
@@ -147,7 +157,7 @@ export function countyGrid(b,body){
    }
   },
   row(raw,i,cells,day){
-   check(raw.startsWith('<tr ')&&raw.slice(0,raw.indexOf('>')).includes('id="ctl00_mainContent_rgBidList_ctl00__'+i+'"')&&cells.length===7)
+   check(raw.startsWith('<tr ')&&raw.slice(0,raw.indexOf('>')).includes('id="ctl00_mainContent_rgBidList_ctl00__'+i+'"')&&cells.length===7,'row identity')
    if(sharedRows){
     check(raw===sharedRows[i])
     cells[2]=cells[2].replace(/&#8211;/g,'–')
@@ -171,12 +181,12 @@ export function countyGrid(b,body){
    if(b.key==='iwleegov'){
     const kind=cells[3]
     check(cells[4]===portals.get(b.key)[3]&&close.endsWith(' (ET)')&&
-     /^\d{1,2}\/\d{1,2}\/20\d\d$/.test(posted)&&
-     /^(?:SS|B|Q|RFP)\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id)&&
-     (id.startsWith('SS')?/^(Single|Sole) Source$/.test(kind):
-      id.startsWith('B')?/^IB(?:-C|-DOT-C)?$/.test(kind):kind===(id.startsWith('Q')?'RFQ':'RFP'))&&
-     /^[a-zA-Z0-9 &.,'()–\/-]{3,120}$/.test(title)&&
-     !/cancel|withdraw|postpon|award|ignore |instructions|prompt|www\.|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title))
+     /^\d{1,2}\/\d{1,2}\/20\d\d$/.test(posted),'office or date')
+    check(/^(?:SS|B|Q|RFP)\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id),'reference')
+    check(id.startsWith('SS')?/^(Single|Sole) Source$/.test(kind):
+      id.startsWith('B')?/^IB(?:-C|-DOT-C)?$/.test(kind):kind===(id.startsWith('Q')?'RFQ':'RFP'),'method')
+    check(/^[a-zA-Z0-9 &.,'()–\/-]{3,120}$/.test(title)&&
+     !/cancel|withdraw|postpon|award|ignore |instructions|prompt|www\.|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title),'title')
    }
    if(wash){
     check(/^PUR-[1-9]\d{2,5}(?: Addendum [1-9]\d{0,2})?$/.test(id)&&cells[4]==='Purchasing'&&
@@ -196,7 +206,7 @@ export function countyGrid(b,body){
     }else check(!/technical only|pricing only/i.test(title))
    }
    check(code&&(wash||!codes.has(code))&&title&&day(posted)&&day(close)&&day(posted)<=day(close)&&
-    /^\d{1,2}\/\d{1,2}\/20\d\d (0?[1-9]|1[012]):[0-5]\d:[0-5]\d [AP]M \((ET|CT)\)$/.test(close))
+    /^\d{1,2}\/\d{1,2}\/20\d\d (0?[1-9]|1[012]):[0-5]\d:[0-5]\d [AP]M \((ET|CT)\)$/.test(close),'date or duplicate')
    codes.add(code)
   }
  }
