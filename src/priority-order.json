@@ -79,21 +79,21 @@
       "revision": null
     },
     {
-      "code": "27\u201328 title",
+      "code": "27–28 title",
       "due": "2027-01-14T11:00",
       "id": "ES-029",
-      "revision": null
-    },
-    {
-      "code": "EQ-27-01501-2042 Add. 1",
-      "due": "2027-01-15T12:00",
-      "id": "ES-031",
       "revision": null
     },
     {
       "code": "RFB-2191-27",
       "due": "2027-01-07T14:00",
       "id": "ES-022",
+      "revision": null
+    },
+    {
+      "code": "EQ-27-01501-2042 Add. 1",
+      "due": "2027-01-15T12:00",
+      "id": "ES-031",
       "revision": null
     },
     {
@@ -205,5 +205,5 @@
       "revision": "2026-12-21-R01"
     }
   ],
-  "version": 178
+  "version": 179
 }
