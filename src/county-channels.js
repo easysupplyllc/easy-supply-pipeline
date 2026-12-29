@@ -122,6 +122,10 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['city34',['VA','www.rockinghamcountyva.gov','https://www.rockinghamcountyva.gov/690/Procurement',
+  'Rockingham County Finance lists at least three competitive quotes for small purchases above $5,000 and below $80,000. Check the county policy at either threshold and the solicitation for the response method.']],
+ ['usbeaufortcountync',['NC','www.beaufortcountync.gov','https://www.beaufortcountync.gov/List.aspx',
+  'Beaufort County offers separate alerts for proposals and qualifications. The surplus list covers county sales. Check the bid posting for submission instructions.']],
  ['county39023',['OH','www.clarkcountyohio.gov','https://www.clarkcountyohio.gov/389/Contract-Projects',
   'For Clark County highway projects, prime contractors must obtain official plans and specifications directly from the County Engineer to receive the full package and addenda.']],
  ['uspittcountync',['NC','www.pittcountync.gov','https://www.pittcountync.gov/m/newsflash/Archive/Item/1949?arcId=3952',

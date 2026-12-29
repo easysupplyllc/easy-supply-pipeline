@@ -10,6 +10,7 @@ import {slots} from '../src/network.js'
 import {feeds} from '../src/markets.js'
 import {directoryProject} from '../src/directory.js'
 import {snapshot,index} from '../src/pipeline.js'
+import updates from '../src/updates.json' with {type:'json'}
 import {prepare} from '../public/trades.js'
 
 const wire=x=>JSON.parse(JSON.stringify(x))
@@ -17,7 +18,50 @@ const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
 function check(ok,why){
  if(!ok)throw Error(why)
 }
-export function replayDirectory(data,release,at){
+// Optional /api/work/all capture. The log exposes only the latest
+// choice per project, so gaps are legal. This checks consistency of
+// visible rows only. It never authenticates a vote or grants approval.
+function decisionAudit(work,tracker,projects){
+ const floor=updates.workSequence??2,latest=work?.decisionSequence
+ check(work?.version===snapshot.version&&Number.isSafeInteger(latest)&&latest>=floor&&
+  Array.isArray(work.issues)&&!work.issues.includes('decision log unavailable')&&
+  Array.isArray(work.jobs)&&work.total===work.jobs.length&&Array.isArray(work.pendingChoices),
+  'Missing or inconsistent full work capture')
+ const display=new Map(tracker.map(r=>[r.id,r.choice]))
+ const pending=new Map(),sequences=new Set()
+ let highest=floor
+ for(const row of work.pendingChoices){
+  const {id,revision,sequence,choice}=row
+  check(equal(Object.keys(row).sort(),['choice','id','revision','sequence'])&&
+   Number.isSafeInteger(sequence)&&sequence>floor&&sequence<=latest&&!sequences.has(sequence)&&
+   !pending.has(id)&&projects.has(id)&&typeof revision==='string'&&revision.length>0&&
+   projects.get(id).revision===revision&&display.get(id)===choice&&
+   ['pass','produce','draft','reset'].includes(choice),'Pending revision or choice mismatch')
+  highest=Math.max(highest,sequence)
+  pending.set(id,sequence)
+  sequences.add(sequence)
+ }
+ check(highest===latest,'Missing latest decision')
+ const checked=new Set()
+ for(const job of work.jobs){
+  if(!['prepare','check source','deadline'].includes(job.type)&&!Object.hasOwn(job,'sequence'))continue
+  const {project:id,revision,sequence,type}=job
+  const choice=display.get(id)
+  check(projects.has(id)&&!checked.has(id)&&projects.get(id).revision===revision&&
+   Number.isSafeInteger(sequence)&&sequence>=0&&sequence<=latest&&
+   (pending.has(id)?pending.get(id)===sequence:sequence<=floor)&&
+   (!!choice===(sequence>0))&&choice!=='pass'&&
+   (type==='check source'||type==='prepare'&&choice==='produce'||type==='deadline'&&(!choice||choice==='reset')),
+   'Work projection mismatch')
+  if(sequence&&sequence<=floor){
+   check(!sequences.has(sequence),'Reused decision sequence')
+   sequences.add(sequence)
+  }
+  checked.add(id)
+ }
+ return {sequence:latest,reconciledThrough:floor,pending:pending.size,checkedJobs:checked.size}
+}
+export function replayDirectory(data,release,at,work){
  const now=new Date(at)
  check(Number.isFinite(+now)&&now.toISOString()===at,'UTC capture instant required')
  check(equal(wire(index),release)&&data?.version===snapshot.version,'Release mismatch')
@@ -44,6 +88,7 @@ export function replayDirectory(data,release,at){
  }
  check(groups.size===data.sources,'Source count mismatch')
  const projects=new Map(snapshot.records.map(p=>[p.id,p]))
+ const decisions=work===undefined?undefined:decisionAudit(work,data.tracker,projects)
  for(const r of data.tracker){
   const p=projects.get(r.id)
   check(p&&projects.delete(r.id),'Unknown or repeated project')
@@ -65,13 +110,13 @@ export function replayDirectory(data,release,at){
  check(!visible.size,'Missing project card')
  return {at,version:data.version,blocks:data.blocks.length,sources:data.sources,rows,seeds,stale,
   cards:cards.length,projects:data.tracker.length,reverseOrder:true,
-  inputDigest:digest([data,release,at]),cardDigest:digest(cards)}
+  inputDigest:digest([data,release,at]),cardDigest:digest(cards),...(decisions?{decisions,workDigest:digest(work)}:{})}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
-  const [file,release,at]=process.argv.slice(2)
+  const [file,release,at,work]=process.argv.slice(2)
   const read=p=>JSON.parse(readFileSync(p,'utf8'))
-  console.log(JSON.stringify(replayDirectory(read(file),read(release),at)))
+  console.log(JSON.stringify(replayDirectory(read(file),read(release),at,work?read(work):undefined)))
  }catch{
   console.error('Directory verification failed. Check captures, revision and UTC instant.')
   process.exitCode=1

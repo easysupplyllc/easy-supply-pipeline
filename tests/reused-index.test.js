@@ -1473,9 +1473,9 @@ test('an interrupted index repair preserves independent directory and screening 
   const regrouped=distinct.concat([['707',Date.parse(time(2)),'7770002']])
   // When only expiring work codes free space, the seal must move
   // back to the board without transferring those codes to the index.
-  if(tag){
+  if(tag)for(const length of [12,9]){
    const start=reads
-   const shrinking=regrouped.concat(Array.from({length:12},(_,i)=>['707',Date.parse(time(1)),String(7000100+i)]))
+   const shrinking=regrouped.concat(Array.from({length},(_,i)=>['707',Date.parse(time(1)),String(7000100+i)]))
    const setup=async (n,padding)=>{
     db.clear()
     db.set(k,{...a,missing:{items:[],mdGaps:structuredClone(shrinking)},
@@ -1515,6 +1515,44 @@ test('an interrupted index repair preserves independent directory and screening 
    assert.ok(db.get(k).indexPairSha256)
    assert.deepEqual(db.get(k).missing.mdGaps,regrouped)
    assert.deepEqual(db.get(d).mdPaths,originalPaths)
+   if(length===9){
+    // A smaller contraction leaves room for the seal on the board
+    // for only one cycle. An absence grows both histories, moving
+    // the seal back. Repair during a pause must retire the validator.
+    await step(2,active)
+    assert.equal(db.get(k).failure,undefined)
+    assert.equal(db.get(k).missing.items.length,1)
+    assert.equal(db.get(d).rows.filter(r=>r[6]).length,2)
+    assert.ok(used()<=120000&&size(db.get(k))<=115000)
+    assert.ok(db.get(k).indexPairSha256)
+    assert.equal(db.get(k).warningRecoverySha,undefined)
+    assert.ok(db.get(d).warningRecoverySha)
+    assert.deepEqual(db.get(k).missing.mdGaps,distinct)
+    assert.deepEqual(db.get(d).mdPaths,originalPaths)
+    delete db.get(d).mdPaths
+    db.get(k).missing.mdGaps.at(-1).push('7770001')
+    db.set('pause:www.governmentcontracts.us',{retryAt:time(4),manualHold:false})
+    await stop(3)
+    await step(3,null)
+    assert.equal(db.get(k).failure,'host cooldown')
+    assert.equal(db.get(k).attempted,time(2))
+    assert.equal(db.get(k).etag,undefined)
+    assert.equal(db.get(k).indexPairSha256,undefined)
+    assert.deepEqual(db.get(k).missing.mdGaps,distinct)
+    assert.deepEqual(db.get(d).mdPaths,originalPaths)
+    assert.equal(card().indexHistoryGap,true)
+    assert.equal(card().project,undefined)
+    assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:0})
+    await step(4,active+other)
+    assert.equal(db.get(k).missing.mdGaps,undefined)
+    assert.equal(db.get(d).mdPaths,undefined)
+    assert.equal(db.get(d).indexWarnings,undefined)
+    assert.equal(db.get(k).failure,undefined)
+    assert.deepEqual(headers.splice(0),[{},{},{},...Array(3).fill({'If-None-Match':tag}),{}])
+    assert.equal(reads-start,9)
+    extraReads+=9
+    continue
+   }
    delete db.get(d).mdPaths
    db.get(k).missing.mdGaps.at(-1)[2]='7770001'
    await stop(2)

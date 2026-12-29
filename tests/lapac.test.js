@@ -273,3 +273,34 @@ test('an independent status below a LaPAC title holds just its event across reco
   }
  }
 })
+
+test('wrapped Jefferson commodities remain distinct from status and channel restrictions',async()=>{
+ const heading=start.replaceAll('term=1&','term=9&')
+  .replace('*** State Procurement ***','Non State - Jefferson Parish Purchasing Department')
+ const local=n=>rows.replaceAll('3000011111','JPP-BidEvent&#x23;12'+n).replaceAll('900000','90000'+n)
+  .replace('>Help</td>',"><a onclick=\"open('/osp/lapac/dspBidContact.cfm?bidno=JPP%2DBidEvent%2312"+n+"')\">JPP</a></td>")
+  .replace('Bedding Items','Contract for<br />Bedding Items')
+ const list=(status,amendment)=>heading+local(1)+local(2).replace('Bedding Items','Bedding Items'+status)
+  .replace('Schedule Change','Schedule Change'+amendment)+end
+ const old=await refresh(jeff,null,at,async()=>new Response(list('','')))
+ assert.equal(old.read,2)
+ const outage=await refresh(jeff,old,'2026-12-21T17:45:31Z',async()=>new Response('',{status:503}))
+ for(const [field,hold,examples] of [
+  ['title',true,['Reinstated','No longer accepting bids','Res<br />ponses are no longer accepted','Bid retracted']],
+  ['amendment',true,['No longer<br />accepting<br />offers<br />See notice','Responses<br />are no longer<br />accepted<br />See notice']],
+  ['amendment',false,['No longer accepting bids<br />by mail','No longer<br />accepting bids<br />via fax',
+   'Proposals are no longer accepted<br />through this portal','Reopening<br />for payments']]
+ ])for(const line of examples){
+  const html=list(...(field==='title'?['<br />'+line,'']:['','<br />'+line]))
+  const logs=[]
+  const run=body=>refresh(jeff,outage,'2026-12-22T07:47:54Z',async()=>new Response(body),items=>logs.push(items))
+  for(const broken of [html.replace('122-1','122-3'),html.replace('9000021','9000011'),html.replace('23122','23121')]){
+   const bad=await run(broken)
+   assert.deepEqual([bad.failure,bad.items,logs.length],['layout',old.items,0])
+  }
+  const result=await run(html)
+  const ids=['JPP-BidEvent#121','JPP-BidEvent#122'].slice(0,hold?1:2)
+  assert.deepEqual([result.failure,result.read,logs.length],[undefined,ids.length,1],line)
+  assert.deepEqual(logs[0].map(x=>[x.id,x.due,x.href]),ids.map(id=>[id,null,jeff.url]))
+ }
+})

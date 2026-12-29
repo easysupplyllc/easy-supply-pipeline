@@ -481,3 +481,72 @@ test('unverified or pooled supplier debits cannot net against deposits or restor
   assert.deepEqual(reverseBank(b),hold,edit.toString())
  }
 })
+
+function splitReversal(){
+ const b=reversedBatch()
+ const {entry,payment,...common}=b.reversals.debits[0]
+ b.reversals.debits=[{...common,cents:230,allocations:[
+  {entry,payment,cents:125},{entry:'allowance',payment,cents:55},{entry,payment:'c3',cents:50}]}]
+ return b
+}
+
+test('one supplier debit can reverse several distinct allocations without pooling either invoice',()=>{
+ const b=splitReversal(),[d]=b.reversals.debits
+ const expected={...settle(b),supplierReversedCents:230,netSupplierReceivedCents:495,
+  supplierReceivableCents:175,unpaidCostCents:95,closingCashChangeCents:345}
+ const original=structuredClone(b)
+ assert.deepEqual(reverseBank(b),expected)
+ assert.deepEqual(b,original)
+ d.allocations.reverse()
+ assert.deepEqual(reverseBank(b),expected)
+ const single={...reversedBatch().reversals.debits[0],evidence:'separate bank debit',cents:75}
+ b.reversals.debits.push(single)
+ const full={...expected,supplierReversedCents:305,netSupplierReceivedCents:420,
+  supplierReceivableCents:250,closingCashChangeCents:270}
+ assert.deepEqual(reverseBank(b),full)
+ b.reversals.debits.reverse()
+ assert.deepEqual(reverseBank(b),full)
+ b.bank.receipts[0].day=d.day='2026-12-10'
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ // Day 10 combines 3,550 paid, 150 handling and the 230 debit.
+ // The independent 75 debit belongs to day 12.
+ assert.deepEqual(reverseBank(b),{...full,peakCashNeededCents:3550+150+230})
+ single.cents++
+ for(let i=0;i<2;i++){
+  b.reversals.debits.reverse()
+  assert.deepEqual(reverseBank(b),{status:'verify fulfillment evidence'})
+ }
+})
+
+test('split debits require complete, distinct, current allocations on just one deposit',()=>{
+ const hold={status:'verify fulfillment evidence'}
+ for(const edit of [
+  d=>d.cents--,d=>d.depositVersion--,d=>d.entry='supplier',d=>d.payment='c6',
+  d=>d.evidence='deposit',d=>d.evidence='refund',d=>d.day='2026-12-10',d=>d.verified=false,
+  d=>d.allocations=[],d=>d.allocations=null,d=>d.allocations=Array(33).fill(d.allocations[0]),
+  (d,a)=>{d.allocations=[a];d.cents=a.cents},(d,a)=>a.depositVersion=2,(d,a)=>a.payment='c1',
+  (d,a)=>{d.allocations[2]={...a,cents:50}},(d,a)=>{a.cents--;d.allocations[2].cents++},
+  (d,a)=>{a.cents=0;d.cents-=125},(d,a)=>{a.cents=125.5;d.allocations[2].cents=49.5},
+  (d,a,b)=>b.reversals.debits.push({...d,cents:2,allocations:[{...a,cents:1},{...d.allocations[1],cents:1}]}),
+  (d,a,b)=>b.reversals.debits.push({...d,evidence:'other debit',cents:96,
+   allocations:[{...a,cents:75},{...d.allocations[1],cents:21}]})
+ ]){
+  const b=splitReversal(),[d]=b.reversals.debits
+  edit(d,d.allocations[0],b)
+  assert.deepEqual(reverseBank(b),hold,String(edit))
+ }
+ const b=splitReversal(),[d]=b.reversals.debits,old=reversalsDigest(b.reversals)
+ const r=structuredClone(b.bank.receipts[0])
+ r.version++
+ r.allocations[0].cents-=100
+ r.cents-=100
+ b.bank.receipts.push(r)
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ assert.deepEqual(reverseBank(b),hold)
+ d.depositVersion++
+ assert.deepEqual(reverseBank(b),hold)
+ d.allocations[0].cents-=25
+ d.cents-=25
+ assert.deepEqual(reverseBank(b,old),hold)
+ assert.equal(reverseBank(b).supplierReversedCents,205)
+})

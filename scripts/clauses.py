@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
+from weakref import ref
 
 import fitz
 import revisions
@@ -241,11 +242,26 @@ def check_inventory(folder,request,now):
     initial=issues.copy()
     scan_sources={source for source,_ in wanted_scans}
     pending={}
+    # Keep only weak references to citation wrappers. A later native
+    # lookup can reassign an earlier page, including on a failed read.
+    # Check live wrappers until this document starts disposal. Never
+    # keep a raster or a native page alive for the sake of the check.
+    cited={}
     def checkpoint():
         nonlocal revoked
         revoked=withdrawal()
         if revoked:
             raise ValueError('review changed')
+        if cited:
+            for key,(reference,doc,n) in list(cited.items()):
+                previous=reference()
+                if previous is None:
+                    del cited[key]
+                    continue
+                try:
+                    scan_evidence.check_original(doc,previous,n)
+                except scan_evidence.OriginalPageError:
+                    require_original(False)
 
     def native_read(call,*args,**kwargs):
         # An independent review can disappear during a successful
@@ -294,7 +310,14 @@ def check_inventory(folder,request,now):
             checkpoint()
             with doc as source:
                 entered=True
-                yield source
+                try:
+                    yield source
+                finally:
+                    try:
+                        if cited:
+                            checkpoint()
+                    finally:
+                        cited.clear()
         finally:
             if entered:
                 # A successful exit (including suppression of a page
@@ -388,6 +411,7 @@ def check_inventory(folder,request,now):
             finally:
                 owned()
         owned()
+        cited[id(page)]=(ref(page),doc,n)
         return read
 
     def verify_page(doc,page,n,bounds):

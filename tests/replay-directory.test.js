@@ -53,3 +53,44 @@ test('equal counts cannot mask missing blocks, duplicate decisions, altered link
  assert.throws(()=>replayDirectory(data,changed,at),/Release mismatch/)
  assert.throws(()=>replayDirectory(data,release,'2026-12-28'),/UTC/)
 })
+
+import updates from '../src/updates.json' with {type:'json'}
+
+test('full work cross-checks current revisions and latest visible sequences without granting authority',async()=>{
+ const data=await fixture()
+ const floor=updates.workSequence??2
+ const [a,b,c,d]=release.records.filter(p=>p.revision)
+ const pendingChoices=[a,b].map(({id,revision},i)=>({id,revision,sequence:floor+2*i+1,choice:i?'draft':'produce'}))
+ for(const r of data.tracker){
+  delete r.choice
+  delete r.at
+  const choice=pendingChoices.find(p=>p.id===r.id)?.choice||([c.id,d.id].includes(r.id)?'reset':null)
+  if(choice)Object.assign(r,{choice,at})
+ }
+ const jobs=[a,b,c,d].map(({id,revision},i)=>({project:id,revision,sequence:pendingChoices[i]?.sequence??i-1,
+  type:['prepare','check source','deadline','check source'][i]}))
+ const work={version:release.version,decisionSequence:floor+3,total:jobs.length,jobs,issues:[],pendingChoices}
+ const check=w=>replayDirectory(data,release,at,w)
+ const original=structuredClone(work)
+ const result=check(work)
+ assert.deepEqual(work,original)
+ assert.deepEqual(result.decisions,{sequence:floor+3,reconciledThrough:floor,pending:2,checkedJobs:4})
+ assert.doesNotMatch(JSON.stringify(result),/ES-|https:|pass|produce|draft|prepare/)
+ const reordered=check({...work,pendingChoices:pendingChoices.toReversed()})
+ assert.deepEqual(reordered.decisions,result.decisions)
+ assert.notEqual(reordered.workDigest,result.workDigest)
+ assert.equal(reordered.cardDigest,result.cardDigest)
+ for(const edit of [
+  w=>w.version--,w=>w.issues.push('decision log unavailable'),w=>w.decisionSequence=floor-1,
+  w=>w.decisionSequence++,w=>w.pendingChoices.pop(),w=>delete w.pendingChoices,w=>w.total++,
+  (w,p)=>p.revision='old',(w,p)=>p.sequence=floor,(w,p)=>p.sequence=floor+3,
+  (w,p)=>p.sequence+=0.5,(w,p)=>p.choice='pass',(w,p)=>p.id=b.id,(w,p)=>p.secret='never print',
+  (w,p,j)=>j.revision='old',(w,p,j)=>j.sequence=floor,(w,p,j)=>j.project=b.id,
+  w=>w.jobs[1].type='prepare',w=>w.jobs[2].sequence=0,w=>w.jobs[2].sequence=2,
+  w=>w.jobs[3].sequence=floor+2,w=>delete w.jobs[3].sequence
+ ]){
+  const copy=structuredClone(work)
+  edit(copy,copy.pendingChoices[0],copy.jobs[0])
+  assert.throws(()=>check(copy),/capture|choice|decision|projection/,String(edit))
+ }
+})

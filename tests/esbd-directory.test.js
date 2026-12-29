@@ -1263,3 +1263,57 @@ test('missing Texas dates never collapse distinct linked amendments into an unda
   }
  }
 })
+
+test('a pass or cancellation never owns an undated reissue on a shared Texas detail',()=>{
+ const old={...project,id:'ES-Y',agency:'Texas agency 002',due:'2026-12-26T12:00'}
+ const a=changePage({due:'',clock:'',fit:1})
+ const b={...changePage({buyer:old.agency,due:null,clock:''}),key:'tx3'}
+ a.rows[0][1]='Change Order Notice for decals'
+ b.rows[0][1]='Change Order Notice for fleece'
+ const mirror={...page('local',{due:''}),checked:'2026-12-27T17:40:00Z'}
+ for(const patch of [{choice:'pass'},{stage:'Canceled'},{parked:true},{}]){
+  for(const missing of [true,false])for(const removed of [true,false]){
+   const tracker=[{...project,...patch,due:missing?null:project.due},old]
+   const blocks=structuredClone([a,b,mirror]).map((r,order)=>({...r,order}))
+   if(removed)for(const i of [0,2])blocks[i].rows[0][6]='2026-12-27'
+   const original=structuredClone({tracker,blocks})
+   const sort=rs=>rs.sort((a,b)=>(a.project||a.buyer).localeCompare(b.project||b.buyer))
+   const rows=sort(cards(blocks,tracker))
+   assert.deepEqual(rows,sort(cards(blocks.toReversed(),tracker.toReversed())))
+   assert.deepEqual({tracker,blocks},original)
+   const p=tracked(rows)
+   assert.equal(p.status,patch.choice?'Passed':'Tracked')
+   assert.equal(p.phase,patch.stage?'Removed':missing||!patch.choice&&!patch.parked?'Verify date':'Open')
+   assert.equal(rows.find(r=>r.project===old.id).phase,'Expired')
+   for(const decision of rows.filter(r=>r.project))
+    assert.doesNotMatch(decision.search+' '+texasSummary(decision),/decals|fleece/)
+   const live=rows.filter(r=>!r.project&&!r.removed)
+   assert.equal(live.length,removed?1:2)
+   for(const row of live){
+    assert.deepEqual([row.phase,row.status],['Verify date','Other trade'])
+    assert.match(row.search,row.buyer===buyer?/decals/:/fleece/)
+    assert.doesNotMatch(row.search,row.buyer===buyer?/fleece/:/decals/)
+   }
+  }
+ }
+})
+
+test('a new Texas close on a formerly passed or canceled route needs independent review',()=>{
+ for(const patch of [{choice:'pass'},{stage:'Canceled'},{parked:true}]){
+  const original={...project,...patch}
+  const reissue=changePage({due:'2027-01-15',fit:1})
+  reissue.rows[0][1]='Change Order Notice for lanyards'
+  const history=page('tx',{removed:'2026-12-27'})
+  for(const blocks of [[reissue],[history,reissue],[reissue,history]]){
+   const rows=cards(blocks,[original])
+   assert.equal(rows.length,2)
+   const p=tracked(rows),listing=rows.find(r=>!r.project)
+   assert.equal(p.status,patch.choice?'Passed':'Tracked')
+   assert.equal(p.phase,patch.stage||blocks.includes(history)?'Removed':'Open')
+   assert.equal(p.due,due)
+   assert.doesNotMatch(p.search,/lanyards/)
+   assert.deepEqual([listing.status,listing.phase,listing.due],['Other trade','Verify date','2027-01-15'])
+   assert.match(listing.search,/lanyards/)
+  }
+ }
+})

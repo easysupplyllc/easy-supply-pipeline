@@ -1166,3 +1166,58 @@ test('a relink during a partial Bonfire outage cannot claim absence or clear an 
   assert.deepEqual(compact(await job(recovered)),[[b,'verify issuer status',null,false]])
  }
 })
+
+test('a second Bonfire outage retains exact losses, status and competing owners at capacity',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const url='https://metra.bonfirehub.com/opportunities/780'
+ const first={...ref,stage:'Preparing',revision:1,url,links:[]}
+ const later={...first,id:'ES-998',code:'NEW-780'}
+ const duplicate={...later,id:'ES-997',links:[{url}]}
+ const records=[first,later,duplicate]
+ const choices=records.map(({id,revision},i)=>({id,revision,sequence:i+1,choice:i===2?'pass':'produce'}))
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const entry=(p,name)=>({ProjectID:780,ProjectName:name,ReferenceID:p.code,
+  ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'})
+ const headers=[]
+ const load=(prev,n,body)=>refresh(board,prev,at(n),async(u,options)=>{
+  assert.equal(u,board.url)
+  headers.push(options.headers)
+  return typeof body==='number'?new Response(null,{status:body}):
+   Response.json({success:1,payload:{projects:body}},{headers:{etag:'"v"'}})
+ },undefined,records)
+ const inspect=async(s,retained)=>{
+  const check=async list=>(await plan(combine([{...board,...s}],Date.parse(s.attempted)),
+   {records:[]},choices,list,s.attempted)).jobs
+  const jobs=await check(records)
+  assert.deepEqual(jobs,await check(records.toReversed()))
+  assert.equal(jobs.length,2)
+  assert.ok(jobs.every(j=>j.type==='check source'&&j.project!==duplicate.id))
+  const reasons=p=>jobs.find(j=>j.project===p.id).statusChecks.map(c=>
+   [c.reason,c.missingSince,!!c.retained,!!c.ambiguousOwner])
+  assert.deepEqual(reasons(first),[['absent from listing',at(2),retained,false],['verify issuer reference',null,retained,false]])
+  assert.deepEqual(reasons(later),[['verify issuer status',null,retained,true]])
+ }
+ const seen=await load({items:[],read:0},0,[entry(first,'Bridge inspection')])
+ const failed=await load(seen,1,503)
+ const restored=await load(failed,2,[entry(later,'Withdrawn')])
+ assert.deepEqual(restored.missing.statusOnly,[[url,first.code,at(2)]])
+ await inspect(restored,false)
+ const tight={...restored,changes:[{at:at(2),added:[],revised:[]}]}
+ tight.changes[0].added.push('x'.repeat(114994-Buffer.byteLength(JSON.stringify(tight))))
+ const saved=structuredClone(tight)
+ const crowded=await load(tight,3,304)
+ assert.equal(crowded.failure,'capacity')
+ assert.deepEqual(tight,saved)
+ const down=await load(crowded,4,503)
+ for(const s of [crowded,down]){
+  assert.deepEqual(s.missing,restored.missing)
+  assert.equal(s.checked,at(2))
+  await inspect(s,true)
+ }
+ const back=await load(down,5,[entry(first,'Road construction')])
+ assert.equal(back.failure,undefined)
+ assert.deepEqual(back.missing.statusOnly,[[url,later.code,at(5)]])
+ assert.deepEqual(back.missing.outsideScreen,[[url,first.code]])
+ assert.deepEqual(headers,[{},{'If-None-Match':'"v"'},{},{'If-None-Match':'"v"'},{},{}])
+})

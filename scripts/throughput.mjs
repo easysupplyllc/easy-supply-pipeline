@@ -196,19 +196,32 @@ function bankReversals(multi,asOf,receipts,open,dates,movement,exact,check){
  const consumed=new Map()
  let reversed=0
  for(const d of x.debits){
-  exact(d,'evidence verified day cents deposit depositVersion entry payment')
+  // One bank debit has one custody record and one cash date. Allow
+  // an explicit split only within the same current deposit version.
+  const split=Object.hasOwn(d,'allocations')
+  exact(d,'evidence verified day cents deposit depositVersion '+(split?'allocations':'entry payment'))
   movement(d)
   const receipt=receipts.get(d.deposit)
   check(receipt&&receipt.version===d.depositVersion&&receipt.day<=d.day)
-  // A receipt has unique (entry, payment) pairs. Bind only that
-  // allocation, never the full deposit or another order's surplus.
-  const line=receipt.allocations.find(a=>a.entry===d.entry&&a.payment===d.payment)
-  check(line)
-  const used=sum(consumed.get(line)??0,d.cents)
-  check(used<=line.cents)
-  consumed.set(line,used)
-  const account=open.get(line.sale)
-  account.debit=sum(account.debit,-d.cents)
+  const parts=split?d.allocations:[d]
+  check(Array.isArray(parts)&&parts.length>=(split?2:1)&&parts.length<=receipt.allocations.length)
+  let total=0
+  const seen=new Set()
+  for(const part of parts){
+   if(split)exact(part,'entry payment cents')
+   const line=receipt.allocations.find(a=>a.entry===part.entry&&a.payment===part.payment)
+   check(line&&!seen.has(line)&&money(part.cents)&&part.cents>0)
+   seen.add(line)
+   total=sum(total,part.cents)
+   // Single and split debits draw from the same original allocation.
+   // A reversal never restores gross settlement capacity.
+   const used=sum(consumed.get(line)??0,part.cents)
+   check(used<=line.cents)
+   consumed.set(line,used)
+   const account=open.get(line.sale)
+   account.debit=sum(account.debit,-part.cents)
+  }
+  check(total===d.cents)
   const cash=dates.get(d.day)??{credit:0,debit:0}
   cash.debit=sum(cash.debit,d.cents)
   dates.set(d.day,cash)

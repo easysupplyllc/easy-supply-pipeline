@@ -2087,6 +2087,69 @@ class Clauses(unittest.TestCase):
                         counter.assert_not_called()
                         ocr.assert_not_called()
 
+    def test_prior_native_page_transfer_stops_the_next_citation_even_when_exit_restores_it(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        get,text,close=fitz.Document.__getitem__,fitz.Page.get_text,fitz.Document.__exit__
+        with fitz.open(stream=self.pdf.read_bytes(),filetype='pdf') as other:
+            for mode in ('lookup','failed lookup','text','iterator','inventory'):
+                events=[]
+                saved=[]
+                q=deepcopy(self.request)
+                q['clauses'][0]['scan']={}
+                def transfer():
+                    events.append('lost')
+                    saved[0][0].parent=other
+
+                def lookup(doc,n):
+                    if events:
+                        events.append('later lookup')
+                    page=get(doc,n)
+                    if not saved:
+                        saved.append((page,doc))
+                    elif not events and mode.endswith('lookup'):
+                        transfer()
+                        if mode=='failed lookup':
+                            raise ValueError('private lookup')
+                    return page
+
+                def lines():
+                    try:
+                        yield 'review'
+                    finally:
+                        transfer()
+                        if mode=='inventory':
+                            q['inventoryChecked']=False
+                        raise RuntimeError('private iterator')
+
+                def extract(page,*args,**kwargs):
+                    if events:
+                        events.append('later text')
+                    result=text(page,*args,**kwargs)
+                    if page is not saved[0][0] and not events:
+                        if mode=='text':
+                            transfer()
+                        if mode in ('iterator','inventory'):
+                            list(lines())
+                    return result
+
+                def closing(doc,*args):
+                    events.append('exit')
+                    q['inventoryChecked']=True
+                    saved[0][0].parent=doc
+                    close(doc,*args)
+                    return mode=='iterator'
+
+                with self.subTest(mode=mode),patch.object(fitz.Document,'__getitem__',lookup), \
+                        patch.object(fitz.Page,'get_text',extract),patch.object(fitz.Document,'__exit__',closing), \
+                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                        patch.object(clauses,'current_scan',return_value=True),patch.object(se,'reviewed_page') as ocr:
+                    result=self.run_check(q)
+                    self.assertEqual(events,['lost','exit'])
+                    ocr.assert_not_called()
+                    reason='clause inventory changed during review' if mode=='inventory' else 'issuer changed during review'
+                    self.assertEqual(result,dict(reviewRequired=True,blockers=[reason],rows=[]))
+
     def test_single_source_page_transfer_stops_text_and_ocr_before_cleanup_can_restore_it(self):
         from unittest.mock import patch
         import scan_evidence as se

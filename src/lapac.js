@@ -66,11 +66,20 @@ function statusLines(fragment){
   if(/^re-?open(?:ed|ing)?[.!]?$/i.test(line)&&
      /\b(?:road|highway|bridge|payment portal)$/i.test(lines[i-1])&&
      !/^(?:for\s+)?(?:bids?|responses|proposals|offers|event|solicitation|rfp|rfq|itb)\b/i.test(lines.slice(i+1,i+3).join(' ')))return false
-  if(heldStatus(lines.slice(i,i+6).join(' ')))return true
-  if(/^(?:for|of|by|via|through|from|with|at|in)\b/i.test(lines[i+1]))return false
+  // A notice can follow a wrapped cessation. Check each complete
+  // phrase, retaining the next line when it limits just one channel.
+  let phrase=''
+  for(let j=i;j<Math.min(i+6,lines.length);j++){
+   phrase+=(j===i?'':' ')+lines[j]
+   if(cessation.test(phrase)&&!channel.test(lines[j+1]))return true
+  }
+  if(heldStatus(phrase))return true
+  if(channel.test(lines[i+1]))return false
   return heldStatus(line)
  })
 }
+const channel=/^(?:for|of|by|via|through|from|with|at|in|on|using|over|per)\b/i
+const cessation=/^(?:no longer\s+accepting\s+(?:bids|responses|proposals|offers)|(?:bids|responses|proposals|offers)\s+(?:are\s+)?no longer\s+accepted)(?:[.!]|$)/i
 const heldWords=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
 function heldStatus(status){
  // Reopening language requires issuer review even if the earlier
@@ -78,8 +87,7 @@ function heldStatus(status){
  return heldWords.test(status)||
   /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
   /^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+(?:for (?:bids|responses|proposals|offers)|(?:of )?(?:bid|event|solicitation|rfp|rfq|itb))\b)/i.test(status)||
-  /^no longer\s+accepting\s+(?:bids|responses|proposals|offers)(?:[.!]|$)/i.test(status)||
-  /^(?:bids|responses|proposals|offers)\s+(?:are\s+)?no longer\s+accepted(?:[.!]|$)/i.test(status)
+  cessation.test(status)
 }
 function date(s){
  const m=s.match(/^(\d\d)\/(\d\d)\/(20\d\d)$/)
@@ -95,7 +103,9 @@ function description(s,o){
  const extra=s.split('<strong>Original:')[0].split(/<br\s*\/>/i).slice(1).map(x=>x.trim()).filter(Boolean)
  if(o.term===102&&extra.some(x=>/mandatory/i.test(x)))return first+' · Check mandatory event'
  if(o.term!==9||!extra.length||/cancel/i.test(s))return first
- check(extra.length===1)
+ // A separate status may follow the wrapped commodity. Validate
+ // the commodity as usual and leave all row and document checks intact.
+ check(extra.length===1||withdrawn(s)&&withdrawn(extra.slice(1).join('<br />')))
  const full=first+' '+title(extra[0])
  return full.length<=135?full:full.slice(0,133)+' …'
 }

@@ -346,7 +346,11 @@ export function prepare(data,now=new Date()){
   const guarded=owner&&(texasProjects.has(owner.id)||texasOwners.has(owner.id))
   // Two missing days are not a reviewed day. Keep each detail
   // independent of the decision even if both fields are empty strings.
-  const separate=guarded&&(removed||!due||owner.due?.slice(0,10)!==due||
+  // An inactive decision still owns its exact dated history. Never
+  // transfer its pass or cancellation onto a live reissue or an undated lot.
+  const changedDay=owner&&(!due||owner.due?.slice(0,10)!==due)
+  const reissue=changedDay&&(!removed||!due)&&(texas(b)||texasDecision(owner)||esbdDetail(url))
+  const separate=reissue||guarded&&(removed||changedDay||
    (listingPhase==='Expired')!==(phase(owner.due,'',wall('VA'))==='Expired')||
    listingPhase==='Expired'&&texasProjects.has(owner.id))
   // A move between pages can leave a removal alongside the live
