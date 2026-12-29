@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {slots,boardSeed,refresh} from '../src/network.js'
+import {slots,boardSeed,refresh,combine} from '../src/network.js'
 import {parseBoard} from '../src/boards.js'
 import {countyCode,countyFeeds} from '../src/jurisdictions.js'
 import {verifyRotation} from '../scripts/rotation.mjs'
@@ -59,5 +59,49 @@ test('Summit Ohio refreshes on Eastern midnight, keeps prior data on malformed o
   assert.equal(next.failure,'layout')
   assert.equal(next.checked,first.checked)
   assert.deepEqual(next.items,first.items)
+ }
+})
+
+test('Summit OH attributes only fixed parser checks to the failed scheduled attempt',async()=>{
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ const first='2026-12-21T10:47:56.000Z',next='2026-12-21T18:47:54.000Z'
+ const run=(html,prev,time)=>refresh(b,prev,time,async url=>{
+  assert.equal(url,b.url)
+  return new Response(html,{headers:{'content-type':'text/html'}})
+ })
+ const view=(data,details=true)=>combine([{...b,...data}],Date.parse(data.attempted),details)[0]
+ const saved=await run(page,null,first),before=view(saved),tick=before.health.nextCheck
+ assert.equal(tick,'2026-12-21T18:47:00.000Z')
+ for(const [reason,html] of [
+  ['page identity',page.replace('Akron','Denver')],
+  ['navigation',page.replace('</html>','Next page</html>')],
+  ['panel',page.replace('nav-faqs','nav-missing')],
+  ['empty panel',page.replace(/<li><a href="\/files-generic\/12345.*?<\/ul>/,'</ul>')],
+  ['row structure',page.replace('2:00','14:00')],
+  ['outside panel',page.replace('</html>','Closing Date:</html>')],
+  ['duplicate',page.replace('12346','12345')],
+  ['calendar',page.replace('Monday','Tuesday')],
+  ['notice text',page.replace('Paper','Withdrawn untrusted')],
+  ['expired archive',page.replaceAll('December','September')]
+ ]){
+  const failed=await run(html,saved,next)
+  assert.equal(failed.failure,'layout')
+  assert.equal(failed.checked,first)
+  assert.deepEqual(failed.items,saved.items)
+  assert.equal(view(failed,false).summitOhioCheck,undefined)
+  const after=view(failed)
+  assert.equal(after.summitOhioCheck,reason)
+  const audit=patch=>auditTick(tick,[before],[{...after,...patch}])
+  assert.equal(audit({}).failed[0].summitOhioCheck,reason)
+  assert.doesNotMatch(JSON.stringify(audit({})),/untrusted|Withdrawn|12345/)
+  for(const patch of [{summitOhioCheck:'untrusted'},{westchesterCheck:'posting'},
+   {failuresByPage:[{...after.failuresByPage[0],lastAttempt:first}]}])
+   assert.throws(()=>audit(patch),/Unpaired/)
+  assert.equal(view({...failed,summitOhioCheck:'untrusted'}).summitOhioCheck,'unclassified')
+  assert.equal(view({...failed,summitOhioCheck:undefined}).summitOhioCheck,undefined)
+  const retry='2026-12-22T02:47:54.000Z'
+  assert.equal(view(await run(page,failed,retry)).summitOhioCheck,undefined)
+  const unavailable=await refresh(b,failed,retry,async()=>new Response('',{status:503}))
+  assert.equal(view(unavailable).summitOhioCheck,undefined)
  }
 })

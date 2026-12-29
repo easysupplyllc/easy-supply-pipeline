@@ -6,6 +6,7 @@
 // from one observation, or treat an attempted check as a successful refresh.
 import {ionReason,leeGrid} from '../src/county-ion.js'
 import {westchesterCode,westchesterReason} from '../src/westchester.js'
+import {summitOhioCode,summitOhioReason} from '../src/summit-oh.js'
 import {openCode,openReason} from '../src/county-open.js'
 import {clarkCode,clarkReason} from '../src/clark-wa.js'
 import {skagitCode,skagitReason} from '../src/skagit.js'
@@ -26,6 +27,7 @@ const parserChecks=[
  ['civicCheck','Civic',b=>b.format==='civic',civicReason],
  ['ionCheck','Lee',leeGrid,ionReason,2],
  ['westchesterCheck','Westchester',westchesterCode,westchesterReason],
+ ['summitOhioCheck','Summit OH',summitOhioCode,summitOhioReason],
  ['openCheck','Open',openCode,openReason],
  ['clarkCheck','Clark',clarkCode,clarkReason],
  ['skagitCheck','Skagit',skagitCode,skagitReason]
