@@ -1,6 +1,6 @@
 {
-  "version": 181,
-  "asOf": "Dec 29, 2026 · 2:27 pm ET",
+  "version": 182,
+  "asOf": "Dec 29, 2026 · 3:00 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -1608,11 +1608,41 @@
     "ES-017": {
       "check": "Dec 18 Q&A pp. 3–8, 11, 15–16: no active license at bid. Own license current or in progress at execution; verify 30-day completion and manufacturer coverage against ITB p. 22. Disclose manufacturing partners; service subcontractors require prior written approval. Awardee COI Jan 18. Verify p. 2 certification, §3.6 policies and invoice requirement. Questions closed. Licensing guide pp. 5–7: $200 application, insurance, samples and design approvals. University-funded orders royalty exempt; verify annual minimum. P. 28: shipping at actual cost plus a percentage separate from delivery discount. Q35 fixed discount, increases subject to approval.",
       "action": "Verify manufacturer licensing coverage, any required service-partner approval, three incorporated policies and upcoming answers.",
-      "detail": "Dec 18 amendment p. 1 extends receipt to Jan 15, 4:30 pm CT / 5:30 pm ET. No advance intent or Edison registration. Partial categories allowed; enter or attach pricing, not a link alone.",
+      "detail": "Dec 18 amendment p. 1 extends receipt to Jan 15, 4:30 pm CT / 5:30 pm ET. No advance intent or Edison registration. Partial categories allowed; enter or attach pricing, not a link alone. Logo references: see Source links. Full color on white or black only. Approval required before use.",
       "links": [
         {
           "name": "Source listing",
           "url": "https://www.apsu.edu/procurement/vendors/bids/index.php",
+          "unavailable": false
+        },
+        {
+          "name": "Primary university logo · vertical, full color (p. 8)",
+          "url": "https://www.apsu.edu/identity/files/APSU-University-Brand-Guide.pdf#page=8",
+          "unavailable": false
+        },
+        {
+          "name": "Primary university logo · horizontal, full color (p. 10)",
+          "url": "https://www.apsu.edu/identity/files/APSU-University-Brand-Guide.pdf#page=10",
+          "unavailable": false
+        },
+        {
+          "name": "One-color options · vertical (p. 9)",
+          "url": "https://www.apsu.edu/identity/files/APSU-University-Brand-Guide.pdf#page=9",
+          "unavailable": false
+        },
+        {
+          "name": "One-color options · horizontal (p. 11)",
+          "url": "https://www.apsu.edu/identity/files/APSU-University-Brand-Guide.pdf#page=11",
+          "unavailable": false
+        },
+        {
+          "name": "Apparel and embroidery rules (pp. 56–57)",
+          "url": "https://www.apsu.edu/identity/files/APSU-University-Brand-Guide.pdf#page=56",
+          "unavailable": false
+        },
+        {
+          "name": "Permission and artwork approvals (pp. 4–5)",
+          "url": "https://www.apsu.edu/identity/files/APSU-University-Brand-Guide.pdf#page=4",
           "unavailable": false
         },
         {
