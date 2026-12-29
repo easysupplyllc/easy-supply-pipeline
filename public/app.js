@@ -63,7 +63,7 @@ function decision(p){
  if(!['Research hold','Active review'].includes(p.stage))return ''
  if(!eligible(p)||!beforeCutoff(p.due))return section('Research in progress','<p>No decision needed until sources and requirements are verified.</p>')
  const c=choice(p),r=p.id==='ES-071'&&sourcing(p).origin==='Conditional Buy America'?{...p.review,exclusions:p.review.exclusions.replace('required past-contract count or Buy America requirement','or required past-contract count')+' '+sourcing(p).quote}:p.review
- return section('Decision · '+esc(p.revision),'<dl>'+[['Base value',r.value],['Value basis',p.basis],['Submission',p.route],['Order pattern',r.volume],['Exclusions & preferences',r.exclusions],['Delivery & samples',r.delivery],['Major terms',r.terms],['Evidence',r.evidence]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p>'+(c==='draft'?'In bid production as a draft. Check the issuer and amendments before confirming production.':c==='produce'?'Selected for private bid preparation.':c==='pass'?'Passed.': 'Review terms before choosing.')+' No submission or contact.</p>'+
+ return section('Decision · '+esc(p.revision),'<details><summary>Full terms and evidence</summary><dl>'+[['Base value',r.value],['Value basis',p.basis],['Submission',p.route],['Order pattern',r.volume],['Exclusions & preferences',r.exclusions],['Delivery & samples',r.delivery],['Major terms',r.terms],['Evidence',r.evidence]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl></details><p>'+(c==='draft'?'In bid production as a draft. Check the issuer and amendments before confirming production.':c==='produce'?'Selected for private bid preparation.':c==='pass'?'Passed.': 'Review terms before choosing.')+' No submission or contact.</p>'+
  (!synced||!enabled?'<p>Decisions unavailable. Refresh to retry.</p>':c==='produce'||c==='pass'?'<button class="btn" data-do="vote" data-v="reset">Reopen decision</button>':'<div class="buttons"><button class="btn primary" data-do="vote" data-v="produce">Bid production</button><button class="btn" data-do="vote" data-v="pass">Pass</button></div>'))
 }
 let intent
@@ -221,39 +221,94 @@ function supplyList(rows){
  }).join('')+'</div>'
 }
 
+// Screening estimates, not approvals. Discard on any revision or code change.
+// Combined person-hours for sourcing, forms, sample coordination and final checks.
+const quickFacts={
+'010':['RFB-660-2700000217',8,16,'','VSS · catalog terms and eligibility'],
+'013':['18651 Add. 3',12,22,'$1.49M/yr prior pool','eBid · samples and price workbook'],
+'015':['General 2027',6,14,'','Registration · missing schedule'],
+'016':['Art 2027',6,14,'','Registration · missing schedule'],
+'017':['2026-12-18-QA-20b1059d',8,16,'','Licensing and partner approval'],
+'018':['2026-12-21-R01',5,8,'$14,966 modeled','PIEE · origin certificate and proof'],
+'019':['notice 668879',5,12,'','Sealed · confirm 15-item rule'],
+'020':['2026-11-30-R01',10,20,'','Fitting partner and experience'],
+'021':['MC81-01077-5447',6,10,'75k/yr est. · $ unknown','Sealed · sample, notary, room receipt'],
+'022':['RFB-2191-27',7,14,'','BidNet · sealed bid and workbook'],
+'025':['OSC27-1 provisional',8,16,'','Bonfire · 12 documents to verify'],
+'028':['000900000089432',2,6,'','Email · missing specs and quantity'],
+'029':['27–28 title',6,14,'','Sealed · BidNet packet needed'],
+'030':['2611-350-436',6,14,'>$50k/yr district estimate','IonWave · six attachments to check'],
+'031':['EQ-27-01501-2042 Add. 1',6,14,'','Euna · verify intent deadline'],
+'032':['547-10-22-26',8,16,'','Sealed · release schedule missing'],
+'033':['27R-010LM',6,14,'','Vendor approval and attachments'],
+'034':['MAIN2729',8,16,'','Confirm fee and activation'],
+'036':['27R-011LM',6,14,'','Vendor approval and attachments'],
+'045':['27038',10,20,'','OpenGov · local fittings'],
+'050':['2026-12-16-R01',5,9,'$43,680 modeled','Sealed · separate sample delivery',43680],
+'055':['2026-12-18-A1',1,3,'$3,080 modeled','PHLContracts · stock and photos',3080],
+'056':['2026-12-20-R01',10,18,'$325k ceiling','Sealed + USB · sample and experience'],
+'057':['2026-12-20-R01',4,8,'$55k prior award','Sealed · depot replenishment'],
+'063':['2026-12-20-R01',2,4,'$6,732 modeled','PHLContracts · security hardware',6732],
+'073':['2026-12-20-R01',6,12,'','Invitation · size conflict and samples'],
+'083':['2026-12-21-R01',8,16,'$112,200 modeled · line 1','Sealed · 72 inside delivery sites',112200],
+'084':['2026-12-18-A1',6,12,'$81,470 modeled · headsets','Sealed · seven lines unpriced',81470],
+'085':['2026-12-21-R01',8,16,'','IonWave · inside delivery and stock'],
+'086':['2026-12-21-R01',4,8,'$39,930 modeled','Sealed · rush releases',39930],
+'087':['2026-12-21-R01',3,6,'$20k scenario cap','Electronic · tariff breakdown'],
+'088':['2026-12-21-R01',10,16,'$77,862 modeled · all lines','IonWave · 65 samples on 13-line plan',77862]
+}
+function glance(p){
+ const k=p.id.slice(3),x=quickFacts[k],t=sourcing(p)
+ const exact=x&&!p.relatedProjects?.length&&x[0]===(p.revision||p.code)&&(!p.review||p.review.version===p.revision)
+ const [,lo,hi,value,risk,sale]=exact?x:[]
+ const origin=exact&&k==='018'?'Domestic / qualifying rules':t.origin==='Overseas partners permitted'?'Overseas partners · verify country':t.origin
+ const delivery=exact&&k==='018'?'≤37 days from close · ≥23 short':t.stop?'No-go · '+t.window:t.days?t.window+(t.gap>0?' · '+t.gap+' short':''):t.window==='Delivery window unconfirmed'?'Delivery unknown':t.window
+ const hours=lo?lo+'–'+hi+' h': 'Hours unknown'
+ const friction=risk|| (p.blocker?'Access needed':'Verify requirements')
+ return {lo,sale:exact&&k==='018'?14966:sale,hours,value:value||'Value unknown',origin,delivery,friction}
+}
+function nutshell(p){
+ const g=glance(p)
+ return section('At a glance','<dl>'+[['Value',g.value+' · not guaranteed'],['Bid prep',g.hours+' · estimated team time, excluding waits'],['Manufacturing',g.origin],['Delivery',g.delivery],['Main hurdle',g.friction],['Still needed',p.blocker||p.action||'Check current forms and terms']].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>')
+}
 function home(){
  const a=eventRows(),n=f=>a.filter(f).length
  const metrics=[['Open','Open opportunities',n(working),'layers'],['Blockers','Your blockers',n(p=>working(p)&&lane(p)==='Blockers'),'circle-dashed'],['Decide','Ready to decide',n(p=>working(p)&&lane(p)==='Decide'),'circle-dot'],['Production','Bid production',n(production),'files']]
  return `<div class="title"><div><h1>Bid pipeline</h1><div class="subtle">${a.length} opportunities · All times Eastern</div></div><div class="buttons"><span class="snapshot">${ic('calendar-days',16)}${esc(state.asOf)} · v${esc(state.version)}</span>${snapshot?'':'<button class="btn small" data-do="refresh" aria-label="Refresh snapshot">'+ic('refresh-cw')+'</button>'}</div></div>
  <div class="stats">${metrics.map(([tab,label,count,icon],i)=>`<button class="stat s${i} ${state.tab===tab?'active':''}" data-do="tab" data-v="${tab}"><span class="symbol">${ic(icon,20)}</span><span><b>${count}</b>${label}</span></button>`).join('')}</div>
- <p class="guide">${!snapshot&&!synced?'Checking decision service · use Refresh if unavailable.':({Sourcing:'Manufacturing origin and delivery are separate checks. Local stock can include imported goods.',Blockers:'Open a project for source links. Confirm access or attach public documents in our Easy Supply chat.',Decide:'Check origin and fulfillment before choosing. Open one to review terms, then choose Bid production or Pass.',Production:'Private preparation only. No bids have been submitted by selecting this step.'}[state.tab]||'Start with your blockers. Once review is complete, choose Bid production or Pass.')}</p>
+ <p class="guide">${!snapshot&&!synced?'Checking decision service · use Refresh if unavailable.':({Sourcing:'Manufacturing origin and delivery are separate checks. Local stock can include imported goods.',Blockers:'Open a project for source links. Confirm access or attach public documents in our Easy Supply chat.',Decide:'Check origin and fulfillment before choosing. Open one to review terms, then choose Bid production or Pass.',Production:'Private preparation only. No bids have been submitted by selecting this step.'}[state.tab]||'Estimated team hours · 60-day delivery plan · no guaranteed sales.')} ${!snapshot&&state.tab==='Open'?'<a href="#Directory?status=Supply+leads">Browse supply leads →</a>':''}</p>
  ${state.tab==='Blockers'?sharedNeeds(a):''}
  ${state.tab==='Open'?bulkWatch():''}
  <section class="sheet"><div class="toolbar"><div class="tabs">${[['Open',n(working)],['Sourcing',n(working)],['Due soon',n(dueSoon)],['All',a.length],['Submitted',n(p=>p.stage==='Submitted')],['Archive',n(closed)]].map(([k,v])=>`<button data-do="tab" data-v="${k}" class="${k===state.tab?'selected':''}">${k}<small>${v}</small></button>`).join('')}</div>
  <div class="tools"><label class="search">${ic('search')}<input id="query" type="search" placeholder="Search bids…" aria-label="Search bids" value="${esc(state.q)}"></label>
- <label class="choice">${ic('arrow-up-down')}<select aria-label="Sort opportunities" id="sort">${opts(['Priority','Samples','Due date','Next step','Size basis','Agency','Stage'],state.sort)}</select></label>
+ <label class="choice">${ic('arrow-up-down')}<select aria-label="Sort opportunities" id="sort">${opts(['Priority','Least work','Modeled value','Samples','Due date','Next step','Size basis','Agency','Stage'],state.sort)}</select></label>
  <button class="btn" aria-label="Filter by stage" data-do="filter">${ic('list-filter')}</button>
  <button class="btn" data-do="mode" aria-label="Switch to ${state.mode==='list'?'board':'list'}">${ic(state.mode==='list'?'columns-3':'rows-3')}</button></div></div><div id="results"></div></section><footer>Register v${esc(state.version)} &nbsp; / &nbsp; * Verify deadline &nbsp; / &nbsp; Rank is review order, not bid approval.</footer>`
 }
 const sizes=['Annual pool','Partial comparison','Prior benchmark','Other']
-const comparators={'Samples':p=>samples(p).order,'Size basis':p=>String(sizes.indexOf(p.comparison||'Other')),'Due date':p=>p.due||'Z','Next step':p=>p.next||p.due||'Z','Agency':p=>p.agency,'Stage':p=>viewStage(p)}
+const comparators={'Least work':p=>String(glance(p).lo||99).padStart(2,'0'),'Modeled value':p=>String(1e9-(glance(p).sale||0)).padStart(10,'0'),'Samples':p=>samples(p).order,'Size basis':p=>String(sizes.indexOf(p.comparison||'Other')),'Due date':p=>p.due||'Z','Next step':p=>p.next||p.due||'Z','Agency':p=>p.agency,'Stage':p=>viewStage(p)}
 function results(){
  const f={Blockers:p=>working(p)&&lane(p)==='Blockers',Decide:p=>working(p)&&lane(p)==='Decide',Production:production,Sourcing:working,Open:working,'Due soon':dueSoon,Archive:closed,All:()=>true}
- const a=eventRows().filter(p=>(f[state.tab]||((x)=>viewStage(x)===state.tab))(p)&&(!state.st||state.st===viewStage(p))&&[p.agency,p.name,viewStage(p),p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,samples(p).label,sourcing(p).origin,sourcing(p).timing,sourcing(p).window,...(p.relatedProjects||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
+ const a=eventRows().filter(p=>(f[state.tab]||((x)=>viewStage(x)===state.tab))(p)&&(!state.st||state.st===viewStage(p))&&[p.agency,p.name,viewStage(p),p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,...Object.values(glance(p)),samples(p).label,sourcing(p).origin,sourcing(p).timing,sourcing(p).window,...(p.relatedProjects||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
  const by=comparators[state.sort]
  a.sort((p,q)=>(by?by(p).localeCompare(by(q)):(p.rank||1e5)-(q.rank||1e5))||(p.due||'Z').localeCompare(q.due||'Z'))
  const marked=state.st||!['All','Open','Archive','Submitted'].includes(state.tab)
  let html=marked||state.q?`<div class="reset">${a.length} results · ${esc(state.st||state.tab)}<button data-do="reset">Clear filters ${ic('x',14)}</button></div>`:''
+ if(state.sort==='Modeled value')html+='<div class="reset">Scenarios only. Partial lines are labeled. Pools, ceilings and unknowns sort last.</div>'
  if(state.sort==='Samples')html+='<div class="reset">Physical samples at submission · No bid sample found means none identified in the reviewed documents. Verify any new buyer instructions.</div>'
  if(state.sort==='Size basis')html+='<div class="reset">Annual pools first, then partial comparisons, historical benchmarks and other records. No guaranteed order values.</div>'
  if(!a.length)html+='<div class="empty">No opportunities in this view. <button data-do="reset">Show all</button></div>'
  else if(state.tab==='Sourcing')html+='<div class="reset">60 days from order to receipt. Open a bid to check a faster quote. Unconfirmed origin requires review.</div>'+supplyList(a)
- else if(state.mode==='list')html+=`<div class="grid labels"><span>Rank</span><span>Opportunity</span><span>Stage</span><span>${state.sort==='Size basis'?'Value basis':'Next action'}</span><span>Deadline · ET</span><span></span></div>`+a.map(p=>row(p)).join('')
+ else if(state.mode==='list')html+=`<div class="grid labels"><span>Rank</span><span>Opportunity</span><span>Stage</span><span>${state.sort==='Size basis'?'Value basis':state.sort==='Next step'?'Next action':'Value · effort · hurdle'}</span><span>Deadline · ET</span><span></span></div>`+a.map(p=>row(p)).join('')
  else html+='<div class="board">'+stages.filter(s=>a.some(p=>viewStage(p)===s)).map(s=>`<div>${dot({stage:s})}${a.filter(p=>viewStage(p)===s).map(p=>row(p,true)).join('')}</div>`).join('')+'</div>'
  $('#results').innerHTML=html
 }
 const nextAction=p=>expiredBid(p)?'Expired · archived; no current action.':p.relatedProjects?.length?'Reconcile duplicate event records before proceeding.':p.action
 function row(p,mini=false){
+ if(working(p)&&state.sort!=='Size basis'&&state.sort!=='Next step'){
+  const g=glance(p)
+  return `<a class="grid row ${mini?'mini':''}" href="#${esc(p.id)}"><span class="rank ${p.rank?'ranked':''}">${p.rank||'–'}</span><div class="name"><b>${esc(p.name)}</b><small>${esc(p.id)} · ${esc(p.agency)}</small><small>${esc(g.origin)}</small></div>${badge(p)}<div class="todo"><b>${esc(g.value)} · ${esc(g.hours)}</b><small>${esc(g.delivery)}</small><small>${esc(g.friction)}</small></div><div class="when">${deadline(p)}${dueBadge(p)}${sampleLabel(p)}</div>${ic('chevron-right')}</a>`
+ }
  return `<a class="grid row ${mini?'mini':''}" href="#${p.id}"><span class="rank ${p.rank?'ranked':''}">${p.rank||'–'}</span><div class="name"><b>${esc(p.name)}</b><small>${esc(p.id)} · ${esc(p.agency)}</small>${sampleLabel(p)}</div>${badge(p)}<div class="todo">${esc(state.sort==='Size basis'?p.basis||'Unpriced':choice(p)==='pass'?'Passed':expiredBid(p)?nextAction(p):choice(p)==='produce'?'Private preparation selected':p.blocker||nextAction(p)||'Set next action')}${state.sort==='Size basis'?'<small>'+esc(p.comparison||'Other')+'</small>':'<small>'+esc(p.review?.value||p.basis||'Unpriced')+'</small>'}</div><div class="when">${deadline(p)}${dueBadge(p)}</div>${ic('chevron-right')}</a>`
 }
 
@@ -298,7 +353,7 @@ function project(p){
  const info=section('Bid details',`<dl>${[['Submission',p.route],['Owner',p.owner||'Unassigned'],['Review rank',p.rank||'Unranked'],['Value basis',p.basis||'Unpriced'],['Register',state.asOf+' · v'+state.version]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v||'Unconfirmed')}</dd>`).join('')}</dl>`+(p.links.length?external(p.links[0].url,'View source'):''))
  let content
  if(state.sub===tabs[0])content=`<div class="columns"><div>${section('Next action',`<h3>${esc(nextAction(p)||'No action recorded')}</h3>${p.next&&working(p)?'<p>'+dates(p.next)+' · '+esc(p.milestone)+'</p>':''}`)}${checks}</div><div>${info}${review}</div></div>`
- if(state.sub===tabs[0])content=supplyDetails(p)+packet(p)+decision(p)+content
+ if(state.sub===tabs[0])content=working(p)?nutshell(p)+packet(p)+decision(p)+'<details class="box"><summary>Delivery planner, source notes and checklist</summary>'+supplyDetails(p)+content+'</details>':supplyDetails(p)+packet(p)+decision(p)+content
  if(state.sub===tabs[1])content=checks+review+section('Source evidence',sourceLines(p.update||[],23)+`<p>Earlier register entries are historical. Check the latest revision before relying on requirements.</p>`+sourceLines(p.lines,22))
  if(state.sub===tabs[2])content=resources(p)
  return `<div class="crumb"><button data-do="back">${ic('arrow-left',15)}${esc(back||'Pipeline')}</button></div>
