@@ -1781,6 +1781,39 @@ test('an interrupted index repair preserves independent directory and screening 
   const conditional=tag?{'If-None-Match':tag}:{}
   assert.deepEqual(headers.splice(0),[{},conditional,conditional,{},{},{},{}])
   assert.equal(reads-startLoss,15)
+  // The next full response introduces a second lot. It then falls
+  // out behind the backlog as the first directory scope expires.
+  // Subsequent revalidation must keep both independent code losses.
+  db.clear()
+  for(const pair of structuredClone(renewed))db.set(...pair)
+  const extra=row('7770005',5,'20','12/28/2026')
+  await step(3,active+other+extra)
+  assert.equal(db.get(k).items.length,3)
+  await stop(4)
+  await step(4,active+other)
+  const two=[...newGap,['707',Date.parse('2027-01-28T05:00Z'),'7770005']]
+  assert.deepEqual(db.get(k).missing.mdGaps,two)
+  assert.equal(db.get(d).mdPaths,undefined)
+  assert.deepEqual(db.get(d).indexWarnings,[[],two])
+  await stop(5,response)
+  await step(5,response)
+  assert.equal(db.get(k).checked,time(5))
+  assert.deepEqual(db.get(d).indexWarnings,[[],two])
+  assert.deepEqual(headers.splice(0),[{},conditional,conditional,conditional,conditional])
+  delete db.get(k).missing.mdGaps
+  db.set('pause:www.governmentcontracts.us',{retryAt:time(7),manualHold:false})
+  await stop(6,null)
+  await step(6,null)
+  assert.equal(db.get(k).failure,'host cooldown')
+  assert.equal(db.get(k).checked,time(5))
+  assert.deepEqual(db.get(k).missing.mdGaps,two)
+  assert.equal(db.get(d).mdPaths,undefined)
+  assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:2})
+  await step(7,active+other)
+  assert.deepEqual(db.get(d).indexWarnings,[[],two])
+  assert.equal(db.get(d).mdPaths,undefined)
+  assert.deepEqual(headers.splice(0),[{}])
+  assert.equal(reads-startLoss,23)
   reads=0
  }
 })

@@ -6,30 +6,50 @@ import {requiresReview} from '../src/market-watch.js'
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
 const valid=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString()===t
 function check(ok){if(!ok)throw Error('Invalid private watch checkpoint')}
+const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)
 function unpack(w){
  check(w&&valid(w.at)&&Array.isArray(w.rows)&&w.digest===digest([w.at,w.rows]))
  const rows=new Map()
  for(const row of w.rows){
-  check(Array.isArray(row)&&row.length===3)
-  const [id,checked,state]=row
-  check(typeof id==='string'&&/^[a-f0-9]{64}$/.test(id)&&!rows.has(id)&&
+  // The previous checkpoint format lacks fingerprints. Its times
+  // still compare, but it cannot establish continuity of content.
+  check(Array.isArray(row)&&(row.length===3||row.length===5))
+  const [id,checked,state,proof,quarantine]=row
+  if(row.length===5)check((proof===null||hex(proof))&&typeof quarantine==='boolean'&&
+   (!quarantine||state!=='fresh')&&(state!=='missing'||proof===null))
+  check(hex(id)&&!rows.has(id)&&
    ['missing','review','fresh'].includes(state)&&
    (checked===null?state!=='fresh':state!=='missing'&&valid(checked)&&checked<=w.at))
-  rows.set(id,{checked,state})
+  rows.set(id,{checked,state,proof,quarantine})
  }
  return rows
 }
 
 export function watchWindow(at,pairs,prior){
- const rows=pairs.map(([target,r])=>[
-  digest([target.id,target.revision,target.url,target.kind??null,target.n]),
-  r?.checked??null,!r?'missing':requiresReview(r,Date.parse(at))?'review':'fresh'
- ]).sort(([a],[b])=>a.localeCompare(b))
+ const before=prior===undefined?null:unpack(prior)
+ if(before)check(at>prior.at)
+ const evidence={sameCheckChanges:0,quarantined:0,failedPastThreshold:0,noTimestamp:0}
+ const now=Date.parse(at)
+ const rows=pairs.map(([target,r])=>{
+  const id=digest([target.id,target.revision,target.url,target.kind??null,target.n])
+  const old=before?.get(id),checked=r?.checked??null
+  check(r?.hash==null||hex(r.hash))
+  const proof=r?.hash?digest([id,r.hash]):null
+  if(r&&!checked)evidence.noTimestamp++
+  if(r?.failed&&checked&&requiresReview({checked,kind:target.kind},now))evidence.failedPastThreshold++
+  // A retry may preserve an older success. Different bytes at that
+  // same instant are inconsistent. Keep the offline warning across
+  // repeated reads and failures until a new successful observation.
+  const conflict=!!(checked&&old?.checked===checked&&old.proof&&proof&&old.proof!==proof)
+  if(conflict)evidence.sameCheckChanges++
+  const review=requiresReview(r,now)
+  const quarantine=conflict||!!(old?.quarantine&&(review||!proof||checked<=prior.at))
+  if(quarantine)evidence.quarantined++
+  return [id,checked,!r?'missing':review||quarantine?'review':'fresh',proof,quarantine]
+ }).sort(([a],[b])=>a.localeCompare(b))
  const window={at,rows,digest:digest([at,rows])}
  const current=unpack(window)
- if(prior===undefined)return {window}
- const before=unpack(prior)
- check(at>prior.at)
+ if(!before)return {window,evidence}
  const delta={added:0,removed:0,paired:0,enteredReview:0,stillHeld:0,leftReview:0,
   newerChecks:0,regressed:0,missing:0}
  for(const [id,r] of current){
@@ -49,5 +69,5 @@ export function watchWindow(at,pairs,prior){
   if(old.checked&&(!r.checked||r.checked<old.checked))delta.regressed++
  }
  delta.removed=before.size
- return {window,delta}
+ return {window,delta,evidence}
 }

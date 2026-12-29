@@ -184,3 +184,39 @@ test('only same-target observations after the prior capture count as new watch c
   assert.throws(()=>watchWindow(at,[[a,{checked:stamp(1)}]]),/checkpoint/)
  }
 })
+
+test('watch checkpoints quarantine a changed fingerprint at the same check and separate failed retries',()=>{
+ for(const kind of ['listing',undefined]){
+  const target={id:'ES-private',revision:'private revision',url:'https://example.org/private',kind,n:2}
+  const stamp=n=>new Date(Date.parse(at)+n).toISOString()
+  const first={kind,hash:'a'.repeat(64),checked:at,failed:false}
+  const run=(n,r,prior)=>watchWindow(stamp(n),[[target,r]],prior?.window)
+  const start=run(0,first)
+  const changed={...first,hash:'b'.repeat(64)}
+  const conflict=run(1,changed,start)
+  assert.equal(conflict.evidence.sameCheckChanges,1)
+  assert.equal(conflict.delta.enteredReview,1)
+  assert.equal(conflict.delta.newerChecks,0)
+  const again=run(2,changed,conflict)
+  assert.equal(again.evidence.sameCheckChanges,0)
+  assert.equal(again.delta.stillHeld,1)
+  const age=(kind?3:6)*3600000
+  const fail=run(age,{...changed,failed:true},again)
+  assert.equal(fail.evidence.failedPastThreshold,0)
+  const stale=run(age+1,{...changed,failed:true},fail)
+  assert.equal(stale.evidence.failedPastThreshold,1)
+  assert.equal(stale.delta.stillHeld,1)
+  const unknown=run(age+2,{...changed,checked:null,failed:true},stale)
+  assert.equal(unknown.evidence.noTimestamp,1)
+  assert.equal(unknown.delta.newerChecks,0)
+  assert.equal(unknown.delta.regressed,1)
+  const back=run(age+3,{...first,checked:stamp(age+3)},unknown)
+  assert.equal(back.delta.newerChecks,1)
+  assert.equal(back.delta.leftReview,1)
+  const normal=run(3,{...changed,checked:stamp(3)},again)
+  assert.equal(normal.delta.leftReview,1)
+  assert.equal(normal.delta.newerChecks,1)
+  assert.doesNotMatch(JSON.stringify(conflict),/private|https:|a{32}|b{32}/)
+  assert.throws(()=>run(1,{...first,hash:'truncated'},start),/checkpoint/)
+ }
+})

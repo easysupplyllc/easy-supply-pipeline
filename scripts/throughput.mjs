@@ -195,7 +195,7 @@ function bankReversals(multi,asOf,{current:receipts,versions:history},open,dates
   Array.isArray(x.debits)&&x.debits.length>0&&x.debits.length<=2000)
  // Each correction is explicit. Never silently replace an unversioned
  // debit, move its identity to another deposit or mask a disputed pair.
- const versions=new Set(),current=new Map(),ordered=[]
+ const versions=new Set(),current=new Map(),ordered=[],historical=new Map()
  for(const d of x.debits){
   // One bank debit has one custody record and one cash date. Allow
   // an explicit split only within the same named deposit version.
@@ -220,11 +220,26 @@ function bankReversals(multi,asOf,{current:receipts,versions:history},open,dates
    if(split)exact(part,'entry payment cents')
    const line=receipt.allocations.find(a=>a.entry===part.entry&&a.payment===part.payment)
    check(line&&!lines.has(line)&&money(part.cents)&&part.cents>0&&part.cents<=line.cents)
+   // Key on the pinned receipt version, even for shared JS objects.
+   // Corrections within one evidence chain replace each other. Across
+   // independent chains there is no shared revision clock, so require
+   // even the largest claims to fit together on that historical line.
+   if(receipts.get(d.deposit).version!==d.depositVersion){
+    const key=JSON.stringify([d.deposit,d.depositVersion,line.entry,line.payment])
+    if(!historical.has(key))historical.set(key,{limit:line.cents,claims:new Map()})
+    const {claims}=historical.get(key)
+    claims.set(d.evidence,Math.max(claims.get(d.evidence)??0,part.cents))
+   }
    lines.set(line,part.cents)
    total=sum(total,part.cents)
   }
   check(total===d.cents)
   if(!old||old.version<d.version)current.set(d.evidence,{...d,lines})
+ }
+ for(const {limit,claims} of historical.values()){
+  let used=0
+  for(const cents of claims.values())used=sum(used,cents)
+  check(used<=limit)
  }
  // Check the whole chain, even when the newest correction arrived
  // first. Only a superseded debit may still cite an earlier receipt.

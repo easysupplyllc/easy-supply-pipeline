@@ -237,6 +237,10 @@ export function prepare(data,now=new Date()){
  const numbered=buyer=>/^Texas agency [A-Z0-9]+$/.test(buyer)
  const texasDecision=p=>numbered(p.agency)||esbdProject(p)
  const texasOwners=new Set(decisions.filter(texasDecision).map(p=>p.id))
+ // Numbered observations can be the only connection between a
+ // regional project and a reissued state notice. Keep the exact pair
+ // even if only its dated removal still identifies that decision.
+ const inactivePairs=new Map()
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
   for(const [id,label,buyer,due,href,match,removed,posted,clock,state=b.state] of b.rows){
@@ -246,6 +250,8 @@ export function prepare(data,now=new Date()){
     if(owner&&activeIds.has(owner.id)){
      texasOwners.add(owner.id)
      if(!removed)liveRoutes.add(JSON.stringify([id,buyer,href]))
+    }else if(owner&&valid(due)&&owner.due?.slice(0,10)===due){
+     inactivePairs.set(esbdKey(id,buyer),{project:owner.id,due})
     }
    }
    if(removed)continue
@@ -297,6 +303,14 @@ export function prepare(data,now=new Date()){
     feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted})
   }
  }
+ // A local mirror can spell out the regional name instead of the
+ // agency number. It cannot settle a conflict or revive a retired
+ // day alongside a reissue. An unrelated buyer has its own key.
+ const detachedMirrors=new Set()
+ for(const [key,{project,due}] of inactivePairs){
+  if(disputed.has(key)||texasListings.get(key)?.some(row=>row.due!==due))
+   detachedMirrors.add(project)
+ }
  // Only attach supporting matches to the winning current orders,
  // never to a hold on a different buyer or a disputed deadline.
  // Repeated change pages for the same route share one product list.
@@ -347,8 +361,9 @@ export function prepare(data,now=new Date()){
   // Live disagreements concern the current pages. A removal can
   // still identify an inactive project on its reviewed day. A newer
   // local copy cannot settle the dispute or displace that history.
-  const inactiveDispute=dispute&&candidate&&!activeIds.has(candidate.id)&&
-   (texas(b)||texasDecision(candidate)||esbdDetail(url))
+  const inactiveDispute=candidate&&!activeIds.has(candidate.id)&&(
+   dispute&&(texas(b)||texasDecision(candidate)||esbdDetail(url))||
+   !texas(b)&&!bonfireDetail(url)&&detachedMirrors.has(candidate.id))
   if(inactiveDispute&&removed&&(!valid(due)||candidate.due?.slice(0,10)!==due))candidate=null
   const owner=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate

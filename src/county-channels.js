@@ -122,6 +122,14 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['city113',['PA','www.lancastercountypa.gov','https://lancastercountypa.gov/DocumentCenter/View/17968/Public-Purchase---Vendor-Instructions?bidId=',
+  'Lancaster County requires two registrations for bid alerts. Activate Public Purchase first, then register with the county. Activation can take up to 24 hours.']],
+ ['cohaywoodcountync',['NC','www.haywoodcountync.gov','https://www.haywoodcountync.gov/353/Doing-Business-with-Haywood-County',
+  'Haywood County Finance provides a vendor registration form, procurement overview and vendor guide. Check the posting for response instructions.']],
+ ['city31',['VA','www.franklincountyva.gov','https://www.franklincountyva.gov/305/Procurement',
+  'Franklin County Procurement links to the bid board and offers email alerts for new bids. Check the posting for amendments.']],
+ ['uslakecountyca',['CA','www.lakecountyca.gov','https://www.lakecountyca.gov/List.aspx',
+  'Lake County offers separate bid alerts for County General and Sheriff. County General covers most bids.']],
  ['uswashingtoncountymn',['MN','www.washingtoncountymn.gov','https://www.washingtoncountymn.gov/List.aspx',
   'Washington County lists Vendor Information separately from department bid alerts. Check Library and Community Corrections for supplies. Public Works covers roads and bridges.']],
  ['usrockislandcountyil',['IL','www.rockislandcountyil.gov','https://www.rockislandcountyil.gov/List.aspx',

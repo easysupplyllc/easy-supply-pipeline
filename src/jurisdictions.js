@@ -56,6 +56,19 @@ const stateFeeds={
  LA:['lapac'],MA:['ma2'],NE:['neb'],NJ:['nj2'],NV:['nv2'],OR:['or2'],PA:['pa'],
  SC:['sc','scmore'],TX:['tx'],UT:['bfutah'],VT:['vt'],WA:['wa']
 }
+// Official directions for manual discovery where we have no state
+// feed. Reviewing instructions does not establish listing or packet
+// access. Never treat a vendor portal name as a monitored source.
+const stateGuides=new Map([
+ ['ND',['NDBuys','https://www.omb.nd.gov/doing-business-state/bidders/bidding-opportunities-and-resources/suppliers-viewing-and-responding',
+  'North Dakota directs suppliers to Open Opportunities for state and university listings. Registration is required to respond.']],
+ ['SD',['ESM Solutions','https://www.sd.gov/kb_view.do?sys_kb_id=4fa24c8c4739cf10854b61d2e16d435c&sysparm_class_name=kb_template_kcs_article',
+  'Use South Dakota’s vendor link for invitations for bids, quotes and proposals. The agency link is for state buyers.']],
+ ['VA',['eVA','https://dgs.virginia.gov/procurement/statewide-procurement/types-of-solicitations',
+  'Virginia lists active solicitations on the public bulletin board. Registered vendors receive alerts for matching commodities or services.']],
+ ['WY',['Public Purchase','https://ai.wyo.gov/divisions/general-services/purchasing/bid-opportunities',
+  'Wyoming Purchasing uses Public Purchase for distribution and responses. Vendor registration can take up to 24 hours.']]
+])
 const direct={
  county34033:'34033',county45015:'45015',
  county55027:'55027',county48415:'48415',
@@ -243,6 +256,10 @@ export function jurisdictionReport(inputs,filter){
  const shared={authorities:0,areas:0,current:0,partial:0,check:0}
  const states=selected.map(state=>{
   const portal=scope(stateFeeds[state],sources)
+  if(portal.status==='gap'&&stateGuides.has(state)){
+   const [system,source,instructions]=stateGuides.get(state)
+   portal.guidance={system,source,instructions,reviewed:'2026-12-29',monitored:false}
+  }
   const rows=counties[state].map(([code,name])=>({code,name,...scope(countyFeeds.get(code),sources)}))
   const sharedAuthorities=state==='NY'?cityRecord(inputs,rows):state==='PA'?philadelphia(inputs,rows):state==='KY'?louisville(inputs,rows):[]
   for(const office of sharedAuthorities){

@@ -1382,3 +1382,47 @@ test('a live Texas day dispute cannot erase inactive history or assign a mirror 
   assert.equal(tracked(cards([history,mirror,a],tracker)).phase,patch.stage?'Removed':'Open')
  }
 })
+
+test('a regional mirror cannot take a decision while its numbered reissue is unresolved',()=>{
+ const regional={...project,code:'MAIN2729',agency:'Region 7 ESC',url:'https://example.org/esc'}
+ const pair={id:regional.code,buyer:'Texas agency E0920'}
+ const peer={...pair,buyer:'Texas agency E0921'}
+ const old=productPage('tx','Reviewed uniforms',{...pair,removed:'2026-12-26',href:href+'-old'})
+ const mirror={...productPage('local','Local patches',{id:regional.code,buyer:regional.agency,href:regional.url}),
+  checked:'2026-12-27T17:40:00Z'}
+ const current=productPage('tx2','Current decals',pair)
+ const next=productPage('tx3','Change Order Notice for bags',{...pair,due:'2027-01-15'})
+ const other=productPage('tx4','Other towels',peer)
+ const later=productPage('tx5','Other bottles',{...peer,due:'2027-01-19'})
+ for(const patch of [{choice:'pass'},{stage:'Canceled'},{parked:true}]){
+  const tracker=[{...regional,...patch},{...project,id:'ES-Y',agency:peer.buyer,code:peer.id,choice:'pass'}]
+  for(const second of [[other,later],[other],[]]){
+   for(const first of [[current,next],[next],[current],[]]){
+    const blocks=[old,mirror,...first,...second].map((r,order)=>({...r,order}))
+    const original=structuredClone({blocks,tracker})
+    const sort=rows=>rows.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))
+    const rows=sort(cards(blocks,tracker))
+    assert.deepEqual(rows,sort(cards(blocks.toReversed(),tracker.toReversed())))
+    assert.deepEqual({blocks,tracker},original)
+    const p=tracked(rows)
+    assert.equal(p.status,patch.choice?'Passed':'Tracked')
+    assert.equal(p.due,due)
+    const detached=first.includes(next)
+    if(detached){
+     assert.deepEqual([p.label,p.phase,p.removed],['Reviewed uniforms','Removed','2026-12-26'])
+     assert.doesNotMatch(p.search+' '+texasSummary(p),/decals|towels|bottles|patches|notice/)
+     const local=rows.find(r=>r.url===regional.url)
+     assert.deepEqual([local.project,local.phase,texasSummary(local)],[undefined,'Verify date',''])
+     const live=rows.find(r=>r.buyer===pair.buyer&&!r.removed)
+     assert.deepEqual([live.project,live.phase,live.status],[undefined,'Verify date','Other trade'])
+     assert.doesNotMatch(live.search,/patches|uniforms|towels|bottles/)
+    }else{
+     assert.equal(p.phase,patch.stage?'Removed':'Open')
+     assert.ok(!p.removed)
+    }
+    assert.equal(rows.filter(r=>r.project).length,2)
+    if(second.length===2)assert.deepEqual(rows.find(r=>!r.project&&r.buyer===peer.buyer).reportedDates,[due,'2027-01-19'])
+   }
+  }
+ }
+})

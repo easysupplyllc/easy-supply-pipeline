@@ -91,7 +91,8 @@ function heldStatus(status){
  // Reopening language requires issuer review even if the earlier
  // withdrawal has disappeared from this copy of the list.
  return heldWords.test(status)||
-  /^(?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:has\s+)?resumed\b/i.test(status)||
+  /^(?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:(?:has )?resumed|(?:is |has been )?reinstated)\b/i.test(status)||
+  /^reinstatement of (?:bidding|acceptance of (?:bids|responses|proposals|offers))\b/i.test(status)||
   /^(?:bids|responses|proposals|offers)\s+(?:are (?:being )?|have been )?accepted again\b/i.test(status)||
   /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|suspension|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
   /^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+(?:for (?:bids|responses|proposals|offers)|(?:of )?(?:bid|event|solicitation|rfp|rfq|itb))\b)/i.test(status)||

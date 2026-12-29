@@ -252,6 +252,10 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['city113','42071',/Lancaster County.*bid alerts.*Public Purchase.*county.*24 hours/,'https://lancastercountypa.gov/DocumentCenter/View/17968/Public-Purchase---Vendor-Instructions?bidId='],
+  ['cohaywoodcountync','37087',/Haywood County.*vendor registration.*procurement overview.*vendor guide/,'353/Doing-Business-with-Haywood-County'],
+  ['city31','51067',/Franklin County.*bid board.*email alerts.*amendments/,'305/Procurement'],
+  ['uslakecountyca','06033',/Lake County.*County General and Sheriff/,'List.aspx'],
   ['uswashingtoncountymn','27163',/Washington County.*Vendor Information.*Library.*Community Corrections.*Public Works/,'List.aspx'],
   ['usrockislandcountyil','17161',/Rock Island County.*Bidders Information.*Fleet.*Jail.*Sheriff/,'List.aspx'],
   ['cocravencountync','37049',/Craven County.*W-9.*commodity.*does not guarantee alerts.*bid board/,'269/How-To-Do-Business-With-Craven-County'],
@@ -308,5 +312,30 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
    assert.equal(area.quality.sampledOnly,limited)
    assert.equal(report.totals.currentDirect,1)
   }
+ }
+})
+
+test('state purchasing directions remain gaps regardless of similarly named activity',()=>{
+ const guides=[
+  ['ND','NDBuys','www.omb.nd.gov',/Open Opportunities.*university.*Registration/],
+  ['SD','ESM Solutions','www.sd.gov',/vendor link.*quotes.*agency link/],
+  ['VA','eVA','dgs.virginia.gov',/public bulletin board.*commodities/],
+  ['WY','Public Purchase','ai.wyo.gov',/registration.*24 hours/]
+ ]
+ for(const [state,system,host,pattern] of guides){
+  const inputs=[{key:system,status:'updated',read:100,checked:'2026-12-29T04:47:00Z'}]
+  const report=jurisdictionReport(inputs,state)
+  const {portal,counties}=report.states[0]
+  assert.deepEqual(portal,jurisdictionReport(inputs).states.find(r=>r.state===state).portal)
+  assert.equal(portal.status,'gap')
+  assert.deepEqual([portal.feeds,portal.quality,portal.guidance.monitored],[undefined,undefined,false])
+  assert.deepEqual([report.totals.statePortals,report.totals.currentStatePortals,report.totals.currentDirect],[0,0,0])
+  assert.ok(counties.every(c=>!c.guidance))
+  assert.equal(portal.guidance.system,system)
+  assert.equal(new URL(portal.guidance.source).origin,'https://'+host)
+  assert.match(portal.guidance.instructions,pattern)
+  assert.equal(portal.guidance.reviewed,'2026-12-29')
+  portal.guidance.monitored=true
+  assert.equal(jurisdictionReport([],state).states[0].portal.guidance.monitored,false)
  }
 })

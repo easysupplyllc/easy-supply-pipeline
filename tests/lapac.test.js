@@ -189,6 +189,9 @@ test('a later LaPAC amendment cannot reinstate a held event or commit a malforme
   ['Schedule change','Bid suspen<i>sion</i>'],
   ['No longer accepting bids via fax','Proposals<br />no longer accepted: see addendum'],
   ['No longer accepting bids<br />–<br />via fax','No longer<br />accepting bids'],
+  ['Rein<br />state<b>ment</b> of bid<br />ding','No longer accepting bids<br />by mail'],
+  ['Reinstatement of<br />acceptance of<br />proposals','No longer accepting bids via fax'],
+  ['No longer accepting bids via fax','Accep<br />tance of offers has been rein<b>sta</b>ted'],
   ['Change in delivery','Bid acceptance has resumed'],
   ['Schedule Change','Bidding<br />resu<b>me</b>d'],
   ['Schedule Change','Acceptance of<br />proposals has resumed'],
@@ -303,7 +306,9 @@ test('wrapped Jefferson commodities remain distinct from status and channel rest
    'Proposals are no longer accepted<br />through this portal','Reopening<br />for payments',
    'Bids are no longer accepted<br />:<br />by mail',
    'No longer accepting bids<br />&mdash;<br />vi<br />a fax',
-   'Construction resumed','Acceptance of payments has resumed']]
+   'Construction resumed','Acceptance of payments has resumed',
+   'Reinstatement of pavement','Reinstatement of acceptance of payments',
+   'Construction has been reinstated','Work resumed on bid documents']]
  ])for(const line of examples){
   const html=list(...(field==='title'?['<br />'+line,'']:['','<br />'+line]))
   const logs=[]

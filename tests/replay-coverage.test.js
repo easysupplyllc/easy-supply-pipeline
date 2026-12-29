@@ -96,3 +96,14 @@ test('national replay finds changed and retired county guidance even without det
  assert.equal(changed.qualityTotalsChanged,true)
  assert.doesNotMatch(JSON.stringify(changed),/https?:|retired/)
 })
+
+test('changed state guidance is visible in replay without increasing portal counts',()=>{
+ const before=structuredClone(prev)
+ delete before.states.find(r=>r.state==='ND').portal.guidance
+ before.states.find(r=>r.state==='SD').portal.guidance.system='unknown'
+ const result=replayCoverage([row],markets,before)
+ assert.deepEqual(result.portalChanged,['ND','SD'])
+ assert.deepEqual(result.delta,[])
+ assert.deepEqual(result.before,result.replay)
+ assert.doesNotMatch(JSON.stringify(result),/https?:/)
+})

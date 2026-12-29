@@ -660,3 +660,46 @@ test('a superseded debit may cite its own superseded deposit without funding cur
  b.reversals.bankHash=supplierSettlementsDigest(b.bank)
  assert.deepEqual(reverseBank(b),expected)
 })
+
+test('distinct debit histories cannot overdraw a superseded allocation or borrow a sibling balance',()=>{
+ const b=correctedDebits(),hold={status:'verify fulfillment evidence'}
+ const [a,,split]=b.reversals.debits
+ const old=b.bank.receipts[1]
+ old.allocations.push({...b.bank.receipts[0].allocations[1],cents:30})
+ old.cents+=30
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ const latest={...a,evidence:'another debit',version:4,cents:64}
+ b.reversals.debits.push(latest)
+ const expected=reverseBank(b)
+ assert.equal(expected.supplierReversedCents,174)
+ const prior={...split,evidence:latest.evidence,version:2,depositVersion:1,cents:55,
+  allocations:split.allocations.map((x,i)=>({...x,cents:i?30:25}))}
+ a.depositVersion=1
+ a.cents=175
+ b.reversals.debits.push(prior,{...latest,depositVersion:1,version:1,cents:23})
+ // Replacement versions of a single debit do not stack. Each
+ // independent evidence chain must fit even without a shared clock.
+ const pin=reversalsDigest(b.reversals)
+ assert.deepEqual(reverseBank(b),expected)
+ for(const edit of [
+  (rows)=>rows[0].cents++,
+  (rows)=>rows.at(-1).cents=26,
+  (rows)=>{const d=rows.at(-2);d.allocations[0].cents++;d.allocations[1].cents--},
+  (rows)=>rows.push({...a,entry:'allowance',evidence:'third debit',cents:1},
+   {...latest,evidence:'third debit',cents:1,version:2,entry:'supplier'})
+ ]){
+  const x=structuredClone(b)
+  edit(x.reversals.debits)
+  for(let i=0;i<2;i++){
+   assert.deepEqual(reverseBank(x,pin),hold)
+   assert.deepEqual(reverseBank(x),hold,String(edit))
+   x.reversals.debits.reverse()
+   x.bank.receipts.reverse()
+   x.reversals.bankHash=supplierSettlementsDigest(x.bank)
+  }
+ }
+ b.reversals.debits.reverse()
+ b.bank.receipts.reverse()
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ assert.deepEqual(reverseBank(b),expected)
+})
