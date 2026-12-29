@@ -33,12 +33,17 @@ export function watchWindow(at,pairs,prior){
  const now=Date.parse(at)
  const rows=pairs.map(([target,r])=>{
   const id=digest([target.id,target.revision,target.url,target.kind??null,target.n])
+  // Even a hashless retry may carry identity fields. Do not move it
+  // between projects, revisions or slots that share a public URL.
+  check(r==null||typeof r==='object'&&!Array.isArray(r))
+  for(const field of ['id','revision','url','n','kind'])
+   check(r?.[field]===undefined||r[field]===target[field])
   const old=before?.get(id),checked=r?.checked??null
+  check(checked===null||valid(checked)&&checked<=at)
   check(r?.hash==null||hex(r.hash))
   const proof=r?.hash?digest([id,r.hash]):null
   // A timestamp-only retry may omit the target kind. Keep the
   // configured age limit and reject a contradictory echo.
-  check(r?.kind===undefined||r.kind===target.kind)
   if(r&&!checked)evidence.noTimestamp++
   if(r?.failed&&checked&&requiresReview({checked,kind:target.kind},now))evidence.failedPastThreshold++
   // A retry may preserve an older success. Different bytes at that

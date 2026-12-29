@@ -1580,3 +1580,37 @@ test('a malformed Texas detail can warn of reassignment but never supplies a dir
   assert.equal(rows.find(r=>!r.project).project,undefined)
  }
 })
+
+test('simultaneous reissued amendments keep missing clocks local and prefer a timed current detail',()=>{
+ const day='2027-01-15',alt=href+'-B'
+ const first=productPage('tx','Change Order Notice for bags',{due:day,clock:''})
+ const second=productPage('tx2','Change Order Notice for boots',{due:day,href:alt,clock:'00:00'})
+ const bad=productPage('tx3','Change Order Notice for decals',{due:day,href:href+'?redirect=1',clock:'00:00'})
+ const copy=productPage('tx4','Old hats',{due:day,clock:'00:00'})
+ const mirror=productPage('local','Other buyer',{id:'OTHER12',buyer:'Texas agency 099',due:day})
+ const current={...project,due:day+'T14:00'}
+ for(const patch of [{initial:true},{stale:true}]){
+  const blocks=[first,second,bad,{...copy,...patch},mirror]
+  const original=structuredClone(blocks)
+  for(const input of [blocks,blocks.toReversed(),[second,mirror,first,blocks[3],bad]]){
+   const rows=cards(input,[current]),r=tracked(rows)
+   assert.deepEqual([r.label,r.url,r.phase,r.due],[second.rows[0][1],alt,'Verify date',day])
+   assert.doesNotMatch(r.search,/old hats|other buyer/)
+   assert.equal(rows.find(x=>x.label==='Other buyer').project,undefined)
+   for(const text of [texasSummary(r),texasReviewHTML(r)]){
+    assert.match(text,/p\. 1 [^/]*Time unavailable/)
+    assert.doesNotMatch(text.split(' / ')[0],/00:00/)
+    assert.match(text,/p\. 2 [^/]*00:00/)
+    assert.doesNotMatch(text,/redirect=1/)
+   }
+   const detached=cards(input)
+   assert.equal(tracked(detached).due,due)
+   assert.equal(tracked(detached).phase,'Verify date')
+   const listing=detached.find(x=>!x.project&&x.url===href&&x.id===id)
+   assert.equal(listing.label,first.rows[0][1])
+   assert.match(texasSummary(listing),/Time unavailable/)
+   assert.doesNotMatch(listing.search,/boots|decals|old hats/)
+  }
+  assert.deepEqual(blocks,original)
+ }
+})

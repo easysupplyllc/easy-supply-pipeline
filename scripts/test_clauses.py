@@ -2236,7 +2236,8 @@ class Clauses(unittest.TestCase):
             for i in (0,1):
                 self.request['clauses'][i]['scan']={}
             measure,warnings,close=se.scan_size,fitz.TOOLS.mupdf_warnings,fitz.Document.__exit__
-            for stage in ('geometry','warning','iterator','inventory','clean'):
+            lookup=fitz.Document.__getitem__
+            for stage in ('geometry','warning','iterator','inventory','lookup','number','lookup inventory','clean'):
                 for suppress in (False,True):
                     seen=[]
                     events=[]
@@ -2245,6 +2246,18 @@ class Clauses(unittest.TestCase):
                     def transfer():
                         events.append('transfer')
                         seen[0][0].parent=other
+
+                    def get(doc,n):
+                        if len(seen)==1 and n==1 and stage in ('lookup','number','lookup inventory'):
+                            events.append('transfer')
+                            # Invalidate the first live citation before
+                            # the second lookup returns or raises.
+                            seen[0][0].number=1 if stage=='number' else False
+                            if stage=='lookup inventory':
+                                q['inventoryChecked']=False
+                            if suppress:
+                                raise RuntimeError('private lookup failure')
+                        return lookup(doc,n)
 
                     def stream():
                         try:
@@ -2286,12 +2299,14 @@ class Clauses(unittest.TestCase):
                         if seen and doc is seen[0][1]:
                             events.append('exit')
                             seen[0][0].parent=doc
+                            seen[0][0].number=0
                             q['inventoryChecked']=True
                             close(doc,*args)
                             return suppress
                         return close(doc,*args)
 
                     with self.subTest(stage=stage,suppress=suppress),patch.object(fitz.Document,'__exit__',exit_doc), \
+                            patch.object(fitz.Document,'__getitem__',get), \
                             patch.object(fitz.TOOLS,'mupdf_warnings',warn),patch.object(se,'scan_size',size), \
                             patch.object(clauses,'current_scan',return_value=True), \
                             patch.object(se,'preflight_continuations',return_value={1:'fixture',2:'fixture'}), \
@@ -2300,8 +2315,8 @@ class Clauses(unittest.TestCase):
                         if stage=='clean':
                             self.assertEqual(events,['ocr','ocr','exit','ocr'])
                         else:
-                            self.assertEqual(events,['ocr']*(1 if stage=='geometry' else 2)+['transfer','exit'])
-                            reason='clause inventory' if stage=='inventory' else 'issuer'
+                            self.assertEqual(events,['ocr']*(1 if stage in ('geometry','lookup','number','lookup inventory') else 2)+['transfer','exit'])
+                            reason='clause inventory' if stage.endswith('inventory') else 'issuer'
                             self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
                         self.assertTrue(all(doc.is_closed for _,doc in seen))
 

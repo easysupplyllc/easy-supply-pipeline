@@ -325,3 +325,23 @@ test('timestamp-only watch checkpoints bind the target and never renew a failed 
   assert.doesNotMatch(JSON.stringify(lost),/private|https:|e{32}/)
  }
 })
+
+test('shared watch routes cannot swap sibling observations on a revision change',()=>{
+ const stamp=n=>new Date(Date.parse(at)+n).toISOString()
+ const a={id:'private-A',revision:'1',url:'https://example.org/private',n:0,kind:'listing'}
+ const b={...a,id:'private-B',n:1}
+ const fresh={...a,checked:at,hash:'b'.repeat(64)}
+ const base=watchWindow(at,[[a,fresh],[b,undefined]]).window
+ const next={...b,revision:'2'}
+ const run=row=>watchWindow(stamp(1),[[next,row],[a,{checked:at,failed:true}]],base)
+ for(const row of [false,[],fresh,{...b,checked:at},{...next,n:0},{...next,id:a.id},
+   {url:a.url+'/other'},{kind:'wrong'},...['',false,0,[],{},stamp(2),'not a date'].map(checked=>({checked}))])
+  assert.throws(()=>run(row),/checkpoint/)
+ for(const row of [undefined,{...next,failed:true},{...next,checked:at,failed:true}]){
+  const result=run(row)
+  assert.deepEqual(result.delta,{added:1,removed:1,paired:1,enteredReview:1,
+   stillHeld:0,leftReview:0,newerChecks:0,regressed:0,missing:row?0:1})
+  assert.equal(result.evidence.quarantined,1)
+  assert.doesNotMatch(JSON.stringify(result),/private|https:|b{32}/)
+ }
+})

@@ -345,9 +345,14 @@ test('prospective cessation across two LaPAC addenda respects channel limits and
  const list=(a,c)=>start+sibling+first.replace('Schedule Change',a)+second.replace('Schedule Change',c)+end
  const old=await refresh(b,null,at,async()=>new Response(list('Schedule','Extension')))
  const outage=await refresh(b,old,'2026-12-21T23:47:54Z',async()=>new Response('',{status:503}))
+ const wrapped='We<br />will<br />no<br />longer<br />be<br />accepting<br />any<br />further<br />bids'
+ const shorter='We<br />will<br />not<br />be<br />accepting<br />any<br />more<br />offers'
  const limit='Offers will no longer be accepted<br />by mail'
  for(const [held,phrases] of [
-  [true,['Offers will no longer be accepted','No bids will be accepted.',
+  [true,[wrapped,shorter,'Update<br />'+wrapped+'<br />See addendum',
+   shorter+'<br />via email<br />Bidding will resume',
+   'We will no longer accept further responses','We are not accepting proposals',
+   'Offers will no longer be accepted','No bids will be accepted.',
    'Proposals<br />wi<br />ll<br />no<br />longer<br />be<br />accep<br />ted<br />See notice',
    'Date extended<br />No<br />responses will be ac<b>cep</b>ted',
    'We are no longer accepting bids. See addendum',
@@ -357,7 +362,10 @@ test('prospective cessation across two LaPAC addenda respects channel limits and
    'Bid acceptance will resume','Acceptance of proposals<br />wi<br />ll<br />res<br />ume',
    'Bidding resumes tomorrow','Bids will be accepted again',
    'Offers will not be accepted<br />via fax<br />Bidding has resumed']],
-  [false,['Offers will no longer be accepted via fax','No bids will be accepted<br />by email',
+  [false,[shorter+'<br />after noon',wrapped+'<br />—<br />via email',
+   'Update<br />'+shorter+'<br />by mail',wrapped+'<br />unless signed',
+   'We are not accepting proposals before Friday','We will no longer accept further deliveries',
+   'Offers will no longer be accepted via fax','No bids will be accepted<br />by email',
    'No bids will be accepted after the deadline','No bids will be accepted<br />af<br />ter the deadline',
    'We are no longer accepting offers<br />through the portal',
    'No deliveries will be accepted','Road work will no longer be accepted','No checks will be accepted',

@@ -80,7 +80,7 @@ export function prepare(data,now=new Date()){
   }
  }
  const status=(p,match)=>p?.choice==='pass'?'Passed':p?.stage==='No bid'?'No bid':p?.stage==='Screened out'?'Screened out':p?'Tracked':match?'Import match':'Other trade'
- const currentOrders=new WeakMap()
+ const currentOrders=new WeakMap(),timedOrders=new WeakSet()
  const reviewedDays=new Map(data.tracker.filter(p=>typeof p.due==='string').map(p=>[p.id,p.due.slice(0,10)]))
  // A numbered removal can lack a detail URL. Keep the issuer's
  // provenance out of the public card and independent of the link.
@@ -92,8 +92,11 @@ export function prepare(data,now=new Date()){
  // was stale. Rank the source observation before comparing routes.
  const orderKey=r=>JSON.stringify([stateRows.get(r)??3,
   esbdLink(r.url)?0:!r.url?2:esbdDetail(r.url)?3:1,
-  r.url,r.buyer,r.label,r.source,r.posted,r.id,r.platform,r.status,r.phase])
- const put=(k,r,rank=0,observation)=>{
+  // Only break ties between comparable routes. Never take a time
+  // from another page, or treat the reported clock as a cutoff.
+  timedOrders.has(r)?0:1,r.url,r.buyer,r.label,r.source,r.posted,r.id,r.platform,r.status,r.phase])
+ const put=(k,r,rank=0,observation,clock)=>{
+  if(rank&&esbdTime(clock))timedOrders.add(r)
   if(observation!==undefined)stateRows.set(r,observation)
   const before=rows.get(k)
   // During a day dispute all cards display a null deadline. A dated,
@@ -475,7 +478,7 @@ export function prepare(data,now=new Date()){
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
     (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
    status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
-    texas(b)?(b.stale||b.initial?2:valid(due)?0:1):undefined)
+    texas(b)?(b.stale||b.initial?2:valid(due)?0:1):undefined,clock)
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

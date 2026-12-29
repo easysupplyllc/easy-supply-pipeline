@@ -76,7 +76,9 @@ function statusLines(fragment){
   // A notice can follow a wrapped cessation. Check each complete
   // phrase, retaining the next line when it limits just one channel.
   let phrase=''
-  for(let j=i;j<Math.min(i+8,lines.length);j++){
+  // Longest refusal has nine words. Include the following line
+  // so the fallback cannot drop a qualifier at the window edge.
+  for(let j=i;j<Math.min(i+10,lines.length);j++){
    phrase+=(j===i?'':' ')+lines[j]
    if(cessation.test(phrase)&&!qualified(j+1))return true
   }
@@ -90,9 +92,9 @@ const channel=/^(?:(?:[:–—-]|&[nm]dash;)\s*)?(?:for|of|by|via|through|from|w
 // nonconforming ones. Match complete clauses, never derive a cutoff.
 const replies='(?:bids|responses|proposals|offers)'
 const cessation=new RegExp('^(?:'+[
- '(?:we are )?no longer accepting '+replies,
+ 'no longer accepting '+replies,
  'no (?:further |more )?'+replies+' will be accepted',
- 'we will not accept (?:any )?(?:more |further )?'+replies,
+ 'we (?:will (?:not|no longer) (?:accept|be accepting)|are (?:not|no longer) accepting) (?:any )?(?:more |further )?'+replies,
  replies+' (?:will (?:no longer|not) be|(?:are )?no longer(?: being)?) accepted',
  '(?:bid acceptance|acceptance of '+replies+') (?:has )?(?:stopped|ended)'
 ].join('|').replaceAll(' ','\\s+')+')(?:[.!]|$|[:;,–—-]\\s*(?=see\\b))','i')

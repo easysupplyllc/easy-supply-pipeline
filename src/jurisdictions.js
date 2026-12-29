@@ -60,12 +60,16 @@ const stateFeeds={
 // feed. Reviewing instructions does not establish listing or packet
 // access. Never treat a vendor portal name as a monitored source.
 const stateGuides=new Map([
+ ['AL',['STAARS VSS','https://procurement.staars.alabama.gov/LoginExternal/Pages/what_is_vss.htm',
+  'Use Public Access on the VSS home page to view solicitations and award notices without an account. Register for solicitation alerts.']],
  ['CT',['CTsource','https://portal.ct.gov/das/procurement-programs-and-services/ctsource',
   'Search the Bid Board by keyword, commodity or agency without registering. Electronic responses require registration.']],
  ['HI',['HIePRO and HANDS','https://spo.hawaii.gov/for-vendors/vendor-guide/overview/',
   'For HIePRO events, check addenda and submit through HIePRO. For other events, check HANDS for addendum notices without registering.']],
  ['ID',['IPRO','https://purchasing.idaho.gov/faqs/',
   'Find open bids in IPRO. Register and select segment and family codes for notifications. Check agency sites for specialized purchases.']],
+ ['KS',['Kansas eSupplier','https://admin.ks.gov/offices/procurement-contracts/bidding--contracts',
+  'Check Bid Solicitations for eSupplier notices and Additional Bid Opportunities for separate postings. The state lists bidder registration separately.']],
  ['MD',['eMaryland Marketplace Advantage','https://procurement.maryland.gov/how-to-do-business-with-the-state-of-maryland/',
   'Maryland agencies, local governments and schools post on eMMA. Registered businesses receive notices for their selected NAICS codes.']],
  ['MI',['SIGMA VSS','https://www.michigan.gov/dtmb/procurement/contractconnect/vendor-opportunity-dashboard',
@@ -84,6 +88,8 @@ const stateGuides=new Map([
   'Check OSP for state bids and master price agreements. Register to bid in OSP. Use RIVIP for municipal, school and other external notices.']],
  ['SD',['ESM Solutions','https://www.sd.gov/kb_view.do?sys_kb_id=4fa24c8c4739cf10854b61d2e16d435c&sysparm_class_name=kb_template_kcs_article',
   'Use South Dakota’s vendor link for invitations for bids, quotes and proposals. The agency link is for state buyers.']],
+ ['TN',['Edison','https://www.tn.gov/content/tn/generalservices/procurement/central-procurement-office--cpo-/supplier-information.html',
+  'Browse bids without registering. Tennessee requires Edison registration for awards and alerts. Select category codes for email notifications.']],
  ['VA',['eVA','https://dgs.virginia.gov/procurement/statewide-procurement/types-of-solicitations',
   'Virginia lists active solicitations on the public bulletin board. Registered vendors receive alerts for matching commodities or services.']],
  ['WI',['VendorNet','https://doa.wi.gov/DEO/VendorNetUserGuide.pdf#page=3',
