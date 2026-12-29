@@ -1812,3 +1812,51 @@ test('a split Texas day keeps each live unlinked subject on its page, separate f
  }
  assert.deepEqual(blocks,saved)
 })
+
+test('unlinked amendments keep both subjects after the dated pages leave a mixed day and clock dispute',()=>{
+ const alt=href+'-Blue',later='2027-01-12'
+ const order=(n,s,patch)=>productPage('tx'+n,'Change Order Notice for '+s,{fit:0,...patch})
+ const dated=[order(2,'paper',{clock:'10:00'}),order(3,'boxes',{href:alt,clock:'00:00'}),
+  order(4,'mugs',{href:alt,clock:'14:00',due:later}),order(5,'cartons',{clock:'',stale:true})]
+ const without=(n,s,clock)=>order(n,s,{href:'',due:'',clock})
+ const blank=[without(6,'towels <white>',''),without(7,'decals','00:00')]
+ const removed=b=>{
+  const copy=structuredClone(b)
+  copy.rows[0][6]='2026-12-27'
+  return copy
+ }
+ for(const clock of ['10:00','00:00','']){
+  const next=[...blank,without(8,'pens',clock)]
+  for(const count of [4,2,0]){
+   const blocks=[...dated.map((b,i)=>i<count?b:removed(b)),...next].map((b,order)=>({...b,order}))
+   const original=structuredClone(blocks)
+   for(const tracker of [[{...project,links:[{url:alt}]}],[{...project,choice:'pass'}],[]]){
+    const rows=cards(blocks,tracker)
+    assert.deepEqual(rows,cards(blocks.toReversed(),tracker))
+    const row=rows.find(r=>!r.url&&!r.project)
+    assert.deepEqual([row.status,row.phase,row.due||null],['Other trade','Verify date',null])
+    assert.deepEqual(rows.filter(noticeSearch('pens towels decals')),[row])
+    assert.match(texasReviewHTML(row),/towels &lt;white&gt;/)
+    for(const view of [texasReviewHTML(row),texasSummary(row)]){
+     assert.match(view,/p\. 6 [^/]*Unknown day [^/]*Time unavailable [^/]*No detail link · Change Order Notice for towels/)
+     assert.match(view,/p\. 7 [^/]*Unknown day 00:00 [^/]*No detail link · Change Order Notice for decals/)
+     assert.equal(view.includes('Outside filter'),true)
+     assert.doesNotMatch(view,/paper|boxes|mugs|cartons|Import match/)
+    }
+    for(const other of rows.filter(x=>x!==row))
+     assert.doesNotMatch(other.search+' '+texasSummary(other),/towels|decals|pens/i)
+    if(tracker.length)assert.equal(tracked(rows).status,tracker[0].choice==='pass'?'Passed':'Tracked')
+    assert.deepEqual(rows.filter(noticeSearch(alt+' '+href+' decals')),count?[row]:[])
+   }
+   assert.deepEqual(blocks,original)
+  }
+ }
+ // Two surviving links agree again. Preserve both exact page subjects
+ // on the decision and retire the unlinked subjects from its review.
+ const resolved=[...dated.slice(0,2),...blank.map(removed)]
+ resolved[1]=order(3,'boxes',{href:alt,clock:'10:00'})
+ const rows=cards(resolved),p=tracked(rows)
+ assert.deepEqual(rows.filter(noticeSearch(alt+' '+href+' paper boxes')),[p])
+ assert.doesNotMatch(p.search+' '+texasSummary(p),/decals|towels/)
+ assert.equal(p.phase,'Verify date')
+})

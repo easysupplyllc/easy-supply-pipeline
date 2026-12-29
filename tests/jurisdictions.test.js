@@ -435,3 +435,45 @@ test('manual guidance loads only on demand with one read per open panel and isol
  await last
  assert.equal(other.innerHTML,undefined)
 })
+
+import {countyStructure,localOffices} from '../public/county-offices.js'
+
+test('county government evidence keeps all twelve geographic gaps separate from procurement coverage',()=>{
+ const summary=jurisdictionReport([])
+ const groups=localOffices(summary)
+ assert.deepEqual(groups.map(g=>[g.state,g.areas.map(r=>r.code)]),[
+  ['MA',['25003','25009','25011','25013','25015','25017','25027']],
+  ['RI',['44001','44003','44005','44007','44009']]
+ ])
+ assert.deepEqual(summary.states.filter(s=>s.noCountyGovernment).map(s=>s.state),['MA','RI'])
+ assert.equal(summary.totals.areas,3144)
+ for(const {state,areas,source} of groups){
+  const d=jurisdictionReport([],state),r=d.states[0]
+  assert.deepEqual([r.areas,r.gaps,r.direct,d.shared.areas],state==='MA'?[14,14,0,0]:[5,5,0,0])
+  assert.deepEqual(r.noCountyGovernment,summary.states.find(x=>x.state===state).noCountyGovernment)
+  assert.match(source,/^https:\/\/www\.census\.gov\/.*2022ISD\.pdf#page=335$/)
+  assert.deepEqual(r.counties.filter(x=>x.countyGovernment).map(({code,name,...rest})=>{
+   assert.deepEqual(rest,{status:'gap',countyGovernment:'none'})
+   return {code,name}
+  }),areas)
+  const rows=r.counties.toReversed(),first=rows.find(x=>x.countyGovernment)
+  assert.deepEqual(countyStructure(state,rows),r.noCountyGovernment)
+  assert.equal(countyStructure(state,[...rows,first]),undefined)
+  for(const edit of [{status:'check'},{name:'Suffolk County'},{code:'25025'},{feeds:[]},{sharedAuthority:'other'}])
+   assert.equal(countyStructure(state,rows.map(x=>x===first?{...x,...edit}:x)),undefined)
+ }
+ const html=manualRoutes(summary)
+ assert.match(html,/Berkshire County.*Franklin County.*Worcester County/)
+ assert.match(html,/Bristol County.*Washington County/)
+ assert.doesNotMatch(html,/Suffolk County|Nantucket County/)
+ assert.equal(html.match(/Census Appendix A/g).length,1)
+ assert.equal(html.match(/Official guidance/g).length,26)
+ for(const edit of [x=>x.areas.pop(),x=>x.areas[0].name='<img>',x=>x.source+='?redirect',x=>x.year=2025,
+  x=>x.areas[0]=x.areas[1]]){
+  const copy=structuredClone(summary)
+  edit(copy.states.find(x=>x.state==='RI').noCountyGovernment)
+  assert.deepEqual(localOffices(copy),groups.slice(0,1))
+  assert.doesNotMatch(manualRoutes(copy),/Providence County|<img|redirect/)
+ }
+ assert.deepEqual(localOffices({...summary,vintage:2025}),[])
+})

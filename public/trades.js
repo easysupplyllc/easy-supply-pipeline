@@ -291,10 +291,10 @@ export function prepare(data,now=new Date()){
     }
     // The last dated copy can leave before the undated amendments.
     // It cannot pair with a product or establish a project deadline.
-    // A blank route can have its own disputed card. Keep each
-    // amendment beside its page there, without lending its title
-    // to a linked card, tracker hold or malformed navigation URL.
-    const localTitle=esbdLink(href)||href===''&&esbdDates?.length>1
+    // A blank route still groups by code and buyer after the last
+    // dated page leaves. Keep titles on that exact card even if
+    // only a clock dispute remains. Never group navigation URLs.
+    const localTitle=esbdLink(href)||href===''
     if(!due&&copy.changeOrder&&!copy.stale&&localTitle){
      const route=JSON.stringify([id,buyer,href,''])
      // Keep the neutral copy in any linked project's warning list.

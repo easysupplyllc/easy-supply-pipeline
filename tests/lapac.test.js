@@ -235,7 +235,27 @@ test('split withdrawal and return language on the last parish event never clears
  const restored='2026-12-22T07:47:54Z'
  const method='We will not accept bids.<br />via<br />elec<br />tronic sub<b>mission</b>'
  const split='We will not accept bids.<br />vi<br />a<br />:<br />elec<br />tronic sub<b>mission</b>'
+ const means='No proposals will be accepted.<br />thro<br />ugh<br />&mdash;<br />elec<br />tronic<br />me<br />ans'
+ const electronic='Bids will not be accepted.<br />by:<br />electronic trans<b>mis</b>sion'
  const by='No bids will be accepted!<br />by&mdash;<br />courier'
+ for(const [early,late,count] of [[means,electronic,2],[means,'We will not accept proposals.',1],
+  [electronic,'We will not accept bids.<br />by electronic invoice',1],
+  [means,'No bids will be accepted.<br />by electronic signature alone',1],
+  [means,'Bid acceptance will resume',1],[electronic,'No further offers will be accepted!',1]]){
+  const html=list(early,late),logs=[]
+  const run=s=>refresh(st,outage,restored,async()=>new Response(s),items=>logs.push(items))
+  for(const broken of [html.replace('sort=opendate','sort=bidno'),
+   html.replace(/<a [^>]*9000022-00.docx[^>]*>.*?<\/a>/,''),
+   html.replace('9000022-00.docx','9000021-00.docx')]){
+   assert.notEqual(broken,html)
+   const bad=await run(broken)
+   assert.deepEqual([bad.failure,bad.checked,bad.items,logs.length],['layout',at,old.items,0])
+  }
+  const result=await run(html)
+  assert.equal(result.read,count,early)
+  assert.deepEqual(logs[0].map(r=>[r.id,r.href,r.due]),
+   [1,2].slice(0,count).map(n=>['923456-26-11-'+n,st.url,null]))
+ }
  for(const [status,count] of [[method,2],[method+'<br />Bidding will resume',1],
   [split,2],[by,2],[split+'<br />We are not accepting proposals.',1],
   [by+'<br />No further offers will be accepted',1],

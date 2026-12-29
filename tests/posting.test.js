@@ -1434,6 +1434,8 @@ test('losing the last Bonfire link cannot retire a committed alert until both wr
  const owner=(n,code,id)=>({...ref,id,code,stage:'Preparing',revision:1,url:url(n),links:[]})
  const a=owner(781,'FIRST','ES-999'),b=owner(782,'SECOND','ES-998')
  const next=owner(783,a.code,a.id)
+ next.due='2026-12-22T10:00'
+ let etag='"v"'
  const records=[a,b],db=new Map([[k,{read:0,items:[]}],[d,{rows:[]}]])
  t.mock.property(snapshot,'records',records)
  let stamp,body,interrupt
@@ -1457,7 +1459,7 @@ test('losing the last Bonfire link cannot retire a committed alert until both wr
  t.mock.method(globalThis,'fetch',async(u,{headers})=>{
   assert.equal(u,board.url)
   requests.push(headers['If-None-Match'])
-  return body?Response.json({success:1,payload:{projects:body}},{headers:{etag:'"v"'}}):new Response(null,{status:304})
+  return body?Response.json({success:1,payload:{projects:body}},{headers:{etag}}):new Response(null,{status:304})
  })
  const entry=(ProjectID,ReferenceID)=>({ProjectID,ReferenceID,ProjectName:'Withdrawn',
   ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'})
@@ -1472,7 +1474,7 @@ test('losing the last Bonfire link cannot retire a committed alert until both wr
    assert.deepEqual(db,prior)
   }else assert.equal((await request).status,204)
   assert.deepEqual(reads.splice(0),[d])
-  assert.deepEqual(requests.splice(0),[conditional?'"v"':undefined])
+  assert.deepEqual(requests.splice(0),[conditional?prior.get(k).etag:undefined])
   assert.equal(writes.length,n+1)
   return writes[n][k].missing
  }
@@ -1494,4 +1496,20 @@ test('losing the last Bonfire link cannot retire a committed alert until both wr
  assert.deepEqual(back.statusOnly,original)
  assert.deepEqual(await run(5,null,true),back)
  assert.deepEqual(db.get(d).rows.filter(r=>!r[6]).map(r=>r[4]).sort(),[a.url,b.url,next.url])
+ // The new ETag has not been committed at the time the owner
+ // expires. The other project's absence began on the first change.
+ etag='"v2"'
+ const latest=[reassigned,entry(783,'OTHER')]
+ const interrupted=await run(6,latest,true,true)
+ assert.deepEqual(interrupted.statusNotices,[[b.url,'NEW'],[next.url,'OTHER']])
+ assert.deepEqual(interrupted.statusOnly,[...original,[next.url,next.code,at(6)]])
+ assert.equal(writes[6][k].etag,etag)
+ assert.equal(db.get(k).etag,'"v"')
+ assert.deepEqual(db.get(k).missing,back)
+ const after=await run(7,latest,false)
+ assert.deepEqual(after.statusNotices,[[b.url,'NEW']])
+ assert.deepEqual(after.statusOnly,original)
+ assert.equal(db.get(k).etag,etag)
+ assert.deepEqual(await run(8,null,true),after)
+ assert.deepEqual(db.get(d).rows.filter(r=>!r[6]).map(r=>r[4]).sort(),[b.url,next.url])
 })

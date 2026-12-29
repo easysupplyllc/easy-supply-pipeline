@@ -57,7 +57,7 @@ const statusParts=new RegExp('\\b(?:'+[
  'see','not','further','any','more','accept','resumes','resume','later','prior','beyond','without','unless','except',
  'by','via','through','from','with','at','in','using','over','after','before','until',
  'the','this','fax','email','e-mail','mail','portal','telephone','phone','person','post','courier','online','web',
- 'hand','delivery','per','on','electronic','electronically','submission','format','only'
+ 'hand','delivery','per','on','electronic','electronically','submission','format','only','means','transmission'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
 // may precede the status. Inline emphasis alone never starts a line.
@@ -84,7 +84,7 @@ function statusLines(fragment){
   // "For more information" after a full stop is a new sentence.
   // Require a concrete channel or condition to override punctuation.
   if(adverb(qualifier(i+1))||
-     /^(?:(?:by|via|through|using|over|in) (?:the |this )?(?:mail|fax|e-?mail|portal|(?:tele)?phone|person|post|courier|online|web|hand delivery|electronic (?:mail|submission|format|portal))|unless|without|except)\b/i.test(next))
+     /^(?:(?:by|via|through|using|over|in) (?:the |this )?(?:mail|fax|e-?mail|portal|(?:tele)?phone|person|post|courier|online|web|hand delivery|electronic (?:mail|submission|format|portal|means|transmission))|unless|without|except)\b/i.test(next))
    lines[i]=lines[i].slice(0,-1)
  }
  // Inspect short wrapped phrases without building every possible

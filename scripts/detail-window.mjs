@@ -34,7 +34,7 @@ export function detailWindow(at,prior,coverage,markets,geography,...details){
  const checked=history(prior)
  check(stamp(at)&&(!prior||at>prior.at)&&details.length)
  const audit=replayCoverage(coverage,markets,geography,...details)
- for(const key of ['missing','moved','extra','scopeChanged','configured','delta','sharedChanged','portalChanged','qualityChanged'])
+ for(const key of ['missing','moved','extra','scopeChanged','configured','delta','sharedChanged','structureChanged','portalChanged','qualityChanged'])
   check(audit[key].length===0)
  check(!audit.scopeTextChanged&&!audit.qualityTotalsChanged&&!audit.sharedTotalsChanged&&same(audit.before,audit.replay))
  for(const r of audit.detail){

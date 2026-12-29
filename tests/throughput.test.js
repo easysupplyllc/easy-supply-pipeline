@@ -902,3 +902,105 @@ test('recurring volume holds on withdrawn, reused, superseded or incomplete proo
  assert.deepEqual(volumeRun(b,[batch],pin,prior),hold)
  assert.deepEqual(volumeRun(b).context[0].volume,volumeRun(repeatOrders()).context[1].volume)
 })
+
+import {renewalDigest,sourcingRenewals} from '../scripts/throughput.mjs'
+function renewals(){
+ const b=repeatOrders()
+ // An earlier award for the same scope is insufficient on its own.
+ b.entries[2].day=b.entries[3].day=b.review.history[1].result.day='2026-04-10'
+ const links=[{from:'unknown',fromVersion:1,to:'one',toVersion:1,evidence:'independent link',
+  verified:true,day:'2026-12-02'}]
+ return {b,links}
+}
+function renewalRun({b,links},batches=[volumeProof(b)],selection=sourcingDigest(b.asOf,b.entries,b.review),
+ volume=sourcingVolumeDigest(selection,batches),pin=renewalDigest(volume,links)){
+ return sourcingRenewals(b.asOf,b.entries,b.review,selection,batches,volume,links,pin)
+}
+const renewalHold={reviewRequired:true,release:false,status:'verify renewal evidence'}
+test('renewal attribution is a separately pinned subset of adjusted sales, never a second source of revenue',()=>{
+ const pair=renewals(),{b,links}=pair,saved=structuredClone(pair)
+ const raw=volumeRun(b),result=renewalRun(pair)
+ const subset={linkedWins:1,unknownVolume:0,linkedBaseNetSalesCents:4500}
+ assert.deepEqual(result,{...raw,status:'reviewed sourcing renewals',
+  context:raw.context.map(r=>({...r,renewalSubset:[1,3].includes(r.index)?subset:null}))})
+ assert.notEqual(result.context[1].renewalSubset,result.context[3].renewalSubset)
+ assert.doesNotMatch(JSON.stringify(result),/Private|award|invoice|partner|independent|9500000/)
+ assert.deepEqual(pair,saved)
+ assert.deepEqual(renewalRun(pair,[]).context[1].renewalSubset,
+  {linkedWins:1,unknownVolume:1,linkedBaseNetSalesCents:null})
+ assert.ok(renewalRun({b,links:[]}).context.every(r=>r.renewalSubset===null))
+ const selection=sourcingDigest(b.asOf,b.entries,b.review),batch=volumeProof(b)
+ const volume=sourcingVolumeDigest(selection,[batch]),pin=renewalDigest(volume,links)
+ const sale=b.orders.rows[6]
+ b.entries.push({...sale})
+ Object.assign(sale,{version:2,quantity:9,cents:1800,directCostCents:1000})
+ assert.deepEqual(renewalRun(pair),renewalHold)
+ for(const i of [5,6])b.orders.cash[i].applications[0].version=2
+ Object.assign(b.costs.proofs[3],{version:2,cents:1000})
+ assert.deepEqual(renewalRun(pair),renewalHold)
+ b.adjustments.credits[1].saleVersion=2
+ assert.deepEqual(renewalRun(pair,undefined,undefined,undefined,pin),renewalHold)
+ b.entries.reverse()
+ assert.deepEqual(renewalRun(pair).context[1].renewalSubset,{...subset,linkedBaseNetSalesCents:4700})
+})
+
+test('renewal proof must bind unique awards, exact paths, dates and an unused independent record',()=>{
+ for(const change of [
+  (b,r)=>r.from='one',(b,r)=>r.fromVersion++,(b,r)=>r.toVersion++,(b,r)=>r.day='2026-11-30',
+  (b,r)=>r.day='2026-12-21',(b,r)=>r.verified=false,(b,r)=>r.evidence='memo',(b,r)=>r.evidence='c1',
+  (b,r)=>r.evidence='cost-invoice',(b,r)=>r.evidence='refund',(b,r)=>r.evidence='letter',
+  (b,r)=>r.to='not a win',(b,r)=>r.extra=true,b=>b.entries[2].revision='other',
+  b=>b.entries[3].basis='option',b=>b.entries[3].version++,
+  b=>b.entries[3].day=b.review.history[1].result.day='2026-12-01',
+  (b,r,links)=>links.push({...r,evidence:'different'}),
+  (b,r)=>[r.from,r.to]=[r.to,r.from]
+ ]){
+  const pair=renewals()
+  change(pair.b,pair.links[0],pair.links)
+  assert.deepEqual(renewalRun(pair),renewalHold,String(change))
+ }
+ const pair=renewals(),{b}=pair
+ for(const row of [b.entries[2],b.entries[3],b.review.history[1]])row.path='direct'
+ assert.deepEqual(volumeRun(b).context.map(x=>x.won),[0,1,1,1])
+ assert.deepEqual(renewalRun(pair),renewalHold)
+})
+
+test('independent renewal chains keep path, win counts and corrected cash proofs separate',()=>{
+ const pair=renewals(),{b,links}=pair
+ // Add complete, independent orders with the same commercial terms.
+ // Rewrite every external reference, including the older bank version.
+ function add(prefix,path,earlier){
+  const source=repeatOrders()
+  const moved=JSON.parse(JSON.stringify(source,(field,value)=>{
+   if(['event','evidence','order','appliedTo','sale','receipt','credit'].includes(field))return prefix+value
+   if(field==='path')return path
+   if(field==='day'&&earlier)return value.replace('2026-12','2026-08')
+   return value
+  }))
+  b.entries.push(...moved.entries.slice(0,2),...moved.orders.rows)
+  b.review.history.push(moved.review.history[0])
+  return moved
+ }
+ const middle=add('middle-','partner',true)
+ const direct=add('direct-','direct',false)
+ links[0].to='middle-one'
+ links.push({...links[0],from:'middle-one',to:'one',evidence:'other renewal'})
+ const batches=()=>[b,middle,direct].map(volumeProof)
+ const result=renewalRun(pair,batches())
+ assert.deepEqual(result.context[1].renewalSubset,{linkedWins:2,unknownVolume:0,linkedBaseNetSalesCents:9000})
+ assert.deepEqual(result.context[2].renewalSubset,null)
+ assert.equal(result.context[2].volume.netSalesCents,4500)
+ assert.equal(result.context[1].won,3)
+ b.entries.reverse()
+ links.reverse()
+ assert.deepEqual(renewalRun(pair,batches().reverse()),result)
+ const missing=renewalRun(pair,[volumeProof(b),volumeProof(direct)])
+ assert.deepEqual(missing.context[1].renewalSubset,{linkedWins:2,unknownVolume:1,linkedBaseNetSalesCents:4500})
+ for(const [record,conflict] of [[direct.costs.proofs[0],'cost-invoice'],[middle.adjustments.refunds[0],'refund'],
+  [links[0],'middle-discount'],[links[1],links[0].evidence]]){
+  const saved=record.evidence
+  record.evidence=conflict
+  assert.deepEqual(renewalRun(pair,batches()),renewalHold)
+  record.evidence=saved
+ }
+})

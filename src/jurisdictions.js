@@ -1,3 +1,4 @@
+import {countyStructure} from '../public/county-offices.js'
 import {fairfax,fairfaxCode} from './fairfax-va.js'
 import {cityRecord,philadelphia,louisville} from './city-record.js'
 import {dpw,dpwCode} from './la-dpw.js'
@@ -315,6 +316,11 @@ export function jurisdictionReport(inputs,filter){
     shared[office.status]++
    }
   }
+  const noCountyGovernment=countyStructure(state,rows)
+  if(noCountyGovernment){
+   const codes=new Set(noCountyGovernment.areas.map(r=>r.code))
+   for(const r of rows)if(codes.has(r.code))r.countyGovernment='none'
+  }
   areas.push(...rows)
   const direct=rows.filter(r=>r.status!=='gap').length
   const current=rows.filter(r=>r.status==='current').length
@@ -327,10 +333,11 @@ export function jurisdictionReport(inputs,filter){
   totals.direct+=direct
   totals.currentDirect+=current
   return {state,portal:state==='DC'?null:portal,areas:rows.length,direct,current,gaps:rows.length-direct,
-   check:direct-current,quality:summary(rows),...(sharedAuthorities.length?{sharedAuthorities}:{}),...(filter?{counties:rows}:{})}
+   check:direct-current,quality:summary(rows),...(noCountyGovernment?{noCountyGovernment}:{}),
+   ...(sharedAuthorities.length?{sharedAuthorities}:{}),...(filter?{counties:rows}:{})}
  })
  return {vintage:2026,shared,quality:{direct:summary(areas),statePortals:summary(states.map(s=>s.portal)),
-  scope:'Overlapping counts. Sampled and empty apply to current feeds only. Restrictions, stale data, layout and moves include any mapped feed. Packet access is separate.'},scope:'50 states and DC. County equivalents are geographic areas. Gaps count missing direct feeds. Shared figures count areas separately and may overlap direct coverage. Current means a successful feed check, not exhaustive coverage.',totals,states}
+  scope:'Overlapping counts. Sampled and empty apply to current feeds only. Restrictions, stale data, layout and moves include any mapped feed. Packet access is separate.'},scope:'50 states and DC. County equivalents are geographic areas. Gaps count missing direct feeds, including areas without a county government. Check local and regional buyers separately. Shared figures count areas separately and may overlap direct coverage. Current means a successful feed check, not exhaustive coverage.',totals,states}
 }
 export async function jurisdictions(env,params){
  const state=params.get('state')?.toUpperCase()

@@ -293,6 +293,73 @@ export function sourcingVolume(asOf,entries,review,selectionPin,batches,pin){
  }catch{return hold}
 }
 
+// Private supplement for separately submitted, separately won base
+// contracts. A matching buyer, product and path never establish lineage.
+// The trusted caller pins independent renewal documentation against the
+// reviewed volume selection, including corrections. This is a subset of
+// existing sales, never additional revenue or an option on an old award.
+export function renewalDigest(volumePin,links){
+ return createHash('sha256').update(JSON.stringify(['sourcing renewal links v1',volumePin,links])).digest('hex')
+}
+export function sourcingRenewals(asOf,entries,review,selectionPin,batches,volumePin,links,pin){
+ const hold={reviewRequired:true,release:false,status:'verify renewal evidence'}
+ try{
+  const check=ok=>{if(!ok)throw Error('review')}
+  const result=sourcingVolume(asOf,entries,review,selectionPin,batches,volumePin)
+  check(result.context&&Array.isArray(links)&&links.length<=review.history.length&&
+   typeof pin==='string'&&pin===renewalDigest(volumePin,links))
+  const latest=current(asOf,entries),spent=new Set(entries.map(r=>r.evidence))
+  const won=new Map(),sales=new Map()
+  for(const r of review.history){
+   if(r.result)spent.add(r.result.evidence)
+   if(r.result?.status==='won')won.set(r.event,r)
+  }
+  // Only use batches that already reconciled as a set. The external
+  // proofs cannot be recycled as evidence of a successor award.
+  for(const {orders,costs,adjustments} of batches){
+   for(const list of [orders.cash,costs.proofs,adjustments.credits,adjustments.refunds])
+    for(const x of list)spent.add(x.evidence)
+   let net=0
+   for(const r of orders.rows)if(r.type==='sale')net=sum(net,r.cents)
+   for(const c of adjustments.credits)net=sum(net,-c.cents)
+   check(money(net))
+   sales.set(orders.event,net)
+  }
+  const scope=r=>JSON.stringify([r.buyer,r.product,r.path])
+  const prior=new Set(),successors=new Set(),groups=new Map()
+  function verifiedWin(event,version){
+   const r=won.get(event)
+   const offer=latest.get(r.receipt),award=latest.get(r.result.evidence)
+   check(award.version===version&&key(award.revision)&&award.revision===offer.revision&&
+    [offer,award].every(x=>x.basis===undefined||x.basis==='base'))
+   return r
+  }
+  for(const link of links){
+   const {from,fromVersion,to,toVersion,evidence,day}=link
+   check(isDeepStrictEqual(link,{from,fromVersion,to,toVersion,evidence,day,verified:true})&&
+    key(evidence)&&!spent.has(evidence)&&!prior.has(from)&&!successors.has(to))
+   const a=verifiedWin(from,fromVersion),b=verifiedWin(to,toVersion)
+   // No branches, merges, same-day assumptions or circular links.
+   const id=scope(b)
+   check(id===scope(a)&&a.result.day<latest.get(b.receipt).day&&
+    date(day)&&day>=b.result.day&&day<=asOf)
+   spent.add(evidence)
+   prior.add(from)
+   successors.add(to)
+   const g=groups.get(id)??{linkedWins:0,unknownVolume:0,linkedBaseNetSalesCents:null}
+   g.linkedWins++
+   if(!sales.has(to))g.unknownVolume++
+   else g.linkedBaseNetSalesCents=sum(g.linkedBaseNetSalesCents??0,sales.get(to))
+   groups.set(id,g)
+  }
+  const context=result.context.map(r=>{
+   const g=groups.get(scope(review.candidates[r.index]))
+   return {...r,renewalSubset:g?{...g}:null}
+  })
+  return {...result,status:'reviewed sourcing renewals',context}
+ }catch{return hold}
+}
+
 // Local, single base order, one buyer unit and price. A trusted reviewer
 // independently pins the complete selected journal rows and the cash
 // applications through asOf. Pass only JSON data. No forecasts, credit

@@ -457,3 +457,38 @@ test('same-envelope watch replacements cannot refresh an older sibling or erase 
  assert.equal(clean.evidence.quarantined,0)
  assert.doesNotMatch(JSON.stringify(clean),/private|https:|a{32}/)
 })
+
+test('a retained watch revision and a deployment seed cannot replace a missing active slot or repair another retry',async()=>{
+ const data=await fixture(),day='2026-12-28'
+ for(const r of data.tracker){delete r.choice;delete r.at}
+ const stamp=n=>new Date(Date.parse(at)+n*1000).toISOString()
+ const docs=targets(snapshot.records,[],day).map(d=>({...d,checked:stamp(-5),attempted:stamp(-5),failed:false,hash:'a'.repeat(64)}))
+ const a=docs.find(d=>d.revision),b=docs.find(d=>d.id!==a.id&&!d.revision)??docs.find(d=>d.id!==a.id)
+ const others=docs.filter(d=>d!==a&&d!==b)
+ const seed=seeds.find(s=>!docs.some(d=>d.id===s.id&&d.revision===s.revision&&d.n===s.n))
+ assert.ok(a&&b&&seed)
+ const run=(n,rows,prior,holds=[])=>{
+  // A legacy watch uses an empty revision, while the work row
+  // carries the project's own revision (possibly absent).
+  const jobs=holds.map(({id})=>({project:id,revision:snapshot.records.find(p=>p.id===id).revision,
+   sequence:0,type:'check source'}))
+  const work={day,output:output(day,snapshot.records,updates.deliveries),version:release.version,
+   decisionSequence:updates.workSequence??2,total:jobs.length,jobs,issues:[],pendingChoices:[]}
+  return replayDirectory(data,release,stamp(n),work,{format:2,attempted:stamp(n),records:[...rows,seed]},prior).watch
+ }
+ const base=run(0,docs)
+ const old={...a,revision:'former'},retry={...b,hash:null,failed:true,attempted:stamp(1)}
+ const rows=[old,retry,...others]
+ for(const holds of [[a],[b]])assert.throws(()=>run(1,rows,base.window,holds),/Missing watch hold/)
+ const missing=run(1,rows,base.window,[a,b])
+ assert.deepEqual([missing.missing,missing.review,missing.delta.enteredReview,missing.evidence.quarantined],[1,2,2,2])
+ assert.deepEqual(missing.window,run(1,rows.toReversed(),base.window,[b,a]).window)
+ const replaced=run(2,[old,a,{...b,hash:'b'.repeat(64)},...others],missing.window)
+ assert.deepEqual([replaced.delta.stillHeld,replaced.evidence.sameCheckChanges,replaced.delta.newerChecks],[2,1,0])
+ const fresh=(r,n)=>({...r,checked:stamp(n),attempted:stamp(n)})
+ const recovery=run(3,[old,fresh(a,3),retry,...others],replaced.window,[b])
+ assert.deepEqual([recovery.delta.leftReview,recovery.delta.newerChecks,recovery.evidence.quarantined],[1,1,1])
+ const final=run(4,[fresh(a,3),fresh(b,4),...others],recovery.window)
+ assert.deepEqual([final.delta.leftReview,final.delta.newerChecks,final.evidence.quarantined],[1,1,0])
+ assert.doesNotMatch(JSON.stringify(missing),/ES-|https:|a{32}|former/)
+})

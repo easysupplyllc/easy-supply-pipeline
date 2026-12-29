@@ -1,3 +1,4 @@
+import {localOffices} from './county-offices.js'
 import {bonfireDetail} from './notice-key.js'
 import {esbdTime} from './esbd-dates.js'
 import {pricePlan} from './targets.js'
@@ -149,7 +150,12 @@ export function manualRoutes(report){
  }
  if(seen.size!==51||!seen.has('DC')||report.totals?.states!==50||
     guides.length+missing.length!==50-report.totals.statePortals)throw Error('Incomplete state summary')
- return '<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
+ const local=localOffices(report)
+ const note=local.length?'<div class="marketItem"><div><b>Where to look for local bids</b>'+
+  '<p>The 2022 Census of Governments lists these areas without a separate county government. Check state agencies, cities, towns, regional councils and school districts separately.</p>'+
+  local.map(g=>'<p>'+esc(g.state)+' · '+esc(g.areas.map(r=>r.name).join(', '))+'</p>').join('')+
+  '</div>'+link(local[0].source,'Census Appendix A')+'</div>':''
+ return note+'<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
   (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
   guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url})=>
    '<div class="marketItem"><div><b>'+state+' · '+esc(g.system)+'</b><p>'+esc(g.instructions)+
@@ -177,7 +183,7 @@ export function bindManualRoutes(panel){
   }finally{pending=false}
  }
 }
-const guidePanel='<details class="queueDrop" data-state-guides><summary>State portals to check manually</summary><div data-routes aria-live="polite"></div></details>'
+const guidePanel='<details class="queueDrop" data-state-guides><summary>State portals and local purchasing guidance</summary><div data-routes aria-live="polite"></div></details>'
 async function load(key=''){
  const r=await fetch('/api/markets'+(key?'/'+key:''),{cache:'no-store'})
  if(!r.ok)throw Error('Unavailable')

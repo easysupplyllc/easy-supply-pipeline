@@ -99,12 +99,13 @@ export function replayCoverage(coverage,markets,geography,...details){
   projection.push(core.get(key))
  }
  const next=jurisdictionReport(projection),rows=checkCounts(next)
- const delta=[],configured=[],sharedChanged=[],portalChanged=[],qualityChanged=[]
+ const delta=[],configured=[],sharedChanged=[],structureChanged=[],portalChanged=[],qualityChanged=[]
  for(const [state,r] of rows){
   const old=prev.get(state)
   if(!old||old.areas!==r.areas)throw Error('Different geography')
   // Include timing and channel changes even when both sides have
   // identical direct counts and the same number of shared areas.
+  if(!isDeepStrictEqual(old.noCountyGovernment,r.noCountyGovernment))structureChanged.push(state)
   if(!isDeepStrictEqual(old.sharedAuthorities,r.sharedAuthorities))sharedChanged.push(state)
   // National responses already include complete state portal evidence.
   // A changed sample or sibling condition need not change a single total.
@@ -120,7 +121,7 @@ export function replayCoverage(coverage,markets,geography,...details){
  const examined=new Set(detail.map(d=>d.state))
  const detailCoverage={reports:detail.length,areas:detail.reduce((n,d)=>n+d.areas,0),
   unexamined:[...rows.keys()].filter(state=>!examined.has(state)).sort()}
- return {missing,moved,extra,scopeChanged,configured,delta,sharedChanged,portalChanged,qualityChanged,
+ return {missing,moved,extra,scopeChanged,configured,delta,sharedChanged,structureChanged,portalChanged,qualityChanged,
   detailCoverage,scopeTextChanged:geography.scope!==next.scope,
   qualityTotalsChanged:!isDeepStrictEqual(geography.quality,next.quality),
   sharedTotalsChanged:!isDeepStrictEqual(geography.shared,next.shared),shared:next.shared,...(detail.length?{detail}:{}),before:geography.totals,replay:next.totals,quality:next.quality}

@@ -189,3 +189,22 @@ test('bounded detail replay rotates unexamined states and rejects mismatches bef
  assert.equal(partial.detailCoverage.unexamined.length,50)
  assert.doesNotMatch(JSON.stringify(partial),/https:|Buyer|county/i)
 })
+
+test('national replay detects missing government evidence even without local detail or a count change',()=>{
+ const boards=combine(slots,Date.parse(checked)),inputs=[...boards,...markets.sources]
+ const report=jurisdictionReport(inputs),ma=jurisdictionReport(inputs,'MA')
+ const before=structuredClone(report)
+ delete before.states.find(r=>r.state==='MA').noCountyGovernment
+ before.states.find(r=>r.state==='RI').noCountyGovernment.areas[0].code='25005'
+ const result=replayCoverage(boards,markets,before)
+ assert.deepEqual(result.structureChanged,['MA','RI'])
+ assert.deepEqual(result.delta,[])
+ assert.deepEqual(result.before,result.replay)
+ assert.doesNotMatch(JSON.stringify(result),/https?:/)
+ const detail=jurisdictionReport(inputs,'KY')
+ assert.throws(()=>detailWindow(checked,undefined,boards,markets,before,detail),/Verify jurisdiction/)
+ assert.deepEqual(replayCoverage(boards,markets,report,ma).structureChanged,[])
+ delete ma.states[0].counties.find(x=>x.code==='25003').countyGovernment
+ assert.deepEqual(replayCoverage(boards,markets,report,ma).detail[0].changed,['25003'])
+ assert.throws(()=>detailWindow(checked,undefined,boards,markets,report,ma),/Verify jurisdiction/)
+})
