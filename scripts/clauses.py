@@ -457,7 +457,12 @@ def check_inventory(folder,request,now):
                 if deferred:
                     verify_page(doc,page,n,bounds)
                     size=bounds
-                    require_original(reading and reading[0]==render)
+                    # A deferred result can invalidate an earlier
+                    # citation during lookup. Check before comparison
+                    # or a warning read can restore the wrapper.
+                    require_original(read(bool,reading))
+                    observed=read(lambda:reading[0])
+                    require_original(type(observed) is str and type(render) is str and observed==render)
                 else:
                     size=read(scan_evidence.scan_size,page)
             except Exception:

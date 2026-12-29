@@ -2237,7 +2237,8 @@ class Clauses(unittest.TestCase):
                 self.request['clauses'][i]['scan']={}
             measure,warnings,close=se.scan_size,fitz.TOOLS.mupdf_warnings,fitz.Document.__exit__
             lookup=fitz.Document.__getitem__
-            for stage in ('geometry','warning','iterator','inventory','lookup','number','lookup inventory','clean'):
+            for stage in ('geometry','warning','iterator','inventory','lookup','number','lookup inventory',
+                          'render','render inventory','empty','model','model inventory','clean'):
                 for suppress in (False,True):
                     seen=[]
                     events=[]
@@ -2268,11 +2269,34 @@ class Clauses(unittest.TestCase):
                                 q['inventoryChecked']=False
                             raise RuntimeError('private iterator failure')
 
+                    def renumber():
+                        events.append('transfer')
+                        seen[0][0].number=False
+                        if stage.endswith('inventory'):
+                            q['inventoryChecked']=False
+
+                    class Proof(tuple):
+                        def __bool__(self):
+                            if stage=='empty':
+                                renumber()
+                                return False
+                            return True
+
+                        def __getitem__(self,key):
+                            renumber()
+                            return super().__getitem__(key)
+
                     def reading(page,read):
                         events.append('ocr')
                         seen.append((page,page.parent))
                         if len(seen)==2 and stage in ('iterator','inventory'):
                             list(stream())
+                        if len(seen)==2 and (stage.startswith('render') or stage=='empty'):
+                            return Proof(('fixture',[]))
+                        if len(seen)==2 and stage.startswith('model'):
+                            with se._model(read) as model:
+                                read(renumber)
+                            events.append('late model')
                         return ('fixture',[])
 
                     def size(page):
@@ -2288,6 +2312,9 @@ class Clauses(unittest.TestCase):
                     def warn(*args):
                         if 'transfer' in events:
                             events.append('late warning')
+                            # A later callback could conceal the loss.
+                            seen[0][0].number=0
+                            q['inventoryChecked']=True
                         result=warnings(*args)
                         if stage=='warning' and len(seen)==2:
                             transfer()
@@ -2303,6 +2330,14 @@ class Clauses(unittest.TestCase):
                             q['inventoryChecked']=True
                             close(doc,*args)
                             return suppress
+                        if len(seen)==2 and stage.startswith('model'):
+                            events.append('model close')
+                            seen[0][0].number=0
+                            q['inventoryChecked']=True
+                            close(doc,*args)
+                            if suppress:
+                                raise RuntimeError('private model cleanup')
+                            return False
                         return close(doc,*args)
 
                     with self.subTest(stage=stage,suppress=suppress),patch.object(fitz.Document,'__exit__',exit_doc), \
@@ -2315,7 +2350,9 @@ class Clauses(unittest.TestCase):
                         if stage=='clean':
                             self.assertEqual(events,['ocr','ocr','exit','ocr'])
                         else:
-                            self.assertEqual(events,['ocr']*(1 if stage in ('geometry','lookup','number','lookup inventory') else 2)+['transfer','exit'])
+                            early=stage in ('geometry','lookup','number','lookup inventory')
+                            cleanup=['model close'] if stage.startswith('model') else []
+                            self.assertEqual(events,['ocr']*(1 if early else 2)+['transfer']+cleanup+['exit'])
                             reason='clause inventory' if stage.endswith('inventory') else 'issuer'
                             self.assertEqual(out,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
                         self.assertTrue(all(doc.is_closed for _,doc in seen))

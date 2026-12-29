@@ -130,6 +130,20 @@ test('watch replay binds visible holds to active revisions without inferring app
   const doc=docs.find(r=>r.kind===kind)
   const rest=docs.filter(r=>r!==doc)
   const held={...work,jobs:[{project:doc.id,revision:doc.revision,sequence:0,type:'check source'}],total:1}
+  // A retained record can share a URL and slot across revisions.
+  // It cannot replace a current failure, or occupy two slots under
+  // the same identity. Even passed records remain internally consistent.
+  const former={...doc,revision:'former'}
+  const failed={...doc,failed:true}
+  for(const rows of [[former,...rest,failed],[failed,...rest,former]]){
+   assert.throws(()=>replay(rows),/Missing watch hold/)
+   assert.equal(replay(rows,held).watch.review,1)
+   for(const bad of [{kind:'file'},{n:-1},{n:'0'},{n:1.5},{hash:'bad'},{checked:'invalid'}]){
+    assert.throws(()=>replay([...rest,failed,{...former,...bad}],held),/watch/i)
+   }
+   for(const patch of [{url:doc.url+'-second'},{n:doc.n+1},{kind:kind?undefined:'listing'}])
+    assert.throws(()=>replay([...rows,{...former,...patch}],held),/watch/i)
+  }
   const boundary=new Date(Date.parse(at)-(kind?3:6)*3600000)
   const withRow=patch=>[...rest,{...doc,...patch}]
   assert.equal(replay(withRow({checked:boundary.toISOString()})).watch.review,0)
@@ -151,6 +165,9 @@ test('watch replay binds visible holds to active revisions without inferring app
   const after=replayDirectory(passed,release,at,work,{...watch,records:rest})
   assert.equal(after.watch.review,0)
   assert.ok(after.watch.targets<first.watch.targets)
+  for(const patch of [{kind:kind?undefined:'listing'},{n:doc.n+100}]){
+   assert.throws(()=>replayDirectory(passed,release,at,work,{...watch,records:withRow(patch)}),/watch/i)
+  }
  }
 })
 

@@ -57,14 +57,15 @@ const statusParts=new RegExp('\\b(?:'+[
 // Keep real line starts after rejoining split status words. A title
 // may precede the status. Inline emphasis alone never starts a line.
 function statusLines(fragment){
- const lines=fragment.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'\0')
+ const lines=fragment.replace(/&(?:[nm]dash|#0*821[12]|#x0*201[34]);/gi,'—')
+  .replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'\0')
   .replace(/[\0\n]+/g,part=>part.includes('\n')?'\n':'\0')
   .replace(statusParts,word=>word.replace(/[\0\n]/g,''))
   .replace(/[ \0]+/g,' ').split('\n').map(s=>s.trim()).filter(Boolean)
  // A separator sometimes occupies a line of its own. Look through
  // only that separator, never across a later independent status.
  const qualified=i=>channel.test(lines[i])||
-  /^(?:[:–—-]|&[nm]dash;)$/i.test(lines[i])&&channel.test(lines[i+1])
+  /^[:;,–—-]$/.test(lines[i])&&channel.test(lines[i+1])
  // Inspect short wrapped phrases without building every possible
  // suffix. Keep qualifications such as "for traffic" on the next line.
  return lines.some((line,i)=>{
@@ -87,7 +88,7 @@ function statusLines(fragment){
   return heldStatus(line)
  })
 }
-const channel=/^(?:(?:[:–—-]|&[nm]dash;)\s*)?(?:for|of|by|via|through|from|with|at|in|on|using|over|per|after|before|until|later|prior|beyond|without|unless|except)\b/i
+const channel=/^(?:[:;,–—-]\s*)?(?:for|of|by|via|through|from|with|at|in|on|using|over|per|after|before|until|later|prior|beyond|without|unless|except)\b/i
 // A future refusal can concern all responses, or only late or
 // nonconforming ones. Match complete clauses, never derive a cutoff.
 const replies='(?:bids|responses|proposals|offers)'
@@ -97,7 +98,7 @@ const cessation=new RegExp('^(?:'+[
  'we (?:will (?:not|no longer) (?:accept|be accepting)|are (?:not|no longer) accepting) (?:any )?(?:more |further )?'+replies,
  replies+' (?:will (?:no longer|not) be|(?:are )?no longer(?: being)?) accepted',
  '(?:bid acceptance|acceptance of '+replies+') (?:has )?(?:stopped|ended)'
-].join('|').replaceAll(' ','\\s+')+')(?:[.!]|$|[:;,–—-]\\s*(?=see\\b))','i')
+].join('|').replaceAll(' ','\\s+')+')(?:[.!]|$|\\s*[:;,–—-]\\s*(?=see\\b))','i')
 const heldWords=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
 function heldStatus(status){
  // Reopening language requires issuer review even if the earlier

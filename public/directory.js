@@ -15,11 +15,11 @@ function reviewText(row,html){
  return [...row.texasReview].sort(reviewOrder).map(r=>{
   const href=r.changeOrder&&detail(r.href)&&r.href
   const line=['ESBD p. '+r.page,r.id,r.buyer,(r.due||'Unknown day')+(r.clock?' '+r.clock+' (verify zone)':''),
-   r.changeOrder&&'Change order notice',r.changeOrder&&!r.clock&&'Time unavailable',r.outside&&'Outside filter',r.stale&&'Stale',
+   r.changeOrder&&'Change order notice',!r.clock&&'Time unavailable',r.outside&&'Outside filter',r.stale&&'Stale',
    (r.unlinked||r.changeOrder&&!href)&&'No detail link',
    r.changeTitle!==row.label&&r.changeTitle,
    r.productTitle&&'Import match · '+r.productTitle,
-   ...(r.products||[]).map(p=>'ESBD p. '+p.page+' · '+p.due+(p.clock?' '+p.clock+' (verify zone)':'')+
+   ...(r.products||[]).map(p=>'ESBD p. '+p.page+' · '+p.due+(p.clock?' '+p.clock+' (verify zone)':' · Time unavailable')+
     ' · Import match · '+p.label)].filter(Boolean).join(' · ')
   if(!html)return href?line+' · '+href:line
   if(!href)return esc(line)

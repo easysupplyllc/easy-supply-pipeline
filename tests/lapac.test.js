@@ -349,7 +349,12 @@ test('prospective cessation across two LaPAC addenda respects channel limits and
  const shorter='We<br />will<br />not<br />be<br />accepting<br />any<br />more<br />offers'
  const limit='Offers will no longer be accepted<br />by mail'
  for(const [held,phrases] of [
-  [true,[wrapped,shorter,'Update<br />'+wrapped+'<br />See addendum',
+  [true,[wrapped,shorter,
+   'Terms<br />'+wrapped+':<br />See addendum',
+   'Terms<br />'+wrapped+' &mdash;<br />See addendum',
+   wrapped+'<br />;<br />vi<br />a fax<br />Bid acceptance<br />will<br />resume',
+   wrapped+'<br />—<br />aft<br />er noon<br />Responses will be accepted again',
+   'Update<br />'+wrapped+'<br />See addendum',
    shorter+'<br />via email<br />Bidding will resume',
    'We will no longer accept further responses','We are not accepting proposals',
    'Offers will no longer be accepted','No bids will be accepted.',
@@ -362,7 +367,12 @@ test('prospective cessation across two LaPAC addenda respects channel limits and
    'Bid acceptance will resume','Acceptance of proposals<br />wi<br />ll<br />res<br />ume',
    'Bidding resumes tomorrow','Bids will be accepted again',
    'Offers will not be accepted<br />via fax<br />Bidding has resumed']],
-  [false,[shorter+'<br />after noon',wrapped+'<br />—<br />via email',
+  [false,[shorter+'<br />after noon',
+   wrapped+'<br />;<br />vi<br />a fax',
+   wrapped+'<br />,<br />un<br />less signed',
+   wrapped+'<br />&#8212;<br />aft<br />er noon',
+   wrapped+'<br />&ndash;<br />ex<br />cept by mail',
+   wrapped+'<br />—<br />via email',
    'Update<br />'+shorter+'<br />by mail',wrapped+'<br />unless signed',
    'We are not accepting proposals before Friday','We will no longer accept further deliveries',
    'Offers will no longer be accepted via fax','No bids will be accepted<br />by email',

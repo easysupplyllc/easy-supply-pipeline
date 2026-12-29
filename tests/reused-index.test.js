@@ -1844,7 +1844,7 @@ test('an interrupted index repair preserves independent directory and screening 
   // work loss on 707 but expire before the other. Start from an
   // unsealed paired capture so a stale ETag cannot renew either.
   db.clear()
-  for(const pair of beforeReturn)db.set(...pair)
+  for(const pair of structuredClone(beforeReturn))db.set(...pair)
   const omitted=[['708',Date.parse(time(89))]]
   db.get(d).mdPaths=omitted
   delete db.get(d).indexWarnings
@@ -1968,6 +1968,46 @@ test('an interrupted index repair preserves independent directory and screening 
     assert.equal(db.get(k).checked,time(n))
     verifyReturn(n===93?two.slice(1):undefined)
    }
+  }
+  if(tag){
+   // A full repair introduces a different validator and enough new
+   // rows to evict an unrelated directory lot on the sibling path.
+   // Aborted writes must not lend either the new gap or the ETag.
+   db.clear()
+   for(const pair of structuredClone(beforeReturn))db.set(...pair)
+   const history=db.get(d)
+   const priorLot=register(page(row('7770006',6,'20','01/14/2027',708)).items,null,time(7)).rows[0]
+   const pad=['filler','','Other','2027-02-01','https://example.org/filler',0,'','','']
+   history.rows.push(pad,priorLot)
+   pad[1]='x'.repeat(114996-size(history.rows))
+   assert.equal(history.mdPaths,undefined)
+   await step(8,304)
+   assert.deepEqual(headers.splice(0),[{}])
+   assert.ok(db.get(k).failure)
+   assert.equal(report().observations[0].validatorBound,false)
+   const retry=Math.ceil((Date.parse(db.get(k).retryAt)-origin)/(8*3600000))
+   assert.ok(retry>8&&retry<84)
+   tag='"aborted"'
+   await stop(retry,returned)
+   assert.deepEqual(db.get(k).missing.mdGaps,two)
+   assert.equal(db.get(d).mdPaths,undefined)
+   tag='"repaired"'
+   await step(retry,returned)
+   assert.deepEqual(headers.splice(0),[{},{}])
+   const dropped=[['708',Date.parse('2027-02-14T05:00Z')]]
+   const inspect=()=>{
+    assert.deepEqual(db.get(d).mdPaths,dropped)
+    assert.deepEqual(db.get(k).missing.mdGaps,two)
+    assert.deepEqual(report().observations[0].workGaps,{paths:1,exact:2})
+    assert.equal(cards().find(x=>x.id==='7770003'&&!x.removed).indexHistoryGap,true)
+    assert.equal(cards().filter(x=>x.status==='Passed').length,1)
+    assert.equal(report().observations[0].validatorBound,true)
+   }
+   inspect()
+   await step(retry+1,304)
+   assert.deepEqual(headers.splice(0),[{'If-None-Match':'"repaired"'}])
+   assert.equal(db.get(k).checked,time(retry+1))
+   inspect()
   }
   reads=0
  }

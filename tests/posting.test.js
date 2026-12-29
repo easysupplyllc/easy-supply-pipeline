@@ -1220,4 +1220,39 @@ test('a second Bonfire outage retains exact losses, status and competing owners 
  assert.deepEqual(back.missing.statusOnly,[[url,later.code,at(5)]])
  assert.deepEqual(back.missing.outsideScreen,[[url,first.code]])
  assert.deepEqual(headers,[{},{'If-None-Match':'"v"'},{},{'If-None-Match':'"v"'},{},{}])
+ // The new reference is unrelated to either decision. Its later
+ // disappearance is only fallback evidence, never a newer date for
+ // the exact losses. Keep both while the source is unavailable.
+ const unknown={...first,code:'THIRD-780'}
+ const overflow=await load(back,6,[entry(unknown,'Road construction')])
+ assert.equal(overflow.failure,'capacity')
+ assert.deepEqual(overflow.missing,back.missing)
+ assert.equal(overflow.checked,at(5))
+ // Repeat without the synthetic change-history padding. Only an
+ // accepted full snapshot can record this additional loss.
+ const outside=await load({...back,changes:[]},6,[entry(unknown,'Road construction')])
+ const unrelated={...entry(unknown,'Bridge inspection'),ProjectID:781}
+ const absent=await load(outside,7,[unrelated])
+ const outage=await load(absent,8,503)
+ const replacement=await load(outage,9,[entry({...first,code:'FOURTH-780'},'Bridge repairs')])
+ const again=await load(replacement,10,[unrelated])
+ const losses=[[url,first.code,at(6)],[url,later.code,at(5)]]
+ for(const [result,fallback] of [[absent,[url,unknown.code,at(7)]],[outage,[url,unknown.code,at(7)]],
+   [replacement,null],[again,[url,'FOURTH-780',at(10)]]]){
+  assert.deepEqual(result.missing.statusOnly,[...losses,...(fallback?[fallback]:[])].sort())
+  for(const list of [records,records.toReversed()]){
+   const {jobs}=await plan(combine([{...board,...result}],Date.parse(result.attempted)),
+    {records:[]},choices,list,result.attempted)
+   assert.equal(jobs.length,2)
+   for(const [i,p] of [first,later].entries()){
+    const j=jobs.find(job=>job.project===p.id)
+    assert.equal(j.type,'check source')
+    const reasons=j.statusChecks.map(c=>[c.reason,c.missingSince,!!c.ambiguousOwner,!!c.retained])
+    const expected=[['absent from listing',losses[i][2],i===1,result===outage]]
+    if(!fallback)expected.push(['verify issuer reference',null,false,false])
+    assert.deepEqual(reasons,expected)
+   }
+  }
+ }
+ assert.deepEqual(headers.slice(6),[{'If-None-Match':'"v"'},{'If-None-Match':'"v"'},{'If-None-Match':'"v"'},{},{},{'If-None-Match':'"v"'}])
 })

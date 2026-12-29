@@ -880,7 +880,7 @@ test('a generic change order keeps the exact product searchable without becoming
   const summary=texasSummary(r)
   summaries.add(summary)
   assert.equal(summary.split('uniforms').length,2)
-  assert.match(summary,/p\. 1 .*2027-01-09 · Import match · Embroidered uniforms <blue>/)
+  assert.match(summary,/p\. 1 .*2027-01-09 · Time unavailable · Import match · Embroidered uniforms <blue>/)
   assert.match(summary,/p\. 4 .*2027-01-09 10:00 .*Import match · Printed lanyards/)
   assert.match(texasReviewHTML(r),/uniforms &lt;blue&gt;/)
   assert.doesNotMatch(texasReviewHTML(r),/<blue>/)
@@ -1613,4 +1613,45 @@ test('simultaneous reissued amendments keep missing clocks local and prefer a ti
   }
   assert.deepEqual(blocks,original)
  }
+})
+
+test('a reclassified Texas page cannot borrow the clock of an amendment with the same words',()=>{
+ const a=changePage({clock:'00:00'}),alt=href+'-B'
+ const original=productPage('tx','Change Order Notice for uniforms',{clock:'00:00'})
+ const next=productPage('tx','Bags',{clock:''})
+ const other=productPage('tx3','Change Order Notice for pens',{href:alt,clock:'00:00'})
+ const lost=productPage('tx4','Change Order Notice for boots',{href:'',clock:''})
+ const shifted=productPage('tx3',other.rows[0][1],{href:alt,due:'2027-01-10',clock:'00:00'})
+ const initial=tracked(cards([a,original,other]))
+ assert.match(initial.search,/uniforms/)
+ for(const product of [next,productPage('tx','Bags',{clock:'24:00'})]){
+  const blocks=[a,product,other,lost]
+  const before=structuredClone(blocks)
+  for(const input of [blocks,blocks.toReversed()]){
+   const r=tracked(cards(input))
+   assert.equal(r.phase,'Verify date')
+   assert.equal(r.url,href)
+   assert.doesNotMatch(r.search,/uniforms/)
+   for(const text of [texasSummary(r),texasReviewHTML(r)]){
+    assert.match(text,/p\. 2 [^/]*00:00 .*p\. 1 · 2027-01-09 · Time unavailable · Import match · Bags/)
+    assert.match(text,/p\. 4 [^/]*Time unavailable [^/]*No detail link/)
+    assert.equal(text.match(/Time unavailable/g)?.length,2)
+   }
+   const detached=cards(input,[{...project,due:'2027-01-11T14:00'}])
+   const left=detached.find(x=>!x.project&&x.url===href)
+   assert.match(texasSummary(left),/p\. 1 [^/]*Time unavailable · Import match · Bags/)
+   assert.doesNotMatch(left.search,/pens|boots|uniforms/)
+   const rows=cards(input.map(b=>b===other?shifted:b))
+   assert.equal(tracked(rows).phase,'Verify date')
+   for(const row of rows){
+    assert.equal(row.phase,'Verify date')
+    assert.doesNotMatch(texasSummary(row),/Import match/)
+    assert.match(texasSummary(row),/p\. 1 [^/]*Time unavailable/)
+    if(row.url!==alt)assert.doesNotMatch(row.search,/pens/)
+   }
+  }
+  assert.deepEqual(blocks,before)
+ }
+ const same=tracked(cards([a,productPage('tx','Bags',{clock:'00:00'})]))
+ assert.doesNotMatch(texasSummary(same),/Import match|Time unavailable/)
 })

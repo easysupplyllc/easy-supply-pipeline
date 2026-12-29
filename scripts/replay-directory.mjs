@@ -76,22 +76,28 @@ function watchAudit(watch,work,tracker,now,prior){
  const wanted=targets(active,[],work.day)
  const holds=new Set(work.jobs.filter(j=>j.type==='check source').map(j=>j.project))
  const key=r=>JSON.stringify([r.id,r.revision,r.url])
- const rows=new Map()
+ // The capture also includes retained baselines and passed projects.
+ // Validate the entire envelope before selecting active observations.
+ // Bind known slots even on inactive targets, but allow older revisions
+ // to have their own slot numbering. Never use them as a live check.
+ const known=new Map(targets(snapshot.records,[],'').map(d=>[key(d),d]))
+ const rows=new Map(),slotsSeen=new Set()
  for(const r of watch.records){
   check(r&&typeof r.id==='string'&&typeof r.revision==='string'&&typeof r.url==='string'&&
-   !rows.has(key(r)),'Invalid or duplicate watch identity')
-  rows.set(key(r),r)
+   Number.isSafeInteger(r.n)&&r.n>=0&&(r.kind===undefined||r.kind==='listing'),'Invalid watch identity')
+  const identity=key(r),slot=JSON.stringify([r.id,r.revision,r.n]),d=known.get(identity)
+  check(!rows.has(identity)&&!slotsSeen.has(slot),'Duplicate watch identity')
+  check((!d||d.kind===r.kind&&d.n===r.n)&&typeof r.failed==='boolean'&&
+   (r.failed&&r.hash==null||typeof r.hash==='string'&&/^[a-f0-9]{64}$/.test(r.hash)),'Watch evidence mismatch')
+  for(const stamp of [r.checked,r.attempted,r.changed])if(stamp!=null)
+   check(typeof stamp==='string'&&Date.parse(stamp)<=now&&new Date(stamp).toISOString()===stamp,'Invalid watch instant')
+  rows.set(identity,r)
+  slotsSeen.add(slot)
  }
  let missing=0,review=0
  for(const d of wanted){
   const r=rows.get(key(d))
   if(!r)missing++
-  else{
-   check(r.kind===d.kind&&r.n===d.n&&typeof r.failed==='boolean'&&
-    (r.failed||typeof r.hash==='string'&&/^[a-f0-9]{64}$/.test(r.hash)),'Watch evidence mismatch')
-   for(const stamp of [r.checked,r.attempted,r.changed])if(stamp!=null)
-    check(typeof stamp==='string'&&Date.parse(stamp)<=now&&new Date(stamp).toISOString()===stamp,'Invalid watch instant')
-  }
   if(requiresReview(r,now)){
    check(holds.has(d.id),'Missing watch hold')
    review++

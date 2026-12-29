@@ -317,6 +317,9 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
 
 test('state purchasing directions remain gaps regardless of similarly named activity',()=>{
  const guides=[
+  ['FL','MyFloridaMarketPlace','www.dms.myflorida.com',/Vendor Information Portal.*SAP Business Network.*VIP account/],
+  ['KY','Vendor Self Service','www.education.ky.gov',/Public Access.*state agency.*Education.*registration/],
+  ['OH','OhioBuys','dam.assets.ohio.gov',/Public Solicitations.*browser check.*commodity.*status/],
   ['AL','STAARS VSS','procurement.staars.alabama.gov',/Public Access.*award notices.*without an account/],
   ['KS','Kansas eSupplier','admin.ks.gov',/Bid Solicitations.*Additional Bid Opportunities.*registration/],
   ['TN','Edison','www.tn.gov',/without registering.*registration for awards.*category codes/],
