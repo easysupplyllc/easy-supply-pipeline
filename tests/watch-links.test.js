@@ -78,3 +78,28 @@ test('a deployment baseline may share a historical position with an independent 
  assert.deepEqual(watchRecords([stored,a],docs),[stored,a])
  assert.deepEqual(watchRecords([],docs,[stored,a]),[stored,a])
 })
+
+test('two seed collisions survive partial rotation without refreshing a stale peer or hiding an ambiguous origin',()=>{
+ const old='2026-12-27T12:00:00.000Z'
+ const seeds=[row(0,'one.pdf',{checked:old,attempted:old}),row(2,'two.pdf')]
+ const stored=[row(0,'three.pdf'),row(2,'four.pdf',{failed:true})]
+ const current=[...seeds,...stored].map((r,i)=>({...r,n:i+4}))
+ const pairs=rows=>current.map(d=>[d,rows.find(r=>r.url===d.url)])
+ const next='2026-12-28T12:10:00.000Z'
+ const repaired={...current[3],failed:false,checked:next,attempted:next}
+ for(const list of [stored,stored.toReversed()])for(const baseline of [seeds,seeds.toReversed()]){
+  const input=structuredClone({list,baseline,current})
+  const rows=watchRecords(list,current,baseline)
+  assert.deepEqual(rows.slice(2).map(r=>r.deploymentSeed),[true,true])
+  assert.deepEqual(pairs(rows).map(([d,r])=>[d.n,r.n,r.observedSlot]),[[4,4,0],[5,5,2],[6,6,0],[7,7,2]])
+  const prior=watchWindow(at,pairs(rows),undefined,stamp)
+  const partial=watchRecords([stored[0],repaired],current,baseline)
+  assert.deepEqual(pairs(partial).map(([,r])=>[!!r.deploymentSeed,requiresReview(r,Date.parse(next))]),
+   [[true,true],[false,false],[false,false],[false,false]])
+  const {delta}=watchWindow(next,pairs(partial),prior.window,next)
+  assert.deepEqual([delta.paired,delta.leftReview,delta.stillHeld,delta.newerChecks],[4,1,1,1])
+  const bad=[stored[0],{...repaired,n:0}]
+  assert.deepEqual(watchRecords(bad,current,baseline),[...bad,...baseline])
+  assert.deepEqual({list,baseline,current},input)
+ }
+})

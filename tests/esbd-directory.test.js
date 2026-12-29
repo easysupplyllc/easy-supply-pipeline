@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {register} from '../src/register.js'
 import {directoryProject} from '../src/directory.js'
-import {supplyLead,texasSummary,texasReviewHTML,noticeSearch} from '../public/directory.js'
+import {supplyLead,texasSummary,texasReviewHTML,noticeSearch,noticeCSV} from '../public/directory.js'
 import {prepare} from '../public/trades.js'
 import {esbdHold} from '../public/esbd-dates.js'
 
@@ -2158,4 +2158,60 @@ test('tied Texas local removals with different deadlines and routes have one sta
  assert.equal(first.phase,'Removed')
  assert.deepEqual(first,second)
  assert.ok([a,b].some(({rows:[r]})=>first.label===r[1]&&first.url===r[4]&&first.due===r[3]))
+})
+
+test('return to the old Texas route keeps the live subject through a stale day warning and its removal',()=>{
+ const prior=productPage('tx','Reviewed uniforms',{removed:'2026-12-23'})
+ const next=productPage('tx2','Printed lanyards',{due:'2027-01-16'})
+ const later='2026-12-27T17:30:00Z'
+ for(const patch of [{stale:true},{initial:true}]){
+  const warning={...productPage('tx3','Old furniture',{fit:0}),checked:later,...patch}
+  const gone=structuredClone(warning)
+  gone.rows[0][6]='2026-12-27'
+  for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,parked:true}],[{...project,stage:'Canceled'}]]){
+   for(const last of [warning,gone,null]){
+    const all=[prior,next,...last?[last]:[]]
+    for(const blocks of [all,all.toReversed()]){
+     const rows=cards(blocks,tracker)
+     const live=rows.filter(r=>!r.project&&!r.removed)
+     assert.equal(live.length,1)
+     const [r]=live
+     assert.deepEqual([r.label,r.checked,r.status,supplyLead(r)],['Printed lanyards',next.checked,'Import match',true])
+     assert.deepEqual(rows.filter(noticeSearch(href+' lanyards')),live)
+     assert.doesNotMatch(noticeCSV(live),/furniture|uniforms|Passed/)
+     if(last===warning){
+      assert.equal(r.phase,'Verify date')
+      assert.equal(r.stale,true)
+      assert.deepEqual(r.reportedDates,[due,'2027-01-16'])
+      assert.deepEqual(r.texasReview.map(x=>[x.page,x.stale]),[[2,false],[3,true]])
+     }else{
+      assert.equal(r.due,'2027-01-16')
+      assert.equal(r.reportedDates,undefined)
+      assert.equal(r.stale,false)
+     }
+     if(tracker.length){
+      const p=tracked(rows)
+      assert.equal(p.due,due)
+      assert.doesNotMatch(p.search,/lanyards/)
+     }
+    }
+   }
+  }
+ }
+})
+
+test('a stale product cannot turn a current off-filter Texas reissue into a supply lead',()=>{
+ const current=productPage('tx','Roof repair',{fit:0,due:'2027-01-11'})
+ const stale={...productPage('tx2','Promotional bags',{stale:true}),checked:'2026-12-27T17:45:00Z'}
+ const other=productPage('tx3','Printed labels',{href:href+'-other',due:'2027-01-12'})
+ const elapsed=productPage('tx4','Expired gloves',{due:'2026-12-21'})
+ for(const blocks of [[current,stale,other,elapsed],[elapsed,other,stale,current]]){
+  const rows=cards(blocks,[])
+  const active=rows.find(r=>r.url===href)
+  assert.deepEqual([active.label,active.phase,active.stale],['Roof repair','Verify date',true])
+  assert.deepEqual(active.reportedDates,['2026-12-21',due,'2027-01-11','2027-01-12'])
+  assert.deepEqual(rows.filter(supplyLead).map(r=>r.label),['Printed labels'])
+  assert.equal(active.texasReview.length,4)
+  assert.doesNotMatch(noticeCSV([active]),/gloves|bags|labels/)
+ }
 })

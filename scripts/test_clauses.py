@@ -2452,7 +2452,7 @@ class Clauses(unittest.TestCase):
                 reason='clause inventory' if stage=='inventory' else 'issuer'
                 self.assertEqual(result,dict(reviewRequired=True,rows=[],blockers=[reason+' changed during review']))
 
-    def test_failed_pair_digest_before_an_independent_original(self):
+    def test_failed_pair_render_before_an_independent_original(self):
         from unittest.mock import patch
         import scan_evidence as se
         with fitz.open() as doc:
@@ -2462,9 +2462,10 @@ class Clauses(unittest.TestCase):
         single.update(page=1,scan={})
         self.request['clauses'][0].update(page=1,nextPage=2,scan={})
         close,shrink=fitz.Document.__exit__,fitz.TOOLS.store_shrink
+        encode=fitz.Pixmap.tobytes
         for stage in ('local','mismatch','lost','inventory','cleanup','replace'):
-            for failure in ('construct','read','lookup','restore'):
-                if failure=='restore' and stage not in ('lost','inventory'):
+            for failure in ('construct','read','lookup','restore','png lookup','png restore'):
+                if failure.endswith('restore') and stage not in ('lost','inventory'):
                     continue
                 q=deepcopy(self.request)
                 events=[]
@@ -2480,6 +2481,21 @@ class Clauses(unittest.TestCase):
                         if stage=='lost':
                             vars(current[0])['number']=0
                         raise RuntimeError('private digest failure')
+                def png_method(pix):
+                    if failure=='png lookup':
+                        fail()
+                    if failure=='png restore' and events==[1,2]:
+                        if stage=='lost':
+                            vars(current[0])['number']=0
+                        else:
+                            q['inventoryChecked']=False
+                        def restore(fmt):
+                            events.append('encoded after withdrawal')
+                            vars(current[0])['number']=1
+                            q['inventoryChecked']=True
+                            return encode(pix,fmt)
+                        return restore
+                    return encode.__get__(pix)
                 class Digest:
                     def __init__(self,data):
                         if failure=='construct':
@@ -2525,6 +2541,7 @@ class Clauses(unittest.TestCase):
                         if stage=='cleanup':
                             raise RuntimeError('private cleanup failure')
                 with self.subTest(stage=stage,failure=failure),patch.object(se,'sha256',Digest), \
+                        patch.object(fitz.Pixmap,'tobytes',property(png_method)), \
                         patch.object(se,'printed_pagination',return_value=None), \
                         patch.object(se,'image_regions',return_value=([fitz.Rect(0,0,50,50)],False)), \
                         patch.object(se,'verify_panels',side_effect=panels), \

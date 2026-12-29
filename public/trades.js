@@ -85,7 +85,7 @@ export function prepare(data,now=new Date()){
  // A numbered removal can lack a detail URL. Keep the issuer's
  // provenance out of the public card and independent of the link.
  const stateRows=new WeakMap()
- const elapsedScreen=3
+ const staleScreen=2,elapsedScreen=3
  // Compare only rows already assigned to the same decision. Its
  // reviewed issuer day wins first, then that day on a local board.
  // Neither a changed link nor a later crawl can transfer the pass.
@@ -140,6 +140,13 @@ export function prepare(data,now=new Date()){
    else if(!r.removed&&r.reportedDates&&before.reportedDates&&
       (stateRows.get(before)===elapsedScreen)!==(stateRows.get(r)===elapsedScreen)){
     if(stateRows.get(r)===elapsedScreen)return
+   }
+   // Keep stale evidence in the group warning. Do not
+   // let a later failed or seed page supply the product title or fit
+   // when this same detail has a current, unexpired issuer screen.
+   else if(r.reportedDates&&before.reportedDates&&
+      (stateRows.get(before)===staleScreen)!==(stateRows.get(r)===staleScreen)){
+    if(stateRows.get(r)===staleScreen)return
    }
    // Even when both rows carry a separate alias warning, a newer
    // mirror cannot clear a current notice on the same decision day.
@@ -508,7 +515,7 @@ export function prepare(data,now=new Date()){
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
     (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
    status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
-    texas(b)?(verify&&listingPhase==='Expired'?elapsedScreen:b.stale||b.initial?2:valid(due)?0:1):undefined,clock)
+    texas(b)?(verify&&listingPhase==='Expired'?elapsedScreen:b.stale||b.initial?staleScreen:valid(due)?0:1):undefined,clock)
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

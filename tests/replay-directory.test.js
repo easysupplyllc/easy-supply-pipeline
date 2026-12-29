@@ -111,6 +111,13 @@ test('full work cross-checks current revisions and latest visible sequences with
 import seeds from '../src/issuer-start.json' with {type:'json'}
 import {targets,watchRecords} from '../src/market-watch.js'
 
+// Active links can move to new positions without changing their URL.
+// These cases append a *different* revision group, never a second
+// observation of an active URL under its original slot number.
+function independentSeed(docs){
+ return watchRecords(seeds).find(s=>!docs.some(d=>d.id===s.id&&d.revision===s.revision))
+}
+
 test('watch replay binds visible holds to active revisions without inferring approval or disclosing routes',async()=>{
  const data=await fixture()
  for(const r of data.tracker){delete r.choice;delete r.at}
@@ -169,7 +176,7 @@ test('watch replay binds visible holds to active revisions without inferring app
   assert.equal(capture(at,[...before,retry],held).watch.review,1)
   // A fresh deployment can append an exact checked-in baseline
   // to the previously stored envelope. No field substitution.
-  const seed=seeds.find(s=>!docs.some(d=>d.id===s.id&&d.revision===s.revision&&d.n===s.n))
+  const seed=independentSeed(docs)
   assert.ok(seed)
   const early=new Date(Date.parse(seed.attempted)-1).toISOString()
   const stale=docs.map(d=>({...d,checked:early,attempted:early}))
@@ -409,7 +416,7 @@ test('watch capture time cannot roll back through a retry, a deployment seed or 
   decisionSequence:updates.workSequence??2,total:0,jobs:[],issues:[],pendingChoices:[]}
  const stamp=n=>new Date(Date.parse(at)+n*1000).toISOString()
  const docs=targets(snapshot.records,[],day).map(d=>({...d,checked:stamp(-6),attempted:stamp(-6),failed:false,hash:'a'.repeat(64)}))
- const seed=seeds.find(s=>!docs.some(d=>d.id===s.id&&d.revision===s.revision&&d.n===s.n))
+ const seed=independentSeed(docs)
  assert.ok(seed)
  const run=(n,attempted,prior,records=docs,w=work)=>replayDirectory(data,release,stamp(n),w,
   {format:2,attempted,records},prior).watch
@@ -465,7 +472,7 @@ test('a retained watch revision and a deployment seed cannot replace a missing a
  const docs=targets(snapshot.records,[],day).map(d=>({...d,checked:stamp(-5),attempted:stamp(-5),failed:false,hash:'a'.repeat(64)}))
  const a=docs.find(d=>d.revision),b=docs.find(d=>d.id!==a.id&&!d.revision)??docs.find(d=>d.id!==a.id)
  const others=docs.filter(d=>d!==a&&d!==b)
- const seed=seeds.find(s=>!docs.some(d=>d.id===s.id&&d.revision===s.revision&&d.n===s.n))
+ const seed=independentSeed(docs)
  assert.ok(a&&b&&seed)
  const run=(n,rows,prior,holds=[])=>{
   // A legacy watch uses an empty revision, while the work row

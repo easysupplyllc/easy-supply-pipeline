@@ -86,6 +86,13 @@ def _direct(fn,*args,**kwargs):
     return fn(*args,**kwargs)
 
 
+def _render_png(pix,read):
+    # A failed encoder lookup can unwind directly to document cleanup.
+    # Check the original before cleanup or the encoder can restore it.
+    encode=read(getattr,pix,'tobytes')
+    return read(encode,'png')
+
+
 def _render_hash(data,read):
     # Resolve the method inside its own checkpoint. A descriptor can
     # fail or invalidate the page before the returned method runs.
@@ -362,7 +369,7 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
             checked(native_margins,page,pix,zoom,region,checked)
         else:
             checked(verify_panels,page,pix,zoom,regions,checked)
-        token=_render_hash(checked(pix.tobytes,'png'),checked)
+        token=_render_hash(_render_png(pix,checked),checked)
         # Stop before another page can run native code or overwrite
         # the cause of this failure. The caller still pins the full map.
         if type(token) is not str or not re.fullmatch(r'[0-9a-f]{64}',token):
@@ -411,7 +418,7 @@ def read_page(page):
     # full-width annotated scan never reaches margin_columns.
     if pagination or len(regions)>1 or not (mixed and framed):
         read(verify_panels,page,pix,zoom,regions,read)
-    png=read(pix.tobytes,'png')
+    png=_render_png(pix,read)
     digest=_render_hash(png,read)
     width,height=read(getattr,pix,'width'),read(getattr,pix,'height')
     output=read(subprocess.run,['tesseract','stdin','stdout','-l','eng','tsv'],
