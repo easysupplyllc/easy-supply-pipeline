@@ -317,6 +317,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
 
 test('state purchasing directions remain gaps regardless of similarly named activity',()=>{
  const guides=[
+  ['CO','Colorado VSS and BidNet Direct','content.leg.colorado.gov',/Vendor Self Service.*BidNet Direct.*Transportation.*agency websites/],
   ['CA','Cal eProcure','fiscal.ca.gov',/California State Contracts Register.*advertised bids.*agreements/],
   ['FL','MyFloridaMarketPlace','www.dms.myflorida.com',/Vendor Information Portal.*SAP Business Network.*VIP account/],
   ['KY','Vendor Self Service','www.education.ky.gov',/Public Access.*state agency.*Education.*registration/],
@@ -370,9 +371,10 @@ test('manual portal links belong only to verified state gaps, never a county, mo
  assert.match(html,/CA · Cal eProcure/)
  assert.match(html,/ME · Maine VSS/)
  assert.ok(html.includes('https://www.maine.gov/dafs/bbm/procurementservices/vendors"'))
- assert.match(html,/No verified guide for CO, NH\./)
+ assert.match(html,/CO · Colorado VSS and BidNet Direct/)
+ assert.match(html,/No verified guide for NH\./)
  assert.match(html,/www\.state\.wv\.us/)
- assert.equal(html.match(/Official guidance/g).length,24)
+ assert.equal(html.match(/Official guidance/g).length,25)
  assert.equal(manualRoutes({...report,states:report.states.toReversed()}),html)
  const find=st=>report.states.find(x=>x.state===st).portal
  const g=find('CA').guidance

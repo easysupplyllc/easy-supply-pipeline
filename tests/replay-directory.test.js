@@ -163,7 +163,9 @@ test('watch replay binds visible holds to active revisions without inferring app
   const legacy={...doc,checked:priorTime,attempted:undefined}
   const baseline=capture(priorTime,[...before,legacy])
   const later=capture(at,[...before,legacy],work)
-  assert.deepEqual(later.watch.window,baseline.watch.window)
+  assert.deepEqual(later.watch.window.rows,baseline.watch.window.rows)
+  assert.equal(later.watch.window.attempted,at)
+  assert.notEqual(later.watch.window.digest,baseline.watch.window.digest)
   assert.equal(capture(at,[...before,retry],held).watch.review,1)
   // A fresh deployment can append an exact checked-in baseline
   // to the previously stored envelope. No field substitution.
@@ -398,4 +400,34 @@ test('shared watch routes cannot swap sibling observations on a revision change'
   assert.equal(result.evidence.quarantined,1)
   assert.doesNotMatch(JSON.stringify(result),/private|https:|b{32}/)
  }
+})
+
+test('watch capture time cannot roll back through a retry, a deployment seed or a legacy read',async()=>{
+ const data=await fixture(),day='2026-12-28'
+ for(const r of data.tracker){delete r.choice;delete r.at}
+ const work={day,output:output(day,snapshot.records,updates.deliveries),version:release.version,
+  decisionSequence:updates.workSequence??2,total:0,jobs:[],issues:[],pendingChoices:[]}
+ const stamp=n=>new Date(Date.parse(at)+n*1000).toISOString()
+ const docs=targets(snapshot.records,[],day).map(d=>({...d,checked:stamp(-6),attempted:stamp(-6),failed:false,hash:'a'.repeat(64)}))
+ const seed=seeds.find(s=>!docs.some(d=>d.id===s.id&&d.revision===s.revision&&d.n===s.n))
+ assert.ok(seed)
+ const run=(n,attempted,prior,records=docs,w=work)=>replayDirectory(data,release,stamp(n),w,
+  {format:2,attempted,records},prior).watch
+ const legacy=run(0,undefined)
+ const first=run(1,stamp(-2),legacy.window)
+ assert.equal(first.delta.newerChecks,0)
+ const failed={...docs[0],failed:true,attempted:stamp(-2)}
+ const held={...work,jobs:[{project:failed.id,revision:failed.revision,sequence:0,type:'check source'}],total:1}
+ const retry=run(2,stamp(-2),first.window,[failed,...docs.slice(1)],held)
+ assert.equal(retry.delta.enteredReview,1)
+ assert.equal(retry.delta.newerChecks,0)
+ for(const prior of [first,retry,run(3,undefined,retry.window),run(4,stamp(-2),retry.window,[...docs,seed])]){
+  assert.throws(()=>run(5,stamp(-3),prior.window),/checkpoint/)
+  assert.throws(()=>run(5,stamp(5),{...prior.window,attempted:stamp(-4)}),/checkpoint/)
+  assert.equal(run(5,stamp(5),prior.window).delta.newerChecks,0)
+ }
+ const next=run(6,stamp(6),retry.window,[{...docs[0],checked:stamp(6),attempted:stamp(6)},...docs.slice(1)])
+ assert.equal(next.delta.newerChecks,1)
+ assert.equal(next.delta.leftReview,1)
+ assert.doesNotMatch(JSON.stringify(next),/ES-|https:|a{32}/)
 })

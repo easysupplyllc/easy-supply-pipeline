@@ -19,8 +19,12 @@ export function validateObservation(row,at){
   check(row.failed===true?checked<=attempted:checked===attempted)
 }
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)
+// Preserve the original digest for checkpoints predating the envelope.
+// A missing stamp can never erase a previously observed write time.
+const seal=({at,rows,attempted})=>digest(attempted===undefined?[at,rows]:[at,rows,attempted])
 function unpack(w){
- check(w&&valid(w.at)&&Array.isArray(w.rows)&&w.digest===digest([w.at,w.rows]))
+ check(w&&valid(w.at)&&Array.isArray(w.rows)&&w.digest===seal(w))
+ if(w.attempted!==undefined)check(valid(w.attempted)&&w.attempted<=w.at)
  const rows=new Map()
  for(const row of w.rows){
   // The previous checkpoint format lacks fingerprints. Its times
@@ -38,9 +42,12 @@ function unpack(w){
  return rows
 }
 
-export function watchWindow(at,pairs,prior){
+export function watchWindow(at,pairs,prior,attempted){
  const before=prior===undefined?null:unpack(prior)
  if(before)check(at>prior.at)
+ if(attempted===undefined)attempted=prior?.attempted
+ else check(valid(attempted)&&attempted<=at&&
+  (prior?.attempted===undefined||attempted>=prior.attempted))
  const evidence={sameCheckChanges:0,quarantined:0,failedPastThreshold:0,noTimestamp:0}
  const now=Date.parse(at)
  const rows=pairs.map(([target,r])=>{
@@ -77,7 +84,8 @@ export function watchWindow(at,pairs,prior){
   if(!proof&&quarantine&&priorProof)row.push(priorProof)
   return row
  }).sort(([a],[b])=>a.localeCompare(b))
- const window={at,rows,digest:digest([at,rows])}
+ const window={at,rows,...(attempted!==undefined?{attempted}:{})}
+ window.digest=seal(window)
  const current=unpack(window)
  if(!before)return {window,evidence}
  const delta={added:0,removed:0,paired:0,enteredReview:0,stillHeld:0,leftReview:0,

@@ -61,6 +61,7 @@ function detailAudit(details,projection,prev,vintage){
    if(!same(actual,row))changed.push(row.code)
   }
   results.push({state,areas:detail.size,changed,portalChanged:!same(summary.portal,expected.portal),
+   sharedChanged:!same(d.shared??null,candidate.shared),scopeChanged:d.scope!==candidate.scope,
    totalsChanged:!same(d.totals,candidate.totals),qualityChanged:!same(d.quality,candidate.quality)||!same(summary.quality,expected.quality)})
  }
  return results
@@ -114,7 +115,13 @@ export function replayCoverage(coverage,markets,geography,...details){
    delta.push({state,current:[old.current,r.current],portal:[old.portal?.status,r.portal?.status]})
  }
  const detail=detailAudit(details,projection,prev,geography.vintage)
+ // Identical national counts do not establish which individual county
+ // rows were examined. Count inputs separately from matching results.
+ const examined=new Set(detail.map(d=>d.state))
+ const detailCoverage={reports:detail.length,areas:detail.reduce((n,d)=>n+d.areas,0),
+  unexamined:[...rows.keys()].filter(state=>!examined.has(state)).sort()}
  return {missing,moved,extra,scopeChanged,configured,delta,sharedChanged,portalChanged,qualityChanged,
+  detailCoverage,scopeTextChanged:geography.scope!==next.scope,
   qualityTotalsChanged:!isDeepStrictEqual(geography.quality,next.quality),
   sharedTotalsChanged:!isDeepStrictEqual(geography.shared,next.shared),shared:next.shared,...(detail.length?{detail}:{}),before:geography.totals,replay:next.totals,quality:next.quality}
 }

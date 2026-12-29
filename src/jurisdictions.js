@@ -64,6 +64,8 @@ const stateGuides=new Map([
   'Use Public Access on the VSS home page to view solicitations and award notices without an account. Register for solicitation alerts.']],
  ['CA',['Cal eProcure','https://fiscal.ca.gov/user-support/cal-eprocure-resources/',
   'Search the California State Contracts Register (CSCR) for advertised bids. Cal eProcure lists statewide purchasing agreements in a separate search.']],
+ ['CO',['Colorado VSS and BidNet Direct','https://content.leg.colorado.gov/sites/default/files/documents/audits/2556p-state-contracting-goal-for-sdvosbs-accessible.pdf',
+  'Check Vendor Self Service (VSS) for most agencies and BidNet Direct for Transportation. Check individual agency websites for additional notices. See the state audit on page 6.']],
  ['CT',['CTsource','https://portal.ct.gov/das/procurement-programs-and-services/ctsource',
   'Search the Bid Board by keyword, commodity or agency without registering. Electronic responses require registration.']],
  ['FL',['MyFloridaMarketPlace','https://www.dms.myflorida.com/business_operations/state_purchasing/myfloridamarketplace/mfmp_vendors/requirements_for_vendor_registration',

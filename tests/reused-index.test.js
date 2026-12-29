@@ -2127,3 +2127,83 @@ test('the optional warning reserve rejects incomplete or oversized data without 
  assert.equal(await warningLists(ok),undefined)
  assert.deepEqual(lists,saved)
 })
+
+test('parallel Maryland pages expire their own path and work warnings through staggered outages',async t=>{
+ const {boardObject,dueAt}=await import('../src/network.js')
+ const origin=Date.parse('2026-12-28T04:47:54.000Z')
+ const time=n=>new Date(origin+n*8*3600000).toISOString()
+ const due=slots.filter(s=>s.format==='gc'&&dueAt(s,Math.floor(origin/3600000)))
+ const pages=[due[0],due.find(s=>s.shard!==due[0].shard)]
+ const first=page(active+other,time(-1))
+ const tracker=[{...project('7770001',first.items[0].href),choice:'pass'}]
+ const db=new Map(),tag='"same"',calls=[]
+ const sets=pages.map((b,i)=>{
+  const k='board:'+b.key,d='dir:'+b.key
+  const until=n=>Date.parse(time(n))
+  const paths=[['707',until(i?6:4)],['708',until(i?4:6)]]
+  const gaps=[['707',until(i?5:7),'7770001'],['708',until(i?7:5),'7770003']]
+  db.set(k,{...first,missing:{items:[],mdGaps:structuredClone(gaps)}})
+  db.set(d,{...register(first.items,null,first.checked),mdPaths:structuredClone(paths)})
+  return {b,k,d,paths,gaps}
+ })
+ let now,url,status
+ t.mock.method(Date,'now',()=>now)
+ t.mock.method(globalThis,'fetch',async(u,{headers})=>{
+  assert.equal(u,url)
+  calls.push(headers['If-None-Match'])
+  return new Response(status===200?active+other:null,{status,headers:{etag:tag}})
+ })
+ const step=async(n,i,code,conditional=false)=>{
+  const {b,k,d,paths,gaps}=sets[i],peer=sets[1-i]
+  const sibling=()=>[db.get(peer.k),db.get(peer.d)]
+  const saved=structuredClone(sibling())
+  now=Date.parse(time(n))
+  url=b.url
+  status=code
+  let reads=0,writes=0
+  const store={
+   get:key=>{
+    if(Array.isArray(key))return structuredClone(new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?{attempted:time(n)}:db.get(x)])))
+    assert.equal(key,d)
+    reads++
+    return structuredClone(db.get(key))
+   },
+   put:batch=>{
+    writes++
+    for(const key of [k,d])db.set(key,structuredClone(batch[key]))
+   }
+  }
+  await boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),store)
+  assert.deepEqual([reads,writes,calls.splice(0)],[1,1,[conditional?tag:undefined]])
+  assert.deepEqual(sibling(),saved)
+  const board=db.get(k),directory=db.get(d)
+  assert.equal(board.failure,code===503?'HTTP 503':undefined)
+  assert.deepEqual(directory.mdPaths??[],paths.filter(([,end])=>end>now))
+  assert.deepEqual(board.missing.mdGaps??[],gaps.filter(([,end])=>end>now))
+  assert.equal(!!board.warningSha256,n<7)
+ }
+ await step(0,0,200)
+ await step(0,1,200)
+ assert.notEqual(db.get(sets[0].k).warningSha256,db.get(sets[1].k).warningSha256)
+ for(const [i,{k,d}] of sets.entries()){
+  db.get(d).mdPaths.splice(i,1)
+  db.get(k).missing.mdGaps.splice(1-i,1)
+ }
+ await step(1,0,503)
+ await step(1,1,200)
+ await step(2,1,503,true)
+ await step(2,0,200)
+ await step(3,0,304,true)
+ await step(3,1,200)
+ for(let n=4;n<=7;n++){
+  for(const i of [1,0]){
+   const full=n===5+i
+   await step(n,i,full?200:304,!full)
+  }
+  const blocks=sets.map(({d})=>({...db.get(d),platform:'GovernmentContracts.us'}))
+  const cards=prepare({blocks,tracker},new Date(now))
+  assert.equal(cards.filter(r=>r.status==='Passed').length,1)
+  assert.equal(cards.filter(r=>r.indexHistoryGap).length,n<6?2:0)
+  assert.deepEqual(cards,prepare({blocks:blocks.toReversed(),tracker},new Date(now)))
+ }
+})

@@ -116,7 +116,7 @@ function watchAudit(watch,work,tracker,now,prior){
  }
  const pairs=wanted.map(d=>[d,rows.get(key(d))])
  return {targets:wanted.length,missing,review,digest:digest(watch),
-  ...watchWindow(at,pairs,prior)}
+  ...watchWindow(at,pairs,prior,stamp)}
 }
 export function replayDirectory(data,release,at,work,watch,prior){
  check(prior===undefined||watch!==undefined,'Missing current watch capture')

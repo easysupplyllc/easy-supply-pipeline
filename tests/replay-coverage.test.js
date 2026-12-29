@@ -37,7 +37,7 @@ test('exact state replay identifies a county feed swap hidden by unchanged aggre
  const dc=jurisdictionReport([...markets.sources,row],'DC')
  const audit=run(d,dc).detail
  assert.equal(audit.length,2)
- for(const x of audit)assert.deepEqual(x,{state:x.state,areas:x.areas,changed:[],portalChanged:false,qualityChanged:false,totalsChanged:false})
+ for(const x of audit)assert.deepEqual(x,{state:x.state,areas:x.areas,changed:[],sharedChanged:false,scopeChanged:false,portalChanged:false,qualityChanged:false,totalsChanged:false})
  const copy=structuredClone(d),list=copy.states[0].counties
  const [a,b]=list.filter(r=>r.feeds)
  const key=a.feeds[0].key
@@ -106,4 +106,37 @@ test('changed state guidance is visible in replay without increasing portal coun
  assert.deepEqual(result.delta,[])
  assert.deepEqual(result.before,result.replay)
  assert.doesNotMatch(JSON.stringify(result),/https?:/)
+})
+
+test('shared authority totals and scope must agree separately in every state capture',()=>{
+ const inputs=[...markets.sources,row]
+ const all=prev.states.map(({state})=>jurisdictionReport(inputs,state))
+ const run=(...details)=>replayCoverage([row],markets,prev,...details)
+ const clean=run(...all.toReversed())
+ assert.equal(clean.detail.reduce((n,d)=>n+d.areas,0),3144)
+ assert.deepEqual(clean.detailCoverage,{reports:51,areas:3144,unexamined:[]})
+ assert.equal(clean.scopeTextChanged,false)
+ assert.ok(clean.detail.every(d=>!d.sharedChanged&&!d.scopeChanged))
+ const local=state=>structuredClone(all.find(d=>d.states[0].state===state))
+ const ny=local('NY'),pa=local('PA'),ky=local('KY'),dc=local('DC')
+ ny.shared.current--
+ ny.shared.check++
+ pa.shared.current++
+ pa.shared.check--
+ delete ky.shared
+ dc.scope='unverified'
+ const result=run(ny,pa,ky,dc)
+ assert.equal(result.sharedTotalsChanged,false)
+ assert.deepEqual(result.sharedChanged,[])
+ assert.deepEqual(result.detail.filter(x=>x.sharedChanged).map(x=>x.state),['NY','PA','KY'])
+ assert.deepEqual(result.detail.filter(x=>x.scopeChanged).map(x=>x.state),['DC'])
+ assert.equal(result.detailCoverage.unexamined.length,47)
+ assert.ok(result.detailCoverage.unexamined.includes('TX'))
+ assert.equal(result.detailCoverage.areas,62+67+120+1)
+ assert.ok(result.detail.every(d=>!d.changed.length&&!d.totalsChanged))
+ const national=replayCoverage([row],markets,{...prev,scope:'unverified'})
+ assert.equal(national.scopeTextChanged,true)
+ assert.equal(national.detailCoverage.reports,0)
+ assert.equal(national.detailCoverage.unexamined.length,51)
+ assert.doesNotMatch(JSON.stringify([national,result]),/https?:|unverified/)
 })
