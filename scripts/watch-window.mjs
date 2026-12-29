@@ -43,7 +43,10 @@ export function watchWindow(at,pairs,prior){
   const conflict=!!(checked&&old?.checked===checked&&old.proof&&proof&&old.proof!==proof)
   if(conflict)evidence.sameCheckChanges++
   const review=requiresReview(r,now)
-  const quarantine=conflict||!!(old?.quarantine&&(review||!proof||checked<=prior.at))
+  // Losing an established fingerprint breaks continuity even if
+  // the old timestamp later returns with apparently fresh bytes.
+  const lost=old?.checked&&old.proof&&(!proof||!checked||checked<old.checked)
+  const quarantine=conflict||!!lost||!!(old?.quarantine&&(review||!proof||!checked||checked<=prior.at))
   if(quarantine)evidence.quarantined++
   return [id,checked,!r?'missing':review||quarantine?'review':'fresh',proof,quarantine]
  }).sort(([a],[b])=>a.localeCompare(b))
@@ -65,7 +68,7 @@ export function watchWindow(at,pairs,prior){
   }
   // A newly surfaced baseline, revision or retry with no successful
   // check after the previous capture does not earn an observation.
-  if(r.state==='fresh'&&r.checked>prior.at)delta.newerChecks++
+  if(old.checked&&r.state==='fresh'&&r.checked>prior.at)delta.newerChecks++
   if(old.checked&&(!r.checked||r.checked<old.checked))delta.regressed++
  }
  delta.removed=before.size

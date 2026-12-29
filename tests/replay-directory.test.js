@@ -211,12 +211,40 @@ test('watch checkpoints quarantine a changed fingerprint at the same check and s
   assert.equal(unknown.delta.newerChecks,0)
   assert.equal(unknown.delta.regressed,1)
   const back=run(age+3,{...first,checked:stamp(age+3)},unknown)
-  assert.equal(back.delta.newerChecks,1)
+  assert.equal(back.delta.newerChecks,0)
   assert.equal(back.delta.leftReview,1)
   const normal=run(3,{...changed,checked:stamp(3)},again)
   assert.equal(normal.delta.leftReview,1)
   assert.equal(normal.delta.newerChecks,1)
   assert.doesNotMatch(JSON.stringify(conflict),/private|https:|a{32}|b{32}/)
   assert.throws(()=>run(1,{...first,hash:'truncated'},start),/checkpoint/)
+ }
+})
+
+test('a missing or regressed watch cannot substitute a different fingerprint at the old time',()=>{
+ const t={id:'private',revision:'r',url:'https://example.org/private',kind:'listing',n:0}
+ const stamp=n=>new Date(Date.parse(at)+n).toISOString()
+ const first={kind:t.kind,hash:'c'.repeat(64),checked:at}
+ const next={...first,hash:'d'.repeat(64)}
+ const run=(n,row,prior)=>watchWindow(stamp(n),[[t,row]],prior?.window)
+ const start=run(0,first)
+ for(const loss of [undefined,{...first,checked:null,failed:true},{...first,checked:stamp(-1)},
+   {...first,failed:true,hash:null}]){
+  const gap=run(1,loss,start)
+  assert.equal(gap.evidence.quarantined,1)
+  assert.equal(gap.delta.enteredReview,1)
+  const returned=run(2,next,gap)
+  assert.equal(returned.delta.stillHeld,1)
+  assert.equal(returned.delta.newerChecks,0)
+  const failed=run(3,{...next,failed:true,checked:stamp(3)},returned)
+  const repeat=run(4,{...next,checked:stamp(3)},failed)
+  assert.equal(repeat.evidence.quarantined,1)
+  const restored=run(5,{...next,checked:stamp(5)},repeat)
+  assert.equal(restored.delta.leftReview,1)
+  assert.equal(restored.delta.newerChecks,1)
+  const direct=run(2,{...next,checked:stamp(2)},gap)
+  assert.equal(direct.delta.leftReview,1)
+  assert.equal(direct.delta.newerChecks,loss?.checked?1:0)
+  assert.doesNotMatch(JSON.stringify(restored),/private|https:|c{32}|d{32}/)
  }
 })

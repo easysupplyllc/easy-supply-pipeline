@@ -50,7 +50,7 @@ const statusParts=new RegExp('\\b(?:'+[
  'voided','retracted','re-opened','re-opening','re-open','reopened','reopening','reopen',
  'reinstatement','reinstated','no','longer','accepting','accepted','for','of',
  'responses','proposals','offers','are','closed','awarded','suspended','suspension',
- 'acceptance','bidding','resumed','have','being','again',
+ 'acceptance','bidding','resumed','resumption','restarted','have','being','again',
  'by','via','through','from','with','at','in','on','using','over','per'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Keep real line starts after rejoining split status words. A title
@@ -91,8 +91,8 @@ function heldStatus(status){
  // Reopening language requires issuer review even if the earlier
  // withdrawal has disappeared from this copy of the list.
  return heldWords.test(status)||
-  /^(?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:(?:has )?resumed|(?:is |has been )?reinstated)\b/i.test(status)||
-  /^reinstatement of (?:bidding|acceptance of (?:bids|responses|proposals|offers))\b/i.test(status)||
+  /^(?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\s+(?:(?:has )?(?:resumed|restarted)|(?:is |has been )?reinstated)\b/i.test(status)||
+  /^(?:reinstatement|resumption|suspension) of (?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\b/i.test(status)||
   /^(?:bids|responses|proposals|offers)\s+(?:are (?:being )?|have been )?accepted again\b/i.test(status)||
   /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|suspension|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
   /^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+(?:for (?:bids|responses|proposals|offers)|(?:of )?(?:bid|event|solicitation|rfp|rfq|itb))\b)/i.test(status)||

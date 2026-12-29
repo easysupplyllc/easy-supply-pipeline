@@ -1814,6 +1814,31 @@ test('an interrupted index repair preserves independent directory and screening 
   assert.equal(db.get(d).mdPaths,undefined)
   assert.deepEqual(headers.splice(0),[{}])
   assert.equal(reads-startLoss,23)
+  // A new date for the second omitted code does not prove continuity
+  // with the old lot, nor does it inherit the passed sibling's review.
+  const returned=active+other+row('7770005',5,'30','02/11/2027')
+  await stop(8,returned)
+  await step(8,returned)
+  const verifyReturn=expected=>{
+   assert.deepEqual(db.get(k).missing?.mdGaps,expected)
+   assert.equal(db.get(d).mdPaths,undefined)
+   const fresh=cards().find(r=>r.id==='7770005'&&!r.removed)
+   assert.deepEqual([fresh.due,fresh.project,fresh.indexHistoryGap],['2027-02-11',undefined,undefined])
+   assert.equal(cards().filter(r=>r.status==='Passed').length,1)
+  }
+  verifyReturn(two)
+  const priorSeal=db.get(k).indexPairSha256
+  assert.equal(!!priorSeal,!!tag)
+  await step(9,tag?304:returned)
+  verifyReturn(two)
+  if(tag)assert.notEqual(db.get(k).indexPairSha256,priorSeal)
+  assert.deepEqual(headers.splice(0),[conditional,conditional,conditional])
+  for(const [n,remaining] of [[84,two],[85,two.slice(1)],[93,two.slice(1)],[94,undefined]]){
+   await stop(n,returned)
+   await step(n,returned)
+   verifyReturn(remaining)
+  }
+  headers.splice(0)
   reads=0
  }
 })

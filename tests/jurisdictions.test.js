@@ -317,6 +317,10 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
 
 test('state purchasing directions remain gaps regardless of similarly named activity',()=>{
  const guides=[
+  ['CT','CTsource','portal.ct.gov',/Bid Board.*without registering.*require registration/],
+  ['MD','eMaryland Marketplace Advantage','procurement.maryland.gov',/schools.*eMMA.*NAICS/],
+  ['MI','SIGMA VSS','www.michigan.gov',/open bids.*planned projects.*omit/],
+  ['NC','eVP','eprocurement.nc.gov',/public.*commodity codes.*Ariba.*sourcing contact/],
   ['ND','NDBuys','www.omb.nd.gov',/Open Opportunities.*university.*Registration/],
   ['SD','ESM Solutions','www.sd.gov',/vendor link.*quotes.*agency link/],
   ['VA','eVA','dgs.virginia.gov',/public bulletin board.*commodities/],

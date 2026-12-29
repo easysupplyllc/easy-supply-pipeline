@@ -306,8 +306,9 @@ export function prepare(data,now=new Date()){
  // A local mirror can spell out the regional name instead of the
  // agency number. It cannot settle a conflict or revive a retired
  // day alongside a reissue. An unrelated buyer has its own key.
- const detachedMirrors=new Set()
+ const detachedMirrors=new Set(),reviewedPairs=new Set()
  for(const [key,{project,due}] of inactivePairs){
+  reviewedPairs.add(project)
   if(disputed.has(key)||texasListings.get(key)?.some(row=>row.due!==due))
    detachedMirrors.add(project)
  }
@@ -363,7 +364,10 @@ export function prepare(data,now=new Date()){
   // local copy cannot settle the dispute or displace that history.
   const inactiveDispute=candidate&&!activeIds.has(candidate.id)&&(
    dispute&&(texas(b)||texasDecision(candidate)||esbdDetail(url))||
-   !texas(b)&&!bonfireDetail(url)&&detachedMirrors.has(candidate.id))
+   !texas(b)&&!bonfireDetail(url)&&(detachedMirrors.has(candidate.id)||
+    // An older regional snapshot cannot establish that the numbered
+    // notice is live again. Keep it separate even after dates converge.
+    (b.stale||b.initial)&&reviewedPairs.has(candidate.id)))
   if(inactiveDispute&&removed&&(!valid(due)||candidate.due?.slice(0,10)!==due))candidate=null
   const owner=(countyListing({id,href:url})||secondary&&marylandSubject({id,label,buyer,href:url,state}))&&
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate

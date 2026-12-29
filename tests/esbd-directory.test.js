@@ -1426,3 +1426,35 @@ test('a regional mirror cannot take a decision while its numbered reissue is unr
   }
  }
 })
+
+test('a stale regional alias cannot displace numbered history during a staggered reissue',()=>{
+ const regional={...project,code:'MAIN2729',agency:'Region 7 ESC',url:'https://example.org/region'}
+ const pair={id:regional.code,buyer:'Texas agency E0920'}
+ const local={id:regional.code,buyer:regional.agency,href:regional.url}
+ const mirror=(patch)=>({...productPage('local','Local patches',{...local,...patch}),checked:'2026-12-27T17:40:00Z'})
+ const old=productPage('tx','Reviewed uniforms',{...pair,removed:'2026-12-26'})
+ const later=productPage('tx3','Later bottles',{...pair,due:'2027-01-19'})
+ const restored=productPage('tx4','Restored totes',pair)
+ for(const change of [{choice:'pass'},{parked:true},{stage:'Canceled'}]){
+  const tracker=[{...regional,...change}]
+  for(const copy of [mirror({removed:'2026-12-27'}),mirror({stale:true}),{...mirror({}),initial:true}]){
+   for(const state of [[],[later],[later,restored],[restored]]){
+    const blocks=[old,copy,...state]
+    for(const input of [blocks,blocks.toReversed()]){
+     const rows=cards(input,tracker),p=tracked(rows)
+     const back=state.includes(restored)&&!state.includes(later)
+     assert.deepEqual([p.label,p.due,p.removed,p.status],[back?'Restored totes':'Reviewed uniforms',
+      due,back?'':'2026-12-26',change.choice?'Passed':'Tracked'])
+     assert.doesNotMatch(p.search+' '+texasSummary(p),/patches|bottles/)
+     assert.equal(rows.filter(r=>r.project).length,1)
+     if(!copy.rows[0][6]){
+      const held=rows.find(r=>r.url===local.href)
+      assert.deepEqual([held.project,held.phase],[undefined,'Verify date'])
+     }
+    }
+   }
+  }
+  // A current mirror alone may still link on the reviewed day.
+  assert.equal(tracked(cards([old,mirror({})],tracker)).label,'Local patches')
+ }
+})

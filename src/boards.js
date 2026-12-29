@@ -93,7 +93,7 @@ const cityScopes=new Map([
 const checks=new Set(['form','category','section','card identity','archive status','role conflict',
  'card count','duplicate','office','grid','open filter','card fields','card order','excluded notice',
  'status','closing time','notice','office title','office address','office URL','office category',
- 'office category with empty banner'])
+ 'office category with empty banner','office category absent on empty open grid'])
 export const civicReason=value=>checks.has(value)?value:'unclassified'
 export class CivicLayout extends Error{
  constructor(check){
@@ -218,7 +218,20 @@ function officeFailure(b,html){
  if(!html.includes('<meta property="og:url" content="'+b.url+'"'))return 'office URL'
  if(!html.includes(orangeburgOption)){
   const banner=/There are no open bid postings at this time\./i.test(html)
-  return banner&&!/bidID=\d|class="bid(?:Status|Title)"/i.test(html)?'office category with empty banner':'office category'
+  if(!banner||/bidID=\d|class="bid(?:Status|Title)"/i.test(html))return 'office category'
+  // Diagnose an unfiltered empty view separately from a lost selector,
+  // conflicting section count or filtered banner. Still reject both.
+  const selectors=html.match(/<select\b[^>]*id="CatID"[^>]*>[^]*?<\/select>/gi)||[]
+  const toggles=html.match(/<input\b[^>]*id="showAllBids"[^>]*>/gi)||[]
+  if(selectors.length===1&&toggles.length===1&&!/\bchecked\b/i.test(toggles[0])&&
+     (html.match(/There are no open bid postings at this time\./gi)||[]).length===1&&
+     /^<select[^>]*>\s*<option value="showStatus" selected>Open Bids<\/option>\s*<\/select>$/.test(selectors[0])){
+   try{
+    countedCivic(html,0,selectors[0])
+    return 'office category absent on empty open grid'
+   }catch(error){if(!(error instanceof CivicLayout))throw error}
+  }
+  return 'office category with empty banner'
  }
  return 'office'
 }

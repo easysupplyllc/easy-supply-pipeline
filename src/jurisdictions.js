@@ -60,6 +60,14 @@ const stateFeeds={
 // feed. Reviewing instructions does not establish listing or packet
 // access. Never treat a vendor portal name as a monitored source.
 const stateGuides=new Map([
+ ['CT',['CTsource','https://portal.ct.gov/das/procurement-programs-and-services/ctsource',
+  'Search the Bid Board by keyword, commodity or agency without registering. Electronic responses require registration.']],
+ ['MD',['eMaryland Marketplace Advantage','https://procurement.maryland.gov/how-to-do-business-with-the-state-of-maryland/',
+  'Maryland agencies, local governments and schools post on eMMA. Registered businesses receive notices for their selected NAICS codes.']],
+ ['MI',['SIGMA VSS','https://www.michigan.gov/dtmb/procurement/contractconnect/vendor-opportunity-dashboard',
+  'Check SIGMA VSS for open bids. The weekly opportunity dashboard includes planned projects and may omit opportunities.']],
+ ['NC',['eVP','https://eprocurement.nc.gov/viewing-and-responding-solicitations-evp/download',
+  'Formal solicitations are public on eVP. Nightly alerts match commodity codes. Ariba responses require active NC eProcurement status and a sourcing contact.']],
  ['ND',['NDBuys','https://www.omb.nd.gov/doing-business-state/bidders/bidding-opportunities-and-resources/suppliers-viewing-and-responding',
   'North Dakota directs suppliers to Open Opportunities for state and university listings. Registration is required to respond.']],
  ['SD',['ESM Solutions','https://www.sd.gov/kb_view.do?sys_kb_id=4fa24c8c4739cf10854b61d2e16d435c&sysparm_class_name=kb_template_kcs_article',

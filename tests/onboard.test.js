@@ -746,7 +746,13 @@ test('Orangeburg SC binds the hosted public grid to the county and the closing f
  const banner='There are no open bid postings at this time.'
  const empty=body.replace(option,'').replace(card,banner)
  const detail=(result,at)=>combine([{...board,...result}],Date.parse(at),true)[0]
+ const cleared=empty.replace(/<div class="bidsHeader listHeader">.*?<\/div>/,'')
  for(const [reason,html] of [
+  ['office category absent on empty open grid',cleared],
+  ...[cleared.replace('value="open"','value="closed"'),cleared.replace(' selected',''),
+   cleared.replace('id="showAllBids"','id="showAllBids" checked'),cleared.replace(banner,banner+banner),
+   cleared.replace('</select>','<option value="22">Other</option></select>'),
+   cleared.replace('frmCategories','other')].map(html=>['office category with empty banner',html]),
   ['office title',empty.replace('County, SC','City, SC')],
   ['office address',empty.replace('1437','1438')],
   ['office URL',empty.replace(url,url.toLowerCase())],

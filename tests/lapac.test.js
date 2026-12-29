@@ -192,6 +192,8 @@ test('a later LaPAC amendment cannot reinstate a held event or commit a malforme
   ['Rein<br />state<b>ment</b> of bid<br />ding','No longer accepting bids<br />by mail'],
   ['Reinstatement of<br />acceptance of<br />proposals','No longer accepting bids via fax'],
   ['No longer accepting bids via fax','Accep<br />tance of offers has been rein<b>sta</b>ted'],
+  ['Suspension of bid accep<br />tance','No longer accepting bids by mail'],
+  ['Change in delivery','Resump<br />tion of bidding'],
   ['Change in delivery','Bid acceptance has resumed'],
   ['Schedule Change','Bidding<br />resu<b>me</b>d'],
   ['Schedule Change','Acceptance of<br />proposals has resumed'],
@@ -297,8 +299,11 @@ test('wrapped Jefferson commodities remain distinct from status and channel rest
  assert.equal(old.read,2)
  const outage=await refresh(jeff,old,'2026-12-21T17:45:31Z',async()=>new Response('',{status:503}))
  for(const [field,hold,examples] of [
-  ['title',true,['Reinstated','No longer accepting bids','Res<br />ponses are no longer accepted','Bid retracted']],
-  ['amendment',true,['No longer<br />accepting<br />offers<br />See notice','Responses<br />are no longer<br />accepted<br />See notice']],
+  ['title',true,['Sus<br />pension of<br />bid acceptance','Reinstated','No longer accepting bids','Res<br />ponses are no longer accepted','Bid retracted']],
+  ['amendment',true,['Resump<br />tion of<br />acceptance of offers',
+   'Suspen<br />sion of<br />bidding','Bid acceptance<br />has been<br />suspen<br />ded',
+   'No longer accepting bids via fax<br />Resumption of bidding',
+   'Acceptance of<br />responses<br />has<br />restarted','No longer<br />accepting<br />offers<br />See notice','Responses<br />are no longer<br />accepted<br />See notice']],
   ['amendment',false,['No longer accepting bids<br />by mail','No longer<br />accepting bids<br />via fax',
    'No longer accepting bids<br />— <b>vi</b>a fax',
    'No longer accepting bids<br />thro<br /><b>u</b>gh the portal',
@@ -306,7 +311,8 @@ test('wrapped Jefferson commodities remain distinct from status and channel rest
    'Proposals are no longer accepted<br />through this portal','Reopening<br />for payments',
    'Bids are no longer accepted<br />:<br />by mail',
    'No longer accepting bids<br />&mdash;<br />vi<br />a fax',
-   'Construction resumed','Acceptance of payments has resumed',
+   'Resumption of road work','Construction restarted','Suspension of pavement repairs',
+   'Resumption of acceptance of payments','Construction resumed','Acceptance of payments has resumed',
    'Reinstatement of pavement','Reinstatement of acceptance of payments',
    'Construction has been reinstated','Work resumed on bid documents']]
  ])for(const line of examples){
