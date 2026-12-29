@@ -94,6 +94,12 @@ export function prepare(data,now=new Date()){
   // disagreement. Prefer live evidence, then the latest observation.
   if(before){
    if(!!before.removed!==!!r.removed){if(r.removed)return}
+   // Two page removals can share a capture time. Select a stable
+   // history row without reviving either notice or borrowing a title.
+   else if(r.removed&&esbdDetail(r.url)&&before.checked===r.checked){
+    const historyKey=x=>JSON.stringify([x.removed,x.due,orderKey(x),x.posted,x.status])
+    if(historyKey(before)>=historyKey(r))return
+   }
    else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}
    // Even when both rows carry a separate alias warning, a newer
    // mirror cannot clear a current notice on the same decision day.
@@ -338,7 +344,9 @@ export function prepare(data,now=new Date()){
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.
   const guarded=owner&&(texasProjects.has(owner.id)||texasOwners.has(owner.id))
-  const separate=guarded&&(removed||owner.due?.slice(0,10)!==due||
+  // Two missing days are not a reviewed day. Keep each detail
+  // independent of the decision even if both fields are empty strings.
+  const separate=guarded&&(removed||!due||owner.due?.slice(0,10)!==due||
    (listingPhase==='Expired')!==(phase(owner.due,'',wall('VA'))==='Expired')||
    listingPhase==='Expired'&&texasProjects.has(owner.id))
   // A move between pages can leave a removal alongside the live

@@ -1216,3 +1216,50 @@ test('undated amendments survive the removal of the last dated copies only for t
  }
  function evidence(r){return r.search+' '+texasSummary(r)}
 })
+
+test('missing Texas dates never collapse distinct linked amendments into an undated decision',()=>{
+ const alt=href+'-alternate'
+ const other={...project,id:'ES-Y',agency:'Texas agency 002',choice:'pass'}
+ for(const date of ['',undefined,null]){
+  const pending={...project,due:date,links:[{url:alt}]}
+  const tracker=[pending,other]
+  const a=changePage({due:date,clock:'',fit:1})
+  const b={...changePage({due:null,clock:'',href:alt}),key:'tx3'}
+  a.rows[0][1]='Change Order Notice for decals'
+  b.rows[0][1]='Change Order Notice for boots'
+  const mirror={...page('tx4',{due:'',clock:''}),checked:'2026-12-27T17:40:00Z'}
+  const dated={...changePage({href:alt}),key:'tx5'}
+  dated.rows[0][1]='Change Order Notice for uniforms'
+  for(const phase of ['missing','disputed','retired','one left']){
+   const blocks=structuredClone([a,b,mirror])
+   if(phase!=='missing')blocks.push(structuredClone(dated))
+   if(['retired','one left'].includes(phase))blocks[3].rows[0][6]='2026-12-27'
+   if(phase==='one left')blocks[1].rows[0][6]='2026-12-27'
+   const input=structuredClone({blocks,tracker})
+   const rows=cards(blocks,tracker)
+   assert.deepEqual({blocks,tracker},input)
+   const sorted=rs=>rs.sort((a,b)=>(a.project||a.url).localeCompare(b.project||b.url))
+   assert.deepEqual(sorted(rows),sorted(cards(blocks.toReversed(),tracker.toReversed())))
+   const p=tracked(rows)
+   assert.deepEqual([p.label,p.url,p.status,p.phase],[pending.name,href,'Tracked','Verify date'])
+   assert.equal(rows.find(r=>r.project===other.id).status,'Passed')
+   assert.doesNotMatch(p.search+' '+texasSummary(p),/decals|boots|uniforms|Import match/)
+   const live=rows.filter(r=>!r.project&&!r.removed)
+   assert.equal(live.length,phase==='one left'?1:2)
+   for(const r of live){
+    assert.equal(r.phase,'Verify date')
+    assert.equal(r.status,'Other trade')
+    assert.doesNotMatch(r.search+' '+texasSummary(r),/bags|Import match/)
+    if(r.url===href){
+     assert.match(r.search,/decals/)
+     assert.doesNotMatch(r.search,/boots|uniforms/)
+    }else{
+     assert.equal(r.url,alt)
+     assert.match(r.search,/boots/)
+     assert.doesNotMatch(r.search,/decals/)
+     assert.equal(r.search.includes('uniforms'),phase==='disputed')
+    }
+   }
+  }
+ }
+})

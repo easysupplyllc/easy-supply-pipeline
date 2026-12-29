@@ -371,6 +371,25 @@ def check_inventory(folder,request,now):
             raise
         checkpoint()
 
+    def page_reader(doc,page,n):
+        # Recheck the wrapper even if a native read or temporary
+        # model close fails. An outer cleanup can restore the parent
+        # before the document exits, so latch a loss at first sight.
+        def owned():
+            try:
+                scan_evidence.check_original(doc,page,n)
+            except scan_evidence.OriginalPageError:
+                require_original(False)
+
+        def read(call,*args,**kwargs):
+            owned()
+            try:
+                return native_read(call,*args,**kwargs)
+            finally:
+                owned()
+        owned()
+        return read
+
     def verify_page(doc,page,n,bounds):
         # An OCR reader can lose the original while unwinding an
         # iterator. Check ownership before touching page geometry.
@@ -392,6 +411,7 @@ def check_inventory(folder,request,now):
                 if deferred:
                     require_original(False)
                 raise
+            read=page_reader(doc,page,n)
             if deferred:
                 bounds,render=needed[n]
                 verify_page(doc,page,n,bounds)
@@ -399,16 +419,9 @@ def check_inventory(folder,request,now):
             # Catch a withdrawal even when OCR raises and a later exit
             # restores the original flag. Keep clean OCR errors local.
             try:
-                reading=scan_evidence.reviewed_page(page,native_read)
+                reading=read(scan_evidence.reviewed_page,page,read)
             except scan_evidence.ModelCloseError:
-                # The shared native store cannot be read again. Observe
-                # only Python fields already held by the page wrapper.
-                checkpoint()
-                if deferred:
-                    try:
-                        scan_evidence.check_original(doc,page,n)
-                    except scan_evidence.OriginalPageError:
-                        require_original(False)
+                # No more native work on this store, even geometry.
                 raise
             except Exception:
                 checkpoint()
@@ -422,7 +435,7 @@ def check_inventory(folder,request,now):
                     size=bounds
                     require_original(reading and reading[0]==render)
                 else:
-                    size=native_read(scan_evidence.scan_size,page)
+                    size=read(scan_evidence.scan_size,page)
             except Exception:
                 if deferred:
                     require_original(False)
@@ -491,7 +504,8 @@ def check_inventory(folder,request,now):
                     if type(n) is int and 1<=n<=count:
                         checkpoint()
                         page=native_read(doc.__getitem__,n-1)
-                        pages[source,n]=normalized(page.get_text(sort=True))
+                        read=page_reader(doc,page,n)
+                        pages[source,n]=normalized(read(page.get_text,sort=True))
                         checkpoint()
                 if needed and len(scan_sources)==1:
                     read_scans(doc,source,needed)

@@ -252,6 +252,8 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
  const {combine}=await import('../src/network.js')
  const checked='2026-12-28T00:47:54.000Z'
  for(const [key,code,scope,path,originalLimited=false] of [
+  ['county39023','39023',/Clark County highway.*prime contractors.*County Engineer.*addenda/,'389/Contract-Projects',true],
+  ['uspittcountync','37147',/Pitt County.*optional.*category.*bid board/,'m/newsflash/Archive/Item/1949?arcId=3952'],
   ['copittsylvaniacountyva','51143',/Pittsylvania County.*alerts.*website.*documents and addenda/,'441/Doing-Business-with-Pittsylvania-County'],
   ['colouisacounty','51109',/Louisa County.*eVA.*vendor terms/,'574/Procurement-Information'],
   ['cobutlercountypa','42019',/Butler County.*cooperative.*COSTARS.*Sourcewell.*TIPS/,'837/Cooperative-Purchasing'],

@@ -77,6 +77,21 @@ function statusChecks(sources,live,records){
     if(newer(i,group.codes.get(i.id)))group.codes.set(i.id,i)
     if(!listed.has(i.href)&&newer(i,group.last))group.last=i
    }
+   // A newly linked detail may have been filtered before the outage.
+   // An incomplete retained screen says nothing about that route. Do
+   // not invent a disappearance date or replace an existing warning.
+   if(retained&&s.read>listed.size){
+    const prefix=new URL(b.url).origin+'/opportunities/'
+    for(const p of live){
+     const routes=new Set([p.url,...(p.links||[]).map(l=>l.url)])
+     for(const href of routes){
+      if(typeof href!=='string'||!href.startsWith(prefix)||!bonfireDetail(href)||
+         listed.has(href)||lost.has(href))continue
+      if(!checks.has(p.id))checks.set(p.id,[])
+      checks.get(p.id).push({feed:s.key,href,reason:'verify listing visibility',retained:true,missingSince:null})
+     }
+    }
+   }
   }
   for(const row of [...postings,...absent]){
    if(row.kind!=='Solicitation'||!row.id||!row.href||!URL.canParse(row.href))continue

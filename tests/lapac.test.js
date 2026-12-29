@@ -243,3 +243,33 @@ test('split withdrawal and return language on the last parish event never clears
   assert.deepEqual(logs[0].map(i=>[i.id,i.due,i.href]),[['923456-26-11-1',null,st.url]])
  }
 })
+
+test('an independent status below a LaPAC title holds just its event across recovery',async()=>{
+ const sibling=rows.replaceAll('3000011111','3000011112').replaceAll('900000','900001')
+ const list=(line,field='Schedule Change')=>start+sibling+rows.replace(field,field+'<br />'+line)+end
+ const old=await refresh(b,null,at,async()=>new Response(list('Road reopening schedule')))
+ assert.equal(old.read,2)
+ const outage=await refresh(b,old,'2026-12-21T16:47:00Z',async()=>new Response('',{status:503}))
+ for(const field of ['Bedding Items','Schedule Change']){
+  for(const [hold,examples] of [
+   [true,['No longer accepting offers','Responses are no longer accepted.','<b>Reinstated</b>',
+     'Re-opened for bids','Rein<br />statement of solicitation','Re<i>in</i><br />stated for bids','No<br />longer accepting prop<i>osals</i>',
+     'Road<br />Reopened<br />for<br />bids','Terms<br />Offers are no longer accepted<br />See addendum']],
+   [false,['Reopening for traffic','No longer accepting bids by fax','Reinstatement of pavement',
+     'No longer accepting paper checks','Payment methods<br />Reopened for online payments',
+     'Reopened<br />for payments','No longer accepting bids<br />by fax','Road<br />reopening for traffic','Road<br />reopening','Payment portal<br />reopened']]
+  ])for(const line of examples){
+   const writes=[]
+   const html=list(line,field)
+   const next=await refresh(b,outage,'2026-12-21T18:47:00Z',async()=>new Response(html),items=>writes.push(items))
+   const ids=['3000011112','3000011111'].slice(0,hold?1:2)
+   assert.deepEqual([next.failure,next.read,writes.length],[undefined,ids.length,1],line)
+   assert.deepEqual(writes[0].map(x=>x.id),ids,line)
+   if(hold){
+    const bad=html.replace('1111-1','1111-4')
+    const failed=await refresh(b,outage,'2026-12-21T18:47:00Z',async()=>new Response(bad),items=>writes.push(items))
+    assert.deepEqual([failed.failure,failed.items,writes.length],['layout',old.items,1])
+   }
+  }
+ }
+})

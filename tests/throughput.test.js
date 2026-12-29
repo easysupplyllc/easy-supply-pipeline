@@ -406,3 +406,78 @@ test('a later bank correction cannot wash out a disputed older distribution or a
  current.returnsHash=returnCostsDigest(b.returns)
  assert.deepEqual(settle(b),hold)
 })
+
+import {reversalsDigest,reconcileSupplierReversals} from '../scripts/throughput.mjs'
+
+function reversedBatch(){
+ const b=deposits()
+ const debit={verified:true,day:'2026-12-12',deposit:'deposit',depositVersion:2,
+  evidence:'bank debit',entry:'supplier',payment:'c6',cents:125}
+ b.reversals={asOf:b.review.asOf,complete:true,verified:true,bankHash:supplierSettlementsDigest(b.bank),debits:[debit]}
+ return b
+}
+function reverseBank({review:r,costs:c,adjustments:a,returns:x,bank,reversals:v},pin=reversalsDigest(v)){
+ return reconcileSupplierReversals(r.asOf,r.rows,r,ordersDigest(r),c,costsDigest(c),a,adjustmentsDigest(a),
+  x,returnCostsDigest(x),bank,supplierSettlementsDigest(bank),v,pin)
+}
+test('a supplier bank reversal reopens only its own balance and keeps gross receipts, profit and effort',()=>{
+ const b=reversedBatch(),expected={...settle(b),supplierReversedCents:125,netSupplierReceivedCents:600,
+  supplierReceivableCents:125,closingCashChangeCents:450}
+ const original=structuredClone(b)
+ assert.deepEqual(reverseBank(b),expected)
+ assert.deepEqual(b,original)
+ const [d]=b.reversals.debits
+ b.reversals.debits.push({...d,evidence:'second debit',entry:'allowance',cents:55})
+ const split={...expected,supplierReversedCents:180,netSupplierReceivedCents:545,
+  closingCashChangeCents:395,unpaidCostCents:95}
+ assert.deepEqual(reverseBank(b),split)
+ b.reversals.debits.reverse()
+ assert.deepEqual(reverseBank(b),split)
+ // Same-day funding still requires debits before the receipt.
+ b.bank.receipts[0].day=d.day='2026-12-10'
+ b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+ assert.deepEqual(reverseBank(b),{...split,peakCashNeededCents:3825})
+})
+test('a corrected return and a separately corrected allowance each require a new bank and reversal review',()=>{
+ const b=reversedBatch(),hold={status:'verify fulfillment evidence'}
+ const original=reverseBank(b)
+ for(const [i,amount] of [[0,25],[2,10]]){
+  const old=reversalsDigest(b.reversals)
+  b.returns.entries[i].cents+=amount
+  assert.deepEqual(reverseBank(b),hold)
+  const previous=b.bank.receipts[0],next=structuredClone(previous)
+  next.version++
+  next.returnsHash=returnCostsDigest(b.returns)
+  b.bank.receipts.unshift(next)
+  assert.deepEqual(reverseBank(b),hold)
+  b.reversals.bankHash=supplierSettlementsDigest(b.bank)
+  assert.deepEqual(reverseBank(b),hold)
+  b.reversals.debits[0].depositVersion=next.version
+  assert.deepEqual(reverseBank(b,old),hold)
+  const result=reverseBank(b)
+  assert.equal(result.grossProfitCents,original.grossProfitCents+(i?35:25))
+  assert.equal(result.supplierReceivableCents,150)
+  assert.equal(result.unpaidCostCents,i?140:150)
+  assert.equal(result.netSupplierReceivedCents,600)
+  assert.equal(result.closingCashChangeCents,original.closingCashChangeCents)
+ }
+})
+test('unverified or pooled supplier debits cannot net against deposits or restore gross settlement capacity',()=>{
+ const hold={status:'verify fulfillment evidence'}
+ for(const edit of [
+  d=>d.evidence='deposit',d=>d.evidence='collection',d=>d.evidence='c6',d=>d.evidence='refund',
+  d=>d.depositVersion--,d=>d.entry='freight',d=>d.payment='c3',d=>d.cents=201,d=>d.cents=-1,
+  d=>d.verified=false,d=>d.deposit='collection',d=>d.day='2026-12-10',d=>d.day='2026-12-21',
+  d=>d.sale='third',(d,v)=>v.bankHash='x',(d,v)=>v.complete=1,(d,v)=>v.asOf='2026-12-19',
+  (d,v)=>v.debits.push({...d,evidence:'duplicate',cents:76}),(d,v)=>v.debits.push({...d,cents:1}),
+  (d,v,b)=>{
+   const r=b.bank.receipts[0]
+   b.bank.receipts.push({...r,evidence:'extra',day:'2026-12-13',cents:1,allocations:[{...r.allocations[0],cents:1}]})
+   v.bankHash=supplierSettlementsDigest(b.bank)
+  }
+ ]){
+  const b=reversedBatch()
+  edit(b.reversals.debits[0],b.reversals,b)
+  assert.deepEqual(reverseBank(b),hold,edit.toString())
+ }
+})

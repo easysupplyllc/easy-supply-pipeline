@@ -89,6 +89,7 @@ export function bonfireChecks(job){
  if(job.type!=='check source'||!Array.isArray(job.statusChecks))return ''
  const reasons={'verify issuer reference':'Confirm the solicitation number',
   'verify tracker match':'Check for duplicate project records',
+  'verify listing visibility':'Check this posting. Saved results do not establish visibility',
   'verify listing scope':'Check the current listing outside the product filter',
   'verify issuer status':'Review the issuer’s status notice',
   'absent from listing':'Check the original posting'}

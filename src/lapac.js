@@ -40,7 +40,7 @@ function withdrawn(text){
  return heldStatus(plain.replace(/<[^>]*>/g,'').trim())||
   heldStatus(fragment.replace(/<[^>]*>/g,'').trim())||
   heldStatus(plain.replace(/<[^>]*>/g,' ').replace(/ +/g,' ').trim())||
-  heldWords.test(text)||heldStatus(statusBoundaries(fragment))
+  heldWords.test(text)||statusLines(fragment)
 }
 // Some breaks split a status word while adjacent breaks separate
 // words. Join fragments only for the status vocabulary. Do not
@@ -50,11 +50,26 @@ const statusParts=new RegExp('\\b(?:'+[
  'voided','retracted','re-opened','re-opening','re-open','reopened','reopening','reopen',
  'reinstatement','reinstated','no','longer','accepting','accepted','for','of',
  'responses','proposals','offers','are','closed','awarded'
-].map(word=>[...word].join('\\x00?')).join('|')+')\\b','gi')
-function statusBoundaries(fragment){
- return fragment.replace(/<[^>]*>/g,'\0').replace(/\0+/g,'\0')
-  .replace(statusParts,word=>word.replaceAll('\0',''))
-  .replace(/[\s\0]+/g,' ').trim()
+].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
+// Keep real line starts after rejoining split status words. A title
+// may precede the status. Inline emphasis alone never starts a line.
+function statusLines(fragment){
+ const lines=fragment.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'\0')
+  .replace(/[\0\n]+/g,part=>part.includes('\n')?'\n':'\0')
+  .replace(statusParts,word=>word.replace(/[\0\n]/g,''))
+  .replace(/[ \0]+/g,' ').split('\n').map(s=>s.trim()).filter(Boolean)
+ // Inspect short wrapped phrases without building every possible
+ // suffix. Keep qualifications such as "for traffic" on the next line.
+ return lines.some((line,i)=>{
+  // A wrapped subject can qualify a bare reopening. An explicit
+  // "for bids" or issuer reference still takes precedence.
+  if(/^re-?open(?:ed|ing)?[.!]?$/i.test(line)&&
+     /\b(?:road|highway|bridge|payment portal)$/i.test(lines[i-1])&&
+     !/^(?:for\s+)?(?:bids?|responses|proposals|offers|event|solicitation|rfp|rfq|itb)\b/i.test(lines.slice(i+1,i+3).join(' ')))return false
+  if(heldStatus(lines.slice(i,i+6).join(' ')))return true
+  if(/^(?:for|of|by|via|through|from|with|at|in)\b/i.test(lines[i+1]))return false
+  return heldStatus(line)
+ })
 }
 const heldWords=/cancel|withdraw|rescinded|postpon|suspend|\b(?:closed|awarded)\b/i
 function heldStatus(status){

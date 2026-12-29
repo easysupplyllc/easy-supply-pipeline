@@ -176,6 +176,46 @@ export function reconcileSupplierSettlements(asOf,entries,review,pin,costs,costP
  returns,returnPin,bank,bankPin){
  return reconcileOrders(asOf,entries,review,pin,{costs,costPin,adjustments,adjustmentPin,returns,returnPin,bank,bankPin})
 }
+// Local, opt-in review of actual bank debits. A correction to a
+// deposit replaces that receipt. A reversal instead leaves the gross
+// receipt and the supplier allowance intact and moves cash on its day.
+export function reversalsDigest(review){
+ return createHash('sha256').update(JSON.stringify(['supplier bank reversals v1',review])).digest('hex')
+}
+export function reconcileSupplierReversals(asOf,entries,review,pin,costs,costPin,adjustments,adjustmentPin,
+ returns,returnPin,bank,bankPin,reversals,reversalPin){
+ return reconcileOrders(asOf,entries,review,pin,
+  {costs,costPin,adjustments,adjustmentPin,returns,returnPin,bank,bankPin,reversals,reversalPin})
+}
+function bankReversals(multi,asOf,receipts,open,dates,movement,exact,check){
+ const {reversals:x,reversalPin,bankPin}=multi
+ check(typeof reversalPin==='string'&&reversalPin===reversalsDigest(x))
+ exact(x,'asOf verified complete bankHash debits')
+ check(x.asOf===asOf&&x.complete===true&&x.verified===true&&x.bankHash===bankPin&&
+  Array.isArray(x.debits)&&x.debits.length>0&&x.debits.length<=2000)
+ const consumed=new Map()
+ let reversed=0
+ for(const d of x.debits){
+  exact(d,'evidence verified day cents deposit depositVersion entry payment')
+  movement(d)
+  const receipt=receipts.get(d.deposit)
+  check(receipt&&receipt.version===d.depositVersion&&receipt.day<=d.day)
+  // A receipt has unique (entry, payment) pairs. Bind only that
+  // allocation, never the full deposit or another order's surplus.
+  const line=receipt.allocations.find(a=>a.entry===d.entry&&a.payment===d.payment)
+  check(line)
+  const used=sum(consumed.get(line)??0,d.cents)
+  check(used<=line.cents)
+  consumed.set(line,used)
+  const account=open.get(line.sale)
+  account.debit=sum(account.debit,-d.cents)
+  const cash=dates.get(d.day)??{credit:0,debit:0}
+  cash.debit=sum(cash.debit,d.cents)
+  dates.set(d.day,cash)
+  reversed=sum(reversed,d.cents)
+ }
+ return reversed
+}
 function supplierReceipts(multi,asOf,entries,movement,exact,check,apply){
  const {bank,bankPin,returnPin}=multi
  check(typeof bankPin==='string'&&bankPin===supplierSettlementsDigest(bank))
@@ -213,6 +253,7 @@ function supplierReceipts(multi,asOf,entries,movement,exact,check,apply){
    apply(a,r.day)
   }
  }
+ return current
 }
 function returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,check){
  const x=multi.returns
@@ -274,7 +315,14 @@ function returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,
   movement(r)
   apply(r,r.day)
  }
- if(Object.hasOwn(multi,'bank'))supplierReceipts(multi,asOf,entries,movement,exact,check,apply)
+ let reversals
+ if(Object.hasOwn(multi,'bank')){
+  const receipts=supplierReceipts(multi,asOf,entries,movement,exact,check,apply)
+  if(Object.hasOwn(multi,'reversals')){
+   const supplierReversedCents=bankReversals(multi,asOf,receipts,open,dates,movement,exact,check)
+   reversals={supplierReversedCents,netSupplierReceivedCents:supplierReceivedCents-supplierReversedCents}
+  }
+ }
  // Keep excess supplier payments on the original invoice. They are
  // neither incoming cash nor offsets against unrelated freight bills.
  let supplierReceivableCents=0,unpaidCostCents=handlingCents-handlingPaidCents
@@ -283,7 +331,7 @@ function returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,
   else unpaidCostCents=sum(unpaidCostCents,debit)
  }
  return {originalDirectCostCents:direct,supplierCreditCents,handlingCents,supplierReceivedCents,
-  handlingPaidCents,supplierReceivableCents,unpaidCostCents}
+  handlingPaidCents,supplierReceivableCents,unpaidCostCents,...reversals}
 }
 function reconcileOrders(asOf,entries,review,pin,multi){
  const hold={status:'verify fulfillment evidence'}
@@ -465,7 +513,7 @@ function reconcileOrders(asOf,entries,review,pin,multi){
    if(Object.hasOwn(multi,'returns')){
     const r=returnCosts(multi,asOf,credits,latest,open,dates,direct,movement,exact,check)
     direct=sum(direct-r.supplierCreditCents,r.handlingCents)
-    costCash=r.supplierReceivedCents-r.handlingPaidCents
+    costCash=(r.netSupplierReceivedCents??r.supplierReceivedCents)-r.handlingPaidCents
     check(r.unpaidCostCents-r.supplierReceivableCents===sum(sum(direct,pursuit)-paid,costCash))
     Object.assign(adjusted,r)
    }

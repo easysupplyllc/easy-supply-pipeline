@@ -1108,3 +1108,61 @@ test('Bonfire conditional checks cannot skip a newly linked or relinked public n
   }
  }
 })
+
+test('a relink during a partial Bonfire outage cannot claim absence or clear an independent exact loss',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(s=>s.key==='bfmetra')
+ const base='https://metra.bonfirehub.com/opportunities/'
+ const a=base+'750',b=base+'751'
+ const prior={...ref,stage:'Preparing',revision:1,url:a,links:[]}
+ const p={...prior,revision:2,links:[{url:b},{url:b},{url:b+'?other'},{url:b.replace('metra','utah')}]}
+ const entry=(id,title,code=p.code)=>({ProjectID:id,ProjectName:title,ReferenceID:code,
+  ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'})
+ const unrelated=entry(752,'Road engineering','UNRELATED')
+ const hidden=entry(751,'Withdrawn')
+ const at=n=>new Date(Date.parse(now)+n*3*3600000).toISOString()
+ const load=async(old,n,response,record)=>{
+  let calls=0
+  const result=await refresh(board,old,at(n),async(url,{headers})=>{
+   calls++
+   assert.equal(url,board.url)
+   if(n===2)assert.equal(headers['If-None-Match'],undefined)
+   return response instanceof Response?response:
+    Response.json({success:1,payload:{projects:response}},{headers:{etag:'"v"'}})
+  },undefined,[record])
+  assert.equal(calls,1)
+  assert.doesNotMatch(JSON.stringify(result.missing),/UNRELATED|Road engineering|ES-999/)
+  return {...board,...result}
+ }
+ const job=async(s,person=p,choice='produce')=>{
+  const q=await plan(combine([s],Date.parse(s.attempted)),{records:[]},
+   [{id:person.id,revision:person.revision,choice,sequence:42}],[person],s.attempted)
+  return q.jobs.find(j=>j.project===person.id)
+ }
+ const start=await load(null,0,[entry(750,'Cancelled'),hidden,unrelated],prior)
+ const lost=await load(start,1,[hidden,unrelated],prior)
+ assert.deepEqual(lost.missing.statusOnly,[[a,p.code,at(1)]])
+ const compact=j=>j.statusChecks.map(c=>[c.href,c.reason,c.missingSince,!!c.retained]).sort()
+ for(const response of [new Response(null,{status:503}),new Response(null,{status:304}),
+  Response.json({success:1,payload:{projects:[hidden,hidden]}})]){
+  const failed=await load(lost,2,response,p)
+  assert.ok(failed.failure)
+  assert.deepEqual(failed.missing,lost.missing)
+  const held=await job(failed)
+  assert.deepEqual(compact(held),[[a,'absent from listing',at(1),true],[b,'verify listing visibility',null,true]])
+  assert.equal(held.sequence,42)
+  assert.equal(held.type,'check source')
+  assert.equal(bonfireChecks(held).split('First observed missing').length,2)
+  assert.match(bonfireChecks(held),/saved results do not establish visibility/i)
+  assert.deepEqual(held,await job(failed,{...p,links:p.links.toReversed()}))
+  assert.equal(await job(failed,p,'pass'),undefined)
+  assert.deepEqual(compact(await job(failed,prior)),[[a,'absent from listing',at(1),true]])
+  const only=await job(failed,{...p,url:b,links:[]})
+  assert.deepEqual(compact(only),[[b,'verify listing visibility',null,true]])
+  assert.doesNotMatch(bonfireChecks(only),/No longer listed|First observed missing|issuer’s status notice/)
+  const changed=await load(failed,3,[entry(751,'Cancelled','DIFFERENT'),unrelated],p)
+  assert.deepEqual(compact(await job(changed)),[[a,'absent from listing',at(1),false],[b,'verify issuer reference',null,false]])
+  const recovered=await load(changed,4,[entry(750,'Promotional items'),hidden,unrelated],p)
+  assert.deepEqual(compact(await job(recovered)),[[b,'verify issuer status',null,false]])
+ }
+})

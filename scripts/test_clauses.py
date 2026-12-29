@@ -2087,6 +2087,82 @@ class Clauses(unittest.TestCase):
                         counter.assert_not_called()
                         ocr.assert_not_called()
 
+    def test_single_source_page_transfer_stops_text_and_ocr_before_cleanup_can_restore_it(self):
+        from unittest.mock import patch
+        import scan_evidence as se
+        self.request['clauses'][0]['scan']={}
+        lookup,text,close=fitz.Document.__getitem__,fitz.Page.get_text,fitz.Document.__exit__
+        size,shrink=se.scan_size,fitz.TOOLS.store_shrink
+        with fitz.open(stream=self.pdf.read_bytes(),filetype='pdf') as other:
+            for mode in ('text lookup','text','text error','ocr lookup','ocr','ocr failure',
+                         'model close','inner restore','geometry','geometry failure'):
+                events=[]
+                lost=[]
+                def transfer(page):
+                    events.append('lost')
+                    lost.append((page,page.parent))
+                    page.parent=other
+                def get(doc,n):
+                    if lost:
+                        events.append('later lookup')
+                    page=lookup(doc,n)
+                    if not lost and mode==('ocr lookup' if n==0 else 'text lookup'):
+                        transfer(page)
+                    return page
+                def extract(page,*args,**kwargs):
+                    if lost:
+                        events.append('later text')
+                    value=text(page,*args,**kwargs)
+                    if mode in ('text','text error') and not lost:
+                        transfer(page)
+                        if mode=='text error':
+                            raise ValueError('private text')
+                    return value
+                def reading(page,read):
+                    if lost:
+                        events.append('later OCR')
+                    if mode=='inner restore':
+                        try:
+                            read(transfer,page)
+                            read(events.append,'later native read')
+                        finally:
+                            page.parent=lost[0][1]
+                    elif not lost and not mode.startswith('geometry'):
+                        transfer(page)
+                    if mode=='model close':
+                        raise se.ModelCloseError('private close')
+                    if mode=='ocr failure':
+                        raise ValueError('private OCR')
+                    return ('fixture',[])
+                def measure(page):
+                    if lost:
+                        events.append('later geometry')
+                    result=size(page)
+                    if mode.startswith('geometry'):
+                        transfer(page)
+                        if mode=='geometry failure':
+                            raise ValueError('private geometry')
+                    return result
+                def closing(doc,*args):
+                    events.append('exit')
+                    for page,parent in lost:
+                        page.parent=parent
+                    close(doc,*args)
+                    if mode in ('model close','text error'):
+                        raise RuntimeError('private exit failure')
+                    return True
+                def cleanup(amount):
+                    events.append('cleanup')
+                    return shrink(amount)
+                with self.subTest(mode=mode),patch.object(fitz.Document,'__getitem__',get), \
+                        patch.object(fitz.Document,'__exit__',closing),patch.object(fitz.Page,'get_text',extract), \
+                        patch.object(fitz.TOOLS,'store_shrink',cleanup),patch.object(se,'scan_size',measure), \
+                        patch.object(se,'preflight_continuations',return_value={1:'fixture'}), \
+                        patch.object(clauses,'current_scan',return_value=True),patch.object(se,'reviewed_page',reading):
+                    result=self.run_check()
+                    self.assertEqual(events,['lost','exit','cleanup'])
+                    self.assertEqual(result,dict(reviewRequired=True,blockers=['issuer changed during review'],rows=[]))
+
     def test_deferred_same_size_page_transfer_precedes_geometry_and_model_failures(self):
         from unittest.mock import patch
         import scan_evidence as se

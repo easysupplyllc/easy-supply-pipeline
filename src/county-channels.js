@@ -122,6 +122,10 @@ const channels=new Map([
 // A second copy of formal notices or an online response system is
 // useful to reviewers. Neither proves a gap in the posting feed.
 const guidance=new Map([
+ ['county39023',['OH','www.clarkcountyohio.gov','https://www.clarkcountyohio.gov/389/Contract-Projects',
+  'For Clark County highway projects, prime contractors must obtain official plans and specifications directly from the County Engineer to receive the full package and addenda.']],
+ ['uspittcountync',['NC','www.pittcountync.gov','https://www.pittcountync.gov/m/newsflash/Archive/Item/1949?arcId=3952',
+  'Pitt County offers optional bid alerts by business category. Check the county bid board for open opportunities.']],
  ['copittsylvaniacountyva',['VA','www.pittsylvaniacountyva.gov','https://www.pittsylvaniacountyva.gov/441/Doing-Business-with-Pittsylvania-County',
   'Pittsylvania County offers optional bid alerts. Suppliers must check the county website for all solicitation documents and addenda.']],
  ['colouisacounty',['VA','www.louisacounty.gov','https://www.louisacounty.gov/574/Procurement-Information',
