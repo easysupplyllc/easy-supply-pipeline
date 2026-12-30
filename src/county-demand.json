@@ -1820,5 +1820,2805 @@
   "format": "page",
   "checked": "2026-12-30T21:41:35.592Z",
   "hash": "233f24ac61ad09287ddc96fe63676b7b4d5f513024f93df2bfc95b28dd6fbe1d"
+ },
+ {
+  "code": "06055",
+  "url": "https://www.napacounty.gov/Bids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T21:53:45.220Z",
+  "hash": "f7a33b90cbea986028ee3f6ba6e210e9c56e44e61d8bb81756fb7ac59d86ab08"
+ },
+ {
+  "code": "17173",
+  "url": "https://shelbycounty-il.gov/cobids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T21:53:46.226Z",
+  "hash": "a3b3f4e5dc8b55597345b8025d4c691ac3b83d9c5bae48e1c58c25b717bf8279"
+ },
+ {
+  "code": "47019",
+  "url": "https://cartercountytn.gov/public_documents/bids.php",
+  "format": "page",
+  "checked": "2026-12-30T21:53:49.564Z",
+  "hash": "6d65ed9aecad8640868da3b3ba338af4869c3ce82ed6444cdc31330e9c3d5fd5"
+ },
+ {
+  "code": "55141",
+  "url": "https://woodcountywi.gov/Departments/Maintenance/",
+  "format": "page",
+  "checked": "2026-12-30T21:53:51.828Z",
+  "hash": "b7e260cd69ab5e82b1ec08b5ae739a6e4ddae3d7e5ec990bd30f9f714bf4b5a6"
+ },
+ {
+  "code": "29159",
+  "url": "https://pettiscomo.gov/bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:53:52.296Z",
+  "hash": "35e90453c55f809017904eb64b452e5ee054c273a2bb01ba75061246222c4e28"
+ },
+ {
+  "code": "45045",
+  "url": "https://greenvillecountysc.gov/Procurement/",
+  "format": "page",
+  "checked": "2026-12-30T21:53:53.312Z",
+  "hash": "6a9088d8da2392b92b3a327fbcfa8e79d483c12b35d6ff9110f79be054d2cdbb"
+ },
+ {
+  "code": "40115",
+  "url": "https://ottawaok.gov/bids",
+  "format": "page",
+  "checked": "2026-12-30T21:53:55.924Z",
+  "hash": "97456cbec71c6b9745c38f1cd7cb4084d9310ed512222deaf3a88b864ac1454d"
+ },
+ {
+  "code": "39117",
+  "url": "https://morrowcountyohio.gov/community/public_notices/index.php",
+  "format": "notice",
+  "checked": "2026-12-30T21:53:56.424Z",
+  "hash": "61216e1ac3a131fba84adab3f5188826ba0c92fe89d37e69e86ebc3f5b5d80aa"
+ },
+ {
+  "code": "39119",
+  "url": "https://www.muskingumcountyoh.gov/Public/Public-Notices/",
+  "format": "notice",
+  "checked": "2026-12-30T21:53:56.650Z",
+  "hash": "76ec91e481cad60acb143d59e6f6c5614b8266c955ab978c432f1bbb80fcd267"
+ },
+ {
+  "code": "37117",
+  "url": "https://www.martincountync.gov/public_notices/index.php",
+  "format": "notice",
+  "checked": "2026-12-30T21:53:59.844Z",
+  "hash": "a147960978f5fb6208b4157860eaa0e44189116245aa805f0760bdc35b7ad20d"
+ },
+ {
+  "code": "37137",
+  "url": "https://pamlicocountync.gov/county_government/public_notices.php",
+  "format": "notice",
+  "checked": "2026-12-30T21:53:59.904Z",
+  "hash": "997b34979aaf0c65f00f0aeeb6a903132924c2ce948ee871f6a3e2adc2b4169e"
+ },
+ {
+  "code": "48043",
+  "url": "https://www.brewstercounty.gov/page/public.notices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:00.688Z",
+  "hash": "7ae6107e6a856cfbbff6b700618e0a1572ca2f8bf06fbe6a756d941c9fc681c7"
+ },
+ {
+  "code": "48421",
+  "url": "https://www.shermancountytx.gov/page/Public.Notices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:02.358Z",
+  "hash": "6079c210a3c4c94fcf91213abf3d1526ff0234479c5a98bb0f25347f0044efbe"
+ },
+ {
+  "code": "48489",
+  "url": "https://www.willacy.gov/page/willacy.Public.Notices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:02.668Z",
+  "hash": "39b483a3dddd3f5b27516027fbf87ad2b02741a6a1a74513d74d21c05abe2d94"
+ },
+ {
+  "code": "41059",
+  "url": "https://umatillacounty.gov/public-notices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:09.080Z",
+  "hash": "6ce322b3cac3617ab21578f1770177f52d5a375341591ea2bf1f0e4c6c89b7b9"
+ },
+ {
+  "code": "49021",
+  "url": "https://ironcountyut.gov/public-notices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:10.752Z",
+  "hash": "aab6c5fba180668c5cb87781ad397b2be87406c17ffc6b2fd96639d8d7c4e51f"
+ },
+ {
+  "code": "29107",
+  "url": "https://www.lafayettecountymo.gov/services/purchasing_department.php",
+  "format": "page",
+  "checked": "2026-12-30T21:54:13.973Z",
+  "hash": "c5e182ced919d9cffbe363cc47bd46c7aea2c7847162a70d712d8da4cf218faa"
+ },
+ {
+  "code": "39053",
+  "url": "https://galliacountyoh.gov/public-notices/public-notices/",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:15.249Z",
+  "hash": "24ca33b983f0d4fbfefecf272b4efc711dcfddb88e9c24a93d2ae376934a64dd"
+ },
+ {
+  "code": "18175",
+  "url": "https://www.washingtoncounty.in.gov/document_center/index.php",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:16.893Z",
+  "hash": "eb16b66a5e1678fe0c3bc26e1aa2d7d495b38a14ab159f554b0bd983ea4734ee"
+ },
+ {
+  "code": "16019",
+  "url": "https://www.bonnevillecountyidaho.gov/page/legal-notices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:18.205Z",
+  "hash": "7eaebee10efce4e8dbde1bc517f2772b462da7e0a47ee81d1fb452ece57a58ae"
+ },
+ {
+  "code": "49033",
+  "url": "https://www.richcounty.gov/public-notices/",
+  "format": "page",
+  "checked": "2026-12-30T21:54:28.195Z",
+  "hash": "923c82ae2153a1064a9576da79503c121e253e66811ba03ab22a2749fdf0724f"
+ },
+ {
+  "code": "28123",
+  "url": "https://scottcountyms.gov/notices/",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:29.057Z",
+  "hash": "808338742b99f36686b5603cd324c57c02ceb70dc8554559d4de1b9caae4a14c"
+ },
+ {
+  "code": "39127",
+  "url": "https://perrycountyohio.gov/records/public-notices/",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:30.241Z",
+  "hash": "cd3a74cc11eca4ed87117c130945ee8c5729ecd03618282c566b815b69e39349"
+ },
+ {
+  "code": "17133",
+  "url": "https://monroecountyil.gov/public-notices/",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:33.349Z",
+  "hash": "cd2f84832eb929518b366431c6dd0446cb9801000152aee2f1a1ac98c133ae3d"
+ },
+ {
+  "code": "19021",
+  "url": "https://buenavistacounty.iowa.gov/public-notices/",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:34.193Z",
+  "hash": "2cb7c80a3b8f14345bb248c720dcf953489ff766bd6957b4ff3d4e88993be90c"
+ },
+ {
+  "code": "19015",
+  "url": "https://www.boonecounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:54:34.517Z",
+  "hash": "cdf67e467c5d84e0207d8738ed6ed7f7ab44824b469ed9d8d30318062766686c"
+ },
+ {
+  "code": "48033",
+  "url": "https://www.co.borden.tx.us/page/Calendar.publicnotices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:40.297Z",
+  "hash": "7371ba97bf95bacd07e2c44de51b4c424ed88cfc534dad4aa33a65546587993f"
+ },
+ {
+  "code": "48069",
+  "url": "https://www.co.castro.tx.us/page/castro.Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:54:40.602Z",
+  "hash": "c775f684d6116c4d096bbd1fb1a2a926817deeeda1c6cb742dac70ceb8120335"
+ },
+ {
+  "code": "48103",
+  "url": "https://www.co.crane.tx.us/page/crane.Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:54:40.866Z",
+  "hash": "71e0ec7ae52a4a8eda85586a4f3275bb59b8fd047adc7fb49c30971519b5a24b"
+ },
+ {
+  "code": "48051",
+  "url": "https://www.burlesoncountytx.gov/page/bus.bidnotices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:41.011Z",
+  "hash": "da902bcfdebb9b2d8bf533651c4e846b74b291817c9e9f46ca3a31f7dfa7c595"
+ },
+ {
+  "code": "48097",
+  "url": "https://www.co.cooke.tx.us/page/cooke.BidsRFPSpecifications",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:41.321Z",
+  "hash": "231881d0bd929fb6c87a5acde86d985c8754ff931f4dcd6cab7b549bfc95fe2c"
+ },
+ {
+  "code": "48001",
+  "url": "https://www.andersoncountytx.gov/page/CA.Purchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:54:42.037Z",
+  "hash": "cc0cd3b729477c30f0fead653ad47704d615f566dacb77be8f31ad7dfea20595"
+ },
+ {
+  "code": "48079",
+  "url": "https://www.co.cochran.tx.us/page/cochran.Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:54:42.225Z",
+  "hash": "8a08b16b8344208560f229863964a975be9e5e5262a3aa4276ec7d103404340e"
+ },
+ {
+  "code": "48105",
+  "url": "https://www.co.crockett.tx.us/page/Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:54:42.225Z",
+  "hash": "2135346efee676dc5e59edbc95be267787e55c9b738474dcb94ca505200801c0"
+ },
+ {
+  "code": "48115",
+  "url": "https://www.co.dawson.tx.us/page/dawson.RFQs",
+  "format": "page",
+  "checked": "2026-12-30T21:54:43.182Z",
+  "hash": "eed34c0779a09b478e89a00f50e7a2c1ff87aed775aedf74eeb1b4a24d04b617"
+ },
+ {
+  "code": "48145",
+  "url": "https://www.co.falls.tx.us/page/BidsGrantsPublicPostings",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:45.525Z",
+  "hash": "a1a85108249262fbf9f73cc1563631a1ef835ffa217107466c50c0b72e32dd0f"
+ },
+ {
+  "code": "48181",
+  "url": "https://www.co.grayson.tx.us/page/pur.home",
+  "format": "page",
+  "checked": "2026-12-30T21:54:46.593Z",
+  "hash": "90e426f8f43a32c1531b4e984ad65d20d7880def3a62c630e5814fe4d5827a52"
+ },
+ {
+  "code": "48217",
+  "url": "https://www.co.hill.tx.us/page/hill.County.News",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:47.153Z",
+  "hash": "5cc8a78611fc58be2b06959737c205808fd9e04d9b438912215a1ae01cf1e883"
+ },
+ {
+  "code": "48233",
+  "url": "https://www.co.hutchinson.tx.us/county-information/public-notices/",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:48.381Z",
+  "hash": "691a60d621dc7d45d52ec0c55b603653c714f191d160f1e2d9859f060c266315"
+ },
+ {
+  "code": "48267",
+  "url": "https://www.co.kimble.tx.us/page/Public.Notices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:48.549Z",
+  "hash": "bb0df6b5f934bd82c7cf47d4c3a520791e557ec20cdf42b4deac722dc4170ced"
+ },
+ {
+  "code": "48199",
+  "url": "https://www.hardincountytx.gov/page/PurchasingAgent",
+  "format": "page",
+  "checked": "2026-12-30T21:54:48.785Z",
+  "hash": "b2eb70207ed660a820ee74926d958b12b652a8e678c2e36e9bbdf740d8372071"
+ },
+ {
+  "code": "48285",
+  "url": "https://www.co.lavaca.tx.us/page/Public.Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:54:49.158Z",
+  "hash": "79ff02c244bb4baa864d0746dc99da9fbed2232d273af9a70df5d3a66b3c6924"
+ },
+ {
+  "code": "48289",
+  "url": "https://www.co.leon.tx.us/page/leon.BidDocuments",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:49.385Z",
+  "hash": "9c937833b001a6deacdc1066420241ec5d408098babf889c987d3fd1c1499dce"
+ },
+ {
+  "code": "48307",
+  "url": "https://www.co.mcculloch.tx.us/page/mcculloch.BidProposals",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:50.526Z",
+  "hash": "c5b14a72904c5c3fa3a4da825cc9e5e88d3d41968795d16ca3a3505bef487f05"
+ },
+ {
+  "code": "48315",
+  "url": "https://www.co.marion.tx.us/page/marion.BidNotices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:50.866Z",
+  "hash": "5fccee5aac48ff6066dbfcd0627a5072cd44414ea15f5f5eecef4e2edf07fe9f"
+ },
+ {
+  "code": "48277",
+  "url": "https://www.lamarcountytx.gov/page/Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:54:51.754Z",
+  "hash": "4ebc212912b87ba9b216269f8e047106cdfa7ee33633fcbea496b803d09b425c"
+ },
+ {
+  "code": "48343",
+  "url": "https://www.co.morris.tx.us/page/morris.Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:54:52.169Z",
+  "hash": "bb94a1a8283958cdde49b11c8e912c56ed9660f703625a4bb7061d32a56af2d2"
+ },
+ {
+  "code": "48351",
+  "url": "https://www.co.newton.tx.us/page/newton.ProcurementBidNotices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:52.537Z",
+  "hash": "868ea95bf70503eee71efac0c07af41b0fdf3dfed6e3c476632a27c124c59f96"
+ },
+ {
+  "code": "48365",
+  "url": "https://www.co.panola.tx.us/bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:54:53.321Z",
+  "hash": "821e279b15312fb317d190974bd3a7c7474d1fced368359b2438d855a2515a08"
+ },
+ {
+  "code": "48385",
+  "url": "https://www.co.real.tx.us/page/County.News",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:54.105Z",
+  "hash": "1ea438e0d33dfb3746461f09d055912cf9045fa95141c559e5286d8450c17718"
+ },
+ {
+  "code": "48413",
+  "url": "https://www.schleichercounty.gov/page/Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:54:56.558Z",
+  "hash": "21d38a0590b85e0c18f681cc08c50f7efc1f4dbc102e849395a73bad7f7b8f7b"
+ },
+ {
+  "code": "48483",
+  "url": "https://www.wheelercounty.texas.gov/page/PublicNotices",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:57.305Z",
+  "hash": "c9ac7e67711b09385062766b2b3d4896e7cc5844da6f3412eacc2506d2fab51f"
+ },
+ {
+  "code": "48457",
+  "url": "https://www.co.tyler.tx.us/page/tyler.BidsProposals",
+  "format": "notice",
+  "checked": "2026-12-30T21:54:57.689Z",
+  "hash": "dbf34d1fcf29b56e7cb658f4816ac2aa9fce0a8d2b39563dde4f06e8f9b08ef7"
+ },
+ {
+  "code": "47063",
+  "url": "https://hamblencountytn.gov/proposals-bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:19.614Z",
+  "hash": "48ff9188b9256657f6e8118484f1af0730280c4bc0cd859654a6793898e1f666"
+ },
+ {
+  "code": "45051",
+  "url": "https://horrycountysc.gov/online-services/bidrfp-packages/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:20.040Z",
+  "hash": "f5c7645efb645e4dc68c92832258ae5b43c67f458f7cdcd0942b0d41a55e6372"
+ },
+ {
+  "code": "37051",
+  "url": "https://www.cumberlandcountync.gov/departments/finance-group/finance-services/procurement",
+  "format": "page",
+  "checked": "2026-12-30T21:56:20.172Z",
+  "hash": "dcc38eb37e03016e3b05570b9576a955f808bc1204fec03eca59e85ac1cb5a18"
+ },
+ {
+  "code": "01065",
+  "url": "https://halecountyal.gov/bids-0/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:20.224Z",
+  "hash": "6892ec996e1c57e9dad82598ce0fbbbd8c5ddf5c8e746e8c7a6166e55cd9fdc3"
+ },
+ {
+  "code": "24009",
+  "url": "https://calvertcountymd.gov/255/Procurement-Office",
+  "format": "page",
+  "checked": "2026-12-30T21:56:20.325Z",
+  "hash": "f782d97502f16a5b55f7fc2beddc92babe7e1055fdac69d93f7e2f9fd8239d75"
+ },
+ {
+  "code": "49005",
+  "url": "https://cachecounty.gov/public-works/bids-and-proposals/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:20.388Z",
+  "hash": "9a491d08e6a8a776a549ce720d7696c24cd4d593ab5234cae6e0e77e5ac0b62d"
+ },
+ {
+  "code": "42011",
+  "url": "https://berkspa.gov/departments/purchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:56:20.428Z",
+  "hash": "408ccd3bfd32452554758199d9905085fa7b2e7d47b1fb8417b8633345b6baff"
+ },
+ {
+  "code": "36007",
+  "url": "https://broomecountyny.gov/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:20.520Z",
+  "hash": "75d26dbc7cfbe502ec34574e4cb1c1b5dafe3d22d8630c1af92bf94b2e8ab9e6"
+ },
+ {
+  "code": "12021",
+  "url": "https://www.collier.gov/Collier-County/Organization-Resources/Procurement-Services-Division",
+  "format": "page",
+  "checked": "2026-12-30T21:56:20.568Z",
+  "hash": "c19b877421dd374bf4ec15ea68bac9a5ed53601612c0364261e86e30284e1ce1"
+ },
+ {
+  "code": "45047",
+  "url": "https://www.greenwoodcounty-sc.gov/purchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:56:20.604Z",
+  "hash": "baf7ccf99d1fa449640ed237e45b615ec7fcead5ad358cd91c1aefde7ad1aa69"
+ },
+ {
+  "code": "13043",
+  "url": "https://candlerco-ga.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:56:20.972Z",
+  "hash": "b24873f6793f6439ca355954b61ff87a1352b1a81b3332251053c5c50e5d150a"
+ },
+ {
+  "code": "37003",
+  "url": "https://alexandercountync.gov/bid/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:21.010Z",
+  "hash": "428492020ecea3341aaefc0025207009b8ddc2e7827a958de8633f1bee15a679"
+ },
+ {
+  "code": "48203",
+  "url": "https://www.harrisoncountytexas.gov/page/Purchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:56:22.804Z",
+  "hash": "0cc70b3386c43a57ebae6bc799a4d919215e8ee9be5d89e6932cd3bb73f0a7cd"
+ },
+ {
+  "code": "20079",
+  "url": "https://www.harveycounty.gov/bids",
+  "format": "page",
+  "checked": "2026-12-30T21:56:23.076Z",
+  "hash": "6525a703e8c71bbd1c069610525b5ff4559606683fe10b9383fbe83f8c5df518"
+ },
+ {
+  "code": "13171",
+  "url": "https://www.lamarcountyga.gov/bid-opportunities",
+  "format": "page",
+  "checked": "2026-12-30T21:56:23.208Z",
+  "hash": "ebafaca113e90a064d5ccdba2cc206b464a08516eaa4bb045618d6b4ad9859fd"
+ },
+ {
+  "code": "01081",
+  "url": "https://www.leecountyal.gov/departments/commission_office/purchasing.php",
+  "format": "page",
+  "checked": "2026-12-30T21:56:23.344Z",
+  "hash": "d0825d7e0dd04490b08de1935f8a6af8031df71cb52c6432ba7cf1318b5bb871"
+ },
+ {
+  "code": "48245",
+  "url": "https://jeffersoncountytx.gov/Purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:23.505Z",
+  "hash": "5b0a49fd683504cd7c17649c66b45f1284350aa118e00c6d2c1a9394f932cf48"
+ },
+ {
+  "code": "23011",
+  "url": "https://kennebec.gov/rfp/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:23.505Z",
+  "hash": "22f5b898cb40001b1006441c9b37f2d3ecbfc3d843e424d62da31197f9849ded"
+ },
+ {
+  "code": "01095",
+  "url": "https://marshallal.gov/purchasing/bidsopen.html",
+  "format": "page",
+  "checked": "2026-12-30T21:56:23.573Z",
+  "hash": "e5c9622a1c9c76e5756622c2a2a80574015205e9f41948e80fd1a425e7d6a5a9"
+ },
+ {
+  "code": "39091",
+  "url": "https://www.logancountyohio.gov/bids.html",
+  "format": "page",
+  "checked": "2026-12-30T21:56:24.904Z",
+  "hash": "560f38ce452d889298121d0d3190c3ac3a1bc3e5af0a37ce1bcb5884495d22b7"
+ },
+ {
+  "code": "13177",
+  "url": "https://www.leecountyga.gov/bids-rfps",
+  "format": "page",
+  "checked": "2026-12-30T21:56:25.592Z",
+  "hash": "bf5061bbe4d09867c5f1617ecf0572ca9d69a79a90da935a4a63dcc7c0b061a5"
+ },
+ {
+  "code": "13145",
+  "url": "https://www.harriscountyga.gov/bids-rfps/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:25.600Z",
+  "hash": "0d371a823a7543361e605a5af764acf18e87b4bc201a9beab879b62d3068151c"
+ },
+ {
+  "code": "12091",
+  "url": "https://myokaloosa.gov/purchasing/home",
+  "format": "page",
+  "checked": "2026-12-30T21:56:26.076Z",
+  "hash": "9437779f0fb2259869cb5fb31180f25ea0f84254159a8c78106e4f0e4ddeba25"
+ },
+ {
+  "code": "12101",
+  "url": "https://pascocountyfl.gov/services/purchasing/index.php",
+  "format": "page",
+  "checked": "2026-12-30T21:56:26.724Z",
+  "hash": "577a04f66c7decd6118c2e4e05a2f1b166d4cfbe726ebb5599f21380b38b7dac"
+ },
+ {
+  "code": "12103",
+  "url": "https://pinellas.gov/department/purchasing-division/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:26.768Z",
+  "hash": "526d23d21a75a74590e38ee6dd9c0bb386048cd9d75c7f2e82b4c4036126c41e"
+ },
+ {
+  "code": "19157",
+  "url": "https://poweshiekcountyiowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:56:27.009Z",
+  "hash": "1be31ece3b7c14e58bd359b0842cc11ec833bbe0a7bd8a84655d919690d2d624"
+ },
+ {
+  "code": "30063",
+  "url": "https://www.missoulacounty.gov/departments/auditor/bids-proposals/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:27.140Z",
+  "hash": "332572b57d8a039c99f00bea55b8f2bd607449dffdca4538907d580e69311078"
+ },
+ {
+  "code": "06045",
+  "url": "https://www.mendocinocounty.gov/Business/RFPs-Quotes-and-Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:56:27.392Z",
+  "hash": "13fc196cf4b6e7101daa692c620ea547d09b4e6ba4b0c63fb3ed758258318d60"
+ },
+ {
+  "code": "47155",
+  "url": "https://seviercountytn.gov/how_do_i/submit_a_bid.php",
+  "format": "page",
+  "checked": "2026-12-30T21:56:27.606Z",
+  "hash": "2fde2190c1aa3f2fc06c32dd6cff408d733cf7669a88b31cc397aa87b15b48ff"
+ },
+ {
+  "code": "13225",
+  "url": "https://peachcounty.gov/purchasing-department/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:28.016Z",
+  "hash": "869c059e5794549c46a45e28d32c05c83d92a53e91ff8ad21827aa3c1358bbf3"
+ },
+ {
+  "code": "12107",
+  "url": "https://www.putnam-fl.gov/departments/general-services/procurement/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:28.760Z",
+  "hash": "34508c02cc80769a7ff2f9fac7e82adaa1534049fd7b1d4f044c05523e57f3ec"
+ },
+ {
+  "code": "24041",
+  "url": "https://www.talbotcountymd.gov/business-building-development/bid-opportunities/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:29.428Z",
+  "hash": "f46d45b4fb8ae0cc772d6b7756ff86c77f0c76c385327c80cf948d6a1f0da04f"
+ },
+ {
+  "code": "06103",
+  "url": "https://www.tehama.gov/government/bidding-opportunities/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:29.528Z",
+  "hash": "8d1bddc7f1c40dffa0072a6f3a7d462b5c76ed825f06129260bfb9675b139469"
+ },
+ {
+  "code": "01103",
+  "url": "https://morgancounty-al.gov/departments-services/accounting-finance-purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:29.880Z",
+  "hash": "d27e851a3e1e41d54aaab103676b4cb4c22baaa9ecc561772eb049cc4544f1de"
+ },
+ {
+  "code": "12133",
+  "url": "https://washingtonfl.gov/our-county/bids-proposals/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:29.924Z",
+  "hash": "c7045dc1204b2b1d201135c255aa5187273b09b70b228146789d562d183575a2"
+ },
+ {
+  "code": "05131",
+  "url": "https://sebastiancountyar.gov/Departments/Purchasing/Purchasing-Home",
+  "format": "page",
+  "checked": "2026-12-30T21:56:30.148Z",
+  "hash": "30799e293d6d186bfa5041ffa1b344c46b0fef45a8e28fb3c27c28d1734b65e6"
+ },
+ {
+  "code": "21227",
+  "url": "https://www.warrencountyky.gov/departments/public-works/bids-rpfs/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:30.332Z",
+  "hash": "8aae2aa57c1afb8c25e09b5ce3454aed62a73b77b4c66d66a5ea374b5bb73496"
+ },
+ {
+  "code": "47183",
+  "url": "https://www.weakleycountytn.gov/bids--purchasing.html",
+  "format": "page",
+  "checked": "2026-12-30T21:56:30.952Z",
+  "hash": "e24026bebc53e4aa475e68ae79fc8c3cb2e3e3f987691b403d3a4b8d07405be9"
+ },
+ {
+  "code": "42125",
+  "url": "https://www.washcopa.gov/purchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:56:32.156Z",
+  "hash": "ebeb691dfa72cd6376df43acc87ade835c9b40aa9565098a6ea18ca20b13e1aa"
+ },
+ {
+  "code": "26149",
+  "url": "https://stjosephcountymi.gov/services/rfq-rfp-bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:56:32.556Z",
+  "hash": "8132a2e6aaa5e12479629b065469caab5a6dd74e80f1007e4decb7b01c228c91"
+ },
+ {
+  "code": "53065",
+  "url": "https://www.stevenscountywa.gov/bids",
+  "format": "page",
+  "checked": "2026-12-30T21:56:32.828Z",
+  "hash": "91cc17e5826ff0171c03363c6a146ca9a15ad1936d41536995540b690115ff1e"
+ },
+ {
+  "code": "04013",
+  "url": "https://www.maricopa.gov/2190/Solicitations",
+  "format": "page",
+  "checked": "2026-12-30T21:00:51.972Z",
+  "hash": "b8860e35bebfb9f0b20603268c7f6c2db92e9339f2c335319feff34a14f72bb3"
+ },
+ {
+  "code": "06109",
+  "url": "https://www.tuolumnecounty.ca.gov/bids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T21:00:08.644Z",
+  "hash": "1c7ad07a477b38cd0240ca52b6d608f25368be4098eb1bca6b8074b08df597a2"
+ },
+ {
+  "code": "12089",
+  "url": "https://www.nassaucountyfl.com/301/RFP-RFQ-and-Bid-Lists-Document",
+  "format": "page",
+  "checked": "2026-12-30T21:02:03.773Z",
+  "hash": "fc4939911acdee17b0406c7282e2048081525eba13c90b6a7a2902d034840ddc"
+ },
+ {
+  "code": "13051",
+  "url": "https://purchasing.chathamcountyga.gov/Bids/Open",
+  "format": "page",
+  "checked": "2026-12-30T21:01:35.290Z",
+  "hash": "8638ef9ebbbdfa437d686d0a19b866feb7d059a1df6583e7601b1fc3c2ffce81"
+ },
+ {
+  "code": "13149",
+  "url": "https://heardcountyga.com/bidsProp.html",
+  "format": "page",
+  "checked": "2026-12-30T21:01:49.541Z",
+  "hash": "eea48560d140166d3f93149ed597d1ad54d26ff51e1064d5a4808bdbd4e8c294"
+ },
+ {
+  "code": "17097",
+  "url": "https://www.lakecountypurchasingportal.com/",
+  "format": "page",
+  "checked": "2026-12-30T21:01:30.025Z",
+  "hash": "783dfa0340568f5d7522f0f8397638c94802edf6d51680056bdebae127e85b6b"
+ },
+ {
+  "code": "20045",
+  "url": "https://douglascountyks.bidsandtenders.net/Module/Tenders/en",
+  "format": "page",
+  "checked": "2026-12-30T21:01:25.888Z",
+  "hash": "816330d70ee4637314e99a28e2b7bc1e18d068a444ab33f1ac340a2c2c672856"
+ },
+ {
+  "code": "39171",
+  "url": "https://www.williamscountyoh.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T20:59:41.319Z",
+  "hash": "b4d59c1b02e2f91bc9d6c71ee9d6ef1288e5c9c066cd9af6f49605cd620ed743"
+ },
+ {
+  "code": "47187",
+  "url": "https://williamsoncounty-tn.gov/bids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T21:01:01.576Z",
+  "hash": "54562f5257096b5091bca45dd1158c2ad7317bababfb41df1bb9c9066f4d71dd"
+ },
+ {
+  "code": "48223",
+  "url": "https://www.hopkinscountytx.org/page/hopkins.BidsandProposals",
+  "format": "notice",
+  "checked": "2026-12-30T21:02:12.809Z",
+  "hash": "a2b1704c46afabaa0ed84743a7aa639de13d7c52782caf8b06a1d0d17114d505"
+ },
+ {
+  "code": "48407",
+  "url": "https://www.co.san-jacinto.tx.us/page/sanjacinto.bidnoticesandproposals",
+  "format": "notice",
+  "checked": "2026-12-30T21:00:55.246Z",
+  "hash": "be0ded246fd65055be1e4a4f96feebb32caf204ea31aeb08a5903c78a75f7902"
+ },
+ {
+  "code": "51179",
+  "url": "https://bidauthor.com/agency/county-of-stafford-va-a0bffaec9ce3",
+  "format": "index",
+  "checked": "2026-12-30T21:56:09.675Z",
+  "hash": "7a4a1e389ce8c1a8a4cb85c25be66ae578336a4fa565fd115df592f7408b7ff2"
+ },
+ {
+  "code": "37183",
+  "url": "https://bidauthor.com/agency/county-of-wake-nc-31557b25e28c",
+  "format": "index",
+  "checked": "2026-12-30T21:56:09.735Z",
+  "hash": "78ce970ddcf01086cc3caff978cd7c99b0bbe99929b2e63a299c1bca7b5722b6"
+ },
+ {
+  "code": "51019",
+  "url": "https://bidauthor.com/agency/county-of-bedford-va-7885d8912202",
+  "format": "index",
+  "checked": "2026-12-30T21:56:09.759Z",
+  "hash": "09359be161c07f709e8157711d0a6092742ee3fb2dcad7da7000cf0bbcb003ba"
+ },
+ {
+  "code": "13005",
+  "url": "https://bidauthor.com/agency/county-of-bacon-ga-f1e9e6ce09b5",
+  "format": "index",
+  "checked": "2026-12-30T21:56:15.988Z",
+  "hash": "4da97d35e7543cf12d6388ab141ea15cd290e98bc749a88bc839f7afe77374f0"
+ },
+ {
+  "code": "28065",
+  "url": "https://bidauthor.com/agency/county-of-jefferson-davis-ms-3775fb5ad7c8",
+  "format": "index",
+  "checked": "2026-12-30T21:56:19.716Z",
+  "hash": "60e4a32cfeedbf90be460d2a28288a19972fe1bcb6710ef8bd2dc6be82ebf9bc"
+ },
+ {
+  "code": "01027",
+  "url": "https://bidauthor.com/agency/county-of-clay-al-fa7477f67a88",
+  "format": "index",
+  "checked": "2026-12-30T21:56:23.064Z",
+  "hash": "b8941c46eec0c7652656d534f3fca25632f9de05bf3a0a69e4325e4db9ac1281"
+ },
+ {
+  "code": "13299",
+  "url": "https://bidauthor.com/agency/county-of-ware-ga-0d341bfea49e",
+  "format": "index",
+  "checked": "2026-12-30T21:56:30.460Z",
+  "hash": "17e3c2a86f51fc610aa9f8935902eb3789bd51d0c47263a87ab21b456437c78c"
+ },
+ {
+  "code": "28085",
+  "url": "https://bidauthor.com/agency/county-of-lincoln-ms-d7bbd0ea0187",
+  "format": "index",
+  "checked": "2026-12-30T21:56:30.548Z",
+  "hash": "dd00a858133078db89f8f229ccf4645f5d3658e4295e1044113e7bdf1b0e7d98"
+ },
+ {
+  "code": "45013",
+  "url": "https://bidauthor.com/agency/county-of-beaufort-sc-bdf8d87bfb59",
+  "format": "index",
+  "checked": "2026-12-30T21:56:30.600Z",
+  "hash": "92373f0ee829fccb1afb394ccf9e5c7b995bd4b08a82ec6a59532d25079395af"
+ },
+ {
+  "code": "45017",
+  "url": "https://bidauthor.com/agency/county-of-calhoun-sc-a3740d1af199",
+  "format": "index",
+  "checked": "2026-12-30T21:56:30.636Z",
+  "hash": "5453cc40eee59c55ca9b4bb462a1f20069bee04777d17343a88320612864821c"
+ },
+ {
+  "code": "51099",
+  "url": "https://bidauthor.com/agency/county-of-king-george-va-6b9c8a04abbb",
+  "format": "index",
+  "checked": "2026-12-30T21:56:37.328Z",
+  "hash": "8ddf36a57ec2e64a14a7c1b64f5b6e0171884cb3634ce6694be4a21f68dab38f"
+ },
+ {
+  "code": "01079",
+  "url": "https://bidauthor.com/agency/county-of-lawrence-al-4f22a0bb50be",
+  "format": "index",
+  "checked": "2026-12-30T21:56:40.940Z",
+  "hash": "692a45edc3a6117ea5d71f2a77c4ccdec62dd10df58ceff11d110d26259cbe4e"
+ },
+ {
+  "code": "36057",
+  "url": "https://bidauthor.com/agency/county-of-montgomery-ny-14e5cd222387",
+  "format": "index",
+  "checked": "2026-12-30T21:56:40.980Z",
+  "hash": "9b8da6001f736492f28674ae32d99959ddfde31959bf704dc5a68531e773bcc4"
+ },
+ {
+  "code": "26107",
+  "url": "https://bidauthor.com/agency/county-of-mecosta-mi-bcbd015129f8",
+  "format": "index",
+  "checked": "2026-12-30T21:56:41.032Z",
+  "hash": "33e2f52191cf76fcd233d112019f9a88e0cd148e37c5af90d5a8b04cf7fd9fb8"
+ },
+ {
+  "code": "53007",
+  "url": "https://bidauthor.com/agency/county-of-chelan-wa-8199b0cc1012",
+  "format": "index",
+  "checked": "2026-12-30T21:56:41.064Z",
+  "hash": "5459daf5008d65e1efc480da3804b08aa1f40d6a20f15c2cbe40c5f4e5c0deaa"
+ },
+ {
+  "code": "37037",
+  "url": "https://bidauthor.com/agency/county-of-chatham-nc-d048ba6fa072",
+  "format": "index",
+  "checked": "2026-12-30T21:56:47.416Z",
+  "hash": "3f545d98cf7041967515b6fc42da3c6474920a8ffcdaca4d4cb1af8673745efe"
+ },
+ {
+  "code": "28081",
+  "url": "https://bidauthor.com/agency/county-of-lee-ms-2fe2bf1c31d3",
+  "format": "index",
+  "checked": "2026-12-30T21:56:50.484Z",
+  "hash": "b840bda56223848399845e9d080d662fda24b04cd654501d17a47624ee5cc5dd"
+ },
+ {
+  "code": "28099",
+  "url": "https://bidauthor.com/agency/county-of-neshoba-ms-094a9f6611e5",
+  "format": "index",
+  "checked": "2026-12-30T21:56:50.492Z",
+  "hash": "5ad40a5f975f7fd128bc229f6335d3ec1afd215b07dd23812f6ffdb67b80002c"
+ },
+ {
+  "code": "37081",
+  "url": "https://bidauthor.com/agency/county-of-guilford-nc-d8ed0c049c84",
+  "format": "index",
+  "checked": "2026-12-30T21:56:50.572Z",
+  "hash": "4448f7777131cec59ed6ddd787410cc66cdecdecd14f99200c0c8e8335c7f0e0"
+ },
+ {
+  "code": "18163",
+  "url": "https://bidauthor.com/agency/county-of-vanderburgh-in-96d2b72e52e7",
+  "format": "index",
+  "checked": "2026-12-30T21:56:53.385Z",
+  "hash": "3031b3a0a34a91a0e5de18a26d3b5d4dfbe0793af6cadba78044d8d2bcfeb90d"
+ },
+ {
+  "code": "25023",
+  "url": "https://bidauthor.com/agency/county-of-plymouth-ma-0522cfda4dd5",
+  "format": "index",
+  "checked": "2026-12-30T21:56:56.476Z",
+  "hash": "6f9b7a8b0488761f76e5eb1a18cd6e2d7da268a73c24447f6a5c8a67d82e587d"
+ },
+ {
+  "code": "34003",
+  "url": "https://bidauthor.com/agency/county-of-bergen-nj-a4e3273d9f1b",
+  "format": "index",
+  "checked": "2026-12-30T21:56:59.484Z",
+  "hash": "64544220ab7c158d74186915dbaffcae3760327973fdd37b5e25c704f15f4e61"
+ },
+ {
+  "code": "39103",
+  "url": "https://bidauthor.com/agency/county-of-medina-oh-18315b0d0555",
+  "format": "index",
+  "checked": "2026-12-30T21:57:05.577Z",
+  "hash": "503c7f32f71a748d254d39b754601e6c6acbde61c43f179b70113e07388219a4"
+ },
+ {
+  "code": "04019",
+  "url": "https://bidauthor.com/agency/county-of-pima-az-52c3f4fb40ad",
+  "format": "index",
+  "checked": "2026-12-30T21:57:05.609Z",
+  "hash": "8db87d72da517ac8abe68ae7dfa76bb2355cf65984ea3166f537060b6f247601"
+ },
+ {
+  "code": "48491",
+  "url": "https://bidauthor.com/agency/county-of-williamson-tx-47a761d9cfc8",
+  "format": "index",
+  "checked": "2026-12-30T21:57:05.665Z",
+  "hash": "66bdbd05d2bdd23ae1220ad323eb2a7478296e734939d8d9c63ffb81d472071b"
+ },
+ {
+  "code": "39165",
+  "url": "https://bidauthor.com/agency/county-of-warren-oh-788247fde250",
+  "format": "index",
+  "checked": "2026-12-30T21:57:05.689Z",
+  "hash": "b897ee0eae9a84a16642abd46854f71e37c708e7018e336680b4456830e67faa"
+ },
+ {
+  "code": "13047",
+  "url": "https://bidauthor.com/agency/county-of-catoosa-ga-d21706c91dc7",
+  "format": "index",
+  "checked": "2026-12-30T21:57:08.985Z",
+  "hash": "e192685362847c07c716be179c2eca6813aa8762b65a96628a3ab89e548e3ea0"
+ },
+ {
+  "code": "51065",
+  "url": "https://bidauthor.com/agency/county-of-fluvanna-va-38ada11e0747",
+  "format": "index",
+  "checked": "2026-12-30T21:57:14.789Z",
+  "hash": "2caff8dbec39db008cdb58ce208730a4d5de5f342591dd27c8aa1ae31cbf1ca2"
+ },
+ {
+  "code": "01051",
+  "url": "https://bidauthor.com/agency/county-of-elmore-al-c73242d23336",
+  "format": "index",
+  "checked": "2026-12-30T21:57:14.849Z",
+  "hash": "cef42b89dd99f80652e36f72e101307bc772ae15691e0394191a36b5e069ec3f"
+ },
+ {
+  "code": "48039",
+  "url": "https://bidauthor.com/agency/county-of-brazoria-tx-14700ce2e4a4",
+  "format": "index",
+  "checked": "2026-12-30T21:57:18.385Z",
+  "hash": "f6e8c57e641802e887da31b0f5bde2a5c6560ffb9c3869b162d092fe8e5f5529"
+ },
+ {
+  "code": "12086",
+  "url": "https://bidauthor.com/agency/county-of-miami-dade-fl-c303bc8cfae0",
+  "format": "index",
+  "checked": "2026-12-30T21:57:22.117Z",
+  "hash": "23016085f7b11713f76e77a31092312c21eb7fad40274d4daed9dd6a7f757aad"
+ },
+ {
+  "code": "12105",
+  "url": "https://bidauthor.com/agency/county-of-polk-fl-7eba702c1165",
+  "format": "index",
+  "checked": "2026-12-30T21:57:25.277Z",
+  "hash": "5eee461f62c556a6482013d79086818f2ae841be0e9f915e9fe055b6f6bbc948"
+ },
+ {
+  "code": "12099",
+  "url": "https://bidauthor.com/agency/county-of-palm-beach-fl-e67f04c02b78",
+  "format": "index",
+  "checked": "2026-12-30T21:57:25.441Z",
+  "hash": "f1d05553ea476664f223582bc145006276cd7591ca04173a21e3281d5d14ddff"
+ },
+ {
+  "code": "17201",
+  "url": "https://bidauthor.com/agency/county-of-winnebago-il-3f7fd812f3cd",
+  "format": "index",
+  "checked": "2026-12-30T21:57:25.522Z",
+  "hash": "e65acc31e99e003a4f44dce721cd576dd72628eae9507c578eb70e6aa2680b5f"
+ },
+ {
+  "code": "13067",
+  "url": "https://bidauthor.com/agency/county-of-cobb-ga-1b0dcb6b49ec",
+  "format": "index",
+  "checked": "2026-12-30T21:57:25.601Z",
+  "hash": "80b3e06a8e39bae092de57665a0dff39d6fd561c60c66c3bb73ce6fa98392332"
+ },
+ {
+  "code": "25021",
+  "url": "https://bidauthor.com/agency/county-of-norfolk-ma-e766846ab368",
+  "format": "index",
+  "checked": "2026-12-30T21:57:28.361Z",
+  "hash": "18918d90d71db14da098167634beb12412f35fb599d476fdbd879f3d2d32dbd1"
+ },
+ {
+  "code": "51153",
+  "url": "https://bidauthor.com/agency/county-of-prince-william-va-aeafe7f34f49",
+  "format": "index",
+  "checked": "2026-12-30T21:57:28.469Z",
+  "hash": "762c576fb9c132dc49efbde4f864223774ff9cc486daf8a13085a7ffddfdf1da"
+ },
+ {
+  "code": "13219",
+  "url": "https://bidauthor.com/agency/county-of-oconee-ga-2197787497ea",
+  "format": "index",
+  "checked": "2026-12-30T21:57:28.489Z",
+  "hash": "08ddaae22013e4093a70d803fb1c340cd2e4371a66d038ad94b598e701c8024d"
+ },
+ {
+  "code": "32007",
+  "url": "https://bidauthor.com/agency/county-of-elko-nv-48bb8a760cfb",
+  "format": "index",
+  "checked": "2026-12-30T21:57:31.717Z",
+  "hash": "a03b1ca44ac2d58db1de482ed53f1cf243393f905e6d29f06de141878b05426b"
+ },
+ {
+  "code": "41047",
+  "url": "https://bidauthor.com/agency/county-of-marion-or-44e58bed8df4",
+  "format": "index",
+  "checked": "2026-12-30T21:57:31.809Z",
+  "hash": "177e4c1cc403b4ac53b4a0b0b8a149841efdbafa47de7b654d7f352b4a017e7f"
+ },
+ {
+  "code": "47093",
+  "url": "https://bidauthor.com/agency/county-of-knox-tn-c038c4cdf1d2",
+  "format": "index",
+  "checked": "2026-12-30T21:57:32.153Z",
+  "hash": "ef9671195ca3f63cf9864bfa1011513110b80b6770910612c2aad7a22b59345a"
+ },
+ {
+  "code": "51005",
+  "url": "https://bidauthor.com/agency/county-of-alleghany-va-d04c4fc93d10",
+  "format": "index",
+  "checked": "2026-12-30T21:57:34.997Z",
+  "hash": "c42e55479ee54d8e917ead66626a1f83b76a926fa99ff79263df6f2110fdb1d8"
+ },
+ {
+  "code": "45079",
+  "url": "https://bidauthor.com/agency/county-of-richland-sc-78e085b86511",
+  "format": "index",
+  "checked": "2026-12-30T21:57:35.117Z",
+  "hash": "66c771fd6c9717ebb2fd8f2459cec76bd77135c8cef1d055867c05beba178909"
+ },
+ {
+  "code": "01115",
+  "url": "https://bidauthor.com/agency/county-of-st-clair-al-4dfd8f9b1d82",
+  "format": "index",
+  "checked": "2026-12-30T21:57:38.221Z",
+  "hash": "ea36d4586371ebd9bd0d16bdd1ac0c3832dc4c3be95707bb719683d095a8f4ad"
+ },
+ {
+  "code": "36003",
+  "url": "https://bidauthor.com/agency/county-of-allegany-ny-c8a512a326de",
+  "format": "index",
+  "checked": "2026-12-30T21:57:38.273Z",
+  "hash": "caea66eaccaa83d93bf4ac0e27bb95ca996c6329fc5e7ed17dd7551af90ae520"
+ },
+ {
+  "code": "23025",
+  "url": "https://bidauthor.com/agency/county-of-somerset-me-be1bef86220c",
+  "format": "index",
+  "checked": "2026-12-30T21:57:38.353Z",
+  "hash": "301404332aa5a29542478b7ca2a29675cd3b15033d7bc8530be2570aba885006"
+ },
+ {
+  "code": "24003",
+  "url": "https://bidauthor.com/agency/county-of-anne-arundel-md-d6817e34a960",
+  "format": "index",
+  "checked": "2026-12-30T21:57:41.785Z",
+  "hash": "2530abc6ebe1fe78fda2e6aa1b4f53a87f8f5a39bb492191acc4e7f571b3fca6"
+ },
+ {
+  "code": "39005",
+  "url": "https://bidauthor.com/agency/county-of-ashland-oh-7cb3e6cba1c8",
+  "format": "index",
+  "checked": "2026-12-30T21:57:41.805Z",
+  "hash": "62220ae70e3cff0eb83133c55f55ad004bc00c73e85c26d207e9e3f90ec3158f"
+ },
+ {
+  "code": "51013",
+  "url": "https://bidauthor.com/agency/county-of-arlington-va-3eb952827131",
+  "format": "index",
+  "checked": "2026-12-30T21:57:41.857Z",
+  "hash": "7e19fa74fbcacee3443901f375de14bf63b65e91d6c64dfadebec442b092044b"
+ },
+ {
+  "code": "51015",
+  "url": "https://bidauthor.com/agency/county-of-augusta-va-332a93f9b057",
+  "format": "index",
+  "checked": "2026-12-30T21:57:41.897Z",
+  "hash": "57b1b72d344eb1f1938be4797a2903a597593201fa945618b9fd337735e6e370"
+ },
+ {
+  "code": "39151",
+  "url": "https://bidauthor.com/agency/county-of-stark-oh-2dcfd145d8e9",
+  "format": "index",
+  "checked": "2026-12-30T21:57:45.397Z",
+  "hash": "ae1743be981e048db3dda155fe17754d714f0ac298bcaa4364f3cb25abbfa439"
+ },
+ {
+  "code": "13247",
+  "url": "https://bidauthor.com/agency/county-of-rockdale-ga-32ec28149090",
+  "format": "index",
+  "checked": "2026-12-30T21:57:45.485Z",
+  "hash": "ef72c150990467b9d6b16bb78efd1f9cb523e8994375828b461f2e2e5bfc6e30"
+ },
+ {
+  "code": "53067",
+  "url": "https://bidauthor.com/agency/county-of-thurston-wa-9271bae63e64",
+  "format": "index",
+  "checked": "2026-12-30T21:57:48.701Z",
+  "hash": "4a600f8bad2adb810aaa55c9fdfbde7ec14485e5fd3d304503247d6e0ef4a6ba"
+ },
+ {
+  "code": "51069",
+  "url": "https://bidauthor.com/agency/county-of-frederick-va-f3612f5a1bf6",
+  "format": "index",
+  "checked": "2026-12-30T21:57:48.833Z",
+  "hash": "1be20227c129e113b8dee11209964794c82807df1085c482ef815f3b703843fe"
+ },
+ {
+  "code": "39045",
+  "url": "https://bidauthor.com/agency/county-of-fairfield-oh-e3c026f9aac3",
+  "format": "index",
+  "checked": "2026-12-30T21:57:52.425Z",
+  "hash": "c8be76f182fe602fc27ee660f0b9defd97ea1c7078464afc01791e0f0d482985"
+ },
+ {
+  "code": "51163",
+  "url": "https://bidauthor.com/agency/county-of-rockbridge-va-e7b8bc1da3a7",
+  "format": "index",
+  "checked": "2026-12-30T21:57:52.589Z",
+  "hash": "bbd5bdc91ef3c435a9d0f360c4baf942cd31ec650d12f541ebd2c3c429180ee1"
+ },
+ {
+  "code": "53073",
+  "url": "https://bidauthor.com/agency/county-of-whatcom-wa-e66202c7de64",
+  "format": "index",
+  "checked": "2026-12-30T21:57:52.629Z",
+  "hash": "36d43b086f47ff665b66bd275021b608eecda07928b6556255159903d23ae16d"
+ },
+ {
+  "code": "55055",
+  "url": "https://bidauthor.com/agency/county-of-jefferson-wi-c984270eb280",
+  "format": "index",
+  "checked": "2026-12-30T21:57:55.881Z",
+  "hash": "c4b83eccf4fb6125eaf6369bf9271f6d24209446ea17fe8be300a66989499cb6"
+ },
+ {
+  "code": "51127",
+  "url": "https://bidauthor.com/agency/county-of-new-kent-va-db4cf57b6ede",
+  "format": "index",
+  "checked": "2026-12-30T21:57:56.285Z",
+  "hash": "64de03e96a529c6ee1232060f26eb11e3dda766651db4835335fefc6f2cf8d20"
+ },
+ {
+  "code": "51036",
+  "url": "https://bidauthor.com/agency/county-of-charles-city-va-a2036e8e38d4",
+  "format": "index",
+  "checked": "2026-12-30T21:57:59.293Z",
+  "hash": "9355b3cd87a34e070c817612bd2bbb27a14f561e7e870af082095a3d0971c933"
+ },
+ {
+  "code": "51085",
+  "url": "https://bidauthor.com/agency/county-of-hanover-va-b8647480fe17",
+  "format": "index",
+  "checked": "2026-12-30T21:57:59.377Z",
+  "hash": "57468c72ba3f934c7e8b7c84d66e07d6066209cc76357d162e3486147d3157d8"
+ },
+ {
+  "code": "53059",
+  "url": "https://bidauthor.com/agency/county-of-skamania-wa-9f2773fdc2b5",
+  "format": "index",
+  "checked": "2026-12-30T21:57:59.557Z",
+  "hash": "adad4854cf33b5291640519585c129e17c9900df038c0de8585c7a81f2bf3156"
+ },
+ {
+  "code": "39155",
+  "url": "https://bidauthor.com/agency/county-of-trumbull-oh-b1acc79ec053",
+  "format": "index",
+  "checked": "2026-12-30T21:57:59.873Z",
+  "hash": "6483cc81d9ec1c3ab26653358bb7f115945b287b39fbc38198a5f83faa3fd626"
+ },
+ {
+  "code": "51041",
+  "url": "https://bidauthor.com/agency/county-of-chesterfield-va-87add8fe45c8",
+  "format": "index",
+  "checked": "2026-12-30T21:58:02.618Z",
+  "hash": "987e1844a2ac602f886ccbad5576e4d1b405c2a6fd8c8c46574ca0168bfecbc4"
+ },
+ {
+  "code": "51199",
+  "url": "https://bidauthor.com/agency/county-of-york-va-858127f510d4",
+  "format": "index",
+  "checked": "2026-12-30T21:58:02.734Z",
+  "hash": "6b62d2b2c1035b1bec228590869497418b2379f35be226b2b2c60fd324a71dba"
+ },
+ {
+  "code": "41067",
+  "url": "https://bidauthor.com/agency/county-of-washington-or-73a5cd7dbae6",
+  "format": "index",
+  "checked": "2026-12-30T21:58:06.126Z",
+  "hash": "06b41bb8e81e5ea040067a4c871cd2fed99c6eae7c309366304582e5643b8498"
+ },
+ {
+  "code": "51093",
+  "url": "https://bidauthor.com/agency/county-of-isle-of-wight-va-710268901c40",
+  "format": "index",
+  "checked": "2026-12-30T21:58:06.214Z",
+  "hash": "e71c607097444d6ed16382b2fd35181ff0b3d7211503342eb8f7d1703894eed1"
+ },
+ {
+  "code": "51073",
+  "url": "https://bidauthor.com/agency/county-of-gloucester-va-5741fb0fc396",
+  "format": "index",
+  "checked": "2026-12-30T21:58:09.674Z",
+  "hash": "01a65c7c72400941985a2a9ebd7fbd584a4b2668d325edb418ee035b7bf7544b"
+ },
+ {
+  "code": "51047",
+  "url": "https://bidauthor.com/agency/county-of-culpeper-va-3f139bf45d84",
+  "format": "index",
+  "checked": "2026-12-30T21:58:09.802Z",
+  "hash": "82c767005779118d4e5b46ff128a4ab994fdcf9059cc4d8c9abdf6964384a5a4"
+ },
+ {
+  "code": "51061",
+  "url": "https://bidauthor.com/agency/county-of-fauquier-va-431f5c64f6df",
+  "format": "index",
+  "checked": "2026-12-30T21:58:10.018Z",
+  "hash": "2947fbc29479e0ee8dc0e296c7f8d3b4094f21079f9916bad74819d9aabbfd16"
+ },
+ {
+  "code": "51033",
+  "url": "https://bidauthor.com/agency/county-of-caroline-va-45516f4fb539",
+  "format": "index",
+  "checked": "2026-12-30T21:58:10.014Z",
+  "hash": "720fb18e62f5db5fe25508de5eb65dd0b94ddd976312bf96ae31b73dcb2b8f69"
+ },
+ {
+  "code": "48453",
+  "url": "https://bidauthor.com/agency/county-of-travis-tx-34384c3a6aa5",
+  "format": "index",
+  "checked": "2026-12-30T21:58:13.274Z",
+  "hash": "359657dea3bf27b71a418fa281b468ff3bd45b98cdc1701e6b1f459466db2647"
+ },
+ {
+  "code": "51043",
+  "url": "https://bidauthor.com/agency/county-of-clarke-va-2770d40a88fe",
+  "format": "index",
+  "checked": "2026-12-30T21:58:13.398Z",
+  "hash": "b3c29124da6c6d157e21ed492be67d8224e34dde3a22851f4537c3b128a86ffb"
+ },
+ {
+  "code": "51003",
+  "url": "https://bidauthor.com/agency/county-of-albemarle-va-319272c33f37",
+  "format": "index",
+  "checked": "2026-12-30T21:58:13.458Z",
+  "hash": "ba3de1977b0eba8d8112be51776945286b88b6f85ddf28be8ddd0c5353751d19"
+ },
+ {
+  "code": "55123",
+  "url": "https://bidauthor.com/agency/county-of-vernon-wi-20cd2168c5e8",
+  "format": "index",
+  "checked": "2026-12-30T21:58:16.754Z",
+  "hash": "4d30b303db13782edb9ba567b4b3381e81d6f5d8a4338b71d0d3bdaee13054db"
+ },
+ {
+  "code": "41005",
+  "url": "https://bidauthor.com/agency/county-of-clackamas-or-1daac37d2219",
+  "format": "index",
+  "checked": "2026-12-30T21:58:16.898Z",
+  "hash": "21be35a80bea50d8c8905d545a8733513efbfebf82da510fc1ddfdc9e8ad7deb"
+ },
+ {
+  "code": "47051",
+  "url": "https://bidauthor.com/agency/county-of-franklin-tn-1fad5558d847",
+  "format": "index",
+  "checked": "2026-12-30T21:58:16.998Z",
+  "hash": "8a73ac71e3027b57ee2c1e89e7aadef0a357e875c63ae72de5aabae648641326"
+ },
+ {
+  "code": "27019",
+  "url": "https://bidauthor.com/agency/county-of-carver-mn-f690e859c226",
+  "format": "index",
+  "checked": "2026-12-30T21:58:20.026Z",
+  "hash": "86fa630126f6399a32bbda850a92bc49cdf3d7d1c57816c5274e09f33c41db9d"
+ },
+ {
+  "code": "53021",
+  "url": "https://bidauthor.com/agency/county-of-franklin-wa-0e652c92915b",
+  "format": "index",
+  "checked": "2026-12-30T21:58:20.086Z",
+  "hash": "7bcfc3df630519ea509ad6eb51907a4b33bb260ebb8b240523293895ee792a52"
+ },
+ {
+  "code": "51075",
+  "url": "https://bidauthor.com/agency/county-of-goochland-va-084916891e42",
+  "format": "index",
+  "checked": "2026-12-30T21:58:20.178Z",
+  "hash": "9c0a068841559e90c0946cb92fa3760afda73389148578119dab89c38049669d"
+ },
+ {
+  "code": "26165",
+  "url": "https://bidauthor.com/agency/county-of-wexford-mi-bfa5bf6ac94c",
+  "format": "index",
+  "checked": "2026-12-30T21:58:23.582Z",
+  "hash": "56bc01d430585ecc9384228f2a616995c1468c81934b56699dfd691d954365e8"
+ },
+ {
+  "code": "25001",
+  "url": "https://bidauthor.com/agency/county-of-barnstable-ma-8d963b3407f3",
+  "format": "index",
+  "checked": "2026-12-30T21:58:26.742Z",
+  "hash": "12e43a5c5c8ae73130e8b9d021a7504fcef1c9750fffeca8f081d322fca4e52c"
+ },
+ {
+  "code": "37065",
+  "url": "https://bidauthor.com/agency/county-of-edgecombe-nc-93ead5a3434d",
+  "format": "index",
+  "checked": "2026-12-30T21:58:26.794Z",
+  "hash": "839114c33ea24d1c58ff5b45f351051563bc655555cf357d7b9c89b91e06c2d2"
+ },
+ {
+  "code": "37119",
+  "url": "https://bidauthor.com/agency/county-of-mecklenburg-nc-ac6cc3101d2e",
+  "format": "index",
+  "checked": "2026-12-30T21:58:30.242Z",
+  "hash": "6daac5c8f7f902739dee9cb12520cfef008dbe70fc6bf6692c4994c04aea7eb2"
+ },
+ {
+  "code": "37179",
+  "url": "https://bidauthor.com/agency/county-of-union-nc-aaef8e551614",
+  "format": "index",
+  "checked": "2026-12-30T21:58:30.290Z",
+  "hash": "dbbf54731abfc55100494f931e6ffe716299c20ab02e8e528d0a1f635a0f6475"
+ },
+ {
+  "code": "36067",
+  "url": "https://bidauthor.com/agency/county-of-onondaga-ny-a099a08ed758",
+  "format": "index",
+  "checked": "2026-12-30T21:58:33.322Z",
+  "hash": "a44c378d85a5ab041f14941b70634c4e3a18bda1c448d33c0df892ad699b84e7"
+ },
+ {
+  "code": "34039",
+  "url": "https://bidauthor.com/agency/county-of-union-nj-78568bc32351",
+  "format": "index",
+  "checked": "2026-12-30T21:58:33.406Z",
+  "hash": "8b938b55bb7b38a7c68bd1dd8fc741ce78b6289a48d688280dd191f9c499f0a3"
+ },
+ {
+  "code": "27123",
+  "url": "https://bidauthor.com/agency/county-of-ramsey-mn-7bd2137d6af4",
+  "format": "index",
+  "checked": "2026-12-30T21:58:33.498Z",
+  "hash": "34cbceda22a3cd910cf4c8cc0ff68efc59f4250ad87eafd4e71b81004c1bb9ae"
+ },
+ {
+  "code": "26161",
+  "url": "https://bidauthor.com/agency/county-of-washtenaw-mi-87a818fbeaf7",
+  "format": "index",
+  "checked": "2026-12-30T21:58:33.598Z",
+  "hash": "7cca81be7e467411b69000c57c7ce777efd21beba61fc8e58d255415e755b2e3"
+ },
+ {
+  "code": "33011",
+  "url": "https://bidauthor.com/agency/county-of-hillsborough-nh-50ded5dd4c13",
+  "format": "index",
+  "checked": "2026-12-30T21:58:36.282Z",
+  "hash": "d9b43646391c18edae029c966d9d7c5b58f01b5cd3b11caa9aa6ec24a3165bf1"
+ },
+ {
+  "code": "36077",
+  "url": "https://bidauthor.com/agency/county-of-otsego-ny-4649719eb400",
+  "format": "index",
+  "checked": "2026-12-30T21:58:36.294Z",
+  "hash": "76c2b20ae90b5a7c99ce642872bfbbe6b257db88b38e1945311a9ef8bab6b096"
+ },
+ {
+  "code": "34017",
+  "url": "https://bidauthor.com/agency/county-of-hudson-nj-4c2dd1533171",
+  "format": "index",
+  "checked": "2026-12-30T21:58:36.410Z",
+  "hash": "a99a4cd3ea4fe8caed911d7930b38f4208734f037223fff13fc04eb4824aa089"
+ },
+ {
+  "code": "28075",
+  "url": "https://bidauthor.com/agency/county-of-lauderdale-ms-0fb50d289224",
+  "format": "index",
+  "checked": "2026-12-30T21:58:39.838Z",
+  "hash": "4e6fccd27abf13bd68fa7925c3a31e1c00c8784ed0655113543385cb004e7c93"
+ },
+ {
+  "code": "26093",
+  "url": "https://bidauthor.com/agency/county-of-livingston-mi-209ad795271b",
+  "format": "index",
+  "checked": "2026-12-30T21:58:39.878Z",
+  "hash": "7afc6e5cd7d9b5b31741f70d573f7c97ac5525488d3a34439068adbe9de56b8d"
+ },
+ {
+  "code": "26065",
+  "url": "https://bidauthor.com/agency/county-of-ingham-mi-1e453ca855c8",
+  "format": "index",
+  "checked": "2026-12-30T21:58:39.926Z",
+  "hash": "082e073757b53f6ab9d85257618ea23d852a889632a107d864bae903f89b7fb6"
+ },
+ {
+  "code": "26067",
+  "url": "https://bidauthor.com/agency/county-of-ionia-mi-0c4c9884be60",
+  "format": "index",
+  "checked": "2026-12-30T21:58:39.970Z",
+  "hash": "d42b528dd248b86ddad38c923e517c12bc23f76a10e8eb651b7eae6570b2b504"
+ },
+ {
+  "code": "29189",
+  "url": "https://bidauthor.com/agency/county-of-st-louis-mo-07c6a64b4b0f",
+  "format": "index",
+  "checked": "2026-12-30T21:58:43.338Z",
+  "hash": "9d2f4ccfb5e6ec5e4b94e74c312fd0ed8295a30a28b895473adf1e631877ef50"
+ },
+ {
+  "code": "49017",
+  "url": "https://bidauthor.com/agency/county-of-garfield-ut-99ae00808d5e",
+  "format": "index",
+  "checked": "2026-12-30T21:58:43.366Z",
+  "hash": "9581f72c9cc29cdae5be3a190d5128cd2975e9145ef77b659a4a97d901e505f8"
+ },
+ {
+  "code": "27053",
+  "url": "https://bidauthor.com/agency/county-of-hennepin-mn-0a99c720b1e6",
+  "format": "index",
+  "checked": "2026-12-30T21:58:43.454Z",
+  "hash": "a09105cd8905d7501a705db91d0d66d206fb1bb2abe7ccbcaa362995804299fa"
+ },
+ {
+  "code": "24005",
+  "url": "https://bidauthor.com/agency/county-of-baltimore-md-38421ffc6b1f",
+  "format": "index",
+  "checked": "2026-12-30T21:58:43.470Z",
+  "hash": "bace9fccaf5ff9269d6680624e065178aece556ff7c0a2c2e70a4d188d0bf63d"
+ },
+ {
+  "code": "37025",
+  "url": "https://bidauthor.com/agency/county-of-cabarrus-nc-c0246179cf1a",
+  "format": "index",
+  "checked": "2026-12-30T21:58:46.698Z",
+  "hash": "8e05468b8f69a86358e0220936d1d5a848f6cb5dc6cc9aa52c018441d45f0b64"
+ },
+ {
+  "code": "51037",
+  "url": "https://bidauthor.com/agency/county-of-charlotte-va-4634ec05669b",
+  "format": "index",
+  "checked": "2026-12-30T21:58:46.822Z",
+  "hash": "e7092d7facefeccda9ecb4b5dc758509dc4558fc7357038b7733350b60a454f3"
+ },
+ {
+  "code": "13057",
+  "url": "https://bidauthor.com/agency/county-of-cherokee-ga-3dc6b0a8ac68",
+  "format": "index",
+  "checked": "2026-12-30T21:58:50.314Z",
+  "hash": "e3f5d764ee67a8d6060aeca9ed5055906dcd5e6ef3bb81363c1c32193807275f"
+ },
+ {
+  "code": "13063",
+  "url": "https://bidauthor.com/agency/county-of-clayton-ga-3dc58e6e0f2d",
+  "format": "index",
+  "checked": "2026-12-30T21:58:50.346Z",
+  "hash": "a4f220a37faa66b69199a984178982e383b8a9297294e94482083a4a51d3c26f"
+ },
+ {
+  "code": "51053",
+  "url": "https://bidauthor.com/agency/county-of-dinwiddie-va-2e382f936d81",
+  "format": "index",
+  "checked": "2026-12-30T21:58:59.790Z",
+  "hash": "44fdc3616f26e004ef66a914261a0275b5fa502f1a91471fffeaba584fcb3932"
+ },
+ {
+  "code": "06015",
+  "url": "https://bidauthor.com/agency/county-of-del-norte-ca-2319687245eb",
+  "format": "index",
+  "checked": "2026-12-30T21:58:59.834Z",
+  "hash": "57bd13b61104e31c299d5c4681a6ad254db237152ab72f607ba2e78a47a5a7d7"
+ },
+ {
+  "code": "17037",
+  "url": "https://bidauthor.com/agency/county-of-dekalb-il-8ce8347ad54f",
+  "format": "index",
+  "checked": "2026-12-30T21:58:59.890Z",
+  "hash": "b568ab6a622550a0d7435cb9ac65bc230e037d14ae574bacd3ed11ba286b547b"
+ },
+ {
+  "code": "13109",
+  "url": "https://bidauthor.com/agency/county-of-evans-ga-c2dea49b7e0a",
+  "format": "index",
+  "checked": "2026-12-30T21:58:59.894Z",
+  "hash": "24b7a13a1880ae689fe22f2568fa08db57745ca58418287d1651a714306313bd"
+ },
+ {
+  "code": "24023",
+  "url": "https://bidauthor.com/agency/county-of-garrett-md-08c3e63c71c4",
+  "format": "index",
+  "checked": "2026-12-30T21:59:03.362Z",
+  "hash": "bb76f6416cc7038aef05ea907f20003cf4b48474ec380870eea2ac9c59bd9bdc"
+ },
+ {
+  "code": "13115",
+  "url": "https://bidauthor.com/agency/county-of-floyd-ga-efe6bccf5acd",
+  "format": "index",
+  "checked": "2026-12-30T21:59:03.366Z",
+  "hash": "3b1ad9886efb2590606de1495e5de46842e2a5ffe646d9b09de6a62173911d78"
+ },
+ {
+  "code": "13113",
+  "url": "https://bidauthor.com/agency/county-of-fayette-ga-6a6e870b2644",
+  "format": "index",
+  "checked": "2026-12-30T21:59:03.450Z",
+  "hash": "a2e2e734ea65e4d89fad60226d09f56b81b367019c3e4344d2a606269e140adf"
+ },
+ {
+  "code": "13127",
+  "url": "https://bidauthor.com/agency/county-of-glynn-ga-399bde6d5c95",
+  "format": "index",
+  "checked": "2026-12-30T21:59:06.587Z",
+  "hash": "3a360a41b649091383c6fde40b26efb4cafe47302fba6b7eae1c97fcc6f1eacb"
+ },
+ {
+  "code": "13147",
+  "url": "https://bidauthor.com/agency/county-of-hart-ga-b637b7f5d31e",
+  "format": "index",
+  "checked": "2026-12-30T21:59:11.087Z",
+  "hash": "2c30c7e133769c24522801f0e367c086c24a24d9757ded512649cb27980c3da3"
+ },
+ {
+  "code": "37085",
+  "url": "https://bidauthor.com/agency/county-of-harnett-nc-0db1aee7e692",
+  "format": "index",
+  "checked": "2026-12-30T21:59:11.195Z",
+  "hash": "f49b163382d52e1c3e1bc78a76e88a1cb2e1dfc7ab56db8d387dae0d6f224e50"
+ },
+ {
+  "code": "45049",
+  "url": "https://bidauthor.com/agency/county-of-hampton-sc-4f75d13b41aa",
+  "format": "index",
+  "checked": "2026-12-30T21:59:11.243Z",
+  "hash": "5e35eb58da8874ff5299d8ac8b44f9b8e7a90da6fbe587fbbd1daec144886016"
+ },
+ {
+  "code": "15001",
+  "url": "https://bidauthor.com/agency/county-of-hawaii-hi-513b66c763f8",
+  "format": "index",
+  "checked": "2026-12-30T21:59:14.119Z",
+  "hash": "fdb4969ca486061131cfd604bb0ffcb66ab3396162615ba67083ecda4ae86986"
+ },
+ {
+  "code": "06025",
+  "url": "https://bidauthor.com/agency/county-of-imperial-ca-832ac560b128",
+  "format": "index",
+  "checked": "2026-12-30T21:59:14.255Z",
+  "hash": "13496e0692856498963e8a603fd95bb5a2d72fe36405894eeb1cdd49452e0505"
+ },
+ {
+  "code": "13151",
+  "url": "https://bidauthor.com/agency/county-of-henry-ga-deb129e0372f",
+  "format": "index",
+  "checked": "2026-12-30T21:59:14.303Z",
+  "hash": "e84a659203bedb22c72813e95da4055def46385678bfaea97782932a49322df0"
+ },
+ {
+  "code": "28059",
+  "url": "https://bidauthor.com/agency/county-of-jackson-ms-9ee767f8a79c",
+  "format": "index",
+  "checked": "2026-12-30T21:59:17.303Z",
+  "hash": "b445646a1594fbc4d1279edf5862a216f38747de34f975c26a93ed655cec206f"
+ },
+ {
+  "code": "06031",
+  "url": "https://bidauthor.com/agency/county-of-kings-ca-b359a2df6aa8",
+  "format": "index",
+  "checked": "2026-12-30T21:59:17.399Z",
+  "hash": "580f3b9607cff0675208f0e8001aa464421393858474736ce41896b027ceee71"
+ },
+ {
+  "code": "17089",
+  "url": "https://bidauthor.com/agency/county-of-kane-il-08a99b39f613",
+  "format": "index",
+  "checked": "2026-12-30T21:59:17.555Z",
+  "hash": "e8580433c311ef904ea02cdbb790f19159ea623be8a88e736e5acd6aa7af10a9"
+ },
+ {
+  "code": "17079",
+  "url": "https://bidauthor.com/agency/county-of-jasper-il-09b61568429c",
+  "format": "index",
+  "checked": "2026-12-30T21:59:17.563Z",
+  "hash": "468e58181004edbacf83846cdad7f76933b4f7ed89d56204a6504430f36c3005"
+ },
+ {
+  "code": "17115",
+  "url": "https://bidauthor.com/agency/county-of-macon-il-2b3c032a80cc",
+  "format": "index",
+  "checked": "2026-12-30T21:59:20.819Z",
+  "hash": "fe8e3016a5ef23d722ef2d53aa1cbb4bf1865ee963ad50ef515f3a580aa19df7"
+ },
+ {
+  "code": "51119",
+  "url": "https://bidauthor.com/agency/county-of-middlesex-va-959afd08ce76",
+  "format": "index",
+  "checked": "2026-12-30T21:59:24.119Z",
+  "hash": "f5ecf5d8e3634e812cb35953cced072805647090ca4469e4bd170fad2983ad16"
+ },
+ {
+  "code": "12083",
+  "url": "https://bidauthor.com/agency/county-of-marion-fl-239a3071e0ce",
+  "format": "index",
+  "checked": "2026-12-30T21:59:24.183Z",
+  "hash": "0ade9a109c96b7e5ce2edabace208a5630d9742235951e2f498a798ea85e83e1"
+ },
+ {
+  "code": "18109",
+  "url": "https://bidauthor.com/agency/county-of-morgan-in-d429482b22e9",
+  "format": "index",
+  "checked": "2026-12-30T21:59:27.415Z",
+  "hash": "4a488193a6f65726c7392f1c20952e945cce3551e9327e5dcf77f959acbff1cd"
+ },
+ {
+  "code": "48339",
+  "url": "https://bidauthor.com/agency/county-of-montgomery-tx-0c4b7905d78a",
+  "format": "index",
+  "checked": "2026-12-30T21:59:27.495Z",
+  "hash": "8bd885e74049642e8cb8501fe43d95e7861f9d7b2603c8ceccc6419ad7fdedb7"
+ },
+ {
+  "code": "01101",
+  "url": "https://bidauthor.com/agency/county-of-montgomery-al-4b9b4f7e8b5d",
+  "format": "index",
+  "checked": "2026-12-30T21:59:27.579Z",
+  "hash": "0beb69a2547dc8abe63e92ca4f0eac9f8d4a8244809167c4a851ac2023dffc95"
+ },
+ {
+  "code": "17141",
+  "url": "https://bidauthor.com/agency/county-of-ogle-il-4a3561f40afa",
+  "format": "index",
+  "checked": "2026-12-30T21:59:30.735Z",
+  "hash": "a7433777ccd90450f2e916c0b056e08bc322dd2bda08202bb7f36519baa0ae94"
+ },
+ {
+  "code": "12097",
+  "url": "https://bidauthor.com/agency/county-of-osceola-fl-f1f9ed2cc2ab",
+  "format": "index",
+  "checked": "2026-12-30T21:59:30.855Z",
+  "hash": "7bd2e6a34b40c7178a670a0351f17129d2a19ce1cdfbe45d0bbf23cc40d20ef1"
+ },
+ {
+  "code": "19149",
+  "url": "https://bidauthor.com/agency/county-of-plymouth-ia-821fb90c9431",
+  "format": "index",
+  "checked": "2026-12-30T21:59:34.319Z",
+  "hash": "f7d911cba75cbf775004143002176f1fd4335cce436bbc7c17be398895a588e0"
+ },
+ {
+  "code": "28109",
+  "url": "https://bidauthor.com/agency/county-of-pearl-river-ms-e2dd845569d3",
+  "format": "index",
+  "checked": "2026-12-30T21:59:34.439Z",
+  "hash": "fd288dc7c7215460af8804f92c36ae9007deb33203dbe2585e9d4a9974ed6064"
+ },
+ {
+  "code": "55105",
+  "url": "https://bidauthor.com/agency/county-of-rock-wi-46ac20d4cfc8",
+  "format": "index",
+  "checked": "2026-12-30T21:59:37.471Z",
+  "hash": "03825826cf42de688563ff91f2e3b34185d45afab4252e711fd9a75701b7614e"
+ },
+ {
+  "code": "19167",
+  "url": "https://bidauthor.com/agency/county-of-sioux-ia-210bcbe74214",
+  "format": "index",
+  "checked": "2026-12-30T21:59:41.671Z",
+  "hash": "57d4fd7c737eb56dd01c2f52f2be03ced69d096b9daf1d36a6c0a931d7fe56be"
+ },
+ {
+  "code": "13255",
+  "url": "https://bidauthor.com/agency/county-of-spalding-ga-c12a0cd7ec3a",
+  "format": "index",
+  "checked": "2026-12-30T21:59:44.927Z",
+  "hash": "17244b4eb305e0433f212b69950b2ac533cbe786071cbb5e9eafbb08834ecb10"
+ },
+ {
+  "code": "06097",
+  "url": "https://bidauthor.com/agency/county-of-sonoma-ca-c4085de91bb2",
+  "format": "index",
+  "checked": "2026-12-30T21:59:45.171Z",
+  "hash": "efd9219700484c31d2ee6bfe6236bc912a0cf0ccde95a784f5fa7160abfb2e30"
+ },
+ {
+  "code": "12123",
+  "url": "https://bidauthor.com/agency/county-of-taylor-fl-73166deacc34",
+  "format": "index",
+  "checked": "2026-12-30T21:59:48.075Z",
+  "hash": "6afe5747d05d1eb2f4f3478eb7165c7e75f490ecf01c7bbcf5fea3c21baec3b5"
+ },
+ {
+  "code": "13277",
+  "url": "https://bidauthor.com/agency/county-of-tift-ga-f9accb9f6396",
+  "format": "index",
+  "checked": "2026-12-30T21:59:48.231Z",
+  "hash": "48bf8cc4eb762080b844e5e314eb3c4e748a3c923831b7b3aab1aa2ca9216a4c"
+ },
+ {
+  "code": "53069",
+  "url": "https://bidauthor.com/agency/county-of-wahkiakum-wa-bb8660d190a6",
+  "format": "index",
+  "checked": "2026-12-30T21:59:51.499Z",
+  "hash": "7612a3132643fbb3ed53ccf1ca81fda00527b2b2de73e5b8946b248b1add414d"
+ },
+ {
+  "code": "18173",
+  "url": "https://bidauthor.com/agency/county-of-warrick-in-64ccd5d427f7",
+  "format": "index",
+  "checked": "2026-12-30T21:59:51.711Z",
+  "hash": "7634d257f447384e623f621437b28bb2b3859af1e008aa7e7dd6feb26cda5c74"
+ },
+ {
+  "code": "13313",
+  "url": "https://bidauthor.com/agency/county-of-whitfield-ga-0a27f657b3bb",
+  "format": "index",
+  "checked": "2026-12-30T21:59:54.935Z",
+  "hash": "7eca2f109c15610b97c245a70265ed5a3cbcbe7e104013ccfff92b420124042e"
+ },
+ {
+  "code": "37189",
+  "url": "https://bidauthor.com/agency/county-of-watauga-nc-fd0bcd9edcbd",
+  "format": "index",
+  "checked": "2026-12-30T21:59:55.027Z",
+  "hash": "e299dd5599f7aaf67fe7bfedee8fb5f6023571dc7c1e22bd119c461f58961f7c"
+ },
+ {
+  "code": "13311",
+  "url": "https://bidauthor.com/agency/county-of-white-ga-7cfd145ad0b8",
+  "format": "index",
+  "checked": "2026-12-30T21:59:55.155Z",
+  "hash": "6ea2352df677facb25a3a770993cadb4997a9700d7bfa3235c2612d394112688"
+ },
+ {
+  "code": "55111",
+  "url": "https://bidauthor.com/agency/county-of-sauk-wi-bf42c856b8bc",
+  "format": "index",
+  "checked": "2026-12-30T21:56:09.811Z",
+  "hash": "e143c783458893f3d6a52d0a9227f340a196b6777d10df2d31c7eedebf3a7911"
+ },
+ {
+  "code": "51025",
+  "url": "https://bidauthor.com/agency/county-of-brunswick-va-08393ff6e025",
+  "format": "index",
+  "checked": "2026-12-30T21:56:12.848Z",
+  "hash": "224ec961215261731af09b4a85b4b279efe290462ccaf334e03bd291046a99c6"
+ },
+ {
+  "code": "51071",
+  "url": "https://bidauthor.com/agency/county-of-giles-va-5c77021fe9eb",
+  "format": "index",
+  "checked": "2026-12-30T21:56:12.848Z",
+  "hash": "705e8aff96955f772e329a308521be7e5451132592cd17aaa12c798f03dafeb9"
+ },
+ {
+  "code": "01109",
+  "url": "https://bidauthor.com/agency/county-of-pike-al-a8bd6ecbda87",
+  "format": "index",
+  "checked": "2026-12-30T21:56:12.940Z",
+  "hash": "6a0d275f528e08db40960f935c2b1a7e3fcacd7b02098455a0070680b27da90a"
+ },
+ {
+  "code": "25007",
+  "url": "https://bidauthor.com/agency/county-of-dukes-ma-0c10a3d3d417",
+  "format": "index",
+  "checked": "2026-12-30T21:56:12.976Z",
+  "hash": "51c8e90fa31680126a9788ffc43468b1ac784499a4a136349de0f8f6d97aa982"
+ },
+ {
+  "code": "31185",
+  "url": "https://bidauthor.com/agency/county-of-york-ne-8311b8472745",
+  "format": "index",
+  "checked": "2026-12-30T21:56:13.036Z",
+  "hash": "0e095f8eaf047682f0007929c3d901a7dbf465ed37a6ed730ea626f1a1157432"
+ },
+ {
+  "code": "13001",
+  "url": "https://bidauthor.com/agency/county-of-appling-ga-c28fbff81371",
+  "format": "index",
+  "checked": "2026-12-30T21:56:15.936Z",
+  "hash": "000fe322b11fb2d2592e6eddd022a075ff713197dc31d0c1614e3d8ec5c3013a"
+ },
+ {
+  "code": "13317",
+  "url": "https://bidauthor.com/agency/county-of-wilkes-ga-1327b0f63d46",
+  "format": "index",
+  "checked": "2026-12-30T21:56:16.172Z",
+  "hash": "84547456576e9662178300aa2986c42cf6b1000e2dc4d30876a5041fddb2c05a"
+ },
+ {
+  "code": "13003",
+  "url": "https://bidauthor.com/agency/county-of-atkinson-ga-c499818b9a5f",
+  "format": "index",
+  "checked": "2026-12-30T21:56:16.184Z",
+  "hash": "45c7fe74f1c7bb7cb5c1e9fc7ef52fd2706e87b8de8777850981f50153ca9dc4"
+ },
+ {
+  "code": "39003",
+  "url": "https://bidauthor.com/agency/county-of-allen-oh-205eb4ba5ff6",
+  "format": "index",
+  "checked": "2026-12-30T21:56:16.264Z",
+  "hash": "a6149ad7eb951599ef77029fe82b06c3424b887659a45befdcfce3cb49be0bd2"
+ },
+ {
+  "code": "28087",
+  "url": "https://bidauthor.com/agency/county-of-lowndes-ms-90e2d872be47",
+  "format": "index",
+  "checked": "2026-12-30T21:56:19.720Z",
+  "hash": "bbd78abb655e8d94e99ae60ba145a2c952ddc6272d0d1aa76042c08738ef0af8"
+ },
+ {
+  "code": "51007",
+  "url": "https://bidauthor.com/agency/county-of-amelia-va-fe897a526442",
+  "format": "index",
+  "checked": "2026-12-30T21:56:19.768Z",
+  "hash": "5fe2a18010670bff95d077452af64123bcaa7a41b0e21c8fb1c956ac2a5513a2"
+ },
+ {
+  "code": "28005",
+  "url": "https://bidauthor.com/agency/county-of-amite-ms-a916e8bf8db9",
+  "format": "index",
+  "checked": "2026-12-30T21:56:19.772Z",
+  "hash": "179844bde8254669df900f891cfd106fc20de9632289cef59e298da41cb0644e"
+ },
+ {
+  "code": "13091",
+  "url": "https://bidauthor.com/agency/county-of-dodge-ga-ff14f0bee2b6",
+  "format": "index",
+  "checked": "2026-12-30T21:56:19.864Z",
+  "hash": "3f59de674c6be22e074fad2dc3c7909a1e72270a5605468fd48129000abbcb0a"
+ },
+ {
+  "code": "01067",
+  "url": "https://bidauthor.com/agency/county-of-henry-al-1921d996442a",
+  "format": "index",
+  "checked": "2026-12-30T21:56:23.148Z",
+  "hash": "f5a8c5e14cf35db07a8243b0be67ad71b56de74bc3f948533b08d2fe50be49f0"
+ },
+ {
+  "code": "01085",
+  "url": "https://bidauthor.com/agency/county-of-lowndes-al-6ac6bc75fcce",
+  "format": "index",
+  "checked": "2026-12-30T21:56:23.320Z",
+  "hash": "e9b6241613a3752ecce5ec9a9720f1d6c3dddcb08b9cd9794d0a3f1b5483cf61"
+ },
+ {
+  "code": "01037",
+  "url": "https://bidauthor.com/agency/county-of-coosa-al-9fb87723670d",
+  "format": "index",
+  "checked": "2026-12-30T21:56:23.352Z",
+  "hash": "37b0358800f9b87f261805dca621517e5f5eda285146655ecbd600bc3f0467b6"
+ },
+ {
+  "code": "01011",
+  "url": "https://bidauthor.com/agency/county-of-bullock-al-98b73a0be9eb",
+  "format": "index",
+  "checked": "2026-12-30T21:56:23.392Z",
+  "hash": "43a0680c0a5ad8ad7b934d0b3a53293417b1f76d36b58131bdfe9af536a73b63"
+ },
+ {
+  "code": "01057",
+  "url": "https://bidauthor.com/agency/county-of-fayette-al-423dfe5b6418",
+  "format": "index",
+  "checked": "2026-12-30T21:56:26.780Z",
+  "hash": "ca361ca3acde88c9b5a468240c8bb0166c51e5f351ff0d5e3895e714f579524d"
+ },
+ {
+  "code": "01013",
+  "url": "https://bidauthor.com/agency/county-of-butler-al-d61fb3b58121",
+  "format": "index",
+  "checked": "2026-12-30T21:56:26.864Z",
+  "hash": "d94241114592d8fd43e7897a78ace5546add2a41dac19ddd72f02cb589548d7a"
+ },
+ {
+  "code": "01099",
+  "url": "https://bidauthor.com/agency/county-of-monroe-al-0906c616b1df",
+  "format": "index",
+  "checked": "2026-12-30T21:56:26.872Z",
+  "hash": "1f1f57d3027fe11962ca7f104f9048e59d657c74cd5fdeafdb7b70497c96f909"
+ },
+ {
+  "code": "01107",
+  "url": "https://bidauthor.com/agency/county-of-pickens-al-c7e29c76d489",
+  "format": "index",
+  "checked": "2026-12-30T21:56:26.928Z",
+  "hash": "6d5eef7d1ea9d494c21ab4a1049c268b3a4083736ef4c9a362c872404de402ea"
+ },
+ {
+  "code": "01075",
+  "url": "https://bidauthor.com/agency/county-of-lamar-al-576c03c0fbdb",
+  "format": "index",
+  "checked": "2026-12-30T21:56:27.016Z",
+  "hash": "705418774b506c3be9fbad261789a52479f02a83c07639145809387a57f7af7d"
+ },
+ {
+  "code": "01001",
+  "url": "https://bidauthor.com/agency/county-of-autauga-al-d42b3cd1d289",
+  "format": "index",
+  "checked": "2026-12-30T21:56:30.692Z",
+  "hash": "be119ebecb5b1d0dd67689ade41a78bfb0af5dc8d5e2b5da03465884714d92c0"
+ },
+ {
+  "code": "45069",
+  "url": "https://bidauthor.com/agency/county-of-marlboro-sc-ad0c871a976a",
+  "format": "index",
+  "checked": "2026-12-30T21:56:33.760Z",
+  "hash": "e569f68093c862e5944b11e42db24f89948acba16cae22512f2675befda11a99"
+ },
+ {
+  "code": "45065",
+  "url": "https://bidauthor.com/agency/county-of-mccormick-sc-5d2f2595358c",
+  "format": "index",
+  "checked": "2026-12-30T21:56:33.800Z",
+  "hash": "49a4d893f49ed0431e7588b82a7e21b1c604570020e68b1ca486eeff50db3216"
+ },
+ {
+  "code": "45035",
+  "url": "https://bidauthor.com/agency/county-of-dorchester-sc-6ff233733f46",
+  "format": "index",
+  "checked": "2026-12-30T21:56:33.812Z",
+  "hash": "0c8414510c5736b60efdc4a97c7ef5472546cf5fb7884d3c6bb877945288171c"
+ },
+ {
+  "code": "45041",
+  "url": "https://bidauthor.com/agency/county-of-florence-sc-cc075976a772",
+  "format": "index",
+  "checked": "2026-12-30T21:56:33.904Z",
+  "hash": "3c190aeed4b1e70df2c2755379c88e13c1e3cd06c6ae34d35fdab7d405a85987"
+ },
+ {
+  "code": "51195",
+  "url": "https://bidauthor.com/agency/county-of-wise-va-bb1fa60e8b4c",
+  "format": "index",
+  "checked": "2026-12-30T21:56:37.108Z",
+  "hash": "af800031af5c7f01b320dba4d12f287f00d9601d724b0ba6dd451a261ee6b8b4"
+ },
+ {
+  "code": "36025",
+  "url": "https://bidauthor.com/agency/county-of-delaware-ny-00e9f38280bc",
+  "format": "index",
+  "checked": "2026-12-30T21:56:37.192Z",
+  "hash": "ddde87aa3ecc6328b01b848d912e05471f751843c56e152711be6ef2c6d63006"
+ },
+ {
+  "code": "51173",
+  "url": "https://bidauthor.com/agency/county-of-smyth-va-e7d4b7e9572c",
+  "format": "index",
+  "checked": "2026-12-30T21:56:37.228Z",
+  "hash": "77aa666525ce97917b76948c31152c0c53aca4b8726e683ad1cc130ef904f383"
+ },
+ {
+  "code": "13069",
+  "url": "https://bidauthor.com/agency/county-of-coffee-ga-149b3e05c240",
+  "format": "index",
+  "checked": "2026-12-30T21:56:37.280Z",
+  "hash": "31e8228220f4027c44f3f922b14274578ffe2ec5ba027829e3b4fe2215894ba6"
+ },
+ {
+  "code": "01111",
+  "url": "https://bidauthor.com/agency/county-of-randolph-al-c9f4d00e4a4f",
+  "format": "index",
+  "checked": "2026-12-30T21:56:41.104Z",
+  "hash": "62bcdb83a475f4ceecd5956e2d24765790d022ab3755c966f6858599e8a002d3"
+ },
+ {
+  "code": "01061",
+  "url": "https://bidauthor.com/agency/county-of-geneva-al-f184b3feba50",
+  "format": "index",
+  "checked": "2026-12-30T21:56:43.884Z",
+  "hash": "25dc1aa0b5c984262cb5049eb7b7bf59971c4d7c3e5c93df1ecdb5578222317f"
+ },
+ {
+  "code": "01059",
+  "url": "https://bidauthor.com/agency/county-of-franklin-al-ed556eddccf7",
+  "format": "index",
+  "checked": "2026-12-30T21:56:44.008Z",
+  "hash": "f10b67eb401e510e288fe8f9f4be20d417055967ea10b4d58e2742d16101fd93"
+ },
+ {
+  "code": "01045",
+  "url": "https://bidauthor.com/agency/county-of-dale-al-657979b24b43",
+  "format": "index",
+  "checked": "2026-12-30T21:56:44.108Z",
+  "hash": "fd9d725778ecda0a8cd54d1afa1d0166272f0ab9c84a10fcdde334bce3934658"
+ },
+ {
+  "code": "01123",
+  "url": "https://bidauthor.com/agency/county-of-tallapoosa-al-47b5712491e8",
+  "format": "index",
+  "checked": "2026-12-30T21:56:44.154Z",
+  "hash": "e2d3888717312af1f4ca762788e928198062f279e28c7c213ffb1f40c182925c"
+ },
+ {
+  "code": "01093",
+  "url": "https://bidauthor.com/agency/county-of-marion-al-878d1bec0b2d",
+  "format": "index",
+  "checked": "2026-12-30T21:56:44.280Z",
+  "hash": "46b99769968670f2a382d6d6ae6d072ee4c34d9141a30ff13894c5d0d0ad1dd0"
+ },
+ {
+  "code": "55071",
+  "url": "https://bidauthor.com/agency/county-of-manitowoc-wi-b87bb16dfddf",
+  "format": "index",
+  "checked": "2026-12-30T21:56:47.244Z",
+  "hash": "2fe12debf6bf8580699c64fc95f792a703e8b4bf2f4f1ae44dee7ba04469351d"
+ },
+ {
+  "code": "39039",
+  "url": "https://bidauthor.com/agency/county-of-defiance-oh-f8e4155f2f9c",
+  "format": "index",
+  "checked": "2026-12-30T21:56:47.330Z",
+  "hash": "b412d2b5d87fa744d58011502e731cfe97b6016af0bdd54e65e7acfdf65a42c3"
+ },
+ {
+  "code": "36009",
+  "url": "https://bidauthor.com/agency/county-of-cattaraugus-ny-65d9656f74e8",
+  "format": "index",
+  "checked": "2026-12-30T21:56:47.372Z",
+  "hash": "bc4d9dbbbf6705ef6250eb4cedf210bda8467d19b1cb1e701d70e923cb921014"
+ },
+ {
+  "code": "01053",
+  "url": "https://bidauthor.com/agency/county-of-escambia-al-2bd0fa24d627",
+  "format": "index",
+  "checked": "2026-12-30T21:56:47.416Z",
+  "hash": "95058f1c5c190c0933d2085279ff2e33a705ffed06fdfb3004f927ad3771c520"
+ },
+ {
+  "code": "17093",
+  "url": "https://bidauthor.com/agency/county-of-kendall-il-6adc753b325e",
+  "format": "index",
+  "checked": "2026-12-30T21:56:50.536Z",
+  "hash": "7587cc6dfd92e7411f49c7bd746b1860abe5130039a13233cb15813130988b47"
+ },
+ {
+  "code": "33015",
+  "url": "https://bidauthor.com/agency/county-of-rockingham-nh-c299939cdd47",
+  "format": "index",
+  "checked": "2026-12-30T21:56:53.420Z",
+  "hash": "dcb5610a896422000875b2358b3a79796eebca1fda06aff91161cb719cade49d"
+ },
+ {
+  "code": "01009",
+  "url": "https://bidauthor.com/agency/county-of-blount-al-72044441625a",
+  "format": "index",
+  "checked": "2026-12-30T21:56:53.428Z",
+  "hash": "fcfd6e601ac510510299122d13a5f388038727673c04b275d031a96bb1f44a17"
+ },
+ {
+  "code": "12095",
+  "url": "https://bidauthor.com/agency/county-of-orange-fl-6ba55edff8da",
+  "format": "index",
+  "checked": "2026-12-30T21:56:56.564Z",
+  "hash": "f1353f98aba69257bbdf83717f6e0e18cc0cb61124939c189e55e22ff4a3c6f4"
+ },
+ {
+  "code": "18039",
+  "url": "https://bidauthor.com/agency/county-of-elkhart-in-5e5c9e3a42d7",
+  "format": "index",
+  "checked": "2026-12-30T21:56:56.684Z",
+  "hash": "ab2eb294cd53ad634be32f51acd35abf894ff09023b7f7bf4d412acc943213c4"
+ },
+ {
+  "code": "37175",
+  "url": "https://bidauthor.com/agency/county-of-transylvania-nc-b4b5940af735",
+  "format": "index",
+  "checked": "2026-12-30T21:56:59.400Z",
+  "hash": "24fc274639ada33cea212fb6fd1c6473e2b9b30918ac6f00875a73298fe7eee1"
+ },
+ {
+  "code": "37105",
+  "url": "https://bidauthor.com/agency/county-of-lee-nc-7bb2823d8ca4",
+  "format": "index",
+  "checked": "2026-12-30T21:56:59.560Z",
+  "hash": "14a3990850f6d2d8cc65c1ae382bb5783d1cecfe0d73fda123ca3fcc4f5a739c"
+ },
+ {
+  "code": "13121",
+  "url": "https://bidauthor.com/agency/county-of-fulton-ga-318f956dfbd4",
+  "format": "index",
+  "checked": "2026-12-30T21:56:59.616Z",
+  "hash": "6e702bd52e093a0e42c76d2df3383bfe752bd4adbdf9ad238cc912d58abbf6ef"
+ },
+ {
+  "code": "37083",
+  "url": "https://bidauthor.com/agency/county-of-halifax-nc-db3e462d44f1",
+  "format": "index",
+  "checked": "2026-12-30T21:57:02.560Z",
+  "hash": "300e52cbb8d01f2df48d0cec6e1e7930e8568cfdc0539ba6573d82d2529a402e"
+ },
+ {
+  "code": "05079",
+  "url": "https://bidauthor.com/agency/county-of-lincoln-ar-7edcdde23b61",
+  "format": "index",
+  "checked": "2026-12-30T21:57:02.711Z",
+  "hash": "1d88d6c36c132ea5de095408ecb58a8205686a644c2eb80d2a651bed1b1d5ff7"
+ },
+ {
+  "code": "35001",
+  "url": "https://bidauthor.com/agency/county-of-bernalillo-nm-fe3b4f3086cf",
+  "format": "index",
+  "checked": "2026-12-30T21:57:02.748Z",
+  "hash": "fc8f6c16566e0d4735873169a43a4d281a04e9117f83fd9dd729c288582928b6"
+ },
+ {
+  "code": "35025",
+  "url": "https://bidauthor.com/agency/county-of-lea-nm-938679c51d67",
+  "format": "index",
+  "checked": "2026-12-30T21:57:02.788Z",
+  "hash": "f33b68055a0bf10ff72f22ecd8a32e0e7948d44ac50dec969aca68cfe40868c5"
+ },
+ {
+  "code": "36107",
+  "url": "https://bidauthor.com/agency/county-of-tioga-ny-7fc691d12564",
+  "format": "index",
+  "checked": "2026-12-30T21:57:02.880Z",
+  "hash": "ab6027a8068732ed2c9ad4d86facd3a2d73bfe92e00c284c38c803789c559b1a"
+ },
+ {
+  "code": "41041",
+  "url": "https://bidauthor.com/agency/county-of-lincoln-or-4da03e78ae78",
+  "format": "index",
+  "checked": "2026-12-30T21:57:05.713Z",
+  "hash": "721862dfacd05e46d0510dc0f0da283fba0310b4053ba690428df6cc26ff2b3f"
+ },
+ {
+  "code": "36109",
+  "url": "https://bidauthor.com/agency/county-of-tompkins-ny-7c29fe9d0326",
+  "format": "index",
+  "checked": "2026-12-30T21:57:08.905Z",
+  "hash": "4ac740f0e36050a7d331309350a3a82ca5266b286cdd1efa10a7531137bf39a2"
+ },
+ {
+  "code": "36035",
+  "url": "https://bidauthor.com/agency/county-of-fulton-ny-2be56fc5b9b2",
+  "format": "index",
+  "checked": "2026-12-30T21:57:08.989Z",
+  "hash": "0d9e396af195308283a55b3d75d0372de73845a5382b1d3a6664254124c66fb8"
+ },
+ {
+  "code": "13275",
+  "url": "https://bidauthor.com/agency/county-of-thomas-ga-89758e3d5920",
+  "format": "index",
+  "checked": "2026-12-30T21:57:09.089Z",
+  "hash": "a0f863e3f19f91f703ae0d9e65e48565b0fd53d445bb2a305d5bd484c70d9e77"
+ },
+ {
+  "code": "17063",
+  "url": "https://bidauthor.com/agency/county-of-grundy-il-25a9d6ae0c35",
+  "format": "index",
+  "checked": "2026-12-30T21:57:09.117Z",
+  "hash": "dadc224239238836e0513c8639c0f617130bd69a2caaa2c27f4765007f4db5e4"
+ },
+ {
+  "code": "42059",
+  "url": "https://bidauthor.com/agency/county-of-greene-pa-152224980736",
+  "format": "index",
+  "checked": "2026-12-30T21:57:11.857Z",
+  "hash": "889d3713c425be2f33232bda296d77eb14f6ede5b700db554381b693f2a29a3f"
+ },
+ {
+  "code": "55103",
+  "url": "https://bidauthor.com/agency/county-of-richland-wi-0a2e5eaefef3",
+  "format": "index",
+  "checked": "2026-12-30T21:57:11.909Z",
+  "hash": "6f85400a3acc4bb95788f486810c0d6b3895691b01fe051a7b5d02f364eed285"
+ },
+ {
+  "code": "13039",
+  "url": "https://bidauthor.com/agency/county-of-camden-ga-ad464eca36fd",
+  "format": "index",
+  "checked": "2026-12-30T21:57:12.057Z",
+  "hash": "f3a56ad8afc19ff24dda07e5677026ce5ac539229287fc0b35f68e1878649759"
+ },
+ {
+  "code": "26163",
+  "url": "https://bidauthor.com/agency/county-of-wayne-mi-695040d045ac",
+  "format": "index",
+  "checked": "2026-12-30T21:57:15.293Z",
+  "hash": "7d840a5755022d83dd9e2eaa0552820a53477c8e1b75dc34edd696bab6a5ead5"
+ },
+ {
+  "code": "01047",
+  "url": "https://bidauthor.com/agency/county-of-dallas-al-35adfdbf8641",
+  "format": "index",
+  "checked": "2026-12-30T21:57:15.325Z",
+  "hash": "5aa4c21ea281eb7f253f2b796535a60537bdf0d88fa6b35642b1400b8f7b1a30"
+ },
+ {
+  "code": "18035",
+  "url": "https://bidauthor.com/agency/county-of-delaware-in-b97f9b172bbf",
+  "format": "index",
+  "checked": "2026-12-30T21:57:18.077Z",
+  "hash": "ffda99f9ebe8f883434c6e14a93069e52e0d3b807302f221018666391aac7016"
+ },
+ {
+  "code": "13189",
+  "url": "https://bidauthor.com/agency/county-of-mcduffie-ga-f57dc23ec54b",
+  "format": "index",
+  "checked": "2026-12-30T21:57:18.113Z",
+  "hash": "48d3de6a042f86e3956f29f39a8dbb0ab1221dd592d90405fa97b52ba190c526"
+ },
+ {
+  "code": "51023",
+  "url": "https://bidauthor.com/agency/county-of-botetourt-va-114f9fa0a0a9",
+  "format": "index",
+  "checked": "2026-12-30T21:57:18.329Z",
+  "hash": "533d242327cb8b2d71a17e790de70b8d55885b251c1a15b16c10a8a278c32141"
+ },
+ {
+  "code": "25005",
+  "url": "https://bidauthor.com/agency/county-of-bristol-ma-16f7b7912294",
+  "format": "index",
+  "checked": "2026-12-30T21:57:21.989Z",
+  "hash": "bf76d5ff10aa898cbf8f1d8fba9d0d2b18852b0f65db547519469d4c8261308b"
+ },
+ {
+  "code": "30049",
+  "url": "https://bidauthor.com/agency/county-of-lewis-and-clark-mt-4a4adcbcd5d1",
+  "format": "index",
+  "checked": "2026-12-30T21:57:22.077Z",
+  "hash": "f0b555f38e132dcb3bc8fc5fad630da302b76c71fdba07b37da53b0ff6eac345"
+ },
+ {
+  "code": "51193",
+  "url": "https://bidauthor.com/agency/county-of-westmoreland-va-c72a8bf123bc",
+  "format": "index",
+  "checked": "2026-12-30T21:57:22.133Z",
+  "hash": "f9919efad79b55a7127248778bd8590392be9e1640674ff582f12db47a314ff9"
+ },
+ {
+  "code": "34023",
+  "url": "https://bidauthor.com/agency/county-of-middlesex-nj-40816a1510da",
+  "format": "index",
+  "checked": "2026-12-30T21:57:22.225Z",
+  "hash": "52c1cdbcac74e1457d5700d8abe4f7cbd8e9f1f61088d56ad5d7b645d1c4018b"
+ },
+ {
+  "code": "06013",
+  "url": "https://bidauthor.com/agency/county-of-contra-costa-ca-6a9252ea0952",
+  "format": "index",
+  "checked": "2026-12-30T21:57:25.321Z",
+  "hash": "a1b2acc532aa6b4ef02b26d1402d841e518308259ca5290c948ef8e2ee19b84c"
+ },
+ {
+  "code": "49057",
+  "url": "https://bidauthor.com/agency/county-of-weber-ut-e7cf76ee87b8",
+  "format": "index",
+  "checked": "2026-12-30T21:57:28.417Z",
+  "hash": "c5b97d165993f3fc1166a1af22294620a03da6ecb44820627d537874899ff6aa"
+ },
+ {
+  "code": "41051",
+  "url": "https://bidauthor.com/agency/county-of-multnomah-or-7b8a8ee8209e",
+  "format": "index",
+  "checked": "2026-12-30T21:57:32.041Z",
+  "hash": "47e11bfa1f865fdd031d0d5ae32e428f4d7cb872ee971cceee3ae0498dcc2e76"
+ },
+ {
+  "code": "33013",
+  "url": "https://bidauthor.com/agency/county-of-merrimack-nh-f4536d5abfd6",
+  "format": "index",
+  "checked": "2026-12-30T21:57:32.209Z",
+  "hash": "2f0c558b684c140279ad42253d8a70fd1a8a1ee1dc6986b7f1146c799465d907"
+ },
+ {
+  "code": "51155",
+  "url": "https://bidauthor.com/agency/county-of-pulaski-va-7bfadef4738c",
+  "format": "index",
+  "checked": "2026-12-30T21:57:34.917Z",
+  "hash": "01c38a434bbe17eae9d359572d2613a6678b6f98b9598a8163955bbed4503663"
+ },
+ {
+  "code": "55101",
+  "url": "https://bidauthor.com/agency/county-of-racine-wi-dfc3ae993255",
+  "format": "index",
+  "checked": "2026-12-30T21:57:35.013Z",
+  "hash": "63611ef571506140b26cec0c74bd7b64547768c7042571798040b6484d49f06d"
+ },
+ {
+  "code": "36001",
+  "url": "https://bidauthor.com/agency/county-of-albany-ny-e100d83c0cb5",
+  "format": "index",
+  "checked": "2026-12-30T21:57:38.181Z",
+  "hash": "da95aa29744ec27b08d0b0f923b0066f37e428a84225cee0888e3f8f727e7dbd"
+ },
+ {
+  "code": "53001",
+  "url": "https://bidauthor.com/agency/county-of-adams-wa-562db4a1658f",
+  "format": "index",
+  "checked": "2026-12-30T21:57:38.233Z",
+  "hash": "6fec19d3b44455546cdb2292d8f27585c91e949461d80375a2047aa0c25da358"
+ },
+ {
+  "code": "34001",
+  "url": "https://bidauthor.com/agency/county-of-atlantic-nj-795a5695870b",
+  "format": "index",
+  "checked": "2026-12-30T21:57:41.981Z",
+  "hash": "aeb250842f249b7f414b6c5c68b13c3310036028784c0a3d7aadead671ea2d2f"
+ },
+ {
+  "code": "48389",
+  "url": "https://bidauthor.com/agency/county-of-reeves-tx-5f1b39c3f73c",
+  "format": "index",
+  "checked": "2026-12-30T21:57:45.277Z",
+  "hash": "1b015c82053abcf515b9870be215f71c4dafb788e8477551435c10e17a576488"
+ },
+ {
+  "code": "39143",
+  "url": "https://bidauthor.com/agency/county-of-sandusky-oh-aefee9f86f2e",
+  "format": "index",
+  "checked": "2026-12-30T21:57:45.376Z",
+  "hash": "e01ae222aaf27f7d4a155d99d54154ccbaa9b53c2dae05c225aec9632b76e7cf"
+ },
+ {
+  "code": "34035",
+  "url": "https://bidauthor.com/agency/county-of-somerset-nj-406909a3603c",
+  "format": "index",
+  "checked": "2026-12-30T21:57:45.537Z",
+  "hash": "663b1681b0dc8133bbc1058416a4aca8cb4104fee26af28fa692354d54e67193"
+ },
+ {
+  "code": "55135",
+  "url": "https://bidauthor.com/agency/county-of-waupaca-wi-a29313f692d6",
+  "format": "index",
+  "checked": "2026-12-30T21:57:48.493Z",
+  "hash": "51faa8088d07b6279ec2c6f3846ed07db5e3619e1a8137e379a44954bbb8ce8c"
+ },
+ {
+  "code": "12109",
+  "url": "https://bidauthor.com/agency/county-of-st-johns-fl-0ce9d5a43404",
+  "format": "index",
+  "checked": "2026-12-30T21:57:48.791Z",
+  "hash": "6f09a5ea5dd46446eb7734c6b1399b9373c878e7027a64396875d57b3b0fb801"
+ },
+ {
+  "code": "49049",
+  "url": "https://bidauthor.com/agency/county-of-utah-ut-eca096eca063",
+  "format": "index",
+  "checked": "2026-12-30T21:57:52.477Z",
+  "hash": "695943840d448ce02517c333879557bd5dd3830bd3766db3b3d224a74e0b05d0"
+ },
+ {
+  "code": "41017",
+  "url": "https://bidauthor.com/agency/county-of-deschutes-or-e406039564fe",
+  "format": "index",
+  "checked": "2026-12-30T21:57:52.653Z",
+  "hash": "7ffdcf2bf2c357930b512ef315b22d5124270eb3db869b622b4932ed9c35ad08"
+ },
+ {
+  "code": "53037",
+  "url": "https://bidauthor.com/agency/county-of-kittitas-wa-db0f9da16585",
+  "format": "index",
+  "checked": "2026-12-30T21:57:56.017Z",
+  "hash": "b71bdd59bd97e33dea85b89106ad5b7c3906937557fb92422bb9d193ee2ce32d"
+ },
+ {
+  "code": "51111",
+  "url": "https://bidauthor.com/agency/county-of-lunenburg-va-be9b7657c1d6",
+  "format": "index",
+  "checked": "2026-12-30T21:57:56.229Z",
+  "hash": "d70c177d2091c73ef9f9eb05ad3994f6a7b2aed90ad0c20416a6c5dc13588ff8"
+ },
+ {
+  "code": "51027",
+  "url": "https://bidauthor.com/agency/county-of-buchanan-va-e1dcf74c7e32",
+  "format": "index",
+  "checked": "2026-12-30T21:57:56.325Z",
+  "hash": "c5031900aa2b0173d34519b96af1d190f4af7f48a85e82d7675b6b9c19b89810"
+ },
+ {
+  "code": "40081",
+  "url": "https://bidauthor.com/agency/county-of-lincoln-ok-b1b10f76dc41",
+  "format": "index",
+  "checked": "2026-12-30T21:57:59.881Z",
+  "hash": "7d77869fa7e13a0e68bc36676c3e8cfb1e2e58f30c3d7248c14592dbb8398caa"
+ },
+ {
+  "code": "53019",
+  "url": "https://bidauthor.com/agency/county-of-ferry-wa-9721df191534",
+  "format": "index",
+  "checked": "2026-12-30T21:58:02.530Z",
+  "hash": "af963e4eb7b527f57d5e5eac0861a910d50729dfed7acb7307226531e5bf3175"
+ },
+ {
+  "code": "55073",
+  "url": "https://bidauthor.com/agency/county-of-marathon-wi-96448fc57a24",
+  "format": "index",
+  "checked": "2026-12-30T21:58:02.570Z",
+  "hash": "2e0a4e6a789122c24aa91fd2764784bfc44e8bbe6665e7b5e7db5cf0f67ee291"
+ },
+ {
+  "code": "53043",
+  "url": "https://bidauthor.com/agency/county-of-lincoln-wa-87c6ac3f35a5",
+  "format": "index",
+  "checked": "2026-12-30T21:58:02.734Z",
+  "hash": "a76b3247e9a54ad6601572eb624d81b1bb5729c2907f8acb535e401972e3afa8"
+ },
+ {
+  "code": "51029",
+  "url": "https://bidauthor.com/agency/county-of-buckingham-va-68d7fa1d8d22",
+  "format": "index",
+  "checked": "2026-12-30T21:58:06.090Z",
+  "hash": "34f4009c1c89ef403c7ac522bfe32a7e13e85ee9f7af94acd873749fb27a34a2"
+ },
+ {
+  "code": "51113",
+  "url": "https://bidauthor.com/agency/county-of-madison-va-66e5f833272b",
+  "format": "index",
+  "checked": "2026-12-30T21:58:06.202Z",
+  "hash": "b2ed357c8c7dcc4400c0adf70166db6c44493bb59ffe6cae298d030914972424"
+ },
+ {
+  "code": "53005",
+  "url": "https://bidauthor.com/agency/county-of-benton-wa-5782319eb7fd",
+  "format": "index",
+  "checked": "2026-12-30T21:58:10.102Z",
+  "hash": "308aed961d950fbbf2a5595e5c14c626d98f013f1a394d12c350806272e11299"
+ },
+ {
+  "code": "42045",
+  "url": "https://bidauthor.com/agency/county-of-delaware-pa-3046c16de470",
+  "format": "index",
+  "checked": "2026-12-30T21:58:13.538Z",
+  "hash": "2f4269eab087c53ede2fbcfa3d604dab068d9cedfe55a219ff425fd61002c736"
+ },
+ {
+  "code": "53023",
+  "url": "https://bidauthor.com/agency/county-of-garfield-wa-23a536fb4196",
+  "format": "index",
+  "checked": "2026-12-30T21:58:17.062Z",
+  "hash": "9ab3e5227fa5b5ffecbd46e3b0ae6cae227c5d7b0a702d2ce9349f0aea7fdf00"
+ },
+ {
+  "code": "24013",
+  "url": "https://bidauthor.com/agency/county-of-carroll-md-efd21827d3bf",
+  "format": "index",
+  "checked": "2026-12-30T21:58:20.082Z",
+  "hash": "e8ff3f52ce733533db9b4fa054721fe103144fe68da762c72a52f0f4b38681cf"
+ },
+ {
+  "code": "53047",
+  "url": "https://bidauthor.com/agency/county-of-okanogan-wa-06e88df952d8",
+  "format": "index",
+  "checked": "2026-12-30T21:58:20.166Z",
+  "hash": "b0a902ad013d37a751a708276e1365aeb09c66667229b34b93a67a9203da38ac"
+ },
+ {
+  "code": "34019",
+  "url": "https://bidauthor.com/agency/county-of-hunterdon-nj-d5f7ec5044b9",
+  "format": "index",
+  "checked": "2026-12-30T21:58:23.362Z",
+  "hash": "803dc36e621a59a72aefd6d389966a756abb4cbf34e2d5a64fc67987b80b9b8c"
+ },
+ {
+  "code": "36089",
+  "url": "https://bidauthor.com/agency/county-of-st-lawrence-ny-c933bb4c3bd4",
+  "format": "index",
+  "checked": "2026-12-30T21:58:23.550Z",
+  "hash": "45167ddbd0fd21e55c40ab284dcebf9d0d322eb0e68298bbefae14fc81ed21a0"
+ },
+ {
+  "code": "36033",
+  "url": "https://bidauthor.com/agency/county-of-franklin-ny-98b597b85ea0",
+  "format": "index",
+  "checked": "2026-12-30T21:58:26.826Z",
+  "hash": "a246f9904df071e6ee5928bc288a9be4b60c61a82c062d8942122057877ae9ee"
+ },
+ {
+  "code": "36027",
+  "url": "https://bidauthor.com/agency/county-of-dutchess-ny-a8057bb83f65",
+  "format": "index",
+  "checked": "2026-12-30T21:58:26.870Z",
+  "hash": "7c8ac945431f3abbc176504b80792f585a3af7be8e77c4aae64eeda7cff8fd2a"
+ },
+ {
+  "code": "36091",
+  "url": "https://bidauthor.com/agency/county-of-saratoga-ny-badc8895b303",
+  "format": "index",
+  "checked": "2026-12-30T21:58:26.958Z",
+  "hash": "9f05c62337b054de802467580ab24be3eb7439e4884806db359681cbce1502e0"
+ },
+ {
+  "code": "28047",
+  "url": "https://bidauthor.com/agency/county-of-harrison-ms-a0c86e6d86c7",
+  "format": "index",
+  "checked": "2026-12-30T21:58:30.208Z",
+  "hash": "83e43b7c957b4982b76465b6e4ab6b08774035c0528bdbc5130011186b6e3031"
+ },
+ {
+  "code": "35027",
+  "url": "https://bidauthor.com/agency/county-of-lincoln-nm-b0ae502cd7bb",
+  "format": "index",
+  "checked": "2026-12-30T21:58:30.282Z",
+  "hash": "0530d05cb91e27fa1953b46985daef553150e1df9cbfe4df0f1fb500215d0ff1"
+ },
+ {
+  "code": "36087",
+  "url": "https://bidauthor.com/agency/county-of-rockland-ny-90e9103a7a54",
+  "format": "index",
+  "checked": "2026-12-30T21:58:30.374Z",
+  "hash": "1bec1ddfb3be7f87eb98e0ff726fb8353fde1af5b3b2d1e1e8786a6f01e845af"
+ },
+ {
+  "code": "27005",
+  "url": "https://bidauthor.com/agency/county-of-becker-mn-772757455ff9",
+  "format": "index",
+  "checked": "2026-12-30T21:58:33.622Z",
+  "hash": "a7cf83b8601d304274da125b59e007e5282560177039978f9c137727223fe8f9"
+ },
+ {
+  "code": "27029",
+  "url": "https://bidauthor.com/agency/county-of-clearwater-mn-5d2838a62b2c",
+  "format": "index",
+  "checked": "2026-12-30T21:58:36.378Z",
+  "hash": "1c32ac2dfa608bdbd64dcd4858591afacfc6e14651056fa93715f054efd39821"
+ },
+ {
+  "code": "36075",
+  "url": "https://bidauthor.com/agency/county-of-oswego-ny-6411a09dd53e",
+  "format": "index",
+  "checked": "2026-12-30T21:58:36.458Z",
+  "hash": "8bbb2abd38bbc13a117fec5062c2e09721761403f4afc17ec03ece1e47c32de9"
+ },
+ {
+  "code": "36069",
+  "url": "https://bidauthor.com/agency/county-of-ontario-ny-35234943f71c",
+  "format": "index",
+  "checked": "2026-12-30T21:58:39.886Z",
+  "hash": "46bd307f16375d02bd1a12182d4fa604e4812dc23f87e0e35ef1ecc2737a59aa"
+ },
+ {
+  "code": "51021",
+  "url": "https://bidauthor.com/agency/county-of-bland-va-6824e2b017bf",
+  "format": "index",
+  "checked": "2026-12-30T21:58:43.506Z",
+  "hash": "f385a42ea1aaae31a4999b731e98770e335b603562693de9163b381fd00d5c59"
+ },
+ {
+  "code": "05009",
+  "url": "https://bidauthor.com/agency/county-of-boone-ar-c2246cf50a73",
+  "format": "index",
+  "checked": "2026-12-30T21:58:46.622Z",
+  "hash": "ee227e7e65e3fe69449710a1f4a45652c8db55a85d6f4dcd9542738a9bfee113"
+ },
+ {
+  "code": "48053",
+  "url": "https://bidauthor.com/agency/county-of-burnet-tx-74ec123b8582",
+  "format": "index",
+  "checked": "2026-12-30T21:58:46.922Z",
+  "hash": "889dc5c35f6c456591cdfd3a826e220c11b5bcec1fad06e1c1db6387e2657aa5"
+ },
+ {
+  "code": "13065",
+  "url": "https://bidauthor.com/agency/county-of-clinch-ga-dc001a33d936",
+  "format": "index",
+  "checked": "2026-12-30T21:58:50.307Z",
+  "hash": "b75706c969e27f14274565a65388a4f93d1393436c1f6daf294fbe442536e074"
+ },
+ {
+  "code": "12019",
+  "url": "https://bidauthor.com/agency/county-of-clay-fl-f566005a1d7e",
+  "format": "index",
+  "checked": "2026-12-30T21:58:50.394Z",
+  "hash": "0516734290080dfa5f73d5da93bc1c4b6c49fe644a23bc8b50fe39df3bf70247"
+ },
+ {
+  "code": "17027",
+  "url": "https://bidauthor.com/agency/county-of-clinton-il-678d57df1dc2",
+  "format": "index",
+  "checked": "2026-12-30T21:58:50.402Z",
+  "hash": "da510226b2a8d6052e7451cc849829d1926db739511184504818dabd0adc4c3a"
+ },
+ {
+  "code": "12023",
+  "url": "https://bidauthor.com/agency/county-of-columbia-fl-7c899e38301d",
+  "format": "index",
+  "checked": "2026-12-30T21:58:53.330Z",
+  "hash": "66d1a9afb1df780971f10904329cc767a6cccbb2ecfdfd828576fae8b72223ff"
+ },
+ {
+  "code": "55021",
+  "url": "https://bidauthor.com/agency/county-of-columbia-wi-afeeeacf2b76",
+  "format": "index",
+  "checked": "2026-12-30T21:58:53.414Z",
+  "hash": "575d75e323ded386daae18bbe21e57db4e77155575b10b22fa4dc8b837beb121"
+ },
+ {
+  "code": "01035",
+  "url": "https://bidauthor.com/agency/county-of-conecuh-al-326c9cb17610",
+  "format": "index",
+  "checked": "2026-12-30T21:58:53.490Z",
+  "hash": "5dfeec61eea2a88aa8b6b5c28d6f6a1cf4b9ff20fc3d77be2237319ebdca30bd"
+ },
+ {
+  "code": "39029",
+  "url": "https://bidauthor.com/agency/county-of-columbiana-oh-b05721f3eae1",
+  "format": "index",
+  "checked": "2026-12-30T21:58:53.586Z",
+  "hash": "3b4be9026becc120c6d4bdb55c49a5eb4524cdc98e0b2005ab2676a66b80d4e9"
+ },
+ {
+  "code": "51045",
+  "url": "https://bidauthor.com/agency/county-of-craig-va-f1a98b9b35d5",
+  "format": "index",
+  "checked": "2026-12-30T21:58:56.618Z",
+  "hash": "1ec52f5b60c8f94023a666276beab56a560f52ff219d128b4e711625949e2fbe"
+ },
+ {
+  "code": "41015",
+  "url": "https://bidauthor.com/agency/county-of-curry-or-43f3c4af39a1",
+  "format": "index",
+  "checked": "2026-12-30T21:58:56.614Z",
+  "hash": "f0f1b7228a4d3b054d45d46f95a976ae6f14edb6541168c923da97c30a11fe0e"
+ },
+ {
+  "code": "20037",
+  "url": "https://bidauthor.com/agency/county-of-crawford-ks-afceb202bef6",
+  "format": "index",
+  "checked": "2026-12-30T21:58:56.742Z",
+  "hash": "0d315d8fd8e398d9b2d83bda3e1d06fffbde9013056623142cc2ffb3e825685c"
+ },
+ {
+  "code": "01041",
+  "url": "https://bidauthor.com/agency/county-of-crenshaw-al-e653969dad1d",
+  "format": "index",
+  "checked": "2026-12-30T21:58:56.746Z",
+  "hash": "0ab1f39b4b18a7569b0ed888fd008f786ae2a16b2ade38d23cced9a7ee71272a"
+ },
+ {
+  "code": "13097",
+  "url": "https://bidauthor.com/agency/county-of-douglas-ga-0cc8ab5faf29",
+  "format": "index",
+  "checked": "2026-12-30T21:58:59.950Z",
+  "hash": "9bebcf3bb8fbea24fa5f2483491a438fc3dffa94b8c8008c4f5379bb32a12d57"
+ },
+ {
+  "code": "45039",
+  "url": "https://bidauthor.com/agency/county-of-fairfield-sc-b70aff73967c",
+  "format": "index",
+  "checked": "2026-12-30T21:59:03.710Z",
+  "hash": "b5f835a00e7bd7eff5fe999cdcb4e376a25b3272790392de883d0642ba390b97"
+ },
+ {
+  "code": "13117",
+  "url": "https://bidauthor.com/agency/county-of-forsyth-ga-aaa26af0cacd",
+  "format": "index",
+  "checked": "2026-12-30T21:59:03.799Z",
+  "hash": "656c3069491e5a057a9b5485c0eaaf86b4b3c4dd71a84fb1ecdcb9492798d34a"
+ },
+ {
+  "code": "47065",
+  "url": "https://bidauthor.com/agency/county-of-hamilton-tn-b72ed3775587",
+  "format": "index",
+  "checked": "2026-12-30T21:59:06.675Z",
+  "hash": "631705ea0794e67a5e1b9d68d820ebcbb926f99ec82e4e4bc1be1546877d65fe"
+ },
+ {
+  "code": "41023",
+  "url": "https://bidauthor.com/agency/county-of-grant-or-f880878ab786",
+  "format": "index",
+  "checked": "2026-12-30T21:59:06.715Z",
+  "hash": "3484502cdae012e676f594c247efa6d60ced4d35c9ae225d74a9f89ec660d3f7"
+ },
+ {
+  "code": "01063",
+  "url": "https://bidauthor.com/agency/county-of-greene-al-880d940cccb0",
+  "format": "index",
+  "checked": "2026-12-30T21:59:06.715Z",
+  "hash": "851bd6033ab50cdeff89540af28fe96447b6789cada6d7b3c894ba91d871bcaa"
+ },
+ {
+  "code": "21087",
+  "url": "https://bidauthor.com/agency/county-of-green-ky-8e90f66e3769",
+  "format": "index",
+  "checked": "2026-12-30T21:59:06.811Z",
+  "hash": "1dc4bf08cceed2ee874f1207d047300a5673fdfe75ee3fc4e89bca410e55000f"
+ },
+ {
+  "code": "39065",
+  "url": "https://bidauthor.com/agency/county-of-hardin-oh-c2a4abc5170e",
+  "format": "index",
+  "checked": "2026-12-30T21:59:11.535Z",
+  "hash": "88bd62374635ca277dc62d0da0c259a3ad7596f3bca2f2a7d77e39f656e180a6"
+ },
+ {
+  "code": "36043",
+  "url": "https://bidauthor.com/agency/county-of-herkimer-ny-bbfbea80dbb5",
+  "format": "index",
+  "checked": "2026-12-30T21:59:14.159Z",
+  "hash": "1ca9ef86c316a080c29629277e9f858100bae50521df2bec5db0fd1845e9a8c6"
+ },
+ {
+  "code": "05059",
+  "url": "https://bidauthor.com/agency/county-of-hot-spring-ar-c99dd7c5aa7a",
+  "format": "index",
+  "checked": "2026-12-30T21:59:14.207Z",
+  "hash": "a96d4337ff380cf3e95ced230e867f06ee5f9c003dc44edab2abaf241a95de20"
+ },
+ {
+  "code": "51103",
+  "url": "https://bidauthor.com/agency/county-of-lancaster-va-fb96104ef5f2",
+  "format": "index",
+  "checked": "2026-12-30T21:59:17.639Z",
+  "hash": "13dd6445000d58774d1020689f479e70d79a7f59cbddf656bb71f89fd6bb1833"
+ },
+ {
+  "code": "05085",
+  "url": "https://bidauthor.com/agency/county-of-lonoke-ar-fb8ee90e49dc",
+  "format": "index",
+  "checked": "2026-12-30T21:59:20.734Z",
+  "hash": "dda60fe694fb8a5f555a7f98162b67166d6f66df8d160246819bb871ddaec895"
+ },
+ {
+  "code": "13181",
+  "url": "https://bidauthor.com/agency/county-of-lincoln-ga-ac4c042fd405",
+  "format": "index",
+  "checked": "2026-12-30T21:59:20.803Z",
+  "hash": "0a1093e1307cfd7f875f49b7d612764b66eecfda2208fdd852222fe58f336ebe"
+ },
+ {
+  "code": "01089",
+  "url": "https://bidauthor.com/agency/county-of-madison-al-f41ee524663b",
+  "format": "index",
+  "checked": "2026-12-30T21:59:20.851Z",
+  "hash": "a7318b1d671df7b53da0fa718e161c6f21dbdd88da309e916105f0af7eb4f1dc"
+ },
+ {
+  "code": "39097",
+  "url": "https://bidauthor.com/agency/county-of-madison-oh-99937b05dfef",
+  "format": "index",
+  "checked": "2026-12-30T21:59:20.967Z",
+  "hash": "5d87222412b0486989841fc726bcc673aa3b45b266222a1c65594d12ae6cd919"
+ },
+ {
+  "code": "51117",
+  "url": "https://bidauthor.com/agency/county-of-mecklenburg-va-8c1dcfddac20",
+  "format": "index",
+  "checked": "2026-12-30T21:59:24.007Z",
+  "hash": "2d3a1b72ec5caf55484b0b03fc6355ca01390e8304ef8d26f74f21d5cdc75a56"
+ },
+ {
+  "code": "06041",
+  "url": "https://bidauthor.com/agency/county-of-marin-ca-2bc94e888642",
+  "format": "index",
+  "checked": "2026-12-30T21:59:24.119Z",
+  "hash": "e475350d7c91d06f1c6492d59b71518fda735b642e01744e3877f6b623a144e9"
+ },
+ {
+  "code": "51133",
+  "url": "https://bidauthor.com/agency/county-of-northumberland-va-07ea76ab14f8",
+  "format": "index",
+  "checked": "2026-12-30T21:59:27.405Z",
+  "hash": "88709761c02325aeaa75cd46482944815f1ffc2a42154a274b1226efc1042248"
+ },
+ {
+  "code": "51131",
+  "url": "https://bidauthor.com/agency/county-of-northampton-va-86132627bd52",
+  "format": "index",
+  "checked": "2026-12-30T21:59:27.415Z",
+  "hash": "7002bdf98b9b74e2c5d88a3ee481025fdb5a02ecc67171768a6e8482626d724d"
+ },
+ {
+  "code": "51135",
+  "url": "https://bidauthor.com/agency/county-of-nottoway-va-18a6c84186b7",
+  "format": "index",
+  "checked": "2026-12-30T21:59:30.835Z",
+  "hash": "44bf747d277684b66b6fb6d96321ea8b61847f0678a034358643bdf212c91943"
+ },
+ {
+  "code": "36073",
+  "url": "https://bidauthor.com/agency/county-of-orleans-ny-c7cb1d7398ed",
+  "format": "index",
+  "checked": "2026-12-30T21:59:30.875Z",
+  "hash": "33ea66556b00f03b612132885f1abc1ffd654a5dd8fba846777eb57db12e23c0"
+ },
+ {
+  "code": "45073",
+  "url": "https://bidauthor.com/agency/county-of-oconee-sc-2bb24464611b",
+  "format": "index",
+  "checked": "2026-12-30T21:59:30.931Z",
+  "hash": "978a0f1627734a7beb223b608556d7bfde9d5b822d895d149ef419edffb28bfc"
+ },
+ {
+  "code": "53049",
+  "url": "https://bidauthor.com/agency/county-of-pacific-wa-b64015872450",
+  "format": "index",
+  "checked": "2026-12-30T21:59:34.427Z",
+  "hash": "f29feee541f728d961ea08804cd9f4eb42e39126792bde1c1116e544d353b432"
+ },
+ {
+  "code": "51141",
+  "url": "https://bidauthor.com/agency/county-of-patrick-va-1a3919f7e6f5",
+  "format": "index",
+  "checked": "2026-12-30T21:59:34.443Z",
+  "hash": "eda0b7ddab5eb6259d82e1b13786fe17d002cc21759e9cebc9197855a8d7cff5"
  }
 ]

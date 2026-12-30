@@ -4,13 +4,13 @@
 import {checkListing} from './feed-health.js'
 const words=/\b(?:bids?|bidding|procurement|purchasing|solicitations?|proposals?|tenders?|rf[pbqs]s?|itbs?|ifbs?|addend(?:a|um)|quotations?|request for quotes?)\b/i
 const plain=s=>s.replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&amp;/gi,'&').replace(/&#\d+;|&[a-z]+;/gi,' ').replace(/\s+/g,' ').trim()
-export async function pageEvidence(b,html){
+export async function pageEvidence(b,html,{noticeBoard=false}={}){
  checkListing(html)
  const body=html.replace(/<!--[\s\S]*?-->|<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1>/gi,' ')
  const title=plain(body.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||'')
  if(!title||/not found|error|404|login|access denied|forbidden|redirect|unavailable|object moved/i.test(title)||!/<\/html>/i.test(body))throw Error('layout')
  const text=plain(body).toLowerCase()
- if(!text.includes(b.county.toLowerCase())||!words.test(text)||!words.test(title+' '+b.url.replace(/[-_.\/]/g,' ')))throw Error('layout')
+ if(!text.includes(b.county.toLowerCase())||!words.test(text)||!noticeBoard&&!words.test(title+' '+b.url.replace(/[-_.\/]/g,' ')))throw Error('layout')
  const lines=new Set()
  for(const m of body.matchAll(/<a\b[^>]*?\shref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)){
   const label=plain(m[2])

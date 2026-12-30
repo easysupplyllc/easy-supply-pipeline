@@ -1,5 +1,6 @@
 // Node 22.18+; no API keys, model calls, scheduler or write access to the site.
 import {civic,oklahoma,iowaNotices} from './county-grids.mjs'
+import {buyerIndex} from './county-index.mjs'
 import fs from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import areas from '../src/counties.json' with {type:'json'}
@@ -48,7 +49,15 @@ export function neRows(b,html){
  })
 }
 export async function inspect(b,html,prior){
- const hash=await pageEvidence(b,html)
+ if(b.source.format==='index')return buyerIndex(b,html,prior)
+ // Manually reviewed mixed notice boards may have generic titles. Require
+ // visible bid language and a county match; retain the normal challenge checks.
+ const notices=b.source.format==='notice'
+ if(notices){
+  const visible=html.replace(/<!--[\s\S]*?-->|<(script|style|nav|template)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ')
+  if(!/\b(?:bids?|bidding|procurement|purchasing|solicitations?|proposals?|rf[pqb]s?|ifbs?)\b/i.test(visible))throw Error("layout")
+ }
+ const hash=await pageEvidence(b,html,{noticeBoard:notices})
  const parser={ne:neRows,ok:oklahoma,ia:iowaNotices,civic}[b.source.format]
  const rows=parser?.(b,html)
  return {hash,changed:hash!==(prior?.hash||b.source.hash),rows}
@@ -78,13 +87,19 @@ async function main(){
  for(const b of all)counts[b.mode]=(counts[b.mode]||0)+1
  console.log(counts)
  if(mode==='inventory')return
- const list=all.filter(b=>(scope==='ALL'||b.state===scope)&&b.mode===(mode==='discover'?'candidate':'onDemand'))
+ const list=all.filter(b=>(scope==='ALL'||b.state===scope)&&(mode==='discover'?!!b.root:b.mode==='onDemand'))
  const results=[]
+ let indexHold=0
  async function worker(){
   while(list.length){
    const b=list.shift(),file=mode+'-'+b.code,p=out+'/'+file+'.json'
    const old=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):null
-   const url=b.url||'https://'+b.root+'/'
+   const url=mode==='discover'?'https://'+b.root+'/':b.url
+   const secondary=mode==='scan'&&b.source.format==='index'
+   if(secondary&&indexHold){
+    results.push({code:b.code,url,error:'held',retryAfter:indexHold})
+    continue
+   }
    if(mode==='scan'&&Date.parse(b.source.retryAfter)>Date.now()){
     results.push({code:b.code,url,error:'held',retryAfter:b.source.retryAfter})
     continue
@@ -101,6 +116,7 @@ async function main(){
     r.hash=old?.hash
     r.retryAfter=new Date(Date.now()+(/HTTP (401|403|429)/.test(r.error)?7:1)*86400000).toISOString()
    }
+   if(secondary&&/^HTTP (401|403|429)$/.test(r.error))indexHold=r.retryAfter
    save(file,r);results.push(r)
   }
  }

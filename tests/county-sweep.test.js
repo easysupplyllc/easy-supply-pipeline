@@ -9,7 +9,7 @@ test('national inventory separates on-demand pages from connected and candidate 
  assert.equal(extra.length,demand.length)
  assert.equal(new Set(extra.map(b=>b.url)).size,extra.length)
  assert.equal(jurisdictionReport([],'NE').onDemand.length,extra.filter(b=>b.state==='NE').length)
- assert.ok(all.every(b=>!b.root||b.mode==='candidate'))
+ assert.ok(all.every(b=>!b.root||b.mode==='candidate'||b.source?.format==='index'))
 })
 test('discovery rejects credentials, untrusted hosts, archive and query URLs',()=>{
  const links=['/Bids.aspx','//external.org/bids','https://user@county.gov/bids','/bids?key=value','/bids/archive','/bids.pdf']
@@ -43,4 +43,28 @@ test('Iowa notice links and deadline must agree with the card',()=>{
  assert.equal(iowaNotices(b,html)[0].due,'2027-01-12')
  assert.throws(()=>iowaNotices(b,html.replace('104','105')))
  assert.throws(()=>iowaNotices(b,html.replace('January 12','February 30')))
+})
+
+import {inspect} from '../scripts/county-sweep.mjs'
+test('secondary county matches exclude results, preserve unknown dates and require matching buyer',async()=>{
+ const b={state:'VA',code:'51179',county:'Stafford County',url:'https://bidauthor.com/agency/county-of-stafford-va-a0bffaec9ce3',source:{format:'index'}}
+ const intro='<link rel="canonical" href="'+b.url+'"><h1>Stafford County</h1>County government, Stafford, Virginia '
+ const row='<tr class="kit-row"><th><span class="kit-row-title">Cotton totes</span></th><td><span>Closes </span><span class="kit-cell-text">Jan 5, 2027 · 6 days</span></td></tr>'
+ const results='<table><caption>Bid results at Stafford County</caption>'+row+'</table>'
+ const board=intro+results+'<table><caption>Bids open now at Stafford County. <time dateTime="2026-12-30T10:00:00Z"></time></caption><thead><tr><th>Closes</th></tr></thead><tbody>'+row+'</tbody></table>'
+ const r=await inspect(b,board)
+ assert.equal(r.rows.length,1)
+ assert.equal(r.rows[0].due,null)
+ assert.equal(r.rows[0].indexDate,'2027-01-05')
+ assert.equal((await inspect(b,board.replaceAll('6 days','5 days'),r)).changed,false)
+ for(const value of ['No date given','Dec 31 · 1 day'])assert.equal((await inspect(b,board.replaceAll('Jan 5, 2027 · 6 days',value))).rows[0].indexDate,null)
+ assert.deepEqual((await inspect(b,intro+'Stafford County has no bids open today'+results)).rows,[])
+ for(const bad of [intro+results,board.replaceAll('Jan 5','Feb 30'),board.replace('now at Stafford','now at Fairfax'),board.replace('stafford-va','stafford-tx')])await assert.rejects(inspect(b,bad))
+})
+test('mixed notices require procurement text and the right county',async()=>{
+ const b={county:'Hill County',url:'https://www.co.hill.tx.us/page/hill.County.News',source:{format:'notice'}}
+ const html='<html><title>Hill County</title><p>Request for bids on paper goods</p></html>'
+ assert.equal((await inspect(b,html)).rows,undefined)
+ await assert.rejects(inspect(b,html.replace('Request for bids','Public meeting')))
+ await assert.rejects(inspect(b,html.replace('Hill','Falls')))
 })

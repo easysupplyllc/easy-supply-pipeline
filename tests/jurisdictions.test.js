@@ -394,7 +394,8 @@ test('manual portal links belong only to verified state gaps, never a county, mo
   const view=manualRoutes(report)
   assert.match(view,/&lt;img src=x&gt; &amp; &quot;script&quot;/)
   assert.match(view,/No verified guide for CA, CO\./)
-  assert.doesNotMatch(view,/monitored Texas|false credit|<img|evil|Cal eProcure/)
+  // Match the injected host, not the middle of Bonneville County.
+  assert.doesNotMatch(view,/monitored Texas|false credit|<img|evil\.org|Cal eProcure/)
  }
  assert.throws(()=>manualRoutes(jurisdictionReport([],'CA')),/Incomplete/)
  report.states.push(report.states[0])
