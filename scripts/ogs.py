@@ -178,7 +178,7 @@ def compact_table(fragment):
 UPDATE_LABEL=r'\b(?:R\x00*e\x00*v\x00*i\x00*s\x00*e\x00*d|N\x00*e\x00*w)[\s\x00]*:'
 
 
-def caption_view(view,caption_letters=None):
+def caption_view(view,caption_letters=None,*,triple=False):
     # A running page header may interrupt a label in copied tables.
     # Only bridge a tag-delimited continuation marker with a page
     # number. Never use this alternate reading to extract a field.
@@ -209,7 +209,8 @@ def caption_view(view,caption_letters=None):
     # Keep the ordinary across-row reading limited to one heading so a
     # nearby caption never legitimizes a separate prose continuation.
     if caption_letters is None:
-        heading=rf"{heading}(?:{separator}{heading})?"
+        repeats='{0,2}' if triple else '?'
+        heading=rf"{heading}(?:{separator}{heading}){repeats}"
     # Try a complete trailing date before a bare counter. Otherwise
     # a formatted separator can leave the month attached to the page
     # number and the rest of the header inside the interrupted word.
@@ -221,7 +222,11 @@ def caption_view(view,caption_letters=None):
         if caption_letters is not None and caption_letters.find('1',match.start(),match.end())<0:
             return match.group()
         return ''
-    return re.sub(rf'(?<=\x00)\s*{header}\s*(?=\x00)',bridge,view,flags=re.I)
+    # Within a triple the first running date or page number can end
+    # at an intermediate tag. Only stop before a possible continuation
+    # of Revised or New, so the rest of the header cannot hide the suffix.
+    end=r'(?=\x00+[evisdw:])' if triple else r'(?=\x00)'
+    return re.sub(rf'(?<=\x00)\s*{header}\s*{end}',bridge,view,flags=re.I)
 
 
 
@@ -434,6 +439,13 @@ def listed_files(page,code,html):
             pair=views[i]+'\x00'+views[i+2]
             if re.search(UPDATE_LABEL,caption_view(pair),re.I):
                 raise ValueError('review unassigned document date')
+            # A counter can span both boundaries of three adjacent
+            # captions. Never bridge intervening prose or turn this
+            # alternate reading into a revision assigned to a row.
+            if i+4<len(views) and not views[i+3].strip('\x00 \r\n\t'):
+                triple=pair+'\x00'+views[i+4]
+                if re.search(UPDATE_LABEL,caption_view(triple,triple=True),re.I):
+                    raise ValueError('review unassigned document date')
     # A format in a table caption cannot establish a per-file type.
     # Keep ordinary captions, including nested inline descriptions.
     for caption in re.findall(r'<caption\b[^>]*>(.*?)</caption\s*>',outside,re.S|re.I):

@@ -82,6 +82,36 @@ class Inventory(unittest.TestCase):
                         changed[k]=control
                         self.assertEqual(ogs.inventory(page,job['id'],captions(changed)),expected)
 
+    def test_three_captions_cannot_conceal_a_revision_between_separately_dated_files(self):
+        files=[row.format(name).replace('</a>',f'</a> <em>(Revised: 12-{n}-2026)</em>')
+               for n,name in enumerate(('solicitation','solicitation-update'),20)]
+        def listing(a,b,c):
+            caption=lambda text:'<caption>'+text+'</caption>'
+            return ('IFB 12345 total of two (2) files<table>'+caption(a)+files[0]+caption(b)+
+                    files[1]+caption(c)+'</table>')
+        expected=ogs.inventory(page,job['id'],listing('Notes','Files','Attachments'))
+        self.assertEqual(sorted(x['issuerUpdate']['date'] for x in expected),['2026-12-20','2026-12-21'])
+        for prefix,suffix in [('Revi','sed'),('N','ew')]:
+            for last in ('',' · 12/17/2026 · Page 3 — Conti&shy;nued'):
+                a=prefix+'<br>Pa<b>g</b>e 1 —'
+                b='Continued · 12/1<em>7</em>/2026 · Page 2 —'
+                c='Continued'+last+'<br>'+suffix+': 12-23-2026'
+                with self.subTest(prefix=prefix,last=last):
+                    with self.assertRaisesRegex(ValueError,'unassigned document date'):
+                        ogs.inventory(page,job['id'],listing(a,b,c))
+                    for control in [b.replace('Continued','Continued discussion'),
+                                    b.replace('Page 2','Page 12345'),'Meeting notes']:
+                        self.assertEqual(ogs.inventory(page,job['id'],listing(a,control,c)),expected)
+                    # A row boundary just after the running date or
+                    # second page number cannot truncate the header.
+                    for pivot in ('2026','Page 2'):
+                        cut=b.index(pivot)+len(pivot)
+                        with self.assertRaisesRegex(ValueError,'unassigned document date'):
+                            ogs.inventory(page,job['id'],listing(a,b[:cut],b[cut:].strip()+' '+c))
+                    separated=listing(a,b,c).replace('</caption><tr>','</caption>Notes<tr>',1)
+                    with self.assertRaisesRegex(ValueError,'displaced issuer table text'):
+                        ogs.inventory(page,job['id'],separated)
+
     def test_caption_header_across_maximum_inventory(self):
         names=['solicitation']+['attachment-'+str(i) for i in range(1,24)]
         groups=''.join('<tbody>'+row.format(name)+'</tbody>' for name in names)
