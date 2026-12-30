@@ -1,0 +1,436 @@
+{
+ "boards": [
+  {
+   "key": "jgFSU",
+   "name": "Florida State University · JAGGAER",
+   "campusOrg": "FSU",
+   "state": "FL",
+   "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=FSU",
+   "format": "jaggaer",
+   "limited": true,
+   "checked": "2026-12-30T20:32:56.846Z",
+   "sourceHash": "86400d6f09dbfdc4f9c2818536db0306376c5f664d8ce3626e6fe30735388fda",
+   "shard": 22,
+   "slot": 9,
+   "every": 16,
+   "read": 9,
+   "items": []
+  },
+  {
+   "key": "jgFlorida",
+   "name": "University of Florida · JAGGAER",
+   "campusOrg": "Florida",
+   "state": "FL",
+   "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=Florida",
+   "format": "jaggaer",
+   "limited": true,
+   "checked": "2026-12-30T20:33:01.242Z",
+   "sourceHash": "11e8d97ddf9b8407122b1f7f62838bf89298669797a53e1d495c77fce17bd5c4",
+   "shard": 22,
+   "slot": 10,
+   "every": 16,
+   "read": 2,
+   "items": []
+  },
+  {
+   "key": "jgTexasTech",
+   "name": "Texas Tech University · JAGGAER",
+   "campusOrg": "TexasTech",
+   "state": "TX",
+   "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=TexasTech",
+   "format": "jaggaer",
+   "limited": true,
+   "checked": "2026-12-30T20:33:10.619Z",
+   "sourceHash": "189b03f44dd84f700af440d388a7f93eb87bb40f06230c3abe6d5a33f5a42b2b",
+   "shard": 22,
+   "slot": 11,
+   "every": 16,
+   "read": 4,
+   "items": []
+  },
+  {
+   "key": "jgUConnFullSuite",
+   "name": "University of Connecticut · JAGGAER",
+   "campusOrg": "UConnFullSuite",
+   "state": "CT",
+   "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=UConnFullSuite",
+   "format": "jaggaer",
+   "limited": true,
+   "checked": "2026-12-30T20:33:12.478Z",
+   "sourceHash": "5c4a414dc371b17b77c956d0a77687779b7a1bf406c9e4eadcfee7aa99ffc33f",
+   "shard": 22,
+   "slot": 12,
+   "every": 16,
+   "read": 2,
+   "items": []
+  },
+  {
+   "key": "jgOUHSC",
+   "name": "University of Oklahoma · JAGGAER",
+   "campusOrg": "OUHSC",
+   "state": "OK",
+   "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=OUHSC",
+   "format": "jaggaer",
+   "limited": true,
+   "checked": "2026-12-30T20:32:59.586Z",
+   "sourceHash": "00180f1d2e9d5966b58a7a46600817a6e95d23e5fbef2dd1ede24bd0e9bfdedb",
+   "shard": 22,
+   "slot": 8,
+   "every": 16,
+   "read": 2,
+   "items": []
+  },
+  {
+   "key": "jgUTSWMC",
+   "name": "UT Southwestern Medical Center · JAGGAER",
+   "campusOrg": "UTSWMC",
+   "state": "TX",
+   "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=UTSWMC",
+   "format": "jaggaer",
+   "limited": true,
+   "checked": "2026-12-30T20:33:06.198Z",
+   "sourceHash": "3dc71f9c15b7fe07dfab1e83ecf684b606f942ab52774e42ee2451c19821a51b",
+   "shard": 22,
+   "slot": 9,
+   "every": 16,
+   "read": 2,
+   "items": []
+  },
+  {
+   "key": "jgMDAndersonPS",
+   "name": "MD Anderson Cancer Center · JAGGAER",
+   "campusOrg": "MDAndersonPS",
+   "state": "TX",
+   "url": "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=MDAndersonPS",
+   "format": "jaggaer",
+   "limited": true,
+   "checked": "2026-12-30T20:33:07.870Z",
+   "sourceHash": "040f28857d2bec56d095729620311e5253616b342a760d10270c6e8ce73de8a5",
+   "shard": 22,
+   "slot": 11,
+   "every": 16,
+   "read": 2,
+   "items": []
+  }
+ ],
+ "seed": {
+  "jgFSU": {
+   "checked": "2026-12-30T20:32:56.846Z",
+   "rows": [
+    [
+     "ITN 6855-3",
+     "FSU InSPIRE Climatic Wind Tunnel",
+     "Florida State University · JAGGAER",
+     "2027-03-01",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=FSU",
+     0,
+     "",
+     "2026-10-23",
+     "3:00 PM",
+     "FL"
+    ],
+    [
+     "ITN 6873-12",
+     "FSU PowerScale Storage Refresh, Expansion and Support",
+     "Florida State University · JAGGAER",
+     "2027-01-29",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=FSU",
+     0,
+     "",
+     "2026-12-18",
+     "5:00 PM",
+     "FL"
+    ],
+    [
+     "ITN 6862-6",
+     "Website Redesign for FSU College of Law",
+     "Florida State University · JAGGAER",
+     "2027-01-21",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=FSU",
+     0,
+     "",
+     "2026-12-16",
+     "3:00 PM",
+     "FL"
+    ],
+    [
+     "QQ 6870-11",
+     "Learning Center Administrative Platform",
+     "Florida State University · JAGGAER",
+     "2027-01-21",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=FSU",
+     0,
+     "",
+     "2026-11-19",
+     "3:00 PM",
+     "FL"
+    ],
+    [
+     "QQ 6878-2",
+     "RECMIB Project Management",
+     "Florida State University · JAGGAER",
+     "2027-01-19",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=FSU",
+     0,
+     "",
+     "2026-12-17",
+     "5:00 PM",
+     "FL"
+    ],
+    [
+     "ITN 6860-6",
+     "Camp Registration Software",
+     "Florida State University · JAGGAER",
+     "2027-01-06",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=FSU",
+     0,
+     "",
+     "2026-10-30",
+     "3:00 PM",
+     "FL"
+    ],
+    [
+     "ITN 6869-6",
+     "TRAVEL AND EVENT SERVICES FOR THE MARCHING CHIEFS TRIP TO NEW YORK CITY NOVEMBER 2027",
+     "Florida State University · JAGGAER",
+     "2027-01-05",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=FSU",
+     0,
+     "",
+     "2026-11-10",
+     "3:00 PM",
+     "FL"
+    ],
+    [
+     "RFQ 6874-J",
+     "Construction Management Services for Middleton Golf Center",
+     "Florida State University · JAGGAER",
+     "2027-01-04",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=FSU",
+     0,
+     "",
+     "2026-12-04",
+     "3:00 PM",
+     "FL"
+    ],
+    [
+     "ITN 6856-J",
+     "Materials Testing & Special Inspection Services for FAMU-FSU College of Engineering Building C",
+     "Florida State University · JAGGAER",
+     "2027-01-01",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=FSU",
+     0,
+     "",
+     "2026-12-02",
+     "3:00 PM",
+     "FL"
+    ]
+   ],
+   "omitted": 0
+  },
+  "jgFlorida": {
+   "checked": "2026-12-30T20:33:01.242Z",
+   "rows": [
+    [
+     "FY27-ITN-010",
+     "Venture Fund Partnership",
+     "University of Florida · JAGGAER",
+     "2027-01-20",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=Florida",
+     0,
+     "",
+     "2026-12-16",
+     "2:30 PM",
+     "FL"
+    ],
+    [
+     "FY27-ITN-006",
+     "University of Florida Center for Autism and Neurodevelopment Specialized Charter School Grants",
+     "University of Florida · JAGGAER",
+     "2027-01-08",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=Florida",
+     0,
+     "",
+     "2026-11-12",
+     "3:00 PM",
+     "FL"
+    ]
+   ],
+   "omitted": 0
+  },
+  "jgTexasTech": {
+   "checked": "2026-12-30T20:33:10.619Z",
+   "rows": [
+    [
+     "2027-1206",
+     "RFP 2027-1206 Towing Services",
+     "Texas Tech University · JAGGAER",
+     "2027-01-29",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=TexasTech",
+     0,
+     "",
+     "2026-12-03",
+     "2:00 PM",
+     "TX"
+    ],
+    [
+     "2027-1202",
+     "RFP 2027-1202 TTU Campus Security Equipment and Services",
+     "Texas Tech University · JAGGAER",
+     "2027-01-22",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=TexasTech",
+     0,
+     "",
+     "2026-11-20",
+     "2:30 PM",
+     "TX"
+    ],
+    [
+     "2027-1209",
+     "RFP #2027-1209 - Franchise Option",
+     "Texas Tech University · JAGGAER",
+     "2027-01-12",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=TexasTech",
+     0,
+     "",
+     "2026-11-05",
+     "2:00 PM",
+     "TX"
+    ],
+    [
+     "2027-1200",
+     "RFQ 2027-1200 Design Professional Services",
+     "Texas Tech University · JAGGAER",
+     "2027-01-08",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=TexasTech",
+     0,
+     "",
+     "2026-12-03",
+     "2:00 PM",
+     "TX"
+    ]
+   ],
+   "omitted": 0
+  },
+  "jgUConnFullSuite": {
+   "checked": "2026-12-30T20:33:12.478Z",
+   "rows": [
+    [
+     "009.1-OC.SMPROJ30",
+     "On-Call - Architectural Services, Small Projects (Set-Aside)",
+     "University of Connecticut · JAGGAER",
+     "2027-01-14",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=UConnFullSuite",
+     0,
+     "",
+     "2026-12-14",
+     "2:00 PM",
+     "CT"
+    ],
+    [
+     "SK101626",
+     "Door and Door Control Equipment and Services",
+     "University of Connecticut · JAGGAER",
+     "2027-01-07",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=UConnFullSuite",
+     0,
+     "",
+     "2026-12-01",
+     "2:00 PM",
+     "CT"
+    ]
+   ],
+   "omitted": 0
+  },
+  "jgOUHSC": {
+   "checked": "2026-12-30T20:32:59.586Z",
+   "rows": [
+    [
+     "RFP-2027-396",
+     "Student Integrity Software - Information Technology",
+     "University of Oklahoma · JAGGAER",
+     "2027-01-04",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=OUHSC",
+     0,
+     "",
+     "2026-11-03",
+     "12:00 PM",
+     "OK"
+    ],
+    [
+     "RFP-2027-383",
+     "Financial Aid Optimization, Econometric Enrollment Modeling & Recruitment Strategy",
+     "University of Oklahoma · JAGGAER",
+     "2027-01-04",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=OUHSC",
+     0,
+     "",
+     "2026-09-23",
+     "12:00 PM",
+     "OK"
+    ]
+   ],
+   "omitted": 0
+  },
+  "jgUTSWMC": {
+   "checked": "2026-12-30T20:33:06.198Z",
+   "rows": [
+    [
+     "FY2027-RFP-H-00249",
+     "Home Infusion Services Pump/DME - RFP",
+     "UT Southwestern Medical Center · JAGGAER",
+     "2027-02-12",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=UTSWMC",
+     0,
+     "",
+     "2026-11-24",
+     "6:00 PM",
+     "TX"
+    ],
+    [
+     "FY2027-RFP-HC-00253",
+     "MCI 3rd Floor Infusion Expansion",
+     "UT Southwestern Medical Center · JAGGAER",
+     "2027-01-14",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=UTSWMC",
+     0,
+     "",
+     "2026-12-07",
+     "4:00 PM",
+     "TX"
+    ]
+   ],
+   "omitted": 0
+  },
+  "jgMDAndersonPS": {
+   "checked": "2026-12-30T20:33:07.870Z",
+   "rows": [
+    [
+     "UTS/A131",
+     "RFP UTS-A131 Research Core Management System Software",
+     "MD Anderson Cancer Center · JAGGAER",
+     "2027-01-28",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=MDAndersonPS",
+     0,
+     "",
+     "2026-12-16",
+     "3:00 PM",
+     "TX"
+    ],
+    [
+     "UTS/A132 Residence Hall Network Service (RESNET)",
+     "RFP UTS/A132 Residence Hall Network Services (RESNET)",
+     "MD Anderson Cancer Center · JAGGAER",
+     "2027-01-08",
+     "https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=MDAndersonPS",
+     0,
+     "",
+     "2026-11-17",
+     "3:00 PM",
+     "TX"
+    ]
+   ],
+   "omitted": 0
+  }
+ }
+}

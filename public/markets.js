@@ -188,7 +188,13 @@ export function manualRoutes(report){
    ct.areas.map(r=>'<p>'+esc(r.name)+' · '+esc(r.council)+'</p>').join('')+
    '<p>'+link(ct.geography,'2026 planning regions')+'</p></details></div>'+
    link(ct.source,'State council directory')+'</div>':'')
- return note+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
+ const campuses=report.universities||[]
+ const campusList=campuses.length?'<details class="queueDrop"><summary>Higher education · '+
+  campuses.filter(b=>b.status==='current').length+' of '+campuses.length+' portals current</summary>'+
+  '<p class="mnote">Counts cover monitored portals only. A system can serve multiple campuses. Listings may be partial.</p>'+
+  campuses.map(b=>'<div class="marketItem"><div><b>'+esc(b.state)+' · '+esc(b.name)+'</b><p>'+
+   esc(b.status)+' · '+esc(b.read??'—')+' listings · '+esc(stamp(b.checked))+'</p></div>'+link(b.url,'Open portal')+'</div>').join('')+'</details>':''
+ return campusList+note+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
   '<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
   (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
   guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url,index})=>
@@ -218,7 +224,7 @@ export function bindManualRoutes(panel){
   }finally{pending=false}
  }
 }
-const guidePanel='<details class="queueDrop" data-state-guides><summary>State portals and local purchasing guidance</summary><div data-routes aria-live="polite"></div></details>'
+const guidePanel='<details class="queueDrop" data-state-guides><summary>University portals, state and local purchasing guidance</summary><div data-routes aria-live="polite"></div></details>'
 async function load(key=''){
  const r=await fetch('/api/markets'+(key?'/'+key:''),{cache:'no-store'})
  if(!r.ok)throw Error('Unavailable')

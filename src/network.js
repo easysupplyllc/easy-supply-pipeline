@@ -1,3 +1,4 @@
+import campusBoards from './campus-boards.json' with {type:'json'}
 import deadlineBoards from './deadline-boards.json' with {type:'json'}
 import {openCode,OpenLayout,openReason} from './county-open.js'
 import {westchesterCode,WestchesterLayout,westchesterReason} from './westchester.js'
@@ -29,7 +30,7 @@ import {retain,bonfireReusable,keepBonfireStatus,keepWashingtonStatus,aliasCut,r
 import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
 
-export const boardSeed={...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed}
+export const boardSeed={...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed}
 
 // Keep the original object keys and schedules. Bound I/O per object and serialize shared hosts.
 export async function runBatch(jobs,task,width=4){
@@ -77,7 +78,15 @@ extra.forEach((b,i)=>slots.push({...b,shard:12+Math.floor(i/8)%8,slot:i%8+8*Math
 // Pair low-yield index queries in alternate cycles. Each odd hour then
 // has one slot for a different regional index. Do not move stored keys.
 const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',7],['gc29',15]])
-slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards)
+slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards)
+// Pair campus boards across alternating eight-hour cycles on the same
+// JAGGAER shard. State, county and city feeds retain their original slots.
+const pairedCampuses=new Set(['jgVATech','jgTAMU','jgUTSA','jgClemson','jgUND','jgGIT','jgCoastalCarolina'])
+for(const b of slots)if(pairedCampuses.has(b.key)){
+ b.slot%=8
+ b.every=16
+}
+export const campusFeeds=slots.filter(b=>b.campusOrg||pairedCampuses.has(b.key)||b.key==='bfucf')
 export function address(b,at){
  if(!['scmore','nywide'].includes(b.format))return b.url
  const date=eastern(at).slice(0,10)

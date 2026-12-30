@@ -91,17 +91,24 @@ export function platform(b,body,add,day){
   if(!n&&!(b.format==='ion'&&body.includes('No records to display.')))invalid()
  }else if(b.format==='jaggaer'){
   if(!body.includes('Public Bid Opportunities'))invalid()
+  const org=b.campusOrg,ids=new Set()
+  if(org&&(!body.includes('<title>'+org+' Public Bid Opportunities</title>')||
+    b.url!=='https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg='+org||
+    !body.includes('id="PhoenixNavLink_PHX_NAV_SourcingOpenForBid"')))invalid()
   let n=0
   for(const [row] of body.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
    if(!row.includes('SourcingPublicSite_LABEL_CLOSE')||!/>Open<\/span>/.test(row))continue
    const title=row.match(/btn-link-header"[^>]*>([\s\S]*?)<\/a>/)?.[1]
    const field=k=>text(row.split('SourcingPublicSite_LABEL_'+k)[1]?.match(/class="phx data-row-content">([\s\S]*?)<\/div>/)?.[1]||'')
    const id=field('NUMBER'),close=field('CLOSE')
-   if(!title||!id||!day(close))invalid()
+   if(!title||!id||!day(close)||org&&ids.has(id))invalid()
+   ids.add(id)
    // Session-bound links belong to the portal. Store only the stable public listing.
    add(id,title,day(close),b.url,b.name,day(field('OPEN')),close,close.match(/\d+:\d\d [AP]M/i)?.[0],b.state)
    n++
   }
+  if(org&&(n!==(body.match(/id="SourcingPublicSite_LABEL_CLOSE(?:_\d+)?"/g)||[]).length||
+     n!==(body.match(/>Open<\/span>/g)||[]).length||!n&&!body.includes('class="noDataMessage"')))invalid()
   if(!n&&!/no (?:open )?(?:events|opportunities|results)/i.test(body))invalid()
  }else if(b.format==='bonfire'){
   const data=JSON.parse(body),projects=data?.payload?.projects

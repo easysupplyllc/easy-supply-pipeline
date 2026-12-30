@@ -47,7 +47,7 @@ import {monmouthCode} from './monmouth.js'
 import {oceanCode} from './ocean.js'
 import {countyIonCode} from './county-ion.js'
 import counties from './counties.json' with {type:'json'}
-import {slots,network,dueAt} from './network.js'
+import {slots,network,dueAt,campusFeeds} from './network.js'
 import {workSources} from './market-store.js'
 
 import {stateFeeds,stateGuides,forecasts} from './state-sources.js'
@@ -278,7 +278,13 @@ export function jurisdictionReport(inputs,filter){
    ...(planningCouncils?{planningCouncils}:{}),
    ...(sharedAuthorities.length?{sharedAuthorities}:{}),...(filter?{counties:rows}:{})}
  })
- return {vintage:2026,shared,quality:{direct:summary(areas),statePortals:summary(states.map(s=>s.portal)),
+ // Count distinct public portals, not campuses served or state coverage.
+ const universities=campusFeeds.filter(b=>!filter||b.state===filter).map(b=>{
+  const source=sources.get(b.key)
+  return {key:b.key,state:b.state,name:b.name,url:b.site||b.url,status:health(source),
+   checked:source?.checked,read:source?.read??null,limited:!!b.limited}
+ }).sort((a,b)=>a.name.localeCompare(b.name))
+ return {vintage:2026,universities,shared,quality:{direct:summary(areas),statePortals:summary(states.map(s=>s.portal)),
   scope:'Overlapping counts. Sampled and empty apply to current feeds only. Restrictions, stale data, layout and moves include any mapped feed. Packet access is separate.'},scope:'50 states and DC. County equivalents are geographic areas. Gaps count missing direct feeds, including areas without a county government. Check local and regional buyers separately. Shared figures count areas separately and may overlap direct coverage. Current means a successful feed check, not exhaustive coverage.',totals,states}
 }
 export async function jurisdictions(env,params){
