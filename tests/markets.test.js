@@ -397,3 +397,42 @@ test('school cooperative supply catalogs reach screening without treating catalo
  assert.equal(matchesStatus(row,'Title matches only'),true)
  assert.equal(matchesStatus({...row,stale:true},'Board leads'),false)
 })
+
+test('a cooperative catalog rebid needs a fresh screen on the same detail, never a service match',async()=>{
+ const {parseBoard}=await import('../src/boards.js')
+ const {slots,combine}=await import('../src/network.js')
+ const {directoryRows,matchesStatus}=await import('../public/directory.js')
+ const {plan}=await import('../src/work.js')
+ const board=slots.find(b=>b.key==='bfosconline')
+ const base='Example Schools Council Supply Catalog'
+ const run=async(label,receipts={},eligible=true)=>{
+  const projects=[{ProjectID:540,ProjectVisibilityID:1,ReferenceID:'COOP-540',
+   ProjectName:label,DateClose:'2027-01-08 17:00:00'}]
+  const page={...board,...parseBoard(board,JSON.stringify({success:1,payload:{projects}})),attempted:at,checked:at}
+  const [card]=directoryRows({blocks:[{...board,checked:at,stale:false,rows:[
+   ['COOP-540',label,board.name,'2027-01-08','https://osconline.bonfirehub.com/opportunities/540',0]]}],tracker:[]},new Date(at))
+  assert.equal(matchesStatus(card,'Board leads'),eligible,label)
+  return plan(combine([page],Date.parse(at)),{records:[]},[],[],at,receipts)
+ }
+ const [first]=(await run(base)).jobs
+ const defer=j=>({[j.key]:'2026-12-19T00:00:00Z'})
+ for(const label of [base+' - Rebid',base+' (RE-BID)','Rebid: '+base,'Re-Bid – '+base,
+  'Public Schools Cooperative Supply Catalogue — REBID']){
+  assert.deepEqual(classify(label),['School supplies & kits'],label)
+  const fresh=await run(label,defer(first))
+  assert.equal(fresh.deferred,0)
+  assert.equal(fresh.total,1)
+  const [job]=fresh.jobs
+  assert.equal(job.type,'screen')
+  assert.equal(job.href,first.href)
+  assert.equal(job.label,label)
+  assert.notEqual(job.key,first.key)
+  assert.equal((await run(label,defer(job))).deferred,1)
+ }
+ for(const label of ['Management '+base,base+' Printing - Rebid',base+' - Rebid Services',
+  'Rebid: '+base+' Design','Rebid: Maintenance for '+base,'Rebid: Cancelled '+base,
+  'Hosting '+base+' (REBID)','Rebid: Supply Catalog','Rebid: '+base+' (Rebid)']){
+  assert.deepEqual(classify(label),[],label)
+  assert.equal((await run(label,defer(first),false)).total,0,label)
+ }
+})

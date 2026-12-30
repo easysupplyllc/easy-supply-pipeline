@@ -19,6 +19,9 @@ const shopper=/^(?:print(?:ed)?|imprinted|logo(?:ed)?|custom(?:[ -]printed)?|bra
 // A purchasing cooperative can solicit a whole school supply catalog.
 // Screen only the named catalog. Its contents and volumes are unknown.
 const schoolCatalog=/^(?:[A-Z][A-Z.'-]{1,29} ){0,4}Schools (?:Council|Cooperative) Supply Catalog(?:ue)?$/i
+// Ignore a single explicit rebid marker for classification only.
+// The complete issuer title still identifies the screening receipt.
+const catalogRound=/^re-?bid(?:: | [-–—] )| (?:[-–—] re-?bid|\(re-?bid\))$/i
 const terms=[
  ['Bags & backpacks',shopper],
  ['School supplies & kits',schoolPaper],
@@ -37,7 +40,8 @@ export const laundryTumbler=title=>/\b(?:(?:drying|laundry)[ -]+tumblers?|tumble
 export function supplyTerms(title){
  if(!title||service.test(title))return []
  const groups=terms.filter(([,pattern])=>pattern.test(title)).map(([group])=>group)
- if(schoolCatalog.test(title)&&!/\b(?:cancel(?:l?ed|lation)|withdrawn|sale|of|for|construction|surplus|renewal|award|hosting)\b/i.test(title))
+ const catalog=typeof title==='string'&&/catalog/i.test(title)&&title.replace(catalogRound,'')
+ if(catalog&&schoolCatalog.test(catalog)&&!/\b(?:cancel(?:l?ed|lation)|withdrawn|sale|of|for|construction|surplus|renewal|award|hosting|management|re-?bid(?:ding)?)\b/i.test(catalog))
   groups.push('School supplies & kits')
  if(containers.test(title)&&!unrelated.test(title))groups.push('Packaging')
  return groups

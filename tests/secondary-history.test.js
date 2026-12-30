@@ -626,3 +626,38 @@ test('a current off-filter BidAuthor row is not a missing opportunity after a vo
   assert.deepEqual(prior,original)
  }
 })
+
+test('BidAuthor recovery keeps a corrected title separate from an off-filter return on the same URL',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const {parseBoard}=await import('../src/boards.js')
+ const board=slots.find(b=>b.key==='syndication')
+ const item={tags:['open_bid','NY'],url:make(1).href,title:'Drying Tumbler, Laundry',
+  date_published:stamp,summary:'County Buyer · Due Jan 12, 2027'}
+ const other={...item,url:make(2).href,title:'Travel tumblers'}
+ const body=items=>JSON.stringify({items})
+ const previous=parseBoard(board,body([item,other]),true)
+ const [row,sibling]=previous.items
+ assert.deepEqual(row.groups,[])
+ row.groups=['Promotional goods']
+ const saved={...previous,checked:at,attempted:at}
+ const {plan}=await import('../src/work.js')
+ const sample=(prev,n,items,fail=false)=>refresh(board,prev,new Date(Date.parse(at)+n*3600000).toISOString(),
+  async()=>new Response(body(items)),undefined,[],async()=>{if(fail)throw Error('capacity')})
+ const first=await sample(saved,1,[item])
+ assert.deepEqual(first.missing.items.map(x=>x.id),[sibling.id])
+ const corrected={...item,title:'Printed travel tumblers'}
+ const fail=await sample(first,2,[corrected,other],true)
+ assert.equal(fail.failure,'capacity')
+ assert.equal(fail.checked,next)
+ assert.deepEqual(fail.missing,first.missing)
+ const later=await sample(fail,3,[corrected])
+ assert.deepEqual(later.items.map(x=>x.id),[row.id])
+ assert.deepEqual(later.missing.items.map(x=>[x.id,x.missingSince]),[[sibling.id,next]])
+ const back=await sample(later,4,[item,other])
+ assert.deepEqual(back.missing.items.map(r=>[r.id,r.label,r.missingSince]),[[row.id,corrected.title,back.checked]])
+ const result=await plan(combine([{...board,...back}],Date.parse(back.checked)),{records:[]},[],[],back.checked)
+ assert.deepEqual(result.jobs.map(j=>[j.type,j.id]).sort(),[['missing',row.id],['screen',sibling.id]])
+ const exact=await sample(back,5,[corrected,other])
+ assert.deepEqual(exact.missing.items,[])
+ assert.equal(exact.items.length,2)
+})
