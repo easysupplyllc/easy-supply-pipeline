@@ -151,6 +151,71 @@ class ReviewCache(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'incomplete attempt'):
             p.inspect(self.db,event,j)
 
+    def test_restore_refuses_obstructions_and_damaged_originals_before_install(self):
+        folder,m,_=self.receive(self.book(100))
+        p.checkpoint(self.db,self.root)
+        for obstruction in ('directory','damaged'):
+            with self.subTest(obstruction=obstruction),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp)
+                event=root/folder.name
+                event.mkdir()
+                existing=event/m['documents'][0]['file']
+                if obstruction=='directory':
+                    existing.mkdir()
+                else:
+                    existing.write_bytes(b'changed')
+                with self.assertRaises(ValueError):
+                    p.checkpoint(self.db,root,True)
+                self.assertEqual(list(event.iterdir()),[existing])
+                if obstruction=='damaged':
+                    self.assertEqual(existing.read_bytes(),b'changed')
+
+    def test_interrupted_install_rolls_back_only_its_own_inputs_then_retries(self):
+        folder,_,_=self.receive(self.book(100))
+        p.batch.write(folder/'issuer.json',dict(version=1))
+        link=p.os.link
+        for mode in ('before','after','racing','replaced'):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
+                p.batch.write(folder/'request.json',dict(version=1))
+                p.checkpoint(self.db,self.root)
+                root=Path(tmp)
+                event=root/folder.name
+                event.mkdir()
+                issuer=event/'issuer.json'
+                p.batch.write(issuer,dict(version=2))
+                targets=[]
+                def interrupt(src,dst,**kwargs):
+                    targets.append(dst)
+                    if len(targets)==1:
+                        return link(src,dst,**kwargs)
+                    if mode=='racing':
+                        dst.write_bytes(b'new input')
+                        return link(src,dst,**kwargs)
+                    if mode=='after':
+                        link(src,dst,**kwargs)
+                    if mode=='replaced':
+                        p.batch.save(targets[0],b'new input')
+                    raise KeyboardInterrupt()
+                with patch.object(p.os,'link',side_effect=interrupt):
+                    with self.assertRaises(FileExistsError if mode=='racing' else KeyboardInterrupt):
+                        p.checkpoint(self.db,root,True)
+                self.assertEqual(len(targets),2)
+                if mode in ('racing','replaced'):
+                    retained=targets[1 if mode=='racing' else 0]
+                    self.assertEqual(retained.read_bytes(),b'new input')
+                    retained.unlink()
+                self.assertEqual(list(event.iterdir()),[issuer])
+                self.assertEqual(list(root.iterdir()),[event])
+                self.assertEqual(p.batch.load(issuer),dict(version=2))
+                p.batch.write(folder/'request.json',dict(version=3))
+                p.checkpoint(self.db,self.root)
+                p.checkpoint(self.db,root,True)
+                self.assertEqual(p.batch.load(issuer),dict(version=2))
+                self.assertEqual(p.batch.load(event/'request.json'),dict(version=3))
+                for rel,data in self.db.execute('SELECT path,data FROM cache'):
+                    if root/rel!=issuer:
+                        self.assertEqual((root/rel).read_bytes(),data)
+
     def test_checkpoint_savepoint_isolates_withdrawn_evidence_and_preserves_outer_transaction(self):
         folder,_,_=self.receive(self.book(100))
         issuer=folder/'issuer.json'

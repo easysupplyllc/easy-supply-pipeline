@@ -229,17 +229,50 @@ def _checkpoint(db,root,restore):
             revisions.parse_metadata(data)
         return checksum
     if restore:
+        from contextlib import ExitStack
+        from tempfile import TemporaryDirectory
+        def present(p,checksum):
+            if not p.exists():return False
+            if not p.is_file():raise ValueError('invalid cache destination')
+            # Issuer inputs can have newer local revisions. Immutable
+            # originals and evidence must still match their names.
+            if re.fullmatch(h+r'(?:\.(?:pdf|xlsx|docx|txt))?',p.name):
+                if hashlib.sha256(revisions.read_regular(p)).hexdigest()!=checksum:
+                    raise ValueError('damaged local original')
+            elif p.name.endswith('.receipt.json'):
+                verify(str(p.relative_to(root)),revisions.read_regular(p))
+            return True
+        def undo(staged,p):
+            # The private writer lock spans restore. Keep the staged
+            # inode alive to distinguish a replacement at the same path.
+            try:
+                if os.path.samestat(staged.lstat(),p.lstat()):p.unlink()
+            except FileNotFoundError:
+                pass
         # Validate the entire SQLite snapshot before creating even the
         # first file. Stream again in the same read transaction to bound
         # memory, checking the destination again before each write.
         query='SELECT path,data,hash FROM cache'
+        missing=set()
         for rel,data,checksum in db.execute(query):
             if verify(rel,data)!=checksum:raise ValueError('invalid cache')
-        for rel,data,checksum in db.execute(query):
-            if verify(rel,data)!=checksum:raise ValueError('invalid cache')
-            p=root/rel
-            p.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
-            if not p.exists():batch.save(p,data)
+            if not present(root/rel,checksum):missing.add(rel)
+        if not missing:return
+        with TemporaryDirectory(dir=root) as tmp,ExitStack() as rollback:
+            for i,(rel,data,checksum) in enumerate(db.execute(query)):
+                p=root/rel
+                if rel not in missing:
+                    if not p.is_file() or p.is_symlink():raise ValueError('changed cache destination')
+                    continue
+                staged=Path(tmp)/str(i)
+                batch.save(staged,data)
+                if verify(rel,data)!=checksum:raise ValueError('invalid cache')
+                p.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+                # Register before linking to cover interruption just
+                # after publication. A racing file is never overwritten.
+                rollback.callback(undo,staged,p)
+                os.link(staged,p)
+            rollback.pop_all()
     else:
         paths=[root/'holds.json']
         for d in root.iterdir():
