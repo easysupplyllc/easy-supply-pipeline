@@ -471,3 +471,50 @@ test('Washington remembers filtered roles without assigning other projects or ex
  const restored=await next([technical.with(2,'Plastic bags - TECHNICAL ONLY'),pricing],moved,3)
  assert.equal(restored.missing.roleChanges,undefined)
 })
+
+test('Washington pricing lots cannot exchange links under the same reference and technical response',async()=>{
+ const roles=[technical,pricing.with(2,'Plastic bags - Lot A (PRICING ONLY)'),
+  ['46',pricing[1],'Plastic bags - Lot B - PRICING ONLY']]
+ const first=await run(grid(roles))
+ assert.equal(first.items.length,3)
+ const project={id:'ES-906',name:'Plastic bags',revision:'r1',stage:'Preparing',agency:b.name,
+  code:'PUR-1234',due:'2027-01-05T14:00',links:first.items.map(i=>({url:i.href}))}
+ const time=n=>new Date(Date.parse(at)+n*8*3600000).toISOString()
+ const capture=(parts,prior,n,owners=[project])=>refresh(b,prior,time(n),
+  async url=>new Response(url===b.url?root:grid(parts)),undefined,owners)
+ const work=(data,choice='produce')=>plan(combine([{...b,...data}],Date.parse(data.attempted)),
+  {records:[]},[{id:project.id,revision:'r1',choice,sequence:1}],[project],data.attempted)
+ const swapped=[technical,roles[1].with(0,'46'),roles[2].with(0,'45')]
+ const clean=await capture(roles,first,1)
+ const legacy=structuredClone(clean)
+ legacy.missing.rolePins=legacy.missing.rolePins.map(p=>p.slice(0,3))
+ const filtered=roles.map(r=>r.with(2,r[2].replace('Plastic bags','Bridge design')))
+ const gone=await capture(roles.map(r=>r.with(1,'PUR-9999')),await capture(filtered,b,1),2)
+ for(const prior of [first,legacy,gone]){
+  const moved=await capture(swapped,prior,3)
+  const repeated=await capture(swapped.toReversed(),moved,4)
+  const failed=await capture([technical],repeated,5)
+  assert.equal(failed.failure,'layout')
+  for(const data of [moved,repeated,failed]){
+   const q=await work(data)
+   assert.ok(!q.jobs.some(j=>j.type==='prepare'))
+   const hold=q.jobs.find(j=>j.type==='check source'&&j.project===project.id)
+   assert.deepEqual(hold.statusChecks.map(c=>c.href).sort(),project.links.slice(1).map(l=>l.url).sort())
+   assert.ok(hold.statusChecks.every(c=>c.reason==='verify component role'&&!!c.retained===!!data.failure))
+   assert.doesNotMatch(JSON.stringify(data.missing.rolePins),/Lot|Plastic|Bridge|ES-906/)
+   assert.ok(!(await work(data,'pass')).jobs.some(j=>j.project===project.id))
+  }
+  const restored=await capture([technical,roles[1].with(2,'Plastic bags - Lot A - PRICING ONLY'),roles[2]],failed,6)
+  assert.equal(restored.missing.roleChanges,undefined)
+  assert.ok((await work(restored)).jobs.some(j=>j.type==='prepare'))
+ }
+ const plain=await capture([technical,pricing,roles[2]],clean,2)
+ assert.deepEqual(plain.missing.roleChanges,['45'])
+ const changed=await capture(roles,await capture([technical,pricing,roles[2]],b,1),2)
+ assert.deepEqual(changed.missing.roleChanges,['45'])
+ const unresolved=await capture(swapped,clean,2,[{...project,due:'2026-12-25'}])
+ assert.deepEqual(unresolved.missing.roleChanges,['45','46'])
+ const expired=await capture(swapped,clean,2,[{...project,due:'2026-12-25T13:00'}])
+ assert.equal(expired.missing.rolePins,undefined)
+ assert.equal(expired.missing.roleChanges,undefined)
+})

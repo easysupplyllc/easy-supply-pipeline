@@ -145,28 +145,42 @@ export function keepBonfireStatus(missing,prior,current,at,records,notices,outsi
 // download establishes what is there now, not permission to swap roles.
 // Keep the first witnessed role for each active exact pair through
 // intervening disappearances, filtered rows and reference changes.
-export function keepWashingtonStatus(prior,current,at,records,notices,outside,verified,observed){
+export async function keepWashingtonStatus(prior,current,at,records,notices,outside,verified,observed){
  const linked=linkedRoutes(records,at,washingtonDetail)
  const pins=new Map(),changed=[]
  const key=(detail,id)=>detail+'/'+id
- function observe({href,id,label},live){
+ async function observe({href,id,label},live){
   if(!linked.get(href)?.has(id))return
   const detail=washingtonDetail(href),k=key(detail,id),match=washComponent(label)
   const type=match?.[1]||match?.[2]
-  if(!pins.has(k)&&type)pins.set(k,[detail,id,type])
-  if(live&&pins.has(k)&&pins.get(k)[2]!==type)changed.push(detail)
+  // Pricing links can trade lots without changing their marker.
+  // Bind only the qualifier after the shared topic. An empty qualifier
+  // is distinct from the unknown assignment in an older snapshot.
+  let lot=''
+  if(type==='PRICING'){
+   const qualifier=label.slice(0,match.index).split(' - ').slice(1).join(' - ').trim()
+   if(qualifier){
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(qualifier))
+    lot=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')
+   }
+  }
+  const pin=pins.get(k)
+  if(!pin&&type)pins.set(k,type==='PRICING'?[detail,id,type,lot]:[detail,id,type])
+  else if(pin?.[2]==='PRICING'&&type===pin[2]&&pin.length===3)pins.set(k,[...pin,lot])
+  else if(live&&pin&&(pin[2]!==type||type==='PRICING'&&pin[3]!==lot))changed.push(detail)
  }
  if(verified){
-  for(const [detail,id,type] of prior.missing?.rolePins||[]){
+  for(const pin of prior.missing?.rolePins||[]){
+   const [detail,id]=pin
    const href='https://washco-md.ionwave.net/PublicDetail.aspx?bidID='+detail+'&SourceType=1'
-   if(linked.get(href)?.has(id))pins.set(key(detail,id),[detail,id,type])
+   if(linked.get(href)?.has(id))pins.set(key(detail,id),pin)
   }
   // Also covers a newly linked project and pre-upgrade snapshots.
-  for(const row of prior.items)observe(row,false)
+  for(const row of prior.items)await observe(row,false)
  }
  // Filtered rows can establish the original role, but already
  // have their own scope or status hold while outside the screen.
- for(const row of observed||current.items)observe(row,!!row.groups?.length)
+ for(const row of observed||current.items)await observe(row,!!row.groups?.length)
  const missing=keepPostingStatus(null,prior,current,at,linked,notices,outside,'ion')
  if(pins.size)missing.rolePins=[...pins.values()].sort()
  if(changed.length)missing.roleChanges=changed.sort()

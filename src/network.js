@@ -926,7 +926,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    // the previous bytes and request a full listing on the next rotation.
    if(res.headers.has('etag')&&
       res.headers.get('etag').replace(/^W\//,'')!==prev.etag.replace(/^W\//,''))throw Error('layout')
-   const retained={...prev,checked:at,attempted:at,unchanged:true,missing:absence(prev,prev)}
+   const retained={...prev,checked:at,attempted:at,unchanged:true,missing:await absence(prev,prev)}
    // The prior measurement now comes from the validated snapshot, even
    // when the last full download had changed the number of listings.
    if(b.format==='syndication')bindSecondaryTimes(prev,retained)
@@ -1000,7 +1000,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const delta=noticeChanges(prior.items,next.items,b.format==='tx')
   const history=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])]:prior.changes||[]
   const changes=history.slice(0,4)
-  const result={...next,checked:at,attempted:at,changes,missing:absence(prior,next)}
+  const result={...next,checked:at,attempted:at,changes,missing:await absence(prior,next)}
   if(b.format==='syndication')bindSecondaryTimes(prior,result,secondaryRows)
   if(b.format==='bonfire')bonfireReceipts(prior,result,history)
   if(countyIonCode(b))gridReceipts(prior,result)
