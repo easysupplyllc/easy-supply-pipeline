@@ -9,8 +9,8 @@ export const stateFeeds={
 // feed. Reviewing instructions does not establish listing or packet
 // access. Never treat a vendor portal name as a monitored source.
 export const stateGuides=new Map([
- ['AL',['STAARS VSS','https://procurement.staars.alabama.gov/LoginExternal/Pages/what_is_vss.htm',
-  'Use Public Access on the VSS home page to view solicitations and award notices without an account. Register for solicitation alerts.']],
+ ['AL',['Alabama Buys','https://procurement.staars.alabama.gov/LoginExternal/Pages/LoginAnnouncements.html',
+  'Use Registration and Opportunities to browse Alabama Buys without registering. Check STAARS Public Access for professional services RFPs during the transition. Existing VSS suppliers without an Alabama Buys login should contact the help desk before registering again.','2026-12-30']],
  ['CA',['Cal eProcure','https://fiscal.ca.gov/user-support/cal-eprocure-resources/',
   'Search the California State Contracts Register (CSCR) for advertised bids. Cal eProcure lists statewide purchasing agreements in a separate search.']],
  ['CO',['Colorado VSS and BidNet Direct','https://content.leg.colorado.gov/sites/default/files/documents/audits/2556p-state-contracting-goal-for-sdvosbs-accessible.pdf',
@@ -20,7 +20,7 @@ export const stateGuides=new Map([
  ['FL',['MyFloridaMarketPlace','https://www.dms.myflorida.com/business_operations/state_purchasing/myfloridamarketplace/mfmp_vendors/requirements_for_vendor_registration',
   'Search both the Vendor Information Portal (VIP) and SAP Business Network for opportunities. State vendors need a VIP account.']],
  ['ID',['IPRO','https://purchasing.idaho.gov/faqs/',
-  'The Division of Purchasing project report includes planned purchases. Check IPRO for an open solicitation, current documents and the response deadline.']],
+  'The Division of Purchasing project report includes planned purchases. Check IPRO for an open solicitation, current documents and the response deadline.','2026-12-30']],
  ['KS',['Kansas eSupplier','https://admin.ks.gov/offices/procurement-contracts/bidding--contracts',
   'Check Bid Solicitations for eSupplier notices and Additional Bid Opportunities for separate postings. The state lists bidder registration separately.']],
  ['KY',['Vendor Self Service','https://www.education.ky.gov/districts/business/Pages/default.aspx',

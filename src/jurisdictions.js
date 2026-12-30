@@ -254,8 +254,8 @@ export function jurisdictionReport(inputs,filter){
   if(forecasts[state])portal.forecast=scope(forecasts[state],sources)
   if(state==='ID')portal.scope='Division of Purchasing open and future projects only. Confirm availability in IPRO.'
   if(portal.status==='gap'&&stateGuides.has(state)){
-   const [system,source,instructions]=stateGuides.get(state)
-   portal.guidance={system,source,instructions,reviewed:state==='ID'?'2026-12-30':'2026-12-29',monitored:false}
+   const [system,source,instructions,reviewed='2026-12-29']=stateGuides.get(state)
+   portal.guidance={system,source,instructions,reviewed,monitored:false}
   }
   const rows=counties[state].map(([code,name])=>({code,name,...scope(countyFeeds.get(code),sources)}))
   const sharedAuthorities=state==='NY'?cityRecord(inputs,rows):state==='PA'?philadelphia(inputs,rows):state==='KY'?louisville(inputs,rows):[]
