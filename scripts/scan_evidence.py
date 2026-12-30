@@ -419,6 +419,17 @@ def reviewed_page(page,read):
         _extraction.reset(token)
 
 
+def _dimensions(region,read):
+    # Each property can enter native code. Check the first read before
+    # another property or a renderer can restore a withdrawn review.
+    return read(getattr,region,'width'),read(getattr,region,'height')
+
+
+def _framed(region,width,height,read):
+    return (read(getattr,region,'width')==width and
+            read(getattr,region,'height')>=.8*height)
+
+
 def read_page(page):
     read=_extraction.get()
     if not _checked_call(read,page,'get_images'):
@@ -427,13 +438,14 @@ def read_page(page):
     regions,mixed=read(image_regions,page,read=read)
     check_counter_gap(pagination,regions,mixed)
     rect=read(getattr,page,'rect')
-    zoom=min(3,3000/max(rect.width,rect.height,1))
+    page_width,page_height=_dimensions(rect,read)
+    zoom=min(3,3000/max(page_width,page_height,1))
+    framed=_framed(regions[0],page_width,page_height,read)
     pix=_raster(page,zoom,read)
     # Large full-width mixed pages compare against the complete source
     # in margin_columns. Plain pages (including full-bleed images)
     # can otherwise skip both margin and ink checks. Require the exact
     # source raster before OCR on every path without that later proof.
-    framed=regions[0].width==rect.width and regions[0].height>=.8*rect.height
     # Printed annotations return directly with a body hash, so even a
     # full-width annotated scan never reaches margin_columns.
     if pagination or len(regions)>1 or not (mixed and framed):
@@ -505,8 +517,9 @@ def verify_margin_raster(page,pix,zoom,region,read=_direct):
         if not ok:
             raise ValueError('review printed margin and scan extent')
     rect=read(getattr,page,'rect')
-    require(rect==read(getattr,page,'mediabox') and region.width==rect.width and
-            region.height>=.8*rect.height and region!=rect)
+    require(rect==read(getattr,page,'mediabox'))
+    width,height=_dimensions(rect,read)
+    require(_framed(region,width,height,read) and region!=rect)
     box=region*fitz.Matrix(zoom,zoom)
     require(box==fitz.Rect(box.irect) and box.x0==0 and box.x1==read(getattr,pix,'width'))
     image,=_checked_call(read,page,'get_images')
@@ -533,7 +546,8 @@ def native_margins(page,pix,zoom,region,read=_direct):
             raise ValueError('review printed margin and scan extent')
     box=verify_margin_raster(page,pix,zoom,region,read)
     rect=read(getattr,page,'rect')
-    header,footer=region.y0>0,region.y1<rect.height
+    page_width,page_height=_dimensions(rect,read)
+    header,footer=region.y0>0,region.y1<page_height
     traces=_checked_call(read,page,'get_texttrace')
     require(len(traces)==int(header)+int(footer))
     texts=[''.join(chr(c[0]) for c in trace['chars']) for trace in traces]
@@ -545,7 +559,7 @@ def native_margins(page,pix,zoom,region,read=_direct):
     # complete native lines and compare every exterior rendered pixel.
     with _model(read) as check_doc:
         create=read(getattr,check_doc,'new_page')
-        blank=read(create,width=rect.width,height=rect.height)
+        blank=read(create,width=page_width,height=page_height)
         for trace,text in zip(traces,texts):
             require(trace['font']=='Helvetica' and 8<=trace['size']<=32)
             _checked_call(read,blank,'insert_text',trace['chars'][0][2],text,fontsize=trace['size'])
@@ -1065,8 +1079,7 @@ def scan_size(page,read=_direct):
     # Each geometry lookup can run native code. Stop at the first loss
     # of the wrapper or review, before a later read can restore it.
     region=read(getattr,page,'rect')
-    width=read(getattr,region,'width')
-    height=read(getattr,region,'height')
+    width,height=_dimensions(region,read)
     zoom=min(3,3000/max(width,height,1))
     scaled=read(lambda:region*fitz.Matrix(zoom,zoom))
     pixels=read(getattr,scaled,'irect')

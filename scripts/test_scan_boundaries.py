@@ -432,3 +432,48 @@ class Boundaries(unittest.TestCase):
                         ocr.assert_not_called()
         self.assertEqual(se.original_size(self.doc,1,self.read),se.scan_size(self.page))
         self.assertEqual(len(se.preflight_continuations(self.doc,[],[1])[1]),64)
+
+    def test_extraction_checks_page_and_panel_size_before_render_or_margin_proof(self):
+        case=self
+        class Region:
+            def __init__(self,source,name):
+                self.source,self.name=source,name
+            def __eq__(self,other):
+                return self.source==other
+            def __getattr__(self,key):
+                step=self.name+'.'+key
+                calls.append(step)
+                case.valid=step!=boundary
+                if not case.valid and broken:
+                    raise RuntimeError('untrusted size')
+                return getattr(self.source,key)
+        class Page:
+            @property
+            def rect(self):
+                return Region(case.page.rect,'page')
+            def __getattr__(self,key):
+                calls.append(key)
+                case.valid=True
+                return getattr(case.page,key)
+        for stage in ('extract','margin'):
+            for boundary in ('page.width','page.height','panel.width','panel.height'):
+                for broken in (False,True):
+                    self.valid=True
+                    calls=[]
+                    panel=Region(self.region,'panel')
+                    with self.subTest(stage=stage,boundary=boundary,broken=broken), \
+                            patch.object(se,'image_regions',return_value=([panel],True)), \
+                            patch.object(se,'_raster',wraps=se._raster) as render, \
+                            patch.object(se.subprocess,'run') as ocr:
+                        with self.assertRaisesRegex(ValueError,'review changed'):
+                            if stage=='extract':
+                                se.reviewed_page(Page(),self.read)
+                            else:
+                                se.verify_margin_raster(Page(),self.pix,3,panel,self.read)
+                        self.assertEqual(calls[-1],boundary)
+                        render.assert_not_called()
+                        ocr.assert_not_called()
+        self.valid=True
+        self.assertEqual(se.verify_margin_raster(self.page,self.pix,3,self.region,self.read),
+                         self.region*fitz.Matrix(3,3))
+        self.assertIs(se._extraction.get(),se._direct)
