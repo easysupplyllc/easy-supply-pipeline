@@ -249,7 +249,8 @@
   "url": "https://clintoncountyny.gov/purchasing",
   "format": "page",
   "checked": "2026-12-30T21:22:41.473Z",
-  "hash": "146bb0e5d102f5e34d97b59071ec8b92e1c399e3c7c89e2ee11516134540bc9e"
+  "hash": "146bb0e5d102f5e34d97b59071ec8b92e1c399e3c7c89e2ee11516134540bc9e",
+  "retryAfter": "2026-12-31T21:29:00.857Z"
  },
  {
   "code": "36031",
@@ -291,7 +292,8 @@
   "url": "https://mckenziecountynd.gov/bid-and-rfp-rfq-notices/",
   "format": "page",
   "checked": "2026-12-30T21:22:51.687Z",
-  "hash": "63afd75ff5d8e9ba52a1d9e65f06fc8fe5c2d02675aa178f341d6f0ea876a601"
+  "hash": "63afd75ff5d8e9ba52a1d9e65f06fc8fe5c2d02675aa178f341d6f0ea876a601",
+  "retryAfter": "2027-01-06T21:28:35.278Z"
  },
  {
   "code": "39013",

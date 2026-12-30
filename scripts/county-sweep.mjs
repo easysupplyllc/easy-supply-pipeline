@@ -83,6 +83,10 @@ async function main(){
    const b=list.shift(),file=mode+'-'+b.code,p=out+'/'+file+'.json'
    const old=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):null
    const url=b.url||'https://'+b.root+'/'
+   if(mode==='scan'&&Date.parse(b.source.retryAfter)>Date.now()){
+    results.push({code:b.code,url,error:'held',retryAfter:b.source.retryAfter})
+    continue
+   }
    if(mode!=='replay'&&old?.url===url&&Date.parse(old.retryAfter)>Date.now()){results.push(old);continue}
    const r={code:b.code,url,checked:mode==='replay'?b.source.checked:new Date().toISOString()}
    try{

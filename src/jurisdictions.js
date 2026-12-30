@@ -302,8 +302,8 @@ export function jurisdictionReport(inputs,filter){
  })
  const byCode=new Map(demand.map(b=>[b.code,b]))
  const onDemand=selected.flatMap(state=>counties[state].filter(([code])=>byCode.has(code)).map(([code,name])=>{
-  const {url,checked,format}=byCode.get(code)
-  return {state,code,name,url,checked,format}
+  const {url,checked,format,retryAfter}=byCode.get(code)
+  return {state,code,name,url,checked,format,retryAfter}
  }))
  return {vintage:2026,onDemand,countyPages,universities,shared,quality:{direct:summary(areas),statePortals:summary(states.map(s=>s.portal)),
   scope:'Overlapping counts. Sampled and empty apply to current feeds only. Restrictions, stale data, layout and moves include any mapped feed. Packet access is separate.'},scope:'50 states and DC. County equivalents are geographic areas. Gaps count missing direct feeds, including areas without a county government. Check local and regional buyers separately. Shared figures count areas separately and may overlap direct coverage. Current means a successful feed check, not exhaustive coverage.',totals,states}
