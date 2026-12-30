@@ -400,7 +400,7 @@ export async function secondaryHash(board,archive){
  const version=archive.removedThrough?['secondary-v2',archive.removedThrough]:['secondary-v1']
  const raw=new TextEncoder().encode(JSON.stringify([...version,board.checked,board.downloaded,
   board.etag,board.read,board.items,archive.checked,archive.rows,archive.omitted,archive.historyGap,
-  archive.removedCount,stamp,...(board.missing?.buyerTimes?[board.missing]:[])]))
+  archive.removedCount,stamp,...(board.missing?.buyerTimes||board.missing?.aliasNotices?[board.missing]:[])]))
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('')
 }
 // Counted county grids can change the category or closing field on
@@ -411,8 +411,13 @@ const countedCivic=b=>b.format==='civic'&&b.countedGrid===true
 // to one URL and both halves of that page, including independent losses
 // from the work backlog and the public register. Never expose this seal.
 async function listingPairHash(b,board,archive){
+ // A legacy 145-character Bonfire title could omit a warning or
+ // split a word into one. Only those tenants (or incomplete archives)
+ // need fresh bytes on their next scheduled visit.
+ const clipped=b.format==='bonfire'&&(archive.omitted!==0||
+  archive.rows.some(r=>!r?.[6]&&r?.[1]?.length>=145))
  const scope=countedCivic(b)?['civic-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:
-  b.format==='bonfire'?['bonfire-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:['index-pair-v1']
+  b.format==='bonfire'?[clipped?'bonfire-pair-v2':'bonfire-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:['index-pair-v1']
  const bytes=new TextEncoder().encode(JSON.stringify([...scope,b.key,b.url,
   board.checked,board.downloaded,board.etag,board.read,board.items,board.missing,board.changes,
   archive.checked,archive.rows,archive.omitted,archive.mdPaths]))
@@ -816,7 +821,26 @@ function secondaryTimes(board){
  }
  return times
 }
-function bindSecondaryTimes(prior,result){
+// Keep status-only corrections behind an existing screen or loss.
+// A 304 can retire that loss, so keep the notice independent of row
+// positions. Never promote a non-match into the work or coverage list.
+export const aliasNotices=Symbol('Secondary status observations')
+function bindAliasNotices(prior,result,observed){
+ const scope=i=>JSON.stringify([i.id,i.buyer])
+ const hosts=new Set([...result.items,...result.missing.items].map(scope))
+ const previous=prior[buyerTimes]===false?[]:prior.missing?.aliasNotices||[]
+ const facts=({id,buyer,state,href,label,due,posted})=>({id,buyer,state,href,label,due,posted})
+ const stamps=new Map(previous.map(i=>[JSON.stringify(facts(i)),i.since]))
+ const notices=new Map()
+ for(const i of observed??previous){
+  if(i.groups?.length||!hosts.has(scope(i))||!statusAlert(i.label))continue
+  const row=facts(i),key=JSON.stringify(row)
+  notices.set(key,{...row,since:stamps.get(key)||result.checked})
+ }
+ if(notices.size)result.missing.aliasNotices=[...notices.values()]
+}
+function bindSecondaryTimes(prior,result,observed){
+ bindAliasNotices(prior,result,observed)
  const repair=prior[buyerTimes]===false
  const previous=repair?new Map():secondaryTimes(prior)
  const old=new Map(prior.items.map(i=>[listingIdentity(i),i]))
@@ -889,7 +913,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
     delete retained.warningSha256
     delete retained.warningRecoverySha
    }
-   if((retained.missing.buyerTimes||retained.missing.bfTimes||retained.missing.statusOnly||retained.missing.statusNotices||retained.missing.outsideScreen||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
+   if((retained.missing.aliasNotices||retained.missing.buyerTimes||retained.missing.bfTimes||retained.missing.statusOnly||retained.missing.statusNotices||retained.missing.outsideScreen||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
    return remember(b,prev,retained)
   }
   let body=await listingBody(res,diagnostic)
@@ -945,7 +969,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const history=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])]:prior.changes||[]
   const changes=history.slice(0,4)
   const result={...next,checked:at,attempted:at,changes,missing:absence(prior,next)}
-  if(b.format==='syndication')bindSecondaryTimes(prior,result)
+  if(b.format==='syndication')bindSecondaryTimes(prior,result,secondaryRows)
   if(b.format==='bonfire')bonfireReceipts(prior,result,history)
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
@@ -1082,7 +1106,7 @@ export async function boardObject(req,store,env){
     b.format==='tx'&&prior&&!prior.registerSha256?{...prior,etag:undefined}:prior
    // Never copy positional stamps out of an unpaired snapshot.
    // Renew on the next full recovery, never on a failed request.
-   if(quarantine&&previous?.missing?.buyerTimes)previous[buyerTimes]=false
+   if(quarantine&&(previous?.missing?.buyerTimes||previous?.missing?.aliasNotices))previous[buyerTimes]=false
    const next=hold?{
     read:last.read,listingKeys:last.listingKeys,listingDays:last.listingDays,listingLinks:last.listingLinks,...(Object.hasOwn(last,'listingClocks')?{listingClocks:last.listingClocks}:{}),listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
@@ -1758,6 +1782,7 @@ export function combine(boards,now,details=false){
   // change was observed without treating it as an issuer amendment.
   if(key==='gc')for(const change of b.changes||[])s.changes.push({...change,indexPage:b.key})
   else s.changes.push(...(b.changes||[]))
+  if(key==='syndication'&&b.missing?.aliasNotices)s[aliasNotices]=b.missing.aliasNotices
   if(key==='syndication'&&b.missing?.buyerTimes)s[buyerTimes]=secondaryTimes(b)
   s.missing.items.push(...missing)
   if(key==='gc')for(const [path,until,code] of b.missing?.mdGaps||[]){

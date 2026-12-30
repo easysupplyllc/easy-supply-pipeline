@@ -1383,6 +1383,24 @@ test('a Bonfire validator belongs to one committed board and directory through r
  }
  assert.deepEqual(calls.slice(0,6),[undefined,initial.etag,next.etag,next.etag,undefined,'"v2"'])
  assert.doesNotMatch(JSON.stringify(combine([{...b,...db.get(k)}],Date.parse(stamp),true)),/bonfirePairSha256/)
+ // Model a valid old seal on a clipped title. The unchanged
+ // response bytes now need the new parser, only once.
+ const long={...fits(1)[0],ProjectName:'Printed uniforms '+'x'.repeat(150)}
+ db.set(k,{read:0,items:[]})
+ db.set(d,{rows:[]})
+ const legacy=await run(7,[long])
+ const directory=db.get(d)
+ assert.equal(directory.rows.find(r=>!r[6])[1].length,145)
+ const {createHash}=await import('node:crypto')
+ legacy.bonfirePairSha256=createHash('sha256').update(JSON.stringify([
+  'bonfire-pair-v1',b.fips,b.name,b.state,legacy.confirmedUrl,b.key,b.url,
+  legacy.checked,legacy.downloaded,legacy.etag,legacy.read,legacy.items,legacy.missing,legacy.changes,
+  directory.checked,directory.rows,directory.omitted,directory.mdPaths])).digest('hex')
+ const full=await run(8,[{...long,ProjectName:long.ProjectName+' Withdrawn'}])
+ assert.equal(calls.at(-1),undefined)
+ assert.match(db.get(d).rows.find(r=>!r[6])[1],/Withdrawn/)
+ assert.equal((await run(9,null)).unchanged,true)
+ assert.equal(calls.at(-1),full.etag)
 })
 
 test('a Bonfire status losing its last owner leaves no visibility claim on a later relink',async()=>{
@@ -1937,4 +1955,55 @@ test('a Bonfire change past the public alert limit cannot reuse an earlier recei
  const returned=await fetch(lost,6,list(0))
  const prior=Object.fromEntries([...changed.values()].map(k=>[k,time(10)]))
  assert.equal((await keys(returned,{...receipts,...prior})).size,54)
+})
+
+test('Bonfire late status corrections hold only the exact posting through reuse and a same-name rebid',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const b=slots.find(x=>x.key==='bfmetra')
+ const href='https://metra.bonfirehub.com/opportunities/937'
+ const owner={...ref,url:href,links:[{url:href}],stage:'Preparing',revision:8}
+ const votes=[{id:owner.id,revision:8,choice:'produce',sequence:41}]
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const project=(ProjectName,ProjectID=937,ReferenceID=ref.code)=>({ProjectID,ProjectName,ReferenceID,
+  ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'})
+ const goods='Promotional items '+'x'.repeat(134)+' '
+ const other=project(goods,938,'OTHER')
+ let prev={items:[],read:0}
+ const receipts={}
+ const step=async(n,projects)=>{
+  const rows=[]
+  prev=await refresh(b,prev,at(n),async()=>projects?Response.json({success:1,payload:{projects}},
+   {headers:{etag:'"sample"'}}):new Response(null,{status:304}),r=>rows.push(...r),[owner])
+  assert.equal(prev.failure,undefined)
+  assert.equal(!!prev.unchanged,!projects)
+  const sources=combine([{...b,...prev}],Date.parse(at(n)))
+  const tracked=await plan(sources,{records:[]},votes,[owner],at(n))
+  const fresh=await plan(sources,{records:[]},[],[],at(n),receipts)
+  for(const job of fresh.jobs)receipts[job.key]=at(24)
+  return {rows,jobs:fresh.jobs,check:tracked.jobs.find(j=>j.project===owner.id)}
+ }
+ const initial=await step(0,[project(goods),other])
+ assert.equal(initial.jobs.length,2)
+ for(const [n,title] of [[1,'Postponed — Rescinded'],[2,'Postponed — Re-opened'],[3,'Postponed — Rescinded']]){
+  const {rows,jobs,check}=await step(n,[other,project(goods+title)])
+  assert.deepEqual(jobs.map(j=>[j.href,j.type]),[[href,'verify date']])
+  assert.equal(check.type,'check source')
+  assert.equal(check.statusChecks[0].reason,'verify issuer status')
+  const label=rows.find(r=>r.href===href).label
+  assert.ok(label.length<=145&&label.includes(title.split(' ').at(-1)))
+ }
+ const confirmed=await step(4,null)
+ assert.equal(confirmed.jobs.length,0)
+ assert.equal(confirmed.check.type,'check source')
+ const off=await step(5,[project('Road work '+'x'.repeat(150)+' Withdrawn'),other])
+ assert.equal(off.check.statusChecks[0].reason,'verify issuer status')
+ assert.deepEqual(prev.missing.statusNotices,[[href,ref.code]])
+ assert.equal(prev.items.length,1)
+ const rebid=await step(6,[project(goods,937,'NEW'),other])
+ assert.equal(rebid.check.type,'check source')
+ assert.ok(rebid.check.statusChecks.some(c=>c.reason==='verify issuer reference'))
+ assert.deepEqual(rebid.jobs.filter(j=>j.type==='screen').map(j=>j.href),[href])
+ const prefix=goods.slice(0,135)+' Withdrawn'
+ const safe=await step(7,[project(prefix+'XYZ materials'),project(goods+'secret@example.org Withdrawn',938,'OTHER')])
+ assert.doesNotMatch(JSON.stringify(safe.rows),/\bWithdrawn\b|secret@example/)
 })

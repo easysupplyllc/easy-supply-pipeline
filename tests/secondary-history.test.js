@@ -845,3 +845,53 @@ test('a state-only BidAuthor collision survives packing and a single date correc
  const pair=(await unpackSecondary(loss)).rows.filter(r=>r[0]===first.items[0].id)
  assert.deepEqual(pair.map(r=>[r[9],r[6]]),[['VA',''],['WA',stamp]])
 })
+
+test('an off-filter BidAuthor correction survives alias expiry without creating a screen or inheriting a pass',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const {prepare}=await import('../public/trades.js')
+ const b=slots.find(b=>b.key==='syndication'),href=make(1).href
+ const entry=(state,title='Travel tumblers',day=12)=>({tags:['open_bid',state],url:href,title,
+  date_published:stamp,summary:'County Buyer · Due Jan '+day+', 2027'})
+ const a=entry('NY'),other={...a,summary:'Other Buyer · Due Jan 12, 2027'}
+ const time=n=>new Date(Date.parse('2027-01-11T01:00Z')+n*3600000).toISOString()
+ const owner={id:'ES-X',agency:'County Buyer',code:make(1).id,url:href,links:[{url:href}],
+  due:'2027-01-12T14:00',stage:'No bid',choice:'pass'}
+ const receipts={}
+ let prior
+ const step=async(n,items,expected)=>{
+  const rows=[]
+  prior=await refresh(b,prior,time(n),async()=>typeof items==='number'?new Response(null,{status:items}):
+   Response.json({items:[other,...items]},{headers:{etag:'"sample"'}}),r=>rows.push(...r),[])
+  assert.equal(prior.failure,items===503?'HTTP 503':undefined)
+  assert.equal(!!prior.unchanged,items===304)
+  const sources=combine([{...b,...prior}],Date.parse(time(n)))
+  const view=await plan(sources,{records:[]},[],[owner],time(n),receipts)
+  assert.deepEqual(view.jobs.map(j=>[j.indexState,j.type]).sort(),expected,'step '+n)
+  for(const job of view.jobs)receipts[job.key]=time(48)
+  assert.doesNotMatch(JSON.stringify([sources,view]),/Bridge maintenance|aliasNotices/)
+  return rows
+ }
+ const warning=entry('OR','Bridge maintenance '+'x'.repeat(140)+' Postponed')
+ const correction=entry('OR','Bridge maintenance '+'x'.repeat(140)+' Rescinded')
+ // The old state expires at Eastern midnight. A direct status-only
+ // replacement still needs review beside the New York match.
+ await step(0,[a,entry('OR','Travel tumblers',10)],[['NY','verify date'],['OR','verify date'],[undefined,'screen']].sort())
+ await step(1,[a,warning],[['OR','missing']])
+ await step(2,[a,correction],[['OR','missing']])
+ await step(3,[warning,a],[['OR','missing']])
+ await step(4,304,[['NY','verify date']])
+ assert.equal(prior.missing.items.length,0)
+ await step(5,304,[])
+ await step(6,503,[])
+ await step(7,[a,warning],[])
+ await step(8,[a,correction],[['NY','verify date']])
+ const rows=await step(9,[entry('WA','Bridge maintenance — Withdrawn'),a],[['NY','verify date']])
+ const block=entries(register(rows,null,time(9)))
+ const cards=prepare({blocks:[block],tracker:[owner]},new Date(time(9)))
+ assert.deepEqual(cards.filter(c=>c.buyer===owner.agency&&!c.project).map(c=>c.phase),['Verify date','Verify date'])
+ await step(10,[a],[])
+ const only=await step(11,[warning],[['NY','missing']])
+ const single=prepare({blocks:[entries(register(only,null,time(11)))],tracker:[]},new Date(time(11)))
+ assert.equal(single.find(c=>c.state==='OR').phase,'Verify date')
+})

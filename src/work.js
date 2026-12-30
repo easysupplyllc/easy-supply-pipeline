@@ -10,7 +10,7 @@ import {bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,county
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
-import {network,slots,texasChecks,texasDepartures,buyerTimes} from './network.js'
+import {network,slots,texasChecks,texasDepartures,buyerTimes,aliasNotices} from './network.js'
 import {workSources} from './market-store.js'
 import {recordFor} from './review.js'
 import {watch,targets,requiresReview} from './market-watch.js'
@@ -542,7 +542,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     positions.forEach((n,k)=>{candidates[n]=ordered[k]})
    }
   }
-  const multiState=s.key==='syndication'?bidAuthorStates(candidates):null
+  const notices=s[aliasNotices]||[]
+  const multiState=s.key==='syndication'?bidAuthorStates([...candidates,...notices]):null
+  // Prefer the exact state and route until its own review expires.
+  // A remaining ambiguous tag can block a pass, never create a job.
+  const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
+  const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
    const historical=historyByRow?.get(i)
    if(i.kind!=='Solicitation'||s.key==='gc'&&retiredAlias(i,at))continue
@@ -578,7 +583,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    seen.add(distinct)
    const multiple=sharedNumbers.has(i.id)&&(s.key==='mdopen'||s.key==='gc'&&marylandSubject(i))
    const disputedState=multiState?.(i.id,i.buyer)
-   const independent=disputedState||esbd||contested||elapsed||match.conflict||multiple
+   const corrections=notices.filter(r=>owns(i,r)||r.id===i.id&&r.buyer===i.buyer&&orphan.has(r))
+   const independent=corrections.length||disputedState||esbd||contested||elapsed||match.conflict||multiple
    const candidate=independent?undefined:recordFor(i,records)
    const {project:p,conflict:lotCheck}=s.key==='gc'&&!independent?
     lots.resolve(i,candidate):{project:candidate}
@@ -624,7 +630,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // remains on another page. Never treat that as a confirmed close.
    const txStatus=s.key==='tx'&&!i.missingSince&&
     (statusAlert(i.label)||texasCopies?.some(([,,details,,,,notice])=>notice||statusAlert(details?.[0])))
-   const type=esbd||losses||txStatus||disputedState&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   const type=esbd||losses||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
    const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
@@ -639,6 +645,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     alerts.size?[...alerts].sort(([a],[b])=>a<b?-1:1):null)
    else if(esbd)binding.push(['ESBD reported dates',esbd])
    else if(s.key==='tx'&&esbdTime(i.close))binding.push(['ESBD reported time',i.close])
+   if(corrections.length)binding.push(['BidAuthor status',corrections.map(r=>
+    JSON.stringify([r.state,r.href,r.label,r.posted,r.due,r.since])).sort()])
    if(disputedState)binding.push(['BidAuthor state',i.state||'US'])
    if(historical?.binding)binding.push(historical.binding)
    const statusTimes=s.key==='tx'&&texasStatus.get(esbdKey(i.id,i.buyer))
@@ -722,6 +730,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.indexState=i.state||'US'
     job.note='BidAuthor tag '+job.indexState+'. Multiple state tags share this buyer and reference. Verify the issuing office and closing date.'
    }
+   if(corrections.length)jobs.at(-1).note='BidAuthor lists a status warning outside the product filter. Verify issuer, reference and closing date.'
    if(txStatus)jobs.at(-1).note='Verify issuer status and deadline on Texas ESBD before further work.'
    if(esbd){
     const job=jobs.at(-1)

@@ -296,7 +296,9 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   if(/^(?:notice of (?:emergency )?award|intent to award|award notification|sole source award|RFI\b)/i.test(title+' '+code)||/^RFI\b/i.test(code))return
   const groups=b.key==='iwleegov'&&code.startsWith('SS')?[]:classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
-    label:listingKeys&&publishable(title)?statusExcerpt(title,145):scrub(title,groups.join(', ')),
+    // A late warning can change a linked decision even outside the fit filter.
+    label:(listingKeys||b.format==='bonfire'||b.format==='syndication')&&publishable(title)?
+     statusExcerpt(title,145):scrub(title,groups.join(', ')),
     posted:posted||null,href:href.href,rev:rev||''}
   if(b.format==='dallas'){
    Object.assign(item,listing)

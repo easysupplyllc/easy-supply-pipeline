@@ -673,7 +673,7 @@ export function prepare(data,now=new Date()){
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland&&!(indexChange&&listingPhase==='Expired')||
-    (disputedState||changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
+    (disputedState||changeOrder(label)||(bonfireDetail(url)||b.key==='syndication')&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
    status:status(p,match&&!localOrder&&!indexChange&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
     texas(b)?(verify&&listingPhase==='Expired'?elapsedScreen:b.stale||b.initial?staleScreen:valid(due)?0:1):undefined,clock,secondary?b:undefined)
  }

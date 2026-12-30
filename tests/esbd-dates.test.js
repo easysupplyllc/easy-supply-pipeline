@@ -2132,3 +2132,42 @@ test('Texas revalidation expires an older departure on the same UTC day as a dow
   assert.deepEqual(await keys(94),after)
  }
 })
+
+test('a reversed second Texas cue renews the exact review even with a conflicting off-filter route',async t=>{
+ const {at,row,run,read}=await texasShard(t)
+ const suffix=' '+ 'x'.repeat(130)+' Postponed '
+ const other=row('002','independent')
+ const receipts={}
+ let previous,independent
+ for(const [n,term] of ['Rescinded','Re-opened','Rescinded',null,'Rescinded'].entries()){
+  const time=at(n)
+  const fit=row('001',id).replace('Drawstring bags','Drawstring bags'+suffix+term).replace('12:00 PM','TBD')
+  const keys=await run(n,term===null?null:n%2?other+fit:fit+other)
+  const b={...tx40,...await read()}
+  assert.equal(b.listingNotices,undefined)
+  assert.equal(!!b.unchanged,term===null)
+  const off={...page(2,{},false),listingLinks:[href+'-B'],checked:time,attempted:time,
+   listingNotices:[[0,'Withdrawn road work']]}
+  const timed={...page(1,{close:'09:00'}),checked:time,attempted:time}
+  const missing={...timed,items:[],read:0,listingKeys:[],listingDays:[],
+   missing:{items:[{...item,missingSince:at(0)}]}}
+  const bound=[]
+  for(const peer of [timed,missing]){
+   const stages=[b,off,peer]
+   const check=async(pages,seen={})=>plan(combine(pages,Date.parse(time)),{records:[]},[],[],time,seen)
+   const job=(await check(stages)).jobs.find(j=>j.buyer===item.buyer)
+   assert.equal(job.type,'verify date')
+   assert.equal(job.esbdTime,undefined)
+   assert.doesNotMatch(JSON.stringify(job),/road work|statusEpoch/)
+   assert.equal((await check(stages.toReversed())).jobs.find(j=>j.buyer===item.buyer).key,job.key)
+   assert.equal((await check(stages,receipts)).jobs.some(j=>j.buyer===item.buyer),n<3,'receipt at '+n)
+   bound.push(job.key)
+  }
+  if(n>=3)assert.deepEqual(bound,previous)
+  independent??=keys['Texas agency 002']
+  assert.ok(independent)
+  assert.equal(keys['Texas agency 002'],independent)
+  previous=bound
+  for(const key of bound)receipts[key]='2027-01-10T00:00:00Z'
+ }
+})
