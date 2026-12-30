@@ -322,3 +322,44 @@ test('Iowa post stock screens use the agency close and retain the excluded insta
  assert.deepEqual(jobs.map(j=>[j.id,j.due,j.type,j.href]),[
   ['TEST-0','2027-01-06','screen',feed.site+'Home/BidInfo?bidId='+aaData[0].ID]])
 })
+
+test('printed shopper bag rounds enter secondary screening without treating services or fees as goods',async()=>{
+ const {parseBoard}=await import('../src/boards.js')
+ const {combine,slots}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const board=slots.find(b=>b.format==='gc')
+ const accepted=['Print Foldaway Shopper Bags','Imprinted fold-away shopping bag','Logo Foldable Shopper Bags',
+  'Printed shopper bags','Custom-printed reusable shopping bags']
+ const rejected=['Shopping bag fees','Shopper bag ban','Print foldaway shopper bags recycling',
+  'Reusable shopping bag design','Shopping bag dispenser','Printed shopping bag making machine',
+  'Equipment for printed shopping bags','Mystery shopper services','Printed shopper bags (installation)']
+ for(const name of rejected)assert.deepEqual(classify(name),[],name)
+ for(const name of accepted)assert.deepEqual(classify(name),['Bags & backpacks'],name)
+ const run=async(receipts={})=>{
+  const body=[...accepted,...rejected].map((title,i)=>
+   '<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/'+(100+i)+'.htm">'+
+   title+' (TEST-40'+i+')</a><strong>Oklahoma</strong>Posted:</span> 12/17/2026< Due:</span> 01/06/2027<').join('')
+  let rows
+  const result=parseBoard(board,body,false,r=>rows=r)
+  assert.equal(rows.length,accepted.length+rejected.length)
+  return plan(combine([{...board,...result,checked:at,attempted:at}],Date.parse(at)),{records:[]},[],[],at,receipts)
+ }
+ const {jobs}=await run()
+ assert.equal(jobs.length,accepted.length)
+ assert.ok(jobs.every(j=>j.type==='screen'&&!j.project&&j.feed==='gc'&&j.buyer==='Oklahoma · verify issuer'))
+ const next=await run({[jobs[0].key]:'2026-12-19T00:00:00Z'})
+ assert.equal(next.deferred,1)
+ assert.deepEqual(next.jobs,jobs.slice(1))
+})
+
+test('industrial laundry tumblers are not drinkware, even on retained import cards',async()=>{
+ const {supplyLead}=await import('../public/directory.js')
+ for(const label of ['DRYING TUMBLER,LAUNDR, NSN 0000','Laundry tumblers','Tumbler, laundry','Drying tumblers']){
+  assert.deepEqual(classify(label),[])
+  assert.equal(supplyLead({label,status:'Import match'}),false)
+ }
+ for(const label of ['Travel tumblers','Printed tumbler','Tumblers, stainless steel']){
+  assert.deepEqual(classify(label),['Promotional goods'])
+  assert.equal(supplyLead({label,status:'Import match'}),true)
+ }
+})

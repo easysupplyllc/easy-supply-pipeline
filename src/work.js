@@ -204,7 +204,7 @@ function texasHistory(source,day){
  return first
 }
 export async function plan(sources,docs,choices,records,now,receipts={}){
- const districtMissing=new WeakSet()
+ const districtMissing=new WeakMap()
  sources=matchDistrictTitles(matchCountyTitles(sources),districtMissing)
  const local=eastern(now),day=local.slice(0,10)
  const txDay=listingDay(now,'tx')
@@ -598,6 +598,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    else if(esbd)binding.push(['ESBD reported dates',esbd])
    else if(s.key==='tx'&&esbdTime(i.close))binding.push(['ESBD reported time',i.close])
    if(historical?.binding)binding.push(historical.binding)
+   if(districtMissing.get(i)?.length)binding.push(['JCPS absences',districtMissing.get(i)])
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(lotCheck)binding.push('unverified index lot')
    if(i.indexVersions)binding.push(i.indexVersions)

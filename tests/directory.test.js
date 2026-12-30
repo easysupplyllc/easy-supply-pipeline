@@ -272,3 +272,22 @@ test('date comparisons stay together in first-visible-deadline order, even with 
  assert.deepEqual(dates,[a,b,c,d,e,f])
  assert.deepEqual(groupComparisons([]),[])
 })
+
+test('board leads omit stale pages, secondary indexes and decisions while retaining title-only finds and date warnings',async()=>{
+ const {matchesStatus}=await import('../public/directory.js')
+ const pick=r=>matchesStatus(r,'Board leads')
+ const current={status:'Import match',phase:'Open',label:'Custom printed shirts',source:'Example',
+  url:'https://example.org/bids/1',checked:at,stale:false}
+ const extra={...current,status:'Other trade',platform:'Bonfire',dateComparison:'Check the earlier index day.'}
+ const rows=[current,extra,{...current,platform:'JAGGAER'},{...current,platform:'IonWave'}]
+ const omitted=[{stale:true},{stale:undefined},{project:'ES-X'},{checked:''},{url:''},{removed:'2026-12-18'},
+  {platform:'GovernmentContracts.us'},{platform:'BidAuthor'},{platform:'Unrecognized'},{label:'Drying Tumbler, Laundry'},
+  {status:'Other trade',label:'Road paving'},...['Passed','Tracked','Screened out','No bid'].map(status=>({status}))]
+ const all=[...rows,...omitted.map(patch=>({...current,...patch}))]
+ const before=structuredClone(all)
+ assert.deepEqual(all.filter(pick),rows)
+ assert.equal(matchesStatus({...current,platform:'BidAuthor'},'Supply leads'),true)
+ assert.equal(matchesStatus({...current,stale:true},'Supply leads'),true)
+ assert.ok(noticeCSV(all.filter(pick)).includes(extra.dateComparison))
+ assert.deepEqual(all,before)
+})

@@ -257,3 +257,26 @@ test('county clocks and lots survive expiry of the final SmartBuy route without 
   }
  }
 })
+
+test('a returning issuer change only retires the matching county day and restores it on removal',()=>{
+ const label=local.rows[0][1],tomorrow='2026-12-28'
+ const other=page('county3',label,'1:00 PM',{due:tomorrow})
+ const late=page('county4',label,'1:00 PM')
+ const changes=[local,late,other]
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,stage:'Canceled'}]]){
+  for(const due of [tomorrow,day]){
+   const issuer=page('tx6',label,'10:00',{due})
+   const lost=page('tx6',label,'10:00',{due,removed:day})
+   for(const time of ['2026-12-27T16:59:59Z','2026-12-27T17:00:00Z','2026-12-27T19:00:00Z']){
+    for(const state of [[issuer],[lost],[{...issuer,stale:true}],[live,issuer],[live,lost],[]]){
+     const expected=changes.filter(b=>!state.includes(issuer)||b.rows[0][3]!==due)
+     const blocks=[...state,...changes]
+     const rows=view(blocks,tracker,time)
+     assert.deepEqual(view(blocks.toReversed(),tracker,time),rows)
+     assert.deepEqual(rows.filter(r=>!r.localChange),view(state,tracker,time))
+     assert.deepEqual(rows.filter(r=>r.localChange),view(expected,[],time))
+    }
+   }
+  }
+ }
+})

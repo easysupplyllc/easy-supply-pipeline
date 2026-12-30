@@ -44,7 +44,7 @@ export function collapseIndex(items){
 // still displays its normal index representative. A punctuation variant
 // cannot stand in for an earlier date or a numbered amendment.
 const districtBase=label=>label.replace(/^ADDENDUM #\d+:\s*/i,'')
-export function matchDistrictTitles(sources,missingTitles=new WeakSet()){
+export function matchDistrictTitles(sources,missingTitles=new WeakMap()){
  const district=sources.find(s=>s.key==='kyjcps')
  if(!district)return sources
  const titles=new Map()
@@ -81,12 +81,30 @@ export function matchDistrictTitles(sources,missingTitles=new WeakSet()){
    for(const row of items)if(titles.has(row.id)&&!row.missingSince){
     for(const copy of districtCopies.get(row)||[row])live.add(evidence(copy))
    }
+   const groups=new Map(),kept=[]
    for(const i of s.missing.items){
     const title=titles.get(i.id)
     if(title&&i.state==='KY'&&i.buyer==='Kentucky · verify issuer'&&i.href&&
        i.kind==='Solicitation'&&i.due&&i.missingSince&&Number.isFinite(Date.parse(i.missingSince))&&
        !i.indexVersions&&i.label&&districtBase(i.label)===title&&
-       !live.has(evidence(i)))missingTitles.add(i)
+       !live.has(evidence(i))){
+     const key=evidence(i)
+     if(!groups.has(key))groups.set(key,new Map())
+     groups.get(key).set(JSON.stringify([i.href,i.posted,i.rev,i.groups,i.missingSince]),i)
+    }else kept.push(i)
+   }
+   // A detail can drop off several pages at different times. Display
+   // the last disappearance and bind every distinct observation to
+   // the same review. Never mutate a cached page or its input order.
+   if(groups.size){
+    for(const copies of groups.values()){
+     const ordered=[...copies].sort(([a,x],[b,y])=>
+      Date.parse(y.missingSince)-Date.parse(x.missingSince)||(a<b?-1:a>b?1:0))
+     const selected=ordered[0][1]
+     missingTitles.set(selected,ordered.slice(1).map(([key])=>key))
+     kept.push(selected)
+    }
+    return {...s,items,missing:{...s.missing,items:kept}}
    }
   }
   return {...s,items}

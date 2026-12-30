@@ -1,4 +1,4 @@
-import {supplyTerms} from '../public/supply-terms.js'
+import {supplyTerms,laundryTumbler} from '../public/supply-terms.js'
 import {listingBody} from './feed-health.js'
 import {additions,notices,virginia,vaSite} from "./opportunities.js"
 // Public evidence only. No document text, contacts, supplier quotes, private decisions or input URLs.
@@ -28,6 +28,7 @@ const vocab=[
 ]
 export const families=vocab.map(x=>x[0])
 export function classify(title){
+ if(laundryTumbler(title))return []
  if(/\b(?:uniform formulary|fiberglass tote|water bottle (?:filler|filling) stations?|bedding plants?|uniform program management services|industrial lanyards?|uniform conveyors?|laundry (?:services?|rental)|rental and cleaning|dry cleaning|rental services?|software|consulting|job posting|promotional (?:exam|process|assessment)|service contract for (?:install|repair))\b/i.test(title)) return []
  const products=supplyTerms(title)
  return vocab.filter(([name,p])=>p.test(title)||products.includes(name)||name==='Promotional goods'&&brandedDrinkware.test(title)).map(([n])=>n)

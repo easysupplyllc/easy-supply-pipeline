@@ -721,3 +721,34 @@ class Boundaries(unittest.TestCase):
                         se.printed_pagination(page,read)
                     self.assertEqual(seen,[boundary])
             self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_metadata_requires_native_flags_rotation_and_page_index_before_use(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            class Deferred(int):
+                def __eq__(self,other):
+                    raise AssertionError('compared deferred value')
+                def __add__(self,other):
+                    raise AssertionError('added deferred value')
+            for name in ('rotation','flags','number'):
+                for make in (Deferred,float,lambda _:False,lambda _:-1,lambda _:1,lambda _:None):
+                    hits=[]
+                    def read(fn,*args,**kw):
+                        if hits:
+                            raise AssertionError('continued after invalid counter metadata')
+                        value=self.read(fn,*args,**kw)
+                        if fn is getattr and args[1]==name:
+                            hits.append(name)
+                            return make(value)
+                        return value
+                    with self.subTest(field=name,make=make),patch.object(se,'_model') as model, \
+                            self.assertRaisesRegex(ValueError,'^review original annotation$'):
+                        se.printed_pagination(page,read)
+                    model.assert_not_called()
+                    self.assertEqual(hits,[name])
+            self.assertEqual(se.printed_pagination(page,self.read),expected)

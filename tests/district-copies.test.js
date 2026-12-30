@@ -192,3 +192,30 @@ test('district amendment absences retire per link, including returns behind a la
   }
  }
 })
+
+test('staggered losses on two pages of one district addendum bind one stable review through partial recovery',async()=>{
+ const first={...extra,due:earlier.due,href:'https://example.org/change'}
+ const other={...first,href:first.href+'2'}
+ const later='2026-12-20T18:00:00.000Z'
+ const start='2026-12-20T15:00:00.000Z'
+ const lost=[{...first,missingSince:start},{...first,missingSince:at,rev:'revised'}]
+ const inspect=(missing,status,receipts={},back=[])=>{
+  const pages=[a,b,...back].map((i,n)=>({...board,key:'gc'+(n+1),items:[i]}))
+  for(const [n,i] of [...missing,{...other,missingSince:start}].entries())
+   pages.push({...board,key:'gc'+(n+8),items:[],missing:{items:[i]}})
+  return plan([{key:'kyjcps',items:[district],status},...combine(pages,Date.parse(later))],
+   {records:[]},[],[],later,receipts)
+ }
+ for(const status of ['failed','updated']){
+  const result=await inspect(lost,status)
+  const abs=result.jobs.filter(j=>j.href===first.href)
+  assert.equal(abs.length,1)
+  assert.equal(abs[0].missingSince,at)
+  const receipts=defer(result.jobs)
+  assert.deepEqual((await inspect(lost.toReversed(),status)).jobs,result.jobs)
+  assert.equal((await inspect([...lost,lost[1]],status,receipts)).deferred,result.total)
+  const changed=await inspect([{...lost[0],rev:'different'},lost[1]],status,receipts)
+  assert.equal(changed.deferred,status==='updated'?result.total-1:0)
+  assert.deepEqual((await inspect(lost,status,{},[first])).jobs,(await inspect([],status,{},[first])).jobs)
+ }
+})

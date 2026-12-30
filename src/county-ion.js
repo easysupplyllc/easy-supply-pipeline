@@ -44,7 +44,8 @@ export const directGrid=b=>!!countyIonCode(b)&&!!portals.get(b.key)[5]
 const common=['form target','heading','pagination','row count','detail keys','row identity',
  'office or date','reference','method','title','date or duplicate']
 const reasons=new Set([...common,'reference digits','reference letters','reference suffix',
- 'reference addendum','reference series','reference separator','reference case'])
+ 'reference addendum','reference series','reference separator','reference case',
+ 'quotation series','information series','qualification series'])
 const components=new Set([...common,'component dates','component posting day',
  'component close day','component close time','component method','component topic',
  'component marker','duplicate component','component count'])
@@ -56,14 +57,21 @@ export class IonLayout extends Error{
 }
 // Classify rejected references only. Never expose a fragment of a new
 // identifier or infer an accepted method from a malformed code.
-function leeReferenceFailure(id){
+function leeReferenceFailure(id,kind){
  const parts=/^(?:SS|B|Q|RFP)(\d+)([A-Z]*)(.*)$/.exec(id)
  if(!parts){
   // Report only a bounded shape when the rest of the identifier
   // fits. Keep unknown methods, partial strings and free text out.
   if(/^(?:SS|B|Q|RFP)[ -]\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id))return 'reference separator'
   if(/^(?:SS|B|Q|RFP)\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/i.test(id))return 'reference case'
-  if(/^[A-Z]{1,5}\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id))return 'reference series'
+  if(/^[A-Z]{1,5}\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id)){
+   // Distinguish a few paired form labels during scheduled recovery.
+   // Unknown series remain blocked even if the form says RFQ or RFI.
+   if(/^RFQ[0-9]/.test(id)&&kind==='RFQ')return 'quotation series'
+   if(/^RFI[0-9]/.test(id)&&kind==='RFI')return 'information series'
+   if(kind==='Request for Qualifications')return 'qualification series'
+   return 'reference series'
+  }
   return 'reference'
  }
  if(parts[1].length!==6)return 'reference digits'
@@ -207,7 +215,7 @@ export function countyGrid(b,body){
     check(cells[4]===portals.get(b.key)[3]&&close.endsWith(' (ET)')&&
      /^\d{1,2}\/\d{1,2}\/20\d\d$/.test(posted),'office or date')
     if(!/^(?:SS|B|Q|RFP)\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id))
-     throw new IonLayout(leeReferenceFailure(id))
+     throw new IonLayout(leeReferenceFailure(id,kind))
     check(id.startsWith('SS')?/^(Single|Sole) Source$/.test(kind):
       id.startsWith('B')?/^IB(?:-C|-DOT-C)?$/.test(kind):kind===(id.startsWith('Q')?'RFQ':'RFP'),'method')
     check(/^[a-zA-Z0-9 &.,'()–\/-]{3,120}$/.test(title)&&

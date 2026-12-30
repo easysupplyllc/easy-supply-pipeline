@@ -209,16 +209,23 @@ def printed_pagination(page,read=_direct):
     entry=read(operator.getitem,refs,0)
     require(field(entry,1,int)==fitz.PDF_ANNOT_FREE_TEXT)
     annot_ref=object_number(attr(a,'xref'))
-    require(annot_ref==field(entry,0,int) and attr(a,'flags')==fitz.PDF_ANNOT_IS_PRINT and
+    require(annot_ref==field(entry,0,int))
+    flags=attr(a,'flags')
+    require(type(flags) is int and flags==fitz.PDF_ANNOT_IS_PRINT and
             annots==('array',f'[{annot_ref} 0 R]'))
     rect=attr(page,'rect')
-    require(attr(page,'rotation')==0 and rect==attr(page,'mediabox')==attr(page,'cropbox') and
+    rotation=attr(page,'rotation')
+    require(type(rotation) is int and rotation==0 and rect==attr(page,'mediabox')==attr(page,'cropbox') and
             all(pair(doc,page_ref,k)[0]=='null' for k in ('AA','A','Dur','Trans','UserUnit')))
     catalog=object_number(_checked_call(read,doc,'pdf_catalog'))
     require(all(pair(doc,catalog,k)[0]=='null'
                 for k in ('AA','OpenAction','AcroForm','OCProperties','Names/JavaScript','Names/EmbeddedFiles')))
     r=attr(a,'rect')
-    number,total=attr(page,'number')+1,read(len,doc)
+    total=read(len,doc)
+    require(type(total) is int and total>0)
+    index=attr(page,'number')
+    require(type(index) is int and 0<=index<total)
+    number=index+1
     text=f'Page {number} of {total}'
     info=attr(a,'info')
     # Resolve geometry under the same review as native annotation reads.

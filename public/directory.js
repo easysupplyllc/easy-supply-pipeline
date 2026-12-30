@@ -1,4 +1,4 @@
-import {supplyTerms} from './supply-terms.js'
+import {supplyTerms,laundryTumbler} from './supply-terms.js'
 import {bonfireDetail,statusAlert} from './notice-key.js'
 import {prepare} from './trades.js'
 import {esbdLink as detail} from './esbd-dates.js'
@@ -61,7 +61,7 @@ export function supplyLead(r){
  // can hide a product title. Never scan buyer aliases, unrelated links
  // or the raw register, and apply exclusions to each title separately.
  const matches=(title,fit=false)=>{
-  if(!title)return false
+  if(!title||laundryTumbler(title))return false
   if(/\b(?:citric acid|collection, transportation|lead wool|blanket material|uniform program management|rental services|laundry services|dry cleaning services)\b/i.test(title))return false
   // NYC uses PQL LABEL as a field name on prequalification lists.
   title=title.replace(/^\s*PQL\s+LABEL\s*:\s*/i,'')
@@ -74,7 +74,13 @@ export function supplyLead(r){
 // Compare against the saved import flag. This never predicts whether
 // a separate work task exists on another source.
 const extraTitles='Title matches only'
+const boardLeads='Board leads'
+// Untagged feeds include state registers and local boards. This is a
+// shortcut for fresh listings, never verification of issuer or packet.
+const boardPlatforms=new Set([undefined,'Bonfire','IonWave','JAGGAER'])
 export function matchesStatus(row,status){
+ if(status===boardLeads)return boardPlatforms.has(row.platform)&&row.stale===false&&
+  !row.removed&&!row.project&&Number.isFinite(Date.parse(row.checked))&&/^https:\/\//i.test(row.url)&&supplyLead(row)
  if(status===extraTitles)return row.status==='Other trade'&&supplyLead(row)
  return status==='Supply leads'?supplyLead(row):status==='All decisions'||row.status===status
 }
@@ -195,13 +201,13 @@ export async function mount(root){
  if(!root.isConnected)return
  let rows=directoryRows(data)
  const params=new URLSearchParams(location.hash.split('?')[1])
- const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date',compareDays,'ESBD time conflicts','History','All dates'],status:['All decisions','Supply leads',extraTitles,'Passed','No bid','Screened out','Tracked','Import match','Other trade']}
+ const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date',compareDays,'ESBD time conflicts','History','All dates'],status:['All decisions','Supply leads',boardLeads,extraTitles,'Passed','No bid','Screened out','Tracked','Import match','Other trade']}
  const historyGap=data.blocks.some(b=>b.historyGap)
  const omitted=data.blocks.reduce((n,b)=>n+(b.omitted||0),0)
  root.innerHTML=`<div class="title"><div><h1>Contract directory</h1><p><span id="dirHealth"></span></p></div><button class="btn" id="csv">Export CSV</button></div>
  <form class="filters"><input type="search" name="q" aria-label="Search notices" placeholder="Title, buyer, bid # or ESBD link" maxlength="2049">
  ${Object.entries(choices).map(([k,a])=>'<select name="'+k+'" aria-label="'+k+'">'+a.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>').join('')}</form>
- <div class="shortcuts"><button>Supply leads</button><button>Import matches</button><button>${compareDays}</button><button>Verify date</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
+ <div class="shortcuts"><button>Supply leads</button><button>${boardLeads}</button><button>Import matches</button><button>${compareDays}</button><button>Verify date</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
  <p class="mnote">Supply leads are title matches, not reviewed bids. Indexes may repeat buyer notices. Combine an exact ESBD link with a buyer or keyword to narrow matching cards. Trade tags use listing titles. Check exact deadlines and amendments with the buyer. History includes expired and removed listings for up to 30 days plus tracked projects. Some sources show a sample.${omitted?' '+omitted+' entries over storage limits.':''}${historyGap?' Earlier BidAuthor history is incomplete.':''}${data.decisions?'':' Decision log unavailable.'}</p>
  <div id="dirCount" aria-live="polite"></div><div id="dirList"></div><div class="shortcuts"><button id="prev">Previous</button><button id="next">Next</button></div>`
  const el=s=>root.querySelector(s),form=el('form'),controls=form.elements
@@ -219,6 +225,8 @@ export async function mount(root){
   el('#next').disabled=start+size>=results.length
   el('#csv').disabled=!results.length
   el('#dirCount').textContent=results.length?(start+1)+'–'+Math.min(start+size,results.length)+' of '+results.length.toLocaleString()+' notices':'No results. Try All dates or clear a filter.'
+  if(controls.status.value===boardLeads)
+   el('#dirCount').textContent+=' · Supply leads from current listings outside GovernmentContracts.us and BidAuthor. Verify the buyer and deadline.'
   if(results.length&&controls.status.value===extraTitles)
    el('#dirCount').textContent+=' · These titles matched supply terms outside the saved import filter. Other sources may list the same purchase.'
   el('#dirList').innerHTML=results.slice(start,start+size).map(r=>{

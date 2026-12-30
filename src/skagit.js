@@ -40,7 +40,7 @@ export function skagit(b,html,add,at,day){
  const rows=[...body.matchAll(row)]
  check('columns',body.startsWith(header))
  check('row structure',rows.length&&rows.length<=150&&body.replace(row,'')===header)
- const seen=new Set(),active=[]
+ const seen=new Set(),identities=new Set(),active=[]
  let latest=''
  for(const [,href,label,start,end,results] of rows){
   const posted=day(start),due=day(end)
@@ -57,24 +57,26 @@ export function skagit(b,html,add,at,day){
   const path=href.startsWith(b.url)?root+href.slice(b.url.length):href
   check('archive link',path.startsWith(root))
   check('archive structure',/^20\d\d-archive\//.test(path.slice(root.length)))
-  // Distinguish an otherwise well-formed rollover link from an
-  // arbitrary year mismatch. Neither authorizes a different path.
+  // A December posting can be filed in the adjacent closing year.
+  // Only the archive segment can vary. Keep the posted year in the
+  // identifier and reject ambiguous paths even across retired rows.
   const closing=due.slice(0,4)
   const rollover=Number(closing)===Number(posted.slice(0,4))+1&&
    path.startsWith(root+closing+'-archive/')&&/^[a-z0-9-]{1,300}\/$/.test(path.slice(prefix.length))
-  check(rollover?'closing year archive':'archive year',path.startsWith(prefix))
+  check('archive year',path.startsWith(prefix)||rollover)
   check('archive suffix',path.endsWith('/'))
   const slug=path.slice(prefix.length,-1)
   check('archive slug',/^[a-z0-9-]{1,300}$/.test(slug))
-  check('duplicate',!seen.has(path))
+  const id='Skagit '+posted.slice(0,4)+' '+slug
+  check('duplicate',!seen.has(path)&&!identities.has(id))
   seen.add(path)
+  identities.add(id)
   if(posted<=today&&due>latest)latest=due
   if(due<today||posted>today)continue
   const title=label.replace(/&amp;/g,'&').replace(/&#39;/g,"'").trim()
   check('current results',!results)
   check('title',title&&title.length<=135&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|cancel|withdraw|postpon|rescinded|\b(?:closed|award|RFI|NOFA)\b|&(?:#\w+|\w+);/i.test(title))
-  const id='Skagit '+posted.slice(0,4)+' '+slug
-  check('identifier',id.length<=145&&!active.some(a=>a[0]===id))
+  check('identifier',id.length<=145)
   active.push([id,title,due,path,b.name,posted,'Listed close '+due])
  }
  check('freshness',seen.size&&(active.length||Date.parse(today)-Date.parse(latest)<=90*86400000))

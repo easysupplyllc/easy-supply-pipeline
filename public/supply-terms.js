@@ -13,7 +13,11 @@ const signStock=/^(?:(?:(?:ITB|IFB|RFQ|RFB) +)?#?\d{2,4}-\d{2,7} +)?(?:supply an
 const month='(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)'
 const date=month+' (?:0?[1-9]|[12][0-9]|3[01]), 20[0-9]{2}'
 const schoolPaper=new RegExp('^(?:mid[ -]year )?instructional and paper (?:- similar [1-9][0-9]?|'+date+' - '+date+')$','i')
+// Only a named decorated bag, with an optional solicitation code.
+// Do not promote bag ordinances, recycling, fees or printing equipment.
+const shopper=/^(?:print(?:ed)?|imprinted|logo(?:ed)?|custom(?:[ -]printed)?|branded|promotional)[ -]+(?:(?:fold[ -]?away|foldable|reusable)[ -]+)?(?:shopper|shopping)[ -]+bags?(?: \((?=[A-Z0-9-]*\d)[A-Z0-9-]{4,40}\))?$/i
 const terms=[
+ ['Bags & backpacks',shopper],
  ['School supplies & kits',schoolPaper],
  ['Bulk supplies',/^(?:annual )?(?:square|perforated) sign posts$/i],
  ['Bulk supplies',signStock],
@@ -25,6 +29,8 @@ const terms=[
  ['School supplies & kits',/\b(?:classroom\s*(?:and|&)\s*office|office\s*(?:and|&)\s*classroom)\s+supplies\b/i]
 ]
 const service=/\b(?:equipment|machines?|press(?:es)?|design|printing|printers?|dispensers?|holders?|sealers?|rental|laundry|cleaning|maintenance|repair|software|consulting|services?)\b/i
+// Some equipment listings abbreviate LAUNDRY before a stock number.
+export const laundryTumbler=title=>/\b(?:(?:drying|laundry)[ -]+tumblers?|tumblers?[, ]+laundr(?:y)?)\b/i.test(title)
 export function supplyTerms(title){
  if(!title||service.test(title))return []
  const groups=terms.filter(([,pattern])=>pattern.test(title)).map(([group])=>group)

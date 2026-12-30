@@ -85,8 +85,6 @@ test('Skagit diagnostics identify only the failing stage on a paired HTML attemp
   ['archive structure',page.replace(root,new URL(b.url).pathname)],
   ['archive structure',page.replace(root,b.url+'current/')],
   ['archive year',page.replace(root,b.url+'2027-archive/')],
-  ['closing year archive',page.replace(root+'repairs/',b.url+'2027-archive/repairs/')],
-  ['closing year archive',page.replace(root+'repairs/',root.replace('2026','2027')+'repairs/')],
   ['archive year',page.replace(root+'repairs/',b.url+'2028-archive/repairs/')],
   ['archive year',page.replace(root+'repairs/',b.url+'2027-archive/repairs/?wrong')],
   ['archive suffix',page.replace(root,b.url+'2026-archive/').replace('towels/','towels/?changed')],
@@ -156,4 +154,37 @@ test('Skagit unifies issuer absolute and relative notices without resolving link
  assert.equal(restored.skagitCheck,undefined)
  assert.equal(restored.items[0].href,prior.items[0].href)
  assert.equal(restored.items[0].label,'New paper towels')
+})
+
+test('Skagit accepts the adjacent closing archive without inferring posting, expiry or duplicate identity from the path',async()=>{
+ const rollover=root.replace('2026','2027')+'repairs/'
+ const revised=page.replace(root+'repairs/',rollover).replace('Pavement repairs','Printed tote bags')
+ const absolute=revised.replace(rollover,b.url+'2027-archive/repairs/')
+ const before='2027-01-04T07:59:59.999Z',after='2027-01-04T08:00:00.000Z'
+ const get=(body,prior,when)=>refresh(b,prior,when,async url=>{
+  assert.equal(url,b.url)
+  return new Response(body,{headers:{'content-type':'text/html'}})
+ })
+ const prior=await get(page,null,at)
+ const saved=await get(revised,prior,'2026-12-30T07:47:53Z')
+ assert.equal(saved.failure,undefined)
+ assert.equal(saved.items.length,1)
+ const [item]=saved.items
+ assert.deepEqual([item.id,item.posted,item.due,item.href,item.close],
+  ['Skagit 2026 repairs','2026-12-04','2027-01-03',b.url+'2027-archive/repairs/',undefined])
+ assert.deepEqual(parseBoard(b,absolute,true,null,before).items,saved.items)
+ assert.equal(parseBoard(b,absolute,true,null,after).read,0)
+ for(const invalid of [
+  revised.replace('01/03/2027','01/03/2028').replace('2027-archive','2028-archive'),
+  revised.replace('2027-archive','2025-archive'),
+  revised.replace('repairs/','%2frepairs/'),absolute.replace('repairs/','../repairs/'),
+  revised.replace('01/03/2027</td><td>','01/03/2027</td><td><a href="/result">Results</a>'),
+  ...[root+'repairs/',rollover,b.url+'2027-archive/repairs/'].map(href=>
+   revised.replace(card,card+row(href,'Second posting',href.startsWith(root)?'12/25/26':'1/2/27')))
+ ]){
+  const failed=await get(invalid,saved,before)
+  assert.equal(failed.failure,'layout')
+  assert.equal(failed.checked,saved.checked)
+  assert.deepEqual(failed.items,saved.items)
+ }
 })
