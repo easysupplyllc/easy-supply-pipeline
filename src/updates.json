@@ -1,6 +1,6 @@
 {
-  "version": 187,
-  "asOf": "Dec 30, 2026 · 4:16 pm ET",
+  "version": 188,
+  "asOf": "Dec 30, 2026 · 6:10 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -10423,6 +10423,465 @@
           "pages": 24
         }
       ],
+      "tasks": []
+    },
+    "ES-106": {
+      "agency": "South Carolina Department of Corrections",
+      "code": "SRC0000251",
+      "name": "Locksets",
+      "due": "2027-01-04T10:00:00-05:00",
+      "local": "Jan 4 · 10 am ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "SCPro response instructions unverified.",
+      "detail": "One-time purchase. Lowest responsive, responsible bidder.",
+      "action": "Reopen with complete event 262, amendments and confirmed delivery schedule.",
+      "owner": "Dot",
+      "basis": "Screen only. Value and guaranteed volume unverified.",
+      "check": "SCBO 70913, Dec 14 — Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.",
+      "blocker": "SCPro requires a browser challenge. Quantity, models, delivery window and terms unknown.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://scbo.sc.gov/printad?a=70913"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "One-time purchase. Lowest responsive, responsible bidder."
+        ],
+        [
+          "Samples",
+          "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments."
+        ],
+        [
+          "Origin",
+          "US and China unconfirmed for all items and manufacturing steps. Preferences and funding thresholds unverified."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against 60 calendar days."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-107": {
+      "agency": "Pennsylvania Department of Corrections",
+      "code": "6100067152",
+      "name": "Mobile mapping equipment",
+      "due": "2027-01-07T10:00:00-05:00",
+      "local": "Jan 7 · 10 am ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "PA Supplier Portal; registered electronic response.",
+      "detail": "SCI Albion. Electronic submission only.",
+      "action": "Reopen only with a controlling extension and live SRM lines, quantities and delivery terms.",
+      "owner": "Dot",
+      "basis": "Screen only. Value and guaranteed volume unverified.",
+      "check": "Dec 30 notice; Addendum 1 p. 1 — Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.",
+      "blocker": "Dec 22 Addendum 1 says Dec 30 at 10 am; the amended advertisement says Jan 7. Treat as potentially closed.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://www.emarketplace.state.pa.us/Solicitations.aspx?SID=6100067152"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "SCI Albion. Electronic submission only."
+        ],
+        [
+          "Samples",
+          "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments."
+        ],
+        [
+          "Origin",
+          "US and China unconfirmed for all items and manufacturing steps. Preferences and funding thresholds unverified. Reciprocal form p. 3 requires manufacturer and origin per item."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against 60 calendar days."
+        ]
+      ],
+      "files": [
+        {
+          "name": "Bid Instructions for Vendors.pdf",
+          "path": "/files/ES-107/6100067152-S01-0.pdf",
+          "size": 1472007,
+          "sha256": "4caca4abf8d15d37b25fb036fd4182a8ca45e7d18938336ac8db3b331ab46a9a",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 21
+        },
+        {
+          "name": "WORKER PROTECTION AND INVESTMENT CERTIFICATION FORM.pdf",
+          "path": "/files/ES-107/6100067152-S01-1.pdf",
+          "size": 59158,
+          "sha256": "7de5747d875516a2820463ab196e42009eb05ceb64a378ddaa7246248eedab1a",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 1
+        },
+        {
+          "name": "reciprocal limitations act.pdf",
+          "path": "/files/ES-107/6100067152-S01-2.pdf",
+          "size": 233818,
+          "sha256": "51da7a459078fd57502dbf8ebb10e36476b98415361293679379b0fa9b4baf15",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 4
+        },
+        {
+          "name": "6100067152 addendum.docx",
+          "path": "/files/ES-107/6100067152-S01-3.docx",
+          "size": 106781,
+          "sha256": "538ba2cfcfc526902a434cb69baef617d8b864f72331eb161b0d1384f5133efd",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true
+        }
+      ],
+      "tasks": []
+    },
+    "ES-108": {
+      "agency": "Pennsylvania State Police",
+      "code": "6100066927",
+      "name": "Powered F350 cargo bed slides",
+      "due": "2027-01-08T11:00:00-05:00",
+      "local": "Jan 8 · 11 am ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "PA Supplier Portal; registered electronic response. Include GSPUR-89 and BOP-2201.",
+      "detail": "Two-tier slides, mounting hardware and electrical components to Harrisburg. Estimated quantity in SRM.",
+      "action": "Confirm qualifying manufacturer, SRM quantities and priced delivery within 30 days of PO (30 days short). Check both addenda despite zero counter.",
+      "owner": "Dot",
+      "basis": "Screen only. Value and guaranteed volume unverified.",
+      "check": "Revised specs pp. 1–4; Addenda 1 and 2 p. 1 each — Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.",
+      "blocker": "No substitutions. Manufacturer authorization, warranty, fabrication and AWS evidence needed. Questions closed.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://www.emarketplace.state.pa.us/Solicitations.aspx?SID=6100066927"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Two-tier slides, mounting hardware and electrical components to Harrisburg. Estimated quantity in SRM."
+        ],
+        [
+          "Samples",
+          "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments."
+        ],
+        [
+          "Origin",
+          "US and China unconfirmed for all items and manufacturing steps. Preferences and funding thresholds unverified. Reciprocal form p. 3 requires manufacturer and origin per item."
+        ],
+        [
+          "Delivery",
+          "Confirm qualifying manufacturer, SRM quantities and priced delivery within 30 days of PO (30 days short). Check both addenda despite zero counter."
+        ]
+      ],
+      "files": [
+        {
+          "name": "6100066927 Terms and Conditions.pdf",
+          "path": "/files/ES-108/6100066927-S01-0.pdf",
+          "size": 76389,
+          "sha256": "834fad4fae88d7dc6d7deb81d945c38fce352448a364b15c8e592ddba31d8aa3",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 32
+        },
+        {
+          "name": "GSPUR-89 Reciprocal_Limitations_Act_Reqirements.pdf",
+          "path": "/files/ES-108/6100066927-S01-1.pdf",
+          "size": 106696,
+          "sha256": "1978d8c09d204d0672727188f9c0f698020e9e31c7c5268398e18163e1743a82",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 4
+        },
+        {
+          "name": "BOP-2201 Worker Protectionand Investment Form.pdf",
+          "path": "/files/ES-108/6100066927-S01-2.pdf",
+          "size": 164763,
+          "sha256": "cc22e1e2d5ed9efe1265f398f347eef696ed7c41d3fca4beef3437083cfbb7ee",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 1
+        },
+        {
+          "name": "6100066927 Addendum 1.pdf",
+          "path": "/files/ES-108/6100066927-S01-3.pdf",
+          "size": 166955,
+          "sha256": "05d930003967e7c20082c6b9a3e69bcb50fff0db3818be980cd1ed2bb8d841b2",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 1
+        },
+        {
+          "name": "6100066927 Bid Specifications.pdf",
+          "path": "/files/ES-108/6100066927-S01-4.pdf",
+          "size": 256458,
+          "sha256": "51f1bbd25395f730b573b533373c4f50a63da6af5f82e040dcc2b4d13fc7a9dc",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 4
+        },
+        {
+          "name": "6100066927 Addendum 2.pdf",
+          "path": "/files/ES-108/6100066927-S01-5.pdf",
+          "size": 168699,
+          "sha256": "8700128016cb48dce345accecb8471d2e3f241eb27c9aa3e84cdb174649a4ecb",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 1
+        }
+      ],
+      "tasks": []
+    },
+    "ES-109": {
+      "agency": "Pennsylvania State Police",
+      "code": "6100067269",
+      "name": "Camera kits and accessories",
+      "due": "2027-01-13T11:00:00-05:00",
+      "local": "Jan 13 · 11 am ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "PA Supplier Portal; registered electronic response. Include GSPUR-89 and BOP-2201.",
+      "detail": "Four each estimated: Sony a7 V with kit lens, Sony 70–200 mm lens, Think Tank bag and SanDisk card. Harrisburg.",
+      "action": "Reopen with exact model and bundle confirmation, letters and priced 30-day delivery from effective date (default; 30 days short).",
+      "owner": "Dot",
+      "basis": "Screen only. Value and guaranteed volume unverified.",
+      "check": "Specs pp. 1–2; terms p. 13 — Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.",
+      "blocker": "No substitutes. IFB-specific manufacturer warranty authorization required for resale. Questions Jan 6, 11 am ET.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://www.emarketplace.state.pa.us/Solicitations.aspx?SID=6100067269"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Four each estimated: Sony a7 V with kit lens, Sony 70–200 mm lens, Think Tank bag and SanDisk card. Harrisburg."
+        ],
+        [
+          "Samples",
+          "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments."
+        ],
+        [
+          "Origin",
+          "US and China unconfirmed for all items and manufacturing steps. Preferences and funding thresholds unverified. Reciprocal form p. 3 requires manufacturer and origin per item."
+        ],
+        [
+          "Delivery",
+          "Reopen with exact model and bundle confirmation, letters and priced 30-day delivery from effective date (default; 30 days short)."
+        ]
+      ],
+      "files": [
+        {
+          "name": "6100067269 Bid Specifications.pdf",
+          "path": "/files/ES-109/6100067269-S01-0.pdf",
+          "size": 170615,
+          "sha256": "9f2780e534c941651184db3a79f911240bdc6101a384defde8c431966dda44a3",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 2
+        },
+        {
+          "name": "6100067269 Terms and Conditions.pdf",
+          "path": "/files/ES-109/6100067269-S01-1.pdf",
+          "size": 73358,
+          "sha256": "09b27bfe05a04663231ea574e0299f414ef1b07b83fc8598c51a239e541a0b84",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 31
+        },
+        {
+          "name": "GSPUR-89 Reciprocal_Limitations_Act_Reqirements.pdf",
+          "path": "/files/ES-109/6100067269-S01-2.pdf",
+          "size": 106696,
+          "sha256": "1978d8c09d204d0672727188f9c0f698020e9e31c7c5268398e18163e1743a82",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 4
+        },
+        {
+          "name": "BOP-2201 Worker Protectionand Investment Form.pdf",
+          "path": "/files/ES-109/6100067269-S01-3.pdf",
+          "size": 164763,
+          "sha256": "cc22e1e2d5ed9efe1265f398f347eef696ed7c41d3fca4beef3437083cfbb7ee",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 1
+        }
+      ],
+      "tasks": []
+    },
+    "ES-110": {
+      "agency": "Pennsylvania State Police",
+      "code": "6100067302",
+      "name": "Stop Stick kits with storage bags",
+      "due": "2027-01-13T11:00:00-05:00",
+      "local": "Jan 13 · 11 am ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "PA Supplier Portal; registered electronic response. Include GSPUR-89 and BOP-2201.",
+      "detail": "Estimated 50 S3703K kits delivered to Hershey. No guaranteed release verified.",
+      "action": "Reopen with letter, stock and priced 30-day delivery from effective date (default; 30 days short).",
+      "owner": "Dot",
+      "basis": "Screen only. Value and guaranteed volume unverified.",
+      "check": "Specs p. 1; terms p. 13 — Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.",
+      "blocker": "No substitutes. IFB-specific OEM authorization and warranty acknowledgment required for resale. Questions Jan 6, 11 am ET.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://www.emarketplace.state.pa.us/Solicitations.aspx?SID=6100067302"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Estimated 50 S3703K kits delivered to Hershey. No guaranteed release verified."
+        ],
+        [
+          "Samples",
+          "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments."
+        ],
+        [
+          "Origin",
+          "US and China unconfirmed for all items and manufacturing steps. Preferences and funding thresholds unverified. Reciprocal form p. 3 requires manufacturer and origin per item."
+        ],
+        [
+          "Delivery",
+          "Reopen with letter, stock and priced 30-day delivery from effective date (default; 30 days short)."
+        ]
+      ],
+      "files": [
+        {
+          "name": "6100067302 Bid Specifications.pdf",
+          "path": "/files/ES-110/6100067302-S01-0.pdf",
+          "size": 122312,
+          "sha256": "53edbaed0dac37f240e3ec3049a428ee0b96f4a93831b8ea0b4eff6e75863f0a",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 1
+        },
+        {
+          "name": "6100067302 Terms and Conditions.pdf",
+          "path": "/files/ES-110/6100067302-S01-1.pdf",
+          "size": 73345,
+          "sha256": "59d64d1137422d72f86b0fac9fe7aff0134c94046003b57acbb622b401af62d0",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 31
+        },
+        {
+          "name": "GSPUR-89 Reciprocal_Limitations_Act_Reqirements.pdf",
+          "path": "/files/ES-110/6100067302-S01-2.pdf",
+          "size": 106696,
+          "sha256": "1978d8c09d204d0672727188f9c0f698020e9e31c7c5268398e18163e1743a82",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 4
+        },
+        {
+          "name": "BOP-2201 Worker Protectionand Investment Form.pdf",
+          "path": "/files/ES-110/6100067302-S01-3.pdf",
+          "size": 164763,
+          "sha256": "cc22e1e2d5ed9efe1265f398f347eef696ed7c41d3fca4beef3437083cfbb7ee",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 1
+        }
+      ],
+      "tasks": []
+    },
+    "ES-111": {
+      "agency": "Town of Brunson, South Carolina",
+      "code": "RFQ-24-14-01R",
+      "name": "Solar street lighting with installation",
+      "due": "2027-01-15T12:00:00-05:00",
+      "local": "Jan 15 · 12 pm ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Sealed proposal; packet access required.",
+      "detail": "Ten commercial off-grid LED systems. Sealed proposals. Optional walkthrough; questions Jan 11, 5 pm ET.",
+      "action": "Reopen with qualified installation coverage, full packet, addenda and feasible completion window.",
+      "owner": "Dot",
+      "basis": "Screen only. Value and guaranteed volume unverified.",
+      "check": "SCBO 71078, Dec 30 — Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.",
+      "blocker": "Installation required. Registration form gates the specifications.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://scbo.sc.gov/printad?a=71078"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Ten commercial off-grid LED systems. Sealed proposals. Optional walkthrough; questions Jan 11, 5 pm ET."
+        ],
+        [
+          "Samples",
+          "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments."
+        ],
+        [
+          "Origin",
+          "US and China unconfirmed for all items and manufacturing steps. Preferences and funding thresholds unverified."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against 60 calendar days."
+        ]
+      ],
+      "files": [],
       "tasks": []
     }
   },

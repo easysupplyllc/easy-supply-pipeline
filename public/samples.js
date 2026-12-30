@@ -24,6 +24,12 @@ const guidance={
  '045':'Verify garment samples and the latest answers separately from fitting obligations.'
 }
 const reviewed={
+ '106':["2026-12-30-S01", "SRC0000251", "2027-01-04T10:00:00-05:00", "unknown", "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.", "SCBO 70913, Dec 14"],
+ '107':["2026-12-30-S01", "6100067152", "2027-01-07T10:00:00-05:00", "unknown", "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.", "Dec 30 notice; Addendum 1 p. 1"],
+ '108':["2026-12-30-S01", "6100066927", "2027-01-08T11:00:00-05:00", "unknown", "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.", "Revised specs pp. 1\u20134; Addenda 1 and 2 p. 1 each"],
+ '109':["2026-12-30-S01", "6100067269", "2027-01-13T11:00:00-05:00", "unknown", "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.", "Specs pp. 1\u20132; terms p. 13"],
+ '110':["2026-12-30-S01", "6100067302", "2027-01-13T11:00:00-05:00", "unknown", "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.", "Specs p. 1; terms p. 13"],
+ '111':["2026-12-30-S01", "RFQ-24-14-01R", "2027-01-15T12:00:00-05:00", "unknown", "Bid-time and later physical samples, quantity and deadlines unconfirmed. Verify current event and amendments.", "SCBO 71078, Dec 30"],
  '105':["2026-12-30-S01", "260290-005", "2027-01-11T14:30:00-05:00", "none", "No physical sample identified at bid or later in the posted packet. Recheck amendments.", "Dec 24 RFQ pp. 1\u20137, 14\u201317"],
  '104':["2026-12-30-S01", "6100067284", "2027-01-07T10:00:00-05:00", "unknown", "Advertisement does not establish bid-time or later sample requirements.", "Dec 30 advertisement, Description and Solicitation Information"],
  '103':["2026-12-30-S01", "RFB 951", "2027-01-06T12:59:00-06:00", "unknown", "No sample identified in event files; general terms still to verify.", "Dec 28 price pp. 1\u20132; specs p. 1; instructions p. 1"],
