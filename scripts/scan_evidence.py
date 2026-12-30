@@ -215,8 +215,21 @@ def printed_pagination(page,read=_direct):
             annots==('array',f'[{annot_ref} 0 R]'))
     rect=attr(page,'rect')
     rotation=attr(page,'rotation')
-    require(type(rotation) is int and rotation==0 and rect==attr(page,'mediabox')==attr(page,'cropbox') and
-            all(pair(doc,page_ref,k)[0]=='null' for k in ('AA','A','Dur','Trans','UserUnit')))
+    require(type(rotation) is int and rotation==0)
+    # Rect equality can read several coordinates before returning or
+    # dispatch to a subclass. Check each lookup and compare only native
+    # values, before opening the independent appearance model.
+    def coordinates(box):
+        values=[]
+        for key in ('x0','y0','x1','y1'):
+            value=attr(box,key)
+            require(type(value) in (float,int) and 0<=value<math.inf)
+            values.append(value)
+        require(values[0]<values[2] and values[1]<values[3])
+        return tuple(values)
+    page_bounds=coordinates(rect)
+    require(page_bounds==coordinates(attr(page,'mediabox'))==coordinates(attr(page,'cropbox')))
+    require(all(pair(doc,page_ref,k)[0]=='null' for k in ('AA','A','Dur','Trans','UserUnit')))
     catalog=object_number(_checked_call(read,doc,'pdf_catalog'))
     require(all(pair(doc,catalog,k)[0]=='null'
                 for k in ('AA','OpenAction','AcroForm','OCProperties','Names/JavaScript','Names/EmbeddedFiles')))
@@ -239,6 +252,9 @@ def printed_pagination(page,read=_direct):
         # Native page coordinates are floats. Reject deferred comparisons,
         # nonfinite values and dimensions that could change the model.
         require(type(value) in (float,int) and 0<=value<math.inf and (value>0 or key=='y0'))
+        if box is rect:
+            axis=0 if key=='width' else 1
+            require(value==page_bounds[axis+2]-page_bounds[axis])
         return value
     require(_checked_call(read,rect,'contains',r) and 16<=measure(r,'height')<=40 and
             (measure(r,'y1')<=60 or measure(r,'y0')>=measure(rect,'height')-60) and

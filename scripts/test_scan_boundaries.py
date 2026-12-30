@@ -787,3 +787,90 @@ class Boundaries(unittest.TestCase):
                     se.printed_pagination(page,read)
                 model.assert_not_called()
             self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_box_comparison_stops_at_each_coordinate_without_native_equality(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page,self.read)
+            case=self
+            fields=('x0','y0','x1','y1')
+            for box in ('rect','mediabox','cropbox'):
+                for coordinate in fields:
+                    for broken in (False,True):
+                        self.valid=True
+                        calls=[]
+                        class Guarded(fitz.Rect):
+                            def __getattribute__(obj,key):
+                                value=super().__getattribute__(key)
+                                if key in fields and hasattr(obj,'ready'):
+                                    calls.append(key)
+                                    case.valid=key!=coordinate
+                                    if broken and not case.valid:
+                                        raise RuntimeError('private coordinate')
+                                return value
+                            def __eq__(obj,other):
+                                raise AssertionError('deferred rectangle comparison')
+                        def read(fn,*args,**kwargs):
+                            value=self.read(fn,*args,**kwargs)
+                            if fn is getattr and args[0] is page and args[1]==box:
+                                value=Guarded(value)
+                                value.ready=True
+                            return value
+                        with self.subTest(box=box,coordinate=coordinate,broken=broken), \
+                                patch.object(se,'_model') as model, \
+                                self.assertRaisesRegex(ValueError,'^review changed$'):
+                            se.printed_pagination(page,read)
+                        model.assert_not_called()
+                        self.assertEqual(calls[-1:], [coordinate])
+            self.valid=True
+            self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_box_rejects_a_false_equality_or_deferred_coordinate(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            class Alias(float):
+                def __eq__(self,other):
+                    raise AssertionError('deferred coordinate comparison')
+            class Box(fitz.Rect):
+                def __eq__(self,other):
+                    return True
+            for name in ('rect','mediabox','cropbox'):
+                for replacement in (False,Alias(0),float('inf'),float('nan'),1.0,-1.0):
+                    def read(fn,*args,**kwargs):
+                        value=self.read(fn,*args,**kwargs)
+                        if fn is getattr and args[0] is page and args[1]==name:
+                            value=Box(value)
+                            value.x0=replacement
+                        return value
+                    with self.subTest(box=name,replacement=replacement),patch.object(se,'_model') as model, \
+                            self.assertRaisesRegex(ValueError,'^review original annotation$'):
+                        se.printed_pagination(page,read)
+                    model.assert_not_called()
+
+    def test_counter_model_dimensions_match_the_checked_page_box(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            for field in ('width','height'):
+                def read(fn,*args,**kwargs):
+                    value=self.read(fn,*args,**kwargs)
+                    if fn is getattr and args[1]==field and value in (480,300):
+                        return value+1
+                    return value
+                with self.subTest(field=field),patch.object(se,'_render_hash') as digest:
+                    with self.assertRaisesRegex(ValueError,'^review original annotation$'):
+                        se.printed_pagination(page,read)
+                    digest.assert_not_called()
+            self.assertEqual(se.printed_pagination(page,self.read),expected)
