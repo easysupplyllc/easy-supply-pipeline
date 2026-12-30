@@ -752,3 +752,38 @@ class Boundaries(unittest.TestCase):
                     model.assert_not_called()
                     self.assertEqual(hits,[name])
             self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_metadata_rejects_aliases_and_inconsistent_document_totals(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            class Deferred(float):
+                def __le__(self,other):
+                    raise AssertionError('compared a deferred measurement')
+                __ge__=__le__
+            for name in ('height','y0','y1','width','page_count'):
+                for make in (Deferred,lambda _:True,lambda _:None,lambda _:float('nan'),
+                             lambda _:float('inf'),lambda _:-1):
+                    with self.subTest(field=name,make=make),patch.object(se,'_render_hash') as digest:
+                        def read(fn,*args,**kw):
+                            value=self.read(fn,*args,**kw)
+                            if fn is getattr and args[1]==name:
+                                return make(value)
+                            return value
+                        with self.assertRaisesRegex(ValueError,'^review original annotation$'):
+                            se.printed_pagination(page,read)
+                        digest.assert_not_called()
+            for total in (0,2,True,1.0):
+                def read(fn,*args,**kw):
+                    if fn is len and args[0] is doc:
+                        return total
+                    return self.read(fn,*args,**kw)
+                with self.subTest(total=total),patch.object(se,'_model') as model, \
+                        self.assertRaisesRegex(ValueError,'^review original annotation$'):
+                    se.printed_pagination(page,read)
+                model.assert_not_called()
+            self.assertEqual(se.printed_pagination(page,self.read),expected)

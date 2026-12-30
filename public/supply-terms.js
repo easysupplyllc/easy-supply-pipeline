@@ -16,6 +16,9 @@ const schoolPaper=new RegExp('^(?:mid[ -]year )?instructional and paper (?:- sim
 // Only a named decorated bag, with an optional solicitation code.
 // Do not promote bag ordinances, recycling, fees or printing equipment.
 const shopper=/^(?:print(?:ed)?|imprinted|logo(?:ed)?|custom(?:[ -]printed)?|branded|promotional)[ -]+(?:(?:fold[ -]?away|foldable|reusable)[ -]+)?(?:shopper|shopping)[ -]+bags?(?: \((?=[A-Z0-9-]*\d)[A-Z0-9-]{4,40}\))?$/i
+// A purchasing cooperative can solicit a whole school supply catalog.
+// Screen only the named catalog. Its contents and volumes are unknown.
+const schoolCatalog=/^(?:[A-Z][A-Z.'-]{1,29} ){0,4}Schools (?:Council|Cooperative) Supply Catalog(?:ue)?$/i
 const terms=[
  ['Bags & backpacks',shopper],
  ['School supplies & kits',schoolPaper],
@@ -34,6 +37,8 @@ export const laundryTumbler=title=>/\b(?:(?:drying|laundry)[ -]+tumblers?|tumble
 export function supplyTerms(title){
  if(!title||service.test(title))return []
  const groups=terms.filter(([,pattern])=>pattern.test(title)).map(([group])=>group)
+ if(schoolCatalog.test(title)&&!/\b(?:cancel(?:l?ed|lation)|withdrawn|sale|of|for|construction|surplus|renewal|award|hosting)\b/i.test(title))
+  groups.push('School supplies & kits')
  if(containers.test(title)&&!unrelated.test(title))groups.push('Packaging')
  return groups
 }

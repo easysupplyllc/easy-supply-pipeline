@@ -2610,3 +2610,35 @@ test('returning Maryland revisions cannot clear a stale third link or reuse a pr
   sets.push(defer(result))
  }
 })
+
+test('independent Maryland repost links keep their own review order as an older revision ages out',async()=>{
+ const old='2026-12-29T13:00:00.000Z'
+ for(const now of ['2027-01-29T04:59:59.999Z','2027-01-29T05:00:00.000Z']){
+  const source=(number,rev,time,key,day='02/08/2027')=>{
+   const html=row('7770001',1,'19',day,number)+row('7770001',2,'18','12/29/2026',number)
+   const p={...page(html,time),key:'gc'+key}
+   p.items[0].rev=rev
+   return p
+  }
+  const untouched={...page(other.replace('01/13/2027','02/13/2027'),now),key:'gc910'}
+  const first=source(741,'original',now,911)
+  const second=source(742,'original',now,912)
+  const older=source(741,'earlier',old,913,'12/29/2026')
+  const prior=await run([first,older,untouched],{},[],now)
+  const receipts=Object.fromEntries(prior.jobs.map(j=>[j.key,'2027-02-01T00:00:00Z']))
+  for(const pages of [[first,older,untouched,second],[first,second,untouched]]){
+   const result=await run(pages,{},[],now)
+   const back=await run(pages.toReversed(),{},[],now)
+   assert.deepEqual(result.jobs,back.jobs)
+   assert.equal(result.digest,back.digest)
+   const affected=result.jobs.filter(j=>j.id==='7770001')
+   const reused=now.startsWith('2027-01-29T04:')
+   assert.deepEqual(affected.map(j=>j.href),reused?[first.items[0].href,second.items[0].href]:[first.items[0].href])
+   assert.ok(affected.every(j=>j.type===(reused?'verify date':'screen')))
+   const next=await run(pages,receipts,[],now)
+   assert.ok(next.deferred>=1)
+   assert.ok(next.jobs.every(j=>j.id==='7770001'))
+   assert.deepEqual((await run(pages.toReversed(),receipts,[],now)).jobs,next.jobs)
+  }
+ }
+})

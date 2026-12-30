@@ -280,3 +280,63 @@ test('a returning issuer change only retires the matching county day and restore
   }
  }
 })
+
+test('a secondary change cannot depend on which Texas subject last used a shared detail',()=>{
+ const title=local.rows[0][1]
+ const earlier='09:00 AM'
+ const copy=(label,patch={})=>({...page('gc1',label+' ('+id+')',earlier,{
+  buyer:'Texas · verify issuer',url:'https://www.governmentcontracts.us/government-contracts/opportunity-details/1234.htm',
+  ...patch}),platform:'GovernmentContracts.us'})
+ const issuer=page('tx5',title,'10:00')
+ const withdrawn=page('tx5',title,'15:00',{removed:day})
+ const lost=page('county1',title,'11:00 AM',{removed:day})
+ const later=page('county2',title,'01:00 PM')
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,stage:'Canceled'}]]){
+  for(const at of ['2026-12-27T14:59:59Z','2026-12-27T15:00:00Z','2026-12-27T17:00:00Z']){
+   for(const base of [[local,live],[issuer,live],[live,later,local],[withdrawn,local,live],[lost,issuer,live]]){
+    for(const mirror of [copy(title),copy(title,{removed:day}),copy(live.rows[0][1])]){
+     const blocks=[...base,mirror]
+     const expected=view(base,tracker,at)
+     assert.deepEqual(view(blocks,tracker,at),expected)
+     assert.deepEqual(view(blocks.toReversed(),tracker,at),expected)
+    }
+   }
+  }
+ }
+})
+
+test('a remaining secondary change keeps its own cutoff and never acquires a Texas decision',()=>{
+ const title=local.rows[0][1]
+ const mirror={...page('gc1',title,'09:00 AM',{url:url+'-alias'}),platform:'GovernmentContracts.us'}
+ const lost=page('county1',title,'11:00 AM',{removed:day})
+ const earlier=page('tx5',title,'15:00',{removed:day})
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,stage:'Canceled'}]]){
+  for(const base of [[lost,earlier,live],[lost,earlier],[live],[]]){
+   for(const [at,phase] of [['2026-12-27T14:59:59Z','Verify date'],['2026-12-27T15:00:00Z','Expired']]){
+    const blocks=[mirror,...base]
+    const rows=view(blocks,tracker,at)
+    assert.deepEqual(view(blocks.toReversed(),tracker,at),rows)
+    assert.deepEqual(rows.filter(r=>r.source!==mirror.name),view(base,tracker,at))
+    const row=rows.find(r=>r.source===mirror.name)
+    assert.equal(row.phase,phase)
+    assert.equal(row.project,undefined)
+    assert.equal(row.status,'Other trade')
+    assert.equal(texasSummary(row),'')
+    assert.equal(row.localChange,undefined)
+   }
+  }
+ }
+})
+
+test('conflicting issuer times remain independent of a secondary change and a local removal',()=>{
+ const title=local.rows[0][1]
+ const state=page('tx5',title,'15:00')
+ const mirror={...page('gc1',title,'09:00 AM',{url:url+'-alias'}),platform:'GovernmentContracts.us'}
+ const prior=page('county1',title,'11:00 AM',{removed:day})
+ const tracker=[project],instant='2026-12-27T15:00:00Z'
+ const base=[state,live,prior]
+ const rows=view([...base,mirror],tracker,instant)
+ assert.deepEqual(rows.filter(r=>r.source!==mirror.name),view(base,tracker,instant))
+ assert.equal(rows.find(r=>r.source===mirror.name).phase,'Expired')
+ assert.deepEqual(rows.find(r=>r.source===state.name).reportedTimes,['10:00','15:00'])
+})

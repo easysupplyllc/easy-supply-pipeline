@@ -363,3 +363,37 @@ test('industrial laundry tumblers are not drinkware, even on retained import car
   assert.equal(supplyLead({label,status:'Import match'}),true)
  }
 })
+
+test('school cooperative supply catalogs reach screening without treating catalog production as an order',async()=>{
+ const {directoryRows,matchesStatus}=await import('../public/directory.js')
+ const {parseBoard}=await import('../src/boards.js')
+ const {combine,slots}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const board=slots.find(b=>b.key==='bfosconline')
+ const title='Example Schools Council Supply Catalog'
+ const other='Public Schools Cooperative Supply Catalogue'
+ const excluded=['Supply Catalog','Schools Council IT Supply Catalog','Supply Catalog Management',
+  title+' Printing',title+' Services',title+' Software','Sale of '+title,'Cancelled '+title,
+  'Maintenance for '+title,'Construction '+title,'Schools Council Supply Catalog Design']
+ for(const label of excluded)assert.deepEqual(classify(label),[],label)
+ for(const label of [title,other])assert.deepEqual(classify(label),['School supplies & kits'])
+ const run=async(label,receipts={})=>{
+  const projects=[label,...excluded].map((ProjectName,i)=>({ProjectID:520+i,ProjectVisibilityID:1,
+   ProjectName,ReferenceID:'TEST-COOP-'+i,DateClose:'2027-01-08 17:00:00'}))
+  const page={...board,...parseBoard(board,JSON.stringify({success:1,payload:{projects}})),attempted:at,checked:at}
+  assert.equal(page.read,projects.length)
+  return plan(combine([page],Date.parse(at)),{records:[]},[],[],at,receipts)
+ }
+ const {jobs}=await run(title)
+ assert.deepEqual(jobs.map(j=>[j.feed,j.type,j.label,j.due]),[[board.key,'screen',title,'2027-01-08']])
+ const prior={[jobs[0].key]:'2026-12-19T00:00:00Z'}
+ assert.equal((await run(title,prior)).deferred,1)
+ assert.equal((await run(other,prior)).total,1)
+ const {id,buyer,due,href}=jobs[0]
+ const b={...board,stale:false,checked:at,rows:[[id,title,buyer,due,href,0]]}
+ const [row]=directoryRows({blocks:[b],tracker:[]},new Date(at))
+ assert.equal(row.status,'Other trade')
+ assert.equal(matchesStatus(row,'Board leads'),true)
+ assert.equal(matchesStatus(row,'Title matches only'),true)
+ assert.equal(matchesStatus({...row,stale:true},'Board leads'),false)
+})

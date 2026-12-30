@@ -207,10 +207,15 @@ function advertisedCounty(rows,copy,label){
 export function issuerIndex(){
  const groups=new Map()
  return {
-  add(key,item){
+  add(key,item,bySubject=false){
    if(!key)return
    if(!groups.has(key))groups.set(key,new Map())
-   groups.get(key).set(JSON.stringify([item.buyer,item.href]),item)
+   // A single SmartBuy detail can advertise a product and a change
+   // on the same day. Preserve both exact subjects when comparing
+   // directory mirrors. Keep the usual one-route rule elsewhere.
+   const route=[item.buyer,item.href]
+   if(bySubject)route.push(subject(item.label))
+   groups.get(key).set(JSON.stringify(route),item)
   },
   resolve(key,label,copy){
    const group=groups.get(key)

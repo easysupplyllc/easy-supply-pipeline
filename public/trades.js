@@ -413,7 +413,7 @@ export function prepare(data,now=new Date()){
     if(esbdDates)continue
    }
    primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,
-    feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted})
+    feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted},state==='TX'&&esbdLink(href))
   }
  }
  // A local mirror can spell out the regional name instead of the
@@ -482,6 +482,11 @@ export function prepare(data,now=new Date()){
   // Live disagreements concern the current pages. A removal can
   // still identify an inactive project on its reviewed day. A newer
   // local copy cannot settle the dispute or displace that history.
+  // A remaining secondary change has no issuer authority. Preserve
+  // its own cutoff without letting a shared code carry a decision,
+  // product screen or amendment clock into this separate listing.
+  const indexChange=secondary&&state==='TX'&&changeOrder(label)
+  if(indexChange)candidate=null
   // A county change can share a detail with the state product.
   // Retain its own cutoff (or missing day) independently. Otherwise
   // its later crawl can retire the product or absorb its pass when
@@ -629,9 +634,9 @@ export function prepare(data,now=new Date()){
    ...(verify&&days.length===1?{reportedTimes:esbd.reportedTimes(esbdKey(id,buyer))}:{}),
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
-    trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
+    trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland&&!(indexChange&&listingPhase==='Expired')||
     (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
-   status:status(p,match&&!localOrder&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
+   status:status(p,match&&!localOrder&&!indexChange&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
     texas(b)?(verify&&listingPhase==='Expired'?elapsedScreen:b.stale||b.initial?staleScreen:valid(due)?0:1):undefined,clock,secondary?b:undefined)
  }
  for(const p of data.tracker){

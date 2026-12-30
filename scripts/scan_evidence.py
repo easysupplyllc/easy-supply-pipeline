@@ -223,6 +223,10 @@ def printed_pagination(page,read=_direct):
     r=attr(a,'rect')
     total=read(len,doc)
     require(type(total) is int and total>0)
+    # len() can coerce integer-like objects. Confirm the direct native
+    # count independently before using it in the reconstructed label.
+    pages=attr(doc,'page_count')
+    require(type(pages) is int and pages==total)
     index=attr(page,'number')
     require(type(index) is int and 0<=index<total)
     number=index+1
@@ -230,8 +234,14 @@ def printed_pagination(page,read=_direct):
     info=attr(a,'info')
     # Resolve geometry under the same review as native annotation reads.
     # A later measurement or appearance call must not restore a lost page.
-    require(_checked_call(read,rect,'contains',r) and 16<=attr(r,'height')<=40 and
-            (attr(r,'y1')<=60 or attr(r,'y0')>=attr(rect,'height')-60) and
+    def measure(box,key):
+        value=attr(box,key)
+        # Native page coordinates are floats. Reject deferred comparisons,
+        # nonfinite values and dimensions that could change the model.
+        require(type(value) in (float,int) and 0<=value<math.inf and (value>0 or key=='y0'))
+        return value
+    require(_checked_call(read,rect,'contains',r) and 16<=measure(r,'height')<=40 and
+            (measure(r,'y1')<=60 or measure(r,'y0')>=measure(rect,'height')-60) and
             field(info,'content')==text and field(info,'id')=='fitz-A0')
     appearance=ref(doc,annot_ref,'AP/N')
     font=ref(doc,appearance,'Resources/Font/Helv')
@@ -240,7 +250,7 @@ def printed_pagination(page,read=_direct):
             _checked_call(read,doc,'xref_is_stream',appearance) and
             pair(doc,appearance,'Filter')[0]=='null')
     with _model(read) as model:
-        blank=_checked_call(read,model,'new_page',width=attr(rect,'width'),height=attr(rect,'height'))
+        blank=_checked_call(read,model,'new_page',width=measure(rect,'width'),height=measure(rect,'height'))
         expected=_checked_call(read,blank,'add_freetext_annot',r,text,fontsize=11)
         def object_text(target,x,role):
             # Require native dictionary text before replacement or equality.

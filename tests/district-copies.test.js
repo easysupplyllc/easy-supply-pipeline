@@ -219,3 +219,24 @@ test('staggered losses on two pages of one district addendum bind one stable rev
   assert.deepEqual((await inspect(lost,status,{},[first])).jobs,(await inspect([],status,{},[first])).jobs)
  }
 })
+
+test('tied district loss revisions retire only on a literal return despite a surviving punctuation variant',async()=>{
+ const first={...extra,due:earlier.due}
+ const copies=['a','b'].map(rev=>({...first,rev}))
+ const variant={...first,posted:'2026-12-19',label:first.label+'!',href:first.href+'-variant'}
+ for(const status of ['updated','failed']){
+  const live=[a,b,variant]
+  const result=await run(live,copies,{},status)
+  const gone=result.jobs.filter(j=>j.type==='missing')
+  assert.deepEqual(gone.map(j=>j.href),[first.href])
+  const prior=defer(result.jobs)
+  assert.deepEqual((await run(live.toReversed(),copies.toReversed(),{},status)).jobs,result.jobs)
+  assert.equal((await run(live,[...copies,copies[0]],prior,status)).deferred,result.total)
+  for(const copy of copies){
+   const revised=await run(live,[copy],prior,status)
+   assert.ok(revised.jobs.some(j=>j.type==='missing'&&j.href===first.href))
+   const returned=[...live,copy]
+   assert.deepEqual((await run(returned,copies,{},status)).jobs,(await run(returned,[],{},status)).jobs)
+  }
+ }
+})

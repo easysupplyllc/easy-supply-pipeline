@@ -508,6 +508,22 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   // trade. Break their ranking ties independently of page order.
   // Stable sorting keeps a fit ahead of its own retained history.
   if(s.key==='tx')candidates.sort((a,b)=>a.buyer<b.buyer?-1:a.buyer>b.buyer?1:0)
+  // When a previous lot ages out, two independent Maryland reviews
+  // may collapse to one screen again. Pick the same current detail
+  // before deduplication, without moving different postings or losses.
+  if(s.key==='gc'){
+   const ties=new Map()
+   for(const [position,i] of listings.entries())if(!i.missingSince&&marylandSubject(i)){
+    const key=JSON.stringify([i.id,i.label,i.due,i.posted])
+    if(!ties.has(key))ties.set(key,[])
+    ties.get(key).push(position)
+   }
+   for(const positions of ties.values())if(positions.length>1){
+    const ordered=positions.map(n=>listings[n]).sort((a,b)=>
+     Number(!!a.indexUnavailable)-Number(!!b.indexUnavailable)||a.href.localeCompare(b.href))
+    positions.forEach((n,k)=>{candidates[n]=ordered[k]})
+   }
+  }
   for(const i of candidates){
    const historical=historyByRow?.get(i)
    if(i.kind!=='Solicitation'||s.key==='gc'&&retiredAlias(i,at))continue
@@ -736,7 +752,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    return amendment(a)-amendment(b)||a.label.localeCompare(b.label)||
     a.href.localeCompare(b.href)||a.key.localeCompare(b.key)
   }
-  if(statusBoards.get(feed)?.format!=='bonfire')return 0
+  // Reused index links can also tie after both deadlines are masked.
+  // Keep the existing version order within each literal detail.
+  if(feed!=='gc'&&statusBoards.get(feed)?.format!=='bonfire')return 0
   const left=a.href||'',right=b.href||''
   return left===right?0:left<right?-1:1
  }
