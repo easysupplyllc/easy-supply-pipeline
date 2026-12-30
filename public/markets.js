@@ -65,7 +65,7 @@ export function deadlineSources(job){
  const decision=job.type==='check source'&&Array.isArray(job.esbdReview)
  const rows=history?job.esbdHistory:decision?job.esbdReview:job.deadlineChecks
  if(!Array.isArray(rows)||!rows.length||!history&&!decision&&job.due)return ''
- const names={mdopen:'County listing',gc:'Secondary index',tx:'Texas ESBD',bftxdot:'TxDOT listing'}
+ const names={kyjcps:'JCPS listing (last saved copy)',mdopen:'County listing',gc:'Secondary index',tx:'Texas ESBD',bftxdot:'TxDOT listing'}
  const total=job.deadlineGroup?.observations
  const shown=Number.isSafeInteger(total)&&total>rows.length?' ('+rows.length+' of '+total+' shown)':''
  const heading=history?'Check prior Texas listing':decision?'Verify Texas agency and deadline':'Compare reported dates'+shown

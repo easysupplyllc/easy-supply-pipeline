@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {plan} from '../src/work.js'
+import {deadlineSources} from '../public/markets.js'
 import {prepare} from '../public/trades.js'
 import {parseBoard} from '../src/boards.js'
 import {combine,slots} from '../src/network.js'
@@ -1279,4 +1280,56 @@ test('equivalent live index copies keep a stable whole route through recrawl and
  }
  const distinct=prepare({tracker:[],blocks:[page([a,b,extra])]},new Date(at))
  assert.deepEqual(distinct.map(r=>r.url).sort(),[b.href,extra.href].sort())
+})
+
+test('lost JCPS verification keeps exact amendment evidence on separate checks until recovery',async()=>{
+ const id='JCPS-1234',label=id+' Printed supplies'
+ const primary={...item,id,label,state:'KY',href:'https://example.org/bids#'+id}
+ const older={...index,id,label,state:'KY',buyer:'Kentucky · verify issuer',due:'2027-01-05'}
+ const extra={...older,label:'ADDENDUM #1: '+label,href:'https://example.org/add',due:item.due}
+ const run=(items,patch={},receipts={})=>plan([{...feed('kyjcps',[primary]),...patch},feed('gc',items)],{records:[]},[],[],at,receipts)
+ const current=await run([older,extra])
+ const until='2026-12-22T00:00:00Z'
+ const prior={[current.jobs[0].key]:until,[(await run([])).jobs[0].key]:until}
+ const down={status:'failed'}
+ const checks=await run([older,extra],down,prior)
+ assert.equal(checks.total,3)
+ assert.equal(new Set(checks.jobs.map(j=>j.key)).size,3)
+ for(const j of checks.jobs){
+  assert.equal(j.type,'verify date')
+  assert.equal(j.due,null)
+  assert.match(j.note,/district.*unavailable/i)
+  assert.deepEqual(j.deadlineChecks.map(c=>[c.href,c.due]),
+   [primary,extra,older].map(i=>[i.href,i.due]))
+  const markup=deadlineSources(j)
+  assert.match(markup,/JCPS listing \(last saved copy\)/)
+  assert.match(markup,/Secondary index · Addendum 1/)
+  assert.match(markup,/Jan 5, 2027/)
+  assert.equal((markup.match(/Jan 12, 2027/g)||[]).length,2)
+  assert.ok(j.deadlineChecks.slice(1).every(x=>x.indexEvidence.content.length===24))
+ }
+ const one={[checks.jobs[0].key]:until}
+ for(const patch of [down,{status:'stale'},{health:{condition:'transient',stale:false}},
+   {health:{condition:'current',manualHold:true}},{originVerified:false},{pages:2,refreshed:1}]){
+  const data=await run([extra,older],patch,one)
+  assert.deepEqual(data.jobs.map(j=>j.key).sort(),checks.jobs.slice(1).map(j=>j.key).sort())
+  assert.equal(data.deferred,1)
+ }
+ assert.deepEqual((await run([extra,older],{},one)).jobs,current.jobs)
+ const many=Array.from({length:9},(_,i)=>({...extra,href:extra.href+i,label:'ADDENDUM #'+(i+1)+': '+label}))
+ const large=await run(many,down)
+ assert.equal(large.total,10)
+ assert.equal(new Set(large.jobs.map(j=>j.deadlineGroup.group)).size,1)
+ for(const j of large.jobs){
+  assert.equal(j.deadlineGroup.observations,10)
+  assert.equal(j.deadlineChecks.length,j.feed==='gc'?2:10)
+  assert.ok(j.deadlineChecks.some(c=>c.href===j.href))
+  if(j.feed==='gc')assert.match(deadlineSources(j),/2 of 10 shown/)
+ }
+ const revised=await run([older,{...extra,label:'ADDENDUM #2: '+label}],down,one)
+ assert.equal(revised.total,3)
+ assert.ok(revised.jobs.every(j=>checks.jobs.every(old=>old.key!==j.key)))
+ for(const change of [{label:label+' Lot 1'},{label:'Cancelled '+label},{buyer:'Ohio · verify issuer',state:'OH'}]){
+  assert.ok((await run([{...older,...change}],down)).jobs.every(j=>!j.deadlineChecks))
+ }
 })

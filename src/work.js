@@ -594,8 +594,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    else if(variants)binding.push(['different Maryland index copies',i.indexVariants])
    const key=await fingerprint(binding)
    const countyReview=!!contested||countyIds.has(i.id)&&!p&&(s.key==='mdopen'||s.key==='gc'&&i.buyer==='Maryland · verify issuer')
-   if(countyReview)lateReceipts.add(key)
-   const until=countyReview?null:receipts[key]
+   // Bind the complete district evidence before honoring a receipt
+   // for an individual row. An outage can restore an older index date.
+   const districtReview=!p&&/^JCPS-\d+$/.test(i.id)&&
+    (s.key==='kyjcps'||s.key==='gc'&&i.buyer==='Kentucky · verify issuer')
+   if(countyReview||districtReview)lateReceipts.add(key)
+   const until=countyReview||districtReview?null:receipts[key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
    const promo=!!i.groups?.some(x=>/Promotional|Apparel|insignia|outreach/.test(x))
    const fit=Math.max(0,fitScore(i,today)-(['gc','syndication'].includes(s.key)?15:0))

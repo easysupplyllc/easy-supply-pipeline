@@ -139,7 +139,10 @@ test('open bid checks preserve the last good board and bind to one failed parser
     ['pager',page.replace('Previous','Next')],
     ['status',page.replace('Under Review','Unknown')]
    ]:[
-    ['filters',page.replace('All Categories','One Category')],
+    ['category filter',page.replace('All Categories','One Category')],
+    ['open filter',page.replace('selected>Open','selected>untrusted')],
+    ['open section',page.replace('evo_bids_group_open','evo_bids_group_other')],
+    ['duplicate section',page+'<section class="evo_bids_group_open">'],
     ['count',page.replace('count">1','count">2')],
     ['column',page.replace('Bid Name','Title')],
     ['detail',page.replace('/bids/111/','/bids/changed/')],
@@ -158,6 +161,7 @@ test('open bid checks preserve the last good board and bind to one failed parser
    assert.equal(after.openCheck,reason)
    const audit=patch=>auditTick(tick,[before],[{...after,...patch}])
    assert.equal(audit({}).failed[0].openCheck,reason)
+   assert.doesNotMatch(JSON.stringify(audit({})),/untrusted|evo_bids_group_other/)
    for(const patch of [{openCheck:'untrusted'},{westchesterCheck:'table'},
     {failuresByPage:[{...after.failuresByPage[0],diagnostic:{page:1,stage:'body',status:200}}]}])
     assert.throws(()=>audit(patch),/Unpaired/)

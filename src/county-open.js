@@ -17,7 +17,7 @@ export function openCode(b){
 const checks=new Set(['calendar','clock','filters','section','count','cells',
  'column','detail','identifier','status','categories','date window',
  'table','pager','duplicate','order','page identity','empty',
- 'notice text'])
+ 'open section','duplicate section','open filter','category filter','notice text'])
 export const openReason=value=>checks.has(value)?value:'unclassified'
 export class OpenLayout extends Error{
  constructor(reason){
@@ -40,7 +40,10 @@ function localTime(s){
 }
 function grid(html,today){
  const section=html.split('<section class="evo_bids_group_open">')
- check('filters',section.length===2&&html.includes('<option value="1" selected>Open</option>')&&
+ check('open section',section.length>1)
+ check('duplicate section',section.length===2)
+ check('open filter',html.includes('<option value="1" selected>Open</option>'))
+ check('category filter',
   /<select name="category" id="evo_bids_filter_category">\s*<option value="0">All Categories<\/option>\s*(?:<option value="\d+">[^<>]+<\/option>\s*)*<\/select>/.test(html))
  const [inner,end]=section[1].split('</section>')
  check('section',end!==undefined)

@@ -156,13 +156,37 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set())
  }
  // A JCPS detail anchor identifies a single district event. Keep unrelated
  // lots and cancellation flags separate, even if the code was reused.
- const district=sources.find(s=>s.key==='kyjcps'&&s.status==='updated')
+ const unavailableSource=s=>s.status!=='updated'||s.originVerified===false||s.health&&(
+  s.health.stale||s.health.manualHold||s.health.condition!=='current')||s.pages&&s.pages!==s.refreshed
+ const district=sources.find(s=>s.key==='kyjcps')
  if(district)for(const target of jobs){
   if(target.feed!=='kyjcps'||target.type!=='screen'||!/^JCPS-\d+$/.test(target.id)||
      !target.href.endsWith('#'+target.id)||!target.label.startsWith(target.id+' ')||
      statusAlert(target.label)||district.items.filter(i=>i.id===target.id).length!==1)continue
-  await attach(target,indexed.filter(j=>j.buyer==='Kentucky · verify issuer'&&j.id===target.id&&
-   !j.project&&['screen','verify date'].includes(j.type)&&j.label.replace(/^ADDENDUM #\d+:\s*/i,'')===target.label))
+  const peers=indexed.filter(j=>j.buyer==='Kentucky · verify issuer'&&j.id===target.id&&
+   !j.project&&['screen','verify date'].includes(j.type)&&j.label.replace(/^ADDENDUM #\d+:\s*/i,'')===target.label)
+  if(!unavailableSource(district)){
+   await attach(target,peers)
+   continue
+  }
+  // An outage separates the tasks, but it cannot resolve a date
+  // disagreement or remove the amendment from the review. Keep
+  // receipts independent and invalidate each on any evidence change.
+  if(!peers.some(j=>j.due!==target.due||j.label!==target.label))continue
+  const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.key.localeCompare(b.key))]
+  const group=await fingerprint(['JCPS unavailable',checks.map(j=>j.key)])
+  const evidence=checks.map(({feed,href,due,label,indexEvidence})=>{
+   const n=/^ADDENDUM #([1-9]\d{0,4}):/i.exec(label)
+   return {feed,href,due,indexEvidence,...(n?{addendum:Number(n[1])}:{})}
+  })
+  for(const [pos,job] of checks.entries()){
+   job.key=await fingerprint([group,job.key])
+   job.deadlineChecks=pos&&peers.length>8?[evidence[0],evidence[pos]]:evidence
+   if(peers.length>8)job.deadlineGroup={group,observations:checks.length}
+   job.type='verify date'
+   job.due=null
+   job.note='District listing unavailable. Confirm the deadline and all amendments with JCPS.'
+  }
  }
  // Indiana publishes a numeric identifier and department prefix on one
  // shared page. Require the exact current title, date AND tracked project.
@@ -233,8 +257,7 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set())
   const different=peers.some(j=>j.indexEvidence?.variants>1)
   const ambiguous=siblings.length>1||different||target.elapsed||amended||concurrent.length!==peers.length||!incomplete&&(peers.length!==2||peers[0].href===peers[1].href||
    !peers.some(j=>j.due===target.due))
-  const unavailable=md.status!=='updated'||md.originVerified===false||md.health&&(
-   md.health.stale||md.health.manualHold||md.health.condition!=='current')||md.pages&&md.pages!==md.refreshed
+  const unavailable=unavailableSource(md)
   const indexDown=peers.some(j=>j.indexEvidence?.unavailable)
   const warning=(siblings.length>1?'County number shared by multiple listings. ':'')+(unavailable?'County feed unavailable. ':'')+(indexDown?'Index evidence unavailable. ':'')+
    (different?'Index copies disagree. ':'')

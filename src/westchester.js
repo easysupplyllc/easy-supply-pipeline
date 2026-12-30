@@ -8,6 +8,7 @@ export function westchesterCode(b){
 }
 // Only fixed stage names may leave the parser, never the failed value.
 const checks=new Set(['clock','calendar','row structure','posting','notice text','field',
+ 'label length','status wording','agency wording','contact text','entity encoding',
  'due label','due window','clarification','file binding','file revision','files',
  'scope','page identity','page structure','table','count','duplicate'])
 export const westchesterReason=value=>checks.has(value)?value:'unclassified'
@@ -37,8 +38,13 @@ function posting(row,today){
  check('posting',m&&parts.length>=2&&parts.length<=26)
  const [,id,kind,title,summary]=m
  const label=title.replaceAll('&amp;','&')
- check('notice text',label.length<=145&&label===label.trim()&&
-  !/cancel|withdraw|closed|postpon|award|sole source|school district|city of|@|ignore |instructions|prompt|https?:|www\.|&(?!amp;)|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title+' '+summary))
+ const text=title+' '+summary
+ check('label length',label.length<=145&&label===label.trim())
+ check('status wording',!/cancel|withdraw|closed|postpon|award|sole source/i.test(text))
+ check('agency wording',!/school district|city of/i.test(text))
+ check('contact text',!/@|https?:|www\.|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(text))
+ check('entity encoding',!/&(?!amp;)/i.test(text))
+ check('notice text',!/ignore |instructions|prompt/i.test(text))
  let due,question
  const files=new Set()
  for(const [i,part] of parts.entries()){

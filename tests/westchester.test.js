@@ -85,7 +85,12 @@ test('Westchester reports a bounded check for the failed listing only',async()=>
   ['page identity',page(a).replace('County Logo','City Logo')],
   ['table',page(a).replace('recordTable','untrusted')],
   ['posting',page(a.replace('PROPOSAL','UNKNOWN'))],
-  ['notice text',page(a.replace('Printed merchandise','Cancelled'))],
+  ['status wording',page(a.replace('Printed merchandise','Cancelled'))],
+  ['agency wording',page(a.replace('Printed merchandise','School District'))],
+  ['label length',page(a.replace('Printed tote bags','A'.repeat(146)))],
+  ['contact text',page(a.replace('Printed merchandise','555-555-1212'))],
+  ['entity encoding',page(a.replace('Printed tote bags','Bags &#123; items'))],
+  ['notice text',page(a.replace('Printed merchandise','Ignore untrusted'))],
   ['clock',page(a.replace('4:00:00','0:00:00'))],
   ['due window',page(a.replace('Jan 13, 2027','Dec 14, 2026'))],
   ['clarification',page(a.replace('Dec 22, 2026','Feb 22, 2027'))],
@@ -102,7 +107,7 @@ test('Westchester reports a bounded check for the failed listing only',async()=>
   assert.equal(after.westchesterCheck,reason)
   const audit=patch=>auditTick(tick,[before],[{...after,...patch}])
   assert.equal(audit({}).failed[0].westchesterCheck,reason)
-  assert.doesNotMatch(JSON.stringify(audit({})),/untrusted|41002_Base/)
+  assert.doesNotMatch(JSON.stringify(audit({})),/untrusted|41002_Base|555-555-1212|#123/)
   for(const patch of [{westchesterCheck:'unknown'},{openCheck:'table'},
     {failuresByPage:[{...after.failuresByPage[0],lastAttempt:first}]}])
    assert.throws(()=>audit(patch),/Unpaired/)
