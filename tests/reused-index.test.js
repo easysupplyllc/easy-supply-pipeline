@@ -2208,7 +2208,8 @@ test('parallel Maryland pages expire their own path and work warnings through st
  }
 })
 
-for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExpiry','decoder','transient'])test(
+for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExpiry','decoder','transient','retry'])test(
+ packed==='retry'?'an interrupted second repair cannot borrow a resealed sibling validator across expiries':
  packed==='transient'?'decoder outage without a hold and independent HTTP failure restore each page before reuse':
  packed==='decoder'?'mixed originals survive repeated decoder failures, expiry and interrupted recovery on both pages':
  packed==='pathExpiry'?'only the unchanged sibling can reuse packed bytes when a path expires during encoder outage':
@@ -2222,7 +2223,8 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
  const {boardObject,dueAt}=await import('../src/network.js')
  const expired=packed==='pathExpiry'?0:packed==='gapExpiry'?1:-1
  const transient=packed==='transient'
- const decoder=packed==='decoder'||transient
+ const retry=packed==='retry'
+ const decoder=packed==='decoder'||transient||retry
  const split=packed==='split'||packed==='encoder'||expired>=0||decoder
  const origin=Date.parse('2026-12-28T04:47:54.000Z')
  const time=n=>new Date(origin+n*8*3600000).toISOString()
@@ -2235,10 +2237,14 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
  const until=n=>Date.parse(time(n))
  const expected=pages.map((b,i)=>{
   const first=page(active+other,time(split?-3:-1))
-  const many=packed?Array.from({length:2900},(_,j)=>[String(1000+j),until(3)]):[]
+  const many=packed?Array.from({length:2900},(_,j)=>[String(1000+j),until(retry?6:3)]):[]
   const paths=many.concat([['707',until(4+i)]]),gaps=many.concat([['708',until(5-i),'7770003']])
   if(i===expired)(i?gaps:paths).push(['709',until(0)])
   if(decoder)(i?gaps:paths).push(['710',until(2)])
+  if(retry){
+   paths.push(['711',until(5+i)])
+   gaps.push(['712',until(6-i),'7770004'])
+  }
   db.set(boards[i],{...first,missing:{items:[],mdGaps:structuredClone(gaps)}})
   db.set(dirs[i],{...register(first.items,null,first.checked),mdPaths:structuredClone(paths)})
   return {paths,gaps}
@@ -2250,7 +2256,7 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
   const etag=headers['If-None-Match']
   calls.push([i,etag])
   if(transient&&n===2&&i===0)return new Response('',{status:502})
-  return new Response(etag?null:active+other,{status:etag?304:200,headers:packed&&n===2&&i===1?{}:{etag:tag}})
+  return new Response(etag?null:active+other,{status:etag?304:200,headers:packed&&n===(retry?3:2)&&i===1?{}:{etag:tag}})
  })
  async function step(slot,conditional=[],failed=-1){
   n=slot
@@ -2412,6 +2418,34 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
    // pair this time, then recover beside the successful first write.
    await step(3,[],0)
    assert.equal(pair(0)[0].warningRecoveryPending,true)
+   if(retry){
+    // The readable page lost its validator on the full response.
+    // Require another full read even though the warnings resealed.
+    const [ready,archive]=pair(1)
+    assert.equal(ready.etag,undefined)
+    assert.equal(ready.indexPairSha256,undefined)
+    assert.ok(ready.warningSha256)
+    assert.ok(archive.indexWarnings instanceof Uint8Array)
+    const pending=structuredClone(pair(0))
+    await step(4,[],0)
+    assert.deepEqual(pair(0),pending)
+    assert.ok(pair(1)[0].indexPairSha256)
+    assert.equal(pair(1)[0].etag,tag)
+    await step(5,[1])
+    assert.ok(pair(0)[0].indexPairSha256)
+    assert.equal(pair(0)[0].unchanged,undefined)
+    assert.equal(pair(1)[0].unchanged,true)
+    await step(6,[0,1])
+    for(const i of [0,1]){
+     const [b,d]=pair(i)
+     assert.equal(b.warningSha256,undefined)
+     assert.equal(d.indexWarnings,undefined)
+     assert.ok(b.indexPairSha256)
+     assert.equal(b.read,2)
+     assert.ok(!d.rows.some(r=>r[6]))
+    }
+    return
+   }
    await step(4,[1])
    await step(5,[0,1])
    for(const i of [0,1])assert.equal(pair(i)[1].indexWarnings,undefined)

@@ -309,7 +309,7 @@ export function prepare(data,now=new Date()){
  // Numbered observations can be the only connection between a
  // regional project and a reissued state notice. Keep the exact pair
  // even if only its dated removal still identifies that decision.
- const inactivePairs=new Map(),liveMirrors=new Set(),issuerDays=new Set(),datedRoutes=new Set()
+ const inactivePairs=new Map(),liveMirrors=new Set(),issuerDays=new Map(),datedRoutes=new Set()
  const mirrorKey=(url,id,buyer,due)=>JSON.stringify([url,id,buyer,due])
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
@@ -321,7 +321,8 @@ export function prepare(data,now=new Date()){
      if(!removed){
       const exact=mirrorKey(href,id,buyer,due)
       liveMirrors.add(exact)
-      issuerDays.add(exact)
+      if(!issuerDays.has(exact))issuerDays.set(exact,new Set())
+      issuerDays.get(exact).add(JSON.stringify([label,match]))
      }
     }
     owner=esbdRecord({id,buyer,due},data.tracker)
@@ -455,6 +456,18 @@ export function prepare(data,now=new Date()){
   // Never suppress a different code, agency, date or state observation.
   if((esbdLink(url)||candidate&&reviewedPairs.has(candidate.id))&&!removed&&!texas(b)&&state==='TX'&&
      !secondary&&(b.stale||b.initial)&&liveMirrors.has(mirrorKey(url,id,buyer,due)))continue
+  // A newer mirror can confirm the same screen, but cannot turn an
+  // off-filter state listing into a lead or hide a current product.
+  // Supply leads also checks keywords on off-filter titles. Require
+  // the whole title and filter pair from one current observation.
+  // Leave amendments, disputes and secondary indexes to their own rules.
+  if(!removed&&!secondary&&!texas(b)&&state==='TX'&&!dispute&&!changeOrder(label)&&esbdLink(url)){
+   const titles=issuerDays.get(mirrorKey(url,id,buyer,due))
+   if(titles){
+    const best=screens.get(JSON.stringify([id,buyer,url,due]))
+    if((best===1||best===2)&&(best!==screenRank(b,match,label)||!titles.has(JSON.stringify([label,match]))))continue
+   }
+  }
   // A fresh county copy can corroborate another local observation,
   // but cannot settle a state withdrawal or a reissue on a different
   // day. Keep it searchable on its own day until that day returns.

@@ -2367,3 +2367,57 @@ test('a fresh county copy on an earlier day cannot bury an ESBD reissue or inher
  for(const flags of [{initial:true},{stale:true}])
   assert.equal(cards([{...later,...flags},local],[]).find(r=>r.label==='County bottles').phase,'Open')
 })
+
+test('a newer local screen cannot flip a current SmartBuy fit on the exact reissued day',()=>{
+ const day='2027-01-15'
+ const old=productPage('tx','Missing labels',{removed:'2026-12-26'})
+ const local=productPage('local','County bottles')
+ const next={...project,id:'ES-Y',choice:'pass',due:day+'T15:00'}
+ const sorted=rows=>rows.toSorted((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))
+ for(const fit of [0,1]){
+  const current=productPage('tx2',fit?'Printed lanyards':'Roof repair',{due:day,fit})
+  const twin={...productPage('local2',fit?'Building repairs':'Printed decals',{due:day,fit:1-fit}),
+   checked:'2026-12-27T17:48:00Z'}
+  const duplicate=productPage('tx3','Roof installation',{due:day,fit:0})
+  for(const tracker of [[],[project],[next],[project,next],[next,project],[{...next,choice:'produce'}]]){
+   for(const base of [[current],[old,current,local],[old,current,duplicate,local]]){
+    const expected=sorted(cards(base,tracker))
+    for(const blocks of [[twin,...base],[...base,twin].toReversed(),[...base,twin]]){
+     const rows=sorted(cards(blocks,tracker))
+     assert.deepEqual(rows,expected)
+     assert.equal(noticeCSV(rows),noticeCSV(expected))
+     assert.equal(rows.filter(noticeSearch(twin.rows[0][1])).length,0)
+     assert.equal(rows.filter(r=>r.project).length,tracker.length)
+     if(!tracker.length)assert.equal(rows.filter(r=>r.due===day&&supplyLead(r)).length,fit)
+    }
+   }
+  }
+  // Authority requires the current literal detail, buyer, code and day.
+  for(const patch of [{stale:true},{initial:true},{removed:'2026-12-27'},
+    {id:'TEST124'},{buyer:'Texas agency 002'},{href:href+'-2'},{due:'2027-01-16'}]){
+   const screen={...productPage('tx2','Another title',{due:day,fit,...patch}),initial:patch.initial}
+   const rows=cards([screen,twin],[])
+   assert.equal(rows.filter(noticeSearch(twin.rows[0][1])).length,1)
+  }
+  const same={...twin,rows:structuredClone(current.rows),name:'Equivalent mirror'}
+  assert.equal(cards([same,current],[])[0].source,same.name)
+ }
+})
+
+test('secondary product keywords cannot change Supply leads when both live screens are outside the filter',()=>{
+ for(const [stateTitle,localTitle] of [['Roof repair','Printed decals'],['Promotional bottles','Roof repair']]){
+  const current=productPage('tx',stateTitle,{fit:0})
+  const twin={...productPage('local',localTitle,{fit:0}),checked:'2026-12-27T17:48:00Z'}
+  const same={...productPage('local2',stateTitle,{fit:0}),checked:'2026-12-27T17:30:00Z'}
+  for(const tracker of [[],[project],[{...project,choice:'pass'}]]){
+   for(const input of [[current],[same,current]]){
+    const expected=cards(input,tracker)
+    for(const blocks of [[...input,twin],[twin,...input.toReversed()]]){
+     const rows=cards(blocks,tracker)
+     assert.deepEqual(rows.filter(supplyLead),expected.filter(supplyLead))
+     assert.equal(noticeCSV(rows),noticeCSV(expected))
+    }
+   }
+  }
+ }
+})

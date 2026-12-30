@@ -56,18 +56,19 @@ const statusParts=new RegExp('\\b(?:'+[
  'acceptance','bidding','resumed','resumption','restarted','ended','stopped','have','being','again','will','be','we',
  'see','not','further','any','more','accept','resumes','resume','restart','later','prior','beyond','without','unless','except',
  'by','via','through','from','with','at','in','using','over','after','before','until',
- 'the','this','fax','email','e-mail','mail','portal','telephone','phone','person','post','courier','online','web',
+ 'the','this','fax','email','e-mail','mail','portals','portal','telephone','phone','person','post','courier','online','websites','website','web',
+ 'systems','system','software','registration',
  'hand','delivery','per','on','electronic','electronically','submissions','submission','format','only','means','transmissions','transmission'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Match the same scoped subject at a clause break and after wrapping.
 // A reference to reopening the bid portal is not a restarted bid.
 // Match the complete channel name, including a wrapped qualifier,
 // before treating "bid" or "event" as the subject of a restart.
-const channelNoun=String.raw`(?!(?:\s+(?:delivery|submission|registration|electronic)){0,2}\s+(?:portal|website|system|software)\b)`
+const channelNoun=String.raw`(?!(?:\s+(?:delivery|submission|registration|electronic|online)){0,3}\s+(?:portals?|websites?|systems?|software)\b)`
 const restartSubject=String.raw`(?:for\s+(?:the\s+)?(?:bids|responses|offers|proposals)|(?:of\s+)?(?:the\s+)?(?:bid|event|solicitation|rfp|rfq|itb)${channelNoun}|(?:of\s+)?the\s+acceptance\s+of\s+(?:bids|responses|offers|proposals))\b`
 // A bracket can begin a separate status after a parenthesized time
 // zone. Only consume it before an explicit bid restart.
-const restartBreak=new RegExp(String.raw`(?:[:;,–—]| - |^|\n)\s*(?:[(\[]\s*)?(?=(?:re-?open(?:ed|ing)?|reinstated)\s+${restartSubject})`,'gi')
+const restartBreak=new RegExp(String.raw`(?:[:;,–—]| - |^|\n)\s*(?:[(\[]\s*){0,2}(?=(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))\s+${restartSubject})`,'gi')
 const restartStatus=new RegExp(String.raw`^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+${restartSubject})`,'i')
 // Keep real line starts after rejoining split status words. A title
 // may precede the status. Inline emphasis alone never starts a line.
