@@ -251,3 +251,79 @@ test('duplicate active Texas cards cannot displace a paired snapshot, even with 
  const next=await refresh(board,prior(),at(1),async()=>new Response(html(card('X','1')+card('Y','2'))))
  assert.deepEqual(next.listingKeys,[['X','Texas agency 1'],['X','Texas agency 2']])
 })
+
+test('a paired off-filter Texas postponement holds only its buyer through revalidation and outage',async t=>{
+ const {boardObject}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const {prepare}=await import('../public/trades.js')
+ const k='board:'+board.key,d='dir:'+board.key
+ const db=new Map([[k,{read:0,items:[]}]])
+ let time,body
+ const calls=[]
+ const store={
+  get:key=>Array.isArray(key)?new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?
+   {attempted:time}:db.get(x)])):structuredClone(db.get(key)),
+  put:batch=>{
+   assert.deepEqual(Object.keys(batch).sort(),[k,d])
+   for(const [key,value] of Object.entries(batch))db.set(key,structuredClone(value))
+  }
+ }
+ const html=label=>'<html><body><p class="global-views-pagination-count">Page 40 of 200 Pages</p>'+
+  '<div data-view="ESBD.CollectionView"><div class="esbd-result-row"><div class="esbd-result-title">'+
+  '<a href="/esbd/C">'+label+'</a> Solicitation ID: C Due Date: 01/12/2027 Due Time: TBD '+
+  'Agency/Texas SmartBuy Member Number: X Status: Posted Posting Date: 12/10/2026</div></div></div></body></html>'
+ t.mock.method(Date,'now',()=>Date.parse(time))
+ t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+  calls.push([url,headers])
+  return typeof body==='number'?new Response(null,{status:body}):new Response(html(body),{headers:{etag:'"tail"'}})
+ })
+ const href='https://www.txsmartbuy.gov/esbd/C',buyer='Texas agency X',due='2027-01-12'
+ const p={id:'ES-X',code:'C',agency:buyer,stage:'Preparing',due:due+'T14:00',revision:'r1',url:href,links:[]}
+ const vote={id:p.id,revision:p.revision,sequence:1,choice:'produce'}
+ const check=async(n,response,conditional,held=true)=>{
+  body=response
+  time=at(n)
+  await boardObject(new Request('https://boards.internal/'+board.shard,{method:'POST'}),store)
+  assert.deepEqual(calls.splice(0),[[board.url,conditional?{'If-None-Match':'"tail"'}:{}]])
+  const saved=db.get(k),archive=db.get(d)
+  assert.equal(saved.failure,response===503?'HTTP 503':undefined)
+  assert.equal(saved.items.length,0)
+  assert.equal(!!saved.listingNotices,held)
+  const pages=[{...board,...saved}]
+  const run=async(tracked=false)=>plan(combine(pages,Date.parse(time)),{records:[]},tracked?[vote]:[],tracked?[p]:[],time)
+  assert.equal((await run()).total,0)
+  const [job]=(await run(true)).jobs
+  assert.equal(job.type,held?'check source':'prepare')
+  if(held){
+   assert.equal(job.esbdReview[0].statusNotice,true)
+   assert.equal(job.esbdReview[0].outsideFilter,true)
+   assert.equal(!!job.esbdReview[0].retained,response===503)
+   assert.equal(job.esbdReview[0].esbdTime,undefined)
+  }
+  const blocks=[{...board,...archive,stale:!!saved.failure,initial:false}]
+  const [card]=prepare({blocks,tracker:[{...p,choice:'produce'}]},new Date(time))
+  assert.equal(card.phase,held?'Verify date':'Open')
+  const item={id:'C',buyer,href,label:'Printed bags',groups:['Bags'],due,kind:'Solicitation',close:'09:00'}
+  const peer={...slots.find(x=>x.key==='tx'),checked:time,attempted:time}
+  pages.push({...peer,items:[],read:0,missing:{items:[{...item,missingSince:at(0)}]}})
+  const [loss]=(await run()).jobs
+  assert.equal(loss.type,'missing')
+  assert.equal(!!loss.esbdHistory.find(r=>r.outsideFilter)?.statusNotice,held)
+  pages.pop()
+  pages.push({...peer,read:1,items:[item]})
+  const [screen]=(await run()).jobs
+  assert.equal(screen.type,held?'verify date':'screen')
+  assert.equal(screen.esbdTime,held?undefined:'09:00')
+  if(held)assert.ok(screen.esbdLinks.some(r=>r.outsideFilter&&r.statusNotice&&!r.esbdTime))
+  return screen.key
+ }
+ const alert='Postponed bridge inspection'
+ const key=await check(0,alert,false)
+ assert.equal(await check(1,304,true),key)
+ await check(2,503,true)
+ assert.notEqual(await check(3,alert,false),key)
+ db.get(k).listingNotices=[[0,'Reopened bridge inspection']]
+ await check(4,alert,false)
+ await check(5,'Bridge inspection',true,false)
+ await check(6,304,true,false)
+})

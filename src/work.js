@@ -140,9 +140,9 @@ async function fingerprint(value){
 }
 // Project only the evidence belonging to this observation. A non-fit
 // row can supply the only reported time even after its link is lost.
-function texasEvidence([,href,details,retained,returned,time],displayed){
+function texasEvidence([,href,details,retained,returned,time,notice],displayed){
  return {
-  ...(statusAlert(details?.[0])?{statusNotice:true}:{}),
+  ...(notice||statusAlert(details?.[0])?{statusNotice:true}:{}),
   ...(details===null?{outsideFilter:true}:displayed&&JSON.stringify(details)!==displayed?{differentDetails:true}:{}),
   ...(esbdTime(time)?{esbdTime:time}:{}),
   ...(retained?{retained:true}:{}),
@@ -188,10 +188,11 @@ function texasHistory(source,day){
   // reconcileTexas already orders and deduplicates these tuples. Keep
   // the recovery instant in the private receipt only.
   for(const r of other)rows.push({href:r.href,due:r.due,outsideFilter:true,
+   ...(r.statusTitle?{statusNotice:true}:{}),
    ...(r.esbdTime?{esbdTime:r.esbdTime}:{}),...(r.retained?{retained:true}:{}),
    ...(r.recovered?{recovered:true}:{})})
   const binding=entries.length>1||other.length||saved?
-   ['ESBD history',entries.map(([id])=>id),rows.slice(entries.length),other.map(r=>r.returned)]:null
+   ['ESBD history',entries.map(([id])=>id),rows.slice(entries.length),other.map(r=>r.statusTitle?[r.returned,r.statusTitle]:r.returned)]:null
   // A retained fit can reach this review only if the ordinary
   // screen or dispute expired. Bind its revision privately and show
   // each route with its own clock. Calendar labels are display only.
@@ -607,7 +608,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // A newer product copy can rotate into view while a postponement
    // remains on another page. Never treat that as a confirmed close.
    const txStatus=s.key==='tx'&&!i.missingSince&&
-    (statusAlert(i.label)||texasCopies?.some(([,,details])=>statusAlert(details?.[0])))
+    (statusAlert(i.label)||texasCopies?.some(([,,details,,,,notice])=>notice||statusAlert(details?.[0])))
    const type=esbd||losses||txStatus?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.

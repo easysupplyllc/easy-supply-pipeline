@@ -520,6 +520,21 @@ async function saveWarnings(b,board,archive,prior,previous){
   if(fits)board.warningRecoverySha=seal
  }
 }
+// Off-filter status changes can affect an existing decision without
+// becoming a product. Only retain sparse, paired directory titles. Do
+// not spend space reserved for identity, clocks or recovery evidence.
+function texasNotices(page,archive){
+ if(!identifiedPage(page)||!hasLinks(page)||archive.omitted!==0)return
+ const indexes=new Map(page.listingKeys.map((pair,i)=>[JSON.stringify(pair),i]))
+ const rows=[]
+ for(const [id,label,buyer,due,href,match,removed] of archive.rows){
+  if(removed||match!==0||!statusAlert(label))continue
+  const i=indexes.get(esbdKey(id,buyer))
+  if(i===undefined||page.listingLinks[i]!==href||page.listingDays[i]!==due)return
+  rows.push([i,label])
+ }
+ if(rows.length)return rows.sort((a,b)=>a[0]-b[0])
+}
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
  // A secondary pair can survive several outages. Failed snapshots
@@ -568,6 +583,8 @@ async function pairedDirectory(b,prior,archive){
   fit.delete(key)
  }
  if(keys.size||fit.size)return false
+ if(Object.hasOwn(prior,'listingNotices')&&
+    JSON.stringify(prior.listingNotices)!==JSON.stringify(texasNotices(prior,archive)))return false
  if(!recovery&&!Object.hasOwn(prior,'registerSha256'))return true
  const witness=recovery?prior.retainedRegisterSha256:prior.registerSha256
  return witness===await texasRegisterHash(b.key,archive)
@@ -945,7 +962,10 @@ export async function boardObject(req,store,env){
      // A hold skips pairing until the next eligible dispatch. Never
      // mint a digest from unverified bytes or retain the validator.
      const proof=prior?.failure?prior.retainedRegisterSha256:prior?.registerSha256
-     if(proof)next.retainedRegisterSha256=proof
+     if(proof){
+      next.retainedRegisterSha256=proof
+      if(prior.listingNotices)next.listingNotices=prior.listingNotices
+     }
     }
    }else if(indexArchive)writes[name]=indexArchive
    else if(rows){
@@ -999,6 +1019,7 @@ export async function boardObject(req,store,env){
     }
    }
    if(b.format==='tx'&&!next.failure&&writes[name]){
+    delete next.listingNotices
     next.registerSha256=await texasRegisterHash(b.key,writes[name])
     // A prior sample may have fit before the register hash was known.
     // Even an incomplete directory (no dates) needs this final trim.
@@ -1006,6 +1027,11 @@ export async function boardObject(req,store,env){
     bindTexasDates(next,writes[name])
     // A broken pair cannot vouch for which URL had returned.
     if(!broken)bindTexasReturns(next,prior,b)
+    const notices=texasNotices(next,writes[name])
+    if(notices)next.listingNotices=notices
+   }
+   if(b.format==='tx'&&next.listingNotices&&new TextEncoder().encode(JSON.stringify(next)).length>115000){
+    if(!packTexas(next))delete next.listingNotices
    }
    if(b.format==='tx'&&new TextEncoder().encode(JSON.stringify(next)).length>115000){
     const packed=packTexas(next)
@@ -1301,24 +1327,29 @@ function reconcileTexas(source,pages,now){
  for(const b of pages){
   const retained=!liveTexas(boardHealth(b,now))
   const fit=new Map(b.items.map(i=>[esbdKey(i.id,i.buyer),i]))
-  function add(id,buyer,due,href,item,returned,time){
+  function add(id,buyer,due,href,item,returned,time,notice){
    const clock=esbdTime(time??item?.close)
    const key=esbdKey(id,buyer)
    dates.add(id,buyer,due,clock)
    if(!observations.has(key))observations.set(key,new Set())
    const fitDetails=item?[item.label,item.groups,item.posted,item.rev]:null
    const copy=[due||'',href||'',fitDetails,retained,returned||null]
-   if(clock)copy.push(clock)
+   if(clock||notice)copy.push(clock)
+   if(notice&&!item)copy.push(notice)
    observations.get(key).add(JSON.stringify(copy))
   }
   if(identifiedPage(b)){
    identified++
    const links=hasLinks(b),days=hasDays(b),returns=texasReturns(b),timed=hasClocks(b)
+   const notices=new Map()
+   if(links&&(b.registerSha256||b.retainedRegisterSha256)&&Array.isArray(b.listingNotices))
+    for(const row of b.listingNotices)if(Array.isArray(row)&&row.length===2&&
+       typeof row[1]==='string'&&statusAlert(row[1]))notices.set(row[0],row[1])
    b.listingKeys.forEach(([id,buyer],i)=>{
     const key=esbdKey(id,buyer),item=fit.get(key)
     keys.add(key)
     const exact=!links||b.listingLinks[i]===item?.href
-    if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,exact?item:null,returns?.[i],timed?b.listingClocks[i]:undefined)
+    if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,exact?item:null,returns?.[i],timed?b.listingClocks[i]:undefined,notices.get(i))
     if(item){
      add(id,buyer,item.due,item.href,item,exact?returns?.[i]:null)
      fit.delete(key)
@@ -1340,9 +1371,9 @@ function reconcileTexas(source,pages,now){
  for(const [key,values] of observations){
   const [id,buyer]=JSON.parse(key),days=disputed.get(key)
   const copies=[...values].sort().map(v=>JSON.parse(v))
-  for(const [due,href,details,retained,returned,time] of copies)
+  for(const [due,href,details,retained,returned,time,notice] of copies)
    source[texasChecks].push({id,buyer,due,href,esbdDates:days,esbdTime:time,
-    ...(statusAlert(details?.[0])?{statusTitle:details[0]}:{}),
+    ...(notice||statusAlert(details?.[0])?{statusTitle:notice||details[0]}:{}),
     outsideFilter:details===null,retained,recovered:!!(href&&returned),returned:href&&returned||null})
   const item=matches.get(key)?.item
   if(!item)continue

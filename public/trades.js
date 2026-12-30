@@ -375,7 +375,7 @@ export function prepare(data,now=new Date()){
      routeClocks.get(exact).add(copy.clock)
      clockRoutes.set(copy,href)
     }
-    if(match&&statusAlert(label)){
+    if(statusAlert(label)){
      observation.statusTitle=label
      copy.statusNotice=true
      copy.statusTitle=label
