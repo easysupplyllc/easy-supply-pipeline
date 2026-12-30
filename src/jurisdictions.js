@@ -53,7 +53,7 @@ import {workSources} from './market-store.js'
 // Only statewide opportunity feeds. A local buyer, agency, statewide award file,
 // national keyword result or active school board cannot fill a state portal gap.
 const stateFeeds={
- HI:['hiebuys'],MN:['mnosp'],AR:['arosp'],GA:['jgGeorgia'],MT:['jgStateOfMontana'],NM:['jgStateOfNewMexico'],NY:['nyogs','nyscr'],AK:['ak'],AZ:['az'],DE:['de'],IA:['ia','jgDASIowa'],IL:['il2'],IN:['in'],
+ ID:['iddop'],HI:['hiebuys'],MN:['mnosp'],AR:['arosp'],GA:['jgGeorgia'],MT:['jgStateOfMontana'],NM:['jgStateOfNewMexico'],NY:['nyogs','nyscr'],AK:['ak'],AZ:['az'],DE:['de'],IA:['ia','jgDASIowa'],IL:['il2'],IN:['in'],
  LA:['lapac'],MA:['ma2'],NE:['neb'],NJ:['nj2'],NV:['nv2'],OR:['or2'],PA:['pa'],
  SC:['sc','scmore'],TX:['tx'],UT:['bfutah'],VT:['vt'],WA:['wa']
 }
@@ -71,8 +71,6 @@ const stateGuides=new Map([
   'Search the Bid Board by keyword, commodity or agency without registering. Electronic responses require registration.']],
  ['FL',['MyFloridaMarketPlace','https://www.dms.myflorida.com/business_operations/state_purchasing/myfloridamarketplace/mfmp_vendors/requirements_for_vendor_registration',
   'Search both the Vendor Information Portal (VIP) and SAP Business Network for opportunities. State vendors need a VIP account.']],
- ['ID',['IPRO','https://purchasing.idaho.gov/faqs/',
-  'Find open bids in IPRO. Register and select segment and family codes for notifications. Check agency sites for specialized purchases.']],
  ['KS',['Kansas eSupplier','https://admin.ks.gov/offices/procurement-contracts/bidding--contracts',
   'Check Bid Solicitations for eSupplier notices and Additional Bid Opportunities for separate postings. The state lists bidder registration separately.']],
  ['KY',['Vendor Self Service','https://www.education.ky.gov/districts/business/Pages/default.aspx',
@@ -299,6 +297,8 @@ export function jurisdictionReport(inputs,filter){
  const shared={authorities:0,areas:0,current:0,partial:0,check:0}
  const states=selected.map(state=>{
   const portal=scope(stateFeeds[state],sources)
+  if(state==='MO')portal.forecast=scope(['moplan1','moplan2'],sources)
+  if(state==='ID')portal.scope='Division of Purchasing open and future projects only. Confirm availability in IPRO.'
   if(portal.status==='gap'&&stateGuides.has(state)){
    const [system,source,instructions]=stateGuides.get(state)
    portal.guidance={system,source,instructions,reviewed:'2026-12-29',monitored:false}

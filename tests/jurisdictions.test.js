@@ -330,7 +330,6 @@ test('state purchasing directions remain gaps regardless of similarly named acti
   ['MD','eMaryland Marketplace Advantage','procurement.maryland.gov',/schools.*eMMA.*NAICS/],
   ['ME','Maine VSS','www.maine.gov',/goods.*Public Access.*Vendor Self-Service.*RFQs.*October 1, 2025/],
   ['MI','SIGMA VSS','www.michigan.gov',/open bids.*planned projects.*omit/],
-  ['ID','IPRO','purchasing.idaho.gov',/open bids.*segment and family.*agency sites/],
   ['RI','Ocean State Procures','ridop.ri.gov',/OSP.*Register.*RIVIP.*municipal.*school/],
   ['MS','MAGIC','www.dfa.ms.gov',/RFx.*product alerts.*electronically/],
   ['OK','Oklahoma Supplier Portal','oklahoma.gov',/Public Events.*login.*evaluation/],
@@ -375,7 +374,7 @@ test('manual portal links belong only to verified state gaps, never a county, mo
  assert.match(html,/NH · NH Bureau of Purchase and Property/)
  assert.doesNotMatch(html,/No verified guide/)
  assert.match(html,/www\.state\.wv\.us/)
- assert.equal(html.match(/Official guidance/g).length,25)
+ assert.equal(html.match(/Official guidance/g).length,24)
  assert.equal(manualRoutes({...report,states:report.states.toReversed()}),html)
  const find=st=>report.states.find(x=>x.state===st).portal
  const nh=find('NH').guidance
@@ -466,7 +465,7 @@ test('Massachusetts and Rhode Island keep all twelve geographic gaps separate fr
  assert.match(html,/Bristol County.*Washington County/)
  assert.doesNotMatch(html,/Suffolk County|Nantucket County/)
  assert.equal(html.match(/Census Appendix A/g).length,1)
- assert.equal(html.match(/Official guidance/g).length,25)
+ assert.equal(html.match(/Official guidance/g).length,24)
  for(const edit of [x=>x.areas.pop(),x=>x.areas[0].name='<img>',x=>x.source+='?redirect',x=>x.year=2025,
   x=>x.areas[0]=x.areas[1]]){
   const copy=structuredClone(summary)
@@ -531,7 +530,7 @@ test('Connecticut planning regions identify councils without assigning purchasin
  assert.match(html,/Greater Bridgeport Planning Region.*Connecticut Metropolitan Council of Governments/)
  assert.match(html,/Western Connecticut Planning Region/)
  assert.match(html,/portal\.ct\.gov\/SOTS\/Register-Manual/)
- assert.equal(html.match(/Official guidance/g).length,25)
+ assert.equal(html.match(/Official guidance/g).length,24)
  for(const edit of [r=>r.gaps--,r=>r.direct++,r=>r.noCountyGovernment={},r=>delete r.planningCouncils,
   r=>r.planningCouncils.source+='?redirect',r=>r.planningCouncils.monitored=true,
   r=>r.planningCouncils.areas[1].council='<img>',r=>r.planningCouncils.areas[1].code='09110',
@@ -560,4 +559,26 @@ test('Hawaii open grid screens goods, drops cancellations and never promotes ope
  assert.doesNotMatch(JSON.stringify(result),/hidden contact|00000791/)
  for(const broken of ['Sent','1-2 of 2','docId=','Bid Opening Date'])assert.throws(()=>parseBoard(b,page.replace(broken,'changed')),/layout/)
  assert.equal(jurisdictionReport([], 'HI').states[0].portal.status,'check')
+})
+
+test('State plans do not establish live bid dates or MOVERS access',async()=>{
+ const {parseBoard}=await import('../src/boards.js')
+ const b=slots.find(x=>x.key==='iddop')
+ const at='2026-12-30T12:00:00Z'
+ const r={name:'ITB 1474 - Uniforms',status:'On track',agency:'Corrections',project_completed_date:'',project_due_date:'2027-02-23',project_description:'Anticipated Close Date: 01/14/2027'}
+ const report=JSON.stringify({generated_at:at,count:3,data:[r,{...r,status:'Completed'},{...r,project_description:'Close Date: 12/01/2026'}]})
+ const items=parseBoard(b,report,false,null,at).items
+ assert.equal(items.length,1)
+ assert.equal(items[0].due,null)
+ assert.equal(items[0].rev,'Tentative close 2027-01-14')
+ assert.throws(()=>parseBoard(b,report,false,null,'2027-01-03T12:00:00Z'))
+ const board=slots.find(x=>x.key==='moplan2')
+ const html='State of Missouri - Upcoming Bid Opportunities<a href="?page=1" title="Current page"></a><table class="views-table views-view-table cols-6"><th>Projected Issuance</th><tr><td><strong>Printing - Validation Envelopes</strong><br>Agency</td><td>January</td><td>private</td><td></td><td>old award</td><td></td></tr></table>'
+ const forecast=parseBoard(board,html).items
+ assert.equal(forecast[0].due,null)
+ assert.doesNotMatch(JSON.stringify(forecast),/private|old award/)
+ assert.throws(()=>parseBoard(board,html.replace('page=1','page=0')))
+ const mo=jurisdictionReport([{key:'moplan2',status:'updated',checked:at}],'MO').states[0].portal
+ assert.equal(mo.status,'gap')
+ assert.equal(mo.forecast.status,'current')
 })

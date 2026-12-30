@@ -73,7 +73,7 @@ function scopedBoard(b){
 }
 const extra=inventory.slice(182).map(scopedBoard)
 extra.forEach((b,i)=>slots.push({...b,shard:12+Math.floor(i/8)%8,slot:i%8+8*Math.floor(i/64)}))
-slots.push(...expansion.map(scopedBoard),...platforms,...countyBoards.boards.map(scopedBoard),...stateBoards.boards)
+slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards)
 export function address(b,at){
  if(!['scmore','nywide'].includes(b.format))return b.url
  const date=eastern(at).slice(0,10)

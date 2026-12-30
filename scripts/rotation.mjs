@@ -63,6 +63,7 @@ const ceilings=new Map([
  ['www.txsmartbuy.gov',[5,40]],['www.governmentcontracts.us',[7,56]],
  ['scbo.sc.gov',[2,9]],['data.cityofnewyork.us',[1,1]],
  ['bids.sciquest.com',[2,12]],['bidauthor.com',[1,8]],
+ ['missouribuys.mo.gov',[1,2]],
  ['www2.monroecounty.gov',[1,2]],['pol.co.monmouth.nj.us',[1,3]],
  ['wwwcfprd.doa.louisiana.gov',[1,4]]
 ])

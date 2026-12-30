@@ -143,6 +143,80 @@
    "slot": 7,
    "read": 17,
    "items": []
+  },
+  {
+   "key": "iddop",
+   "name": "Idaho Purchasing · open and future solicitations",
+   "state": "ID",
+   "url": "https://purchasing.idaho.gov/wp-json/wm4/v1/procurement-report",
+   "format": "idDop",
+   "limited": true,
+   "checked": "2026-12-30T19:52:28.010Z",
+   "sourceHash": "3274e5ad154e7c7379b607b72065873acd302130dcbf69ccadc4edf948f7cfa8",
+   "shard": 23,
+   "slot": 3,
+   "read": 11,
+   "items": [
+    {
+     "id": "ITB 1474",
+     "buyer": "IDOC",
+     "kind": "Solicitation",
+     "groups": [
+      "Apparel & uniforms"
+     ],
+     "due": null,
+     "label": "IPRO check · IDOC Boots, Duty Gear, Uniforms",
+     "posted": null,
+     "href": "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     "rev": "Tentative close 2027-01-14",
+     "directoryTitle": "Tentative close 2027-01-14 · IPRO check · IDOC Boots, Duty Gear, Uniforms"
+    }
+   ]
+  },
+  {
+   "key": "moplan1",
+   "name": "MissouriBUYS · forecasts page 1",
+   "state": "MO",
+   "url": "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+   "format": "moPlan",
+   "page": 0,
+   "limited": true,
+   "checked": "2026-12-30T19:52:46.162Z",
+   "sourceHash": "7430ab932bfb246b4b9b6df412ab2e343778b80807c0f0fb3cb7e5d0a116a68c",
+   "shard": 23,
+   "slot": 1,
+   "read": 10,
+   "items": []
+  },
+  {
+   "key": "moplan2",
+   "name": "MissouriBUYS · forecasts page 2",
+   "state": "MO",
+   "url": "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
+   "format": "moPlan",
+   "page": 1,
+   "limited": true,
+   "checked": "2026-12-30T19:53:20.395Z",
+   "sourceHash": "20fa1ac426c4eb4468e65e524d3fd66253841604c6dae5c63c258cf1d8448bbb",
+   "shard": 23,
+   "slot": 7,
+   "read": 8,
+   "items": [
+    {
+     "id": "MO-PLAN-2db75c3f",
+     "buyer": "Department of Revenue",
+     "kind": "Solicitation",
+     "groups": [
+      "Bulk supplies"
+     ],
+     "due": null,
+     "label": "Forecast · Printing - Validation Envelopes",
+     "posted": null,
+     "href": "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
+     "rev": "Projected issue January",
+     "directoryTitle": "Projected issue January · Forecast · Printing - Validation Envelopes"
+    }
+   ]
   }
  ],
  "seed": {
@@ -1907,6 +1981,343 @@
      "Department of Transportation",
      "",
      "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-HIDOT-00000737",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "iddop": {
+   "checked": "2026-12-30T19:52:28.010Z",
+   "rows": [
+    [
+     "ITB 1474",
+     "Tentative close 2027-01-14 · IPRO check · IDOC Boots, Duty Gear, Uniforms",
+     "IDOC",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     1,
+     "",
+     "",
+     ""
+    ],
+    [
+     "ITB 1254",
+     "Planning only · IPRO check · Fire Suppression System and Fire Extinguisher Inspections",
+     "ADM",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "ITB 1316",
+     "Tentative close 2026-12-30 · IPRO check · Landscaping & Snow Removal Services Chinden Campus",
+     "ADM",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ 1408",
+     "Tentative close 2027-01-17 · IPRO check · ADM Mat Services Capitol Mall",
+     "ADM",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 1486",
+     "Tentative close 2027-02-18 · IPRO check · WDC Adult & Dislocated Worker Career Training",
+     "WDC",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "ITB 1534",
+     "Planning only · IPRO check · Real Estate Broker Services",
+     "Idaho Purchasing · open and future solicitations",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "ITB 1520",
+     "Tentative close 2027-02-26 · IPRO check · ITD Mini Excavator & Backhoe Buy Back",
+     "ITD",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 1519",
+     "Tentative close 2027-03-18 · IPRO check · LHS Recreation Management POS System",
+     "LAVA",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 1522",
+     "Tentative close 2027-03-23 · IPRO check · ISDA Unusable Pesticide Disposal Services",
+     "AGRI",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "ITB 1528",
+     "Tentative close 2027-03-05 · IPRO check · IDPR Trail Dozer",
+     "IDPR",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "ITB 1493",
+     "Tentative close 2027-03-15 · IPRO check · ITD Waterborne Traffic Paint",
+     "ITD",
+     "",
+     "https://purchasing.idaho.gov/open-and-future-solicitations/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "moplan1": {
+   "checked": "2026-12-30T19:52:46.162Z",
+   "rows": [
+    [
+     "MO-PLAN-ad05a828",
+     "Projected issue December · Forecast · Check Disbursement Services",
+     "State Treasurer&#039;s Office",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-9daaa3",
+     "Projected issue December · Forecast · Comprehensive Healthcare Services",
+     "Department of Corrections",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-d9b3f8e0",
+     "Projected issue December · Forecast · Marketing Agency of Record",
+     "Division of Tourism",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-11c31d1c",
+     "Projected issue December · Forecast · Missouri Tobacco Cessation Quitline Services",
+     "Department of Health and Senior Services",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-7597b976",
+     "Projected issue January · Forecast · Crisis Care Services",
+     "Department of Social Services",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-b8a13ace",
+     "Projected issue January · Forecast · Early Head Start Program Services – Regions 1, 2 and 5",
+     "Department of Elementary and Secondary Education",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-5d0c2ffd",
+     "Projected issue January · Forecast · Janitorial Services - East Elm",
+     "Office of Administration – Division of Facilities Management, Design and Construction",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-161ea2d8",
+     "Projected issue January · Forecast · Medicaid Disproportionate Share Hospital (DSH) Payment Audit Services",
+     "Department of Social Services",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-9a02c3a6",
+     "Projected issue January · Forecast · Medical Bill Review and TPA Services",
+     "Office of Administration – Division of General Services",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-4738ae89",
+     "Projected issue January · Forecast · Over Size Over Weight Permitting System",
+     "Missouri Department of Transportation",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "moplan2": {
+   "checked": "2026-12-30T19:53:20.395Z",
+   "rows": [
+    [
+     "MO-PLAN-2db75c3f",
+     "Projected issue January · Forecast · Printing - Validation Envelopes",
+     "Department of Revenue",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
+     1,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-43967249",
+     "Projected issue January · Forecast · Rural Graduate Medical Education Program Development",
+     "Department of Health and Senior Services",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-468deef9",
+     "Projected issue January · Forecast · State of Missouri Voter Registration and Election Management Solution",
+     "Secretary of State&#039;s Office",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-cbf58454",
+     "Projected issue January · Forecast · Statewide - PC Prime Vendor - IT Infrastructure",
+     "Statewide",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-e485e1c8",
+     "Projected issue January · Forecast · Statewide - PC Prime Vendor Services - End User Computing",
+     "Statewide",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-70ce1849",
+     "Projected issue January · Forecast · Statewide Mailing Services - Jefferson City, Missouri Area",
+     "Statewide – Various State of Missouri Agencies",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-5f3b2dce",
+     "Projected issue March · Forecast · Non-Emergency Medical Transportation (NEMT) Services Broker",
+     "Department of Social Services",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MO-PLAN-860819bd",
+     "Projected issue April · Forecast · Institutions Licensing and Workflow Management System",
+     "Department of Higher Education and Workforce Development",
+     "",
+     "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
      0,
      "",
      "",

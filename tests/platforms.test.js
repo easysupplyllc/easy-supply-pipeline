@@ -15,7 +15,7 @@ test('bounded shared-host schedules with independent buyer coverage',()=>{
   const due=slots.filter(b=>dueAt(b,h))
   assert.equal(due.filter(b=>b.format==='gc').length,7)
   assert.ok(due.filter(b=>b.format==='jaggaer').length<=2)
-  assert.equal(due.filter(b=>b.format==='syndication').length,1)
+  assert.equal(due.filter(b=>b.format==='syndication').length,h%2===0?1:0)
  }
  const meta=JSON.stringify([slots,boardSeed])
  assert.doesNotMatch(meta,/AuthToken|PrivateProjectID|X-Amz-Signature|X-Amz-Credential/i)

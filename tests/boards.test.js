@@ -62,9 +62,9 @@ test('eight simulated hours cover all pages on schedule even with repeated sched
    await scheduleBoards(env)
    assert.ok(requests.slice(start).filter(u=>u.includes('txsmartbuy')).length<=5)
   }
-  // The hourly source backs off on repeated 503s at hours 0, 1, 2 and 4.
-  assert.equal(requests.length,slots.reduce((n,b)=>n+(b.every===1?4:1),0))
-  for(const b of slots.filter(b=>b.every===1))assert.equal(requests.filter(u=>u===b.url).length,4)
+  // The two-hour syndication schedule has four attempts in one eight-hour cycle.
+  assert.equal(requests.length,slots.reduce((n,b)=>n+(b.every===2?4:1),0))
+  for(const b of slots.filter(b=>b.every===2))assert.equal(requests.filter(u=>u===b.url).length,4)
   assert.equal(new Set(requests).size,slots.length)
   const data=await network(env)
   assert.ok(data.every(s=>s.status==='failed'))
