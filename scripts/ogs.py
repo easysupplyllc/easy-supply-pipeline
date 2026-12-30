@@ -198,10 +198,17 @@ def caption_view(view,caption_letters=None):
     # Page footers and the next page's header can both survive a
     # table export. Require a page counter and an explicit marker.
     # A numeric date alone or a prose continuation stays visible.
-    stamp=r'[0-9]{1,2}[-/][0-9]{1,2}[-/]20[0-9]{2}'
+    # An inline tag may interrupt a running date as well. Retain both
+    # separators and digit limits. Do not consume spaces or use this
+    # reading to infer the date of any file or solicitation.
+    field=rf'[0-9](?:{edge}[0-9])?{edge}[-/]{edge}'
+    stamp=rf'{field}{field}2{edge}0{edge}[0-9]{edge}[0-9]'
     separator=rf'{gap}(?:{stamp}{gap})?'
     heading=rf'(?:{page}{separator}{marker}(?:{separator}{page})?|{marker}{separator}{page})'
-    header=rf'(?:{stamp}{gap})?{heading}(?:{gap}{stamp})?'
+    # Try a complete trailing date before a bare counter. Otherwise
+    # a formatted separator can leave the month attached to the page
+    # number and the rest of the header inside the interrupted word.
+    header=rf'(?:{stamp}{gap})?(?:{heading}{gap}{stamp}|{heading})'
     def bridge(match):
         # A counter may start before the caption or finish beyond
         # the row groups. Require a header word inside a caption so

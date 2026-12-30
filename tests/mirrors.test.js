@@ -1333,3 +1333,78 @@ test('lost JCPS verification keeps exact amendment evidence on separate checks u
   assert.ok((await run([{...older,...change}],down)).jobs.every(j=>!j.deadlineChecks))
  }
 })
+
+test('tracked index history keeps the last disappearance and the exact route on equal days',async()=>{
+ const {noticeCSV}=await import('../public/directory.js')
+ const {register}=await import('../src/register.js')
+ const title='Printed tote bags (ABC123)'
+ const make=(path,label=title)=>({...index,label,posted:'2026-12-14',href:index.href+'/'+path})
+ const prefix=make('0',index.id+' '+title),a=make('a'),b=make('b')
+ const lot={...make('lot','Printed tote bags Lot 2 (XYZ789)'),id:'XYZ789'}
+ const page=(items,prior,day=20)=>({key:'gc',order:0,platform:'GovernmentContracts.us',state:'NY',
+  ...register(items,prior,'2026-12-'+day+'T12:00:00Z')})
+ for(const url of [item.href,b.href])for(const choice of ['pass','produce']){
+  const tracker=[{id:'ES-100',code:index.id,agency:index.buyer,due:index.due,stage:'Preparing',url,choice}]
+  const view=(board,when=at)=>prepare({tracker,blocks:[board]},new Date(when))
+  const winner=url===b.href?b:a
+  const expected=view(page([],page([winner],null,17)))
+  assert.equal(expected[0].removed,'2026-12-20')
+  assert.equal(expected[0].project,'ES-100')
+  for(const order of [[a,prefix,b],[b,prefix,a],[prefix,b,a]]){
+   const prior=page(order,null,17)
+   const lost=page([],prior)
+   assert.deepEqual(view(lost),expected)
+   assert.deepEqual(view(page(order,lost)),view(page([winner])))
+   const staggered=page([],page([prefix],prior,19))
+   const last=view(page([],page([prefix],null,17)))
+   for(const rows of [staggered.rows,staggered.rows.toReversed()]){
+    const copy={...staggered,rows}
+    assert.deepEqual(view(copy),last)
+    assert.equal(noticeCSV(view(copy)),noticeCSV(last))
+    assert.deepEqual(view(page([b],copy)),view(page([b])))
+    assert.deepEqual(view(copy,'2027-01-22T12:00:00Z'),view(page([]),'2027-01-22T12:00:00Z'))
+   }
+   const separate=view(page([lot],lost))
+   assert.equal(separate.length,2)
+   assert.equal(separate.find(x=>x.url===lot.href).project,undefined)
+   assert.deepEqual(separate.filter(x=>x.project),expected)
+  }
+ }
+})
+
+test('a numbered secondary lot cannot take a same-day decision from a different link',async()=>{
+ const project={id:'ES-901',agency:'District, NY',stage:'No bid',code:index.id,due:index.due+'T14:00'}
+ const title='Printed tote bags (ABC123)'
+ const prior={...index,label:title,posted:'2026-12-14',href:index.href+'/prior'}
+ const lost={...prior,missingSince:at}
+ for(const marker of ['Lot 2','Lot #3','LOT No. 4a','LOT: A','(Lot 5)']){
+  const lot={...prior,label:'Printed tote bags '+marker+' (ABC123)',href:index.href+'/lot'}
+  const tracker={...project,url:prior.href,choice:'pass'}
+  const old=block([prior],'GovernmentContracts.us')
+  old.rows[0][6]='2026-12-19'
+  const board=block([lot],'GovernmentContracts.us')
+  for(const blocks of [[old,board],[board,old],[board]]){
+   const result=prepare({blocks,tracker:[tracker]},new Date(at))
+   const next=result.find(r=>r.url===lot.href)
+   assert.deepEqual([next?.phase,next?.project,next?.status],['Verify date',undefined,'Import match'])
+   assert.equal(result.filter(r=>r.status==='Passed').length,1)
+  }
+  const record={...project,links:[{url:prior.href}]}
+  const check=async (items,missing,receipts={})=>plan([{...feed('gc',items),missing:{items:missing}}],
+   {records:[]},[],[record],at,receipts)
+  const [fresh]=(await check([lot],[])).jobs
+  assert.equal(fresh?.type,'verify date')
+  assert.equal(fresh.project,undefined)
+  assert.match(fresh.note,/lot/)
+  const data=await check([lot],[lost])
+  assert.equal(data.total,1)
+  assert.equal(data.jobs[0].key,fresh.key)
+  const receipts={[fresh.key]:'2026-12-22T00:00:00Z'}
+  assert.equal((await check([lot],[lost],receipts)).total,0)
+  assert.equal((await check([{...lot,label:lot.label+' Revised'}],[lost],receipts)).total,1)
+  assert.equal((await jobs([],[lot],[{...record,links:[{url:lot.href}]}])).length,0)
+  const exact=prepare({blocks:[board],tracker:[{...tracker,url:lot.href}]},new Date(at))
+  assert.equal(exact.length,1)
+  assert.equal(exact[0].status,'Passed')
+ }
+})

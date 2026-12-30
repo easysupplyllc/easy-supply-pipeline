@@ -131,6 +131,15 @@ function subject(label){
  return (label||'').replace(/\s+\((?!(?:lot|round|phase|group|package|district|addendum|revision|amendment)\b)[^()]*\d[^()]*\)\s*$/i,'').toLowerCase()
   .replace(/[^a-z0-9]+/g,' ').replace(/\baccesories\b/g,'accessories').trim()
 }
+// A code and closing day can cover multiple numbered lots. Without
+// the reviewed detail, keep that index hit independent even when its
+// sibling has already disappeared. Changed-day rechecks stay intact.
+export function unverifiedIndexLot(i,project){
+ if(!project||!i.due||project.due?.slice(0,10)!==i.due||
+    !/\blot(?:\s+(?:no\.?|number))?[\s#:-]+(?:\d+[a-z]?|[a-z])\b/i.test(i.label))return false
+ return !i.href||norm(i.id)!==norm(project.code)||
+  !(project.url===i.href||project.links?.some(l=>l.url===i.href))
+}
 export function secondaryKey(i){
  return JSON.stringify([i.state,i.id,i.due,subject(i.label)])
 }

@@ -51,11 +51,11 @@ def image_regions(page,*,read=None,paired=False):
     if read(getattr,page,'rotation') or read(getattr,page,'cropbox')!=read(getattr,page,'mediabox'):
         raise ValueError('review page geometry')
     bounds=read(getattr,page,'rect')
-    images=_page_call(read,page,'get_image_info')
+    images=_checked_call(read,page,'get_image_info')
     count=read(lambda:len(images))
     if paired and count!=1:
         raise ValueError('review continuation panels')
-    if not 1<=count<=8 or _page_call(read,page,'get_drawings'):
+    if not 1<=count<=8 or _checked_call(read,page,'get_drawings'):
         raise ValueError('review scan panels')
     boxes=[]
     for image in images:
@@ -68,7 +68,7 @@ def image_regions(page,*,read=None,paired=False):
     if any(top.y1+2>bottom.y0 for top,bottom in zip(boxes,boxes[1:])):
         raise ValueError('review overlapping panels')
     glyphs=0
-    for span in _page_call(read,page,'get_texttrace'):
+    for span in _checked_call(read,page,'get_texttrace'):
         if span['type']!=0 or span['opacity']!=1:
             raise ValueError('review text layer')
         for code,_,_,box in span['chars']:
@@ -76,7 +76,7 @@ def image_regions(page,*,read=None,paired=False):
                     or not (box[3]+2<=boxes[0].y0 or box[1]>=boxes[-1].y1+2)):
                 raise ValueError('review text overlap')
             glyphs+=1
-    mixed=bool(_page_call(read,page,'get_text').strip())
+    mixed=bool(_checked_call(read,page,'get_text').strip())
     if bool(glyphs)!=mixed:
         raise ValueError('review text layer')
     return boxes,mixed
@@ -86,15 +86,15 @@ def _direct(fn,*args,**kwargs):
     return fn(*args,**kwargs)
 
 
-def _page_call(read,page,name,**options):
+def _checked_call(read,target,name,*args,**options):
     # A descriptor can withdraw the review and return a method that
     # restores it. Check lookup and execution separately, even on error.
-    method=read(getattr,page,name)
-    return read(method,**options)
+    method=read(getattr,target,name)
+    return read(method,*args,**options)
 
 
 def _raster(page,zoom,read,**options):
-    return _page_call(read,page,'get_pixmap',matrix=fitz.Matrix(zoom,zoom),
+    return _checked_call(read,page,'get_pixmap',matrix=fitz.Matrix(zoom,zoom),
                       colorspace=fitz.csRGB,alpha=False,**options)
 
 
@@ -161,7 +161,7 @@ def _span(view,start,end,read):
     # thousands of inventory replays per image for native byte views.
     if type(view) is memoryview:
         return view[start:end]
-    return read(view.__getitem__,slice(start,end))
+    return _checked_call(read,view,'__getitem__',slice(start,end))
 
 
 def printed_pagination(page,read=_direct):
@@ -172,7 +172,7 @@ def printed_pagination(page,read=_direct):
     Other producers/layouts stay on manual review.
     """
     doc=read(getattr,page,'parent')
-    refs=_page_call(read,page,'annot_xrefs')
+    refs=_checked_call(read,page,'annot_xrefs')
     def attr(obj,name):
         return read(getattr,obj,name)
     def require(ok):
@@ -181,7 +181,7 @@ def printed_pagination(page,read=_direct):
     require(not attr(page,'first_widget'))
     a=attr(page,'first_annot')
     page_ref=attr(page,'xref')
-    annots=read(doc.xref_get_key,page_ref,'Annots')
+    annots=_checked_call(read,doc,'xref_get_key',page_ref,'Annots')
     if not refs and not a and annots in (('null','null'),('array','[]')):
         return None
     require(len(refs)==1 and refs[0][1]==fitz.PDF_ANNOT_FREE_TEXT and a)
@@ -190,9 +190,9 @@ def printed_pagination(page,read=_direct):
             annots==('array',f'[{annot_ref} 0 R]'))
     rect=attr(page,'rect')
     require(attr(page,'rotation')==0 and rect==attr(page,'mediabox')==attr(page,'cropbox') and
-            all(read(doc.xref_get_key,page_ref,k)[0]=='null' for k in ('AA','A','Dur','Trans','UserUnit')))
-    catalog=read(doc.pdf_catalog)
-    require(all(read(doc.xref_get_key,catalog,k)[0]=='null'
+            all(_checked_call(read,doc,'xref_get_key',page_ref,k)[0]=='null' for k in ('AA','A','Dur','Trans','UserUnit')))
+    catalog=_checked_call(read,doc,'pdf_catalog')
+    require(all(_checked_call(read,doc,'xref_get_key',catalog,k)[0]=='null'
                 for k in ('AA','OpenAction','AcroForm','OCProperties','Names/JavaScript','Names/EmbeddedFiles')))
     r=attr(a,'rect')
     number,total=attr(page,'number')+1,read(len,doc)
@@ -202,21 +202,23 @@ def printed_pagination(page,read=_direct):
             (r.y1<=60 or r.y0>=rect.height-60) and
             info['content']==text and info['id']=='fitz-A0')
     def ref(key,path):
-        kind,value=read(doc.xref_get_key,key,path)
+        kind,value=_checked_call(read,doc,'xref_get_key',key,path)
         require(kind=='xref' and value.endswith(' 0 R'))
         return int(value.split()[0])
     appearance=ref(annot_ref,'AP/N')
     font=ref(appearance,'Resources/Font/Helv')
-    require(not read(doc.xref_is_stream,annot_ref) and not read(doc.xref_is_stream,font) and
-            read(doc.xref_is_stream,appearance) and read(doc.xref_get_key,appearance,'Filter')[0]=='null')
+    require(not _checked_call(read,doc,'xref_is_stream',annot_ref) and
+            not _checked_call(read,doc,'xref_is_stream',font) and
+            _checked_call(read,doc,'xref_is_stream',appearance) and
+            _checked_call(read,doc,'xref_get_key',appearance,'Filter')[0]=='null')
     with _model(read) as model:
-        blank=read(model.new_page,width=rect.width,height=rect.height)
-        expected=read(blank.add_freetext_annot,r,text,fontsize=11)
+        blank=_checked_call(read,model,'new_page',width=rect.width,height=rect.height)
+        expected=_checked_call(read,blank,'add_freetext_annot',r,text,fontsize=11)
         def object_text(target,x):
-            return read(target.xref_object,x,compressed=True)
+            return _checked_call(read,target,'xref_object',x,compressed=True)
         expected_ref=attr(expected,'xref')
-        ap=int(read(model.xref_get_key,expected_ref,'AP/N')[1].split()[0])
-        face=int(read(model.xref_get_key,ap,'Resources/Font/Helv')[1].split()[0])
+        ap=int(_checked_call(read,model,'xref_get_key',expected_ref,'AP/N')[1].split()[0])
+        face=int(_checked_call(read,model,'xref_get_key',ap,'Resources/Font/Helv')[1].split()[0])
         standard=object_text(model,expected_ref).replace(f"/P {attr(blank,'xref')} 0 R",f'/P {page_ref} 0 R')
         standard=standard.replace(f'/N {ap} 0 R',f'/N {appearance} 0 R')
         form=object_text(model,ap).replace(f'/Helv {face} 0 R',f'/Helv {font} 0 R')
@@ -225,13 +227,13 @@ def printed_pagination(page,read=_direct):
         # Hash only the immutable original that actually matched this
         # model. A second native read after cleanup can supply different
         # bytes, and two missing streams must never count as a match.
-        original=read(doc.xref_stream_raw,appearance)
+        original=_checked_call(read,doc,'xref_stream_raw',appearance)
         require(type(original) is bytes and original)
-        reference=read(model.xref_stream_raw,ap)
+        reference=_checked_call(read,model,'xref_stream_raw',ap)
         require(type(reference) is bytes and original==reference)
     # In this narrow path the counter must be the only native text.
-    trace=_page_call(read,page,'get_texttrace')
-    require(_page_call(read,page,'get_text').strip()==text and len(trace)==1 and
+    trace=_checked_call(read,page,'get_texttrace')
+    require(_checked_call(read,page,'get_text').strip()==text and len(trace)==1 and
             ''.join(chr(c[0]) for c in trace[0]['chars'])==text and
             r.contains(fitz.Rect(trace[0]['bbox'])))
     return dict(page=number,total=total,rect=list(r),appearanceHash=_render_hash(original,read))
@@ -245,7 +247,7 @@ def verify_panels(page,pix,zoom,regions,read=_direct):
     def require(ok):
         if not ok:
             raise ValueError('review scan panels')
-    resources=_page_call(read,page,'get_images')
+    resources=_checked_call(read,page,'get_images')
     require(len(resources)==len(regions))
     expected={}
     extent=fitz.Rect(read(getattr,pix,'irect'))
@@ -260,7 +262,7 @@ def verify_panels(page,pix,zoom,regions,read=_direct):
     require(len(refs)==len(regions))
     samples=read(getattr,pix,'samples_mv')
     stride=read(getattr,pix,'stride')
-    for placement in _page_call(read,page,'get_image_info',xrefs=True):
+    for placement in _checked_call(read,page,'get_image_info',xrefs=True):
         ref=placement.get('xref')
         box=expected.pop(tuple(placement['bbox']),None)
         require(ref in refs and box is not None)
@@ -295,7 +297,7 @@ def check_original(doc,page,n):
 
 
 def original_size(doc,n,read=_direct):
-    page=read(doc.__getitem__,n-1)
+    page=_checked_call(read,doc,'__getitem__',n-1)
     check_original(doc,page,n)
     try:
         return read(scan_size,page)
@@ -327,7 +329,7 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
 
     def original(n):
         nonlocal current
-        page=checked(doc.__getitem__,n-1)
+        page=_checked_call(checked,doc,'__getitem__',n-1)
         if checked(getattr,page,'number')!=n-1:
             raise OriginalPageError('review scan page')
         current=(page,n)
@@ -413,7 +415,7 @@ def reviewed_page(page,read):
 
 def read_page(page):
     read=_extraction.get()
-    if not _page_call(read,page,'get_images'):
+    if not _checked_call(read,page,'get_images'):
         raise ValueError('review original page')
     pagination=read(printed_pagination,page,read)
     regions,mixed=read(image_regions,page,read=read)
@@ -470,7 +472,7 @@ def read_page(page):
         boxes=list(map(pixel_box,rows))
         # A clipped or OCR-omitted column must not downgrade a page
         # with two native margins into a simple single-panel citation.
-        traces=_page_call(read,page,'get_texttrace')
+        traces=_checked_call(read,page,'get_texttrace')
         both=(any(t['bbox'][3]<=regions[0].y0 for t in traces) and
               any(t['bbox'][1]>=regions[0].y1 for t in traces))
         # A full-width scan occupying at least 80% of the page must
@@ -501,7 +503,7 @@ def verify_margin_raster(page,pix,zoom,region,read=_direct):
             region.height>=.8*rect.height and region!=rect)
     box=region*fitz.Matrix(zoom,zoom)
     require(box==fitz.Rect(box.irect) and box.x0==0 and box.x1==read(getattr,pix,'width'))
-    image,=_page_call(read,page,'get_images')
+    image,=_checked_call(read,page,'get_images')
     ref,mask,width,height,bits=image[:5]
     require(ref>0 and not mask and bits==8 and (width,height)==(box.width,box.height))
     source=read(fitz.Pixmap,read(getattr,page,'parent'),ref)
@@ -526,10 +528,10 @@ def native_margins(page,pix,zoom,region,read=_direct):
     box=verify_margin_raster(page,pix,zoom,region,read)
     rect=read(getattr,page,'rect')
     header,footer=region.y0>0,region.y1<rect.height
-    traces=_page_call(read,page,'get_texttrace')
+    traces=_checked_call(read,page,'get_texttrace')
     require(len(traces)==int(header)+int(footer))
     texts=[''.join(chr(c[0]) for c in trace['chars']) for trace in traces]
-    require(_page_call(read,page,'get_text').strip().splitlines()==texts)
+    require(_checked_call(read,page,'get_text').strip().splitlines()==texts)
     for trace,text in zip(traces,texts):
         require(trace['dir']==(1,0) and text.isascii() and text.isprintable() and
                 4<=len(text)<=120 and text==' '.join(text.split()))
@@ -540,7 +542,7 @@ def native_margins(page,pix,zoom,region,read=_direct):
         blank=read(create,width=rect.width,height=rect.height)
         for trace,text in zip(traces,texts):
             require(trace['font']=='Helvetica' and 8<=trace['size']<=32)
-            read(blank.insert_text,trace['chars'][0][2],text,fontsize=trace['size'])
+            _checked_call(read,blank,'insert_text',trace['chars'][0][2],text,fontsize=trace['size'])
         check_pix=_raster(blank,zoom,read)
         stride=read(getattr,pix,'stride')
         top,bottom=int(box.y0)*stride,int(box.y1)*stride

@@ -1457,6 +1457,39 @@ test('shared quote evidence requires independent grants, matched terms, issuer a
       writeFileSync(good,'quote')
      }
     }
+    // An atomic replacement in the second folder triggers a retry.
+    // Rewriting earlier shared terms in place leaves the first parent
+    // untouched. The pending request owns a separate terms file.
+    for(const pending of [false,true]){
+     const sharedTerms=join(dir,sha('terms'))
+     let n=0,started=false,edited=false
+     const hook=t.mock.method(fs,'lstatSync',function(file,...args){
+      const result=stat.call(this,file,...args)
+      if(file===pendingPath&&++n===pendingReads){
+       started=true
+       writeFileSync(other+'.new',readFileSync(other))
+       fs.renameSync(other+'.new',other)
+      }else if(started&&!edited&&file===other){
+       edited=true
+       writeFileSync(sharedTerms,'TERMS')
+       if(pending)writeFileSync(pendingPath,terms.toUpperCase())
+      }
+      return result
+     })
+     try{
+      syncBuiltinESMExports()
+      const out=inspect()
+      assert.ok(edited)
+      const held=pending?[0,1,2,3]:[...valid,bad].sort((a,b)=>a-b)
+      assert.deepEqual(out,{...overlap,remaining:pending?[]:[[waiting]],shared:[],separate:[],
+       held,checks:held.map(index=>({index,status:index===waiting?'renew request review':'refresh line and grant'}))})
+     }finally{
+      hook.mock.restore()
+      syncBuiltinESMExports()
+      writeFileSync(sharedTerms,'terms')
+      writeFileSync(pendingPath,terms)
+     }
+    }
     for(const mode of ['replace','pending','ambiguous','churn','rewrite quote','rewrite spec','rewrite terms']){
      let seen=0,fired=false,again=false
      const hook=t.mock.method(fs,'lstatSync',function(file,...args){
@@ -2156,6 +2189,63 @@ test('mutable cash approvals stop on the first withdrawn property before cleanup
   }
  }
  assert.deepEqual(stress(),combined)
+})
+test('a frozen cash entry cannot conceal mutable approvals or a disappearing sibling below it',t=>{
+ const {a,gross,stress,held}=concurrentFixture(t)
+ const expected=stress()
+ assert.equal(expected.status,'shared cash shortfall')
+ for(const failure of [false,true]){
+  const input=structuredClone(gross())
+  const first=input.entries[0],second=input.entries[1]
+  const approval=second.alternatives[0].review
+  const lines=first.alternatives
+  const original=lines[0]
+  Object.freeze(input)
+  Object.freeze(input.entries)
+  Object.freeze(first)
+  Object.freeze(second)
+  Object.freeze(second.alternatives)
+  Object.seal(approval)
+  const target=join(a.folder,'issuer.json')
+  const {openSync,closeSync,fstatSync}=fs
+  let watched,changed=false,restored=false,late=0
+  const hooks=[
+   t.mock.method(fs,'openSync',function(path,...args){
+    if(changed)late++
+    const fd=openSync.call(this,path,...args)
+    if(path===target)watched=fd
+    return fd
+   }),
+   t.mock.method(fs,'fstatSync',function(fd,...args){
+    const result=fstatSync.call(this,fd,...args)
+    if(fd===watched&&!changed){
+     changed=true
+     delete lines[0]
+     approval.verified=false
+     if(failure)throw Error('private stamp')
+    }
+    return result
+   }),
+   t.mock.method(fs,'closeSync',function(fd){
+    const result=closeSync.call(this,fd)
+    if(fd===watched&&changed){
+     lines[0]=original
+     approval.verified=true
+     restored=true
+    }
+    return result
+   })
+  ]
+  try{
+   syncBuiltinESMExports()
+   assert.deepEqual(stress(input),held)
+   assert.deepEqual([changed,restored,late],[true,true,0])
+  }finally{
+   for(const hook of hooks)hook.mock.restore()
+   syncBuiltinESMExports()
+  }
+  assert.deepEqual(stress(input),expected)
+ }
 })
 test('a final bank close cannot substitute the last original or restore a mutable selection on an issuer sweep',t=>{
  const {fixture,bank,gross,cost,held,at,a}=concurrentFixture(t)

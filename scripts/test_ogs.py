@@ -1596,6 +1596,17 @@ class Inventory(unittest.TestCase):
             ('formatted-counter-format',initial,revised.replace('<table>','<table><caption>Formats<br>Ex'
                 '<br>Page 1<i>0</i> of 1<b>2</b><br>Continued<br>Page 11 of 12<br>c'
                 '<br>Page 11 of 12<br>(<b>Con&shy;tinued</b>)<br>Page 12 of 12<br>el</caption>'),'opaque'),
+            ('split-date-revision',initial,revised.replace('<table>','<p>Re<br>Page 1<b>1</b></p>'
+                '<table><caption>12-2<i>1</i>-2026<br>Continued<br>Page 12<br>vis<br>Page 12<br>'
+                '1<b>2</b>/21/20<i>26</i></caption><tbody>')
+                .replace('update">File</a>','update">File</a> (New: 12-19-2026)')
+                .replace('</table>','</tbody></table>')+'<p>Continued<br>Page 13<br>ed: 12-22-2026</p>','opaque'),
+            ('split-date-format',initial,revised.replace('<table>','<table><caption>Formats<br>Wor'
+                '<br>Page 1 of 2<br>(Continued)<br>Page 2 of 2<br>12<b>-</b>21-2026<br>d</caption>'),'opaque'),
+            ('split-date-discussion',initial,initial.replace('<table>','<table><caption>Wor<br>Page 1'
+                '<br>12-2<i>1</i>-2026<br>Continued discussion<br>Page 2<br>d</caption>'),'unchanged'),
+            ('split-date-outside',initial,initial.replace('<table>','<p>Ne</p><table><caption>1<b>2</b>-21-2026</caption>')+
+                '<p>Page 1<br>Continued<br>Page 2<br>w: 12-21-2026</p>','unchanged'),
             ('formatted-counter-text',initial,initial.replace('<table>','<table><caption>Wor<br>Page 1<b>0</b>'
                 '<br>(<b>Continued discussion</b>)<br>Page 11<br>d</caption>'),'unchanged'),
             ('formatted-counter-date',initial,initial.replace('<table>','<table><caption>Wor<br>12-2<b>1</b>-2026'

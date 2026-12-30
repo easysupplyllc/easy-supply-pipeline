@@ -1,4 +1,4 @@
-import {bonfireDetail,bonfireRecord,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,supplement} from './notice-key.js'
+import {bonfireDetail,bonfireRecord,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,unverifiedIndexLot,supplement} from './notice-key.js'
 import {esbdTime,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
@@ -173,8 +173,13 @@ export function prepare(data,now=new Date()){
    // Even when both rows carry a separate alias warning, a newer
    // mirror cannot clear a current notice on the same decision day.
    else if(sameDay&&priorRank!==rank){if(priorRank>rank)return}
-   else if(indexPage&&indexPages.get(before)===indexPage&&!r.removed&&sameDay&&comparableCopies(before,r)){
-    if(preferCopy(before,r))return
+   else if(indexPage&&indexPages.get(before)===indexPage&&sameDay&&comparableCopies(before,r)){
+    // Two removed copies may also share a tracked project. A recrawl
+    // cannot backdate the last disappearance, even when the project
+    // link identifies the first copy to leave. Keep the whole row.
+    if(r.removed&&valid(before.removed)&&valid(r.removed)&&before.removed!==r.removed){
+     if(before.removed>r.removed)return
+    }else if(preferCopy(before,r))return
    }
    // Multiple current pages can also share the same capture instant.
    // Compare whole rows only after resolving holds and change orders.
@@ -442,6 +447,10 @@ export function prepare(data,now=new Date()){
    resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:
    (b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||
    ((sameAgency||compatible&&sameDeadline)?ref:null)
+  if(secondary&&unverifiedIndexLot({id,label,due,href:url},candidate)){
+   candidate=null
+   resolution.conflict=true
+  }
   // Check both sides. A reused local link can omit the numbered
   // buyer entirely, even while the original project has a pass.
   // Bonfire already requires its exact tenant, project and code.

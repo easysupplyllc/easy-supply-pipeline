@@ -229,6 +229,7 @@ class Boundaries(unittest.TestCase):
 
     def test_page_method_resolution_stops_before_a_restoring_call(self):
         for method,verify in (
+            ('insert_text',lambda:se.native_margins(self.page,self.pix,3,self.region,self.read)),
             ('get_images',lambda:se.reviewed_page(self.page,self.read)),
             ('get_images',lambda:se.verify_margin_raster(self.page,self.pix,3,self.region,self.read)),
             ('get_images',lambda:se.verify_panels(self.page,self.pix,3,[self.region],self.read)),
@@ -262,3 +263,81 @@ class Boundaries(unittest.TestCase):
                     self.assertIs(se._extraction.get(),se._direct)
         self.valid=True
         self.assertEqual(se.image_regions(self.page,read=self.read),([self.region],True))
+
+    def test_document_page_lookup_cannot_restore_a_withdrawn_review(self):
+        native=fitz.Document.__getitem__
+        def checkpoint():
+            self.read(lambda:None)
+        for broken in (False,True):
+            for stage in ('size','preflight'):
+                self.valid=True
+                calls=[]
+                def resolve(doc):
+                    self.valid=False
+                    calls.append('lookup')
+                    if broken:
+                        raise RuntimeError('private page lookup')
+                    def restore(n):
+                        calls.append('invoked')
+                        self.valid=True
+                        return native(doc,n)
+                    return restore
+                with self.subTest(stage=stage,broken=broken), \
+                        patch.object(fitz.Document,'__getitem__',property(resolve)), \
+                        patch.object(se.subprocess,'run') as ocr:
+                    with self.assertRaisesRegex(ValueError,'^review changed$'):
+                        if stage=='size':
+                            se.original_size(self.doc,1,self.read)
+                        else:
+                            se.preflight_continuations(self.doc,[],[1],checkpoint)
+                    self.assertEqual(calls,['lookup'])
+                    ocr.assert_not_called()
+        self.valid=True
+        self.assertEqual(se.original_size(self.doc,1,self.read),se.scan_size(self.page))
+
+    def test_counter_method_lookup_precedes_call_or_cleanup(self):
+        with fitz.open() as doc:
+            page=doc.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=doc.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            for method in ('xref_get_key','pdf_catalog','xref_is_stream','xref_stream_raw',
+                           'xref_object','new_page','add_freetext_annot'):
+                for original in (False,True):
+                    if (original and method in ('new_page','add_freetext_annot') or
+                            not original and method in ('pdf_catalog','xref_is_stream')):
+                        continue
+                    cls=fitz.Page if method=='add_freetext_annot' else fitz.Document
+                    native=getattr(cls,method)
+                    for broken in (False,True):
+                        self.valid=True
+                        calls=[]
+                        def resolve(target):
+                            if (target is doc)!=original:
+                                return native.__get__(target)
+                            calls.append('lookup')
+                            self.valid=False
+                            if broken:
+                                raise RuntimeError('private counter lookup')
+                            def restore(*args,**kwargs):
+                                calls.append('invoked')
+                                self.valid=True
+                                return native(target,*args,**kwargs)
+                            return restore
+                        def close(model,*args):
+                            calls.append('cleanup')
+                            self.valid=True
+                            model.close()
+                            return True
+                        with self.subTest(method=method,original=original,broken=broken), \
+                                patch.object(cls,method,property(resolve)), \
+                                patch.object(fitz.Document,'__exit__',close),patch.object(se.subprocess,'run') as ocr:
+                            with self.assertRaisesRegex(ValueError,'^review changed$'):
+                                se.printed_pagination(page,self.read)
+                            self.assertEqual(calls,['lookup']+(['cleanup'] if not original or
+                                             method in ('xref_stream_raw','xref_object') else []))
+                            ocr.assert_not_called()
+                        self.valid=True
+                        self.assertEqual(se.printed_pagination(page,self.read),expected)

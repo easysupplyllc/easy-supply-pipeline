@@ -652,14 +652,15 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   // A pending lookup or a different directory's recovery follows
   // even the last reply. It can rewrite that quote in place without
   // touching its parent. Check one stamp against every original owner.
-  const lastIndex=indices[ready.at(-1)]
+  const replies=ready.map(index=>indices[index])
+  const participants=[...replies,...unanswered]
+  const lastIndex=replies.at(-1)
   const last=!lost.has(lastIndex)&&proofFiles[lastIndex]?.[0]?.[0]
   const checkLast=()=>{
    if(!last)return
    let actual
    try{actual=io.file(last)}catch{}
-   for(const index of ready){
-    const i=indices[index]
+   for(const i of participants){
     if(proofFiles[i].some(([path,stamp])=>path===last&&stamp!==actual))lost.add(i)
    }
   }
@@ -676,31 +677,38 @@ export function reviewQuoteResponses(folders,needs,pins,responses,responsePins,n
   // A sibling may rewrite a previously checked file in place. A
   // directory timestamp cannot detect that. Compare earlier proofs
   // once per distinct path, with each line's own original grant.
-  // Changed directories already get a complete replay below.
-  const paths=new Map(),retrying=new Set(retry)
+  const retrying=new Set(retry)
   // A successful last reply has already checked its quote after
   // every preceding sibling. A failed reply cannot vouch for a
   // shared path. This is a bounded cross-check, not a file lock.
-  for(const index of ready){
-   const i=indices[index]
-   if(lost.has(i)||retrying.has(i))continue
-   for(const [path,stamp] of proofFiles[i]){
-    if(path===last)continue
-    if(!paths.has(path))paths.set(path,[])
-    paths.get(path).push([i,stamp])
+  const verifyPaths=lines=>{
+   const paths=new Map()
+   for(const i of lines){
+    if(lost.has(i))continue
+    for(const [path,stamp] of proofFiles[i]){
+     if(path===last)continue
+     if(!paths.has(path))paths.set(path,[])
+     paths.get(path).push([i,stamp])
+    }
    }
+   for(const [path,owners] of paths){
+    let actual
+    try{actual=io.file(path)}catch{}
+    for(const [i,stamp] of owners)if(actual!==stamp)lost.add(i)
+   }
+   return paths.size
   }
-  for(const [path,owners] of paths){
-   let actual
-   try{actual=io.file(path)}catch{}
-   for(const [i,stamp] of owners)if(actual!==stamp)lost.add(i)
-  }
-  if(retry.length||paths.size){
+  const checked=verifyPaths(replies.filter(i=>!retrying.has(i)))
+  if(retry.length||checked){
    for(const i of retry)check(i)
    if(retry.length){
     // A replacement may coincide with an in-place edit in the
     // unanswered folder even if only the other parent changed.
     for(const i of unanswered)if(!retrying.has(i))check(i)
+    // Recovery itself can rewrite a previously checked sibling's
+    // terms, specification or quote without touching its directory.
+    // Check both sets of owners after the last recovery read.
+    verifyPaths(participants)
     checkLast()
    }
    // Repeated changes during recovery are ambiguous. Check even the
@@ -1169,11 +1177,17 @@ function requestGuard(root){
    values.push(value)
    if(value&&typeof value==='object')stack.push(value)
   }
-  pins.push({obj,proto,keys,values})
+  // Only this object's own data descriptors become immutable.
+  // Children were queued above and retain their own checks. Preserve
+  // strict inequality for NaN and watch inherited serializers even on
+  // frozen objects. Sealed objects can still contain writable data.
+  if(Object.isFrozen(obj)&&!values.some(Number.isNaN))pins.push({obj,proto})
+  else pins.push({obj,proto,keys,values})
  }
  return ()=>{
   for(const {obj,proto,keys,values} of pins){
    if(Object.getPrototypeOf(obj)!==proto||'toJSON' in obj)return false
+   if(!keys)continue
    const now=Object.keys(obj)
    if(now.length!==keys.length||Array.isArray(obj)&&obj.length!==keys.length)return false
    // An enumerable data property can become an accessor without

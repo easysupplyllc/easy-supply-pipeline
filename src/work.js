@@ -6,7 +6,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,statusAlert} from '../public/notice-key.js'
+import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,unverifiedIndexLot,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -525,7 +525,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(seen.has(distinct))continue
    seen.add(distinct)
    const multiple=sharedNumbers.has(i.id)&&(s.key==='mdopen'||s.key==='gc'&&marylandSubject(i))
-   const p=esbd||contested||elapsed||match.conflict||multiple?undefined:recordFor(i,records)
+   let p=esbd||contested||elapsed||match.conflict||multiple?undefined:recordFor(i,records)
+   const lotCheck=s.key==='gc'&&unverifiedIndexLot(i,p)
+   if(lotCheck){
+    match.conflict=true
+    p=undefined
+   }
    const posting=postingId(i.href)
    const texasCopies=s.key==='tx'&&i.esbdCopies
    // Check every fit route, even when another page is newer. A return
@@ -575,6 +580,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    else if(s.key==='tx'&&esbdTime(i.close))binding.push(['ESBD reported time',i.close])
    if(historical?.binding)binding.push(historical.binding)
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
+   if(lotCheck)binding.push('unverified index lot')
    if(i.indexVersions)binding.push(i.indexVersions)
    // The public version list contains only the link, label and posting
    // day. Bind the remaining evidence of each grouped Maryland copy in
