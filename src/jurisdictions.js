@@ -50,66 +50,7 @@ import counties from './counties.json' with {type:'json'}
 import {slots,network,dueAt} from './network.js'
 import {workSources} from './market-store.js'
 
-// Only statewide opportunity feeds. A local buyer, agency, statewide award file,
-// national keyword result or active school board cannot fill a state portal gap.
-const stateFeeds={
- ID:['iddop'],HI:['hiebuys'],MN:['mnosp'],AR:['arosp'],GA:['jgGeorgia'],MT:['jgStateOfMontana'],NM:['jgStateOfNewMexico'],NY:['nyogs','nyscr'],AK:['ak'],AZ:['az'],DE:['de'],IA:['ia','jgDASIowa'],IL:['il2'],IN:['in'],
- LA:['lapac'],MA:['ma2'],NE:['neb'],NJ:['nj2'],NV:['nv2'],OR:['or2'],PA:['pa'],
- SC:['sc','scmore'],TX:['tx'],UT:['bfutah'],VT:['vt'],WA:['wa']
-}
-// Official directions for manual discovery where we have no state
-// feed. Reviewing instructions does not establish listing or packet
-// access. Never treat a vendor portal name as a monitored source.
-const stateGuides=new Map([
- ['AL',['STAARS VSS','https://procurement.staars.alabama.gov/LoginExternal/Pages/what_is_vss.htm',
-  'Use Public Access on the VSS home page to view solicitations and award notices without an account. Register for solicitation alerts.']],
- ['CA',['Cal eProcure','https://fiscal.ca.gov/user-support/cal-eprocure-resources/',
-  'Search the California State Contracts Register (CSCR) for advertised bids. Cal eProcure lists statewide purchasing agreements in a separate search.']],
- ['CO',['Colorado VSS and BidNet Direct','https://content.leg.colorado.gov/sites/default/files/documents/audits/2556p-state-contracting-goal-for-sdvosbs-accessible.pdf',
-  'Check Vendor Self Service (VSS) for most agencies and BidNet Direct for Transportation. Check individual agency websites for additional notices. See the state audit on page 6.']],
- ['CT',['CTsource','https://portal.ct.gov/das/procurement-programs-and-services/ctsource',
-  'Search the Bid Board by keyword, commodity or agency without registering. Electronic responses require registration.']],
- ['FL',['MyFloridaMarketPlace','https://www.dms.myflorida.com/business_operations/state_purchasing/myfloridamarketplace/mfmp_vendors/requirements_for_vendor_registration',
-  'Search both the Vendor Information Portal (VIP) and SAP Business Network for opportunities. State vendors need a VIP account.']],
- ['KS',['Kansas eSupplier','https://admin.ks.gov/offices/procurement-contracts/bidding--contracts',
-  'Check Bid Solicitations for eSupplier notices and Additional Bid Opportunities for separate postings. The state lists bidder registration separately.']],
- ['KY',['Vendor Self Service','https://www.education.ky.gov/districts/business/Pages/default.aspx',
-  'Select Public Access in VSS for state agency solicitations. The Department of Education requires vendor registration through the Finance and Administration Cabinet.']],
- ['MD',['eMaryland Marketplace Advantage','https://procurement.maryland.gov/how-to-do-business-with-the-state-of-maryland/',
-  'Maryland agencies, local governments and schools post on eMMA. Registered businesses receive notices for their selected NAICS codes.']],
- ['ME',['Maine VSS','https://www.maine.gov/dafs/bbm/procurementservices/vendors',
-  'For goods, use Public Access in Vendor Self-Service (VSS) to find Requests for Quotations (RFQs). Maine moved solicitations to VSS on October 1, 2025.']],
- ['MI',['SIGMA VSS','https://www.michigan.gov/dtmb/procurement/contractconnect/vendor-opportunity-dashboard',
-  'Check SIGMA VSS for open bids. The weekly opportunity dashboard includes planned projects and may omit opportunities.']],
- ['MO',['MissouriBUYS','https://missouribuys.mo.gov/bid-board',
-  'Use the MOVERS board for solicitations issued on or after September 18, 2024. The older board covers earlier notices.']],
- ['MS',['MAGIC','https://www.dfa.ms.gov/vendors',
-  'Registered Mississippi vendors can search for RFx notices, subscribe to product alerts and respond electronically through MAGIC.']],
- ['NC',['eVP','https://eprocurement.nc.gov/viewing-and-responding-solicitations-evp/download',
-  'Formal solicitations are public on eVP. Nightly alerts match commodity codes. Ariba responses require active NC eProcurement status and a sourcing contact.']],
- ['ND',['NDBuys','https://www.omb.nd.gov/doing-business-state/bidders/bidding-opportunities-and-resources/suppliers-viewing-and-responding',
-  'North Dakota directs suppliers to Open Opportunities for state and university listings. Registration is required to respond.']],
- ['NH',['NH Bureau of Purchase and Property','https://www.nheconomy.com/new-hampshire-apex-accelerator/government-markets/state-government',
-  'Start with Purchase and Property for most state goods. Check agency websites for specialized purchases and USNH Purchasing for university opportunities.']],
- ['OH',['OhioBuys','https://dam.assets.ohio.gov/image/upload/v1755169998/procure.ohio.gov/pdf/Bidders_Suppliers/OhioBuysTraining/S-11_OhioBuys_Accessing_and_Reviewing_the_Public_Solicitations_JA.pdf#page=1',
-  'Choose Public Solicitations on OhioBuys. After the browser check, filter by keyword, commodity, solicitation ID or status.']],
- ['OK',['Oklahoma Supplier Portal','https://oklahoma.gov/content/dam/ok/en/omes/documents/supplier-bid-submission-guide-UA.pdf',
-  'In Bidding Opportunities, select Public Events. Participation requires a bidder or supplier login. Closed bids leave public view during evaluation.']],
- ['RI',['Ocean State Procures','https://ridop.ri.gov/vendor-resources/all-solicitations',
-  'Check OSP for state bids and master price agreements. Register to bid in OSP. Use RIVIP for municipal, school and other external notices.']],
- ['SD',['ESM Solutions','https://www.sd.gov/kb_view.do?sys_kb_id=4fa24c8c4739cf10854b61d2e16d435c&sysparm_class_name=kb_template_kcs_article',
-  'Use South Dakota’s vendor link for invitations for bids, quotes and proposals. The agency link is for state buyers.']],
- ['TN',['Edison','https://www.tn.gov/content/tn/generalservices/procurement/central-procurement-office--cpo-/supplier-information.html',
-  'Browse bids without registering. Tennessee requires Edison registration for awards and alerts. Select category codes for email notifications.']],
- ['VA',['eVA','https://dgs.virginia.gov/procurement/statewide-procurement/types-of-solicitations',
-  'Virginia lists active solicitations on the public bulletin board. Registered vendors receive alerts for matching commodities or services.']],
- ['WI',['VendorNet','https://doa.wi.gov/DEO/VendorNetUserGuide.pdf#page=3',
-  'Browse without registering. VendorNet includes state agencies, UW campuses and participating municipalities. Register on eSupplier for alerts and follow each notice’s response instructions.']],
- ['WV',['wvOASIS','https://www.state.wv.us/admin/purchase/oasis.html',
-  'In Vendor Self-Service, choose View Published Solicitations. Search by category or keyword, open the solicitation number and check Attachments for the final assembly and other files.']],
- ['WY',['Public Purchase','https://ai.wyo.gov/divisions/general-services/purchasing/bid-opportunities',
-  'Wyoming Purchasing uses Public Purchase for distribution and responses. Vendor registration can take up to 24 hours.']]
-])
+import {stateFeeds,stateGuides,forecasts} from './state-sources.js'
 const direct={
  county34033:'34033',county45015:'45015',
  county55027:'55027',county48415:'48415',
@@ -297,7 +238,7 @@ export function jurisdictionReport(inputs,filter){
  const shared={authorities:0,areas:0,current:0,partial:0,check:0}
  const states=selected.map(state=>{
   const portal=scope(stateFeeds[state],sources)
-  if(state==='MO')portal.forecast=scope(['moplan1','moplan2'],sources)
+  if(forecasts[state])portal.forecast=scope(forecasts[state],sources)
   if(state==='ID')portal.scope='Division of Purchasing open and future projects only. Confirm availability in IPRO.'
   if(portal.status==='gap'&&stateGuides.has(state)){
    const [system,source,instructions]=stateGuides.get(state)

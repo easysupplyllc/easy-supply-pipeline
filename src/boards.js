@@ -1,3 +1,4 @@
+import {stateAdapters} from './state-adapters.js'
 import {fairfaxVa} from './fairfax-va.js'
 import {laDpw} from './la-dpw.js'
 import {alamedaCa} from './alameda-ca.js'
@@ -350,62 +351,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   if(all||groups.length)rows.set(b.format==='civic'||b.format==='bonfire'||b.key==='iwwashcomd'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
- else if(b.format==='idDop'){
-  const report=JSON.parse(html),age=Date.parse(at)-Date.parse(report.generated_at)
-  if(!Array.isArray(report.data)||report.count!==report.data.length||!Number.isFinite(age)||age< -3600000||age>48*3600000)throw Error('layout')
-  const seen=new Set()
-  for(const row of report.data){
-   if(typeof row.name!=='string'||typeof row.status!=='string'||typeof row.project_completed_date!=='string')throw Error('layout')
-   const m=/^((?:ITB|RFQ|RFP) \d+) - (.+)$/.exec(clean(row.name))
-   if(!m||row.project_completed_date||!['On track','At risk','Off track'].includes(row.status))continue
-   const close=day(/(?:^|\n)(?:Anticipated\s+)?Close Date:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i.exec(row.project_description)?.[1])
-   if(close&&close<eastern(at).slice(0,10))continue
-   if(seen.has(m[1]))throw Error('layout')
-   seen.add(m[1])
-   // Asana project_due_date is NOT the bid deadline.
-   add(m[1],'IPRO check · '+m[2],null,'/open-and-future-solicitations/',row.agency,null,close?'Tentative close '+close:'Planning only')
-  }
- }else if(b.format==='moPlan'){
-  const grid=html.match(/<table class="views-table views-view-table cols-6">([\s\S]*?)<\/table>/)
-  if(!grid||!html.includes('State of Missouri - Upcoming Bid Opportunities')||!grid[1].includes('Projected Issuance')||
-    !html.includes('href="?page='+b.page+'" title="Current page"'))throw Error('layout')
-  const seen=new Set()
-  for(const [,row] of grid[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)){
-   const cells=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(m=>m[1])
-   if(!cells.length)continue
-   const m=cells[0].match(/<strong>([^<]+)<\/strong><br>([^<]+)/),month=clean(cells[1])
-   if(!m||cells.length!==6||!/^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(month))throw Error('layout')
-   const title=clean(m[1]),agency=clean(m[2])
-   if(!publishable(title)||!publishable(agency))throw Error('layout')
-   // Stable internal identifier; the table only provides prior contract numbers.
-   let h=0
-   for(const c of agency+'|'+title)h=(Math.imul(h,31)+c.charCodeAt(0))>>>0
-   const id='MO-PLAN-'+h.toString(16)
-   if(seen.has(id))throw Error('layout')
-   seen.add(id)
-   add(id,'Forecast · '+title,null,b.url,agency,null,'Projected issue '+month)
-  }
- }else if(b.format==='aloha'){
-  // HIePRO is a separate system. Only accept Aloha's public first page.
-  const grid=html.match(/<tbody id="bidSearchResultsForm:bidResultId_data"[^>]*>([\s\S]*?)<\/tbody>/)
-  const pages=[...html.matchAll(/class="ui-paginator-current">1-(\d+) of (\d+)</g)]
-  const trs=grid?[...grid[1].matchAll(/<tr data-ri="(\d+)"[^>]*>([\s\S]*?)<\/tr>/g)]:[]
-  if(!html.includes('Aloha eBUYS - /view/search/external/advancedSearchBid.xhtml - openBids=true')||
-     !html.includes('>Bid Opening Date<')||!pages.length||!trs.length||
-     pages.some(m=>+m[1]!==trs.length||+m[2]<trs.length||m[2]!==pages[0][2]))throw Error('layout')
-  const seen=new Set()
-  for(const [i,[,index,row]] of trs.entries()){
-   const v=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(m=>clean(m[1]))
-   const [id,copy,buyer,,,,label,opening,,status]=v
-   const link='/bso/external/bidDetail.sda?docId='+id
-   if(+index!==i||v.length!==11||id!==copy||!/^B-\d\d-[A-Z0-9]+-\d{8}$/.test(id)||seen.has(id)||
-      !row.includes('href="'+link+'&amp;external=true&amp;parentUrl=close"')||
-      !buyer||!label||!day(opening)||!/^\d\d?\/\d\d?\/\d{4} (?:[1-9]|1[0-2]):[0-5]\d [AP]M$/.test(opening)||
-      !['Sent','Canceled'].includes(status))throw Error('layout')
-   seen.add(id)
-   if(status==='Sent')add(id,label,null,link,buyer,null,'Bid opening '+opening)
-  }
- }
+ else if(stateAdapters.has(b.format))stateAdapters.get(b.format)({b,html,at,day,clean,add,eastern,publishable})
  else if(b.format==='mnosp')minnesota(b,html,add,at)
  else if(b.format==='lapac')lapac(b,html,add,at)
  else if(b.format==='nyscr')reporterRows(b,html,add)
@@ -621,25 +567,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    const m=clean(x).match(/Program\/Jacket Number: (.*?) Title: (.*?) Bid Opening Date: (.*?) Contract Type:/)
    if(m&&Number.isFinite(Date.parse(m[3])))add(m[1],m[2],new Date(m[3]).toISOString().slice(0,10))
   }
- }else{
-  for(const [tr] of html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
-   const cells=[...tr.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>m[1]),v=cells.map(clean)
-   const url=tr.match(/href="([^"]+)"/i)?.[1]?.replace(/&amp;/g,'&')
-   switch(b.format){
-    case 'in':if(/^\d{8,}$/.test(v[2]))add(v[2],v[0].replace(/ Bid Documents$/,''),day(v[4]),null,v[1]);break
-    case 'pa':if(/^Solicitations\.aspx\?SID=/i.test(url)&&/^(Open|Created)$/.test(v[10]))add(v[0],v[2],day(v[8]),url,v[4],day(v[6]),v[10]);break
-    case 'ne':if(v.length===9&&day(v[0])&&url?.startsWith('/materiel/'))add(v[6],v[1],day(v[3]),url,v[7],day(v[0]),day(v[8]));break
-    case 'az':if(v[7]==='Open for Bidding'&&url?.startsWith('/page.aspx/en/bpm/'))add(v[1],v[2],day(v[11]),url,null,day(v[3]),day(v[10]));break
-    case 'wa':{
-     const a=tr.match(/href="(Search_BidDetails.aspx\?ID=(\d+))">([^<]*)</i)
-     if(a)add('WA-'+a[2],a[3],day(v[0]),a[1],null,null,day(v[0]?.split(' ')[1]))
-     break
-    }
-    case 'bso':if(url?.startsWith('/bso/external/bidDetail.sda?docId='))add(v[0],v[6],day(v[b.key==='nj2'?8:7]),url,v[2]);break
-   }
-  }
-  if(!count)throw Error('layout')
- }
+ }else throw Error('layout')
  if(!count&&!['laDpw','sussexDe','howard','highland','anderson','clermont','lakeOhio','summitOhio','clarkRfp','skagit','summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()],...(metroRows?.total===count?{metroRows:metroRows.matched}:{}),...(listingKeys?{listingKeys,listed,pageLinks}:{})}

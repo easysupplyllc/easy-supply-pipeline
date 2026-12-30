@@ -34,3 +34,33 @@ test('Multiline CSV, canceled, expired and opening-only rows stay out of screeni
   assert.notEqual(readExport('VA',JSON.stringify([{...row,...data}]),at)[0].disposition,'screen')
  assert.throws(()=>readExport('VA','Agency,Title,ID\nVA,"unfinished,1',at))
 })
+
+import {parseBoard} from '../src/boards.js'
+import {slots} from '../src/network.js'
+import {audit} from '../scripts/statewide.mjs'
+import {jurisdictionReport} from '../src/jurisdictions.js'
+test('Audit distinguishes access, layout and missing sources, counting Texas once',()=>{
+ const report=jurisdictionReport([])
+ for(const [state,condition] of [['IL','restricted'],['MA','layout']])
+  report.states.find(x=>x.state===state).portal.feeds[0].conditions=[condition,'stale']
+ const rows=audit(report)
+ assert.equal(rows.find(x=>x.state==='IL').issue,'access')
+ assert.equal(rows.find(x=>x.state==='MA').issue,'parser')
+ assert.equal(rows.filter(x=>x.state==='TX').length,1)
+ assert.equal(rows.find(x=>x.state==='MO').issue,'missing')
+})
+test('Column plans recompile on header changes, including newly ambiguous fields',()=>{
+ const other={'Bid #':'B',agency:'B',title:'Gloves',status:'Closed'}
+ assert.deepEqual(readExport('VA',JSON.stringify([row,other]),at).map(x=>x.disposition),['screen','exclude'])
+ assert.throws(()=>readExport('VA',JSON.stringify([row,{...other,bidID:'A'}]),at))
+})
+test('Shared table adapter preserves tenant-specific date columns and rejects empty grids',()=>{
+ const link='/bso/external/bidDetail.sda?docId=123'
+ const html='<tr>'+['<a href="'+link+'">123</a>','','Agency','','','','Uniforms','01/13/2027','01/14/2027'].map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ for(const [state,key] of [['IL','il2'],['NJ','nj2'],['OR','or2'],['MA','ma2'],['NV','nv2']]){
+  assert.equal(replay(state,key,html,at).matched,1)
+  const [item]=parseBoard(slots.find(b=>b.key===key),html).items
+  assert.equal(item.due,state==='NJ'?'2027-01-14':'2027-01-13')
+  assert.throws(()=>replay(state,key,html.replace(link,'https://example.org/'),at))
+ }
+})

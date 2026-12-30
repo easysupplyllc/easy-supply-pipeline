@@ -1,9 +1,10 @@
 // Offline only. node scripts/statewide.mjs [STATE sourceKey capture UTC]
+// node scripts/statewide.mjs audit jurisdictions.json
 // Use "export" for a public buyer CSV or JSON array; "inventory" is the default.
 // Output contains counts only. Neither replay nor export activates a state feed.
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {jurisdictionReport} from '../src/jurisdictions.js'
+import {sourceIndex} from '../src/state-sources.js'
 import {slots} from '../src/network.js'
 import {parseBoard} from '../src/boards.js'
 import {classify,extract,feeds} from '../src/markets.js'
@@ -11,23 +12,40 @@ import {checkListing} from '../src/feed-health.js'
 import {register} from '../src/register.js'
 
 function ensure(ok,msg='Invalid public listing'){if(!ok)throw Error(msg)}
+const index=sourceIndex(slots,feeds)
 export function inventory(){
- const map=new Map()
- for(const {state,portal} of jurisdictionReport([]).states){
-  if(!portal)continue
-  const pages=[]
-  for(const [kind,group] of [['portal',portal],['forecast',portal.forecast]]){
-   for(const {key} of group?.feeds||[]){
-    const matches=[...feeds.filter(f=>f.key===key),...slots.filter(b=>
-     ['tx','scmore'].includes(key)?b.format===key:b.key===key)]
-    ensure(matches.length,'Missing parser for '+state)
-    for(const b of matches)pages.push({key:b.key,kind,format:b.format||'core'})
-   }
+ return new Map(Array.from(index,([state,{pages,manual}])=>[state,{state,manual,
+  pages:Array.from(pages,([key,{kind,board}])=>({key,kind,format:board.format||'core'}))}]))
+}
+// Audit a saved /api/jurisdictions response. One issue per portal,
+ // regardless of pagination. No retries, URLs, credentials or contact data.
+export function audit(report){
+ const states=new Map(report.states.filter(x=>x.state!=='DC').map(x=>[x.state,x.portal]))
+ ensure(states.size===50)
+ const results=[]
+ for(const [state,{pages}] of index){
+  const portal=states.get(state)
+  ensure(portal,'Unknown state in coverage')
+  const sources=new Map()
+  for(const {board,kind} of pages.values())if(kind==='portal'){
+   const format=board.format||'core'
+   sources.set(['tx','scmore'].includes(format)?format:board.key,format)
   }
-  map.set(state,{state,pages,manual:portal.guidance?.source})
+  if(!sources.size){
+   ensure(portal.status==='gap')
+   results.push({state,issue:'missing'})
+  }
+  for(const [key,format] of sources){
+   const feed=portal.feeds?.find(x=>x.key===key)
+   ensure(feed,'Refresh portal snapshot')
+   const flags=new Set(feed.conditions)
+   const issue=feed.status==='current'?(feed.empty?'empty':'current'):
+    flags.has('restricted')||flags.has('challenge')?'access':
+    flags.has('layout')?'parser':feed.status==='initial'?'initial':'fetch'
+   results.push({state,key,format,issue})
+  }
  }
- ensure(map.size===50,'Incomplete state inventory')
- return map
+ return results
 }
 function csv(input){
  const out=[]
@@ -75,21 +93,37 @@ function calendar(value){
  if(!/^20\d\d-\d\d-\d\d$/.test(d)||!Number.isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d)return null
  return d
 }
+const aliases=new Map(Object.entries(names).flatMap(([field,columns])=>columns.map(column=>[column,field])))
+function columns(keys){
+ const fields=new Set(),pairs=[]
+ for(const key of keys){
+  const name=aliases.get(normalize(key))
+  if(!name)continue
+  ensure(!fields.has(name),'Ambiguous export columns')
+  fields.add(name)
+  pairs.push([name,key])
+ }
+ return pairs
+}
 export function readExport(state,body,at){
- ensure(inventory().has(state),'Unknown state')
+ ensure(index.has(state),'Unknown state')
  ensure(typeof body==='string'&&Buffer.byteLength(body)<=5000000&&Number.isFinite(Date.parse(at)))
  const text=body.replace(/^\uFEFF/,'').trim()
  const data=text.startsWith('[')?JSON.parse(text):text.startsWith('{')?JSON.parse(text).data:csv(text)
  ensure(Array.isArray(data)&&data.length&&data.length<=20000)
  const events=new Map()
+ let prior,layout
  for(const r of data){
   ensure(r&&typeof r==='object'&&!Array.isArray(r))
-  const fields={}
-  for(const [key,aliases] of Object.entries(names)){
-   const hits=Object.keys(r).filter(k=>aliases.includes(normalize(k)))
-   ensure(hits.length<=1,'Ambiguous export columns')
-   if(hits.length)fields[key]=r[hits[0]]
+  // Compile each contiguous layout once; heterogeneous JSON must still
+  // check new keys, duplicate aliases and reordered headers.
+  const keys=Object.keys(r)
+  if(!prior||keys.length!==prior.length||keys.some((k,i)=>k!==prior[i])){
+   layout=columns(keys)
+   prior=keys
   }
+  const fields={}
+  for(const [name,key] of layout)fields[name]=r[key]
   if(fields.state)ensure(field(fields.state).toUpperCase()===state,'Wrong issuer state')
   const id=field(fields.id),buyer=field(fields.buyer),title=field(fields.title)
   const key=JSON.stringify([state,buyer.toUpperCase(),id.toUpperCase()])
@@ -106,20 +140,22 @@ export function readExport(state,body,at){
  return [...events.values()]
 }
 export function replay(state,key,body,at){
- const page=inventory().get(state)?.pages.find(p=>p.key===key)
+ const page=index.get(state)?.pages.get(key)
  ensure(page,'Not a statewide source in this state')
  ensure(Buffer.byteLength(body)<=5000000&&new Date(at).toISOString()===at)
  checkListing(body)
  let rows=[]
  const capture=raw=>{rows=register(raw,null,at).rows}
- const result=page.format==='core'?extract(feeds.find(f=>f.key===key),body,capture):
-  parseBoard(slots.find(b=>b.key===key),body,false,capture,at)
- return {state,...page,read:result.read,listed:rows.length,matched:result.items.length}
+ const {kind,board}=page,format=board.format||'core'
+ const result=format==='core'?extract(board,body,capture):
+  parseBoard(board,body,false,capture,at)
+ return {state,key,kind,format,read:result.read,listed:rows.length,matched:result.items.length}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const [state,key,path,at]=process.argv.slice(2)
-  if(!state||state==='inventory')console.log(JSON.stringify([...inventory().values()]))
+  if(state==='audit')console.log(JSON.stringify(audit(JSON.parse(readFileSync(key,'utf8')))))
+  else if(!state||state==='inventory')console.log(JSON.stringify([...inventory().values()]))
   else{
    const body=readFileSync(path,'utf8')
    if(key==='export'){
