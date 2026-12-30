@@ -534,8 +534,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const occurrence=s.key+'|'+(s.key!=='gc'?listingIdentity(i):shared||countyDates.get(indexTitle(i))?.size>1?indexOccurrence(i):secondaryKey(i))
    // A normalized subject can cover several distinct exact county
    // titles. Distinguish them after matching, including retained rows.
-   const literal=s.key==='gc'&&(districtMissing.has(i)||marylandSubject(i)&&countyDates.has(indexTitle(i)))
-   const distinct=contested?JSON.stringify([occurrence,i.label,i.href,i.due,i.posted]):literal?JSON.stringify([occurrence,i.label]):occurrence
+   const missingDistrict=districtMissing.has(i)
+   const literal=s.key==='gc'&&(missingDistrict||marylandSubject(i)&&countyDates.has(indexTitle(i)))
+   const distinct=contested?JSON.stringify([occurrence,i.label,i.href,i.due,i.posted]):
+    missingDistrict&&/^ADDENDUM #/i.test(i.label)?JSON.stringify([occurrence,i.label,i.href]):
+    literal?JSON.stringify([occurrence,i.label]):occurrence
    if(seen.has(distinct))continue
    seen.add(distinct)
    const multiple=sharedNumbers.has(i.id)&&(s.key==='mdopen'||s.key==='gc'&&marylandSubject(i))

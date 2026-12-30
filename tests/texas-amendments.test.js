@@ -231,3 +231,29 @@ test('a retained issuer route separates county revisions even after its last cur
   }
  }
 })
+
+test('county clocks and lots survive expiry of the final SmartBuy route without inheriting its decision',()=>{
+ const retired=page('tx3','Printed bags','10:00',{removed:'2026-11-26',due:'2026-11-25'})
+ const later=page('county3',local.rows[0][1],'1:00 PM')
+ const lot=page('county4',local.rows[0][1],'1:00 PM',{due:'2026-12-28'})
+ const before='2026-12-27T00:00:00Z',after='2026-12-27T00:00:00.001Z'
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,stage:'Canceled'}]]){
+  for(const changes of [[local,later],[local,later,lot],[local],[{...local,stale:true},later,lot]]){
+   const blocks=[retired,...changes]
+   const expected=view(blocks,tracker,before).filter(r=>r.localChange)
+   assert.equal(expected.length,changes.length)
+   for(const input of [blocks,blocks.toReversed(),changes]){
+    const rows=view(input,tracker,after)
+    assert.deepEqual(rows.filter(r=>r.localChange),expected)
+    assert.deepEqual(rows.filter(r=>!r.localChange),view([],tracker,after))
+    const noon=view(input,tracker,'2026-12-27T18:00:00Z').filter(noticeSearch('decals'))
+    assert.equal(noon.length,changes.length)
+    for(const r of noon){
+     assert.equal(r.project,undefined)
+     assert.equal(r.phase,r.source===local.key?'Expired':'Verify date')
+     assert.ok(noticeCSV([r]).includes(r.localChange))
+    }
+   }
+  }
+ }
+})

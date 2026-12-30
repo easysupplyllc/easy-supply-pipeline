@@ -218,3 +218,57 @@ test('compare visible Bonfire and secondary days without changing ownership, clo
  assert.equal(comparison(overnight,[],new Date('2027-01-06T04:59:59Z')).length,2)
  assert.equal(comparison(overnight,[],new Date('2027-01-06T05:00:00Z')).length,0)
 })
+
+test('index dates need two visible current details and never stand in for a board',async()=>{
+ const {directoryRows}=await import('../public/directory.js')
+ const checked='2027-01-06T04:00:00.000Z',now=new Date(checked)
+ const id='GH12345',title='Custodial Supplies ('+id+')'
+ const copy=(n,due)=>({key:'gc'+n,platform:'GovernmentContracts.us',state:'US',name:'Index',
+  checked,stale:false,initial:false,omitted:0,rows:[[id,title,'Pennsylvania · verify issuer',due,
+   'https://www.governmentcontracts.us/government-contracts/opportunity-details/'+n+'.htm',1,'','2026-12-17','','PA']]})
+ const a=copy(11,'2027-01-05'),b=copy(12,'2027-01-12'),c=copy(13,'2027-01-19')
+ const compare=(blocks,time=now)=>{
+  const data={blocks,tracker:[]}
+  const rows=directoryRows(data,time)
+  assert.deepEqual(rows.map(({dateComparison,...r})=>r),prepare(data,time))
+  return rows.filter(r=>r.dateComparison)
+ }
+ for(const blocks of [[a,b,c],[b,c,a],[b,c,a,copy(14,'2027-01-19')]]){
+  const hit=compare(blocks)
+  assert.equal(hit.length,3)
+  for(const row of hit){
+   assert.match(row.dateComparison,/Index listings.*2027-01-05, 2027-01-12, 2027-01-19/)
+   assert.ok(noticeCSV([row]).includes(row.dateComparison))
+   assert.doesNotMatch(row.dateComparison,/Bonfire/)
+  }
+  const later=compare(blocks,new Date('2027-01-06T05:00:00Z'))
+  assert.equal(later.length,2)
+  assert.ok(later.every(r=>!r.dateComparison.includes('2027-01-05')))
+ }
+ assert.deepEqual(compare([a,b],new Date('2027-01-06T05:00:00Z')),[])
+ assert.deepEqual(compare([a,b],new Date(+now+11*3600000+1)),[])
+ for(const patch of [{stale:true},{initial:true},{omitted:1},{historyGap:true},{checked:'invalid'},{platform:'Bonfire'}])
+  assert.deepEqual(compare([a,{...b,...patch}]),[])
+ for(const [i,v] of [[0,'GH88888'],[1,'Blankets ('+id+')'],[2,'Other · verify issuer'],[3,a.rows[0][3]],
+  [4,a.rows[0][4]],[4,'https://example.org/'],[6,'2027-01-04'],[7,'2027-01-07'],[9,'TX']]){
+  const changed=structuredClone(b)
+  changed.rows[0][i]=v
+  assert.deepEqual(compare([a,changed]),[])
+ }
+ const unrelated=structuredClone(c)
+ unrelated.rows[0][1]='Canceled '+title
+ assert.deepEqual(compare([a,b,unrelated]),[])
+ assert.deepEqual(compare([a,b,{...c,platform:'Bonfire'}]),[])
+})
+
+test('date comparisons stay together in first-visible-deadline order, even with a shared code',async()=>{
+ const {groupComparisons}=await import('../public/directory.js')
+ const make=(state,id,day)=>({state,id,due:'2027-01-'+day})
+ const a=make('PA','00123','05'),b=make('FL','00123','05'),c=make('PA','00567','08')
+ const d=make('FL','00123','12'),e=make('PA','00567','15'),f=make('PA','00123','21')
+ const dates=[a,b,c,d,e,f]
+ assert.deepEqual(groupComparisons(dates),[a,f,b,d,c,e])
+ assert.deepEqual(groupComparisons(dates.slice(1)),[b,d,c,e,f])
+ assert.deepEqual(dates,[a,b,c,d,e,f])
+ assert.deepEqual(groupComparisons([]),[])
+})

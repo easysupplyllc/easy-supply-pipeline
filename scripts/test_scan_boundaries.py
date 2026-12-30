@@ -685,3 +685,39 @@ class Boundaries(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,'^review original annotation$'):
                         se.printed_pagination(page,self.read)
             self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_object_numbers_are_positive_native_integers_before_use(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            class Deferred(int):
+                def __format__(self,spec):
+                    raise AssertionError('formatted an unverified reference')
+                def __eq__(self,value):
+                    raise AssertionError('compared an unverified reference')
+            for boundary in ('page','annotation','catalog','model annotation','model page'):
+                for change in (Deferred,lambda _:True,lambda _:0,lambda _:-1,lambda _:10**10):
+                    seen=[]
+                    targets=iter(('page','annotation','model annotation','model page'))
+                    def read(fn,*args,**opts):
+                        if seen and fn.__name__!='<lambda>':
+                            raise AssertionError('continued after invalid object number')
+                        value=self.read(fn,*args,**opts)
+                        role=None
+                        if fn is getattr and args[1]=='xref':
+                            role=next(targets)
+                        if getattr(fn,'__name__','')=='pdf_catalog':
+                            role='catalog'
+                        if role==boundary:
+                            seen.append(role)
+                            return change(value)
+                        return value
+                    with self.subTest(boundary=boundary,change=change), \
+                            self.assertRaisesRegex(ValueError,'^review original annotation$'):
+                        se.printed_pagination(page,read)
+                    self.assertEqual(seen,[boundary])
+            self.assertEqual(se.printed_pagination(page,self.read),expected)

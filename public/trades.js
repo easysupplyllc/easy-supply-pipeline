@@ -330,12 +330,12 @@ export function prepare(data,now=new Date()){
    if(texas(b)&&!agedOut(removed||due)){
     if(state==='TX'&&esbdLink(href)&&(!due||valid(due))&&(!removed||valid(removed))){
      const route=JSON.stringify([id,buyer,href])
-     // Retained pages still identify a shared route. They cannot
-     // suppress a county change or confirm its title, date or status.
-     if(!issuerNotices.has(route))issuerNotices.set(route,new Set())
      const current=!b.stale&&!b.initial
      if(current&&due)datedRoutes.add(route)
-     if(current&&!removed)issuerNotices.get(route).add(JSON.stringify([due||'',label]))
+     if(current&&!removed){
+      if(!issuerNotices.has(route))issuerNotices.set(route,new Set())
+      issuerNotices.get(route).add(JSON.stringify([due||'',label]))
+     }
      if(current&&!removed&&due){
       const exact=mirrorKey(href,id,buyer,due)
       liveMirrors.add(exact)
@@ -486,9 +486,10 @@ export function prepare(data,now=new Date()){
   // Retain its own cutoff (or missing day) independently. Otherwise
   // its later crawl can retire the product or absorb its pass when
   // the second issuer clock disappears. Collapse only a literal twin.
-  const localOrder=!secondary&&!texas(b)&&state==='TX'&&changeOrder(label)&&
-   issuerNotices.get(JSON.stringify([id,buyer,url]))
-  if(localOrder&&localOrder.has(JSON.stringify([due||'',label])))continue
+  // The detail identifies a local change even when the final state
+  // observation ages out. Only a current issuer twin can suppress it.
+  const localOrder=!secondary&&!texas(b)&&state==='TX'&&changeOrder(label)&&esbdLink(url)
+  if(localOrder&&issuerNotices.get(JSON.stringify([id,buyer,url]))?.has(JSON.stringify([due||'',label])))continue
   // A stale alias otherwise survives as a second listing when its
   // fresh twin links to the project, or wins by a later check time.
   // Never suppress a different code, agency, date or state observation.

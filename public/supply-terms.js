@@ -8,7 +8,14 @@ const unrelated=/\b(?:collect(?:ion|ing)?|transportation|recycl\w*|disposal|remo
 // Whole product titles only. A sign installation or a sale of
 // surplus materials must not enter the queue on a component name.
 const signStock=/^(?:(?:(?:ITB|IFB|RFQ|RFB) +)?#?\d{2,4}-\d{2,7} +)?(?:supply and delivery of +)?(?:aluminum[ -]sign[ -]blanks?|(?:road|traffic)[ -]sign[ -]sheeting)(?: +\((?:(?:ITB|IFB|RFQ|RFB) +)?#?\d{2,4}-\d{2,7}\))?$/i
+// These school listings describe the supply period in the title.
+// The closing day and the identity of each round still come from the board.
+const month='(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)'
+const date=month+' (?:0?[1-9]|[12][0-9]|3[01]), 20[0-9]{2}'
+const schoolPaper=new RegExp('^(?:mid[ -]year )?instructional and paper (?:- similar [1-9][0-9]?|'+date+' - '+date+')$','i')
 const terms=[
+ ['School supplies & kits',schoolPaper],
+ ['Bulk supplies',/^(?:annual )?(?:square|perforated) sign posts$/i],
  ['Bulk supplies',signStock],
  ['Apparel & uniforms',/\b(?:custom(?:[ -]+(?:screen[ -]?)?printed)?|(?:screen[ -]?)?printed|imprinted|embroidered|promotional|logo(?:ed)?|branded)[ -]+(?:(?:golf|staff|team)[ -]+shirts?|shirts?|polos)\b/i],
  ['Institutional bags',/\brecruit[ -]+bags?\b/i],

@@ -425,6 +425,15 @@ def listed_files(page,code,html):
         across=caption_view(''.join(views),mask)
         if re.search(UPDATE_LABEL,joined,re.I) or re.search(UPDATE_LABEL,across,re.I):
             raise ValueError('review unassigned document date')
+        # A footer and the next header can also split *inside* either
+        # counter. Check adjacent captions alone so an outside heading
+        # or prose date cannot supply a missing part of the pair.
+        for i in range(1,len(views)-2,2):
+            if views[i+1].strip('\x00 \r\n\t'):
+                continue
+            pair=views[i]+'\x00'+views[i+2]
+            if re.search(UPDATE_LABEL,caption_view(pair),re.I):
+                raise ValueError('review unassigned document date')
     # A format in a table caption cannot establish a per-file type.
     # Keep ordinary captions, including nested inline descriptions.
     for caption in re.findall(r'<caption\b[^>]*>(.*?)</caption\s*>',outside,re.S|re.I):

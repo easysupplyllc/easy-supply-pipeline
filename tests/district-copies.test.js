@@ -165,3 +165,30 @@ test('a live punctuation variant cannot clear a missing earlier district addendu
   assert.ok(back.jobs.every(j=>j.type!=='missing'))
  }
 })
+
+test('district amendment absences retire per link, including returns behind a later exact copy',async()=>{
+ const one={...extra,due:earlier.due,href:'https://example.org/one'}
+ const two={...one,href:'https://example.org/two',posted:'2026-12-17'}
+ const variant={...one,posted:'2026-12-19',label:one.label+'!',href:one.href+'-variant'}
+ for(const status of ['updated','failed']){
+  const live=[a,b,variant]
+  const result=await run(live,[one,two],{},status)
+  const missing=r=>r.jobs.filter(j=>j.type==='missing').map(j=>j.href).sort()
+  assert.deepEqual(missing(result),[one.href,two.href])
+  assert.deepEqual((await run(live.toReversed(),[two,one,two],{},status)).jobs,result.jobs)
+  const receipts=defer(result.jobs)
+  assert.equal((await run(live,[two,one,one],receipts,status)).deferred,result.total)
+  if(status==='failed')for(const j of result.jobs.filter(j=>j.href!==variant.href)){
+   assert.deepEqual(j.deadlineChecks.filter(c=>c.missingSince===at).map(c=>c.href),[one.href,two.href])
+  }
+  for(const [back,absent] of [[one,two],[two,one]]){
+   const changed=await run(live,[absent,{...back,rev:'new'}],receipts,status)
+   assert.equal(changed.deferred,status==='updated'?result.total-1:1)
+   const partial=await run([...live,back],[one,two],{},status)
+   assert.deepEqual(missing(partial),[absent.href])
+   assert.deepEqual(partial.jobs,(await run([...live,back],[absent],{},status)).jobs)
+   assert.deepEqual((await run([...live,back,absent],[absent,back],{},status)).jobs,
+    (await run([a,b,one,two],[],{},status)).jobs)
+  }
+ }
+})

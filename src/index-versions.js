@@ -73,13 +73,20 @@ export function matchDistrictTitles(sources,missingTitles=new WeakSet()){
   // An exact district amendment, however, cannot be retired by a
   // punctuation variant. Scope the exception to this planning pass.
   if(s.missing?.items?.length&&titles.size){
-   const live=new Set(items.filter(i=>!i.missingSince).map(i=>JSON.stringify([secondaryKey(i),i.label])))
+   // Numbered addenda can be removed and restored independently.
+   // Check all literal live links, including the suppressed siblings.
+   // Ordinary agreeing copies still share one subject-level review.
+   const evidence=i=>JSON.stringify([secondaryKey(i),i.label,/^ADDENDUM #/i.test(i.label)?i.href:null])
+   const live=new Set()
+   for(const row of items)if(titles.has(row.id)&&!row.missingSince){
+    for(const copy of districtCopies.get(row)||[row])live.add(evidence(copy))
+   }
    for(const i of s.missing.items){
     const title=titles.get(i.id)
     if(title&&i.state==='KY'&&i.buyer==='Kentucky · verify issuer'&&i.href&&
        i.kind==='Solicitation'&&i.due&&i.missingSince&&Number.isFinite(Date.parse(i.missingSince))&&
        !i.indexVersions&&i.label&&districtBase(i.label)===title&&
-       !live.has(JSON.stringify([secondaryKey(i),i.label])))missingTitles.add(i)
+       !live.has(evidence(i)))missingTitles.add(i)
    }
   }
   return {...s,items}

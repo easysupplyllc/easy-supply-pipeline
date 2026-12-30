@@ -102,35 +102,55 @@ export function noticeCSV(results){
 // repeat both the board's current day (hidden as a mirror) and an
 // earlier day (still visible). Neither listing establishes an extension.
 const compareDays='Compare listed dates'
+const comparisonKey=(state,id)=>JSON.stringify([state,id])
+// Input is already filtered and sorted by close. Keep the earliest
+// remaining comparison first, with its other dates beside it in CSV too.
+export function groupComparisons(rows){
+ const groups=new Map()
+ for(const r of rows){
+  const key=comparisonKey(r.state,r.id)
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(r)
+ }
+ return [...groups.values()].flat()
+}
 export function directoryRows(data,now=new Date()){
  const rows=prepare(data,now)
  const open=r=>!r.stale&&!r.project&&['Open','Due today'].includes(r.phase)
- const key=(state,id)=>JSON.stringify([state,id])
  const groups=new Map()
  const valid=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
  for(const r of rows){
-  if(!open(r)||!valid(r.due)||r.platform!=='Bonfire'||!bonfireDetail(r.url)||!supplyLead(r)||
+  const board=r.platform==='Bonfire'&&bonfireDetail(r.url)
+  if(!(board||r.platform==='GovernmentContracts.us')||!open(r)||!valid(r.due)||!supplyLead(r)||
      !/^[A-Z]{2}$/.test(r.state)||r.state==='US'||!/^[- A-Za-z0-9.#/]{5,60}$/.test(r.id)||
      r.id.replace(/\D/g,'').length<5||/^(?:GC|BA)-/.test(r.id)||statusAlert(r.label))continue
-  groups.set(key(r.state,r.id),{board:r,days:new Map(),links:new Map(),peers:[]})
+  const k=comparisonKey(r.state,r.id)
+  // Never fall back to index-only advice for a known board. A code
+  // alone is insufficient: require the literal title and number.
+  if(!board&&(groups.has(k)||!r.label.endsWith(' ('+r.id+')')))continue
+  groups.set(k,{board:board?r:null,title:board?r.label+' ('+r.id+')':r.label,
+   days:new Map(),links:new Map(),peers:[]})
  }
  if(!groups.size)return rows
  for(const b of data.blocks){
   const board=b.platform==='Bonfire'
-  if(!board&&b.platform!=='GovernmentContracts.us')continue
+  const index=b.platform==='GovernmentContracts.us'
   const age=+now-Date.parse(b.checked)
   const current=b.stale===false&&b.initial===false&&b.omitted===0&&!b.historyGap&&age>=0&&age<=11*3600000
   for(const [id,label,buyer,due,href,,gone,posted,,state=b.state] of b.rows){
-   const g=groups.get(key(state,id))
+   const g=groups.get(comparisonKey(state,id))
    if(!g||gone)continue
    const r=g.board
-   if(board){
+   if(!index){
+    if(!r){g.ambiguous=true;continue}
+    if(!board)continue
     if(href!==r.url||buyer!==r.buyer||label!==r.label||due!==r.due)g.ambiguous=true
     else if(current&&b.checked===r.checked&&b.name===r.source)
      g.confirmed=true
     continue
    }
-   if(!current||label!==r.label+' ('+id+')'||!/^.+ · verify issuer$/.test(buyer)||
+   if(!r&&label!==g.title)g.ambiguous=true
+   if(!current||label!==g.title||!/^.+ · verify issuer$/.test(buyer)||
       !/^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/[1-9]\d*\.htm$/.test(href)||
       !valid(posted)||!valid(due)||posted>due||posted>b.checked.slice(0,10))continue
    if(g.buyer&&g.buyer!==buyer||g.links.has(href)&&g.links.get(href)!==due)g.ambiguous=true
@@ -142,14 +162,19 @@ export function directoryRows(data,now=new Date()){
  }
  for(const r of rows){
   if(!open(r)||r.platform!=='GovernmentContracts.us')continue
-  const g=groups.get(key(r.state,r.id))
-  if(!g?.confirmed||g.ambiguous||!g.days.has(g.board.due)||r.due===g.board.due||
-     r.buyer!==g.buyer||r.label!==g.board.label+' ('+r.id+')'||
+  const g=groups.get(comparisonKey(r.state,r.id))
+  if(!g||g.ambiguous||g.board&&(!g.confirmed||!g.days.has(g.board.due)||r.due===g.board.due)||
+     r.buyer!==g.buyer||r.label!==g.title||!g.board&&!supplyLead(r)||
      !g.days.get(r.due)?.has(JSON.stringify([r.url,r.source,r.checked])))continue
   g.peers.push(r)
  }
  for(const {board,peers} of groups.values())if(peers.length){
   const days=unique(peers.map(r=>r.due))
+  if(!board){
+   if(days.length>1)for(const r of peers)r.dateComparison='Index listings with this code and title show '+
+    days.join(', ')+'. Verify the buyer and deadline with the issuer.'
+   continue
+  }
   const message='Bonfire lists '+board.due+'. The index also lists '+days.join(', ')+
    ' for this code and title. Verify the buyer and deadline.'
   for(const r of [board,...peers])r.dateComparison=message
@@ -222,6 +247,7 @@ export async function mount(root){
    matchesStatus(r,f.status)&&inWindow(r)&&matches(r))
   results.sort((a,b)=>f.when==='History'?(b.removed||b.due||'').localeCompare(a.removed||a.due||''):(a.due||'z').localeCompare(b.due||'z'))
   if(f.status==='Supply leads'||f.status===extraTitles)results.sort((a,b)=>Number(!!a.stale)-Number(!!b.stale))
+  if(f.when===compareDays)results=groupComparisons(results)
   page=0
   draw()
  }

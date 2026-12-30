@@ -58,6 +58,30 @@ class Inventory(unittest.TestCase):
                             changed=right.replace(marker,control)
                             self.assertEqual(ogs.inventory(page,job['id'],listing(left,changed)),expected)
 
+    def test_running_dates_split_inside_paired_headings_need_both_captions(self):
+        first,second=[row.format(name).replace('</a>',f'</a> (Revised: 12-{n}-2026)')
+                      for n,name in enumerate(('solicitation','solicitation-update'),20)]
+        def listing(left,right):
+            return ('IFB 12345 total of two (2) files<table><caption>'+left+'</caption>'+
+                    first+'<caption>'+right+'</caption>'+second+'</table>')
+        expected=ogs.inventory(page,job['id'],listing('Notes','Files'))
+        stamp='12/17/2026'
+        for prefix,suffix in [('Revi','sed'),('N','ew')]:
+            for split in (1,2,3,4,6,7,8,9):
+                parts=[stamp,'Page','1','—','Continued',stamp,'Page','2','—','Continued',stamp]
+                def captions(words):
+                    left='Meet on 12/20/2026<br>'+prefix+'<br>'+' '.join(words[:split])
+                    right=' '.join(words[split:])+'<br>'+suffix+': 12-22-2026<br>See minutes 12/23/2026'
+                    return listing(left,right)
+                with self.subTest(prefix=prefix,split=split):
+                    with self.assertRaisesRegex(ValueError,'unassigned document date'):
+                        ogs.inventory(page,job['id'],captions(parts))
+                    for k,control in [(2,'1234<b>5</b>'),(7,'23456'),(4,'Continued discussion'),
+                                      (9,'Continued discussion'),(5,'meeting on '+stamp)]:
+                        changed=parts.copy()
+                        changed[k]=control
+                        self.assertEqual(ogs.inventory(page,job['id'],captions(changed)),expected)
+
     def test_caption_header_across_maximum_inventory(self):
         names=['solicitation']+['attachment-'+str(i) for i in range(1,24)]
         groups=''.join('<tbody>'+row.format(name)+'</tbody>' for name in names)

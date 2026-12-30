@@ -272,3 +272,53 @@ test('sign blanks and road sheeting enter bulk screening without site work or fa
  assert.equal((await run('Road Sign Sheeting',receipt)).total,1)
  assert.equal((await run('Road Sign Sheeting Installation')).total,0)
 })
+
+test('dated school paper rounds and named post stock get independent screens, never an inferred order',async()=>{
+ const {supplyLead}=await import('../public/directory.js')
+ const {parseBoard}=await import('../src/boards.js')
+ const {combine,slots}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const paper=['MID YEAR INSTRUCTIONAL AND PAPER - Similar 1','INSTRUCTIONAL AND PAPER Jan 18, 2027 - June 30, 2027']
+ const stock=['Square Sign Posts','Annual Perforated Sign Posts']
+ for(const label of [...paper,...stock]){
+  assert.deepEqual(classify(label),[paper.includes(label)?'School supplies & kits':'Bulk supplies'])
+  assert.equal(supplyLead({status:'Other trade',label}),true)
+  assert.equal(supplyLead({status:'Passed',label}),false)
+ }
+ for(const title of ['Sign Posts','Sign Installation','Square Sign Posts and Labor','Sale of Square Sign Posts',
+  'Square Sign Posts Removal','Annual Perforated Sign Posts Installation','Square Sign Post Driver',
+  'Instructional and Paper Shredding','Instructional and Paper - Curriculum','Mid Year Instructional and Paper - Canceled',
+  'Instructional and Paper Jan 3, 2027 - June 28, 2027 Printing','Instructional and Paper Machinery'])
+  assert.deepEqual(classify(title),[],title)
+ const board=slots.find(b=>b.key==='bfutah')
+ const run=async(receipts={})=>{
+  const body=JSON.stringify({success:1,payload:{projects:paper.map((ProjectName,i)=>({
+   ProjectID:941+i,ProjectVisibilityID:1,ProjectName,ReferenceID:'TEST-SG - Similar '+(i+1),DateClose:'2027-01-22 17:00:00'}))}})
+  const page={...board,...parseBoard(board,body),attempted:at,checked:at}
+  return plan(combine([page],Date.parse(at)),{records:[]},[],[],at,receipts)
+ }
+ const {jobs}=await run()
+ assert.deepEqual(jobs.map(j=>j.label).sort(),paper.toSorted())
+ assert.ok(jobs.every(j=>j.type==='screen'&&j.feed===board.key&&j.key))
+ const next=await run({[jobs[0].key]:'2026-12-19T00:00:00Z'})
+ assert.deepEqual(next.jobs.map(j=>j.key),[jobs[1].key])
+ assert.equal(next.deferred,1)
+})
+
+test('Iowa post stock screens use the agency close and retain the excluded installation in the directory',async()=>{
+ const {plan}=await import('../src/work.js')
+ const feed=feeds.find(f=>f.key==='ia')
+ const aaData=['Square Sign Posts','Square Sign Posts Installation'].map((Solicitation,i)=>({
+  ID:'11111111-1111-1111-1111-11111111111'+i,IsActive:true,Status:'Open',BidNumber:'TEST-'+i,
+  AgencyName:'Example Agency',Solicitation,EffectiveDate:'/Date('+Date.parse('2026-12-18T12:00Z')+')/',
+  ExpirationDate:'/Date('+Date.parse('2027-01-07T01:00Z')+')/'
+ }))
+ let listings
+ const result=extract(feed,JSON.stringify({aaData}),rows=>{listings=rows.map(r=>[r.id,r.directoryTitle])})
+ assert.deepEqual(listings,aaData.map(r=>[r.BidNumber,r.Solicitation]))
+ assert.equal(result.read,2)
+ assert.equal(result.matched,1)
+ const {jobs}=await plan([{...result,key:'ia',status:'updated'}],{records:[]},[],[],at)
+ assert.deepEqual(jobs.map(j=>[j.id,j.due,j.type,j.href]),[
+  ['TEST-0','2027-01-06','screen',feed.site+'Home/BidInfo?bidId='+aaData[0].ID]])
+})

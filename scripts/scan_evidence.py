@@ -189,13 +189,18 @@ def printed_pagination(page,read=_direct):
         values=_checked_call(read,target,'xref_get_key',key,path)
         require(read(len,values)==2)
         return field(values,0),field(values,1)
+    def object_number(value):
+        # Match the same decimal range as the generation-zero links.
+        # Never invoke a custom equality or formatter between checkpoints.
+        require(type(value) is int and 0<value<10**10)
+        return value
     def ref(target,key,path):
         kind,value=pair(target,key,path)
         require(kind=='xref' and re.fullmatch(r'[1-9][0-9]{0,9} 0 R',value))
         return int(value[:-4])
     require(not attr(page,'first_widget'))
     a=attr(page,'first_annot')
-    page_ref=attr(page,'xref')
+    page_ref=object_number(attr(page,'xref'))
     annots=pair(doc,page_ref,'Annots')
     count=read(len,refs)
     if not count and a is None and annots in (('null','null'),('array','[]')):
@@ -203,13 +208,13 @@ def printed_pagination(page,read=_direct):
     require(count==1 and a is not None)
     entry=read(operator.getitem,refs,0)
     require(field(entry,1,int)==fitz.PDF_ANNOT_FREE_TEXT)
-    annot_ref=attr(a,'xref')
+    annot_ref=object_number(attr(a,'xref'))
     require(annot_ref==field(entry,0,int) and attr(a,'flags')==fitz.PDF_ANNOT_IS_PRINT and
             annots==('array',f'[{annot_ref} 0 R]'))
     rect=attr(page,'rect')
     require(attr(page,'rotation')==0 and rect==attr(page,'mediabox')==attr(page,'cropbox') and
             all(pair(doc,page_ref,k)[0]=='null' for k in ('AA','A','Dur','Trans','UserUnit')))
-    catalog=_checked_call(read,doc,'pdf_catalog')
+    catalog=object_number(_checked_call(read,doc,'pdf_catalog'))
     require(all(pair(doc,catalog,k)[0]=='null'
                 for k in ('AA','OpenAction','AcroForm','OCProperties','Names/JavaScript','Names/EmbeddedFiles')))
     r=attr(a,'rect')
@@ -237,10 +242,10 @@ def printed_pagination(page,read=_direct):
             value=_checked_call(read,target,'xref_object',x,compressed=True)
             require(type(value) is str and value.startswith('<</Type/'+role+'/') and value.endswith('>>'))
             return value
-        expected_ref=attr(expected,'xref')
+        expected_ref=object_number(attr(expected,'xref'))
         ap=ref(model,expected_ref,'AP/N')
         face=ref(model,ap,'Resources/Font/Helv')
-        standard=object_text(model,expected_ref,'Annot').replace(f"/P {attr(blank,'xref')} 0 R",f'/P {page_ref} 0 R')
+        standard=object_text(model,expected_ref,'Annot').replace(f"/P {object_number(attr(blank,'xref'))} 0 R",f'/P {page_ref} 0 R')
         standard=standard.replace(f'/N {ap} 0 R',f'/N {appearance} 0 R')
         form=object_text(model,ap,'XObject').replace(f'/Helv {face} 0 R',f'/Helv {font} 0 R')
         require(object_text(doc,annot_ref,'Annot')==standard and object_text(doc,appearance,'XObject')==form and
