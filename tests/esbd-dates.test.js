@@ -1,3 +1,4 @@
+import {noticeCSV,texasSummary,noticeSearch,texasReviewHTML} from '../public/directory.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {combine,slots} from '../src/network.js'
@@ -1734,4 +1735,95 @@ test('a returned regional alias cannot restore a moved Texas decision until its 
  }
  assert.ok((await view([moved])).jobs.every(j=>j.type!=='prepare'))
  assert.deepEqual((await view([back])).jobs.map(j=>j.type),['prepare'])
+})
+
+test('an ESBD status notice survives a newer timed screen without receiving its clock',async()=>{
+ const stamp='2026-12-27T16:50:00.000Z'
+ const make=(n,patch,checked=stamp)=>{
+  const b=page(n,patch)
+  return {...b,checked,attempted:checked,initial:false,stale:false,
+   listingLinks:[b.items[0].href],listingClocks:[patch.close||'']}
+ }
+ const timed=make(1,{close:'09:30',posted:'2026-12-13'})
+ const blank=make(3,{posted:'2026-12-12'})
+ const ordinary=await batch([timed,blank])
+ assert.equal(ordinary.jobs[0].esbdTime,'09:30')
+ const receipt=key=>({[key]:'2027-01-11T00:00:00Z'})
+ for(const link of [href,href+'-B']){
+  for(const at of [stamp,'2026-12-27T15:50:00.000Z']){
+   const notice=make(2,{label:'Postponed bags',href:link},at)
+   let key
+   for(const rows of [[timed,notice,blank],[notice,blank,timed],[blank,timed,notice]]){
+    const q=await batch(rows,false,receipt(ordinary.jobs[0].key))
+    assert.equal(q.total,1)
+    const [job]=q.jobs
+    assert.equal(job.type,'verify date')
+    assert.equal(job.esbdTime,undefined)
+    assert.match(job.note,/issuer status/)
+    assert.deepEqual(job.esbdLinks.filter(r=>r.statusNotice).map(r=>[r.href,r.esbdTime]),[[link,undefined]])
+    assert.match(deadlineSources(job),/Verify issuer status/)
+    key??=job.key
+    assert.equal(job.key,key)
+    assert.equal((await batch(rows,false,receipt(key))).total,0)
+    const cards=directory(rows)
+    assert.equal(cards.length,link===href?1:2)
+    for(const card of cards){
+     assert.equal(card.phase,'Verify date')
+     assert.equal(card.esbdTime,undefined)
+     assert.match(texasSummary(card),/ESBD p\. 2[^/]*Verify issuer status[^/]*Time unavailable/)
+     assert.equal(card.texasReview.filter(r=>r.statusNotice).length,1)
+    }
+    assert.doesNotMatch(noticeCSV(cards),/esbdTime/)
+    const tracked=await batch(rows,true,receipt(key))
+    assert.deepEqual(tracked.jobs.map(j=>j.type),['check source'])
+    assert.match(deadlineSources(tracked.jobs[0]),/Verify issuer status/)
+    const linked=directory(rows,[{...project,choice:'produce'}])
+    assert.equal(linked.length,1)
+    assert.equal(linked[0].project,project.id)
+    assert.equal(linked[0].phase,'Verify date')
+    assert.equal(linked[0].due,item.due)
+    assert.match(texasSummary(linked[0]),/Verify issuer status/)
+    assert.equal(directory(rows,[{...project,choice:'pass'}])[0].status,'Passed')
+    assert.equal(directory(rows,[{...project,stage:'Canceled'}])[0].phase,'Removed')
+   }
+   assert.equal((await batch([timed,blank],false,receipt(key))).jobs[0].esbdTime,'09:30')
+  }
+ }
+ assert.equal((await batch([timed,blank],true)).jobs[0].type,'prepare')
+})
+
+test('Texas status holds stay on the exact buyer, preserve clock disputes and never follow a removal',async()=>{
+ const url=href+'-B'
+ const alert=page(2,{label:'Change Order Notice - Withdrawn bags',href:url,close:'09:00'})
+ const current=page(1,{close:'12:00'})
+ const other=page(3,{buyer:'Texas agency 002',close:'13:00'})
+ const rows=[current,other,alert]
+ const result=await batch(rows)
+ const clean=result.jobs.find(j=>j.buyer===other.items[0].buyer)
+ assert.equal(clean.type,'screen')
+ assert.equal(clean.esbdTime,'13:00')
+ const held=result.jobs.find(j=>j.buyer===item.buyer)
+ assert.equal(held.due,null)
+ assert.equal(held.deadlineChecks.find(r=>r.statusNotice).esbdTime,'09:00')
+ for(const tracker of [[],[{...project,choice:'produce'}]]){
+  const cards=directory(rows,tracker)
+  for(const card of cards.filter(r=>r.buyer===item.buyer)){
+   assert.equal(card.phase,'Verify date')
+   assert.equal(card.texasReview.filter(r=>r.statusNotice).length,1)
+   assert.ok(noticeSearch(url+' withdrawn')(card))
+   assert.match(texasReviewHTML(card),/Verify issuer status/)
+  }
+  assert.equal(cards.find(r=>r.buyer===other.items[0].buyer).texasReview,undefined)
+ }
+ const solo=page(2,{label:'Rescheduled bags',href:url,close:'09:00'})
+ const only=(await batch([solo])).jobs[0]
+ assert.equal(only.type,'verify date')
+ assert.equal(only.esbdTime,undefined)
+ const owner={...project,choice:'produce'}
+ const card=directory([solo,page(1)],[owner])[0]
+ assert.equal(card.texasReview.filter(r=>r.statusNotice).length,1)
+ const gone=register([],register(solo.items,null,solo.checked),now)
+ const active={...current,...register(current.items,null,now)}
+ const back=prepare({blocks:[active,{...solo,...gone}],tracker:[owner]},new Date(now))
+ assert.equal(back.find(r=>r.project).phase,'Open')
 })

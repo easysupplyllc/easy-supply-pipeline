@@ -913,3 +913,37 @@ class Boundaries(unittest.TestCase):
                     self.assertTrue(models[0].is_closed)
                     digest.assert_not_called()
             self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_trace_must_enclose_the_same_glyphs_before_containment(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            trace=page.get_texttrace()[0]
+            class Deferred(float):
+                def __float__(self):
+                    raise AssertionError('deferred coercion')
+            for n,value in enumerate(trace['bbox']):
+                for change in (Deferred(value),False,float('nan'),value+(.1 if n<2 else -.1)):
+                    box=list(trace['bbox'])
+                    box[n]=change
+                    original=fitz.Annot.rect
+                    class Mark(fitz.Rect):
+                        def contains(self,*args):
+                            raise AssertionError('unverified trace passed to containment')
+                    with self.subTest(n=n,change=change), \
+                            patch.object(fitz.Page,'get_texttrace',return_value=[dict(trace,bbox=box)]), \
+                            patch.object(fitz.Annot,'rect',property(lambda a:Mark(original.__get__(a)))), \
+                            patch.object(se,'_render_hash') as digest, \
+                            self.assertRaisesRegex(ValueError,'^review original annotation$'):
+                        se.printed_pagination(page,self.read)
+                    digest.assert_not_called()
+            chars=list(trace['chars'])
+            chars[3]=(*chars[3][:3],(180.,270.,301.,280.))
+            with patch.object(fitz.Page,'get_texttrace',return_value=[dict(trace,chars=chars)]), \
+                    self.assertRaisesRegex(ValueError,'^review original annotation$'):
+                se.printed_pagination(page,self.read)
+            self.assertEqual(se.printed_pagination(page,self.read),expected)

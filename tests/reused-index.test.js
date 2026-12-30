@@ -2708,3 +2708,33 @@ test('a stale equivalent path cannot hide a fresh loss behind an old Maryland re
  const back=await run([stale,source(743,now),control,lost],seen,[],now)
  assert.deepEqual(back.jobs.map(j=>[j.type,j.href]),[['screen',source(743,now).items[0].href]])
 })
+
+test('a hidden ninth Maryland loss still renews the bounded deadline comparison',async()=>{
+ const now='2027-01-29T05:00:00.000Z'
+ const boardAt=(n,time)=>({...page(row('7770001',1,'19','02/08/2027',n),time),key:'gc'+n})
+ const stale=boardAt(741,'2026-12-29T13:00:00.000Z')
+ const losses=Array.from({length:10},(_,i)=>{
+  const fresh=boardAt(742+i,now)
+  return {...fresh,items:[],read:0,missing:retain(null,fresh,{items:[]},now)}
+ })
+ const view=(pages,seen={})=>run([stale,...pages],seen,[],now)
+ const review=await view(losses)
+ assert.equal(review.total,1)
+ const [job]=review.jobs
+ assert.equal(job.deadlineGroup.observations,11)
+ assert.equal(job.deadlineChecks.length,9)
+ assert.equal(job.due,null)
+ assert.deepEqual(job.deadlineChecks.slice(1).map(r=>r.href),losses.slice(0,8).map(b=>b.missing.items[0].href))
+ const seen={[job.key]:'2027-02-01T00:00:00Z'}
+ assert.equal((await view(losses.toReversed(),seen)).deferred,1)
+ for(const update of [{rev:'revised'},{missingSince:'2027-01-29T04:59:59.000Z'}]){
+  const changed=structuredClone(losses)
+  Object.assign(changed[8].missing.items[0],update)
+  const result=await view(changed,seen)
+  assert.equal(result.total,1)
+  assert.notEqual(result.jobs[0].key,job.key)
+  assert.deepEqual(result.jobs[0].deadlineChecks.slice(1),job.deadlineChecks.slice(1))
+  assert.notEqual(result.jobs[0].indexEvidence.content,job.indexEvidence.content)
+  assert.deepEqual((await view(changed.toReversed(),seen)).jobs,result.jobs)
+ }
+})

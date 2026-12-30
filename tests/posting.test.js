@@ -1427,7 +1427,7 @@ test('a Bonfire status losing its last owner leaves no visibility claim on a lat
 })
 
 for(const shared of [false,true])test(shared?
- 'a second code keeps a Bonfire route through expiry, an off-filter replacement and two interrupted writes':
+ 'a second code keeps a Bonfire route through expiry, an off-filter replacement and interrupted writes':
  'losing the last Bonfire link cannot retire a committed alert until both writes land',async t=>{
  const {snapshot}=await import('../src/pipeline.js')
  const {boardObject,slots}=await import('../src/network.js')
@@ -1532,6 +1532,22 @@ for(const shared of [false,true])test(shared?
   assert.deepEqual(await run(11,null,true),lost)
   etag='"v5"'
   assert.deepEqual(await run(12,out,true),proposed)
+  // A failed paired write must not consume either the validator or
+  // a missing sibling while a single reference is coming back.
+  etag='"v6"'
+  const both=await run(13,[reassigned],true)
+  assert.deepEqual(both.statusOnly,[...original,[next.url,'OTHER',at(13)]])
+  assert.deepEqual(await run(14,null,true),both)
+  etag='"v7"'
+  const partial=[entry(782,b.code)]
+  const candidate=await run(15,partial,true,true)
+  assert.equal(db.get(k).etag,'"v6"')
+  assert.deepEqual(db.get(k).missing,both)
+  assert.deepEqual(candidate.statusOnly,[[next.url,'OTHER',at(13)]])
+  assert.deepEqual(await run(16,partial,false),candidate)
+  assert.equal(db.get(k).etag,etag)
+  assert.deepEqual(await run(17,null,true),candidate)
+  assert.deepEqual(db.get(d).rows.filter(r=>!r[6]).map(r=>[r[0],r[4]]),[[b.code,b.url]])
   return
  }
  const after=await run(7,latest,false)

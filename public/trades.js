@@ -213,6 +213,9 @@ export function prepare(data,now=new Date()){
   }
   r.search=[r.id,r.label,...titles,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
   // A reassigned number is searchable evidence, never a new owner.
+  // Search the original status wording without changing product classification.
+  if(r.texasReview?.some(c=>c.statusTitle))
+   r.search+=' '+r.texasReview.filter(c=>c.statusTitle).map(c=>c.statusTitle).join(' ').toLowerCase()
   if(r.project&&r.texasReview){
    const aliases=new Set(r.texasReview.map(x=>[x.id,x.buyer].join(' ').toLowerCase()))
    r.search+=' '+[...aliases].join(' ')
@@ -371,6 +374,12 @@ export function prepare(data,now=new Date()){
      if(!routeClocks.has(exact))routeClocks.set(exact,new Set())
      routeClocks.get(exact).add(copy.clock)
      clockRoutes.set(copy,href)
+    }
+    if(match&&statusAlert(label)){
+     observation.statusTitle=label
+     copy.statusNotice=true
+     copy.statusTitle=label
+     copy.href=href
     }
     if(changeOrder(label)){
      copy.changeOrder=true
@@ -608,12 +617,20 @@ export function prepare(data,now=new Date()){
   // listing may revive an elapsed or removed card.
   const trackedHold=p&&held.has(p.id)&&['Open','Due today'].includes(listingPhase)&&
    ['Open','Due today'].includes(phase(p.due,'',wall('VA')))
-  const verifyListing=verify||separate&&!removed&&listingPhase!=='Expired'
+  // Keep the warning on every open issuer route for the exact pair.
+  // A pass or cancellation still belongs to its own reviewed decision.
+  const statusReview=texas(b)&&!p&&!removed&&listingPhase!=='Expired'&&
+   texasListings.get(esbdKey(id,buyer))?.some(copy=>copy.statusNotice)
+  const verifyListing=verify||statusReview||separate&&!removed&&listingPhase!=='Expired'
   // Keep a change notice tied to its exact page, including when a
   // different link holds the decision. A disputed listing already
   // includes every observation, so never append the same page twice.
   let review=verifyListing&&texas(b)?texasListings.get(esbdKey(id,buyer)):trackedHold&&texasProjects.get(p.id)
-  if(orders&&!verifyListing)review=review?[...review,...orders]:orders
+  if(orders&&!verifyListing){
+   // One page can be both a status warning and a change notice.
+   review=review?[...review.filter(c=>!c.statusNotice||!orders.some(o=>
+    o.page===c.page&&o.id===c.id&&o.buyer===c.buyer)),...orders]:orders
+  }
   else if(orders){
    // A shifted or elapsed decision leaves a separate listing. Its
    // review already includes every page, including the product rows.

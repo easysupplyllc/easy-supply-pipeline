@@ -302,3 +302,26 @@ test('a revised district addendum returning on the later day cannot retire eithe
   assert.deepEqual((await run([a,statusOnly,lost[1]],lost,{},status)).jobs.filter(j=>j.type==='missing').map(j=>j.label),[lost[0].label])
  }
 })
+
+test('district status on one reference cannot clear a sibling loss after a partial return',async()=>{
+ const sibling={...extra,href:extra.href+'-second'}
+ const notice={...sibling,label:sibling.label+' POSTPONED'}
+ for(const status of ['failed','updated']){
+  const lost=[extra,sibling]
+  const group=await run([a,notice],lost,{},status)
+  const missing=q=>q.jobs.filter(j=>j.type==='missing').map(j=>j.href)
+  assert.deepEqual(missing(group),[extra.href,sibling.href])
+  const alert=group.jobs.find(j=>j.label===notice.label)
+  assert.equal(alert.type,'verify date')
+  for(const [back,left] of [lost,lost.toReversed()]){
+   const live=[a,notice,back]
+   const result=await run(live,lost,{},status)
+   assert.deepEqual(missing(result),[left.href])
+   assert.deepEqual(result.jobs,(await run(live.toReversed(),[left],{},status)).jobs)
+   assert.equal(result.jobs.find(j=>j.label===notice.label).key,alert.key)
+   const prior=await run(live,lost,defer(group.jobs),status)
+   assert.ok(prior.jobs.every(j=>j.key!==alert.key))
+   assert.equal((await run(live,lost,defer(result.jobs),status)).total,0)
+  }
+ }
+})

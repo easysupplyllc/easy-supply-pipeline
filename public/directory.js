@@ -18,10 +18,11 @@ function reviewText(row,html){
  const multiple=row.texasReview.filter(r=>r.changeOrder).length>1
  const routes=new Map()
  return [...row.texasReview].sort(reviewOrder).map(r=>{
-  const href=r.changeOrder&&detail(r.href)&&r.href
+  const href=(r.changeOrder||r.statusNotice)&&detail(r.href)&&r.href
   const line=['ESBD p. '+r.page,r.id,r.buyer,(r.due||'Unknown day')+(r.clock?' '+r.clock+' (verify zone)':''),
-   r.changeOrder&&'Change order notice',!r.clock&&'Time unavailable',r.outside&&'Outside filter',r.stale&&'Stale',r.timeConflict&&'Conflicting times',
-   (r.unlinked||r.changeOrder&&!href)&&'No detail link',
+   r.changeOrder&&'Change order notice',r.statusNotice&&'Verify issuer status',!r.clock&&'Time unavailable',r.outside&&'Outside filter',r.stale&&'Stale',r.timeConflict&&'Conflicting times',
+   (r.unlinked||(r.changeOrder||r.statusNotice)&&!href)&&'No detail link',
+   r.statusTitle!==row.label&&r.statusTitle!==r.changeTitle&&r.statusTitle,
    (multiple||r.changeTitle!==row.label)&&r.changeTitle,
    r.productTitle&&'Import match · '+r.productTitle,
    ...(r.products||[]).map(p=>'ESBD p. '+p.page+' · '+p.due+(p.clock?' '+p.clock+' (verify zone)':' · Time unavailable')+
@@ -31,7 +32,7 @@ function reviewText(row,html){
   if(href===row.url)return esc(line)+' · Title link'
   if(routes.has(href))return esc(line)+' · Same link as p. '+esc(routes.get(href))
   routes.set(href,r.page)
-  return esc(line)+' · <a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Change notice p. '+esc(r.page)+' ↗</a>'
+  return esc(line)+' · <a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+(r.changeOrder?'Change':'Status')+' notice p. '+esc(r.page)+' ↗</a>'
  }).join(' / ')
 }
 export const texasSummary=row=>reviewText(row,false)
@@ -49,7 +50,7 @@ export function noticeSearch(value){
   else if(/^https?:\/\/www\.txsmartbuy\.gov\//i.test(term))return ()=>false
   else words.push(term.toLowerCase().replace(/\bpainters?\b/g,'painting'))
  }
- return r=>links.every(url=>r.url===url||r.texasReview?.some(x=>x.changeOrder&&x.href===url))&&
+ return r=>links.every(url=>r.url===url||r.texasReview?.some(x=>(x.changeOrder||x.statusNotice)&&x.href===url))&&
   words.every(w=>r.search.includes(w))
 }
 // Screen directory titles independently of the narrower import flag.

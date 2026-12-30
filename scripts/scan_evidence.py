@@ -312,11 +312,24 @@ def printed_pagination(page,read=_direct):
             read(len,trace)==1)
     span=read(operator.getitem,trace,0)
     chars=read(operator.getitem,span,'chars')
+    # A replacement span box can still fit inside the annotation. Compare
+    # its literal extent with the glyphs before invoking native containment.
+    def trace_box(values):
+        coords=[]
+        for n,value in enumerate(exact_values(values,4)):
+            require(type(value) in (float,int) and mark[n%2]<=value<=mark[2+n%2])
+            coords.append(value)
+        require(coords[0]<coords[2] and coords[1]<coords[3])
+        return tuple(coords)
+    glyphs=[]
     for n,glyph in enumerate(exact_values(chars,len(text))):
-        require(read(chr,read(operator.getitem,glyph,0))==text[n])
-    bbox=read(operator.getitem,span,'bbox')
-    bounds=read(fitz.Rect,tuple(exact_values(bbox,4)))
-    require(_checked_call(read,r,'contains',bounds))
+        require(field(glyph,0,int)==ord(text[n]))
+        glyphs.append(trace_box(read(operator.getitem,glyph,3)))
+    extent=trace_box(read(operator.getitem,span,'bbox'))
+    require(extent==tuple((min if n<2 else max)(axis) for n,axis in enumerate(zip(*glyphs))))
+    bounds=read(fitz.Rect,extent)
+    require(coordinates(bounds)==extent and _checked_call(read,r,'contains',bounds))
+    require(coordinates(bounds)==extent)
     # Native iteration can diverge from the named fields after cleanup.
     # Only serialize the immutable geometry that built the matching model.
     require(coordinates(r)==mark)
