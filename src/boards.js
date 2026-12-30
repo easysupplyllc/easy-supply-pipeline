@@ -300,6 +300,12 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
     label:(listingKeys||b.format==='bonfire'||b.format==='syndication')&&publishable(title)?
      statusExcerpt(title,145):scrub(title,groups.join(', ')),
     posted:posted||null,href:href.href,rev:rev||''}
+  // This board validates the complete title against the register limit.
+  // Preserve the suffix in both the screening key and the public row.
+  if(b.format==='westchesterNy'){
+   if(!publishable(title)||title!==label||title.length>170)throw Error('layout')
+   item.label=title
+  }
   if(b.format==='dallas'){
    Object.assign(item,listing)
    item.directoryTitle='Anticipated '+listing.anticipated+' · '+item.label

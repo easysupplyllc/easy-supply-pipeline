@@ -17,7 +17,7 @@ export function openCode(b){
 const checks=new Set(['calendar','clock','filters','section','count','cells',
  'column','detail','identifier','status','categories','date window',
  'table','pager','duplicate','order','page identity','empty',
- 'open section','duplicate section','open filter','category filter','notice text'])
+ 'open section','open markup','duplicate section','open filter','category filter','notice text'])
 export const openReason=value=>checks.has(value)?value:'unclassified'
 export class OpenLayout extends Error{
  constructor(reason){
@@ -42,14 +42,20 @@ function grid(html,today){
  // Only an explicit, single-class open section can supply the grid.
  // Accept equivalent quotes and HTML whitespace. A missing section
  // still fails even with the open option selected.
- const section=html.split(/<section[\t\n\r\f ]+class[\t\n\r\f ]*=[\t\n\r\f ]*(?:"evo_bids_group_open"|'evo_bids_group_open')[\t\n\r\f ]*>/)
- check('open section',section.length>1)
- check('duplicate section',section.length===2&&
-  (html.match(/<section\b[^>]*\bevo_bids_group_open\b[^>]*>/gi)||[]).length===1)
+ // A widget example or disabled grid must never stand in for current rows.
+ const active=html.replace(/<!--[^]*?(?:-->|$)|<(script|style|template|noscript|textarea)\b[^>]*>[^]*?(?:<\/\1\s*>|$)/gi,' ')
+ const sections=s=>s.match(/<section\b[^>]*\bevo_bids_group_open\b[^>]*>/gi)||[]
+ const markers=sections(html)
+ check('open markup',markers.length===sections(active).length)
+ html=active
+ // split also returns the captured opening quote.
+ const section=html.split(/<section[\t\n\r\f ]+class[\t\n\r\f ]*=[\t\n\r\f ]*(["'])[\t\n\r\f ]*evo_bids_group_open[\t\n\r\f ]*\1[\t\n\r\f ]*>/)
+ check(markers.length?'open markup':'open section',section.length>1)
+ check('duplicate section',section.length===3&&markers.length===1)
  check('open filter',html.includes('<option value="1" selected>Open</option>'))
  check('category filter',
   /<select name="category" id="evo_bids_filter_category">\s*<option value="0">All Categories<\/option>\s*(?:<option value="\d+">[^<>]+<\/option>\s*)*<\/select>/.test(html))
- const [inner,end]=section[1].split('</section>')
+ const [inner,end]=section[2].split('</section>')
  check('section',end!==undefined)
  const [head,...parts]=inner.trim().split('<div class="evo_bids_row evo_bids_row_data" role="row">')
  const count=head.match(/Open Bids <span class="evo_bids_count">(\d+)<\/span>/)

@@ -30,7 +30,7 @@ function stamp(s){
 const header='<table id="recordTable" class="display table w-100"> <caption class="visually-hidden"> Active contract postings listed by due date </caption> <thead class="thead text-center text-white"> <tr> <th scope="col">Contract Postings Listed by Due Date</th> </tr> </thead> <tbody> '
 const end=' </tbody> </table>'
 const tail=' </div> <div class="clear"></div> <br/> </div> </td> </tr>'
-const intro=/^<tr> <td style="padding: 15px; border-radius:5px;"> <input type="hidden" value="([1-9]\d{4})"\/> <span style="padding-bottom: 15px;"> <span class="col-sm-12" style="padding: 0"> <strong>REQUEST FOR (PROPOSAL|QUOTATION) : ([^<>]{3,150})<\/strong> <\/span> <\/span> <div class="clear"><\/div> <br\/> <div class="col-sm-12 rfps-span">([^<>]{3,1200})<\/div> <div class="clear"><\/div> <br\/> <div> <div class="col-sm-12" id="row-container">$/
+const intro=/^<tr> <td style="padding: 15px; border-radius:5px;"> <input type="hidden" value="([1-9]\d{4})"\/> <span style="padding-bottom: 15px;"> <span class="col-sm-12" style="padding: 0"> <strong>REQUEST FOR (PROPOSAL|QUOTATION) : ([^<>]{3,850})<\/strong> <\/span> <\/span> <div class="clear"><\/div> <br\/> <div class="col-sm-12 rfps-span">([^<>]{3,1200})<\/div> <div class="clear"><\/div> <br\/> <div> <div class="col-sm-12" id="row-container">$/
 function posting(row,today){
  check('row structure',row.endsWith(tail))
  const [head,...parts]=row.slice(0,-tail.length).split(' <div class="form-row"> ')
@@ -38,10 +38,12 @@ function posting(row,today){
  check('posting',m&&parts.length>=2&&parts.length<=26)
  const [,id,kind,title,summary]=m
  // Normalize layout padding only. The complete decoded wording
- // still has to fit the directory without scrub() truncation.
+ // must fit the 170-character register, including the last word.
  const label=title.replaceAll('&amp;','&').trim()
  const text=title+' '+summary
- check('label length',label.length>=3&&label.length<=145)
+ check('label length',label.length>=3&&label.length<=170&&!/\S{146}/.test(label))
+ // Do not let downstream HTML normalization decode a second entity.
+ check('entity encoding',!/&(?:amp|nbsp|quot|#\d+);/i.test(label))
  check('status wording',!/cancel|withdraw|closed|postpon|award|sole source/i.test(text))
  check('agency wording',!/school district|city of/i.test(text))
  check('contact text',!/@|https?:|www\.|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(text))

@@ -92,3 +92,49 @@ test('a Sedgwick file on a different tracked number cannot hide a new opportunit
   assert.equal(view.filter(r=>!r.project).length,jobs.total)
  }
 })
+
+test('Sedgwick tolerates cell padding and reports only the failed check for that attempt',async()=>{
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ const html=page(bags,cups),saved=(await read(html)).data
+ const padded=html.replace('> 1/12','>1/12').replace('PM </td>','PM</td>').replace('Printed cups','\n Printed cups  ')
+ const clean=(await read(padded,saved,later)).data
+ assert.equal(clean.checked,later)
+ assert.deepEqual(clean.items,saved.items)
+ assert.deepEqual((await run(clean)).jobs.map(j=>j.key),(await run(saved)).jobs.map(j=>j.key))
+ const view=(data,details=true)=>combine([{...b,...data}],Date.parse(data.attempted),details)[0]
+ const before=view(saved),tick=before.health.nextCheck
+ for(const [reason,body] of [
+  ['page identity',html.replace('52723','52823')],
+  ['table',html.replace('Upcoming','Awarded')],
+  ['count',html.replace('2 Requests','3 Requests')],
+  ['row',html.replace('>26-0123<','>26-80112<')],
+  ['duplicate',page(bags,bags)],
+  ['identifier',html.replaceAll('26-0123','23-0123')],
+  ['clock',html.replace('1:45','13:45')],
+  ['calendar',html.replace('1/12','2/29')],
+  ['date window',html.replace('1/12/2027','12/25/2026')],
+  ['pre-bid',html.replace('<td> </td>','<td>Mandatory untrusted</td>')],
+  ['documents',html.replace('</ul>','<li>untrusted</li></ul>')],
+  ['notice text',html.replace('Printed cups',' Withdrawn untrusted ')]
+ ]){
+  const {data,rows}=await read(body,saved,later)
+  assert.equal(data.failure,'layout')
+  assert.equal(data.checked,at)
+  assert.equal(rows,undefined)
+  assert.deepEqual(data.items,saved.items)
+  assert.equal(view(data,false).sedgwickCheck,undefined)
+  const after=view(data)
+  assert.equal(after.sedgwickCheck,reason)
+  const audit=patch=>auditTick(tick,[before],[{...after,...patch}])
+  assert.equal(audit({}).failed[0].sedgwickCheck,reason)
+  assert.doesNotMatch(JSON.stringify(audit({})),/untrusted|80112|23-0123/)
+  for(const patch of [{sedgwickCheck:'untrusted'},{openCheck:'table'},
+   {failuresByPage:[{...after.failuresByPage[0],lastAttempt:at}]}])
+   assert.throws(()=>audit(patch),/Unpaired/)
+  assert.equal(view({...data,sedgwickCheck:'untrusted'}).sedgwickCheck,'unclassified')
+  assert.equal(view({...data,sedgwickCheck:undefined}).sedgwickCheck,undefined)
+  const retry='2026-12-27T17:47:56.000Z'
+  assert.equal(view(await refresh(b,data,retry,async()=>new Response(null,{status:503}))).sedgwickCheck,undefined)
+  assert.equal(view((await read(html,data,retry)).data).sedgwickCheck,undefined)
+ }
+})

@@ -6,6 +6,7 @@
 // from one observation, or treat an attempted check as a successful refresh.
 import {ionReason,leeGrid,washReason,washGrid} from '../src/county-ion.js'
 import {westchesterCode,westchesterReason} from '../src/westchester.js'
+import {sedgwickCode,sedgwickReason} from '../src/sedgwick-ks.js'
 import {summitOhioCode,summitOhioReason} from '../src/summit-oh.js'
 import {openCode,openReason} from '../src/county-open.js'
 import {clarkCode,clarkReason} from '../src/clark-wa.js'
@@ -28,6 +29,7 @@ const parserChecks=[
  ['washCheck','Washington MD',washGrid,washReason,2],
  ['ionCheck','Lee',leeGrid,ionReason,2],
  ['westchesterCheck','Westchester',westchesterCode,westchesterReason],
+ ['sedgwickCheck','Sedgwick',sedgwickCode,sedgwickReason],
  ['summitOhioCheck','Summit OH',summitOhioCode,summitOhioReason],
  ['openCheck','Open',openCode,openReason],
  ['clarkCheck','Clark',clarkCode,clarkReason],

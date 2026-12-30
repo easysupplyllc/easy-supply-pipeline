@@ -142,6 +142,10 @@ test('open bid checks preserve the last good board and bind to one failed parser
     ['category filter',page.replace('All Categories','One Category')],
     ['open filter',page.replace('selected>Open','selected>untrusted')],
     ['open section',page.replace('evo_bids_group_open','evo_bids_group_other')],
+    ['open markup',page.replace('<section class','<section hidden class')],
+    ['open markup','<!--'+page+'-->'],
+    ['open markup','<template>'+page+'</template>'],
+    ['open markup','<script>'+page+'</script>'],
     ['duplicate section',page+'<section class="evo_bids_group_open">'],
     ['count',page.replace('count">1','count">2')],
     ['column',page.replace('Bid Name','Title')],
@@ -179,7 +183,7 @@ test('an open grid may pad or quote its single class, never infer an empty or hi
  for(const b of [oh,or]){
   const html=grid(b,a,other)
   const saved=(await read(b,html)).data
-  for(const tag of ["<section class='evo_bids_group_open'>",'<section\n class = "evo_bids_group_open"  >']){
+  for(const tag of ['<section class=" evo_bids_group_open\t ">',"<section class='   evo_bids_group_open '>", "<section class='evo_bids_group_open'>",'<section\n class = "evo_bids_group_open"  >']){
    const refreshed=await read(b,html.replace(original,tag),saved,next)
    assert.equal(refreshed.data.checked,next)
    assert.deepEqual(refreshed.data.items,saved.items)

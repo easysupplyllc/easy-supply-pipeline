@@ -2297,3 +2297,57 @@ test('overlapping failed Texas copies bind each paired success without refreshin
  assert.equal(held.digest,(await batch([peer,saved],true)).digest)
  assert.doesNotMatch(JSON.stringify(changed),/retainedAt|road work/)
 })
+
+test('Texas warning route changes remain separate across staggered outages and shared buyer links',async t=>{
+ const {row,run,at,read}=await texasShard(t)
+ const moved=id+'-B',other=row('002',id)
+ const warning=(link,term)=>row('001',link).replace('Drawstring bags',term+' road work').replace('12:00 PM','TBD')
+ const original=warning(id,'Postponed'),changed=warning(moved,'Withdrawn')
+ const seen={},previous=new Map()
+ const sequence=[original,'bad',changed,null,'bad','bad',changed,null,original,null]
+ for(const [n,body] of sequence.entries()){
+  const time=at(n),failed=body==='bad'
+  await run(n,failed?body:body===null?null:body+other,failed)
+  const saved={...tx40,...await read()}
+  const first={...page(1,{close:'09:00'}),checked:time,attempted:time}
+  const lost={...first,items:[],listingKeys:[],listingDays:[],read:0,
+   missing:{items:[{...item,missingSince:at(0)}]}}
+  const off={...page(2,{},false),listingLinks:[href],checked:time,attempted:time,
+   listingNotices:[[0,'Postponed road work']]}
+  if(n>=3&&n<=6)Object.assign(off,{failure:'layout',checked:at(2),
+   registerSha256:undefined,retainedRegisterSha256:'b'.repeat(64)})
+  if(n>=7)off.returned=[at(7)]
+  const check=(boards,receipts={},tracked=false)=>plan(combine(boards,Date.parse(time)),{records:[]},
+   tracked?[decision]:[],tracked?[project]:[],time,receipts)
+  const get=q=>q.jobs.find(j=>j.buyer===item.buyer)
+  for(const peer of [first,lost]){
+   const boards=[peer,saved,off],job=get(await check(boards))
+   assert.equal(job.type,peer===first?'verify date':'missing')
+   const routes=(job.esbdLinks||job.esbdHistory).filter(r=>r.outsideFilter)
+   assert.ok(routes.every(r=>r.statusNotice&&!r.esbdTime))
+   const distinct=n>=2&&n<8
+   assert.deepEqual([...new Set(routes.map(r=>r.href))].sort(),distinct?[href,href+'-B']:[href])
+   if(distinct){
+    assert.equal(!!routes.find(r=>r.href===href).retained,n>=3&&n<=6)
+    assert.equal(!!routes.find(r=>r.href!==href).retained,failed)
+   }
+   assert.equal(get(await check(boards.toReversed())).key,job.key)
+   // Remove the unrelated buyer entirely. Keep only the warning route.
+   const isolated={...saved,items:[],read:1,listed:1}
+   for(const field of ['listingKeys','listingLinks','listingDays','listingClocks','returned'])
+    if(saved[field])isolated[field]=saved[field].slice(0,1)
+   assert.equal(get(await check([peer,isolated,off])).key,job.key)
+   const repeat=n===5||n===9
+   if(repeat)assert.equal(job.key,previous.get(job.type))
+   assert.equal(!!get(await check(boards,seen)),!repeat,job.type+' '+n)
+   previous.set(job.type,job.key)
+   seen[job.key]='2027-01-10T00:00:00Z'
+   const q=await check(boards,seen,true)
+   const hold=q.jobs.find(j=>j.type==='check source')
+   assert.ok(hold.esbdReview.some(r=>r.buyer===item.buyer&&r.statusNotice))
+   assert.ok(hold.esbdReview.some(r=>r.buyer==='Texas agency 002'&&!r.statusNotice))
+   assert.ok(!q.jobs.some(j=>j.type==='prepare'))
+   assert.doesNotMatch(JSON.stringify([job,hold]),/road work|statusEpoch|retainedAt/)
+  }
+ }
+})

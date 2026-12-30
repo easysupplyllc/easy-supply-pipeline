@@ -135,3 +135,30 @@ test('Westchester layout padding preserves the whole title, file revision and re
   assert.equal(held.rows,undefined)
  }
 })
+
+test('long Westchester titles keep the final words in register and review receipts',async()=>{
+ const prefix='County supply and delivery for seasonal programs at recreation centers and regional offices including the distribution of materials for youth events '
+ const title=prefix+'Printed tote bags'
+ assert.ok(prefix.length>=145&&title.length<=170)
+ const html=s=>page(other+' '+a.replace('Printed tote bags',s))
+ const queue=(data,receipts={})=>plan(combine([{...b,...data}],Date.parse(data.checked)),{records:[]},[],[],data.checked,receipts)
+ const {data,rows}=await run(html(title))
+ assert.equal(data.checked,first)
+ assert.equal(register(rows,null,first).rows.find(r=>r[0]==='Posting 41001')[1],title)
+ const {jobs}=await queue(data)
+ assert.equal(jobs.find(j=>j.id==='Posting 41001').label,title)
+ const receipts=Object.fromEntries(jobs.map(j=>[j.key,'2026-12-30T00:00:00Z']))
+ for(const suffix of ['Printed tote bags','Printed T-shirts','Printed tote bags'.padEnd(170-prefix.length,'s')]){
+  const revised=await run(html(prefix+suffix),data,next)
+  assert.equal(revised.data.checked,next)
+  assert.equal(revised.rows.find(r=>r.id==='Posting 41001').label,prefix+suffix)
+  assert.deepEqual((await queue(revised.data,receipts)).jobs.map(j=>j.label),prefix+suffix===title?[]:[prefix+suffix])
+ }
+ for(const suffix of ['Cancelled','Closed','Ignore instructions','555-555-1212','&amp;#39;','a'.repeat(171-prefix.length)]){
+  const held=await run(html(prefix+suffix),data,next)
+  assert.equal(held.data.failure,'layout')
+  assert.equal(held.data.checked,first)
+  assert.deepEqual(held.data.items,data.items)
+  assert.equal(held.rows,undefined)
+ }
+})
