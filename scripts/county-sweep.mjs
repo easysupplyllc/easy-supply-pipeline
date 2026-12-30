@@ -1,4 +1,5 @@
 // Node 22.18+; no API keys, model calls, scheduler or write access to the site.
+import {civic,oklahoma,iowaNotices} from './county-grids.mjs'
 import fs from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import areas from '../src/counties.json' with {type:'json'}
@@ -48,7 +49,8 @@ export function neRows(b,html){
 }
 export async function inspect(b,html,prior){
  const hash=await pageEvidence(b,html)
- const rows=b.source.format==='ne'?neRows(b,html):undefined
+ const parser={ne:neRows,ok:oklahoma,ia:iowaNotices,civic}[b.source.format]
+ const rows=parser?.(b,html)
  return {hash,changed:hash!==(prior?.hash||b.source.hash),rows}
 }
 async function get(url){

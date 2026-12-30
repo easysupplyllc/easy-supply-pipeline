@@ -420,5 +420,1405 @@
   "format": "page",
   "checked": "2026-12-30T21:22:08.423Z",
   "hash": "9777f9be97068e60a2e0fef7939dc0d606af858371291540b2d50779f4901e27"
+ },
+ {
+  "code": "01039",
+  "url": "https://www.covingtoncountyal.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:40:22.794Z",
+  "hash": "790b8a919b54083211f4a76e2b6e17a303dc1607c2f05ddaf92c48bdef63723e"
+ },
+ {
+  "code": "01113",
+  "url": "https://russellcountyal.gov/services/bid_opportunities/index.php",
+  "format": "page",
+  "checked": "2026-12-30T21:42:42.305Z",
+  "hash": "a57ed80519dd6738877df5ba4ad10a045c042433d781de5699fdb0671762257a"
+ },
+ {
+  "code": "02100",
+  "url": "https://www.hainesalaska.gov/bidsandrfps",
+  "format": "page",
+  "checked": "2026-12-30T21:40:49.315Z",
+  "hash": "a9d9aa518e3114fba76d5842b4b0948ead08589cf872a68f56310b1f11502e76"
+ },
+ {
+  "code": "04015",
+  "url": "https://www.mohave.gov/departments/procurement/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:05.609Z",
+  "hash": "94c93f896b092ce831f29bbe6eb16a43fcaca72d22602be0746f46bdbacdf6c7"
+ },
+ {
+  "code": "04027",
+  "url": "https://www.yumacountyaz.gov/Departments/County-Administration/Request-for-Proposals-RFP",
+  "format": "page",
+  "checked": "2026-12-30T21:40:38.139Z",
+  "hash": "68558118128beed9b0c66cf76d02a80bad731fcdd0a0bcf736feb114804e94d7"
+ },
+ {
+  "code": "05005",
+  "url": "https://baxtercountyar.gov/bid_notices.php",
+  "format": "page",
+  "checked": "2026-12-30T21:39:26.293Z",
+  "hash": "6a2131589c560ef2310234e5f26539ea1d5c7f85edb2dd0aa48ef8ad3c95df74"
+ },
+ {
+  "code": "08015",
+  "url": "https://www.chaffeecounty.org/how_do_i/bid_opportunities.php",
+  "format": "page",
+  "checked": "2026-12-30T21:42:12.264Z",
+  "hash": "cfbaadecbe15db945be9545248ca57858d1bc9ef6df9b6e093afa15aeb9e4aa6"
+ },
+ {
+  "code": "08037",
+  "url": "https://www.eaglecounty.us/business/bid_opportunities.php",
+  "format": "page",
+  "checked": "2026-12-30T21:42:11.572Z",
+  "hash": "a06db1e13ce03cfd49601fbe6f89d9e8a91040b56537a847a178bd3d71544fff"
+ },
+ {
+  "code": "08045",
+  "url": "https://www.garfieldcountyco.gov/procurement/bids-and-rfps/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:13.545Z",
+  "hash": "c69e751525271703a5b3fba0fe4243990f48b3e67a729d225278a8be3c605610"
+ },
+ {
+  "code": "08051",
+  "url": "https://www.gunnisoncounty.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:42:13.976Z",
+  "hash": "b96456c728ff47d3fe3b4be185441a6cef8ea2f65f2f67ddd170f77c11ea34fe"
+ },
+ {
+  "code": "08055",
+  "url": "https://huerfano.us/category/public-notices/procurement/",
+  "format": "page",
+  "checked": "2026-12-30T21:42:20.068Z",
+  "hash": "1071e0e1581ecd0b1088c715d43889837172683da8a1aae3c4998c36511ccc87"
+ },
+ {
+  "code": "08065",
+  "url": "https://lakecountyco.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:47.868Z",
+  "hash": "09297b6fb52f9715aa98f6ccaca02f5f5e52f03435450f8cb7d32919783d768f"
+ },
+ {
+  "code": "08069",
+  "url": "https://www.larimer.gov/finance/purchasing/bids",
+  "format": "page",
+  "checked": "2026-12-30T21:42:23.996Z",
+  "hash": "440fe95fe59f02371cff5f35c1f0935bb305e690ab72dc80b88beedea15b073b"
+ },
+ {
+  "code": "08083",
+  "url": "https://montezumacounty.gov/rfp-notices/",
+  "format": "page",
+  "checked": "2026-12-30T21:42:00.072Z",
+  "hash": "21e909de9eb726f4b59ae0376ca2f8294baf27474f8654aacd069a9e8c491bd3"
+ },
+ {
+  "code": "08085",
+  "url": "https://www.montrosecounty.net/Bids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T21:42:22.864Z",
+  "hash": "49cc46b1b8085d41b8b0e3a933159b101e888275b81d726a0aa1153bd61ef07d"
+ },
+ {
+  "code": "08101",
+  "url": "https://pueblocounty.gov/purchasing-department/purchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:42:34.693Z",
+  "hash": "8ed39c465c3e9017326bc2cc34619a346c5959d488689499772a7892c45b4b5b"
+ },
+ {
+  "code": "08123",
+  "url": "https://www.weld.gov/Government/Departments/Purchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:43:36.213Z",
+  "hash": "6933b35dfd3b51e4e66c71e9643d067d4f1a895baeadaa4c38ba9f5a664346fe"
+ },
+ {
+  "code": "12045",
+  "url": "https://www.gulfcounty-fl.gov/meeting/bids",
+  "format": "page",
+  "checked": "2026-12-30T21:42:27.256Z",
+  "hash": "4194b967c115197010d24663ed71efad05413519902331a5d9926f29608687d4"
+ },
+ {
+  "code": "12067",
+  "url": "https://lafayettecountyfl.org/our-county/rfps-more/",
+  "format": "page",
+  "checked": "2026-12-30T21:42:26.636Z",
+  "hash": "6d6fb97625100dfff74800fb8a5a346d9234701c7d7260c4cbda5672fe0df13f"
+ },
+ {
+  "code": "13027",
+  "url": "https://brookscountyga.gov/bid-opportunities",
+  "format": "page",
+  "checked": "2026-12-30T21:39:43.686Z",
+  "hash": "215cb2f905b08fa1890cb3d3a802e3e28c4b336fd1a334b4f62318f721d4240e"
+ },
+ {
+  "code": "13195",
+  "url": "https://www.madisoncountyga.us/business/bid-opportunities",
+  "format": "page",
+  "checked": "2026-12-30T21:42:30.224Z",
+  "hash": "c7a563fe487dcebef49dfb3a972f12a969320ea64e6ec13c00a84e8df8acefcc"
+ },
+ {
+  "code": "13235",
+  "url": "https://hawkinsville-pulaski.org/bids-and-solicitations/",
+  "format": "page",
+  "checked": "2026-12-30T21:42:32.672Z",
+  "hash": "2f329f034092b092831912c9c18551501771b37a3e960e378b5cd4c0fddd2e4f"
+ },
+ {
+  "code": "13241",
+  "url": "https://www.rabuncounty.ga.gov/resources/page/bidding-opportunities",
+  "format": "page",
+  "checked": "2026-12-30T21:42:32.244Z",
+  "hash": "247fce38f76ab24ccd08cba9a52f11e9dd7aaae94afd31fba33597dc135eb640"
+ },
+ {
+  "code": "16005",
+  "url": "https://www.bannockcounty.gov/procurement/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:13.818Z",
+  "hash": "88726bb339c99fdd21e67d8a962f17c41b5ee0a96a6338233fc2406a44812362"
+ },
+ {
+  "code": "16057",
+  "url": "https://latahcountyid.gov/bid_opportunities/",
+  "format": "page",
+  "checked": "2026-12-30T21:41:31.908Z",
+  "hash": "46fb8f589cff4226b16ac4602944aacbf629aceae08ad78185644580c14da023"
+ },
+ {
+  "code": "16065",
+  "url": "https://madisoncountyid.gov/county_government/bid_postings/index.php",
+  "format": "page",
+  "checked": "2026-12-30T21:41:41.964Z",
+  "hash": "9fd5b70b62779d4420b5930920ea837276a493ad6410aa7a853ef737528eedf7"
+ },
+ {
+  "code": "16081",
+  "url": "https://tetoncountyidaho.gov/government/bid_postings.php",
+  "format": "page",
+  "checked": "2026-12-30T21:43:15.189Z",
+  "hash": "01812cd2c3e9b34d55511894bbe4400c111f8f82c7d8a9a0a11831d4e3ba21d6"
+ },
+ {
+  "code": "17067",
+  "url": "https://hancockcounty-il.gov/county-clerk/bid-notices/",
+  "format": "page",
+  "checked": "2026-12-30T21:42:42.009Z",
+  "hash": "65e7134aa8d694a6b237aa9e2086f4e6f8c296a0b755ea1feecbcea04c385c11"
+ },
+ {
+  "code": "17119",
+  "url": "https://www.madisoncountyil.gov/departments/purchasing/index.php",
+  "format": "page",
+  "checked": "2026-12-30T21:41:46.048Z",
+  "hash": "bfe77077cd41f83e3063a25ad33fb997bf29e156ee6cfce0523a5e70304bf0f7"
+ },
+ {
+  "code": "18001",
+  "url": "https://www.co.adams.in.us/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:40.152Z",
+  "hash": "7e3a1c97ef64e60e958cd41aed3b87ab40e02d0aba7d10f0613f8265b823c214"
+ },
+ {
+  "code": "18009",
+  "url": "https://www.blackfordcounty.com/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:40.420Z",
+  "hash": "34433540632883c02491d53bdd192f24e8013f67855571b0dd9b0d9734b6e4e2"
+ },
+ {
+  "code": "18049",
+  "url": "https://www.co.fulton.in.us/bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:42:47.749Z",
+  "hash": "ba17c8e2a2e406bdd254150e7c6f2124c80fb8379d652d3d17fe326b0ed08740"
+ },
+ {
+  "code": "18143",
+  "url": "https://www.scottcounty.in.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:41.492Z",
+  "hash": "cafbdb7d367510f69f7b1191efb91268147bd02e6734bb28bcbec970b47bd252"
+ },
+ {
+  "code": "18145",
+  "url": "https://www.in.gov/counties/shelby/available-bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:42:58.109Z",
+  "hash": "63cb66810f47f9777c5ede19ceda96da93acdee10cb982b3c25aad8766f258c1"
+ },
+ {
+  "code": "19011",
+  "url": "https://www.bentoncountyia.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:39:35.885Z",
+  "hash": "d9f8cb988127ddfbb5dbad4721437f8e7dad93770de7a45d87743463882ba2b0"
+ },
+ {
+  "code": "19043",
+  "url": "https://claytoncountyia.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:40:11.235Z",
+  "hash": "4493529a58e0265a1cdfa761f715d45806b44b36fa7cc084ed068feba4968cc0"
+ },
+ {
+  "code": "19045",
+  "url": "https://clintoncounty-ia.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:39:16.217Z",
+  "hash": "7a6f87c276835fbaa5cb07bf0dee6493d88caa2d5df4f627395d9ba890cc7002"
+ },
+ {
+  "code": "19053",
+  "url": "https://www.decaturcountyiowa.gov/bids",
+  "format": "page",
+  "checked": "2026-12-30T21:39:19.877Z",
+  "hash": "be5a4afc4ec51b8706fb26a5683df2d7959fd6e8aaa257cb9c14aee1cdf99e33"
+ },
+ {
+  "code": "19081",
+  "url": "https://hancockcountyia.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:40:47.582Z",
+  "hash": "4d489b4861e5e05cea48265134609c326d2a7c475dd2634861eb01b240b1ec69"
+ },
+ {
+  "code": "19095",
+  "url": "https://iowacounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:43:15.018Z",
+  "hash": "c767835ad0fa22c300fc59eccc05c0c1d9e9166e8e420ea9bc41b06bfc5c6359"
+ },
+ {
+  "code": "19097",
+  "url": "https://jacksoncounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:43:15.466Z",
+  "hash": "e405a809a7d4f17f5b1f162721ac8aecaec32a44dac0a318a5c6561af27259cd"
+ },
+ {
+  "code": "19103",
+  "url": "https://johnsoncountyiowa.gov/bids-and-proposals",
+  "format": "page",
+  "checked": "2026-12-30T21:39:17.085Z",
+  "hash": "419d2e71ee6841dc2b2f659921cc8c9ff920c5fe03887f27b34acde2d16177e8"
+ },
+ {
+  "code": "19107",
+  "url": "https://keokukcounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:43:18.424Z",
+  "hash": "43edddf5f76603dc05c4e78850931c6899477ce6c1c87cae09a0f1721fa026da"
+ },
+ {
+  "code": "19119",
+  "url": "https://lyoncounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:43:17.616Z",
+  "hash": "720233dea89e6748ae24ddda7c58f9f0a176c1a357750a63bc44106bc0eeb3cf"
+ },
+ {
+  "code": "19125",
+  "url": "https://www.marioncountyiowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:43:17.058Z",
+  "hash": "c7fb69b46d41f2f2f2737ab33d0c6675ed7d81f7e36c413683700c75b402eaa4"
+ },
+ {
+  "code": "19133",
+  "url": "https://mononacountyiowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:43:22.209Z",
+  "hash": "3a63e13309db03df006ee5ccc48afc86e64533309e289f4ece322552d019a963"
+ },
+ {
+  "code": "19137",
+  "url": "https://www.montgomerycountyia.gov/bids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T21:42:05.468Z",
+  "hash": "a00950a2208c39f89e2a26b3f4ecb6f5d6bcfcfea0787549ce3be10573464704"
+ },
+ {
+  "code": "19139",
+  "url": "https://muscatinecountyiowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:42:08.851Z",
+  "hash": "ccdf69a3d7fd8c83ff0694756b95081213569da10d013171d1f5d718e4dc967a"
+ },
+ {
+  "code": "19159",
+  "url": "https://ringgoldcounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:43:26.621Z",
+  "hash": "f83267a4b98aedb6f8672f7676a5459773135cfd01cf37fc0bf101471dc84e20"
+ },
+ {
+  "code": "19161",
+  "url": "https://www.saccountyiowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:39:23.502Z",
+  "hash": "d1e01c5e361c4e9db60205c108227b2dc601b6ec40bb88d71816129adf8d91e4"
+ },
+ {
+  "code": "19165",
+  "url": "https://shelbycounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:43:21.453Z",
+  "hash": "c93d253f67f2c6394a3f6c2628e4f67a12318d676b58d6028b2340728e69355b"
+ },
+ {
+  "code": "19173",
+  "url": "https://taylorcounty.iowa.gov/bid-notices/",
+  "format": "page",
+  "checked": "2026-12-30T21:43:24.126Z",
+  "hash": "be7f636fc3ba91e1a25a9bfeb019ec0680c953cba3220d6f57369e61137b3878"
+ },
+ {
+  "code": "19181",
+  "url": "https://www.warrencountyia.gov/government/business-and-planning/bids-rfps/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:23.145Z",
+  "hash": "ab98b090a3ea507314c4e8543ae57f3fdbef6cf1ae21c51b5d084d101774fa32"
+ },
+ {
+  "code": "19189",
+  "url": "https://winnebagocountyiowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:39:21.817Z",
+  "hash": "f4a8407041bd32f87eed14830afce454813d3cfeed0a3f12c3e66a89d2f26b6d"
+ },
+ {
+  "code": "19195",
+  "url": "https://worthcountyiowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T21:39:21.773Z",
+  "hash": "b9c5eabfca70593b91da079a3425eaf649a71128818126a55fa7780beb855e12"
+ },
+ {
+  "code": "20067",
+  "url": "https://www.grantcoks.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:55.448Z",
+  "hash": "eddd0afdb37370166caf6165a2fca5a3a4912fd81e51f56d6ac9fde5db950727"
+ },
+ {
+  "code": "20119",
+  "url": "https://www.meadeco.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:58.396Z",
+  "hash": "430e57a78b9d33fc761448fc4aff8af015ea6d515e16f65c51e1e7c588e3e0e7"
+ },
+ {
+  "code": "20139",
+  "url": "https://www.osageco.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:59.724Z",
+  "hash": "6461a4c31b18e423b36367c793fbe72ec769b2954c1e00b1b7f4789fbabd2743"
+ },
+ {
+  "code": "20145",
+  "url": "https://www.pawneecountykansas.com/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:59.540Z",
+  "hash": "dbf655216c3063c85f065010d9ce7cf1cb1b26ec6a96e07ebb79c90c8657b96d"
+ },
+ {
+  "code": "20167",
+  "url": "https://www.russellcountykansas.com/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:37.802Z",
+  "hash": "56acfd6ecbca74773fcd7c8a55e0a3ee5ede00d1a0a90fbd8f041407b6daf928"
+ },
+ {
+  "code": "20199",
+  "url": "https://wallacecountyks.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:48.672Z",
+  "hash": "90c1ecf04bb3c2e62097278ec1b3523b180f55cdaa854ed0f9db7a662828b33e"
+ },
+ {
+  "code": "21019",
+  "url": "https://boydcountyky.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:42:01.720Z",
+  "hash": "3ab55a0a259d39ee133a84a12323c957ea06b7f76affec21c09382680615f243"
+ },
+ {
+  "code": "21037",
+  "url": "https://www.campbellcountyky.gov/opportunities-bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:31.613Z",
+  "hash": "aeda6219d9af2922d81144b96ba6e47630d8de1487fc453266d01ffba3446601"
+ },
+ {
+  "code": "21073",
+  "url": "https://franklincounty.ky.gov/solicitations/",
+  "format": "page",
+  "checked": "2026-12-30T21:43:37.857Z",
+  "hash": "703130cf7b32ce95b47dbce117de6ff2f4de9fd5066c430c466a584ab45d1145"
+ },
+ {
+  "code": "21079",
+  "url": "https://garrardcountyky.gov/bids-news/",
+  "format": "page",
+  "checked": "2026-12-30T21:43:41.041Z",
+  "hash": "fb70b47df9ee8441b903c6bfc9cf700e975c29c2a77555febe1ab8dd3aae7b31"
+ },
+ {
+  "code": "21081",
+  "url": "https://grantcounty.ky.gov/bid-invitation/",
+  "format": "page",
+  "checked": "2026-12-30T21:43:36.813Z",
+  "hash": "5c0bc5cdd4b4524c372c676a5fd83c0db07f3aa3216cc70d9d96ad30c4af667a"
+ },
+ {
+  "code": "21083",
+  "url": "https://www.gravescountyky.gov/call-for-bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:40:49.039Z",
+  "hash": "6bb3e4a181bf2f5c27bd6e51b68716da4caf6bdc0e9d78c09528dd2421906669"
+ },
+ {
+  "code": "21115",
+  "url": "https://www.johnsoncoky.com/government/current-bid-documents",
+  "format": "page",
+  "checked": "2026-12-30T21:43:42.921Z",
+  "hash": "7f88bcd07d7ab0e9a52111732bd0e64567b45eb650d685231b9ef092f6ac12dc"
+ },
+ {
+  "code": "21137",
+  "url": "https://www.lincolnky.com/government/bids_contracts_rfp_s_and_rfq_s.php",
+  "format": "page",
+  "checked": "2026-12-30T21:43:43.621Z",
+  "hash": "f2933baf85c9345e1593a49f03da7290b9196a46fc06bafc2b096664c382389b"
+ },
+ {
+  "code": "21185",
+  "url": "https://www.oldhamcountyky.gov/bids",
+  "format": "page",
+  "checked": "2026-12-30T21:42:19.168Z",
+  "hash": "4c844bccd0d3818b68aed9b5968eba6c3b97e47d76263db88c3b1f48c4684d97"
+ },
+ {
+  "code": "21187",
+  "url": "https://www.owencountyky.us/bid-invitation-rfp",
+  "format": "page",
+  "checked": "2026-12-30T21:43:51.994Z",
+  "hash": "fbb49a32be38d9fa0d21125c12be071d74c8e8be4b34938ba8b8063f66bdf8c2"
+ },
+ {
+  "code": "21239",
+  "url": "https://woodfordcountyky.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:43:36.873Z",
+  "hash": "312c1532cc3802dc0cbb5703e1a9282394f6caf9bf24745da4095c792c5fe04e"
+ },
+ {
+  "code": "22005",
+  "url": "https://www.ascensionparish.net/departments/purchasing/bid-information",
+  "format": "page",
+  "checked": "2026-12-30T21:43:53.630Z",
+  "hash": "10d40e36f9ebd4ea162c2022436d6a547c0b19728eb71c6262f0553b51e69f70"
+ },
+ {
+  "code": "22013",
+  "url": "https://www.bienvilleparish.org/services/departments/purchasing-department",
+  "format": "page",
+  "checked": "2026-12-30T21:43:56.306Z",
+  "hash": "0e17ee759f51411828b31f4199b2c4d031bb93ce40063d0bd86a1ea54dbc6932"
+ },
+ {
+  "code": "22015",
+  "url": "https://www.bossierparishla.gov/police-jury/divisions/purchasing-department/current-bids",
+  "format": "page",
+  "checked": "2026-12-30T21:43:56.494Z",
+  "hash": "ae5449f4aa87863c16c13ae540dd3fb7715eebc73f434ad3c66eb615f77eaf67"
+ },
+ {
+  "code": "22045",
+  "url": "https://iberiaparishgovernment.com/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T21:43:59.462Z",
+  "hash": "4ff3d6285ff3c2e74a7fe1c4d0d2218f2f41e9afe20da4576977e9b7bc7e3ec1"
+ },
+ {
+  "code": "22049",
+  "url": "https://www.jacksonparishpolicejury.org/rfps",
+  "format": "page",
+  "checked": "2026-12-30T21:44:00.562Z",
+  "hash": "ff2974babd0d1fa6fa1b10748d26fe446383243e079e595ff1340009fc397ce3"
+ },
+ {
+  "code": "22061",
+  "url": "https://www.lincolnparish.gov/rfps",
+  "format": "page",
+  "checked": "2026-12-30T21:44:03.954Z",
+  "hash": "3518eab37e9a86dd499fd9bf7f05426867401bd696dba3854193f45a77b6a0c5"
+ },
+ {
+  "code": "22063",
+  "url": "https://www.livingstonparishla.gov/bidsandrfps",
+  "format": "page",
+  "checked": "2026-12-30T21:44:03.146Z",
+  "hash": "39a3ae497ecd5ff74477140b6298a955ec6071db350fe6ea78a20db46663fac6"
+ },
+ {
+  "code": "22095",
+  "url": "https://www.sjbparish.gov/Departments/Purchasing-and-Procurement",
+  "format": "page",
+  "checked": "2026-12-30T21:42:57.393Z",
+  "hash": "f9fb866b3b4d725acdf615fcfc7e9d876b52bf4dd2fc0a86f6a4893c5429dd1f"
+ },
+ {
+  "code": "23023",
+  "url": "https://sagadahoccountyme.gov/services/requests_for_bids.php",
+  "format": "page",
+  "checked": "2026-12-30T21:39:33.753Z",
+  "hash": "8b6cb4ae7b44e605ee26b3c77fc1e9cdf86b31958ca3acd160eab08a51702f5e"
+ },
+ {
+  "code": "26003",
+  "url": "https://algercounty.gov/request-for-proposals/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:18.509Z",
+  "hash": "00e2439da4d89706ee84c311f0654c1340c57a6af9af12ba9c6d46714bd9e7f6"
+ },
+ {
+  "code": "26007",
+  "url": "https://www.alpenacounty.org/bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:44:09.858Z",
+  "hash": "1cc1ca38343ab736941807d34105153ab7ee98dd67121028cc887d98bb5533bb"
+ },
+ {
+  "code": "27003",
+  "url": "https://anokacountymn.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:31.816Z",
+  "hash": "2eae352383b6a890bf4b9bb2a51efb92bb24b68f57a557fb9b568bf072a2c85d"
+ },
+ {
+  "code": "27031",
+  "url": "https://cookcountymn.gov/government/departments/highway/bids_and_purchasing.php",
+  "format": "page",
+  "checked": "2026-12-30T21:40:13.558Z",
+  "hash": "59f69279a43d944f34a4d4327c092f2babde91561343b37e60a89a0a008da435"
+ },
+ {
+  "code": "27077",
+  "url": "https://lotwcounty.gov/community/county-bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:41:40.260Z",
+  "hash": "41d433692509d462a741bd1a121951124292b6828f08ddd9cb8c7b13dd21c724"
+ },
+ {
+  "code": "27097",
+  "url": "https://morrisoncountymn.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:30.984Z",
+  "hash": "db34a708f6761523af8300d5e633d1ac7aed58b75e2fa944e402b99b8ae7c342"
+ },
+ {
+  "code": "27107",
+  "url": "https://www.normanmn.gov/board_of_commissioners/bid_letting.php",
+  "format": "page",
+  "checked": "2026-12-30T21:42:14.554Z",
+  "hash": "f1426b0389d2341767e940f4d2aeeaef243222eb89b99a9705907d74174340f8"
+ },
+ {
+  "code": "27115",
+  "url": "https://www.pinecountymn.gov/government/administrator/request_for_bids.php",
+  "format": "page",
+  "checked": "2026-12-30T21:42:28.888Z",
+  "hash": "82a4ff9fa546f2fba5eb4d38b400792142ad2a151afc073bcef07aa4eb392a4d"
+ },
+ {
+  "code": "28001",
+  "url": "https://adamscountyms.net/county-departments/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:23.249Z",
+  "hash": "329c95c13bb5b5141e697b8a318c2af6f5f9fdf151dc518d13b59a959a2b6ab1"
+ },
+ {
+  "code": "28031",
+  "url": "https://covingtoncountyms.gov/purchasing-department",
+  "format": "page",
+  "checked": "2026-12-30T21:40:20.134Z",
+  "hash": "00cc47d3977d7acbc44248828546b5362e60d5b346b9cee051219bce53bbbd1a"
+ },
+ {
+  "code": "28069",
+  "url": "https://kempercountyms.gov/bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:41:27.412Z",
+  "hash": "b872e631c3bbcfaa962a85e774272c66ed95856dcbef27a0000fde4c1dcd7018"
+ },
+ {
+  "code": "29029",
+  "url": "https://camdencountymo.gov/opportunities/bidding/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:37.690Z",
+  "hash": "d32076eade46b3184acf2ff5afce936d4046dbcf19e4bf2da65f3a8fbb0a9096"
+ },
+ {
+  "code": "30003",
+  "url": "https://bighorncountymt.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:36.432Z",
+  "hash": "b82f142d0beb5478bd56ffb76737983af9439310baa476e857bba9e8405aaa60"
+ },
+ {
+  "code": "30057",
+  "url": "https://www.madisoncountymt.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:51.728Z",
+  "hash": "36a3e926452810a7b46187e14334126a92b3abd49720779334bb4bf269a8f0fc"
+ },
+ {
+  "code": "30081",
+  "url": "https://ravallicounty.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:34.704Z",
+  "hash": "9499df8cf6beb72a3099359acbbcf590610d00d0f17cfe60de50f1655c879774"
+ },
+ {
+  "code": "30089",
+  "url": "https://sanderscounty.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:34.492Z",
+  "hash": "ff7b8be7dbc2e9316cd603c316123bb6c0c548d99d8c8696bff08889bed8d152"
+ },
+ {
+  "code": "31011",
+  "url": "https://boonecountyne.gov/bids-contracts-rfps/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:45.906Z",
+  "hash": "627e4f103b3ab1062266cd219d6904770305ba6786d4cb8d69c4120c6d8ab3ed"
+ },
+ {
+  "code": "31021",
+  "url": "https://burtcountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:39:56.362Z",
+  "hash": "7fa066d8ea57811a6af849c4949794799290166ce8a55755aade1a1f61d454b5"
+ },
+ {
+  "code": "31125",
+  "url": "https://nancecountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:39:47.454Z",
+  "hash": "b7b716f70d6796afed04cfe8c086864070b949120aebc9079d41de0a568cb9f5"
+ },
+ {
+  "code": "31127",
+  "url": "https://nemahacountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:39:52.710Z",
+  "hash": "0d0aa8cbd842aa6b7358a843c5009d71cd5a6d536fc9c68d690986307406f88c"
+ },
+ {
+  "code": "31129",
+  "url": "https://nuckollscountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:39:52.394Z",
+  "hash": "a6844c7965e6fed776e012ce6c0348b9ef7dc7dca9f45d7b9742dacedc372e34"
+ },
+ {
+  "code": "31133",
+  "url": "https://pawneecountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:39:48.886Z",
+  "hash": "8d72846239ae68164c890c57d7adbbac63e8e0fd4c51ca74d7992ae39986a1be"
+ },
+ {
+  "code": "31139",
+  "url": "https://piercecountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:42:24.732Z",
+  "hash": "d3d7b82baf55c196cea5f015b16b4055f4439913542c93f53c7f231c4c8fc88c"
+ },
+ {
+  "code": "31149",
+  "url": "https://rockcountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:42:43.933Z",
+  "hash": "1c64d7bfa94e13209b35955ad9e7863b5b049a205578ac07f3e7b6a09f83a093"
+ },
+ {
+  "code": "31151",
+  "url": "https://salinecountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:39:50.790Z",
+  "hash": "40622119a8435372f5af1fa07c002986e26cd11a5da1f5a9f7271b1fea0df7db"
+ },
+ {
+  "code": "31159",
+  "url": "https://sewardcountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:39:53.134Z",
+  "hash": "f1a63dc4443fb3a28ea65284fb95e41a9810f9f84f11cd653ed11b82c6d41929"
+ },
+ {
+  "code": "31165",
+  "url": "https://siouxcountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:42:55.717Z",
+  "hash": "224611cacab1f9af4bd2bcf1e986514a136c7872aae942bbd2dfd06d2362152b"
+ },
+ {
+  "code": "31173",
+  "url": "https://thurstoncountyne.gov/bids-contracts-rfps/",
+  "format": "ne",
+  "checked": "2026-12-30T21:39:57.954Z",
+  "hash": "7fc3eb2d548db1de72fb862944d9920ccbb3736c75e5b11abdda5311b46a0384"
+ },
+ {
+  "code": "31179",
+  "url": "https://waynecountyne.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:53.340Z",
+  "hash": "79f13c34f117ad0db33859eca77a6a09b166a39d34ab62f1e911b8aeafede893"
+ },
+ {
+  "code": "32005",
+  "url": "https://www.douglascountynv.gov/rfp-bids",
+  "format": "page",
+  "checked": "2026-12-30T21:39:55.774Z",
+  "hash": "0f6210061fd606b8b284415ff3d022ca05618cb840b0a34e227805b74936a3b8"
+ },
+ {
+  "code": "32031",
+  "url": "https://www.washoecounty.gov/comptroller/Divisions/purchasing/bids.php",
+  "format": "page",
+  "checked": "2026-12-30T21:39:57.046Z",
+  "hash": "0ff281014a06276ba9d41d36ce20e99a362144b5a9271f69d4758ea2a825fcad"
+ },
+ {
+  "code": "36037",
+  "url": "https://www.geneseeny.gov/Department-Content/Central-Services-and-Purchasing/Current-Bids-RFPs-Quotes-and-Addenda",
+  "format": "page",
+  "checked": "2026-12-30T21:38:13.167Z",
+  "hash": "ee3e4d29a5b067e0b771d485cd955ae3389e964fd267e01e20c8af1f509e39a2"
+ },
+ {
+  "code": "36049",
+  "url": "https://lewiscountyny.gov/departments/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T21:41:34.656Z",
+  "hash": "89c0e839d065d379b4861a3c853d309d92c64bcf9244314c9b7e0917d11f3a9a"
+ },
+ {
+  "code": "36063",
+  "url": "https://www.niagaracounty.gov/departments/m-r/purchasing/index.php",
+  "format": "page",
+  "checked": "2026-12-30T21:38:11.523Z",
+  "hash": "4df122cfb2a88346731bc32a3bedf935adfd9a842a6ec1ac26ca2273cc10eaa6"
+ },
+ {
+  "code": "36065",
+  "url": "https://oneidacountyny.gov/departments/purchasing/bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:38:11.147Z",
+  "hash": "2418eed89f296f66d4c3162719e190fe087c33260aa49ef75e63bfec6d0b3b41"
+ },
+ {
+  "code": "36079",
+  "url": "https://putnamcountyny.gov/putnam-county-purchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:38:12.787Z",
+  "hash": "bfdfd6f1d47375207ae231f21ce26406a491f2601312b563a3fca7d8ad5412e5"
+ },
+ {
+  "code": "36113",
+  "url": "https://www.warrencountyny.gov/purchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:38:13.979Z",
+  "hash": "f8eb69ff857a2b0b8ec07b4e610c8e89282e23933ab24336bb3184d6a6a045bc"
+ },
+ {
+  "code": "37045",
+  "url": "https://www.clevelandcounty.com/main/business/bid_opportunities/index.php",
+  "format": "page",
+  "checked": "2026-12-30T21:38:19.568Z",
+  "hash": "19b7d5a88981becb0a8e00fd812590ffe451b4e6408699fc498f5542feb18ab8"
+ },
+ {
+  "code": "37079",
+  "url": "https://greenecountync.gov/government/bids-rfps/",
+  "format": "page",
+  "checked": "2026-12-30T21:38:18.271Z",
+  "hash": "76d9b3c0584e457dcab7de2ba0ab420337f65c1a0cab7a80047b3939dd318be7"
+ },
+ {
+  "code": "37091",
+  "url": "https://www.hertfordcountync.gov/government/bid_postings.php",
+  "format": "page",
+  "checked": "2026-12-30T21:38:21.340Z",
+  "hash": "9225a4ba6ea05c4c3be57ef3f1b9df6047e9cfff6eb0eb432c2f8a27b08d54c2"
+ },
+ {
+  "code": "37107",
+  "url": "https://lenoircountync.gov/business/bid-opportunities/",
+  "format": "page",
+  "checked": "2026-12-30T21:38:19.195Z",
+  "hash": "5b057bf0343ec2bc7dc4fe0bce87bed47b37ff453c188676a74f4d6e85de16ea"
+ },
+ {
+  "code": "37121",
+  "url": "https://www.mitchellcountync.gov/rfb/",
+  "format": "page",
+  "checked": "2026-12-30T21:38:22.220Z",
+  "hash": "4da139a81dc0043f0b54cfa163464ad6e05323ca6aba62559311a1ad5763e745"
+ },
+ {
+  "code": "37157",
+  "url": "https://www.rockinghamcountync.gov/bids",
+  "format": "page",
+  "checked": "2026-12-30T21:42:44.513Z",
+  "hash": "5d2c9910b9913b0924b36f08399f2cf323f0160eb69a5fd3b70c81dd315628ea"
+ },
+ {
+  "code": "37163",
+  "url": "https://www.sampsoncountync.gov/Business/Bids-and-RFPs",
+  "format": "page",
+  "checked": "2026-12-30T21:42:51.893Z",
+  "hash": "6c59080698dd3a87065a74da915039233f10d8016084ea3a7793088d3e513731"
+ },
+ {
+  "code": "39017",
+  "url": "https://bcohio.gov/board_of_commissioners/services/bid_postings.php",
+  "format": "page",
+  "checked": "2026-12-30T21:39:27.921Z",
+  "hash": "54aa034bd42672020f59c238464c96d04e9b43b172fdc920b5729f5511515bae"
+ },
+ {
+  "code": "39047",
+  "url": "https://fayette-co-oh.com/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:37.864Z",
+  "hash": "749dc16b401b2f43a697087fb1b2015b7e07ec19fb8d0aaa327c0c843aef8c68"
+ },
+ {
+  "code": "39067",
+  "url": "https://www.harrisoncountyohio.gov/bidspublicnotices",
+  "format": "page",
+  "checked": "2026-12-30T21:38:30.124Z",
+  "hash": "3c16dc7bd1d9847bfd383f8f72a0ccb2df1d28cd68e34b427b1f3e4e1df57c7c"
+ },
+ {
+  "code": "39083",
+  "url": "https://www.co.knox.oh.us/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:55.056Z",
+  "hash": "8fcbdcc0dca62fe30d856449f53f8aa53988d78c3d486a85cdd05b304c9d2456"
+ },
+ {
+  "code": "39101",
+  "url": "https://marioncountyohio.gov/elected_offices/engineer/project_bid_page.php",
+  "format": "page",
+  "checked": "2026-12-30T21:41:46.060Z",
+  "hash": "f7ac21ad0dd2193c8f9185a2b964414060a9e32ed1be26d56950f5c308a1a819"
+ },
+ {
+  "code": "40003",
+  "url": "https://alfalfa.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:40.362Z",
+  "hash": "a13b67ca5090beba259d656581d37210591140f17ad93e63f8b8d7accf1ae803"
+ },
+ {
+  "code": "40007",
+  "url": "https://beaver.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:40.514Z",
+  "hash": "dd3258aa2748b4474a89921607b3ab43d92c41d6522d54de2334c80b890b3c25"
+ },
+ {
+  "code": "40009",
+  "url": "https://beckham.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:40.589Z",
+  "hash": "a13b67ca5090beba259d656581d37210591140f17ad93e63f8b8d7accf1ae803"
+ },
+ {
+  "code": "40011",
+  "url": "https://blaine.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:43.898Z",
+  "hash": "ef16a22e7ddd90861c36e4721cb0edb70596da84791236c57c0a95cbb0bca0e9"
+ },
+ {
+  "code": "40013",
+  "url": "https://bryan.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:43.926Z",
+  "hash": "f46281d386211ec554679553e44058f848bad5a10e522dbe2824d633f560405e"
+ },
+ {
+  "code": "40021",
+  "url": "https://cherokee.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:44.343Z",
+  "hash": "a495c4345333ce8e44b0d2d7d21f6e15ae184455f743370ffe4431f56ab54f95"
+ },
+ {
+  "code": "40029",
+  "url": "https://coal.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:47.079Z",
+  "hash": "a13b67ca5090beba259d656581d37210591140f17ad93e63f8b8d7accf1ae803"
+ },
+ {
+  "code": "40039",
+  "url": "https://custer.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:47.562Z",
+  "hash": "e38192a70f1d42a5d9be87d568047e319210258116c4912a16908833ca340ecf"
+ },
+ {
+  "code": "40053",
+  "url": "https://grant.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:49.842Z",
+  "hash": "c697626355d798db9cf647a7d3e0a973396fd770ab4c71a477ca400f681a7ef3"
+ },
+ {
+  "code": "40055",
+  "url": "https://greer.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:50.698Z",
+  "hash": "ffa03c9e0a76c8d4af6e7114fad273b65c3701c2df8b9468809644a7d5393276"
+ },
+ {
+  "code": "40067",
+  "url": "https://jefferson.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:50.785Z",
+  "hash": "a13b67ca5090beba259d656581d37210591140f17ad93e63f8b8d7accf1ae803"
+ },
+ {
+  "code": "40069",
+  "url": "https://johnston.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:53.270Z",
+  "hash": "a13b67ca5090beba259d656581d37210591140f17ad93e63f8b8d7accf1ae803"
+ },
+ {
+  "code": "40077",
+  "url": "https://latimer.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:39:53.778Z",
+  "hash": "a13b67ca5090beba259d656581d37210591140f17ad93e63f8b8d7accf1ae803"
+ },
+ {
+  "code": "40091",
+  "url": "https://mcintosh.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:40:06.917Z",
+  "hash": "3bb8ae0cee87a71ccb3c31e92412ecf81579799f06ff78b85eb1c058662b9529"
+ },
+ {
+  "code": "40101",
+  "url": "https://muskogee.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:40:07.330Z",
+  "hash": "bb73d55532c29ca692f4a8d42aabb0e413c51142a28133d7fff80932ff39bfec"
+ },
+ {
+  "code": "40113",
+  "url": "https://osage.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:40:07.902Z",
+  "hash": "965542e8889c10bf036325bb2e90ba58d33abdf695e8c29f76c3f3f15430e6e5"
+ },
+ {
+  "code": "40121",
+  "url": "https://pittsburg.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:40:09.622Z",
+  "hash": "a77af0e4b08e47a75d5944359cb4452f14c687942a9318a115ed5cf46b30bab5"
+ },
+ {
+  "code": "40123",
+  "url": "https://pontotoc.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:40:10.078Z",
+  "hash": "96f53054e0791c38818f62569fa3438f6e706d5bc354cabda566508f33c48845"
+ },
+ {
+  "code": "40135",
+  "url": "https://sequoyah.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:40:10.806Z",
+  "hash": "a2ba7989dad4cc197fbc34454af1a4514b9d7f492934c4bb452b0ae04b139430"
+ },
+ {
+  "code": "40139",
+  "url": "https://texas.okcounties.org/bids",
+  "format": "ok",
+  "checked": "2026-12-30T21:40:12.698Z",
+  "hash": "f03d3bec2899940e357881bd0db88809b0db9f6a3620f3d6ad42b5dee93a1a74"
+ },
+ {
+  "code": "41031",
+  "url": "https://www.jeffersoncountyor.gov/rfps",
+  "format": "page",
+  "checked": "2026-12-30T21:41:21.075Z",
+  "hash": "4a12fa402a658f7644695e4b4991b39fb7cc055c78a75c6809f9a4bed236567e"
+ },
+ {
+  "code": "41043",
+  "url": "https://www.linncountyor.gov/rfps",
+  "format": "page",
+  "checked": "2026-12-30T21:40:18.602Z",
+  "hash": "eef06a9b7ed250c668c80b059bf25e0c2ca389f9f028862c874587dda361ec49"
+ },
+ {
+  "code": "42001",
+  "url": "https://adamscountypa.gov/departments/officeofbudgetandpurchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:38:26.564Z",
+  "hash": "2b8afa89bb27303112968c375bb985cb56ff0cc3460808d3e2672730a273326a"
+ },
+ {
+  "code": "42075",
+  "url": "https://lebanoncountypa.gov/departments/purchasing-department",
+  "format": "page",
+  "checked": "2026-12-30T21:38:27.332Z",
+  "hash": "e20782ce5939a86815a52f17bc30ccd22b1a119030232e5c77d57e3f6c1275ff"
+ },
+ {
+  "code": "42091",
+  "url": "https://www.montgomerycountypa.gov/departments/office-procurement/public-solicitation-opportunities",
+  "format": "page",
+  "checked": "2026-12-30T21:42:06.380Z",
+  "hash": "d450192af6b6debf2241bb1ce40e832740124de47b1f6551373f2fc844f1355f"
+ },
+ {
+  "code": "42095",
+  "url": "https://norcopa.gov/procurement",
+  "format": "page",
+  "checked": "2026-12-30T21:42:12.520Z",
+  "hash": "824756340a236a7af70aa9c50d33ec688cb9531384bcae572b937466b239081a"
+ },
+ {
+  "code": "45009",
+  "url": "https://www.bambergcounty.sc.gov/projects-and-bids",
+  "format": "page",
+  "checked": "2026-12-30T21:39:28.361Z",
+  "hash": "4d5601e4f7b4689a0a23cc6a61fc2fca4c8d1e13480c012e0690b0e318f4b04c"
+ },
+ {
+  "code": "45053",
+  "url": "https://www.jaspercountysc.gov/services/bids-and-solicitations/",
+  "format": "page",
+  "checked": "2026-12-30T21:38:29.976Z",
+  "hash": "44e367b42d1791a3a452cabd6dc7e882117abf420792e6b6594f32d87dedb786"
+ },
+ {
+  "code": "45059",
+  "url": "https://laurenscountysc.gov/departments/purchasing/index.php",
+  "format": "page",
+  "checked": "2026-12-30T21:43:43.629Z",
+  "hash": "6d3961c5e261189704121c884c5323aff98aea4984c08e012c0f4aa23e21a45c"
+ },
+ {
+  "code": "45077",
+  "url": "https://www.co.pickens.sc.us/departments/purchasing/index.php",
+  "format": "page",
+  "checked": "2026-12-30T21:42:26.124Z",
+  "hash": "5b514b2fe454276f45806fe436c3d63a496d9c4aee3518872d0e04b963da34f0"
+ },
+ {
+  "code": "46059",
+  "url": "https://handcountysd.gov/commission/agreements-bids-contracts/",
+  "format": "page",
+  "checked": "2026-12-30T21:40:23.282Z",
+  "hash": "fa855b9bafed5a02ad5321383a41804e983d7ba482de26cbcd24af0bce0fa1a6"
+ },
+ {
+  "code": "47001",
+  "url": "https://andersoncountytn.gov/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:20.841Z",
+  "hash": "afc219d9aa695c4b7c17668b46f69da57c4329647d83883c6548150ed1b907fc"
+ },
+ {
+  "code": "47003",
+  "url": "https://www.bedfordcountytn.gov/community/bid_opportunities.php",
+  "format": "page",
+  "checked": "2026-12-30T21:39:32.505Z",
+  "hash": "05b3113c38581b4c83e2a18a9ce3caa05f672c2d0a4252aaa56088caf7f516a6"
+ },
+ {
+  "code": "47015",
+  "url": "https://cannoncountytn.gov/bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:50.526Z",
+  "hash": "f0842b552d8eccfbedc058a0dd5f4d9ef866a689375cee9300f8cd5c22fc7bd0"
+ },
+ {
+  "code": "47029",
+  "url": "https://www.cockecountytn.gov/bids",
+  "format": "page",
+  "checked": "2026-12-30T21:38:30.480Z",
+  "hash": "96fa43782c51baa45af384ddba41a846dc13652a908306c30c0123f0d4c650ad"
+ },
+ {
+  "code": "47091",
+  "url": "https://www.johnsoncountytn.gov/purchasing-department",
+  "format": "page",
+  "checked": "2026-12-30T21:41:28.244Z",
+  "hash": "466baa1ae76a8a2b90548be10fe0ae6e515404b2d2c0434666c26021851aaa3f"
+ },
+ {
+  "code": "47117",
+  "url": "https://marshallcountytn.gov/open-bids",
+  "format": "page",
+  "checked": "2026-12-30T21:41:48.560Z",
+  "hash": "4fb08f50d7ade77da032f0bc0a710a1461781fe8b382e0d2afc10c2d83e8f933"
+ },
+ {
+  "code": "47125",
+  "url": "https://montgomerytn.gov/purchasing",
+  "format": "page",
+  "checked": "2026-12-30T21:42:03.012Z",
+  "hash": "0662d49ddd69ec6ffb187d98e16a1a680dc2f95c43b2a4c18a9379c7d3b07618"
+ },
+ {
+  "code": "47139",
+  "url": "https://polkcountytn.gov/bids-rfps/",
+  "format": "page",
+  "checked": "2026-12-30T21:42:30.400Z",
+  "hash": "a727790a8beb9114936a0e01fb28c339aad800b2dd3cc58a9a1b96cc047b6b92"
+ },
+ {
+  "code": "47145",
+  "url": "https://roanecountytn.gov/purchasing-department/",
+  "format": "page",
+  "checked": "2026-12-30T21:42:41.829Z",
+  "hash": "a63dd69608a99bd46c04122e13f51e9ab6b434c86e733a2bb14ace1d84d73e9d"
+ },
+ {
+  "code": "47175",
+  "url": "https://vanburencountytn.gov/bids/index.html",
+  "format": "page",
+  "checked": "2026-12-30T21:38:32.008Z",
+  "hash": "71dfdd991a33c6c3ce5fc270ded5ee9c20fe1eec1a50826bd33ff8d31029030a"
+ },
+ {
+  "code": "48095",
+  "url": "https://www.conchocounty.gov/page/AcceptingBids",
+  "format": "page",
+  "checked": "2026-12-30T21:40:18.294Z",
+  "hash": "e7cf4d94a83f9596052e57fcc96172ef4f712cd1b56cc96a0293af1257ed031f"
+ },
+ {
+  "code": "48177",
+  "url": "https://www.gonzalescounty.gov/page/Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:38:37.784Z",
+  "hash": "18be962dc009ac9e7eac3223478d08ff73a8e682360255495f2d2d1a19df57e1"
+ },
+ {
+  "code": "48185",
+  "url": "https://grimescountytexas.gov/request-for-bids-qualifications",
+  "format": "page",
+  "checked": "2026-12-30T21:38:37.304Z",
+  "hash": "17457bd29d87f6a29203829d6c9ef8c7b9b0e01784a16724a0a1d798d59df29a"
+ },
+ {
+  "code": "48291",
+  "url": "https://www.libertycountytx.gov/page/CountyPurchasingAgent",
+  "format": "page",
+  "checked": "2026-12-30T21:38:39.888Z",
+  "hash": "5f5e572f49aa94ffb7d382e4f6d19f4d192d4f511c0e7b9e842694aa0023fa52"
+ },
+ {
+  "code": "48347",
+  "url": "https://www.nacogdochesco.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T21:41:44.668Z",
+  "hash": "8c44150a820d73aee22b9442411c5d676dc755dd45188e72e8efe89c3b6c9885"
+ },
+ {
+  "code": "48431",
+  "url": "https://www.sterlingcotx.gov/page/Bids",
+  "format": "page",
+  "checked": "2026-12-30T21:38:45.166Z",
+  "hash": "83bef12eb4be3cb7dcf0324340eb360c2b5825a866b0a8d60e5fa3e52632dfd9"
+ },
+ {
+  "code": "48469",
+  "url": "https://www.victoriacountytx.gov/164/Bid-Opportunities",
+  "format": "page",
+  "checked": "2026-12-30T21:38:46.845Z",
+  "hash": "5fbcce816a978a8931b9f9cbfcf19362d6b8cbf062e93c605546c717ce35fcd2"
+ },
+ {
+  "code": "48493",
+  "url": "https://www.wilsoncountytx.gov/page/Bids_RFPs",
+  "format": "page",
+  "checked": "2026-12-30T21:38:46.517Z",
+  "hash": "0d5d6b47ee0bb31d22b17f8e33fbb1219b665f7ec44b7e430611c24044f425e4"
+ },
+ {
+  "code": "49027",
+  "url": "https://millardcounty.gov/your-government/about-the-county/contracts-bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:40:28.627Z",
+  "hash": "b4071b367f7e117d39c4c3762b82c008c7f48d5f84e860ad97ac01696a58af43"
+ },
+ {
+  "code": "49031",
+  "url": "https://piute.gov/county-services/business-services/request-for-proposal/",
+  "format": "page",
+  "checked": "2026-12-30T21:40:29.675Z",
+  "hash": "1905df0ab6aaa160816d3a2fea0d588ba80f2c7a4193f5a423bcec8e16f5d2d6"
+ },
+ {
+  "code": "51017",
+  "url": "https://www.bathcountyva.gov/public_information/current_bids",
+  "format": "page",
+  "checked": "2026-12-30T21:38:47.813Z",
+  "hash": "17d6f4ad64c0d6616bdbf0dc59562a745089d1a3f411087f254eaa1e02bd9ce2"
+ },
+ {
+  "code": "51035",
+  "url": "https://carrollcountyva.gov/government/finance/bids.php",
+  "format": "page",
+  "checked": "2026-12-30T21:38:46.465Z",
+  "hash": "ba5647cb1cdc1bd811830f2ceec39c664408312454db8cc20996eaa36d0b7b5d"
+ },
+ {
+  "code": "51063",
+  "url": "https://www.floydcova.gov/rfp-bids",
+  "format": "page",
+  "checked": "2026-12-30T21:40:38.963Z",
+  "hash": "39f6ece2ec3189a46dfcfad06f0efe54879a7083871cf55d5cbfdf5fdabef816"
+ },
+ {
+  "code": "51081",
+  "url": "https://greensvillecountyva.gov/how_do_i/view/bid_opportunities.php",
+  "format": "page",
+  "checked": "2026-12-30T21:38:49.805Z",
+  "hash": "6b907b6eb1517bb417922fe96132534b6432ec9a8cd1e1eb257e1028fde595ed"
+ },
+ {
+  "code": "51125",
+  "url": "https://www.nelsoncounty-va.gov/departments-offices/finance/request-for-proposals/",
+  "format": "page",
+  "checked": "2026-12-30T21:38:51.941Z",
+  "hash": "210d3902f2972d966b82c991dafb203e6df9ccff448dd32f40cfe6c0e57a788a"
+ },
+ {
+  "code": "51149",
+  "url": "https://www.princegeorgecountyva.gov/departments/finance_department/procurement/index.php",
+  "format": "page",
+  "checked": "2026-12-30T21:38:54.301Z",
+  "hash": "cfec903391ebbafd34b9bdc98976d5717daed7d0fe22eaf08bff8e8302abafce"
+ },
+ {
+  "code": "51191",
+  "url": "https://washcova.gov/bids-rfps",
+  "format": "page",
+  "checked": "2026-12-30T21:43:25.801Z",
+  "hash": "49393a707dfd1073011a253d8a1a9624dd9697de0bce9f596b5d9d49b6fb4e96"
+ },
+ {
+  "code": "53027",
+  "url": "https://www.graysharbor.gov/how-do-i/find-bids-rfp-opportunities/",
+  "format": "page",
+  "checked": "2026-12-30T21:38:56.445Z",
+  "hash": "b71acd213b7822073796fe9b9f7a5ca397cb5e3b3c1109638490ff103e219ab7"
+ },
+ {
+  "code": "53035",
+  "url": "https://kitsap.gov/das/Pages/Online-Bids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T21:38:56.033Z",
+  "hash": "1b0c4f52cb2995aec779b8555fab190e9b49d22ff16e17eeea44ad7a42670dcb"
+ },
+ {
+  "code": "53041",
+  "url": "https://lewiscountywa.gov/departments/public-works/contracting-consultants-rosters-bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:38:56.193Z",
+  "hash": "7c3e95eca2bca8815ee7f2a52221fccadd6ed7a40fd055b32584477cc9fc6559"
+ },
+ {
+  "code": "53045",
+  "url": "https://masoncountywa.gov/services/bids.php",
+  "format": "page",
+  "checked": "2026-12-30T21:38:55.905Z",
+  "hash": "477b9722593df36b42ad9dff67709e5525fde367b007216c9cae1f3ff73e65ea"
+ },
+ {
+  "code": "53071",
+  "url": "https://www.wwcowa.gov/government/commissioners/county_bid_rfp_rfq.php",
+  "format": "page",
+  "checked": "2026-12-30T21:43:43.546Z",
+  "hash": "d4411172f5d01410352b66ca22646685ffb9699e38144555011e8ebfd683d43c"
+ },
+ {
+  "code": "54009",
+  "url": "https://brookecountywv.gov/government/bid_opportunties.php",
+  "format": "page",
+  "checked": "2026-12-30T21:39:42.326Z",
+  "hash": "911a0deeeff433396453fd0b022249697122a382e8581224b92ebd82e154e865"
+ },
+ {
+  "code": "54033",
+  "url": "https://harrisoncountywv.gov/bids.html",
+  "format": "page",
+  "checked": "2026-12-30T21:40:52.362Z",
+  "hash": "9a44a77ffdfb87354b3762c0ca0be421c0827da5af7d187ba818c6e09c21013c"
+ },
+ {
+  "code": "54037",
+  "url": "https://jeffcowv.gov/bids-rfps/",
+  "format": "page",
+  "checked": "2026-12-30T21:41:23.111Z",
+  "hash": "3b197ca79e3981c6cba30fd9649724c30fc747e26fb526a59d235843f860a849"
+ },
+ {
+  "code": "55077",
+  "url": "https://www.marquettecountywi.gov/highway/bids/",
+  "format": "page",
+  "checked": "2026-12-30T21:39:01.289Z",
+  "hash": "6ed3fda54c7e91bfc7be959fdf8f4d8e1766118f113416a3c4727a236e45add0"
+ },
+ {
+  "code": "55095",
+  "url": "https://www.polkcountywi.gov/government/divisions_and_departments/general_government_division/administration_finance/rfp___bids.php",
+  "format": "page",
+  "checked": "2026-12-30T21:42:35.001Z",
+  "hash": "d14d7b8fc72014fde9fb5e5831bd36cf7648f09e52500255a22fe1908c5aee81"
+ },
+ {
+  "code": "55133",
+  "url": "https://www.waukeshacounty.gov/administration/procurement/",
+  "format": "page",
+  "checked": "2026-12-30T21:43:31.369Z",
+  "hash": "1ae034afd739e3cb4069214e6cd18d2a2352abe22f992f60275a5588475057d7"
+ },
+ {
+  "code": "56021",
+  "url": "https://www.laramiecountywy.gov/Request-for-Proposals",
+  "format": "page",
+  "checked": "2026-12-30T21:41:35.592Z",
+  "hash": "233f24ac61ad09287ddc96fe63676b7b4d5f513024f93df2bfc95b28dd6fbe1d"
  }
 ]
