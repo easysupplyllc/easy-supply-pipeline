@@ -26,7 +26,7 @@ class Production(unittest.TestCase):
         f.write_bytes(b'original')
         m=dict(code='1',documents=[dict(file=f.name,sha256=p.packet.digest(f))])
         p.batch.write(self.root/'manifest.json',m)
-        with patch.object(p.triage,'screen',return_value=dict(documents=[{}])) as scan:
+        with patch.object(p.triage,'screen',return_value=dict(documents=[dict(sha256=m['documents'][0]['sha256'])])) as scan:
             self.assertFalse(p.inspect(self.db,self.root)['cached'])
             self.assertTrue(p.inspect(self.db,self.root)['cached'])
             p.batch.write(self.root/'manifest.json',dict(m,revision=2))

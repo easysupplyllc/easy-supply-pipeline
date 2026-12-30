@@ -17,6 +17,7 @@ import argparse, fcntl, hashlib, json, os, sqlite3, subprocess, time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from clauses import file_identity
 import portfolio, linked_files, source_scan, intake_iowa, batch, capabilities, draft_cells, packet, rerank, revisions, triage
 
 HERE=Path(__file__).resolve().parent
@@ -84,13 +85,38 @@ def catalog(db,store):
             (*[r[k] for k in ('id','role','entity','sku','manufacturer','requirement','expires')],packed(r)))
     return len(records)
 
-def inspect(db,folder):
-    m=batch.load(folder/'manifest.json')
-    if not m or (folder/'attempt.json').exists() and batch.load(folder/'attempt.json')!=m:
+def inspect(db,folder,job=None):
+    # Parsing and even a cache hit can overlap a newer retrieval.
+    # Pin the originals and both receipts before relying on their contents.
+    # A new attempt must also invalidate a standalone manifest review.
+    if folder.is_symlink():
+        raise ValueError('verify event directory')
+    manifest=folder/'manifest.json'
+    attempt=folder/'attempt.json'
+    def identity(path):
+        try:
+            return file_identity(path)
+        except FileNotFoundError:
+            if path!=attempt or job is not None:
+                raise ValueError('missing retrieval input') from None
+            return None
+    pins={path:identity(path) for path in (manifest,attempt)}
+    m=revisions.read_metadata(manifest)
+    if not m or pins[attempt] is not None and packed(revisions.read_metadata(attempt))!=packed(m):
         raise ValueError('incomplete attempt')
+    if job is not None:
+        batch.validate_receipt(folder,manifest.name,job,m)
+        if m['key']!=job['key'] or m['event']!=rerank.event_id(job):
+            raise ValueError('refresh listing')
     for doc in m['documents']:
         f=folder/doc['file']
-        if f.is_symlink() or f.resolve().parent!=folder.resolve() or packet.digest(f)!=doc['sha256']:
+        if f.parent!=folder or f.name in (manifest.name,attempt.name,'review.json'):
+            raise ValueError('invalid original')
+        if f not in pins:
+            pins[f]=identity(f)
+        if job is not None:
+            batch.cached_bytes(folder,doc)
+        elif packet.digest(f)!=doc['sha256']:
             raise ValueError('changed original')
     if not m['documents']:raise ValueError('empty manifest')
     version=digest([m.get('revision'),m.get('key'),m.get('listingHash'),m.get('code'),m.get('page'),m['documents'],
@@ -98,6 +124,12 @@ def inspect(db,folder):
     key=(folder.name,version)
     saved=db.execute('SELECT report FROM reviews WHERE event=? AND fingerprint=?',key).fetchone()
     report=json.loads(saved[0]) if saved else triage.screen(folder)
+    if len(report['documents'])!=len(m['documents']) or any(
+            not row.get('error') and row.get('sha256')!=doc['sha256']
+            for row,doc in zip(report['documents'],m['documents'])):
+        raise ValueError('review inventory mismatch')
+    if folder.is_symlink() or any(identity(path)!=stamp for path,stamp in pins.items()):
+        raise ValueError('retrieval changed during review')
     if not saved and not any(d.get('error') or d.get('incomplete') for d in report['documents']):
         db.execute('INSERT INTO reviews VALUES (?,?,?)',(*key,packed(report)))
     batch.write(folder/'review.json',report)
@@ -278,9 +310,7 @@ def run(root,work,projects,ledger=None,limit=0,sources=0,decisions=None,watch=No
                 folder=root/event
                 if not folder.exists():continue
                 try:
-                    if folder.is_symlink() or batch.load(folder/'manifest.json').get('key')!=job['key']:
-                        raise ValueError('refresh listing')
-                    result=inspect(db,folder)
+                    result=inspect(db,folder,job)
                     report['cacheHits']+=int(result['cached'])
                     result['holds']=advance(folder,store) if not result['flags'] else ['inspect flagged originals']
                 except Exception as exc:
