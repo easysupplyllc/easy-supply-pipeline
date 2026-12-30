@@ -10,7 +10,7 @@ import {metroBoard} from './city-record.js'
 import {sampleOcean} from './ocean.js'
 import {IonLayout,ionReason,leeGrid,washGrid,washReason,directGrid,checkedLanding,checkTarget} from './county-ion.js'
 import {indexVersions,indexOccurrence} from './index-versions.js'
-import {statusAlert,marylandSubject,listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
+import {bonfireDetail,statusAlert,marylandSubject,listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
 import countyBoards from './county-boards.json' with {type:'json'}
 import {listingBody,cooldown,paused,boardHealth,hostGate,hostFailure} from './feed-health.js'
@@ -595,6 +595,51 @@ function texasChanges(result,history,recent){
  }
  return kept
 }
+// Store consecutive runs on the same sealed snapshot as the items.
+// Positions refer only to this board's own route-sorted array. Expand
+// against those exact rows before comparing a different response.
+const bonfireOrder=items=>items.slice().sort((a,b)=>a.href<b.href?-1:a.href>b.href?1:0)
+function bonfireTimes(board){
+ const stamps=new Map()
+ if(board.missing?.bfTimes){
+  const ordered=bonfireOrder(board.items)
+  let cursor=0
+  for(const [start,end,at] of board.missing.bfTimes){
+   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<cursor||
+      end<=start||end>ordered.length||!Number.isFinite(Date.parse(at)))throw Error('layout')
+   for(let n=start;n<end;n++)stamps.set(ordered[n].href,at)
+   cursor=end
+  }
+ }
+ return stamps
+}
+// Four recent diagnostic deltas can rotate out a deferred screening.
+// Preserve only its last exact stamp, not a new tracked alert. A large
+// batch can also have more changes than the public list of 50.
+function bonfireReceipts(prior,result,history){
+ const dropped=history[4],latest=history[0]
+ const capped=latest?.at===result.checked&&(latest.added.length===50||latest.revised.length===50)
+ if(!dropped&&!prior.missing?.bfTimes&&!capped)return
+ const before=new Map(prior.items.map(i=>[i.href,i]))
+ const stamps=bonfireTimes(prior),runs=[]
+ for(const [n,row] of bonfireOrder(result.items).entries()){
+  const id=bonfireDetail(row.href)
+  if(!id||row.kind!=='Solicitation')continue
+  const old=before.get(row.href)
+  const same=old&&old.id===row.id&&old.buyer===row.buyer
+  const mentions=c=>c?.postings?.some(([code,key])=>code===row.id&&key==='bf-'+id)
+  // A new entry in the diagnostic window already has its own stamp.
+  if(latest?.at===result.checked&&mentions(latest))continue
+  let stamp=same?stamps.get(row.href):undefined
+  if(capped&&(!same||noticeChanges([old],[row]).revised.length))stamp=result.checked
+  if(!stamp&&same&&mentions(dropped)&&!result.changes.some(mentions))stamp=dropped.at
+  if(!stamp)continue
+  const last=runs.at(-1)
+  if(last&&last[1]===n&&last[2]===stamp)last[1]++
+  else runs.push([n,n+1,stamp])
+ }
+ if(runs.length)result.missing.bfTimes=runs
+}
 export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records,stage){
  let bonfireNotices,outsideScreen
  const absence=(prior,next)=>{
@@ -635,13 +680,16 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    // after the register gets the new checked time. Never charge the
    // new snapshot for the obsolete digest at its capacity boundary.
    if(countedCivic(b))delete retained.civicPairSha256
-   if(b.format==='bonfire')delete retained.bonfirePairSha256
+   if(b.format==='bonfire'){
+    delete retained.bonfirePairSha256
+    if(prev.missing?.bfTimes)retained.missing.bfTimes=prev.missing.bfTimes
+   }
    if(b.format==='gc'){
     delete retained.indexPairSha256
     delete retained.warningSha256
     delete retained.warningRecoverySha
    }
-   if((retained.missing.statusOnly||retained.missing.statusNotices||retained.missing.outsideScreen||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
+   if((retained.missing.bfTimes||retained.missing.statusOnly||retained.missing.statusNotices||retained.missing.outsideScreen||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
    return remember(b,prev,retained)
   }
   let body=await listingBody(res,diagnostic)
@@ -694,6 +742,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const history=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])]:prior.changes||[]
   const changes=history.slice(0,4)
   const result={...next,checked:at,attempted:at,changes,missing:absence(prior,next)}
+  if(b.format==='bonfire')bonfireReceipts(prior,result,history)
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
   const tag=b.format!=='ocean'&&b.format!=='ion'&&res.headers.get('etag')
@@ -1449,7 +1498,10 @@ export function combine(boards,now,details=false){
    for(const row of [...b.items,...missing])
     if(marylandSubject(row)&&(row.missingSince||health.condition==='current'))currentMD.add(signature(row))
   }
-  s.items.push(...b.items)
+  if(b.format==='bonfire'&&b.missing?.bfTimes){
+   const times=bonfireTimes(b)
+   for(const i of b.items)s.items.push(times.has(i.href)?{...i,bonfireAt:times.get(i.href)}:i)
+  }else s.items.push(...b.items)
   // A code can be seen on several search pages. Track where its latest
   // change was observed without treating it as an issuer amendment.
   if(key==='gc')for(const change of b.changes||[])s.changes.push({...change,indexPage:b.key})

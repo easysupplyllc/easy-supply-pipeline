@@ -579,7 +579,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     if(!live.includes(p)||(!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue
    }
    const type=esbd?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
-   const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,changed?.at]
+   // Keep the receipt stable after unrelated edits rotate out the
+   // posting alert. This stamp cannot trigger a tracked recheck.
+   const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
+   const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,rolled??changed?.at]
    // The latest fit row can rotate without any underlying change.
    // Bind every distinct copy in canonical order, independent of
    // display choice. An unrelated page failure cannot change this key.

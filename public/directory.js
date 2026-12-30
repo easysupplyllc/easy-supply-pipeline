@@ -1,3 +1,4 @@
+import {supplyTerms} from './supply-terms.js'
 import {prepare} from './trades.js'
 import {esbdLink as detail} from './esbd-dates.js'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -59,7 +60,7 @@ export function supplyLead(r){
  const matches=(title,fit=false)=>{
   if(!title)return false
   if(/\b(?:citric acid|collection, transportation|lead wool|blanket material|uniform program management|rental services|laundry services|dry cleaning services)\b/i.test(title))return false
-  return fit||/\b(?:bags?|cartons?|packaging|can liners?|bin liners?|paper supplies|instructional and paper|paper towels?|cooling towels?|napkins?|gloves?|decals?|labels?|lanyards?|drinkware|mugs?|tumblers?|bottles?|cutlery|disposable cups?|wipes|notebooks?|stickers?|patches|medals?|plastic containers?|embroidered apparel|sweatshirts?|hoodies?|polo shirts?|socks|hygiene kits?)\b/i.test(title)
+  return fit||supplyTerms(title).length>0||/\b(?:bags?|cartons?|packaging|can liners?|bin liners?|paper supplies|instructional and paper|paper towels?|cooling towels?|napkins?|gloves?|decals?|labels?|lanyards?|drinkware|mugs?|tumblers?|bottles?|cutlery|disposable cups?|wipes|notebooks?|stickers?|patches|medals?|plastic containers?|embroidered apparel|sweatshirts?|hoodies?|polo shirts?|socks|hygiene kits?)\b/i.test(title)
  }
  if(matches(r.label,r.status==='Import match'))return true
  return r.phase==='Verify date'&&!!r.texasReview?.some(x=>

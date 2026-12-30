@@ -1805,3 +1805,97 @@ test('the eight-job preview keeps the same Bonfire details at a tied cutoff and 
   assert.deepEqual(after.jobs,expected)
  }
 })
+
+test('Bonfire sibling churn cannot reset an exact deferral or recycle it after a return',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const time=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const entry=(n,title)=>({ProjectID:n,ProjectVisibilityID:1,ReferenceID:'SHARED',
+  ProjectName:title,DateClose:'2027-01-04 17:00:00'})
+ const original=entry(810,'Printed school uniforms')
+ const twin=n=>entry(811,'Printed school uniforms lot '+n)
+ let prev={read:0,items:[]}
+ async function step(n,row=original){
+  const projects=[twin(n),...row?[row]:[]]
+  prev=await refresh(board,prev,time(n),async()=>Response.json({success:1,payload:{projects}}),undefined,[])
+  assert.equal(prev.failure,undefined)
+  assert.equal(prev.changes.length,Math.min(n+1,4))
+  return prev
+ }
+ const view=async(data,receipts={},at=data.checked,owners=[])=>plan(combine([{...board,...data}],Date.parse(at)),
+  {records:[]},[],owners,at,receipts)
+ const target=j=>j.href.endsWith('/810')
+ const first=await step(0)
+ const job=(await view(first)).jobs.find(target),hold={[job.key]:time(6)}
+ const tracked={...ref,stage:'Preparing',code:job.id,url:job.href,links:[{url:job.href}],due:job.due+'T11:00'}
+ for(let n=1;n<=5;n++){
+  const data=await step(n)
+  const result=await view(data,hold)
+  assert.equal(result.deferred,1,'sibling '+n)
+  assert.equal(result.jobs.length,1)
+  assert.ok(!target(result.jobs[0]))
+  assert.equal((await view(data)).jobs.find(target).key,job.key)
+  if(n===4){
+   assert.equal((await view(data,{},time(n),[tracked])).jobs.some(j=>j.href===job.href),false)
+   const down=await refresh(board,data,time(n+.5),async()=>new Response('',{status:503}),undefined,[])
+   assert.equal((await view(down,hold,time(n+.5))).deferred,1)
+  }
+ }
+ assert.equal((await view(prev,hold,time(6))).deferred,0)
+ const old={[job.key]:time(19)}
+ assert.equal((await view(await step(6,null),old)).jobs.find(target).type,'missing')
+ const back=(await view(await step(7),old)).jobs.find(target)
+ assert.notEqual(back.key,job.key)
+ const renewed={...old,[back.key]:time(19)}
+ for(let n=8;n<=12;n++){
+  const data=await step(n)
+  assert.equal((await view(data,old)).deferred,0)
+  assert.equal((await view(data,renewed)).deferred,1)
+ }
+ await step(13,entry(810,'Printed winter uniforms'))
+ for(let n=14;n<=18;n++)assert.equal((await view(await step(n),renewed)).deferred,0)
+})
+
+test('a Bonfire change past the public alert limit cannot reuse an earlier receipt after revision or 304',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const time=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const list=n=>Array.from({length:54},(_,i)=>({ProjectID:850+i,ProjectVisibilityID:1,
+  ReferenceID:'SHARED',ProjectName:'Printed uniforms lot '+i+(n&&i!==53?' revised':''),
+  DateClose:'2027-01-04 17:00:00'}))
+ const fetch=async(prev,n,projects)=>refresh(board,prev,time(n),async()=>Response.json(
+  {success:1,payload:{projects}},{headers:{etag:'"sample"'}}),undefined,[])
+ const keys=async(data,receipts={})=>{
+  assert.equal(data.failure,undefined)
+  const views=[data.items,data.items.toReversed()]
+  const jobs=await Promise.all(views.map(items=>plan(combine([{...board,...data,items}],Date.parse(data.checked)),
+   {records:[]},[],[],data.checked,receipts)))
+  assert.deepEqual(jobs[0],jobs[1])
+  return new Map(jobs[0].jobs.map(j=>[j.href.split('/').at(-1),j.key]))
+ }
+ const first=await fetch({items:[],read:0},0,list(0).toReversed())
+ const initial=await keys(first)
+ assert.equal(first.changes[0].added.length,50)
+ assert.equal(initial.size,54)
+ const receipts=Object.fromEntries([...initial.values()].map(k=>[k,time(10)]))
+ const next=await fetch(first,1,list(1))
+ assert.equal(next.changes[0].revised.length,50)
+ const back=await fetch(next,2,list(0))
+ const changed=await keys(back,receipts)
+ assert.equal(changed.size,53)
+ assert.equal(changed.has('903'),false)
+ const requests=[]
+ const valid=await refresh(board,back,time(3),async(u,opts)=>{
+  requests.push(opts.headers)
+  return new Response(null,{status:304})
+ },undefined,[])
+ assert.deepEqual(requests,[{'If-None-Match':'"sample"'}])
+ assert.equal(valid.unchanged,true)
+ assert.deepEqual(await keys(valid,receipts),changed)
+ const reordered=await fetch(valid,4,list(0).toReversed())
+ assert.deepEqual(await keys(reordered,receipts),changed)
+ const lost=await fetch(reordered,5,[])
+ const returned=await fetch(lost,6,list(0))
+ const prior=Object.fromEntries([...changed.values()].map(k=>[k,time(10)]))
+ assert.equal((await keys(returned,{...receipts,...prior})).size,54)
+})

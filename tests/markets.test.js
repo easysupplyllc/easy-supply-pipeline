@@ -172,3 +172,49 @@ test('explicitly branded drinkware reaches screening without flagging machines o
   assert.deepEqual(classify(name),[],name)
  assert.deepEqual(classify('Disposable cups'),['Foodservice disposables'])
 })
+
+test('specific decorated shirts, bulk bags, paper and cooling towels enter the product screen',async()=>{
+ const {supplyLead}=await import('../public/directory.js')
+ for(const [group,names] of [
+  ['Apparel & uniforms',['Promotional shirts','Screen-printed staff shirts','Embroidered golf shirts',
+   'Logo shirts','Branded polos','Custom printed shirts']],
+  ['Institutional bags',['Recruit bags','New recruit bag']],
+  ['Foodservice disposables',['Cook chill cooking bags','Cook-chill bags']],
+  ['Bulk supplies',['Term contract for sanitary paper supplies','Janitorial and sanitary paper products']],
+  ['Institutional textiles',['Cooling towels','Cooling towel']],
+  ['School supplies & kits',['Classroom and office supplies','Office & classroom supplies']]
+ ])for(const label of names){
+  assert.deepEqual(classify(label),[group],label)
+  assert.equal(supplyLead({label,status:'Other trade'}),true,label)
+  for(const status of ['Tracked','No bid','Passed','Screened out'])assert.equal(supplyLead({label,status}),false)
+ }
+ for(const label of ['Recruiting services','Golf course tees','Shirt embroidery','Branded conference',
+  'Custom shirt printing equipment','Screen printed shirt presses','Promotional shirt design services',
+  'Custom polo tournament','Cooling towel dispensers','Cooling tower','Cook-chill bag sealer',
+  'Janitorial sanitary paper dispenser installation','Caps and pipe tees','Custom shirts rental services']){
+  assert.deepEqual(classify(label),[],label)
+ }
+})
+
+test('a decorated shirt solicitation moves through issuer screening, mirror suppression and exact deferral',async()=>{
+ const {parseBoard}=await import('../src/boards.js')
+ const {combine,slots}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const board=slots.find(b=>b.key==='bfmetra')
+ const run=async(title,receipts={})=>{
+  const raw=JSON.stringify({success:1,payload:{projects:[{ProjectID:910,ProjectVisibilityID:1,
+   ReferenceID:'TEST-700',ProjectName:title,DateClose:'2027-01-22 17:00:00'}]}})
+  const rows=parseBoard(board,raw)
+  const sources=combine([{...board,...rows,attempted:at,checked:at}],Date.parse(at))
+  if(rows.items.length)sources.push({key:'gc',status:'updated',items:[{...rows.items[0],
+   buyer:'Illinois · verify issuer',href:'https://example.org/secondary'}]})
+  return plan(sources,{records:[]},[],[],at,receipts)
+ }
+ const label='Promotional shirts'
+ const result=await run(label)
+ assert.deepEqual(result.jobs.map(j=>[j.type,j.feed]),[['screen',board.key]])
+ const receipt={[result.jobs[0].key]:'2026-12-19T00:00:00Z'}
+ assert.equal((await run(label,receipt)).deferred,1)
+ assert.equal((await run('Embroidered shirts',receipt)).total,1)
+ assert.equal((await run('Promotional shirt printing machine')).total,0)
+})
