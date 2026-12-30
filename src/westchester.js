@@ -37,9 +37,11 @@ function posting(row,today){
  const m=intro.exec(head)
  check('posting',m&&parts.length>=2&&parts.length<=26)
  const [,id,kind,title,summary]=m
- const label=title.replaceAll('&amp;','&')
+ // Normalize layout padding only. The complete decoded wording
+ // still has to fit the directory without scrub() truncation.
+ const label=title.replaceAll('&amp;','&').trim()
  const text=title+' '+summary
- check('label length',label.length<=145&&label===label.trim())
+ check('label length',label.length>=3&&label.length<=145)
  check('status wording',!/cancel|withdraw|closed|postpon|award|sole source/i.test(text))
  check('agency wording',!/school district|city of/i.test(text))
  check('contact text',!/@|https?:|www\.|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(text))

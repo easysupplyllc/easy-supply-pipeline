@@ -173,3 +173,26 @@ test('open bid checks preserve the last good board and bind to one failed parser
   }
  }
 })
+
+test('an open grid may pad or quote its single class, never infer an empty or hidden section',async()=>{
+ const original='<section class="evo_bids_group_open">'
+ for(const b of [oh,or]){
+  const html=grid(b,a,other)
+  const saved=(await read(b,html)).data
+  for(const tag of ["<section class='evo_bids_group_open'>",'<section\n class = "evo_bids_group_open"  >']){
+   const refreshed=await read(b,html.replace(original,tag),saved,next)
+   assert.equal(refreshed.data.checked,next)
+   assert.deepEqual(refreshed.data.items,saved.items)
+   for(const bad of [html+tag,html+tag.replace('class','hidden class'),html.replace(original,tag.replace('class','hidden class')),
+    html.replace(original,tag.replace('_open','_open excluded')),html.replace(original,''),
+    html.replace(original,tag).replace('selected>Open','selected>Closed'),
+    html.replace(original,tag).replace('count">2','count">1'),grid(b).replace(original,tag)]){
+    const held=await read(b,bad,saved,next)
+    assert.equal(held.data.failure,'layout')
+    assert.equal(held.data.checked,now)
+    assert.deepEqual(held.data.items,saved.items)
+    assert.equal(held.rows,undefined)
+   }
+  }
+ }
+})

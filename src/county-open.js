@@ -39,9 +39,13 @@ function localTime(s){
  return stamp(m[3],months.indexOf(m[1])+1,m[2],...m.slice(4))
 }
 function grid(html,today){
- const section=html.split('<section class="evo_bids_group_open">')
+ // Only an explicit, single-class open section can supply the grid.
+ // Accept equivalent quotes and HTML whitespace. A missing section
+ // still fails even with the open option selected.
+ const section=html.split(/<section[\t\n\r\f ]+class[\t\n\r\f ]*=[\t\n\r\f ]*(?:"evo_bids_group_open"|'evo_bids_group_open')[\t\n\r\f ]*>/)
  check('open section',section.length>1)
- check('duplicate section',section.length===2)
+ check('duplicate section',section.length===2&&
+  (html.match(/<section\b[^>]*\bevo_bids_group_open\b[^>]*>/gi)||[]).length===1)
  check('open filter',html.includes('<option value="1" selected>Open</option>'))
  check('category filter',
   /<select name="category" id="evo_bids_filter_category">\s*<option value="0">All Categories<\/option>\s*(?:<option value="\d+">[^<>]+<\/option>\s*)*<\/select>/.test(html))

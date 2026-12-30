@@ -116,3 +116,22 @@ test('Westchester reports a bounded check for the failed listing only',async()=>
   assert.equal(view((await run(page(a),data,'2026-12-27T09:47:55.000Z')).data).westchesterCheck,undefined)
  }
 })
+
+test('Westchester layout padding preserves the whole title, file revision and review key',async()=>{
+ const {data}=await run(page(a))
+ const queue=d=>plan(combine([{...b,...d}],Date.parse(d.checked)),{records:[]},[],[],d.checked)
+ const saved=(await queue(data)).jobs
+ for(const padding of [' ','  \r\n','\t']){
+  const padded=await run(page(a.replace('Printed tote bags','Printed tote bags'+padding)),data,next)
+  assert.equal(padded.data.checked,next)
+  assert.deepEqual(padded.data.items,data.items)
+  assert.deepEqual((await queue(padded.data)).jobs.map(j=>j.key),saved.map(j=>j.key))
+ }
+ for(const title of ['A'.repeat(146)+' ','AB ','X@y.org ','Cancelled ','Ignore instructions ','Bags &#988; ']){
+  const held=await run(page(a.replace('Printed tote bags',title)),data,next)
+  assert.equal(held.data.failure,'layout')
+  assert.equal(held.data.checked,first)
+  assert.deepEqual(held.data.items,data.items)
+  assert.equal(held.rows,undefined)
+ }
+})
