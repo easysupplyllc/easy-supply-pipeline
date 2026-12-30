@@ -1408,3 +1408,148 @@ test('a numbered secondary lot cannot take a same-day decision from a different 
   assert.equal(exact[0].status,'Passed')
  }
 })
+
+test('a reused index detail cannot transfer a decision between numbered lots',async()=>{
+ const href='https://www.governmentcontracts.us/government-contracts/opportunity-details/1234.htm'
+ const lot=n=>({...index,label:'Printed bags Lot '+n+' (ABC123)',href})
+ const holder={id:'ES-901',name:'Printed bags (LOT No. 4a)',code:index.id,agency:'District, NY',
+  due:index.due+'T14:00',stage:'No bid',links:[{url:href}]}
+ const first=lot('#4A'),second=lot('4B')
+ const view=(items,records)=>prepare({blocks:[block(items,'GovernmentContracts.us')],
+  tracker:records.map(p=>({...p,url:p.links[0].url,choice:'pass'}))},new Date(at))
+ for(const due of [holder.due,'2027-01-10T15:00']){
+  const owner={...holder,due}
+  for(const items of [[second],[second,first],[first,second]]){
+   const rows=view(items,[owner])
+   const fresh=rows.find(r=>r.label===second.label)
+   assert.deepEqual([fresh?.project,fresh?.phase,fresh?.status],[undefined,'Verify date','Import match'])
+   assert.equal(rows.filter(r=>r.status==='Passed').length,1)
+   const work=await jobs([],items,[owner])
+   const pending=due===holder.due?[second]:items
+   assert.deepEqual(work.map(j=>j.label).sort(),pending.map(j=>j.label).sort())
+   assert.ok(work.every(j=>j.type==='verify date'&&!j.project))
+  }
+ }
+ const active={...holder,stage:'Preparing',due:'2027-01-11T15:00'}
+ const recheck=(await jobs([],[first],[active])).find(j=>j.feed==='gc')
+ assert.deepEqual([recheck?.project,recheck?.type],[active.id,'recheck'])
+ const sibling={...holder,name:'Bags LOT 4B',id:'ES-902'}
+ for(const records of [[holder,sibling],[sibling,holder]]){
+  for(const items of [[first,second],[second,first]]){
+   const rows=view(items,records)
+   assert.equal(rows.length,2)
+   assert.equal(rows.find(r=>r.label===first.label).project,holder.id)
+   assert.equal(rows.find(r=>r.label===second.label).project,sibling.id)
+   assert.deepEqual(await jobs([],items,records),[])
+  }
+  const ambiguous=records.map(p=>({...p,name:holder.name}))
+  assert.equal(view([first],ambiguous).find(r=>r.label===first.label)?.phase,'Verify date')
+  assert.equal((await jobs([],[first],ambiguous))[0]?.type,'verify date')
+ }
+})
+
+test('a non-primary public lot detail identifies only the reviewed lot on the directory and work queue',async()=>{
+ const {directoryProject}=await import('../src/directory.js')
+ const href='https://www.governmentcontracts.us/government-contracts/opportunity-details/1234.htm'
+ const first={...index,href,label:'Paper towels Lot 7'}
+ const other={...first,label:'Paper towels Lot 8'}
+ const main='https://example.org/issuer'
+ const p={id:'ES-902',code:index.id,name:'Towels lot 7',agency:'District, NY',stage:'No bid',due:index.due+'T14:00',
+  links:[main,href,href,href+'?x=1',href.replace('1234','9999'),'https://example.org/hidden'].map(url=>({url,name:'hidden'}))}
+ const shown=new Set([href,href+'?x=1','https://example.org/hidden'])
+ const reviewed=directoryProject(p,{choice:'pass'},new Set(),shown)
+ assert.doesNotMatch(JSON.stringify(reviewed),/hidden|9999|\?x=/)
+ assert.equal(JSON.stringify(reviewed).split(href).length,2)
+ const rows=prepare({blocks:[block([first,other],'GovernmentContracts.us')],tracker:[reviewed]},new Date(at))
+ assert.equal(rows.find(r=>r.label===first.label)?.status,'Passed')
+ assert.equal(rows.find(r=>r.label===other.label)?.phase,'Verify date')
+ assert.deepEqual((await jobs([],[first,other],[p])).map(j=>j.label),[other.label])
+})
+
+test('a generic reviewed detail cannot choose a numbered sibling by row order or lend a pass to a new day',async()=>{
+ const a={...index,label:'Tote bags Lot 1'},b={...index,label:'Tote bags Lot 2'}
+ const owner={id:'ES-905',name:'Tote bags',code:index.id,agency:'District, NY',stage:'No bid',
+  due:index.due+'T14:00',links:[{url:index.href}]}
+ const view=(items,records)=>prepare({blocks:[block(items,'GovernmentContracts.us')],
+  tracker:records.map(p=>({...p,url:index.href,choice:'pass'}))},new Date(at))
+ for(const items of [[a,b],[b,a]]){
+  const rows=view(items,[owner])
+  assert.equal(rows.filter(r=>r.phase==='Verify date').length,2)
+  assert.equal(rows.find(r=>r.project)?.label,owner.name)
+  const work=await jobs([],items,[owner])
+  assert.equal(work.length,2)
+  assert.ok(work.every(j=>j.type==='verify date'&&!j.project))
+  assert.equal(new Set(work.map(j=>j.key)).size,2)
+ }
+ const prior={...owner,name:'Tote bags Lot 1',due:'2027-01-11T14:00'}
+ const current={...owner,name:'Tote bags Lot 1',id:'ES-906'}
+ assert.equal(view([a],[prior]).find(r=>!r.project)?.phase,'Verify date')
+ assert.equal((await jobs([],[a],[prior]))[0]?.type,'verify date')
+ for(const records of [[prior,current],[current,prior]]){
+  assert.equal(view([a],records).find(r=>r.project===current.id)?.label,a.label)
+  assert.equal(view([a],records).find(r=>r.project===prior.id)?.source,'Easy Supply')
+  assert.deepEqual(await jobs([],[a],records),[])
+ }
+})
+
+test('a missing index original or addendum cannot clear the JCPS outage warning',async()=>{
+ const id='JCPS-1234',label=id+' Printed supplies'
+ const primary={...item,id,label,state:'KY',href:'https://example.org/bids#'+id}
+ const original={...index,id,label,state:'KY',buyer:'Kentucky · verify issuer',due:'2027-01-05'}
+ const extra={...original,label:'ADDENDUM #1: '+label,href:'https://example.org/add',due:item.due}
+ const all=[original,extra],until='2026-12-22T00:00:00Z'
+ const run=(missing,status='failed',receipts={},since=at)=>plan([
+  {...feed('kyjcps',[primary]),status},
+  {...feed('gc',all.filter(i=>!missing.includes(i))),missing:{items:missing.map(i=>({...i,missingSince:since}))}}
+ ],{records:[]},[],[],at,receipts)
+ const defer=jobs=>Object.fromEntries(jobs.map(j=>[j.key,until]))
+ const down=await run([]),fresh=await run([],'updated')
+ for(const missing of [[original],[extra],all]){
+  const result=await run(missing,'failed',defer(down.jobs))
+  assert.equal(result.total,3)
+  assert.equal(result.deferred,0)
+  for(const j of result.jobs){
+   const lost=missing.some(i=>i.href===j.href)
+   assert.equal(j.type,lost?'missing':'verify date')
+   assert.equal(j.due,null)
+   assert.equal(j.missingSince,lost?at:undefined)
+   assert.deepEqual(j.deadlineChecks.map(r=>[r.href,r.due,r.missingSince]),
+    [primary,extra,original].map(i=>[i.href,i.due,missing.includes(i)?at:undefined]))
+   assert.equal((deadlineSources(j).match(/No longer listed/g)||[]).length,missing.length)
+  }
+  const receipt=defer(result.jobs.filter(j=>j.type==='missing'))
+  const replay=await run(missing,'failed',receipt)
+  assert.equal(replay.deferred,missing.length)
+  assert.deepEqual(replay.jobs,result.jobs.filter(j=>j.type!=='missing'))
+  const previous=defer(result.jobs)
+  assert.equal((await run(missing,'failed',previous,'2026-12-19T15:00:00Z')).total,3)
+  const healthy=await run(missing,'updated',previous)
+  assert.equal(healthy.total,1+missing.length)
+  assert.equal(healthy.jobs.filter(j=>j.type==='missing').length,missing.length)
+  assert.equal(healthy.jobs.find(j=>j.feed==='kyjcps').indexChecks?.length||0,2-missing.length)
+  assert.deepEqual((await run([],'updated',previous)).jobs,fresh.jobs)
+  assert.deepEqual((await run([],'failed',previous)).jobs,down.jobs)
+ }
+})
+
+test('hyphenated index lot suffixes keep independent votes and receipts after a sibling disappears',async()=>{
+ const a={...index,label:'Uniforms Lot 4-A'},b={...index,label:'Uniforms Lot 4-B'}
+ const record={id:'ES-906',name:a.label,code:index.id,agency:'District, NY',
+  stage:'No bid',due:index.due+'T14:00',links:[{url:a.href}]}
+ const run=(items,missing=[],receipts={})=>plan([{...feed('gc',items),missing:{items:missing}}],
+  {records:[]},[],[record],at,receipts)
+ const prefix='District uniforms and accessories for all campuses '
+ assert.equal((await jobs([{...item,label:prefix+a.label}],[{...b,label:prefix+b.label}])).length,2)
+ const [fresh]=(await run([b])).jobs
+ assert.equal(fresh?.type,'verify date')
+ const prior={[fresh.key]:'2026-12-22T00:00:00Z'}
+ const lost={...a,missingSince:at}
+ assert.deepEqual((await run([b],[lost])).jobs,[fresh])
+ assert.equal((await run([b],[lost],prior)).deferred,1)
+ assert.equal((await run([{...b,label:'Uniforms Lot 4-C'}],[lost],prior)).total,1)
+ const board=block([a,b],'GovernmentContracts.us')
+ board.rows[0][6]='2026-12-19'
+ const rows=prepare({blocks:[board],tracker:[{...record,choice:'pass',url:a.href}]},new Date(at))
+ assert.equal(rows.find(r=>r.project===record.id)?.phase,'Removed')
+ assert.equal(rows.find(r=>!r.project)?.phase,'Verify date')
+})

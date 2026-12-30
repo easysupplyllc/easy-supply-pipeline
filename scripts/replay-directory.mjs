@@ -149,7 +149,7 @@ export function replayDirectory(data,release,at,work,watch,prior){
  feeds.forEach((f,i)=>{
   if(f.hourly||f.key==='ny'||f.key==='sc')planned.set(f.key,slots.length+i)
  })
- const routes=new Set(),groups=new Set()
+ const routes=new Set(),groups=new Set(),lots=new Set()
  let rows=0,seeds=0,stale=0
  check(Array.isArray(data.blocks)&&data.blocks.length===planned.size,'Incomplete directory')
  for(const b of data.blocks){
@@ -162,6 +162,7 @@ export function replayDirectory(data,release,at,work,watch,prior){
   rows+=b.rows.length
   for(const row of b.rows){
    check(Array.isArray(row)&&row.length>=9&&row.length<=10,'Invalid directory row')
+   if(b.platform==='GovernmentContracts.us'&&/\blot\b/i.test(row[1]))lots.add(row[4])
    if(b.state==='TX'&&/^tx(?:[1-9]\d*)?$/.test(b.key)&&!row[6])routes.add(row[4])
   }
  }
@@ -179,7 +180,7 @@ export function replayDirectory(data,release,at,work,watch,prior){
   if(Object.hasOwn(r,'choice')||Object.hasOwn(r,'at'))
    check(['pass','produce','draft','reset'].includes(r.choice)&&typeof r.at==='string'&&
     Number.isFinite(Date.parse(r.at))&&Date.parse(r.at)<=+now,'Invalid decision metadata')
-  check(equal(wire(directoryProject(p,r,routes)),r),'Project projection mismatch')
+  check(equal(wire(directoryProject(p,r,routes,lots)),r),'Project projection mismatch')
  }
  check(!projects.size,'Missing project')
  const evidence=watch===undefined?undefined:watchAudit(watch,work,data.tracker,+now,prior)

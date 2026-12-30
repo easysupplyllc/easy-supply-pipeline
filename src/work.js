@@ -6,7 +6,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,unverifiedIndexLot,statusAlert} from '../public/notice-key.js'
+import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -458,10 +458,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // Use the directory's Eastern retention boundary even without a refresh.
  const earlier=i=>!(i.due<issued.get(indexTitle(i)))&&i.due<day&&retainedIndexDate(i.due,day)&&dated(i.posted)&&i.posted<=i.due&&marylandSubject(i)&&
   countyTitles.has(indexTitle(i))
+ const lots=indexLots(records,p=>live.includes(p))
  const countyDates=new Map()
  for(const s of sources)if(s.key==='mdopen'||s.key==='gc'){
   const rows=s.key==='gc'?s.items.flatMap(x=>x.countyVersions||[x]):s.items
   for(const i of [...rows,...(s.missing?.items||[])]){
+   if(s.key==='gc')lots.add(i)
    if(!countyIds.has(i.id)||!i.due||i.due<day&&!elapsedCounty.has(i)&&!(s.key==='gc'&&earlier(i))||s.key==='gc'&&i.state!=='MD')continue
    // A disagreement for Lot 1 must not split or re-key Lot 2.
    const title=s.key==='gc'?indexTitle(i):i.label+' ('+i.id+')'
@@ -525,12 +527,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(seen.has(distinct))continue
    seen.add(distinct)
    const multiple=sharedNumbers.has(i.id)&&(s.key==='mdopen'||s.key==='gc'&&marylandSubject(i))
-   let p=esbd||contested||elapsed||match.conflict||multiple?undefined:recordFor(i,records)
-   const lotCheck=s.key==='gc'&&unverifiedIndexLot(i,p)
-   if(lotCheck){
-    match.conflict=true
-    p=undefined
-   }
+   const independent=esbd||contested||elapsed||match.conflict||multiple
+   const candidate=independent?undefined:recordFor(i,records)
+   const {project:p,conflict:lotCheck}=s.key==='gc'&&!independent?
+    lots.resolve(i,candidate):{project:candidate}
+   if(lotCheck)match.conflict=true
    const posting=postingId(i.href)
    const texasCopies=s.key==='tx'&&i.esbdCopies
    // Check every fit route, even when another page is newer. A return
@@ -624,7 +625,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     if(gaps.has(i.href))listing.indexHistoryGap=true
     else listing.reusedIndex=true
    }
-   if((countyReview||shared)&&i.missingSince)listing.missingSince=i.missingSince
+   if((countyReview||shared||districtReview)&&i.missingSince)listing.missingSince=i.missingSince
    if(s.key==='gc'){
     // Diagnostics only. Never substitute this comparison for a receipt.
     // Exclude only the observation timestamp, keeping versions, posting

@@ -1,4 +1,4 @@
-import {bonfireDetail,bonfireRecord,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,unverifiedIndexLot,supplement} from './notice-key.js'
+import {bonfireDetail,bonfireRecord,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
 import {esbdTime,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
@@ -231,6 +231,10 @@ export function prepare(data,now=new Date()){
  const valid=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
  const esbd=esbdDisputes(),staleTexas=new Set()
  const texas=b=>b.state==='TX'&&/^tx(?:[1-9]\d*)?$/.test(b.key)
+ const decisions=data.tracker.filter(p=>p.choice!=='pass'&&!p.parked&&
+  ['Active review','Research hold','Preparing','Sourcing'].includes(p.stage))
+ const activeIds=new Set(decisions.map(p=>p.id))
+ const lots=indexLots(data.tracker,p=>activeIds.has(p.id)&&phase(p.due,'',wall('VA'))!=='Expired')
  const incomplete=[]
  const observed=(posted,due)=>valid(posted)&&valid(due)&&posted<=today&&posted<=due&&due>=cut
  for(const b of data.blocks){
@@ -239,6 +243,7 @@ export function prepare(data,now=new Date()){
     esbd.add(id,buyer,due,clock)
     if(b.stale||b.initial)staleTexas.add(esbdKey(id,buyer))
    }
+   if(b.platform==='GovernmentContracts.us'&&!agedOut(removed||due))lots.add({id,label,href})
    const md=b.key==='mdopen'&&countyListing({id,href})?label:b.platform==='GovernmentContracts.us'&&marylandSubject({id,label,buyer,href,state})
    if(md&&b.platform==='GovernmentContracts.us'&&!observed(posted,due)&&
       (due?retainedIndexDate(due,today):!removed||removed>=removedCut))
@@ -284,8 +289,6 @@ export function prepare(data,now=new Date()){
  // A disputed ESBD listing is deliberately detached from the tracker.
  // Carry its verification hold to the separate project card too, before
  // choosing a display row. Off-filter and stale observations still count.
- const decisions=data.tracker.filter(p=>p.choice!=='pass'&&!p.parked&&
-  ['Active review','Research hold','Preparing','Sourcing'].includes(p.stage))
  // Keep page evidence separate from the display row. Two copies of a
  // single route can have different days, screens and refresh status.
  const texasProjects=new Map(),texasListings=new Map()
@@ -303,7 +306,7 @@ export function prepare(data,now=new Date()){
  const products=new Map(),listingTitles=new WeakMap()
  const changeOrder=label=>/^Change Order Notice/i.test(label)
  const screenRank=(b,match,label)=>b.stale||b.initial?0:changeOrder(label)?3:match?2:1
- const liveRoutes=new Set(),activeIds=new Set(decisions.map(p=>p.id))
+ const liveRoutes=new Set()
  // Secondary SmartBuy links disappear from the directory when the
  // last state page leaves. The tracker still identifies numbered
  // agencies and the reviewed regional project independently of URLs.
@@ -447,9 +450,10 @@ export function prepare(data,now=new Date()){
    resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:
    (b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||
    ((sameAgency||compatible&&sameDeadline)?ref:null)
-  if(secondary&&unverifiedIndexLot({id,label,due,href:url},candidate)){
-   candidate=null
-   resolution.conflict=true
+  if(secondary&&!resolution.conflict){
+   const lot=lots.resolve({id,label,due,href:url,state,buyer},candidate)
+   candidate=lot.project
+   if(lot.conflict)resolution.conflict=true
   }
   // Check both sides. A reused local link can omit the numbered
   // buyer entirely, even while the original project has a pass.
@@ -465,6 +469,12 @@ export function prepare(data,now=new Date()){
   // Never suppress a different code, agency, date or state observation.
   if((esbdLink(url)||candidate&&reviewedPairs.has(candidate.id))&&!removed&&!texas(b)&&state==='TX'&&
      !secondary&&(b.stale||b.initial)&&liveMirrors.has(mirrorKey(url,id,buyer,due)))continue
+  // An otherwise identical mirror may already have closed locally.
+  // Keep the live issuer row through its calendar day. The SmartBuy
+  // clock has no verified zone, and the mirror cannot set one for it.
+  if(!removed&&!secondary&&!texas(b)&&state==='TX'&&clock&&due===wall('TX').slice(0,10)&&
+     !changeOrder(label)&&issuerDays.has(mirrorKey(url,id,buyer,due))&&
+     phase(due,'',wall('TX'),clock)==='Expired')continue
   // A newer mirror can confirm the same screen, but cannot turn an
   // off-filter state listing into a lead or hide a current product.
   // Supply leads also checks keywords on off-filter titles. Require

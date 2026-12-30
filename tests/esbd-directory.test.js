@@ -2421,3 +2421,39 @@ test('secondary product keywords cannot change Supply leads when both live scree
   }
  }
 })
+
+test('an earlier local clock cannot retire a current same-day SmartBuy product after the second clock leaves',()=>{
+ const day='2026-12-27'
+ const prior='2026-12-26'
+ const title='Printed lanyards'
+ const current=productPage('tx',title,{due:day,clock:'09:00'})
+ const peer=productPage('tx2',title,{due:day,clock:'13:00'})
+ const gone=productPage('tx2',title,{due:day,clock:'13:00',removed:day})
+ const old=productPage('tx3','Old bags',{due:prior,removed:prior})
+ const local={...productPage('local',title,{due:day,clock:'11:00 AM'}),
+  name:'County mirror',checked:'2026-12-27T17:48:00Z'}
+ const past={...project,due:prior+'T10:00',choice:'pass'}
+ const active={...project,due:day+'T13:00'}
+ const sort=rows=>rows.toSorted((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))
+ for(const tracker of [[],[past],[{...past,stage:'Canceled',choice:null}],[active],[{...active,choice:'pass'}]]){
+  for(const others of [[peer],[gone],[],[old,gone],[old,peer],[old]]){
+   for(const at of [now,new Date('2026-12-27T18:00:00Z'),new Date('2026-12-28T05:59:59Z')]){
+    const view=blocks=>sort(prepare({blocks,tracker},at))
+    const expected=view([current,...others])
+    for(const blocks of [[current,...others,local],[local,...others.toReversed(),current]]){
+     const actual=view(blocks)
+     assert.deepEqual(actual,expected)
+     assert.equal(noticeCSV(actual),noticeCSV(expected))
+    }
+   }
+  }
+ }
+ const closing=new Date('2026-12-27T17:00:00Z')
+ const view=(blocks,at=closing)=>prepare({blocks,tracker:[]},at)
+ assert.equal(view([current,local],new Date(+closing-1))[0].source,local.name)
+ assert.equal(view([current,local])[0].phase,'Due today')
+ assert.equal(view([current,local],new Date('2026-12-28T06:00:00Z'))[0].phase,'Expired')
+ for(const issuer of [null,{...current,stale:true},{...current,initial:true},gone]){
+  assert.equal(view([local,...issuer?[issuer]:[]])[0].phase,'Expired')
+ }
+})

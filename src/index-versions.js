@@ -163,9 +163,14 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set())
   if(target.feed!=='kyjcps'||target.type!=='screen'||!/^JCPS-\d+$/.test(target.id)||
      !target.href.endsWith('#'+target.id)||!target.label.startsWith(target.id+' ')||
      statusAlert(target.label)||district.items.filter(i=>i.id===target.id).length!==1)continue
+  // A retained missing index row still witnesses the conflict during
+  // an outage. Keep its task independent even after district recovery.
+  const down=unavailableSource(district)
   const peers=indexed.filter(j=>j.buyer==='Kentucky · verify issuer'&&j.id===target.id&&
-   !j.project&&['screen','verify date'].includes(j.type)&&j.label.replace(/^ADDENDUM #\d+:\s*/i,'')===target.label)
-  if(!unavailableSource(district)){
+   !j.project&&(['screen','verify date'].includes(j.type)||
+    down&&j.type==='missing'&&typeof j.missingSince==='string'&&Number.isFinite(Date.parse(j.missingSince)))&&
+   j.label.replace(/^ADDENDUM #\d+:\s*/i,'')===target.label)
+  if(!down){
    await attach(target,peers)
    continue
   }
@@ -175,15 +180,15 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set())
   if(!peers.some(j=>j.due!==target.due||j.label!==target.label))continue
   const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.key.localeCompare(b.key))]
   const group=await fingerprint(['JCPS unavailable',checks.map(j=>j.key)])
-  const evidence=checks.map(({feed,href,due,label,indexEvidence})=>{
+  const evidence=checks.map(({feed,href,due,label,indexEvidence,missingSince})=>{
    const n=/^ADDENDUM #([1-9]\d{0,4}):/i.exec(label)
-   return {feed,href,due,indexEvidence,...(n?{addendum:Number(n[1])}:{})}
+   return {feed,href,due,indexEvidence,...(missingSince?{missingSince}:{}),...(n?{addendum:Number(n[1])}:{})}
   })
   for(const [pos,job] of checks.entries()){
    job.key=await fingerprint([group,job.key])
    job.deadlineChecks=pos&&peers.length>8?[evidence[0],evidence[pos]]:evidence
    if(peers.length>8)job.deadlineGroup={group,observations:checks.length}
-   job.type='verify date'
+   if(job.type!=='missing')job.type='verify date'
    job.due=null
    job.note='District listing unavailable. Confirm the deadline and all amendments with JCPS.'
   }

@@ -131,14 +131,52 @@ function subject(label){
  return (label||'').replace(/\s+\((?!(?:lot|round|phase|group|package|district|addendum|revision|amendment)\b)[^()]*\d[^()]*\)\s*$/i,'').toLowerCase()
   .replace(/[^a-z0-9]+/g,' ').replace(/\baccesories\b/g,'accessories').trim()
 }
-// A code and closing day can cover multiple numbered lots. Without
-// the reviewed detail, keep that index hit independent even when its
-// sibling has already disappeared. Changed-day rechecks stay intact.
-export function unverifiedIndexLot(i,project){
- if(!project||!i.due||project.due?.slice(0,10)!==i.due||
-    !/\blot(?:\s+(?:no\.?|number))?[\s#:-]+(?:\d+[a-z]?|[a-z])\b/i.test(i.label))return false
- return !i.href||norm(i.id)!==norm(project.code)||
-  !(project.url===i.href||project.links?.some(l=>l.url===i.href))
+// The index can use one detail for several lots, even on the same
+// closing day. Compare explicit lot designations before transferring
+// a decision. Keep suffixes and leading zeroes, ignoring only formatting.
+function lotNumbers(label){
+ const markers=String(label||'').matchAll(/\blot(?:\s+(?:no\.?|number))?[\s#:-]+((?:\d+[a-z]?|[a-z])(?:-[a-z0-9]+)*)\b/gi)
+ return [...new Set(Array.from(markers,m=>m[1].toLowerCase()))].sort().join('|')
+}
+export function indexLots(records,active){
+ const routes=new Map()
+ const key=i=>JSON.stringify([norm(i.id),i.href])
+ function add(i){
+  const number=lotNumbers(i.label)
+  if(!number||!i.href)return
+  const k=key(i)
+  if(!routes.has(k))routes.set(k,number)
+  else if(routes.get(k)!==number)routes.set(k,null)
+ }
+ function resolve(i,project){
+  const number=lotNumbers(i.label)
+  if(!number||!i.due)return {project}
+  const linked=p=>i.href&&(p.url===i.href||p.links?.some(l=>l.url===i.href)||p.indexLots?.includes(i.href))
+  const sameCode=p=>norm(i.id)&&norm(i.id)===norm(p.code)
+  const reviewed=p=>p.due?.slice(0,10)===i.due
+  // Never reopen a passed or elapsed decision on a changed day.
+  // A live project still needs its existing deadline recheck.
+  const result=p=>reviewed(p)||active(p)?{project:p}:{conflict:true}
+  // Keep the county-specific history, department and posting checks.
+  if(i.href&&!marylandSubject(i)){
+   const owners=records.filter(p=>linked(p)&&sameCode(p)&&!outsideCounty(i,p))
+   if(owners.length){
+    const matching=owners.filter(p=>lotNumbers(p.name)===number)
+    const exact=matching.filter(reviewed)
+    if(exact.length===1)return {project:exact[0]}
+    if(matching.length===1)return result(matching[0])
+    // An unnumbered record previously identified by the detail
+    // alone stops identifying a lot once the path is shared.
+    if(owners.length>1||lotNumbers(owners[0].name)||routes.get(key(i))===null)return {conflict:true}
+   }
+  }
+  if(!project)return {}
+  const prior=lotNumbers(project.name)
+  if(prior&&prior!==number)return {conflict:true}
+  if(reviewed(project)&&(!sameCode(project)||!linked(project)))return {conflict:true}
+  return result(project)
+ }
+ return {add,resolve}
 }
 export function secondaryKey(i){
  return JSON.stringify([i.state,i.id,i.due,subject(i.label)])
@@ -192,7 +230,7 @@ export function issuerIndex(){
     // secondary observation must never change the issuer's deadline.
     const strip=s=>s.replace(/\s+fy ?20\d\d$/,'')
     if(title!==other&&strip(title).length>=12&&strip(title)===strip(other))return {conflict:true,yearPeer:target}
-    if(sameSubject(title,other))return {target}
+    if(sameSubject(title,other)&&lotNumbers(label)===lotNumbers(target.label))return {target}
    }
    return {conflict:true}
   }
