@@ -345,5 +345,27 @@ export async function registerSecondary(rows,prior,at,protect=false){
    high=n-1
   }
  }
+ // A well-compressed history can fill the decoder before filling
+ // storage. Keep a bounded prefix in front of the gzip stream, after
+ // all listed rows. Old readers already concatenate in this order and
+ // the existing pair witness covers both parts. Never displace a row
+ // that fit the original representation, even on codec failure.
+ if(best.removedCount===archive.length&&archive.length<old.length&&archive.length<3000){
+  const spare=Math.min(24000,budget-best.removedGzip.length-1024)
+  if(spare>0){
+   const head=bounded(archive,at,spare,true).rows
+   const tail=bounded(old.slice(head.length),at,ceiling-2,true).rows.slice(0,3000-head.length)
+   if(head.length&&tail.length&&head.length+tail.length>archive.length&&tail.every(archived)){
+    const rows=current.concat(head)
+    try{
+     const removedGzip=await transform(encoded(tail),new CompressionStream('gzip'),114000-encoded(rows).length)
+     return {checked:at,rows,omitted:old.length-head.length,removedGzip,
+      removedCount:tail.length,removedThrough:tail[0][6],...flag}
+    }catch(error){
+     if(protect&&!(error instanceof ArchiveCapacity))throw new ArchiveUnavailable()
+    }
+   }
+  }
+ }
  return best
 }

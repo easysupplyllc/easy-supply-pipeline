@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {gzipSync} from 'node:zlib'
+import {gzipSync,gunzipSync} from 'node:zlib'
 import {boardObject,slots,secondaryHash,combine} from '../src/network.js'
 import {register,registerSecondary,unpackSecondary,ArchiveUnavailable} from '../src/register.js'
 import {officeLeads} from '../scripts/office-leads.mjs'
@@ -118,7 +118,15 @@ test('at the expanded ceiling, smaller rows cannot jump earlier removals and chu
  }
  assert.ok(Buffer.byteLength(JSON.stringify([...prior.rows.slice(0,-2),prior.rows.at(-1)]))<=300000)
  assert.ok(Buffer.byteLength(JSON.stringify(prior.rows.slice(0,-1)))>300000)
+ // Fill the additional plain prefix with identically sized rows.
+ // The original long/short pair now straddles the compressed tail.
+ const count=Math.floor(24000/(Buffer.byteLength(JSON.stringify(prior.rows[0]))+1))
+ prior.rows.unshift(...Array.from({length:count},(_,n)=>{
+  const item=make(7000+n)
+  return prior.rows[0].with(0,item.id).with(4,item.href)
+ }))
  const packed=await registerSecondary(current,prior,next)
+ assert.equal(packed.rows.length,current.length+count)
  const full=await unpackSecondary(packed)
  assert.equal(full.omitted,2)
  assert.deepEqual(full.rows.slice(current.length),prior.rows.slice(0,-2))
@@ -132,7 +140,8 @@ test('at the expanded ceiling, smaller rows cannot jump earlier removals and chu
   assert.ok(view.historyGap>=stamp)
   assert.equal(view.failed,undefined)
   assert.ok(new Set(view.rows.map(r=>r[0])).size===view.rows.length)
-  assert.ok(Buffer.byteLength(JSON.stringify(view.rows.filter(r=>r[6])))<=300000)
+  assert.ok(Buffer.byteLength(JSON.stringify(view.rows.filter(r=>r[6])))<=324000)
+  if(saved.removedGzip)assert.ok(gunzipSync(saved.removedGzip).length<=300000)
   assert.ok((saved.removedGzip?.length||0)+Buffer.byteLength(JSON.stringify(saved.rows))<=115000)
  }
 })
@@ -894,4 +903,49 @@ test('an off-filter BidAuthor correction survives alias expiry without creating 
  const only=await step(11,[warning],[['NY','missing']])
  const single=prepare({blocks:[entries(register(only,null,time(11)))],tracker:[]},new Date(time(11)))
  assert.equal(single.find(c=>c.state==='OR').phase,'Verify date')
+})
+
+test('a full 300 KB secondary stream can keep fresh removals in spare ordinary storage',async()=>{
+ const prior={checked:at,rows:[],omitted:0,historyGap:'2026-12-25'}
+ for(let n=0;n<2000;n++){
+  const r=register([make(5000+n)],null,at).rows[0]
+  r[6]='2026-12-25'
+  prior.rows.push(r)
+  if(n%5===0&&Buffer.byteLength(JSON.stringify(prior.rows))>302000)break
+ }
+ const front=register(current.slice(0,5),null,at).rows
+ prior.rows.unshift(...front)
+ const fresh=current.slice(5)
+ const saved=await registerSecondary(fresh,prior,next)
+ const view=await decode(saved)
+ assert.equal(view.omitted,0)
+ assert.equal(view.historyGap,prior.historyGap)
+ const expected=prior.rows.map(row=>row[6]?row:row.with(6,stamp))
+ assert.deepEqual(view.rows,register(fresh,null,next).rows.concat(expected))
+ assert.ok(saved.rows.length>fresh.length)
+ assert.equal(saved.omitted,saved.removedCount)
+ assert.ok(Buffer.byteLength(JSON.stringify(saved.rows))+saved.removedGzip.length<=114000)
+ const hash=await secondaryHash({checked:next,items:[]},saved)
+ const altered=structuredClone(saved)
+ altered.rows[fresh.length][1]='Different'
+ assert.notEqual(await secondaryHash({checked:next,items:[]},altered),hash)
+ const repeat=await registerSecondary(fresh,saved,next,true)
+ assert.deepEqual(await decode(repeat),view)
+ const codec=globalThis.CompressionStream
+ let attempts=0
+ try{
+  globalThis.CompressionStream=class extends codec{
+   constructor(method){
+    if(++attempts===2)throw Error('interrupted')
+    super(method)
+   }
+  }
+  await assert.rejects(registerSecondary(fresh,saved,next,true),ArchiveUnavailable)
+  assert.equal(attempts,2)
+ }finally{globalThis.CompressionStream=codec}
+ const day='2027-01-25T03:00:00.000Z'
+ const aged=await decode({...saved,checked:day})
+ assert.deepEqual(aged.rows.filter(r=>r[6]),expected.slice(0,5))
+ const returned=await decode(await registerSecondary(current,saved,next,true))
+ assert.deepEqual(returned.rows,register(current,null,next).rows.concat(expected.slice(5)))
 })
