@@ -12,12 +12,29 @@ const opening='<div class="tab-pane fade" id="nav-custom2" role="tabpanel" aria-
  '<div class="col-md-10 offset-md-1"><ul class="theResources">'
 // The county guide is a boundary, never an advertisement. Normalize
 // only presentation around the literal path, edition and published size.
-const guide=/^<li><a href ?= ?(["'])\/files-generic\/([1-9]\d{3,7})\/file\/bid-submittal-guide-(20\d\d)\.pdf\1> ?Bid Submittal Guide \3 ?<\/a> \(PDF, (\d{1,5}(?:\.\d+)?k)\) ?<\/li>/
+const guideText=text=>text.replace(/&(?:nbsp|#160|#x[aA]0);/g,' ').replace(/ +/g,' ').trim()
+function inspectGuide(item){
+ if(!/^<li\b/.test(item))return 'guide unknown'
+ if(/^<li ?><a href ?= ?(["'])\/files-generic\/[1-9]\d{3,7}\/file\/bidnotice\d{6}\.pdf\1 ?>/.test(item))return 'guide missing'
+ const anchor=item.match(/^<li ?><a href ?= ?(["'])([^"'<>]+)\1 ?>([^<>]*)<\/a>([^<>]*)<\/li>$/)
+ if(!anchor)return 'guide markup'
+ const [,,href,label,info]=anchor
+ const path=href.match(/^\/files-generic\/([1-9]\d{3,7})\/file\/bid-submittal-guide-(20\d\d)\.pdf$/)
+ if(!path)return 'guide path'
+ const caption=guideText(label).match(/^Bid Submittal Guide (20\d\d)$/)
+ if(!caption)return 'guide caption'
+ if(caption[1]!==path[2])return 'guide mismatch'
+ const size=guideText(info).match(/^\(PDF, (\d{1,5}(?:\.\d+)?k)\)$/)
+ if(!size)return 'guide metadata'
+ if(path[1]!=='20387'||path[2]!=='2023')return 'guide edition'
+ if(size[1]!=='481.6k')return 'guide size'
+}
 const footer='</ul></div></div></div></div></div><div class="tab-pane fade" id="nav-faqs"'
 const row=/<li><a href="(\/files-generic\/([1-9]\d{3,7})\/file\/bidnotice\d{6}\.pdf)">([^<>]+)<\/a> \(PDF, \d{1,5}(?:\.\d+)?k\) <span class="theDescription">Closing Date: ([A-Za-z]+), ([A-Za-z]+) (\d{1,2}), (20\d\d), at ((?:1[0-2]|[1-9]):[0-5]\d) ?([ap])\.m\.<\/span><\/li>/g
 // Keep failed fields and page contents out of stored diagnostics.
 const checks=new Set(['scope','page identity','navigation','panel','panel opening',
- 'guide missing','guide size','guide edition','guide position','guide unknown','empty panel','row structure',
+ 'guide missing','guide size','guide edition','guide position','guide unknown',
+ 'guide markup','guide path','guide caption','guide mismatch','guide metadata','empty panel','row structure',
  'outside panel','duplicate','calendar','notice text','expired archive'])
 export const summitOhioReason=value=>checks.has(value)?value:'unclassified'
 export class SummitOhioLayout extends Error{
@@ -43,17 +60,17 @@ export function summitOhio(b,html,add,at){
  const first=start+opening.length,end=page.indexOf(footer,first)
  check('panel',end>first)
  const panel=page.slice(first,end)
- const candidate=panel.match(guide)
- if(!candidate){
-  if(panel.split(/(?=<li>)/).slice(1).some(item=>guide.test(item)))throw new SummitOhioLayout('guide position')
-  // A notice in the guide position still fails closed. This distinguishes
-  // removal from an unrecognized guide without recording any page text.
-  check('guide missing',!/^<li><a href="\/files-generic\/[1-9]\d{3,7}\/file\/bidnotice\d{6}\.pdf">/.test(panel))
-  throw new SummitOhioLayout('guide unknown')
+ const boundary=panel.indexOf('</li>')
+ check('guide markup',boundary>=0)
+ const body=panel.slice(boundary+5)
+ const reason=inspectGuide(panel.slice(0,boundary+5))
+ if(reason){
+  // A displaced guide cannot establish the start of the register.
+  for(const item of body.split('</li>')){
+   if(item&&!inspectGuide(item+'</li>'))throw new SummitOhioLayout('guide position')
+  }
+  throw new SummitOhioLayout(reason)
  }
- check('guide edition',candidate[2]==='20387'&&candidate[3]==='2023')
- check('guide size',candidate[4]==='481.6k')
- const body=panel.slice(candidate[0].length)
  const rows=[...body.matchAll(row)]
  check('empty panel',body.length)
  check('row structure',rows.length&&rows.length<=100&&!body.replace(row,''))

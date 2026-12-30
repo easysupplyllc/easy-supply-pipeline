@@ -81,10 +81,15 @@ test('Summit OH attributes only fixed parser checks to the failed scheduled atte
   ['guide edition',page.replaceAll('2023','2027')],
   ['guide edition',page.replace('20387','20789')],
   ['guide position',page.replace('theResources">','theResources">'+card)],
-  ['guide unknown',page.replace('Submittal Guide','Withdrawn untrusted')],
-  ['guide unknown',page.replace('2023.pdf','2027.pdf')],
-  ['guide unknown',page.replace('/20387/file','/20387/untrusted')],
-  ['guide unknown',page.replace('bid-submittal-guide','bidnotice')],
+  ['guide caption',page.replace('Submittal Guide','Withdrawn untrusted')],
+  ['guide mismatch',page.replace('2023.pdf','2027.pdf')],
+  ['guide path',page.replace('/20387/file','/20387/untrusted')],
+  ['guide path',page.replace('bid-submittal-guide','bidnotice')],
+  ['guide unknown',page.replace('theResources">','theResources">untrusted')],
+  ['guide markup',page.replace('theResources"><li>','theResources"><li hidden>')],
+  ['guide metadata',page.replace('481.6k','untrusted')],
+  ['guide caption',page.replace('Guide 2023','Guide 2023 withdrawn')],
+  ['guide position',page.replace('theResources">','theResources">'+card).replace('Bid Submittal','Bid&nbsp;Submittal')],
   ['empty panel',page.replace(/<li><a href="\/files-generic\/12345.*?<\/ul>/,'</ul>')],
   ['row structure',page.replace('2:00','14:00')],
   ['outside panel',page.replace('</html>','Closing Date:</html>')],
@@ -120,6 +125,8 @@ test('Summit OH accepts equivalent guide markup only inside the unique bidding p
  const first=await run(page,null)
  const exact=page.slice(page.indexOf('<li>'),page.indexOf(card))
  for(const guide of [
+  exact.replace('Bid Submittal Guide 2023','Bid&nbsp;Submittal&#160;Guide&#xA0;2023'),
+  exact.replace('<li>', '<li >').replace('.pdf">','.pdf" >').replace('</a> (PDF, ','</a>(PDF,&nbsp;'),
   exact.replace('k) </li>','k)</li>'),
   exact.replace(/"/g,"'").replace('href=', 'href = ').replace('>Bid','> Bid').replace('2023</a>','2023 </a>'),
   exact.replace(' (PDF, 481.6k) ','\n(PDF,\t481.6k)\n')
@@ -133,10 +140,14 @@ test('Summit OH accepts equivalent guide markup only inside the unique bidding p
   ['guide missing',page.replace(exact,'')],
   ['guide size',page.replace('481.6k) </li>','481.7k)</li>')],
   ['guide edition',page.replaceAll('2023','2027').replace(/k\) <\/li>/,'k)</li>')],
-  ['guide unknown',page.replace('481.6k','481.6 MB')],
-  ['guide unknown',page.replace('2023.pdf"','2023.pdf\'')],
-  ['guide unknown',page.replace('href="/files-generic','hidden href="/files-generic')],
-  ['guide unknown',page.replace('>Bid Submittal','>Withdrawn Bid Submittal')],
+  ['guide metadata',page.replace('481.6k','481.6 MB')],
+  ['guide markup',page.replace('2023.pdf"','2023.pdf\'')],
+  ['guide markup',page.replace('href="/files-generic','hidden href="/files-generic')],
+  ['guide caption',page.replace('>Bid Submittal','>Withdrawn Bid Submittal')],
+  ['guide caption',page.replace('Bid Submittal','Bid&amp;nbsp;Submittal')],
+  ['guide path',page.replace('20387','20387&nbsp;')],
+  ['guide markup',page.replace('.pdf">Bid','.pdf" hidden>Bid')],
+  ['guide metadata',page.replace('481.6k','481.6k) Withdrawn (481.6k')],
   ['row structure',page.replace(exact,exact+exact)],
   ['navigation',page.replace('</html>','<div id="nav-faqs"></div></html>')]
  ]){
