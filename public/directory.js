@@ -80,6 +80,10 @@ const boardLeads='Board leads'
 // shortcut for fresh listings, never verification of issuer or packet.
 const boardPlatforms=new Set([undefined,'Bonfire','IonWave','JAGGAER'])
 export function matchesStatus(row,status){
+ if(['County notices','County gaps','County supplies'].includes(status))return !!row.county&&
+  row.stale===false&&!row.removed&&['Open','Due today'].includes(row.phase)&&
+  (status!=='County gaps'||row.countyRoute==='gap')&&
+  (status!=='County supplies'||!row.project&&supplyLead(row))
  if(status===boardLeads)return boardPlatforms.has(row.platform)&&row.stale===false&&
   !row.removed&&!row.project&&Number.isFinite(Date.parse(row.checked))&&/^https:\/\//i.test(row.url)&&supplyLead(row)
  if(status===extraTitles)return row.status==='Other trade'&&supplyLead(row)
@@ -204,13 +208,13 @@ export async function mount(root){
  if(!root.isConnected)return
  let rows=directoryRows(data)
  const params=new URLSearchParams(location.hash.split('?')[1])
- const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date',compareDays,'ESBD time conflicts','History','All dates'],status:['All decisions','Supply leads',boardLeads,extraTitles,'Passed','No bid','Screened out','Tracked','Import match','Other trade']}
+ const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date',compareDays,'ESBD time conflicts','History','All dates'],status:['All decisions','Supply leads','County notices','County gaps','County supplies',boardLeads,extraTitles,'Passed','No bid','Screened out','Tracked','Import match','Other trade']}
  const historyGap=data.blocks.some(b=>b.historyGap)
  const omitted=data.blocks.reduce((n,b)=>n+(b.omitted||0),0)
  root.innerHTML=`<div class="title"><div><h1>Contract directory</h1><p><span id="dirHealth"></span></p></div><button class="btn" id="csv">Export CSV</button></div>
  <form class="filters"><input type="search" name="q" aria-label="Search notices" placeholder="Title, buyer, bid # or ESBD link" maxlength="2049">
  ${Object.entries(choices).map(([k,a])=>'<select name="'+k+'" aria-label="'+k+'">'+a.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>').join('')}</form>
- <div class="shortcuts"><button>Supply leads</button><button>${boardLeads}</button><button>Import matches</button><button>${compareDays}</button><button>Verify date</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
+ <div class="shortcuts"><button>Supply leads</button><button>County supplies</button><button>${boardLeads}</button><button>Import matches</button><button>${compareDays}</button><button>Verify date</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
  <p class="mnote">Supply leads are title matches, not reviewed bids. Indexes may repeat buyer notices. Combine an exact ESBD link with a buyer or keyword to narrow matching cards. Trade tags use listing titles. Check exact deadlines and amendments with the buyer. History includes expired and removed listings for up to 30 days plus tracked projects. Some sources show a sample.${omitted?' '+omitted+' entries over storage limits.':''}${historyGap?' Earlier BidAuthor history is incomplete.':''}${data.decisions?'':' Decision log unavailable.'}</p>
  <div id="dirCount" aria-live="polite"></div><div id="dirList"></div><div class="shortcuts"><button id="prev">Previous</button><button id="next">Next</button></div>`
  const el=s=>root.querySelector(s),form=el('form'),controls=form.elements
@@ -228,6 +232,10 @@ export async function mount(root){
   el('#next').disabled=start+size>=results.length
   el('#csv').disabled=!results.length
   el('#dirCount').textContent=results.length?(start+1)+'–'+Math.min(start+size,results.length)+' of '+results.length.toLocaleString()+' notices':'No results. Try All dates or clear a filter.'
+  if(controls.status.value.startsWith('County ')){
+   const count=route=>new Set(results.filter(r=>r.countyRoute===route).map(r=>r.county)).size
+   el('#dirCount').textContent+=' · '+new Set(results.map(r=>r.county)).size+' county areas · '+count('gap')+' without a direct feed. Shared listings are leads only. Verify buyer and deadline.'
+  }
   if(controls.status.value===boardLeads)
    el('#dirCount').textContent+=' · Supply leads from current listings outside GovernmentContracts.us and BidAuthor. Verify the buyer and deadline.'
   if(results.length&&controls.status.value===extraTitles)
@@ -239,7 +247,7 @@ export async function mount(root){
    const title=esc(r.label)
    const orderTitle=r.texasReview?.some(x=>x.changeOrder&&x.href===r.url)
    const link=(!orderTitle||detail(r.url))&&/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
-   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small>${r.localChange?'<small>'+esc(r.localChange)+'</small>':''}${r.removed?'<small>Missing from sample since '+esc(r.removed)+' UTC</small>':''}</div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${r.dateComparison?'<small class="comparison">'+esc(r.dateComparison)+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
+   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small>${r.localChange?'<small>'+esc(r.localChange)+'</small>':''}${r.removed?'<small>Missing from sample since '+esc(r.removed)+' UTC</small>':''}</div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${r.dateComparison?'<small class="comparison">'+esc(r.dateComparison)+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${r.countyRoute==='direct'?'County board · ':r.countyRoute==='gap'?'Shared · no direct feed · ':r.countyRoute==='shared'?'Shared · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
   }).join('')
  }
  function filter(){

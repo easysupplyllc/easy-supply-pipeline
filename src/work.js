@@ -1,3 +1,4 @@
+import {countyFields} from './county-watch.js'
 import {esbdHold,esbdTime,esbdKey} from '../public/esbd-dates.js'
 import {listingDay,recentCounty,retiredAlias} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
@@ -718,6 +719,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='county01073')listing.opening=i.opening
    if(s.key==='county34031')listing.packetAccess='login'
    if(s.key==='county36105')listing.requestRequired=true
+   if(type==='screen'&&s.status==='updated'&&i.due>=today){
+    const fields=countyFields({key:s.key,state:statusBoards.get(s.key)?.state||s.state||
+     ({sc:'SC',scmore:'SC',nyscr:'NY',la:'CA',ia:'IA',de:'DE'})[s.key],
+     rows:[[i.id,i.label,i.buyer,i.due,i.href,1,'','','',i.state]]})
+    const hit=fields.countyMatches?.[0]
+    if(fields.county||hit)listing.countyWatch={fips:fields.county||hit[1],route:fields.county?'direct':hit[2]}
+   }
    if(elapsed)listing.elapsed=true
    if(shared){
     if(gaps.has(i.href))listing.indexHistoryGap=true

@@ -78,3 +78,9 @@ Use the exact open event number and a fresh local directory. For example, while 
     python scripts/triage.py /tmp/broom-review
 
 Inspect the manifest and original pages against the buyer listing, including addenda, embedded links, pricing and response requirements. A successful retrieval covers only the supported public links found. Verify the full packet separately. Compare checkStructure pages against their rendered originals. On verifyDigits pages a zero-width duplicate can change dates, quantities and identifiers. The alternate readings are for human verification. Keep raw review directories local. Never publish temporary URLs, credentials, or a file containing private access links.
+
+### County watch
+
+Directory → County supplies filters the open untracked supply leads. County notices includes all trades; County gaps isolates exact buyer matches without a mapped board. The same countyWatch annotation on updated screening jobs is geographic context only, never a new job, verified packet or change in direct coverage. A direct board may publish for other buyers. No extra network requests. Shared feeds are sampled; a missing match proves nothing.
+
+Offline: node scripts/county-capacity.mjs DIRECTORY.json AS_OF_UTC [REVIEWED_INPUTS.json]. For each candidate supply the onboard.mjs fields (path, checked ISO timestamp, state, fips, verifiedCounty, url) from public issuer evidence. Review pairs before deployment. Each replaces one eight-hour idle check with two alternating 16-hour checks on the same shard. No automatic changes to schedules. Verify host limits, response size and shard storage before deploying a batch.

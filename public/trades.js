@@ -471,7 +471,10 @@ export function prepare(data,now=new Date()){
   b.rows.filter(r=>!agedOut(r[6]||r[3])).map(r=>({id:r[0],buyer:r[2],state:r[9]}))))
  // Restore listing precedence when the server streams in storage order.
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks
- for(const b of ordered)for(const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state] of b.rows){
+ const counties=new Map()
+ for(const b of ordered)for(const [index,code,route] of b.countyMatches||[])counties.set(b.rows[index],{county:code,countyRoute:route})
+ for(const b of ordered)for(const rowData of b.rows){
+  const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state]=rowData
   const secondary=b.platform==='GovernmentContracts.us'
   const identity=noticeKey(id,state,due,label)
   const reused=shared.has(url)&&(countyListing({id,href:url})?label:secondary&&marylandSubject({id,label,buyer,href:url,state}))
@@ -685,6 +688,7 @@ export function prepare(data,now=new Date()){
    esbdLink(url)&&valid(due)&&!changeOrder(label)&&!statusAlert(label)&&
    (listingPhase==='Open'||listingPhase==='Due today')&&esbdTime(clock)
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
+   ...(b.county?{county:b.county,countyRoute:'direct'}:counties.get(rowData)),
    ...(printed?{esbdTime:printed}:{}),
    ...(review?{texasReview:review}:{}),
    ...(localChange?{localChange,...(retainedChange?{stale:true}:{})}:{}),

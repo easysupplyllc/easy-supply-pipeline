@@ -1,3 +1,4 @@
+import {countyFields} from './county-watch.js'
 import {boardSeed as seed,boardDirectory,slots,shards} from './network.js'
 import {coreDirectory} from './market-store.js'
 import {feeds} from './markets.js'
@@ -69,6 +70,7 @@ async function* chunks(env){
    for(const row of b.rows)if(!row[6])texas.add(row[4])
   if(b.platform==='GovernmentContracts.us')for(const row of b.rows)if(/\blot\b/i.test(row[1]))lots.add(row[4])
   sources.add(b.platform==='GovernmentContracts.us'?'gc':b.key==='nywide'?'ny':/^sc\d+$/.test(b.key)?'sc':/^tx\d+$/.test(b.key)?'tx':b.key)
+  Object.assign(b,countyFields(b))
   chunk+=comma+JSON.stringify(b)
   comma=','
   if(chunk.length>=32768){yield chunk;chunk=''}
