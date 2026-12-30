@@ -75,3 +75,48 @@ test('local and national rows cannot stand in for a state page or create their o
  d.blocks.shift()
  assert.throws(()=>stateReach(...args))
 })
+
+test('only dated new screens count as screens, even when other tasks share the exact route',()=>{
+ const args=sample(),[,d,w]=args
+ const audit=()=>stateReach(...args).screening
+ for(const [patch,kind] of [
+  [{},'screen'],[{type:'verify date'},'verifyDate'],[{type:'recheck',project:'ES-123'},'recheck'],
+  [{type:'missing'},'otherTask'],[{type:'recheck'},'otherTask'],[{project:'ES-123'},'otherTask']
+ ]){
+  w.jobs=[{...task,...patch}]
+  const {states,totals}=audit()
+  assert.deepEqual(Object.keys(states),['IA'])
+  assert.deepEqual(states.IA,totals)
+  assert.equal(totals[kind],1)
+  assert.equal(Object.values(totals).reduce((a,b)=>a+b),1)
+ }
+ d.blocks[0].rows[0][3]=''
+ w.jobs=[{...task,due:null}]
+ assert.equal(audit().totals.otherTask,1)
+ w.jobs[0].type='verify date'
+ assert.equal(audit().totals.verifyDate,1)
+})
+test('repeated pages do not inflate screening and duplicate tracker codes do not settle an unmatched route',()=>{
+ const args=sample(),[,d,w]=args
+ const audit=()=>stateReach(...args).screening.totals
+ d.blocks[0].rows.push(bid.slice())
+ assert.equal(audit().screen,1)
+ assert.equal(audit().conflictingDates,0)
+ d.blocks[0].rows.push(bid.with(3,'2027-01-12'))
+ assert.equal(audit().conflictingDates,1)
+ w.jobs.push({...task,due:'2027-01-12'})
+ w.total=2
+ assert.equal(audit().multiple,1)
+ assert.equal(audit().screen,0)
+ w.jobs=[]
+ w.total=0
+ assert.equal(audit().noTask,1)
+ d.tracker.push({id:'ES-001',code:bid[0],url:url+'a'},{id:'ES-002',code:bid[0],url:url+'b'})
+ assert.equal(audit().codeOnly,1)
+ assert.equal(audit().multipleProjects,1)
+ d.tracker[0].url=url
+ assert.equal(audit().sameLink,1)
+ assert.equal(audit().screen,0)
+ assert.equal(audit().multipleProjects,1)
+ assert.doesNotMatch(JSON.stringify(audit()),/ES-00|example.org|Public Schools/)
+})

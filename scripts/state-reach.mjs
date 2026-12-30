@@ -20,17 +20,36 @@ function unique(rows,key){
  }
  return map
 }
+// A visible task can be a missing-row warning, not a new screen. Keep
+// these outcomes mutually exclusive by route. Flag conflicting due dates
+// and ambiguous tracker codes separately, without guessing a winner.
+function dispositions(){
+ return {screen:0,verifyDate:0,recheck:0,otherTask:0,multiple:0,sameLink:0,codeOnly:0,noTask:0,
+  conflictingDates:0,multipleProjects:0}
+}
+function disposition(counts,matches,dates,projects,url){
+ const task=matches[0]
+ const kind=matches.length>1?'multiple':!task?
+  (!projects?'noTask':projects.some(p=>p.url===url)?'sameLink':'codeOnly'):
+  task.type==='screen'&&calendar(task.due)&&!task.project?'screen':
+  task.type==='verify date'?'verifyDate':
+  task.type==='recheck'&&task.project?'recheck':'otherTask'
+ counts[kind]++
+ if(dates.size>1)counts.conflictingDates++
+ if(projects?.length>1)counts.multipleProjects++
+ return kind
+}
 export function stateReach(report,directory,work,at){
  check(iso(at)&&work.day===eastern(at).slice(0,10)&&Number.isSafeInteger(directory.version)&&
   work.version===directory.version&&work.total===work.jobs.length)
  audit(report)
  const geo=unique(report.states,'state'),blocks=unique(directory.blocks,'key')
  const tasks=new Map(),buyers=new Set(),states={},totals={current:0,withRows:0,notices:0,fit:0,oneTask:0,multiple:0,tracked:0,codeOnly:0,unresolved:0}
- const projects=new Map()
+ const projects=new Map(),screening={totals:dispositions(),states:{}}
  for(const p of directory.tracker){
   if(!p.code)continue
-  if(!projects.has(p.code))projects.set(p.code,new Set())
-  projects.get(p.code).add(p.url)
+  if(!projects.has(p.code))projects.set(p.code,[])
+  projects.get(p.code).push(p)
  }
  for(const task of work.jobs){
   if(!task.feed||!task.href||!task.id||!task.buyer)continue
@@ -65,9 +84,9 @@ export function stateReach(report,directory,work,at){
       url.startsWith('https://')&&(!tag||tag===state))
      copies++
      const key=route(id,buyer,url)
-     if(!events.has(key))events.set(key,{id,url,pairs:new Set()})
+     if(!events.has(key))events.set(key,{id,url,pairs:new Set(),dates:new Set()})
      const event=events.get(key)
-     if(fit)event.pairs.add(pair(f.key,due))
+     if(fit){event.pairs.add(pair(f.key,due));event.dates.add(due)}
      if(buyer!==b.name&&!/ · verify issuer$/i.test(buyer)){
       labels.add(buyer)
       buyers.add(buyer)
@@ -79,15 +98,21 @@ export function stateReach(report,directory,work,at){
   }
   const result={status:portal.status,oldest:times.sort()[0]||null,notices:events.size,repeated:copies-events.size,
    buyerLabels:labels.size,fit:0,oneTask:0,multiple:0,tracked:0,codeOnly:0,unresolved:0}
-  for(const [key,{id,url,pairs}] of events){
+  const counts=dispositions()
+  for(const [key,{id,url,pairs,dates}] of events){
    if(!pairs.size)continue
    result.fit++
    const matches=(tasks.get(key)||[]).filter(t=>pairs.has(pair(t.feed,t.due??'')))
+   const kind=disposition(counts,matches,dates,projects.get(id),url)
    if(matches.length===1)result.oneTask++
    else if(matches.length>1)result.multiple++
-   else if(projects.get(id)?.has(url))result.tracked++
+   else if(kind==='sameLink')result.tracked++
    else if(projects.has(id))result.codeOnly++
    else result.unresolved++
+  }
+  if(result.fit){
+   screening.states[state]=counts
+   for(const key of Object.keys(counts))screening.totals[key]+=counts[key]
   }
   states[state]=result
   if(current.length)totals.current++
@@ -95,7 +120,7 @@ export function stateReach(report,directory,work,at){
   for(const k of ['notices','fit','oneTask','multiple','tracked','codeOnly','unresolved'])totals[k]+=result[k]
  }
  check(totals.current===report.totals.currentStatePortals)
- return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,totals,states}
+ return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,totals,states,screening}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [jur,directory,work,at]=process.argv.slice(2)
