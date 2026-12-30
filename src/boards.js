@@ -1,4 +1,4 @@
-import {buyNet} from './county-pages.js'
+import {buyNet,houstonGA} from './county-pages.js'
 import {uky} from './uky.js'
 import {stateAdapters} from './state-adapters.js'
 import {fairfaxVa} from './fairfax-va.js'
@@ -272,6 +272,12 @@ export function countyTitle(b,html){
   return title==='bid postings • barnwell, sc • civicengage'&&
    clean(html).includes('Barnwell County Administration Building 57 Wall Street Barnwell, SC 29812')&&
    html.includes('href="/Bids.aspx"')
+ if(b.fips==='13213'&&b.url==='https://www.murraycountyga.org/bids.aspx'&&b.name==='Murray County, GA')
+  return title==='bid postings • murray county • civicengage'&&html.includes('Chatsworth, GA 30705')
+ if(b.fips==='20005'&&b.url==='https://www.atchisoncountyks.org/Bids.aspx'&&b.name==='Atchison County, KS')
+  return title==='bid postings • atchison county • civicengage'&&html.includes('Atchison, Kansas 66002')
+ if(b.fips==='06063'&&b.url==='https://plumascounty.us/bids.aspx'&&b.name==='Plumas County, CA')
+  return title==='bid postings • plumas county • civicengage'&&html.includes('Quincy, CA 95971')
  if(b.fips==='20175'&&b.url==='https://www.sewardcountyks.org/bids.aspx'&&b.name==='Seward County, KS')
   return title==='bid postings • seward county • civicengage'&&/Liberal, KS 67901\b/.test(html)
  if(b.fips==='13261'&&b.url==='https://www.sumtercountyga.us/bids.aspx'&&b.name==='Sumter County, GA')
@@ -364,6 +370,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   if(all||groups.length)rows.set(b.format==='civic'||b.format==='bonfire'||b.key==='iwwashcomd'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
+ else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
  else if(b.format==='uky')uky(b,html,add,at,clean,day,publishable)
  else if(stateAdapters.has(b.format))stateAdapters.get(b.format)({b,html,at,day,clean,add,eastern,publishable})

@@ -53,3 +53,24 @@ export function buyNet(b,html,add,day,clean,publishable){
   add(id,title,due,link,b.name,posted,'Lot '+lot+' round '+round+' '+end)
  }
 }
+
+export function houstonGA(b,html,add,day,clean,publishable){
+ const check=x=>{if(!x)throw Error('layout')}
+ check(b.key==='county13153'&&b.url==='https://www.houstoncountyga.gov/business/current-bids.cms'&&html.includes('<title>Current Bids - Houston County</title>'))
+ const table=html.match(/<h3>Current Bids<\/h3>\s*<table [^>]+>\s*<thead>([\s\S]*?)<\/thead>\s*<tbody>([\s\S]*?)<\/tbody>/)
+ check(table&&plain(table[1])==='Name Start End')
+ const rows=[...table[2].matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
+ check(rows.length>0&&rows.length<=100&&rows.length===(html.match(/title="View Bid Detail"/g)||[]).length&&
+  !table[2].replace(/<tr>[\s\S]*?<\/tr>/g,'').trim())
+ const seen=new Set()
+ for(const [,row] of rows){
+  const link=row.match(/^\s*<td><a href="(\/business\/current-bids\.cms\/(\d+)\/[^"?#\\]+)" title="View Bid Detail">([^<]+)<\/a><\/td>/)
+  const dates=[...row.matchAll(/<td><span class="hidden">(\d{1,2}\/\d{1,2}\/20\d\d (?:0?[1-9]|1[012]):[0-5]\d [AP]M)<\/span>\1<\/td>/g)]
+  check(link&&dates.length===2&&!seen.has(link[2])&&(row.match(/<td/g)||[]).length===3)
+  seen.add(link[2])
+  const title=clean(link[3]),start=day(dates[0][1]),end=day(dates[1][1])
+  check(start&&end&&start<=end&&publishable(title)&&title.length<=145&&!link[1].includes('..'))
+  if(!/^(cancelled|canceled|closed|awarded)\b/i.test(title))
+   add(title.match(/^\d{2,4}-\d+\b/)?.[0]||'Houston-'+link[2],title,end,link[1],b.name,start,dates[1][1],undefined,'GA')
+ }
+}

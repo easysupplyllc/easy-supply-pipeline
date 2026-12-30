@@ -463,7 +463,9 @@ test('Massachusetts and Rhode Island keep all twelve geographic gaps separate fr
  const html=manualRoutes(summary)
  assert.match(html,/Berkshire County.*Franklin County.*Worcester County/)
  assert.match(html,/Bristol County.*Washington County/)
- assert.doesNotMatch(html,/Suffolk County|Nantucket County/)
+ assert.match(html,/NY · Suffolk County/)
+ assert.doesNotMatch(manualRoutes({...summary,countyPages:[]}),/Suffolk County|Nantucket County/)
+ assert.doesNotMatch(html.replace('NY · Suffolk County',''),/Suffolk County|Nantucket County/)
  assert.equal(html.match(/Census Appendix A/g).length,1)
  assert.equal(html.match(/Official guidance/g).length,25)
  for(const edit of [x=>x.areas.pop(),x=>x.areas[0].name='<img>',x=>x.source+='?redirect',x=>x.year=2025,

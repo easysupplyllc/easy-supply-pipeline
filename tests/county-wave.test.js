@@ -20,7 +20,8 @@ test('county expansion respects every tick and separates individual listings fro
   for(let h=0;h<64;h++)assert.equal(+dueAt(old,h)+Number(dueAt(b,h)),Number(h%8===pair.slot))
   assert.equal(countyFeeds.has(k),b.format!=='countyPage')
  }
- assert.equal(seen.size,100)
+ assert.equal(seen.size,wave.boards.length)
+ assert.ok(seen.size>=166)
 })
 test('a link change surfaces without generating a bid; refuse error and wrong-buyer pages',async()=>{
  const b=wave.boards.find(x=>x.format==='countyPage')
@@ -56,4 +57,15 @@ test('BuyNet replaces an identical California index lead only on the same deadli
  const jobs=async due=>(await plan([source,{...source,key:'gc',items:[{...copy,due}]}],{records:[]},[],[],at,{})).jobs.filter(j=>j.id===i.id).map(j=>j.feed)
  assert.deepEqual(await jobs(i.due),[b.key])
  assert.ok((await jobs('2027-02-06')).includes('gc'))
+})
+
+test('Houston County requires consistent dates and county detail paths',async()=>{
+ const b=wave.boards.find(x=>x.format==='houstonGA')
+ const stamp=d=>'<td><span class="hidden">'+d+'</span>'+d+'</td>'
+ const page='<html><title>Current Bids - Houston County</title><h3>Current Bids</h3><table class="table"><thead><tr><th>Name</th><th>Start</th><th>End</th></tr></thead><tbody><tr><td><a href="/business/current-bids.cms/245/27-06 Bags" title="View Bid Detail">27-06 Bags</a></td>'+stamp('12/22/2026 09:30 AM')+stamp('1/29/2027 02:00 PM')+'</tr></tbody></table></html>'
+ const get=html=>refresh(b,null,at,async()=>new Response(html))
+ const result=await get(page)
+ assert.equal(result.read,1)
+ assert.ok((await get(page.replace('1/29/2027','1/28/2027'))).failure)
+ assert.ok((await get(page.replace('/business/','//other.example/'))).failure)
 })
