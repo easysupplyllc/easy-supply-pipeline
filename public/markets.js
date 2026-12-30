@@ -161,7 +161,7 @@ export function manualRoutes(report){
    missing.push(state)
    continue
   }
-  guides.push({state,g,url:u.href})
+  guides.push({state,g,url:u.href,index:portal.indirect?.feeds?.[0]})
  }
  if(seen.size!==51||!seen.has('DC')||report.totals?.states!==50||
     guides.length+missing.length!==50-report.totals.statePortals)throw Error('Incomplete state summary')
@@ -186,9 +186,10 @@ export function manualRoutes(report){
    link(ct.source,'State council directory')+'</div>':'')
  return note+'<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
   (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
-  guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url})=>
+  guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url,index})=>
    '<div class="marketItem"><div><b>'+state+' · '+esc(g.system)+'</b><p>'+esc(g.instructions)+
-   '</p><small>Guide reviewed '+esc(g.reviewed)+'</small></div>'+link(url,'Official guidance')+'</div>').join('')
+   '</p><small>Guide reviewed '+esc(g.reviewed)+'</small>'+
+   (index?'<p>BidAuthor · mixed buyers · '+esc(index.status==='current'?'checked '+stamp(index.checked):index.status)+'</p>':'')+'</div>'+link(url,'Official guidance')+'</div>').join('')
 }
 
 // Load only on expansion. A late response belongs to that disclosure

@@ -7,11 +7,11 @@ import {feeds} from '../src/markets.js'
 import {coordinated} from '../src/feed-health.js'
 export const limits={perHour:112,perDay:2688,perShard:5,dispatch:42}
 const cost=b=>b.format==='ocean'||b.format==='ion'&&!directGrid(b)?2:1
-export function rotation(boards){
+export function rotation(boards,offset=0){
  const hours=Array.from({length:8},(_,h)=>{
   const load=Array(shards).fill(0)
   let requests=0
-  for(const b of boards)if(dueAt(b,h)){
+  for(const b of boards)if(dueAt(b,h+offset)){
    load[b.shard]+=cost(b)
    requests+=cost(b)
   }
@@ -34,15 +34,17 @@ export function verifyRotation(boards){
  if(shards+feeds.length+2>limits.dispatch)throw Error('Scheduler request budget')
  for(const b of boards){
   if(!Number.isInteger(b.shard)||b.shard<0||b.shard>=shards||
-     !Number.isInteger(b.slot)||b.slot<0||![1,2,4,8].includes(b.every??8))throw Error('Invalid rotation')
+     !Number.isInteger(b.slot)||b.slot<0||![1,2,4,8,16,48].includes(b.every??8))throw Error('Invalid rotation')
  }
- const plan=rotation(boards)
+ for(let offset=0;offset<48;offset+=8){
+ const plan=rotation(boards,offset)
  for(const {load,requests} of plan.hours){
   if(Math.max(...load)>limits.perShard||requests>limits.perHour)throw Error('Hourly rotation budget')
  }
  if(plan.daily>limits.perDay)throw Error('Daily rotation budget')
- verifyHosts(boards)
- return plan
+ verifyHosts(boards,offset)
+ }
+ return rotation(boards)
 }
 export function placeCounty(boards){
  const {hours,daily}=rotation(boards)
@@ -68,7 +70,7 @@ const ceilings=new Map([
  ['wwwcfprd.doa.louisiana.gov',[1,4]]
 ])
 const coreHosts=new Set(feeds.map(f=>new URL(f.url).hostname))
-function verifyHosts(boards){
+function verifyHosts(boards,offset=0){
  const counts=new Map(),platform=Array(8).fill(0)
  for(const b of boards){
   const host=new URL(b.url).hostname.replace(/\.$/,'')
@@ -80,7 +82,7 @@ function verifyHosts(boards){
   if(!counts.has(host))counts.set(host,{hours:Array(8).fill(0),total:0,
    cap:ceilings.get(host)??(coreHosts.has(host)?[0,0]:[n,n])})
   const row=counts.get(host)
-  for(let h=0;h<8;h++)if(dueAt(b,h)){
+  for(let h=0;h<8;h++)if(dueAt(b,h+offset)){
    row.hours[h]+=n
    row.total+=n
    if(row.hours[h]>row.cap[0]||row.total>row.cap[1])throw Error('Rotation host budget '+host)

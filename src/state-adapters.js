@@ -88,4 +88,25 @@ function wa({html,day,clean,add}){
   add('WA-'+a[2],a[3],day(text),a[1],null,null,day(text.split(' ')[1]))
  }
 }
-export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({idDop,moPlan,aloha,wa})])
+export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({deadlineIndex,idDop,moPlan,aloha,wa})])
+
+// Mixed issuers by geography, not the state's purchasing office.
+// Ignore additional recommended cards outside the actual deadline table.
+function deadlineIndex({b,html,clean,add,publishable}){
+ const fail=()=>{throw Error('layout')}
+ if(!html.includes('<h1')||!clean(html.match(/<h1\b[^>]*>(.*?)<\/h1>/)?.[1]).startsWith(b.region+' government bid deadlines:'))fail()
+ const seen=new Set()
+ for(const [row] of html.matchAll(/<tr class="kit-row">[\s\S]*?<\/tr>/g)){
+  const link=row.match(/class="kit-row-title kit-row-link" href="(\/bid\/[a-z0-9_-]+-([a-f0-9]{12}))">([^<]+)<\/a>/)
+  const buyer=clean(row.match(/<\/th><td\b[^>]*>([\s\S]*?)<\/td>/)?.[1])
+  const date=clean(row.match(/>Due(?:<!-- -->)?\s*<\/span><span class="kit-cell-text">([^<]+)<\/span>/)?.[1])
+  if(!link||!buyer||seen.has(link[2])||!/^[A-Z][a-z]{2} \d{1,2}, 20\d\d$/.test(date))fail()
+  seen.add(link[2])
+  const d=new Date(date+' UTC')
+  if(!Number.isFinite(+d)||d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})!==date)fail()
+  const label=clean(link[3])
+  if(!publishable(label)||!publishable(buyer)||/\b(?:presolicitation|sources sought|award notice|intent to award|RFI)\b/i.test(clean(row.split('</th>')[0])))continue
+  add('BA-'+link[2],label,d.toISOString().slice(0,10),link[1],buyer,null,null,null,b.state)
+ }
+ if(!seen.size)fail()
+}

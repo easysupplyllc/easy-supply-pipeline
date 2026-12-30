@@ -1,3 +1,4 @@
+import deadlineBoards from './deadline-boards.json' with {type:'json'}
 import {openCode,OpenLayout,openReason} from './county-open.js'
 import {westchesterCode,WestchesterLayout,westchesterReason} from './westchester.js'
 import {sedgwickCode,SedgwickLayout,sedgwickReason} from './sedgwick-ks.js'
@@ -28,7 +29,7 @@ import {retain,bonfireReusable,keepBonfireStatus,keepWashingtonStatus,aliasCut,r
 import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
 
-export const boardSeed={...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed}
+export const boardSeed={...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed}
 
 // Keep the original object keys and schedules. Bound I/O per object and serialize shared hosts.
 export async function runBatch(jobs,task,width=4){
@@ -73,7 +74,10 @@ function scopedBoard(b){
 }
 const extra=inventory.slice(182).map(scopedBoard)
 extra.forEach((b,i)=>slots.push({...b,shard:12+Math.floor(i/8)%8,slot:i%8+8*Math.floor(i/64)}))
-slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards)
+// Pair low-yield index queries in alternate cycles. Each odd hour then
+// has one slot for a different regional index. Do not move stored keys.
+const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',7],['gc29',15]])
+slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards)
 export function address(b,at){
  if(!['scmore','nywide'].includes(b.format))return b.url
  const date=eastern(at).slice(0,10)

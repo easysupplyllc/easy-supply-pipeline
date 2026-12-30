@@ -7,7 +7,7 @@ import {washingtonDetail} from '../public/notice-key.js'
 const states={ny:'NY',sc:'SC',ia:'IA',mdopen:'MD',la:'CA',de:'DE'}
 const boards=Array.from({length:shards},()=>[])
 slots.forEach((b,order)=>boards[b.shard].push([b,order]))
-const platforms={ion:'IonWave',bonfire:'Bonfire',jaggaer:'JAGGAER',gc:'GovernmentContracts.us',syndication:'BidAuthor'}
+const platforms={deadlineIndex:'BidAuthor',ion:'IonWave',bonfire:'Bonfire',jaggaer:'JAGGAER',gc:'GovernmentContracts.us',syndication:'BidAuthor'}
 function block(b,order,value,offline,now){
  const key=b.key
  const data=Array.isArray(value?.rows)&&Number.isFinite(Date.parse(value.checked))?value:null

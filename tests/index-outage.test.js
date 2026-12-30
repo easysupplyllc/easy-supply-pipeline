@@ -4,7 +4,7 @@ import {dispatchShards,boardObject,combine,slots,dueAt} from '../src/network.js'
 import {holdObject} from '../src/feed-health.js'
 import {auditTick} from '../scripts/cycle-audit.mjs'
 
-const tick='2026-12-20T19:47:00.000Z',start=Date.parse(tick)
+const tick='2026-12-20T18:47:00.000Z',start=Date.parse(tick)
 const boards=slots.filter(b=>b.format==='gc'&&dueAt(b,Math.floor(start/3600000)))
 const html='<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/1.htm">Paper towels (ABC123)</a><strong>Texas</strong>Posted:</span> 12/20/2026< Due:</span> 01/05/2027<'
 function fixture(t){

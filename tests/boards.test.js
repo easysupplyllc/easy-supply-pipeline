@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {slots,combine,refresh,boardObject,runBatch} from '../src/network.js'
+import {dueAt,slots,combine,refresh,boardObject,runBatch} from '../src/network.js'
 import {verifyRotation} from '../scripts/rotation.mjs'
 import {parseBoard} from '../src/boards.js'
 import {classify} from '../src/markets.js'
@@ -44,7 +44,7 @@ test('no arbitrary target, external write or silent offline',async()=>{
  const r=await boardObject(new Request('https://boards.internal/0'),{list:()=>new Map()})
  assert.deepEqual(await r.json(),{shard:0,updates:{}})
 })
-test('eight simulated hours cover all pages on schedule even with repeated scheduler calls',async()=>{
+test('eight simulated hours cover eligible pages on schedule even with repeated scheduler calls',async()=>{
  const {scheduleBoards,network}=await import('../src/network.js')
  const {ReviewLog}=await import('../src/worker.js')
  const db=new Map(),requests=[],origin=Date.now(),clock=Date.now,old=globalThis.fetch
@@ -54,7 +54,7 @@ test('eight simulated hours cover all pages on schedule even with repeated sched
   return {fetch:(url,opts)=>new ReviewLog({storage},env).fetch(new Request(url,opts))}
  }}}
  try{
-  globalThis.fetch=async url=>{requests.push(url);return new Response('unavailable',{status:503})}
+  globalThis.fetch=async url=>{requests.push(url);return new Response('unavailable',{status:502})}
   for(let h=0;h<8;h++){
    Date.now=()=>origin+h*3600000
    const start=requests.length
@@ -63,11 +63,13 @@ test('eight simulated hours cover all pages on schedule even with repeated sched
    assert.ok(requests.slice(start).filter(u=>u.includes('txsmartbuy')).length<=5)
   }
   // The two-hour syndication schedule has four attempts in one eight-hour cycle.
-  assert.equal(requests.length,slots.reduce((n,b)=>n+(b.every===2?4:1),0))
+  const eligible=Array.from({length:8},(_,h)=>slots.filter(b=>dueAt(b,Math.floor(origin/3600000)+h))).flat()
+  assert.equal(requests.length,eligible.length)
   for(const b of slots.filter(b=>b.every===2))assert.equal(requests.filter(u=>u===b.url).length,4)
-  assert.equal(new Set(requests).size,slots.length)
+  assert.equal(new Set(requests).size,new Set(eligible).size)
+  for(const b of eligible.filter(b=>b.format==='deadlineIndex'))assert.ok(requests.includes(b.url))
   const data=await network(env)
-  assert.ok(data.every(s=>s.status==='failed'))
+  assert.ok(data.filter(s=>eligible.some(b=>b.key===s.key)).every(s=>s.status==='failed'))
   assert.equal(data.reduce((n,s)=>n+s.read,0),slots.reduce((n,s)=>n+s.read,0))
  }finally{globalThis.fetch=old;Date.now=clock}
 })

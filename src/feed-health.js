@@ -98,7 +98,7 @@ export function coreHealth(f,state,base,now,maxAge,hourly){
 
 // Only origins split across independent scheduled objects need shared holds.
 // The coordinator stores no URLs, response bodies, decisions or customer data.
-const shared=new Set(['www.txsmartbuy.gov','scbo.sc.gov','data.cityofnewyork.us',
+const shared=new Set(['bidauthor.com','www.txsmartbuy.gov','scbo.sc.gov','data.cityofnewyork.us',
  'www.governmentcontracts.us','data.montgomerycountymd.gov','data.austintexas.gov','city.milwaukee.gov'])
 export const coordinated=host=>shared.has(host)
 export function hostGate(env,url){
