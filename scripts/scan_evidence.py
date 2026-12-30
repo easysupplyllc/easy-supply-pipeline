@@ -198,8 +198,10 @@ def printed_pagination(page,read=_direct):
     number,total=attr(page,'number')+1,read(len,doc)
     text=f'Page {number} of {total}'
     info=attr(a,'info')
-    require(rect.contains(r) and 16<=r.height<=40 and
-            (r.y1<=60 or r.y0>=rect.height-60) and
+    # Resolve geometry under the same review as native annotation reads.
+    # A later measurement or appearance call must not restore a lost page.
+    require(_checked_call(read,rect,'contains',r) and 16<=attr(r,'height')<=40 and
+            (attr(r,'y1')<=60 or attr(r,'y0')>=attr(rect,'height')-60) and
             info['content']==text and info['id']=='fitz-A0')
     def ref(key,path):
         kind,value=_checked_call(read,doc,'xref_get_key',key,path)
@@ -212,7 +214,7 @@ def printed_pagination(page,read=_direct):
             _checked_call(read,doc,'xref_is_stream',appearance) and
             _checked_call(read,doc,'xref_get_key',appearance,'Filter')[0]=='null')
     with _model(read) as model:
-        blank=_checked_call(read,model,'new_page',width=rect.width,height=rect.height)
+        blank=_checked_call(read,model,'new_page',width=attr(rect,'width'),height=attr(rect,'height'))
         expected=_checked_call(read,blank,'add_freetext_annot',r,text,fontsize=11)
         def object_text(target,x):
             return _checked_call(read,target,'xref_object',x,compressed=True)
@@ -235,8 +237,8 @@ def printed_pagination(page,read=_direct):
     trace=_checked_call(read,page,'get_texttrace')
     require(_checked_call(read,page,'get_text').strip()==text and len(trace)==1 and
             ''.join(chr(c[0]) for c in trace[0]['chars'])==text and
-            r.contains(fitz.Rect(trace[0]['bbox'])))
-    return dict(page=number,total=total,rect=list(r),appearanceHash=_render_hash(original,read))
+            _checked_call(read,r,'contains',read(fitz.Rect,trace[0]['bbox'])))
+    return dict(page=number,total=total,rect=read(list,r),appearanceHash=_render_hash(original,read))
 
 
 def verify_panels(page,pix,zoom,regions,read=_direct):

@@ -477,3 +477,49 @@ class Boundaries(unittest.TestCase):
         self.assertEqual(se.verify_margin_raster(self.page,self.pix,3,self.region,self.read),
                          self.region*fitz.Matrix(3,3))
         self.assertIs(se._extraction.get(),se._direct)
+
+    def test_counter_geometry_requires_review_before_each_following_measurement(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            case=self
+            for boundary in ('page.contains','mark.height','mark.y1','mark.y0',
+                             'page.height','page.width','model.height','mark.contains'):
+                for broken in (False,True):
+                    self.valid=True
+                    calls=[]
+                    class Box(fitz.Rect):
+                        def __getattribute__(box,key):
+                            value=super().__getattribute__(key)
+                            if key in ('contains','width','height','y0','y1') and hasattr(box,'role'):
+                                name=box.role+'.'+key
+                                if name=='page.height' and 'page.width' in calls:
+                                    name='model.height'
+                                calls.append(name)
+                                case.valid=name!=boundary
+                                if not case.valid and broken:
+                                    raise RuntimeError('private geometry failure')
+                            return value
+                    def wrapped(native,role):
+                        def get(obj):
+                            rect=native.__get__(obj)
+                            if role=='page' and obj is not page:
+                                return rect
+                            box=Box(rect)
+                            box.role=role
+                            return box
+                        return property(get)
+                    with self.subTest(boundary=boundary,broken=broken), \
+                            patch.object(fitz.Page,'rect',wrapped(fitz.Page.rect,'page')), \
+                            patch.object(fitz.Annot,'rect',wrapped(fitz.Annot.rect,'mark')), \
+                            patch.object(se.subprocess,'run') as ocr:
+                        with self.assertRaisesRegex(ValueError,'^review changed$'):
+                            se.printed_pagination(page,self.read)
+                        self.assertEqual(calls[-1],boundary)
+                        ocr.assert_not_called()
+                    self.valid=True
+                    self.assertEqual(se.printed_pagination(page,self.read),expected)
