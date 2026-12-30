@@ -47,3 +47,13 @@ test('BuyNet keeps open bids and requires matching detail routes',async()=>{
  assert.equal((await get(html)).read,1)
  assert.ok((await get(html.replace('extranet/5','extranet/9'))).failure)
 })
+
+test('BuyNet replaces an identical California index lead only on the same deadline',async()=>{
+ const b=wave.boards.find(x=>x.format==='buyNet')
+ const [source]=combine([b],Date.parse(at))
+ const i=source.items[0]
+ const copy={...i,state:'CA',label:i.label+' ('+i.id+')',buyer:'California · verify issuer',href:'https://www.governmentcontracts.us/example'}
+ const jobs=async due=>(await plan([source,{...source,key:'gc',items:[{...copy,due}]}],{records:[]},[],[],at,{})).jobs.filter(j=>j.id===i.id).map(j=>j.feed)
+ assert.deepEqual(await jobs(i.due),[b.key])
+ assert.ok((await jobs('2027-02-06')).includes('gc'))
+})

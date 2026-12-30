@@ -441,7 +441,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    ...(texasReviews.has(p.id)?{esbdReview:[...texasReviews.get(p.id)].sort().map(row=>JSON.parse(row))}:{}),
    statusChecks:issuerStatus.get(p.id),clockChecks:conflicts.get(p.id),project:p.id,due:p.due,sequence:c?.sequence||0,revision:p.revision})
  }
- const identity=(s,i)=>noticeKey(i.id,i.state||(s.key==='tx'?'TX':undefined),i.due,i.label)
+ const identity=(s,i)=>noticeKey(i.id,i.state||(s.key==='tx'?'TX':s.key==='county06073'?'CA':undefined),i.due,i.label)
  // A receipt on a standalone row must not hide a newly conflicting
  // Maryland date. Evaluate these receipts after binding the evidence.
  const countyIds=new Set(),countyTitles=new Set(),elapsedCounty=new Set()
