@@ -209,7 +209,7 @@ def caption_view(view,caption_letters=None):
     # Keep the ordinary across-row reading limited to one heading so a
     # nearby caption never legitimizes a separate prose continuation.
     if caption_letters is None:
-        heading=rf"{heading}(?:{gap}{heading})?"
+        heading=rf"{heading}(?:{separator}{heading})?"
     # Try a complete trailing date before a bare counter. Otherwise
     # a formatted separator can leave the month attached to the page
     # number and the rest of the header inside the interrupted word.

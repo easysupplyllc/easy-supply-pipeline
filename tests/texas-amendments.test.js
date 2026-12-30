@@ -199,3 +199,35 @@ test('retiring an issuer change reveals the independent county subject, never a 
   }
  }
 })
+
+test('a retained issuer route separates county revisions even after its last current product goes stale',()=>{
+ const label=local.rows[0][1]
+ const issuer=page('tx6',label,'10:00')
+ const retired=page('tx6',label,'10:00',{removed:day})
+ const later=page('county3',label,'01:00 PM')
+ later.rows[0][7]='2026-12-09'
+ const time='2026-12-27T17:00:00Z'
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,stage:'Canceled'}]]){
+  for(const flags of [{stale:true},{initial:true}]){
+   const product={...live,...flags},retained={...issuer,...flags}
+   for(const base of [[product],[retained],[product,retained],[product,retired],[retired]]){
+    const blocks=[...base,local,later,{...missing,...flags}]
+    const rows=view(blocks,tracker,time)
+    assert.deepEqual(rows,view(blocks.toReversed(),tracker,time))
+    assert.deepEqual(rows.filter(r=>!r.localChange),view(base,tracker,time))
+    const copies=rows.filter(r=>r.localChange)
+    assert.equal(copies.length,3)
+    for(const change of copies){
+     assert.equal(change.status,'Other trade')
+     assert.equal(change.project,undefined)
+     assert.equal(texasSummary(change),'')
+     assert.equal(change.phase,change.source===local.name?'Expired':'Verify date')
+     assert.equal(supplyLead(change),change.source!==missing.name)
+     assert.ok(noticeCSV([change]).includes(change.localChange))
+    }
+    const active=view([...blocks,issuer],tracker,time)
+    assert.deepEqual(active.filter(r=>r.localChange).map(r=>r.source),[missing.name])
+   }
+  }
+ }
+})

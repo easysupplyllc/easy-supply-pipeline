@@ -230,16 +230,21 @@ def printed_pagination(page,read=_direct):
     with _model(read) as model:
         blank=_checked_call(read,model,'new_page',width=attr(rect,'width'),height=attr(rect,'height'))
         expected=_checked_call(read,blank,'add_freetext_annot',r,text,fontsize=11)
-        def object_text(target,x):
-            return _checked_call(read,target,'xref_object',x,compressed=True)
+        def object_text(target,x,role):
+            # Require native dictionary text before replacement or equality.
+            # Identical missing objects and deferred string operations cannot
+            # establish that the original matches this independent model.
+            value=_checked_call(read,target,'xref_object',x,compressed=True)
+            require(type(value) is str and value.startswith('<</Type/'+role+'/') and value.endswith('>>'))
+            return value
         expected_ref=attr(expected,'xref')
         ap=ref(model,expected_ref,'AP/N')
         face=ref(model,ap,'Resources/Font/Helv')
-        standard=object_text(model,expected_ref).replace(f"/P {attr(blank,'xref')} 0 R",f'/P {page_ref} 0 R')
+        standard=object_text(model,expected_ref,'Annot').replace(f"/P {attr(blank,'xref')} 0 R",f'/P {page_ref} 0 R')
         standard=standard.replace(f'/N {ap} 0 R',f'/N {appearance} 0 R')
-        form=object_text(model,ap).replace(f'/Helv {face} 0 R',f'/Helv {font} 0 R')
-        require(object_text(doc,annot_ref)==standard and object_text(doc,appearance)==form and
-                object_text(doc,font)==object_text(model,face))
+        form=object_text(model,ap,'XObject').replace(f'/Helv {face} 0 R',f'/Helv {font} 0 R')
+        require(object_text(doc,annot_ref,'Annot')==standard and object_text(doc,appearance,'XObject')==form and
+                object_text(doc,font,'Font')==object_text(model,face,'Font'))
         # Hash only the immutable original that actually matched this
         # model. A second native read after cleanup can supply different
         # bytes, and two missing streams must never count as a match.

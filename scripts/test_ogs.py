@@ -15,6 +15,28 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 
 class Inventory(unittest.TestCase):
+    def test_running_date_between_two_caption_headers_cannot_hide_a_file_format(self):
+        first,second=[row.format(name).replace('</a>',f'</a> (Revised: 12-{n}-2026)')
+                      for n,name in enumerate(('solicitation','solicitation-update'),20)]
+        def listing(caption):
+            return ('IFB 12345 total of two (2) files<table><caption>'+caption+
+                    '</caption>'+first+second+'</table>')
+        expected=ogs.inventory(page,job['id'],listing('Documents'))
+        for left,right in [('Page 1 of 8 — Continued','Page 2 of 14 — Continued'),
+                           ('(Continued) Page 1 of 9','Continued Page 2 of 1<b>5</b>')]:
+            for prefix,suffix in [('P','DF'),('Wo','rd'),('Ex','cel'),('Revi','sed: 12-23-2026')]:
+                for separator in (' · ','<br>'):
+                    heading=separator.join([left,'12/1<em>7</em>/2026',right])
+                    caption=prefix+'<br>'+heading+'<br>'+suffix
+                    with self.subTest(caption=caption):
+                        with self.assertRaisesRegex(ValueError,'file caption|unassigned document date'):
+                            ogs.inventory(page,job['id'],listing(caption))
+                        for control in ['Continued discussion','12/18/2026','Page 1234<b>5</b> — Continued']:
+                            changed=caption.replace(right,control)
+                            self.assertEqual(ogs.inventory(page,job['id'],listing(changed)),expected)
+        outside='<p>Revi<br>'+left+' · 12/17/2026 · '+right+'<br>sed: 12-23-2026</p>'
+        self.assertEqual(ogs.inventory(page,job['id'],listing('Documents')+outside),expected)
+
     def test_duplicate_running_headers_between_captions_do_not_hide_a_revision(self):
         first,second=[row.format(name).replace('</a>',f'</a> (Revised: 12-{n}-2026)')
                       for n,name in enumerate(('solicitation','solicitation-update'),20)]

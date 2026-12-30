@@ -238,3 +238,37 @@ test('specific empty packaging enters screening without counting equipment or NY
   assert.equal(supplyLead({status:'Other trade',label:label+' and printed cartons'}),true)
  }
 })
+
+test('sign blanks and road sheeting enter bulk screening without site work or fabricated signs',async()=>{
+ const {supplyLead}=await import('../public/directory.js')
+ const {parseBoard}=await import('../src/boards.js')
+ const {combine,slots}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ for(const label of ['Aluminum Sign Blanks','27-888 Road Sign Sheeting','ITB 2027-123 Traffic Sign Sheeting',
+  'Supply and Delivery of Aluminum Sign Blanks','Road-Sign Sheeting (RFQ 23-333)']){
+  assert.deepEqual(classify(label),['Bulk supplies'],label)
+  assert.equal(supplyLead({status:'Other trade',label}),true)
+  assert.equal(supplyLead({status:'Passed',label}),false)
+ }
+ for(const label of ['Sign blanks','Aluminum Signs','Sheeting','Install road sign sheeting',
+  'Aluminum Sign Blanks and Posts','Aluminum Sign Blank Cutter','Street Signs','Road Sign Sheeting Removal',
+  'Maintenance of Traffic Sign Sheeting','Construction 27-888 Road Sign Sheeting','Traffic Sign Sheeting Services',
+  'Sale of used aluminum sign blanks','RFQ 123 Aluminum Sign Blanks (Cancelled)']){
+  assert.deepEqual(classify(label),[],label)
+  assert.equal(supplyLead({status:'Other trade',label}),false,label)
+ }
+ const board=slots.find(b=>b.key==='bfbroward')
+ const run=async(title,receipts={})=>{
+  const body=JSON.stringify({success:1,payload:{projects:[{ProjectID:911,ProjectVisibilityID:1,
+   ReferenceID:'TEST-888',ProjectName:title,DateClose:'2027-01-22 17:00:00'}]}})
+  const page={...board,...parseBoard(board,body),attempted:at,checked:at}
+  return plan(combine([page],Date.parse(at)),{records:[]},[],[],at,receipts)
+ }
+ const label='Aluminum Sign Blanks'
+ const result=await run(label)
+ assert.deepEqual(result.jobs.map(j=>[j.type,j.feed]),[['screen',board.key]])
+ const receipt={[result.jobs[0].key]:'2026-12-19T00:00:00Z'}
+ assert.equal((await run(label,receipt)).deferred,1)
+ assert.equal((await run('Road Sign Sheeting',receipt)).total,1)
+ assert.equal((await run('Road Sign Sheeting Installation')).total,0)
+})

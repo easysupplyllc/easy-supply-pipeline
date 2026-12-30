@@ -138,3 +138,30 @@ test('collapsed exact addenda and earlier copies bind the review without extra t
   }
  }
 })
+
+test('a live punctuation variant cannot clear a missing earlier district addendum during recovery',async()=>{
+ const lost={...extra,due:earlier.due,href:'https://example.org/lost'}
+ const variant={...lost,posted:'2026-12-19',label:lost.label+'!',href:lost.href+'-variant'}
+ const second={...lost,label:'ADDENDUM #2: '+label,href:lost.href+'2'}
+ const live=[a,b,extra,second]
+ for(const status of ['failed','updated']){
+  const original=await run(live,[lost],{},status)
+  const all=[...live,variant]
+  const current=await run(all,[lost,lost],{},status)
+  assert.deepEqual(current.jobs.filter(j=>j.href!==variant.href),original.jobs)
+  const independent=current.jobs.find(j=>j.href===variant.href)
+  assert.equal(independent.type,'screen')
+  assert.equal(independent.deadlineChecks,undefined)
+  const missing=current.jobs.find(j=>j.href===lost.href)
+  assert.equal(missing?.type,'missing')
+  assert.equal(missing.missingSince,at)
+  const receipts=defer(current.jobs)
+  assert.equal((await run(all.toReversed(),[lost],receipts,status)).deferred,current.total)
+  const changed=await run(all,[{...lost,rev:'revised'}],receipts,status)
+  assert.equal(changed.deferred,status==='failed'?1:2)
+  assert.equal(changed.jobs.find(j=>j.href===lost.href)?.type,'missing')
+  const back=await run([...all,lost],[lost],{},status)
+  assert.deepEqual(back.jobs,(await run([...live,lost],[],{},status)).jobs)
+  assert.ok(back.jobs.every(j=>j.type!=='missing'))
+ }
+})

@@ -45,7 +45,8 @@ const common=['form target','heading','pagination','row count','detail keys','ro
  'office or date','reference','method','title','date or duplicate']
 const reasons=new Set([...common,'reference digits','reference letters','reference suffix',
  'reference addendum','reference series','reference separator','reference case'])
-const components=new Set([...common,'component dates','component method','component topic',
+const components=new Set([...common,'component dates','component posting day',
+ 'component close day','component close time','component method','component topic',
  'component marker','duplicate component','component count'])
 export const washGrid=b=>b.key==='iwwashcomd'&&countyIonCode(b)==='24043'
 export const washReason=value=>components.has(value)?value:'unclassified'
@@ -216,9 +217,18 @@ export function countyGrid(b,body){
     check(/^PUR-[1-9]\d{2,5}(?: Addendum [1-9]\d{0,2})?$/.test(id),'reference')
     check(cells[4]==='Purchasing'&&close.endsWith(' (ET)'),'office or date')
     check(title.length<=140&&!/cancel|withdraw|postpon|award|@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title),'title')
-    if(!parts.has(code))parts.set(code,{posted,close,kind:cells[3],titles:new Set(),entries:[],technical:0,pricing:0,marked:false})
+    // Compare complete Eastern wall times, including seconds. A zero
+    // pad can differ across components. Keep the original close on
+    // each row and never resolve an actual difference by consensus.
+    const issued=day(posted),due=day(close)
+    const time=/^\d{1,2}\/\d{1,2}\/20\d\d (0?[1-9]|1[012])(:[0-5]\d:[0-5]\d [AP]M) \(ET\)$/.exec(close)
+    check(/^\d{1,2}\/\d{1,2}\/20\d\d$/.test(posted)&&issued&&due&&issued<=due&&time,'date or duplicate')
+    const clock=Number(time[1])+time[2]
+    if(!parts.has(code))parts.set(code,{issued,due,clock,kind:cells[3],titles:new Set(),entries:[],technical:0,pricing:0,marked:false})
     const group=parts.get(code)
-    check(group.posted===posted&&group.close===close,'component dates')
+    check(group.issued===issued,'component posting day')
+    check(group.due===due,'component close day')
+    check(group.clock===clock,'component close time')
     check(group.kind===cells[3],'component method')
     check(!group.titles.has(title.toLowerCase()),'duplicate component')
     group.titles.add(title.toLowerCase())

@@ -44,7 +44,7 @@ export function collapseIndex(items){
 // still displays its normal index representative. A punctuation variant
 // cannot stand in for an earlier date or a numbered amendment.
 const districtBase=label=>label.replace(/^ADDENDUM #\d+:\s*/i,'')
-export function matchDistrictTitles(sources){
+export function matchDistrictTitles(sources,missingTitles=new WeakSet()){
  const district=sources.find(s=>s.key==='kyjcps')
  if(!district)return sources
  const titles=new Map()
@@ -66,7 +66,24 @@ export function matchDistrictTitles(sources){
   districtCopies.set(selected,exact)
   return selected
  }
- return sources.map(s=>s.key==='gc'?{...s,items:s.items.map(select)}:s)
+ return sources.map(s=>{
+  if(s.key!=='gc')return s
+  const items=s.items.map(select)
+  // A normalized live hit ordinarily retires the matching absence.
+  // An exact district amendment, however, cannot be retired by a
+  // punctuation variant. Scope the exception to this planning pass.
+  if(s.missing?.items?.length&&titles.size){
+   const live=new Set(items.filter(i=>!i.missingSince).map(i=>JSON.stringify([secondaryKey(i),i.label])))
+   for(const i of s.missing.items){
+    const title=titles.get(i.id)
+    if(title&&i.state==='KY'&&i.buyer==='Kentucky · verify issuer'&&i.href&&
+       i.kind==='Solicitation'&&i.due&&i.missingSince&&Number.isFinite(Date.parse(i.missingSince))&&
+       !i.indexVersions&&i.label&&districtBase(i.label)===title&&
+       !live.has(JSON.stringify([secondaryKey(i),i.label])))missingTitles.add(i)
+   }
+  }
+  return {...s,items}
+ })
 }
 
 // Restore an observed exact title before matching Maryland dates. Never

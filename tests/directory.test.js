@@ -165,3 +165,56 @@ test('title-only directory view isolates additional leads without modifying save
  assert.deepEqual(filter('Other trade'),[rows[0],amendment,all.at(-1)])
  assert.deepEqual(all,before)
 })
+
+test('compare visible Bonfire and secondary days without changing ownership, clocks or saved screens',async()=>{
+ const {directoryRows}=await import('../public/directory.js')
+ const id='RFQ 12-345678',title='Cooling Towels',due='2027-01-12'
+ const checked='2026-12-20T15:00:00.000Z',now=new Date(checked)
+ const block={key:'bfexample',platform:'Bonfire',state:'FL',name:'Example',initial:false,checked,stale:false,omitted:0,
+  rows:[[id,title,'Example',due,'https://office.bonfirehub.com/opportunities/12345',0,'','','10:00 AM','FL']]}
+ const copy=(n,date)=>({key:'gc'+n,platform:'GovernmentContracts.us',state:'US',name:'Index',
+  checked,stale:false,initial:false,omitted:0,rows:[[id,title+' ('+id+')','Florida · verify issuer',date,
+   'https://www.governmentcontracts.us/government-contracts/opportunity-details/'+n+'.htm',0,'','2026-12-17','','FL']]})
+ const anchor=copy(1,due),early=copy(2,'2027-01-05'),other=copy(3,'2027-01-10')
+ const input=[block,anchor,early,other]
+ const original=structuredClone(input)
+ const comparison=(blocks,tracker=[],time=now)=>{
+  const data={blocks,tracker}
+  const rows=directoryRows(data,time)
+  assert.deepEqual(rows.map(({dateComparison,...rest})=>rest),prepare(data,time))
+  return rows.filter(r=>r.dateComparison)
+ }
+ const cards=comparison(input)
+ assert.equal(cards.length,3)
+ assert.deepEqual(cards.map(r=>r.due).sort(),['2027-01-05','2027-01-10',due])
+ assert.ok(cards.every(r=>r.status==='Other trade'&&r.phase==='Open'&&!r.project))
+ for(const r of [...cards,...comparison(input.toReversed())]){
+  assert.match(r.dateComparison,/Bonfire lists 2027-01-12.*2027-01-05, 2027-01-10/)
+  assert.ok(noticeCSV([r]).includes(r.dateComparison))
+ }
+ assert.deepEqual(input,original)
+ assert.deepEqual(comparison([block,early]),[])
+ assert.deepEqual(comparison([block,anchor]),[])
+ assert.deepEqual(comparison(input,[{id:'ES-X',name:title,agency:'Example',code:id,url:block.rows[0][4],due,choice:'pass'}]),[])
+ assert.deepEqual(comparison(input,[],new Date(+now+11*3600000+1)),[])
+ for(const n of [0,1,2]){
+  for(const patch of [{stale:true},{initial:true},{omitted:1},{historyGap:true},{checked:'invalid'}]){
+   const blocks=[block,anchor,early]
+   blocks[n]={...blocks[n],...patch}
+   assert.deepEqual(comparison(blocks),[])
+  }
+ }
+ const edit=(b,i,v)=>{
+  const value=structuredClone(b)
+  value.rows[0][i]=v
+  return value
+ }
+ for(const [field,value] of [[0,'RFQ 12-345679'],[1,early.rows[0][1]+'!'],[2,'Other · verify issuer'],
+  [4,anchor.rows[0][4]],[4,'https://example.org/2.htm'],[6,'2026-12-19'],[7,'2026-12-21'],[9,'GA']])
+  assert.deepEqual(comparison([block,anchor,edit(early,field,value)]),[])
+ assert.deepEqual(comparison([...input,edit(block,4,'https://second.bonfirehub.com/opportunities/12345')]),[])
+ // The advisory retires at the listing's own midnight, with no extra day granted.
+ const overnight=[block,anchor,early].map(b=>({...b,checked:'2027-01-06T04:00:00.000Z'}))
+ assert.equal(comparison(overnight,[],new Date('2027-01-06T04:59:59Z')).length,2)
+ assert.equal(comparison(overnight,[],new Date('2027-01-06T05:00:00Z')).length,0)
+})

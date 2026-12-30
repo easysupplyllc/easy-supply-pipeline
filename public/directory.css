@@ -11,3 +11,4 @@
 #directory article span{font-size:12px}
 #directory a:hover{text-decoration:underline}
 @media(max-width:850px){#directory :is(input,select){flex-basis:45%}#directory input{flex-basis:100%}#dirList article{grid-template-columns:1fr;gap:6px}#dirList article div:first-child small{display:inline;margin-left:12px}#directory .shortcuts button{padding:7px 9px}}
+#directory small.comparison{border-left:3px solid #b67826;padding-left:8px;color:#764815;font-weight:600}

@@ -634,3 +634,54 @@ class Boundaries(unittest.TestCase):
                             self.assertNotIn('opening',calls)
                     self.valid=True
                     self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_objects_must_match_before_cleanup_can_restore_review(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            raw,exit_model=fitz.Document.xref_object,fitz.Document.__exit__
+            class Delayed(str):
+                def __eq__(value,other):
+                    self.valid=False
+                    return super(Delayed,value).__eq__(other)
+            for boundary in range(1,7):
+                for mode in ('withdraw','error','delayed','wrong'):
+                    self.valid=True
+                    calls,closed=[],[]
+                    def object_text(target,*args,**kwargs):
+                        calls.append(target is doc)
+                        value=raw(target,*args,**kwargs)
+                        self.valid=True
+                        if len(calls)==boundary:
+                            if mode=='delayed':
+                                return Delayed(value)
+                            if mode=='wrong':
+                                return value.replace('/Type/','/Other/')
+                            self.valid=False
+                            if mode=='error':
+                                raise RuntimeError('private object failure')
+                        return value
+                    def close(target,*args):
+                        closed.append(target is doc)
+                        self.valid=True
+                        return exit_model(target,*args)
+                    with self.subTest(boundary=boundary,mode=mode), \
+                            patch.object(fitz.Document,'xref_object',object_text), \
+                            patch.object(fitz.Document,'__exit__',close), \
+                            patch.object(fitz.Document,'xref_stream_raw') as stream:
+                        with self.assertRaisesRegex(ValueError,'^review changed$' if mode in ('withdraw','error')
+                                                    else '^review original annotation$'):
+                            se.printed_pagination(page,self.read)
+                        if mode!='wrong':
+                            self.assertEqual(len(calls),boundary)
+                        self.assertEqual(closed,[False])
+                        stream.assert_not_called()
+            for absent in ('','null','<<>>'):
+                with self.subTest(absent=absent),patch.object(fitz.Document,'xref_object',return_value=absent):
+                    with self.assertRaisesRegex(ValueError,'^review original annotation$'):
+                        se.printed_pagination(page,self.read)
+            self.assertEqual(se.printed_pagination(page,self.read),expected)

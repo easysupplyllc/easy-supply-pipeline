@@ -98,7 +98,10 @@ test('Washington MD attributes only the failing second response and clears the c
   ['reference',good.replace('Addendum 1','Addendum private')],
   ['office or date',good.replace('ET','CT')],
   ['title',good.replace('Plastic','withdrawn')],
-  ['component dates',good.replace('12/18','12/17')],
+  ['component posting day',good.replace('12/18','12/17')],
+  ['component close day',good.replace('1/5/2027','1/6/2027')],
+  ['component close time',good.replace('02:00:00','02:00:01')],
+  ['component close time',good.replace('PM','AM')],
   ['component method',good.replaceAll('RFP','IFB')],
   ['component topic',good.replace('Plastic','Paper')],
   ['component marker',good.replace('TECHNICAL','technical')],
@@ -128,4 +131,34 @@ test('Washington MD attributes only the failing second response and clears the c
   const back=await get(failed,good,'2026-12-26T22:47:57.000Z')
   assert.deepEqual([back.read,report(back).washCheck,calls,writes],[2,undefined,4,1])
  }
+})
+
+test('Washington components allow only equivalent padding while preserving literal closing evidence',async()=>{
+ const rows=[technical,pricing,['46',pricing[1],'Plastic bags - alternate - PRICING ONLY']]
+ const good=grid(rows).replaceAll('12/18/2026','12/8/2026')
+ const prior=await run(good)
+ assert.equal(prior.items.length,3)
+ for(const [from,to] of [['12/8/2026','12/08/2026'],['1/5/2027','01/05/2027'],
+  ['1/5/2027 02:00:00','01/5/2027 2:00:00']]){
+  const next=await run(good.replace(from,to),prior,root,'2026-12-26T14:47:55.000Z')
+  assert.equal(next.failure,undefined)
+  assert.deepEqual(next.items.map(i=>[i.href,i.due,i.posted]),prior.items.map(i=>[i.href,i.due,i.posted]))
+  assert.ok(next.items[0].rev.includes(from.startsWith('12/')?'1/5/2027':to))
+  assert.equal(next.items[1].rev,prior.items[1].rev)
+ }
+ const conflict=await run(good.replace('02:00:00','2:00:01'),prior,root,'2026-12-26T14:47:55.000Z')
+ assert.equal(conflict.washCheck,'component close time')
+ for(const [from,to] of [['12/8/2026','12/8/26'],['1/5/2027','2/29/2027'],['02:00:00','2:00:60'],
+  ['12/8/2026','Updated 12/8/2026'],['02:00:00','002:00:00'],['PM (ET)','PM (CT)']]){
+  const bad=await run(good.replaceAll(from,to),prior,root,'2026-12-26T14:47:55.000Z')
+  assert.equal(bad.failure,'layout',to)
+  assert.deepEqual(bad.items,prior.items)
+ }
+ const {paused}=await import('../src/feed-health.js')
+ assert.ok(paused(conflict,Date.parse('2026-12-26T14:48:55.000Z')))
+ assert.equal(paused(conflict,Date.parse('2026-12-26T22:47:55.000Z')),false)
+ assert.deepEqual(conflict.items,prior.items)
+ const restored=await run(good.replace('1/5/2027','01/05/2027'),conflict,root,'2026-12-26T22:47:55.000Z')
+ assert.equal(restored.failure,undefined)
+ assert.equal(restored.washCheck,undefined)
 })

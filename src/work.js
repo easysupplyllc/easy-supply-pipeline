@@ -204,7 +204,8 @@ function texasHistory(source,day){
  return first
 }
 export async function plan(sources,docs,choices,records,now,receipts={}){
- sources=matchDistrictTitles(matchCountyTitles(sources))
+ const districtMissing=new WeakSet()
+ sources=matchDistrictTitles(matchCountyTitles(sources),districtMissing)
  const local=eastern(now),day=local.slice(0,10)
  const txDay=listingDay(now,'tx')
  const at=new Date(now).getTime()
@@ -533,7 +534,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const occurrence=s.key+'|'+(s.key!=='gc'?listingIdentity(i):shared||countyDates.get(indexTitle(i))?.size>1?indexOccurrence(i):secondaryKey(i))
    // A normalized subject can cover several distinct exact county
    // titles. Distinguish them after matching, including retained rows.
-   const literal=s.key==='gc'&&marylandSubject(i)&&countyDates.has(indexTitle(i))
+   const literal=s.key==='gc'&&(districtMissing.has(i)||marylandSubject(i)&&countyDates.has(indexTitle(i)))
    const distinct=contested?JSON.stringify([occurrence,i.label,i.href,i.due,i.posted]):literal?JSON.stringify([occurrence,i.label]):occurrence
    if(seen.has(distinct))continue
    seen.add(distinct)

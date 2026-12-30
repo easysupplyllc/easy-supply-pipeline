@@ -5,7 +5,11 @@
 // collection contract on its own does not establish a product order.
 const containers=/\b(?:printed[ -]+egg[ -]+(?:stock[ -]+)?cartons?|F[ -]+style[ -]+HDPE[ -]+(?:closed[ -]+head[ -]+)?(?:UN[ -]+rated[ -]+)?(?:plastic[ -]+)?containers?)\b/i
 const unrelated=/\b(?:collect(?:ion|ing)?|transportation|recycl\w*|disposal|removal|waste|filling|filled|molds?|caps?|lids?|crushers?|labels?|replacement parts?)\b/i
+// Whole product titles only. A sign installation or a sale of
+// surplus materials must not enter the queue on a component name.
+const signStock=/^(?:(?:(?:ITB|IFB|RFQ|RFB) +)?#?\d{2,4}-\d{2,7} +)?(?:supply and delivery of +)?(?:aluminum[ -]sign[ -]blanks?|(?:road|traffic)[ -]sign[ -]sheeting)(?: +\((?:(?:ITB|IFB|RFQ|RFB) +)?#?\d{2,4}-\d{2,7}\))?$/i
 const terms=[
+ ['Bulk supplies',signStock],
  ['Apparel & uniforms',/\b(?:custom(?:[ -]+(?:screen[ -]?)?printed)?|(?:screen[ -]?)?printed|imprinted|embroidered|promotional|logo(?:ed)?|branded)[ -]+(?:(?:golf|staff|team)[ -]+shirts?|shirts?|polos)\b/i],
  ['Institutional bags',/\brecruit[ -]+bags?\b/i],
  ['Foodservice disposables',/\bcook[ -]+chill[ -]+(?:cooking[ -]+)?bags?\b/i],

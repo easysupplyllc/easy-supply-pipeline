@@ -1,4 +1,5 @@
 import {supplyTerms} from './supply-terms.js'
+import {bonfireDetail,statusAlert} from './notice-key.js'
 import {prepare} from './trades.js'
 import {esbdLink as detail} from './esbd-dates.js'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -89,6 +90,7 @@ function leadNote(r){
 export function noticeCSV(results){
  const cell=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
  const fields=['id','label','buyer','state','tags','due','phase','status','source','checked','url','reportedDates']
+ if(results.some(r=>r.dateComparison))fields.push('dateComparison')
  if(results.some(r=>r.reportedTimes))fields.push('reportedTimes')
  if(results.some(r=>r.texasReview))fields.push('texasReview')
  if(results.some(r=>r.localChange))fields.push('localChange')
@@ -96,6 +98,65 @@ export function noticeCSV(results){
  if(results.some(r=>r.removed))fields.push('missingSinceUTC')
  return [fields.join(','),...results.map(r=>fields.map(k=>cell(k==='missingSinceUTC'?r.removed:k==='texasReview'?texasSummary(r):k==='reportedDates'?r[k]?.map(d=>d||'Unknown').join(' / '):r[k])).join(','))].join('\r\n')
 }
+// Compare only, after normal deduplication. A secondary listing can
+// repeat both the board's current day (hidden as a mirror) and an
+// earlier day (still visible). Neither listing establishes an extension.
+const compareDays='Compare listed dates'
+export function directoryRows(data,now=new Date()){
+ const rows=prepare(data,now)
+ const open=r=>!r.stale&&!r.project&&['Open','Due today'].includes(r.phase)
+ const key=(state,id)=>JSON.stringify([state,id])
+ const groups=new Map()
+ const valid=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
+ for(const r of rows){
+  if(!open(r)||!valid(r.due)||r.platform!=='Bonfire'||!bonfireDetail(r.url)||!supplyLead(r)||
+     !/^[A-Z]{2}$/.test(r.state)||r.state==='US'||!/^[- A-Za-z0-9.#/]{5,60}$/.test(r.id)||
+     r.id.replace(/\D/g,'').length<5||/^(?:GC|BA)-/.test(r.id)||statusAlert(r.label))continue
+  groups.set(key(r.state,r.id),{board:r,days:new Map(),links:new Map(),peers:[]})
+ }
+ if(!groups.size)return rows
+ for(const b of data.blocks){
+  const board=b.platform==='Bonfire'
+  if(!board&&b.platform!=='GovernmentContracts.us')continue
+  const age=+now-Date.parse(b.checked)
+  const current=b.stale===false&&b.initial===false&&b.omitted===0&&!b.historyGap&&age>=0&&age<=11*3600000
+  for(const [id,label,buyer,due,href,,gone,posted,,state=b.state] of b.rows){
+   const g=groups.get(key(state,id))
+   if(!g||gone)continue
+   const r=g.board
+   if(board){
+    if(href!==r.url||buyer!==r.buyer||label!==r.label||due!==r.due)g.ambiguous=true
+    else if(current&&b.checked===r.checked&&b.name===r.source)
+     g.confirmed=true
+    continue
+   }
+   if(!current||label!==r.label+' ('+id+')'||!/^.+ · verify issuer$/.test(buyer)||
+      !/^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/[1-9]\d*\.htm$/.test(href)||
+      !valid(posted)||!valid(due)||posted>due||posted>b.checked.slice(0,10))continue
+   if(g.buyer&&g.buyer!==buyer||g.links.has(href)&&g.links.get(href)!==due)g.ambiguous=true
+   g.buyer=buyer
+   g.links.set(href,due)
+   if(!g.days.has(due))g.days.set(due,new Set())
+   g.days.get(due).add(JSON.stringify([href,b.name,b.checked]))
+  }
+ }
+ for(const r of rows){
+  if(!open(r)||r.platform!=='GovernmentContracts.us')continue
+  const g=groups.get(key(r.state,r.id))
+  if(!g?.confirmed||g.ambiguous||!g.days.has(g.board.due)||r.due===g.board.due||
+     r.buyer!==g.buyer||r.label!==g.board.label+' ('+r.id+')'||
+     !g.days.get(r.due)?.has(JSON.stringify([r.url,r.source,r.checked])))continue
+  g.peers.push(r)
+ }
+ for(const {board,peers} of groups.values())if(peers.length){
+  const days=unique(peers.map(r=>r.due))
+  const message='Bonfire lists '+board.due+'. The index also lists '+days.join(', ')+
+   ' for this code and title. Verify the buyer and deadline.'
+  for(const r of [board,...peers])r.dateComparison=message
+ }
+ return rows
+}
+
 export async function mount(root){
  if(!document.querySelector('link[href="/directory.css"]')){
   const style=document.createElement('link')
@@ -107,15 +168,15 @@ export async function mount(root){
  if(!response.ok)throw Error()
  const data=await response.json()
  if(!root.isConnected)return
- let rows=prepare(data)
+ let rows=directoryRows(data)
  const params=new URLSearchParams(location.hash.split('?')[1])
- const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date','ESBD time conflicts','History','All dates'],status:['All decisions','Supply leads',extraTitles,'Passed','No bid','Screened out','Tracked','Import match','Other trade']}
+ const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date',compareDays,'ESBD time conflicts','History','All dates'],status:['All decisions','Supply leads',extraTitles,'Passed','No bid','Screened out','Tracked','Import match','Other trade']}
  const historyGap=data.blocks.some(b=>b.historyGap)
  const omitted=data.blocks.reduce((n,b)=>n+(b.omitted||0),0)
  root.innerHTML=`<div class="title"><div><h1>Contract directory</h1><p><span id="dirHealth"></span></p></div><button class="btn" id="csv">Export CSV</button></div>
  <form class="filters"><input type="search" name="q" aria-label="Search notices" placeholder="Title, buyer, bid # or ESBD link" maxlength="2049">
  ${Object.entries(choices).map(([k,a])=>'<select name="'+k+'" aria-label="'+k+'">'+a.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>').join('')}</form>
- <div class="shortcuts"><button>Supply leads</button><button>Import matches</button><button>Verify date</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
+ <div class="shortcuts"><button>Supply leads</button><button>Import matches</button><button>${compareDays}</button><button>Verify date</button><button>Tracked</button><button>Passed</button><button>Reset</button></div>
  <p class="mnote">Supply leads are title matches, not reviewed bids. Indexes may repeat buyer notices. Combine an exact ESBD link with a buyer or keyword to narrow matching cards. Trade tags use listing titles. Check exact deadlines and amendments with the buyer. History includes expired and removed listings for up to 30 days plus tracked projects. Some sources show a sample.${omitted?' '+omitted+' entries over storage limits.':''}${historyGap?' Earlier BidAuthor history is incomplete.':''}${data.decisions?'':' Decision log unavailable.'}</p>
  <div id="dirCount" aria-live="polite"></div><div id="dirList"></div><div class="shortcuts"><button id="prev">Previous</button><button id="next">Next</button></div>`
  const el=s=>root.querySelector(s),form=el('form'),controls=form.elements
@@ -142,7 +203,7 @@ export async function mount(root){
    const title=esc(r.label)
    const orderTitle=r.texasReview?.some(x=>x.changeOrder&&x.href===r.url)
    const link=(!orderTitle||detail(r.url))&&/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
-   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small>${r.localChange?'<small>'+esc(r.localChange)+'</small>':''}${r.removed?'<small>Missing from sample since '+esc(r.removed)+' UTC</small>':''}</div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
+   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small>${r.localChange?'<small>'+esc(r.localChange)+'</small>':''}${r.removed?'<small>Missing from sample since '+esc(r.removed)+' UTC</small>':''}</div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${r.dateComparison?'<small class="comparison">'+esc(r.dateComparison)+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
   }).join('')
  }
  function filter(){
@@ -152,6 +213,7 @@ export async function mount(root){
   const matches=noticeSearch(f.q)
   const inWindow=r=>{
    if(f.when==='Open')return ['Open','Due today'].includes(r.phase)
+   if(f.when===compareDays)return !!r.dateComparison
    if(f.when==='History')return ['Expired','Removed'].includes(r.phase)
    if(f.when==='ESBD time conflicts')return r.texasReview?.some(c=>c.timeConflict)
    return f.when==='All dates'||f.when===r.phase
@@ -168,6 +230,7 @@ export async function mount(root){
  el('.shortcuts').onclick=e=>{
   if(!e.target.matches('button'))return
   const v=e.target.textContent
+  if(v===compareDays){form.reset();controls.when.value=v;filter();return}
   if(v==='Verify date'){
    controls.when.value=v
    filter()
@@ -193,6 +256,6 @@ export async function mount(root){
   if(!root.isConnected)return clearInterval(timer)
   if(!document.hidden){
    if(Date.now()-loaded>=3600000){try{const res=await fetch('/api/directory');if(res.ok){const next=await res.json();if(next.blocks&&next.decisions===data.decisions){Object.assign(data,next);health();loaded=Date.now()}}}catch{} if(!root.isConnected)return clearInterval(timer)}
-   rows=prepare(data);const prior=page;filter();page=Math.min(prior,Math.max(0,Math.ceil(results.length/size)-1));draw()}
+   rows=directoryRows(data);const prior=page;filter();page=Math.min(prior,Math.max(0,Math.ceil(results.length/size)-1));draw()}
  },60000)
 }

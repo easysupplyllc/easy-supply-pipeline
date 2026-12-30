@@ -328,14 +328,15 @@ export function prepare(data,now=new Date()){
   for(const [id,label,buyer,due,href,match,removed,posted,clock,state=b.state] of b.rows){
    let owner
    if(texas(b)&&!agedOut(removed||due)){
-    if(state==='TX'&&esbdLink(href)&&!b.stale&&!b.initial){
+    if(state==='TX'&&esbdLink(href)&&(!due||valid(due))&&(!removed||valid(removed))){
      const route=JSON.stringify([id,buyer,href])
-     if(valid(due)&&(!removed||valid(removed)))datedRoutes.add(route)
-     if(!removed&&(!due||valid(due))){
-      if(!issuerNotices.has(route))issuerNotices.set(route,new Set())
-      issuerNotices.get(route).add(JSON.stringify([due||'',label]))
-     }
-     if(!removed&&valid(due)){
+     // Retained pages still identify a shared route. They cannot
+     // suppress a county change or confirm its title, date or status.
+     if(!issuerNotices.has(route))issuerNotices.set(route,new Set())
+     const current=!b.stale&&!b.initial
+     if(current&&due)datedRoutes.add(route)
+     if(current&&!removed)issuerNotices.get(route).add(JSON.stringify([due||'',label]))
+     if(current&&!removed&&due){
       const exact=mirrorKey(href,id,buyer,due)
       liveMirrors.add(exact)
       if(!issuerDays.has(exact))issuerDays.set(exact,new Set())
