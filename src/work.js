@@ -213,7 +213,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // Prefer the existing national record, even if the regional page
  // spells out a different buyer name. Preserve differing dates for review.
  const indexed=new Set(),route=i=>JSON.stringify([i.href,i.due])
- for(const s of sources)if(s.key==='syndication')for(const i of s.items)indexed.add(route(i))
+ for(const s of sources)if(s.key==='syndication')for(const i of [...s.items,...(s.missing?.items||[])])indexed.add(route(i))
  sources=sources.map(s=>!/^deadline[A-Z]{2}$/.test(s.key)?s:{...s,items:s.items.filter(i=>{
   const k=route(i)
   if(indexed.has(k))return false

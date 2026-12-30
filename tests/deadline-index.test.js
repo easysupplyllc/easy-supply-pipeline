@@ -35,4 +35,7 @@ test('one job per shared index URL and day; retain conflicting date',async()=>{
  const run=async due=>(await plan([{key:'deadlineVA',status:'updated',items:[row]},{key:'syndication',status:'updated',items:[{...row,due}]}],{records:[]},[],[],at)).jobs
  assert.deepEqual((await run(row.due)).map(j=>j.feed),['syndication'])
  assert.equal((await run('2027-01-10')).length,2)
+ const prior={key:'syndication',status:'updated',items:[],missing:{items:[{...row,missingSince:at}]}}
+ const q=await plan([prior,{key:'deadlineVA',status:'updated',items:[row]}],{records:[]},[],[],at)
+ assert.deepEqual(q.jobs.map(j=>j.type),['missing'])
 })
