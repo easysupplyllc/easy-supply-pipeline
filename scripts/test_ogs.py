@@ -15,6 +15,32 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 
 class Inventory(unittest.TestCase):
+    def test_format_fragments_in_adjacent_captions_do_not_override_dated_rows(self):
+        files=[row.format(name).replace('</a>',f'</a> (Revised: 12-{n}-2026)')
+               for n,name in enumerate(('solicitation','solicitation-update'),20)]
+        def listing(a,b,middle=''):
+            table='<caption>'+a+'</caption>'+files[0]+middle+'<caption>'+b+'</caption>'+files[1]
+            return ogs.inventory(page,job['id'],'IFB 12345 total of two (2) files<table>'+table+'</table>')
+        expected=listing('Notes','Resources')
+        self.assertEqual(sorted(x['issuerUpdate']['date'] for x in expected),['2026-12-20','2026-12-21'])
+        for word in ('PDF','Word','Excel'):
+            for pos in range(1,len(word)):
+                left,right=word[:pos],word[pos:]
+                for a,b in [(left,right),(left+'<br>Page 1 of 4', 'Continued<br>'+right),
+                            (left+'<br>Page 1 — Conti','nued · 12/17/2026<br>'+right)]:
+                    with self.subTest(a=a,b=b):
+                        with self.assertRaisesRegex(ValueError,'file caption'):
+                            listing(a,b)
+                        self.assertEqual(listing(a,b,'<caption>Separate heading</caption>'),expected)
+                middle='<caption>Continued · 12/17/2026 · Page 2 —</caption>'
+                for repeat in (1,2):
+                    with self.assertRaisesRegex(ValueError,'file caption'):
+                        listing(left+'<br>Page 1 —','Continued<br>'+right,middle*repeat)
+                with self.assertRaisesRegex(ValueError,'file caption'):
+                    listing(left+'<br>Page 1 —','nued<br>'+right,middle*2+'<caption>Conti</caption>')
+                self.assertEqual(listing(left+'<br>Page 1','Continued discussion<br>'+right),expected)
+        self.assertEqual(listing('Wor','ding and resources'),expected)
+
     def test_running_date_between_two_caption_headers_cannot_hide_a_file_format(self):
         first,second=[row.format(name).replace('</a>',f'</a> (Revised: 12-{n}-2026)')
                       for n,name in enumerate(('solicitation','solicitation-update'),20)]

@@ -176,9 +176,10 @@ def compact_table(fragment):
 
 
 UPDATE_LABEL=r'\b(?:R\x00*e\x00*v\x00*i\x00*s\x00*e\x00*d|N\x00*e\x00*w)[\s\x00]*:'
+CAPTION_FORMAT=r'\b(?:P\x00*D\x00*F|W\x00*o\x00*r\x00*d|E\x00*x\x00*c\x00*e\x00*l)\b'
 
 
-def caption_view(view,caption_letters=None,*,sequence=False):
+def caption_view(view,caption_letters=None,*,sequence=False,file_type=False):
     # A running page header may interrupt a label in copied tables.
     # Only bridge a tag-delimited continuation marker with a page
     # number. Never use this alternate reading to extract a field.
@@ -226,6 +227,10 @@ def caption_view(view,caption_letters=None,*,sequence=False):
     # at an intermediate tag. Only stop before a possible continuation
     # of Revised or New, so the rest of the header cannot hide the suffix.
     end=r'(?=\x00+[evisdw:])' if sequence else r'(?=\x00)'
+    if sequence and file_type:
+        # Stop only at a possible suffix of PDF, Word or Excel. Keep
+        # this reading independent of the revision label check.
+        end=r'(?=\x00+[dforxcel])'
     return re.sub(rf'(?<=\x00)\s*{header}\s*{end}',bridge,view,flags=re.I)
 
 
@@ -442,19 +447,26 @@ def listed_files(page,code,html):
                 if views[j-1].strip('\x00 \r\n\t'):
                     break
                 window+='\x00'+views[j]
-                if re.search(UPDATE_LABEL,caption_view(window,sequence=j>i+2),re.I):
+                continued=caption_view(window,sequence=j>i+2)
+                # A file type can straddle a row boundary just like a
+                # revision. Only adjacent captions can supply fragments.
+                # Never take a type from the surrounding notice or use
+                # this reading to assign a format to either document.
+                if re.search(UPDATE_LABEL,continued,re.I):
                     raise ValueError('review unassigned document date')
+                formats=continued if j==i+2 else caption_view(window,sequence=True,file_type=True)
+                if re.search(CAPTION_FORMAT,window,re.I) or re.search(CAPTION_FORMAT,formats,re.I):
+                    raise ValueError('review file caption')
     # A format in a table caption cannot establish a per-file type.
     # Keep ordinary captions, including nested inline descriptions.
     for caption in re.findall(r'<caption\b[^>]*>(.*?)</caption\s*>',outside,re.S|re.I):
         caption=re.sub('<!--.*?-->','',caption,flags=re.S)
         # A break may separate words at one position and letters at
         # another. Neither global joining nor splitting covers both.
-        pattern=r'\b(?:P\x00*D\x00*F|W\x00*o\x00*r\x00*d|E\x00*x\x00*c\x00*e\x00*l)\b'
         view=boundaries(compact_table(caption))
         continued=caption_view(view)
-        if (re.search(pattern,view,re.I)
-                or re.search(pattern,continued,re.I)
+        if (re.search(CAPTION_FORMAT,view,re.I)
+                or re.search(CAPTION_FORMAT,continued,re.I)
                 or re.search(UPDATE_LABEL,continued,re.I)):
             raise ValueError('review file caption')
         for text in markup_views(caption):
