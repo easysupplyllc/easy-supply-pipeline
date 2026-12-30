@@ -1,0 +1,77 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {stateReach} from '../scripts/state-reach.mjs'
+import {jurisdictionReport} from '../src/jurisdictions.js'
+
+const at='2026-12-30T21:00:00.000Z'
+const url='https://example.org/events/'
+const bid=['RFQ 100','Paper Cups','Public Schools','2027-01-11',url,1,'','','']
+const task={feed:'ia',id:bid[0],buyer:bid[2],due:bid[3],href:url,type:'screen'}
+function sample(){
+ const source={key:'ia',checked:at,read:1,status:'updated',health:{condition:'current'}}
+ const report=jurisdictionReport([source])
+ const block={key:'ia',state:'IA',name:'State',initial:false,stale:false,checked:at,omitted:0,rows:[bid.slice()]}
+ return [report,{version:7,blocks:[block],tracker:[]},{version:7,day:'2026-12-30',total:1,jobs:[{...task}]},at]
+}
+test('reconcile issuer routes with tasks, without credit for stale pages, mirrors or removed listings',()=>{
+ const args=sample(),[,d,w]=args
+ const b=d.blocks[0]
+ b.rows.push(bid.slice(),bid.with(3,'2026-12-29'),bid.with(6,'2026-12-30'),bid.with(2,'State').with(5,0))
+ d.blocks.push({...b,key:'gc1',rows:[bid.with(0,'other')]})
+ const audit=()=>stateReach(...args)
+ assert.equal(Object.keys(audit().states).length,50)
+ assert.equal(audit().distinctStateBuyerLabels,1)
+ assert.equal(audit().states.IA.repeated,1)
+ assert.deepEqual(audit().totals,{current:1,withRows:1,notices:2,fit:1,oneTask:1,multiple:0,tracked:0,codeOnly:0,unresolved:0})
+ for(const patch of [{href:url+'other'},{buyer:'County'},{due:null},{id:'other'},{feed:'gc'}]){
+  w.jobs=[{...task,...patch}]
+  assert.equal(audit().totals.unresolved,1)
+ }
+ d.tracker.push({code:bid[0],url:url+'other'})
+ assert.equal(audit().totals.codeOnly,1)
+ d.tracker[0].url=url
+ assert.equal(audit().totals.tracked,1)
+ w.jobs=[task,task]
+ w.total=2
+ assert.equal(audit().totals.multiple,1)
+ assert.equal(audit().totals.oneTask,0)
+})
+test('do not merge dates across feeds or promote code overlap or empty observations',()=>{
+ const args=sample(),[,d,w]=args
+ const source={checked:at,read:1,status:'updated',health:{condition:'current'}}
+ args[0]=jurisdictionReport(['ia','jgDASIowa'].map(key=>({...source,key})))
+ d.blocks.push({...d.blocks[0],key:'jgDASIowa',rows:[bid.with(3,'2027-01-12')]})
+ w.jobs[0].due='2027-01-12'
+ const audit=()=>stateReach(...args)
+ assert.equal(audit().totals.unresolved,1)
+ w.jobs[0].feed='jgDASIowa'
+ assert.equal(audit().totals.oneTask,1)
+ for(const b of d.blocks)b.rows=[bid.with(6,'2026-12-29')]
+ assert.equal(audit().totals.withRows,0)
+ assert.equal(audit().totals.current,1)
+})
+test('stop on version skew, stale blocks, incomplete samples, unverified dates or contradictory source health',()=>{
+ for(const edit of [
+  ([,d])=>d.version++,([,,w])=>w.total++,([,,w])=>w.day='2026-12-31',
+  ([j])=>j.totals.currentStatePortals++,([j])=>j.states.find(s=>s.state==='IA').portal.feeds[0].conditions=['restricted'],
+  ([,d])=>d.blocks.push(d.blocks[0]),([,d])=>d.blocks.pop(),([,d])=>d.blocks[0].rows[0][3]='2027-02-29',
+  ...[{stale:true},{initial:true},{state:'IL'},{historyGap:'2026-12-29'},{omitted:1},{checked:'2026-12-30T20:00:00.000Z'}]
+   .map(patch=>([,d])=>Object.assign(d.blocks[0],patch)),
+  a=>a[3]='2026-12-31T01:00:00.000Z',a=>a[3]='2026-12-30T20:00:00.000Z'
+ ]){
+  const args=sample()
+  edit(args)
+  assert.throws(()=>stateReach(...args))
+ }
+})
+test('local and national rows cannot stand in for a state page or create their own current portal',()=>{
+ const args=sample(),[,d]=args
+ for(const key of ['gc','ums','occmi','uky','iddop','syndication'])d.blocks.push({...d.blocks[0],key})
+ const r=stateReach(...args)
+ assert.equal(r.totals.current,1)
+ assert.equal(r.totals.notices,1)
+ assert.equal(r.states.ID.status,'gap')
+ assert.equal(r.states.ME.status,'gap')
+ d.blocks.shift()
+ assert.throws(()=>stateReach(...args))
+})

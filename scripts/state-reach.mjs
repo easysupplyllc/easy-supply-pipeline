@@ -1,0 +1,104 @@
+// Offline only: same-interval jurisdiction, directory and work/all captures.
+// Reconcile sampled listings with visible tasks. Neither code overlap nor
+// a tracked project proves screening, and counts never change portal status.
+import {readFileSync} from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import {inventory,audit} from './statewide.mjs'
+import {eastern} from '../src/markets.js'
+
+const check=ok=>{if(!ok)throw Error('Check state coverage, directory and work captures')}
+const pair=(feed,due)=>JSON.stringify([feed,due])
+const route=(id,buyer,url)=>JSON.stringify([id,buyer,url])
+const group=p=>['tx','scmore'].includes(p.format)?p.format:p.key
+const iso=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString()===t
+const calendar=d=>typeof d==='string'&&/^20\d\d-\d\d-\d\d$/.test(d)&&iso(d+'T00:00:00.000Z')
+function unique(rows,key){
+ const map=new Map()
+ for(const r of rows){
+  check(typeof r[key]==='string'&&!map.has(r[key]))
+  map.set(r[key],r)
+ }
+ return map
+}
+export function stateReach(report,directory,work,at){
+ check(iso(at)&&work.day===eastern(at).slice(0,10)&&Number.isSafeInteger(directory.version)&&
+  work.version===directory.version&&work.total===work.jobs.length)
+ audit(report)
+ const geo=unique(report.states,'state'),blocks=unique(directory.blocks,'key')
+ const tasks=new Map(),buyers=new Set(),states={},totals={current:0,withRows:0,notices:0,fit:0,oneTask:0,multiple:0,tracked:0,codeOnly:0,unresolved:0}
+ const projects=new Map()
+ for(const p of directory.tracker){
+  if(!p.code)continue
+  if(!projects.has(p.code))projects.set(p.code,new Set())
+  projects.get(p.code).add(p.url)
+ }
+ for(const task of work.jobs){
+  if(!task.feed||!task.href||!task.id||!task.buyer)continue
+  const key=route(task.id,task.buyer,task.href)
+  if(!tasks.has(key))tasks.set(key,[])
+  tasks.get(key).push(task)
+ }
+ for(const [state,{pages}] of inventory()){
+  const portal=geo.get(state).portal,expected=pages.filter(p=>p.kind==='portal')
+  const feeds=unique(portal.feeds||[],'key')
+  check(feeds.size===new Set(expected.map(group)).size)
+  const current=[...feeds.values()].filter(f=>f.status==='current')
+  check(portal.status===(current.length?'current':feeds.size?'check':'gap'))
+  const events=new Map(),labels=new Set(),times=[]
+  let copies=0
+  for(const f of current){
+   check(Array.isArray(f.conditions)&&f.conditions.length>0&&f.conditions.every(c=>['current','empty'].includes(c)))
+   check(Number.isSafeInteger(f.read)&&f.read>0&&f.empty===false&&iso(f.checked))
+   const members=expected.filter(p=>group(p)===f.key)
+   const stamps=[]
+   for(const p of members){
+    const b=blocks.get(p.key)
+    check(b?.state===state&&b.initial===false&&b.stale===false&&!b.historyGap&&b.omitted===0&&
+     iso(b.checked)&&b.checked<=at&&Date.parse(at)-Date.parse(b.checked)<=(p.format==='core'?3:11)*3600000)
+    stamps.push(b.checked)
+    for(const row of b.rows){
+     check(Array.isArray(row)&&row.length>=9&&row.length<=10)
+     const [id,,buyer,due,url,fit,gone,,,tag]=row
+     check((due===''||calendar(due))&&(gone===''||calendar(gone))&&[0,1].includes(fit))
+     if(gone||due&&due<work.day)continue
+     check(typeof id==='string'&&id&&typeof buyer==='string'&&buyer&&typeof url==='string'&&
+      url.startsWith('https://')&&(!tag||tag===state))
+     copies++
+     const key=route(id,buyer,url)
+     if(!events.has(key))events.set(key,{id,url,pairs:new Set()})
+     const event=events.get(key)
+     if(fit)event.pairs.add(pair(f.key,due))
+     if(buyer!==b.name&&!/ · verify issuer$/i.test(buyer)){
+      labels.add(buyer)
+      buyers.add(buyer)
+     }
+    }
+   }
+   check(stamps.sort()[0]===f.checked)
+   times.push(f.checked)
+  }
+  const result={status:portal.status,oldest:times.sort()[0]||null,notices:events.size,repeated:copies-events.size,
+   buyerLabels:labels.size,fit:0,oneTask:0,multiple:0,tracked:0,codeOnly:0,unresolved:0}
+  for(const [key,{id,url,pairs}] of events){
+   if(!pairs.size)continue
+   result.fit++
+   const matches=(tasks.get(key)||[]).filter(t=>pairs.has(pair(t.feed,t.due??'')))
+   if(matches.length===1)result.oneTask++
+   else if(matches.length>1)result.multiple++
+   else if(projects.get(id)?.has(url))result.tracked++
+   else if(projects.has(id))result.codeOnly++
+   else result.unresolved++
+  }
+  states[state]=result
+  if(current.length)totals.current++
+  if(events.size)totals.withRows++
+  for(const k of ['notices','fit','oneTask','multiple','tracked','codeOnly','unresolved'])totals[k]+=result[k]
+ }
+ check(totals.current===report.totals.currentStatePortals)
+ return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,totals,states}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const [jur,directory,work,at]=process.argv.slice(2)
+ const read=p=>JSON.parse(readFileSync(p,'utf8'))
+ console.log(JSON.stringify(stateReach(read(jur),read(directory),read(work),at)))
+}
