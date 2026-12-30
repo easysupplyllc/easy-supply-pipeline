@@ -331,7 +331,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   count++
   // Normalized subjects are for combining pages. Keep the exact
   // observations until the county can supply its own wording.
-  const rowKey=b.format==='syndication'?JSON.stringify([code,item.buyer]):b.format!=='gc'?code:marylandSubject(item)?
+  const rowKey=b.format==='syndication'?JSON.stringify([code,item.buyer,item.state]):b.format!=='gc'?code:marylandSubject(item)?
    JSON.stringify([code,item.href,item.label,item.due,item.posted]):
    JSON.stringify([indexOccurrence(item),supplement(item.label)?item.href:null])
   if(b.format==='gc'&&rows.has(rowKey))return

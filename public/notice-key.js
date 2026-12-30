@@ -24,6 +24,17 @@ export function bonfireRecord(href,id,records){
  const matches=records.filter(p=>p.code===id&&(p.url===href||p.links?.some(l=>l.url===href)))
  if(matches.length===1)return matches[0]
 }
+// A state tag can distinguish otherwise identical secondary postings.
+// Conflicting states are a review signal, never proof of two purchases.
+export function bidAuthorStates(rows){
+ const tags=new Map()
+ for(const {id,buyer,state} of rows){
+  const key=JSON.stringify([id,buyer])
+  if(!tags.has(key))tags.set(key,new Set())
+  tags.get(key).add(state||'US')
+ }
+ return (id,buyer)=>tags.get(JSON.stringify([id,buyer]))?.size>1
+}
 // A syndicated link and reference can belong to more than one buyer.
 // Resolve only a single matching project on its reviewed calendar day.
 export function bidAuthorRecord(item,records){
@@ -66,6 +77,7 @@ export const montgomeryUrl='https://data.montgomerycountymd.gov/resource/eeq6-nn
 export const countyListing=({id,href})=>/^\d{7}$/.test(id)&&href===montgomeryUrl+'&number='+id
 export function listingIdentity(i){
  const key=[i.event||i.id,i.buyer]
+ if(i.href?.startsWith('https://bidauthor.com/bid/'))key.push(i.state||'US')
  if(/ · verify issuer$/.test(i.buyer))key.push(i.href)
  if(postingId(i.href))key.push(i.href)
  const md=marylandSubject(i)

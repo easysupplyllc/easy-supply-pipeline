@@ -6,7 +6,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland,retainedIndexLosses} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
+import {bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -542,6 +542,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     positions.forEach((n,k)=>{candidates[n]=ordered[k]})
    }
   }
+  const multiState=s.key==='syndication'?bidAuthorStates(candidates):null
   for(const i of candidates){
    const historical=historyByRow?.get(i)
    if(i.kind!=='Solicitation'||s.key==='gc'&&retiredAlias(i,at))continue
@@ -576,7 +577,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(seen.has(distinct))continue
    seen.add(distinct)
    const multiple=sharedNumbers.has(i.id)&&(s.key==='mdopen'||s.key==='gc'&&marylandSubject(i))
-   const independent=esbd||contested||elapsed||match.conflict||multiple
+   const disputedState=multiState?.(i.id,i.buyer)
+   const independent=disputedState||esbd||contested||elapsed||match.conflict||multiple
    const candidate=independent?undefined:recordFor(i,records)
    const {project:p,conflict:lotCheck}=s.key==='gc'&&!independent?
     lots.resolve(i,candidate):{project:candidate}
@@ -622,7 +624,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // remains on another page. Never treat that as a confirmed close.
    const txStatus=s.key==='tx'&&!i.missingSince&&
     (statusAlert(i.label)||texasCopies?.some(([,,details,,,,notice])=>notice||statusAlert(details?.[0])))
-   const type=esbd||losses||txStatus?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   const type=esbd||losses||txStatus||disputedState&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
    const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
@@ -637,6 +639,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     alerts.size?[...alerts].sort(([a],[b])=>a<b?-1:1):null)
    else if(esbd)binding.push(['ESBD reported dates',esbd])
    else if(s.key==='tx'&&esbdTime(i.close))binding.push(['ESBD reported time',i.close])
+   if(disputedState)binding.push(['BidAuthor state',i.state||'US'])
    if(historical?.binding)binding.push(historical.binding)
    const statusTimes=s.key==='tx'&&texasStatus.get(esbdKey(i.id,i.buyer))
    if(statusTimes)binding.push(['ESBD status history',[...statusTimes].sort()])
@@ -714,6 +717,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
       texasCopies.some(([due,href,details,held,,time])=>
        !held&&href===i.href&&due===(i.due||'')&&time===i.close&&JSON.stringify(details)===displayed)))listing.esbdTime=i.close
    jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='county51600'?'City of Fairfax listing only. Confirm deadline, addenda and electronic response in eVA. Registration required.':s.key==='county37101'?'Check the Finance listing by bid number for receipt time, files and addenda. Utilities posts separately.':s.key==='county01073'?'Shared PACA board. Verify the issuing buyer, invitation, addenda and receipt time. Opening is separate.':s.key==='county20173'?'Purchasing listing only. Recheck the county table for addenda, pre-bid requirements and receipt time. The linked file is not a verified packet.':s.key==='county39133'?'County advertisement only. Check the file, issuer, receipt deadline and amendments. The opening may differ from the submission cutoff.':s.key==='county12069'?'First page only. Verify the buyer, due time, amendments and portal requirements on the county detail. A notice may have moved to a later page.':['county39139','county41009'].includes(s.key)?'County listing only. Verify end time, amendments and document access separately.':s.key==='county55079'?'County posting reference only. Confirm solicitation number, deadline, status and addenda with Milwaukee County.':s.key==='county12015'?'Current catalog includes closed contracts. Verify receipt cutoff, status, safety specifications and every addendum on the county detail.':s.key==='county01003'?'Active Bids listing only. Posting ID identifies the county detail. Verify bid number, amendments and receipt time separately from opening.':s.key==='county34011'?'Publication only. Check the county notice for current status, amendments and receipt time.':s.key==='county36093'?'First page only. Check the county notice, addenda, walkthrough, sealed delivery and receipt time. A missing row may have moved to another page.':s.key==='county51087'?'First page only. Check all county notices, amendments, emergency closures and the exact receipt time. A missing row may have moved to another page.':s.key==='county36119'?'County listing only. Posting ID is a board reference. Verify the solicitation number, deadlines, clarifications and amendments separately.':s.key==='county48061'?'County posting only. Check status, meetings, all addenda and the exact receipt time on the county page.':s.key==='county42073'?'County listing only. Media ID identifies the linked file. Verify buyer, solicitation number, amendments and cutoff.':s.key==='county36111'?'County legal notice only. Check the solicitation, amendments and receipt cutoff separately.':s.key==='county34031'?'Public listing only. Proposals require a county portal account. Verify status, amendments and cutoff separately.':s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||(['gc','syndication'].includes(s.key)?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   if(disputedState){
+    const job=jobs.at(-1)
+    job.indexState=i.state||'US'
+    job.note='BidAuthor tag '+job.indexState+'. Multiple state tags share this buyer and reference. Verify the issuing office and closing date.'
+   }
    if(txStatus)jobs.at(-1).note='Verify issuer status and deadline on Texas ESBD before further work.'
    if(esbd){
     const job=jobs.at(-1)
@@ -783,7 +791,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const routeTie=(a,b)=>{
   const feed=a.feed||'',other=b.feed||''
   if(feed!==other)return feed<other?-1:1
-  if(feed==='syndication')return a.buyer<b.buyer?-1:a.buyer>b.buyer?1:0
+  if(feed==='syndication')return a.buyer<b.buyer?-1:a.buyer>b.buyer?1:
+   (a.indexState||'').localeCompare(b.indexState||'')
   // JCPS comparisons can mask both days. Sort the original before
   // its amendments, then break same-title ties by route and receipt.
   if(feed==='gc'&&/^JCPS-\d+$/.test(a.id)&&a.id===b.id){

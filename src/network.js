@@ -823,8 +823,9 @@ function bindSecondaryTimes(prior,result){
  const rows=[...result.items,...result.missing.items]
  const buyers=new Map(),shared=new Set()
  for(const i of [...prior.items,...(prior.missing?.items||[]),...rows]){
-  if(buyers.has(i.id)&&buyers.get(i.id)!==i.buyer)shared.add(i.id)
-  buyers.set(i.id,i.buyer)
+  const scope=JSON.stringify([i.buyer,i.state||'US'])
+  if(buyers.has(i.id)&&buyers.get(i.id)!==scope)shared.add(i.id)
+  buyers.set(i.id,scope)
  }
  const stamps=[]
  for(const [n,i] of rows.entries()){

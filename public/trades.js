@@ -1,4 +1,4 @@
-import {bonfireDetail,bonfireRecord,bidAuthorRecord,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
+import {bonfireDetail,bonfireRecord,bidAuthorRecord,bidAuthorStates,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
 import {esbdTime,esbdPosting,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
@@ -452,6 +452,8 @@ export function prepare(data,now=new Date()){
   const first=orders.reduce((a,b)=>a.page<=b.page?a:b)
   first.products=extra.sort((a,b)=>a.page-b.page||a.label.localeCompare(b.label))
  }
+ const multiState=bidAuthorStates(data.blocks.filter(b=>b.key==='syndication').flatMap(b=>
+  b.rows.filter(r=>!agedOut(r[6]||r[3])).map(r=>({id:r[0],buyer:r[2],state:r[9]}))))
  // Restore listing precedence when the server streams in storage order.
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks
  for(const b of ordered)for(const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state] of b.rows){
@@ -466,6 +468,7 @@ export function prepare(data,now=new Date()){
   const resolution=gap||reused||contested?{conflict:true}:secondary?primary.resolve(identity,label,{id,state,buyer,due,href:url,posted}):{}
   if(resolution.target)continue
   if(agedOut(removed||due))continue
+  const disputedState=b.key==='syndication'&&multiState(id,buyer)
   const ref=byCode.get(code(id))
   // Shared portals can identify an agency by number instead of the tracker name.
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
@@ -475,7 +478,7 @@ export function prepare(data,now=new Date()){
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute
-  let candidate=texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
+  let candidate=disputedState?null:texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
    b.key==='syndication'?bidAuthorRecord({id,buyer,due,href:url},data.tracker):
    bonfireDetail(url)?bonfireRecord(url,id,data.tracker):
    resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:
@@ -596,7 +599,8 @@ export function prepare(data,now=new Date()){
   // An undated secondary amendment has no notice key. Falling back to
   // the bare route merges unrelated changes and even the issuer card.
   // Keep the actual posting separate until a dated mirror resolves.
-  const key=indexChange&&!identity?'TX-index-change|'+JSON.stringify([url,id,buyer,label,due,posted,clock]):
+  const key=disputedState?JSON.stringify([url,id,buyer,state]):
+   indexChange&&!identity?'TX-index-change|'+JSON.stringify([url,id,buyer,label,due,posted,clock]):
    localOrder?'TX-change|'+JSON.stringify([url,id,buyer,due||'',label,localPosted,localClock]):
    unmatchedMirror?'TX-local|'+mirrorKey(url,id,buyer,due):
    gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
@@ -669,7 +673,7 @@ export function prepare(data,now=new Date()){
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland&&!(indexChange&&listingPhase==='Expired')||
-    (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
+    (disputedState||changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
    status:status(p,match&&!localOrder&&!indexChange&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
     texas(b)?(verify&&listingPhase==='Expired'?elapsedScreen:b.stale||b.initial?staleScreen:valid(due)?0:1):undefined,clock,secondary?b:undefined)
  }

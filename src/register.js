@@ -2,6 +2,7 @@
 import {easternCutoff} from '../public/cutoff.js'
 import {preserveIndexDates,preserveCounty,countyListing,marylandSubject} from '../public/notice-key.js'
 function key([id,label,buyer,due,href,,,posted,,state],versions=false){
+ if(href?.startsWith('https://bidauthor.com/bid/'))return JSON.stringify([id,buyer,href,state||'US'])
  if(!countyListing({id,href})&&!marylandSubject({id,label,buyer,href,state}))return JSON.stringify([id,buyer,href])
  return JSON.stringify(versions?[id,buyer,href,label,due,posted]:[id,buyer,href,label])
 }

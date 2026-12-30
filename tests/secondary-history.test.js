@@ -761,3 +761,87 @@ test('shared secondary receipts survive alert rollover but never reuse a mismatc
  assert.notEqual(repair['City B'],stable['City B'])
  assert.deepEqual(await step(11,null),repair)
 })
+
+test('one BidAuthor buyer on a shared reference in two states requires separate verification through loss and return',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const {prepare}=await import('../public/trades.js')
+ const b=slots.find(b=>b.key==='syndication'),href=make(1).href
+ const entry=(state,day)=>({tags:['open_bid',state],url:href,title:'Travel tumblers',
+  date_published:stamp,summary:'County Buyer · Due Jan '+day+', 2027'})
+ const a=entry('NY',12),sibling={...a,summary:'Other Buyer · Due Jan 12, 2027'}
+ const time=n=>new Date(Date.parse(at)+n*3600000).toISOString()
+ const step=(prev,n,items)=>refresh(b,prev,time(n),async()=>typeof items==='number'?
+  new Response(null,{status:items}):Response.json({items:[...items,sibling]},{headers:{etag:'"shared"'}}),undefined,[])
+ const view=(data,receipts={},tracker=[])=>plan(combine([{...b,...data}],Date.parse(data.attempted)),
+  {records:[]},[],tracker,data.attempted,receipts)
+ const owner={id:'ES-X',agency:'County Buyer',code:make(1).id,url:href,links:[{url:href}],
+  due:'2027-01-12T14:00',stage:'No bid',choice:'pass'}
+ const hold=q=>Object.fromEntries(q.jobs.map(j=>[j.key,time(20)]))
+ const describe=q=>q.jobs.map(j=>[j.indexState,j.type]).sort()
+ for(const day of [12,14]){
+  const x=entry('OR',day)
+  const first=await step(null,0,[a,x])
+  assert.equal(first.items.length,3)
+  const q=await view(first,{},[owner])
+  assert.equal(new Set(q.jobs.map(j=>j.key)).size,3)
+  assert.deepEqual(q.jobs,(await view(await step(null,0,[x,a]))).jobs)
+  assert.deepEqual(describe(q),[['NY','verify date'],['OR','verify date'],[undefined,'screen']].sort())
+  const both=await registerSecondary(first.items,null,time(0))
+  assert.equal(both.rows.length,3)
+  const cards=data=>prepare({blocks:[{...entries(data),name:'BidAuthor'}],tracker:[owner]},new Date(time(6)))
+  const screen=data=>cards(data).filter(c=>!c.project&&c.buyer===owner.agency)
+  assert.deepEqual(screen(both).map(c=>[c.state,c.phase]).sort(),[['NY','Verify date'],['OR','Verify date']])
+  assert.equal(cards(both).filter(c=>c.status==='Passed').length,1)
+  const prior=hold(q)
+  const absent=await step(first,1,[a])
+  const lost=await view(absent,prior,[owner])
+  assert.deepEqual(describe(lost),[['OR','missing']])
+  const history=await registerSecondary(absent.items,both,time(1))
+  assert.deepEqual(screen(history).map(c=>[c.state,c.phase]).sort(),[['NY','Verify date'],['OR','Removed']])
+  const seen={...prior,...hold(lost)}
+  const failed=await step(absent,2,503)
+  assert.equal((await view(failed,seen,[owner])).total,0)
+  const back=await step(failed,3,[x,a])
+  const returned=await view(back,seen,[owner])
+  assert.deepEqual(describe(returned),[['OR','verify date']])
+  const deferred={...seen,...hold(returned)}
+  const cached=await step(back,4,304)
+  assert.equal(cached.unchanged,true)
+  assert.equal((await view(cached,deferred,[owner])).total,0)
+  const shift=await step(cached,5,[a,entry('OR',15)])
+  assert.deepEqual(describe(await view(shift,deferred,[owner])),[['OR','verify date']])
+  assert.deepEqual(shift.missing.items,[])
+  assert.equal((await registerSecondary(shift.items,history,time(5))).rows.length,3)
+ }
+})
+
+test('a state-only BidAuthor collision survives packing and a single date correction never replaces its neighbor',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const b=slots.find(b=>b.key==='syndication')
+ const item=state=>({tags:['open_bid',state],url:make(1001).href,title:'Travel tumblers',
+  date_published:stamp,summary:'County Buyer · Due Jan 12, 2027'})
+ const a=item('VA'),x=item('WA')
+ const step=(prev,n,items)=>refresh(b,prev,new Date(Date.parse(at)+n*3600000).toISOString(),
+  async()=>Response.json({items}),undefined,[])
+ const view=async data=>{
+  const q=await plan(combine([{...b,...data}],Date.parse(data.checked)),{records:[]},[],[],data.checked)
+  assert.deepEqual(q.jobs.map(j=>j.indexState).sort(),['VA','WA'])
+  return Object.fromEntries(q.jobs.map(j=>[j.indexState,j.key]))
+ }
+ const first=await step(null,0,[a,x])
+ const original=await view(first)
+ const base=await registerSecondary(first.items,old,at)
+ assert.ok(base.removedGzip)
+ const revised=await step(first,1,[{...x,summary:x.summary.replace('12','13')},a])
+ const changed=await view(revised)
+ assert.equal(changed.VA,original.VA)
+ assert.notEqual(changed.WA,original.WA)
+ const again=await view(await step(revised,2,[x,a]))
+ assert.equal(again.VA,original.VA)
+ assert.notEqual(again.WA,original.WA)
+ const loss=await registerSecondary([first.items[0]],base,next,true)
+ const pair=(await unpackSecondary(loss)).rows.filter(r=>r[0]===first.items[0].id)
+ assert.deepEqual(pair.map(r=>[r[9],r[6]]),[['VA',''],['WA',stamp]])
+})
