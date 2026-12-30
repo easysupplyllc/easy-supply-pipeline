@@ -1,6 +1,7 @@
 import wave from './county-wave.json' with {type:'json'}
 import {pageEvidence} from './county-pages.js'
 import paired from './paired-counties.json' with {type:'json'}
+import campusTables from './campus-tables.json' with {type:'json'}
 import uk from './uky-board.json' with {type:'json'}
 import campusBoards from './campus-boards.json' with {type:'json'}
 import deadlineBoards from './deadline-boards.json' with {type:'json'}
@@ -35,7 +36,7 @@ import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
 
 const pageSeeds=Object.fromEntries(wave.boards.filter(b=>b.format==='countyPage').map(b=>[b.key,{checked:b.checked,rows:[],omitted:0}]))
-export const boardSeed={...pageSeeds,...wave.seed,...paired.seed,...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed,[uk.board.key]:uk.seed}
+export const boardSeed={...pageSeeds,...wave.seed,...paired.seed,...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed,...campusTables.seed,[uk.board.key]:uk.seed}
 
 // Keep the original object keys and schedules. Bound I/O per object and serialize shared hosts.
 export async function runBatch(jobs,task,width=4){
@@ -84,8 +85,11 @@ extra.forEach((b,i)=>slots.push({...b,shard:12+Math.floor(i/8)%8,slot:i%8+8*Math
 // has one slot for a different regional index. Do not move stored keys.
 const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',7],['gc29',15],
  // Two national searches share hour 4 to admit UK Purchasing.
- ['gc14',4],['gc156',12]])
-slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board)
+ ['gc14',4],['gc156',12],
+ // Zero current product matches in these two national searches. Pair
+ // each with one campus at its existing phase, with no extra requests.
+ ['gc15',5],['gc26',13]])
+slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards)
 // Pair campus boards across alternating eight-hour cycles on the same
 // JAGGAER shard. State, county and city feeds retain their original slots.
 const pairedCampuses=new Set(['jgVATech','jgTAMU','jgUTSA','jgClemson','jgUND','jgGIT','jgCoastalCarolina'])
@@ -102,7 +106,7 @@ for(const batch of [paired,wave])for(const {key,partner,slot,every} of batch.pai
  Object.assign(prior,{slot,every})
  slots.push(next)
 }
-export const campusFeeds=slots.filter(b=>b.key===uk.board.key||b.campusOrg||pairedCampuses.has(b.key)||b.key==='bfucf')
+export const campusFeeds=slots.filter(b=>b.format==='campusTable'||b.key===uk.board.key||b.campusOrg||pairedCampuses.has(b.key)||b.key==='bfucf')
 export function address(b,at){
  if(!['scmore','nywide'].includes(b.format))return b.url
  const date=eastern(at).slice(0,10)
@@ -948,7 +952,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
  try{
   const url=address(b,at)
   const conditional=b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
-   b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
+   b.format!=='campusTable'&&b.format!=='aloha'&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
    (b.format!=='bonfire'||bonfireReusable(b,prev,records,at))
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
@@ -1001,7 +1005,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='fairfaxVa'?new Map():undefined
+  const summaries=b.format==='fairfaxVa'||b.key==='ums'?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)

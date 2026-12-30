@@ -35,12 +35,18 @@ function moPlan({html,b,clean,add,publishable}){
    add(id,'Forecast · '+title,null,b.url,agency,null,'Projected issue '+month)
   }
 }
-function aloha({html,clean,day,add}){
+function aloha({b,html,at,clean,day,add,publishable}){
+  if(b.key!=='hiebuys'||b.state!=='HI'||b.url!=='https://alohaebuys.hawaii.gov/bso/view/search/external/advancedSearchBid.xhtml?openBids=true'||
+     !Number.isFinite(Date.parse(at)))throw Error('layout')
+  // The open view can outlast an opening. Reject past local days without
+  // inventing a submission time, even while the mainland is a day ahead.
+  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'Pacific/Honolulu'})
   // HIePRO is a separate system. Only accept Aloha's public first page.
   const grid=html.match(/<tbody id="bidSearchResultsForm:bidResultId_data"[^>]*>([\s\S]*?)<\/tbody>/)
   const pages=[...html.matchAll(/class="ui-paginator-current">1-(\d+) of (\d+)</g)]
   const trs=grid?[...grid[1].matchAll(/<tr data-ri="(\d+)"[^>]*>([\s\S]*?)<\/tr>/g)]:[]
-  if(!html.includes('Aloha eBUYS - /view/search/external/advancedSearchBid.xhtml - openBids=true')||
+  if(!grid||html.split('id="bidSearchResultsForm:bidResultId_data"').length!==2||
+     (grid[1].match(/<tr\b/gi)||[]).length!==trs.length||!html.includes('Aloha eBUYS - /view/search/external/advancedSearchBid.xhtml - openBids=true')||
      !html.includes('>Bid Opening Date<')||!pages.length||!trs.length||
      pages.some(m=>+m[1]!==trs.length||+m[2]<trs.length||m[2]!==pages[0][2]))throw Error('layout')
   const seen=new Set()
@@ -50,10 +56,10 @@ function aloha({html,clean,day,add}){
    const link='/bso/external/bidDetail.sda?docId='+id
    if(+index!==i||v.length!==11||id!==copy||!/^B-\d\d-[A-Z0-9]+-\d{8}$/.test(id)||seen.has(id)||
       !row.includes('href="'+link+'&amp;external=true&amp;parentUrl=close"')||
-      !buyer||!label||!day(opening)||!/^\d\d?\/\d\d?\/\d{4} (?:[1-9]|1[0-2]):[0-5]\d [AP]M$/.test(opening)||
+      !publishable(buyer)||!publishable(label)||!day(opening)||!/^\d\d?\/\d\d?\/\d{4} (?:[1-9]|1[0-2]):[0-5]\d [AP]M$/.test(opening)||
       !['Sent','Canceled'].includes(status))throw Error('layout')
    seen.add(id)
-   if(status==='Sent')add(id,label,null,link,buyer,null,'Bid opening '+opening)
+   if(status==='Sent'&&day(opening)>=today)add(id,label,null,link,buyer,null,'Bid opening '+opening)
   }
  }
 

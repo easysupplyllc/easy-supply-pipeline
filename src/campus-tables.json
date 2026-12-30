@@ -1,0 +1,70 @@
+{
+ "boards": [
+  {
+   "key": "ums",
+   "state": "ME",
+   "name": "University of Maine System",
+   "url": "https://www.maine.edu/strategic-procurement/upcoming-bids/",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-30T21:32:54.119Z",
+   "sourceHash": "6e7b6d5fb287d59f84d1a840071612b970ef8667b15bda5270c1df4b62600c56",
+   "shard": 23,
+   "slot": 13,
+   "every": 16,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "occmi",
+   "state": "MI",
+   "name": "Oakland Community College",
+   "url": "https://www.oaklandcc.edu/purchasing/bid-opportunities",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-30T21:34:27.263Z",
+   "sourceHash": "48755e98b7680fb2716aa9f050d1f78423c5f968ed38a8acd714feecb9aed30d",
+   "shard": 23,
+   "slot": 5,
+   "every": 16,
+   "read": 1,
+   "items": []
+  }
+ ],
+ "seed": {
+  "ums": {
+   "checked": "2026-12-30T21:32:54.119Z",
+   "rows": [
+    [
+     "2027-036",
+     "RFP Sullivan Gym Project",
+     "University of Maine System",
+     "2027-02-12",
+     "https://www.maine.edu/strategic-procurement/wp-content/uploads/sites/5/2026/12/2027-036-RFP-Sullivan-Gym-Project.pdf",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "occmi": {
+   "checked": "2026-12-30T21:34:27.263Z",
+   "rows": [
+    [
+     "27-010-JR",
+     "A/E Services for Skilled Trades and Industrial Technology Building – Auburn Hills Campus",
+     "Oakland Community College",
+     "2027-01-08",
+     "https://www.oaklandcc.edu/purchasing/bid-opportunities",
+     0,
+     "",
+     "2026-12-11",
+     ""
+    ]
+   ],
+   "omitted": 0
+  }
+ }
+}

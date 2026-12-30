@@ -11,9 +11,11 @@ const footer='<a href="/Bids.aspx">Bids</a>Barnwell County<br>Administration Bui
 const banner='There are no open bid postings at this time.'
 const row='<div class="bidTitle"><a href="bids.aspx?bidID=11">Paper supplies</a></div><div class="bidStatus">Status: Closes: Open 1/22/2027 3:00 PM</div>'
 const empty=title+grid+banner+footer
-test('Barnwell is one direct county feed, retaining its existing rotation and requiring a fresh body',async()=>{
+test('Barnwell is one direct county feed, sharing its rotation with Charlton County and requiring a fresh body',async()=>{
  assert.deepEqual(countyFeeds.get('45011'),[board.key])
- assert.deepEqual([board.slot,board.shard,board.limited],[11,13,true])
+ assert.deepEqual([board.slot,board.shard,board.every,board.limited],[3,13,16,true])
+ const partner=slots.find(b=>b.key==='county13049')
+ assert.deepEqual([partner.slot,partner.shard,partner.every],[11,13,16])
  assert.equal(slots.filter(b=>b.url===board.url).length,1)
  const at='2026-12-21T11:47:00.000Z'
  const report=b=>jurisdictionReport(combine([b],Date.parse(at))).totals.currentDirect
