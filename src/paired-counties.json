@@ -1,0 +1,245 @@
+{
+  "boards": [
+    {
+      "key": "county13013",
+      "name": "Barrow County, GA",
+      "state": "GA",
+      "url": "https://www.barrowga.org/bids.aspx",
+      "format": "civic",
+      "limited": true,
+      "checked": "2026-12-30T20:52:21.466Z",
+      "fips": "13013",
+      "sourceHash": "981352c5a42aa91a6947923bf85df62973e24f2d1ef4911b40a8a515de2ea51a",
+      "slot": 10,
+      "shard": 11,
+      "read": 3,
+      "items": [],
+      "every": 16
+    },
+    {
+      "key": "county34013",
+      "name": "Essex County, NJ",
+      "url": "https://essexcountynjprocure.org/",
+      "state": "NJ",
+      "format": "passaic",
+      "limited": true,
+      "fips": "34013",
+      "checked": "2026-12-30T20:52:21.738Z",
+      "sourceHash": "c016c282851983b95b0d9fb7b3ddc1a1e8363f36e634272613ffb6506a3f8091",
+      "referral": "https://essexcountynj.org/current-legal-notices/",
+      "referralHash": "9983e7595c0080b8d2dd6c4b11198bd1ddc74eed3a0d1d8c7ccc769419be0920",
+      "shard": 7,
+      "slot": 11,
+      "every": 16,
+      "read": 12,
+      "items": [
+        {
+          "id": "26-248-R",
+          "buyer": "Essex County, NJ",
+          "kind": "Solicitation",
+          "groups": [
+            "Institutional textiles"
+          ],
+          "due": "2027-01-12",
+          "label": "Furnish and Deliver Dry Animal Food and Bedding",
+          "posted": "2026-12-29",
+          "href": "https://essexcountynjprocure.org/",
+          "rev": "Listing 20261228110421-R-8512"
+        }
+      ]
+    }
+  ],
+  "seed": {
+    "county13013": {
+      "checked": "2026-12-30T20:52:21.466Z",
+      "rows": [
+        [
+          "RFB2027-11",
+          "RFB2027-11 Bridge Deck Replacement at Double Bridges Road",
+          "Barrow County, GA",
+          "2027-01-14",
+          "https://www.barrowga.org/bids.aspx?bidID=62",
+          0,
+          "",
+          "",
+          "2:00 PM"
+        ],
+        [
+          "RFP2027-10",
+          "RFP2027-10 On-Call Utility Repair Services",
+          "Barrow County, GA",
+          "2027-01-14",
+          "https://www.barrowga.org/bids.aspx?bidID=64",
+          0,
+          "",
+          "",
+          "2:00 PM"
+        ],
+        [
+          "RFP2027-12",
+          "RFP2027-12 Scoreboard Replacements -- Victor Lord Park -- Fields 1-4",
+          "Barrow County, GA",
+          "2027-01-21",
+          "https://www.barrowga.org/bids.aspx?bidID=65",
+          0,
+          "",
+          "",
+          "2:00 PM"
+        ]
+      ],
+      "omitted": 0
+    },
+    "county34013": {
+      "checked": "2026-12-30T20:52:21.738Z",
+      "rows": [
+        [
+          "26-248-R",
+          "Furnish and Deliver Dry Animal Food and Bedding",
+          "Essex County, NJ",
+          "2027-01-12",
+          "https://essexcountynjprocure.org/",
+          1,
+          "",
+          "2026-12-29",
+          ""
+        ],
+        [
+          "26-262",
+          "Provide Live Scan Equipment, On-Site Installation and Maintenance",
+          "Essex County, NJ",
+          "2027-01-12",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-29",
+          ""
+        ],
+        [
+          "26-244-R",
+          "Engineering Design Services for Touch Tank Habitat at TBZ",
+          "Essex County, NJ",
+          "2027-01-15",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-29",
+          ""
+        ],
+        [
+          "26-261",
+          "CDBG 2026 Roadway Resurfacing",
+          "Essex County, NJ",
+          "2027-01-15",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-29",
+          ""
+        ],
+        [
+          "26-260",
+          "Supplemental Request-Furnish and Deliver Medical Surgical Supplies and Pharmaceuticals Catalog Discount",
+          "Essex County, NJ",
+          "2027-01-08",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-29",
+          ""
+        ],
+        [
+          "26-259",
+          "Eagle Rock Reservation Parking Improvements",
+          "Essex County, NJ",
+          "2027-01-06",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-22",
+          ""
+        ],
+        [
+          "26-258",
+          "Provide Material Testing Services for Various Essex County Projects",
+          "Essex County, NJ",
+          "2027-01-15",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-22",
+          ""
+        ],
+        [
+          "26-257",
+          "Provide Graphic Arts Video and Design Services",
+          "Essex County, NJ",
+          "2027-01-06",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-22",
+          ""
+        ],
+        [
+          "26-256",
+          "Provide Security Services for The Essex County Division of Family Assistance and Benefits Complex",
+          "Essex County, NJ",
+          "2027-01-07",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-15",
+          ""
+        ],
+        [
+          "26-255",
+          "Design Engineering Services for Livingston Avenue Streetscape Improvement",
+          "Essex County, NJ",
+          "2027-01-05",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-15",
+          ""
+        ],
+        [
+          "26-254",
+          "To Operate and Maintain a Cafeteria Concession at the Essex County Dr. Martin Luther King, Jr. Justice Building",
+          "Essex County, NJ",
+          "2027-01-08",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-15",
+          ""
+        ],
+        [
+          "26-253",
+          "Production of Entertainment for 2027 Special Events Calendar",
+          "Essex County, NJ",
+          "2027-01-06",
+          "https://essexcountynjprocure.org/",
+          0,
+          "",
+          "2026-12-15",
+          ""
+        ]
+      ],
+      "omitted": 0
+    }
+  },
+  "pairs": [
+    {
+      "key": "board7",
+      "slot": 2,
+      "every": 16,
+      "partner": "county13013"
+    },
+    {
+      "key": "city108",
+      "slot": 3,
+      "every": 16,
+      "partner": "county34013"
+    }
+  ]
+}

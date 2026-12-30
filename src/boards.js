@@ -241,6 +241,8 @@ function officeFailure(b,html){
 const orangeburgOption='<option value="18">Orangeburg County Bid Opportunities</option>'
 export function countyTitle(b,html){
  const title=civicTitle(html)
+ if(b.fips==='13013')return b.url==='https://www.barrowga.org/bids.aspx'&&b.state==='GA'&&
+  b.name==='Barrow County, GA'&&title==='bid postings • barrow county, ga • civicengage'
  if(b.fips==='13321'&&(!worthGrid(b)||!html.includes('<meta property="og:url" content="'+worthUrl+'"')||
     !html.includes('<option value="17">'+worthCategory+'</option>')||/<base\b/i.test(html)))return false
  if(b.fips==='18003')return allenGrid(b)&&title==='bid postings • allen county, in • civicengage'&&
@@ -495,6 +497,16 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    if(b.countedGrid&&(!due||!field[2]))throw new CivicLayout('closing time')
    if(!due&&/Bid Opening:?\s*\d{1,2}\/\d{1,2}\/(?:20)?(?:1\d|2[0-5])\b/i.test(clean(x.split('class="bidStatus"')[0])))continue
    const code=clean(x.match(/Bid No\.<\/strong>([^<]+)/i)?.[1]).replace(/^Ref\.\s*#?/i,'')
+   // Dec 30 detail pages: the index says Upon Contract. Never assign
+   // these dates to a different card or override a newer dated grid.
+   if(b.fips==='13013'&&!due&&/Closes: Open Upon Contract/.test(status)){
+    const verified=new Map([['62:RFB2027-11','2027-01-14'],['64:RFP2027-10','2027-01-14'],['65:RFP2027-12','2027-01-21']])
+    const date=verified.get(a[1]+':'+code)
+    if(date&&clean(a[2]).startsWith(code+' ')&&!/addend|extend|cancel|amend|postpon|withdraw/i.test(card)){
+     add(code,a[2],date,'/bids.aspx?bidID='+a[1],null,null,'2:00 PM')
+     continue
+    }
+   }
    if(b.fips==='13321'){
     worthNotice(x,a[2],code,due,field[2],eastern(at).slice(0,10))
     add(b.key+'-'+a[1],a[2],due,'/bids.aspx?bidID='+a[1],null,null,field[2])

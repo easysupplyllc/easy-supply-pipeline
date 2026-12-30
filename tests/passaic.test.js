@@ -68,3 +68,30 @@ test('Passaic screening retains portal gate and resets a receipt for a replaced 
  assert.equal((await run(page(),receipts)).total,0)
  assert.equal((await run(page().replaceAll('090001','090008'),receipts)).total,1)
 })
+
+test('Essex isolates the current table, expired rows and reissues on the verified tenant',()=>{
+ const board=slots.find(x=>x.key==='county34013')
+ const html=page(first+' '+second.replace('01/05/2027','12/19/2026'))
+  .replace('Passaic County','Essex County').replace('bid proposals','bids')
+  .replace(b.url,board.url).replaceAll('20261218090001','20261218090001-R-8512')
+  .replaceAll('SB-27-001','26-248-R').replaceAll('SB-27-002','26-262')
+ assert.equal(countyCode(board),'34013')
+ assert.deepEqual(parseBoard(board,html,true).items.map(i=>i.id),['26-248-R'])
+ assert.throws(()=>parseBoard(board,html.replace('8512','8513')))
+ assert.throws(()=>parseBoard(board,html.replace('Current Opportunities','Past Opportunities')))
+ assert.throws(()=>parseBoard(b,html))
+})
+test('paired county visits alternate; Barrow dates do not transfer to new notices',()=>{
+ const board=slots.find(x=>x.key==='county13013')
+ assert.equal(countyCode(board),'13013')
+ const html='<title>Bid Postings • Barrow County, GA • CivicEngage</title><div class="bidTitle"><a href="bids.aspx?bidID=65">RFP2027-12 Scoreboard Replacements -- Victor Lord Park -- Fields 1-4</a><strong>Bid No.</strong> RFP2027-12</div><div class="bidStatus">Status: Closes: Open Upon Contract</div>'
+ assert.equal(parseBoard(board,html,true).items[0].due,'2027-01-21')
+ for(const change of [html.replace('65','69'),html.replace('Scoreboard','Extended Scoreboard')])assert.equal(parseBoard(board,change,true).items[0].due,null)
+ for(const [a,z] of [['board7','county13013'],['city108','county34013']]){
+  const pair=slots.filter(x=>[a,z].includes(x.key))
+  assert.equal(pair.length,2)
+  assert.equal(pair[0].shard,pair[1].shard)
+  assert.equal(pair[1].slot-pair[0].slot,8)
+  assert.ok(pair.every(x=>x.every===16))
+ }
+})

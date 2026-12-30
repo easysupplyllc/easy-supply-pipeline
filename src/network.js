@@ -1,3 +1,4 @@
+import paired from './paired-counties.json' with {type:'json'}
 import uk from './uky-board.json' with {type:'json'}
 import campusBoards from './campus-boards.json' with {type:'json'}
 import deadlineBoards from './deadline-boards.json' with {type:'json'}
@@ -31,7 +32,7 @@ import {retain,bonfireReusable,keepBonfireStatus,keepWashingtonStatus,aliasCut,r
 import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
 
-export const boardSeed={...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed,[uk.board.key]:uk.seed}
+export const boardSeed={...paired.seed,...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed,[uk.board.key]:uk.seed}
 
 // Keep the original object keys and schedules. Bound I/O per object and serialize shared hosts.
 export async function runBatch(jobs,task,width=4){
@@ -88,6 +89,15 @@ const pairedCampuses=new Set(['jgVATech','jgTAMU','jgUTSA','jgClemson','jgUND','
 for(const b of slots)if(pairedCampuses.has(b.key)){
  b.slot%=8
  b.every=16
+}
+// Alternate only verified empty boards. Preserve shard ownership and
+// the original eight-hour phase so no tick gains an extra request.
+for(const {key,partner,slot,every} of paired.pairs){
+ const prior=slots.find(b=>b.key===key),next=paired.boards.find(b=>b.key===partner)
+ if(!prior||!next||prior.every||prior.slot%8!==slot||prior.shard!==next.shard||
+  every!==16||next.every!==16||next.slot!==slot+8||slots.some(b=>b.key===partner))throw Error('Review county pairing')
+ Object.assign(prior,{slot,every})
+ slots.push(next)
 }
 export const campusFeeds=slots.filter(b=>b.key===uk.board.key||b.campusOrg||pairedCampuses.has(b.key)||b.key==='bfucf')
 export function address(b,at){

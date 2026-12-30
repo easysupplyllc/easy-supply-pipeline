@@ -89,7 +89,9 @@ export function countyCode(b){
  if(b.key==='county36111'||b.format==='ulsterNy')return ulsterCode(b)
  if(b.key==='county45071'||b.format==='newberrySc')return newberryCode(b)
  if(b.key==='county45025'||b.format==='chesterfieldSc')return chesterfieldCode(b)
- if(b.key==='county34031'||b.format==='passaic')return passaicCode(b)
+ if(b.key==='county13013'||b.fips==='13013')return b.key==='county13013'&&b.fips==='13013'&&b.state==='GA'&&
+  b.format==='civic'&&b.name==='Barrow County, GA'&&b.url==='https://www.barrowga.org/bids.aspx'&&b.limited===true?'13013':undefined
+ if(b.key==='county34013'||b.fips==='34013'||b.key==='county34031'||b.format==='passaic')return passaicCode(b)
  if(b.key==='county36105'||b.format==='sullivanNy')return sullivanCode(b)
  if(b.key==='county24047'||b.format==='worcesterMd')return worcesterCode(b)
  if(b.key==='county24029'||b.format==='kentMd')return kentCode(b)
