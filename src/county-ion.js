@@ -44,7 +44,7 @@ export const directGrid=b=>!!countyIonCode(b)&&!!portals.get(b.key)[5]
 const common=['form target','heading','pagination','row count','detail keys','row identity',
  'office or date','reference','method','title','date or duplicate']
 const reasons=new Set([...common,'reference digits','reference letters','reference suffix',
- 'reference addendum'])
+ 'reference addendum','reference series','reference separator','reference case'])
 const components=new Set([...common,'component dates','component method','component topic',
  'component marker','duplicate component','component count'])
 export const washGrid=b=>b.key==='iwwashcomd'&&countyIonCode(b)==='24043'
@@ -57,7 +57,14 @@ export class IonLayout extends Error{
 // identifier or infer an accepted method from a malformed code.
 function leeReferenceFailure(id){
  const parts=/^(?:SS|B|Q|RFP)(\d+)([A-Z]*)(.*)$/.exec(id)
- if(!parts)return 'reference'
+ if(!parts){
+  // Report only a bounded shape when the rest of the identifier
+  // fits. Keep unknown methods, partial strings and free text out.
+  if(/^(?:SS|B|Q|RFP)[ -]\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id))return 'reference separator'
+  if(/^(?:SS|B|Q|RFP)\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/i.test(id))return 'reference case'
+  if(/^[A-Z]{1,5}\d{6}[A-Z]{3}(?: Addendum [1-9]\d{0,2})?$/.test(id))return 'reference series'
+  return 'reference'
+ }
  if(parts[1].length!==6)return 'reference digits'
  if(parts[2].length!==3)return 'reference letters'
  return /^ addendum/i.test(parts[3])?'reference addendum':'reference suffix'

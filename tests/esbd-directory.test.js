@@ -2270,12 +2270,61 @@ test('mirror suppression needs a current, exact, dated SmartBuy screen',()=>{
  for(const patch of [{stale:true},{initial:true},{removed:'2026-12-27'},{href:href+'a'},
    {href:href.toLowerCase()},{buyer:'Texas agency 002'},{id:'TEST124'}]){
   const screen={...productPage('tx','Other services',{fit:0,...patch}),initial:patch.initial}
-  assert.deepEqual(cards([local,screen],[]).filter(noticeSearch('Local labels')),only)
+  // An observed absence on this exact route keeps the entire local
+  // copy visible but no longer lets that stale day appear open.
+  const expected=patch.removed?[{...only[0],phase:'Verify date'}]:only
+  assert.deepEqual(cards([local,screen],[]).filter(noticeSearch('Local labels')),expected)
  }
  for(const patch of [{due:'2027-01-11'},{due:''},{href:''},{href:href+'?next=1'}]){
   const screen=productPage('tx','Other services',{fit:0,...patch})
   const copy=productPage('local','Local labels',{stale:true,...(patch.due?{}:patch)})
   copy.checked=local.checked
   assert.equal(cards([screen,copy],[]).filter(noticeSearch('Local labels')).length,1)
+ }
+})
+
+test('a stale local detail cannot hide a dated absence or a different Texas return',()=>{
+ const old=productPage('tx','State labels')
+ const missing=productPage('tx','State labels',{removed:'2026-12-26'})
+ const later=productPage('tx2','New lanyards',{due:'2027-01-15'})
+ const other=productPage('tx3','Other pencils',{buyer:'Texas agency 002',due:'2027-01-17'})
+ const second={...project,id:'ES-Y',agency:other.rows[0][2],due:'2027-01-17T15:00'}
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[second],[project,second]]){
+  for(const flags of [{initial:true,stale:true},{stale:true}]){
+   const copy={...productPage('local','Local furniture',{fit:0}),...flags,checked:'2026-12-27T17:45:00Z'}
+   for(const state of [[missing],[missing,other],[later],[missing,later,other],[old,later,other],[old]]){
+    const expected=cards(state,tracker)
+    for(const blocks of [[copy,...state],[...state,copy].toReversed(),[...state,copy]]){
+     const records=cards(blocks,tracker)
+     const local=records.filter(noticeSearch('Local furniture'))
+     assert.equal(local.length,state.includes(old)?0:1)
+     if(local.length){
+      const [r]=local
+      assert.deepEqual([r.phase,r.project,r.due,r.stale],['Verify date',undefined,due,true])
+      assert.doesNotMatch(noticeCSV(local),/Passed|Tracked|pencils|lanyards|State labels/)
+     }
+     const rest=records.filter(r=>!local.includes(r)).sort((a,b)=>a.label.localeCompare(b.label))
+     assert.deepEqual(rest,expected.toSorted((a,b)=>a.label.localeCompare(b.label)))
+     assert.equal(rest.filter(r=>r.project).length,tracker.length)
+    }
+   }
+   const restored={...productPage('local2','County bottles'),checked:old.checked}
+   const cleared=cards([missing,restored],tracker)
+   for(const blocks of [[copy,missing,restored],[missing,restored,copy]]){
+    assert.deepEqual(cards(blocks,tracker),cleared)
+   }
+   const midnight=new Date('2027-01-10T06:00:00Z')
+   const elapsed=prepare({blocks:[missing,copy,later],tracker},midnight)
+   assert.equal(elapsed.find(r=>r.label==='Local furniture').phase,'Expired')
+   assert.equal(elapsed.find(r=>r.label==='New lanyards').due,'2027-01-15')
+   // A seed is not a fresh screen. No timing, day or hold inference
+   // on an unrelated route or when only that seed remains.
+   const seed={...old,initial:true,stale:true}
+   assert.equal(cards([seed,copy],[]).filter(noticeSearch('Local furniture')).length,1)
+   for(const patch of [{buyer:'Texas agency 002'},{id:'TEST124'},{href:href.toLowerCase()}]){
+    const alternate=productPage('tx','Other labels',{removed:'2026-12-26',...patch})
+    assert.deepEqual(cards([alternate,copy],[]).filter(noticeSearch('Local furniture')),cards([copy],[]))
+   }
+  }
  }
 })

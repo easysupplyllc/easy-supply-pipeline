@@ -59,6 +59,11 @@ const statusParts=new RegExp('\\b(?:'+[
  'the','this','fax','email','e-mail','mail','portal','telephone','phone','person','post','courier','online','web',
  'hand','delivery','per','on','electronic','electronically','submissions','submission','format','only','means','transmissions','transmission'
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
+// Match the same scoped subject at a clause break and after wrapping.
+// A reference to reopening the bid portal is not a restarted bid.
+const restartSubject=String.raw`(?:for\s+(?:the\s+)?(?:bids|responses|offers|proposals)|(?:of\s+)?(?:bid|event|solicitation|rfp|rfq|itb)|(?:of\s+)?the\s+(?:bid|event|solicitation|rfp|rfq|itb|acceptance\s+of\s+(?:bids|responses|offers|proposals))(?!\s+(?:portal|website|system|software)\b))\b`
+const restartBreak=new RegExp(String.raw`(?:[:;,–—]| - )\s*(?=(?:re-?open(?:ed|ing)?|reinstated)\s+${restartSubject})`,'gi')
+const restartStatus=new RegExp(String.raw`^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+${restartSubject})`,'i')
 // Keep real line starts after rejoining split status words. A title
 // may precede the status. Inline emphasis alone never starts a line.
 function statusLines(fragment){
@@ -73,7 +78,7 @@ function statusLines(fragment){
   .replace(/(?:[:;,–—]| - )\s*(?=(?:we|no|bidding|bid\s+acceptance|acceptance|responses|bids|proposals|offers|resumption|suspension|reinstatement)\b)/gi,'\n')
   // Split a reopening only with an explicit bid subject. A road or
   // payment portal can also reopen between two delivery clauses.
-  .replace(/(?:[:;,–—]| - )\s*(?=(?:re-?open(?:ed|ing)?|reinstated)\s+(?:for\s+(?:bids|responses|offers|proposals)|(?:of\s+)?(?:bid|event|solicitation|rfp|rfq|itb))\b)/gi,'\n')
+  .replace(restartBreak,'\n')
   // Use the same concrete delivery check for periods within a line
   // as for a full stop followed by an explicit break.
   .replace(/([.!]) +(?=[a-z])/gi,'$1\n')
@@ -147,7 +152,7 @@ function heldStatus(status,checkCessation=true){
   /^(?:reinstatement|resumption|suspension) of (?:bidding|bid acceptance|acceptance of (?:bids|responses|proposals|offers))\b/i.test(status)||
   /^(?:bids|responses|proposals|offers)\s+(?:are (?:being )?|have been |will be )?accepted again\b/i.test(status)||
   /\b(?:bid|event|solicitation|rfp|rfq|itb)\s+(?:(?:is|has been)\s+)?(?:voided|retracted|suspension|re-?open(?:ed|ing)?|reinstated)\b/i.test(status)||
-  /^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+(?:for (?:bids|responses|proposals|offers)|(?:of )?(?:bid|event|solicitation|rfp|rfq|itb))\b)/i.test(status)||
+  restartStatus.test(status)||
   checkCessation&&cessation.test(status)
 }
 function date(s){

@@ -10,7 +10,7 @@ export function skagitCode(b){
 // or a partial result in a retained snapshot.
 const checks=new Set(['scope','page identity','page structure','heading','table','columns',
  'row structure','dates','funding scope','archive link','duplicate','current results',
- 'absolute archive','archive year','archive structure','archive suffix','archive slug',
+ 'absolute archive','archive year','closing year archive','archive structure','archive suffix','archive slug',
  'title','identifier','freshness'])
 export const skagitReason=value=>checks.has(value)?value:'unclassified'
 export class SkagitLayout extends Error{
@@ -57,7 +57,12 @@ export function skagit(b,html,add,at,day){
   const path=href.startsWith(b.url)?root+href.slice(b.url.length):href
   check('archive link',path.startsWith(root))
   check('archive structure',/^20\d\d-archive\//.test(path.slice(root.length)))
-  check('archive year',path.startsWith(prefix))
+  // Distinguish an otherwise well-formed rollover link from an
+  // arbitrary year mismatch. Neither authorizes a different path.
+  const closing=due.slice(0,4)
+  const rollover=Number(closing)===Number(posted.slice(0,4))+1&&
+   path.startsWith(root+closing+'-archive/')&&/^[a-z0-9-]{1,300}\/$/.test(path.slice(prefix.length))
+  check(rollover?'closing year archive':'archive year',path.startsWith(prefix))
   check('archive suffix',path.endsWith('/'))
   const slug=path.slice(prefix.length,-1)
   check('archive slug',/^[a-z0-9-]{1,300}$/.test(slug))
