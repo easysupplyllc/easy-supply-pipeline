@@ -7,7 +7,7 @@ import {fairCounty} from './county-fair.mjs'
 import {buyerIndex} from './county-index.mjs'
 import fs from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {municipalTargets,batch,cityLinks,cityPage,homepage} from './municipal.mjs'
+import {municipalTargets,batch,cityLinks,cityPage,homepage,transportGuard,pendingCity} from './municipal.mjs'
 import cityPages from '../src/municipal-pages.json' with {type:'json'}
 import areas from '../src/counties.json' with {type:'json'}
 import wave from '../src/county-wave.json' with {type:'json'}
@@ -145,12 +145,16 @@ async function main(){
  const cityDiscovery=mode==='cities'
  const offset=Number(cache??(scope==='ALL'?1049:0))
  const list=cityDiscovery?batch(cities,offset,Number.MAX_SAFE_INTEGER)
-  .filter(c=>!fs.existsSync(out+'/cities-'+c.code+'.json')).slice(0,1000):all.filter(b=>(scope==='ALL'||b.state===scope)&&(mode==='discover'?!!b.root:b.mode==='onDemand'))
+  .filter(c=>{
+   const file=out+'/cities-'+c.code+'.json'
+   return !fs.existsSync(file)||pendingCity(JSON.parse(fs.readFileSync(file)))
+  }).slice(0,10000):all.filter(b=>(scope==='ALL'||b.state===scope)&&(mode==='discover'?!!b.root:b.mode==='onDemand'))
  if(mode==='scan')list.push(...cityPages.filter(c=>scope==='ALL'||c.state===scope).map(c=>({...c,municipal:true,source:{format:'municipal'}})))
  const results=[]
+ const guard=transportGuard()
  const indexHolds=providerHolds
  async function worker(){
-  while(list.length){
+  while(list.length&&!guard.paused){
    const b=list.shift(),file=mode+'-'+b.code,p=out+'/'+file+'.json'
    const old=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):null
    const url=mode==='discover'||cityDiscovery?'https://'+b.root+'/':b.url
@@ -192,13 +196,19 @@ async function main(){
     r.retryAfter=new Date(Date.now()+(/HTTP (401|403|429)/.test(r.error)?7:1)*86400000).toISOString()
    }
    if(secondary&&/^HTTP (401|403|429)$/.test(r.error))indexHolds.set(host,r.retryAfter)
+   if(cityDiscovery)guard.observe(r.error)
    save(file,r);results.push(r)
   }
  }
- await Promise.all(Array.from({length:4},worker))
+ await Promise.all(Array.from({length:cityDiscovery?12:4},worker))
  results.sort((a,b)=>a.code.localeCompare(b.code))
  if(!cityDiscovery||results.length)save(mode+'-'+scope+(cityDiscovery?'-'+results[0].code:''),results)
- console.log({checked:results.length,errors:results.filter(r=>r.error).map(r=>r.code),rows:results.flatMap(r=>r.rows||[]).length})
+ if(cityDiscovery){
+  const summary={selected:results.length+list.length,attempted:results.length,validated:results.filter(r=>!r.error).length,
+   withLinks:results.filter(r=>r.candidates?.length).length,pending:list.length,paused:guard.paused,errors:{}}
+  for(const {error} of results)if(error)summary.errors[error]=(summary.errors[error]||0)+1
+  console.log(summary)
+ }else console.log({checked:results.length,errors:results.filter(r=>r.error).map(r=>r.code),rows:results.flatMap(r=>r.rows||[]).length})
  if(results.some(r=>r.error))process.exitCode=2
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main()

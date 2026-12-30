@@ -215,8 +215,8 @@ export function manualRoutes(report){
  const indexNote=Number.isInteger(search?.targets)&&Number.isInteger(search.only)?
   '<p class="mnote">On-demand search · '+search.targets.toLocaleString('en-US')+' county and equivalent names across BidAuthor and FairCounty. '+search.only+' rely on index searches alone. Matches need buyer verification.</p>':''
  const cities=report.municipal
- const cityInfo=cities?.targets?'<details class="queueDrop"><summary>Municipalities · '+cities.targets.toLocaleString('en-US')+' search targets · '+cities.pages.length+' procurement pages</summary>'+
-  '<p class="mnote">On demand. BidAuthor name matches are leads. These city pages are checked for changes, not confirmed open bids. Independent cities may also appear under counties.</p>'+
+ const cityInfo=cities?.targets?'<details class="queueDrop"><summary>Municipalities · '+cities.targets.toLocaleString('en-US')+' names · '+cities.domains.toLocaleString('en-US')+' candidate sites · '+cities.pages.length+' procurement pages</summary>'+
+  '<p class="mnote">On demand. Candidate sites are unverified. Only the pages below have passed procurement checks. Name matches and page changes need review. Independent cities may also appear under counties.</p>'+
   cities.pages.map(p=>'<div class="marketItem"><div><b>'+esc(p.name)+', '+esc(p.state)+'</b><small>'+(p.grid?'Bid listings':'Page changes')+' · Baseline · '+stamp(p.checked)+'</small></div>'+link(p.url,'Purchasing')+'</div>').join('')+'</details>':''
  return cityInfo+indexNote+manual+watches+campusList+note+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
   '<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
