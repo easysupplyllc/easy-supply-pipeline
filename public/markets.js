@@ -64,11 +64,14 @@ export function deadlineSources(job){
  // the observed dates separately, even without a pending screening.
  const decision=job.type==='check source'&&Array.isArray(job.esbdReview)
  const rows=history?job.esbdHistory:decision?job.esbdReview:job.deadlineChecks
- if(!Array.isArray(rows)||!rows.length||!history&&!decision&&job.due)return ''
+ const missing=job.feed==='gc'&&job.type==='missing'&&Array.isArray(rows)&&rows.length>1&&
+  rows.every(r=>r.feed==='gc'&&r.missingSince&&r.due===job.due)
+ if(!Array.isArray(rows)||!rows.length||!history&&!decision&&!missing&&job.due)return ''
  const names={kyjcps:'JCPS listing (last saved copy)',mdopen:'County listing',gc:'Secondary index',tx:'Texas ESBD',bftxdot:'TxDOT listing'}
  const total=job.deadlineGroup?.observations
  const shown=Number.isSafeInteger(total)&&total>rows.length?' ('+rows.length+' of '+total+' shown)':''
- const heading=history?'Check prior Texas listing':decision?'Verify Texas agency and deadline':'Compare reported dates'+shown
+ const heading=history?'Check prior Texas listing':decision?'Verify Texas agency and deadline':
+  (missing?'Check missing index links':'Compare reported dates')+shown
  return '<details><summary>'+heading+'</summary><ol>'+rows.map(r=>{
   const label=history?(texasDetail(r.href)?r.href.slice(texasPrefix.length):'Texas ESBD'):decision?'Texas ESBD · '+r.id:(Object.hasOwn(names,r.feed)?names[r.feed]:'Listing')+
    (Number.isSafeInteger(r.addendum)?' · Addendum '+r.addendum:'')

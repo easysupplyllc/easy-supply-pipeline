@@ -518,3 +518,86 @@ test('Washington pricing lots cannot exchange links under the same reference and
  assert.equal(expired.missing.rolePins,undefined)
  assert.equal(expired.missing.roleChanges,undefined)
 })
+
+test('Washington distinguishes an unsplit response and a qualified technical link across an outage',async()=>{
+ const single=[['12','PUR-1234','Plastic bags']]
+ const split=[technical,pricing]
+ const qualified=[technical.with(2,'Plastic bags - East (TECHNICAL ONLY)'),pricing]
+ const url='https://washco-md.ionwave.net/PublicDetail.aspx?bidID=12&SourceType=1'
+ const owner={id:'ES-907',stage:'Preparing',revision:'r1',agency:b.name,code:'PUR-1234',
+  due:'2027-01-05T14:00',links:[{url}]}
+ const capture=(rows,old,n)=>refresh(b,old,new Date(Date.parse(at)+n*28800000).toISOString(),
+  async u=>new Response(u===b.url?root:grid(rows)),undefined,[owner])
+ const work=data=>plan(combine([{...b,...data}],Date.parse(data.attempted)),{records:[]},
+  [{id:owner.id,choice:'produce',revision:'r1',sequence:1}],[owner],data.attempted)
+ for(const [before,after] of [[single,split],[split,single],[split,qualified],[qualified,split],
+  [qualified,[technical.with(2,'Plastic bags - West - TECHNICAL ONLY'),pricing]]]){
+  const first=await run(grid(before))
+  const away=await capture([['12','PUR-3456','Tote bags']],first,1)
+  const moved=await capture(after,away,2)
+  const failed=await capture([pricing],moved,3)
+  assert.equal(failed.failure,'layout')
+  for(const data of [moved,failed]){
+   const q=await work(data)
+   assert.deepEqual(data.missing.roleChanges,['12'])
+   assert.ok(!q.jobs.some(j=>j.type==='prepare'))
+   assert.ok(q.jobs.some(j=>j.statusChecks?.some(c=>c.href===url&&c.reason==='verify component role')))
+   assert.doesNotMatch(JSON.stringify(data.missing.rolePins),/East|West|Plastic|ES-907/)
+  }
+  const back=await capture(before.toReversed(),failed,4)
+  assert.equal(back.missing.roleChanges,undefined)
+  assert.ok((await work(back)).jobs.some(j=>j.type==='prepare'))
+ }
+})
+
+test('equivalent Washington pricing markers cannot disguise duplicate lots or nested roles',async()=>{
+ const prior=await run(grid([technical,pricing]))
+ for(const name of ['Plastic bags','Plastic bags - East']){
+  const a=pricing.with(2,name+' (PRICING ONLY)')
+  const duplicate=['46',pricing[1],name.toUpperCase().replace('PLASTIC BAGS','Plastic bags')+' - PRICING ONLY']
+  for(const rows of [[technical,a,duplicate],[duplicate,a,technical]]){
+   const rejected=await run(grid(rows),prior)
+   assert.equal(rejected.washCheck,'duplicate component')
+   assert.deepEqual(rejected.items,prior.items)
+  }
+ }
+ const nested=await run(grid([technical,pricing.with(2,'Plastic bags - East (TECHNICAL ONLY) - PRICING ONLY')]),prior)
+ assert.equal(nested.washCheck,'component marker')
+})
+
+test('three Washington price lots recover separately after a partial reassignment and change of owner',async()=>{
+ const lots=['A','B','C'].map((s,i)=>[String(45+i),pricing[1],'Plastic bags - Lot '+s+' (PRICING ONLY)'])
+ const first=await run(grid([technical,...lots]))
+ const owners=first.items.slice(1).map((r,i)=>({id:'ES-91'+i,revision:'r1',stage:'Preparing',
+  agency:b.name,code:r.id,due:'2027-01-05T14:00',links:[{url:r.href}]}))
+ const time=n=>new Date(Date.parse(at)+n*8*3600000).toISOString()
+ const capture=(old,n,rows,records)=>refresh(b,old,time(n),
+  async u=>new Response(u===b.url?root:grid(rows)),undefined,records)
+ const work=(data,records,pass)=>plan(combine([{...b,...data}],Date.parse(data.attempted)),{records:[]},
+  records.map(({id,revision},i)=>({id,revision,choice:id===pass?'pass':'produce',sequence:i+1})),records,data.attempted)
+ const legacy=await capture(first,1,[technical,...lots],owners)
+ legacy.missing.rolePins=legacy.missing.rolePins.map(pin=>pin.slice(0,3))
+ const [a,c,d]=lots
+ const partial=[technical,c.with(0,'45'),['46','PUR-6789','Tote bags'],d]
+ const before=await capture(legacy,2,partial,owners)
+ assert.deepEqual(before.missing.roleChanges,['45'])
+ const revised=[owners[0],{...owners[1],id:'ES-914',due:'2027-01-05'},{...owners[2],due:'2026-12-27T01:47:55'}]
+ const failed=await capture(before,3,[technical],revised)
+ assert.equal(failed.failure,'layout')
+ const moved=await capture(failed,4,[technical,a,d.with(0,'46'),c.with(0,'47')],revised)
+ assert.deepEqual(moved.missing.roleChanges,['46'])
+ assert.deepEqual(moved.missing.rolePins.map(p=>p[0]),['45','46'])
+ for(const records of [revised,revised.toReversed()]){
+  const pending=await work(failed,records)
+  assert.ok(pending.jobs.some(j=>j.project==='ES-914'&&j.statusChecks?.some(r=>r.retained&&r.reason==='verify issuer reference')))
+  const q=await work(moved,records)
+  assert.deepEqual(q.jobs.filter(j=>j.type==='prepare').map(j=>j.project),['ES-910'])
+  assert.ok(q.jobs.some(j=>j.project==='ES-914'&&j.statusChecks?.some(r=>r.reason==='verify component role')))
+  assert.ok(!q.jobs.some(j=>j.project==='ES-911'||j.project==='ES-912'&&j.statusChecks))
+  assert.ok(!(await work(moved,records,'ES-914')).jobs.some(j=>j.project==='ES-914'))
+  const restored=await capture(moved,5,[technical,...lots].reverse(),records)
+  assert.equal(restored.missing.roleChanges,undefined)
+  assert.ok((await work(restored,records)).jobs.some(j=>j.project==='ES-914'&&j.type==='check source'&&!j.statusChecks))
+  assert.equal((await work(restored,[owners[0],owners[1]])).jobs.filter(j=>j.type==='prepare').length,2)
+ }
+})

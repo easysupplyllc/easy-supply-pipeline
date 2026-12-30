@@ -2044,3 +2044,51 @@ test('an unresolved Bonfire cutoff cannot give the first owner’s absence to th
   }
  }
 })
+
+test('Bonfire separates two unresolved owners through a bad validator, late warning and cutoff correction',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const boards=['bfmetra','bfwestada'].map(key=>slots.find(b=>b.key===key))
+ const urls=boards.map(b=>new URL('/opportunities/981',b.url).href)
+ const owners=['PRIOR','NEXT'].map((code,i)=>({...ref,code,id:'ES-'+(980+i),revision:3,stage:'Preparing',
+  due:i?'2027-11-07T01:30':'2027-03-14T02:30',url:urls[0],links:urls.map(url=>({url}))}))
+ const votes=owners.map(({id,revision},i)=>({id,revision,sequence:20+i,choice:'produce'}))
+ const at=n=>new Date(Date.parse(now)+n*28800000).toISOString()
+ const corrected=[{...owners[0],due:'2026-12-21T13:00'},owners[1]]
+ const title='Bridge inspection '+'x'.repeat(145)
+ const capture=async(i,prior,n,code,warning=false)=>{
+  const b=boards[i]
+  const data=await refresh(b,prior||{items:[],read:0},at(n),async(u,{headers})=>{
+   assert.equal(u,b.url)
+   if(code===304){
+    assert.equal(headers['If-None-Match'],'"before"')
+    return new Response(null,{status:304,headers:{etag:n===2?'"different"':'"before"'}})
+   }
+   if(code===503)return new Response(null,{status:503})
+   const projects=code?[{ProjectID:981,ProjectVisibilityID:1,ReferenceID:code,
+    ProjectName:title+(warning?' Withdrawn':''),DateClose:'2027-01-04 17:00:00'}]:[]
+   return Response.json({success:1,payload:{projects}},{headers:{etag:'"before"'}})
+  },undefined,n>=4?corrected:owners)
+  return {...b,...data}
+ }
+ let pair=await Promise.all([0,1].map(i=>capture(i,null,0,'PRIOR',true)))
+ for(const [n,steps] of [[1,[[null],[null]]],[2,[[304],[503]]],[3,[['NEXT'],[503]]],
+  [4,[[304],['NEXT',true]]],[5,[[304],[304]]]]){
+  pair=await Promise.all(steps.map((step,i)=>capture(i,pair[i],n,...step)))
+  if(n===2)assert.deepEqual(pair.map(r=>r.failure),['layout','HTTP 503'])
+  if(n===5)assert.ok(pair.every(r=>r.unchanged))
+  const view=pages=>plan(combine(pages,Date.parse(at(n))),{records:[]},votes,n>=4?corrected:owners,at(n))
+  const q=await view(pair)
+  assert.deepEqual(q.jobs,(await view(pair.toReversed())).jobs)
+  assert.ok(!q.jobs.some(j=>j.type==='prepare'))
+  if(n<=3){
+   const prior=q.jobs.find(j=>j.project===owners[0].id)
+   assert.deepEqual(prior.statusChecks.filter(c=>c.missingSince).map(c=>c.missingSince),[at(1),at(1)])
+  }else{
+   assert.ok(!q.jobs.some(j=>j.project===owners[0].id))
+   const next=q.jobs.find(j=>j.project===owners[1].id)
+   assert.deepEqual(next.statusChecks.map(r=>[r.href,r.reason,r.missingSince]),
+    [[urls[0],'verify listing scope',null],[urls[1],'verify issuer status',null]])
+   assert.doesNotMatch(JSON.stringify(q),/Bridge inspection|PRIOR/)
+  }
+ }
+})

@@ -1,4 +1,5 @@
 """Private, synthetic packet replays. No issuer traffic or persistent files."""
+import hashlib
 import json
 import tempfile
 import unittest
@@ -117,6 +118,84 @@ class ReviewCache(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'review inventory mismatch'):
                 p.inspect(self.db,folder,j)
             self.assertFalse(report.exists())
+
+    def test_invalid_late_checkpoint_never_installs_an_earlier_approval(self):
+        folder,m,j=self.receive(self.book(100))
+        p.batch.write(folder/'issuer.json',dict(version=1))
+        p.inspect(self.db,folder,j)
+        p.checkpoint(self.db,self.root)
+        rows=self.db.execute('SELECT path,data,hash FROM cache').fetchall()
+        original=folder.name+'/'+m['documents'][0]['file']
+        receipt=next(k for k,_,_ in rows if k.endswith('.receipt.json'))
+        for path,body in [(original,b'replaced'),(receipt,b'{}'),(original,None)]:
+            with self.subTest(path=path,corrupt=body is None),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp)
+                self.db.execute('DELETE FROM cache')
+                ordered=sorted(rows,key=lambda r:r[0]==path)
+                self.db.executemany('INSERT INTO cache VALUES (?,?,?)',ordered)
+                self.db.execute('UPDATE cache SET data=?,hash=? WHERE path=?',
+                                (body or b'broken',hashlib.sha256(body or b'other').hexdigest(),path))
+                with self.assertRaises(ValueError):
+                    p.checkpoint(self.db,root,True)
+                self.assertEqual(list(root.iterdir()),[])
+        self.db.execute('DELETE FROM cache')
+        self.db.executemany('INSERT INTO cache VALUES (?,?,?)',rows)
+        restored=self.root/'restore'
+        restored.mkdir()
+        p.checkpoint(self.db,restored,True)
+        event=restored/folder.name
+        self.assertFalse((event/'review.json').exists())
+        self.assertTrue(p.inspect(self.db,event,j)['cached'])
+        p.batch.write(event/'attempt.json',dict(m,status='incomplete',error='denied'))
+        p.checkpoint(self.db,restored,True)
+        with self.assertRaisesRegex(ValueError,'incomplete attempt'):
+            p.inspect(self.db,event,j)
+
+    def test_checkpoint_savepoint_isolates_withdrawn_evidence_and_preserves_outer_transaction(self):
+        folder,_,_=self.receive(self.book(100))
+        issuer=folder/'issuer.json'
+        p.batch.write(issuer,dict(version=1))
+        p.checkpoint(self.db,self.root)
+        self.db.commit()
+        p.batch.write(issuer,dict(version=2))
+        previous=self.db.execute('SELECT path,hash FROM cache ORDER BY path').fetchall()
+        self.db.execute("INSERT INTO history VALUES ('prior','proof')")
+        quotes=folder/'quotes'
+        quotes.mkdir()
+        value=b'reviewed'
+        path=quotes/hashlib.sha256(value).hexdigest()
+        path.write_bytes(b'withdrawn')
+        with self.assertRaisesRegex(ValueError,'evidence hash mismatch'):
+            p.checkpoint(self.db,self.root)
+        self.assertEqual(self.db.execute('SELECT path,hash FROM cache ORDER BY path').fetchall(),previous)
+        self.assertEqual(self.db.execute('SELECT body FROM history').fetchone(),('proof',))
+        path.write_bytes(value)
+        p.checkpoint(self.db,self.root)
+        self.assertNotEqual(self.db.execute('SELECT path,hash FROM cache ORDER BY path').fetchall(),previous)
+        self.db.rollback()
+        self.assertEqual(self.db.execute('SELECT path,hash FROM cache ORDER BY path').fetchall(),previous)
+
+    def test_bad_original_does_not_update_the_previous_checkpoint(self):
+        folder,_,j=self.receive(self.book(100))
+        p.checkpoint(self.db,self.root)
+        before=self.db.execute('SELECT path,hash FROM cache ORDER BY path').fetchall()
+        _,updated,k=self.receive(self.book(120),'b')
+        file=folder/updated['documents'][0]['file']
+        body=file.read_bytes()
+        p.batch.save(file,b'substitute')
+        with self.assertRaises(ValueError):
+            p.checkpoint(self.db,self.root)
+        self.assertEqual(self.db.execute('SELECT path,hash FROM cache ORDER BY path').fetchall(),before)
+        p.batch.save(file,body)
+        p.checkpoint(self.db,self.root)
+        restored=self.root/'restore'
+        restored.mkdir()
+        p.checkpoint(self.db,restored,True)
+        event=restored/folder.name
+        with self.assertRaises(ValueError):
+            p.inspect(self.db,event,j)
+        self.assertFalse(p.inspect(self.db,event,k)['cached'])
+        self.assertTrue(p.inspect(self.db,event,k)['cached'])
 
     def test_failed_extraction_remains_flagged_and_retries(self):
         folder,_,j=self.receive(self.book(100))

@@ -164,6 +164,10 @@ export function matchCountyTitles(sources){
  })
 }
 
+export function indexRouteOrder(a,b){
+ return Number(!!a.indexUnavailable)-Number(!!b.indexUnavailable)||a.href.localeCompare(b.href)
+}
+
 // After reuse expires, equivalent Maryland results normally share one
 // screen. If the remaining positive is only a saved copy, a disappearance
 // on another path is new evidence. Keep it in that one review, even if
@@ -180,6 +184,13 @@ export function retainedIndexLosses(items,missing,reused,countyIds){
   losses.get(k).push(i)
  }
  if(!losses.size)return result
+ // If no equivalent positive survives, the first missing detail is
+ // the entire review. Include every other literal loss in its receipt.
+ // Use the same preference as the candidate order, once per group.
+ for(const rows of losses.values())if(rows.length>1){
+  rows.sort(indexRouteOrder)
+  result.set(rows[0],rows.slice(1))
+ }
  for(const i of items){
   if(!i.indexUnavailable||i.missingSince||!ordinary(i)||!losses.has(key(i)))continue
   const rows=losses.get(key(i)).filter(r=>r.href!==i.href)

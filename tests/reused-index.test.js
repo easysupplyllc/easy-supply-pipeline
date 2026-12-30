@@ -2830,3 +2830,61 @@ test('a hidden Maryland outage returns on a changed day as the oldest sibling ex
  remember(result)
  assert.equal((await run(boards,seen,[],now)).total,0)
 })
+
+test('an undated Maryland return after expiry cannot mask a second retained date correction',async()=>{
+ const now='2027-01-29T05:00:00.000Z',before='2027-01-29T04:59:59.000Z'
+ const source=(n,date,stamp=now)=>({...page(row('7770001',1,'19',date,n),stamp),key:'gc'+n})
+ const lost=b=>({...b,read:0,items:[],missing:retain(null,b,{items:[]},before)})
+ const old=lost(source(742,'12/29/2026',before))
+ const next=source(742,'02/10/2027')
+ next.items[0].due=null
+ const peers=Array.from({length:9},(_,i)=>lost(source(743+i,'02/08/2027',before)))
+ const seen={}
+ const remember=q=>q.jobs.forEach(j=>seen[j.key]='2027-02-01T00:00:00Z')
+ const sibling=date=>({...source(752,date,before),failure:'HTTP 503',attempted:now})
+ remember(await run([old,...peers,sibling('02/08/2027')],{},[],before))
+ for(const date of ['02/08/2027','02/09/2027']){
+  const boards=[next,...peers,sibling(date)]
+  const q=await run(boards,seen,[],now)
+  assert.deepEqual(q.jobs,(await run(boards.toReversed(),seen,[],now)).jobs)
+  if(date==='02/09/2027'){
+   const {deadlineSources}=await import('../public/markets.js')
+   const missing=q.jobs.find(j=>j.type==='missing')
+   assert.equal(missing.href,peers[0].missing.items[0].href)
+   assert.equal(missing.deadlineChecks.length,9)
+   assert.ok(missing.deadlineChecks.every(c=>c.missingSince===before))
+   assert.equal(deadlineSources(missing).split('No longer listed').length,10)
+   assert.ok(q.jobs.some(j=>j.href===sibling(date).items[0].href&&j.due==='2027-02-09'&&j.indexEvidence.unavailable))
+  }else assert.equal(q.total,1)
+  assert.ok(q.jobs.every(j=>j.due!=='2026-12-29'))
+  if(date==='02/08/2027')assert.ok(q.jobs.some(j=>j.due===null&&j.href===next.items[0].href))
+  remember(q)
+  assert.equal((await run(boards,seen,[],now)).total,0)
+ }
+})
+
+test('only a changed loss renews a missing-only Maryland review beyond the nine displayed links',async()=>{
+ const now='2027-01-29T05:00:00.000Z'
+ const boards=Array.from({length:11},(_,i)=>{
+  const prior=page(row('7770001',1,'19','02/08/2027',760+i),now)
+  return {...prior,key:'gc'+(760+i),read:0,items:[],missing:retain(null,prior,{items:[]},now)}
+ })
+ const view=(pages,seen={})=>run(pages,seen,[],now)
+ const first=await view(boards),[job]=first.jobs
+ assert.equal(first.total,1)
+ assert.equal(job.type,'missing')
+ assert.equal(job.deadlineGroup.observations,11)
+ assert.equal(job.deadlineChecks.length,9)
+ const seen={[job.key]:'2027-02-01T00:00:00Z'}
+ assert.equal((await view(boards.toReversed(),seen)).deferred,1)
+ const changed=structuredClone(boards)
+ changed.at(-1).missing.items[0].rev='reissued'
+ const renewed=await view(changed,seen)
+ assert.equal(renewed.total,1)
+ assert.deepEqual(renewed.jobs,(await view(changed.toReversed(),seen)).jobs)
+ assert.notEqual(renewed.jobs[0].key,job.key)
+ assert.deepEqual(renewed.jobs[0].deadlineChecks.slice(1),job.deadlineChecks.slice(1))
+ const single=await view(boards.slice(0,1),seen)
+ assert.equal(single.jobs[0].type,'missing')
+ assert.equal(single.jobs[0].deadlineChecks,undefined)
+})

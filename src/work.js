@@ -3,7 +3,7 @@ import {listingDay,recentCounty,retiredAlias} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
-import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland,retainedIndexLosses} from './index-versions.js'
+import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland,retainedIndexLosses,indexRouteOrder} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
@@ -536,17 +536,17 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   if(s.key==='tx')candidates.sort((a,b)=>a.buyer<b.buyer?-1:a.buyer>b.buyer?1:0)
   // When a previous lot ages out, two independent Maryland reviews
   // may collapse to one screen again. Pick the same current detail
-  // before deduplication, without moving different postings or losses.
+  // before deduplication. Order equivalent losses independently so a
+  // changed sibling deadline cannot expose a page-order-dependent job.
   if(s.key==='gc'){
    const ties=new Map()
-   for(const [position,i] of listings.entries())if(!i.missingSince&&marylandSubject(i)){
-    const key=JSON.stringify([i.id,i.label,i.due,i.posted])
+   for(const [position,i] of candidates.entries())if(marylandSubject(i)){
+    const key=JSON.stringify([i.id,i.label,i.due,i.posted,!!i.missingSince])
     if(!ties.has(key))ties.set(key,[])
     ties.get(key).push(position)
    }
    for(const positions of ties.values())if(positions.length>1){
-    const ordered=positions.map(n=>listings[n]).sort((a,b)=>
-     Number(!!a.indexUnavailable)-Number(!!b.indexUnavailable)||a.href.localeCompare(b.href))
+    const ordered=positions.map(n=>candidates[n]).sort(indexRouteOrder)
     positions.forEach((n,k)=>{candidates[n]=ordered[k]})
    }
   }
@@ -644,7 +644,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // remains on another page. Never treat that as a confirmed close.
    const txStatus=s.key==='tx'&&!i.missingSince&&
     (statusAlert(i.label)||texasCopies?.some(([,,details,,,,notice])=>notice||statusAlert(details?.[0])))
-   const type=esbd||losses||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   const type=esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
    const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
@@ -771,10 +771,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }
    if(losses){
     const job=jobs.at(-1)
-    job.due=null
-    job.note='Another index link disappeared. Confirm the listing and deadline with the issuer.'
+    if(!i.missingSince)job.due=null
+    job.note=i.missingSince?'Multiple index links disappeared. Confirm status and deadline with the issuer.':
+     'Another index link disappeared. Confirm the listing and deadline with the issuer.'
     if(losses.length>8)job.deadlineGroup={group:job.key,observations:1+losses.length}
-    job.deadlineChecks=[{feed:'gc',href:i.href,due:i.due,indexEvidence:job.indexEvidence},
+    job.deadlineChecks=[{feed:'gc',href:i.href,due:i.due,indexEvidence:job.indexEvidence,...(i.missingSince?{missingSince:i.missingSince}:{})},
      ...losses.slice(0,8).map(r=>({feed:'gc',href:r.href,due:r.due,missingSince:r.missingSince,
       ...(r.indexUnavailable?{indexEvidence:{unavailable:true}}:{})}))]
    }

@@ -152,22 +152,21 @@ export async function keepWashingtonStatus(prior,current,at,records,notices,outs
  async function observe({href,id,label},live){
   if(!linked.get(href)?.has(id))return
   const detail=washingtonDetail(href),k=key(detail,id),match=washComponent(label)
-  const type=match?.[1]||match?.[2]
-  // Pricing links can trade lots without changing their marker.
-  // Bind only the qualifier after the shared topic. An empty qualifier
-  // is distinct from the unknown assignment in an older snapshot.
+  // A single response becoming one part of a split changes what
+  // must be submitted, even if its URL and reference stay fixed.
+  const type=match?.role||'SINGLE'
   let lot=''
-  if(type==='PRICING'){
-   const qualifier=label.slice(0,match.index).split(' - ').slice(1).join(' - ').trim()
-   if(qualifier){
-    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(qualifier))
-    lot=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')
-   }
+  if(match?.qualifier){
+   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(match.qualifier))
+   lot=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')
   }
   const pin=pins.get(k)
-  if(!pin&&type)pins.set(k,type==='PRICING'?[detail,id,type,lot]:[detail,id,type])
-  else if(pin?.[2]==='PRICING'&&type===pin[2]&&pin.length===3)pins.set(k,[...pin,lot])
-  else if(live&&pin&&(pin[2]!==type||type==='PRICING'&&pin[3]!==lot))changed.push(detail)
+  // Three-field pricing pins predate lot tracking. A three-field
+  // technical pin denotes the plain technical response. Keep the
+  // first witnessed assignment across failures and repeated changes.
+  if(!pin)pins.set(k,type==='PRICING'||lot?[detail,id,type,lot]:[detail,id,type])
+  else if(pin[2]==='PRICING'&&type===pin[2]&&pin.length===3)pins.set(k,[...pin,lot])
+  else if(live&&(pin[2]!==type||(pin[3]??'')!==lot))changed.push(detail)
  }
  if(verified){
   for(const pin of prior.missing?.rolePins||[]){

@@ -185,6 +185,22 @@ def catalog_alerts(db,now):
     return alerts
 
 def checkpoint(db,root,restore=False):
+    # Keep the caller's transaction open. A rejected late input must
+    # not leave newer approvals mixed into the previous checkpoint.
+    if root.is_symlink():
+        raise ValueError('unsafe checkpoint root')
+    if not db.in_transaction:
+        db.execute('BEGIN')
+    db.execute('SAVEPOINT portable_inputs')
+    try:
+        _checkpoint(db,root,restore)
+    except BaseException:
+        db.execute('ROLLBACK TO portable_inputs')
+        raise
+    finally:
+        db.execute('RELEASE portable_inputs')
+
+def _checkpoint(db,root,restore):
     # Only named inputs and unmodified originals travel with the private database.
     # Drafts, derived authorizations and execution results must be recreated.
     import re
@@ -196,14 +212,30 @@ def checkpoint(db,root,restore=False):
         p=root/rel
         if not pattern.fullmatch(rel) or any(x.is_symlink() for x in (p,p.parent,root/p.relative_to(root).parts[0])):
             raise ValueError('unsafe cache')
+        if not isinstance(data,bytes) or not 0<len(data)<=12000000:
+            raise ValueError('invalid cache data')
         checksum=hashlib.sha256(data).hexdigest()
+        # A database checksum alone cannot authenticate content filed
+        # under a different original or archived retrieval receipt.
+        if p.name.endswith('.receipt.json'):
+            record=revisions.parse_metadata(data)
+            if batch.digest(json.dumps(record,sort_keys=True).encode())!=p.name.removesuffix('.receipt.json'):
+                raise ValueError('receipt hash mismatch')
+        elif re.fullmatch(h+r'\.(?:pdf|xlsx|docx|txt)',p.name) and checksum!=p.stem:
+            raise ValueError('original hash mismatch')
         if p.parent.name in ('quotes','evidence') and checksum!=p.name:
             raise ValueError('evidence hash mismatch')
         if p.name in ('issuer.json','request.json','costs.json'):
             revisions.parse_metadata(data)
         return checksum
     if restore:
-        for rel,data,checksum in db.execute('SELECT path,data,hash FROM cache'):
+        # Validate the entire SQLite snapshot before creating even the
+        # first file. Stream again in the same read transaction to bound
+        # memory, checking the destination again before each write.
+        query='SELECT path,data,hash FROM cache'
+        for rel,data,checksum in db.execute(query):
+            if verify(rel,data)!=checksum:raise ValueError('invalid cache')
+        for rel,data,checksum in db.execute(query):
             if verify(rel,data)!=checksum:raise ValueError('invalid cache')
             p=root/rel
             p.parent.mkdir(parents=True,exist_ok=True,mode=0o700)

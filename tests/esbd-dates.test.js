@@ -2351,3 +2351,53 @@ test('Texas warning route changes remain separate across staggered outages and s
   }
  }
 })
+
+test('staggered Texas returns on a replacement route preserve each agency clock through 304',async t=>{
+ const {at,row,run,read}=await texasShard(t)
+ const moved=id+'-R',link=href+'-R',agencies=['001','002']
+ const warning=a=>row(a,id).replace('Drawstring bags','Postponed road work')
+ const live=a=>row(a,moved).replace('12:00 PM',a==='001'?'10:00 AM':'11:00 AM')
+ const other=row('003','OTHER').replace(id,'OTHER')
+ const bodies=[agencies.map(warning).join(''),other,live('001'),null,'bad',live('002')+live('001'),null,
+  live('001')+live('002'),null]
+ const receipts={},last=new Map()
+ for(const [n,body] of bodies.entries()){
+  await run(n,body,body==='bad')
+  const time=at(n),saved={...tx40,...await read()}
+  assert.equal(!!saved.unchanged,body===null)
+  const peers=agencies.map((a,i)=>({...page(i+1,{buyer:'Texas agency '+a,close:'09:00'}),
+   checked:time,attempted:time}))
+  const boards=[...peers,saved]
+  const view=(pages,seen={},track=false)=>plan(combine(pages,Date.parse(time)),{records:[]},
+   track?[decision]:[],track?[{...project,url:link,links:[]}]:[],time,seen)
+  const jobs=q=>q.jobs.filter(j=>peers.some(p=>p.items[0].buyer===j.buyer))
+  const all=jobs(await view(boards)),fresh=jobs(await view(boards,receipts))
+  assert.deepEqual(jobs(await view(boards.toReversed())),all)
+  assert.equal(all.length,2)
+  for(const [i,p] of peers.entries()){
+   const buyer=p.items[0].buyer,job=all.find(j=>j.buyer===buyer)
+   const returned=n>=(i?5:2)
+   if(returned){
+    assert.equal(job.type,'verify date')
+    assert.equal(job.due,null)
+    assert.deepEqual(job.deadlineChecks.map(c=>[c.href,c.esbdTime]).sort(),[[href,'09:00'],[link,i?'11:00':'10:00']].sort())
+    assert.ok(job.deadlineChecks.every(c=>c.buyer===buyer&&!c.statusNotice))
+    assert.equal(!!job.deadlineChecks.find(c=>c.href===link).retained,n===4)
+   }
+   const repeat=body===null||n===7||i===1&&n>=2&&n<5
+   assert.equal(job.key===last.get(buyer),repeat,buyer+' step '+n)
+   assert.equal(fresh.some(j=>j.buyer===buyer),!repeat)
+   last.set(buyer,job.key)
+   receipts[job.key]='2027-01-08T00:00:00Z'
+  }
+  const q=await view(boards,receipts,true)
+  if(n===1)assert.ok(q.jobs.some(j=>j.type==='prepare'))
+  else{
+   const hold=q.jobs.find(j=>j.type==='check source')
+   assert.ok(hold&&!q.jobs.some(j=>j.type==='prepare'))
+   if(n>=2)assert.deepEqual(hold.esbdReview.filter(r=>r.href===link).map(r=>r.esbdTime).sort(),
+    n<5?['10:00']:['10:00','11:00'])
+   assert.doesNotMatch(JSON.stringify(hold),/road work|retainedAt|statusEpoch/)
+  }
+ }
+})

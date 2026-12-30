@@ -51,7 +51,16 @@ const reasons=new Set([...common,'reference digits','reference letters','referen
 const components=new Set([...common,'component dates','component posting day',
  'component close day','component close time','component method','component topic',
  'component marker','duplicate component','component count'])
-export const washComponent=title=>/(?: - (TECHNICAL|PRICING) ONLY| \((TECHNICAL|PRICING) ONLY\))$/.exec(title)
+const marker=title=>/(?: - (TECHNICAL|PRICING) ONLY| \((TECHNICAL|PRICING) ONLY\))$/.exec(title)
+// Both published marker styles describe the same assignment. Parse
+// once for grid uniqueness and use the same boundaries for link pins.
+export function washComponent(title){
+ const match=marker(title)
+ if(!match)return
+ const stem=title.slice(0,match.index)
+ const [topic,...parts]=stem.split(' - ')
+ return {stem,topic:topic.trim(),role:match[1]||match[2],qualifier:parts.join(' - ').trim()}
+}
 export const washGrid=b=>b.key==='iwwashcomd'&&countyIonCode(b)==='24043'
 export const washReason=value=>components.has(value)?value:'unclassified'
 export const ionReason=value=>reasons.has(value)?value:'unclassified'
@@ -240,7 +249,7 @@ export function countyGrid(b,body){
    if(wash){
     check(/^PUR-[1-9]\d{2,5}(?: Addendum [1-9]\d{0,2})?$/.test(id),'reference')
     check(cells[4]==='Purchasing'&&close.endsWith(' (ET)'),'office or date')
-    check(title.length<=140&&!/cancel|withdraw|postpon|award|@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title),'title')
+    check(title.length<=140&&!/[<>]|cancel|withdraw|postpon|award|@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(title),'title')
     // Compare complete Eastern wall times, including seconds. A zero
     // pad can differ across components. Keep the original close on
     // each row and never resolve an actual difference by consensus.
@@ -254,17 +263,19 @@ export function countyGrid(b,body){
     check(group.due===due,'component close day')
     check(group.clock===clock,'component close time')
     check(group.kind===cells[3],'component method')
-    check(!group.titles.has(title.toLowerCase()),'duplicate component')
-    group.titles.add(title.toLowerCase())
-    group.entries.push([keys[i].match(/"BidID":"(\d+)"/)[1],id,title])
     const type=washComponent(title)
+    const identity=type?JSON.stringify([type.role,type.qualifier.toLowerCase()]):title.toLowerCase()
+    check(!group.titles.has(identity),'duplicate component')
+    group.titles.add(identity)
+    group.entries.push([keys[i].match(/"BidID":"(\d+)"/)[1],id,title])
     if(type){
-     const topic=title.slice(0,type.index).split(' - ')[0].trim()
+     const {topic}=type
+     check(!/technical only|pricing only/i.test(type.stem),'component marker')
      check(cells[3]==='RFP','component method')
      check(topic.length>=5&&(!group.topic||topic===group.topic),'component topic')
      group.topic=topic
      group.marked=true
-     group[(type[1]||type[2]).toLowerCase()]++
+     group[type.role.toLowerCase()]++
     }else check(!/technical only|pricing only/i.test(title),'component marker')
    }
    check(code&&(wash||!codes.has(code))&&title&&day(posted)&&day(close)&&day(posted)<=day(close)&&
