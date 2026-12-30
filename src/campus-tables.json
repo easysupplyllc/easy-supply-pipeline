@@ -29,6 +29,36 @@
    "every": 16,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "truman",
+   "state": "MO",
+   "name": "Truman State University",
+   "url": "https://www.truman.edu/businessoffice/purchasing/open-bids/",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-30T22:33:41.268Z",
+   "sourceHash": "4b298c8a5a5ac95ea80d3ea50031542044d83bd16cd9f3fa7b0a31962bf1d9fc",
+   "shard": 23,
+   "slot": 14,
+   "every": 16,
+   "items": [],
+   "read": 1
+  },
+  {
+   "key": "lssu",
+   "state": "MI",
+   "name": "Lake Superior State University",
+   "url": "https://www.lssu.edu/resources/about-lssu/contact-lssu/purchasing/current-rfqs-rfps/",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-30T22:33:42.890Z",
+   "sourceHash": "bed8f29ff2ac9e4d23c44096512237194571da43da38ed2fffbe0a8dcbff3827",
+   "shard": 23,
+   "slot": 0,
+   "every": 16,
+   "items": [],
+   "read": 1
   }
  ],
  "seed": {
@@ -61,6 +91,40 @@
      0,
      "",
      "2026-12-11",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "truman": {
+   "checked": "2026-12-30T22:33:41.268Z",
+   "rows": [
+    [
+     "SS27-01",
+     "Sole Source Admissions Artificial Intelligence",
+     "Truman State University",
+     "2027-01-04",
+     "https://www.truman.edu/businessoffice/purchasing/open-bids/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "lssu": {
+   "checked": "2026-12-30T22:33:42.890Z",
+   "rows": [
+    [
+     "27-0005",
+     "Land Survey Services",
+     "Lake Superior State University",
+     "2027-01-08",
+     "https://www.lssu.edu/wp-content/uploads/2026/12/LSSU_RFQ_27-0005_Land_Survey_Services.pdf",
+     0,
+     "",
+     "",
      ""
     ]
    ],

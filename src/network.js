@@ -88,7 +88,10 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  ['gc14',4],['gc156',12],
  // Zero current product matches in these two national searches. Pair
  // each with one campus at its existing phase, with no extra requests.
- ['gc15',5],['gc26',13]])
+ ['gc15',5],['gc26',13],
+ // Empty national queries keep their latest phase. Use the opposite
+ // phase on a separate shard to preserve index outage ordering.
+ ['gc8',6],['gc18',8]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards)
 // Pair campus boards across alternating eight-hour cycles on the same
 // JAGGAER shard. State, county and city feeds retain their original slots.
@@ -951,8 +954,11 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
  }
  try{
   const url=address(b,at)
+  // A validator can confirm identical WEBS bytes across midnight even
+  // though the calendar has changed. Only reuse same-day parsed rows.
+  const websDay=b.format==='wa'?new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/Los_Angeles'}):null
   const conditional=b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
-   b.format!=='campusTable'&&b.format!=='aloha'&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
+   b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
    (b.format!=='bonfire'||bonfireReusable(b,prev,records,at))
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
@@ -1005,7 +1011,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='fairfaxVa'||b.key==='ums'?new Map():undefined
+  const summaries=b.format==='fairfaxVa'||(b.key==='ums'||b.key==='truman')?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)
@@ -1043,6 +1049,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const history=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])]:prior.changes||[]
   const changes=history.slice(0,4)
   const result={...next,checked:at,attempted:at,changes,missing:await absence(prior,next)}
+  if(websDay)result.websDay=websDay
   if(b.format==='syndication')bindSecondaryTimes(prior,result,secondaryRows)
   if(b.format==='bonfire')bonfireReceipts(prior,result,history)
   if(countyIonCode(b))gridReceipts(prior,result)

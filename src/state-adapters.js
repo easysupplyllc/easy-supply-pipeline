@@ -86,7 +86,10 @@ function table({b,html,day,clean,add}){
    spec.posted==null?null:day(v[spec.posted]),spec.revision==null?v[spec.status]:day(v[spec.revision]))
  }
 }
-function wa({html,day,clean,add}){
+function wa({b,html,at,day,clean,add,publishable}){
+ if(b.key!=='wa'||b.state!=='WA'||b.url!=='https://pr-webs-vendor.des.wa.gov/BidCalendar.aspx'||
+    !Number.isFinite(Date.parse(at))||html.split('id="DataGrid1"').length!==2)throw Error('layout')
+ const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/Los_Angeles'})
  // The calendar nests a separate pre-bid table inside every row.
  // Bind dates only to the first cell and the same numbered detail.
  const parts=html.split(/<tr class="grid_item(?:_alt)?">/i)
@@ -102,9 +105,10 @@ function wa({html,day,clean,add}){
   const amendment=cell.match(/id="(DataGrid1__ctl\d+)_lblAmendmentDate"[^>]*>([^<]*)<\/span>/)
   const scope=cell.match(/id="(DataGrid1__ctl\d+)_lblSelective"[^>]*>([^<]*)<\/span>/)
   const a=row.match(/id="(DataGrid1__ctl\d+)_DetailsHyperlink" href="(Search_BidDetails\.aspx\?ID=(\d+))">([^<]+)<\/a>/)
-  if(!a||!date(close)||seen.has(a[3])||amendment?.[1]!==a[1]||scope?.[1]!==a[1]||
+  if(!a||!publishable(clean(a[4]))||!date(close)||seen.has(a[3])||amendment?.[1]!==a[1]||scope?.[1]!==a[1]||
      amendment[2]&&!date(amendment[2])||!['','Selective'].includes(scope[2]))throw Error('layout')
   seen.add(a[3])
+  if(date(close)<today)continue
   add('WA-'+a[3],a[4],date(close),a[2],null,null,amendment[2]?date(amendment[2]):'',null,null,{selective:!!scope[2]})
  }
 }

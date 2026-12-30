@@ -1,10 +1,14 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ truman:['MO','Truman State University','https://www.truman.edu/businessoffice/purchasing/open-bids/',
+  'Open Bids - Truman State University',truman,'America/Chicago'],
+ lssu:['MI','Lake Superior State University','https://www.lssu.edu/resources/about-lssu/contact-lssu/purchasing/current-rfqs-rfps/',
+  'Current RFQs and RFPs | Lake Superior State University',superior],
  ums:['ME','University of Maine System','https://www.maine.edu/strategic-procurement/upcoming-bids/',
-  'Bids - Upcoming - University of Maine System'],
+  'Bids - Upcoming - University of Maine System',maine],
  occmi:['MI','Oakland Community College','https://www.oaklandcc.edu/purchasing/bid-opportunities',
-  'Bid Opportunities | Oakland County, MI | Oakland Community College']
+  'Bid Opportunities | Oakland County, MI | Oakland Community College',oakland]
 }
 function check(valid){if(!valid)throw Error('layout')}
 function between(text,start,end){
@@ -74,22 +78,74 @@ function oakland(page,day,clean){
   return {id:info[1],label:info[2],posted,due,time:match[2]}
  })
 }
+// The buyer column may contain contact details. Validate the table shape
+// without reading that column or following links to attachments.
+function numberedRows(body,width){
+ const parts=body.split(/<tr class="row-?(\d+)">/)
+ check(parts.shift()===''&&parts.length>=2&&parts.length<=200)
+ const rows=[]
+ while(parts.length){
+  const index=parts.shift()
+  check(index===String(rows.length+2))
+  const row=parts.shift()
+  check(row.endsWith('</tr>')&&!/<\/?tr\b/i.test(row.slice(0,-5)))
+  const cells=[...row.matchAll(/<td([^>]*)>([\s\S]*?)<\/td>/g)]
+  check(cells.length===width&&cells.map(m=>m[0]).join('')+'</tr>'===row)
+  rows.push(cells.map(([,attrs,content],i)=>{
+   check(!/<\/?td\b/i.test(content)&&attrs===(width===5?' class="column-'+(i+1)+'"':''))
+   return content
+  }))
+ }
+ return rows
+}
+function truman(page,day,clean){
+ const header='<thead><tr class="row-1">'+['Project','Addendum/Additional','Project Name','Date Due','Buyer']
+  .map((v,i)=>'<th class="column-'+(i+1)+'">'+v+'</th>').join('')+'</tr></thead><tbody class="row-hover">'
+ check(page.split('<table').length===2&&page.includes('id="tablepress-16" class="tablepress tablepress-id-16 table-condensed">'+header))
+ return numberedRows(between(page,header,'</tbody></table>'),5).map(([primary,extra,title,date])=>{
+  const link=/^<a href="(https:\/\/c3c5e312\.delivery\.rocketcdn\.me\/wp-content\/uploads\/20\d\d\/(?:0[1-9]|1[012])\/([A-Za-z0-9_-]{1,150})\.pdf)">((?:SS|20)\d{2}-\d{2})<\/a>$/.exec(primary)
+  check(link&&link[2].startsWith(link[3]+'-')&&
+   !/cancel|award|withdraw|amend|addend|rescind/i.test(link[2])&&!extra&&!/[<>]/.test(title))
+  const m=/^([A-Z][a-z]+), ([A-Z][a-z]+) (\d\d?), (20\d\d)$/.exec(date.trim())
+  check(m)
+  const month='January February March April May June July August September October November December'.split(' ').indexOf(m[2])+1
+  const due=day(month+'/'+m[3]+'/'+m[4])
+  const sole=link[3].startsWith('SS'),label=clean(title)
+  check(due&&new Date(due).toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'})===m[1]&&
+   sole===/^sole source\b/i.test(label))
+  // A sole-source posting isn't evidence of an open competition. Show the
+  // notice on the issuer page only. Never expose the CDN location.
+  return {id:link[3],label,due,sole,files:[link[1]],time:''}
+ })
+}
+function superior(page,day,clean){
+ const header='<table class="table table-striped table-bordered"><tbody><tr class="row1">'+
+  ['Due Date','Number','Description','Contact'].map(x=>'<td><p>'+x+'</p></td>').join('')+'</tr>'
+ check(page.split('<table').length===2)
+ return numberedRows(between(page,header,'</tbody></table>'),4).map(([date,primary,title])=>{
+  const link=/^<p><a href="(https:\/\/www\.lssu\.edu\/wp-content\/uploads\/20\d\d\/(?:0[1-9]|1[012])\/LSSU_(?:RFQ|RFP)_(\d\d-\d{4})_([A-Za-z0-9_-]{1,140})\.pdf)">(\d\d-\d{4})<\/a><\/p>$/.exec(primary)
+  const m=/^<p>(\d{2}\/\d{2}\/20\d\d)<\/p>$/.exec(date)
+  check(link&&link[2]===link[4]&&m&&/^<p>[^<>]+<\/p>$/.test(title)&&
+   !/cancel|award|withdraw|amend|addend|rescind/i.test(link[3]))
+  return {id:link[2],label:clean(title),href:link[1],due:day(m[1]),time:''}
+ })
+}
 export function campusTable(b,html,add,at,day,clean,publishable,summaries){
- const [state,buyer,url,title]=sites[b.key]||[]
+ const [state,buyer,url,title,parse,timeZone='America/New_York']=sites[b.key]||[]
  check(state&&state===b.state&&buyer===b.name&&url===b.url&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
   .replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
-  page.split('rel="canonical"').length===2&&page.includes('<link rel="canonical" href="'+url+'">'))
- const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
- const rows=b.key==='ums'?maine(page,day):oakland(page,day,clean)
+  page.split('rel="canonical"').length===2&&['">','" />'].some(end=>page.includes('<link rel="canonical" href="'+url+end)))
+ const today=new Date(at).toLocaleDateString('sv-SE',{timeZone})
+ const rows=parse(page,day,clean)
  const ids=new Set()
- for(const {id,label,due,time,posted,href,files,amended} of rows){
+ for(const {id,label,due,time,posted,href,files,amended,sole} of rows){
   check(!ids.has(id)&&due&&Date.parse(due)-Date.parse(today)<=366*86400000&&(!posted||posted<=today)&&
    publishable(label)&&label.length<=140&&!/cancel|withdraw|postpon|rescind|award|\bRFI\b|�/i.test(label))
   ids.add(id)
   if(due<today)continue
   if(files)summaries?.set(id,JSON.stringify(files))
-  add(id,label,due,href||url,buyer,posted,time+(amended?' addenda':''),null,null,{amended})
+  add(id,label,due,href||url,buyer,posted,time+(amended?' addenda':''),null,null,{amended,sole})
  }
 }

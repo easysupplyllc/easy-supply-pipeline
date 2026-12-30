@@ -30,3 +30,35 @@ test('screen named tapes without tape machinery',()=>{
  assert.deepEqual(classify('SPMYM227Q0410 Pressure Sensitive Tape'),['Bulk supplies'])
  assert.deepEqual(classify('Carton sealing tape dispenser repair'),[])
 })
+
+test('WEBS does not refresh expired notices across Pacific midnight with a cached validator',async()=>{
+ const firstAt='2027-01-09T00:01:00.000Z',same='2027-01-09T07:59:59.000Z',later='2027-01-09T08:00:00.000Z'
+ const response=html=>new Response(html,{headers:{etag:'"calendar"'}})
+ const fresh=await refresh(b,null,firstAt,async()=>response(page))
+ assert.equal(fresh.items.length,1)
+ const reused=await refresh(b,fresh,same,async(url,{headers})=>{
+  assert.equal(headers['If-None-Match'],'"calendar"')
+  return new Response(null,{status:304})
+ })
+ assert.equal(reused.unchanged,true)
+ const checked=async html=>refresh(b,reused,later,async(url,{headers})=>{
+  assert.deepEqual(headers,{})
+  return response(html)
+ })
+ const stale=await checked(page)
+ assert.equal(stale.failure,'layout')
+ assert.equal(stale.checked,same)
+ assert.deepEqual(stale.items,reused.items)
+ const row=page.slice(page.indexOf('<tr class='),page.lastIndexOf('</table>'))
+ const active=row.replaceAll('ctl3','ctl4').replace('57809','57810').replace('01/08/27','01/09/27')
+ const mixed=page.replace(row,row+active)
+ const next=await checked(mixed)
+ assert.deepEqual(next.items.map(x=>x.id),['WA-57810'])
+ assert.equal(next.read,1)
+ assert.equal((await checked(mixed.replace('01/08/27','02/31/27'))).failure,'layout')
+ for(const label of ['Blankets RFI','DRAFT - Blankets','Blankets Request for Information']){
+  const info=await checked(mixed.replaceAll('Blankets',label))
+  assert.equal(info.read,1)
+  assert.deepEqual(info.items,[])
+ }
+})
