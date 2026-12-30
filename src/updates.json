@@ -1,6 +1,6 @@
 {
-  "version": 185,
-  "asOf": "Dec 30, 2026 · 2:27 pm ET",
+  "version": 186,
+  "asOf": "Dec 30, 2026 · 2:36 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -10066,6 +10066,363 @@
         ]
       ],
       "files": [],
+      "tasks": []
+    },
+    "ES-100": {
+      "agency": "Erie County, New York",
+      "code": "260289-005",
+      "name": "Orange clothing and wool blankets",
+      "due": "2026-12-31T14:30:00-05:00",
+      "local": "Dec 31 · 2:30 pm ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Email permitted. Equal pay certification does not require notarization.",
+      "detail": "900 orange tees (300 each M/L/XL), 40 medium trousers and 300 gray 66 × 90 in blankets, 80% wool, 3.85 lb. Inside delivery to Alden, NY.",
+      "action": "Verify matching stock and freight; state a delivery date allowing 60 days unless faster service is confirmed.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "Dec 24 RFQ pp. 1–4 — No physical sample identified at bid or later in the posted packet. Recheck amendments.",
+      "blocker": "Named item numbers; verify equivalents and blanket weight before pricing.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://www3.erie.gov/purchasing/retrieve-bids"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "900 orange tees (300 each M/L/XL), 40 medium trousers and 300 gray 66 × 90 in blankets, 80% wool, 3.85 lb. Inside delivery to Alden, NY."
+        ],
+        [
+          "Samples",
+          "No physical sample identified at bid or later in the posted packet. Recheck amendments."
+        ],
+        [
+          "Origin",
+          "China and US eligibility unconfirmed for each item and production step. No funding exception assumed."
+        ]
+      ],
+      "files": [
+        {
+          "name": "260289-005 Bid",
+          "path": "//files/ES-100/260289-005-Bid.pdf",
+          "size": 421821,
+          "sha256": "6b25c1cc20e0dedb2cc5b28c138f73950108b1d7becf6aa31f5fc4dd0f80880b",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 11
+        }
+      ],
+      "tasks": []
+    },
+    "ES-101": {
+      "agency": "Erie County, New York",
+      "code": "260291-005",
+      "name": "Arc’teryx Therm down jackets",
+      "due": "2026-12-31T14:30:00-05:00",
+      "local": "Dec 31 · 2:30 pm ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Email permitted. Equal pay certification does not require notarization.",
+      "detail": "20 jackets to Buffalo: 13 XL and 5 L black, 1 XL and 1 L Mongoose.",
+      "action": "Verify all four item codes and delivery date; allow 60 days without confirmed stock.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "Dec 28 RFQ pp. 1–3 — No physical sample identified at bid or later in the posted packet. Recheck amendments.",
+      "blocker": "Exact brand and color availability; no substitute assumed.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://www3.erie.gov/purchasing/retrieve-bids"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "20 jackets to Buffalo: 13 XL and 5 L black, 1 XL and 1 L Mongoose."
+        ],
+        [
+          "Samples",
+          "No physical sample identified at bid or later in the posted packet. Recheck amendments."
+        ],
+        [
+          "Origin",
+          "China and US eligibility unconfirmed for each item and production step. No funding exception assumed."
+        ]
+      ],
+      "files": [
+        {
+          "name": "260291-005 Bid",
+          "path": "//files/ES-101/260291-005-Bid.pdf",
+          "size": 439090,
+          "sha256": "7483073ce4a0897c3c4e532263fa990d8c8cb40acaa8b440d24053d23d01c5bc",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 11
+        }
+      ],
+      "tasks": []
+    },
+    "ES-102": {
+      "agency": "Charlotte County, Florida",
+      "code": "27-180",
+      "name": "Fire/EMS wildland boots",
+      "due": "2027-01-06T14:00:00-05:00",
+      "local": "Jan 6 · 2 pm ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Sealed or electronic. No pre-bid conference.",
+      "detail": "About 100 pairs in the first fiscal year, no minimum. Multiple county sites. Bidder states binding calendar days from each order.",
+      "action": "Check certified models and size coverage. Test 60 days per release against buyer expectations.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "Dec 15 notice and package pp. 1, 9–13 — No physical sample identified at bid or later in the posted packet. Recheck amendments.",
+      "blocker": "Current third-party NFPA 1950 evidence and ASTM F2413 compliance needed.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://purchasingbids.charlottecountyfl.gov/ContractsCatalogs/DetailsTabs/8367"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "About 100 pairs in the first fiscal year, no minimum. Multiple county sites. Bidder states binding calendar days from each order."
+        ],
+        [
+          "Samples",
+          "No physical sample identified at bid or later in the posted packet. Recheck amendments."
+        ],
+        [
+          "Origin",
+          "China and US eligibility unconfirmed for each item and production step. No funding exception assumed."
+        ]
+      ],
+      "files": [
+        {
+          "name": "27-180 Notice",
+          "path": "//files/ES-102/27-180-Notice.pdf",
+          "size": 361741,
+          "sha256": "60bcc3f0acd633b310ac0f5a9b03fc9d96c639f5f42c7a3a836f7540b71c02c8",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 1
+        },
+        {
+          "name": "27-180 Specifications",
+          "path": "//files/ES-102/27-180-Specifications.pdf",
+          "size": 826467,
+          "sha256": "345548a3df71b3ebe183e1209568e9d82e8e095fdd55d6ee6e96e37360f1774c",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 16
+        }
+      ],
+      "tasks": []
+    },
+    "ES-103": {
+      "agency": "Iowa Prison Industries, Anamosa",
+      "code": "RFB 951",
+      "name": "American-made square sign posts and bases",
+      "due": "2027-01-06T12:59:00-06:00",
+      "local": "Jan 6 · 12:59 pm CT (verify)",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Event instructions specify email; general site says sealed. Verify before release.",
+      "detail": "400 and 500 ten-foot posts in two widths plus 600 four-foot bases. Individual lines allowed. Tarped flatbed to Anamosa.",
+      "action": "Check US mill and crashworthiness letter. State ship days separately from 60-day total delivery plan.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "Dec 28 price pp. 1–2; specs p. 1; instructions p. 1 — No sample identified in event files; general terms still to verify.",
+      "blocker": "DAS ends 12:59 pm CT; price sheet says 2 pm CT. Resolve time and route. Confirm applicable general terms.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://bidopportunities.iowa.gov/Home/BidInfo?bidId=1d1c57e5-7c9a-4b44-96f1-91e97d6aa18d"
+        },
+        {
+          "name": "IPI vendor terms and clarifications",
+          "url": "https://www.iaprisonind.com/store/pg/171-Vendor-Opportunities.aspx"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "400 and 500 ten-foot posts in two widths plus 600 four-foot bases. Individual lines allowed. Tarped flatbed to Anamosa."
+        ],
+        [
+          "Samples",
+          "No sample identified in event files; general terms still to verify."
+        ],
+        [
+          "Origin",
+          "American-made posts required; Chinese finished posts excluded. Confirm base scope and steel, forming and coating origin separately. Iowa tie preference is separate."
+        ]
+      ],
+      "files": [
+        {
+          "name": "951 Instructions",
+          "path": "//files/ES-103/951-Instructions.doc",
+          "size": 107008,
+          "sha256": "2d4983eb12bead702b29a6e8f5707bcbae26c94f1c4aaeb1658a26737f24708e",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true
+        },
+        {
+          "name": "951 Price Sheet",
+          "path": "//files/ES-103/951-Price-Sheet.doc",
+          "size": 54272,
+          "sha256": "5134004311bb18f3185c5784f47eda656e84955a445dd76f5fe6d35fd0bb3399",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true
+        },
+        {
+          "name": "951 Specifications",
+          "path": "//files/ES-103/951-Specifications.docx",
+          "size": 12688,
+          "sha256": "e829d0077699c03fdea08e6e5e7f7ad9d97944bf6772d28bfd718c08cee5e61e",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true
+        },
+        {
+          "name": "IPI General Clarifications",
+          "path": "//files/ES-103/IPI-General-Clarifications.pdf",
+          "size": 257833,
+          "sha256": "25b8da89b52047330738f07383aa440778a7dff0287e4e20fedf4ed2935c6f4c",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 11
+        }
+      ],
+      "tasks": []
+    },
+    "ES-104": {
+      "agency": "Pennsylvania Department of Corrections",
+      "code": "6100067284",
+      "name": "Magnetic Klick Fast lanyards",
+      "due": "2027-01-07T10:00:00-05:00",
+      "local": "Jan 7 · 10 am ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "PA eMarketplace notice. Confirm response channel in the IFB.",
+      "detail": "300 FG-42-000258 units to Harrisburg. No substitutes. Delivery within 30 days of PO.",
+      "action": "Check exact stock and confirmed expedited delivery before pricing.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "Dec 30 advertisement, Description and Solicitation Information — Advertisement does not establish bid-time or later sample requirements.",
+      "blocker": "30 days short of the 60-day plan. Full event terms unverified.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://www.emarketplace.state.pa.us/Solicitations.aspx?SID=6100067284"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "300 FG-42-000258 units to Harrisburg. No substitutes. Delivery within 30 days of PO."
+        ],
+        [
+          "Samples",
+          "Advertisement does not establish bid-time or later sample requirements."
+        ],
+        [
+          "Origin",
+          "China and US eligibility unconfirmed for each item and production step. No funding exception assumed."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-105": {
+      "agency": "Erie County, New York",
+      "code": "260290-005",
+      "name": "Embroidered crewnecks and zip fleeces",
+      "due": "2027-01-11T14:30:00-05:00",
+      "local": "Jan 11 · 2:30 pm ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Sealed physical receipt in Buffalo. No email or fax. Notarized equal pay form.",
+      "detail": "183 black crewnecks through 6XL plus 13 unisex and 9 women’s full-zip fleeces. Embroidered chest seal; crewnecks also require back decoration.",
+      "action": "Check artwork, tall sizes and delivery date against a 60-day plan including proof approval.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "Dec 24 RFQ pp. 1–7, 14–17 — No physical sample identified at bid or later in the posted packet. Recheck amendments.",
+      "blocker": "Physical delivery of bid, notarization and participation paperwork. Confirm decoration files.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://www3.erie.gov/purchasing/retrieve-bids"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "183 black crewnecks through 6XL plus 13 unisex and 9 women’s full-zip fleeces. Embroidered chest seal; crewnecks also require back decoration."
+        ],
+        [
+          "Samples",
+          "No physical sample identified at bid or later in the posted packet. Recheck amendments."
+        ],
+        [
+          "Origin",
+          "China and US eligibility unconfirmed for each item and production step. No funding exception assumed."
+        ]
+      ],
+      "files": [
+        {
+          "name": "260290-005 Bid",
+          "path": "//files/ES-105/260290-005-Bid.pdf",
+          "size": 816503,
+          "sha256": "4103dd303998d6d708b7f9083ac03c8b1ea5e9a83a24134b269796057b1545b7",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 24
+        }
+      ],
       "tasks": []
     }
   },

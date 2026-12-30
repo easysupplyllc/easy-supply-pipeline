@@ -24,6 +24,12 @@ const guidance={
  '045':'Verify garment samples and the latest answers separately from fitting obligations.'
 }
 const reviewed={
+ '105':["2026-12-30-S01", "260290-005", "2027-01-11T14:30:00-05:00", "none", "No physical sample identified at bid or later in the posted packet. Recheck amendments.", "Dec 24 RFQ pp. 1\u20137, 14\u201317"],
+ '104':["2026-12-30-S01", "6100067284", "2027-01-07T10:00:00-05:00", "unknown", "Advertisement does not establish bid-time or later sample requirements.", "Dec 30 advertisement, Description and Solicitation Information"],
+ '103':["2026-12-30-S01", "RFB 951", "2027-01-06T12:59:00-06:00", "unknown", "No sample identified in event files; general terms still to verify.", "Dec 28 price pp. 1\u20132; specs p. 1; instructions p. 1"],
+ '102':["2026-12-30-S01", "27-180", "2027-01-06T14:00:00-05:00", "none", "No physical sample identified at bid or later in the posted packet. Recheck amendments.", "Dec 15 notice and package pp. 1, 9\u201313"],
+ '101':["2026-12-30-S01", "260291-005", "2026-12-31T14:30:00-05:00", "none", "No physical sample identified at bid or later in the posted packet. Recheck amendments.", "Dec 28 RFQ pp. 1\u20133"],
+ '100':["2026-12-30-S01", "260289-005", "2026-12-31T14:30:00-05:00", "none", "No physical sample identified at bid or later in the posted packet. Recheck amendments.", "Dec 24 RFQ pp. 1\u20134"],
  '099':["2026-12-30-S01", "SRC0000278", "2027-01-12T10:00:00-05:00", "unknown", "No sample rule verified; obtain specifications.", "SCBO 71057, Dec 23 notice"],
  '098':["2026-12-30-S01", "ES #056 17 2026", "2027-02-12T13:00:00-05:00", "required", "Samples and documents required at opening, Feb 12 at 1 pm ET. Quantity unverified.", "City Record 20261215012, Dec 28 correction"],
  '097':["2026-12-30-S01", "Q27-110", "2027-01-04T16:30:00-05:00", "none", "No physical sample specified in invitation. Confirm event requirements.", "Q27-110 invitation pp. 1\u20135"],
