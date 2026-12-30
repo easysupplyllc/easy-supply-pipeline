@@ -143,7 +143,7 @@ export function indexVersions(items){
 
 // Group only tasks that would independently survive every existing gate.
 // Never carry a receipt or project decision from one version to another.
-export async function reviewVersions(jobs,sources,fingerprint,history=new Set()){
+export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),districtMirrors=new Map()){
  const merged=new Set()
  const indexed=jobs.filter(j=>j.feed==='gc'&&!j.indexVersions&&j.due&&!statusAlert(j.label))
  const attach=async(target,rows)=>{
@@ -179,15 +179,26 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set())
   // receipts independent and invalidate each on any evidence change.
   if(!peers.some(j=>j.due!==target.due||j.label!==target.label))continue
   const checks=[target,...peers.sort((a,b)=>a.href.localeCompare(b.href)||a.key.localeCompare(b.key))]
-  const group=await fingerprint(['JCPS unavailable',checks.map(j=>j.key)])
+  // Include an agreeing secondary copy in the comparison, never
+  // as a vote or an extra task. Bind its actual content, independent
+  // of the index page it appeared on. Keep existing keys when absent.
+  const copies=new Map()
+  for(const r of districtMirrors.get(target.id)||[]){
+   const content=await fingerprint(['JCPS mirror',r.id,r.buyer,r.due,r.href,r.label,r.groups,r.posted,r.rev])
+   copies.set(content,{feed:'gc',href:r.href,due:r.due,indexEvidence:{content}})
+  }
+  const keys=checks.map(j=>j.key),ordered=[...copies.keys()].sort()
+  if(ordered.length)keys.push(['mirrors',ordered])
+  const group=await fingerprint(['JCPS unavailable',keys])
   const evidence=checks.map(({feed,href,due,label,indexEvidence,missingSince})=>{
    const n=/^ADDENDUM #([1-9]\d{0,4}):/i.exec(label)
    return {feed,href,due,indexEvidence,...(missingSince?{missingSince}:{}),...(n?{addendum:Number(n[1])}:{})}
   })
+  for(const key of ordered)evidence.push(copies.get(key))
   for(const [pos,job] of checks.entries()){
    job.key=await fingerprint([group,job.key])
-   job.deadlineChecks=pos&&peers.length>8?[evidence[0],evidence[pos]]:evidence
-   if(peers.length>8)job.deadlineGroup={group,observations:checks.length}
+   job.deadlineChecks=pos&&evidence.length>9?[evidence[0],evidence[pos]]:evidence
+   if(evidence.length>9)job.deadlineGroup={group,observations:evidence.length}
    if(job.type!=='missing')job.type='verify date'
    job.due=null
    job.note='District listing unavailable. Confirm the deadline and all amendments with JCPS.'

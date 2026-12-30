@@ -471,7 +471,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    countyDates.get(title).add(i.due)
   }
  }
- const lateReceipts=new Set()
+ const lateReceipts=new Set(),districtMirrors=new Map()
+ const districtRows=new Set(sources.find(s=>s.key==='kyjcps')?.items)
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
   if(s.key==='nyscr'&&!observed(s))continue
@@ -513,6 +514,15 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const elapsed=elapsedCounty.has(i)||s.key==='gc'&&!!i.due&&earlier(i)
    const contested=dispute(s,i)
    const match=elapsed?{}:contested||shared||i.indexVersions||i.versionConflict?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
+   // Exact same-day mirrors do not need their own screening job.
+   // Keep their content available if an independent deadline dispute
+   // survives while the district cannot be verified.
+   if(match.target&&districtRows.has(match.target)&&!i.missingSince&&i.href&&
+      i.state==='KY'&&i.buyer==='Kentucky · verify issuer'&&/^JCPS-\d+$/.test(i.id)&&
+      i.id===match.target.id&&i.label===match.target.label&&i.due===match.target.due){
+    if(!districtMirrors.has(i.id))districtMirrors.set(i.id,[])
+    districtMirrors.get(i.id).push(i)
+   }
    if(match.target||match.yearPeer&&yearChecks.has(match.yearPeer))continue
    // A western issuer's evening deadline may still be open after ET midnight.
    const esbd=s.key==='tx'&&i.esbdDates
@@ -681,7 +691,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   }
  }
  if(disputes.size)await disputedCountyDates(disputes,fingerprint,!observed(md),linkedConflicts,unverified)
- const grouped=await reviewVersions(jobs,sources,fingerprint,history)
+ const grouped=await reviewVersions(jobs,sources,fingerprint,history,districtMirrors)
  jobs.length=0
  for(const job of grouped){
   if(job.elapsed)continue

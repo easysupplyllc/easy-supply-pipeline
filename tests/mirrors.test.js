@@ -1553,3 +1553,48 @@ test('hyphenated index lot suffixes keep independent votes and receipts after a 
  assert.equal(rows.find(r=>r.project===record.id)?.phase,'Removed')
  assert.equal(rows.find(r=>!r.project)?.phase,'Verify date')
 })
+
+test('JCPS outage binds a suppressed agreeing mirror without adding a screening task',async()=>{
+ const id='JCPS-1234',label=id+' Printed supplies'
+ const primary={...item,id,label,state:'KY',href:'https://example.org/district#'+id}
+ const twin={...index,id,label,state:'KY',buyer:'Kentucky · verify issuer',href:'https://example.org/twin',rev:'one'}
+ const earlier={...twin,due:'2027-01-05',href:'https://example.org/old'}
+ const lost={...earlier,missingSince:at}
+ const board=slots.find(x=>x.format==='gc')
+ const run=(copy,receipts={},reappear=false,status='failed',reverse=false)=>{
+  const pages=[{...board,key:'gc1',items:copy?[copy]:[],missing:{items:[lost]}},
+   {...board,key:'gc2',items:reappear?[earlier]:[]}]
+  return plan([{...feed('kyjcps',[primary]),status},...combine(reverse?pages.reverse():pages,Date.parse(at))],
+   {records:[]},[],[],at,receipts)
+ }
+ const defer=jobs=>Object.fromEntries(jobs.map(j=>[j.key,'2026-12-22T00:00:00Z']))
+ const down=await run(twin)
+ assert.deepEqual(down.jobs.map(j=>j.type),['missing','verify date'])
+ for(const j of down.jobs){
+  assert.equal(j.due,null)
+  assert.deepEqual(j.deadlineChecks.map(x=>x.href),[primary.href,earlier.href,twin.href])
+  assert.equal(j.deadlineChecks[1].missingSince,at)
+  assert.equal(j.deadlineChecks[2].indexEvidence.content.length,24)
+  assert.equal((deadlineSources(j).match(/No longer listed/g)||[]).length,1)
+ }
+ const receipts=defer(down.jobs)
+ assert.equal((await run(twin,receipts,false,'failed',true)).deferred,2)
+ assert.deepEqual((await run(twin,defer([down.jobs[0]]))).jobs,down.jobs.slice(1))
+ for(const copy of [null,{...twin,rev:'two'},{...twin,href:twin.href+'-2'},{...twin,posted:'2026-12-19'}]){
+  const changed=await run(copy,receipts)
+  assert.equal(changed.total,2)
+  assert.equal(changed.deferred,0)
+ }
+ const returned=await run(twin,receipts,true)
+ assert.equal(returned.total,2)
+ assert.ok(returned.jobs.every(j=>j.type==='verify date'&&j.deadlineChecks.length===3&&
+  j.deadlineChecks.every(x=>!x.missingSince)))
+ assert.deepEqual((await run(twin,{},true,'failed',true)).jobs,returned.jobs)
+ const healthy=await run(twin,receipts,true,'updated')
+ assert.equal(healthy.total,1)
+ assert.deepEqual(healthy.jobs[0].indexChecks.map(c=>c.href),[earlier.href])
+ const quiet=await plan([{...feed('kyjcps',[primary]),status:'failed'},feed('gc',[twin])],{records:[]},[],[],at)
+ assert.equal(quiet.total,1)
+ assert.equal(quiet.jobs[0].type,'screen')
+ assert.equal(quiet.jobs[0].deadlineChecks,undefined)
+})

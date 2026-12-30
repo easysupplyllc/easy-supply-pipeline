@@ -492,6 +492,12 @@ export function prepare(data,now=new Date()){
   // day. Keep it searchable on its own day until that day returns.
   const unmatchedMirror=!removed&&!texas(b)&&!secondary&&state==='TX'&&valid(due)&&
    datedRoutes.has(JSON.stringify([id,buyer,url]))&&!issuerDays.has(mirrorKey(url,id,buyer,due))
+  // A second county may report the same number and buyer on a
+  // different SmartBuy path. It cannot supply the reviewed clock or
+  // inherit a pass without a literal decision or live issuer link.
+  const unconfirmedRoute=candidate&&!texas(b)&&!secondary&&state==='TX'&&esbdDetail(url)&&
+   (!esbdLink(url)||candidate.url!==url&&!candidate.links?.some(l=>l.url===url)&&
+    !issuerDays.has(mirrorKey(url,id,buyer,due)))
   const inactiveDispute=candidate&&!activeIds.has(candidate.id)&&(
    dispute&&(texas(b)||texasDecision(candidate)||esbdDetail(url))||
    !texas(b)&&!bonfireDetail(url)&&(detachedMirrors.has(candidate.id)||
@@ -514,7 +520,7 @@ export function prepare(data,now=new Date()){
   // transfer its pass or cancellation onto a live reissue or an undated lot.
   const changedDay=owner&&(!due||owner.due?.slice(0,10)!==due)
   const reissue=changedDay&&(!removed||!due)&&(texas(b)||texasDecision(owner)||esbdDetail(url))
-  const separate=unmatchedMirror||reissue||inactiveDispute&&!removed||guarded&&(removed||changedDay||
+  const separate=unmatchedMirror||unconfirmedRoute||reissue||inactiveDispute&&!removed||guarded&&(removed||changedDay||
    (listingPhase==='Expired')!==(phase(owner.due,'',wall('VA'))==='Expired')||
    listingPhase==='Expired'&&texasProjects.has(owner.id))
   // A move between pages can leave a removal alongside the live

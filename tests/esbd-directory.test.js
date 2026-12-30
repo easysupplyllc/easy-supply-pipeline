@@ -2457,3 +2457,44 @@ test('an earlier local clock cannot retire a current same-day SmartBuy product a
   assert.equal(view([local,...issuer?[issuer]:[]])[0].phase,'Expired')
  }
 })
+
+test('a second county clock on a differently spelled SmartBuy link cannot take the reviewed decision',()=>{
+ const day='2026-12-27',title='Printed lanyards'
+ const live=productPage('tx',title,{due:day,clock:'09:00'})
+ const left=productPage('tx',title,{due:day,removed:day})
+ const moved=productPage('tx2','New agency',{due:day,buyer:'Texas agency 002'})
+ const local=productPage('county1',title,{due:day,clock:'11:00 AM'})
+ const sort=rows=>rows.toSorted((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))
+ for(const url of [href.toLowerCase(),href+'-B',href+'?view=1']){
+  const other={...productPage('county2','County pencils',{due:day,href:url,clock:'01:00 PM'}),
+   checked:'2026-12-27T17:48:00Z',name:'Second county'}
+  for(const patch of [{},{choice:'pass'},{stage:'Canceled',choice:null}]){
+   const tracker=[{...project,due:day+'T14:00',...patch}]
+   for(const prior of [[live],[live,moved],[left,moved],[moved],[]]){
+    const base=[...prior,local]
+    for(const at of [now,new Date('2026-12-27T19:00:00Z'),new Date('2026-12-28T06:00:00Z')]){
+     const view=blocks=>sort(prepare({blocks,tracker},at))
+     const expected=view(base)
+     for(const blocks of [[...base,other],[other,...base.toReversed()]]){
+      const actual=view(blocks),separate=actual.find(r=>r.source===other.name)
+      assert.equal(separate?.status,'Import match')
+      assert.equal(separate.project,undefined)
+      assert.equal(separate.phase,at===now?'Verify date':'Expired')
+      assert.equal(separate.url,url.includes('?')?'':url)
+      assert.deepEqual(actual.filter(r=>r!==separate),expected)
+      assert.equal(noticeCSV(actual.filter(r=>r!==separate)),noticeCSV(expected))
+     }
+    }
+   }
+  }
+ }
+ // Another explicitly reviewed link, or a current issuer observation
+ // of that exact route and day, can still corroborate the decision.
+ const alt=href+'-B'
+ const mirror={...productPage('county2',title,{href:alt}),name:'Second county',checked:'2026-12-27T17:48:00Z'}
+ for(const rows of [cards([mirror],[{...project,links:[{url:alt}]}]),
+    cards([mirror,productPage('tx',title,{href:alt})])]){
+  assert.equal(rows.length,1)
+  assert.equal(tracked(rows).source,mirror.name)
+ }
+})
