@@ -19,7 +19,7 @@ function reviewText(row,html){
  return [...row.texasReview].sort(reviewOrder).map(r=>{
   const href=r.changeOrder&&detail(r.href)&&r.href
   const line=['ESBD p. '+r.page,r.id,r.buyer,(r.due||'Unknown day')+(r.clock?' '+r.clock+' (verify zone)':''),
-   r.changeOrder&&'Change order notice',!r.clock&&'Time unavailable',r.outside&&'Outside filter',r.stale&&'Stale',
+   r.changeOrder&&'Change order notice',!r.clock&&'Time unavailable',r.outside&&'Outside filter',r.stale&&'Stale',r.timeConflict&&'Conflicting times',
    (r.unlinked||r.changeOrder&&!href)&&'No detail link',
    (multiple||r.changeTitle!==row.label)&&r.changeTitle,
    r.productTitle&&'Import match · '+r.productTitle,
@@ -97,7 +97,7 @@ export async function mount(root){
  if(!root.isConnected)return
  let rows=prepare(data)
  const params=new URLSearchParams(location.hash.split('?')[1])
- const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date','History','All dates'],status:['All decisions','Supply leads','Passed','No bid','Screened out','Tracked','Import match','Other trade']}
+ const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date','ESBD time conflicts','History','All dates'],status:['All decisions','Supply leads','Passed','No bid','Screened out','Tracked','Import match','Other trade']}
  const historyGap=data.blocks.some(b=>b.historyGap)
  const omitted=data.blocks.reduce((n,b)=>n+(b.omitted||0),0)
  root.innerHTML=`<div class="title"><div><h1>Contract directory</h1><p><span id="dirHealth"></span></p></div><button class="btn" id="csv">Export CSV</button></div>
@@ -136,8 +136,14 @@ export async function mount(root){
   for(const [k,v] of Object.entries(f))if(v&&v!==choices[k]?.[0])url.set(k,v.slice(0,2049))
   history.replaceState(null,'','#Directory'+(url.size?'?'+url:''))
   const matches=noticeSearch(f.q)
+  const inWindow=r=>{
+   if(f.when==='Open')return ['Open','Due today'].includes(r.phase)
+   if(f.when==='History')return ['Expired','Removed'].includes(r.phase)
+   if(f.when==='ESBD time conflicts')return r.texasReview?.some(c=>c.timeConflict)
+   return f.when==='All dates'||f.when===r.phase
+  }
   results=rows.filter(r=>(f.platform==='All platforms'||f.platform===r.platform)&&(f.trade==='All trades'||r.tags.includes(f.trade))&&(f.state==='All states'||r.state===f.state)&&
-   (f.status==='Supply leads'?supplyLead(r):f.status==='All decisions'||r.status===f.status)&&(f.when==='All dates'||(f.when==='Open'?['Open','Due today'].includes(r.phase):f.when==='History'?['Expired','Removed'].includes(r.phase):f.when===r.phase))&&matches(r))
+   (f.status==='Supply leads'?supplyLead(r):f.status==='All decisions'||r.status===f.status)&&inWindow(r)&&matches(r))
   results.sort((a,b)=>f.when==='History'?(b.removed||b.due||'').localeCompare(a.removed||a.due||''):(a.due||'z').localeCompare(b.due||'z'))
   if(f.status==='Supply leads')results.sort((a,b)=>Number(!!a.stale)-Number(!!b.stale))
   page=0

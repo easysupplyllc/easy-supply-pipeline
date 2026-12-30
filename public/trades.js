@@ -318,15 +318,21 @@ export function prepare(data,now=new Date()){
  // regional project and a reissued state notice. Keep the exact pair
  // even if only its dated removal still identifies that decision.
  const inactivePairs=new Map(),liveMirrors=new Set(),issuerDays=new Map(),datedRoutes=new Set()
+ const issuerNotices=new Map(),routeClocks=new Map(),clockRoutes=new WeakMap()
  const mirrorKey=(url,id,buyer,due)=>JSON.stringify([url,id,buyer,due])
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
   for(const [id,label,buyer,due,href,match,removed,posted,clock,state=b.state] of b.rows){
    let owner
    if(texas(b)&&!agedOut(removed||due)){
-    if(state==='TX'&&valid(due)&&esbdLink(href)&&!b.stale&&!b.initial&&(!removed||valid(removed))){
-     datedRoutes.add(JSON.stringify([id,buyer,href]))
-     if(!removed){
+    if(state==='TX'&&esbdLink(href)&&!b.stale&&!b.initial){
+     const route=JSON.stringify([id,buyer,href])
+     if(valid(due)&&(!removed||valid(removed)))datedRoutes.add(route)
+     if(!removed&&(!due||valid(due))){
+      if(!issuerNotices.has(route))issuerNotices.set(route,new Set())
+      issuerNotices.get(route).add(JSON.stringify([due||'',label]))
+     }
+     if(!removed&&valid(due)){
       const exact=mirrorKey(href,id,buyer,due)
       liveMirrors.add(exact)
       if(!issuerDays.has(exact))issuerDays.set(exact,new Set())
@@ -351,6 +357,14 @@ export function prepare(data,now=new Date()){
     const observation={id,buyer,due,href,esbdDates}
     const copy={page:Number(b.key.slice(2)||1),id,buyer,due,clock:esbdTime(clock),
      outside:match===0,stale:!!(b.stale||b.initial),unlinked:!esbdLink(href)}
+    // A missing day on one page can mask a separate same-day time
+    // dispute. Compare only current observations on one literal detail.
+    if(esbdDates&&state==='TX'&&copy.clock&&!copy.stale&&!copy.unlinked&&valid(due)&&due>=wall('TX').slice(0,10)){
+     const exact=mirrorKey(href,id,buyer,due)
+     if(!routeClocks.has(exact))routeClocks.set(exact,new Set())
+     routeClocks.get(exact).add(copy.clock)
+     clockRoutes.set(copy,href)
+    }
     if(changeOrder(label)){
      copy.changeOrder=true
      copy.href=href
@@ -469,6 +483,13 @@ export function prepare(data,now=new Date()){
   // Never suppress a different code, agency, date or state observation.
   if((esbdLink(url)||candidate&&reviewedPairs.has(candidate.id))&&!removed&&!texas(b)&&state==='TX'&&
      !secondary&&(b.stale||b.initial)&&liveMirrors.has(mirrorKey(url,id,buyer,due)))continue
+  // A county change can share a detail with the state product.
+  // Retain its own cutoff (or missing day) independently. Otherwise
+  // its later crawl can retire the product or absorb its pass when
+  // the second issuer clock disappears. Collapse only a literal twin.
+  const localOrder=!removed&&!secondary&&!texas(b)&&state==='TX'&&changeOrder(label)&&
+   issuerNotices.get(JSON.stringify([id,buyer,url]))
+  if(localOrder&&localOrder.has(JSON.stringify([due||'',label])))continue
   // An otherwise identical mirror may already have closed locally.
   // Keep the live issuer row through its calendar day. The SmartBuy
   // clock has no verified zone, and the mirror cannot set one for it.
@@ -520,7 +541,7 @@ export function prepare(data,now=new Date()){
   // transfer its pass or cancellation onto a live reissue or an undated lot.
   const changedDay=owner&&(!due||owner.due?.slice(0,10)!==due)
   const reissue=changedDay&&(!removed||!due)&&(texas(b)||texasDecision(owner)||esbdDetail(url))
-  const separate=unmatchedMirror||unconfirmedRoute||reissue||inactiveDispute&&!removed||guarded&&(removed||changedDay||
+  const separate=!!localOrder||unmatchedMirror||unconfirmedRoute||reissue||inactiveDispute&&!removed||guarded&&(removed||changedDay||
    (listingPhase==='Expired')!==(phase(owner.due,'',wall('VA'))==='Expired')||
    listingPhase==='Expired'&&texasProjects.has(owner.id))
   // A move between pages can leave a removal alongside the live
@@ -541,7 +562,8 @@ export function prepare(data,now=new Date()){
   }
   if(p&&orders)orders=projectOrders.get(p.id)||orders
   if(p)linked.add(p.id)
-  const key=unmatchedMirror?'TX-local|'+mirrorKey(url,id,buyer,due):
+  const key=localOrder?'TX-change|'+JSON.stringify([url,id,buyer,due||'',label]):
+   unmatchedMirror?'TX-local|'+mirrorKey(url,id,buyer,due):
    gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&
    dates.get(label+' ('+id+')')?.some(x=>x.id===id&&due!==x.due&&x.posted<=due&&posted<=x.due)
@@ -579,7 +601,11 @@ export function prepare(data,now=new Date()){
     // A disputed listing groups days by exact buyer, code and link.
     // The title stays beside its own reported date, never a product.
     if(!title||(title.dayConflict?copy.href!==url:title.route!==route))return copy
-    if(title.changeTitle)return {...copy,changeTitle:title.changeTitle}
+    if(title.changeTitle){
+     const named={...copy,changeTitle:title.changeTitle}
+     if(clockRoutes.has(copy))clockRoutes.set(named,clockRoutes.get(copy))
+     return named
+    }
     return orders.some(o=>o.products?.includes(title.product))?{...copy,productTitle:title.product.label}:copy
    })
   }
@@ -591,7 +617,7 @@ export function prepare(data,now=new Date()){
    phase:verifyListing?'Verify date':p?.stage==='Canceled'?'Removed':
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
     (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
-   status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
+   status:status(p,match&&!localOrder&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
     texas(b)?(verify&&listingPhase==='Expired'?elapsedScreen:b.stale||b.initial?staleScreen:valid(due)?0:1):undefined,clock,secondary?b:undefined)
  }
  for(const p of data.tracker){
@@ -607,7 +633,13 @@ export function prepare(data,now=new Date()){
  }
  // Raw routes are identity evidence until all holds and removals are
  // resolved. Navigation URLs must not become title links or CSV targets.
- for(const r of rows.values())
+ for(const r of rows.values()){
   if((stateRows.has(r)||esbdDetail(r.url))&&!esbdLink(r.url))r.url=''
+  // Reviews can be shared by multiple aliases. Never decorate the
+  // shared copy or attribute one route's conflict to another card.
+  if(r.url&&r.phase==='Verify date'&&r.texasReview&&routeClocks.size)
+   r.texasReview=r.texasReview.map(c=>clockRoutes.get(c)===r.url&&c.id===r.id&&c.buyer===r.buyer&&
+    routeClocks.get(mirrorKey(r.url,c.id,c.buyer,c.due))?.size>1?{...c,timeConflict:true}:c)
+ }
  return [...rows.values()]
 }
