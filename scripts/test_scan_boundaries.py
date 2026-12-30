@@ -192,3 +192,37 @@ class Boundaries(unittest.TestCase):
                             checked(load,'reference')
                     self.assertEqual(lost,[stage])
                     self.assertEqual(calls,['entry','source','reference'][:1+('entry','source','reference').index(stage)]+['close'])
+
+    def test_render_lookup_cannot_resume_on_an_unreviewed_page_or_body(self):
+        render=fitz.Page.get_pixmap
+        for target in ('page','body','model'):
+            for broken in (False,True):
+                self.valid=True
+                calls=[]
+                def resolve(page):
+                    stage='model' if page is not self.page else 'body' if calls else 'page'
+                    calls.append(stage)
+                    if target!=stage:
+                        return render.__get__(page)
+                    self.valid=False
+                    if broken:
+                        raise RuntimeError('private raster error')
+                    def restore(**args):
+                        calls.append('restored')
+                        self.valid=True
+                        return render(page,**args)
+                    return restore
+                with self.subTest(target=target,broken=broken), \
+                        patch.object(fitz.Page,'get_pixmap',property(resolve)), \
+                        patch.object(se,'printed_pagination',return_value={'rect':(0,0,120,10)}), \
+                        patch.object(se.subprocess,'run') as ocr,patch.object(se,'ink_binding') as proof:
+                    ocr.return_value.stdout=b'level\ttext\n'
+                    with self.assertRaisesRegex(ValueError,'^review changed$'):
+                        if target=='model':
+                            se.native_margins(self.page,self.pix,3,self.region,self.read)
+                        else:
+                            se.reviewed_page(self.page,self.read)
+                    self.assertEqual(calls,['page','body'] if target=='body' else [target])
+                    self.assertEqual(ocr.call_count,int(target=='body'))
+                    proof.assert_not_called()
+                    self.assertIs(se._extraction.get(),se._direct)

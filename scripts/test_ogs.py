@@ -19,9 +19,10 @@ class Inventory(unittest.TestCase):
         names=['solicitation']+['attachment-'+str(i) for i in range(1,24)]
         groups=''.join('<tbody>'+row.format(name)+'</tbody>' for name in names)
         base='IFB 12345 total of twenty-four (24) files<table><caption>Notes<br>Revi<br>Page 1</caption>'
-        for qualifier in ('Continued discussion','Continued','(continued)'):
+        for qualifier in ('Continued discussion','Continued','(continued)',
+                          'Conti&shy;nued','(con<em>tin</em>ued)','Conti&#173;nued discussion'):
             body=base+groups+'</table><p>'+qualifier+'<br>Page 2<br>sed: 12-22-2026</p>'
-            if qualifier=='Continued discussion':
+            if qualifier.endswith(' discussion'):
                 self.assertEqual(len(ogs.inventory(page,job['id'],body)),24)
             else:
                 with self.assertRaisesRegex(ValueError,'unassigned document date'):
@@ -1581,6 +1582,17 @@ class Inventory(unittest.TestCase):
                 '<table><caption>Continued<br>Page 2<br>vis<br>Page 2<br>12-20-2026</caption><tbody>')
                 .replace('update">File</a>','update">File</a> (New: 12-19-2026)')
                 .replace('</table>','</tbody></table>')+'<p>(continued)<br>Page 3<br>ed: 12-22-2026</p>','opaque'),
+            ('soft-counter-revision',initial,revised.replace('<table>','<p>Re<br>P&shy;age 1</p>'
+                '<table><caption>Conti<b>nu</b>ed<br>Page 2<br>vis<br>Page 2<br>12-20-2026</caption><tbody>')
+                .replace('update">File</a>','update">File</a> (New: 12-19-2026)')
+                .replace('</table>','</tbody></table>')+'<p>(cont&#xad;inued)<br>Page 3<br>ed: 12-22-2026</p>','opaque'),
+            ('soft-counter-format',initial,revised.replace('<table>','<table><caption>Formats<br>Ex'
+                '<br>Pa<i>ge</i> 1 o<b>f</b> 3<br>Cont&shy;inued<br>Page 2 of 3<br>c'
+                '<br>Page 2 of 3<br>Con<i>tinu</i>ed<br>Page 3 of 3<br>el</caption>'),'opaque'),
+            ('soft-counter-discussion',initial,initial.replace('<table>','<table><caption>Wor<br>Page 1'
+                '<br>Con<b>ti</b>n&shy;ued discussion<br>Page 2<br>d</caption>'),'unchanged'),
+            ('soft-counter-external',initial,initial.replace('<table>','<p>Ne</p><table><caption>12-21-2026</caption>')+
+                '<p>Pa<b>ge</b> 1<br>Conti&shy;nued<br>Page 2<br>w: 12-21-2026</p>','unchanged'),
             ('header-outside-with-caption',initial,initial.replace('<table>','<table><caption>Files</caption>')+
                 '<p>Revi<br>Page 2<br>Continued<br>Page 3<br>sed: 12-21-2026</p>','unchanged'),
             ('caption-date-only',initial,initial.replace('<table>','<p>Ne</p><table><caption>12-21-2026</caption>')+

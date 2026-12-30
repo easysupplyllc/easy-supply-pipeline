@@ -86,6 +86,13 @@ def _direct(fn,*args,**kwargs):
     return fn(*args,**kwargs)
 
 
+def _raster(page,zoom,read,**options):
+    # A descriptor can withdraw the review and return a method that
+    # restores it. Check lookup and execution separately, even on error.
+    render=read(getattr,page,'get_pixmap')
+    return read(render,matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False,**options)
+
+
 def _render_png(pix,read):
     # A failed encoder lookup can unwind directly to document cleanup.
     # Check the original before cleanup or the encoder can restore it.
@@ -364,7 +371,7 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
             check_counter_gap(counter,regions,mixed)
         region=regions[0]
         zoom=min(3,3000/max(size[0],size[1],1))
-        pix=checked(page.get_pixmap,matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
+        pix=_raster(page,zoom,checked)
         if len(regions)==1 and not counter and mixed and region.width==size[0] and region.height>=.8*size[1]:
             checked(native_margins,page,pix,zoom,region,checked)
         else:
@@ -408,7 +415,7 @@ def read_page(page):
     check_counter_gap(pagination,regions,mixed)
     rect=read(getattr,page,'rect')
     zoom=min(3,3000/max(rect.width,rect.height,1))
-    pix=read(page.get_pixmap,matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
+    pix=_raster(page,zoom,read)
     # Large full-width mixed pages compare against the complete source
     # in margin_columns. Plain pages (including full-bleed images)
     # can otherwise skip both margin and ink checks. Require the exact
@@ -447,7 +454,7 @@ def read_page(page):
         extent=fitz.Rect(regions[0])
         for region in regions[1:]:
             extent.include_rect(region)
-        body=read(page.get_pixmap,matrix=fitz.Matrix(zoom,zoom),clip=extent,colorspace=fitz.csRGB,alpha=False)
+        body=_raster(page,zoom,read,clip=extent)
         rows=list(lines.values())
         meta=dict(panels=bounds,mixed=True,pagination=pagination,bodyHash=_render_hash(read(getattr,body,'samples_mv'),read))
         return digest,rows,dict(meta,panelProof=read(ink_binding,[rows,meta],digest))
@@ -529,7 +536,7 @@ def native_margins(page,pix,zoom,region,read=_direct):
         for trace,text in zip(traces,texts):
             require(trace['font']=='Helvetica' and 8<=trace['size']<=32)
             read(blank.insert_text,trace['chars'][0][2],text,fontsize=trace['size'])
-        check_pix=read(blank.get_pixmap,matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False)
+        check_pix=_raster(blank,zoom,read)
         stride=read(getattr,pix,'stride')
         top,bottom=int(box.y0)*stride,int(box.y1)*stride
         model=read(getattr,check_pix,'samples_mv')

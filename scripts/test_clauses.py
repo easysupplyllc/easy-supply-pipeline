@@ -520,7 +520,7 @@ class Clauses(unittest.TestCase):
         close=fitz.Document.__exit__
         get=fitz.Document.__getitem__
         for step in ('number','number and file','size','panels','count','count and file',
-                     'render','panels error','render and file'):
+                     'render','panels error','render and file','renderer','renderer error','renderer and file'):
             q=deepcopy(self.request)
             visits=[]
             def revoke(stage,page):
@@ -563,12 +563,16 @@ class Clauses(unittest.TestCase):
                 result=render(page,*args,**kwargs)
                 revoke('render',page)
                 return result
+            def renderer(page):
+                if step.startswith('renderer'):
+                    revoke('renderer',page)
+                return raster.__get__(page)
             def restore(doc,*args):
                 q['inventoryChecked']=True
                 return close(doc,*args)
             with self.subTest(step=step),patch.object(fitz.Document,'__getitem__',lookup), \
                     patch.object(se,'scan_size',bounds), \
-                    patch.object(fitz.Page,'get_image_info',images),patch.object(fitz.Page,'get_pixmap',raster), \
+                    patch.object(fitz.Page,'get_image_info',images),patch.object(fitz.Page,'get_pixmap',property(renderer)), \
                     patch.object(fitz.Document,'__exit__',restore),patch.object(se,'verify_panels') as verify, \
                     patch.object(se,'read_page') as ocr:
                 out=self.run_check(q)
