@@ -415,7 +415,7 @@ def check_inventory(folder,request,now):
         cited[id(page)]=(ref(page),doc,n)
         return read
 
-    def verify_page(doc,page,n,bounds):
+    def verify_page(doc,page,n,bounds,read):
         # An OCR reader can lose the original while unwinding an
         # iterator. Check ownership before touching page geometry.
         try:
@@ -426,7 +426,7 @@ def check_inventory(folder,request,now):
             # reader. Sample between them before reusing the wrapper.
             if not owned():
                 require_original(False)
-            measured=native_read(scan_evidence.scan_size,page)
+            measured=read(scan_evidence.scan_size,page,read)
             same=native_read(lambda:measured==bounds)
             valid=native_read(bool,same) and owned()
         except Exception:
@@ -484,7 +484,7 @@ def check_inventory(folder,request,now):
             read=page_reader(doc,page,n)
             if deferred:
                 bounds,render=needed[n]
-                verify_page(doc,page,n,bounds)
+                verify_page(doc,page,n,bounds,read)
             checkpoint()
             # Catch a withdrawal even when OCR raises and a later exit
             # restores the original flag. Keep clean OCR errors local.
@@ -498,12 +498,12 @@ def check_inventory(folder,request,now):
             except Exception:
                 checkpoint()
                 if deferred:
-                    verify_page(doc,page,n,bounds)
+                    verify_page(doc,page,n,bounds,read)
                 raise
             checkpoint()
             try:
                 if deferred:
-                    verify_page(doc,page,n,bounds)
+                    verify_page(doc,page,n,bounds,read)
                     size=bounds
                     # A deferred result can invalidate an earlier
                     # citation during lookup. Check before comparison
@@ -512,7 +512,7 @@ def check_inventory(folder,request,now):
                     observed=read(lambda:reading[0])
                     require_original(type(observed) is str and type(render) is str and observed==render)
                 else:
-                    size=stored_geometry(read(scan_evidence.scan_size,page))
+                    size=stored_geometry(read(scan_evidence.scan_size,page,read))
             except Exception:
                 if deferred:
                     require_original(False)

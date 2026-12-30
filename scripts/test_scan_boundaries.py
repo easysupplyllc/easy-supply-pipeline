@@ -379,3 +379,56 @@ class Boundaries(unittest.TestCase):
                     render.assert_not_called()
                     ocr.assert_not_called()
                 self.assertEqual(len(se.preflight_continuations(self.doc,[],[1])[1]),64)
+
+    def test_scan_dimensions_stop_before_the_next_property_can_restore_the_page(self):
+        native=fitz.Document.__getitem__
+        for stage in ('size','layout','render'):
+            for boundary in ('rect','width','height'):
+                for broken in (False,True):
+                    calls=[]
+                    def access(page,key):
+                        calls.append(key)
+                        page.parent=None if key==boundary else self.doc
+                        if key==boundary and broken:
+                            raise RuntimeError('private geometry failure')
+                    class Region:
+                        def __init__(self,page):
+                            self.page=page
+                        def __getattr__(self,key):
+                            access(self.page,key)
+                            return getattr(self.page.source.rect,key)
+                        def __mul__(self,matrix):
+                            access(self.page,'scale')
+                            return self.page.source.rect*matrix
+                    class Wrapper:
+                        def __init__(self,page):
+                            self.source=page
+                            self.parent=page.parent
+                            self.number=page.number
+                        @property
+                        def rect(self):
+                            access(self,'rect')
+                            return Region(self)
+                        def __getattr__(self,key):
+                            return getattr(self.source,key)
+                    def select(doc,n):
+                        page=native(doc,n)
+                        if doc is self.doc:
+                            calls.append('selected')
+                            if calls.count('selected')==(2 if stage=='render' else 1):
+                                return Wrapper(page)
+                        return page
+                    with self.subTest(stage=stage,boundary=boundary,broken=broken), \
+                            patch.object(fitz.Document,'__getitem__',select), \
+                            patch.object(se,'_raster',wraps=se._raster) as raster, \
+                            patch.object(se.subprocess,'run') as ocr:
+                        with self.assertRaisesRegex(se.OriginalPageError,'review original page'):
+                            if stage=='size':
+                                se.original_size(self.doc,1,self.read)
+                            else:
+                                se.preflight_continuations(self.doc,[],[1])
+                        self.assertEqual(calls[-1],boundary)
+                        raster.assert_not_called()
+                        ocr.assert_not_called()
+        self.assertEqual(se.original_size(self.doc,1,self.read),se.scan_size(self.page))
+        self.assertEqual(len(se.preflight_continuations(self.doc,[],[1])[1]),64)

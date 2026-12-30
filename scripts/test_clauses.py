@@ -550,8 +550,8 @@ class Clauses(unittest.TestCase):
                         revoke('number',page)
                         return page.number
                 return NumberCheck()
-            def bounds(page):
-                result=size(page)
+            def bounds(page,read=se._direct):
+                result=size(page,read)
                 revoke('size',page)
                 return result
             def images(page,*args,**kwargs):
@@ -2078,9 +2078,9 @@ class Clauses(unittest.TestCase):
                             if mode=='lookup':
                                 transfer(page)
                         return page
-                    def measure(page):
+                    def measure(page,read=se._direct):
                         events.append('size')
-                        result=size(page)
+                        result=size(page,read)
                         if not saved:
                             transfer(page)
                         if mode=='size error':
@@ -2215,10 +2215,10 @@ class Clauses(unittest.TestCase):
                     if mode=='ocr failure':
                         raise ValueError('private OCR')
                     return (RENDER,[])
-                def measure(page):
+                def measure(page,read=se._direct):
                     if lost:
                         events.append('later geometry')
-                    result=size(page)
+                    result=size(page,read)
                     if mode.startswith('geometry'):
                         transfer(page)
                         if mode=='geometry failure':
@@ -2730,10 +2730,10 @@ class Clauses(unittest.TestCase):
                             events.append('late model')
                         return (RENDER,[])
 
-                    def size(page):
+                    def size(page,read=se._direct):
                         if 'transfer' in events:
                             events.append('late size')
-                        result=measure(page)
+                        result=measure(page,read)
                         if len(seen)==2 and stage.startswith(('compare','truth')):
                             return Bounds(result)
                         if stage=='geometry' and len(seen)==1 and page.number==1:
@@ -2811,11 +2811,11 @@ class Clauses(unittest.TestCase):
                     if mode=='model':
                         raise se.ModelCloseError('private model detail')
                     return (RENDER,[])
-                def measure(page):
+                def measure(page,read=se._direct):
                     if not saved:
-                        return size(page)
+                        return size(page,read)
                     observed.append('geometry')
-                    result=size(page)
+                    result=size(page,read)
                     page.parent=other
                     if mode=='during failed size':
                         raise RuntimeError('private size error')
@@ -2983,10 +2983,10 @@ class Clauses(unittest.TestCase):
                     if mode=='initial' and not calls:
                         raise ValueError('synthetic initial problem')
                 return open_doc(*args,**kwargs)
-            def measure(page):
+            def measure(page,read=se._direct):
                 if mode=='resize' and calls==[480,500] and page.rect.width==500:
                     raise ValueError('private late dimensions')
-                return size(page)
+                return size(page,read)
             def replay(page):
                 self.assertEqual(office.call_count,1)
                 calls.append(int(page.rect.width))

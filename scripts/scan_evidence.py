@@ -299,10 +299,12 @@ def check_original(doc,page,n):
 def original_size(doc,n,read=_direct):
     page=_checked_call(read,doc,'__getitem__',n-1)
     check_original(doc,page,n)
-    try:
-        return read(scan_size,page)
-    finally:
-        check_original(doc,page,n)
+    def checked(fn,*args):
+        try:
+            return read(fn,*args)
+        finally:
+            check_original(doc,page,n)
+    return checked(scan_size,page,checked)
 
 
 def preflight_continuation(doc,number):
@@ -342,7 +344,7 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
 
     def layout(n,paired):
         page=original(n)
-        size=checked(scan_size,page)
+        size=checked(scan_size,page,checked)
         counter=checked(printed_pagination,page,checked)
         return size,counter,checked(image_regions,page,read=checked,paired=paired)
 
@@ -376,7 +378,7 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
         if checkpoint:
             checkpoint()
         page=original(n)
-        if checked(scan_size,page)!=size:
+        if checked(scan_size,page,checked)!=size:
             raise ValueError('review scan dimensions')
         if counter:
             check_counter_gap(counter,regions,mixed)
@@ -1059,10 +1061,16 @@ def continuation(pages,number,excerpt,page_count=None):
                 continuationConfirmed=False,qualifiersConfirmed=False)
 
 
-def scan_size(page):
-    region=page.rect
-    zoom=min(3,3000/max(region.width,region.height,1))
-    return (region.width,region.height,*(region*fitz.Matrix(zoom,zoom)).irect[2:])
+def scan_size(page,read=_direct):
+    # Each geometry lookup can run native code. Stop at the first loss
+    # of the wrapper or review, before a later read can restore it.
+    region=read(getattr,page,'rect')
+    width=read(getattr,region,'width')
+    height=read(getattr,region,'height')
+    zoom=min(3,3000/max(width,height,1))
+    scaled=read(lambda:region*fitz.Matrix(zoom,zoom))
+    pixels=read(getattr,scaled,'irect')
+    return (width,height,*read(lambda:pixels[2:]))
 
 
 def confirmed_continuation(pages,number,excerpt,scan,page_count=None):
