@@ -194,7 +194,12 @@ export function manualRoutes(report){
   '<p class="mnote">Counts cover monitored portals only. A system can serve multiple campuses. Listings may be partial.</p>'+
   campuses.map(b=>'<div class="marketItem"><div><b>'+esc(b.state)+' · '+esc(b.name)+'</b><p>'+
    esc(b.status)+' · '+esc(b.read??'—')+' listings · '+esc(stamp(b.checked))+'</p></div>'+link(b.url,'Open portal')+'</div>').join('')+'</details>':''
- return campusList+note+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
+ const pages=(report.countyPages||[]).slice().sort((a,b)=>(b.changed||'').localeCompare(a.changed||'')||a.state.localeCompare(b.state)||a.name.localeCompare(b.name))
+ const watches=pages.length?'<details class="queueDrop"><summary>County page changes · '+pages.filter(p=>p.status==='current').length+' of '+pages.length+' current</summary>'+
+  '<p class="mnote">Changes to purchasing text or links need review. These pages do not count as listing feeds. External portals and file contents are not checked here.</p>'+
+  pages.map(p=>'<div class="marketItem"><div><b>'+esc(p.state)+' · '+esc(p.name)+'</b><p>'+
+   esc(p.status)+' · '+esc(stamp(p.checked))+(p.changed?' · Changed '+esc(stamp(p.changed)):'')+'</p></div>'+link(p.url,'Review page')+'</div>').join('')+'</details>':''
+ return watches+campusList+note+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
   '<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
   (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
   guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url,index})=>
@@ -224,7 +229,7 @@ export function bindManualRoutes(panel){
   }finally{pending=false}
  }
 }
-const guidePanel='<details class="queueDrop" data-state-guides><summary>University portals, state and local purchasing guidance</summary><div data-routes aria-live="polite"></div></details>'
+const guidePanel='<details class="queueDrop" data-state-guides><summary>County page changes, university portals and state guidance</summary><div data-routes aria-live="polite"></div></details>'
 async function load(key=''){
  const r=await fetch('/api/markets'+(key?'/'+key:''),{cache:'no-store'})
  if(!r.ok)throw Error('Unavailable')

@@ -1,3 +1,4 @@
+import {buyNet} from './county-pages.js'
 import {uky} from './uky.js'
 import {stateAdapters} from './state-adapters.js'
 import {fairfaxVa} from './fairfax-va.js'
@@ -363,6 +364,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   if(all||groups.length)rows.set(b.format==='civic'||b.format==='bonfire'||b.key==='iwwashcomd'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
+ else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
  else if(b.format==='uky')uky(b,html,add,at,clean,day,publishable)
  else if(stateAdapters.has(b.format))stateAdapters.get(b.format)({b,html,at,day,clean,add,eastern,publishable})
  else if(b.format==='mnosp')minnesota(b,html,add,at)

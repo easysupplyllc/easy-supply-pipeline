@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {slots,dueAt,refresh,combine} from '../src/network.js'
+import {countyFeeds,jurisdictionReport} from '../src/jurisdictions.js'
+import wave from '../src/county-wave.json' with {type:'json'}
+import areas from '../src/counties.json' with {type:'json'}
+import {verifyRotation} from '../scripts/rotation.mjs'
+import {plan} from '../src/work.js'
+const at='2026-12-31T08:00:00.000Z'
+test('county expansion respects every tick and separates individual listings from page changes',()=>{
+ verifyRotation(slots)
+ const seen=new Set()
+ for(const pair of wave.pairs){
+  const old=slots.find(b=>b.key===pair.key),b=slots.find(x=>x.key===pair.partner)
+  const k=b.fips||b.key.slice(4)
+  assert.ok(areas[b.state].some(([code,n])=>code===k&&n===b.county))
+  assert.ok(!seen.has(k))
+  seen.add(k)
+  assert.equal(old.shard,b.shard)
+  for(let h=0;h<64;h++)assert.equal(+dueAt(old,h)+Number(dueAt(b,h)),Number(h%8===pair.slot))
+  assert.equal(countyFeeds.has(k),b.format!=='countyPage')
+ }
+ assert.equal(seen.size,100)
+})
+test('a link change surfaces without generating a bid; refuse error and wrong-buyer pages',async()=>{
+ const b=wave.boards.find(x=>x.format==='countyPage')
+ const get=(page,prior=null)=>refresh(b,prior,at,async()=>new Response(page))
+ const html='<html><title>Current bids</title><body>'+b.county+'<a href="/1.pdf?v=42">Bid packet</a></body></html>'
+ const first=await get(html)
+ assert.ok(first.pageHash)
+ const next=await get(html.replace('42','81'),{...first,pageChanged:null})
+ assert.equal(next.pageChanged,null)
+ const change=await get(html.replace('1.pdf','2.pdf'),next)
+ const sources=combine([{...b,...change}],Date.parse(at))
+ assert.equal(jurisdictionReport(sources,b.state).countyPages.find(x=>x.code===b.key.slice(4)).changed,at)
+ assert.equal((await plan(sources,{records:[]},[],[],at,{})).jobs.length,0)
+ assert.ok((await get(html.replace(b.county,'Other County'))).failure)
+ assert.ok((await get(html.replace('Current bids','404'))).failure)
+})
+
+test('BuyNet keeps open bids and requires matching detail routes',async()=>{
+ const b=wave.boards.find(x=>x.format==='buyNet')
+ const row=(n,status)=>'<tr id="body_x_grid_grd_tr_'+n+'" data-object-type="rfp" data-id="'+n+'">'+
+  ['<a href="/page.aspx/en/bpm/process_manage_extranet/'+n+'">View</a>','BPM01343'+n,'RFP - Uniforms','1','1','','','12/28/2026 3:00:00 PM','2/5/2027 3:00:00 PM','',status,'','','','',''].map(c=>'<td>'+c+'</td>').join('')+'</tr>'
+ const html='<html><title>View Solicitations: San Diego County BuyNet</title><body>RFx Begin Date RFx End Date<table>'+row(5,'Open')+row(6,'Cancelled')+row(7,'Closed')+'</table></body></html>'
+ const get=s=>refresh(b,null,at,async()=>new Response(s))
+ assert.equal((await get(html)).read,1)
+ assert.ok((await get(html.replace('extranet/5','extranet/9'))).failure)
+})

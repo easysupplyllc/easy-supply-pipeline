@@ -1,3 +1,5 @@
+import wave from './county-wave.json' with {type:'json'}
+import {pageEvidence} from './county-pages.js'
 import paired from './paired-counties.json' with {type:'json'}
 import uk from './uky-board.json' with {type:'json'}
 import campusBoards from './campus-boards.json' with {type:'json'}
@@ -32,7 +34,8 @@ import {retain,bonfireReusable,keepBonfireStatus,keepWashingtonStatus,aliasCut,r
 import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
 
-export const boardSeed={...paired.seed,...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed,[uk.board.key]:uk.seed}
+const pageSeeds=Object.fromEntries(wave.boards.filter(b=>b.format==='countyPage').map(b=>[b.key,{checked:b.checked,rows:[],omitted:0}]))
+export const boardSeed={...pageSeeds,...wave.seed,...paired.seed,...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed,[uk.board.key]:uk.seed}
 
 // Keep the original object keys and schedules. Bound I/O per object and serialize shared hosts.
 export async function runBatch(jobs,task,width=4){
@@ -92,8 +95,8 @@ for(const b of slots)if(pairedCampuses.has(b.key)){
 }
 // Alternate only verified empty boards. Preserve shard ownership and
 // the original eight-hour phase so no tick gains an extra request.
-for(const {key,partner,slot,every} of paired.pairs){
- const prior=slots.find(b=>b.key===key),next=paired.boards.find(b=>b.key===partner)
+for(const batch of [paired,wave])for(const {key,partner,slot,every} of batch.pairs){
+ const prior=slots.find(b=>b.key===key),next=batch.boards.find(b=>b.key===partner)
  if(!prior||!next||prior.every||prior.slot%8!==slot||prior.shard!==next.shard||
   every!==16||next.every!==16||next.slot!==slot+8||slots.some(b=>b.key===partner))throw Error('Review county pairing')
  Object.assign(prior,{slot,every})
@@ -944,7 +947,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
  }
  try{
   const url=address(b,at)
-  const conditional=b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
+  const conditional=b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
    b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
    (b.format!=='bonfire'||bonfireReusable(b,prev,records,at))
   const headers=conditional?{'If-None-Match':prev.etag}:{}
@@ -976,6 +979,13 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    return remember(b,prev,retained)
   }
   let body=await listingBody(res,diagnostic)
+  if(b.format==='countyPage'){
+   diagnostic.stage='parser'
+   const pageHash=await pageEvidence(b,body)
+   log?.([])
+   const pageChanged=prior.pageHash!==pageHash?at:prior.pageChanged
+   return {checked:at,attempted:at,pageHash,pageChanged,read:0,items:[],changes:[]}
+  }
   if(b.format==='ion'&&!directGrid(b)){
    diagnostic.stage='navigation'
    const path=body.match(/<a href="(SourcingEvents\.aspx\?e=[\w~-]+)"[^>]*aria-label="Current Bids"/i)?.[1]
@@ -1192,6 +1202,10 @@ export async function boardObject(req,store,env){
     const protect=!broken&&!!prior?.secondarySha256&&!!archive?.removedGzip
     indexArchive=await registerSecondary(rows,old,at,protect)
    }:undefined)
+   if(b.format==='countyPage'&&next.failure){
+    next.pageHash=last.pageHash
+    next.pageChanged=last.pageChanged
+   }
    const writes={[k]:next}
    if(!hold&&b.format==='gc'&&host==='pause:www.governmentcontracts.us'){
     const d=next.diagnostic
@@ -1759,6 +1773,7 @@ export function combine(boards,now,details=false){
   const key=b.format==='gc'?'gc':b.format==='tx'?'tx':b.format==='scmore'?'scmore':b.key
   const s=sources.get(key)||{name:key==='scmore'?'SCBO · additional categories':key==='nywide'?'NYC · services and construction':b.name,key,items:[],read:0,checked:b.checked,limited:b.limited,status:'updated',pages:0,
    url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
+  if(b.format==='countyPage')s.pageWatch={changed:b.pageChanged||null}
   const health=boardHealth(b,now)
   // A legacy parser failure has no sub-check. Do not infer one
   // from another host's response size, title or retained notices.

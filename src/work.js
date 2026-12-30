@@ -523,6 +523,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  }
  for(const s of sources){
   if(s.status!=='updated')issues.push(s.key+' '+s.status)
+  if(s.pageWatch?.changed)signals.push([s.key,s.pageWatch.changed])
   if(s.limited)limited.push(s.key)
   if(s.missing?.overflow)issues.push(s.key+' backlog truncated')
   rows+=s.read||0
@@ -870,6 +871,8 @@ export async function work(env,full){
  // Sequences 1 and 2 were reconciled in tracker v89 before this queue was introduced.
  data.output=output(data.day,snapshot.records,updates.deliveries)
  data.pendingChoices=choices?.filter(x=>x.sequence>(updates.workSequence??2)).map(({id,sequence,choice,revision})=>({id,sequence,choice,revision}))||[]
+ data.countyPageChanges=expanded.filter(s=>s.pageWatch?.changed&&s.status==='updated'&&
+   Date.now()-Date.parse(s.pageWatch.changed)<48*3600000).map(s=>({feed:s.key,buyer:s.name,href:s.url,changed:s.pageWatch.changed}))
  if(!full)data.jobs=data.jobs.slice(0,8).map(({note,...job})=>job)
  return Response.json(data)
 }

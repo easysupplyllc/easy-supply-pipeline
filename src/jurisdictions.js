@@ -1,3 +1,4 @@
+import wave from './county-wave.json' with {type:'json'}
 import {countyStructure,planningGaps} from '../public/county-offices.js'
 import {fairfax,fairfaxCode} from './fairfax-va.js'
 import {cityRecord,philadelphia,louisville} from './city-record.js'
@@ -65,7 +66,11 @@ const codes=new Map()
 for(const [state,rows] of Object.entries(counties)){
  for(const [code,name] of rows)codes.set(state+norm(name),code)
 }
+const waveFeeds=new Map(wave.boards.filter(b=>b.fips).map(b=>[b.key,b]))
 export function countyCode(b){
+ const verified=waveFeeds.get(b.key)
+ if(verified)return ['format','state','fips','name','url','limited'].every(k=>b[k]===verified[k])?verified.fips:undefined
+ if(b.format==='buyNet'||b.format==='countyPage')return
  if(b.key===fairfax.key||b.fips===fairfax.fips||b.url===fairfax.url||b.format===fairfax.format)return fairfaxCode(b)
  if(b.key===dpw.key||b.fips===dpw.fips||b.url===dpw.url||b.format===dpw.format)return dpwCode(b)
  if(b.key===alameda.key||b.fips===alameda.fips||b.url===alameda.url||b.format===alameda.format)return alamedaCode(b)
@@ -290,7 +295,11 @@ export function jurisdictionReport(inputs,filter){
   return {key:b.key,state:b.state,name:b.name,url:b.site||b.url,status:health(source),
    checked:source?.checked,read:source?.read??null,limited:!!b.limited}
  }).sort((a,b)=>a.name.localeCompare(b.name))
- return {vintage:2026,universities,shared,quality:{direct:summary(areas),statePortals:summary(states.map(s=>s.portal)),
+ const countyPages=wave.boards.filter(b=>b.format==='countyPage'&&(!filter||b.state===filter)).map(b=>{
+  const s=sources.get(b.key)
+  return {state:b.state,code:b.key.slice(4),name:b.county,url:b.url,status:health(s),checked:s?.checked,changed:s?.pageWatch?.changed||null}
+ })
+ return {vintage:2026,countyPages,universities,shared,quality:{direct:summary(areas),statePortals:summary(states.map(s=>s.portal)),
   scope:'Overlapping counts. Sampled and empty apply to current feeds only. Restrictions, stale data, layout and moves include any mapped feed. Packet access is separate.'},scope:'50 states and DC. County equivalents are geographic areas. Gaps count missing direct feeds, including areas without a county government. Check local and regional buyers separately. Shared figures count areas separately and may overlap direct coverage. Current means a successful feed check, not exhaustive coverage.',totals,states}
 }
 export async function jurisdictions(env,params){
