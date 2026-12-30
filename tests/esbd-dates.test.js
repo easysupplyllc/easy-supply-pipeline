@@ -2,6 +2,7 @@ import {noticeCSV,texasSummary,noticeSearch,texasReviewHTML} from '../public/dir
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {combine,slots} from '../src/network.js'
+import {statusExcerpt} from '../public/notice-key.js'
 import {prepare} from '../public/trades.js'
 import {deadlineSources} from '../public/markets.js'
 import {plan} from '../src/work.js'
@@ -2008,6 +2009,20 @@ test('an off-filter warning that leaves and returns as a fit renews only the ori
  assert.equal((await read()).statusEpoch,undefined)
 })
 
+test('bounded Texas status excerpts keep distinct cues without manufacturing another at the new cut',()=>{
+ const cues=['Canceled','Cancelled','Cancellation','Withdrawn','Rescinded','Postponed','Re opened','Re-scheduled']
+ const tail=' '+cues.join(' ')+' reopened re-opened RESCHEDULED'
+ const title='Bags '+'x'.repeat(150)+tail
+ const shown=statusExcerpt(title,145)
+ assert.ok(shown.length<=145)
+ assert.ok(shown.endsWith('“'+cues.join(', ')+'”)'))
+ const suffix='… (title mentions “Postponed, Rescinded”)'
+ const prefix='Postponed '+'x'.repeat(145-suffix.length-20)+' Withdrawn'
+ assert.equal(prefix.length+suffix.length,145)
+ assert.equal(statusExcerpt(prefix+'XYZ '+'x'.repeat(80)+' Rescinded',145),prefix.slice(0,-10)+suffix)
+ assert.equal(statusExcerpt('x'.repeat(144)+'🚚 supplies',145),'x'.repeat(144))
+})
+
 test('a Texas title cutoff cannot create or conceal a status warning on the same route',async t=>{
  const {at,row,run,read,db,d,detailedCoverage}=await texasShard(t)
  const off='Road resurfacing '+ 'x'.repeat(124)+' '
@@ -2055,6 +2070,16 @@ test('a Texas title cutoff cannot create or conceal a status warning on the same
  await step(6,fit.slice(0,135)+' WithdrawnXYZ materials',null,true)
  await step(7,off+'District work — Re-opened','Re-opened',false)
  await step(8,'Road resurfacing secret@example.org instructions',null,false)
+ // An unchanged first cue must not let yesterday's deferral hide a second one.
+ for(const [n,prefix,match] of [[9,'Postponed '+off,false],[14,fit+'Postponed ',true]]){
+  await step(n,prefix+'Rescinded','Postponed',match)
+  await step(n+1,prefix+'Re-opened','Postponed',match)
+  const label=db.get(d).rows[0][1]
+  assert.match(label,/Re-opened/)
+  assert.doesNotMatch(label,/Rescinded/)
+  await step(n+2,null,'Re-opened',match,true)
+  await step(n+3,prefix+'Re-opened','Re-opened',match,true)
+ }
 })
 
 test('Texas revalidation expires an older departure on the same UTC day as a download without losing the surviving change',async t=>{

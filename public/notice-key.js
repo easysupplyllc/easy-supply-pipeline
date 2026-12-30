@@ -202,20 +202,32 @@ export function secondaryKey(i){
  return JSON.stringify([i.state,i.id,i.due,subject(i.label)])
 }
 const statusPattern=/\b(?:cancel(?:l?ed|lation)|withdrawn|rescinded|postponed|re[- ]?opened|re[- ]?scheduled)\b/i
+const trailingStatus=new RegExp(statusPattern.source+'$','i')
 export const statusAlert=label=>statusPattern.test(label||'')
 // Preserve a literal review cue, never assert the issuer's disposition.
 // Only call with a title that passed the board's public text filter.
 export function statusExcerpt(title,limit){
- const clipped=title.slice(0,limit)
- if(title.length<=limit)return clipped
- const hit=title.match(statusPattern)
- const shown=clipped.match(statusPattern)
- if(hit?.index===shown?.index)return clipped
- // A partial word at the cut must not become a standalone alert.
- if(!hit)return clipped.slice(0,shown.index).trimEnd()+'…'
- const suffix='… (title mentions “'+hit[0]+'”)'
- const start=clipped.slice(0,Math.min(shown?.index??limit,limit-suffix.length))
- return start.replace(/[\uD800-\uDBFF]$/,'').trimEnd()+suffix
+ if(title.length<=limit)return title
+ // A cut inside a word must not manufacture a standalone status.
+ const clip=n=>{
+  const part=title.slice(0,n).replace(/[\uD800-\uDBFF]$/,'')
+  const partial=/\w/.test(title[n])&&part.match(trailingStatus)
+  return partial?part.slice(0,partial.index).trimEnd()+'…':part
+ }
+ const clipped=clip(limit)
+ const cues=new Map()
+ let hidden=false
+ for(const hit of title.matchAll(new RegExp(statusPattern.source,'ig'))){
+  const key=hit[0].toLowerCase().replace(/[- ]/g,'')
+  if(cues.has(key))continue
+  cues.set(key,hit[0])
+  if(hit.index+hit[0].length>clipped.length)hidden=true
+ }
+ if(!hidden)return clipped
+ // At most eight distinct spellings after normalizing re- separators.
+ // Keep first-occurrence order so a later change renews the review.
+ const suffix='… (title mentions “'+[...cues.values()].join(', ')+'”)'
+ return clip(limit-suffix.length).trimEnd().replace(/…$/,'')+suffix
 }
 const lot=s=>s.match(/\b(?:lot|round|group|district|phase|package|addendum|amendment|revision) (?:no |number )?[a-z0-9]+\b/g)?.join('|')||''
 function sameSubject(a,b){
