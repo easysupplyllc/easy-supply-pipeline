@@ -535,6 +535,90 @@ function texasNotices(page,archive){
  }
  if(rows.length)return rows.sort((a,b)=>a[0]-b[0])
 }
+// Bind the last change of an off-filter warning to its exact buyer,
+// solicitation and route. A return to the original title after a hold
+// is a new review even when every visible field is identical again.
+function statusEpochs(page){
+ const stamps=new Map()
+ if(!page.statusEpoch)return stamps
+ if(!Array.isArray(page.statusEpoch)||!hasLinks(page))return
+ for(const row of page.statusEpoch){
+  if(!Array.isArray(row)||row.length!==2)return
+  const [i,time]=row
+  if(!Number.isSafeInteger(i)||i<0||i>=page.read||stamps.has(i)||
+     !Number.isSafeInteger(time)||time<=0||!(time<=Date.parse(page.checked)))return
+  stamps.set(i,time)
+ }
+ return stamps
+}
+function bindStatusEpochs(next,prior,archive){
+ if(!hasLinks(next)||!hasLinks(prior)||!prior.registerSha256&&!prior.retainedRegisterSha256)return
+ const previous=statusEpochs(prior)
+ if(!previous)return
+ const before=new Map(texasNotices(prior,archive))
+ const after=new Map(next.listingNotices)
+ const key=(page,i)=>JSON.stringify([page.listingKeys[i],page.listingLinks[i]])
+ const old=new Map(prior.listingKeys.map((_,i)=>[key(prior,i),i]))
+ const fit=new Set(next.items.map(r=>esbdKey(r.id,r.buyer)))
+ const stamps=[]
+ next.listingKeys.forEach((pair,i)=>{
+  const j=old.get(key(next,i))
+  if(j===undefined||fit.has(JSON.stringify(pair)))return
+  const time=before.get(j)!==after.get(i)?Date.parse(next.checked):previous.get(j)
+  if(time)stamps.push([i,time])
+ })
+ if(stamps.length)next.statusEpoch=stamps
+}
+// Split only when the ordinary board cannot hold its sparse warnings.
+// One bounded sibling per page in the same atomic write and prefix read.
+// Seal the literal packed layout too: indexes cannot follow a reordered
+// snapshot even if its order-independent register hash is unchanged.
+const statusKey=b=>'board:status:'+b.key
+async function statusHash(b,base,evidence){
+ const data=JSON.stringify(['esbd-status-v1',b.key,base.checked,base.read,!!base.failure,
+  base.listingKeys,base.listingDays,base.listingLinks,base.heldRows,base.agencyRows,
+  base.esbdPaths,base.listingClocks,base.heldTimes,evidence.proof,evidence.listingNotices,evidence.statusEpoch])
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
+ return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+}
+async function storeTexas(b,page,writes){
+ const fits=value=>new TextEncoder().encode(JSON.stringify(value)).length<=115000
+ if(fits(page))return page
+ const packed=packTexas(page)
+ // Failed pages may have only a best-effort pack above the limit.
+ if(packed&&fits(packed))return packed
+ const field=page.failure?'retainedRegisterSha256':'registerSha256'
+ if((page.listingNotices||page.statusEpoch)&&page[field]){
+  const {listingNotices,statusEpoch,...base}=page
+  const compact=fits(base)?base:packTexas(base)
+  if(compact){
+   const evidence={proof:compact[field],listingNotices,statusEpoch}
+   delete compact[field]
+   compact.noticeSha=await statusHash(b,compact,evidence)
+   writes[statusKey(b)]=evidence
+   return compact
+  }
+ }
+ // Preserve the failure and its cooldown even if diagnostics use reserve.
+ if(page.failure)return packed||page
+ throw Error('capacity')
+}
+async function texasSnapshot(b,page,evidence){
+ if(!page||!Object.hasOwn(page,'noticeSha'))return expandTexas(page)
+ const {noticeSha,...rest}=page
+ if(evidence&&!['registerSha256','retainedRegisterSha256','listingNotices','statusEpoch'].some(k=>Object.hasOwn(rest,k))&&
+    noticeSha===await statusHash(b,rest,evidence)){
+  rest[rest.failure?'retainedRegisterSha256':'registerSha256']=evidence.proof
+  if(evidence.listingNotices)rest.listingNotices=evidence.listingNotices
+  if(evidence.statusEpoch)rest.statusEpoch=evidence.statusEpoch
+ }else{
+  delete rest.registerSha256
+  delete rest.retainedRegisterSha256
+  delete rest.statusEpoch
+  rest.listingNotices=null // a broken pair cannot authorize conditional reuse
+ }
+ return expandTexas(rest)
+}
 async function pairedDirectory(b,prior,archive){
  if(!archive||archive.checked!==prior.checked||!Array.isArray(archive.rows))return false
  // A secondary pair can survive several outages. Failed snapshots
@@ -556,7 +640,7 @@ async function pairedDirectory(b,prior,archive){
  // the count. Legacy or mismatched pairs need one regular full read.
  if(b.format==='bonfire')return !!prior.bonfirePairSha256&&prior.bonfirePairSha256===await listingPairHash(b,prior,archive)
  if(b.format!=='tx')return true
- if(archive.omitted!==0||!identifiedPage(prior))return false
+ if(archive.omitted!==0||!identifiedPage(prior)||!statusEpochs(prior))return false
  // Older snapshots can lack optional projections. A present projection
  // must match the active register by buyer and code, never by row order.
  const dates=Object.hasOwn(prior,'listingDays'),links=Object.hasOwn(prior,'listingLinks')
@@ -839,8 +923,11 @@ export async function boardObject(req,store,env){
  const directory=new URL(req.url).search==='?directory'
  if(req.method!=='POST'){
   const batch=await store.list({prefix:directory?'dir:':'board:'})
-  if(!directory)for(const b of boards)if(b.format==='tx'&&batch.has('board:'+b.key))
-   batch.set('board:'+b.key,expandTexas(batch.get('board:'+b.key)))
+  if(!directory)for(const b of boards)if(b.format==='tx'){
+   const key='board:'+b.key
+   if(batch.has(key))batch.set(key,await texasSnapshot(b,batch.get(key),batch.get(statusKey(b))))
+   batch.delete(statusKey(b))
+  }
   if(directory)for(const [name,value] of batch)if(value&&(Object.hasOwn(value,'indexWarnings')||Object.hasOwn(value,'warningRecoverySha'))){
    const {indexWarnings,warningRecoverySha,...visible}=value
    batch.set(name,visible)
@@ -871,8 +958,10 @@ export async function boardObject(req,store,env){
   await runBatch(due,async b=>{
    const k='board:'+b.key
    const host=hostKey(b)
-   let prior=b.format==='tx'?expandTexas(batch.get(k)):batch.get(k)
+   let prior=batch.get(k)
    if(paused(prior,now))return
+   const split=b.format==='tx'&&Object.hasOwn(prior||{},'noticeSha')
+   if(b.format==='tx')prior=await texasSnapshot(b,prior,split?await store.get(statusKey(b)):undefined)
    const gate=hostGate(env,b.url)
    const hold=[batch.get(host),batch.get(rateKey(b))].find(r=>paused(r,now))||await gate?.()
    let rows
@@ -964,6 +1053,7 @@ export async function boardObject(req,store,env){
      const proof=prior?.failure?prior.retainedRegisterSha256:prior?.registerSha256
      if(proof){
       next.retainedRegisterSha256=proof
+      if(prior.statusEpoch)next.statusEpoch=prior.statusEpoch
       if(prior.listingNotices)next.listingNotices=prior.listingNotices
      }
     }
@@ -1020,6 +1110,7 @@ export async function boardObject(req,store,env){
    }
    if(b.format==='tx'&&!next.failure&&writes[name]){
     delete next.listingNotices
+    delete next.statusEpoch
     next.registerSha256=await texasRegisterHash(b.key,writes[name])
     // A prior sample may have fit before the register hash was known.
     // Even an incomplete directory (no dates) needs this final trim.
@@ -1029,16 +1120,11 @@ export async function boardObject(req,store,env){
     if(!broken)bindTexasReturns(next,prior,b)
     const notices=texasNotices(next,writes[name])
     if(notices)next.listingNotices=notices
+    if(!broken&&prior&&archive)bindStatusEpochs(next,prior,archive)
    }
-   if(b.format==='tx'&&next.listingNotices&&new TextEncoder().encode(JSON.stringify(next)).length>115000){
-    if(!packTexas(next))delete next.listingNotices
-   }
-   if(b.format==='tx'&&new TextEncoder().encode(JSON.stringify(next)).length>115000){
-    const packed=packTexas(next)
-    if(packed)writes[k]=packed
-    // A failure keeps the original listings and cooldown even
-    // when its diagnostic consumes part of the storage reserve.
-    else if(!next.failure)throw Error('capacity')
+   if(b.format==='tx'){
+    writes[k]=await storeTexas(b,next,writes)
+    if(split&&!writes[k].noticeSha)writes[statusKey(b)]=null
    }
    try{
     if(gate&&writes[host])await gate(writes[host])
@@ -1317,7 +1403,7 @@ function hasLinks(b){
 export const texasChecks=Symbol('Texas checks')
 function reconcileTexas(source,pages,now){
  source.sampleWindow=texasWindow(pages,now)
- const keys=new Set(),matches=new Map(),dates=esbdDisputes(),observations=new Map()
+ const keys=new Set(),matches=new Map(),dates=esbdDisputes(),observations=new Map(),epochs=new Map()
  // Resolve same-instant ties by whole screen, independently of shard
  // number. Keep every copy below for conflicts and receipt binding.
  const display=({item:i,checked,key,retained})=>JSON.stringify([
@@ -1341,13 +1427,17 @@ function reconcileTexas(source,pages,now){
   if(identifiedPage(b)){
    identified++
    const links=hasLinks(b),days=hasDays(b),returns=texasReturns(b),timed=hasClocks(b)
-   const notices=new Map()
+   const notices=new Map(),stamps=statusEpochs(b)
    if(links&&(b.registerSha256||b.retainedRegisterSha256)&&Array.isArray(b.listingNotices))
     for(const row of b.listingNotices)if(Array.isArray(row)&&row.length===2&&
        typeof row[1]==='string'&&statusAlert(row[1]))notices.set(row[0],row[1])
    b.listingKeys.forEach(([id,buyer],i)=>{
     const key=esbdKey(id,buyer),item=fit.get(key)
     keys.add(key)
+    if(!item&&stamps?.has(i)&&(b.registerSha256||b.retainedRegisterSha256)){
+     const route=JSON.stringify([key,b.listingLinks[i]])
+     epochs.set(route,Math.max(epochs.get(route)||0,stamps.get(i)))
+    }
     const exact=!links||b.listingLinks[i]===item?.href
     if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,exact?item:null,returns?.[i],timed?b.listingClocks[i]:undefined,notices.get(i))
     if(item){
@@ -1373,6 +1463,7 @@ function reconcileTexas(source,pages,now){
   const copies=[...values].sort().map(v=>JSON.parse(v))
   for(const [due,href,details,retained,returned,time,notice] of copies)
    source[texasChecks].push({id,buyer,due,href,esbdDates:days,esbdTime:time,
+    ...(!details&&epochs.has(JSON.stringify([key,href]))?{statusEpoch:epochs.get(JSON.stringify([key,href]))}:{}),
     ...(notice||statusAlert(details?.[0])?{statusTitle:notice||details[0]}:{}),
     outsideFilter:details===null,retained,recovered:!!(href&&returned),returned:href&&returned||null})
   const item=matches.get(key)?.item
@@ -1655,6 +1746,7 @@ export async function detailedCoverage(boards,now){
    const fit=new Set(b.items.map(i=>JSON.stringify([i.id,i.buyer,i.href])))
    const matches=b.listingKeys.map(([id,buyer],i)=>!!b.listingLinks[i]&&
     fit.has(JSON.stringify([id,buyer,b.listingLinks[i]])))
+   o.offFilterNotices=b.listingNotices?.length||0
    o.linkedFit=matches.filter(Boolean).length
    o.recoveredFit=matches.filter((match,i)=>match&&stamps?.[i]).length
   }

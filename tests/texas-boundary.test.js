@@ -538,3 +538,32 @@ test('dated clock conflicts distinguish missing routes from exact and competing 
  delete pages.find(b=>page(b)===2).listingLinks
  assert.deepEqual(audit(await view()).clockRoutes,{same:0,different:0,missing:1})
 })
+
+test('projected status counts reconcile only active non-fit rows on the paired page',async()=>{
+ const [,directory]=await capture(active)
+ const pages=await Promise.all(boards.map(async b=>{
+  const d=directory.blocks.find(x=>x.key===b.key),checked=d.checked
+  const [a,c]=d.rows
+  a[1]='Withdrawn road project'
+  c[1]='Cancelled bags'
+  c[5]=1
+  for(const r of d.rows)r[4]='https://www.txsmartbuy.gov/esbd/'+r[0]
+  const board={...b,checked,attempted:checked,read:2,listed:2,pageLinks:{confirmed:page(b)},
+   items:[{id:c[0],buyer:c[2],href:c[4],label:c[1]}],listingKeys:d.rows.map(r=>[r[0],r[2]]),
+   listingDays:['',''],listingLinks:[a[4],c[4]],listingNotices:[[0,a[1]]],
+   registerSha256:await texasRegisterHash(b.key,d)}
+  d.rows.push(['Old','Postponed','Buyer','','',0,'2026-12-20'])
+  return board
+ }))
+ const view=await detailedCoverage(pages,at+59000)
+ const audit=()=>partialTexas(view,directory).statusRows
+ assert.deepEqual(audit(),{pages:40,notices:40})
+ const o=view[0].observations[0]
+ assert.doesNotMatch(JSON.stringify(o),/Withdrawn|Cancelled|Postponed/)
+ for(const n of [0,2,'1',-1,null]){
+  o.offFilterNotices=n
+  assert.throws(audit,/Texas status count/)
+ }
+ delete o.offFilterNotices
+ assert.deepEqual(audit(),{pages:39,notices:39})
+})

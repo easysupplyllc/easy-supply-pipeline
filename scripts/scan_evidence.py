@@ -270,6 +270,38 @@ def printed_pagination(page,read=_direct):
             not _checked_call(read,doc,'xref_is_stream',font) and
             _checked_call(read,doc,'xref_is_stream',appearance) and
             pair(doc,appearance,'Filter')[0]=='null')
+    # Iterating inside list(), join() or Rect() performs multiple
+    # reads under one checkpoint. Stop on the first lost review even
+    # when the next glyph, coordinate or digest would restore it.
+    def exact_values(values,count):
+        iterator=read(iter,values)
+        end=object()
+        for _ in range(count):
+            value=read(next,iterator,end)
+            require(value is not end)
+            yield value
+        require(read(next,iterator,end) is end)
+    # A replacement span box can still fit inside the annotation. Compare
+    # its literal extent with the glyphs before invoking native containment.
+    def trace_box(values):
+        coords=[]
+        for n,value in enumerate(exact_values(values,4)):
+            require(type(value) in (float,int) and mark[n%2]<=value<=mark[2+n%2])
+            coords.append(value)
+        require(coords[0]<coords[2] and coords[1]<coords[3])
+        return tuple(coords)
+    def counter_geometry(target):
+        trace=_checked_call(read,target,'get_texttrace')
+        require(read(len,trace)==1)
+        span=read(operator.getitem,trace,0)
+        chars=read(operator.getitem,span,'chars')
+        glyphs=[]
+        for n,glyph in enumerate(exact_values(chars,len(text))):
+            require(field(glyph,0,int)==ord(text[n]))
+            glyphs.append(trace_box(read(operator.getitem,glyph,3)))
+        extent=trace_box(read(operator.getitem,span,'bbox'))
+        require(extent==tuple((min if n<2 else max)(axis) for n,axis in enumerate(zip(*glyphs))))
+        return tuple(glyphs),extent
     with _model(read) as model:
         blank=_checked_call(read,model,'new_page',width=measure(rect,'width'),height=measure(rect,'height'))
         expected=_checked_call(read,blank,'add_freetext_annot',fitz.Rect(mark),text,fontsize=11)
@@ -295,38 +327,13 @@ def printed_pagination(page,read=_direct):
         require(type(original) is bytes and original)
         reference=_checked_call(read,model,'xref_stream_raw',ap)
         require(type(reference) is bytes and original==reference)
+        # Capture independent immutable geometry while the verified
+        # model is alive. Equal unions can hide a shifted interior glyph.
+        reference_geometry=counter_geometry(blank)
     # In this narrow path the counter must be the only native text.
-    trace=_checked_call(read,page,'get_texttrace')
-    # Iterating inside list(), join() or Rect() performs multiple
-    # reads under one checkpoint. Stop on the first lost review even
-    # when the next glyph, coordinate or digest would restore it.
-    def exact_values(values,count):
-        iterator=read(iter,values)
-        end=object()
-        for _ in range(count):
-            value=read(next,iterator,end)
-            require(value is not end)
-            yield value
-        require(read(next,iterator,end) is end)
-    require(_checked_call(read,_checked_call(read,page,'get_text'),'strip')==text and
-            read(len,trace)==1)
-    span=read(operator.getitem,trace,0)
-    chars=read(operator.getitem,span,'chars')
-    # A replacement span box can still fit inside the annotation. Compare
-    # its literal extent with the glyphs before invoking native containment.
-    def trace_box(values):
-        coords=[]
-        for n,value in enumerate(exact_values(values,4)):
-            require(type(value) in (float,int) and mark[n%2]<=value<=mark[2+n%2])
-            coords.append(value)
-        require(coords[0]<coords[2] and coords[1]<coords[3])
-        return tuple(coords)
-    glyphs=[]
-    for n,glyph in enumerate(exact_values(chars,len(text))):
-        require(field(glyph,0,int)==ord(text[n]))
-        glyphs.append(trace_box(read(operator.getitem,glyph,3)))
-    extent=trace_box(read(operator.getitem,span,'bbox'))
-    require(extent==tuple((min if n<2 else max)(axis) for n,axis in enumerate(zip(*glyphs))))
+    require(_checked_call(read,_checked_call(read,page,'get_text'),'strip')==text)
+    glyphs,extent=counter_geometry(page)
+    require((glyphs,extent)==reference_geometry)
     bounds=read(fitz.Rect,extent)
     require(coordinates(bounds)==extent and _checked_call(read,r,'contains',bounds))
     require(coordinates(bounds)==extent)

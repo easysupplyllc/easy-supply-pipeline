@@ -1110,9 +1110,10 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
   const path=i=>both?'p'.repeat(256)+String.fromCharCode(65+i).repeat(1850)+'ref-'+i+'-'+'z'.repeat(256):
    String.fromCharCode(65+i%26).repeat(sparse?410:3300)+'ref-'+i+
    (tail?'-public-notice'.repeat(20):'-'+String.fromCharCode(65+i%26).repeat(56))
+  const alert='Postponed road resurfacing '+('é'.repeat(115))
   const rows=Array.from({length:count},(_,i)=>row(String(i+1).padStart(3,'0'),
    sparse||tail?path(i):root+'ref-'+i+'-reference-'.repeat(9))
-   .replace('Drawstring bags',i%3?'Drawstring bags':'Road resurfacing')
+   .replace('Drawstring bags',i%3?'Drawstring bags':both?alert:'Road resurfacing')
    .replace('12:00 PM',sparse&&i?'TBD':i%3===0?'12:00 AM':i%3===1?'TBD':'11:59 PM'))
   const next=rows.with(1,rows[1].replace('ref-1','new-1')).reverse().join('')
   await run(0,rows.join(''))
@@ -1133,10 +1134,11 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
   const agencyRows=listingKeys.map(([code,buyer])=>[code,buyer.slice(13),'270109'])
   const returnSome=[at(2),'1'.repeat(count-2)+'01']
   const literal={...rest,esbdPaths,agencyRows,listingClocks,returnSome}
+  delete literal.listingNotices
   // Allow the retired route to be pruned from the change log.
   // Even without clocks or returns, the short page would lose every link.
   const old=rest.changes.flatMap(c=>c.routes).find(r=>r[2].includes('ref-1-'))
-  const padding=115000-size(literal)+size(old)+1+(both?2400:sparse?65:count===3||tail?100:120)
+  const padding=115000-size(literal)+size(old)+1+(both?3350:sparse?65:count===3||tail?100:120)
   assert.ok(padding<95000,padding)
   const fixed=await repair(padding)
   const packed=db.get(k)
@@ -1148,11 +1150,13 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
   assert.ok(size(packed)<=115000)
   const peer={...page(1,{close:'13:00'}),listingClocks:['13:00'],listingLinks:[href]}
   const verify=async board=>{
+   if(both)assert.deepEqual(board.listingNotices,[[1,alert],[4,alert],[7,alert]])
    for(const pages of [[peer,{...tx40,...board}],[{...tx40,...board},peer]]){
     const q=await batch(pages,true)
     const job=q.jobs.find(j=>j.buyer===item.buyer)
     assert.equal(job.type,'verify date')
     assert.deepEqual(job.deadlineChecks.map(r=>r.esbdTime).sort(),['00:00','13:00'])
+    if(both)assert.equal(job.deadlineChecks.find(r=>r.outsideFilter).statusNotice,true)
    }
   }
   await verify(fixed)
@@ -1161,6 +1165,17 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
   assert.equal((await report(fixed)).recoveredLinks,count-1)
   assert.equal((await report(fixed)).recoveredFit,fixed.items.length-1)
   const archive=db.get(d)
+  const extra='board:status:tx40',evidence=db.get(extra)
+  if(both){
+   assert.ok(packed.noticeSha)
+   assert.equal(packed.listingNotices,undefined)
+   assert.equal((await report(fixed)).offFilterNotices,3)
+   for(const bad of [null,{...evidence,listingNotices:[[0,alert]]},{...evidence,statusEpoch:[[0,1]]}]){
+    db.set(extra,bad)
+    assert.equal((await read()).listingNotices,null)
+   }
+   db.set(extra,evidence)
+  }
   assert.ok(packed.heldTimes)
   assert.doesNotMatch(JSON.stringify(await report(fixed)),/long-path|heldTimes|agencyRows|esbdPaths/)
   if(sparse){
@@ -1218,11 +1233,31 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
     ...(sparse?[{heldTimes:'1'+'0'.repeat(count-1)+'|0000'}]:[])]){
    db.set(k,{...packed,...patch})
    db.set(d,archive)
+   if(both)db.set(extra,evidence)
    await run(3,next)
    assert.equal((await report(await read())).recoveredLinks,0)
   }
   db.set(k,packed)
   db.set(d,archive)
+  if(both){
+   db.set(extra,evidence)
+   await run(3,next.replaceAll('Postponed','Rescinded'))
+   const revised=await read()
+   assert.deepEqual(revised.statusEpoch,[1,4,7].map(i=>[i,Date.parse(at(3))]))
+   assert.ok(db.get(k).noticeSha)
+   assert.equal((await report(revised)).recoveredLinks,count-1)
+   assert.equal((await report(revised)).offFilterNotices,3)
+   assert.equal((await report(revised)).clockSha256,(await report({...revised,statusEpoch:null})).clockSha256)
+   const changed=db.get(extra)
+   db.set(extra,evidence)
+   assert.equal((await read()).listingNotices,null)
+   db.set(extra,changed)
+   await run(4,next)
+   assert.deepEqual((await read()).statusEpoch,[1,4,7].map(i=>[i,Date.parse(at(4))]))
+   db.set(k,packed)
+   db.set(d,archive)
+   db.set(extra,evidence)
+  }
   await run(3,next)
   assert.equal((await report(await read())).recoveredLinks,count-1)
   fetch.mock.mockImplementationOnce(async()=>new Response(null,{status:503,headers:{'retry-after':'86400'}}))
@@ -1826,4 +1861,44 @@ test('Texas status holds stay on the exact buyer, preserve clock disputes and ne
  const active={...current,...register(current.items,null,now)}
  const back=prepare({blocks:[active,{...solo,...gone}],tracker:[owner]},new Date(now))
  assert.equal(back.find(r=>r.project).phase,'Open')
+})
+
+test('an off-filter status round trip cannot inherit the prior screen or missing receipt',async t=>{
+ const {db,k,at,row,run,read}=await texasShard(t)
+ const original=row('001',id).replace('Drawstring bags','Road resurfacing').replace('12:00 PM','TBD')
+ const other=row('002',id+'-other').replace('Drawstring bags','Road resurfacing')
+ const seen=new Set(),priorKeys=[]
+ const step=async(n,label,changed=true)=>{
+  const body=original.replace('Road resurfacing',label||'Road resurfacing')
+  await run(n,label===null?null:n%2?other+body:body+other)
+  const b={...tx40,...await read()}
+  const timed={...page(1,{close:'09:00'}),checked:at(n),attempted:at(n)}
+  const missing={...timed,items:[],read:0,listingKeys:[],listingDays:[],
+   missing:{items:[{...item,missingSince:at(0)}]}}
+  const held=!!b.listingNotices
+  const check=async(peer,receipts={})=>plan(combine([b,peer],Date.parse(at(n))),{records:[]},[],[],at(n),receipts)
+  const keys=[]
+  for(const peer of [timed,missing]){
+   const [job]=(await check(peer)).jobs
+   assert.equal(job.type,peer===missing?'missing':held?'verify date':'screen')
+   assert.doesNotMatch(JSON.stringify(job),/resurfacing|noticeSha|statusEpoch/)
+   keys.push(job.key)
+   if(changed){
+    assert.ok(!seen.has(job.key),'stale '+job.type+' receipt at step '+n)
+    assert.equal((await check(peer,Object.fromEntries([...seen].map(key=>[key,'2027-01-10T00:00:00Z'])))).total,1)
+   }
+   seen.add(job.key)
+  }
+  if(!changed)assert.deepEqual(keys,priorKeys.at(-1))
+  priorKeys.push(keys)
+  assert.equal(db.get(k).items.length,0)
+ }
+ await step(0,'Road resurfacing')
+ await step(1,'Postponed road resurfacing')
+ await step(2,'Postponed road resurfacing again')
+ await step(3,'Postponed road resurfacing')
+ await step(4,null,false)
+ await step(5,'Road resurfacing')
+ await step(6,'Road resurfacing',false)
+ await step(7,null,false)
 })

@@ -4,6 +4,7 @@
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
+import {statusAlert} from '../public/notice-key.js'
 import {slots,dueAt} from '../src/network.js'
 const pages=slots.filter(b=>b.format==='tx').sort((a,b)=>number(a)-number(b))
 function number(b){return Number(new URL(b.url).searchParams.get('page')||1)}
@@ -139,7 +140,7 @@ export function partialTexas(coverage,directory){
  const {missing,pending}=dispatch(s,directory)
  const dates=new Map(),datePages=[],linkedDates=[],verifiedDates=[]
  const returns={pages:0,linkedRows:0,recoveredLinks:0}
- const fitPages=[],wrongFit=[]
+ const fitPages=[],wrongFit=[],statusRows={pages:0,notices:0}
  const clockSample={pages:[],timed:0,conflicts:0},times=new Map()
  const clockFits={pages:0,timed:0,timedFit:0}
  const clockRows={pages:0,untimed:0,partial:0,complete:0,timed:0,unknown:0}
@@ -176,6 +177,9 @@ export function partialTexas(coverage,directory){
   const fitCounts=Object.hasOwn(o,'linkedFit')||Object.hasOwn(o,'recoveredFit')
   if(fitCounts)requireThat(measuredLinks&&natural(o.linkedRows)&&o.deadlineLinks===true&&
    !!o.deadlineSha256,'Unpaired Texas fit returns on page '+page)
+  const statusCount=Object.hasOwn(o,'offFilterNotices')
+  if(statusCount)requireThat(o.identified&&o.confirmed&&o.measured&&!pending.includes(page)&&
+   w.deadlineSample?.pages.includes(page)&&o.deadlineLinks===true&&o.deadlineSha256&&natural(o.offFilterNotices),'Unpaired Texas status count on page '+page)
   if(unavailablePage(o.health)){
    requireThat(!o.confirmed&&!o.identified&&!o.measured,'Unavailable page claimed')
    unavailable.push(page)
@@ -190,6 +194,12 @@ export function partialTexas(coverage,directory){
   if(!o.identified){unbound.push(page);continue}
   identifiedPages++
   const {current,d}=directoryPage(directory,b,o)
+  if(statusCount){
+   const notices=d.rows.filter(r=>r[6]===''&&r[5]===0&&statusAlert(r[1])).length
+   requireThat(o.offFilterNotices===notices,'Texas status count mismatch on page '+page)
+   statusRows.pages++
+   statusRows.notices+=notices
+  }
   const tick=Math.floor((Date.parse(d.checked)-offset)/hour)
   requireThat(dueAt(b,tick)&&current.length<=3000&&current.every(pair=>pair.every(valid)),'Invalid page '+b.key)
   const keys=new Set(current.map(pair=>JSON.stringify(pair)))
@@ -396,7 +406,7 @@ export function partialTexas(coverage,directory){
  const settledSample={pages:settledPages,downloaded,revalidated,eligible:settledRows,
   unique:settled.size,repeated:settledRows-settled.size}
  requireThat(Object.keys(settledSample).every(k=>settledSample[k]===w.settled?.[k]),'Settled sample disagreement')
- return {comparable:false,unwitnessed,settledSample,...(clockRoutes?{clockRoutes}:{}),...(clockRows.pages?{clockRows}:{}),...(clockOverlap?{clockOverlap}:{}),...(mixedClocks?{mixedClocks}:{}),...(clockFits.pages?{clockFits}:{}),
+ return {comparable:false,unwitnessed,settledSample,...(statusRows.pages?{statusRows}:{}),...(clockRoutes?{clockRoutes}:{}),...(clockRows.pages?{clockRows}:{}),...(clockOverlap?{clockOverlap}:{}),...(mixedClocks?{mixedClocks}:{}),...(clockFits.pages?{clockFits}:{}),
   ...(clockSample.pages.length?{clockSample}:{}),...(fitPages.length?{fitPages}:{}),...(returns.pages?{returns}:{}),...(fitReturns.pages?{fitReturns}:{}),...(verifiedDates.length?{verifiedDates,linkedDates}:{}),verified,unbound,unavailable,unmeasured,rows,uniqueRows:bound.size,
   repeated:rows-bound.size,onlyUnbound:all.size-bound.size,
   ...(pending.length||missing.length?{missing,pending,settled:{pages:settledPages,rows:settledRows,

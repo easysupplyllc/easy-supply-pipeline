@@ -306,15 +306,21 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  }
  // A page ordering change cannot resolve competing ESBD dates or
  // transfer a decision to a new agency at the same state detail URL.
- const texasHolds=new Map(),texasReviews=new Map()
+ const texasHolds=new Map(),texasReviews=new Map(),texasStatus=new Map()
  for(const s of sources)if(s.key==='tx')for(const i of s[texasChecks]||s.items){
   const days=i.esbdDates
+  if(i.statusEpoch){
+   const key=esbdKey(i.id,i.buyer)
+   if(!texasStatus.has(key))texasStatus.set(key,new Set())
+   texasStatus.get(key).add(JSON.stringify([i.href,i.statusEpoch]))
+  }
   for(const p of live){
    if(!esbdHold(i,p))continue
    if(!texasHolds.has(p.id))texasHolds.set(p.id,[])
    const signal=[i.id,i.buyer,i.href,days||[i.due]]
    if(i.esbdTime)signal.push([i.due,i.esbdTime])
    if(i.statusTitle)signal.push(['status',i.statusTitle,!!i.retained])
+   if(i.statusEpoch)signal.push(['status changed',i.statusEpoch])
    texasHolds.get(p.id).push(signal)
    // The keyed listing may be deferred or have left the fit filter.
    // Preserve the public evidence on the decision itself, without
@@ -624,6 +630,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    else if(esbd)binding.push(['ESBD reported dates',esbd])
    else if(s.key==='tx'&&esbdTime(i.close))binding.push(['ESBD reported time',i.close])
    if(historical?.binding)binding.push(historical.binding)
+   const statusTimes=s.key==='tx'&&texasStatus.get(esbdKey(i.id,i.buyer))
+   if(statusTimes)binding.push(['ESBD status history',[...statusTimes].sort()])
    if(losses)binding.push(['Maryland missing alternatives',losses.map(r=>[
     r.href,r.missingSince,r.rev,r.groups,r.indexVariants,r.indexUnavailable])])
    if(districtMissing.get(i)?.length)binding.push(['JCPS absences',districtMissing.get(i)])

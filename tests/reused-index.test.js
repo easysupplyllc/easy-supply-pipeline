@@ -2737,4 +2737,27 @@ test('a hidden ninth Maryland loss still renews the bounded deadline comparison'
   assert.notEqual(result.jobs[0].indexEvidence.content,job.indexEvidence.content)
   assert.deepEqual((await view(changed.toReversed(),seen)).jobs,result.jobs)
  }
+ // A visible link returns. With a fresh exact replacement there is
+ // no stale-only comparison. When that board leaves the sample,
+ // the former ninth loss must enter the bounded display.
+ const fresh=boardAt(742,now)
+ const live=[fresh,...losses.slice(1)]
+ const resumed=await view(live,seen)
+ assert.deepEqual(resumed.jobs.map(j=>[j.type,j.href]),[['screen',fresh.items[0].href]])
+ seen[resumed.jobs[0].key]='2027-02-01T00:00:00Z'
+ const less=losses.slice(1)
+ const partial=await view(less,seen)
+ assert.equal(partial.total,1)
+ const [moved]=partial.jobs
+ assert.equal(moved.deadlineGroup.observations,10)
+ assert.deepEqual(moved.deadlineChecks.slice(1).map(r=>r.href),less.slice(0,8).map(b=>b.missing.items[0].href))
+ seen[moved.key]='2027-02-01T00:00:00Z'
+ const next=boardAt(752,now)
+ const lost={...next,items:[],read:0,missing:retain(null,next,{items:[]},now)}
+ const changed=await view([...less,lost],seen)
+ assert.equal(changed.total,1)
+ assert.equal(changed.jobs[0].deadlineGroup.observations,11)
+ assert.deepEqual(changed.jobs[0].deadlineChecks.slice(1),moved.deadlineChecks.slice(1))
+ assert.notEqual(changed.jobs[0].indexEvidence.content,moved.indexEvidence.content)
+ assert.deepEqual((await view([lost,...less.toReversed()],seen)).jobs,changed.jobs)
 })

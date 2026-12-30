@@ -325,3 +325,27 @@ test('district status on one reference cannot clear a sibling loss after a parti
   }
  }
 })
+
+test('return of one district amendment on a new date leaves both original absences distinct',async()=>{
+ const second={...extra,href:extra.href+'-second'}
+ const later={...second,due:'2027-01-19'}
+ const lost=[extra,second]
+ for(const status of ['updated','failed']){
+  const initial=await run([a],lost,{},status)
+  const prior=defer(initial.jobs)
+  for(const active of [[a,later],[a,extra,later]]){
+   const result=await run(active,lost,{},status)
+   assert.deepEqual(result.jobs,(await run(active.toReversed(),lost.toReversed(),{},status)).jobs)
+   const missing=result.jobs.filter(j=>j.type==='missing')
+   assert.deepEqual(missing.map(j=>j.href),active.includes(extra)?[second.href]:[extra.href,second.href])
+   const origin=result.jobs.find(j=>j.feed==='kyjcps')
+   const checks=status==='updated'?origin.indexChecks:origin.deadlineChecks
+   assert.ok(checks.some(c=>c.href===second.href&&c.due===later.due&&!c.missingSince))
+   if(status==='failed'){
+    assert.ok(checks.some(c=>c.href===second.href&&c.due===extra.due&&c.missingSince===at))
+    assert.equal((await run(active,lost,prior,status)).deferred,0)
+   }else assert.equal(origin.due,district.due)
+   assert.equal((await run(active,lost,defer(result.jobs),status)).total,0)
+  }
+ }
+})
