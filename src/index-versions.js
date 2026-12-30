@@ -14,6 +14,32 @@ export function indexOccurrence(i){
  return key
 }
 
+// Preserve the normal one-row index display. During a district
+// outage the other literal postings still participate in a deadline
+// check. Keep those inputs local to this combined snapshot, off the wire.
+const districtCopies=new WeakMap()
+export function collapseIndex(items){
+ const display=new Map(),district=new Map()
+ for(const i of items){
+  const key=indexOccurrence(i)
+  display.set(key,i)
+  if(i.state!=='KY'||i.buyer!=='Kentucky · verify issuer'||!/^JCPS-\d+$/.test(i.id)||
+     i.kind!=='Solicitation'||!i.href||i.missingSince||i.indexVersions)continue
+  if(!district.has(key))district.set(key,[])
+  district.get(key).push(i)
+ }
+ for(const [key,rows] of district){
+  const selected=display.get(key)
+  if(rows.length<2||!rows.includes(selected))continue
+  const exact=rows.filter(r=>r.label===selected.label&&r.due===selected.due)
+  if(exact.length<2)continue
+  const copy={...selected}
+  districtCopies.set(copy,exact)
+  display.set(key,copy)
+ }
+ return [...display.values()]
+}
+
 // Restore an observed exact title before matching Maryland dates. Never
 // transplant the posting day, revision or classification of another copy.
 // Regroup supplements only when an actual display row has changed.
@@ -183,7 +209,7 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),
   // as a vote or an extra task. Bind its actual content, independent
   // of the index page it appeared on. Keep existing keys when absent.
   const copies=new Map()
-  for(const r of districtMirrors.get(target.id)||[]){
+  for(const mirror of districtMirrors.get(target.id)||[])for(const r of districtCopies.get(mirror)||[mirror]){
    const content=await fingerprint(['JCPS mirror',r.id,r.buyer,r.due,r.href,r.label,r.groups,r.posted,r.rev])
    copies.set(content,{feed:'gc',href:r.href,due:r.due,indexEvidence:{content}})
   }

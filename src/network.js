@@ -9,7 +9,7 @@ import {esbdDisputes,esbdKey,esbdTime} from '../public/esbd-dates.js'
 import {metroBoard} from './city-record.js'
 import {sampleOcean} from './ocean.js'
 import {IonLayout,ionReason,leeGrid,washGrid,washReason,directGrid,checkedLanding,checkTarget} from './county-ion.js'
-import {indexVersions,indexOccurrence} from './index-versions.js'
+import {indexVersions,indexOccurrence,collapseIndex} from './index-versions.js'
 import {bonfireDetail,statusAlert,marylandSubject,listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
 import countyBoards from './county-boards.json' with {type:'json'}
@@ -1559,7 +1559,8 @@ export function combine(boards,now,details=false){
    s.missing.items=marked(absent.filter(i=>!supplements.has(occurrence(i))))
   }
   if(s.key==='tx')reconcileTexas(s,boards.filter(b=>b.format==='tx'),now)
-  else s.items=[...new Map(s.items.map(i=>[s.key==='gc'?indexOccurrence(i):listingIdentity(i),i])).values()]
+  else if(s.key==='gc')s.items=collapseIndex(s.items)
+  else s.items=[...new Map(s.items.map(i=>[listingIdentity(i),i])).values()]
  }
  return [...sources.values()]
 }
