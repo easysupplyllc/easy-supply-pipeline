@@ -80,6 +80,7 @@ export function noticeCSV(results){
  const fields=['id','label','buyer','state','tags','due','phase','status','source','checked','url','reportedDates']
  if(results.some(r=>r.reportedTimes))fields.push('reportedTimes')
  if(results.some(r=>r.texasReview))fields.push('texasReview')
+ if(results.some(r=>r.localChange))fields.push('localChange')
  if(results.some(r=>r.indexHistoryGap))fields.push('indexHistoryGap')
  if(results.some(r=>r.removed))fields.push('missingSinceUTC')
  return [fields.join(','),...results.map(r=>fields.map(k=>cell(k==='missingSinceUTC'?r.removed:k==='texasReview'?texasSummary(r):k==='reportedDates'?r[k]?.map(d=>d||'Unknown').join(' / '):r[k])).join(','))].join('\r\n')
@@ -128,7 +129,7 @@ export async function mount(root){
    const title=esc(r.label)
    const orderTitle=r.texasReview?.some(x=>x.changeOrder&&x.href===r.url)
    const link=(!orderTitle||detail(r.url))&&/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
-   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small>${r.removed?'<small>Missing from sample since '+esc(r.removed)+' UTC</small>':''}</div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
+   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small>${r.localChange?'<small>'+esc(r.localChange)+'</small>':''}${r.removed?'<small>Missing from sample since '+esc(r.removed)+' UTC</small>':''}</div><div><strong>${link}</strong><small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
   }).join('')
  }
  function filter(){

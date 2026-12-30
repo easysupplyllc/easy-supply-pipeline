@@ -516,10 +516,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const match=elapsed?{}:contested||shared||i.indexVersions||i.versionConflict?{conflict:true}:s.key==='gc'?primary.resolve(identity(s,i),i.label):{}
    // Exact same-day mirrors do not need their own screening job.
    // Keep their content available if an independent deadline dispute
-   // survives while the district cannot be verified.
+   // survives while the district cannot be verified. reviewVersions
+   // checks literal titles after restoring the collapsed copies.
    if(match.target&&districtRows.has(match.target)&&!i.missingSince&&i.href&&
       i.state==='KY'&&i.buyer==='Kentucky · verify issuer'&&/^JCPS-\d+$/.test(i.id)&&
-      i.id===match.target.id&&i.label===match.target.label&&i.due===match.target.due){
+      i.id===match.target.id&&i.due===match.target.due){
     if(!districtMirrors.has(i.id))districtMirrors.set(i.id,[])
     districtMirrors.get(i.id).push(i)
    }

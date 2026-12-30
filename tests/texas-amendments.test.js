@@ -107,3 +107,58 @@ test('flag only conflicting current times on the exact day, buyer, number and li
  for(const row of view([...current,peer],[project],'2026-12-28T06:00:00Z'))
   assert.ok(!texasSummary(row).includes(conflict))
 })
+
+test('county revisions sharing a Texas subject retire independently without transferring a pass or clock',()=>{
+ const next=page('county3',local.rows[0][1],'01:00 PM')
+ next.rows[0][7]='2026-12-09'
+ const lost=b=>{
+  const copy=structuredClone(b)
+  copy.rows[0][6]=day
+  return copy
+ }
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,stage:'Canceled'}]]){
+  for(const issuer of [[live],[live,peer,gone,unknown]]){
+   for(const changes of [[local,next],[lost(local),next],[local,lost(next)],[lost(local),lost(next)],[next],[local]]){
+    for(const time of ['2026-12-27T16:59:59Z','2026-12-27T17:00:00Z','2026-12-27T19:00:00Z']){
+     const blocks=[...issuer,...changes]
+     const rows=view(blocks,tracker,time)
+     assert.deepEqual(rows,view(blocks.toReversed(),tracker,time))
+     assert.deepEqual(rows.filter(r=>!r.source.startsWith('county')),view(issuer,tracker,time))
+     const copies=rows.filter(noticeSearch('decals'))
+     assert.equal(copies.length,changes.length)
+     for(const b of changes){
+      const row=copies.find(r=>r.source===b.key)
+      const [,,,due,,,removed,posted,clock]=b.rows[0]
+      assert.equal(row.project,undefined)
+      assert.equal(row.status,'Other trade')
+      assert.equal(row.phase,removed?'Removed':view([b],[],time)[0].phase)
+      assert.equal(row.due,due)
+      assert.equal(row.localChange,'Local notice · Posted '+posted+' · '+clock+' (verify zone)')
+      assert.ok(noticeCSV([row]).includes(row.localChange))
+      assert.equal(texasSummary(row),'')
+     }
+    }
+   }
+  }
+ }
+})
+
+test('only equivalent county timestamps collapse, and malformed clocks never expire the change',()=>{
+ const variant=(stamp,posted='2026-12-08')=>{
+  const b=page('county4',local.rows[0][1],stamp)
+  b.rows[0][7]=posted
+  return b
+ }
+ for(const [copy,count] of [[variant('11:00am'),1],[variant('11:00 AM','2026-12-07'),2],
+  [variant('1:00 PM'),2],[variant('00:99 AM','2026-02-30'),2]]){
+  const blocks=[live,copy,local]
+  const rows=view(blocks)
+  assert.deepEqual(rows,view(blocks.toReversed()))
+  assert.equal(rows.length,count+1)
+  assert.equal(rows.filter(r=>r.phase==='Expired').length,copy.rows[0][7]==='2026-12-07'?2:1)
+  if(copy.rows[0][8]==='00:99 AM'){
+   assert.equal(rows.find(r=>r.source===copy.key).localChange,'Local notice · Posting date unavailable · Time unavailable')
+   assert.doesNotMatch(noticeCSV(rows),/00:99|02-30/)
+  }
+ }
+})

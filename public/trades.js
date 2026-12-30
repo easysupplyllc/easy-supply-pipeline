@@ -184,7 +184,7 @@ export function prepare(data,now=new Date()){
    // Multiple current pages can also share the same capture instant.
    // Compare whole rows only after resolving holds and change orders.
    else if(before.checked===r.checked&&sameDay&&
-      (rank&&priorRank||r.project&&texasDecisions.has(r.project)||
+      (r.localChange||rank&&priorRank||r.project&&texasDecisions.has(r.project)||
        stateRows.has(before)||stateRows.has(r))){
     if(orderKey(before)<=orderKey(r))return
    }else if(before.checked>=r.checked)return
@@ -487,9 +487,16 @@ export function prepare(data,now=new Date()){
   // Retain its own cutoff (or missing day) independently. Otherwise
   // its later crawl can retire the product or absorb its pass when
   // the second issuer clock disappears. Collapse only a literal twin.
-  const localOrder=!removed&&!secondary&&!texas(b)&&state==='TX'&&changeOrder(label)&&
+  const localOrder=!secondary&&!texas(b)&&state==='TX'&&changeOrder(label)&&
    issuerNotices.get(JSON.stringify([id,buyer,url]))
   if(localOrder&&localOrder.has(JSON.stringify([due||'',label])))continue
+  // A county can post multiple changes under one title. Keep each
+  // posting and its reported time together, including in History.
+  const localClock=localOrder&&/^(?:0?[1-9]|1[0-2]):[0-5]\d\s?[AP]M$/i.test(clock)?
+   clock.toUpperCase().replace(/\s?([AP]M)$/,' $1').padStart(8,'0'):''
+  const localPosted=localOrder&&valid(posted)?posted:''
+  const localChange=localOrder&&'Local notice · '+(localPosted?'Posted '+localPosted:'Posting date unavailable')+
+   ' · '+(localClock?localClock+' (verify zone)':'Time unavailable')
   // An otherwise identical mirror may already have closed locally.
   // Keep the live issuer row through its calendar day. The SmartBuy
   // clock has no verified zone, and the mirror cannot set one for it.
@@ -530,7 +537,7 @@ export function prepare(data,now=new Date()){
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
   // An ESBD wall time is evidence for comparison only. Its zone is
   // unverified, so it cannot expire a same-day notice.
-  const listingPhase=phase(due,removed,wall(state),texas(b)?undefined:clock)
+  const listingPhase=phase(due,removed,wall(state),texas(b)?undefined:localOrder?localClock:clock)
   // A local board or search index can also match the held project.
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.
@@ -562,7 +569,7 @@ export function prepare(data,now=new Date()){
   }
   if(p&&orders)orders=projectOrders.get(p.id)||orders
   if(p)linked.add(p.id)
-  const key=localOrder?'TX-change|'+JSON.stringify([url,id,buyer,due||'',label]):
+  const key=localOrder?'TX-change|'+JSON.stringify([url,id,buyer,due||'',label,localPosted,localClock]):
    unmatchedMirror?'TX-local|'+mirrorKey(url,id,buyer,due):
    gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&
@@ -611,6 +618,7 @@ export function prepare(data,now=new Date()){
   }
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(review?{texasReview:review}:{}),
+   ...(localChange?{localChange}:{}),
    ...(gap?{indexHistoryGap:true}:{}),
    ...(verify&&days.length===1?{reportedTimes:esbd.reportedTimes(esbdKey(id,buyer))}:{}),
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),

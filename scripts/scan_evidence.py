@@ -37,6 +37,7 @@ import re
 from pathlib import Path
 import subprocess
 import sys
+import operator
 import fitz
 
 
@@ -235,10 +236,27 @@ def printed_pagination(page,read=_direct):
         require(type(reference) is bytes and original==reference)
     # In this narrow path the counter must be the only native text.
     trace=_checked_call(read,page,'get_texttrace')
-    require(_checked_call(read,page,'get_text').strip()==text and len(trace)==1 and
-            ''.join(chr(c[0]) for c in trace[0]['chars'])==text and
-            _checked_call(read,r,'contains',read(fitz.Rect,trace[0]['bbox'])))
-    return dict(page=number,total=total,rect=read(list,r),appearanceHash=_render_hash(original,read))
+    # Iterating inside list(), join() or Rect() performs multiple
+    # reads under one checkpoint. Stop on the first lost review even
+    # when the next glyph, coordinate or digest would restore it.
+    def exact_values(values,count):
+        iterator=read(iter,values)
+        end=object()
+        for _ in range(count):
+            value=read(next,iterator,end)
+            require(value is not end)
+            yield value
+        require(read(next,iterator,end) is end)
+    require(_checked_call(read,_checked_call(read,page,'get_text'),'strip')==text and
+            read(len,trace)==1)
+    span=read(operator.getitem,trace,0)
+    chars=read(operator.getitem,span,'chars')
+    for n,glyph in enumerate(exact_values(chars,len(text))):
+        require(read(chr,read(operator.getitem,glyph,0))==text[n])
+    bbox=read(operator.getitem,span,'bbox')
+    bounds=read(fitz.Rect,tuple(exact_values(bbox,4)))
+    require(_checked_call(read,r,'contains',bounds))
+    return dict(page=number,total=total,rect=list(exact_values(r,4)),appearanceHash=_render_hash(original,read))
 
 
 def verify_panels(page,pix,zoom,regions,read=_direct):

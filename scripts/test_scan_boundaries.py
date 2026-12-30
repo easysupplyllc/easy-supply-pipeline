@@ -523,3 +523,58 @@ class Boundaries(unittest.TestCase):
                         ocr.assert_not_called()
                     self.valid=True
                     self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_trace_and_coordinates_stop_before_restoring_reads(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            native=page.get_texttrace()[0]
+            rect=fitz.Annot.rect
+            case=self
+            for boundary in ('chars','glyph.0','glyph.5','bbox','box.1','coord.0','coord.3'):
+                for broken in (False,True):
+                    calls=[]
+                    self.valid=True
+                    def touch(name):
+                        calls.append(name)
+                        case.valid=name!=boundary
+                        if broken and not case.valid:
+                            raise RuntimeError('private trace error')
+                    class Trace(dict):
+                        def __getitem__(self,k):
+                            touch(k)
+                            return super().__getitem__(k)
+                    class Observed(tuple):
+                        def __iter__(self):
+                            for n,v in enumerate(super().__iter__()):
+                                touch(self.role+'.'+str(n))
+                                yield v
+                    class Box(fitz.Rect):
+                        def __iter__(self):
+                            # Only the final serialization runs after trace.
+                            for n in range(4):
+                                if 'bbox' in calls:
+                                    touch('coord.'+str(n))
+                                yield self[n]
+                    chars=Observed(native['chars'])
+                    chars.role='glyph'
+                    bbox=Observed(native['bbox'])
+                    bbox.role='box'
+                    trace=Trace(native,chars=chars,bbox=bbox)
+                    def digest(value):
+                        touch('hash')
+                        return original(value)
+                    original=se.sha256
+                    with self.subTest(boundary=boundary,broken=broken), \
+                            patch.object(fitz.Page,'get_texttrace',return_value=[trace]), \
+                            patch.object(fitz.Annot,'rect',property(lambda a:Box(rect.__get__(a)))), \
+                            patch.object(se,'sha256',digest):
+                        with self.assertRaisesRegex(ValueError,'^review changed$'):
+                            se.printed_pagination(page,self.read)
+                        self.assertEqual(calls[-1],boundary)
+                    self.valid=True
+                    self.assertEqual(se.printed_pagination(page,self.read),expected)

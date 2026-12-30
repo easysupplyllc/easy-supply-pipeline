@@ -2543,3 +2543,37 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
  await step(6,[0])
  for(const k of dirs)assert.equal(db.get(k).indexWarnings,undefined)
 })
+
+test('recovery on another page clears only the matching Maryland posting as an older lot closes',async()=>{
+ const before='2026-12-30T04:59:59.999Z',after='2026-12-30T05:00:00.000Z'
+ const postings=[row('7770001',1,'19'),row('7770001',1,'20')]
+ const early=row('7770001',2,'18','12/29/2026')
+ const stale=postings.map((html,n)=>({...page(html,'2026-12-29T16:00:00.000Z'),key:'gc'+(901+n)}))
+ const batches=[]
+ for(const now of [before,after]){
+  const keys=new Set()
+  for(const mask of [0,1,2,3]){
+   const fresh=postings.flatMap((html,n)=>mask&(1<<n)?[{...page(html,now),key:'gc'+(903+n)}]:[])
+   const pages=[...stale,{...page(early+other,now),key:'gc900'},...fresh]
+   const result=await run(pages,{},[],now)
+   assert.deepEqual((await run(pages.toReversed(),{},[],now)).jobs,result.jobs)
+   const affected=result.jobs.filter(j=>j.id==='7770001')
+   assert.equal(affected.length,now===before?2:1)
+   for(const j of affected){
+    assert.equal(j.type,'verify date')
+    assert.equal(j.due,null)
+   }
+   const live=affected.find(j=>j.label.includes('Lot 1'))
+   assert.equal(live.indexEvidence.variants,2)
+   assert.equal(!!live.indexEvidence.unavailable,mask!==3)
+   keys.add(live.key)
+   for(const prior of batches){
+    const replay=await run(pages,prior.receipts,[],now)
+    assert.equal(replay.deferred,prior.mask===mask?result.jobs.length:1)
+    assert.ok(replay.jobs.every(j=>j.id==='7770001'))
+   }
+   batches.push({mask,receipts:defer(result)})
+  }
+  assert.equal(keys.size,4)
+ }
+})

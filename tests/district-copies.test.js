@@ -72,3 +72,22 @@ test('same-link revisions and large corroboration sets renew the group without e
  const different={...copies[0],label:label+'!',posted:'2026-12-16'}
  assert.equal((await run([different,...current],[],receipts)).deferred,3)
 })
+
+test('newer punctuation variants cannot discard exact district evidence or bind a different lot',async()=>{
+ const variant={...b,label:label+'!',href:'https://example.org/variant',posted:'2026-12-19'}
+ const other={...variant,label:label+' Lot B',href:'https://example.org/lot'}
+ const exact=[a,b,earlier,extra]
+ const original=await run(exact)
+ for(const rows of [[...exact,variant],[variant,...exact.toReversed()]]){
+  const result=await run(rows)
+  assert.deepEqual(result.jobs,original.jobs)
+  const separate=await run([...rows,other])
+  assert.deepEqual(separate.jobs.filter(j=>j.href!==other.href),original.jobs)
+  const lot=separate.jobs.find(j=>j.href===other.href)
+  assert.equal(lot?.type,'verify date')
+  assert.equal(lot.deadlineChecks,undefined)
+  assert.deepEqual(lot,(await run([other])).jobs.find(j=>j.href===other.href))
+  assert.equal((await run(rows,[],defer(original.jobs))).deferred,3)
+  assert.equal((await run(rows.filter(r=>r!==b),[],defer(original.jobs))).deferred,0)
+ }
+})

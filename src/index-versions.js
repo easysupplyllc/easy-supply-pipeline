@@ -31,10 +31,10 @@ export function collapseIndex(items){
  for(const [key,rows] of district){
   const selected=display.get(key)
   if(rows.length<2||!rows.includes(selected))continue
-  const exact=rows.filter(r=>r.label===selected.label&&r.due===selected.due)
-  if(exact.length<2)continue
+  // The index normalizes punctuation. Its newest display title need
+  // not be the literal title on the district's own posting.
   const copy={...selected}
-  districtCopies.set(copy,exact)
+  districtCopies.set(copy,rows)
   display.set(key,copy)
  }
  return [...display.values()]
@@ -210,6 +210,7 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),
   // of the index page it appeared on. Keep existing keys when absent.
   const copies=new Map()
   for(const mirror of districtMirrors.get(target.id)||[])for(const r of districtCopies.get(mirror)||[mirror]){
+   if(r.id!==target.id||r.label!==target.label||r.due!==target.due)continue
    const content=await fingerprint(['JCPS mirror',r.id,r.buyer,r.due,r.href,r.label,r.groups,r.posted,r.rev])
    copies.set(content,{feed:'gc',href:r.href,due:r.due,indexEvidence:{content}})
   }
