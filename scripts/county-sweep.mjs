@@ -1,0 +1,107 @@
+// Node 22.18+; no API keys, model calls, scheduler or write access to the site.
+import fs from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import areas from '../src/counties.json' with {type:'json'}
+import wave from '../src/county-wave.json' with {type:'json'}
+import demand from '../src/county-demand.json' with {type:'json'}
+import roots from './county-roots.json' with {type:'json'}
+import {countyFeeds} from '../src/jurisdictions.js'
+import {pageEvidence} from '../src/county-pages.js'
+import {classify} from '../src/markets.js'
+
+export function inventory(){
+ const pages=new Map(wave.boards.filter(b=>b.format==='countyPage').map(b=>[b.key.slice(4),b]))
+ const extra=new Map(demand.map(b=>[b.code,b]))
+ return Object.entries(areas).flatMap(([state,list])=>list.map(([code,county])=>{
+  const feeds=countyFeeds.get(code),watch=pages.get(code),source=extra.get(code)
+  const mode=feeds?'listing':watch?'page':source?'onDemand':roots[code]?'candidate':'unresolved'
+  return {state,code,county,mode,feeds,url:watch?.url||source?.url,source,root:roots[code]}
+ }))
+}
+export function discover(html,base){
+ const host=new URL(base).hostname.replace(/^www\./,'')
+ const links=new Set()
+ for(const [,path] of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["']/gi)){
+  let u
+  try{u=new URL(path,base)}catch{continue}
+  if(u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hostname.replace(/^www\./,'')!==host)continue
+  if(!/^[/a-z0-9_.-]+$/i.test(u.pathname)||/archive|closed|result|tabulation|award|login|uploads?|20\d\d|\.pdf|\/news\//i.test(u.pathname))continue
+  if(/(?:^|[-_/])(bids?|bidding|solicitations?|rf[pqbs]s?|procurement|purchasing|contract-opportunities)(?:$|[-_/.])/i.test(u.pathname))links.add(u.origin+u.pathname)
+ }
+ return [...links].sort((a,b)=>Number(!/\/bids\.aspx$/i.test(a))-Number(!/\/bids\.aspx$/i.test(b))||a.length-b.length)
+}
+export function neRows(b,html){
+ const check=x=>{if(!x)throw Error('layout')}
+ check(b.state==='NE'&&b.url==='https://'+b.county.toLowerCase().replaceAll(' ','')+'ne.gov/bids-contracts-rfps/'&&
+  html.includes('<link rel="canonical" href="'+b.url+'"')&&html.match(/<title>([^<]+)<\/title>/i)?.[1].endsWith(' '+b.county))
+ const empty=html.includes('<div class="div-empty">No requests for bids at this time.</div>')
+ const rows=[...html.matchAll(/<div class="div-post">\s*<div class="div-title"><a href="(\/bidding\/[a-z0-9-]+\/?)">([^<]+)<\/a><\/div>\s*<div class="div-closing-date">Closing Date: ([A-Za-z]+) (\d{1,2}), (20\d\d)<\/div>/gi)]
+ check(rows.length===(html.match(/class="div-post"/g)||[]).length&&empty===(rows.length===0))
+ const seen=new Set()
+ return rows.map(([,path,title,m,d,y])=>{
+  const month='January February March April May June July August September October November December'.split(' ').indexOf(m)+1
+  const due=y+'-'+String(month).padStart(2,'0')+'-'+d.padStart(2,'0')
+  check(month&&new Date(due).toISOString().startsWith(due)&&!seen.has(path)&&title.length<=250&&!/@|https?:/i.test(title))
+  seen.add(path)
+  return {code:b.code,href:new URL(path,b.url).href,title,due,groups:classify(title)}
+ })
+}
+export async function inspect(b,html,prior){
+ const hash=await pageEvidence(b,html)
+ const rows=b.source.format==='ne'?neRows(b,html):undefined
+ return {hash,changed:hash!==(prior?.hash||b.source.hash),rows}
+}
+async function get(url){
+ const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(14000)})
+ if(res.status!==200||!res.headers.get('content-type')?.includes('text/html'))throw Error('HTTP '+res.status)
+ let size=0,parts=[]
+ for await(const chunk of res.body){
+  if((size+=chunk.length)>1800000)throw Error('size')
+  parts.push(chunk)
+ }
+ return Buffer.concat(parts).toString()
+}
+async function main(){
+ const [mode,out,scope='ALL',cache]=process.argv.slice(2)
+ if(!['inventory','discover','scan','replay'].includes(mode)||!out||!/^ALL$|^[A-Z]{2}$/.test(scope))throw Error('Use inventory|discover|scan|replay OUT [STATE|ALL] [CAPTURE_DIR]')
+ fs.mkdirSync(out,{mode:0o700,recursive:true})
+ const all=inventory()
+ const save=(file,value)=>{
+  const p=out+'/'+file+'.json'
+  fs.writeFileSync(p+'.tmp',JSON.stringify(value)+'\n',{mode:0o600})
+  fs.renameSync(p+'.tmp',p)
+ }
+ save('inventory',all)
+ const counts={}
+ for(const b of all)counts[b.mode]=(counts[b.mode]||0)+1
+ console.log(counts)
+ if(mode==='inventory')return
+ const list=all.filter(b=>(scope==='ALL'||b.state===scope)&&b.mode===(mode==='discover'?'candidate':'onDemand'))
+ const results=[]
+ async function worker(){
+  while(list.length){
+   const b=list.shift(),file=mode+'-'+b.code,p=out+'/'+file+'.json'
+   const old=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):null
+   const url=b.url||'https://'+b.root+'/'
+   if(mode!=='replay'&&old?.url===url&&Date.parse(old.retryAfter)>Date.now()){results.push(old);continue}
+   const r={code:b.code,url,checked:mode==='replay'?b.source.checked:new Date().toISOString()}
+   try{
+    if(mode==='discover'&&!/^[a-z0-9-]+\.gov$/.test(b.root))throw Error('domain')
+    const html=mode==='replay'?fs.readFileSync(cache+'/'+b.code+'.html','utf8'):await get(url)
+    if(mode==='discover')r.candidates=discover(html,url)
+    else Object.assign(r,await inspect(b,html,old))
+   }catch(e){
+    r.error=/^(HTTP \d+|layout|size|domain)$/.test(e.message)?e.message:'unavailable'
+    r.hash=old?.hash
+    r.retryAfter=new Date(Date.now()+(/HTTP (401|403|429)/.test(r.error)?7:1)*86400000).toISOString()
+   }
+   save(file,r);results.push(r)
+  }
+ }
+ await Promise.all(Array.from({length:4},worker))
+ results.sort((a,b)=>a.code.localeCompare(b.code))
+ save(mode+'-'+scope,results)
+ console.log({checked:results.length,errors:results.filter(r=>r.error).map(r=>r.code),rows:results.flatMap(r=>r.rows||[]).length})
+ if(results.some(r=>r.error))process.exitCode=2
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main()

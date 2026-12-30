@@ -1,0 +1,44 @@
+name: County sweep
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [inventory, scan, discover]
+        default: scan
+        required: true
+      state:
+        description: Two-letter state or ALL
+        default: ALL
+        required: true
+permissions:
+  contents: read
+jobs:
+  county:
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check public sources
+        env:
+          MODE: ${{ inputs.mode }}
+          STATE: ${{ inputs.state }}
+        run: node scripts/county-sweep.mjs "$MODE" "$RUNNER_TEMP/counties" "$STATE"
+      - name: Show changed, matched and newly discovered links
+        if: always()
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          const dir=process.env.RUNNER_TEMP+'/counties/'
+          console.log('::stop-commands::'+crypto.randomUUID())
+          for(const f of fs.readdirSync(dir).filter(f=>/^(scan|discover)-[0-9]{5}\.json$/.test(f))){
+            const r=JSON.parse(fs.readFileSync(dir+f))
+            if(r.changed||r.rows?.length||r.candidates?.length)console.log(JSON.stringify(r))
+          }
+          JS

@@ -87,3 +87,11 @@ Offline: node scripts/county-capacity.mjs DIRECTORY.json AS_OF_UTC [REVIEWED_INP
 
 ### County expansion
 Target 50–100 distinct additional counties per expansion. Match official board and county FIPS against existing direct feeds and page watches first; upgrading a watch is not another county. Replay real pages, reject incorrect buyers and error pages, and verify rotation capacity across every tick. Report individual listing feeds separately from change-only monitors. San Diego BuyNet covers the first public page only. For change-only sources, inspect countyPageChanges in /api/work/all (48 hours) and countyPages in /api/jurisdictions. A changed hash requires issuer review; it never proves a new event, an amendment, or an open deadline. Unchanged links can mask replaced files.
+
+### National county sweep (manual, Node 24)
+Use the County sweep workflow on main, or run locally:
+- node scripts/county-sweep.mjs inventory /tmp/es-counties
+- node scripts/county-sweep.mjs scan /tmp/es-counties ALL
+- node scripts/county-sweep.mjs discover /tmp/es-counties VA
+
+Inventory covers the Census geography including equivalents. Scan runs the separate on-demand list only. Existing scheduled boards remain in the live directory. Discover searches candidate .gov homepages (exact county name and state from the CISA .gov registry) for same-site procurement links; validate the issuer and scope before admission. No automatic promotion or site writes. Use a state code or ALL. Local runs retain per-county results and error cooldowns in OUT; hosted logs are per run only. Do not rerun held sources. Review changes against the published baseline, including linked originals and amendments. Listing dates are screening hints only. Replay accepts a fourth argument with CODE.html captures. Exit 2 indicates partial results.

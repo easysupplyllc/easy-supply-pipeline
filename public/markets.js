@@ -199,7 +199,12 @@ export function manualRoutes(report){
   '<p class="mnote">Changes to purchasing text or links need review. These pages do not count as listing feeds. External portals and file contents are not checked here.</p>'+
   pages.map(p=>'<div class="marketItem"><div><b>'+esc(p.state)+' · '+esc(p.name)+'</b><p>'+
    esc(p.status)+' · '+esc(stamp(p.checked))+(p.changed?' · Changed '+esc(stamp(p.changed)):'')+'</p></div>'+link(p.url,'Review page')+'</div>').join('')+'</details>':''
- return watches+campusList+note+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
+ const extra=report.onDemand||[]
+ const manual=extra.length?'<details class="queueDrop"><summary>On-demand county sources · '+extra.length+'</summary>'+
+  '<p class="mnote">Checked only when the county scanner runs. Dates show the published baseline. Page changes need review.</p>'+
+  extra.map(p=>'<div class="marketItem"><div><b>'+esc(p.state)+' · '+esc(p.name)+'</b><p>'+
+   (p.format==='ne'?'Bid listings':'Page changes')+' · '+esc(stamp(p.checked))+'</p></div>'+link(p.url,'Open source')+'</div>').join('')+'</details>':''
+ return manual+watches+campusList+note+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
   '<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
   (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
   guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url,index})=>
