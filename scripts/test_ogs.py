@@ -15,6 +15,27 @@ target=ogs.origin+'/system/files/documents/2026/12/0570012345p1_update.pdf'
 
 
 class Inventory(unittest.TestCase):
+    def test_duplicate_running_headers_between_captions_do_not_hide_a_revision(self):
+        first,second=[row.format(name).replace('</a>',f'</a> (Revised: 12-{n}-2026)')
+                      for n,name in enumerate(('solicitation','solicitation-update'),20)]
+        def listing(left,right):
+            return ('IFB 12345 total of two (2) files<table><caption>'+left+'</caption>'+
+                    first+'<caption>'+right+'</caption>'+second+'</table>')
+        expected=ogs.inventory(page,job['id'],listing('Notes','Attachments'))
+        self.assertEqual(sorted(x['issuerUpdate']['date'] for x in expected),['2026-12-20','2026-12-21'])
+        for marker in ('Page 12 — Continued','(Continued) - Page 1<b>2</b> of 14',
+                       'Page 1 · Continued · Page 2','Page 1234 — Continued'):
+            for gap in (' ','<br>'):
+                for prefix,suffix in (('Revi','sed'),('N','ew')):
+                    left=prefix+'<br>12/16/2026'+gap+marker
+                    right=marker+gap+marker+gap+'12/1<em>6</em>/2026<br>'+suffix+': 12-22-2026'
+                    with self.subTest(marker=marker,gap=gap,prefix=prefix):
+                        with self.assertRaisesRegex(ValueError,'unassigned document date'):
+                            ogs.inventory(page,job['id'],listing(left,right))
+                        for control in ('Continued discussion','12/17/2026','Page 1234<b>5</b> — Continued'):
+                            changed=right.replace(marker,control)
+                            self.assertEqual(ogs.inventory(page,job['id'],listing(left,changed)),expected)
+
     def test_caption_header_across_maximum_inventory(self):
         names=['solicitation']+['attachment-'+str(i) for i in range(1,24)]
         groups=''.join('<tbody>'+row.format(name)+'</tbody>' for name in names)

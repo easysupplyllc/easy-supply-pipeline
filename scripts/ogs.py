@@ -205,6 +205,11 @@ def caption_view(view,caption_letters=None):
     stamp=rf'{field}{field}2{edge}0{edge}[0-9]{edge}[0-9]'
     separator=rf'{gap}(?:{stamp}{gap})?'
     heading=rf'(?:{page}{separator}{marker}(?:{separator}{page})?|{marker}{separator}{page})'
+    # A repeated footer and header can run together inside one caption.
+    # Keep the ordinary across-row reading limited to one heading so a
+    # nearby caption never legitimizes a separate prose continuation.
+    if caption_letters is None:
+        heading=rf"{heading}(?:{gap}{heading})?"
     # Try a complete trailing date before a bare counter. Otherwise
     # a formatted separator can leave the month attached to the page
     # number and the rest of the header inside the interrupted word.
