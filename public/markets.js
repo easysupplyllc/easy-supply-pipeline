@@ -205,9 +205,9 @@ export function manualRoutes(report){
   if(!byState.has(p.state))byState.set(p.state,[])
   byState.get(p.state).push(p)
  }
- const formats={fair:'FairCounty · secondary index',index:'BidAuthor · secondary index',notice:'Public notices · page changes',page:'Page changes'}
+ const formats={agenda:'County board · agenda changes',meetingIndex:'FairCounty · meeting activity only',fair:'FairCounty · secondary index',index:'BidAuthor · secondary index',notice:'Public notices · page changes',page:'Page changes'}
  const manual=extra.length?'<details class="queueDrop"><summary>On-demand county sources · '+extra.length+'</summary>'+
-  '<p class="mnote">Dates show the published baseline. Page changes and secondary indexes are leads only. Confirm open status and deadlines with the buyer.</p>'+
+  '<p class="mnote">Dates show the published baseline. Agenda watches flag board activity, not open bids. Page changes and secondary indexes are leads only. Confirm open status and deadlines with the buyer.</p>'+
   [...byState].map(([state,list])=>'<details class="queueDrop"><summary>'+esc(state)+' · '+list.length+'</summary>'+
    list.map(p=>'<div class="marketItem"><div><b>'+esc(p.name)+'</b><p>'+
     esc(formats[p.format]||'Bid listings')+' · '+esc(stamp(p.checked))+(Date.parse(p.retryAfter)>Date.now()?' · On hold until '+esc(stamp(p.retryAfter)):'')+'</p></div>'+link(p.url,'Open source')+'</div>').join('')+'</details>').join('')+'</details>':''

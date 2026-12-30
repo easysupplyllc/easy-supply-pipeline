@@ -9,7 +9,7 @@ test('national inventory separates on-demand pages from connected and candidate 
  assert.equal(extra.length,demand.length)
  assert.equal(new Set(extra.map(b=>b.url)).size,extra.length)
  assert.equal(jurisdictionReport([],'NE').onDemand.length,extra.filter(b=>b.state==='NE').length)
- assert.ok(all.every(b=>!b.root||b.mode==='candidate'||['fair','index'].includes(b.source?.format)))
+ assert.ok(all.every(b=>!b.root||b.mode==='candidate'||['fair','index','agenda','meetingIndex'].includes(b.source?.format)))
 })
 test('discovery rejects credentials, untrusted hosts, archive and query URLs',()=>{
  const links=['/Bids.aspx','//external.org/bids','https://user@county.gov/bids','/bids?key=value','/bids/archive','/bids.pdf']
@@ -86,4 +86,28 @@ test('FairCounty scopes public leads to the county, ignores stale dates, cancell
  assert.equal((await run(page.replace('Pencils','Old award'),result)).changed,false)
  assert.equal((await run(page.replace('Fuel bid','Cleaning supplies'),result)).changed,true)
  for(const invalid of [page.replace('nc/forsyth/bags','nc/wake/bags'),page.replace('Jan 2','Feb 30'),page.replace('Open (6)','Open (8)'),page.replace('Forsyth County','Wake County'),page.replace('>Open</span>','>Closed</span>')])await assert.rejects(run(invalid))
+})
+
+test('board changes signal procurement without inventing a deadline or exposing contacts',async()=>{
+ const b={county:'Lake County',url:'https://lakecounty.gov/agendas',source:{format:'agenda'}}
+ const html='<html><title>Lake County</title><h1>Meeting agendas</h1><a href="/agenda-2026.pdf?token=private">Meeting packet</a><a href="/bid-25.pdf">RFP 25 for uniforms</a></html>'
+ const base=await inspect(b,html)
+ assert.equal(base.signals,1)
+ assert.deepEqual(base.rows,[])
+ assert.equal(base.agendaOnly,true)
+ assert.equal(JSON.stringify(base).includes('private'),false)
+ assert.equal((await inspect(b,html.replace('private','other'),base)).changed,false)
+ assert.equal((await inspect(b,html.replace('uniforms','linens'),base)).changed,true)
+ for(const broken of [html.replace('Lake County','Other County'),html.replace(/<a .*<\/a>/,'<a href="/directory">Staff directory</a>'),html.split('</html>')[0]])await assert.rejects(inspect(b,broken))
+})
+test('secondary meeting dates are only change hints and partial or wrong-county results fail',async()=>{
+ const b={county:'Lake County',state:'FL',url:'https://www.faircounty.com/counties/fl/lake',source:{format:'meetingIndex'}}
+ const html='<html><title>Lake County, FL Bids and Procurement | FairCounty</title><link rel="canonical" href="'+b.url+'"><h2 id="open-title">Bids</h2><a href="https://lake.gov/bids">Bids page</a><h2 id="meetings-title">Board meetings</h2>Collecting automatically · Checked today · Newest item Dec 12, 2026 Upcoming (0) Past (3) Purchasing items</section></html>'
+ const base=await inspect(b,html)
+ assert.equal(base.latest,'2026-12-12')
+ assert.equal(base.indexOnly,true)
+ assert.deepEqual(base.rows,[])
+ assert.equal((await inspect(b,html.replace('today','yesterday'),base)).changed,false)
+ for(const updated of [html.replace('Dec 12','Dec 19'),html.replace('lake.gov/bids','lake.gov/rfp')])assert.equal((await inspect(b,updated,base)).changed,true)
+ for(const bad of [html.replace('FL','GA'),html.replace('Upcoming (0)','Upcoming (1)'),html.replace('Dec 12','Feb 31'),html.replace('Purchasing items','Other')])await assert.rejects(inspect(b,bad))
 })

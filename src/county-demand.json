@@ -11769,5 +11769,3715 @@
   "undated": [
    "33370d7e07e1b1efb8e3"
   ]
+ },
+ {
+  "code": "01007",
+  "url": "https://bibbal.com/request-for-proposals/",
+  "format": "page",
+  "checked": "2026-12-30T23:02:24.555Z",
+  "hash": "d6d7a3949191d1ce0741c4d0b93c6608b2fc910a71eadc78f8c5ccea2d5859b4"
+ },
+ {
+  "code": "01023",
+  "url": "https://www.choctawcountyal.org/purchasing-department/",
+  "format": "page",
+  "checked": "2026-12-30T23:02:33.394Z",
+  "hash": "c3384cf282f9af7c8f5cb80c73fdc7b0be52ec17c60ac880070797d4681dd314"
+ },
+ {
+  "code": "01029",
+  "url": "https://www.faircounty.com/counties/al/cleburne",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:42.887Z",
+  "hash": "f3996ad6a96cf7e2249072ff051eff1a90bf9461e75e745100205a61c3a67455"
+ },
+ {
+  "code": "01087",
+  "url": "https://maconalabama.com/government/county_commission/bids.php",
+  "format": "page",
+  "checked": "2026-12-30T23:17:50.466Z",
+  "hash": "b5fb8a35085312f6ff6cf1cc6e05688e0e91208aa26d52981a3504b8597c9948"
+ },
+ {
+  "code": "01125",
+  "url": "https://www.faircounty.com/counties/al/tuscaloosa",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:51.123Z",
+  "hash": "b6f920d63f1cbca98e47455aa0f2361f1c145f3c3d8c923a9cfb91b365454059"
+ },
+ {
+  "code": "02060",
+  "url": "https://www.bristolbayboroughak.us/how_do_i/view/rfps.php",
+  "format": "page",
+  "checked": "2026-12-30T23:18:25.618Z",
+  "hash": "7b9ff52f243613de6b1c48b9947b95fa4f84a089c8c1d9af0425c9159e78e17f"
+ },
+ {
+  "code": "04025",
+  "url": "https://www.yavapaiaz.gov/Public-notices/OpenGov",
+  "format": "notice",
+  "checked": "2026-12-30T23:19:18.181Z",
+  "hash": "e822adf38b43e279e2015c8a775aacf54af37e2aabc78b875c2c9be86398eff2"
+ },
+ {
+  "code": "05001",
+  "url": "https://www.faircounty.com/counties/ar/arkansas",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:05.165Z",
+  "hash": "615bd767ee3342568e3ebec259c0cc3630b4732a9a62ce01df3cf0d05e3de14f"
+ },
+ {
+  "code": "05015",
+  "url": "https://www.faircounty.com/counties/ar/carroll",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:33.950Z",
+  "hash": "9cccb19cc8096a021012ab79ace120e434c604cb4ab85e170949067d733e6894"
+ },
+ {
+  "code": "05017",
+  "url": "https://www.faircounty.com/counties/ar/chicot",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:40.266Z",
+  "hash": "cc54bfcf9323c18736377bbeb827529bedeff4dfb29835298bf9535b8fb5fbf6"
+ },
+ {
+  "code": "05023",
+  "url": "https://www.cleburnecountyar.com/quorum-court",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:21.277Z",
+  "hash": "3339db092daa4a474983ba259666719afd04164a74258f45ff30b93b81dee22a"
+ },
+ {
+  "code": "05025",
+  "url": "https://www.faircounty.com/counties/ar/cleveland",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:31.919Z",
+  "hash": "a552010d7ef25ee099a2ea6f874ca94bce712032d1ccc0cbbad361c88e2d632d"
+ },
+ {
+  "code": "05033",
+  "url": "https://www.faircounty.com/counties/ar/crawford",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:01.219Z",
+  "hash": "8d84df3c94cf037aa8fd02fa81c1163b2fad337893c5530b9075bc8dca5071d5"
+ },
+ {
+  "code": "05035",
+  "url": "https://www.faircounty.com/counties/ar/crittenden",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:14.583Z",
+  "hash": "225d4a2bc16c139c304bddf0f05cc0246b1bbeef8987803dbb8b779c916f7ff8"
+ },
+ {
+  "code": "05043",
+  "url": "https://www.faircounty.com/counties/ar/drew",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:02.857Z",
+  "hash": "5f1a5c4266ad740eaaf6c63f7db8c5dca090fd876b3d4820f9d84c7d3a472c6b"
+ },
+ {
+  "code": "05053",
+  "url": "https://grantcountyar.com/download-category/qc-agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:36.757Z",
+  "hash": "9bbc6afce6a3b188d5f4f236395599f1299aaddb6f2835b1e9bc5bd6f2a86a34"
+ },
+ {
+  "code": "05065",
+  "url": "https://www.izardcountyar.org/quorum-court",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:19.524Z",
+  "hash": "3dcdcd5e2ed5c6f7e4981e9c07b448aed9200b9a2abd03f8a822f7a3916b21c3"
+ },
+ {
+  "code": "05071",
+  "url": "https://www.faircounty.com/counties/ar/johnson",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:02.791Z",
+  "hash": "0ab225591fd0298330fa63e2836f4f5ad7b6389925048a41713d67ff6bfca353"
+ },
+ {
+  "code": "05083",
+  "url": "https://www.faircounty.com/counties/ar/logan",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:39.960Z",
+  "hash": "61ab796dceca3d63e8daa2b703e674c31d2763dd6dfbe8ce121ef2e3227b0c5b"
+ },
+ {
+  "code": "05089",
+  "url": "https://marioncounty.arkansas.gov/Marion-County-Quorum-Court",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:43.508Z",
+  "hash": "ab7c1a1ece4a8ba5fa2dc0cbc92fa5b396be0779405335e6672aaca90a9fa9a5"
+ },
+ {
+  "code": "05091",
+  "url": "https://millercountyar.gov/download-category/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:41.500Z",
+  "hash": "91f3d2b98405e9372bcd2ff915d6531af503033b25ea287493f022ba528771b1"
+ },
+ {
+  "code": "05119",
+  "url": "https://www.faircounty.com/counties/ar/pulaski",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:29.534Z",
+  "hash": "8b4535d0912adb2ec63982bba7608c9f8b65aafbc1602b6e1eeb1d143e43b637"
+ },
+ {
+  "code": "05129",
+  "url": "https://searcyco.org/download-category/quorum-court-agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:59.552Z",
+  "hash": "b7ae2cf637c9225c3920ff7dbb715318f2f3587b0818e922c74a456aaf0c3e06"
+ },
+ {
+  "code": "06009",
+  "url": "https://www.calaverascounty.gov/bos/Board-Meetings/agendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:34.445Z",
+  "hash": "fc6a754479398274e6d5b0317012d43bcbf1d91517822f94c933e310c4d01b2c"
+ },
+ {
+  "code": "06021",
+  "url": "https://www.countyofglenn.net/government/bids",
+  "format": "page",
+  "checked": "2026-12-30T23:02:33.259Z",
+  "hash": "ae0e040e142b61cfbbaff677c2c6e45b21aae2add19a7cba0cb608e877cd85ca"
+ },
+ {
+  "code": "06051",
+  "url": "https://monocounty.ca.gov/1387/Mono-Minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:40.677Z",
+  "hash": "1b763bb1983ee061bdc7a0ccc3a9236a7237a62ddfebe37efb1a6d268158b30b"
+ },
+ {
+  "code": "06059",
+  "url": "https://www.faircounty.com/counties/ca/orange",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:04.094Z",
+  "hash": "8f8347cded751e902e3518668376ac398b165ea18611b197a1aea19e44acc8f6"
+ },
+ {
+  "code": "06067",
+  "url": "https://www.faircounty.com/counties/ca/sacramento",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:46.539Z",
+  "hash": "f16a790155fde904e01c9d65b7eb3fd3c13592a9f0029bb295772c5030baa71a"
+ },
+ {
+  "code": "06089",
+  "url": "https://www.shastacounty.gov/1370/Purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:17:43.976Z",
+  "hash": "796b9a5516ab3fc59b46a52f31efe798f1cd22604629b57c3e0a96258dcc6b5b"
+ },
+ {
+  "code": "06093",
+  "url": "https://www.siskiyoucounty.gov/AgendaCenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:47.448Z",
+  "hash": "1b4be96a0f56763c609e354cd7eb9e7dca0200342b095fb862856111ff9ca4d2"
+ },
+ {
+  "code": "06115",
+  "url": "https://www.faircounty.com/counties/ca/yuba",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:19.341Z",
+  "hash": "1543f7be97c2bc54f31761d91509e4dbdb4a6fddc11076b7f6eadaae4b2c1f8b"
+ },
+ {
+  "code": "08001",
+  "url": "https://www.faircounty.com/counties/co/adams",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:05.497Z",
+  "hash": "5ffd37d7d0a7e780d380ed6c9991714a6c7c215640bfe67713561c17c8e2e7d9"
+ },
+ {
+  "code": "08003",
+  "url": "https://alamosacounty.org/AgendaCenter/Board-of-County-Commissioners-3",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:41.521Z",
+  "hash": "2b2b95ead370ae2918066c25a8dfa10abd23b7dd70d2a0aa5cbe1506cfa9dacd"
+ },
+ {
+  "code": "08005",
+  "url": "https://www.arapahoeco.gov/Your-County/County-Departments/Finance/Purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:02:22.323Z",
+  "hash": "eeab08b01badf5d19a94dd86d6b98c0344a434cad33e5f0c26f8245ac2b1bdb9"
+ },
+ {
+  "code": "08017",
+  "url": "https://www.co.cheyenne.co.us/departments/commissioners.html",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:28.986Z",
+  "hash": "88e7107400c9ad65334e41f97b090d9de2145e7d27c8fd8b8593bafec56c91ea"
+ },
+ {
+  "code": "08023",
+  "url": "https://www.costillacounty.gov/board-commissioners/page/commissioners-meetings-and-public-notices",
+  "format": "notice",
+  "checked": "2026-12-30T23:19:22.221Z",
+  "hash": "b4c26a11086d9e983bfc9d2c015b1f54853272ffbe2c809c9830e7cb044b65cc"
+ },
+ {
+  "code": "08027",
+  "url": "https://custercounty-co.gov/government/board-of-commissioners/meetings-agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:15.209Z",
+  "hash": "da5a41c57cc813de00f2613ae55b0eae54b794078f867e82df30fc6862a224c2"
+ },
+ {
+  "code": "08029",
+  "url": "https://deltacountyco.gov/bids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T23:19:13.693Z",
+  "hash": "7d0f23b5397510d9bdf4a38a1d216d268f1a7b16dcce1ef2bc32456c5a5fbb4f"
+ },
+ {
+  "code": "08041",
+  "url": "https://admin.elpasoco.com/financial-services/contracts-and-procurement/solicitations/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:59.285Z",
+  "hash": "0c7d9ba87fec38e1273d2568aae77972dd06149289ab7d735da0da106ed8cef1"
+ },
+ {
+  "code": "08043",
+  "url": "https://fremontcountyco.gov/bid-request-portal",
+  "format": "page",
+  "checked": "2026-12-30T23:18:53.318Z",
+  "hash": "cfdb91e902a5adbf9f0772e7c18e0e3800e06b64566518dfedcb419351c14602"
+ },
+ {
+  "code": "08059",
+  "url": "https://www.faircounty.com/counties/co/jefferson",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:04.126Z",
+  "hash": "1eb619de496a380492ceb1721920b6a47827bc3379c7560d1b150bb9548183ec"
+ },
+ {
+  "code": "08077",
+  "url": "https://www.mesacounty.us/departments-and-services/finance/purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:18:04.742Z",
+  "hash": "70acc712f85ac04e3889946712387d8a5e5d2790510684c70b950714a4df266f"
+ },
+ {
+  "code": "08097",
+  "url": "https://www.pitkincounty.com/bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:17:32.712Z",
+  "hash": "0880bc307d25f593757e57069feab3597474fdbacf03c93fe2b9e557b84017d8"
+ },
+ {
+  "code": "08099",
+  "url": "https://www.prowersco.gov/meetings",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:33.588Z",
+  "hash": "c85675f131a56ffd2b376a8cdff6ce086674a73507afc7215f262faae618091c"
+ },
+ {
+  "code": "08103",
+  "url": "https://www.faircounty.com/counties/co/rio-blanco",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:38.949Z",
+  "hash": "96e7cfcb3949c9ed920bfd0a2260a378774e24576d47b7db87882b7b6ab63a87"
+ },
+ {
+  "code": "08107",
+  "url": "https://www.co.routt.co.us/195/Purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:17:17.640Z",
+  "hash": "3212722ae8009bb44bbc9e29186d84ae9311771e9bd295bb5f2abb51849f12dc"
+ },
+ {
+  "code": "08125",
+  "url": "https://yumacounty.net/monthly-meetings/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:59.844Z",
+  "hash": "f0e8cea1f582ffccca258e3e9b43c1627b88fbc8b383c37fce87f64a53506cd6"
+ },
+ {
+  "code": "12017",
+  "url": "https://www.citruscounty.gov/departments/management_budget/purchasing_bids/index.php",
+  "format": "page",
+  "checked": "2026-12-30T23:02:30.391Z",
+  "hash": "9cf0440ee3a050b366c022e32826b2d20b7e6592663ff7309a89dd87dad71a5a"
+ },
+ {
+  "code": "12027",
+  "url": "https://www.faircounty.com/counties/fl/desoto",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:39.411Z",
+  "hash": "ddc1f620171d2bd5fec49047771d4b8125896c64a363a5bd35c190277ac85cda"
+ },
+ {
+  "code": "12033",
+  "url": "https://www.faircounty.com/counties/fl/escambia",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:01.223Z",
+  "hash": "7cf29cff3f7b68fb74f1d8364cb38678e42b8ed1d53044bade0f8815f7f6274c"
+ },
+ {
+  "code": "12035",
+  "url": "https://www.flaglercounty.gov/Government/Departments/Financial-Services/Office-of-Procurement-and-Contracts-OPC",
+  "format": "page",
+  "checked": "2026-12-30T23:19:06.245Z",
+  "hash": "9ed8d1e5583dcbe4061924f91a4733ef2c8f449e1583301a76551afb63274646"
+ },
+ {
+  "code": "12049",
+  "url": "https://www.hardeecountyfl.gov/departments-services/general-services/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:46.773Z",
+  "hash": "85e9cf65eaff800e39386964669100c28aa4f8ed9385e832aaf9dd1a73ede44f"
+ },
+ {
+  "code": "12073",
+  "url": "https://cms.leoncountyfl.gov/Government/Departments/Administration/Purchasing/Bid-Notification-Process",
+  "format": "page",
+  "checked": "2026-12-30T23:18:08.380Z",
+  "hash": "55444646b0ae6371894d3aab47bdd38c73e7868f2054665ba539a6775421f396"
+ },
+ {
+  "code": "12081",
+  "url": "https://www.mymanatee.org/services-and-amenities/service-listing/service-details/bids-proposals",
+  "format": "page",
+  "checked": "2026-12-30T23:17:58.324Z",
+  "hash": "7e8448322a93aa708b6bafae650b6a57292501a465b7afcc6416b3a8cb96bbbd"
+ },
+ {
+  "code": "12119",
+  "url": "https://www.sumtercountyfl.gov/93/Purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:17:04.500Z",
+  "hash": "70ae02b94b969879b543274d27a7de993f48664277aa2dae587a218b7f8086b0"
+ },
+ {
+  "code": "12121",
+  "url": "https://suwanneecountyfl.gov/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:08.904Z",
+  "hash": "9f6bc6e56acafa9e1c27f3765eb6ac25608272b52612a04563171eb474205196"
+ },
+ {
+  "code": "12131",
+  "url": "https://www.mywaltonfl.gov/259/Purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:16:55.532Z",
+  "hash": "b3a2c48a76e078d03464aee6456d24e7968dcd160aa1a68e3025285f65df0784"
+ },
+ {
+  "code": "13007",
+  "url": "https://www.bakercountyga.com/minutes-and-agendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:37.485Z",
+  "hash": "3803466455bf6d5ea7f17b62524fd96166101f12726cc3cafc8f75b48df443a6"
+ },
+ {
+  "code": "13053",
+  "url": "https://www.faircounty.com/counties/ga/chattahoochee",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:31.910Z",
+  "hash": "c769c603c2023bd5c3315816df5916483b2efa5581e473511b32604d5ee1ff1d"
+ },
+ {
+  "code": "13061",
+  "url": "https://www.claycountyga.net/current-minutes-agendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:22.032Z",
+  "hash": "b0089f6a28517b1736d02f532e6b0562feb6ca8017562f91ed8aadc6e138f0ad"
+ },
+ {
+  "code": "13087",
+  "url": "https://www.decaturcountyga.gov/minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:48.008Z",
+  "hash": "db7b9d53491b82f13ec8381750cbec383c0765b20dc7574bdd2d89ec764f1e52"
+ },
+ {
+  "code": "13093",
+  "url": "https://doolycountyga.gov/bids",
+  "format": "page",
+  "checked": "2026-12-30T23:17:36.194Z",
+  "hash": "0e04ae7ff73b1994c19dfac41ac0fff2323420e15f1092f57a3cf7f13c7f1335"
+ },
+ {
+  "code": "13111",
+  "url": "https://fannincountyga.com/open-bids-request-for-proposals-rfp/",
+  "format": "page",
+  "checked": "2026-12-30T23:17:11.992Z",
+  "hash": "79eb5b9dc5a853e4a32c137517f40aa86ac82d592f7a06a441e3ced0a961a8c2"
+ },
+ {
+  "code": "13165",
+  "url": "https://jenkinscountyga.com/jenkins-county-minutes-agendas.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:28.786Z",
+  "hash": "bc2e05fea31bae990e012b0e9abbb8b7c9b43499eeb67752317280294325f635"
+ },
+ {
+  "code": "13173",
+  "url": "https://laniercountyboc.com/wp/minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:25.187Z",
+  "hash": "44b0b9c28cc31ac118389e42eb67c21db6140ad26a1a728cfc9bde96c796df9c"
+ },
+ {
+  "code": "13193",
+  "url": "https://www.faircounty.com/counties/ga/macon",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:16.716Z",
+  "hash": "752e5ae214524eb3eef1f83fff62955bd4da088a2dc606a95dccf23c2e25f0d7"
+ },
+ {
+  "code": "13201",
+  "url": "https://www.faircounty.com/counties/ga/miller",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:21.125Z",
+  "hash": "96b3a3c5261dfe3b5d0225b93f38aa2cda3489ea6dd8965d2c4fda90abd69c91"
+ },
+ {
+  "code": "13221",
+  "url": "https://www.oglethorpecountyga.gov/minutes-agendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:10.383Z",
+  "hash": "760078a2bd2da9d4ff4000564ac867bb70d69130b8d28e43018b8f76fae590de"
+ },
+ {
+  "code": "13231",
+  "url": "https://www.pikecoga.gov/notices.html",
+  "format": "notice",
+  "checked": "2026-12-30T23:16:06.123Z",
+  "hash": "f0f0ee50cc83d936d3c29ca602565a8edc32f4b4c59f54f28ed00f8bd25aaf25"
+ },
+ {
+  "code": "13243",
+  "url": "https://www.faircounty.com/counties/ga/randolph",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:40.461Z",
+  "hash": "3c3ede861ab86db5f114d16eb3d9f21178e8a0a186362f9c27d2e869d22422fd"
+ },
+ {
+  "code": "13249",
+  "url": "https://www.faircounty.com/counties/ga/schley",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:44.545Z",
+  "hash": "3dfaae607c454251e3f8ae55e4d28c841367789eb93fa94cfaee8004632ecaa3"
+ },
+ {
+  "code": "13253",
+  "url": "https://www.seminolecountyga.com/bids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T23:16:05.391Z",
+  "hash": "8edd2b66a89827bdfdf6e1eb09723c400b547c6c3d3b9affc043dbc8e90d9653"
+ },
+ {
+  "code": "13263",
+  "url": "https://www.talbotcountyga.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:16:04.919Z",
+  "hash": "31de2ee41e130dac3e39962c30b0641adf8d6592b4249275c6ad4b7ffd95745e"
+ },
+ {
+  "code": "13267",
+  "url": "https://www.faircounty.com/counties/ga/tattnall",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:47.349Z",
+  "hash": "657635aa027a6c872d2f0a9078600a730fb2880b12a813f6cf43a9378707c34e"
+ },
+ {
+  "code": "13269",
+  "url": "https://www.faircounty.com/counties/ga/taylor",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:48.845Z",
+  "hash": "712fe9acd73fa96d1a679601549fe4277608c9067a648b67d436f00bc03de94c"
+ },
+ {
+  "code": "13283",
+  "url": "https://treutlencountygov.com/community_services/public_bids.php",
+  "format": "page",
+  "checked": "2026-12-30T23:16:02.250Z",
+  "hash": "14f5d167a678fadfba0f2ff33e0e0ae0ff94c174bb9a137b5c44213b53c2b8d5"
+ },
+ {
+  "code": "13295",
+  "url": "https://www.faircounty.com/counties/ga/walker",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:50.785Z",
+  "hash": "0f5c8d650e8b1607e7b51815d9345528054387610b494068b4d557e19e7694dd"
+ },
+ {
+  "code": "13315",
+  "url": "https://www.wilcoxcountygeorgia.com/bids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T23:16:02.599Z",
+  "hash": "a27a458b463455d74e75a6300766aa964e2d828f4cc5dc0c79d4750a78391b09"
+ },
+ {
+  "code": "16007",
+  "url": "https://www.faircounty.com/counties/id/bear-lake",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:42.038Z",
+  "hash": "d9efa7938e9b159a7855d31c391399330f378187d4b1dcaeb85085962d1fdcdc"
+ },
+ {
+  "code": "16009",
+  "url": "https://www.faircounty.com/counties/id/benewah",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:57.666Z",
+  "hash": "de7e928e89c9e5aba17d1d1354aa659a1f11cbcb38c35dbc0b40aa860bdc5b09"
+ },
+ {
+  "code": "16015",
+  "url": "https://www.faircounty.com/counties/id/boise",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:33.894Z",
+  "hash": "7a0200448c129895e8f3607160f793d558f29b2b90c2f42860939c8e1a3110f5"
+ },
+ {
+  "code": "16017",
+  "url": "https://www.bonnercountyid.gov/current-bids",
+  "format": "page",
+  "checked": "2026-12-30T23:02:31.367Z",
+  "hash": "99ca5e260a61002bf048f8990f7178a29288df71d5e7347cffe84a5ad60828f2"
+ },
+ {
+  "code": "16023",
+  "url": "https://buttecountyid.us/butte-county-public-meetings/commissioner-meeting/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:21.821Z",
+  "hash": "5a9cc743cb170d2130b0d7335d57af6516f1b99627bf3f124d1c75c30ddbb6a4"
+ },
+ {
+  "code": "16025",
+  "url": "https://camascounty.id.gov/category/commissioner-agenda/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:17.553Z",
+  "hash": "af382af884471071c4609647321abdff895b74ec8d3318c165e3f303590f040e"
+ },
+ {
+  "code": "16029",
+  "url": "https://www.faircounty.com/counties/id/caribou",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:47.471Z",
+  "hash": "1f5d175ae0cb6e297808dbfe171af846552779e26cc0da519d877e68ec4c8605"
+ },
+ {
+  "code": "16033",
+  "url": "https://www.clark-co.id.gov/agendacenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:05.657Z",
+  "hash": "9bb6d56516a1ebcd7758ee9642cae42000419953516fc1b628cae6447bd64c9a"
+ },
+ {
+  "code": "16041",
+  "url": "https://www.faircounty.com/counties/id/franklin",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:43.749Z",
+  "hash": "71473cd0689a97575ae2e13187e36b272899ae47b82f9504acc38e0fc71167f5"
+ },
+ {
+  "code": "16047",
+  "url": "https://www.goodingcounty.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:48.049Z",
+  "hash": "a87645700ba54597f31186bf40fc57c859dd97d65d5f2e8e5b04f1e3b54e373e"
+ },
+ {
+  "code": "16051",
+  "url": "https://www.faircounty.com/counties/id/jefferson",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:22.461Z",
+  "hash": "dc84cb4351a4ac2d6584bf39d63f29980e6c271f98f176949543ba076e085ce5"
+ },
+ {
+  "code": "16059",
+  "url": "https://www.lemhicountyidaho.org/AgendaCenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:28.705Z",
+  "hash": "bd1faecff5c165da9c180a1a2db6932ac12208c0d40c2667cd781ab1c439563f"
+ },
+ {
+  "code": "16061",
+  "url": "https://www.faircounty.com/counties/id/lewis",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:17.411Z",
+  "hash": "f3bd8a9b4200396ac9ebb5e108a1abcbb979309fdeb7d669c451f7bdea82b563"
+ },
+ {
+  "code": "16067",
+  "url": "https://www.minidoka.id.us/bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:15.668Z",
+  "hash": "5b8014db361e29939d56c3f5e834c1c89d2de28cb571e236b319dcc012fb6e75"
+ },
+ {
+  "code": "16077",
+  "url": "https://www.powercounty.gov/AgendaCenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:05.216Z",
+  "hash": "78e7d7bde7772458c3720eb1651e72f20a01b81263d24c435418fb515106281b"
+ },
+ {
+  "code": "16079",
+  "url": "https://shoshonecounty.id.gov/commissioners/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:59.772Z",
+  "hash": "2584d59b41b6d469e29bf005a6c944a363b018610d087a520c4ddab6c6fa7432"
+ },
+ {
+  "code": "16087",
+  "url": "https://www.co.washington.id.us/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:17:47.148Z",
+  "hash": "60ff23bec12812e29c2375740d95257e37b8eec89e0ed3905289db70598504d8"
+ },
+ {
+  "code": "17003",
+  "url": "https://alexandercounty.illinois.gov/county-board/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:40.741Z",
+  "hash": "541943c8b9ef8ce8676d334a4b27e87381e847fc2a5cf5d9dee5df9be2f50656"
+ },
+ {
+  "code": "17013",
+  "url": "https://www.calhouncountyil.gov/government/county-board/agendas-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:30.413Z",
+  "hash": "ebc36b23b37968c5c482d40e43f80938c59935e8c3352972f80e0a8947be68e0"
+ },
+ {
+  "code": "17017",
+  "url": "https://casscountyil.gov/county-information/agendas-minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:29.629Z",
+  "hash": "f78e1a05064dc250ea38663367b133a44ca41963afbc59df459c1fbb42f7244f"
+ },
+ {
+  "code": "17025",
+  "url": "https://claycounty.illinois.gov/county-board/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:19.165Z",
+  "hash": "5bc89ffe18633d07eafcd792084f765ed578ebbf20c197bac3cfeefe093a64f9"
+ },
+ {
+  "code": "17029",
+  "url": "https://www.faircounty.com/counties/il/coles",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:47.463Z",
+  "hash": "692427924185c4ba8078eb12b166152f2e0ee34807ee0a7524b5407624012f46"
+ },
+ {
+  "code": "17041",
+  "url": "https://www.faircounty.com/counties/il/douglas",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:49.617Z",
+  "hash": "a47666993cced134fe15b1e86ecdbfac2381a4988f07940550f9183461b02d87"
+ },
+ {
+  "code": "17051",
+  "url": "https://www.fayettecountyillinois.gov/county-offices/county-board/agendas-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:39.677Z",
+  "hash": "4c1a47f004dfbfcc4535ed31471e544379f73d4dbbca3cf959a169153c34c359"
+ },
+ {
+  "code": "17055",
+  "url": "https://franklincountyil.gov/board-meeting-minutes-downloads/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:36.877Z",
+  "hash": "3a6b55005d3abd220340d01a82b9bae7b3a7b533053b599c05fea0ef5b321ee2"
+ },
+ {
+  "code": "17057",
+  "url": "https://fultoncountyil.gov/county-board/agendas-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:33.101Z",
+  "hash": "732dfb5e5c6b4adb10805950191e41b85961c73d3b8f7ea5a4673c66b7581740"
+ },
+ {
+  "code": "17061",
+  "url": "https://greenecountyil.org/county-board/minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:24.193Z",
+  "hash": "b4def87339cdafa297ab6be294bf96e3f0fe69a0b11b0648ba693eadba9fb034"
+ },
+ {
+  "code": "17073",
+  "url": "https://www.henrycty.com/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:07.036Z",
+  "hash": "94fc96fd8a4c8350735a0128f4d8e7b8c741c27be8baf6848127a32fffb8e99e"
+ },
+ {
+  "code": "17083",
+  "url": "https://jerseycounty-il.gov/county-board/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:54.780Z",
+  "hash": "16f8e303be3d33ab9f1f382acb48dccf939dcdf943500736eb8eb7f1cd7e0210"
+ },
+ {
+  "code": "17095",
+  "url": "https://www.knoxcountyil.gov/bids_rfps.php",
+  "format": "page",
+  "checked": "2026-12-30T23:17:33.436Z",
+  "hash": "982a95039a9b5855efec55aedf67218f11675d41d757b0279c33f956b2500d90"
+ },
+ {
+  "code": "17125",
+  "url": "https://www.faircounty.com/counties/il/mason",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:57.646Z",
+  "hash": "7cc49a3f347a1aa946f7852c88fa2aac5b61b9e7dc8ddaf733b42919c5377a2f"
+ },
+ {
+  "code": "17127",
+  "url": "https://www.faircounty.com/counties/il/massac",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:09:10.590Z",
+  "hash": "4ae097908ffc9baa4532cda5c071e3442bc4c65e6b87d85c15723cf2d8c38228"
+ },
+ {
+  "code": "17145",
+  "url": "https://perrycountyil.gov/agenda-and-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:43.207Z",
+  "hash": "92d781a068b7afce51000c3f4569ede9069ee9983ea20af0c581bc742faa4fd8"
+ },
+ {
+  "code": "17155",
+  "url": "https://www.putnamil.gov/government/county_board/meeting_agendas.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:37.507Z",
+  "hash": "60cf4c75e3fc44212c0e3ffeb56396c89caf3341f7029d8da95a6c069660fd73"
+ },
+ {
+  "code": "17179",
+  "url": "https://tazewell-il.gov/finance/financebids/",
+  "format": "page",
+  "checked": "2026-12-30T23:16:22.962Z",
+  "hash": "b6b976c61c82b5605b9d88ab4b01e87e31ced6e14c316731fefcd1f0a9d968ec"
+ },
+ {
+  "code": "17189",
+  "url": "https://washingtonco.illinois.gov/county-board/agendas-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:19.711Z",
+  "hash": "3916f1c1d1d6a9b09d5ba462847b10913b9452140b6d678f20f6b3ffbb073b2c"
+ },
+ {
+  "code": "17191",
+  "url": "https://waynecountyil.gov/bid-opportunities/",
+  "format": "page",
+  "checked": "2026-12-30T23:16:15.955Z",
+  "hash": "cd0621e83dff4274f3cf8e924ff6830f713bb410b1d0a86b8c6e94955d368917"
+ },
+ {
+  "code": "18005",
+  "url": "https://www.faircounty.com/counties/in/bartholomew",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:31.653Z",
+  "hash": "6772cd9b9b42c3c640e48ce8e178af5a3cb3a792bff7345f40c13e83b4a13abc"
+ },
+ {
+  "code": "18019",
+  "url": "https://www.faircounty.com/counties/in/clark",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:04.642Z",
+  "hash": "b7d1d9d124b05bce18fc1889b1d83b79c11b4b1d18618a6154e6e331011a9151"
+ },
+ {
+  "code": "18023",
+  "url": "https://www.faircounty.com/counties/in/clinton",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:27.011Z",
+  "hash": "25ccdfb125dcf669d803c437990f442830398937be2c7f4ea9c379f0627ccde2"
+ },
+ {
+  "code": "18025",
+  "url": "https://www.in.gov/counties/crawford/county-commissioner-meetings-minutes-and-notices",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:14.809Z",
+  "hash": "f7be8fb1b1bff019140d0093aa4e4667d426c014d5c5231f0a256d8fb14c87aa"
+ },
+ {
+  "code": "18041",
+  "url": "https://co.fayette.in.us/agenda-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:55.721Z",
+  "hash": "311999fa4c4cfcdd5ebae2ce961c751c99b8863d1fe64a0cf4b1493efa287650"
+ },
+ {
+  "code": "18051",
+  "url": "https://gibsoncounty-in.gov/commissioners/commissioners/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:38.070Z",
+  "hash": "a6b85af46f2e1ecc97e0b0a8c4d3f5f27f9393335be214d3e78f6d67255b6e86"
+ },
+ {
+  "code": "18057",
+  "url": "https://www.hamiltoncounty.in.gov/2130/Bid-Opportunities-and-Solicitation",
+  "format": "page",
+  "checked": "2026-12-30T23:18:28.321Z",
+  "hash": "22e99b025f7111ca38ceefce64e615c7266f03882fac5c084f272ee278c34d2d"
+ },
+ {
+  "code": "18061",
+  "url": "https://www.in.gov/counties/harrison/meeting-minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:22.852Z",
+  "hash": "eec141236f457da511a4710bf710a743bbb0f09983a3c4c43de23230802ed20d"
+ },
+ {
+  "code": "18065",
+  "url": "https://www.faircounty.com/counties/in/henry",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:45.631Z",
+  "hash": "25171bc04cea3d12874e853c3412ed64f215f12e8f5d922512813379b64a34c1"
+ },
+ {
+  "code": "18069",
+  "url": "https://www.faircounty.com/counties/in/huntington",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:56.879Z",
+  "hash": "49bae595051b699d074ea95ab11d1b150ac1562a0d23cd3c5696c80e9ed7b9de"
+ },
+ {
+  "code": "18075",
+  "url": "https://secure.in.gov/counties/jay/departments/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:08.368Z",
+  "hash": "561bc8a9c5112168a10816a6a8a33dcf4b10b2bd7c222bad128a79c9108217ff"
+ },
+ {
+  "code": "18079",
+  "url": "https://jenningscounty-in.gov/council-home",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:57.924Z",
+  "hash": "d3cfe356d06028667789f029c812c956ecce350a37de0bbe30de685b855bede2"
+ },
+ {
+  "code": "18089",
+  "url": "https://lakecountyin.gov/departments/commissioners/purchasing-manual",
+  "format": "page",
+  "checked": "2026-12-30T23:17:37.686Z",
+  "hash": "e03048fd1c35c95fa8ddc8822a1e58c20a923ef21d97823b5b5ca2a04fd2bd3f"
+ },
+ {
+  "code": "18093",
+  "url": "https://lawrencecounty.in.gov/agendacenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:33.964Z",
+  "hash": "d4235bd0ba19ae369ec58a75fa4abf0470aef64223a5cb5fc611b85c7647fbae"
+ },
+ {
+  "code": "18095",
+  "url": "https://www.madisoncounty.in.gov/minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:38.060Z",
+  "hash": "974ee5e6ba362e60057870751cc4b32c5165ba3b9557e7e79fdab4aa5b3b6e21"
+ },
+ {
+  "code": "18105",
+  "url": "https://www.in.gov/counties/monroe/legal-notices",
+  "format": "notice",
+  "checked": "2026-12-30T23:17:18.156Z",
+  "hash": "10cba503fcb423def565cd01c2f0549fea5e89efa74668dd375374f61eb746ee"
+ },
+ {
+  "code": "18107",
+  "url": "https://www.montgomerycounty.in.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:17:17.112Z",
+  "hash": "1beebbd85c4e2a0462ef4eac46a29008e912b31ad0996fe47150a63957f07c27"
+ },
+ {
+  "code": "18111",
+  "url": "https://www.faircounty.com/counties/in/newton",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:14.765Z",
+  "hash": "874f9ddd96692dfed8ca73ba1d9d23666dc41fb316a84774091caecfc7bcfdfd"
+ },
+ {
+  "code": "18115",
+  "url": "https://www.faircounty.com/counties/in/ohio",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:19.349Z",
+  "hash": "cda398696b7eaf7fe0a0c58b73bca2a2518c55eb8838553afdd2c8075ad097a9"
+ },
+ {
+  "code": "18123",
+  "url": "https://www.faircounty.com/counties/in/perry",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:50.742Z",
+  "hash": "a726cf442f3c1173408386f0378f08feea35a561369f8def894b2c0649e54d3e"
+ },
+ {
+  "code": "18149",
+  "url": "https://www.faircounty.com/counties/in/starke",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:10:48.355Z",
+  "hash": "09c83279791d2495e900c9cbacf9b4e083d94e19cbedbeb7e0e5c27372ccb830"
+ },
+ {
+  "code": "18155",
+  "url": "https://www.in.gov/counties/switzerland/departments-a-e/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:36.555Z",
+  "hash": "954cc96c5b7625541e88d38959a45430d8659c8d9a5106b3637a68fb7cc8a6a5"
+ },
+ {
+  "code": "18161",
+  "url": "https://www.faircounty.com/counties/in/union",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:11:14.684Z",
+  "hash": "1a1c61044f0228a61abb085529dd5cf01b9f6c113e8983444d676ebdecddd6a8"
+ },
+ {
+  "code": "19001",
+  "url": "https://adaircounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T23:02:21.130Z",
+  "hash": "8d5a38e7788e3de32720a488dfedadf5e11a65afa9de157e14647db54a9510ec"
+ },
+ {
+  "code": "19003",
+  "url": "https://adamscounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T23:02:20.271Z",
+  "hash": "509e967d72ae2619b647143ce2a264317aff74c04907a1eb58bad4bb5ed1252f"
+ },
+ {
+  "code": "19005",
+  "url": "https://www.faircounty.com/counties/ia/allamakee",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:31.929Z",
+  "hash": "d25eb2579f10a7293d20fe9de68a6b3d7331f05daaae8c467662b97944cc91ec"
+ },
+ {
+  "code": "19023",
+  "url": "https://butlercounty.iowa.gov/departments/supervisors/agendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:22.013Z",
+  "hash": "024609d91a754636c0a7d74735d4ad5ed36d8945f0608e81f2d65017a0f79f33"
+ },
+ {
+  "code": "19025",
+  "url": "https://www.faircounty.com/counties/ia/calhoun",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:31.923Z",
+  "hash": "2e4218cb1ec0b1aaf3498b5a384669959765245fd5b3360b24874fa1f344b018"
+ },
+ {
+  "code": "19029",
+  "url": "https://www.casscountyia.gov/county-government/agendas-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:10.997Z",
+  "hash": "bcc3d5e59947debb41f69e943cfa93aa48e88933ce4b9e6e30b99f8e33854c53"
+ },
+ {
+  "code": "19033",
+  "url": "https://cerrogordo.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T23:19:07.294Z",
+  "hash": "6f02e4e537d3944b6ec90ed77ad9a94414ec27bc657573024e45bcae47b3d671"
+ },
+ {
+  "code": "19037",
+  "url": "https://www.chickasawcounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T23:19:01.553Z",
+  "hash": "7a1bff7316bb00886688ad99dfff8a0394adf6b0affed8d15600eebc3c1b751d"
+ },
+ {
+  "code": "19051",
+  "url": "https://www.daviscountyiowa.gov/board-of-supervisors/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:42.021Z",
+  "hash": "84ecb01d3567bddbeeff6acd0bb90f2389a59cb9a15e19143a9e2e5308bf06ab"
+ },
+ {
+  "code": "19063",
+  "url": "https://www.faircounty.com/counties/ia/emmet",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:24.719Z",
+  "hash": "b2c23e1fd678f09ff2231d4b57eb9ccf84b1a7801a2f0e6e87d1004566c229cb"
+ },
+ {
+  "code": "19067",
+  "url": "https://www.floydco.iowa.gov/AgendaCenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:13.424Z",
+  "hash": "003fc16db2e001c08c275aae1e45fe3e1cd2eb7792980f3bee72c608d007a00c"
+ },
+ {
+  "code": "19069",
+  "url": "https://www.franklincountyia.gov/government/board_of_supervisors/current_minutes_and_agendas.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:14.068Z",
+  "hash": "f4878081582bf2101c54fa21bc5bdc6ddb9f3cb76b711ac2e5c13183e698b2af"
+ },
+ {
+  "code": "19075",
+  "url": "https://www.grundycountyiowa.gov/departments/supervisors/public-notices",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:08.512Z",
+  "hash": "401692a15670e156b3cecff0e45fd805ff7702f72b130bcdd1e137d3ceb1647c"
+ },
+ {
+  "code": "19085",
+  "url": "https://www.faircounty.com/counties/ia/harrison",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:46.644Z",
+  "hash": "5bbb97c10a37c17a237372fcae401fb883d45386c66415314b16590ffa1c53d0"
+ },
+ {
+  "code": "19091",
+  "url": "https://www.humboldtcounty.iowa.gov/rfp",
+  "format": "page",
+  "checked": "2026-12-30T23:17:40.528Z",
+  "hash": "2e3f6dadfe30a8c04362abdcfa7873a09b772719656e14f7b9b1f831912ba5d4"
+ },
+ {
+  "code": "19099",
+  "url": "https://www.jasperia.org/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T23:17:30.108Z",
+  "hash": "77a0cf6ba5fa8583d9a3143fba132bf15f2ac6339727096f28e14e0fa1a0913a"
+ },
+ {
+  "code": "19109",
+  "url": "https://www.faircounty.com/counties/ia/kossuth",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:55.041Z",
+  "hash": "daaed396b7a014286bb53cd1ec4ed1e0b20bfdd096335af30aa98116e1522b45"
+ },
+ {
+  "code": "19117",
+  "url": "https://lucascounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T23:17:05.779Z",
+  "hash": "5355a6f801f62f8d2b3751fe94b0cc6bcbf8577e05233ebd6032cd97e8e65dbe"
+ },
+ {
+  "code": "19121",
+  "url": "https://www.madisoncounty.iowa.gov/offices/board-of-supervisors/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:04.348Z",
+  "hash": "9c92997e1582cac1d8f4082169e16bd0e9e2bab89c02e3bea86d1d4f6aaff28e"
+ },
+ {
+  "code": "19123",
+  "url": "https://mahaskacountyia.gov/board_of_supervisors/minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:00.644Z",
+  "hash": "bc8ea6e5032459a4be82b0d9e66e8b813d0029ae4367697e8b279472956f848d"
+ },
+ {
+  "code": "19127",
+  "url": "https://www.marshallcountyia.gov/supervisors/agendas_minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:56.744Z",
+  "hash": "1e7d291780fce9f736d2b6b3de6951a19480b6eb5ad7e3d4f078cd26878a60a8"
+ },
+ {
+  "code": "19147",
+  "url": "https://paloaltocounty.iowa.gov/board-of-supervisors/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:41.479Z",
+  "hash": "e44a75b1cd18a2c21fe1ab951a09045021ff164929ef1bbcb2fe4bb9c2f5929c"
+ },
+ {
+  "code": "19151",
+  "url": "https://www.faircounty.com/counties/ia/pocahontas",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:10:45.575Z",
+  "hash": "ce27e6bb5b176a22740b2fa0569906c8c9cfa0976382241cfcbbfdce149beff9"
+ },
+ {
+  "code": "19155",
+  "url": "https://www.faircounty.com/counties/ia/pottawattamie",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:10:55.023Z",
+  "hash": "be04aaba0a60760bac4bbf2cc2865269c64893c24388610bd32d5d866178fde6"
+ },
+ {
+  "code": "19163",
+  "url": "https://www.scottcountyiowa.gov/administration/purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:16:39.083Z",
+  "hash": "38c722d88fa549226df7dee6fa5d57124db1de2a162a5bd7c7d9047c29e3b25e"
+ },
+ {
+  "code": "19171",
+  "url": "https://tamacounty.iowa.gov/bid_notices/",
+  "format": "ia",
+  "checked": "2026-12-30T23:16:27.347Z",
+  "hash": "edf2fc950bfc40b67fe5f2e421d5b594a6e83257e3deadeb3cea2b9097cb60db"
+ },
+ {
+  "code": "19175",
+  "url": "https://unioncountyiowa.gov/board-agenda/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:20.535Z",
+  "hash": "79f6e38c84e8f1b095b136bf6e52654cad0d0a4829f4e30049349599a71657f9"
+ },
+ {
+  "code": "19177",
+  "url": "https://www.vanburencounty.iowa.gov/government/board_of_supervisors/agenda_and_minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:22.011Z",
+  "hash": "14f9a892e34b513a420bdab75c5f6877c6196149c252ceeb39b25cda0fb9bd72"
+ },
+ {
+  "code": "19183",
+  "url": "https://www.washingtoncounty.iowa.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:16:20.211Z",
+  "hash": "9e1f6c5ad086eb3de717108ec26d09f02eaeb1cff2b783b72c4dc0627504a888"
+ },
+ {
+  "code": "19185",
+  "url": "https://waynecounty.iowa.gov/public-health-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:24.155Z",
+  "hash": "1d605fd2ff60f70f7ce6db29d7d7e7a8f91c7937147c71c1f71c1fe1630fcdbb"
+ },
+ {
+  "code": "19187",
+  "url": "https://www.faircounty.com/counties/ia/webster",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:10.296Z",
+  "hash": "f7b730be1a97e186028d67ea4d271187575ef5fbe503f9ae9809315150c3c951"
+ },
+ {
+  "code": "20001",
+  "url": "https://www.allencounty.org/minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:43.457Z",
+  "hash": "5f36a540688d2a00e395723d281aa8da614186cb40ab48b87e4a66aaad757df7"
+ },
+ {
+  "code": "20007",
+  "url": "https://barber.ks.gov/commissioners-minutes.html",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:36.913Z",
+  "hash": "4efd9aa8e811ea42675b0f2a2d2aa10d471d5dd8c81fb947de05701a1629a414"
+ },
+ {
+  "code": "20013",
+  "url": "https://www.faircounty.com/counties/ks/brown",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:20.298Z",
+  "hash": "df17f7ffd512d512e525e77c147fa7051dd32db9899885af7c249841a2e5351f"
+ },
+ {
+  "code": "20017",
+  "url": "https://chasecountyks.com/index.php/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:28.993Z",
+  "hash": "eeca7e5c3b6feb1892537d73eae4fefb99b2091a121bce5b1ddcc43a599e3b32"
+ },
+ {
+  "code": "20021",
+  "url": "https://cherokee-county.cichosting.com/main/elected-offices/commissioners/minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:24.109Z",
+  "hash": "494788ef0f323f56181057e11a92403a61c4d20609bc7a913a3bc1345a4811a6"
+ },
+ {
+  "code": "20023",
+  "url": "https://www.faircounty.com/counties/ks/cheyenne",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:20.311Z",
+  "hash": "5e68b36810399de67e99a101225eeed8d9571b3e2a06a925da6cf4ab6bd6e26e"
+ },
+ {
+  "code": "20033",
+  "url": "https://www.comanchecoks.org/commissioners-minutes.html",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:07.329Z",
+  "hash": "e94278036db763049c70a450d76e06e9e33b8db178ba781f3d485ab73c9a01ac"
+ },
+ {
+  "code": "20039",
+  "url": "https://www.faircounty.com/counties/ks/decatur",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:34.740Z",
+  "hash": "fb68c348f4b66b35302acc3a36075cfaabc94d8c03da65de975733391f411200"
+ },
+ {
+  "code": "20049",
+  "url": "https://www.elkcountyks.org/index.php/county-departments/county-commission/agendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:45.078Z",
+  "hash": "63fc1c31f1ca97ed52f23edc551e0d22e8d13a2d2cf2b8290acb165ea9aba7e0"
+ },
+ {
+  "code": "20053",
+  "url": "https://www.ellsworthcounty.org/government/county_commissioners/index.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:35.821Z",
+  "hash": "8e13ef89584c85c0dc83f232e86a34c420cc22bf432f658034d846b608fc5264"
+ },
+ {
+  "code": "20063",
+  "url": "https://govecountyks.gov/approved-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:19.988Z",
+  "hash": "37c4b656d56ef881452ff4c42af628e49b321bd69876968d424d593cc3f4dc8d"
+ },
+ {
+  "code": "20073",
+  "url": "https://www.greenwoodcounty.org/county-commission/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:08.500Z",
+  "hash": "e3a93ec2178a6fcd7435029ea38a7113dc2744feee9b8a006f28087951bd8433"
+ },
+ {
+  "code": "20075",
+  "url": "https://hamiltoncountyks.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:06.516Z",
+  "hash": "a9ea7b88a48c490bbe5071546ab508b46b021a5d12ff860cfcff90760686dcd7"
+ },
+ {
+  "code": "20077",
+  "url": "https://www.harpercountyks.gov/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:04.556Z",
+  "hash": "82b245af37897e7282293ac6a9b1e3c09e778df44d293c8c3021f8b93ab70a27"
+ },
+ {
+  "code": "20087",
+  "url": "https://www.faircounty.com/counties/ks/jefferson",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:56.360Z",
+  "hash": "8cca1c613c8fe29a638312801c23a4f710a5d6630ec89bf962a33655fa197e3f"
+ },
+ {
+  "code": "20089",
+  "url": "https://jewellcountykansas.net/minutes-2",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:42.000Z",
+  "hash": "dc2c111b1c1bae66b83b2ef2c2f25d04083fa26d996c2ee02232f94c8d7f7e1c"
+ },
+ {
+  "code": "20107",
+  "url": "https://www.linncountyks.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:17:15.628Z",
+  "hash": "6696340d66c284cb7a7c1bf57e5413cdaba7dba832574d17aae9f5f48b425e21"
+ },
+ {
+  "code": "20115",
+  "url": "https://www.marioncoks.net/AgendaCenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:08.104Z",
+  "hash": "bee7385b5f3755040fdf3224417ba1bfa692a99ae1da3c48a32e7194f23a43dc"
+ },
+ {
+  "code": "20121",
+  "url": "https://www.miamicountyks.gov/130/Procurement",
+  "format": "page",
+  "checked": "2026-12-30T23:17:03.576Z",
+  "hash": "133d75b301375c9cdf0296d45e646ba8f36f4a2d5cff42a71d59d66bba98dda3"
+ },
+ {
+  "code": "20123",
+  "url": "https://www.mitchellcountykansas.com/meeting-agenda.html",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:59.864Z",
+  "hash": "fb03c3709c59fac07e5f0beb3667773a5d49dfa56a692abe68ffa50d29736db1"
+ },
+ {
+  "code": "20127",
+  "url": "https://www.morriscountyks.org/agendacenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:57.244Z",
+  "hash": "6c1990ab3c617cce3fac1ed73214678e07673fd40f998c5d2e4c6fea7da04018"
+ },
+ {
+  "code": "20141",
+  "url": "https://www.faircounty.com/counties/ks/osborne",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:10:16.759Z",
+  "hash": "bb5731d0a3207623d4c72b788343f42c92611a0f0bedb047670c386d1b3784a6"
+ },
+ {
+  "code": "20143",
+  "url": "https://ottawa-county.cichosting.com/main/elected-officials/commissioners/agendas-minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:46.819Z",
+  "hash": "4dede8214b895f162a3aa5b1f50e49e810fa110e73d3a4292a17c72d97a110fb"
+ },
+ {
+  "code": "20149",
+  "url": "https://www.faircounty.com/counties/ks/pottawatomie",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:10:40.511Z",
+  "hash": "06b130d2206d46100ce9e768d74a4ef310ad8fc39b9d84195be1fc9659ab9f57"
+ },
+ {
+  "code": "20153",
+  "url": "https://www.rawlinscounty.org/resources/county_commissioner_minutes/index.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:41.939Z",
+  "hash": "3b2dff0c18c48314eb647314aba617983d85dd8608c65b266aac1e6f7c5445ea"
+ },
+ {
+  "code": "20155",
+  "url": "https://www.renocountyks.gov/Legal-Notices-and-Bids",
+  "format": "page",
+  "checked": "2026-12-30T23:16:35.999Z",
+  "hash": "5dba31700f9af2c5a28c7d3affd9ccb1cac3e907c37843873e38d66691c2d35f"
+ },
+ {
+  "code": "20159",
+  "url": "https://www.faircounty.com/counties/ks/rice",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:11:08.084Z",
+  "hash": "45935b5e067121eafdb9bb0e132b99d0cafbeaa67a338768c2072892a769b776"
+ },
+ {
+  "code": "20163",
+  "url": "https://www.rookscountyks.gov/agendacenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:31.579Z",
+  "hash": "6b5a49fb594827f988ac8640092c3b8408ce5d46fead17b2094e04c20b046910"
+ },
+ {
+  "code": "20185",
+  "url": "https://www.faircounty.com/counties/ks/stafford",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:10.288Z",
+  "hash": "4597383f71f909c1d0dbb3bd3f4fec0ddc91aaf10b7e1a337390be0cb44c1104"
+ },
+ {
+  "code": "20189",
+  "url": "https://www.faircounty.com/counties/ks/stevens",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:14.392Z",
+  "hash": "4852070c883bc31005f22c7924f057d240f8acbd07797dc32b89cd439fe39620"
+ },
+ {
+  "code": "20191",
+  "url": "https://www.co.sumner.ks.us/elected_officials/commissioners/agendas___minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:15.971Z",
+  "hash": "d8072e2c135da213ac012f850dcb40f63af5d1c5f0f9b69625abc284c29cc4c0"
+ },
+ {
+  "code": "20195",
+  "url": "https://www.faircounty.com/counties/ks/trego",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:17.824Z",
+  "hash": "816f8ad1ee730b318369bbae3931c2c7be87e06e1a48163b1a3f33419849f49b"
+ },
+ {
+  "code": "20197",
+  "url": "https://www.faircounty.com/counties/ks/wabaunsee",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:17.800Z",
+  "hash": "7cf43ae5c93da429b9dc8ab086a6465ba34bd4aaf4bcbebb0cf8612fe97bbe46"
+ },
+ {
+  "code": "20205",
+  "url": "https://wilson-county.cichosting.com/main/administrative/county-commissioners/commissioner-meetings",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:12.655Z",
+  "hash": "61f9c9a243a175eb5f0cd0d758f5f7411fa1d928c52103c252143aedf974ddf1"
+ },
+ {
+  "code": "21003",
+  "url": "https://www.allencountykentucky.com/current-bids",
+  "format": "page",
+  "checked": "2026-12-30T23:02:19.663Z",
+  "hash": "54b110dbdb6ee6e12a99dd819d1a87ead679f3eefcc0d370b3013d3d55a76232"
+ },
+ {
+  "code": "21005",
+  "url": "https://www.faircounty.com/counties/ky/anderson",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:31.921Z",
+  "hash": "316fa41204c0af10cd567e84b0ea219a7ffaffff19b7b994e03cd0ac10d1d4fb"
+ },
+ {
+  "code": "21007",
+  "url": "https://www.faircounty.com/counties/ky/ballard",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:44.986Z",
+  "hash": "436fe7d62efec0891788ef2c37b8b95d1077bf6b9d31d10f5d164f2cfd4aa925"
+ },
+ {
+  "code": "21017",
+  "url": "https://www.bourbonky.com/rfp",
+  "format": "page",
+  "checked": "2026-12-30T23:02:30.955Z",
+  "hash": "ce23a4a55fcf969586d40d0384039ee392c95a974bfc0933ab7a72aeb68d5efd"
+ },
+ {
+  "code": "21023",
+  "url": "https://www.faircounty.com/counties/ky/bracken",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:26.611Z",
+  "hash": "57f4ba91280f1121ffe59d0f925156a02ef921fe70de5100dd15f4035951f456"
+ },
+ {
+  "code": "21027",
+  "url": "https://breckinridgeky.com/minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:13.961Z",
+  "hash": "df68442892d913de81d0b4ce72497c68aacd68eda98a4dd58001a61943f5d28a"
+ },
+ {
+  "code": "21029",
+  "url": "https://www.faircounty.com/counties/ky/bullitt",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:47.443Z",
+  "hash": "e52123a15e96507c5ba26a0f5a7f3c041db83d5c75c5f42faaf3348af9b88b39"
+ },
+ {
+  "code": "21041",
+  "url": "https://www.faircounty.com/counties/ky/carroll",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:43.769Z",
+  "hash": "9921cb5892507b3ac3d05aabbf95150637894b83549a73f5a627d7900278758a"
+ },
+ {
+  "code": "21049",
+  "url": "https://www.clarkcoky.com/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:43.789Z",
+  "hash": "1b879b75972c8ced052747edbe3a1be36ac6948779f5c5c4bf49e4001d34be87"
+ },
+ {
+  "code": "21055",
+  "url": "https://www.faircounty.com/counties/ky/crittenden",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:39.062Z",
+  "hash": "65de96f41dacd626f7a7fe1fbdd168ae662e74f274dc7523da76559b08980e97"
+ },
+ {
+  "code": "21059",
+  "url": "https://www.daviessky.org/county-government/current-bid-documents/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:27.893Z",
+  "hash": "bcf3264b2712c084903ed19a40ec87bc31661ef84489c26f85ceb1f5688f490e"
+ },
+ {
+  "code": "21089",
+  "url": "https://www.faircounty.com/counties/ky/greenup",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:02.276Z",
+  "hash": "99ae6244eeeae0460bf2757a30958ed0a1c0f65e55ea70cb1713b40c44ebdbb1"
+ },
+ {
+  "code": "21103",
+  "url": "https://www.faircounty.com/counties/ky/henry",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:38.961Z",
+  "hash": "fbee89852fd713e48b7610ce776e6d41b32b22d372fe1f1bfd4818c73f6976b7"
+ },
+ {
+  "code": "21157",
+  "url": "https://www.marshallcountyky.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:16:34.339Z",
+  "hash": "a77eb9a5f8b228b2a41410c62b0f47874e9ecb1c0c507dbe0245070d554519c4"
+ },
+ {
+  "code": "21161",
+  "url": "https://www.masoncountykentucky.us/Agendas.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:32.395Z",
+  "hash": "cdad01c4aa0ba1fa31e8c7e6648f2ea6a76e0b810c6492806159d5a1ac4690c8"
+ },
+ {
+  "code": "21163",
+  "url": "https://www.meadeky.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:16:35.127Z",
+  "hash": "55f982a337e10d3e3f735048be949f317bb9a7fde9491ab9ce3f2d08b30999a0"
+ },
+ {
+  "code": "21183",
+  "url": "https://www.faircounty.com/counties/ky/ohio",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:10.300Z",
+  "hash": "d4cbebcb990de9c530f10503839c8f37ab92a9cff5f5418a35bea7e5ce9e85b2"
+ },
+ {
+  "code": "21205",
+  "url": "https://www.faircounty.com/counties/ky/rowan",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:24.813Z",
+  "hash": "7393559e80444e351a300954f95d320e0066a02b69a6c8abb7a5a540d5c2a2a4"
+ },
+ {
+  "code": "21211",
+  "url": "https://www.faircounty.com/counties/ky/shelby",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:28.961Z",
+  "hash": "59d8b0b779899c458c233499ffa09a372e31d762fb84c361ebd5ae5a4aa137c7"
+ },
+ {
+  "code": "21215",
+  "url": "https://spencercountyky.gov/nav/fiscal_court_agenda.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:10.099Z",
+  "hash": "7f98aeaaf0e83f8403187732a36861149deba7e436ae661ccfd62da10fc40ee5"
+ },
+ {
+  "code": "21229",
+  "url": "https://www.faircounty.com/counties/ky/washington",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:36.093Z",
+  "hash": "ee029c19f3dce4dc08fe233d6d1c9a2ef6729c112e195f0c698a66f08e257ceb"
+ },
+ {
+  "code": "22003",
+  "url": "https://www.allenparishpolicejury.com/meeting_minutes_and_agendas/index.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:40.081Z",
+  "hash": "caa4883383661bc2ec064c35afffec6c74f525d32ca55146115730de2c614f44"
+ },
+ {
+  "code": "22009",
+  "url": "https://www.faircounty.com/counties/la/avoyelles-parish",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:01.706Z",
+  "hash": "d958426f14e85f539fbd74aa08c86b0b3ec469135b93cae101d77cafdae24719"
+ },
+ {
+  "code": "22047",
+  "url": "https://ibervilleparish.com/parish-council/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:48.661Z",
+  "hash": "c372bf3a2f403e8d87091f9be5e3bc0056e194d5cc483d08541cadbe3dbe86a9"
+ },
+ {
+  "code": "22057",
+  "url": "https://www.faircounty.com/counties/la/lafourche-parish",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:01.214Z",
+  "hash": "0dae5729369ce02751cc585cec852eafcc84ecd9a6e9a30261a5f14a040d82e1"
+ },
+ {
+  "code": "23015",
+  "url": "https://www.faircounty.com/counties/me/lincoln",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:33.994Z",
+  "hash": "2f2f86e50c126a2b78d712a8cf2add0267e6a77582fe5f5e5140aaae313a5737"
+ },
+ {
+  "code": "23019",
+  "url": "https://www.faircounty.com/counties/me/penobscot",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:56.174Z",
+  "hash": "df25f998e054e78a658d5fcb1836055b5416a9a821d04244500304e7683aaa45"
+ },
+ {
+  "code": "23029",
+  "url": "https://washingtoncountymaine.com/policies/minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:12.317Z",
+  "hash": "145d1bf29873f891265b87e8289978f7a44a44ad3391e805ad2c6e8567202ec5"
+ },
+ {
+  "code": "26013",
+  "url": "https://www.faircounty.com/counties/mi/baraga",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:20.298Z",
+  "hash": "ad25ddec01195cd79e7e7fdadaa2e162127403208284e32ec1b11e83faee8a28"
+ },
+ {
+  "code": "26017",
+  "url": "https://www.faircounty.com/counties/mi/bay",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:46.654Z",
+  "hash": "21e0137a481f0af2513a41da64259610d4bb37e2f433d4d4e910b536c5a69833"
+ },
+ {
+  "code": "26023",
+  "url": "https://branchcounty.gov/departments/boc/minutes-agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:20.853Z",
+  "hash": "06a1baf54d3ec1b88fe83a43defd60a0f2f9500f020aac8426c5d750368e15fc"
+ },
+ {
+  "code": "26025",
+  "url": "https://calhouncountymi.gov/departments/administration/purchasing.php",
+  "format": "page",
+  "checked": "2026-12-30T23:19:15.941Z",
+  "hash": "859c1a3ada07f77a4ea840269e6477195706be0be31eab2f55febc2db0e0079a"
+ },
+ {
+  "code": "26037",
+  "url": "https://clinton-county.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:19:01.965Z",
+  "hash": "4cf4522955959675ae75a2492dfc2955d0e17aa62328c69533634e0758944cd7"
+ },
+ {
+  "code": "26047",
+  "url": "https://www.emmetcounty.org/departments/finance___purchasing/index.php",
+  "format": "page",
+  "checked": "2026-12-30T23:18:46.593Z",
+  "hash": "dc71fb5199b2a324c5d151b735c36eab47b60917693a960be6756fb546deb269"
+ },
+ {
+  "code": "26051",
+  "url": "https://gladwincounty-mi.gov/about/bid-opportunities/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:39.653Z",
+  "hash": "d528080159d4ead8a6f44a8d797d44a0f757c14ad69ee11454580c574e099d7e"
+ },
+ {
+  "code": "26061",
+  "url": "https://houghtoncounty.gov/commissions-board.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:23.413Z",
+  "hash": "7f290c8c937048b2c2c57146c9592f75cb24bffef950c68baf1477c62e9acee7"
+ },
+ {
+  "code": "26071",
+  "url": "https://ironmi.com/minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:13.932Z",
+  "hash": "47d8a579c1c97a1f110e5d5010922d03c3905afd74038694ca93d0159328917a"
+ },
+ {
+  "code": "26079",
+  "url": "https://www.faircounty.com/counties/mi/kalkaska",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:31.700Z",
+  "hash": "bd650b414ce24f492c69edb183c66c652bfc930d1cd752d995ffd73c7245d5bc"
+ },
+ {
+  "code": "26115",
+  "url": "https://www.co.monroe.mi.us/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:17:08.436Z",
+  "hash": "5c41aab90e229ff0c6e6db472225513045d875a943a5f47eb5cce47857479971"
+ },
+ {
+  "code": "26119",
+  "url": "https://www.faircounty.com/counties/mi/montmorency",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:31.378Z",
+  "hash": "9b041e62f571d8122ba009ee3ecf1e55f71c8427417d516922a525d1b4b59ba4"
+ },
+ {
+  "code": "26127",
+  "url": "https://oceana.mi.us/category/bid-opportunities/",
+  "format": "page",
+  "checked": "2026-12-30T23:16:56.096Z",
+  "hash": "f9356ef4b7ed690f0dce7a3d9d2f63b2e5a20d43154a34879891ccc7f3ea937d"
+ },
+ {
+  "code": "26131",
+  "url": "https://ontonagoncounty.org/county-offices/board-of-commissioners/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:53.184Z",
+  "hash": "a24bc12b59ffaac3a298c14e24d2888a3eef63d83aab2942b3f1139c9e20e826"
+ },
+ {
+  "code": "26135",
+  "url": "https://www.oscodacountymi.com/board-of-commissioners/board-of-commissioners-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:51.312Z",
+  "hash": "b193c8d2322afbef322f30a40fc620fa2842042ee5d2d276202354d7684e83ac"
+ },
+ {
+  "code": "26139",
+  "url": "https://miottawa.org/fiscal-services/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T23:16:51.948Z",
+  "hash": "4701a026d3bd5371cee294aac1bc6411c94354ad8a421a53290bc746ae06d3b8"
+ },
+ {
+  "code": "26141",
+  "url": "https://presqueislecounty.org/board-of-commissioners/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:52.552Z",
+  "hash": "a9b32e731904f18b53bcb02a0b02788d195e7ad8ff61bd97c75ee4e67b894c93"
+ },
+ {
+  "code": "26143",
+  "url": "https://roscommoncounty.net/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:16:47.347Z",
+  "hash": "f82f92b70634db1ee8551094fdc8619c3e5226c42dd2a34885e091f60d6ef131"
+ },
+ {
+  "code": "26153",
+  "url": "https://www.schoolcraftcounty.net/agenda-and-notices",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:38.635Z",
+  "hash": "0425ed265ebb9402b7fba8ce3d16fd2ce813c1fad1699486a556e8e20f264364"
+ },
+ {
+  "code": "27001",
+  "url": "https://www.faircounty.com/counties/mn/aitkin",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:05.473Z",
+  "hash": "d3b6aa742bef9c97df40a7666ec5e3b1cd7f4f05ac63960df6fdebe726b17db4"
+ },
+ {
+  "code": "27011",
+  "url": "https://www.faircounty.com/counties/mn/big-stone",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:12.918Z",
+  "hash": "62b6083626babb52d34c2089658ab49b1d4e6c305a45d1e1d93d4fdf7e1bfbf3"
+ },
+ {
+  "code": "27033",
+  "url": "https://www.cottonwoodcountymn.gov/government/county_commissioners/board_meeting_agendas___minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:08.101Z",
+  "hash": "00d31e49d1cbda71d6812945c5c527fb279a0db53514358f0d0c3d27dcc7818c"
+ },
+ {
+  "code": "27045",
+  "url": "https://www.co.fillmore.mn.us/bid_rfps/index.php",
+  "format": "page",
+  "checked": "2026-12-30T23:18:51.938Z",
+  "hash": "39b26f86019568c48132126c1bb96ef57d9e03cf441eddb4b678f5e9f0dc6184"
+ },
+ {
+  "code": "27069",
+  "url": "https://www.co.kittson.mn.us/government/agendas_minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:13.492Z",
+  "hash": "58a46a5712eb26a2a853af757277537c2f282129551b1f68fd70d8d52b90bd2a"
+ },
+ {
+  "code": "27081",
+  "url": "https://www.co.lincoln.mn.us/county_board/agendas_minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:56.408Z",
+  "hash": "9d89e392440ab28c11a027d1a7a7b7d9e6ca6fa6e984a698325d3c9cd4dbe704"
+ },
+ {
+  "code": "27105",
+  "url": "https://www.co.nobles.mn.us/commissioners/board-agendas-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:23.244Z",
+  "hash": "81a55c72693f88d3e48b274285a463ddcab895dab5fa18c885f4577f4089ce25"
+ },
+ {
+  "code": "27111",
+  "url": "https://ottertailcounty.gov/roads-transportation/highway-project-bidding/",
+  "format": "page",
+  "checked": "2026-12-30T23:17:12.988Z",
+  "hash": "5aef52d743cda49203173c94aa9b0ac0ba9eaeaa1f10ccf1e6cafcf587c0a5c5"
+ },
+ {
+  "code": "27113",
+  "url": "https://www.faircounty.com/counties/mn/pennington",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:16.497Z",
+  "hash": "651acab7bf2006f4e1db13bcc31340b7e1a340f2a77af332d43bf2bb39addb67"
+ },
+ {
+  "code": "27119",
+  "url": "https://www.polkcountymn.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:17:03.888Z",
+  "hash": "95f4067d97a2d05924d23a18ea576f0634eec5464ac8173052439949a80fcfe2"
+ },
+ {
+  "code": "27125",
+  "url": "https://www.faircounty.com/counties/mn/red-lake",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:09:00.930Z",
+  "hash": "7ae517d1d5a8b9a6eac9bf269ac35a254df952981b0ef25c773dadb1175b08e6"
+ },
+ {
+  "code": "27135",
+  "url": "https://www.faircounty.com/counties/mn/roseau",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:09:59.431Z",
+  "hash": "d295a366913abc889fc9184190cc828a4bb2e095b9f5674b9090e52047b1b284"
+ },
+ {
+  "code": "27149",
+  "url": "https://www.stevenscountymn.gov/AgendaCenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:43.051Z",
+  "hash": "6a96d3c6e31645ac28d0845bcfe5f04072ce820802d990e5d198808b5503040b"
+ },
+ {
+  "code": "27153",
+  "url": "https://www.faircounty.com/counties/mn/todd",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:10:55.023Z",
+  "hash": "19b193209bcb2b7a4d1344af3dc8d50c8f7baf3b597bdae86851bc7ca6a3b618"
+ },
+ {
+  "code": "27155",
+  "url": "https://traversecountymn.gov/departments/departments/county-commissioners/county-board-agenda/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:35.719Z",
+  "hash": "c3c020120c0aa555aec3386f94267d3cdf9d7f6e5fd27e96aa7b0d557e62140e"
+ },
+ {
+  "code": "27157",
+  "url": "https://www.co.wabasha.mn.us/bid_posting/index.php",
+  "format": "page",
+  "checked": "2026-12-30T23:16:32.970Z",
+  "hash": "d02ceaf944b547ab1feae2dd30c8a51a160d526447c763edf2b249665dd09fd0"
+ },
+ {
+  "code": "27161",
+  "url": "https://www.wasecacounty.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:16:33.143Z",
+  "hash": "de1fb45c6490a1a08629700130172c6bdd82b3470b0fdbe070d5d5e6e5dcdf78"
+ },
+ {
+  "code": "27167",
+  "url": "https://wilkincounty.gov/boardminutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:27.567Z",
+  "hash": "5940c559222c671f4f33573047e66685cced526cee350b0339a66da32f15aac3"
+ },
+ {
+  "code": "28011",
+  "url": "https://co.bolivar.ms.us/purchasing.html",
+  "format": "page",
+  "checked": "2026-12-30T23:02:27.760Z",
+  "hash": "ed23fa61a7dbd944e53f4ae30a1f109679fad049b37062c10b6c10c8c737d090"
+ },
+ {
+  "code": "28037",
+  "url": "https://www.franklincountyms.gov/purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:18:59.677Z",
+  "hash": "afbff8b27c42e02f2c70fe3914b369447c0d94c34befc449050537acbc139ea3"
+ },
+ {
+  "code": "28039",
+  "url": "https://www.georgecountyms.com/purchasing.html",
+  "format": "page",
+  "checked": "2026-12-30T23:18:59.424Z",
+  "hash": "ecd5af01ab1dee637b15d86219f17fdb2c40e7f3d0b7a0af97ed95c8dadd6a2f"
+ },
+ {
+  "code": "28045",
+  "url": "https://www.hancockcounty.ms.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:50.857Z",
+  "hash": "7711d4d011b18923df5b01ccdb8abded49297318de3b2afc30404ffd2ad03131"
+ },
+ {
+  "code": "28051",
+  "url": "https://holmescountyms.org/purchasing-department",
+  "format": "page",
+  "checked": "2026-12-30T23:18:38.717Z",
+  "hash": "cf9db2e68e123fc26ce2c998ec8ef11dfc3cb835b41d8c1bd0395187ed50130d"
+ },
+ {
+  "code": "28063",
+  "url": "https://www.jeffersoncountyms.com/purchasing-department/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:20.384Z",
+  "hash": "0e1f7fcdf960e0b13366beecf742ed80390afbf9f9ebc83cca84bff97f73c503"
+ },
+ {
+  "code": "28071",
+  "url": "https://lafayettems.com/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:10.076Z",
+  "hash": "16bc557420cfb9fbf13dda92eaba2649065b6e54c5f22a6fa838e89ee4264850"
+ },
+ {
+  "code": "28077",
+  "url": "https://www.faircounty.com/counties/ms/lawrence",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:25.248Z",
+  "hash": "c6b56b24b47b0862ebd07634aa14ac8625a09ee609d06d3c993860f4d5f9f675"
+ },
+ {
+  "code": "28105",
+  "url": "https://www.oktibbeha.ms.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:17:18.404Z",
+  "hash": "df171f2864a0b658fc3751f6f900003987d398bba0096050659b2b446c4ba429"
+ },
+ {
+  "code": "28117",
+  "url": "https://prentisscounty.org/purchasing-department",
+  "format": "page",
+  "checked": "2026-12-30T23:17:05.746Z",
+  "hash": "859a3e7cd6e680e49455bf790d2663e0a858d5e1e40debe92d16517d0571a220"
+ },
+ {
+  "code": "28143",
+  "url": "https://www.faircounty.com/counties/ms/tunica",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:10:27.899Z",
+  "hash": "b410394c01a4ec75c73bd5a46c210854ffbe1744fd48761df575d94c414f8214"
+ },
+ {
+  "code": "28149",
+  "url": "https://warrencountyms.gov/departments/purchasing-department/procurement-opportunity-search/",
+  "format": "page",
+  "checked": "2026-12-30T23:16:37.467Z",
+  "hash": "24f4bb33d5265fd972141951432c16210aadfd6672683fc928788deb358499fb"
+ },
+ {
+  "code": "28163",
+  "url": "https://www.yazoocounty.net/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T23:16:30.379Z",
+  "hash": "4b222d095453f891d23dcbf104c30e55c7c880b8c21b31a80e935b4c6b924d93"
+ },
+ {
+  "code": "29011",
+  "url": "https://countyofbarton.gov/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:32.901Z",
+  "hash": "c7bcc771573fb6254e95e9b8f36c58cef5d0caafd651b23054e1f1cf951dec49"
+ },
+ {
+  "code": "29031",
+  "url": "https://www.faircounty.com/counties/mo/cape-girardeau",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:04.091Z",
+  "hash": "3c129b0036af81e701a59dd7c147c25134984d35a53e1c3da554b44b254d1221"
+ },
+ {
+  "code": "29049",
+  "url": "https://www.faircounty.com/counties/mo/clinton",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:16.345Z",
+  "hash": "c0c3887de7688c7b2dd3480b562c1b739bc839c8e949bf7798954d96e4b1b8a4"
+ },
+ {
+  "code": "29055",
+  "url": "https://crawfordcountymo.net/request-for-bid/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:32.405Z",
+  "hash": "61dfa0c2874e7ac5a3085f3796bd8732498bf61b81201ba48150c8c76730091f"
+ },
+ {
+  "code": "29065",
+  "url": "https://www.faircounty.com/counties/mo/dent",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:38.735Z",
+  "hash": "c18bb78c560270e0c2e26b2974c068396ec18c6e480aea897c6a0774e37c91f7"
+ },
+ {
+  "code": "29073",
+  "url": "https://www.faircounty.com/counties/mo/gasconade",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:12.123Z",
+  "hash": "0a24ea815fba97d8d9518d1b49ab385bc93f6a3238dc51ee103cd0c8e7526828"
+ },
+ {
+  "code": "29083",
+  "url": "https://www.henrycomo.com/county-commission",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:51.520Z",
+  "hash": "ce0ad4c358c3dcfc723196aa877b9a10492f51502cd31d008474a751cdcab574"
+ },
+ {
+  "code": "29095",
+  "url": "https://www.jacksongov.org/Government/Departments/Finance-Purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:17:32.788Z",
+  "hash": "5fcd388e8732885b81b44d05d16a5804aa9c8979ecdd69fae2882b6513ad8fca"
+ },
+ {
+  "code": "29137",
+  "url": "https://www.faircounty.com/counties/mo/monroe",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:10:06.415Z",
+  "hash": "0ceb775a8db242a1ce734f02f5fb7858ae70bc6b91e88518493736545c15158f"
+ },
+ {
+  "code": "29155",
+  "url": "https://www.pemiscotcounty.org/bids.php",
+  "format": "page",
+  "checked": "2026-12-30T23:16:35.562Z",
+  "hash": "773ec60208383072bd917410357e83a90b74cc2419755b33c8828ddc0fa2d1ca"
+ },
+ {
+  "code": "29163",
+  "url": "https://www.faircounty.com/counties/mo/pike",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:11:20.736Z",
+  "hash": "1d30a837300356dec869da038a41c5bb8da9097a044506340b7e6885a19bbcb8"
+ },
+ {
+  "code": "29167",
+  "url": "https://polkcountymo.gov/county-commissioners/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:28.851Z",
+  "hash": "76c0752314d23159ae628c7466489a135e13dd1f55733fd444aa74914393ade8"
+ },
+ {
+  "code": "29175",
+  "url": "https://randolphcounty-mo.com/departments/county-commission",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:23.587Z",
+  "hash": "ee58430bcbb91f1baecf2f26e5cf34e903d36b6040b04e0bf2ce62212af4bf8a"
+ },
+ {
+  "code": "29195",
+  "url": "https://www.salinecountymo.gov/commission-agenda",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:14.575Z",
+  "hash": "d16488382f8dc7dbb21d872beac4f15c3173869625416266a5ce90ab41c87038"
+ },
+ {
+  "code": "29201",
+  "url": "https://www.scottcountymo.com/commission-agenda.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:13.959Z",
+  "hash": "5931bec9f6ee0406a1d4400c3d05f8ed678f91e6a06fce2c9b812d8890116cd1"
+ },
+ {
+  "code": "29221",
+  "url": "https://www.faircounty.com/counties/mo/washington",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:32.525Z",
+  "hash": "5d37d28fb54d39b63c1a2a05fc4c54f3e5f93ca8dcc168fa71d9c5262d6079e5"
+ },
+ {
+  "code": "29229",
+  "url": "https://www.wrightcountymo.gov/government/commissioners/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:08.431Z",
+  "hash": "e02935ea4ccdfa6714006c962c69f11535c2c4b074b7b0bcc75e377b428a8ab1"
+ },
+ {
+  "code": "30001",
+  "url": "https://www.faircounty.com/counties/mt/beaverhead",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:10.681Z",
+  "hash": "6eab4b98ce25d3ae76ce6509d1b984a6995579712a1e1423fcce955d51a7abcf"
+ },
+ {
+  "code": "30011",
+  "url": "https://www.faircounty.com/counties/mt/carter",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:12.922Z",
+  "hash": "3cfe9099f66546e69a24114281bf1d734ab5e0d15383b807749ab0c30b8402c0"
+ },
+ {
+  "code": "30017",
+  "url": "https://www.faircounty.com/counties/mt/custer",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:46.742Z",
+  "hash": "99dc7d89c0ea0dbf369a085a571a14ed3b9dbd8cfb47cfbab9bca2b86e123f74"
+ },
+ {
+  "code": "30019",
+  "url": "https://www.danielscountymt.gov/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:25.921Z",
+  "hash": "cfe4ab8a65410c6ea3ff1ccafa55d97d010392ad15ebcd0d03e6144681040e70"
+ },
+ {
+  "code": "30027",
+  "url": "https://www.faircounty.com/counties/mt/fergus",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:39.431Z",
+  "hash": "6e1b8e17623f04e31b9b305d978c2c8cc88fdd0d1fe77073cc2f62729ecc38ad"
+ },
+ {
+  "code": "30033",
+  "url": "https://garfieldcountymt.gov/commissioner/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:07.153Z",
+  "hash": "9633cdd005334582b4521dc8598d4943003b94da9efc5fc7c392eddc171dd6af"
+ },
+ {
+  "code": "30035",
+  "url": "https://glaciercountymt.gov/category/agenda/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:04.057Z",
+  "hash": "21a200284ef4ef686adb1bb579f846a367c9f40f04f6820da6da23e85602a2d2"
+ },
+ {
+  "code": "30037",
+  "url": "https://www.faircounty.com/counties/mt/golden-valley",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:30.428Z",
+  "hash": "d083059ce579f54ee6bd89843ce1dafd72b2d9be79b9c1f90ef44c58bc838148"
+ },
+ {
+  "code": "30039",
+  "url": "https://www.granitecountymt.gov/AgendaCenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:02.517Z",
+  "hash": "b2c76e28d0125f906144451a73ab4e03724b1ccb2d703581b44ac15a1fe0b263"
+ },
+ {
+  "code": "30041",
+  "url": "https://hillcounty.us/government/agenda___minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:56.514Z",
+  "hash": "6e9f9a3a32e2a8659fdb44c6382dac2695d8b6aed2a7caaca0ba896130ddaa24"
+ },
+ {
+  "code": "30043",
+  "url": "https://www.faircounty.com/counties/mt/jefferson",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:57.241Z",
+  "hash": "2df5a589dcee0ea69d5b6ec9cbaab38fd6e11138f294fe8337467bbb6347c7b3"
+ },
+ {
+  "code": "30045",
+  "url": "https://www.faircounty.com/counties/mt/judith-basin",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:04.985Z",
+  "hash": "2d0e33589dc78d66ba8cc0279ace766fda129a71f73d8704233ac9a1c4e297c4"
+ },
+ {
+  "code": "30051",
+  "url": "https://www.libertycountymt.gov/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:39.901Z",
+  "hash": "80a3162b6485266809880d83bb397fce77a2d9b79e32cd1f0763f6d834fa45af"
+ },
+ {
+  "code": "30055",
+  "url": "https://www.faircounty.com/counties/mt/mccone",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:41.630Z",
+  "hash": "c707242846d582f9c3df13532694d38197ca9502d052363c462524c13725649a"
+ },
+ {
+  "code": "30061",
+  "url": "https://co.mineral.mt.us/minutes-agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:26.893Z",
+  "hash": "2fcb1c3a3a0a6dd12824c2ac9ae80d9e60f626d34627b88007d47e8894651c92"
+ },
+ {
+  "code": "30069",
+  "url": "https://www.faircounty.com/counties/mt/petroleum",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:53.663Z",
+  "hash": "8627c7fb93a5dfda0db2bab0a130605e5762a45d881af73e087ed325a422d859"
+ },
+ {
+  "code": "30073",
+  "url": "https://www.ponderacountymt.gov/minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:07.976Z",
+  "hash": "afc44a65984dce5b829079d333f0a78c2ef28718dcb7b08576da9183d0dd1a54"
+ },
+ {
+  "code": "30077",
+  "url": "https://www.powellcountymt.gov/agendacenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:03.208Z",
+  "hash": "8c2bf5539821f45c960d0193d164209faa7587bdcf6e12dcec7ed6a15011af55"
+ },
+ {
+  "code": "30085",
+  "url": "https://www.rooseveltcountymt.gov/meeting-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:50.860Z",
+  "hash": "d7629f30f96085e2ad8a5199cb892dcaf7340fbf9f6f3af75207d7cc3919d31b"
+ },
+ {
+  "code": "30091",
+  "url": "https://www.faircounty.com/counties/mt/sheridan",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:08.456Z",
+  "hash": "42d83724ccd03b88d13dc875d3ee73fe8897901c3345e7519c51fdea922093bc"
+ },
+ {
+  "code": "30101",
+  "url": "https://toolecountymt.gov/agenda-center/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:26.868Z",
+  "hash": "d9f46c508a96151a9aebc0d869cd1cde1ac603a3f7788d2f03e50b09689d2a7f"
+ },
+ {
+  "code": "30103",
+  "url": "https://www.treasurecountymt.gov/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:20.952Z",
+  "hash": "74e2d6dca05d465fd18b14b72eceb1d7144b9caef67d43dbaea40494dc86d792"
+ },
+ {
+  "code": "31003",
+  "url": "https://www.faircounty.com/counties/ne/antelope",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:27.133Z",
+  "hash": "db3b03968ff22b6cd1092b236399e69d8a26ffdd2d35c75410421fc95d830b0a"
+ },
+ {
+  "code": "31007",
+  "url": "https://bannercountyne.gov/government/board-agendas-and-minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:36.057Z",
+  "hash": "f60170837ec0e4decf6eace0656b0c492368f402b5ad4fd1d4ae4225ca1b6dea"
+ },
+ {
+  "code": "31009",
+  "url": "https://www.faircounty.com/counties/ne/blaine",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:06.378Z",
+  "hash": "5b1698c2a4907379c4a40c071c5418d770b9566a6d08bc56b4db9619431b7b43"
+ },
+ {
+  "code": "31019",
+  "url": "https://buffalocounty.ne.gov/county-offices/board-of-commissioners/agendas-minutes-notices",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:23.797Z",
+  "hash": "bf5452bf1f3f3bb2a48a09c6d21cc6c18191386b8a2ead194a8218d06ed8a63d"
+ },
+ {
+  "code": "31029",
+  "url": "https://chasecounty.nebraska.gov/about/board",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:10.553Z",
+  "hash": "39ef3000a046638984e9d12e23a4114db3873640ff7ccd7dbe2a464533e1a248"
+ },
+ {
+  "code": "31033",
+  "url": "https://cheyennecounty.nebraska.gov/annual-commissioner-mintuesagendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:07.558Z",
+  "hash": "eafd3cb6b4dc1bd7061f14ee52821f71ee7897aa6ff764ffab48cd74623c2e63"
+ },
+ {
+  "code": "31089",
+  "url": "https://www.faircounty.com/counties/ne/holt",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:02.272Z",
+  "hash": "d18b07cf3cff1a3b3a8b5a3a611200062e0b89cd96959f9de9ef167feacd5565"
+ },
+ {
+  "code": "31097",
+  "url": "https://johnsoncounty.ne.gov/previous-agendasminutes.html",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:30.340Z",
+  "hash": "fb57cbf91f0137b78f42f7617fffafaf28e0ff72707ea689e8eaf8ff9a660919"
+ },
+ {
+  "code": "31105",
+  "url": "https://www.kimballcountyne.gov/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:16.388Z",
+  "hash": "a8f9e8e4834394e772ba7e49c701235af37b5d200dd20cae0147e83357e7a9f9"
+ },
+ {
+  "code": "31111",
+  "url": "https://lincolncountyne.gov/meeting-agenda/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:12.284Z",
+  "hash": "06d7dad87b21631118b8726021b0f7694062ad312d54e8fd67169c8dd453a7f5"
+ },
+ {
+  "code": "31123",
+  "url": "https://www.faircounty.com/counties/ne/morrill",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:50.742Z",
+  "hash": "5a426013061c0b1c064e93833c792c0daa7a2c5d577240fde5d498b699dbeb93"
+ },
+ {
+  "code": "31143",
+  "url": "https://polkcounty.nebraska.gov/county-board-minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:51.484Z",
+  "hash": "1951134a5ab9a495cea1106bd756318f2d2398ec765900fa4f8667a2834a5979"
+ },
+ {
+  "code": "31167",
+  "url": "https://stantoncounty.nebraska.gov/about/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:28.395Z",
+  "hash": "c42ffa43be62c6f8a08d1d3ffe511d67c4031dcdc9eac25c980c76b81d11bfa2"
+ },
+ {
+  "code": "31169",
+  "url": "https://thayercountyne.gov/all-agendas-and-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:23.431Z",
+  "hash": "c5451a7a1dad2dbdf2f497295050e2c2a0006bb0e8d23f45755cd0a80c93ea4c"
+ },
+ {
+  "code": "31177",
+  "url": "https://www.washingtoncountyne.gov/meetings",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:22.059Z",
+  "hash": "78c9cb946d38716f6ea3d4a0e65f30e368c5ea35f0ad0d636431510e52848160"
+ },
+ {
+  "code": "31183",
+  "url": "https://wheelercounty.ne.gov/bids-contracts-rfps/",
+  "format": "page",
+  "checked": "2026-12-30T23:16:19.975Z",
+  "hash": "c3a8f621972558d6743dbbdc4636acfee8128906c9f71a753f60220c3ad75bfe"
+ },
+ {
+  "code": "32017",
+  "url": "https://lincolncountynv.org/request-for-proposals/",
+  "format": "page",
+  "checked": "2026-12-30T23:02:32.475Z",
+  "hash": "5f67387ec427580e4e8af848d3db1b55c5dd4d700b12577ffd398c3cadb308e9"
+ },
+ {
+  "code": "35005",
+  "url": "https://www.faircounty.com/counties/nm/chaves",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:35.433Z",
+  "hash": "65f09cf22d982f837adca8a0f9b41689c2c93884969f37b434bc33620439e2d1"
+ },
+ {
+  "code": "35021",
+  "url": "https://www.faircounty.com/counties/nm/harding",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:12.766Z",
+  "hash": "1e4ac4a7d5b6c0bc06891f59d3e7bb45ffd11d35f95d3369d19fc4f1d4fbeefd"
+ },
+ {
+  "code": "35028",
+  "url": "https://www.faircounty.com/counties/nm/los-alamos",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:42.879Z",
+  "hash": "5b1a38db140bc9005f2553aac2895d082286fd2c892ab8015afb0b7ff4dcb8ba"
+ },
+ {
+  "code": "35031",
+  "url": "https://www.co.mckinley.nm.us/212/Bids-RFPs-Solicitations",
+  "format": "page",
+  "checked": "2026-12-30T23:19:09.349Z",
+  "hash": "0b8afc3153f8b8cf4260b4d65bbf326591ba8f15e40574a66dc3ddabc49dbe57"
+ },
+ {
+  "code": "35035",
+  "url": "https://co.otero.nm.us/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:19:04.029Z",
+  "hash": "c3fce251267046455e44db3902b168a932801950031430dedab10f62e25d4d8d"
+ },
+ {
+  "code": "35041",
+  "url": "https://www.rooseveltcounty.com/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:55.977Z",
+  "hash": "ab0479fea8bfe60414aedf9ad90ea7277d019033d37089b7b76429b0b4f1ef9f"
+ },
+ {
+  "code": "35051",
+  "url": "https://www.sierraco.org/department/procurement/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:39.633Z",
+  "hash": "00a31a0c92fa7eb425ceb4b0d7d999aedf7b39e1e48e5737d491cdda8bc64e25"
+ },
+ {
+  "code": "35057",
+  "url": "https://www.torrancecountynm.org/rfb-rfp",
+  "format": "page",
+  "checked": "2026-12-30T23:18:30.017Z",
+  "hash": "6be6e606570dd622e5244840ed354ebc30ef7ef207669a4358a1003e561df3b5"
+ },
+ {
+  "code": "35061",
+  "url": "https://www.valencianm.gov/departments/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:24.041Z",
+  "hash": "459f5299099428e7eee53dca47f5f3875d8fda6a7d420b1d5483705df049dff4"
+ },
+ {
+  "code": "37009",
+  "url": "https://www.faircounty.com/counties/nc/ashe",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:01.822Z",
+  "hash": "543af452909ff3f8a2c683e22559f10928e015a3f92d292b6fac1a543b5f5352"
+ },
+ {
+  "code": "37011",
+  "url": "https://www.averycountync.gov/residents/our_government/agendas_minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:32.153Z",
+  "hash": "a2458b82dc5826c5a22562ba22a03377f436ffb0a3741465f21cd33040f26f11"
+ },
+ {
+  "code": "37047",
+  "url": "https://www.columbusco.org/purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:18:48.237Z",
+  "hash": "528358ffba7ee08f42de2984eb8f1031e56f3aed4be773896ca02ad6a257e91d"
+ },
+ {
+  "code": "37073",
+  "url": "https://www.faircounty.com/counties/nc/gates",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:12.131Z",
+  "hash": "c29740d87105a65e5511d7b482658f08ae103e212ef82fb44cbf4835fa28bcd8"
+ },
+ {
+  "code": "37151",
+  "url": "https://www.randolphcountync.gov/273/Purchasing-Office",
+  "format": "page",
+  "checked": "2026-12-30T23:16:39.155Z",
+  "hash": "c05dfd2eb668e2578fa9e4c25276aac3f713a5076d410e61620f2e5376466765"
+ },
+ {
+  "code": "37155",
+  "url": "https://www.robesoncountync.gov/robeson-county-purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:16:33.295Z",
+  "hash": "f9913cb9a84f8873564bc597f28ed011bf1c418ea75b9deb51df238d45851c42"
+ },
+ {
+  "code": "38003",
+  "url": "https://www.barnescounty.us/index.php/listing-of-county-bids/",
+  "format": "page",
+  "checked": "2026-12-30T23:02:22.063Z",
+  "hash": "2f9e171e8f1b7bfe33e20a0d02be6890323a6f7a755b681cb06f5de1947cc619"
+ },
+ {
+  "code": "38013",
+  "url": "https://www.burkecountynd.com/commissioner-minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:33.089Z",
+  "hash": "b83bd56c01078c621cd8daaf2793aa7654c114a055ed422f629cdc3c5f3a209e"
+ },
+ {
+  "code": "38015",
+  "url": "https://www.burleigh.gov/government/county-commission/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:29.381Z",
+  "hash": "2e995fe3a284c20091bd2ec040d486a47f212037a7495a0e35c41dfc1cd54ee0"
+ },
+ {
+  "code": "38019",
+  "url": "https://cavaliercounty.us/cavalier-county-commissioners/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:23.477Z",
+  "hash": "d39476780c90530c800b9ec72620ffb02d9a55bd2e673629313e8810709274f7"
+ },
+ {
+  "code": "38021",
+  "url": "https://www.faircounty.com/counties/nd/dickey",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:12.762Z",
+  "hash": "abe7c3c321778a48b061598078f882a1f2cc6b1094b5ca8eb347dcceaa59e6b9"
+ },
+ {
+  "code": "38023",
+  "url": "https://www.dividecountynd.org/county_government/bid_opportunities",
+  "format": "page",
+  "checked": "2026-12-30T23:19:18.777Z",
+  "hash": "e4f780fd319e5ca025d3a9c456e4bfd79238658b2f4b9306f70d189621939e1c"
+ },
+ {
+  "code": "38025",
+  "url": "https://www.faircounty.com/counties/nd/dunn",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:35.923Z",
+  "hash": "b8f9a321890d08621f495416ad99ad964cf21c0d7f38ae72a06f72227977b78f"
+ },
+ {
+  "code": "38029",
+  "url": "https://emmonsnd.com/county-commission/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:10.837Z",
+  "hash": "5f4f857892b58dfbdea6808cab790d5504f07d809c39ca3c9906ebcc4f16c5ae"
+ },
+ {
+  "code": "38037",
+  "url": "https://grantcountynd.com/i_want_to/bids_and_proposals.php",
+  "format": "page",
+  "checked": "2026-12-30T23:19:00.093Z",
+  "hash": "9758ac01522429110dcbdc62e4e5c26825b07859b20983e759c4d486f628a679"
+ },
+ {
+  "code": "38039",
+  "url": "https://www.faircounty.com/counties/nd/griggs",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:40.913Z",
+  "hash": "786ce256e5c1d2a1a3f9ad7661de2330409f3c884d6d1cd94bfd1ec2944d7f98"
+ },
+ {
+  "code": "38041",
+  "url": "https://www.faircounty.com/counties/nd/hettinger",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:50.341Z",
+  "hash": "86695206382f303ed02d823dc67124572ce77f344e1cd1b67fd6a1e24a02dcce"
+ },
+ {
+  "code": "38047",
+  "url": "https://www.faircounty.com/counties/nd/logan",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:17.889Z",
+  "hash": "a8d57e4b95d1e9d8962cc0fe8ed7e0e11b5348759df7b1b9e628bf494ca6575c"
+ },
+ {
+  "code": "38055",
+  "url": "https://www.faircounty.com/counties/nd/mclean",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:41.594Z",
+  "hash": "1c005a40a65d1c1e9e68b1745d50bc7e98390e50d10301dffab5ec1a134f3f69"
+ },
+ {
+  "code": "38059",
+  "url": "https://www.faircounty.com/counties/nd/morton",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:13.374Z",
+  "hash": "884ffdbfaadba6784ae84f4a42a986aaa6b49b12a0e7139c341cfcdf59878755"
+ },
+ {
+  "code": "38065",
+  "url": "https://www.faircounty.com/counties/nd/oliver",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:42.887Z",
+  "hash": "df97f33a9dd80ce59ab5c12c476037387b7d123b44e682302361603288447ff5"
+ },
+ {
+  "code": "38069",
+  "url": "https://www.faircounty.com/counties/nd/pierce",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:56.351Z",
+  "hash": "76a93048be5268f788f75eea32a89adc09c0798dba7e357a03a38d6e902d15dd"
+ },
+ {
+  "code": "38071",
+  "url": "https://www.ramseycountynd.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:08.644Z",
+  "hash": "03b75ebc057a77dc026ef801659c90917a6c3f7f4e3c6aef00875a1cb0bac072"
+ },
+ {
+  "code": "38073",
+  "url": "https://ransomcountynd.net/commission-and-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:05.924Z",
+  "hash": "3814e436ffea33afa7bb5bfec52c06290dc3323cd76c632cdc06574b83ceedf5"
+ },
+ {
+  "code": "38075",
+  "url": "https://renvillecountynd.org/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:04.032Z",
+  "hash": "b6ed65f220609532a51a481b397ce23e014abca14ca7e5187e314d4da6540143"
+ },
+ {
+  "code": "38077",
+  "url": "https://www.co.richland.nd.us/community/minutes-old/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:01.204Z",
+  "hash": "69800c4dec79e6b4352bfe8a68c057c35f1c769ebf1820d1cc43ca5854584771"
+ },
+ {
+  "code": "38079",
+  "url": "https://rolettecountynd.gov/government/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:59.292Z",
+  "hash": "18c88a2668e093664a1899c16bd960ffc3dddf73fc7b28b1a7863e0efc0a7179"
+ },
+ {
+  "code": "38081",
+  "url": "https://sargentnd.com/dept_commission.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:56.814Z",
+  "hash": "94e4523afb2d4a506b6de9f80a49e00659ceb2285f136f1022a4876a296a5c66"
+ },
+ {
+  "code": "38083",
+  "url": "https://www.faircounty.com/counties/nd/sheridan",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:42.560Z",
+  "hash": "4d188e76cc3f0a95dd67e680e4d07b6b2db742694d2dafaf9107b850f8aed42d"
+ },
+ {
+  "code": "38085",
+  "url": "https://www.faircounty.com/counties/nd/sioux",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:52.128Z",
+  "hash": "4a2557539ba4f70e091af4e1d9734cf386f6cf5b95ccd01d9e55c3fee447e972"
+ },
+ {
+  "code": "38087",
+  "url": "https://slopecountynd.gov/government/county_commission/meeting_minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:46.248Z",
+  "hash": "4e6eab7a81101ef9183794ffe7d25a6b92658d58863a1fa2e75013eb12d8a0a7"
+ },
+ {
+  "code": "38093",
+  "url": "https://www.faircounty.com/counties/nd/stutsman",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:12.176Z",
+  "hash": "e0c9e9e3e3e25b35e62c3dd4ce6e910ce16817cc3f79d85e9dfc32e442d83024"
+ },
+ {
+  "code": "38095",
+  "url": "https://www.faircounty.com/counties/nd/towner",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:17.993Z",
+  "hash": "89f19bb0068478068dcb9f221a509f786698d7dc1bf0ea11cbad83b10130f82b"
+ },
+ {
+  "code": "38099",
+  "url": "https://walshcountynd.com/county_government/county_commissioners/agendas____minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:27.068Z",
+  "hash": "9b34d94098507210cfd8fba7cf28e7dab672ae59b73c34f82cb899ae630e38f0"
+ },
+ {
+  "code": "38101",
+  "url": "https://www.co.ward.nd.us/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:17:23.788Z",
+  "hash": "70b0020a777c12d8689c6ef52983d20b5a018ba7699433fbfdc2626fbebca72b"
+ },
+ {
+  "code": "39009",
+  "url": "https://www.faircounty.com/counties/oh/athens",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:09.566Z",
+  "hash": "59e93c97e5705115f1e3dfef388c7e340d71cc83083a5a2cfa92561d964c114e"
+ },
+ {
+  "code": "39019",
+  "url": "https://www.faircounty.com/counties/oh/carroll",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:00.754Z",
+  "hash": "004294681f5a7e2a79eac315aed0cf5fd609db881bd3a6f2ed3cb2098859aa03"
+ },
+ {
+  "code": "39037",
+  "url": "https://www.faircounty.com/counties/oh/darke",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:30.432Z",
+  "hash": "c6f6707a2501509064417226fdf9117aa5f9c654edd8da51c5d6cfc10557a06a"
+ },
+ {
+  "code": "39063",
+  "url": "https://www.co.hancock.oh.us/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:19.524Z",
+  "hash": "48533855aac4562bf8f4d7d53fa1bf6a8ca07226d192b6e904fc5b84c5dd8204"
+ },
+ {
+  "code": "39077",
+  "url": "https://www.huroncounty-oh.gov/departments/commissioners/agendas_minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:04.056Z",
+  "hash": "b9337bdcded119663363d16eabd9ca72eafaefb608dc1b7a528ee38c475f7d99"
+ },
+ {
+  "code": "39105",
+  "url": "https://www.faircounty.com/counties/oh/meigs",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:57.821Z",
+  "hash": "87ecd647d98b832feffa9fa628499ee7b4b0d99e5ef213658548241b65b69f38"
+ },
+ {
+  "code": "39141",
+  "url": "https://rosscountyohio.gov/commissioners/notices.html",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:43.495Z",
+  "hash": "007e87b0db4102a7419fdb6139420a69a8687d7c2870dd7feb6bec43ee694e07"
+ },
+ {
+  "code": "39161",
+  "url": "https://www.vanwertcountyohio.gov/government/county_commissioners/legal_notices.php",
+  "format": "notice",
+  "checked": "2026-12-30T23:16:31.619Z",
+  "hash": "53d07f989d51e912568964511436dbb6e2b547840a63691c081682ea960710a6"
+ },
+ {
+  "code": "39163",
+  "url": "https://vintoncounty.com/government/bids/",
+  "format": "page",
+  "checked": "2026-12-30T23:16:30.859Z",
+  "hash": "78c9e19faa74f88903202398eb66a2d9ec506bb5cda9e0da272b061c95bf00ab"
+ },
+ {
+  "code": "40017",
+  "url": "https://www.faircounty.com/counties/ok/canadian",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:48.950Z",
+  "hash": "12a3e0ab62fa895a0803e1d242c885b438f135fb1f976ef69c55cdcc2d982ba4"
+ },
+ {
+  "code": "40019",
+  "url": "https://cartercountyok.us/departments/county_clerk/agendas.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:24.833Z",
+  "hash": "b062adf349319eebb62838b95f9002618837370d285fa01e21d15c366750e43e"
+ },
+ {
+  "code": "40041",
+  "url": "https://delaware.okcounties.org/meetings",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:55.797Z",
+  "hash": "d44fe54c31f9c485779d88ae2df2fa19b5661f94e552c46a6bb827bb95cc24be"
+ },
+ {
+  "code": "40047",
+  "url": "https://www.commissioner.garfieldok.com/agendas-and-minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:45.293Z",
+  "hash": "f6c3aca47fc9f97ceec4999a8fffbf1009ae5c3d4cb264d460737fd98f5bccb9"
+ },
+ {
+  "code": "40071",
+  "url": "https://www.courthouse.kay.ok.us/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:08.088Z",
+  "hash": "90bf345d7671bba68d29cb1a173e71b2cf9d407ea265b45d3939bf0c9e2f9e56"
+ },
+ {
+  "code": "40085",
+  "url": "https://love.okcounties.org/meetings",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:50.452Z",
+  "hash": "9773030d4a802a50eaa483f98419b06c5cca985d77ed1b1a1525f427fcee8523"
+ },
+ {
+  "code": "40093",
+  "url": "https://majorcountyok.org/board-of-county-commissioner-agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:40.628Z",
+  "hash": "41f36f861f6dddda61492bc6fc1123df648c0f61141949d965891fc4323b4293"
+ },
+ {
+  "code": "40109",
+  "url": "https://www.faircounty.com/counties/ok/oklahoma",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:01.169Z",
+  "hash": "e49c32ce85621ed35f2ea97656bee47b3a0036d07182c60063ab344b848bd036"
+ },
+ {
+  "code": "40153",
+  "url": "https://woodward.okcounties.org/bids",
+  "format": "page",
+  "checked": "2026-12-30T23:16:36.846Z",
+  "hash": "ffa03c9e0a76c8d4af6e7114fad273b65c3701c2df8b9468809644a7d5393276"
+ },
+ {
+  "code": "41003",
+  "url": "https://www.faircounty.com/counties/or/benton",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:27.277Z",
+  "hash": "20e53e8cfbc5b0f6bf2aa1c886def568be74167c37f3dfc9533f7984c6ba1060"
+ },
+ {
+  "code": "41011",
+  "url": "https://co.coos.or.us/bid-notice",
+  "format": "page",
+  "checked": "2026-12-30T23:02:29.255Z",
+  "hash": "c5b44561284a2ebd49f5e489eef263d24b464704b4ff9eff40e32f91726f0638"
+ },
+ {
+  "code": "41045",
+  "url": "https://www.malheurco.org/county-court/bid-process/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:50.073Z",
+  "hash": "eb6497e1f187c14c6f71e81486bfc4d1f5817c49e665b9a5392e187d62406439"
+ },
+ {
+  "code": "41055",
+  "url": "https://www.faircounty.com/counties/or/sherman",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:41.606Z",
+  "hash": "2ac9ec5ad80a382b9334be4ec83a4a6ea81ee9f6defc151c75311c4921b8549a"
+ },
+ {
+  "code": "41065",
+  "url": "https://www.wascocountyor.gov/departments/administrative_services/public_notices.php",
+  "format": "notice",
+  "checked": "2026-12-30T23:18:17.688Z",
+  "hash": "8d61aaf08b525253353e49d0430a66286d3ee965da5a455a0ce22a4d28edc069"
+ },
+ {
+  "code": "42053",
+  "url": "https://www.co.forest.pa.us/government/meeting_minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:37.321Z",
+  "hash": "4b13148f5a775cf00a97d1a476f768444f8023fbe29a77c101504d42491ce68a"
+ },
+ {
+  "code": "42055",
+  "url": "https://www.franklincountypa.gov/departments/procurement/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:32.225Z",
+  "hash": "6dfa43d6de29391456ee2fa1c83213fa59a2a929616be3ed882362f39b7adefe"
+ },
+ {
+  "code": "42083",
+  "url": "https://www.mckeancountypa.gov/government/commissioners/agendas___minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:52.408Z",
+  "hash": "51fd31727b6d8b6f4387dcf33f3d9f3753a7f967307a5880c79a6858ede61157"
+ },
+ {
+  "code": "42087",
+  "url": "https://mifflincountypa.gov/commissioners/meetings-and-more",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:57.524Z",
+  "hash": "ab60b16757c3e0d945bd7318678104f91e621c065c4d89e962d68fc5e1e8dcec"
+ },
+ {
+  "code": "42099",
+  "url": "https://perryco.org/departments/commisioners/2012-commissioner-meeting-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:23.636Z",
+  "hash": "a5b14773502dfd6ce93ded447e7894983f5e0c695dbe215fe623d32872debd81"
+ },
+ {
+  "code": "45029",
+  "url": "https://www.colletoncounty.org/bids-proposal-requests",
+  "format": "page",
+  "checked": "2026-12-30T23:19:10.293Z",
+  "hash": "b5e0532683ffb4321bc06d44d6ad0c4f8297abe910a280c15d03717f5aa7f676"
+ },
+ {
+  "code": "45033",
+  "url": "https://www.faircounty.com/counties/sc/dillon",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:14.639Z",
+  "hash": "0dbbf3417628b6c2288eea1d85b1494657d9b9070b869310bb7113d3549a8a5c"
+ },
+ {
+  "code": "46015",
+  "url": "https://www.brulecounty.gov/agenda",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:29.129Z",
+  "hash": "6172ac122c34595a60ebd2243d19cf7ef0894d356ca10167a665844ad3fdd51f"
+ },
+ {
+  "code": "46023",
+  "url": "https://www.faircounty.com/counties/sd/charles-mix",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:02:23.367Z",
+  "hash": "0e17b2fb60c8f27bb679642454f963820c404886f5306791306b30b9d13a973d"
+ },
+ {
+  "code": "46027",
+  "url": "https://www.claycountysd.org/biddocuments.cfm",
+  "format": "page",
+  "checked": "2026-12-30T23:19:13.962Z",
+  "hash": "a058a1dcae05bcf51161ad51b51bd0d4e307346e317489ae1e3d770b2fb7fa40"
+ },
+ {
+  "code": "46033",
+  "url": "https://www.custercountysd.com/commission-agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:03.969Z",
+  "hash": "c752f19a9ea51d296012c0fc1e98d01028a14f3f5083a75faa97186055470962"
+ },
+ {
+  "code": "46039",
+  "url": "https://www.faircounty.com/counties/sd/deuel",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:39.277Z",
+  "hash": "9fe30b2a2f638687508d2dbbed8855ec2d7cae16e36e15d2b294879e622004f2"
+ },
+ {
+  "code": "46047",
+  "url": "https://fallrivercountysd.gov/commission-2/meeting/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:45.141Z",
+  "hash": "3c3bb970fc2eb90f0863f58859e7cb21d4c933c95d7117bafa005a57c76e6e81"
+ },
+ {
+  "code": "46051",
+  "url": "https://www.faircounty.com/counties/sd/grant",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:26.762Z",
+  "hash": "562fd6dd9f5b50d252b20c65bc544e9703f2c544de5b48b3bf219f20a232e62d"
+ },
+ {
+  "code": "46053",
+  "url": "https://www.gregory.sdcounty.gov/bidsandrfps",
+  "format": "page",
+  "checked": "2026-12-30T23:18:35.065Z",
+  "hash": "203bc6d1b4a7802889a76c361e91ff35b747f7902b848cb3e8cd0f93cdc9b8a9"
+ },
+ {
+  "code": "46057",
+  "url": "https://www.faircounty.com/counties/sd/hamlin",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:05:04.102Z",
+  "hash": "f0d1ef6a7f22fb32d28767eefa1c760249707364575a0240dacab77f24d59fa2"
+ },
+ {
+  "code": "46077",
+  "url": "https://www.faircounty.com/counties/sd/kingsbury",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:28.492Z",
+  "hash": "8203007d2c2f73b403d3ab009f14068b9a67d487f8bf9dd748edccd20c3f8d35"
+ },
+ {
+  "code": "46081",
+  "url": "https://lawrence.sd.us/bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:17:54.080Z",
+  "hash": "3cee3ca7dfbe6cefaf8818ad6f1715a549092aa438f7f0d89749bcf2521fc09b"
+ },
+ {
+  "code": "46087",
+  "url": "https://www.faircounty.com/counties/sd/mccook",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:58.888Z",
+  "hash": "5ac799496c26c647c90b8f8d9429d7842ec877a1507ab2ae440f6723a2e427f9"
+ },
+ {
+  "code": "46089",
+  "url": "https://www.faircounty.com/counties/sd/mcpherson",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:05.204Z",
+  "hash": "b86bddff2637734ae07d785292098654bf70ee02e68e6425c2521fa4fd114356"
+ },
+ {
+  "code": "46105",
+  "url": "https://www.faircounty.com/counties/sd/perkins",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:50.069Z",
+  "hash": "68afb1e21eb06d57b0d0c77a58445911da3f10ef44454d65c15f7916d7447a18"
+ },
+ {
+  "code": "46117",
+  "url": "https://stanleycountysd.gov/commission/agenda-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:04.112Z",
+  "hash": "a381bbd88c00e10d65da551ea6dc746381ef2cdf510fe6193769a5ff0557a50c"
+ },
+ {
+  "code": "46121",
+  "url": "https://www.faircounty.com/counties/sd/todd",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:45.302Z",
+  "hash": "0571337506ca8fc3c34512492dc6ff8f61ac61ac9203ece3e3422c0f298fb6b4"
+ },
+ {
+  "code": "46123",
+  "url": "https://trippcounty.us/noticesbids.html",
+  "format": "page",
+  "checked": "2026-12-30T23:16:59.254Z",
+  "hash": "6bfc73ab75549f2a4b5bed24fa142626d0db56f6cac1517da00d8ddeeb8aa98a"
+ },
+ {
+  "code": "46125",
+  "url": "https://turner.sdcounties.org/commission.html",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:57.704Z",
+  "hash": "5ec9fd76f4fce22a55917d39f98a7fa28aab27859e885ca4dd9f00c9ee547b1f"
+ },
+ {
+  "code": "46137",
+  "url": "https://ziebachcounty.org/commissioners",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:48.067Z",
+  "hash": "22ed034d0688895d562e00df8b5c343b5e41eff01d22e9fd6fa7506314b298a0"
+ },
+ {
+  "code": "47021",
+  "url": "https://www.cheathamcountytn.gov/minutes_agendas.html",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:20.565Z",
+  "hash": "6407b62230efc66f09c29e8af2a989c2317b20471421d07654a24ac45ecfb060"
+ },
+ {
+  "code": "47035",
+  "url": "https://www.faircounty.com/counties/tn/cumberland",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:21.583Z",
+  "hash": "ab0d1bc564eeb49a5b3c5da0f9b520a8c747ef9728e02c4b8d8f1bdf1ec8648b"
+ },
+ {
+  "code": "47039",
+  "url": "https://decaturcountytn.gov/official-notices/",
+  "format": "notice",
+  "checked": "2026-12-30T23:18:57.345Z",
+  "hash": "5584b43f3b1c1ac0d0624df569772cab5b0d722befe9d72ed8e8c51e15331323"
+ },
+ {
+  "code": "47041",
+  "url": "https://www.dekalbtennessee.com/commission-meetings.html",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:50.609Z",
+  "hash": "df3275a1d7dd0c7edafc6e0e7438bbe5344512ff5c24fd66723c1988bb7e45b9"
+ },
+ {
+  "code": "47053",
+  "url": "https://www.faircounty.com/counties/tn/gibson",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:35.822Z",
+  "hash": "21f3bd809b08f6854bb277baa4f5646c7d8b64aeb62a4ad8a53930fa992ff418"
+ },
+ {
+  "code": "47059",
+  "url": "https://www.greenecountytngov.com/purchasing/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:24.089Z",
+  "hash": "022742490425cbc73af2e64ac2ca369d77df2eabdab3eff88929aacdd98d9d51"
+ },
+ {
+  "code": "47069",
+  "url": "https://hardemancounty.org/government/agendas-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:11.784Z",
+  "hash": "c8754a80a20fb05621152f9a30f889f10e2a701c2d86b0c999e5b0bda7d978fe"
+ },
+ {
+  "code": "47085",
+  "url": "https://www.faircounty.com/counties/tn/humphreys",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:52.220Z",
+  "hash": "199d07abd38e04ca34738f56d7f9c9fb658b2f39a50d6345f419f5a7a3d4c44a"
+ },
+ {
+  "code": "47087",
+  "url": "https://www.faircounty.com/counties/tn/jackson",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:01.740Z",
+  "hash": "7ee7a0f670ab07a7b2a1fa75e9ac0f732b778d018600044956b5359e9836ace6"
+ },
+ {
+  "code": "47103",
+  "url": "https://lincolncountytn.gov/document_hub/agendas_minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:21.068Z",
+  "hash": "4fb70e3af9eb82d2b8311c31efe49fef33be8f732d5d1e1b59c86d026ecb38ea"
+ },
+ {
+  "code": "47111",
+  "url": "https://www.maconcountytn.gov/government/county_commission/minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:10.720Z",
+  "hash": "c6760360539cc18f22ec8c2a3c0fd49dec4c5975f056795009385378a0ba77fb"
+ },
+ {
+  "code": "47115",
+  "url": "https://www.faircounty.com/counties/tn/marion",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:08:32.614Z",
+  "hash": "ddb2917ca295e4a21b468ecf869c8ac1bfda711395f9e6fd209a6a3953c8fa19"
+ },
+ {
+  "code": "47141",
+  "url": "https://putnamcountytn.gov/commission-agenda",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:47.255Z",
+  "hash": "44f23d7319449007f9448bb4ad3e6dd5e8459a1fb39c14c8a607e60244bac1d1"
+ },
+ {
+  "code": "47153",
+  "url": "https://www.faircounty.com/counties/tn/sequatchie",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:10:54.983Z",
+  "hash": "a89ed446e4bb4dadd4add9449bc859ae7d11a9b975929a5e9b3d93e155344ef6"
+ },
+ {
+  "code": "47163",
+  "url": "https://www.faircounty.com/counties/tn/sullivan",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:11:28.656Z",
+  "hash": "7fb72b340f8c1c69a0bff0b3bee4a77477ddcb8345e5f48694155fffac3da6ae"
+ },
+ {
+  "code": "48037",
+  "url": "https://www.faircounty.com/counties/tx/bowie",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:41.661Z",
+  "hash": "c7d05dd3441be35ce60e94f4378c827d04ab20ae7c9aaf28170fc037655b767b"
+ },
+ {
+  "code": "48063",
+  "url": "https://www.co.camp.tx.us/page/camp.AGENDAS",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:18.132Z",
+  "hash": "1eb009b2d1916032202ae895a044c8e3a04c58d38479a0de6f446112830d73b1"
+ },
+ {
+  "code": "48077",
+  "url": "https://www.claycountytx.net/agenda",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:59.848Z",
+  "hash": "a21c652409d4c137f6c9ff14e84674f8cc5c1a77d61042aca6e9e108f59bbcd5"
+ },
+ {
+  "code": "48081",
+  "url": "https://www.faircounty.com/counties/tx/coke",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:44.496Z",
+  "hash": "9fc6bd0ebeda1e036b1716923838d71017e525de387e7868547f829564aeb0a5"
+ },
+ {
+  "code": "48085",
+  "url": "https://www.collincountytx.gov/government/purchasing/solicitations",
+  "format": "page",
+  "checked": "2026-12-30T23:17:48.636Z",
+  "hash": "5359845870da6c422043e16ca1c4dc859b79e02ac211a10a0ddf4a899a5daff9"
+ },
+ {
+  "code": "48087",
+  "url": "https://www.co.collingsworth.tx.us/page/collingsworth.Commissioners.Court",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:42.036Z",
+  "hash": "d19093ef3bdb33d5bf080ca5b264b93bb2abad294c92dcf2cd43d0822965a6b8"
+ },
+ {
+  "code": "48099",
+  "url": "https://www.faircounty.com/counties/tx/coryell",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:32.101Z",
+  "hash": "fbf4a2355cf68454fef6257d43465f307b9f55ad023c3b303e239acbbef99ecd"
+ },
+ {
+  "code": "48101",
+  "url": "https://www.cottlecountytx.gov/page/Agendas.Past",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:25.348Z",
+  "hash": "ef6db8e8c4496530556bf4934a7acff32d4ce511c8a33765dd94fd3bddb33357"
+ },
+ {
+  "code": "48107",
+  "url": "https://www.faircounty.com/counties/tx/crosby",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:55.041Z",
+  "hash": "1fc984dd4ec4d7aaab0a9d9c311c8d750573bd9b966f969641180e24447c0f50"
+ },
+ {
+  "code": "48111",
+  "url": "https://www.dallam.org/agenda.shtml",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:10.410Z",
+  "hash": "0a08f38d87c6fab5a67b2b65eecd34301b8275c7677081e7c41258d416a9fb95"
+ },
+ {
+  "code": "48125",
+  "url": "https://www.co.dickens.tx.us/page/dickens.AgendasMinutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:58.172Z",
+  "hash": "91e96d2adad530d36e9f19fad9f62a81dbdd9240ff944dbde9a22b8ffd73890d"
+ },
+ {
+  "code": "48131",
+  "url": "https://www.faircounty.com/counties/tx/duval",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:09:44.819Z",
+  "hash": "b7a383d76eeb06257824ced93618237f9deb7f56c20bb98be263c413db0a4a15"
+ },
+ {
+  "code": "48137",
+  "url": "https://www.co.edwards.tx.us/page/Commissioners.Court",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:47.875Z",
+  "hash": "c1260d3f816b95d9f53ffd93b6ede3c9922c7788cc58a137347cc470e7fef14d"
+ },
+ {
+  "code": "48169",
+  "url": "https://www.garzacounty.gov/page/bids",
+  "format": "page",
+  "checked": "2026-12-30T23:16:27.199Z",
+  "hash": "6a5f3bb683685a7dc3d495d79d30f65b488e0712a2b8e3118b1ff427de0ba8cc"
+ },
+ {
+  "code": "48171",
+  "url": "https://gillespiecounty.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:16:25.251Z",
+  "hash": "5ddfa8fc3e73f2e678aec19dfb4255b1de06bbbc63fe430ada1575059ae84506"
+ },
+ {
+  "code": "48187",
+  "url": "https://www.guadalupetx.gov/page/purch.bids",
+  "format": "page",
+  "checked": "2026-12-30T23:16:17.331Z",
+  "hash": "696449f1a6cd07a5f1327a73b03a04788b7cd5962ef7e36975a640cb7e021610"
+ },
+ {
+  "code": "48227",
+  "url": "https://www.co.howard.tx.us/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:16:05.535Z",
+  "hash": "30bb427fe98e9d7cc97f346bb4ce2c270bba148d92d5a98e27a2219376631aca"
+ },
+ {
+  "code": "48229",
+  "url": "https://www.faircounty.com/counties/tx/hudspeth",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:39.677Z",
+  "hash": "f769b4989cafdb35b563abe97505a31bb81347dbfcc5c7db04b9a2f048006ab1"
+ },
+ {
+  "code": "48235",
+  "url": "https://www.faircounty.com/counties/tx/irion",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:46.361Z",
+  "hash": "b4a678461a17abba80d3519db6b8e100a44fc64a5bfb353101be2bc974c12bc7"
+ },
+ {
+  "code": "48263",
+  "url": "https://www.co.kent.tx.us/page/kent.Agendas.Minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:04.125Z",
+  "hash": "17b27dba457bdb15b05e79f6c3b6a898a41b0f852ceeebfdb1a761990dacc3ba"
+ },
+ {
+  "code": "48275",
+  "url": "https://www.faircounty.com/counties/tx/knox",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:49.257Z",
+  "hash": "e34467f5b0727cf5bfaa5d3718aa9171986efed7304db536dbabfbbc03214856"
+ },
+ {
+  "code": "48295",
+  "url": "https://www.faircounty.com/counties/tx/lipscomb",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:12:55.697Z",
+  "hash": "e8398b3122a5532a68833f56d02f9e259ba9c7456becb296775916c13e2825a9"
+ },
+ {
+  "code": "48305",
+  "url": "https://www.co.lynn.tx.us/page/Agenda.Minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:01.455Z",
+  "hash": "6680000dde281e28ee7dc3787c373c2db7e464b9c51cac0fb54fdb34f6e7e537"
+ },
+ {
+  "code": "48335",
+  "url": "https://www.co.mitchell.tx.us/page/Commissioner",
+  "format": "agenda",
+  "checked": "2026-12-30T23:16:00.695Z",
+  "hash": "413bfba15609ee9f69d92fd84187a7e6a90c3a06c2bc9a940719a09b5caa82ed"
+ },
+ {
+  "code": "48341",
+  "url": "https://www.faircounty.com/counties/tx/moore",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:00.985Z",
+  "hash": "88a3d20e7a1d80af4585864c01eb8dab395d09e2c7b2cb18ebed8e8d882c83ec"
+ },
+ {
+  "code": "48355",
+  "url": "https://www.faircounty.com/counties/tx/nueces",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:00.137Z",
+  "hash": "90c6094c5d64631babef860c0234dc00d9b4d23072c628d985e9dafc85f42bd1"
+ },
+ {
+  "code": "48371",
+  "url": "https://www.co.pecos.tx.us/category/notices-announcements/commissioners-court-agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:15:58.111Z",
+  "hash": "d72f1a45851800f2d867d1f7b52baff745efef295ba43afa68ff1af9be9366a5"
+ },
+ {
+  "code": "48379",
+  "url": "https://www.co.rains.tx.us/page/rains.commissioners.court",
+  "format": "agenda",
+  "checked": "2026-12-30T23:15:58.155Z",
+  "hash": "6f13ef8122912e2aa214adbe2f5edc8d96d71cf275b6626e3021721575dc6fb8"
+ },
+ {
+  "code": "48383",
+  "url": "https://www.co.reagan.tx.us/page/bidnotices",
+  "format": "page",
+  "checked": "2026-12-30T23:15:57.410Z",
+  "hash": "3e0c57b7b8840b806c60d3bb8b9451af16bad75b57795e8b2d16678d01197109"
+ },
+ {
+  "code": "48391",
+  "url": "https://www.faircounty.com/counties/tx/refugio",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:07.233Z",
+  "hash": "0fe66fdbebc9ab700f1a0580b20bcce5d44deb16a89014949175836247a278ac"
+ },
+ {
+  "code": "48403",
+  "url": "https://www.faircounty.com/counties/tx/sabine",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:07.709Z",
+  "hash": "57faac996984b8763cc18721da9d13ccd3c2c146d772cc02494efeacf35dbec3"
+ },
+ {
+  "code": "48405",
+  "url": "https://www.faircounty.com/counties/tx/san-augustine",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:07.733Z",
+  "hash": "fa127c0f0526b316116c52acc59da1f4502cfc1c2813896b98a0a9b2dbe01279"
+ },
+ {
+  "code": "48409",
+  "url": "https://www.sanpatriciocountytx.gov/page/Purchasing%20-%20Bid%20Opportunities",
+  "format": "page",
+  "checked": "2026-12-30T23:15:58.383Z",
+  "hash": "460dff10743b1939c8a6b9e6b6f7ae69937625c748f77595fa153afa9be13ad7"
+ },
+ {
+  "code": "48423",
+  "url": "https://www.smith-county.com/252/Vendor-Registration-Current-Bidding-Oppo",
+  "format": "page",
+  "checked": "2026-12-30T23:15:57.419Z",
+  "hash": "47bec805bfc02b230ad25088509a63e9a5f25ac1d077ffe15287235690722d1a"
+ },
+ {
+  "code": "48425",
+  "url": "https://www.faircounty.com/counties/tx/somervell",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:09.277Z",
+  "hash": "1bdc62fcaa025d10c4fb7a65600f29fad62ab415cdc78bc47ebe957de71cd944"
+ },
+ {
+  "code": "48433",
+  "url": "https://www.faircounty.com/counties/tx/stonewall",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:14.873Z",
+  "hash": "08a1e55b0766553280b889c174e76e05b05dd704e16f2b36f9f45f588e89a6cf"
+ },
+ {
+  "code": "48443",
+  "url": "https://www.faircounty.com/counties/tx/terrell",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:14.789Z",
+  "hash": "4706b3ad6f271447622a1207688886c86405a5a0099127256eca93c88781e97b"
+ },
+ {
+  "code": "48445",
+  "url": "https://www.faircounty.com/counties/tx/terry",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:11.081Z",
+  "hash": "01337d61b0193cd473f846c2746fce7175f261e6fa2088d52f3795b430d0957e"
+ },
+ {
+  "code": "48449",
+  "url": "https://www.co.titus.tx.us/page/co.purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:16:00.879Z",
+  "hash": "71456aefd83efe51f3d3418e2100782fd5d573f92050f799c0d316cc33bd6f6f"
+ },
+ {
+  "code": "48451",
+  "url": "https://www.faircounty.com/counties/tx/tom-green",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:14.853Z",
+  "hash": "0a76a743639c1d1acc30ae075737c974cdbf60d151078211f1401da3b53f82a2"
+ },
+ {
+  "code": "48475",
+  "url": "https://www.faircounty.com/counties/tx/ward",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:13:16.125Z",
+  "hash": "d7b395cffc9a487a7d3bdfb21923fbd30b167f4c850f78a6a561979b6d4966b9"
+ },
+ {
+  "code": "48495",
+  "url": "https://www.co.winkler.tx.us/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:15:57.955Z",
+  "hash": "743fa510ea0aeae27be20d2f876f3d82bd6ef6f65a407b5fb36434ed3061f1ee"
+ },
+ {
+  "code": "48499",
+  "url": "https://www.mywoodcounty.com/page/commcourt_agendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:15:56.486Z",
+  "hash": "96c2a0ce7c383109969f9a612ab4c7560278834a429325fc238acd8a6c1c8a53"
+ },
+ {
+  "code": "49007",
+  "url": "https://www.faircounty.com/counties/ut/carbon",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:53.346Z",
+  "hash": "2e133206bf88920336a346a84208455544ac27f5555640a69cabfd8ae42021e2"
+ },
+ {
+  "code": "49009",
+  "url": "https://www.daggettcounty.gov/bids.aspx",
+  "format": "page",
+  "checked": "2026-12-30T23:02:28.463Z",
+  "hash": "990de96e60cbe8b59b8ee2af51e53b84891449aa040f566c6b83c1873265675a"
+ },
+ {
+  "code": "49013",
+  "url": "https://www.faircounty.com/counties/ut/duchesne",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:30.746Z",
+  "hash": "52bfd01777fefd4c54fbfc95ab5e7d920bfa17457329c4241bf6d43798088def"
+ },
+ {
+  "code": "49035",
+  "url": "https://prod.saltlakecounty.gov/contracts/current-bids/",
+  "format": "page",
+  "checked": "2026-12-30T23:19:02.985Z",
+  "hash": "4839cd69a6250dff2a3afcf1790fedc23dbf22b97396cd8bb742a82332641c9e"
+ },
+ {
+  "code": "49055",
+  "url": "https://waynecountyutah.gov/agendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:32.729Z",
+  "hash": "2574d93aed55e7ba815bc2a260c7f7fc30666f30ac6db105182523ded9897c27"
+ },
+ {
+  "code": "51051",
+  "url": "https://www.dickensonva.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:39.601Z",
+  "hash": "6aedc5754203b0640f5587e77521a3f6499efaebbef3c2d9eb6010cc2cccf9c5"
+ },
+ {
+  "code": "51197",
+  "url": "https://www.wytheco.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:16:15.191Z",
+  "hash": "73c30f1e2dcf9921f05e1331fbcb2fa53edb40155e9ee6e39bc1399a14be8657"
+ },
+ {
+  "code": "54013",
+  "url": "https://www.calhouncountywv.com/commission",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:30.445Z",
+  "hash": "be6a3b6fb2e4818504970238bbdc92d4dd82c2ae5de088d62a50175c36726d8d"
+ },
+ {
+  "code": "54017",
+  "url": "https://www.doddridgecountywv.gov/document-center/minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:26.285Z",
+  "hash": "817c1166c963861263e5894260e89542dab26bcc092f8d003eb21413c9c1b993"
+ },
+ {
+  "code": "54023",
+  "url": "https://www.grantcountywv.org/agencies/agendas/CommissionAgendas.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:17.252Z",
+  "hash": "cdece3be403280100476c9ddf35581c0628571611d2d639086e37798b0dcc684"
+ },
+ {
+  "code": "54041",
+  "url": "https://www.faircounty.com/counties/wv/lewis",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:03:54.321Z",
+  "hash": "367f38b86ecb70b3a81792934eff93617b702f906a5ee6435f236f881b6a3521"
+ },
+ {
+  "code": "54053",
+  "url": "https://masoncountywv.gov/agenda/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:34.989Z",
+  "hash": "50e96f0fdaaf2cc09d84aedfc5da31ded62f41428c60c04f3bb0dc0c9fcc5183"
+ },
+ {
+  "code": "54055",
+  "url": "https://mercercountywv.com/bids/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:32.689Z",
+  "hash": "10f64adab56aefc97f5955edba69719254af0ad9aa582316898e2a34f9586d69"
+ },
+ {
+  "code": "54057",
+  "url": "https://www.mineralwv.gov/agendas-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:28.405Z",
+  "hash": "d08eb4bf1250f50c9662d100013274bb4c23a7d66ca8eb7412d8ec488096d133"
+ },
+ {
+  "code": "54063",
+  "url": "https://www.monroecountywv.gov/commission/meeting-datespress-releasesminutes/60",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:17.696Z",
+  "hash": "4e76986c2a267a900c3750cc626596124cb643fdfea57164870349d62858decc"
+ },
+ {
+  "code": "54065",
+  "url": "https://morgancountywv.gov/search/bids/",
+  "format": "page",
+  "checked": "2026-12-30T23:18:18.340Z",
+  "hash": "d1053621cd53d9ba1e0a0d73bd420801e69499389a836ddb13718203d296f991"
+ },
+ {
+  "code": "54075",
+  "url": "https://pocahontascountycommission.com/meetings/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:18:03.540Z",
+  "hash": "cdb539c60e512dd28c131eedd9e10a918eb1af8b6c995784fcd36f8b88c91e76"
+ },
+ {
+  "code": "54079",
+  "url": "https://www.faircounty.com/counties/wv/putnam",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:06:37.612Z",
+  "hash": "58f213774e4ffb03621c50e89a15ecf66e6c543ccd1d36cd7f8f1aafc6f5cd78"
+ },
+ {
+  "code": "54083",
+  "url": "https://randolphctywv.gov/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:53.004Z",
+  "hash": "77f7905057b1593854ca4d2711953941feee6cac103e7b87d8fae7401a387f07"
+ },
+ {
+  "code": "54087",
+  "url": "https://www.roanewv.com/resources/bidding_information/index.php",
+  "format": "page",
+  "checked": "2026-12-30T23:17:44.790Z",
+  "hash": "cc541ccdc1c29b8329048cff84dc29b25309b7a6120b5cc68066dd57f62a2415"
+ },
+ {
+  "code": "54089",
+  "url": "https://www.summerscountywv.gov/bids",
+  "format": "page",
+  "checked": "2026-12-30T23:17:38.444Z",
+  "hash": "25ec51d8f9fbe9e7f7c4c2ea3555c7760bfc4824144d0980b882484f9f493e0b"
+ },
+ {
+  "code": "54091",
+  "url": "https://www.wvcountytaylor.com/taylor-county-commission",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:36.892Z",
+  "hash": "9f18efb84dc6a3f9f793d0e602c1f8bd0e96e279439b6da48e86180b54779e02"
+ },
+ {
+  "code": "54093",
+  "url": "https://tuckercountycommission.com/agendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:17:35.924Z",
+  "hash": "4a15901d654a595f394a9bbad38f51b296b5983e481a382e5406dbcdfebcd51d"
+ },
+ {
+  "code": "54097",
+  "url": "https://www.upshurcounty.org/government/commission_office/bid.php",
+  "format": "page",
+  "checked": "2026-12-30T23:17:27.980Z",
+  "hash": "a4f00ff592c6010a9c1c07a71df1174209cc4e48b6c7adb6b6be85d25e26e018"
+ },
+ {
+  "code": "54099",
+  "url": "https://www.faircounty.com/counties/wv/wayne",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:07:31.961Z",
+  "hash": "c1bb54db65fbfd2278a91ed228a3896d8d85596258199f053b44a425e18e77b2"
+ },
+ {
+  "code": "55005",
+  "url": "https://www.faircounty.com/counties/wi/barron",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:00:38.649Z",
+  "hash": "57f2210fcc5d19a74f57ae3fa3e5ff939150fee0d6cb57f13b19dce75a99a5da"
+ },
+ {
+  "code": "55023",
+  "url": "https://www.crawfordcountywi.gov/bids/",
+  "format": "page",
+  "checked": "2026-12-30T23:19:18.889Z",
+  "hash": "debb4c4f99e927ce84f5b8fc3c278a93450b645fb1d277da2c0272ef519b685e"
+ },
+ {
+  "code": "55025",
+  "url": "https://www.danepurchasing.com/bids",
+  "format": "page",
+  "checked": "2026-12-30T23:19:14.453Z",
+  "hash": "f7f4d2a8a99c0d59c7c96524386b9a095739506deb3e1cfe12825856cdb306e5"
+ },
+ {
+  "code": "55045",
+  "url": "https://www.greencountywi.org/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:55.005Z",
+  "hash": "0d404486d1692dca05e1881d0aad9bfe6ca0a4377529488759cc98bcb475cc77"
+ },
+ {
+  "code": "55049",
+  "url": "https://www.iowacountywi.gov/bids",
+  "format": "page",
+  "checked": "2026-12-30T23:18:41.397Z",
+  "hash": "1a0b0b5cecf37eb757c22af5e5d3bebfa51bb5fe6264908e39f8250134bcf656"
+ },
+ {
+  "code": "55051",
+  "url": "https://www.co.iron.wi.gov/Bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:18:39.585Z",
+  "hash": "ce7becdc671f748094f75415d6ea6515b1c234e6b25e86fddc2ae76b44e0e167"
+ },
+ {
+  "code": "55059",
+  "url": "https://wi-kenoshacounty.civicplus.com/109/Purchasing",
+  "format": "page",
+  "checked": "2026-12-30T23:18:27.097Z",
+  "hash": "aed9318439f96c407c9bcf1018c2fe6582ca53fe6705adf82fcf79b732f7ba59"
+ },
+ {
+  "code": "55099",
+  "url": "https://www.co.price.wi.us/bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:17:26.644Z",
+  "hash": "6da74ecf3d7210c4b74f17eee2ec28d1e62e38b8d6dfbb3a08450df22f3f0827"
+ },
+ {
+  "code": "55127",
+  "url": "https://www.co.walworth.wi.us/bids.aspx",
+  "format": "civic",
+  "checked": "2026-12-30T23:16:57.060Z",
+  "hash": "86e035c444679d4f5cd95ff16dfb4d944d1ac818b21109b5a9b96811f0446a6a"
+ },
+ {
+  "code": "56003",
+  "url": "https://bighorncountywy.gov/departments/commissioners/minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:39.633Z",
+  "hash": "223ea3c590eb82616c8d1b7ac1ce12acf1aa632c9ae8e91e635969312bab82d0"
+ },
+ {
+  "code": "56013",
+  "url": "https://www.faircounty.com/counties/wy/fremont",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:01:30.746Z",
+  "hash": "ca38879836341e40c7065f28f2d3e241936edbb8c7490dd7244441ccddac03ce"
+ },
+ {
+  "code": "56023",
+  "url": "https://www.lincolncountywy.gov/government/county_commissioners/agendas_minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:18.369Z",
+  "hash": "615ea40b06b7d17c7f032b002bfc5f41370e5e05dd5eb280020cba3707e99d68"
+ },
+ {
+  "code": "56027",
+  "url": "https://www.niobraracounty.org/_departments/_commissioners/agendas.asp",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:13.801Z",
+  "hash": "4c69f61cc175e6d13a9e8c1a27740b28c86dc55029fb227b9eb0c8bf8f00ccc8"
+ },
+ {
+  "code": "56029",
+  "url": "https://parkcounty-wy.gov/county-commissioners/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:09.461Z",
+  "hash": "485a98fb5943b0ba360a7916933685341f9cce6bc2f439b50c3c1d367b6411a9"
+ },
+ {
+  "code": "56033",
+  "url": "https://www.sheridancountywy.gov/departments/business_office/bid_opportunities.php",
+  "format": "page",
+  "checked": "2026-12-30T23:19:05.365Z",
+  "hash": "eb9f7f42ed2c20f0608b357e39ae6c092e258bbfec06e4154a33d2518637e922"
+ },
+ {
+  "code": "56039",
+  "url": "https://tetoncountywy.gov/agendacenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:19:03.953Z",
+  "hash": "9ceaef57579caf3633df4b13cb2e388c61446acadbe18c4f60e9c12a904d2707"
+ },
+ {
+  "code": "56043",
+  "url": "https://www.faircounty.com/counties/wy/washakie",
+  "format": "meetingIndex",
+  "checked": "2026-12-30T23:04:02.877Z",
+  "hash": "ff06e226b03768ebbe9cf5a2e287c5c3effe657346e3468902777db450a5e59c"
  }
 ]

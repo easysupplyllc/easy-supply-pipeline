@@ -97,3 +97,10 @@ Use the County sweep workflow on main, or run locally:
 Inventory covers the Census geography including equivalents. Scan runs the separate on-demand list only. Existing scheduled boards remain in the live directory. Discover searches candidate .gov homepages (exact county name and state from the CISA .gov registry) for same-site procurement links; validate the issuer and scope before admission. No automatic promotion or site writes. Use a state code or ALL. Local runs retain per-county results and error cooldowns in OUT; hosted logs are per run only. Do not rerun held sources. Review changes against the published baseline, including linked originals and amendments. Listing dates are screening hints only. Replay accepts a fourth argument with CODE.html captures. Exit 2 indicates partial results.
 
 FairCounty RFQ indexes are secondary sources. Require matching jurisdiction, canonical link, open count and public row scope. Never treat an index date as a confirmed deadline. Initial undated titles are fingerprinted in county-demand.json and suppressed on replay. New or revised undated listings remain leads for verification. A closed, truncated or changed layout is not evidence of zero bids. Maintain separate provider holds. Candidate government sites remain discoverable for upgrades to issuer coverage.
+
+Board activity watches (agenda and meetingIndex) are on-demand discovery signals only.
+A county board watch checks dated agenda or meeting links and visible purchasing text;
+it does not read linked PDFs. A FairCounty meeting watch requires a matching jurisdiction,
+public meeting history and complete upcoming count. It compares meeting activity and
+public bid route changes. A change is a prompt to check the official notice, never an
+open opportunity, deadline or evidence of zero bids. Both retain discovery eligibility.

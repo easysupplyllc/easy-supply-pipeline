@@ -1,5 +1,6 @@
 // Node 22.18+; no API keys, model calls, scheduler or write access to the site.
 import {civic,oklahoma,iowaNotices} from './county-grids.mjs'
+import {agenda} from './county-agenda.mjs'
 import {fairCounty} from './county-fair.mjs'
 import {buyerIndex} from './county-index.mjs'
 import fs from 'node:fs'
@@ -50,6 +51,7 @@ export function neRows(b,html){
  })
 }
 export async function inspect(b,html,prior,at){
+ if(['meetingIndex','agenda'].includes(b.source.format))return agenda(b,html,prior)
  if(b.source.format==='fair')return fairCounty(b,html,prior,at)
  if(b.source.format==='index')return buyerIndex(b,html,prior)
  // Manually reviewed mixed notice boards may have generic titles. Require
@@ -97,7 +99,7 @@ async function main(){
    const b=list.shift(),file=mode+'-'+b.code,p=out+'/'+file+'.json'
    const old=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):null
    const url=mode==='discover'?'https://'+b.root+'/':b.url
-   const secondary=mode==='scan'&&['index','fair'].includes(b.source.format)
+   const secondary=mode==='scan'&&['index','fair','meetingIndex'].includes(b.source.format)
    const host=secondary?new URL(url).hostname:null
    const indexHold=indexHolds.get(host)
    if(secondary&&indexHold){
