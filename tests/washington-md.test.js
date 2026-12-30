@@ -330,3 +330,68 @@ test('only observed Washington components enter the directory and one reassigned
  assert.equal(unsigned.savedGridAt,undefined)
  assert.ok(!JSON.stringify(sources).includes('savedGridAt'))
 })
+
+test('Washington off-filter components hold their exact links across expiration, outage and return',async()=>{
+ const {prepare}=await import('../public/trades.js')
+ const {register}=await import('../src/register.js')
+ const {washingtonChecks}=await import('../public/markets.js')
+ const first=await run(grid([technical,pricing]))
+ const [main,part]=first.items
+ const project={id:'ES-902',revision:'r2',stage:'Preparing',agency:b.name,code:main.id,due:'2027-01-26T14:00',
+  url:main.href,links:[{url:part.href}]}
+ const decision={id:project.id,revision:'r2',sequence:3,choice:'produce'}
+ const fetchGrid=async(rows,prior,time,records=[project])=>{
+  let raw
+  const data=await refresh(b,prior,time,async url=>new Response(url===b.url?root:grid(rows).replaceAll('1/5/2027','1/26/2027')),items=>raw=items,records)
+  return {data,raw}
+ }
+ const work=(data,choice='produce')=>plan(combine([{...b,...data}],Date.parse(data.attempted)),
+  {records:[]},[{...decision,choice}],[project],data.attempted)
+ const general=['12','PUR-1234','Plastic bags']
+ const other=['99','PUR-8888','Bridge design']
+ const cut='2027-01-06T06:47:55.000Z'
+ for(const code of ['PUR-5678','PUR-1234']){
+  const same=code===project.code
+  const off=['45',code,same?'Bridge design':'Road grading']
+  const rows=same?[off,other]:[general,off,other]
+  const {data,raw}=await fetchGrid(rows,first,cut)
+  assert.equal(data.failure,undefined)
+  assert.equal(data.items.length,same?0:1)
+  assert.ok(!data.missing.items.length)
+  assert.equal(data.read,rows.length)
+  const untracked=await fetchGrid(rows,first,cut,[])
+  const linkedLate=(await work(untracked.data)).jobs.find(j=>j.project===project.id)
+  assert.equal(linkedLate.type,'check source')
+  assert.ok(linkedLate.statusChecks.some(r=>r.href===part.href&&
+   r.reason===(same?'verify listing scope':'verify issuer reference')))
+  assert.doesNotMatch(JSON.stringify(data.missing),/Bridge design|Road grading|ES-902/)
+  const lost=await fetchGrid([pricing],data,'2027-01-06T14:47:55.000Z')
+  assert.equal(lost.data.failure,'layout')
+  for(const capture of [data,lost.data]){
+   const q=await work(capture)
+   const hold=q.jobs.find(j=>j.project===project.id)
+   assert.equal(hold.type,'check source')
+   const warning=hold.statusChecks.find(r=>r.href===part.href&&!r.missingSince)
+   assert.equal(warning.reason,same?'verify listing scope':'verify issuer reference')
+   assert.equal(!!warning.retained,!!capture.failure)
+   assert.ok(!q.jobs.some(j=>j.type==='prepare'||j.href===part.href))
+   assert.doesNotMatch(JSON.stringify(q),/Road grading|Bridge design|PUR-8888/)
+   assert.match(washingtonChecks(hold),same?/outside the product filter/:/Confirm the solicitation number/)
+   assert.ok(!(await work(capture,'pass')).jobs.some(j=>j.project===project.id))
+   const block={...b,...register(raw,null,cut),initial:false,stale:!!capture.failure}
+   const cards=prepare({tracker:[{...project,choice:'produce'}],blocks:[block]},new Date(capture.attempted))
+   assert.equal(cards.find(r=>r.project===project.id).phase,'Verify date')
+   assert.ok(!cards.some(r=>r.url===part.href&&r.status==='Import match'))
+   const elapsed={...block,rows:block.rows.map(row=>row.with(3,'2027-01-05'))}
+   const history=prepare({tracker:[{...project,choice:'produce'}],blocks:[elapsed]},new Date(capture.attempted))
+   assert.equal(history.find(r=>r.project===project.id).phase,'Verify date')
+   assert.ok(history.filter(r=>!r.project).every(r=>r.phase==='Expired'))
+  }
+  const removed=await fetchGrid([other],lost.data,'2027-01-06T22:47:55.000Z')
+  const hold=(await work(removed.data)).jobs.find(j=>j.project===project.id)
+  assert.equal(hold.type,'check source')
+  assert.ok(hold.statusChecks.some(r=>r.href===part.href&&r.missingSince))
+  const restored=await fetchGrid([pricing,technical],removed.data,'2027-01-07T06:47:55.000Z')
+  assert.ok((await work(restored.data)).jobs.some(j=>j.type==='prepare'))
+ }
+})

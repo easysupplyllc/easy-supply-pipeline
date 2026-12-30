@@ -6,7 +6,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland,retainedIndexLosses} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
+import {washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -40,8 +40,8 @@ function statusChecks(sources,live,records){
   // changes through outages. Seeds do not establish a previous hold.
   const witnessed=Number.isFinite(Date.parse(s.health?.lastSuccess))&&
    Date.parse(s.health?.lastAttempt)>=Date.parse(s.health.lastSuccess)
-  const observedProject=b.format==='bonfire'&&witnessed
-  const retained=!current&&witnessed&&(observedProject||grid)
+  const observedProject=(b.format==='bonfire'||grid)&&witnessed
+  const retained=!current&&observedProject
   if(!current&&!retained)continue
   // If a reassigned detail itself disappears, its last missing row
   // can outlive the original code. Keep one reference check until a
@@ -82,15 +82,15 @@ function statusChecks(sources,live,records){
    // A newly linked detail may have been filtered before the outage.
    // An incomplete retained screen says nothing about that route. Do
    // not invent a disappearance date or replace an existing warning.
-   if(retained&&s.read>listed.size){
+   if((retained||grid)&&s.read>listed.size){
     const prefix=new URL(b.url).origin+'/opportunities/'
     for(const p of live){
      const routes=new Set([p.url,...(p.links||[]).map(l=>l.url)])
      for(const href of routes){
-      if(typeof href!=='string'||!href.startsWith(prefix)||!bonfireDetail(href)||
+      if(typeof href!=='string'||(grid?!washingtonDetail(href):!href.startsWith(prefix)||!bonfireDetail(href))||
          listed.has(href)||lost.has(href))continue
       if(!checks.has(p.id))checks.set(p.id,[])
-      checks.get(p.id).push({feed:s.key,href,reason:'verify listing visibility',retained:true,missingSince:null})
+      checks.get(p.id).push({feed:s.key,href,reason:'verify listing visibility',...(retained?{retained:true}:{}),missingSince:null})
      }
     }
    }

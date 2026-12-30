@@ -24,7 +24,7 @@ import {register,listingTitle,revalidatedTexasRows,registerSecondary,secondaryVi
 import {eastern} from './markets.js'
 import inventory from './boards-start.json' with {type:'json'}
 import {parseBoard,CivicLayout,civicReason} from './boards.js'
-import {retain,bonfireReusable,keepBonfireStatus,aliasCut,retiredAlias} from './backlog.js'
+import {retain,bonfireReusable,keepBonfireStatus,keepWashingtonStatus,aliasCut,retiredAlias} from './backlog.js'
 import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
 
@@ -893,9 +893,10 @@ function bindSecondaryTimes(prior,result,observed){
  if(stamps.length)result.missing.buyerTimes=stamps
 }
 export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records,stage){
- let bonfireNotices,outsideScreen,secondaryRows
+ let postingNotices,outsideScreen,secondaryRows
  const absence=(prior,next)=>{
-  if(b.format==='bonfire')return keepBonfireStatus(null,prior,next,at,records,bonfireNotices,outsideScreen)
+  if(b.format==='bonfire')return keepBonfireStatus(null,prior,next,at,records,postingNotices,outsideScreen)
+  if(washGrid(b))return keepWashingtonStatus(prior,next,at,records,postingNotices,outsideScreen)
   if(secondaryRows)prior=secondaryAbsences(prior,secondaryRows,records)
   return retain(prior.missing,prior,next,at,b.format)
  }
@@ -966,13 +967,13 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)
-  }:b.format==='bonfire'?rows=>{
+  }:b.format==='bonfire'||washGrid(b)?rows=>{
    // An issuer can replace a product title with just “Cancelled”.
    // Keep only the public identity, outside the screening projection.
-   bonfireNotices=[]
+   postingNotices=[]
    outsideScreen=[]
    for(const r of rows)if(!r.groups.length)
-    (statusAlert(r.label)?bonfireNotices:outsideScreen).push([r.href,r.id])
+    (statusAlert(r.label)?postingNotices:outsideScreen).push([r.href,r.id])
    if(log)log(rows)
   }:log
   const next=parseBoard(b,body,false,b.format==='ocean'?rows=>{oceanRows=rows}:capture,at,summaries)
@@ -1851,7 +1852,7 @@ export function combine(boards,now,details=false){
     codes.set(key,Math.max(codes.get(key)||0,until))
    }
   }
-  if(b.format==='bonfire'){
+  if(b.format==='bonfire'||washGrid(b)){
    if(b.missing?.statusOnly)s.missing.statusOnly=b.missing.statusOnly
    if(b.missing?.statusNotices)s.missing.statusNotices=b.missing.statusNotices
    if(b.missing?.outsideScreen)s.missing.outsideScreen=b.missing.outsideScreen

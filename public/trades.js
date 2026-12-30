@@ -290,10 +290,10 @@ export function prepare(data,now=new Date()){
  // A component with a new reference cannot clear the original
  // decision. Only the exact live detail can resolve an old removal.
  for(const b of data.blocks)if(b.key==='iwwashcomd'&&!b.initial){
-  for(const [id,,,,href,,removed] of b.rows){
+  for(const [id,label,,,href,match,removed] of b.rows){
    if(!washingtonDetail(href)||agedOut(removed))continue
    for(const p of decisions)if(washingtonLink(p,href)&&
-     (removed?p.code===id:washingtonRecord(href,id,data.tracker)!==p))held.add(p.id)
+     (removed?p.code===id:match===0||statusAlert(label)||washingtonRecord(href,id,data.tracker)!==p))held.add(p.id)
   }
  }
  for(const [title,ids] of linkedCountyConflicts(officials,evidence,data.tracker,today,parallel)){
@@ -590,7 +590,10 @@ export function prepare(data,now=new Date()){
   // transfer its pass or cancellation onto a live reissue or an undated lot.
   const changedDay=owner&&(!due||owner.due?.slice(0,10)!==due)
   const reissue=changedDay&&(!removed||!due)&&(texas(b)||texasDecision(owner)||esbdDetail(url))
-  const componentLoss=removed&&owner&&held.has(owner.id)&&washingtonDetail(url)
+  // A past component cannot hide the later cutoff of a held project.
+  // Leave the elapsed row in history and render the decision separately.
+  const componentLoss=owner&&held.has(owner.id)&&washingtonDetail(url)&&
+   (removed||listingPhase==='Expired'&&['Open','Due today'].includes(phase(owner.due,'',wall('VA'))))
   const separate=!!componentLoss||!!localOrder||unmatchedMirror||unconfirmedRoute||reissue||inactiveDispute&&!removed||guarded&&(removed||changedDay||
    (listingPhase==='Expired')!==(phase(owner.due,'',wall('VA'))==='Expired')||
    listingPhase==='Expired'&&texasProjects.has(owner.id))

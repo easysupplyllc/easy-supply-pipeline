@@ -1,6 +1,6 @@
 import {beforeCutoff,easternCutoff} from '../public/cutoff.js'
 // Keep missing listings separate from live offers. Never interpret disappearance as a cancellation.
-import {bonfireDetail,preserveIndexDates,preserveCounty,countyListing,marylandSubject,listingIdentity as identity} from '../public/notice-key.js'
+import {washingtonDetail,bonfireDetail,preserveIndexDates,preserveCounty,countyListing,marylandSubject,listingIdentity as identity} from '../public/notice-key.js'
 import {additions} from './opportunities.js'
 const countyPrefix=additions.find(x=>x.key==='mdopen').url+'&number='
 export function recentCounty(i,today){
@@ -100,12 +100,12 @@ export function retain(old,prior,current,at,format,present){
   ...(mdHistory.length?{mdHistory}:{})}
 }
 
-function linkedBonfireRoutes(records,at){
+function linkedRoutes(records,at,detail=bonfireDetail){
  const linked=new Map()
  for(const p of records){
   if(p.parked||!['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)||
-     !beforeCutoff(p.due,Date.parse(at)))continue
-  for(const href of [p.url,...(p.links||[]).map(l=>l.url)])if(bonfireDetail(href)){
+     !beforeCutoff(p.due,Date.parse(at))&&!(detail===washingtonDetail&&easternCutoff(p.due)===null))continue
+  for(const href of [p.url,...(p.links||[]).map(l=>l.url)])if(detail(href)){
    if(!linked.has(href))linked.set(href,new Set())
    linked.get(href).add(p.code)
   }
@@ -124,7 +124,7 @@ export function bonfireReusable(board,prior,records,at){
  // A complete projection also proves which routes were absent.
  if(prior.read===known.size)return true
  const prefix=new URL(board.url).origin+'/opportunities/'
- for(const href of linkedBonfireRoutes(records,at).keys())
+ for(const href of linkedRoutes(records,at).keys())
   if(href.startsWith(prefix)&&!known.has(href))return false
  return true
 }
@@ -133,14 +133,22 @@ export function bonfireReusable(board,prior,records,at){
 // last disappearance of each linked exact code. No tracker attributes
 // enter the board snapshot. A return clears only that exact absence.
 export function keepBonfireStatus(missing,prior,current,at,records,notices,outside){
- const linked=linkedBonfireRoutes(records,at)
- const visible=(rows,name)=>(rows??(prior===current&&prior.missing?.[name]||[])).filter(([href])=>linked.has(href))
+ return keepPostingStatus(missing,prior,current,at,linkedRoutes(records,at),notices,outside,'bonfire')
+}
+export function keepWashingtonStatus(prior,current,at,records,notices,outside){
+ return keepPostingStatus(null,prior,current,at,linkedRoutes(records,at,washingtonDetail),notices,outside,'ion')
+}
+function keepPostingStatus(missing,prior,current,at,linked,notices,outside,format){
+ // Washington validates a single grid of at most 100 distinct routes.
+ // Store its complete public identity pairs for decisions added between
+ // observations. No titles, clocks or owner information enter this list.
+ const visible=(rows,name)=>format==='ion'?rows:
+  (rows??(prior===current&&prior.missing?.[name]||[])).filter(([href])=>linked.has(href))
  const alerts=visible(notices,'statusNotices')
  const excluded=visible(outside,'outsideScreen')
  const postings=[...alerts,...excluded]
- const present=new Set(postings.map(row=>JSON.stringify(row)))
- missing??=retain(prior.missing,prior,current,at,'bonfire',present)
- if(!linked.size)return missing
+ const present=new Set(postings.filter(([href])=>linked.has(href)).map(row=>JSON.stringify(row)))
+ missing??=retain(prior.missing,prior,current,at,format,present)
  // A reassigned detail replaces the generic fallback. Another
  // linked code on that route can still be absent, even if its full
  // backlog row was evicted and only a compact witness remains.
@@ -149,9 +157,10 @@ export function keepBonfireStatus(missing,prior,current,at,records,notices,outsi
  // A full list replaces it, even when no status notices remain.
  if(alerts.length)missing.statusNotices=alerts
  if(excluded.length)missing.outsideScreen=excluded
+ if(!linked.size)return missing
  for(const [href,id] of postings){
   listed.add(href)
-  linked.get(href).delete(id)
+  linked.get(href)?.delete(id)
  }
  if(present.size)missing.items=missing.items.filter(i=>!present.has(JSON.stringify([i.href,i.id])))
  for(const row of current.items){
