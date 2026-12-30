@@ -640,10 +640,29 @@ function bonfireReceipts(prior,result,history){
  }
  if(runs.length)result.missing.bfTimes=runs
 }
+// The secondary directory includes non-matches. A narrower product
+// rule can remove a screen while the exact public posting is still
+// present. Only a full, unambiguous observation can clear that false
+// absence. Leave tracked references and changed postings for review.
+function secondaryAbsences(prior,rows,records){
+ const clean=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
+ const observed=new Map()
+ for(const r of rows)observed.set(r.id,observed.has(r.id)?null:r)
+ const keep=i=>{
+  const r=observed.get(i.id)
+  if(!r||r.groups.length||r.kind!=='Solicitation'||!r.due||!r.posted||
+     !r.label||r.label.length>=145||statusAlert(r.label)||
+     !['kind','href','buyer','label','state','posted','due','rev','close'].every(k=>i[k]===r[k]))return true
+  return records.some(p=>clean(p.code)===clean(i.id)||p.url===i.href||p.links?.some(l=>l.url===i.href))
+ }
+ return {...prior,items:prior.items.filter(keep),missing:prior.missing&&
+  {...prior.missing,items:(prior.missing.items||[]).filter(keep)}}
+}
 export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records,stage){
- let bonfireNotices,outsideScreen
+ let bonfireNotices,outsideScreen,secondaryRows
  const absence=(prior,next)=>{
   if(b.format==='bonfire')return keepBonfireStatus(null,prior,next,at,records,bonfireNotices,outsideScreen)
+  if(secondaryRows)prior=secondaryAbsences(prior,secondaryRows,records)
   return retain(prior.missing,prior,next,at,b.format)
  }
  const prior=prev||b
@@ -709,7 +728,10 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   diagnostic.stage='parser'
   let oceanRows
   const summaries=b.format==='fairfaxVa'?new Map():undefined
-  const capture=b.format==='bonfire'?rows=>{
+  const capture=b.format==='syndication'?rows=>{
+   secondaryRows=rows
+   if(log)log(rows)
+  }:b.format==='bonfire'?rows=>{
    // An issuer can replace a product title with just “Cancelled”.
    // Keep only the public identity, outside the screening projection.
    bonfireNotices=[]

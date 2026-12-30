@@ -573,3 +573,56 @@ test('conditional reads age removals but never renew a different or failed direc
  delete db.get(board).secondarySha256
  assert.deepEqual(expose(),{archivePending:false,retrieval:'unwitnessed',validatorBound:false})
 })
+
+test('a current off-filter BidAuthor row is not a missing opportunity after a vocabulary change',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const {parseBoard}=await import('../src/boards.js')
+ const board=slots.find(b=>b.key==='syndication')
+ const item={tags:['open_bid','NY'],url:make(1).href,title:'Drying Tumbler, Laundry',
+  date_published:stamp,summary:'County Buyer · Due Jan 12, 2027'}
+ const other={...item,url:make(2).href,title:'Travel tumblers'}
+ const body=items=>JSON.stringify({items})
+ const previous=parseBoard(board,body([item,other]),true)
+ const [row,sibling]=previous.items
+ assert.deepEqual(row.groups,[])
+ row.groups=['Promotional goods']
+ const saved={...previous,checked:at,attempted:at}
+ const lost={...saved,items:[sibling],missing:{items:[{...row,missingSince:at}],overflow:0}}
+ const read=(prev,items,records=[],cb)=>refresh(board,prev,next,async()=>
+  items?new Response(body(items)):new Response('',{status:503}),cb,records)
+ for(const prior of [saved,lost]){
+  const original=structuredClone(prior)
+  let raw
+  const fresh=await read(prior,[item,other],[],rows=>raw=rows)
+  assert.deepEqual(fresh.missing.items,[])
+  assert.equal(fresh.read,2)
+  assert.deepEqual(fresh.items,[sibling])
+  assert.deepEqual(raw.map(r=>r.groups),[[],['Promotional goods']])
+  assert.deepEqual((await read(prior,[item])).missing.items.map(r=>r.id),[sibling.id])
+  for(const updates of [[],[{...item,title:'Withdrawn'}],[{...item,url:item.url.replace('example','different')}],
+   [{...item,tags:['open_bid','CA']}],[{...item,summary:'County Buyer · Due Jan 13, 2027'}],
+   [{...item,date_published:'2026-12-25'}],[{...item,summary:'Different Buyer · Due Jan 12, 2027'}],
+   [item,{...item,title:'Conflicting scope'}]]){
+   const result=await read(prior,[other,...updates])
+   assert.deepEqual(result.missing.items,[{...row,missingSince:prior===saved?next:at}])
+  }
+  for(const ref of [{code:row.id.toLowerCase()},{url:row.href},{links:[{url:row.href}]}])
+   assert.equal((await read(prior,[other,item],[ref])).missing.items.length,1)
+  const tagged={...prior,etag:'"same"',downloaded:at}
+  const unchanged=await refresh(board,tagged,next,async()=>new Response(null,{status:304}))
+  assert.equal(unchanged.unchanged,true)
+  assert.deepEqual(unchanged.items,prior.items)
+  assert.equal(unchanged.missing.items.length,prior===saved?0:1)
+  const full=await refresh(board,prior,next,async()=>new Response(body([other,item])),undefined,[],async()=>{throw Error('capacity')})
+  assert.equal(full.failure,'capacity')
+  assert.deepEqual(full.items,prior.items)
+  assert.deepEqual(full.missing,prior.missing||null)
+  const {plan}=await import('../src/work.js')
+  const result=await plan(combine([{...board,...fresh}],Date.parse(next)),{records:[]},[],[],next)
+  assert.deepEqual(result.jobs.map(j=>[j.type,j.id]),[['screen',sibling.id]])
+  const failed=await read(prior,null)
+  assert.equal(failed.checked,at)
+  assert.deepEqual(failed.items,prior.items)
+  assert.deepEqual(prior,original)
+ }
+})
