@@ -129,6 +129,20 @@
      "close": "2:00pm"
     }
    ]
+  },
+  {
+   "key": "hiebuys",
+   "name": "Hawaii Aloha eBUYS · open bids",
+   "state": "HI",
+   "url": "https://alohaebuys.hawaii.gov/bso/view/search/external/advancedSearchBid.xhtml?openBids=true",
+   "format": "aloha",
+   "limited": true,
+   "checked": "2026-12-30T19:45:59.958Z",
+   "sourceHash": "ec4deaa2573d28741c7de8eab668d6e062f2e63e3e1ffe1efe3b7c46876f41cb",
+   "shard": 25,
+   "slot": 7,
+   "read": 17,
+   "items": []
   }
  ],
  "seed": {
@@ -1704,6 +1718,199 @@
      "",
      "2026-09-28",
      "4:00pm"
+    ]
+   ],
+   "omitted": 0
+  },
+  "hiebuys": {
+   "checked": "2026-12-30T19:45:59.958Z",
+   "rows": [
+    [
+     "B-27-STATEPROC-00000799",
+     "Bid opening 01/15/2027 2:30 PM · ARMORED CAR SERVICES ON OAHU",
+     "State Procurement Office",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-STATEPROC-00000799",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-HIDOT-00000797",
+     "Bid opening 01/22/2027 12:00 AM · Repair warped columns flanges and truss headers at T-Hangars 409 and 411 at Kahului Airport",
+     "Department of Transportation",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-HIDOT-00000797",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-SOHDOH-00000794",
+     "Bid opening 01/07/2027 12:00 PM · 2026-2027 LABORATORY GASES (CRS)",
+     "Department of Health",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-SOHDOH-00000794",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-HIDOT-00000793",
+     "Bid opening 01/12/2027 12:00 AM · Electrical Services at Nawiliwili Harbor",
+     "Department of Transportation",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-HIDOT-00000793",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-SOHDOH-00000785",
+     "Bid opening 12/31/2026 12:00 AM · Event Coordination Maternal, Infant, and Early Childhood Home Visiting Program Peer-to-Peer Learni",
+     "Department of Health",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-SOHDOH-00000785",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-SOHDOD-00000783",
+     "Bid opening 01/20/2027 4:00 PM · NEW ICE MACHINE AND STORAGE BIN WITH FILTRATION SYSTEM",
+     "Department of Defense",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-SOHDOD-00000783",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-SOHDOH-00000778",
+     "Bid opening 01/08/2027 1:00 PM · PAC Unit Repair",
+     "Department of Health",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-SOHDOH-00000778",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-HIDOT-00000775",
+     "Bid opening 01/15/2027 12:00 AM · Terminal 1 - Gate A-1 Glass Replacement",
+     "Department of Transportation",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-HIDOT-00000775",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-SOHDOD-00000773",
+     "Bid opening 01/25/2027 2:00 PM · Kauai Siren Demolition",
+     "Department of Defense",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-SOHDOD-00000773",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-HIDOT-00000771",
+     "Bid opening 12/31/2026 12:00 AM · Janitor room AC installation",
+     "Department of Transportation",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-HIDOT-00000771",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-SOHDOH-00000770",
+     "Bid opening 01/05/2027 1:00 PM · Electrical Load Study",
+     "Department of Health",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-SOHDOH-00000770",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-HIDOT-00000767",
+     "Bid opening 01/04/2027 2:00 PM · Landscaping, leveling & solar-powered irrigation at and near the Kahului Harbor District Building",
+     "Department of Transportation",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-HIDOT-00000767",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-SOHDOH-00000764",
+     "Bid opening 12/30/2026 2:00 PM · EHASB-EC Calibration Services",
+     "Department of Health",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-SOHDOH-00000764",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-HIDOT-00000760",
+     "Bid opening 01/18/2027 10:41 AM · CARPET CLEANING AND STAIN REMOVAL SERVICES",
+     "Department of Transportation",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-HIDOT-00000760",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-SOHDOH-00000759",
+     "Bid opening 01/05/2027 2:00 PM · Laboratory Gases For State Labs Chemistry",
+     "Department of Health",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-SOHDOH-00000759",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-SOHDOH-00000746",
+     "Bid opening 12/31/2026 12:00 AM · Domestic Violence Meeting and Training Manager",
+     "Department of Health",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-SOHDOH-00000746",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "B-27-HIDOT-00000737",
+     "Bid opening 01/29/2027 2:00 PM · Furnish new complete commercial-grade ice-making systems for the South Kona, Honokaa and Kau base ya",
+     "Department of Transportation",
+     "",
+     "https://alohaebuys.hawaii.gov/bso/external/bidDetail.sda?docId=B-27-HIDOT-00000737",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

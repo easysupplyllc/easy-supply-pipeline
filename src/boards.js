@@ -320,6 +320,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    item.directoryTitle='Opening '+listing.opening+' · '+(listing.verified?'':'Check files · ')+item.label
   }
   if((b.format==='lakeOhio'||b.format==='highland'||b.format==='howard')&&!due)item.directoryTitle=rev.split(' · ')[0]+' · '+item.label
+  if(b.format==='aloha'){item.opening=rev.slice(12);item.directoryTitle=rev+' · '+item.label}
   if(b.format==='lapac'||b.format==='nyogs'&&rev.startsWith('Bid opening '))item.directoryTitle=rev+' · '+item.label
   if(b.format==='civic')item.close=item.rev
   if(close)item.close=close
@@ -348,6 +349,27 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   if(all||groups.length)rows.set(b.format==='civic'||b.format==='bonfire'||b.key==='iwwashcomd'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
+ else if(b.format==='aloha'){
+  // HIePRO is a separate system. Only accept Aloha's public first page.
+  const grid=html.match(/<tbody id="bidSearchResultsForm:bidResultId_data"[^>]*>([\s\S]*?)<\/tbody>/)
+  const pages=[...html.matchAll(/class="ui-paginator-current">1-(\d+) of (\d+)</g)]
+  const trs=grid?[...grid[1].matchAll(/<tr data-ri="(\d+)"[^>]*>([\s\S]*?)<\/tr>/g)]:[]
+  if(!html.includes('Aloha eBUYS - /view/search/external/advancedSearchBid.xhtml - openBids=true')||
+     !html.includes('>Bid Opening Date<')||!pages.length||!trs.length||
+     pages.some(m=>+m[1]!==trs.length||+m[2]<trs.length||m[2]!==pages[0][2]))throw Error('layout')
+  const seen=new Set()
+  for(const [i,[,index,row]] of trs.entries()){
+   const v=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(m=>clean(m[1]))
+   const [id,copy,buyer,,,,label,opening,,status]=v
+   const link='/bso/external/bidDetail.sda?docId='+id
+   if(+index!==i||v.length!==11||id!==copy||!/^B-\d\d-[A-Z0-9]+-\d{8}$/.test(id)||seen.has(id)||
+      !row.includes('href="'+link+'&amp;external=true&amp;parentUrl=close"')||
+      !buyer||!label||!day(opening)||!/^\d\d?\/\d\d?\/\d{4} (?:[1-9]|1[0-2]):[0-5]\d [AP]M$/.test(opening)||
+      !['Sent','Canceled'].includes(status))throw Error('layout')
+   seen.add(id)
+   if(status==='Sent')add(id,label,null,link,buyer,null,'Bid opening '+opening)
+  }
+ }
  else if(b.format==='mnosp')minnesota(b,html,add,at)
  else if(b.format==='lapac')lapac(b,html,add,at)
  else if(b.format==='nyscr')reporterRows(b,html,add)

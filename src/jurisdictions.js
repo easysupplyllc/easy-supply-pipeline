@@ -53,7 +53,7 @@ import {workSources} from './market-store.js'
 // Only statewide opportunity feeds. A local buyer, agency, statewide award file,
 // national keyword result or active school board cannot fill a state portal gap.
 const stateFeeds={
- MN:['mnosp'],AR:['arosp'],GA:['jgGeorgia'],MT:['jgStateOfMontana'],NM:['jgStateOfNewMexico'],NY:['nyogs','nyscr'],AK:['ak'],AZ:['az'],DE:['de'],IA:['ia','jgDASIowa'],IL:['il2'],IN:['in'],
+ HI:['hiebuys'],MN:['mnosp'],AR:['arosp'],GA:['jgGeorgia'],MT:['jgStateOfMontana'],NM:['jgStateOfNewMexico'],NY:['nyogs','nyscr'],AK:['ak'],AZ:['az'],DE:['de'],IA:['ia','jgDASIowa'],IL:['il2'],IN:['in'],
  LA:['lapac'],MA:['ma2'],NE:['neb'],NJ:['nj2'],NV:['nv2'],OR:['or2'],PA:['pa'],
  SC:['sc','scmore'],TX:['tx'],UT:['bfutah'],VT:['vt'],WA:['wa']
 }
@@ -71,8 +71,6 @@ const stateGuides=new Map([
   'Search the Bid Board by keyword, commodity or agency without registering. Electronic responses require registration.']],
  ['FL',['MyFloridaMarketPlace','https://www.dms.myflorida.com/business_operations/state_purchasing/myfloridamarketplace/mfmp_vendors/requirements_for_vendor_registration',
   'Search both the Vendor Information Portal (VIP) and SAP Business Network for opportunities. State vendors need a VIP account.']],
- ['HI',['HIePRO and HANDS','https://spo.hawaii.gov/for-vendors/vendor-guide/overview/',
-  'For HIePRO events, check addenda and submit through HIePRO. For other events, check HANDS for addendum notices without registering.']],
  ['ID',['IPRO','https://purchasing.idaho.gov/faqs/',
   'Find open bids in IPRO. Register and select segment and family codes for notifications. Check agency sites for specialized purchases.']],
  ['KS',['Kansas eSupplier','https://admin.ks.gov/offices/procurement-contracts/bidding--contracts',

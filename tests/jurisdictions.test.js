@@ -330,7 +330,6 @@ test('state purchasing directions remain gaps regardless of similarly named acti
   ['MD','eMaryland Marketplace Advantage','procurement.maryland.gov',/schools.*eMMA.*NAICS/],
   ['ME','Maine VSS','www.maine.gov',/goods.*Public Access.*Vendor Self-Service.*RFQs.*October 1, 2025/],
   ['MI','SIGMA VSS','www.michigan.gov',/open bids.*planned projects.*omit/],
-  ['HI','HIePRO and HANDS','spo.hawaii.gov',/addenda.*submit through HIePRO.*HANDS.*without registering/],
   ['ID','IPRO','purchasing.idaho.gov',/open bids.*segment and family.*agency sites/],
   ['RI','Ocean State Procures','ridop.ri.gov',/OSP.*Register.*RIVIP.*municipal.*school/],
   ['MS','MAGIC','www.dfa.ms.gov',/RFx.*product alerts.*electronically/],
@@ -376,7 +375,7 @@ test('manual portal links belong only to verified state gaps, never a county, mo
  assert.match(html,/NH · NH Bureau of Purchase and Property/)
  assert.doesNotMatch(html,/No verified guide/)
  assert.match(html,/www\.state\.wv\.us/)
- assert.equal(html.match(/Official guidance/g).length,26)
+ assert.equal(html.match(/Official guidance/g).length,25)
  assert.equal(manualRoutes({...report,states:report.states.toReversed()}),html)
  const find=st=>report.states.find(x=>x.state===st).portal
  const nh=find('NH').guidance
@@ -467,7 +466,7 @@ test('Massachusetts and Rhode Island keep all twelve geographic gaps separate fr
  assert.match(html,/Bristol County.*Washington County/)
  assert.doesNotMatch(html,/Suffolk County|Nantucket County/)
  assert.equal(html.match(/Census Appendix A/g).length,1)
- assert.equal(html.match(/Official guidance/g).length,26)
+ assert.equal(html.match(/Official guidance/g).length,25)
  for(const edit of [x=>x.areas.pop(),x=>x.areas[0].name='<img>',x=>x.source+='?redirect',x=>x.year=2025,
   x=>x.areas[0]=x.areas[1]]){
   const copy=structuredClone(summary)
@@ -532,7 +531,7 @@ test('Connecticut planning regions identify councils without assigning purchasin
  assert.match(html,/Greater Bridgeport Planning Region.*Connecticut Metropolitan Council of Governments/)
  assert.match(html,/Western Connecticut Planning Region/)
  assert.match(html,/portal\.ct\.gov\/SOTS\/Register-Manual/)
- assert.equal(html.match(/Official guidance/g).length,26)
+ assert.equal(html.match(/Official guidance/g).length,25)
  for(const edit of [r=>r.gaps--,r=>r.direct++,r=>r.noCountyGovernment={},r=>delete r.planningCouncils,
   r=>r.planningCouncils.source+='?redirect',r=>r.planningCouncils.monitored=true,
   r=>r.planningCouncils.areas[1].council='<img>',r=>r.planningCouncils.areas[1].code='09110',
@@ -543,4 +542,22 @@ test('Connecticut planning regions identify councils without assigning purchasin
   assert.doesNotMatch(rendered,/Planning Region|<img|redirect/)
   assert.match(rendered,/Census Appendix A/)
  }
+})
+
+test('Hawaii open grid screens goods, drops cancellations and never promotes opening times to cutoffs',async()=>{
+ const {parseBoard}=await import('../src/boards.js')
+ const b=slots.find(b=>b.key==='hiebuys')
+ const row=(n,status)=>{
+  const id='B-27-HIDOT-0000079'+n
+  const cells=['<a href="/bso/external/bidDetail.sda?docId='+id+'&amp;external=true&amp;parentUrl=close">'+id+'</a>',id,'Department of Transportation','','','hidden contact','Promotional products','01/11/2027 2:30 PM','',status,'']
+  return '<tr data-ri="'+n+'">'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ }
+ const page='Aloha eBUYS - /view/search/external/advancedSearchBid.xhtml - openBids=true<th>Bid Opening Date</th><span class="ui-paginator-current">1-2 of 2</span><tbody id="bidSearchResultsForm:bidResultId_data">'+row(0,'Sent')+row(1,'Canceled')+'</tbody>'
+ const result=parseBoard(b,page)
+ assert.equal(result.items.length,1)
+ assert.equal(result.items[0].due,null)
+ assert.equal(result.items[0].opening,'01/11/2027 2:30 PM')
+ assert.doesNotMatch(JSON.stringify(result),/hidden contact|00000791/)
+ for(const broken of ['Sent','1-2 of 2','docId=','Bid Opening Date'])assert.throws(()=>parseBoard(b,page.replace(broken,'changed')),/layout/)
+ assert.equal(jurisdictionReport([], 'HI').states[0].portal.status,'check')
 })
