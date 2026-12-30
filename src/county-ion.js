@@ -51,6 +51,7 @@ const reasons=new Set([...common,'reference digits','reference letters','referen
 const components=new Set([...common,'component dates','component posting day',
  'component close day','component close time','component method','component topic',
  'component marker','duplicate component','component count'])
+export const washComponent=title=>/(?: - (TECHNICAL|PRICING) ONLY| \((TECHNICAL|PRICING) ONLY\))$/.exec(title)
 export const washGrid=b=>b.key==='iwwashcomd'&&countyIonCode(b)==='24043'
 export const washReason=value=>components.has(value)?value:'unclassified'
 export const ionReason=value=>reasons.has(value)?value:'unclassified'
@@ -256,7 +257,7 @@ export function countyGrid(b,body){
     check(!group.titles.has(title.toLowerCase()),'duplicate component')
     group.titles.add(title.toLowerCase())
     group.entries.push([keys[i].match(/"BidID":"(\d+)"/)[1],id,title])
-    const type=title.match(/(?: - (TECHNICAL|PRICING) ONLY| \((TECHNICAL|PRICING) ONLY\))$/)
+    const type=washComponent(title)
     if(type){
      const topic=title.slice(0,type.index).split(' - ')[0].trim()
      check(cells[3]==='RFP','component method')

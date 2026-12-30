@@ -103,7 +103,8 @@ function statusChecks(sources,live,records){
       !/^\/PublicDetail\.aspx\?bidID=\d+&SourceType=1$/.test(url.pathname+url.search):
       !bonfireDetail(row.href))continue
    if(observedProject&&row.missingSince&&lost.get(row.href)?.codes.get(row.id)!==row)continue
-   const alert=row.missingSince?'absent from listing':row.outsideScreen?'verify listing scope':row.statusNotice||statusAlert(row.label)?'verify issuer status':null
+   const changedRole=grid&&observedProject&&!row.missingSince&&s.missing?.roleChanges?.includes(washingtonDetail(row.href))
+   const alert=changedRole?'verify component role':row.missingSince?'absent from listing':row.outsideScreen?'verify listing scope':row.statusNotice||statusAlert(row.label)?'verify issuer status':null
    // A reused detail is a reason to verify the original, even
    // after its disappearance ages out. Never attach the new reference
    // to that decision, or let a removed alias block an exact return.

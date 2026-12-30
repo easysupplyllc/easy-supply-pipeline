@@ -91,6 +91,7 @@ export const washingtonChecks=job=>postingChecks(job,true)
 function postingChecks(job,washington){
  if(job.type!=='check source'||!Array.isArray(job.statusChecks))return ''
  const reasons={'verify issuer reference':'Confirm the solicitation number',
+  ...(washington?{'verify component role':'Confirm the technical or pricing assignment for this link'}:{}),
   'verify tracker match':'Check for duplicate project records',
   'verify listing visibility':'Check this posting. Saved results do not establish visibility',
   'verify listing scope':'Check the current listing outside the product filter',
@@ -122,7 +123,7 @@ function postingChecks(job,washington){
   const reason=r.retained===true&&r.reason==='verify listing scope'?
    'Saved listing was outside the product filter':reasons[r.reason]
   routes.get(r.href).notes.add(reason+
-   ((r.reason==='verify issuer status'||r.reason==='verify listing scope'||r.reason==='absent from listing')&&r.ambiguousOwner===true?' · '+reasons['verify tracker match']:'')+
+   ((r.reason==='verify component role'||r.reason==='verify issuer status'||r.reason==='verify listing scope'||r.reason==='absent from listing')&&r.ambiguousOwner===true?' · '+reasons['verify tracker match']:'')+
    (since?absence:'')+
    (r.retained===true?' · Last saved copy, refresh unconfirmed':''))
  }

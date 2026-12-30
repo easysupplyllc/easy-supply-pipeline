@@ -21,6 +21,7 @@ function block(b,order,value,offline,now){
  return {key,order,platform:platforms[b.format],name:b.name,state:b.state||states[key],checked:d.checked,initial:!data,
   stale:!!offline||!data||!!d.failed||now-Date.parse(d.checked)>(states[key]?3:(b.every||8)+3)*3600000,
   ...(b.format==='gc'&&d.mdPaths?{mdPaths:d.mdPaths.filter(([,until])=>until>now)}:{}),
+  ...(key==='iwwashcomd'&&data?.roleChanges?{roleChanges:data.roleChanges}:{}),
   omitted:d.omitted,...(historyGap?{historyGap}:{}),rows:d.rows}
 }
 async function* pages(env,now){

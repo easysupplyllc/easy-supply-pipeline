@@ -395,3 +395,79 @@ test('Washington off-filter components hold their exact links across expiration,
   assert.ok((await work(restored.data)).jobs.some(j=>j.type==='prepare'))
  }
 })
+
+test('a Washington reference returning on swapped component links still requires issuer review',async()=>{
+ const {prepare}=await import('../public/trades.js')
+ const {register}=await import('../src/register.js')
+ const {washingtonChecks}=await import('../public/markets.js')
+ const roles=[technical,pricing],first=await run(grid(roles))
+ const project={id:'ES-903',name:'Plastic bags',revision:'r1',stage:'Preparing',agency:b.name,
+  code:'PUR-1234',due:'2027-01-05T14:00',links:first.items.map(i=>({url:i.href}))}
+ const time=n=>new Date(Date.parse(at)+n*8*3600000).toISOString()
+ const capture=(parts,prior,n,owners=[project])=>refresh(b,prior,time(n),
+  async url=>new Response(url===b.url?root:grid(parts)),undefined,owners)
+ const work=(data,choice='produce')=>plan(combine([{...b,...data}],Date.parse(data.attempted)),
+  {records:[]},[{id:project.id,revision:'r1',choice,sequence:1}],[project],data.attempted)
+ const swapped=[pricing.with(0,'12'),technical.with(0,'45')]
+ const other=roles.map(r=>r.with(1,'PUR-5678'))
+ const lost=[['72','PUR-6666','Bridge design']]
+ const off=roles.map(r=>r.with(2,r[2].replace('Plastic bags','Bridge design')))
+ const phase=data=>{
+  const block={...b,...register(data.items,null,data.checked),roleChanges:data.missing.roleChanges,
+   initial:false,stale:!!data.failure}
+  const cards=prepare({tracker:[{...project,choice:'produce',url:project.links[0].url}],blocks:[block]},new Date(data.attempted))
+  return cards.find(r=>r.project===project.id).phase
+ }
+ for(const middle of [other,lost,off]){
+  const gone=await capture(middle,first,1)
+  const failed=await capture([pricing],gone,2)
+  assert.equal(failed.failure,'layout')
+  const back=await capture(swapped,failed,3)
+  const repeated=await capture(swapped.toReversed(),back,4)
+  const interrupted=await capture([technical],repeated,5)
+  for(const data of [back,repeated,interrupted]){
+   const q=await work(data)
+   const hold=q.jobs.find(j=>j.project===project.id&&j.type==='check source')
+   assert.ok(hold,'component swap released preparation')
+   assert.ok(!q.jobs.some(j=>j.type==='prepare'))
+   assert.deepEqual(hold.statusChecks.map(r=>r.href),project.links.map(l=>l.url))
+   assert.ok(hold.statusChecks.every(r=>r.reason==='verify component role'&&!!r.retained===!!data.failure))
+   assert.match(washingtonChecks(hold),/technical or pricing/i)
+   assert.equal(phase(data),'Verify date')
+   assert.ok(!(await work(data,'pass')).jobs.some(j=>j.project===project.id))
+   assert.doesNotMatch(JSON.stringify(data.missing),/ES-903|revision|Bridge design/)
+  }
+  const normal=await capture(roles.toReversed(),interrupted,6)
+  assert.equal(phase(normal),'Open')
+  assert.ok((await work(normal)).jobs.some(j=>j.type==='prepare'))
+  assert.equal(normal.missing.roleChanges,undefined)
+ }
+ const direct=await capture(swapped,first,1)
+ assert.ok((await work(direct)).jobs.some(j=>j.type==='check source'))
+ // An unverified starter cannot establish a role. Once links leave
+ // active review the old assignment cannot pin a future decision.
+ for(const prior of [{...first,confirmedUrl:undefined},await capture(other,first,1,[])]){
+  const independent=await capture(swapped,prior,2)
+  assert.ok((await work(independent)).jobs.some(j=>j.type==='prepare'))
+ }
+})
+
+test('Washington remembers filtered roles without assigning other projects or exposing labels',async()=>{
+ const first=await run(grid([technical,pricing]))
+ const [main,peer]=first.items
+ const project={id:'ES-904',stage:'Sourcing',code:main.id,links:[{url:main.href}],due:'2027-01-05T14:00'}
+ const next=(parts,prior,n)=>refresh(b,prior,new Date(Date.parse(at)+n*8*3600000).toISOString(),
+  async url=>new Response(url===b.url?root:grid(parts)),undefined,[project])
+ const off=await next([technical,pricing].map(r=>r.with(2,r[2].replace('Plastic bags','Bridge design'))),b,1)
+ assert.equal(off.items.length,0)
+ assert.deepEqual(off.missing.rolePins,[['12',main.id,'TECHNICAL']])
+ const moved=await next([pricing.with(0,'12'),technical.with(0,'45')],off,2)
+ assert.deepEqual(moved.missing.roleChanges,['12'])
+ const other={...project,id:'ES-905',links:[{url:peer.href}]}
+ const data=combine([{...b,...moved}],Date.parse(moved.checked))
+ const q=await plan(data,{records:[]},[],[project,other],moved.checked)
+ assert.deepEqual(q.jobs.filter(j=>j.statusChecks).map(j=>j.project),[project.id])
+ assert.doesNotMatch(JSON.stringify([data,q]),/rolePins|Bridge design/)
+ const restored=await next([technical.with(2,'Plastic bags - TECHNICAL ONLY'),pricing],moved,3)
+ assert.equal(restored.missing.roleChanges,undefined)
+})

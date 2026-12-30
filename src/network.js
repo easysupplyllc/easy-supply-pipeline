@@ -893,10 +893,10 @@ function bindSecondaryTimes(prior,result,observed){
  if(stamps.length)result.missing.buyerTimes=stamps
 }
 export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records,stage){
- let postingNotices,outsideScreen,secondaryRows
+ let postingNotices,outsideScreen,secondaryRows,gridRows
  const absence=(prior,next)=>{
   if(b.format==='bonfire')return keepBonfireStatus(null,prior,next,at,records,postingNotices,outsideScreen)
-  if(washGrid(b))return keepWashingtonStatus(prior,next,at,records,postingNotices,outsideScreen)
+  if(washGrid(b))return keepWashingtonStatus(prior,next,at,records,postingNotices,outsideScreen,verifiedGrid(b,prior),gridRows)
   if(secondaryRows)prior=secondaryAbsences(prior,secondaryRows,records)
   return retain(prior.missing,prior,next,at,b.format)
  }
@@ -970,6 +970,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }:b.format==='bonfire'||washGrid(b)?rows=>{
    // An issuer can replace a product title with just “Cancelled”.
    // Keep only the public identity, outside the screening projection.
+   if(washGrid(b))gridRows=rows
    postingNotices=[]
    outsideScreen=[]
    for(const r of rows)if(!r.groups.length)
@@ -1210,6 +1211,9 @@ export async function boardObject(req,store,env){
    else if(rows){
     const history=(prefetch?archive:await store.get(name))||boardSeed[b.key]
     writes[name]=register(rows,history,at)
+    // At most 100 public detail numbers of 15 digits each. Keep
+    // these with the matching register, including on a failed retry.
+    if(washGrid(b)&&next.missing.roleChanges)writes[name].roleChanges=next.missing.roleChanges
    }
    if(b.format==='gc'&&writes[name]){
     // A 304 advances the capture without rebuilding the register.
@@ -1856,6 +1860,7 @@ export function combine(boards,now,details=false){
    if(b.missing?.statusOnly)s.missing.statusOnly=b.missing.statusOnly
    if(b.missing?.statusNotices)s.missing.statusNotices=b.missing.statusNotices
    if(b.missing?.outsideScreen)s.missing.outsideScreen=b.missing.outsideScreen
+   if(washGrid(b)&&b.missing?.roleChanges)s.missing.roleChanges=b.missing.roleChanges
   }
   s.missing.overflow+=b.missing?.overflow||0
   sources.set(key,s)

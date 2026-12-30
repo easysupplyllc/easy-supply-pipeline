@@ -2007,3 +2007,40 @@ test('Bonfire late status corrections hold only the exact posting through reuse 
  const safe=await step(7,[project(prefix+'XYZ materials'),project(goods+'secret@example.org Withdrawn',938,'OTHER')])
  assert.doesNotMatch(JSON.stringify(safe.rows),/\bWithdrawn\b|secret@example/)
 })
+
+test('an unresolved Bonfire cutoff cannot give the first owner’s absence to the returning owner',async()=>{
+ const {refresh,slots}=await import('../src/network.js')
+ const board=slots.find(x=>x.key==='bfmetra')
+ const url='https://metra.bonfirehub.com/opportunities/782'
+ const first={...ref,code:'FIRST',stage:'Preparing',revision:'1',url,links:[],due:'2027-04-01T11:00'}
+ const second={...first,code:'SECOND',id:'ES-998'}
+ const entry=(ProjectID,ReferenceID)=>({ProjectID,ReferenceID,ProjectName:'Withdrawn',
+  ProjectVisibilityID:1,DateClose:'2027-01-04 17:00:00'})
+ const other=entry(780,'OTHER')
+ const at=n=>new Date(Date.parse(now)+n*8*3600000).toISOString()
+ const get=(prior,n,row,owners)=>refresh(board,prior,at(n),async()=>typeof row==='number'?
+  new Response(null,{status:row}):Response.json({success:1,payload:{projects:[row]}},{headers:{etag:'"v"'}}),
+  undefined,owners)
+ const both=[first,second],old=await get({items:[],read:0},0,entry(782,first.code),both)
+ const gone=await get(old,1,other,both)
+ for(const due of ['2027-03-14T02:30','2027-11-07T01:30','2027-04-01T11:00-05:00']){
+  const owners=[second,{...first,due}]
+  const failed=await get(gone,2,503,owners)
+  const back=await get(failed,3,entry(782,second.code),owners)
+  assert.deepEqual(back.missing.statusOnly,[[url,first.code,at(1)]])
+  assert.deepEqual(back.missing.statusNotices,[[url,second.code]])
+  const unchanged=await get(back,4,304,owners)
+  assert.equal(unchanged.unchanged,true)
+  assert.deepEqual(unchanged.missing,back.missing)
+  const absent=await get(unchanged,5,other,both)
+  const sources=combine([{...board,...absent}],Date.parse(at(5)))
+  const votes=both.map(p=>({id:p.id,revision:'1',choice:'produce',sequence:1}))
+  const q=await plan(sources,{records:[]},votes,both,at(5))
+  for(const p of both){
+   const job=q.jobs.find(j=>j.project===p.id)
+   assert.equal(job.type,'check source')
+   assert.deepEqual(job.statusChecks.map(r=>[r.reason,r.missingSince]),[
+    ['absent from listing',at(p===first?1:5)]])
+  }
+ }
+})

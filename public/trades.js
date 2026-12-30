@@ -293,7 +293,8 @@ export function prepare(data,now=new Date()){
   for(const [id,label,,,href,match,removed] of b.rows){
    if(!washingtonDetail(href)||agedOut(removed))continue
    for(const p of decisions)if(washingtonLink(p,href)&&
-     (removed?p.code===id:match===0||statusAlert(label)||washingtonRecord(href,id,data.tracker)!==p))held.add(p.id)
+     (removed?p.code===id:b.roleChanges?.includes(washingtonDetail(href))||
+      match===0||statusAlert(label)||washingtonRecord(href,id,data.tracker)!==p))held.add(p.id)
   }
  }
  for(const [title,ids] of linkedCountyConflicts(officials,evidence,data.tracker,today,parallel)){

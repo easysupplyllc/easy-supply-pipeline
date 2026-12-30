@@ -1,6 +1,7 @@
 import {beforeCutoff,easternCutoff} from '../public/cutoff.js'
 // Keep missing listings separate from live offers. Never interpret disappearance as a cancellation.
 import {washingtonDetail,bonfireDetail,preserveIndexDates,preserveCounty,countyListing,marylandSubject,listingIdentity as identity} from '../public/notice-key.js'
+import {washComponent} from './county-ion.js'
 import {additions} from './opportunities.js'
 const countyPrefix=additions.find(x=>x.key==='mdopen').url+'&number='
 export function recentCounty(i,today){
@@ -103,8 +104,12 @@ export function retain(old,prior,current,at,format,present){
 function linkedRoutes(records,at,detail=bonfireDetail){
  const linked=new Map()
  for(const p of records){
-  if(p.parked||!['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)||
-     !beforeCutoff(p.due,Date.parse(at))&&!(detail===washingtonDetail&&easternCutoff(p.due)===null))continue
+  if(p.parked||!['Active review','Research hold','Preparing','Sourcing'].includes(p.stage))continue
+  // An explicit but unresolved Eastern deadline remains under review.
+  // Losing the original evidence now would silently clear the hold on
+  // correction. Keep the existing exclusion for undated Bonfire leads.
+  const unresolved=(detail===washingtonDetail||p.due)&&easternCutoff(p.due)===null
+  if(!unresolved&&!beforeCutoff(p.due,Date.parse(at)))continue
   for(const href of [p.url,...(p.links||[]).map(l=>l.url)])if(detail(href)){
    if(!linked.has(href))linked.set(href,new Set())
    linked.get(href).add(p.code)
@@ -135,8 +140,37 @@ export function bonfireReusable(board,prior,records,at){
 export function keepBonfireStatus(missing,prior,current,at,records,notices,outside){
  return keepPostingStatus(missing,prior,current,at,linkedRoutes(records,at),notices,outside,'bonfire')
 }
-export function keepWashingtonStatus(prior,current,at,records,notices,outside){
- return keepPostingStatus(null,prior,current,at,linkedRoutes(records,at,washingtonDetail),notices,outside,'ion')
+// The county can reuse both the reference and the public details
+// while moving the technical response to a pricing link. A successful
+// download establishes what is there now, not permission to swap roles.
+// Keep the first witnessed role for each active exact pair through
+// intervening disappearances, filtered rows and reference changes.
+export function keepWashingtonStatus(prior,current,at,records,notices,outside,verified,observed){
+ const linked=linkedRoutes(records,at,washingtonDetail)
+ const pins=new Map(),changed=[]
+ const key=(detail,id)=>detail+'/'+id
+ function observe({href,id,label},live){
+  if(!linked.get(href)?.has(id))return
+  const detail=washingtonDetail(href),k=key(detail,id),match=washComponent(label)
+  const type=match?.[1]||match?.[2]
+  if(!pins.has(k)&&type)pins.set(k,[detail,id,type])
+  if(live&&pins.has(k)&&pins.get(k)[2]!==type)changed.push(detail)
+ }
+ if(verified){
+  for(const [detail,id,type] of prior.missing?.rolePins||[]){
+   const href='https://washco-md.ionwave.net/PublicDetail.aspx?bidID='+detail+'&SourceType=1'
+   if(linked.get(href)?.has(id))pins.set(key(detail,id),[detail,id,type])
+  }
+  // Also covers a newly linked project and pre-upgrade snapshots.
+  for(const row of prior.items)observe(row,false)
+ }
+ // Filtered rows can establish the original role, but already
+ // have their own scope or status hold while outside the screen.
+ for(const row of observed||current.items)observe(row,!!row.groups?.length)
+ const missing=keepPostingStatus(null,prior,current,at,linked,notices,outside,'ion')
+ if(pins.size)missing.rolePins=[...pins.values()].sort()
+ if(changed.length)missing.roleChanges=changed.sort()
+ return missing
 }
 function keepPostingStatus(missing,prior,current,at,linked,notices,outside,format){
  // Washington validates a single grid of at most 100 distinct routes.
