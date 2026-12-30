@@ -13,7 +13,9 @@ const now='2026-12-19T21:50:00Z'
 test('bounded shared-host schedules with independent buyer coverage',()=>{
  for(let h=0;h<64;h++){
   const due=slots.filter(b=>dueAt(b,h))
-  assert.equal(due.filter(b=>b.format==='gc').length,[1,3,4,5,7].includes(h%8)||[0,14].includes(h%16)?6:7)
+  // Empty national queries alternate with public issuer listings.
+  const searches=[6,5,7,6,6,5,7,6,7,6,7,6,6,6,6,5]
+  assert.equal(due.filter(b=>b.format==='gc').length,searches[h%16])
   assert.ok(due.filter(b=>b.format==='jaggaer').length<=2)
   assert.equal(due.filter(b=>b.format==='syndication').length,h%2===0?1:0)
  }

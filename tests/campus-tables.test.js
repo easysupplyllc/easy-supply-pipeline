@@ -175,3 +175,84 @@ test('local day boundaries, table drift and conflicting identifiers fail closed'
   }
  }
 })
+
+const arts=board('usao'),iu=board('iu'),ws=board('wright')
+const artsRow='<div class="usao26-card-grid__card"><div class="usao26-card-grid__card-number" aria-hidden="true"></div>'+
+ '<h3 class="usao26-card-grid__card-heading">Logo T-Shirts</h3><div class="usao26-card-grid__card-description">'+
+ '<p class="p1"><strong>RFP No.:</strong> USAO-ABC-RFP-2027-07<br><span class="s1"><strong>Issue Date:</strong></span> December 4, 2026'+
+ '<br><span class="s1"><strong>Response Deadline:</strong></span> January 7, 2027, at 2:00 PM CST</p></div>'+
+ '<a class="usao26-card-grid__card-button" href="/vendors/documents/2026/shirts_RFP-2027-07.pdf">View Full Details</a></div>'
+const artsPage=head(arts,'Vendor Bid Opportunities with the University of Science and Arts of Oklahoma | University of Science and Arts of Oklahoma')
+ .replace('www.usao.edu','usao.edu')+'<h2 class="usao26-card-grid__heading">Current Open RFPs</h2>'+
+ '<div class="usao26-card-grid__grid">'+artsRow+'</div></div></div><p><div class="usao26-accordion"></div></html>'
+const iuDoc='<li><a href="documents/rfp-xyz-9000-2027-goods.pdf" target="_blank">Statement of Needs</a></li>'
+const iuRow='<tr><td>RFP-XYZ-9000-2027</td><td>Logo T-Shirts</td><td><ul style="list-style-type: none; padding-left: 0; margin-left: 0;">'+iuDoc+
+ '</ul></td><td>December 07, 2026</td><td>January 3, 2027 10:00 AM EST</td><td>January 7, 2027 1:00 PM EST</td>'+
+ '<td><a href="/purchasing/public-bids/rfp-xyz-9000-2027.html"><button class="button">Apply to bid</button></a></td></tr>'
+const iuPage='<html><title>Public Bid Postings: Purchasing: Office of Procurement Services: Indiana University</title>'+
+ '<link href="'+iu.url+'" itemprop="url" rel="canonical"/><table class="rvt-table rvt-m-top-md"><caption class="rvt-sr-only">Public Bid Postings table</caption>'+
+ '<thead><tr>'+['Reference Number','Commodity/Service Description','Addendum','Date Released','Pre-Proposal Date/Time','Closing Date/Time','Contact']
+  .map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+iuRow+'</tbody></table></html>'
+const mail='<a href="mailto:sample@wright.edu">sample@wright.edu</a>.</p>'
+const wsRow='<h3>Request For Quote #9101001: Logo T-Shirts</h3><p>Wright State University is currently accepting quotes for its 9101001 RFQ Logo T-Shirts.</p>'+
+ '<p>For more information, or to receive a copy of the RFQ documents, please email '+mail
+const itn='<h3><br> Invitation to Negotiate #9101002: Blankets</h3><p>Wright State University is currently accepting proposals for ITN #9101002 Blankets.</p>'+
+ '<p>Proposals will be accepted in the Procurement Office until Thursday, January 7, 2027 at 3 p.m. EST</p><p>ITN documents may be obtained by emailing '+mail
+const wsPage=head(ws,'Bid Notices | Financial Operations | Wright State University')+'<hr><h2>Procurement Bid Notices</h2>'+wsRow+itn+
+ '<hr><h2 id="design-construction">Facilities Design &amp; Construction Bid Notices</h2><h3>Other T-Shirts</h3></html>'
+test('three campus feeds replace alternate empty search ticks without state, county or seed credit',()=>{
+ assert.equal(verifyRotation(slots).daily,2688)
+ for(const [b,key,count] of [[arts,'gc135',1],[iu,'gc110',2],[ws,'gc101',3]]){
+  for(let h=0;h<64;h++)assert.equal([b,board(key)].filter(x=>dueAt(x,h)).length,h%8===b.slot%8?1:0)
+  const report=jurisdictionReport(combine([b],Date.parse(at)),b.state)
+  assert.equal(report.universities.find(u=>u.key===b.key).status,'initial')
+  assert.equal(report.totals.currentStatePortals,0)
+  assert.equal(countyCode(b),undefined)
+  const seed=boardSeed[b.key].rows
+  assert.equal(seed.length,count)
+  assert.ok(seed.every(r=>r[4]===b.url&&r[5]===0))
+ }
+})
+test('USAO and IU separate response dates from meetings, retain one screen and renew on changed files',async()=>{
+ for(const [b,page,edit] of [[arts,artsPage,['shirts_','updated_']],[iu,iuPage,['-goods.pdf','-goods2.pdf']]]){
+  const {result,registerRows}=await replay(b,page)
+  assert.equal(result.read,1)
+  assert.equal(registerRows.rows[0][3],'2027-01-07')
+  assert.equal(registerRows.rows[0][5],1)
+  const [task]=await jobs(b,result)
+  assert.equal(task.type,'screen')
+  assert.equal(task.href,b.url)
+  assert.doesNotMatch(JSON.stringify([task,registerRows,result]),/\.pdf|\.html"><button/)
+  const again=await replay(b,page,result,'2026-12-31T15:47:00Z')
+  assert.deepEqual((await jobs(b,again.result)).map(t=>t.key),[task.key])
+  const updated=await replay(b,page.replace(...edit),result,'2026-12-31T15:47:00Z')
+  assert.notEqual((await jobs(b,updated.result))[0].key,task.key)
+ }
+ const doc=iuDoc.replace('goods','extra').replace('Statement of Needs','Addendum 1')
+ const amended=await replay(iu,iuPage.replace(iuDoc,iuDoc+doc))
+ assert.match(amended.registerRows.rows[0][1],/^Addenda/)
+})
+test('Wright procurement leaves an undated RFQ for verification and isolates the dated ITN',async()=>{
+ const {result,registerRows}=await replay(ws,wsPage)
+ assert.deepEqual(registerRows.rows.map(r=>[r[0],r[3]]),[['9101001',''],['9101002','2027-01-07']])
+ const tasks=await jobs(ws,result)
+ assert.deepEqual(tasks.map(t=>[t.id,t.type]).sort(),[['9101001','verify date'],['9101002','screen']])
+ assert.doesNotMatch(JSON.stringify([tasks,result,registerRows]),/@|mailto|Other T-Shirts/)
+ const next=await replay(ws,wsPage,result,'2027-01-08T05:00:00Z')
+ assert.deepEqual(next.registerRows.rows.map(r=>r[0]),['9101001'])
+})
+test('partial or conflicting campus postings preserve the prior snapshot without a new register',async()=>{
+ for(const [b,html,row,edits] of [
+  [iu,iuPage,iuRow,[['xyz-9000','xyz-9001'],['9000-2027.html','9001-2027.html'],['January 3','January 9'],['January 7','February 29'],['Closing Date','Pre-Bid Date'],['Statement of Needs','Cancellation']]],
+  [arts,artsPage,artsRow,[['Response Deadline','Question Deadline'],['07.pdf','08.pdf'],['usao.edu','other.edu'],['2:00','2:60'],['December 4, 2026','December 4, 2027']]],
+  [ws,wsPage,wsRow,[['Thursday','Friday'],['9101001','9101002'],['accepting quotes','accepting withdrawals'],['3 p.m.','13 p.m.'],['. EST','. EST and extended'],['#9101002: Blankets','#9101002: Hats']]]
+ ]){
+  const {result}=await replay(b,html)
+  for(const [from,to] of [...edits,[row,row+row],['</html>',''],['Logo T-Shirts','Awarded T-Shirts']]){
+   const next=await replay(b,html.replace(from,to),result,'2026-12-31T15:47:00Z')
+   assert.equal(next.result.failure,'layout',b.key+': '+from)
+   assert.deepEqual(next.result.items,result.items)
+   assert.equal(next.registerRows,undefined)
+  }
+ }
+})

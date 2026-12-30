@@ -42,16 +42,29 @@ function disposition(counts,matches,dates,projects,url){
 export function stateReach(report,directory,work,at){
  check(iso(at)&&work.day===eastern(at).slice(0,10)&&Number.isSafeInteger(directory.version)&&
   work.version===directory.version&&work.total===work.jobs.length)
+ return measure(report,directory,at,work)
+}
+// Public coverage audit. No tracker or work snapshot is needed to measure
+// issuer reach. Unknown screening outcomes must stay absent, never zero.
+export function stateDiscovery(report,directory,at){
+ check(iso(at)&&Number.isSafeInteger(directory.version))
+ return measure(report,directory,at)
+}
+function measure(report,directory,at,work){
+ const day=eastern(at).slice(0,10)
  audit(report)
  const geo=unique(report.states,'state'),blocks=unique(directory.blocks,'key')
- const tasks=new Map(),buyers=new Set(),states={},totals={current:0,withRows:0,notices:0,fit:0,oneTask:0,multiple:0,tracked:0,codeOnly:0,unresolved:0}
+ const tasks=new Map(),buyers=new Set(),states={},totals={current:0,withRows:0,notices:0,fit:0}
+ const metrics=work?{oneTask:0,multiple:0,tracked:0,codeOnly:0,unresolved:0}:
+  {repeated:0,undatedFit:0,conflictingFitDates:0}
+ Object.assign(totals,metrics)
  const projects=new Map(),screening={totals:dispositions(),states:{}}
- for(const p of directory.tracker){
+ for(const p of work?directory.tracker:[]){
   if(!p.code)continue
   if(!projects.has(p.code))projects.set(p.code,[])
   projects.get(p.code).push(p)
  }
- for(const task of work.jobs){
+ for(const task of work?work.jobs:[]){
   if(!task.feed||!task.href||!task.id||!task.buyer)continue
   const key=route(task.id,task.buyer,task.href)
   if(!tasks.has(key))tasks.set(key,[])
@@ -79,7 +92,7 @@ export function stateReach(report,directory,work,at){
      check(Array.isArray(row)&&row.length>=9&&row.length<=10)
      const [id,,buyer,due,url,fit,gone,,,tag]=row
      check((due===''||calendar(due))&&(gone===''||calendar(gone))&&[0,1].includes(fit))
-     if(gone||due&&due<work.day)continue
+     if(gone||due&&due<day)continue
      check(typeof id==='string'&&id&&typeof buyer==='string'&&buyer&&typeof url==='string'&&
       url.startsWith('https://')&&(!tag||tag===state))
      copies++
@@ -96,12 +109,17 @@ export function stateReach(report,directory,work,at){
    check(stamps.sort()[0]===f.checked)
    times.push(f.checked)
   }
-  const result={status:portal.status,oldest:times.sort()[0]||null,notices:events.size,repeated:copies-events.size,
-   buyerLabels:labels.size,fit:0,oneTask:0,multiple:0,tracked:0,codeOnly:0,unresolved:0}
+  const result={status:portal.status,oldest:times.sort()[0]||null,notices:events.size,
+   buyerLabels:labels.size,fit:0,...metrics,repeated:copies-events.size}
   const counts=dispositions()
   for(const [key,{id,url,pairs,dates}] of events){
    if(!pairs.size)continue
    result.fit++
+   if(!work){
+    if(dates.has(''))result.undatedFit++
+    if(dates.size>1)result.conflictingFitDates++
+    continue
+   }
    const matches=(tasks.get(key)||[]).filter(t=>pairs.has(pair(t.feed,t.due??'')))
    const kind=disposition(counts,matches,dates,projects.get(id),url)
    if(matches.length===1)result.oneTask++
@@ -110,20 +128,22 @@ export function stateReach(report,directory,work,at){
    else if(projects.has(id))result.codeOnly++
    else result.unresolved++
   }
-  if(result.fit){
+  if(work&&result.fit){
    screening.states[state]=counts
    for(const key of Object.keys(counts))screening.totals[key]+=counts[key]
   }
   states[state]=result
   if(current.length)totals.current++
   if(events.size)totals.withRows++
-  for(const k of ['notices','fit','oneTask','multiple','tracked','codeOnly','unresolved'])totals[k]+=result[k]
+  for(const k of ['notices','fit',...Object.keys(metrics)])totals[k]+=result[k]
  }
  check(totals.current===report.totals.currentStatePortals)
- return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,totals,states,screening}
+ return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,totals,states,...(work?{screening}:{})}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [jur,directory,work,at]=process.argv.slice(2)
  const read=p=>JSON.parse(readFileSync(p,'utf8'))
- console.log(JSON.stringify(stateReach(read(jur),read(directory),read(work),at)))
+ // Use '-' for the work argument when only auditing public listings.
+ console.log(JSON.stringify(work==='-'?stateDiscovery(read(jur),read(directory),at):
+  stateReach(read(jur),read(directory),read(work),at)))
 }

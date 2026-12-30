@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {stateReach} from '../scripts/state-reach.mjs'
+import {stateReach,stateDiscovery} from '../scripts/state-reach.mjs'
 import {jurisdictionReport} from '../src/jurisdictions.js'
 
 const at='2026-12-30T21:00:00.000Z'
@@ -119,4 +119,29 @@ test('repeated pages do not inflate screening and duplicate tracker codes do not
  assert.equal(audit().screen,0)
  assert.equal(audit().multipleProjects,1)
  assert.doesNotMatch(JSON.stringify(audit()),/ES-00|example.org|Public Schools/)
+})
+
+test('directory discovery never reads tracker or assumes work coverage',()=>{
+ const [j,d,w]=sample()
+ const full=stateReach(j,d,w,at)
+ Object.defineProperty(d,'tracker',{get(){throw Error('unexpected tracker access')}})
+ const discovery=stateDiscovery(j,d,at)
+ assert.equal(discovery.distinctStateBuyerLabels,full.distinctStateBuyerLabels)
+ assert.equal(discovery.states.IA.oldest,at)
+ assert.equal(discovery.states.IA.fit,full.states.IA.fit)
+ assert.ok(!('screening' in discovery)&&!('oneTask' in discovery.states.IA))
+ assert.deepEqual(discovery.totals,{current:1,withRows:1,notices:1,fit:1,repeated:0,undatedFit:0,conflictingFitDates:0})
+ assert.throws(()=>stateReach(j,d,null,at))
+ for(const patch of [{stale:true},{initial:true},{omitted:1},{state:'OH'}])
+  assert.throws(()=>stateDiscovery(j,{version:d.version,blocks:[{...d.blocks[0],...patch}]},at))
+ assert.throws(()=>stateDiscovery(j,d,'2026-12-31T01:00:00.000Z'))
+})
+test('public discovery counts one route per issuer, retaining ambiguity and removed-row exclusions',()=>{
+ const [j,d]=sample()
+ const b=d.blocks[0]
+ b.rows.push(bid.slice(),bid.with(3,''),bid.with(2,'Other').with(3,''),bid.with(3,'2027-02-01').with(6,'2026-12-30'))
+ const forward=stateDiscovery(j,d,at)
+ assert.deepEqual(forward.totals,{current:1,withRows:1,notices:2,fit:2,repeated:2,undatedFit:2,conflictingFitDates:1})
+ b.rows.reverse()
+ assert.deepEqual(stateDiscovery(j,d,at),forward)
 })

@@ -59,6 +59,51 @@
    "every": 16,
    "items": [],
    "read": 1
+  },
+  {
+   "key": "usao",
+   "state": "OK",
+   "name": "University of Science and Arts of Oklahoma",
+   "url": "https://www.usao.edu/vendors/index.html",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-30T23:30:50.133Z",
+   "sourceHash": "8b1da363b8fe9cab1b2bc493893ac5b44835fd3fe8d9ed9e34a0162261039908",
+   "shard": 19,
+   "slot": 15,
+   "every": 16,
+   "items": [],
+   "read": 1
+  },
+  {
+   "key": "wright",
+   "state": "OH",
+   "name": "Wright State University",
+   "url": "https://www.wright.edu/financial-operations/procurement-and-contract-services/bid-notices",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-30T23:30:50.215Z",
+   "sourceHash": "5bce66cbfe303cb9b2f692cb367493340b420b139b7e2e67e1ae9100cf50b724",
+   "shard": 25,
+   "slot": 1,
+   "every": 16,
+   "items": [],
+   "read": 3
+  },
+  {
+   "key": "iu",
+   "state": "IN",
+   "name": "Indiana University",
+   "url": "https://procurement.iu.edu/purchasing/public-bids/index.html",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-30T23:30:49.773Z",
+   "sourceHash": "21e2aa91019dec7e9d9c24452f469bbabb904619544845a469cd81bf11cc4835",
+   "shard": 23,
+   "slot": 5,
+   "every": 16,
+   "items": [],
+   "read": 2
   }
  ],
  "seed": {
@@ -125,6 +170,90 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "usao": {
+   "checked": "2026-12-30T23:30:50.133Z",
+   "rows": [
+    [
+     "USAO-AUD-RFP-2027-01",
+     "Independent Financial Statement and Single Audit Services, Fiscal Years 2027–2031",
+     "University of Science and Arts of Oklahoma",
+     "2027-01-22",
+     "https://www.usao.edu/vendors/index.html",
+     0,
+     "",
+     "2026-12-14",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "wright": {
+   "checked": "2026-12-30T23:30:50.215Z",
+   "rows": [
+    [
+     "1800427",
+     "Cisco Secure Firewall",
+     "Wright State University",
+     "",
+     "https://www.wright.edu/financial-operations/procurement-and-contract-services/bid-notices",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "1800327",
+     "Oscilloscope",
+     "Wright State University",
+     "",
+     "https://www.wright.edu/financial-operations/procurement-and-contract-services/bid-notices",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "1802126",
+     "Underground Utility Locating Services",
+     "Wright State University",
+     "2027-01-21",
+     "https://www.wright.edu/financial-operations/procurement-and-contract-services/bid-notices",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "iu": {
+   "checked": "2026-12-30T23:30:49.773Z",
+   "rows": [
+    [
+     "RFP-TEC-1976-2027",
+     "Identity and Access Management System",
+     "Indiana University",
+     "2027-01-19",
+     "https://procurement.iu.edu/purchasing/public-bids/index.html",
+     0,
+     "",
+     "2026-11-20",
+     ""
+    ],
+    [
+     "RFP-MRO-1968-2027",
+     "Property Management Services",
+     "Indiana University",
+     "2027-02-10",
+     "https://procurement.iu.edu/purchasing/public-bids/index.html",
+     0,
+     "",
+     "2026-12-07",
      ""
     ]
    ],

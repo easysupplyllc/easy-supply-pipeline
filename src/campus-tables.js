@@ -1,6 +1,12 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ usao:['OK','University of Science and Arts of Oklahoma','https://www.usao.edu/vendors/index.html',
+  'Vendor Bid Opportunities with the University of Science and Arts of Oklahoma | University of Science and Arts of Oklahoma',oklahomaArts,'America/Chicago'],
+ wright:['OH','Wright State University','https://www.wright.edu/financial-operations/procurement-and-contract-services/bid-notices',
+  'Bid Notices | Financial Operations | Wright State University',wright],
+ iu:['IN','Indiana University','https://procurement.iu.edu/purchasing/public-bids/index.html',
+  'Public Bid Postings: Purchasing: Office of Procurement Services: Indiana University',indiana],
  truman:['MO','Truman State University','https://www.truman.edu/businessoffice/purchasing/open-bids/',
   'Open Bids - Truman State University',truman,'America/Chicago'],
  lssu:['MI','Lake Superior State University','https://www.lssu.edu/resources/about-lssu/contact-lssu/purchasing/current-rfqs-rfps/',
@@ -130,21 +136,112 @@ function superior(page,day,clean){
   return {id:link[2],label:clean(title),href:link[1],due:day(m[1]),time:''}
  })
 }
+// Only the issuer's public notice page is a discovery route. Require the
+// dates in the labeled fields and keep document references as revision
+// evidence, never as a request to download or start an application.
+function writtenDate(value,day){
+ const m=/^([A-Z][a-z]+) (\d\d?), (20\d\d)$/.exec(value)
+ check(m)
+ const month='January February March April May June July August September October November December'.split(' ').indexOf(m[1])+1
+ const date=day(month+'/'+m[2]+'/'+m[3])
+ check(date)
+ return date
+}
+function oklahomaArts(page,day,clean){
+ const head='<h2 class="usao26-card-grid__heading">Current Open RFPs</h2>'
+ const open='<div class="usao26-card-grid__grid">'
+ const section=between(page,head,'</div></div></div><p><div class="usao26-accordion"')
+ const start='<div class="usao26-card-grid__card">'
+ const cards=section.split(start)
+ const intro=cards.shift()
+ check(intro.endsWith(open)&&page.split(open).length===2&&cards.length>0&&cards.length<=50&&
+  page.split(start).length===cards.length+1&&page.split('Response Deadline:').length===cards.length+1)
+ return cards.map(card=>{
+  const [subject,details,file,...rest]=card.split(/<div class="usao26-card-grid__card-description">|<a class="usao26-card-grid__card-button" /)
+  const label=/^<div class="usao26-card-grid__card-number" aria-hidden="true"><\/div><h3 class="usao26-card-grid__card-heading">([^<>]+)<\/h3>$/.exec(subject)
+  const fields=/^<p class="p1"><strong>RFP No\.:<\/strong> (USAO-[A-Z]{2,10}-(RFP-20\d\d-\d{2}))<br><span class="s1"><strong>Issue Date:<\/strong><\/span> ([^<>]+)<br><span class="s1"><strong>Response Deadline:<\/strong><\/span> ([^<>]+), at ((?:1[0-2]|[1-9]):[0-5]\d [AP]M C[SD]T)<\/p><\/div>$/.exec(details)
+  const link=/^href="(\/vendors\/documents\/(20\d\d)\/[A-Za-z0-9_-]{1,100}_(RFP-20\d\d-\d\d)\.pdf)">View Full Details<\/a><\/div>$/.exec(file)
+  check(!rest.length&&label&&fields&&link&&link[3]===fields[2]&&!/cancel|withdraw|award|amend|addend/i.test(link[1]))
+  const posted=writtenDate(fields[3],day),due=writtenDate(fields[4],day)
+  check(posted<=due&&posted.startsWith(link[2]))
+  return {id:fields[1],label:clean(label[1]),posted,due,time:fields[5],files:[link[1]]}
+ })
+}
+function indiana(page,day,clean){
+ const head='<table class="rvt-table rvt-m-top-md"><caption class="rvt-sr-only">Public Bid Postings table</caption><thead><tr>'+
+  ['Reference Number','Commodity/Service Description','Addendum','Date Released','Pre-Proposal Date/Time','Closing Date/Time','Contact']
+   .map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'
+ check(page.split('<table').length===2)
+ function dated(stamp){
+  const m=/^(.+?) ((?:1[0-2]|[1-9]):[0-5]\d [AP]M E[SD]T)$/.exec(stamp)
+  check(m)
+  return [writtenDate(m[1],day),m[2]]
+ }
+ return grid(between(page,head,'</tbody></table>'),7,'<td>').map(([id,title,links,release,meeting,closing,contact])=>{
+  const ref=id.toLowerCase()
+  check(/^(RFP|RFQ|IFB)-[A-Z]{2,6}-\d{4}-20\d\d$/.test(id)&&!/[<>]/.test(title)&&
+   contact==='<a href="/purchasing/public-bids/'+ref+'.html"><button class="button">Apply to bid</button></a>')
+  const posted=writtenDate(release,day),[due,time]=dated(closing)
+  check(posted<=due)
+  if(meeting!=='N/A'){
+   const [date]=dated(meeting)
+   check(date>=posted&&date<=due)
+  }
+  const main='<ul style="list-style-type: none; padding-left: 0; margin-left: 0;">'
+  const docs=links.slice(main.length,-5)
+  const files=[...docs.matchAll(/<li><a href="documents\/([a-z0-9_-]{1,150}\.pdf)" target="_blank">(Statement of Needs|Addendum \d+)<\/a><\/li>/g)]
+  check(links===main+files.map(m=>m[0]).join('')+'</ul>'&&files.length>0&&files.length<=20&&
+   files.every(([,path,label],i)=>path.startsWith(ref+'-')&&!/cancel|withdraw|award/i.test(path)&&
+    label===(i?'Addendum '+i:'Statement of Needs'))&&new Set(files.map(m=>m[1])).size===files.length)
+  return {id,label:clean(title),posted,due,time,files:[meeting,...files.map(m=>m[1])],amended:files.length>1}
+ })
+}
+function wright(page,day,clean){
+ const section=between(page,'<hr><h2>Procurement Bid Notices</h2>','<hr><h2 id="design-construction">Facilities Design &amp; Construction Bid Notices</h2>')
+ const notices=section.split('<h3>')
+ check(notices.shift()===''&&notices.length>0&&notices.length<=80)
+ return notices.map(text=>{
+  const head=/^(?:<br> )?(Request For Quote|Invitation to Negotiate) #(\d{7}): ([^<>]+)<\/h3>/.exec(text)
+  check(head)
+  const [,kind,id,title]=head,label=clean(title),rfq=kind==='Request For Quote'
+  const paragraphs=text.slice(head[0].length).split('<p>')
+  check(paragraphs.shift()===''&&paragraphs.length===(rfq?2:3)&&paragraphs.every(p=>p.endsWith('</p>')))
+  const description=paragraphs[0].slice(0,-4)
+  check(!/[<>]/.test(description)&&description.startsWith('Wright State University')&&
+   description.includes(rfq?'currently accepting quotes':'currently accepting proposals')&&
+   description.match(/\b\d{7}\b/g)?.join()===id&&clean(description).includes((rfq?id+' RFQ ':'ITN #'+id+' ')+label)&&
+   !/amend|addend|postpon|rescind|withdraw|cancel|award|deadline|\bdue\b|closed/i.test(description))
+  // Drop the contact paragraph entirely. No dates from adjacent notices,
+  // construction announcements, email addresses or vendor registration.
+  const contact=paragraphs.at(-1)
+  const prefix=rfq?'For more information, or to receive a copy of the RFQ documents, please email ':'ITN documents may be obtained by emailing '
+  check(contact.startsWith(prefix)&&/^<a href="mailto:[a-z]+@wright\.edu">[a-z]+@wright\.edu<\/a>\.<\/p>$/.test(contact.slice(prefix.length)))
+  if(rfq)return {id,label,due:null,time:'',undated:true}
+  const m=/^Proposals will be accepted in the Procurement Office until ([A-Z][a-z]+), ([^<>]+) at ((?:1[0-2]|[1-9])(?::[0-5]\d)? [ap]\.m\. E[SD]T)<\/p>$/.exec(paragraphs[1])
+  check(m)
+  const due=writtenDate(m[2],day)
+  check(new Date(due).toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'})===m[1])
+  return {id,label,due,time:m[3]}
+ })
+}
 export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse,timeZone='America/New_York']=sites[b.key]||[]
- check(state&&state===b.state&&buyer===b.name&&url===b.url&&Number.isFinite(Date.parse(at)))
+ check(b.limited===true&&b.format==='campusTable'&&state&&state===b.state&&buyer===b.name&&url===b.url&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
   .replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
+ const canonical=b.key==='iu'?page.includes('<link href="'+url+'" itemprop="url" rel="canonical"/>'):
+  b.key==='usao'?page.includes('<link rel="canonical" href="https://usao.edu/vendors/index.html">'):
+  ['">','" />'].some(end=>page.includes('<link rel="canonical" href="'+url+end))
  check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
-  page.split('rel="canonical"').length===2&&['">','" />'].some(end=>page.includes('<link rel="canonical" href="'+url+end)))
+  page.split('rel="canonical"').length===2&&canonical)
  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone})
  const rows=parse(page,day,clean)
  const ids=new Set()
- for(const {id,label,due,time,posted,href,files,amended,sole} of rows){
-  check(!ids.has(id)&&due&&Date.parse(due)-Date.parse(today)<=366*86400000&&(!posted||posted<=today)&&
+ for(const {id,label,due,time,posted,href,files,amended,sole,undated} of rows){
+  check(!ids.has(id)&&(undated?b.key==='wright'&&due===null:due&&Date.parse(due)-Date.parse(today)<=366*86400000)&&(!posted||posted<=today)&&
    publishable(label)&&label.length<=140&&!/cancel|withdraw|postpon|rescind|award|\bRFI\b|�/i.test(label))
   ids.add(id)
-  if(due<today)continue
+  if(due&&due<today)continue
   if(files)summaries?.set(id,JSON.stringify(files))
   add(id,label,due,href||url,buyer,posted,time+(amended?' addenda':''),null,null,{amended,sole})
  }
