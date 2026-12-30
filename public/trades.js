@@ -115,7 +115,25 @@ export function prepare(data,now=new Date()){
   // Only break ties between comparable routes. Never take a time
   // from another page, or treat the reported clock as a cutoff.
   timedOrders.has(r)?0:1,r.url,r.buyer,r.label,r.source,r.posted,r.id,r.platform,r.status,r.phase])
- const put=(k,r,rank=0,observation,clock)=>{
+ // A recrawl may return two equivalent paths in either order. This
+ // only selects a whole display row *after* matching. Do not change
+ // identity, merge supplements, or outrank another configured source.
+ const indexPages=new WeakMap()
+ const indexTitle=r=>r.id&&r.label.startsWith(r.id+' ')?r.label.slice(r.id.length+1):r.label
+ function comparableCopies(a,b){
+  return a.id===b.id&&a.buyer===b.buyer&&a.state===b.state&&a.status===b.status&&
+   a.phase===b.phase&&valid(a.due)&&valid(a.posted)&&valid(b.posted)&&
+   !supplement(a.label)&&!supplement(b.label)&&indexTitle(a)===indexTitle(b)
+ }
+ function preferCopy(a,b){
+  const linked=r=>r.project&&byURL.get(r.url)?.id===r.project
+  if(linked(a)!==linked(b))return linked(a)
+  if(a.posted!==b.posted)return a.posted>b.posted
+  if(a.label.length!==b.label.length)return a.label.length<b.label.length
+  return a.url<=b.url
+ }
+ const put=(k,r,rank=0,observation,clock,indexPage)=>{
+  if(indexPage)indexPages.set(r,indexPage)
   if(rank&&esbdTime(clock))timedOrders.add(r)
   if(observation!==undefined)stateRows.set(r,observation)
   const before=rows.get(k)
@@ -155,6 +173,9 @@ export function prepare(data,now=new Date()){
    // Even when both rows carry a separate alias warning, a newer
    // mirror cannot clear a current notice on the same decision day.
    else if(sameDay&&priorRank!==rank){if(priorRank>rank)return}
+   else if(indexPage&&indexPages.get(before)===indexPage&&!r.removed&&sameDay&&comparableCopies(before,r)){
+    if(preferCopy(before,r))return
+   }
    // Multiple current pages can also share the same capture instant.
    // Compare whole rows only after resolving holds and change orders.
    else if(before.checked===r.checked&&sameDay&&
@@ -288,7 +309,7 @@ export function prepare(data,now=new Date()){
  // Numbered observations can be the only connection between a
  // regional project and a reissued state notice. Keep the exact pair
  // even if only its dated removal still identifies that decision.
- const inactivePairs=new Map(),liveMirrors=new Set(),datedRoutes=new Set()
+ const inactivePairs=new Map(),liveMirrors=new Set(),issuerDays=new Set(),datedRoutes=new Set()
  const mirrorKey=(url,id,buyer,due)=>JSON.stringify([url,id,buyer,due])
  const primary=issuerIndex()
  for(const b of data.blocks)if(b.platform!=='GovernmentContracts.us'){
@@ -297,7 +318,11 @@ export function prepare(data,now=new Date()){
    if(texas(b)&&!agedOut(removed||due)){
     if(state==='TX'&&valid(due)&&esbdLink(href)&&!b.stale&&!b.initial&&(!removed||valid(removed))){
      datedRoutes.add(JSON.stringify([id,buyer,href]))
-     if(!removed)liveMirrors.add(mirrorKey(href,id,buyer,due))
+     if(!removed){
+      const exact=mirrorKey(href,id,buyer,due)
+      liveMirrors.add(exact)
+      issuerDays.add(exact)
+     }
     }
     owner=esbdRecord({id,buyer,due},data.tracker)
     if(owner)texasDecisions.add(owner.id)
@@ -430,11 +455,11 @@ export function prepare(data,now=new Date()){
   // Never suppress a different code, agency, date or state observation.
   if((esbdLink(url)||candidate&&reviewedPairs.has(candidate.id))&&!removed&&!texas(b)&&state==='TX'&&
      !secondary&&(b.stale||b.initial)&&liveMirrors.has(mirrorKey(url,id,buyer,due)))continue
-  // Without a live twin a failed local crawl is separate evidence.
-  // It cannot reopen a missing state detail or replace a reissue on
-  // another day, even when the decision and the URL still match.
-  const staleMirror=!removed&&!texas(b)&&!secondary&&state==='TX'&&(b.stale||b.initial)&&
-   valid(due)&&datedRoutes.has(JSON.stringify([id,buyer,url]))
+  // A fresh county copy can corroborate another local observation,
+  // but cannot settle a state withdrawal or a reissue on a different
+  // day. Keep it searchable on its own day until that day returns.
+  const unmatchedMirror=!removed&&!texas(b)&&!secondary&&state==='TX'&&valid(due)&&
+   datedRoutes.has(JSON.stringify([id,buyer,url]))&&!issuerDays.has(mirrorKey(url,id,buyer,due))
   const inactiveDispute=candidate&&!activeIds.has(candidate.id)&&(
    dispute&&(texas(b)||texasDecision(candidate)||esbdDetail(url))||
    !texas(b)&&!bonfireDetail(url)&&(detachedMirrors.has(candidate.id)||
@@ -457,7 +482,7 @@ export function prepare(data,now=new Date()){
   // transfer its pass or cancellation onto a live reissue or an undated lot.
   const changedDay=owner&&(!due||owner.due?.slice(0,10)!==due)
   const reissue=changedDay&&(!removed||!due)&&(texas(b)||texasDecision(owner)||esbdDetail(url))
-  const separate=staleMirror||reissue||inactiveDispute&&!removed||guarded&&(removed||changedDay||
+  const separate=unmatchedMirror||reissue||inactiveDispute&&!removed||guarded&&(removed||changedDay||
    (listingPhase==='Expired')!==(phase(owner.due,'',wall('VA'))==='Expired')||
    listingPhase==='Expired'&&texasProjects.has(owner.id))
   // A move between pages can leave a removal alongside the live
@@ -478,7 +503,7 @@ export function prepare(data,now=new Date()){
   }
   if(p&&orders)orders=projectOrders.get(p.id)||orders
   if(p)linked.add(p.id)
-  const key=staleMirror?'TX-local|'+mirrorKey(url,id,buyer,due):
+  const key=unmatchedMirror?'TX-local|'+mirrorKey(url,id,buyer,due):
    gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&
    dates.get(label+' ('+id+')')?.some(x=>x.id===id&&due!==x.due&&x.posted<=due&&posted<=x.due)
@@ -529,7 +554,7 @@ export function prepare(data,now=new Date()){
     trackedHold||(resolution.conflict||conflict)&&!removed&&!elapsedMaryland||
     (changeOrder(label)||bonfireDetail(url)&&statusAlert(label))&&!removed&&listingPhase!=='Expired'?'Verify date':listingPhase,
    status:status(p,match&&!(texas(b)&&changeOrder(label))),project:p?.id,at:p?.at},orders?(due?2:1):0,
-    texas(b)?(verify&&listingPhase==='Expired'?elapsedScreen:b.stale||b.initial?staleScreen:valid(due)?0:1):undefined,clock)
+    texas(b)?(verify&&listingPhase==='Expired'?elapsedScreen:b.stale||b.initial?staleScreen:valid(due)?0:1):undefined,clock,secondary?b:undefined)
  }
  for(const p of data.tracker){
   if(linked.has(p.id))continue

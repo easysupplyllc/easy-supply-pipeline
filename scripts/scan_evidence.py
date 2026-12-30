@@ -51,11 +51,11 @@ def image_regions(page,*,read=None,paired=False):
     if read(getattr,page,'rotation') or read(getattr,page,'cropbox')!=read(getattr,page,'mediabox'):
         raise ValueError('review page geometry')
     bounds=read(getattr,page,'rect')
-    images=read(page.get_image_info)
+    images=_page_call(read,page,'get_image_info')
     count=read(lambda:len(images))
     if paired and count!=1:
         raise ValueError('review continuation panels')
-    if not 1<=count<=8 or read(page.get_drawings):
+    if not 1<=count<=8 or _page_call(read,page,'get_drawings'):
         raise ValueError('review scan panels')
     boxes=[]
     for image in images:
@@ -68,7 +68,7 @@ def image_regions(page,*,read=None,paired=False):
     if any(top.y1+2>bottom.y0 for top,bottom in zip(boxes,boxes[1:])):
         raise ValueError('review overlapping panels')
     glyphs=0
-    for span in read(page.get_texttrace):
+    for span in _page_call(read,page,'get_texttrace'):
         if span['type']!=0 or span['opacity']!=1:
             raise ValueError('review text layer')
         for code,_,_,box in span['chars']:
@@ -76,7 +76,7 @@ def image_regions(page,*,read=None,paired=False):
                     or not (box[3]+2<=boxes[0].y0 or box[1]>=boxes[-1].y1+2)):
                 raise ValueError('review text overlap')
             glyphs+=1
-    mixed=bool(read(page.get_text).strip())
+    mixed=bool(_page_call(read,page,'get_text').strip())
     if bool(glyphs)!=mixed:
         raise ValueError('review text layer')
     return boxes,mixed
@@ -86,11 +86,16 @@ def _direct(fn,*args,**kwargs):
     return fn(*args,**kwargs)
 
 
-def _raster(page,zoom,read,**options):
+def _page_call(read,page,name,**options):
     # A descriptor can withdraw the review and return a method that
     # restores it. Check lookup and execution separately, even on error.
-    render=read(getattr,page,'get_pixmap')
-    return read(render,matrix=fitz.Matrix(zoom,zoom),colorspace=fitz.csRGB,alpha=False,**options)
+    method=read(getattr,page,name)
+    return read(method,**options)
+
+
+def _raster(page,zoom,read,**options):
+    return _page_call(read,page,'get_pixmap',matrix=fitz.Matrix(zoom,zoom),
+                      colorspace=fitz.csRGB,alpha=False,**options)
 
 
 def _render_png(pix,read):
@@ -167,7 +172,7 @@ def printed_pagination(page,read=_direct):
     Other producers/layouts stay on manual review.
     """
     doc=read(getattr,page,'parent')
-    refs=read(page.annot_xrefs)
+    refs=_page_call(read,page,'annot_xrefs')
     def attr(obj,name):
         return read(getattr,obj,name)
     def require(ok):
@@ -225,8 +230,8 @@ def printed_pagination(page,read=_direct):
         reference=read(model.xref_stream_raw,ap)
         require(type(reference) is bytes and original==reference)
     # In this narrow path the counter must be the only native text.
-    trace=read(page.get_texttrace)
-    require(read(page.get_text).strip()==text and len(trace)==1 and
+    trace=_page_call(read,page,'get_texttrace')
+    require(_page_call(read,page,'get_text').strip()==text and len(trace)==1 and
             ''.join(chr(c[0]) for c in trace[0]['chars'])==text and
             r.contains(fitz.Rect(trace[0]['bbox'])))
     return dict(page=number,total=total,rect=list(r),appearanceHash=_render_hash(original,read))
@@ -240,7 +245,7 @@ def verify_panels(page,pix,zoom,regions,read=_direct):
     def require(ok):
         if not ok:
             raise ValueError('review scan panels')
-    resources=read(page.get_images)
+    resources=_page_call(read,page,'get_images')
     require(len(resources)==len(regions))
     expected={}
     extent=fitz.Rect(read(getattr,pix,'irect'))
@@ -255,7 +260,7 @@ def verify_panels(page,pix,zoom,regions,read=_direct):
     require(len(refs)==len(regions))
     samples=read(getattr,pix,'samples_mv')
     stride=read(getattr,pix,'stride')
-    for placement in read(page.get_image_info,xrefs=True):
+    for placement in _page_call(read,page,'get_image_info',xrefs=True):
         ref=placement.get('xref')
         box=expected.pop(tuple(placement['bbox']),None)
         require(ref in refs and box is not None)
@@ -408,7 +413,7 @@ def reviewed_page(page,read):
 
 def read_page(page):
     read=_extraction.get()
-    if not read(page.get_images):
+    if not _page_call(read,page,'get_images'):
         raise ValueError('review original page')
     pagination=read(printed_pagination,page,read)
     regions,mixed=read(image_regions,page,read=read)
@@ -465,7 +470,7 @@ def read_page(page):
         boxes=list(map(pixel_box,rows))
         # A clipped or OCR-omitted column must not downgrade a page
         # with two native margins into a simple single-panel citation.
-        traces=read(page.get_texttrace)
+        traces=_page_call(read,page,'get_texttrace')
         both=(any(t['bbox'][3]<=regions[0].y0 for t in traces) and
               any(t['bbox'][1]>=regions[0].y1 for t in traces))
         # A full-width scan occupying at least 80% of the page must
@@ -496,7 +501,7 @@ def verify_margin_raster(page,pix,zoom,region,read=_direct):
             region.height>=.8*rect.height and region!=rect)
     box=region*fitz.Matrix(zoom,zoom)
     require(box==fitz.Rect(box.irect) and box.x0==0 and box.x1==read(getattr,pix,'width'))
-    image,=read(page.get_images)
+    image,=_page_call(read,page,'get_images')
     ref,mask,width,height,bits=image[:5]
     require(ref>0 and not mask and bits==8 and (width,height)==(box.width,box.height))
     source=read(fitz.Pixmap,read(getattr,page,'parent'),ref)
@@ -521,10 +526,10 @@ def native_margins(page,pix,zoom,region,read=_direct):
     box=verify_margin_raster(page,pix,zoom,region,read)
     rect=read(getattr,page,'rect')
     header,footer=region.y0>0,region.y1<rect.height
-    traces=read(page.get_texttrace)
+    traces=_page_call(read,page,'get_texttrace')
     require(len(traces)==int(header)+int(footer))
     texts=[''.join(chr(c[0]) for c in trace['chars']) for trace in traces]
-    require(read(page.get_text).strip().splitlines()==texts)
+    require(_page_call(read,page,'get_text').strip().splitlines()==texts)
     for trace,text in zip(traces,texts):
         require(trace['dir']==(1,0) and text.isascii() and text.isprintable() and
                 4<=len(text)<=120 and text==' '.join(text.split()))

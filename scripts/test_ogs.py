@@ -1589,6 +1589,17 @@ class Inventory(unittest.TestCase):
             ('soft-counter-format',initial,revised.replace('<table>','<table><caption>Formats<br>Ex'
                 '<br>Pa<i>ge</i> 1 o<b>f</b> 3<br>Cont&shy;inued<br>Page 2 of 3<br>c'
                 '<br>Page 2 of 3<br>Con<i>tinu</i>ed<br>Page 3 of 3<br>el</caption>'),'opaque'),
+            ('formatted-counter-revision',initial,revised.replace('<table>','<p>Re<br>Page 1<b>1</b></p>'
+                '<table><caption>(<b>Continued</b>)<br>Page 12<br>vis<br>Page 12<br>12-20-2026</caption><tbody>')
+                .replace('update">File</a>','update">File</a> (New: 12-19-2026)')
+                .replace('</table>','</tbody></table>')+'<p>(<i>continued</i>)<br>Page 13<br>ed: 12-22-2026</p>','opaque'),
+            ('formatted-counter-format',initial,revised.replace('<table>','<table><caption>Formats<br>Ex'
+                '<br>Page 1<i>0</i> of 1<b>2</b><br>Continued<br>Page 11 of 12<br>c'
+                '<br>Page 11 of 12<br>(<b>Con&shy;tinued</b>)<br>Page 12 of 12<br>el</caption>'),'opaque'),
+            ('formatted-counter-text',initial,initial.replace('<table>','<table><caption>Wor<br>Page 1<b>0</b>'
+                '<br>(<b>Continued discussion</b>)<br>Page 11<br>d</caption>'),'unchanged'),
+            ('formatted-counter-date',initial,initial.replace('<table>','<table><caption>Wor<br>12-2<b>1</b>-2026'
+                '<br>(<b>Continued</b>)<br>d</caption>'),'unchanged'),
             ('soft-counter-discussion',initial,initial.replace('<table>','<table><caption>Wor<br>Page 1'
                 '<br>Con<b>ti</b>n&shy;ued discussion<br>Page 2<br>d</caption>'),'unchanged'),
             ('soft-counter-external',initial,initial.replace('<table>','<p>Ne</p><table><caption>12-21-2026</caption>')+

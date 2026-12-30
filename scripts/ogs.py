@@ -187,10 +187,13 @@ def caption_view(view,caption_letters=None):
     # separate prose or stand in for a page number.
     def split_word(word):
         return r'[\x00\u00ad]{0,16}'.join(word)
-    number=r'[\s\x00]{1,16}[0-9]{1,4}'
+    # Keep the four-digit cap across inline formatting. Never span
+    # whitespace, a date separator or a separate string of digits.
+    number=r'[\s\x00]{1,16}[0-9](?:[\x00\u00ad]{0,16}[0-9]){0,3}'
     page=split_word('Page')+number+r'(?:[\s\x00]{1,16}'+split_word('of')+number+')?'
     continued=split_word('Continued')
-    marker=rf'(?:{continued}|\({continued}\))'
+    edge=r'[\x00]{0,16}'
+    marker=rf'(?:{continued}|\({edge}{continued}{edge}\))'
     gap=r'[\s\x00–—·:-]{1,16}'
     # Page footers and the next page's header can both survive a
     # table export. Require a page counter and an explicit marker.

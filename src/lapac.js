@@ -61,8 +61,13 @@ const statusParts=new RegExp('\\b(?:'+[
 ].map(word=>[...word].join('[\\x00\\n]?')).join('|')+')\\b','gi')
 // Match the same scoped subject at a clause break and after wrapping.
 // A reference to reopening the bid portal is not a restarted bid.
-const restartSubject=String.raw`(?:for\s+(?:the\s+)?(?:bids|responses|offers|proposals)|(?:of\s+)?(?:bid|event|solicitation|rfp|rfq|itb)|(?:of\s+)?the\s+(?:bid|event|solicitation|rfp|rfq|itb|acceptance\s+of\s+(?:bids|responses|offers|proposals))(?!\s+(?:portal|website|system|software)\b))\b`
-const restartBreak=new RegExp(String.raw`(?:[:;,–—]| - )\s*(?=(?:re-?open(?:ed|ing)?|reinstated)\s+${restartSubject})`,'gi')
+// Match the complete channel name, including a wrapped qualifier,
+// before treating "bid" or "event" as the subject of a restart.
+const channelNoun=String.raw`(?!(?:\s+(?:delivery|submission|registration|electronic)){0,2}\s+(?:portal|website|system|software)\b)`
+const restartSubject=String.raw`(?:for\s+(?:the\s+)?(?:bids|responses|offers|proposals)|(?:of\s+)?(?:the\s+)?(?:bid|event|solicitation|rfp|rfq|itb)${channelNoun}|(?:of\s+)?the\s+acceptance\s+of\s+(?:bids|responses|offers|proposals))\b`
+// A bracket can begin a separate status after a parenthesized time
+// zone. Only consume it before an explicit bid restart.
+const restartBreak=new RegExp(String.raw`(?:[:;,–—]| - |^|\n)\s*(?:[(\[]\s*)?(?=(?:re-?open(?:ed|ing)?|reinstated)\s+${restartSubject})`,'gi')
 const restartStatus=new RegExp(String.raw`^(?:re-?open(?:ed|ing)?|reinstat(?:ed|ement))(?=$|[.!:,]|\s+${restartSubject})`,'i')
 // Keep real line starts after rejoining split status words. A title
 // may precede the status. Inline emphasis alone never starts a line.

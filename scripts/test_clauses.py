@@ -520,7 +520,8 @@ class Clauses(unittest.TestCase):
         close=fitz.Document.__exit__
         get=fitz.Document.__getitem__
         for step in ('number','number and file','size','panels','count','count and file',
-                     'render','panels error','render and file','renderer','renderer error','renderer and file'):
+                     'render','panels error','render and file','renderer','renderer error','renderer and file',
+                     'listing','listing error','listing and file','listing suppressed','listing suppressed file'):
             q=deepcopy(self.request)
             visits=[]
             def revoke(stage,page):
@@ -559,6 +560,10 @@ class Clauses(unittest.TestCase):
                             return super().__len__()
                     return ImageCount(result)
                 return result
+            def listing(page):
+                if step.startswith('listing'):
+                    revoke('listing',page)
+                return images.__get__(page)
             def raster(page,*args,**kwargs):
                 result=render(page,*args,**kwargs)
                 revoke('render',page)
@@ -569,10 +574,11 @@ class Clauses(unittest.TestCase):
                 return raster.__get__(page)
             def restore(doc,*args):
                 q['inventoryChecked']=True
-                return close(doc,*args)
+                closed=close(doc,*args)
+                return True if 'suppressed' in step else closed
             with self.subTest(step=step),patch.object(fitz.Document,'__getitem__',lookup), \
                     patch.object(se,'scan_size',bounds), \
-                    patch.object(fitz.Page,'get_image_info',images),patch.object(fitz.Page,'get_pixmap',property(renderer)), \
+                    patch.object(fitz.Page,'get_image_info',property(listing)),patch.object(fitz.Page,'get_pixmap',property(renderer)), \
                     patch.object(fitz.Document,'__exit__',restore),patch.object(se,'verify_panels') as verify, \
                     patch.object(se,'read_page') as ocr:
                 out=self.run_check(q)

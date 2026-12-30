@@ -226,3 +226,39 @@ class Boundaries(unittest.TestCase):
                     self.assertEqual(ocr.call_count,int(target=='body'))
                     proof.assert_not_called()
                     self.assertIs(se._extraction.get(),se._direct)
+
+    def test_page_method_resolution_stops_before_a_restoring_call(self):
+        for method,verify in (
+            ('get_images',lambda:se.reviewed_page(self.page,self.read)),
+            ('get_images',lambda:se.verify_margin_raster(self.page,self.pix,3,self.region,self.read)),
+            ('get_images',lambda:se.verify_panels(self.page,self.pix,3,[self.region],self.read)),
+            ('get_image_info',lambda:se.verify_panels(self.page,self.pix,3,[self.region],self.read)),
+            ('get_image_info',lambda:se.image_regions(self.page,read=self.read)),
+            ('get_drawings',lambda:se.image_regions(self.page,read=self.read)),
+            ('get_texttrace',lambda:se.image_regions(self.page,read=self.read)),
+            ('get_text',lambda:se.image_regions(self.page,read=self.read)),
+            ('annot_xrefs',lambda:se.printed_pagination(self.page,self.read)),
+        ):
+            native=getattr(fitz.Page,method)
+            for broken in (False,True):
+                calls=[]
+                self.valid=True
+                def resolve(page):
+                    calls.append('lookup')
+                    self.valid=False
+                    if broken:
+                        raise RuntimeError('private lookup')
+                    def restore(*args,**kwargs):
+                        calls.append('invoked')
+                        self.valid=True
+                        return native(page,*args,**kwargs)
+                    return restore
+                with self.subTest(method=method,broken=broken), \
+                        patch.object(fitz.Page,method,property(resolve)),patch.object(se.subprocess,'run') as ocr:
+                    with self.assertRaisesRegex(ValueError,'^review changed$'):
+                        verify()
+                    self.assertEqual(calls,['lookup'])
+                    ocr.assert_not_called()
+                    self.assertIs(se._extraction.get(),se._direct)
+        self.valid=True
+        self.assertEqual(se.image_regions(self.page,read=self.read),([self.region],True))

@@ -1247,3 +1247,36 @@ test('an index recrawl cannot move the missing date back to an older copy',async
  const lot=board([{...a,label:'Paper towels (Lot 2)'}],'2026-12-19')
  assert.equal(view([tied,lot]).length,2)
 })
+
+test('equivalent live index copies keep a stable whole route through recrawl and sibling loss',async()=>{
+ const {noticeCSV}=await import('../public/directory.js')
+ const {register}=await import('../src/register.js')
+ const title='Printed tote bags (ABC123)'
+ const make=(path,posted,label=title)=>({...index,label,posted,href:index.href+'/'+path})
+ const a=make('a','2026-12-14'),b=make('b','2026-12-15'),c=make('c',b.posted)
+ const prefix=make('0',b.posted,index.id+' '+title)
+ const extra=make('extra',b.posted,'Printed tote bags (ABC123 Addendum 1)')
+ const project={id:'ES-100',code:index.id,agency:index.buyer,due:index.due,stage:'Preparing',url:item.href}
+ const page=(items,prior,order=0)=>({key:'gc'+order,order,platform:'GovernmentContracts.us',state:'NY',
+  ...register(items,prior,at)})
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,url:c.href}]]){
+  const view=blocks=>prepare({tracker,blocks},new Date(at))
+  const pinned=tracker[0]?.url===c.href
+  const copies=tracker.length?[prefix,a,c,b]:[a,c,b]
+  const prior=page(copies)
+  for(const order of [copies,copies.toReversed(),[b,...copies.slice(0,-1)]]){
+   const expected=view([page([pinned?c:b])])
+   const current=page(order,prior)
+   assert.deepEqual(view([current]),expected)
+   assert.equal(noticeCSV(view([current])),noticeCSV(expected))
+   const survivor=page([a],current)
+   assert.deepEqual(view([survivor]),view([page([a])]))
+   assert.deepEqual(view([page(order,survivor)]),expected)
+   // Another configured board still has its original priority.
+   const sibling=page([a],null,0),other={...current,order:1,key:'gc1'}
+   for(const blocks of [[sibling,other],[other,sibling]])assert.deepEqual(view(blocks),view([sibling]))
+  }
+ }
+ const distinct=prepare({tracker:[],blocks:[page([a,b,extra])]},new Date(at))
+ assert.deepEqual(distinct.map(r=>r.url).sort(),[b.href,extra.href].sort())
+})

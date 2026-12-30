@@ -2004,7 +2004,15 @@ test('Supply leads follows a second live Texas amendment through withdrawal, ret
     const blocks=[mirror,first,second,unrelated].map((b,order)=>({...b,order}))
     const rows=prepare({blocks,tracker},at)
     assert.deepEqual(rows,prepare({blocks:blocks.toReversed(),tracker},at))
-    const row=rows.find(r=>!r.project&&r.buyer===buyer)
+    const listing=rows.filter(r=>!r.project&&r.buyer===buyer&&r.texasReview)
+    assert.equal(listing.length,1)
+    const [row]=listing
+    const local=rows.filter(noticeSearch('Other services'))
+    if(!visible){
+     assert.equal(local.length,1)
+     assert.equal(local[0].phase,at===earlier?'Verify date':'Expired')
+     assert.equal(local[0].project,undefined)
+    }
     const shown=visible&&at===earlier
     assert.equal(row.phase,'Verify date')
     assert.equal(row.status,'Other trade')
@@ -2327,4 +2335,35 @@ test('a stale local detail cannot hide a dated absence or a different Texas retu
    }
   }
  }
+})
+
+test('a fresh county copy on an earlier day cannot bury an ESBD reissue or inherit its decision',()=>{
+ const local={...productPage('local','County bottles'),checked:'2026-12-27T17:45:00Z'}
+ const stale={...productPage('old','Old furniture',{stale:true}),checked:'2026-12-27T17:48:00Z'}
+ const missing=productPage('tx','Missing labels',{removed:'2026-12-26'})
+ const later=productPage('tx2','Reissued lanyards',{due:'2027-01-15'})
+ const next={...project,id:'ES-Y',choice:'pass',due:'2027-01-15T15:00'}
+ const sort=rows=>rows.toSorted((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[next],[project,next],[next,project]]){
+  for(const state of [[missing,later],[later],[missing]]){
+   const expected=sort(cards(state,tracker))
+   const all=[...state,local,stale]
+   for(const input of [all,all.toReversed(),[local,...state]]){
+    const rows=cards(input,tracker)
+    const [copy]=rows.filter(noticeSearch(href+' bottles'))
+    assert.ok(copy)
+    assert.deepEqual([copy.project,copy.phase,copy.due,copy.stale],[undefined,'Verify date',due,false])
+    assert.deepEqual(sort(rows.filter(r=>r!==copy)),expected)
+    assert.doesNotMatch(noticeCSV([copy]),/lanyards|labels|furniture|Passed|Tracked/)
+    assert.equal(rows.filter(r=>r.project).length,tracker.length)
+   }
+  }
+  const rows=prepare({blocks:[later,local,missing],tracker},new Date('2027-01-10T06:00:00Z'))
+  assert.equal(rows.find(r=>r.label==='County bottles').phase,'Expired')
+  assert.equal(rows.find(r=>r.label==='Reissued lanyards').due,'2027-01-15')
+ }
+ const returned=productPage('tx3','Restored labels')
+ assert.deepEqual(cards([missing,returned,local],[]),cards([returned,local],[]))
+ for(const flags of [{initial:true},{stale:true}])
+  assert.equal(cards([{...later,...flags},local],[]).find(r=>r.label==='County bottles').phase,'Open')
 })
