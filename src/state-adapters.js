@@ -81,11 +81,25 @@ function table({b,html,day,clean,add}){
  }
 }
 function wa({html,day,clean,add}){
- for(const [tr] of html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
-  const a=tr.match(/href="(Search_BidDetails.aspx\?ID=(\d+))">([^<]*)</i)
-  if(!a)continue
-  const text=clean(tr.match(/<td\b[^>]*>([\s\S]*?)<\/td>/i)?.[1])
-  add('WA-'+a[2],a[3],day(text),a[1],null,null,day(text.split(' ')[1]))
+ // The calendar nests a separate pre-bid table inside every row.
+ // Bind dates only to the first cell and the same numbered detail.
+ const parts=html.split(/<tr class="grid_item(?:_alt)?">/i)
+ const header=parts.shift()
+ if(!header.includes('id="DataGrid1"')||!header.includes('Solicitation Close Date/ Amendment Date')||
+    !parts.length||parts.length!==(html.match(/_DetailsHyperlink"/g)||[]).length||
+    !html.includes('Washington State Department of Enterprise Services'))throw Error('layout')
+ const seen=new Set()
+ for(const row of parts){
+  const cell=row.match(/^\s*<td>([\s\S]*?)<\/td>/i)?.[1]||''
+  const close=clean(cell.split(/<br\b/i)[0])
+  const date=x=>/^\d{1,2}\/\d{1,2}\/\d{2}(?:\d{2})?$/.test(x)&&day(x)
+  const amendment=cell.match(/id="(DataGrid1__ctl\d+)_lblAmendmentDate"[^>]*>([^<]*)<\/span>/)
+  const scope=cell.match(/id="(DataGrid1__ctl\d+)_lblSelective"[^>]*>([^<]*)<\/span>/)
+  const a=row.match(/id="(DataGrid1__ctl\d+)_DetailsHyperlink" href="(Search_BidDetails\.aspx\?ID=(\d+))">([^<]+)<\/a>/)
+  if(!a||!date(close)||seen.has(a[3])||amendment?.[1]!==a[1]||scope?.[1]!==a[1]||
+     amendment[2]&&!date(amendment[2])||!['','Selective'].includes(scope[2]))throw Error('layout')
+  seen.add(a[3])
+  add('WA-'+a[3],a[4],date(close),a[2],null,null,amendment[2]?date(amendment[2]):'',null,null,{selective:!!scope[2]})
  }
 }
 export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({deadlineIndex,idDop,moPlan,aloha,wa})])

@@ -238,11 +238,11 @@ export function jurisdictionReport(inputs,filter){
  const shared={authorities:0,areas:0,current:0,partial:0,check:0}
  const states=selected.map(state=>{
   const portal=scope(stateFeeds[state],sources)
+  if(sources.has('deadline'+state))portal.indirect=scope(['deadline'+state],sources)
   if(forecasts[state])portal.forecast=scope(forecasts[state],sources)
   if(state==='ID')portal.scope='Division of Purchasing open and future projects only. Confirm availability in IPRO.'
   if(portal.status==='gap'&&stateGuides.has(state)){
    const [system,source,instructions]=stateGuides.get(state)
-   if(sources.has('deadline'+state))portal.indirect=scope(['deadline'+state],sources)
    portal.guidance={system,source,instructions,reviewed:'2026-12-29',monitored:false}
   }
   const rows=counties[state].map(([code,name])=>({code,name,...scope(countyFeeds.get(code),sources)}))

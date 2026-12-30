@@ -295,7 +295,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   const preview=b.key==='arosp'&&b.format==='arosp'&&b.url==='https://sas.arkansas.gov/procurement/bid-opportunities/'&&arPreview(link)
   if((!preview&&href.origin!==new URL(b.url).origin)||href.username||href.password)return
   if(/^(?:notice of (?:emergency )?award|intent to award|award notification|sole source award|RFI\b)/i.test(title+' '+code)||/^RFI\b/i.test(code))return
-  const groups=b.key==='iwleegov'&&code.startsWith('SS')?[]:classify(title)
+  const groups=b.format==='wa'&&listing.selective||b.key==='iwleegov'&&code.startsWith('SS')?[]:classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
     // A late warning can change a linked decision even outside the fit filter.
     label:(listingKeys||b.format==='bonfire'||b.format==='syndication')&&publishable(title)?
@@ -306,6 +306,11 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   if(b.format==='westchesterNy'){
    if(!publishable(title)||title!==label||title.length>170)throw Error('layout')
    item.label=title
+  }
+  if(b.format==='wa'){
+   const flags=[listing.selective?'Selective':'',item.rev?'Amended '+item.rev:''].filter(Boolean)
+   if(listing.selective)item.rev+=' selective'
+   if(flags.length)item.directoryTitle=flags.join(' · ')+' · '+item.label
   }
   if(b.format==='dallas'){
    Object.assign(item,listing)

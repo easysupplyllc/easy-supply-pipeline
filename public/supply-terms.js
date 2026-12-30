@@ -23,6 +23,7 @@ const schoolCatalog=/^(?:[A-Z][A-Z.'-]{1,29} ){0,4}Schools (?:Council|Cooperativ
 // The complete issuer title still identifies the screening receipt.
 const catalogRound=/^re-?bid(?:: | [-–—] )| (?:[-–—] re-?bid|\(re-?bid\))$/i
 const terms=[
+ ['Bulk supplies',/^(?:[A-Z0-9-]{6,22} )?(?:pressure[ -]sensitive(?: adhesive)?|carton[ -]sealing|packaging|packing) tape(?: rolls?)?$/i],
  ['Bags & backpacks',shopper],
  ['School supplies & kits',schoolPaper],
  ['Bulk supplies',/^(?:annual )?(?:square|perforated) sign posts$/i],

@@ -912,7 +912,9 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
  async function request(url,headers){
   retry=undefined
   started=Date.now()
-  signal=AbortSignal.timeout(16000)
+  // WEBS sometimes needs more than 16s to send the first byte.
+  // Keep a single bounded attempt; do not extend other hosts.
+  signal=AbortSignal.timeout(b.key==='wa'&&b.format==='wa'?30000:16000)
   const res=await fetcher(url,{...(headers?{headers}:{}),redirect:'manual',signal})
   if([301,302,303,307,308].includes(res.status))diagnostic.redirect=redirectScope(url,res)
   retry=res.headers.get('retry-after')

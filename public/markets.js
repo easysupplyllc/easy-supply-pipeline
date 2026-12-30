@@ -141,10 +141,14 @@ function postingChecks(job,washington){
 // Only state portal gaps with reviewed public instructions. A local
 // board, statewide sample or historical award is not a manual route.
 export function manualRoutes(report){
- const seen=new Set(),guides=[],missing=[]
+ const seen=new Set(),guides=[],missing=[],backups=[]
  for(const {state,portal} of report.states){
   if(!/^[A-Z]{2}$/.test(state)||seen.has(state))throw Error('Invalid state summary')
   seen.add(state)
+  if(portal?.status==='check'&&portal.indirect){
+   const feed=portal.indirect.feeds?.[0]
+   backups.push(state+' ('+(feed?.status==='current'?'checked '+stamp(feed.checked):feed?.status||'pending')+')')
+  }
   if(state==='DC'||portal?.status!=='gap')continue
   const g=portal.guidance
   if(g?.monitored!==false||portal.feeds||![g.system,g.instructions,g.reviewed,g.source].every(v=>typeof v==='string'&&v.trim())||
@@ -184,7 +188,8 @@ export function manualRoutes(report){
    ct.areas.map(r=>'<p>'+esc(r.name)+' · '+esc(r.council)+'</p>').join('')+
    '<p>'+link(ct.geography,'2026 planning regions')+'</p></details></div>'+
    link(ct.source,'State council directory')+'</div>':'')
- return note+'<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
+ return note+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
+  '<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
   (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
   guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url,index})=>
    '<div class="marketItem"><div><b>'+state+' · '+esc(g.system)+'</b><p>'+esc(g.instructions)+

@@ -8,17 +8,17 @@ import {jurisdictionReport} from '../src/jurisdictions.js'
 import {verifyRotation} from '../scripts/rotation.mjs'
 const pages=slots.filter(b=>b.format==='deadlineIndex')
 const at='2026-12-30T21:00:00Z'
-test('each gap gets one indirect scan in 48 hours without inflating state portal totals',()=>{
- assert.deepEqual(new Set(pages.map(b=>b.state)),new Set(stateGuides.keys()))
+test('each gap gets one indirect scan in 64 hours without inflating state portal totals',()=>{
+ assert.deepEqual(new Set(pages.filter(b=>stateGuides.has(b.state)).map(b=>b.state)),new Set(stateGuides.keys()))
  const seen=new Set()
- for(let h=0;h<48;h++){
+ for(let h=0;h<64;h++){
   const visits=slots.filter(b=>dueAt(b,h)&&new URL(b.url).host==='bidauthor.com')
   assert.equal(visits.length,1)
   if(visits[0].format==='deadlineIndex')seen.add(visits[0].key)
  }
- assert.equal(seen.size,24)
+ assert.equal(seen.size,32)
  for(const b of pages)assert.ok(boardSeed[b.key].rows.length)
- const bad=pages.find(b=>b.slot===47)
+ const bad=pages.find(b=>b.slot===63)
  assert.throws(()=>verifyRotation([...slots,{...bad,key:'extra',url:bad.url+'/extra'}]),/budget/)
  const p=jurisdictionReport(combine(pages,Date.parse(at)),'VA').states[0].portal
  assert.equal(p.status,'gap')

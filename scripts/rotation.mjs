@@ -34,9 +34,9 @@ export function verifyRotation(boards){
  if(shards+feeds.length+2>limits.dispatch)throw Error('Scheduler request budget')
  for(const b of boards){
   if(!Number.isInteger(b.shard)||b.shard<0||b.shard>=shards||
-     !Number.isInteger(b.slot)||b.slot<0||![1,2,4,8,16,48].includes(b.every??8))throw Error('Invalid rotation')
+     !Number.isInteger(b.slot)||b.slot<0||![1,2,4,8,16,64].includes(b.every??8))throw Error('Invalid rotation')
  }
- for(let offset=0;offset<48;offset+=8){
+ for(let offset=0;offset<64;offset+=8){
  const plan=rotation(boards,offset)
  for(const {load,requests} of plan.hours){
   if(Math.max(...load)>limits.perShard||requests>limits.perHour)throw Error('Hourly rotation budget')
