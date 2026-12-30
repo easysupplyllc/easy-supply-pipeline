@@ -340,3 +340,83 @@ test('conflicting issuer times remain independent of a secondary change and a lo
  assert.equal(rows.find(r=>r.source===mirror.name).phase,'Expired')
  assert.deepEqual(rows.find(r=>r.source===state.name).reportedTimes,['10:00','15:00'])
 })
+
+test('undated secondary changes sharing a detail keep both subjects apart from the issuer hold and county loss',()=>{
+ const state=page('tx5','Change Order Notice for pens','15:00')
+ const prior=page('county1',local.rows[0][1],'11:00 AM',{due:'2026-12-28',removed:day})
+ const copy=(key,item,patch)=>({...page(key,'Change Order Notice for '+item,'',{due:'',...patch}),platform:'GovernmentContracts.us'})
+ const a=copy('gc1','ribbons'),b=copy('gc2','mugs')
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,stage:'Canceled'}]]){
+  for(const base of [[live,state,prior],[live,peer,prior],[live,prior],[prior],[]]){
+   for(const changes of [[a,b],[a,copy('gc2','mugs',{removed:day})],[a,copy('gc2','mugs',{due:day})]]){
+    const blocks=[...base,...changes]
+    const rows=view(blocks,tracker)
+    assert.deepEqual(view(blocks.toReversed(),tracker),rows)
+    assert.deepEqual(rows.filter(r=>!r.platform),view(base,tracker))
+    assert.equal(rows.length,view(base,tracker).length+2)
+    for(const c of changes){
+     const row=rows.find(r=>r.source===c.name)
+     assert.equal(row.label,c.rows[0][1])
+     assert.equal(row.phase,c.rows[0][6]?'Removed':'Verify date')
+     assert.equal(row.status,'Other trade')
+     assert.equal(row.project,undefined)
+     assert.equal(row.reportedTimes,undefined)
+     assert.equal(texasSummary(row),'')
+    }
+   }
+  }
+ }
+})
+
+test('clean Texas listings show their own reported clock without taking it as a cutoff',()=>{
+ for(const time of ['00:00','15:00','23:59']){
+  for(const instant of ['2026-12-26T22:00:00Z','2026-12-28T05:59:59Z']){
+   const fresh={...page('tx','Printed bags',time),checked:new Date(Date.parse(instant)-3600000).toISOString(),
+    initial:false,stale:false,omitted:0}
+   const [r]=view([fresh],[],instant)
+   assert.equal(r.esbdTime,time)
+   assert.equal(r.phase,instant.includes('26T')?'Open':'Due today')
+   assert.equal(r.due,day)
+   assert.equal(r.reportedTimes,undefined)
+   assert.equal(r.texasReview,undefined)
+   const csv=noticeCSV([r])
+   assert.match(csv,/reportedDates,esbdTime/)
+   assert.ok(csv.includes('"'+time+' (verify zone)"'))
+   const blank={...fresh,key:'tx2',rows:page('tx2','Printed bags','').rows}
+   for(const blocks of [[fresh,blank],[blank,fresh]]){
+    assert.deepEqual(view(blocks,[],instant),[r])
+    const newer={...blank,checked:instant}
+    assert.equal(view([fresh,newer],[],instant)[0].esbdTime,undefined)
+   }
+  }
+ }
+})
+
+test('ordinary Texas times stay off changes, inactive, held, malformed and nonissuer screens',()=>{
+ for(const blocks of [[live,peer],[live,unknown],[gone],[{...live,stale:true}],[{...live,initial:true}],
+  [page('tx',subject,'10:00')],[page('tx','Printed bags','10:00',{url:''})],
+  [page('tx','Printed bags','10:00',{due:''})],[page('tx','Printed bags','24:00')],
+  [page('county1','Printed bags','10:00')],[page('tx','Printed bags','01:00 PM')],
+  [page('tx','Printed bags','10:00',{due:'2026-12-25'})]]){
+  const rows=view(blocks.map(b=>({initial:false,stale:false,omitted:0,...b})))
+  assert.ok(rows.length)
+  assert.ok(rows.every(r=>r.esbdTime===undefined))
+  assert.doesNotMatch(noticeCSV(rows),/esbdTime/)
+ }
+ for(const choice of ['pass','produce']){
+  const rows=view([{...live,initial:false,stale:false,omitted:0}],[{...project,choice}])
+  assert.equal(rows.length,1)
+  assert.equal(rows[0].project,project.id)
+  assert.equal(rows[0].esbdTime,undefined)
+ }
+})
+
+test('posted time requires a complete, current page and disappears after eleven hours',()=>{
+ const exact={...live,initial:false,stale:false,omitted:0}
+ const print=(patch,time)=>view([{...exact,...patch}],[],time)[0].esbdTime
+ assert.equal(print({},'2026-12-28T03:00:00Z'),'10:00')
+ assert.equal(print({},'2026-12-28T03:00:00.001Z'),undefined)
+ for(const patch of [{historyGap:true},{omitted:1},{checked:null},{checked:'2026-12-28T00:00:00Z'},
+  {stale:undefined},{initial:undefined},{omitted:undefined},{rows:page('tx','Withdrawn bags','10:00').rows}])
+  assert.equal(print(patch),undefined)
+})

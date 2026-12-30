@@ -10,13 +10,14 @@ const weekdays='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(
 const opening='<div class="tab-pane fade" id="nav-custom2" role="tabpanel" aria-labelledby="nav-custom2-tab">'+
  '<div class="container-fluid"><div class="container content-container tabContent"><div class="row deptCopy">'+
  '<div class="col-md-10 offset-md-1"><ul class="theResources">'
-const guide='<li><a href="/files-generic/20387/file/bid-submittal-guide-2023.pdf">Bid Submittal Guide 2023</a> (PDF, 481.6k) </li>'
-const header=opening+guide
+// The county guide is a boundary, never an advertisement. Normalize
+// only presentation around the literal path, edition and published size.
+const guide=/^<li><a href ?= ?(["'])\/files-generic\/([1-9]\d{3,7})\/file\/bid-submittal-guide-(20\d\d)\.pdf\1> ?Bid Submittal Guide \3 ?<\/a> \(PDF, (\d{1,5}(?:\.\d+)?k)\) ?<\/li>/
 const footer='</ul></div></div></div></div></div><div class="tab-pane fade" id="nav-faqs"'
 const row=/<li><a href="(\/files-generic\/([1-9]\d{3,7})\/file\/bidnotice\d{6}\.pdf)">([^<>]+)<\/a> \(PDF, \d{1,5}(?:\.\d+)?k\) <span class="theDescription">Closing Date: ([A-Za-z]+), ([A-Za-z]+) (\d{1,2}), (20\d\d), at ((?:1[0-2]|[1-9]):[0-5]\d) ?([ap])\.m\.<\/span><\/li>/g
 // Keep failed fields and page contents out of stored diagnostics.
 const checks=new Set(['scope','page identity','navigation','panel','panel opening',
- 'guide size','guide edition','guide position','guide unknown','empty panel','row structure',
+ 'guide missing','guide size','guide edition','guide position','guide unknown','empty panel','row structure',
  'outside panel','duplicate','calendar','notice text','expired archive'])
 export const summitOhioReason=value=>checks.has(value)?value:'unclassified'
 export class SummitOhioLayout extends Error{
@@ -35,23 +36,24 @@ export function summitOhio(b,html,add,at){
   page.includes('Akron, OH 44308')&&page.includes('<h1 class="dept-header-title">Purchasing</h1>')&&
   page.includes('href="#nav-custom2" role="tab" aria-controls="nav-custom2" aria-selected="false"><span>Bidding Opportunities</span>'))
  check('navigation',!/<base\b|rel=["']next|\bpagination\b|next page|load more/i.test(page)&&
-  (page.match(/id="nav-custom2"/g)||[]).length===1)
- const start=page.indexOf(header),end=page.indexOf(footer)
- // Diagnose the first changed boundary without admitting new markup,
- // retaining any response text or treating a new guide as a bid.
- if(start<0){
-  const offset=page.indexOf(opening)
-  check('panel opening',offset>=0)
-  const first=offset+opening.length
-  check('panel',end>first)
-  const panel=page.slice(first,end)
-  if(panel.includes(guide))throw new SummitOhioLayout('guide position')
-  const candidate=panel.match(/^<li><a href="\/files-generic\/([1-9]\d{3,7})\/file\/bid-submittal-guide-(20\d\d)\.pdf">Bid Submittal Guide \2<\/a> \(PDF, \d{1,5}(?:\.\d+)?k\) <\/li>/)
-  check('guide unknown',candidate)
-  throw new SummitOhioLayout(candidate[1]==='20387'&&candidate[2]==='2023'?'guide size':'guide edition')
+  (page.match(/\bid\s*=\s*["']nav-custom2["']/gi)||[]).length===1&&
+  (page.match(/\bid\s*=\s*["']nav-faqs["']/gi)||[]).length<=1)
+ const start=page.indexOf(opening)
+ check('panel opening',start>=0)
+ const first=start+opening.length,end=page.indexOf(footer,first)
+ check('panel',end>first)
+ const panel=page.slice(first,end)
+ const candidate=panel.match(guide)
+ if(!candidate){
+  if(panel.split(/(?=<li>)/).slice(1).some(item=>guide.test(item)))throw new SummitOhioLayout('guide position')
+  // A notice in the guide position still fails closed. This distinguishes
+  // removal from an unrecognized guide without recording any page text.
+  check('guide missing',!/^<li><a href="\/files-generic\/[1-9]\d{3,7}\/file\/bidnotice\d{6}\.pdf">/.test(panel))
+  throw new SummitOhioLayout('guide unknown')
  }
- check('panel',end>start)
- const body=page.slice(start+header.length,end)
+ check('guide edition',candidate[2]==='20387'&&candidate[3]==='2023')
+ check('guide size',candidate[4]==='481.6k')
+ const body=panel.slice(candidate[0].length)
  const rows=[...body.matchAll(row)]
  check('empty panel',body.length)
  check('row structure',rows.length&&rows.length<=100&&!body.replace(row,''))

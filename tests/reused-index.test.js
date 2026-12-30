@@ -2642,3 +2642,32 @@ test('independent Maryland repost links keep their own review order as an older 
   }
  }
 })
+
+test('two reused Maryland paths prefer the fresh survivor on expiry and invalidate the other receipt',async()=>{
+ const old='2026-12-29T13:00:00.000Z'
+ for(const now of ['2027-01-29T04:59:59.999Z','2027-01-29T05:00:00.000Z']){
+  const source=(n,time)=>({...page(row('7770001',1,'19','02/08/2027',n)+
+   row('7770001',2,'18','12/29/2026',n),time),key:'gc'+n})
+  const control={...page(other.replace('01/13/2027','02/13/2027'),now),key:'gc910'}
+  const saved=await run([source(741,now),control],{},[],now)
+  const receipts=Object.fromEntries(saved.jobs.map(j=>[j.key,'2027-02-01T00:00:00Z']))
+  for(const live of [741,742]){
+   const pages=[source(741,live===741?now:old),source(742,live===742?now:old),control]
+   const result=await run(pages,{},[],now)
+   const reversed=await run(pages.toReversed(),{},[],now)
+   assert.deepEqual(result.jobs,reversed.jobs)
+   assert.equal(result.digest,reversed.digest)
+   const items=result.jobs.filter(j=>j.id==='7770001')
+   const reused=now.includes('04:59:')
+   assert.equal(items.length,reused?2:1)
+   const current=items.find(j=>j.href.endsWith('/'+live+'.htm'))
+   assert.equal(current?.type,reused?'verify date':'screen')
+   assert.equal(current.indexEvidence?.unavailable,undefined)
+   const next=await run(pages,receipts,[],now)
+   assert.deepEqual(next.jobs,(await run(pages.toReversed(),receipts,[],now)).jobs)
+   assert.ok(next.deferred>=1)
+   assert.ok(next.jobs.every(j=>j.id==='7770001'))
+   if(live===742)assert.ok(next.jobs.some(j=>j.href===current.href))
+  }
+ }
+})

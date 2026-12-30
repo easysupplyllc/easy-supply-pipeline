@@ -1,7 +1,7 @@
 import {supplyTerms,laundryTumbler} from './supply-terms.js'
 import {bonfireDetail,statusAlert} from './notice-key.js'
 import {prepare} from './trades.js'
-import {esbdLink as detail} from './esbd-dates.js'
+import {esbdLink as detail,esbdTime} from './esbd-dates.js'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const size=25
 const unique=a=>[...new Set(a.filter(Boolean))].sort()
@@ -91,18 +91,20 @@ function leadNote(r){
   return 'Hot-fill bags · verify model, volume, origin and delivery · est. 3–7 h'
  return ''
 }
+const printedTime=r=>esbdTime(r.esbdTime)?r.esbdTime+' (verify zone)':''
 // This is the register's first missing UTC day, not an issuer
 // cancellation or the date of the latest successful refresh.
 export function noticeCSV(results){
  const cell=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
  const fields=['id','label','buyer','state','tags','due','phase','status','source','checked','url','reportedDates']
  if(results.some(r=>r.dateComparison))fields.push('dateComparison')
+ if(results.some(printedTime))fields.push('esbdTime')
  if(results.some(r=>r.reportedTimes))fields.push('reportedTimes')
  if(results.some(r=>r.texasReview))fields.push('texasReview')
  if(results.some(r=>r.localChange))fields.push('localChange')
  if(results.some(r=>r.indexHistoryGap))fields.push('indexHistoryGap')
  if(results.some(r=>r.removed))fields.push('missingSinceUTC')
- return [fields.join(','),...results.map(r=>fields.map(k=>cell(k==='missingSinceUTC'?r.removed:k==='texasReview'?texasSummary(r):k==='reportedDates'?r[k]?.map(d=>d||'Unknown').join(' / '):r[k])).join(','))].join('\r\n')
+ return [fields.join(','),...results.map(r=>fields.map(k=>cell(k==='esbdTime'?printedTime(r):k==='missingSinceUTC'?r.removed:k==='texasReview'?texasSummary(r):k==='reportedDates'?r[k]?.map(d=>d||'Unknown').join(' / '):r[k])).join(','))].join('\r\n')
 }
 // Compare only, after normal deduplication. A secondary listing can
 // repeat both the board's current day (hidden as a mirror) and an
@@ -231,7 +233,7 @@ export async function mount(root){
    el('#dirCount').textContent+=' · These titles matched supply terms outside the saved import filter. Other sources may list the same purchase.'
   el('#dirList').innerHTML=results.slice(start,start+size).map(r=>{
    const dates=r.reportedDates?.map(d=>d||'Unknown').join(' / ')
-   const times=r.reportedTimes?' · '+r.reportedTimes.join(' / ')+' (verify zone)':''
+   const times=r.reportedTimes?' · '+r.reportedTimes.join(' / ')+' (verify zone)':printedTime(r)?' · '+printedTime(r):''
    const review=texasReviewHTML(r)
    const title=esc(r.label)
    const orderTitle=r.texasReview?.some(x=>x.changeOrder&&x.href===r.url)

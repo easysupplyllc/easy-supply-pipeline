@@ -240,3 +240,42 @@ test('tied district loss revisions retire only on a literal return despite a sur
   }
  }
 })
+
+test('one district link can lose two addenda on two days and recover each independently',async()=>{
+ const changes=[extra,{...extra,label:'ADDENDUM #2: '+label}].flatMap(r=>[r,{...r,due:earlier.due}])
+ const tag=i=>i.label+'|'+i.due
+ for(const status of ['updated','failed']){
+  const down=status==='failed'
+  for(const mask of [0,1,2,3,5,6,9,12,14,15]){
+   const live=changes.filter((_,n)=>mask&(1<<n))
+   const missing=changes.filter(r=>!live.includes(r))
+   const current=[a,...live]
+   const result=await run(current,changes,{},status)
+   assert.deepEqual(result.jobs,(await run(current.toReversed(),missing.toReversed(),{},status)).jobs)
+   const jobs=result.jobs.filter(j=>j.type==='missing')
+   assert.equal(jobs.length,missing.length)
+   assert.equal(new Set(result.jobs.map(j=>j.key)).size,result.total)
+   const origin=result.jobs.find(j=>j.feed==='kyjcps')
+   if(down){
+    assert.ok(result.jobs.every(j=>!j.due&&['missing','verify date'].includes(j.type)))
+    const evidence=origin.deadlineChecks.filter(c=>c.addendum)
+    assert.equal(evidence.length,4)
+    for(const r of changes){
+     const matches=evidence.filter(c=>c.due===r.due&&r.label.startsWith('ADDENDUM #'+c.addendum+':'))
+     assert.equal(matches.length,1)
+     assert.equal(matches[0].missingSince,live.includes(r)?undefined:at)
+    }
+   }else{
+    assert.equal(origin.due,district.due)
+    assert.deepEqual(jobs.map(tag).sort(),missing.map(tag).sort())
+    assert.equal(origin.indexChecks?.length||0,live.length)
+   }
+   const prior=defer(result.jobs)
+   assert.equal((await run(current,missing,prior,status)).deferred,result.total)
+   if(missing.length){
+    const changed=await run([...current,missing[0]],changes,prior,status)
+    assert.equal(changed.deferred,down?0:missing.length-1)
+   }
+  }
+ }
+})

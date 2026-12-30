@@ -114,7 +114,7 @@ export function prepare(data,now=new Date()){
   esbdLink(r.url)?0:!r.url?2:esbdDetail(r.url)?3:1,
   // Only break ties between comparable routes. Never take a time
   // from another page, or treat the reported clock as a cutoff.
-  timedOrders.has(r)?0:1,r.url,r.buyer,r.label,r.source,r.posted,r.id,r.platform,r.status,r.phase])
+  timedOrders.has(r)?0:1,r.url,r.buyer,r.label,r.source,r.posted,r.id,r.platform,r.status,r.phase,r.esbdTime?0:1])
  // A recrawl may return two equivalent paths in either order. This
  // only selects a whole display row *after* matching. Do not change
  // identity, merge supplements, or outrank another configured source.
@@ -580,7 +580,11 @@ export function prepare(data,now=new Date()){
   }
   if(p&&orders)orders=projectOrders.get(p.id)||orders
   if(p)linked.add(p.id)
-  const key=localOrder?'TX-change|'+JSON.stringify([url,id,buyer,due||'',label,localPosted,localClock]):
+  // An undated secondary amendment has no notice key. Falling back to
+  // the bare route merges unrelated changes and even the issuer card.
+  // Keep the actual posting separate until a dated mirror resolves.
+  const key=indexChange&&!identity?'TX-index-change|'+JSON.stringify([url,id,buyer,label,due,posted,clock]):
+   localOrder?'TX-change|'+JSON.stringify([url,id,buyer,due||'',label,localPosted,localClock]):
    unmatchedMirror?'TX-local|'+mirrorKey(url,id,buyer,due):
    gap||contested||recycled.has(url)||reused?JSON.stringify([url,id,buyer,label,due,posted]):secondary&&supplement(label)?JSON.stringify([url,id,buyer,label]):p?p.id:secondary&&identity?'GC|'+secondaryKey({state,id,due,label}):JSON.stringify([url,id,buyer])
   const conflict=b.key==='mdopen'&&countyListing({id,href:url})&&observed(posted,due)&&due>=today&&
@@ -627,7 +631,16 @@ export function prepare(data,now=new Date()){
     return orders.some(o=>o.products?.includes(title.product))?{...copy,productTitle:title.product.label}:copy
    })
   }
+  // A clean listing can carry the clock printed on this exact page.
+  // Never borrow it from another copy, turn it into a local cutoff,
+  // or put it beside a reviewed decision, a hold or a change order.
+  const age=texas(b)?now-Date.parse(b.checked):NaN
+  const printed=age>=0&&age<=11*3600000&&state==='TX'&&!secondary&&!p&&!verifyListing&&!review&&!removed&&
+   b.stale===false&&b.initial===false&&b.omitted===0&&!b.historyGap&&
+   esbdLink(url)&&valid(due)&&!changeOrder(label)&&!statusAlert(label)&&
+   (listingPhase==='Open'||listingPhase==='Due today')&&esbdTime(clock)
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
+   ...(printed?{esbdTime:printed}:{}),
    ...(review?{texasReview:review}:{}),
    ...(localChange?{localChange,...(retainedChange?{stale:true}:{})}:{}),
    ...(gap?{indexHistoryGap:true}:{}),

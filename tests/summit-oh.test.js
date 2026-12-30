@@ -114,3 +114,36 @@ test('Summit OH attributes only fixed parser checks to the failed scheduled atte
   assert.equal(view(unavailable).summitOhioCheck,undefined)
  }
 })
+
+test('Summit OH accepts equivalent guide markup only inside the unique bidding panel',async()=>{
+ const run=(html,prev,time=at)=>refresh(b,prev,time,async()=>new Response(html,{headers:{'content-type':'text/html'}}))
+ const first=await run(page,null)
+ const exact=page.slice(page.indexOf('<li>'),page.indexOf(card))
+ for(const guide of [
+  exact.replace('k) </li>','k)</li>'),
+  exact.replace(/"/g,"'").replace('href=', 'href = ').replace('>Bid','> Bid').replace('2023</a>','2023 </a>'),
+  exact.replace(' (PDF, 481.6k) ','\n(PDF,\t481.6k)\n')
+ ]){
+  const next=await run(page.replace(exact,guide),first,'2026-12-22T04:59:30.000Z')
+  assert.equal(next.failure,undefined)
+  assert.equal(next.read,1)
+  assert.deepEqual(next.items,first.items)
+ }
+ for(const [reason,html] of [
+  ['guide missing',page.replace(exact,'')],
+  ['guide size',page.replace('481.6k) </li>','481.7k)</li>')],
+  ['guide edition',page.replaceAll('2023','2027').replace(/k\) <\/li>/,'k)</li>')],
+  ['guide unknown',page.replace('481.6k','481.6 MB')],
+  ['guide unknown',page.replace('2023.pdf"','2023.pdf\'')],
+  ['guide unknown',page.replace('href="/files-generic','hidden href="/files-generic')],
+  ['guide unknown',page.replace('>Bid Submittal','>Withdrawn Bid Submittal')],
+  ['row structure',page.replace(exact,exact+exact)],
+  ['navigation',page.replace('</html>','<div id="nav-faqs"></div></html>')]
+ ]){
+  const next=await run(html,first,'2026-12-22T04:59:30.000Z')
+  assert.equal(next.failure,'layout')
+  assert.equal(next.summitOhioCheck,reason)
+  assert.deepEqual(next.items,first.items)
+  assert.equal(next.checked,first.checked)
+ }
+})
