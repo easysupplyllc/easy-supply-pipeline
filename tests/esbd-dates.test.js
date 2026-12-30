@@ -498,10 +498,11 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
   db.clear()
   await run(0,row('001',id)+row('002',id+'-other'))
   const page=db.get(k),legacy={at:at(0),added:[id],revised:[],removed:[]}
+  // Pad board-only revision text so the registered title stays paired.
   page.changes=[legacy]
   const boundary={...page,unchanged:true,previousListed:page.listed,returned:[at(2),at(2)]}
   const room=115000+extra-size(boundary)
-  page.items[0].label+='é'.repeat(Math.floor(room/2))+'x'.repeat(room%2)
+  page.items[0].rev+='é'.repeat(Math.floor(room/2))+'x'.repeat(room%2)
   assert.equal(size(boundary),115000+extra)
   const first=await jobs()
   const renewed=await run(2)
@@ -530,7 +531,7 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
  full.returned=[at(0),null]
  const rotation={...full,unchanged:true,previousListed:full.listed,priorSample:{
   confirmed:40,listingKeys:full.listingKeys,read:2,listed:full.listed,checked:at(0)}}
- full.items[0].label+='y'.repeat(115036-size(rotation))
+ full.items[0].rev+='y'.repeat(115036-size(rotation))
  const same=await jobs()
  assert.deepEqual(await run(1),same)
  assert.deepEqual(db.get(k).returned,full.returned)
@@ -544,7 +545,7 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
  const initial=await run(0,many.join(''))
  const previous=db.get(k)
  previous.changes=[{at:at(0),added:[id],revised:[],removed:[]}]
- previous.items[0].label+='x'.repeat(114990-size(previous))
+ previous.items[0].rev+='x'.repeat(114990-size(previous))
  const priorJobs=await jobs()
  const restored=await run(2)
  const compact=db.get(k)
@@ -570,7 +571,7 @@ test('stale Texas aliases renew once on a witnessed return even without a failed
  partial.listingLinks[1]=''
  partial.registerSha256=await texasRegisterHash(tx40.key,archive)
  partial.changes=[{at:at(0),added:[id],revised:[],removed:[]}]
- partial.items.find(i=>i.buyer===owner).label+='y'.repeat(114980-size(partial))
+ partial.items.find(i=>i.buyer===owner).rev+='y'.repeat(114980-size(partial))
  const original=await jobs()
  const sparse=await run(2)
  const snapshot=db.get(k)
@@ -613,7 +614,7 @@ test('a full legacy page preserves linked recoveries at the last byte across spa
    page.listingLinks[1]=''
    page.registerSha256=await texasRegisterHash(tx40.key,directory)
   }
-  page.items[0].label+='x'.repeat(115000-size(page))
+  page.items[0].rev+='x'.repeat(115000-size(page))
   assert.equal(size(page),115000)
   const before=await jobs(),after=await run(2)
   const stored=db.get(k)
@@ -657,7 +658,7 @@ test('sparse Texas returns survive two full responses under pressure without tra
   first.registerSha256=await texasRegisterHash(tx40.key,dir)
   first.changes=[legacy]
   first.etag='"a"'
-  first.items[0].label+='x'.repeat(115000-size(first))
+  first.items[0].rev+='x'.repeat(115000-size(first))
   await run(2)
   assert.equal(db.get(k).linkedAt,Date.parse(at(2)))
  }
@@ -781,7 +782,7 @@ test('a host hold on a compressed Texas page preserves the scheduled proof throu
  delete base.etag
  delete base.downloaded
  base.changes=[{at:at(0),added:[],revised:[id],removed:[]}]
- base.items[0].label+='x'.repeat(115000-size(base))
+ base.items[0].rev+='x'.repeat(115000-size(base))
  const hash=await texasRegisterHash(tx40.key,db.get(d))
  db.set(host,{manualHold:false,retryAt:at(2)})
  await run(1,null,true)
@@ -2005,4 +2006,104 @@ test('an off-filter warning that leaves and returns as a fit renews only the ori
  db.get(k).statusDepartures[0][1]='Texas agency 002'
  await run(5,fit+other)
  assert.equal((await read()).statusEpoch,undefined)
+})
+
+test('a Texas title cutoff cannot create or conceal a status warning on the same route',async t=>{
+ const {at,row,run,read,db,d,detailedCoverage}=await texasShard(t)
+ const off='Road resurfacing '+ 'x'.repeat(124)+' '
+ const fit='Drawstring bags '+ 'x'.repeat(125)+' '
+ const card=title=>row('001',id).replace('Drawstring bags',title).replace('12:00 PM','TBD')
+ const base=page(1,{close:'09:00'})
+ const seen={}
+ const step=async(n,title,warning,match,repeat)=>{
+  await run(n,title===null?null:card(title))
+  const saved={...tx40,...await read()},time=at(n)
+  const peer={...base,checked:time,attempted:time}
+  const listing=db.get(d).rows[0]
+  assert.ok(listing[1].length<=145)
+  assert.equal(saved.items.length,Number(match))
+  assert.equal(listing[5],Number(match))
+  const obs=(await detailedCoverage([saved],Date.parse(time)))[0].observations[0]
+  assert.equal(obs.offFilterNotices,Number(!!warning&&!match))
+  if(warning)assert.ok(listing[1].includes(warning))
+  assert.doesNotMatch(JSON.stringify([saved,listing,obs]),/secret@example|instructions/)
+  const jobs=async(rows,receipts={},tracked=false)=>plan(combine(rows,Date.parse(time)),{records:[]},
+   tracked?[decision]:[],tracked?[project]:[],time,receipts)
+  const pages=[peer,saved]
+  const [job]=(await jobs(pages)).jobs
+  assert.equal(job.type,warning?'verify date':'screen')
+  assert.equal((await jobs(pages.toReversed())).jobs[0].key,job.key)
+  assert.equal((await jobs(pages,seen)).total,repeat?0:1)
+  assert.equal((await jobs(pages,seen,true)).jobs[0].type,warning?'check source':'prepare')
+  const blocks=[{...peer,...register(peer.items,null,time)},{...saved,...db.get(d)}]
+  const cards=prepare({blocks,tracker:[]},new Date(time)).filter(r=>r.id===id)
+  assert.equal(cards.length,1)
+  assert.equal(cards[0].phase,warning?'Verify date':'Open')
+  if(warning){
+   assert.equal(job.esbdTime,undefined)
+   assert.ok(cards[0].search.includes(warning.toLowerCase()))
+   assert.equal(cards[0].texasReview.find(c=>c.statusNotice).esbdTime,undefined)
+  }
+  seen[job.key]='2027-01-10T00:00:00Z'
+ }
+ await step(0,off+'District work',null,false)
+ await step(1,off+'Postponed until further notice','Postponed',false)
+ await step(2,null,'Postponed',false,true)
+ await step(3,off+'District work',null,false)
+ await step(4,fit+'District work — Rescinded','Rescinded',true)
+ await step(5,null,'Rescinded',true,true)
+ await step(6,fit.slice(0,135)+' WithdrawnXYZ materials',null,true)
+ await step(7,off+'District work — Re-opened','Re-opened',false)
+ await step(8,'Road resurfacing secret@example.org instructions',null,false)
+})
+
+test('Texas revalidation expires an older departure on the same UTC day as a download without losing the surviving change',async t=>{
+ const {at,row,run,read,db,k,d}=await texasShard(t)
+ const off=(path,title)=>row('001',path).replace('Drawstring bags',title)
+  .replace('01/09/2027','02/19/2027').replace('12:00 PM','TBD')
+ const other=off(id+'-old','Withdrawn bridge inspection')
+ const current=off(id,'Postponed bridge inspection')
+ await run(0,other)
+ await run(1,off(id,'Bridge inspection'))
+ await run(2,current)
+ const stamp=[[0,Date.parse(at(2))]]
+ const departure=[[id,item.buyer,href+'-old',Date.parse(at(1))]]
+ const keys=async n=>{
+  const time=at(n),b={...tx40,...await read()}
+  const peer={...page(1,{due:'2027-02-19',close:'09:00'}),checked:time,attempted:time}
+  const loss={...peer,items:[],read:0,listingDays:[],listingKeys:[],
+   missing:{items:[{...peer.items[0],missingSince:at(1)}]}}
+  const keys=[]
+  for(const copy of [peer,loss]){
+   const q=await plan(combine([copy,b],Date.parse(time)),{records:[]},[],[],time)
+   assert.deepEqual(q.jobs.map(j=>j.type),[copy===peer?'verify date':'missing'])
+   assert.doesNotMatch(JSON.stringify(q.jobs),/TEST123-old|statusEpoch|statusDepartures/)
+   keys.push(q.jobs[0].key)
+  }
+  return keys
+ }
+ // Keep the same title through day 30. The next slot crosses UTC
+ // midnight here while the Texas calendar is still on the prior day.
+ await run(91,current)
+ await run(92,current)
+ assert.deepEqual(db.get(k).statusEpoch,stamp)
+ assert.deepEqual(db.get(k).statusDepartures,departure)
+ const before=await keys(92),snapshot=structuredClone(db)
+ let snapshotKeys
+ for(const mode of ['download','conditional','broken']){
+  db.clear()
+  for(const [key,value] of structuredClone(snapshot))db.set(key,value)
+  if(mode==='broken')db.get(d).rows[0][1]='Other title'
+  await run(93,mode==='conditional'?null:current)
+  assert.equal(!!db.get(k).unchanged,mode==='conditional')
+  assert.equal(db.get(k).statusDepartures,undefined)
+  assert.deepEqual(db.get(k).statusEpoch,mode==='broken'?undefined:stamp)
+  assert.deepEqual(db.get(d).rows.map(r=>r[4]),[href])
+  const after=await keys(93)
+  assert.ok(after.every((key,i)=>key!==before[i]))
+  if(mode==='download')snapshotKeys=after
+  if(mode==='conditional')assert.deepEqual(after,snapshotKeys)
+  await run(94,null)
+  assert.deepEqual(await keys(94),after)
+ }
 })

@@ -46,7 +46,7 @@ import {reporterRows} from './nyscr.js'
 import {countyPosts,salem,berkeley} from './county-posts.js'
 import {monroe} from './monroe.js'
 import {indexOccurrence} from './index-versions.js'
-import {marylandSubject,supplement} from '../public/notice-key.js'
+import {marylandSubject,supplement,statusExcerpt} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
 import {esbdPage} from './esbd-pages.js'
 import {platform} from './platforms.js'
@@ -59,7 +59,8 @@ function day(s){
  const iso=m[3].padStart(4,'20')+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')
  return Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString().startsWith(iso)?iso:null
 }
-const scrub=(x,fallback)=>x&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(x)?x.slice(0,145):fallback
+const publishable=x=>x&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(x)
+const scrub=(x,fallback)=>publishable(x)?x.slice(0,145):fallback
 const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/public\/appext\/comsapsbncdiscoveryui#\/RfxEvent\/preview\/[0-9]{6,16}\?anId=ANONYMOUS$/.test(url)
 // The Commission uses the same generic headline for unrelated projects.
 // Only take a literal subject from its sealed proposal sentence on that
@@ -295,7 +296,8 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   if(/^(?:notice of (?:emergency )?award|intent to award|award notification|sole source award|RFI\b)/i.test(title+' '+code)||/^RFI\b/i.test(code))return
   const groups=b.key==='iwleegov'&&code.startsWith('SS')?[]:classify(title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
-    label:scrub(title,groups.join(', ')),posted:posted||null,href:href.href,rev:rev||''}
+    label:listingKeys&&publishable(title)?statusExcerpt(title,145):scrub(title,groups.join(', ')),
+    posted:posted||null,href:href.href,rev:rev||''}
   if(b.format==='dallas'){
    Object.assign(item,listing)
    item.directoryTitle='Anticipated '+listing.anticipated+' · '+item.label

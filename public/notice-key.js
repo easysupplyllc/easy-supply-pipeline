@@ -189,7 +189,22 @@ export function indexLots(records,active){
 export function secondaryKey(i){
  return JSON.stringify([i.state,i.id,i.due,subject(i.label)])
 }
-export const statusAlert=label=>/\b(?:cancel(?:l?ed|lation)|withdrawn|rescinded|postponed|re[- ]?opened|re[- ]?scheduled)\b/i.test(label||'')
+const statusPattern=/\b(?:cancel(?:l?ed|lation)|withdrawn|rescinded|postponed|re[- ]?opened|re[- ]?scheduled)\b/i
+export const statusAlert=label=>statusPattern.test(label||'')
+// Preserve a literal review cue, never assert the issuer's disposition.
+// Only call with a title that passed the board's public text filter.
+export function statusExcerpt(title,limit){
+ const clipped=title.slice(0,limit)
+ if(title.length<=limit)return clipped
+ const hit=title.match(statusPattern)
+ const shown=clipped.match(statusPattern)
+ if(hit?.index===shown?.index)return clipped
+ // A partial word at the cut must not become a standalone alert.
+ if(!hit)return clipped.slice(0,shown.index).trimEnd()+'…'
+ const suffix='… (title mentions “'+hit[0]+'”)'
+ const start=clipped.slice(0,Math.min(shown?.index??limit,limit-suffix.length))
+ return start.replace(/[\uD800-\uDBFF]$/,'').trimEnd()+suffix
+}
 const lot=s=>s.match(/\b(?:lot|round|group|district|phase|package|addendum|amendment|revision) (?:no |number )?[a-z0-9]+\b/g)?.join('|')||''
 function sameSubject(a,b){
  if(!a||!b||lot(a)!==lot(b))return false

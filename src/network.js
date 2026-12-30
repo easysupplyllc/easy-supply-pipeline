@@ -19,7 +19,7 @@ import platformSeed from './platform-seed.json' with {type:'json'}
 import baseline from './dir-seed.json' with {type:'json'}
 import additions from './expansion-seed.json' with {type:'json'}
 import expansion from './expansion.json' with {type:'json'}
-import {register,registerSecondary,secondaryView,validPackedHistory,ArchiveUnavailable,warningLists,warningReserve} from './register.js'
+import {register,listingTitle,revalidatedTexasRows,registerSecondary,secondaryView,validPackedHistory,ArchiveUnavailable,warningLists,warningReserve} from './register.js'
 import {eastern} from './markets.js'
 import inventory from './boards-start.json' with {type:'json'}
 import {parseBoard,CivicLayout,civicReason} from './boards.js'
@@ -696,7 +696,12 @@ async function pairedDirectory(b,prior,archive){
   // No 304 can repair an altered screening projection. A legacy
   // directory may omit a URL, but it cannot witness a different one.
   const item=fit.get(key)
-  if(row[5]!==Number(!!item)||item&&((item.due||'')!==row[3]||
+  // A changed title can remove a postponement even when the clock,
+  // buyer and link are intact. Compare the public projection without
+  // accepting a directory-only override or reclassifying legacy rows.
+  if(row[5]!==Number(!!item)||item&&(item.kind!=='Solicitation'||
+     !Array.isArray(item.groups)||!item.groups.length||typeof item.label!=='string'||
+     listingTitle(item.label,item.groups)!==row[1]||(item.due||'')!==row[3]||
      (item.posted||'')!==(row[7]||'')||(item.close||'')!==(row[8]||'')||
      row[4]!==''&&item.href!==row[4]))return false
   fit.delete(key)
@@ -1120,8 +1125,10 @@ export async function boardObject(req,store,env){
     if(b.key==='syndication'&&(!old||old.failed||old.checked!==prior.checked||!Array.isArray(old.rows))){
      delete next.etag
      writes[name]={...(Array.isArray(old?.rows)?old:boardSeed[b.key]),failed:true,historyGap:true}
-    }else if(old)writes[name]={...old,checked:at}
-    else delete next.etag
+    }else if(old){
+     writes[name]={...old,checked:at}
+     if(b.format==='tx')writes[name].rows=revalidatedTexasRows(old.rows,at)
+    }else delete next.etag
    }else if(next.failure){
     const old=(prefetch?archive:await store.get(name))||boardSeed[b.key]
     if(old)writes[name]={...old,failed:true}

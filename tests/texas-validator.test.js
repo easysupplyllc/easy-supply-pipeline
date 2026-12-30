@@ -177,7 +177,8 @@ test('Texas checks the paired directory before sending a validator and repairs i
  const [fit]=priorC.items
  assert.ok(fit)
  for(const items of [[],[fit,fit],[{...fit,buyer:'Other'}],[{...fit,href:fit.href+'2'}],
-                     [{...fit,due:'2027-01-05'}]]){
+                     [{...fit,due:'2027-01-05'}],[{...fit,label:'Postponed school supplies'}],
+                     [{...fit,kind:'Contract'}],[{...fit,groups:[]}],[{...fit,label:undefined}]]){
   db.set(k,{...priorC,items})
   db.set(d,archiveC)
   await run(3,false)

@@ -7,9 +7,17 @@ function key([id,label,buyer,due,href,,,posted,,state],versions=false){
 }
 const plain=v=>String(v||'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim().slice(0,170)
 const safe=v=>/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(v)?'':plain(v)
+export const listingTitle=(label,groups)=>safe(label)||groups?.join(', ')||'Title unavailable'
 const validDay=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
+const historyCut=at=>new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
+// A Texas 304 confirms only the current rows. Retire removals at the
+// same UTC boundaries as collect, never rediscover or redate a row.
+export function revalidatedTexasRows(rows,at){
+ const cut=historyCut(at)
+ return rows.filter(r=>!r[6]||r[6]>=cut&&(!r[3]||r[3]>=cut))
+}
 function collect(rows,prior,at){
- const today=at.slice(0,10),cut=new Date(Date.parse(at)-30*86400000).toISOString().slice(0,10)
+ const today=at.slice(0,10),cut=historyCut(at)
  const localDay=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
  // A Maryland close is a calendar day in Eastern time. Keep the same
  // last day as retain() and prepare(), even after the UTC date rolls.
@@ -20,7 +28,7 @@ function collect(rows,prior,at){
  const map=new Map(),live=new Set()
  for(const row of rows){
   if(row.kind!=='Solicitation'||expired(row)||!row.href?.startsWith('https://'))continue
-  const title=safe(row.directoryTitle||row.label)||row.groups?.join(', ')||'Title unavailable'
+  const title=listingTitle(row.directoryTitle||row.label,row.groups)
   // Dallas solicitation numbers resemble phone numbers. Preserve only
   // the exact public code at the verified county listing.
   const code=row.buyer==='Dallas County, TX'&&row.href==='https://dallascounty.org/departments/purchasing/current-business-ops.php'&&

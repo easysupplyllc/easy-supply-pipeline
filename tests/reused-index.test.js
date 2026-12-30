@@ -2800,3 +2800,33 @@ test('two Maryland returns in either order leave a newly failed alternative boun
   assert.equal((await view(failed,seen)).deferred,1)
  }
 })
+
+test('a hidden Maryland outage returns on a changed day as the oldest sibling expires',async()=>{
+ const before='2027-01-29T04:59:59.000Z',now='2027-01-29T05:00:00.000Z'
+ const source=(n,due='02/08/2027',time=now)=>({...page(row('7770001',1,'19',due,n),time),key:'gc'+n})
+ const stale=source(741,undefined,'2026-12-29T13:00:00.000Z')
+ const lost=b=>({...b,read:0,items:[],missing:retain(null,b,{items:[]},before)})
+ const elapsed=lost(source(742,'12/29/2026',before))
+ const rest=Array.from({length:9},(_,i)=>lost(source(743+i,undefined,before)))
+ const hidden={...rest.at(-1),failure:'HTTP 503'}
+ const prior=[stale,elapsed,...rest.slice(0,-1),hidden]
+ const first=await run(prior,{},[],before)
+ assert.equal(first.jobs[0].deadlineGroup.observations,10)
+ assert.ok(!first.jobs[0].deadlineChecks.some(c=>c.href===hidden.missing.items[0].href))
+ assert.equal(retain(elapsed.missing,elapsed,{items:[]},now).items.length,0)
+ const seen={}
+ const remember=q=>q.jobs.forEach(j=>seen[j.key]='2027-02-01T00:00:00Z')
+ remember(first)
+ const originals=[stale,...rest.slice(0,-1),source(751)]
+ const ordinary=await run(originals,{},[],now)
+ remember(ordinary)
+ const returned=source(751,'02/09/2027')
+ const boards=[stale,elapsed,...rest.slice(0,-1),returned]
+ const result=await run(boards,seen,[],now)
+ assert.deepEqual(result.jobs,(await run(boards.toReversed(),seen,[],now)).jobs)
+ assert.deepEqual(result.jobs,(await run(boards.filter(b=>b!==elapsed),seen,[],now)).jobs)
+ assert.ok(result.jobs.some(j=>j.href===returned.items[0].href&&j.due==='2027-02-09'))
+ assert.ok(!result.jobs.some(j=>j.href===elapsed.missing.items[0].href))
+ remember(result)
+ assert.equal((await run(boards,seen,[],now)).total,0)
+})

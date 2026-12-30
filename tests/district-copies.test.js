@@ -372,3 +372,23 @@ test('district withdrawal and later-day copy on one reference remain independent
   assert.deepEqual(changed.jobs.map(j=>j.label),[alert.label])
  }
 })
+
+test('another state on the same district addendum path cannot clear a Kentucky loss or borrow its review',async()=>{
+ const other={...extra,state:'TN',buyer:'Tennessee · verify issuer'}
+ for(const status of ['failed','updated']){
+  const baseline=await run([a],[extra],{},status)
+  const prior=defer(baseline.jobs)
+  const mixed=await run([a,other],[extra],{},status)
+  const peer=mixed.jobs.find(j=>j.buyer===other.buyer)
+  assert.equal(peer.type,'screen')
+  assert.equal(peer.due,other.due)
+  assert.deepEqual(mixed.jobs.filter(j=>j!==peer),baseline.jobs)
+  assert.deepEqual((await run([other,a],[extra],prior,status)).jobs,[peer])
+  const restored=await run([extra,other,a],[extra],{},status)
+  assert.deepEqual(restored.jobs,(await run([a,other,extra],[],{},status)).jobs)
+  assert.deepEqual(restored.jobs.find(j=>j.buyer===other.buyer),peer)
+  assert.ok(!restored.jobs.some(j=>j.type==='missing'))
+  const alert=await run([a,extra,{...other,label:other.label+' WITHDRAWN'}],[],defer(restored.jobs),status)
+  assert.deepEqual(alert.jobs.map(j=>[j.buyer,j.type]),[[other.buyer,'verify date']])
+ }
+})
