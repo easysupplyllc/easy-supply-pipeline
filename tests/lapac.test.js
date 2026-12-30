@@ -633,3 +633,30 @@ test('parish amendments keep adjacent refusals separate from delivery conditions
    ids.map(n=>['923456-26-11-'+n,'Opening 2026-12-22 · Addenda 1',null,st.url]))
  }
 })
+
+test('sandbag product screens verify the opening separately from the index deadline',async()=>{
+ const {plan}=await import('../src/work.js')
+ const {register}=await import('../src/register.js')
+ const sample=page.replace('Bedding Items','Sand Bags - SW')
+ let listing
+ const state=await refresh(b,null,at,async()=>new Response(sample),r=>listing=register(r,null,at))
+ assert.equal(listing.rows[0][5],1)
+ assert.equal(listing.rows[0][3],'')
+ assert.deepEqual(state.items[0].groups,['Emergency supplies'])
+ const mirror='<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/10.htm">Sand Bags - SW (3000011111)</a>'+
+  '<strong>Louisiana</strong>Posted:</span> 12/01/2026< Due:</span> 12/22/2026<'
+ const feeds=[{...b,...state,status:'updated'}]
+ for(const key of ['gc7','gc305']){
+  const source=slots.find(x=>x.key===key)
+  const copy=await refresh(source,{items:[],read:0},at,async()=>new Response(mirror))
+  assert.equal(copy.read,1)
+  assert.equal(copy.items.length,0)
+  feeds.push({...source,...copy,status:'updated'})
+ }
+ for(const order of [feeds,feeds.slice().reverse()]){
+  const {jobs}=await plan(order,{records:[]},[],[],at)
+  assert.deepEqual(jobs.map(t=>[t.feed,t.type,t.due]),[['lapac','verify date',null]])
+ }
+ for(const name of ['Sandbag filling machine','Sand bag removal','Filled sandbags','Sand Bagging','Sandbag services','Sand Bags - SW (3000011111)'])
+  assert.equal(parseBoard(b,page.replace('Bedding Items',name)).items.length,0,name)
+})

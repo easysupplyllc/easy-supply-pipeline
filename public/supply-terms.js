@@ -22,7 +22,14 @@ const schoolCatalog=/^(?:[A-Z][A-Z.'-]{1,29} ){0,4}Schools (?:Council|Cooperativ
 // Ignore a single explicit rebid marker for classification only.
 // The complete issuer title still identifies the screening receipt.
 const catalogRound=/^re-?bid(?:: | [-–—] )| (?:[-–—] re-?bid|\(re-?bid\))$/i
+// Whole product titles only. Exclude servicing, filling and disposal
+// contracts. An index suffix is not evidence of a separate issuer bid.
+const restroomPaper=/^(?:(?:supply and delivery|purchase) of )?(?:(?:[1-4]|one|two|three|four)[ -]ply )?(?:toilet[ -]paper|bath(?:room)?[ -]tissue)(?: rolls?)?$/i
+const sandBags=/^(?:(?:supply and delivery|purchase) of )?(?:(?:empty|unfilled|woven polypropylene|burlap) )?sand[ -]?bags?(?: - SW)?$/i
 const terms=[
+ ['Bulk supplies',restroomPaper],
+ ['Cleaning supplies',restroomPaper],
+ ['Emergency supplies',sandBags],
  ['Bulk supplies',/^(?:[A-Z0-9-]{6,22} )?(?:pressure[ -]sensitive(?: adhesive)?|carton[ -]sealing|packaging|packing) tape(?: rolls?)?$/i],
  ['Bags & backpacks',shopper],
  ['School supplies & kits',schoolPaper],

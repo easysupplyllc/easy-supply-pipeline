@@ -436,3 +436,48 @@ test('a cooperative catalog rebid needs a fresh screen on the same detail, never
   assert.equal((await run(label,defer(first),false)).total,0,label)
  }
 })
+
+test('restroom paper is a product, not a dispenser or service',async()=>{
+ const {matchesStatus}=await import('../public/directory.js')
+ for(const label of ['2 PLY TOILET PAPER','two-ply toilet paper rolls','Bath Tissue','Supply and Delivery of Bathroom Tissue']){
+  assert.deepEqual(classify(label),['Bulk supplies','Cleaning supplies'])
+  const row={label,status:'Other trade'}
+  assert.equal(matchesStatus(row,'Title matches only'),true)
+  for(const status of ['Passed','Tracked','Screened out'])assert.equal(matchesStatus({...row,status},'Supply leads'),false)
+ }
+ for(const title of ['Toilet paper dispenser','Bathroom tissue holders','Toilet paper recycling','Toilet paper delivery services',
+  'Surplus toilet paper','Toilet paper rolls and equipment','2 ply toilet paper (123456)','Toilet paper award'])
+  assert.deepEqual(classify(title),[],title)
+})
+test('Indiana refresh invalidates old product filters once and emits one dated paper screen',async()=>{
+ const {slots,refresh}=await import('../src/network.js')
+ const {register}=await import('../src/register.js')
+ const {plan}=await import('../src/work.js')
+ const board=slots.find(x=>x.key==='in')
+ const at='2026-12-30T22:47:00.000Z',later='2026-12-31T06:47:00.000Z'
+ const row='<tr><td>2 PLY TOILET PAPER</td><td>Sample Agency</td><td>005150000000123</td><td>Documents</td><td>02/12/2027</td></tr>'
+ const previous={read:1,items:[],checked:at,attempted:at,downloaded:at,etag:'"v1"'}
+ let capture
+ const result=await refresh(board,previous,later,async(url,opt)=>{
+  assert.equal(url,board.url)
+  assert.deepEqual(opt.headers,{})
+  return new Response('<table>'+row+'</table>',{headers:{etag:'"v1"'}})
+ },rows=>capture=register(rows,null,later))
+ assert.equal(result.items.length,1)
+ assert.equal(capture.rows[0][5],1)
+ const next=await refresh(board,result,'2026-12-31T14:47:00.000Z',async(url,opt)=>{
+  assert.equal(opt.headers['If-None-Match'],'"v1"')
+  return new Response(null,{status:304})
+ })
+ assert.equal(next.unchanged,true)
+ let key
+ for(const data of [result,next]){
+  const {jobs}=await plan([{...board,...data,status:'updated'}],{records:[]},[],[],data.checked)
+  assert.deepEqual(jobs.map(t=>[t.feed,t.type,t.due]),[['in','screen','2027-02-12']])
+  if(key)assert.equal(jobs[0].key,key)
+  key=jobs[0].key
+ }
+ const broken=await refresh(board,result,'2026-12-31T14:47:00.000Z',async()=>new Response('<html>unavailable</html>'))
+ assert.equal(broken.failure,'layout')
+ assert.deepEqual(broken.items,result.items)
+})
