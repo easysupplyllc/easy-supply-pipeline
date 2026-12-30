@@ -1254,6 +1254,26 @@ test('oversize Texas repairs retain exact clocks, partial returns and review thr
    db.set(extra,changed)
    await run(4,next)
    assert.deepEqual((await read()).statusEpoch,[1,4,7].map(i=>[i,Date.parse(at(4))]))
+   // Move only a warning route. Keep its previous link private across
+   // split storage and a failed download, then restore the original.
+   const moved=next.replace('ref-0','alt-0')
+   await run(5,moved)
+   const departed=await read()
+   assert.deepEqual(departed.statusDepartures,[[id,item.buyer,listingLinks[7],Date.parse(at(5))]])
+   assert.ok(db.get(k).noticeSha)
+   const split=db.get(extra)
+   assert.ok(size(split)<=115000)
+   db.set(extra,{...split,statusDepartures:[]})
+   assert.equal((await read()).listingNotices,null)
+   db.set(extra,split)
+   await run(6,'malformed',true)
+   assert.deepEqual((await read()).statusDepartures,departed.statusDepartures)
+   await run(7,next)
+   const returned=await read()
+   assert.equal(returned.statusEpoch.find(([i])=>i===7)[1],Date.parse(at(7)))
+   assert.deepEqual(returned.statusDepartures,[[id,item.buyer,departed.listingLinks[7],Date.parse(at(7))]])
+   assert.equal((await report(returned)).offFilterNotices,3)
+   assert.doesNotMatch(JSON.stringify(await report(returned)),/alt-0|statusDepartures/)
    db.set(k,packed)
    db.set(d,archive)
    db.set(extra,evidence)
@@ -1901,4 +1921,88 @@ test('an off-filter status round trip cannot inherit the prior screen or missing
  await step(5,'Road resurfacing')
  await step(6,'Road resurfacing',false)
  await step(7,null,false)
+})
+
+test('two overlapping off-filter warnings cannot revive receipts when the later page drops and relists the same title',async t=>{
+ const {at,row,run,read}=await texasShard(t)
+ const off=(code,agency='001')=>row(agency,code).replace('Drawstring bags','Road resurfacing').replace('12:00 PM','TBD')
+ const other=off('unrelated','002')
+ const alert='Postponed road resurfacing'
+ const seen=new Map()
+ const observe=async(n,title,repeat=false)=>{
+  await run(n,title===null?null:other+(title?off(id).replace('Road resurfacing',title):''))
+  const time=at(n),later={...tx40,...await read()}
+  const older={...page(2,{},false),listingLinks:[href],listingNotices:[[0,alert]],
+   statusEpoch:[[0,Date.parse(at(0))]],checked:time,attempted:time}
+  const timed={...page(1,{close:'09:00'}),checked:time,attempted:time}
+  const missing={...timed,items:[],read:0,listingKeys:[],listingDays:[],
+   missing:{items:[{...item,missingSince:at(0)}]}}
+  for(const peer of [timed,missing]){
+   const type=peer===timed?'verify date':'missing'
+   const pages=[older,later,peer]
+   const check=async(boards,receipts={})=>plan(combine(boards,Date.parse(time)),{records:[]},[],[],time,receipts)
+   const {jobs:[job],total}=await check(pages)
+   assert.equal(total,1)
+   assert.equal(job.type,type)
+   assert.equal((await check(pages.toReversed())).jobs[0].key,job.key)
+   assert.doesNotMatch(JSON.stringify(job),/resurfacing|statusEpoch|statusDepartures/)
+   const keys=seen.get(type)||[]
+   const receipts=Object.fromEntries(keys.map(k=>[k,'2027-01-10T00:00:00Z']))
+   if(repeat)assert.equal(job.key,keys.at(-1))
+   else assert.ok(!keys.includes(job.key),'obsolete '+type+' receipt at '+n)
+   assert.equal((await check(pages,receipts)).total,repeat?0:1)
+   keys.push(job.key)
+   seen.set(type,keys)
+  }
+  assert.equal((await plan(combine([older,later],Date.parse(time)),{records:[]},[],[],time)).total,0)
+ }
+ await observe(0,'')
+ await observe(1,'Road resurfacing')
+ await observe(2,alert)
+ await observe(3,'')
+ await observe(4,null,true)
+ await observe(5,alert)
+ await observe(6,null,true)
+ await observe(7,'')
+ await observe(8,alert)
+})
+
+test('a newer same-route stamp cannot mask an independent earlier change or cross agency boundaries',async()=>{
+ const warning=(n,hours,buyer=item.buyer)=>({...page(n,{buyer},false),listingLinks:[href],
+  listingNotices:[[0,'Withdrawn bridge work']],statusEpoch:[[0,Date.parse(now)-hours*3600000]]})
+ const current=page(1),newer=warning(2,3)
+ const loss={...current,read:0,listingKeys:[],listingDays:[],items:[],missing:{items:[{...item,missingSince:current.checked}]}}
+ for(const peer of [current,loss]){
+  const boards=[peer,newer,warning(3,8)]
+  const [old]=(await batch(boards)).jobs
+  const receipts={[old.key]:'2027-01-01T00:00:00Z'}
+  assert.equal((await batch(boards.toReversed(),false,receipts)).total,0)
+  assert.equal((await batch([...boards,warning(4,7,'Texas agency 002')],false,receipts)).total,0)
+  const [changed]=(await batch([peer,newer,warning(3,7)],false,receipts)).jobs
+  assert.notEqual(changed.key,old.key)
+  assert.deepEqual({...changed,key:old.key},old)
+ }
+})
+
+test('an off-filter warning that leaves and returns as a fit renews only the original route',async t=>{
+ const {at,row,run,read,db,k}=await texasShard(t)
+ const fit=row('001',id),other=row('002','unchanged')
+ const warning=fit.replace('Drawstring bags','Withdrawn road resurfacing')
+ const initial=await run(0,fit+other)
+ await run(1,warning+other)
+ await run(2,other)
+ const lost=await read()
+ assert.deepEqual(lost.statusDepartures,[[id,item.buyer,href,Date.parse(at(2))]])
+ const state=structuredClone([...db])
+ const restored=await run(3,fit+other)
+ assert.equal(restored['Texas agency 002'],initial['Texas agency 002'])
+ assert.notEqual(restored[item.buyer],initial[item.buyer])
+ assert.deepEqual(await run(4,null),restored)
+ assert.equal((await read()).statusDepartures,undefined)
+ assert.deepEqual((await read()).statusEpoch,[[0,Date.parse(at(3))]])
+ db.clear()
+ for(const [key,value] of state)db.set(key,value)
+ db.get(k).statusDepartures[0][1]='Texas agency 002'
+ await run(5,fit+other)
+ assert.equal((await read()).statusEpoch,undefined)
 })

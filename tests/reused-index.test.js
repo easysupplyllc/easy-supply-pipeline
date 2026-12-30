@@ -2761,3 +2761,42 @@ test('a hidden ninth Maryland loss still renews the bounded deadline comparison'
  assert.notEqual(changed.jobs[0].indexEvidence.content,moved.indexEvidence.content)
  assert.deepEqual((await view([lost,...less.toReversed()],seen)).jobs,changed.jobs)
 })
+
+test('two Maryland returns in either order leave a newly failed alternative bound beyond the display limit',async()=>{
+ const now='2027-01-29T05:00:00.000Z'
+ const source=(n,at=now)=>({...page(row('7770001',1,'19','02/08/2027',n),at),key:'gc'+n})
+ const stale=source(741,'2026-12-29T13:00:00.000Z')
+ const lost=n=>{
+  const b=source(n)
+  return {...b,read:0,items:[],missing:retain(null,b,{items:[]},now)}
+ }
+ const rest=Array.from({length:9},(_,i)=>lost(744+i))
+ const view=(boards,seen={})=>run([stale,...boards],seen,[],now)
+ const keep=(seen,result)=>{
+  for(const j of result.jobs)seen[j.key]='2027-02-01T00:00:00Z'
+ }
+ const previous=await view([lost(742),lost(743),...rest])
+ const partial=await view(rest)
+ const failed=rest.with(-1,{...rest.at(-1),failure:'HTTP 503'})
+ for(const [x,y] of [[742,743],[743,742]]){
+  const seen={}
+  keep(seen,previous)
+  keep(seen,partial)
+  const first=await view([source(x),lost(y),...rest],seen)
+  assert.equal(first.total,1)
+  keep(seen,first)
+  const both=[source(y),source(x),...failed]
+  const live=await view(both)
+  assert.deepEqual(live.jobs,(await view(both.toReversed())).jobs)
+  keep(seen,live)
+  const changed=await view(failed,seen)
+  assert.equal(changed.total,1)
+  const [job]=changed.jobs
+  assert.equal(job.deadlineGroup.observations,10)
+  assert.deepEqual(job.deadlineChecks.slice(1),partial.jobs[0].deadlineChecks.slice(1))
+  assert.notEqual(job.key,partial.jobs[0].key)
+  assert.deepEqual(changed.jobs,(await view(failed.toReversed(),seen)).jobs)
+  keep(seen,changed)
+  assert.equal((await view(failed,seen)).deferred,1)
+ }
+})

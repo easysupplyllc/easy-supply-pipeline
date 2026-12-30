@@ -551,20 +551,52 @@ function statusEpochs(page){
  }
  return stamps
 }
-function bindStatusEpochs(next,prior,archive){
+// A removed warning is receipt history, never evidence of a live
+// listing or a cancellation. Keep it only while the exact removed row
+// is still in this page's paired register, including during a 304.
+const statusRoute=(id,buyer,href)=>JSON.stringify([[id,buyer],href])
+function departures(page,archive){
+ const old=new Map()
+ if(!Object.hasOwn(page,'statusDepartures'))return old
+ if(!Array.isArray(page.statusDepartures))return
+ const removed=new Map()
+ for(const row of archive.rows){
+  if(!Array.isArray(row))return
+  const [id,,buyer,,href,,day]=row
+  if(day)removed.set(statusRoute(id,buyer,href),day)
+ }
+ for(const row of page.statusDepartures){
+  if(!Array.isArray(row)||row.length!==4)return
+  const [id,buyer,href,at]=row,key=statusRoute(id,buyer,href)
+  if(old.has(key)||!Number.isSafeInteger(at)||at<=0||!(at<=Date.parse(page.checked))||
+     removed.get(key)!==new Date(at).toISOString().slice(0,10))return
+  old.set(key,at)
+ }
+ return old
+}
+function bindStatusEpochs(next,prior,archive,current){
  if(!hasLinks(next)||!hasLinks(prior)||!prior.registerSha256&&!prior.retainedRegisterSha256)return
  const previous=statusEpochs(prior)
- if(!previous)return
+ const lost=departures(prior,archive)
+ if(!previous||!lost)return
  const before=new Map(texasNotices(prior,archive))
  const after=new Map(next.listingNotices)
  const key=(page,i)=>JSON.stringify([page.listingKeys[i],page.listingLinks[i]])
  const old=new Map(prior.listingKeys.map((_,i)=>[key(prior,i),i]))
- const fit=new Set(next.items.map(r=>esbdKey(r.id,r.buyer)))
- const stamps=[]
- next.listingKeys.forEach((pair,i)=>{
-  const j=old.get(key(next,i))
-  if(j===undefined||fit.has(JSON.stringify(pair)))return
-  const time=before.get(j)!==after.get(i)?Date.parse(next.checked):previous.get(j)
+ const stamps=[],gone=[],now=Date.parse(next.checked)
+ for(const [id,,buyer,,href,,day] of current.rows){
+  if(!day)continue
+  const route=statusRoute(id,buyer,href),j=old.get(route)
+  const time=lost.get(route)||((before.has(j)||previous.has(j))&&now)
+  if(time&&day===new Date(time).toISOString().slice(0,10))gone.push([id,buyer,href,time])
+ }
+ if(gone.length)next.statusDepartures=gone
+ next.listingKeys.forEach((_,i)=>{
+  const route=key(next,i),j=old.get(route)
+  // Keep the receipt distinct even if a cleared warning returns as
+  // an ordinary product. Never restore a hold from a historical title.
+  const changed=lost.has(route)||(j!==undefined&&before.get(j)!==after.get(i))
+  const time=changed?now:previous.get(j)
   if(time)stamps.push([i,time])
  })
  if(stamps.length)next.statusEpoch=stamps
@@ -577,7 +609,8 @@ const statusKey=b=>'board:status:'+b.key
 async function statusHash(b,base,evidence){
  const data=JSON.stringify(['esbd-status-v1',b.key,base.checked,base.read,!!base.failure,
   base.listingKeys,base.listingDays,base.listingLinks,base.heldRows,base.agencyRows,
-  base.esbdPaths,base.listingClocks,base.heldTimes,evidence.proof,evidence.listingNotices,evidence.statusEpoch])
+  base.esbdPaths,base.listingClocks,base.heldTimes,evidence.proof,evidence.listingNotices,evidence.statusEpoch,
+  ...(evidence.statusDepartures?[evidence.statusDepartures]:[])])
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
 }
@@ -588,11 +621,11 @@ async function storeTexas(b,page,writes){
  // Failed pages may have only a best-effort pack above the limit.
  if(packed&&fits(packed))return packed
  const field=page.failure?'retainedRegisterSha256':'registerSha256'
- if((page.listingNotices||page.statusEpoch)&&page[field]){
-  const {listingNotices,statusEpoch,...base}=page
+ if((page.listingNotices||page.statusEpoch||page.statusDepartures)&&page[field]){
+  const {listingNotices,statusEpoch,statusDepartures,...base}=page
   const compact=fits(base)?base:packTexas(base)
   if(compact){
-   const evidence={proof:compact[field],listingNotices,statusEpoch}
+   const evidence={proof:compact[field],listingNotices,statusEpoch,statusDepartures}
    delete compact[field]
    compact.noticeSha=await statusHash(b,compact,evidence)
    writes[statusKey(b)]=evidence
@@ -606,15 +639,17 @@ async function storeTexas(b,page,writes){
 async function texasSnapshot(b,page,evidence){
  if(!page||!Object.hasOwn(page,'noticeSha'))return expandTexas(page)
  const {noticeSha,...rest}=page
- if(evidence&&!['registerSha256','retainedRegisterSha256','listingNotices','statusEpoch'].some(k=>Object.hasOwn(rest,k))&&
+ if(evidence&&!['registerSha256','retainedRegisterSha256','listingNotices','statusEpoch','statusDepartures'].some(k=>Object.hasOwn(rest,k))&&
     noticeSha===await statusHash(b,rest,evidence)){
   rest[rest.failure?'retainedRegisterSha256':'registerSha256']=evidence.proof
   if(evidence.listingNotices)rest.listingNotices=evidence.listingNotices
   if(evidence.statusEpoch)rest.statusEpoch=evidence.statusEpoch
+  if(evidence.statusDepartures)rest.statusDepartures=evidence.statusDepartures
  }else{
   delete rest.registerSha256
   delete rest.retainedRegisterSha256
   delete rest.statusEpoch
+  delete rest.statusDepartures
   rest.listingNotices=null // a broken pair cannot authorize conditional reuse
  }
  return expandTexas(rest)
@@ -640,7 +675,7 @@ async function pairedDirectory(b,prior,archive){
  // the count. Legacy or mismatched pairs need one regular full read.
  if(b.format==='bonfire')return !!prior.bonfirePairSha256&&prior.bonfirePairSha256===await listingPairHash(b,prior,archive)
  if(b.format!=='tx')return true
- if(archive.omitted!==0||!identifiedPage(prior)||!statusEpochs(prior))return false
+ if(archive.omitted!==0||!identifiedPage(prior)||!statusEpochs(prior)||!departures(prior,archive))return false
  // Older snapshots can lack optional projections. A present projection
  // must match the active register by buyer and code, never by row order.
  const dates=Object.hasOwn(prior,'listingDays'),links=Object.hasOwn(prior,'listingLinks')
@@ -1053,6 +1088,7 @@ export async function boardObject(req,store,env){
      const proof=prior?.failure?prior.retainedRegisterSha256:prior?.registerSha256
      if(proof){
       next.retainedRegisterSha256=proof
+      if(prior.statusDepartures)next.statusDepartures=prior.statusDepartures
       if(prior.statusEpoch)next.statusEpoch=prior.statusEpoch
       if(prior.listingNotices)next.listingNotices=prior.listingNotices
      }
@@ -1111,6 +1147,7 @@ export async function boardObject(req,store,env){
    if(b.format==='tx'&&!next.failure&&writes[name]){
     delete next.listingNotices
     delete next.statusEpoch
+    delete next.statusDepartures
     next.registerSha256=await texasRegisterHash(b.key,writes[name])
     // A prior sample may have fit before the register hash was known.
     // Even an incomplete directory (no dates) needs this final trim.
@@ -1120,7 +1157,7 @@ export async function boardObject(req,store,env){
     if(!broken)bindTexasReturns(next,prior,b)
     const notices=texasNotices(next,writes[name])
     if(notices)next.listingNotices=notices
-    if(!broken&&prior&&archive)bindStatusEpochs(next,prior,archive)
+    if(!broken&&prior&&archive)bindStatusEpochs(next,prior,archive,writes[name])
    }
    if(b.format==='tx'){
     writes[k]=await storeTexas(b,next,writes)
@@ -1401,8 +1438,10 @@ function hasLinks(b){
 // Private to the in-memory join. Non-fit copies may block a conflicting
 // decision, never appear as new matches or leak into /api/coverage.
 export const texasChecks=Symbol('Texas checks')
+export const texasDepartures=Symbol('Texas warning history')
 function reconcileTexas(source,pages,now){
  source.sampleWindow=texasWindow(pages,now)
+ source[texasDepartures]=[]
  const keys=new Set(),matches=new Map(),dates=esbdDisputes(),observations=new Map(),epochs=new Map()
  // Resolve same-instant ties by whole screen, independently of shard
  // number. Keep every copy below for conflicts and receipt binding.
@@ -1427,6 +1466,10 @@ function reconcileTexas(source,pages,now){
   if(identifiedPage(b)){
    identified++
    const links=hasLinks(b),days=hasDays(b),returns=texasReturns(b),timed=hasClocks(b)
+   if((b.registerSha256||b.retainedRegisterSha256)&&Array.isArray(b.statusDepartures))
+    for(const row of b.statusDepartures)if(Array.isArray(row)&&row.length===4&&
+       Number.isSafeInteger(row[3])&&row[3]>0&&row[3]<=Date.parse(b.checked))
+     source[texasDepartures].push(row)
    const notices=new Map(),stamps=statusEpochs(b)
    if(links&&(b.registerSha256||b.retainedRegisterSha256)&&Array.isArray(b.listingNotices))
     for(const row of b.listingNotices)if(Array.isArray(row)&&row.length===2&&
@@ -1434,9 +1477,10 @@ function reconcileTexas(source,pages,now){
    b.listingKeys.forEach(([id,buyer],i)=>{
     const key=esbdKey(id,buyer),item=fit.get(key)
     keys.add(key)
-    if(!item&&stamps?.has(i)&&(b.registerSha256||b.retainedRegisterSha256)){
+    if(stamps?.has(i)&&(b.registerSha256||b.retainedRegisterSha256)){
      const route=JSON.stringify([key,b.listingLinks[i]])
-     epochs.set(route,Math.max(epochs.get(route)||0,stamps.get(i)))
+     if(!epochs.has(route))epochs.set(route,new Set())
+     epochs.get(route).add(stamps.get(i))
     }
     const exact=!links||b.listingLinks[i]===item?.href
     if(days)add(id,buyer,b.listingDays[i],links?b.listingLinks[i]:item?.href,exact?item:null,returns?.[i],timed?b.listingClocks[i]:undefined,notices.get(i))
@@ -1455,6 +1499,12 @@ function reconcileTexas(source,pages,now){
     matches.set(key,next)
   }
  }
+ // A later duplicate cannot hide a change to an earlier copy.
+ // Preserve the original receipt format for a single epoch.
+ for(const [route,times] of epochs){
+  const sorted=[...times].sort((a,b)=>a-b)
+  epochs.set(route,sorted.length===1?sorted[0]:sorted)
+ }
  const disputed=dates.conflicts()
  source[texasChecks]=[]
  source.items=[]
@@ -1463,7 +1513,7 @@ function reconcileTexas(source,pages,now){
   const copies=[...values].sort().map(v=>JSON.parse(v))
   for(const [due,href,details,retained,returned,time,notice] of copies)
    source[texasChecks].push({id,buyer,due,href,esbdDates:days,esbdTime:time,
-    ...(!details&&epochs.has(JSON.stringify([key,href]))?{statusEpoch:epochs.get(JSON.stringify([key,href]))}:{}),
+    ...(epochs.has(JSON.stringify([key,href]))?{statusEpoch:epochs.get(JSON.stringify([key,href]))}:{}),
     ...(notice||statusAlert(details?.[0])?{statusTitle:notice||details[0]}:{}),
     outsideFilter:details===null,retained,recovered:!!(href&&returned),returned:href&&returned||null})
   const item=matches.get(key)?.item

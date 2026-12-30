@@ -980,3 +980,44 @@ class Boundaries(unittest.TestCase):
                 self.assertTrue(models[0].is_closed)
                 self.assertFalse(doc.is_closed)
                 self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_coordinate_review_loss_closes_model_without_advancing(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page,self.read)
+            native=fitz.Page.get_texttrace
+            for model in (True,False):
+                for position in range(4):
+                    models=[]
+                    visited=[]
+                    def coordinates(box):
+                        for i,value in enumerate(box):
+                            visited.append(i)
+                            self.valid=i!=position
+                            yield value
+                    def interrupted(target):
+                        spans=native(target)
+                        reference=target.parent is not doc
+                        if reference:
+                            models.append(target.parent)
+                        if reference==model:
+                            chars=list(spans[0]['chars'])
+                            chars[3]=(*chars[3][:3],coordinates(chars[3][3]))
+                            spans[0]['chars']=chars
+                        return spans
+                    with self.subTest(model=model,position=position), \
+                            patch.object(fitz.Page,'get_texttrace',interrupted), \
+                            patch.object(se,'_render_hash') as digest, \
+                            self.assertRaisesRegex(ValueError,'^review changed$'):
+                        se.printed_pagination(page,self.read)
+                    self.valid=True
+                    digest.assert_not_called()
+                    self.assertEqual(visited,list(range(position+1)))
+                    self.assertEqual(len(models),1)
+                    self.assertTrue(models[0].is_closed)
+                    self.assertFalse(doc.is_closed)
+                    self.assertEqual(se.printed_pagination(page,self.read),expected)

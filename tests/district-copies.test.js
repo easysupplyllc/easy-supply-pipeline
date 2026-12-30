@@ -349,3 +349,26 @@ test('return of one district amendment on a new date leaves both original absenc
   }
  }
 })
+
+test('district withdrawal and later-day copy on one reference remain independent after an exact return',async()=>{
+ const later={...extra,due:'2027-01-20'}
+ const alert={...later,label:later.label+' WITHDRAWN'}
+ for(const status of ['updated','failed']){
+  const pending=await run([a,later,alert],[extra],{},status)
+  assert.equal(pending.jobs.filter(j=>j.type==='missing').length,1)
+  const active=[a,extra,later,alert]
+  const restored=await run(active,[extra],{},status)
+  assert.deepEqual(restored.jobs,(await run(active.toReversed(),[],{},status)).jobs)
+  assert.ok(!restored.jobs.some(j=>j.type==='missing'))
+  const notice=restored.jobs.find(j=>j.label===alert.label)
+  assert.equal(notice.type,'verify date')
+  assert.equal(notice.key,pending.jobs.find(j=>j.label===alert.label).key)
+  const origin=restored.jobs.find(j=>j.feed==='kyjcps')
+  const checks=status==='updated'?origin.indexChecks:origin.deadlineChecks
+  assert.deepEqual(checks.filter(c=>c.href===extra.href).map(c=>c.due).sort(),[extra.due,later.due])
+  assert.equal(origin.due,status==='updated'?district.due:null)
+  assert.equal((await run(active,[extra],defer(restored.jobs),status)).total,0)
+  const changed=await run([a,extra,later,{...alert,rev:'changed'}],[extra],defer(restored.jobs),status)
+  assert.deepEqual(changed.jobs.map(j=>j.label),[alert.label])
+ }
+})

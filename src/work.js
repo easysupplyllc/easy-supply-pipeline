@@ -10,7 +10,7 @@ import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCoun
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
-import {network,slots,texasChecks} from './network.js'
+import {network,slots,texasChecks,texasDepartures} from './network.js'
 import {workSources} from './market-store.js'
 import {recordFor} from './review.js'
 import {watch,targets,requiresReview} from './market-watch.js'
@@ -307,6 +307,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // A page ordering change cannot resolve competing ESBD dates or
  // transfer a decision to a new agency at the same state detail URL.
  const texasHolds=new Map(),texasReviews=new Map(),texasStatus=new Map()
+ // Removed warnings can invalidate old receipts, but cannot hold a
+ // decision, create a job or add a link to the current evidence.
+ for(const s of sources)if(s.key==='tx')for(const [id,buyer,href,at] of s[texasDepartures]||[]){
+  const key=esbdKey(id,buyer)
+  if(!texasStatus.has(key))texasStatus.set(key,new Set())
+  texasStatus.get(key).add(JSON.stringify([href,at,'removed']))
+ }
  for(const s of sources)if(s.key==='tx')for(const i of s[texasChecks]||s.items){
   const days=i.esbdDates
   if(i.statusEpoch){
