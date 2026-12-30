@@ -29,7 +29,7 @@ test('distinguish sampled scope, failed, initial, current and unconnected source
  const data=jurisdictionReport([
   {key:'tx',status:'updated',pages:40,refreshed:39,limited:true,checked},
   {key:'mdopen',status:'failed',checked},
-  {key:'sc',status:'updated',limited:true,checked},
+  {key:'sc',status:'updated',limited:true,checked,read:1},
   {key:'mdmcps',status:'updated',checked}
  ])
  assert.equal(data.totals.states,50)
@@ -79,7 +79,7 @@ test('unconfirmed referrals, stale feeds and incomplete grouped samples cannot e
  const tx={...base,key:'tx',pages:40,refreshed:40,health:{condition:'mixed'},pageConditions:{current:35,empty:5}}
  // A mixed group of healthy pages can earn sampled coverage, but Texas
  // additionally requires the returned page identities and slot evidence.
- const sc={...tx,key:'scmore',pages:9,refreshed:9,pageConditions:{current:8,empty:1}}
+ const sc={...tx,key:'scmore',read:8,pages:9,refreshed:9,pageConditions:{current:8,empty:1}}
  assert.equal(jurisdictionReport([sc],'SC').quality.statePortals.sampledOnly,1)
  assert.equal(jurisdictionReport([tx],'TX').totals.currentStatePortals,0)
  for(const change of [{originVerified:false},{health:{condition:'current',stale:true}},{refreshed:39}]){
@@ -581,4 +581,27 @@ test('State plans do not establish live bid dates or MOVERS access',async()=>{
  const mo=jurisdictionReport([{key:'moplan2',status:'updated',checked:at}],'MO').states[0].portal
  assert.equal(mo.status,'gap')
  assert.equal(mo.forecast.status,'current')
+})
+
+test('State portal totals require issuer rows even after a successful request',()=>{
+ const checked='2026-12-30T15:47:54.575Z'
+ const source={key:'ak',status:'updated',pages:1,refreshed:1,checked,read:3,limited:true,health:{condition:'current'}}
+ const run=patch=>jurisdictionReport([{...source,...patch}],'AK')
+ for(const read of [0,null,undefined,-1,0.5,Infinity,'4',true]){
+  const result=run({read})
+  assert.equal(result.totals.currentStatePortals,0)
+  assert.equal(result.states[0].portal.feeds[0].status,'check')
+ }
+ const empty=run({read:0,health:{condition:'empty'}})
+ assert.equal(empty.states[0].portal.feeds[0].empty,true)
+ assert.equal(empty.totals.currentStatePortals,0)
+ assert.equal(run({health:{condition:'empty'}}).totals.currentStatePortals,0)
+ assert.equal(run({read:3,refreshed:0}).totals.currentStatePortals,0)
+ const verified=run({matches:0})
+ assert.equal(verified.totals.currentStatePortals,1)
+ assert.equal(verified.states[0].portal.feeds[0].read,3)
+ const ny=jurisdictionReport([{...source,key:'nyogs',read:0},{...source,key:'nyscr',read:2}],'NY')
+ assert.equal(ny.totals.currentStatePortals,1)
+ assert.equal(ny.states[0].portal.quality.partial,true)
+ assert.equal(ny.states[0].portal.feeds.find(x=>x.key==='nyogs').status,'check')
 })

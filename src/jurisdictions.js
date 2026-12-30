@@ -190,18 +190,22 @@ function health(row){
  if(row.health&&!['current','empty','mixed'].includes(row.health.condition))return 'check'
  return row.checked&&Number.isFinite(Date.parse(row.checked))?'current':'unavailable'
 }
-function scope(keys,sources){
+function scope(keys,sources,statewide=false){
  if(!keys?.length)return {status:'gap'}
  const feeds=keys.map(key=>{
   const r=sources.get(key)
   const state=health(r)
   const sample=key==='tx'&&state==='current'?texasSample(r):undefined
-  const status=key==='tx'&&state==='current'&&!sample?'check':state
+  // No statewide source currently has independent proof of an empty
+  // bulletin. A zero-fit listing can still have real issuer notices.
+  const unproven=statewide&&(!natural(r?.read)||!r.read||r.health?.condition==='empty')
+  const status=state==='current'&&(unproven||key==='tx'&&!sample)?'check':state
   const conditions=Object.entries(r?.pageConditions||{}).filter(([,n])=>n>0).map(([k])=>k)
   if(!conditions.length&&r?.health?.condition)conditions.push(r.health.condition)
   if(r?.health?.stale&&!conditions.includes('stale'))conditions.push('stale')
   return {key,status,...(sample?{sample}:{}),checked:r?.checked,limited:!!r?.limited,error:r?.error,conditions,
-   empty:status==='current'&&r?.read===0,
+   empty:state==='current'&&r?.read===0,
+   ...(statewide?{read:natural(r?.read)?r.read:null}:{}),
    ...(r?.scopeSource?{scopeSource:r.scopeSource}:{}),
    ...(r?.officeScope?{officeScope:r.officeScope}:{}),
    ...(key==='iwcol'?{sharedOffice:'Lincoln / Lancaster County',verifyBuyer:true}:{}),
@@ -237,7 +241,7 @@ export function jurisdictionReport(inputs,filter){
  // never five sources or proof of five separate county purchasing offices.
  const shared={authorities:0,areas:0,current:0,partial:0,check:0}
  const states=selected.map(state=>{
-  const portal=scope(stateFeeds[state],sources)
+  const portal=scope(stateFeeds[state],sources,true)
   if(sources.has('deadline'+state))portal.indirect=scope(['deadline'+state],sources)
   if(forecasts[state])portal.forecast=scope(forecasts[state],sources)
   if(state==='ID')portal.scope='Division of Purchasing open and future projects only. Confirm availability in IPRO.'
