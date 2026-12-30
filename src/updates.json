@@ -10113,7 +10113,7 @@
       "files": [
         {
           "name": "260289-005 Bid",
-          "path": "//files/ES-100/260289-005-Bid.pdf",
+          "path": "/files/ES-100/260289-005-Bid.pdf",
           "size": 421821,
           "sha256": "6b25c1cc20e0dedb2cc5b28c138f73950108b1d7becf6aa31f5fc4dd0f80880b",
           "revision": "2026-12-30-S01",
@@ -10168,7 +10168,7 @@
       "files": [
         {
           "name": "260291-005 Bid",
-          "path": "//files/ES-101/260291-005-Bid.pdf",
+          "path": "/files/ES-101/260291-005-Bid.pdf",
           "size": 439090,
           "sha256": "7483073ce4a0897c3c4e532263fa990d8c8cb40acaa8b440d24053d23d01c5bc",
           "revision": "2026-12-30-S01",
@@ -10223,7 +10223,7 @@
       "files": [
         {
           "name": "27-180 Notice",
-          "path": "//files/ES-102/27-180-Notice.pdf",
+          "path": "/files/ES-102/27-180-Notice.pdf",
           "size": 361741,
           "sha256": "60bcc3f0acd633b310ac0f5a9b03fc9d96c639f5f42c7a3a836f7540b71c02c8",
           "revision": "2026-12-30-S01",
@@ -10232,7 +10232,7 @@
         },
         {
           "name": "27-180 Specifications",
-          "path": "//files/ES-102/27-180-Specifications.pdf",
+          "path": "/files/ES-102/27-180-Specifications.pdf",
           "size": 826467,
           "sha256": "345548a3df71b3ebe183e1209568e9d82e8e095fdd55d6ee6e96e37360f1774c",
           "revision": "2026-12-30-S01",
@@ -10291,7 +10291,7 @@
       "files": [
         {
           "name": "951 Instructions",
-          "path": "//files/ES-103/951-Instructions.doc",
+          "path": "/files/ES-103/951-Instructions.doc",
           "size": 107008,
           "sha256": "2d4983eb12bead702b29a6e8f5707bcbae26c94f1c4aaeb1658a26737f24708e",
           "revision": "2026-12-30-S01",
@@ -10299,7 +10299,7 @@
         },
         {
           "name": "951 Price Sheet",
-          "path": "//files/ES-103/951-Price-Sheet.doc",
+          "path": "/files/ES-103/951-Price-Sheet.doc",
           "size": 54272,
           "sha256": "5134004311bb18f3185c5784f47eda656e84955a445dd76f5fe6d35fd0bb3399",
           "revision": "2026-12-30-S01",
@@ -10307,7 +10307,7 @@
         },
         {
           "name": "951 Specifications",
-          "path": "//files/ES-103/951-Specifications.docx",
+          "path": "/files/ES-103/951-Specifications.docx",
           "size": 12688,
           "sha256": "e829d0077699c03fdea08e6e5e7f7ad9d97944bf6772d28bfd718c08cee5e61e",
           "revision": "2026-12-30-S01",
@@ -10315,7 +10315,7 @@
         },
         {
           "name": "IPI General Clarifications",
-          "path": "//files/ES-103/IPI-General-Clarifications.pdf",
+          "path": "/files/ES-103/IPI-General-Clarifications.pdf",
           "size": 257833,
           "sha256": "25b8da89b52047330738f07383aa440778a7dff0287e4e20fedf4ed2935c6f4c",
           "revision": "2026-12-30-S01",
@@ -10415,7 +10415,7 @@
       "files": [
         {
           "name": "260290-005 Bid",
-          "path": "//files/ES-105/260290-005-Bid.pdf",
+          "path": "/files/ES-105/260290-005-Bid.pdf",
           "size": 816503,
           "sha256": "4103dd303998d6d708b7f9083ac03c8b1ea5e9a83a24134b269796057b1545b7",
           "revision": "2026-12-30-S01",
