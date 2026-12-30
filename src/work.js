@@ -599,7 +599,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const at=texasAlerts.get(JSON.stringify([i.id,i.buyer,href]))
     if(fit&&at)alerts.set(href,at)
    }
+   // County grids can revise more than 50 details at once. Only
+   // use the exact item's stamp in the same capped change window.
+   // A rolled stamp keeps its deferral but cannot reopen a project.
+   const observedAt=s[buyerTimes]?.get(listingIdentity(i))
    const changed=(s.changes||[]).find(x=>{
+    if(ion.has(s.key)&&observedAt&&x.at===observedAt&&
+       (x.added.length===50||x.revised.length===50))return true
     if(!x.revised.includes(i.id)&&!x.added.includes(i.id))return false
     if(s.key==='tx'&&x.routes)return x.routes.some(([code,buyer,href])=>
      code===i.id&&buyer===i.buyer&&(alerts?alerts.has(href):href===i.href))
@@ -634,7 +640,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
    const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
-   const stamp=s[buyerTimes]?.has(listingIdentity(i))?s[buyerTimes].get(listingIdentity(i)):rolled??changed?.at
+   const stamp=observedAt!==undefined?observedAt:rolled??changed?.at
    const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,stamp]
    // The latest fit row can rotate without any underlying change.
    // Bind every distinct copy in canonical order, independent of

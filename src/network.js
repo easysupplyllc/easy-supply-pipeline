@@ -8,9 +8,9 @@ import {countyChannel} from './county-channels.js'
 import {esbdDisputes,esbdKey,esbdTime,esbdPosting,esbdLink} from '../public/esbd-dates.js'
 import {metroBoard} from './city-record.js'
 import {sampleOcean} from './ocean.js'
-import {IonLayout,ionReason,leeGrid,washGrid,washReason,directGrid,checkedLanding,checkTarget} from './county-ion.js'
+import {IonLayout,ionReason,countyIonCode,leeGrid,washGrid,washReason,directGrid,checkedLanding,checkTarget} from './county-ion.js'
 import {indexVersions,indexOccurrence,collapseIndex} from './index-versions.js'
-import {bonfireDetail,statusAlert,marylandSubject,listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
+import {bonfireDetail,postingId,statusAlert,marylandSubject,listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
 import countyBoards from './county-boards.json' with {type:'json'}
 import {listingBody,cooldown,paused,boardHealth,hostGate,hostFailure} from './feed-health.js'
@@ -808,8 +808,8 @@ function secondaryAbsences(prior,rows,records){
 // detail URL. Code-only diagnostics must not reopen the untouched job.
 // Index stamps against the paired snapshot, including absences. Carry
 // them past rotation of the four public change lists.
-export const buyerTimes=Symbol('Secondary buyer receipt stamps')
-function secondaryTimes(board){
+export const buyerTimes=Symbol('Buyer receipt stamps')
+function snapshotTimes(board){
  const rows=[...board.items,...(board.missing?.items||[])]
  const times=new Map()
  if(!Array.isArray(board.missing?.buyerTimes))return times
@@ -820,6 +820,31 @@ function secondaryTimes(board){
      Date.parse(at)>0&&Date.parse(at)<=Date.parse(board.checked)))times.set(listingIdentity(rows[index]),at)
  }
  return times
+}
+// County IonWave grids validate unique references or (for split
+// responses) exact detail links. A busy grid can evict the fourth
+// change, or exceed 50 changes at once. Carry the review stamp with
+// the exact listing across reordering and loss. Keep the public history
+// bounded without extending the lifetime of any change or deferral.
+function gridReceipts(prior,result){
+ const previous=snapshotTimes(prior)
+ const old=new Map(prior.items.map(i=>[listingIdentity(i),i]))
+ const stamps=[]
+ for(const [n,row] of [...result.items,...result.missing.items].entries()){
+  const key=listingIdentity(row),before=old.get(key)
+  if(!row.missingSince&&(!before||noticeChanges([before],[row]).revised.length)){
+   stamps.push([n,result.checked])
+   continue
+  }
+  // Migrate only a legacy stamp that work.js would have used for
+  // this detail. A sibling can share the solicitation number.
+  const posting=postingId(row.href)
+  const at=previous.get(key)??prior.changes?.find(c=>
+   (c.added.includes(row.id)||c.revised.includes(row.id))&&
+   (!posting||!c.postings||c.postings.some(([id,p])=>id===row.id&&p===posting)))?.at
+  if(at)stamps.push([n,at])
+ }
+ if(stamps.length)result.missing.buyerTimes=stamps
 }
 // Keep status-only corrections behind an existing screen or loss.
 // A 304 can retire that loss, so keep the notice independent of row
@@ -842,7 +867,7 @@ function bindAliasNotices(prior,result,observed){
 function bindSecondaryTimes(prior,result,observed){
  bindAliasNotices(prior,result,observed)
  const repair=prior[buyerTimes]===false
- const previous=repair?new Map():secondaryTimes(prior)
+ const previous=repair?new Map():snapshotTimes(prior)
  const old=new Map(prior.items.map(i=>[listingIdentity(i),i]))
  const rows=[...result.items,...result.missing.items]
  const buyers=new Map(),shared=new Set()
@@ -971,6 +996,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const result={...next,checked:at,attempted:at,changes,missing:absence(prior,next)}
   if(b.format==='syndication')bindSecondaryTimes(prior,result,secondaryRows)
   if(b.format==='bonfire')bonfireReceipts(prior,result,history)
+  if(countyIonCode(b))gridReceipts(prior,result)
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
   const tag=b.format!=='ocean'&&b.format!=='ion'&&res.headers.get('etag')
@@ -1783,7 +1809,7 @@ export function combine(boards,now,details=false){
   if(key==='gc')for(const change of b.changes||[])s.changes.push({...change,indexPage:b.key})
   else s.changes.push(...(b.changes||[]))
   if(key==='syndication'&&b.missing?.aliasNotices)s[aliasNotices]=b.missing.aliasNotices
-  if(key==='syndication'&&b.missing?.buyerTimes)s[buyerTimes]=secondaryTimes(b)
+  if(b.missing?.buyerTimes&&(key==='syndication'||countyIonCode(b)))s[buyerTimes]=snapshotTimes(b)
   s.missing.items.push(...missing)
   if(key==='gc')for(const [path,until,code] of b.missing?.mdGaps||[]){
    if(!Number.isSafeInteger(until)||until<=now||typeof path!=='string'||!/^\d+$/.test(path))continue

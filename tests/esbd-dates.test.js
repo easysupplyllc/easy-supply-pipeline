@@ -2171,3 +2171,64 @@ test('a reversed second Texas cue renews the exact review even with a conflictin
   for(const key of bound)receipts[key]='2027-01-10T00:00:00Z'
  }
 })
+
+test('a departing Texas fit warning cannot revive an earlier deferral on a surviving same-route warning',async t=>{
+ const {row,run,at,read}=await texasShard(t)
+ const other=row('002','other')
+ const fit=row('001',id).replace('Drawstring bags','Drawstring bags Postponed').replace('12:00 PM','TBD')
+ const seen={}
+ let previous,independent
+ for(const [n,body] of [other,fit+other,other,null,other+fit,null,other].entries()){
+  const time=at(n)
+  const keys=await run(n,body)
+  independent??=keys['Texas agency 002']
+  assert.ok(independent)
+  assert.equal(keys['Texas agency 002'],independent)
+  const saved={...tx40,...await read()}
+  const off={...page(2,{},false),listingLinks:[href],checked:time,attempted:time,
+   listingNotices:[[0,'Re-opened road work']]}
+  const timed={...page(1,{close:'09:00'}),checked:time,attempted:time}
+  const pages=[timed,off,saved]
+  const check=async(boards,receipts={})=>plan(combine(boards,Date.parse(time)),{records:[]},[],[],time,receipts)
+  const job=(await check(pages)).jobs.find(j=>j.buyer===item.buyer)
+  assert.equal(job.type,'verify date')
+  assert.equal(job.esbdTime,undefined)
+  assert.equal((await check(pages.toReversed())).jobs.find(j=>j.buyer===item.buyer).key,job.key)
+  if(body===null)assert.equal(job.key,previous)
+  assert.equal((await check(pages,seen)).jobs.some(j=>j.buyer===item.buyer),body!==null,'deferral at step '+n)
+  seen[job.key]='2027-01-10T00:00:00Z'
+  previous=job.key
+ }
+})
+
+test('a Texas off-filter reversal after the first fit leaves stays bound through 304 and a second agency',async t=>{
+ const {row,run,at,read}=await texasShard(t)
+ const other=row('002','other')
+ const off=term=>row('001',id).replace('Drawstring bags','Road work '+'x'.repeat(148)+' Postponed '+term)
+  .replace('12:00 PM','TBD')
+ const seen={}
+ let previous,independent
+ for(const [n,term] of ['Rescinded','Rescinded','Re-opened',null,'Rescinded',null].entries()){
+  const time=at(n)
+  const keys=await run(n,term===null?null:n%2?off(term)+other:other+off(term))
+  independent??=keys['Texas agency 002']
+  assert.ok(independent)
+  assert.equal(keys['Texas agency 002'],independent)
+  const saved={...tx40,...await read()}
+  assert.equal(!!saved.unchanged,term===null)
+  const first={...page(1,{close:'09:00'}),checked:time,attempted:time}
+  const lost={...first,items:[],listingKeys:[],listingDays:[],read:0,
+   missing:{items:[{...item,missingSince:at(1)}]}}
+  const pages=[n?lost:first,saved]
+  const check=async(boards,receipts={})=>plan(combine(boards,Date.parse(time)),{records:[]},[],[],time,receipts)
+  const job=(await check(pages)).jobs.find(j=>j.buyer===item.buyer)
+  assert.equal(job.type,n?'missing':'verify date')
+  assert.equal(job.esbdTime,undefined)
+  assert.doesNotMatch(JSON.stringify(job),/Road work|statusEpoch/)
+  assert.equal((await check(pages.toReversed())).jobs.find(j=>j.buyer===item.buyer).key,job.key)
+  if(term===null)assert.equal(job.key,previous)
+  assert.equal((await check(pages,seen)).jobs.some(j=>j.buyer===item.buyer),term!==null,'deferral at step '+n)
+  seen[job.key]='2027-01-10T00:00:00Z'
+  previous=job.key
+ }
+})

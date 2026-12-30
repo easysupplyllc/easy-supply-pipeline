@@ -162,3 +162,49 @@ test('Washington components allow only equivalent padding while preserving liter
  assert.equal(restored.failure,undefined)
  assert.equal(restored.washCheck,undefined)
 })
+
+test('Washington split components survive the 50-change cap, reordering, loss and independent return',async()=>{
+ const batch=n=>Array.from({length:51},(_,j)=>[String(100+j),'PUR-'+(3000+j)+' Addendum '+(n+1),'Paper towels'])
+ const stamp=n=>new Date(Date.parse(at)+n*8*3600000).toISOString()
+ let prior=b
+ const seen={}
+ const pair=[technical,pricing]
+ for(let n=0;n<9;n++){
+  const parts=n===6||n===7?[]:pair
+  const rows=[...batch(n),...parts]
+  if(n%2)rows.reverse()
+  const data=await run(grid(rows),prior,root,stamp(n))
+  assert.equal(data.checked,stamp(n))
+  assert.ok(Buffer.byteLength(JSON.stringify(data))<=115000)
+  if(n===0)assert.equal(data.changes[0].added.length,50)
+  const sources=combine([{...b,...structuredClone(data)}],Date.parse(stamp(n)))
+  const jobs=async receipts=>(await plan(sources,{records:[]},[],[],stamp(n),receipts)).jobs
+  const all=await jobs({})
+  const fresh=await jobs(seen)
+  const split=fresh.filter(j=>j.id==='PUR-1234')
+  assert.equal(split.length,[0,6,8].includes(n)?2:0,'at '+n)
+  assert.equal(fresh.length-split.length,51)
+  if(n===6)assert.ok(split.every(j=>j.type==='missing'))
+  for(const j of all)seen[j.key]='2027-01-04T00:00:00Z'
+  prior=data
+ }
+})
+
+test('Washington keeps a linked correction past the 50th revision in the same review window as the first',async()=>{
+ const list=n=>Array.from({length:52},(_,i)=>[String(101+i),'PUR-'+(3000+i)+' Addendum '+n,'Paper towels'])
+ const initial=await run(grid(list(1)))
+ const instant='2026-12-26T14:47:55.000Z'
+ const data=await run(grid(list(2)),initial,root,instant)
+ assert.equal(data.changes[0].revised.length,50)
+ const tracked=[0,51].map(i=>({id:'ES-'+(900+i),revision:'r1',stage:'Preparing',agency:b.name,
+  code:list(1)[i][1].split(' ')[0],due:'2027-01-05T14:00',links:[{url:initial.items[i].href}]}))
+ const work=async source=>(await plan(combine([{...b,...source}],Date.parse(source.checked)),{records:[]},[],tracked,source.checked)).jobs
+ assert.deepEqual((await work(data)).filter(j=>j.type==='recheck').map(j=>j.id),tracked.map(p=>p.code))
+ let prior=data
+ for(let i=0;i<4;i++){
+  const rows=list(2)
+  rows[1][1]='PUR-3001 Addendum '+(3+i)
+  prior=await run(grid(rows),prior,root,new Date(Date.parse(instant)+(i+1)*8*3600000).toISOString())
+ }
+ assert.equal((await work(prior)).filter(j=>j.type==='recheck').length,0)
+})

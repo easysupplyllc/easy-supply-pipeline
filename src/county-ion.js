@@ -45,6 +45,8 @@ const common=['form target','heading','pagination','row count','detail keys','ro
  'office or date','reference','method','title','date or duplicate']
 const reasons=new Set([...common,'reference digits','reference letters','reference suffix',
  'reference addendum','reference series','reference separator','reference case',
+ 'bid method on other series','proposal method on other series',
+ 'source method on other series','quote method on other series',
  'quotation series','information series','qualification series'])
 const components=new Set([...common,'component dates','component posting day',
  'component close day','component close time','component method','component topic',
@@ -70,6 +72,12 @@ function leeReferenceFailure(id,kind){
    if(/^RFQ[0-9]/.test(id)&&kind==='RFQ')return 'quotation series'
    if(/^RFI[0-9]/.test(id)&&kind==='RFI')return 'information series'
    if(kind==='Request for Qualifications')return 'qualification series'
+   // Report only a previously validated method family, never
+   // the unknown prefix. No new combination becomes eligible.
+   if(/^IB(?:-C|-DOT-C)?$/.test(kind))return 'bid method on other series'
+   if(/^(Single|Sole) Source$/.test(kind))return 'source method on other series'
+   if(kind==='RFP')return 'proposal method on other series'
+   if(kind==='RFQ')return 'quote method on other series'
    return 'reference series'
   }
   return 'reference'
@@ -143,7 +151,14 @@ export function countyGrid(b,body){
  }
  // A row without the width marker is skipped by the generic reader.
  // Even if the remaining keys agree, do not accept a partial register.
- if(leeGrid(b))check(count>0,'row count')
+ if(leeGrid(b)){
+  check(count>0,'row count')
+  // Extra controls may describe a different grid even when its
+  // rows would not match the reader's expected markup.
+  check((body.match(/\sid="ctl00_mainContent_lblPageHeader"/gi)||[]).length===1,'heading')
+  check((body.match(/"_currentPageIndex"\s*:/g)||[]).length===1,'pagination')
+  check((body.match(/"_clientKeyValues"\s*:/g)||[]).length===1,'detail keys')
+ }
  if(leeGrid(b)||washGrid(b))check((body.match(/\sid="ctl00_mainContent_rgBidList_ctl00__\d+"/g)||[]).length===count,'row count')
  if(count===0){
   // A blank page or a zero counter alone cannot erase the last grid.

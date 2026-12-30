@@ -79,13 +79,19 @@ test('Lee pairs a fixed grid diagnostic with only the rejected second response a
   ['detail keys',grid.replace('"13"','"12"')],
   ['row identity',grid.replace('__1','__0')],
   ['office or date',grid.replace('ET','CT')],
-  ['reference series',grid.replace('B270012','X270012')],
-  ['reference series',grid.replace('SS270013','RFI270013')],
+  ['bid method on other series',grid.replace('B270012','X270012')],
+  ['bid method on other series',grid.replace('B270012','XX270012').replace('>IB<','>IB-DOT-C<')],
+  ['proposal method on other series',grid.replace('B270012','XX270012').replace('>IB<','>RFP<')],
+  ['reference series',grid.replace('B270012','XX270012').replace('>IB<','>untrusted<')],
+  ['pagination',grid.replace('</form>','"_currentPageIndex":1,</form>')],
+  ['heading',grid.replace('</form>','<span id="ctl00_mainContent_lblPageHeader">Closed</span></form>')],
+  ['detail keys',grid.replace('</form>','"_clientKeyValues":{},</form>')],
+  ['source method on other series',grid.replace('SS270013','RFI270013')],
   ['quotation series',grid.replace('B270012','RFQ270012').replace('>IB<','>RFQ<')],
   ['information series',grid.replace('SS270013','RFI270013').replace('Single Source','RFI')],
   ['qualification series',grid.replace('B270012','CN270012').replace('>IB<','>Request for Qualifications<')],
-  ['reference series',grid.replace('B270012','RFQ270012')],
-  ['reference series',grid.replace('B270012','CN270012').replace('>IB<','>RFQ<')],
+  ['bid method on other series',grid.replace('B270012','RFQ270012')],
+  ['quote method on other series',grid.replace('B270012','CN270012').replace('>IB<','>RFQ<')],
   ['reference separator',grid.replace('B270012','B-270012')],
   ['reference separator',grid.replace('SS270013','SS 270013')],
   ['reference case',grid.replace('SS270013ABC','ss270013abc')],
@@ -126,5 +132,48 @@ test('Lee pairs a fixed grid diagnostic with only the rejected second response a
   assert.equal(report({...failed,ionCheck:'untrusted'}).ionCheck,'unclassified')
   const back=await get(failed,grid,'2026-12-26T23:47:55.000Z')
   assert.deepEqual([back.read,back.failure,report(back).ionCheck,writes,calls],[2,undefined,undefined,1,4])
+ }
+})
+
+test('Lee method corrections invalidate a deferred screen even when the reference and close are unchanged',async()=>{
+ const original=(await run()).data
+ const check=(data,seen={})=>plan(combine([{...b,...data}],Date.parse(at)),{records:[]},[],[],at,seen)
+ const seen={}
+ for(const method of ['IB','IB-C','IB-DOT-C']){
+  const html=grid.replace('>IB<','>'+method+'<')
+  const {data}=await run(html,root,original)
+  const q=await check(data,seen)
+  assert.equal(q.total,1,method)
+  assert.equal(q.jobs[0].id,'B270012ABC')
+  seen[q.jobs[0].key]='2026-12-28T00:00:00Z'
+  assert.equal((await check((await run(html,root,data)).data,seen)).total,0)
+ }
+})
+
+test('Lee keeps deferred methods across unrelated grid revisions and renews a reversal after an outage',async()=>{
+ const receipts={}
+ let data=b
+ for(let n=0;n<=10;n++){
+  const time=new Date(Date.parse(at)+n*8*3600000).toISOString()
+  const method=n===0||n>=9?'IB':'IB-C'
+  const html=grid.replace('>IB<','>'+method+'<').replace('SS270013','B270013')
+   .replace('Single Source','IB').replace('B270013ABC','B270013ABC Addendum '+(n+1))
+  const old=data
+  data=await refresh(b,old,time,async url=>new Response(url===b.url?root:n===7?html.replace('B270012','ZZ270012'):html))
+  if(n===7){
+   assert.equal(data.failure,'layout')
+   assert.deepEqual(data.missing,old.missing)
+   continue
+  }
+  assert.equal(data.checked,time)
+  const sources=combine([{...b,...data}],Date.parse(time))
+  const jobs=async seen=>(await plan(sources,{records:[]},[],[],time,seen)).jobs
+  const all=await jobs({})
+  assert.equal(all.length,2)
+  const fresh=await jobs(receipts)
+  assert.ok(fresh.some(j=>j.id==='B270013ABC'))
+  assert.equal(fresh.some(j=>j.id==='B270012ABC'),[0,1,9].includes(n),'at '+n)
+  assert.doesNotMatch(JSON.stringify([sources,all]),/buyerTimes|test%7e/)
+  for(const j of all)receipts[j.key]='2027-01-03T00:00:00Z'
  }
 })
