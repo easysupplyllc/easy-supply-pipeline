@@ -164,6 +164,31 @@ export function matchCountyTitles(sources){
  })
 }
 
+// After reuse expires, equivalent Maryland results normally share one
+// screen. If the remaining positive is only a saved copy, a disappearance
+// on another path is new evidence. Keep it in that one review, even if
+// the saved copy was deferred before the disappearance.
+export function retainedIndexLosses(items,missing,reused,countyIds){
+ const losses=new Map(),result=new WeakMap()
+ const key=i=>JSON.stringify([i.id,i.label,i.due,i.posted])
+ const ordinary=i=>marylandSubject(i)&&i.kind==='Solicitation'&&i.posted&&i.due&&
+  !countyIds.has(i.id)&&!reused.has(i.href)&&!supplement(i.label)&&!statusAlert(i.label)&&
+  !i.indexVersions&&!i.versionConflict
+ for(const i of missing)if(i.missingSince&&Number.isFinite(Date.parse(i.missingSince))&&ordinary(i)){
+  const k=key(i)
+  if(!losses.has(k))losses.set(k,[])
+  losses.get(k).push(i)
+ }
+ if(!losses.size)return result
+ for(const i of items){
+  if(!i.indexUnavailable||i.missingSince||!ordinary(i)||!losses.has(key(i)))continue
+  const rows=losses.get(key(i)).filter(r=>r.href!==i.href)
+   .sort((a,b)=>a.href.localeCompare(b.href))
+  if(rows.length)result.set(i,rows)
+ }
+ return result
+}
+
 // Bind each reused link to the same set regardless of search page
 // order or repeated copies. A missing observation is not corroboration.
 export async function reusedMaryland(sources,day,fingerprint){

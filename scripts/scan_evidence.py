@@ -234,6 +234,9 @@ def printed_pagination(page,read=_direct):
     require(all(pair(doc,catalog,k)[0]=='null'
                 for k in ('AA','OpenAction','AcroForm','OCProperties','Names/JavaScript','Names/EmbeddedFiles')))
     r=attr(a,'rect')
+    mark=coordinates(r)
+    require(page_bounds[0]<=mark[0]<mark[2]<=page_bounds[2] and
+            page_bounds[1]<=mark[1]<mark[3]<=page_bounds[3])
     total=read(len,doc)
     require(type(total) is int and total>0)
     # len() can coerce integer-like objects. Confirm the direct native
@@ -255,6 +258,8 @@ def printed_pagination(page,read=_direct):
         if box is rect:
             axis=0 if key=='width' else 1
             require(value==page_bounds[axis+2]-page_bounds[axis])
+        else:
+            require(value=={'height':mark[3]-mark[1],'y0':mark[1],'y1':mark[3]}[key])
         return value
     require(_checked_call(read,rect,'contains',r) and 16<=measure(r,'height')<=40 and
             (measure(r,'y1')<=60 or measure(r,'y0')>=measure(rect,'height')-60) and
@@ -267,7 +272,7 @@ def printed_pagination(page,read=_direct):
             pair(doc,appearance,'Filter')[0]=='null')
     with _model(read) as model:
         blank=_checked_call(read,model,'new_page',width=measure(rect,'width'),height=measure(rect,'height'))
-        expected=_checked_call(read,blank,'add_freetext_annot',r,text,fontsize=11)
+        expected=_checked_call(read,blank,'add_freetext_annot',fitz.Rect(mark),text,fontsize=11)
         def object_text(target,x,role):
             # Require native dictionary text before replacement or equality.
             # Identical missing objects and deferred string operations cannot
@@ -312,7 +317,12 @@ def printed_pagination(page,read=_direct):
     bbox=read(operator.getitem,span,'bbox')
     bounds=read(fitz.Rect,tuple(exact_values(bbox,4)))
     require(_checked_call(read,r,'contains',bounds))
-    return dict(page=number,total=total,rect=list(exact_values(r,4)),appearanceHash=_render_hash(original,read))
+    # Native iteration can diverge from the named fields after cleanup.
+    # Only serialize the immutable geometry that built the matching model.
+    require(coordinates(r)==mark)
+    for n,value in enumerate(exact_values(r,4)):
+        require(type(value) in (float,int) and value==mark[n])
+    return dict(page=number,total=total,rect=list(mark),appearanceHash=_render_hash(original,read))
 
 
 def verify_panels(page,pix,zoom,regions,read=_direct):

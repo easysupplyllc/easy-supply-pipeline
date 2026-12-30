@@ -1,5 +1,6 @@
 """Small synthetic scans. No OCR or persistent evidence files."""
 import unittest
+from contextlib import contextmanager
 from unittest.mock import patch
 import fitz
 import scan_evidence as se
@@ -872,5 +873,43 @@ class Boundaries(unittest.TestCase):
                 with self.subTest(field=field),patch.object(se,'_render_hash') as digest:
                     with self.assertRaisesRegex(ValueError,'^review original annotation$'):
                         se.printed_pagination(page,read)
+                    digest.assert_not_called()
+            self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_output_must_match_the_box_reviewed_before_model_cleanup(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            native=fitz.Annot.rect
+            class Alias(float):
+                def __eq__(self,other):
+                    raise AssertionError('deferred coordinate comparison')
+            for pos in range(4):
+                for replacement in (False,Alias(expected['rect'][pos]),float('nan'),expected['rect'][pos]+1):
+                    models=[]
+                    class Box(fitz.Rect):
+                        def __iter__(self):
+                            for n in range(4):
+                                if n==pos and models and models[0].is_closed:
+                                    yield replacement
+                                else:
+                                    yield self[n]
+                    def observe(read):
+                        with model(read) as document:
+                            models.append(document)
+                            yield document
+                    model=se._model
+                    with self.subTest(pos=pos,replacement=replacement), \
+                            patch.object(fitz.Annot,'rect',property(lambda a:Box(native.__get__(a)))), \
+                            patch.object(se,'_model',contextmanager(observe)), \
+                            patch.object(se,'_render_hash') as digest, \
+                            self.assertRaisesRegex(ValueError,'^review original annotation$'):
+                        se.printed_pagination(page,self.read)
+                    self.assertEqual(len(models),1)
+                    self.assertTrue(models[0].is_closed)
                     digest.assert_not_called()
             self.assertEqual(se.printed_pagination(page,self.read),expected)

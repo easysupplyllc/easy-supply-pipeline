@@ -1,5 +1,5 @@
 import {bonfireDetail,bonfireRecord,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
-import {esbdTime,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
+import {esbdTime,esbdPosting,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
  ['Alarms & security',/\b(?:alarm\w*|intrusion|burglar\w*|fire detection|security systems?|access control|surveillance|cctv|smoke detectors?|card readers?|security cameras?|video monitoring|intercoms?)\b/i],
@@ -114,7 +114,10 @@ export function prepare(data,now=new Date()){
   esbdLink(r.url)?0:!r.url?2:esbdDetail(r.url)?3:1,
   // Only break ties between comparable routes. Never take a time
   // from another page, or treat the reported clock as a cutoff.
-  timedOrders.has(r)?0:1,r.url,r.buyer,r.label,r.source,r.posted,r.id,r.platform,r.status,r.phase,r.esbdTime?0:1])
+  timedOrders.has(r)?0:1,r.url,r.buyer,
+  ...(stateRows.get(r)===0&&!r.project&&!r.texasReview&&!r.removed&&esbdLink(r.url)?
+   [statusAlert(r.label)?0:1,esbdPosting(r.posted,r.due,r.checked),r.label,r.esbdTime?0:1]:[r.label]),
+  r.source,r.posted,r.id,r.platform,r.status,r.phase])
  // A recrawl may return two equivalent paths in either order. This
  // only selects a whole display row *after* matching. Do not change
  // identity, merge supplements, or outrank another configured source.

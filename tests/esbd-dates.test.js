@@ -1658,3 +1658,80 @@ test('tied Texas agencies keep their queue order and digest as search pages move
   }
  }
 })
+
+test('simultaneous Texas postings use the newer whole screen without carrying its predecessor time',async()=>{
+ const checked='2026-12-27T16:50:00.000Z'
+ const version=(n,patch)=>({...page(n,patch),checked,attempted:checked,initial:false,stale:false,
+  listingClocks:[patch.close||''],listingLinks:[href]})
+ const earlier=version(1,{label:'Bags',close:'09:30'})
+ const latest=version(2,{label:'Printed bags',posted:'2026-12-13'})
+ const intermediate=version(3,{label:'Mail bags',posted:'2026-12-12',close:'09:30'})
+ const previous=(await batch([earlier,intermediate])).jobs[0]
+ const seen={[previous.key]:'2027-01-11T00:00:00Z'}
+ for(const copy of [latest,version(2,{posted:'2026-12-13',label:'Bags'})]){
+  let key
+  for(const rows of [[earlier,copy,intermediate],[intermediate,earlier,copy],[copy,intermediate,earlier]]){
+   const q=await batch(rows,false,seen)
+   assert.equal(q.total,1)
+   const [job]=q.jobs
+   assert.equal(job.label,copy.items[0].label)
+   assert.equal(job.esbdTime,undefined)
+   assert.equal(job.type,'screen')
+   assert.equal(job.esbdLinks.filter(x=>x.esbdTime==='09:30'&&x.differentDetails).length,2)
+   key??=job.key
+   assert.equal(job.key,key)
+   const cards=directory(rows)
+   assert.equal(cards.length,1)
+   assert.equal(cards[0].label,job.label)
+   assert.equal(cards[0].posted,'2026-12-13')
+   assert.equal(cards[0].esbdTime,undefined)
+   assert.equal((await batch(rows,false,{[key]:seen[previous.key]})).total,0)
+  }
+ }
+ const timed=version(3,{posted:'2026-12-13',label:'Printed bags',close:'09:30'})
+ for(const rows of [[latest,timed],[timed,latest]]){
+  assert.equal((await batch(rows)).jobs[0].esbdTime,'09:30')
+  assert.equal(directory(rows)[0].esbdTime,'09:30')
+ }
+ for(const posted of ['','2026-11-31','2026-12-28','2027-01-10']){
+  const rows=[version(1,{posted,label:'A',close:'09:30'}),latest]
+  assert.equal((await batch(rows)).jobs[0].label,'Printed bags')
+  assert.equal(directory(rows)[0].label,'Printed bags')
+ }
+ const conflict=[earlier,latest,version(3,{posted:'2026-12-15',close:'12:00'})]
+ assert.equal((await batch(conflict)).jobs[0].type,'verify date')
+ assert.deepEqual(directory(conflict)[0].reportedTimes,['09:30','12:00'])
+})
+
+test('a returned regional alias cannot restore a moved Texas decision until its dates agree',async()=>{
+ const code='MAIN2729',buyer='Texas agency E0920',url='https://www.txsmartbuy.gov/esbd/'+code
+ const owner={...project,code,agency:'Region 7 ESC',url:'https://example.org/esc',links:[{url}]}
+ const make=(n,due,returned=false)=>{
+  const r=page(n,{id:code,buyer,due,href:url,close:n===1?'':'09:30'})
+  return {...r,listingKeys:[[code,buyer]],listingLinks:[url],initial:false,stale:false,
+   ...(returned?{returned:[r.checked]}:{})}
+ }
+ const moved=make(1,'2027-01-12'),back=make(2,item.due,true)
+ const view=(pages,receipts={})=>plan(combine(pages,Date.parse(now)),{records:[]},[decision],[owner],now,receipts)
+ for(const pages of [[moved,back],[back,moved]]){
+  const q=await view(pages)
+  const job=q.jobs.find(j=>j.type==='verify date')
+  assert.equal(job.due,null)
+  assert.equal(job.project,undefined)
+  assert.deepEqual(q.jobs.map(j=>j.type),['check source','verify date'])
+  const seen=await view(pages,{[job.key]:'2027-01-20T00:00:00Z'})
+  assert.deepEqual(seen.jobs.map(j=>j.type),['check source'])
+  assert.deepEqual(seen.jobs[0],q.jobs[0])
+  for(const choice of ['produce','pass']){
+   const rows=directory(pages,[{...owner,choice}])
+   const tracked=rows.find(r=>r.project)
+   assert.equal(tracked.due,item.due)
+   assert.equal(tracked.phase,choice==='pass'?'Open':'Verify date')
+   const copy=rows.find(r=>!r.project)
+   assert.equal(copy.esbdTime,undefined)
+   assert.deepEqual(copy.reportedDates,[item.due,'2027-01-12'])
+  }
+ }
+ assert.ok((await view([moved])).jobs.every(j=>j.type!=='prepare'))
+ assert.deepEqual((await view([back])).jobs.map(j=>j.type),['prepare'])
+})

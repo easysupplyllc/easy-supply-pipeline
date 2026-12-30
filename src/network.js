@@ -5,7 +5,7 @@ import {clarkCode,ClarkLayout,clarkReason} from './clark-wa.js'
 import {skagitCode,SkagitLayout,skagitReason} from './skagit.js'
 import {cumberlandCode,CumberlandLayout,rssReason} from './cumberland-nj.js'
 import {countyChannel} from './county-channels.js'
-import {esbdDisputes,esbdKey,esbdTime} from '../public/esbd-dates.js'
+import {esbdDisputes,esbdKey,esbdTime,esbdPosting,esbdLink} from '../public/esbd-dates.js'
 import {metroBoard} from './city-record.js'
 import {sampleOcean} from './ocean.js'
 import {IonLayout,ionReason,leeGrid,washGrid,washReason,directGrid,checkedLanding,checkTarget} from './county-ion.js'
@@ -1292,6 +1292,11 @@ export const texasChecks=Symbol('Texas checks')
 function reconcileTexas(source,pages,now){
  source.sampleWindow=texasWindow(pages,now)
  const keys=new Set(),matches=new Map(),dates=esbdDisputes(),observations=new Map()
+ // Resolve same-instant ties by whole screen, independently of shard
+ // number. Keep every copy below for conflicts and receipt binding.
+ const display=({item:i,checked,key,retained})=>JSON.stringify([
+  retained?1:0,esbdLink(i.href)?0:1,i.href,i.due,statusAlert(i.label)?0:1,
+  esbdPosting(i.posted,i.due,checked),i.label,esbdTime(i.close)?0:1,key])
  let identified=0
  for(const b of pages){
   const retained=!liveTexas(boardHealth(b,now))
@@ -1324,8 +1329,9 @@ function reconcileTexas(source,pages,now){
   for(const item of b.items){
    const key=esbdKey(item.id,item.buyer)
    const old=matches.get(key)
-   if(!old||b.checked>old.checked||b.checked===old.checked&&b.key<old.key)
-    matches.set(key,{item,checked:b.checked,key:b.key})
+   const next={item,checked:b.checked,key:b.key,retained}
+   if(!old||b.checked>old.checked||b.checked===old.checked&&display(next)<display(old))
+    matches.set(key,next)
   }
  }
  const disputed=dates.conflicts()

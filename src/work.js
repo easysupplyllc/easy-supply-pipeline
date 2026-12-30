@@ -3,7 +3,7 @@ import {listingDay,recentCounty,retiredAlias} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
-import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
+import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland,retainedIndexLosses} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
@@ -503,6 +503,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   }
   const today=s.key==='tx'?txDay:day
   const historyByRow=s.key==='tx'?texasHistory(s,today):null
+  const lostPaths=s.key==='gc'?retainedIndexLosses(listings,s.missing?.items||[],reused,countyIds):null
   const candidates=[...listings,...(historyByRow?historyByRow.keys():s.missing?.items||[])]
   // Different Texas agencies can publish the same code, date and
   // trade. Break their ranking ties independently of page order.
@@ -599,7 +600,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     known++
     if(!live.includes(p)||(!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue
    }
-   const type=esbd?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   const losses=!p&&!match.conflict&&lostPaths?.get(i)
+   const type=esbd||losses?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
    const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
@@ -614,6 +616,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    else if(esbd)binding.push(['ESBD reported dates',esbd])
    else if(s.key==='tx'&&esbdTime(i.close))binding.push(['ESBD reported time',i.close])
    if(historical?.binding)binding.push(historical.binding)
+   if(losses)binding.push(['Maryland missing alternatives',losses.map(r=>[
+    r.href,r.missingSince,r.rev,r.groups,r.indexVariants,r.indexUnavailable])])
    if(districtMissing.get(i)?.length)binding.push(['JCPS absences',districtMissing.get(i)])
    if(elapsed)binding.push(elapsedCounty.has(i)?'elapsed county date':'elapsed index date')
    if(lotCheck)binding.push('unverified index lot')
@@ -708,6 +712,15 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const details=new Set(texasCopies.map(r=>JSON.stringify(r[2])))
     if(details.size>1)job.esbdVariation=details.has('null')?'filter':'details'
     if(texasCopies.some(r=>r[4]))job.esbdRecovered=true
+   }
+   if(losses){
+    const job=jobs.at(-1)
+    job.due=null
+    job.note='Another index link disappeared. Confirm the listing and deadline with the issuer.'
+    if(losses.length>8)job.deadlineGroup={group:job.key,observations:1+losses.length}
+    job.deadlineChecks=[{feed:'gc',href:i.href,due:i.due,indexEvidence:job.indexEvidence},
+     ...losses.slice(0,8).map(r=>({feed:'gc',href:r.href,due:r.due,missingSince:r.missingSince,
+      ...(r.indexUnavailable?{indexEvidence:{unavailable:true}}:{})}))]
    }
    if(districtReview&&s.key==='gc')districtIndex.set(jobs.at(-1),i)
    if(contested){

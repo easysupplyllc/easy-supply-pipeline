@@ -2,6 +2,15 @@
 // pair is the identity. No page, including the newest, wins a disagreement.
 export const esbdKey=(id,buyer)=>JSON.stringify([id,buyer])
 export const esbdTime=v=>typeof v==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)?v:''
+// Ascending display order for simultaneous issuer observations. A valid
+// later publication outranks a printed time on an earlier posting.
+// The clock stays on its own row. This never settles a dispute.
+export function esbdPosting(posted,due,checked){
+ if(typeof posted!=='string'||!/^20\d\d-\d\d-\d\d$/.test(posted)||
+    !due||posted>due||typeof checked!=='string'||posted>checked.slice(0,10)||
+    !Number.isFinite(Date.parse(posted))||!new Date(posted).toISOString().startsWith(posted))return 99999999
+ return 99999999-Number(posted.replaceAll('-',''))
+}
 export function esbdDisputes(){
  const times=new Map()
  const observations=new Map()

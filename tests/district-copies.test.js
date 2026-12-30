@@ -279,3 +279,26 @@ test('one district link can lose two addenda on two days and recover each indepe
   }
  }
 })
+
+test('a revised district addendum returning on the later day cannot retire either earlier loss',async()=>{
+ const second={...extra,label:'ADDENDUM #2: '+label}
+ const lost=[extra,second].map(r=>({...r,due:earlier.due}))
+ const revised={...second,rev:'updated'}
+ for(const status of ['failed','updated']){
+  const current=await run([a,revised],lost,{},status)
+  const held=defer(current.jobs)
+  const missing=current.jobs.filter(j=>j.type==='missing')
+  assert.deepEqual(missing.map(j=>j.label),lost.map(i=>i.label))
+  assert.equal((await run([revised,a],lost.toReversed(),held,status)).deferred,current.total)
+  const changed=await run([a,{...revised,rev:'reposted'}],lost,held,status)
+  assert.equal(changed.deferred,status==='failed'?0:2)
+  const statusOnly={...revised,label:revised.label+' WITHDRAWN'}
+  const alert=await run([a,statusOnly],lost,{},status)
+  assert.deepEqual(alert.jobs.filter(j=>j.type==='missing').map(j=>j.label),lost.map(i=>i.label))
+  const own=alert.jobs.find(j=>j.label===statusOnly.label)
+  assert.equal(own.type,'verify date')
+  assert.equal(own.due,second.due)
+  assert.equal(own.project,undefined)
+  assert.deepEqual((await run([a,statusOnly,lost[1]],lost,{},status)).jobs.filter(j=>j.type==='missing').map(j=>j.label),[lost[0].label])
+ }
+})

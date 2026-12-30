@@ -2671,3 +2671,40 @@ test('two reused Maryland paths prefer the fresh survivor on expiry and invalida
   }
  }
 })
+
+test('a stale equivalent path cannot hide a fresh loss behind an old Maryland receipt',async()=>{
+ const old='2026-12-29T13:00:00.000Z'
+ const now='2027-01-29T05:00:00.000Z'
+ const previous='2027-01-29T04:59:59.999Z'
+ const source=(n,time,day='02/08/2027')=>({...page(row('7770001',1,'19',day,n)+
+  row('7770001',2,'18','12/29/2026',n),time),key:'gc'+n})
+ const stale=source(742,old),fresh=source(741,previous)
+ const control={...page(other.replace('01/13/2027','02/13/2027'),now),key:'gc910'}
+ const lost={...fresh,items:[],read:0,checked:now,attempted:now,
+  missing:retain(null,fresh,{items:[]},now)}
+ const initial=await run([stale,fresh,control],{},[],previous)
+ assert.equal(initial.total,3)
+ const base=await run([stale,control],{},[],now)
+ const receipts=result=>Object.fromEntries(result.jobs.map(j=>[j.key,'2027-02-03T00:00:00Z']))
+ const prior={...receipts(base),...receipts(initial)}
+ const review=await run([stale,lost,control],prior,[],now)
+ assert.equal(review.deferred,1)
+ assert.equal(review.total,1)
+ const [job]=review.jobs
+ assert.equal(job.type,'verify date')
+ assert.equal(job.due,null)
+ assert.deepEqual(job.deadlineChecks.map(r=>[r.href,r.due,r.missingSince,r.indexEvidence?.unavailable]),[
+  [stale.items[0].href,'2027-02-08',undefined,true],[fresh.items[0].href,'2027-02-08',now,undefined]])
+ assert.deepEqual((await run([lost,control,stale],prior,[],now)).jobs,review.jobs)
+ const seen={...prior,...receipts(review)}
+ const later=source(743,now,'02/09/2027')
+ const result=await run([lost,later,stale,control],seen,[],now)
+ assert.equal(result.deferred,2)
+ assert.deepEqual(result.jobs.map(j=>[j.type,j.due,j.href]),[['screen','2027-02-09',later.items[0].href]])
+ const failed={...lost,failure:'HTTP 503'}
+ const failedReview=await run([failed,stale,control],seen,[],now)
+ assert.equal(failedReview.deferred,1)
+ assert.equal(failedReview.jobs[0].deadlineChecks[1].indexEvidence.unavailable,true)
+ const back=await run([stale,source(743,now),control,lost],seen,[],now)
+ assert.deepEqual(back.jobs.map(j=>[j.type,j.href]),[['screen',source(743,now).items[0].href]])
+})
