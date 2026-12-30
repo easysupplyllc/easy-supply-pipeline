@@ -1,5 +1,6 @@
 // Node 22.18+; no API keys, model calls, scheduler or write access to the site.
 import {civic,oklahoma,iowaNotices} from './county-grids.mjs'
+import {fairCounty} from './county-fair.mjs'
 import {buyerIndex} from './county-index.mjs'
 import fs from 'node:fs'
 import {pathToFileURL} from 'node:url'
@@ -48,7 +49,8 @@ export function neRows(b,html){
   return {code:b.code,href:new URL(path,b.url).href,title,due,groups:classify(title)}
  })
 }
-export async function inspect(b,html,prior){
+export async function inspect(b,html,prior,at){
+ if(b.source.format==='fair')return fairCounty(b,html,prior,at)
  if(b.source.format==='index')return buyerIndex(b,html,prior)
  // Manually reviewed mixed notice boards may have generic titles. Require
  // visible bid language and a county match; retain the normal challenge checks.
@@ -89,13 +91,15 @@ async function main(){
  if(mode==='inventory')return
  const list=all.filter(b=>(scope==='ALL'||b.state===scope)&&(mode==='discover'?!!b.root:b.mode==='onDemand'))
  const results=[]
- let indexHold=0
+ const indexHolds=new Map()
  async function worker(){
   while(list.length){
    const b=list.shift(),file=mode+'-'+b.code,p=out+'/'+file+'.json'
    const old=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):null
    const url=mode==='discover'?'https://'+b.root+'/':b.url
-   const secondary=mode==='scan'&&b.source.format==='index'
+   const secondary=mode==='scan'&&['index','fair'].includes(b.source.format)
+   const host=secondary?new URL(url).hostname:null
+   const indexHold=indexHolds.get(host)
    if(secondary&&indexHold){
     results.push({code:b.code,url,error:'held',retryAfter:indexHold})
     continue
@@ -110,13 +114,13 @@ async function main(){
     if(mode==='discover'&&!/^[a-z0-9-]+\.gov$/.test(b.root))throw Error('domain')
     const html=mode==='replay'?fs.readFileSync(cache+'/'+b.code+'.html','utf8'):await get(url)
     if(mode==='discover')r.candidates=discover(html,url)
-    else Object.assign(r,await inspect(b,html,old))
+    else Object.assign(r,await inspect(b,html,old,r.checked))
    }catch(e){
     r.error=/^(HTTP \d+|layout|size|domain)$/.test(e.message)?e.message:'unavailable'
     r.hash=old?.hash
     r.retryAfter=new Date(Date.now()+(/HTTP (401|403|429)/.test(r.error)?7:1)*86400000).toISOString()
    }
-   if(secondary&&/^HTTP (401|403|429)$/.test(r.error))indexHold=r.retryAfter
+   if(secondary&&/^HTTP (401|403|429)$/.test(r.error))indexHolds.set(host,r.retryAfter)
    save(file,r);results.push(r)
   }
  }

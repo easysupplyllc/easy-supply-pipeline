@@ -9,7 +9,7 @@ test('national inventory separates on-demand pages from connected and candidate 
  assert.equal(extra.length,demand.length)
  assert.equal(new Set(extra.map(b=>b.url)).size,extra.length)
  assert.equal(jurisdictionReport([],'NE').onDemand.length,extra.filter(b=>b.state==='NE').length)
- assert.ok(all.every(b=>!b.root||b.mode==='candidate'||b.source?.format==='index'))
+ assert.ok(all.every(b=>!b.root||b.mode==='candidate'||['fair','index'].includes(b.source?.format)))
 })
 test('discovery rejects credentials, untrusted hosts, archive and query URLs',()=>{
  const links=['/Bids.aspx','//external.org/bids','https://user@county.gov/bids','/bids?key=value','/bids/archive','/bids.pdf']
@@ -67,4 +67,23 @@ test('mixed notices require procurement text and the right county',async()=>{
  assert.equal((await inspect(b,html)).rows,undefined)
  await assert.rejects(inspect(b,html.replace('Request for bids','Public meeting')))
  await assert.rejects(inspect(b,html.replace('Hill','Falls')))
+})
+
+test('FairCounty scopes public leads to the county, ignores stale dates, cancellations and closed sections',async()=>{
+ const b={code:'37067',county:'Forsyth County',state:'NC',url:'https://www.faircounty.com/counties/nc/forsyth/rfqs',source:{format:'fair'}}
+ const row=(slug,title,date='')=>'<li class="usa-collection__item"><h3 class="usa-collection__heading"><a href="/bids/nc/forsyth/'+slug+'">'+title+'</a></h3><span><span>● </span>Open</span>'+(date?'<li class="usa-collection__meta-item">Due '+date+'</li>':'')+'</li>'
+ const page='<title>Forsyth County, NC Open Bids &amp; RFQs (6) | FairCounty</title><link rel="canonical" href="'+b.url+'"/><main><span>Open: <strong>6</strong></span><div>Showing all bids.</div><h2>Open (6)</h2>'+
+  row('bags','Drawstring Bags','Jan 2, 2027')+row('fuel','Fuel bid')+row('dated','Dec 31, 2026')+row('late','Uniforms','Dec 29, 2026')+row('cancelled','Hats CANCELLED')+row('meeting','County Board Meeting')+
+  '<h2>Recently closed and awarded</h2>'+row('closed','Pencils')+'</main>'
+ const run=(s,prior)=>inspect(b,s,prior,'2026-12-30T15:00:00Z')
+ const result=await run(page)
+ assert.deepEqual(result.rows.map(r=>[r.title,r.due,r.indexDate,r.indexOnly]),[['Drawstring Bags',null,'2027-01-02',true],['Fuel bid',null,null,true]])
+ const seeded={...b,source:{...b.source,hash:result.hash,undated:result.undated}}
+ const checkPage=html=>inspect(seeded,html,null,'2026-12-30T15:00:00Z')
+ assert.deepEqual((await checkPage(page)).rows.map(r=>r.title),['Drawstring Bags'])
+ assert.equal((await checkPage(page)).changed,false)
+ assert.equal((await checkPage(page.replace('Fuel bid','Cotton shirts'))).rows[1].title,'Cotton shirts')
+ assert.equal((await run(page.replace('Pencils','Old award'),result)).changed,false)
+ assert.equal((await run(page.replace('Fuel bid','Cleaning supplies'),result)).changed,true)
+ for(const invalid of [page.replace('nc/forsyth/bags','nc/wake/bags'),page.replace('Jan 2','Feb 30'),page.replace('Open (6)','Open (8)'),page.replace('Forsyth County','Wake County'),page.replace('>Open</span>','>Closed</span>')])await assert.rejects(run(invalid))
 })
