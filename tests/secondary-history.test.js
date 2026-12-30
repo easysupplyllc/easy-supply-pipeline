@@ -661,3 +661,103 @@ test('BidAuthor recovery keeps a corrected title separate from an off-filter ret
  assert.deepEqual(exact.missing.items,[])
  assert.equal(exact.items.length,2)
 })
+
+test('two BidAuthor buyers sharing a code and URL survive staggered losses without sharing a receipt or pass',async()=>{
+ const {refresh}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const {prepare}=await import('../public/trades.js')
+ const board=slots.find(b=>b.key==='syndication'),href=make(1).href
+ const entry=name=>({tags:['open_bid','NY'],url:href,title:'Travel tumblers',
+  date_published:stamp,summary:name+' · Due Jan 12, 2027'})
+ const a=entry('City A'),b=entry('City B'),other={...entry('Town C'),url:make(2).href,title:'Bridge maintenance'}
+ const time=n=>new Date(Date.parse(at)+n*3600000).toISOString()
+ const step=async(previous,n,items)=>refresh(board,previous,time(n),async(u,{headers})=>{
+  if(items===304)assert.equal(headers['If-None-Match'],'"current"')
+  return typeof items==='number'?new Response(null,{status:items}):
+   Response.json({items:[...items,other]},{headers:{etag:'"current"'}})
+ },undefined,[])
+ const view=(data,receipts={},tracker=[])=>plan(combine([{...board,...data}],Date.parse(data.attempted)),
+  {records:[]},[],tracker,data.attempted,receipts)
+ const receipts=q=>Object.fromEntries(q.jobs.map(j=>[j.key,time(20)]))
+ const describe=q=>q.jobs.map(j=>[j.buyer,j.type]).sort()
+ const initial=await step(null,0,[a,b])
+ assert.equal(initial.items.length,2)
+ const both=await view(initial)
+ assert.deepEqual(describe(both),[['City A','screen'],['City B','screen']])
+ assert.deepEqual((await view(await step(null,0,[b,a]))).jobs,both.jobs)
+ const old=receipts(both)
+ const loss=await step(initial,1,[])
+ const absent=await view(loss,old)
+ assert.deepEqual(describe(absent),[['City A','missing'],['City B','missing']])
+ const held={...old,...receipts(absent)}
+ const failed=await step(loss,2,503)
+ assert.equal(failed.failure,'HTTP 503')
+ assert.equal((await view(failed,held)).total,0)
+ const one=await step(failed,3,[b])
+ const resumed=await view(one,held)
+ assert.deepEqual(describe(resumed),[['City B','screen']])
+ const seen={...held,...receipts(resumed)}
+ assert.equal((await view(await step(one,4,304),seen)).total,0)
+ const back=await step(one,5,[a,b])
+ assert.deepEqual(describe(await view(back,seen)),[['City A','screen']])
+ const owner={id:'ES-X',agency:'City A',code:initial.items[0].id,url:href,links:[{url:href}],
+  due:'2027-01-12T14:00',stage:'No bid',choice:'pass'}
+ assert.deepEqual(describe(await view(back,{},[owner])),[['City B','screen']])
+ const cards=prepare({tracker:[owner],blocks:[{...entries(register(back.items,null,time(5))),name:'BidAuthor'}]},new Date(time(5)))
+ assert.deepEqual(cards.map(c=>[c.buyer,c.project]).sort(),[['City A',owner.id],['City B',undefined]])
+})
+
+test('shared secondary receipts survive alert rollover but never reuse a mismatched buyer order',async t=>{
+ const {plan}=await import('../src/work.js')
+ const b=slots.find(b=>b.key==='syndication'),k='board:'+b.key,d='dir:'+b.key
+ const db=new Map(),headers=[]
+ let now,body,interrupt
+ t.mock.method(Date,'now',()=>Date.parse(now))
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  assert.equal(url,b.url)
+  headers.push(options.headers)
+  return new Response(body,{status:body?200:304,headers:{etag:'"v"'}})
+ })
+ const store={
+  get:key=>Array.isArray(key)?new Map(key.map(x=>[x,x.startsWith('board:')&&x!==k?{attempted:now}:structuredClone(db.get(x))])):structuredClone(db.get(key)),
+  put:values=>{
+   assert.deepEqual(Object.keys(values).sort(),[k,d])
+   if(interrupt)throw Error('write interrupted')
+   for(const [key,value] of Object.entries(values))db.set(key,structuredClone(value))
+  }
+ }
+ const step=async(n,change,expected=true)=>{
+  now=new Date(Date.parse(at)+n*3600000).toISOString()
+  const items=['City A','City B'].map(buyer=>({tags:['open_bid','NY'],url:make(1).href,
+   title:'Travel tumblers '+(buyer==='City B'?change:0),date_published:stamp,summary:buyer+' · Due Jan 12, 2027'}))
+  body=change===null?null:JSON.stringify({items:n%2?items.reverse():items})
+  await boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),store)
+  assert.deepEqual(headers.at(-1),expected?{'If-None-Match':'"v"'}:{})
+  const saved=db.get(k)
+  assert.equal(saved.secondarySha256,await secondaryHash(saved,db.get(d)))
+  const q=await plan(combine([{...b,...saved}],Date.parse(now)),{records:[]},[],[],now)
+  assert.doesNotMatch(JSON.stringify(q),/buyerTimes|secondarySha256/)
+  return Object.fromEntries(q.jobs.map(j=>[j.buyer,j.key]))
+ }
+ const first=await step(0,0,false)
+ assert.deepEqual(Object.keys(first),['City A','City B'])
+ for(let n=1;n<=6;n++){
+  const q=await step(n,n===6?0:n)
+  assert.equal(q['City A'],first['City A'])
+  assert.notEqual(q['City B'],first['City B'])
+ }
+ const stable=await step(7,null)
+ const before=structuredClone(db)
+ interrupt=true
+ await assert.rejects(step(8,8),e=>e instanceof AggregateError&&e.errors[0].message==='write interrupted')
+ assert.deepEqual(db,before)
+ interrupt=false
+ assert.deepEqual(await step(9,null),stable)
+ db.get(k).missing.buyerTimes.reverse()
+ db.get(k).missing.buyerTimes[0][0]=0
+ db.get(k).missing.buyerTimes[1][0]=1
+ const repair=await step(10,0,false)
+ assert.notEqual(repair['City A'],stable['City A'])
+ assert.notEqual(repair['City B'],stable['City B'])
+ assert.deepEqual(await step(11,null),repair)
+})

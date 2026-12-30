@@ -400,7 +400,7 @@ export async function secondaryHash(board,archive){
  const version=archive.removedThrough?['secondary-v2',archive.removedThrough]:['secondary-v1']
  const raw=new TextEncoder().encode(JSON.stringify([...version,board.checked,board.downloaded,
   board.etag,board.read,board.items,archive.checked,archive.rows,archive.omitted,archive.historyGap,
-  archive.removedCount,stamp]))
+  archive.removedCount,stamp,...(board.missing?.buyerTimes?[board.missing]:[])]))
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('')
 }
 // Counted county grids can change the category or closing field on
@@ -794,6 +794,44 @@ function secondaryAbsences(prior,rows,records){
  return {...prior,items:prior.items.filter(keep),missing:prior.missing&&
   {...prior.missing,items:(prior.missing.items||[]).filter(keep)}}
 }
+// The secondary feed can publish one code for two buyers on one
+// detail URL. Code-only diagnostics must not reopen the untouched job.
+// Index stamps against the paired snapshot, including absences. Carry
+// them past rotation of the four public change lists.
+export const buyerTimes=Symbol('Secondary buyer receipt stamps')
+function secondaryTimes(board){
+ const rows=[...board.items,...(board.missing?.items||[])]
+ const times=new Map()
+ if(!Array.isArray(board.missing?.buyerTimes))return times
+ for(const pair of board.missing.buyerTimes){
+  if(!Array.isArray(pair)||pair.length!==2)continue
+  const [index,at]=pair
+  if(Number.isSafeInteger(index)&&rows[index]&&(at===null||typeof at==='string'&&
+     Date.parse(at)>0&&Date.parse(at)<=Date.parse(board.checked)))times.set(listingIdentity(rows[index]),at)
+ }
+ return times
+}
+function bindSecondaryTimes(prior,result){
+ const repair=prior[buyerTimes]===false
+ const previous=repair?new Map():secondaryTimes(prior)
+ const old=new Map(prior.items.map(i=>[listingIdentity(i),i]))
+ const rows=[...result.items,...result.missing.items]
+ const buyers=new Map(),shared=new Set()
+ for(const i of [...prior.items,...(prior.missing?.items||[]),...rows]){
+  if(buyers.has(i.id)&&buyers.get(i.id)!==i.buyer)shared.add(i.id)
+  buyers.set(i.id,i.buyer)
+ }
+ const stamps=[]
+ for(const [n,i] of rows.entries()){
+  const key=listingIdentity(i)
+  if(!repair&&!shared.has(i.id)&&!previous.has(key))continue
+  const before=old.get(key)
+  const changed=!i.missingSince&&(!before||noticeChanges([before],[i]).revised.length)
+  const legacy=()=>prior.changes?.find(x=>x.added.includes(i.id)||x.revised.includes(i.id))?.at||null
+  stamps.push([n,repair||changed?result.checked:previous.has(key)?previous.get(key):legacy()])
+ }
+ if(stamps.length)result.missing.buyerTimes=stamps
+}
 export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.records,stage){
  let bonfireNotices,outsideScreen,secondaryRows
  const absence=(prior,next)=>{
@@ -830,6 +868,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    const retained={...prev,checked:at,attempted:at,unchanged:true,missing:absence(prev,prev)}
    // The prior measurement now comes from the validated snapshot, even
    // when the last full download had changed the number of listings.
+   if(b.format==='syndication')bindSecondaryTimes(prev,retained)
    if(b.format==='tx')retained.previousListed=prev.listed
    // The old index digest was for the pre-304 pair. Recompute only
    // after the register gets the new checked time. Never charge the
@@ -844,7 +883,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
     delete retained.warningSha256
     delete retained.warningRecoverySha
    }
-   if((retained.missing.bfTimes||retained.missing.statusOnly||retained.missing.statusNotices||retained.missing.outsideScreen||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
+   if((retained.missing.buyerTimes||retained.missing.bfTimes||retained.missing.statusOnly||retained.missing.statusNotices||retained.missing.outsideScreen||retained.missing.mdGaps)&&new TextEncoder().encode(JSON.stringify(retained)).length>115000)throw Error('capacity')
    return remember(b,prev,retained)
   }
   let body=await listingBody(res,diagnostic)
@@ -900,6 +939,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const history=Object.values(delta).some(v=>v.length)?[{at,...delta},...(prior.changes||[])]:prior.changes||[]
   const changes=history.slice(0,4)
   const result={...next,checked:at,attempted:at,changes,missing:absence(prior,next)}
+  if(b.format==='syndication')bindSecondaryTimes(prior,result)
   if(b.format==='bonfire')bonfireReceipts(prior,result,history)
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
@@ -1034,6 +1074,9 @@ export async function boardObject(req,store,env){
     // Legacy snapshots can support identity drift, never reuse their
     // validator before a full response establishes the register hash.
     b.format==='tx'&&prior&&!prior.registerSha256?{...prior,etag:undefined}:prior
+   // Never copy positional stamps out of an unpaired snapshot.
+   // Renew on the next full recovery, never on a failed request.
+   if(quarantine&&previous?.missing?.buyerTimes)previous[buyerTimes]=false
    const next=hold?{
     read:last.read,listingKeys:last.listingKeys,listingDays:last.listingDays,listingLinks:last.listingLinks,...(Object.hasOwn(last,'listingClocks')?{listingClocks:last.listingClocks}:{}),listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
@@ -1707,6 +1750,7 @@ export function combine(boards,now,details=false){
   // change was observed without treating it as an issuer amendment.
   if(key==='gc')for(const change of b.changes||[])s.changes.push({...change,indexPage:b.key})
   else s.changes.push(...(b.changes||[]))
+  if(key==='syndication'&&b.missing?.buyerTimes)s[buyerTimes]=secondaryTimes(b)
   s.missing.items.push(...missing)
   if(key==='gc')for(const [path,until,code] of b.missing?.mdGaps||[]){
    if(!Number.isSafeInteger(until)||until<=now||typeof path!=='string'||!/^\d+$/.test(path))continue

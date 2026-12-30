@@ -10,7 +10,7 @@ import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCoun
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
-import {network,slots,texasChecks,texasDepartures} from './network.js'
+import {network,slots,texasChecks,texasDepartures,buyerTimes} from './network.js'
 import {workSources} from './market-store.js'
 import {recordFor} from './review.js'
 import {watch,targets,requiresReview} from './market-watch.js'
@@ -626,7 +626,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
    const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
-   const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,rolled??changed?.at]
+   const stamp=s[buyerTimes]?.has(listingIdentity(i))?s[buyerTimes].get(listingIdentity(i)):rolled??changed?.at
+   const binding=[id,i.due,i.href,i.label,i.groups,i.posted,i.rev,i.missingSince,stamp]
    // The latest fit row can rotate without any underlying change.
    // Bind every distinct copy in canonical order, independent of
    // display choice. An unrelated page failure cannot change this key.
@@ -782,6 +783,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const routeTie=(a,b)=>{
   const feed=a.feed||'',other=b.feed||''
   if(feed!==other)return feed<other?-1:1
+  if(feed==='syndication')return a.buyer<b.buyer?-1:a.buyer>b.buyer?1:0
   // JCPS comparisons can mask both days. Sort the original before
   // its amendments, then break same-title ties by route and receipt.
   if(feed==='gc'&&/^JCPS-\d+$/.test(a.id)&&a.id===b.id){

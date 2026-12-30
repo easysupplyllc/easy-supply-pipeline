@@ -24,6 +24,14 @@ export function bonfireRecord(href,id,records){
  const matches=records.filter(p=>p.code===id&&(p.url===href||p.links?.some(l=>l.url===href)))
  if(matches.length===1)return matches[0]
 }
+// A syndicated link and reference can belong to more than one buyer.
+// Resolve only a single matching project on its reviewed calendar day.
+export function bidAuthorRecord(item,records){
+ if(!item.buyer||!item.due||!item.id?.startsWith('BA-'))return
+ const matches=records.filter(p=>p.code===item.id&&p.agency===item.buyer&&
+  p.due?.slice(0,10)===item.due&&(p.url===item.href||p.links?.some(l=>l.url===item.href)))
+ if(matches.length===1)return matches[0]
+}
 export function postingId(url){
  const local=/^https:\/\/www\.(richlandcountyoh|columbiacountyor)\.gov\/bids\/([1-9]\d{0,8})\/$/.exec(url)
  if(local)return local[1]+'-'+local[2]

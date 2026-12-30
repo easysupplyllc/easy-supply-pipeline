@@ -1,4 +1,4 @@
-import {bonfireDetail,bonfireRecord,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
+import {bonfireDetail,bonfireRecord,bidAuthorRecord,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
 import {esbdTime,esbdPosting,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
@@ -476,6 +476,7 @@ export function prepare(data,now=new Date()){
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute
   let candidate=texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
+   b.key==='syndication'?bidAuthorRecord({id,buyer,due,href:url},data.tracker):
    bonfireDetail(url)?bonfireRecord(url,id,data.tracker):
    resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:
    (b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||
