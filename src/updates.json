@@ -1,6 +1,6 @@
 {
-  "version": 184,
-  "asOf": "Dec 29, 2026 · 4:51 pm ET",
+  "version": 185,
+  "asOf": "Dec 30, 2026 · 2:27 pm ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -9777,6 +9777,296 @@
           "revision": "2026-12-21-R01"
         }
       ]
+    },
+    "ES-095": {
+      "agency": "City of Philadelphia",
+      "code": "B2728698",
+      "name": "OEM fleece blankets",
+      "due": "2027-01-04T10:00:00-05:00",
+      "local": "Jan 4 · 10 am ET opening",
+      "stage": "Do not pursue",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "PHLContracts electronic quote. Verify receipt cutoff separately.",
+      "detail": "4,000 lightweight 60 × 90 inch fleece blankets listed. Requirements contract through March 1; freight included.",
+      "action": "Do not pursue unless the buyer extends delivery.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "B2728698 amended bulletin and item 1 — Sample requirements unverified.",
+      "blocker": "Amended bulletin requests five business days from PO, roughly 53 days short.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://www.phlcontracts.phila.gov/bso/external/bidDetail.sda?docId=B2728698&external=true&parentUrl=close"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "4,000 lightweight 60 × 90 inch fleece blankets listed. Requirements contract through March 1; freight included."
+        ],
+        [
+          "Samples",
+          "Sample requirements unverified."
+        ],
+        [
+          "Origin",
+          "China and US production eligibility unconfirmed by step. See restrictions above."
+        ]
+      ],
+      "files": [
+        {
+          "name": "LGBTQ Applicant Data Form B2728698",
+          "path": "/files/ES-095/Opportunity.pdf",
+          "size": 2064731,
+          "sha256": "489b95c1276db4f20402a989eafaa3546b5dccaf03bffb46ddf2e325623bc290",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 1
+        },
+        {
+          "name": "Micro Purchase Terms and Conditions B2728698",
+          "path": "/files/ES-095/Terms.pdf",
+          "size": 974086,
+          "sha256": "cd37c11c3b804c6556ab0bbcb692866f208eaa82ac8dd59990458816ef0c234a",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 6
+        },
+        {
+          "name": "PHL-Contracts-Consent_Authorization B2728698",
+          "path": "/files/ES-095/Consent.pdf",
+          "size": 216974,
+          "sha256": "a0ea6129f8c5b8152a70260e07b526a95df8d64a8e16db2249a6b8bf028bfe2d",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 6
+        },
+        {
+          "name": "Seller Checklist - Small Purchases B2728698",
+          "path": "/files/ES-095/Checklist.pdf",
+          "size": 161187,
+          "sha256": "27058f3dd9dfa3dab736475cf2c291e23ea00f63548384627362bf4c50cdfa7a",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 2
+        }
+      ],
+      "tasks": []
+    },
+    "ES-096": {
+      "agency": "Alaska Department of Corrections",
+      "code": "2027-2000-0069",
+      "name": "Inmate apparel and footwear",
+      "due": "2027-01-25T18:00:00-05:00",
+      "local": "Jan 25 · 2 pm AKST / 6 pm ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Email accepted, ITB p. 5. Include Excel schedule.",
+      "detail": "42 lines, about 16,750 estimated units annually excluding printing. Statewide releases, freight and printing included.",
+      "action": "Verify domestic capacity and licensing. Foreign work waiver requests due at least ten days before close (Jan 15). See pp. 13–14.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "ITB pp. 6, 18 §2.28 — Apparent low bidder may need free samples before award. Items and deadline set on request.",
+      "blocker": "45 days per order, 15 short. US services required absent waiver; subcontractors need written approval.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://aws.state.ak.us/OnlinePublicNotices/Notices/View.aspx?id=226347"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "42 lines, about 16,750 estimated units annually excluding printing. Statewide releases, freight and printing included."
+        ],
+        [
+          "Samples",
+          "Apparent low bidder may need free samples before award. Items and deadline set on request."
+        ],
+        [
+          "Origin",
+          "China and US production eligibility unconfirmed by step. See restrictions above."
+        ]
+      ],
+      "files": [
+        {
+          "name": "Invitation to bid",
+          "path": "/files/ES-096/ITB.pdf",
+          "size": 646644,
+          "sha256": "151663a3de865bdfb27cc61ced407662304e72b4ab49c500be65a18170903a20",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 40
+        },
+        {
+          "name": "Blank bid schedule",
+          "path": "/files/ES-096/Schedule.xlsx",
+          "size": 19016,
+          "sha256": "15794bb25f38f8f00da608cce70ebe065e9d635d69184a63973f2d71bec95698",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true
+        }
+      ],
+      "tasks": []
+    },
+    "ES-097": {
+      "agency": "City of Edmond",
+      "code": "Q27-110",
+      "name": "Foldaway shopper bags",
+      "due": "2027-01-04T16:30:00-05:00",
+      "local": "Jan 4 · 3:30 pm CT / 4:30 pm ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "IonWave RFQ; response access unverified.",
+      "detail": "One lot only: 250, 500 or 750 green bags. White imprint, one design or two split evenly.",
+      "action": "Use earlier trigger. Verify stocked bags, decoration and expedited freight.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "Q27-110 invitation pp. 1–5 — No physical sample specified in invitation. Confirm event requirements.",
+      "blocker": "15 business days from artwork receipt versus three weeks from approval on line notes. Roughly 39 days short.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://edmondok.ionwave.net/PublicDetail.aspx?bidID=4983&SourceType=1"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "One lot only: 250, 500 or 750 green bags. White imprint, one design or two split evenly."
+        ],
+        [
+          "Samples",
+          "No physical sample specified in invitation. Confirm event requirements."
+        ],
+        [
+          "Origin",
+          "China and US production eligibility unconfirmed by step. See restrictions above."
+        ]
+      ],
+      "files": [
+        {
+          "name": "Bid invitation",
+          "path": "/files/ES-097/Invitation.pdf",
+          "size": 141243,
+          "sha256": "ab023ad34ccc1e1d89b7541a97ec0e3f870043fbed6b121c2f721c288827208b",
+          "revision": "2026-12-30-S01",
+          "sourceCopy": true,
+          "pages": 5
+        }
+      ],
+      "tasks": []
+    },
+    "ES-098": {
+      "agency": "New York City Police Department",
+      "code": "ES #056 17 2026",
+      "name": "Recruit bags — corrected notice",
+      "due": "2027-02-12T13:00:00-05:00",
+      "local": "Feb 12 · 1 pm ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "Competitive sealed bid. Confirm receipt instructions in proposal.",
+      "detail": "Corrected title replaces Institutional Bags. Quantity and delivery window unverified.",
+      "action": "Recover all three attachments. Verify sample count and delivery instructions.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "City Record 20261215012, Dec 28 correction — Samples and documents required at opening, Feb 12 at 1 pm ET. Quantity unverified.",
+      "blocker": "Proposal, vendor memo and specifications unavailable in retrieved downloads.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://a856-cityrecord.nyc.gov/RequestDetail/20261215012"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Corrected title replaces Institutional Bags. Quantity and delivery window unverified."
+        ],
+        [
+          "Samples",
+          "Samples and documents required at opening, Feb 12 at 1 pm ET. Quantity unverified."
+        ],
+        [
+          "Origin",
+          "China and US production eligibility unconfirmed by step. See restrictions above."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-099": {
+      "agency": "South Carolina Department of Corrections",
+      "code": "SRC0000278",
+      "name": "Printed foam egg cartons",
+      "due": "2027-01-12T10:00:00-05:00",
+      "local": "Jan 12 · 10 am ET",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": false,
+      "route": "SCPro vendor portal; participation required to price.",
+      "detail": "Printed 2 × 6 foam cartons for MacDougall Farm, Ridgeville. Quantity and lead time unverified.",
+      "action": "Recover the official RFx packet before evaluating production.",
+      "owner": "Dot",
+      "basis": "Screening only. Award value and guaranteed volume unverified.",
+      "check": "SCBO 71057, Dec 23 notice — No sample rule verified; obtain specifications.",
+      "blocker": "Portal verification blocks access to specifications and amendments.",
+      "parked": false,
+      "revision": "2026-12-30-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official buyer notice",
+          "url": "https://scbo.sc.gov/printad?a=71057"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Printed 2 × 6 foam cartons for MacDougall Farm, Ridgeville. Quantity and lead time unverified."
+        ],
+        [
+          "Samples",
+          "No sample rule verified; obtain specifications."
+        ],
+        [
+          "Origin",
+          "China and US production eligibility unconfirmed by step. See restrictions above."
+        ]
+      ],
+      "files": [],
+      "tasks": []
     }
   },
   "workSequence": 26,

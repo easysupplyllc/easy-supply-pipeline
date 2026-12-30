@@ -24,6 +24,11 @@ const guidance={
  '045':'Verify garment samples and the latest answers separately from fitting obligations.'
 }
 const reviewed={
+ '099':["2026-12-30-S01", "SRC0000278", "2027-01-12T10:00:00-05:00", "unknown", "No sample rule verified; obtain specifications.", "SCBO 71057, Dec 23 notice"],
+ '098':["2026-12-30-S01", "ES #056 17 2026", "2027-02-12T13:00:00-05:00", "required", "Samples and documents required at opening, Feb 12 at 1 pm ET. Quantity unverified.", "City Record 20261215012, Dec 28 correction"],
+ '097':["2026-12-30-S01", "Q27-110", "2027-01-04T16:30:00-05:00", "none", "No physical sample specified in invitation. Confirm event requirements.", "Q27-110 invitation pp. 1\u20135"],
+ '096':["2026-12-30-S01", "2027-2000-0069", "2027-01-25T18:00:00-05:00", "later", "Apparent low bidder may need free samples before award. Items and deadline set on request.", "ITB pp. 6, 18 \u00a72.28"],
+ '095':["2026-12-30-S01", "B2728698", "2027-01-04T10:00:00-05:00", "unknown", "Sample requirements unverified.", "B2728698 amended bulletin and item 1"],
  '011':["2026-12-22-A1", "2027-P-02", "2027-01-04T15:00", "required", "One adult and one child shirt must arrive by Jan 4, 2027 at 3 pm ET. Comparable screen printing is acceptable. The final artwork is optional for samples.", "RFP checklist and Addendum 1 p. 2"],
  '026':["2026-12-21-A1-VERIFY", "010827AB", "2027-01-08T12:00:00-05:00", "required", "One of each required garment type with the proposal. Verify the updated item list and addendum before shipping.", "Uniform RFP §16.1 p. 17 and buyer Q&A"],
  '027':["2026-12-21-A1", "IFB 010827CV", "2027-01-11T12:00:00-05:00", "unclear", "Only sample contracts were identified in the older packet. Check the current addendum and item schedule before ruling out product samples.", "MATA invitation p. 3 and revision hold"],
