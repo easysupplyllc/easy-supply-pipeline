@@ -4,7 +4,16 @@ import {checkListing} from '../src/feed-health.js'
 
 const check=ok=>{if(!ok)throw Error('layout')}
 const slug=s=>s.toLowerCase().replace(/['.]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
-function aliases({state,name}){
+function aliases({state,name,municipal}){
+ if(municipal){
+  const n=slug(name.normalize('NFD').replace(/[\u0300-\u036f]/g,''))
+  const m=n.match(/^(.+)-(city|village|town|borough|municipality|corporation)$/)
+  const keys=new Set([n])
+  if(m&&name.endsWith(' '+m[2]))keys.add(m[2]+'-of-'+m[1])
+  if(n==='new-york-city'&&state==='NY')keys.add('city-of-new-york')
+  if(n==='san-francisco-city'&&state==='CA')keys.add('city-and-county-of-san-francisco')
+  return [...keys].map(k=>k+'-'+state.toLowerCase())
+ }
  const n=slug(name),names=new Set([n])
  if(n.endsWith('-county')){
   names.add('county-of-'+n.slice(0,-7))
@@ -25,8 +34,13 @@ export function parseIndex(kind,xml,areas){
  const national=kind==='national',map=new Map(),hits=new Map(),seen=new Set()
  for(const area of areas){
   const state=area.state.toLowerCase(),name=slug(area.name)
-  const keys=national?aliases(area):[state+'/'+name.replace(/-county$/,'')]
-  for(const key of keys)map.set(key,map.has(key)?null:area)
+  const keys=national?aliases(area):area.municipal?[]:[state+'/'+name.replace(/-county$/,'')]
+  for(const key of keys){
+   const entry=map.get(key)||{}
+   const slot=area.municipal?'city':'county'
+   entry[slot]=Object.hasOwn(entry,slot)?null:area
+   map.set(key,entry)
+  }
  }
  for(const [,href] of xml.matchAll(/<loc>([^<]+)<\/loc>/g)){
   check(!seen.has(href));seen.add(href)
@@ -47,8 +61,11 @@ export function parseIndex(kind,xml,areas){
    area=map.get(m[1]+'/'+m[2]);title=m[3].replaceAll('-',' ')
   }
   if(!area||!title?.trim())continue
-  if(!hits.has(area.code))hits.set(area.code,[])
-  hits.get(area.code).push({code:area.code,href,title,due:null,indexOnly:true,groups:classify(title)})
+  for(const buyer of Object.values(area)){
+   if(!buyer)continue
+  if(!hits.has(buyer.code))hits.set(buyer.code,[])
+  hits.get(buyer.code).push({code:buyer.code,href,title,due:null,indexOnly:true,groups:buyer.municipal&&/\b(uniform rental|uniform program management|citric acid|for university athletics)\b/i.test(title)?[]:classify(title)})
+  }
  }
  check(seen.size>0&&seen.size===(xml.match(/<url>/g)||[]).length&&seen.size===(xml.match(/<\/url>/g)||[]).length)
  return {read:seen.size,hits}

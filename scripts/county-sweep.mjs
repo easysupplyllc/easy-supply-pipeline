@@ -7,6 +7,8 @@ import {fairCounty} from './county-fair.mjs'
 import {buyerIndex} from './county-index.mjs'
 import fs from 'node:fs'
 import {pathToFileURL} from 'node:url'
+import {municipalTargets,batch,cityLinks,cityPage,homepage} from './municipal.mjs'
+import cityPages from '../src/municipal-pages.json' with {type:'json'}
 import areas from '../src/counties.json' with {type:'json'}
 import wave from '../src/county-wave.json' with {type:'json'}
 import demand from '../src/county-demand.json' with {type:'json'}
@@ -81,7 +83,7 @@ async function get(url,xml=false){
 }
 async function main(){
  const [mode,out,scope='ALL',cache]=process.argv.slice(2)
- if(!['inventory','discover','scan','replay','search'].includes(mode)||!out||!/^ALL$|^[A-Z]{2}$/.test(scope))throw Error('Use inventory|discover|scan|replay|search OUT [STATE|ALL] [CAPTURE_DIR]')
+ if(!['inventory','discover','scan','replay','search','cities'].includes(mode)||!out||!/^ALL$|^[A-Z]{2}$/.test(scope))throw Error('Use inventory|discover|scan|replay|search|cities OUT [STATE|ALL] [CAPTURE_DIR]')
  fs.mkdirSync(out,{mode:0o700,recursive:true})
  const all=inventory()
  const save=(file,value)=>{
@@ -93,8 +95,11 @@ async function main(){
  const counts={}
  for(const b of all)counts[b.mode]=(counts[b.mode]||0)+1
  console.log(counts)
- if(mode==='inventory')return
+
  const providerHolds=new Map()
+ const cities=municipalTargets(scope)
+ save('municipal-inventory-'+scope,cities)
+ if(mode==='inventory')return
  const targets=Object.entries(areas).filter(([state])=>scope==='ALL'||scope===state).flatMap(([state,list])=>searchAreas(state,list))
  if(mode==='scan'||mode==='search'||mode==='replay'&&cache&&fs.existsSync(cache+'/national.xml')){
   const prior={}
@@ -102,12 +107,17 @@ async function main(){
    const f=out+'/index-'+kind+'.json'
    if(mode!=='replay'&&fs.existsSync(f))prior[kind]=JSON.parse(fs.readFileSync(f))
   }
-  const {results,coverage}=await searchSweep({areas:targets,prior,load:(kind,url)=>
+  const {results,coverage}=await searchSweep({areas:targets.concat(cities),prior,load:(kind,url)=>
    mode==='replay'?fs.readFileSync(cache+'/'+kind+'.xml','utf8'):get(url,true)})
   const successful=results.filter(r=>!r.error)
-  const matched=[...coverage].filter(([,rows])=>rows.length)
+  const matched=targets.filter(t=>coverage.get(t.code).length)
+  const cityRows=cities.filter(t=>coverage.get(t.code).length)
+  const municipal={targets:cities.length,checked:successful.some(p=>p.kind==='national')?cities.length:0,
+   matched:cityRows.length,links:cityRows.reduce((n,t)=>n+coverage.get(t.code).length,0),
+   products:cityRows.flatMap(t=>coverage.get(t.code).filter(r=>r.groups.length).map(r=>({...r,buyer:t.name,state:t.state})))}
+  save(mode+'-municipal-'+scope,municipal)
   const summary={scope,targets:targets.length,checked:successful.length?targets.length:0,
-   matched:matched.length,providers:results.map(({rows,...r})=>r),indexOnly:true}
+   matched:matched.length,municipal:{...municipal,products:municipal.products.length},providers:results.map(({rows,...r})=>r),indexOnly:true}
   console.log(summary)
   save(mode+'-index-'+scope,summary)
   for(const {rows,...meta} of results){
@@ -117,6 +127,7 @@ async function main(){
     if(/held|HTTP (401|403|429)/.test(meta.error))providerHolds.set(new URL(meta.url).hostname,meta.retryAfter)
    }
   }
+  const logged=new Set()
   for(const [code,rows] of coverage){
    const file=mode+'-index-'+code
    const path=out+'/'+file+'.json'
@@ -125,19 +136,24 @@ async function main(){
    const incomplete=new Set(results.filter(r=>r.error).map(r=>new URL(r.url).hostname))
    const retained=previous.rows.filter(r=>incomplete.has(new URL(r.href).hostname))
    if(rows.length||known.size)save(file,{code,indexOnly:true,partial:incomplete.size>0,rows:rows.concat(retained),stale:retained.map(x=>x.href)})
-   const links=rows.filter(r=>r.groups?.length&&!known.has(r.href)).map(r=>r.href)
+   const links=rows.filter(r=>r.groups?.length&&!known.has(r.href)&&!logged.has(r.href)).map(r=>r.href)
+   for(const href of links)logged.add(href)
    if(links.length)console.log(JSON.stringify({code,indexOnly:true,links}))
   }
   if(mode==='search')return
  }
- const list=all.filter(b=>(scope==='ALL'||b.state===scope)&&(mode==='discover'?!!b.root:b.mode==='onDemand'))
+ const cityDiscovery=mode==='cities'
+ const offset=Number(cache??(scope==='ALL'?1049:0))
+ const list=cityDiscovery?batch(cities,offset,Number.MAX_SAFE_INTEGER)
+  .filter(c=>!fs.existsSync(out+'/cities-'+c.code+'.json')).slice(0,1000):all.filter(b=>(scope==='ALL'||b.state===scope)&&(mode==='discover'?!!b.root:b.mode==='onDemand'))
+ if(mode==='scan')list.push(...cityPages.filter(c=>scope==='ALL'||c.state===scope).map(c=>({...c,municipal:true,source:{format:'municipal'}})))
  const results=[]
  const indexHolds=providerHolds
  async function worker(){
   while(list.length){
    const b=list.shift(),file=mode+'-'+b.code,p=out+'/'+file+'.json'
    const old=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):null
-   const url=mode==='discover'?'https://'+b.root+'/':b.url
+   const url=mode==='discover'||cityDiscovery?'https://'+b.root+'/':b.url
    const secondary=mode==='scan'&&['index','fair','meetingIndex','minutes'].includes(b.source.format)
    const host=secondary?new URL(url).hostname:null
    const indexHold=indexHolds.get(host)
@@ -153,9 +169,23 @@ async function main(){
    const r={code:b.code,url,checked:mode==='replay'?b.source.checked:new Date().toISOString()}
    try{
     if(mode==='discover'&&!/^[a-z0-9-]+\.gov$/.test(b.root))throw Error('domain')
+    if(cityDiscovery){
+     const page=await homepage(b.root)
+     r.candidates=cityLinks(b,page.html,page.url,discover)
+     if(r.candidates.length)console.log(JSON.stringify({code:b.code,candidates:r.candidates}))
+    }else{
     const html=mode==='replay'?fs.readFileSync(cache+'/'+b.code+'.html','utf8'):await get(url)
     if(mode==='discover')r.candidates=discover(html,url)
-    else Object.assign(r,await inspect(b,html,old,r.checked))
+    else if(b.municipal){
+     r.hash=await cityPage(b,html,url)
+     r.changed=r.hash!==(old?.hash||b.hash)
+     if(b.grid){
+      r.rows=civic({...b,county:b.name.replace(/ (city|town|village|borough|municipality)$/,'')},html)
+      for(const row of r.rows)if(row.groups?.length)console.log(JSON.stringify({code:b.code,href:row.href,groups:row.groups}))
+     }
+     if(r.changed)console.log(JSON.stringify({code:b.code,url,changed:true}))
+    }else Object.assign(r,await inspect(b,html,old,r.checked))
+    }
    }catch(e){
     r.error=/^(HTTP \d+|layout|size|domain)$/.test(e.message)?e.message:'unavailable'
     r.hash=old?.hash
@@ -167,7 +197,7 @@ async function main(){
  }
  await Promise.all(Array.from({length:4},worker))
  results.sort((a,b)=>a.code.localeCompare(b.code))
- save(mode+'-'+scope,results)
+ if(!cityDiscovery||results.length)save(mode+'-'+scope+(cityDiscovery?'-'+results[0].code:''),results)
  console.log({checked:results.length,errors:results.filter(r=>r.error).map(r=>r.code),rows:results.flatMap(r=>r.rows||[]).length})
  if(results.some(r=>r.error))process.exitCode=2
 }
