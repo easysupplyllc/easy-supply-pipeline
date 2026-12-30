@@ -1462,6 +1462,7 @@ for(const shared of [false,true])test(shared?
  t.mock.method(globalThis,'fetch',async(u,{headers})=>{
   assert.equal(u,board.url)
   requests.push(headers['If-None-Match'])
+  if(body===503)return new Response(null,{status:503})
   return body?Response.json({success:1,payload:{projects:body}},{headers:{etag}}):new Response(null,{status:304})
  })
  const entry=(ProjectID,ReferenceID)=>({ProjectID,ReferenceID,ProjectName:'Withdrawn',
@@ -1548,6 +1549,28 @@ for(const shared of [false,true])test(shared?
   assert.equal(db.get(k).etag,etag)
   assert.deepEqual(await run(17,null,true),candidate)
   assert.deepEqual(db.get(d).rows.filter(r=>!r[6]).map(r=>[r[0],r[4]]),[[b.code,b.url]])
+  // The other owner expires between an interrupted return and the
+  // next dispatch. Two outages must preserve the committed absences.
+  records.find(r=>r.code==='OTHER').due='2026-12-26T23:00'
+  etag='"v8"'
+  const absent=await run(18,[reassigned],true)
+  assert.deepEqual(absent.statusOnly,[[b.url,b.code,at(18)],[next.url,'OTHER',at(13)]])
+  assert.deepEqual(await run(19,null,true),absent)
+  etag='"v9"'
+  const pending=await run(20,partial,true,true)
+  assert.deepEqual(pending.statusOnly,[[next.url,'OTHER',at(13)]])
+  assert.equal(db.get(k).etag,'"v8"')
+  for(const n of [21,22]){
+   assert.deepEqual(await run(n,503,false),absent)
+   assert.equal(db.get(k).failure,'HTTP 503')
+   assert.equal(db.get(k).checked,at(19))
+   assert.equal(db.get(k).etag,undefined)
+  }
+  const recovered=await run(23,partial,false)
+  assert.deepEqual(recovered.statusNotices,[[b.url,b.code]])
+  assert.equal(recovered.statusOnly,undefined)
+  assert.equal(db.get(k).etag,etag)
+  assert.deepEqual(await run(24,null,true),recovered)
   return
  }
  const after=await run(7,latest,false)

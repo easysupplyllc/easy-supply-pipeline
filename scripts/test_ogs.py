@@ -112,6 +112,30 @@ class Inventory(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,'displaced issuer table text'):
                         ogs.inventory(page,job['id'],separated)
 
+    def test_split_counter_across_four_file_boundaries_preserves_independent_revisions(self):
+        files=[row.format(name).replace('</a>',f'</a> <em>(Revised: 12-{n}-2026)</em>')
+               for n,name in enumerate(('solicitation','solicitation-update','attachment-1','attachment-2'),20)]
+        def inventory(parts):
+            table=''.join('<caption>'+s+'</caption>'+file for s,file in zip(parts,files+['']))
+            return ogs.inventory(page,job['id'],'IFB 12345 total of four (4) files<table>'+table+'</table>')
+        expected=inventory(['Notes']*5)
+        self.assertEqual(sorted(x['issuerUpdate']['date'] for x in expected),
+                         ['2026-12-20','2026-12-21','2026-12-22','2026-12-23'])
+        for left,right in [('Revi','sed'),('N','ew')]:
+            start=left+'<br>Page 1 —'
+            second='Continued · 12/1<em>7</em>/2026 · Page 2 —'
+            third='Conti&shy;nued · 12/17/2026 · Page 3 —'
+            end='Continued<br>'+right+': 12-24-2026'
+            for parts in ([start,second,third,end,'Notes'],
+                          [start,second,third,'Conti','nued<br>'+right+': 12-24-2026']):
+                with self.subTest(parts=parts):
+                    with self.assertRaisesRegex(ValueError,'unassigned document date'):
+                        inventory(parts)
+                    for change in ('Continued discussion','Page 1234<b>5</b>','Independent heading'):
+                        control=parts.copy()
+                        control[1]=change
+                        self.assertEqual(inventory(control),expected)
+
     def test_caption_header_across_maximum_inventory(self):
         names=['solicitation']+['attachment-'+str(i) for i in range(1,24)]
         groups=''.join('<tbody>'+row.format(name)+'</tbody>' for name in names)

@@ -178,7 +178,7 @@ def compact_table(fragment):
 UPDATE_LABEL=r'\b(?:R\x00*e\x00*v\x00*i\x00*s\x00*e\x00*d|N\x00*e\x00*w)[\s\x00]*:'
 
 
-def caption_view(view,caption_letters=None,*,triple=False):
+def caption_view(view,caption_letters=None,*,sequence=False):
     # A running page header may interrupt a label in copied tables.
     # Only bridge a tag-delimited continuation marker with a page
     # number. Never use this alternate reading to extract a field.
@@ -209,7 +209,7 @@ def caption_view(view,caption_letters=None,*,triple=False):
     # Keep the ordinary across-row reading limited to one heading so a
     # nearby caption never legitimizes a separate prose continuation.
     if caption_letters is None:
-        repeats='{0,2}' if triple else '?'
+        repeats='{0,2}' if sequence else '?'
         heading=rf"{heading}(?:{separator}{heading}){repeats}"
     # Try a complete trailing date before a bare counter. Otherwise
     # a formatted separator can leave the month attached to the page
@@ -222,10 +222,10 @@ def caption_view(view,caption_letters=None,*,triple=False):
         if caption_letters is not None and caption_letters.find('1',match.start(),match.end())<0:
             return match.group()
         return ''
-    # Within a triple the first running date or page number can end
+    # Across multiple boundaries the first running date or page number can end
     # at an intermediate tag. Only stop before a possible continuation
     # of Revised or New, so the rest of the header cannot hide the suffix.
-    end=r'(?=\x00+[evisdw:])' if triple else r'(?=\x00)'
+    end=r'(?=\x00+[evisdw:])' if sequence else r'(?=\x00)'
     return re.sub(rf'(?<=\x00)\s*{header}\s*{end}',bridge,view,flags=re.I)
 
 
@@ -433,18 +433,16 @@ def listed_files(page,code,html):
         # A footer and the next header can also split *inside* either
         # counter. Check adjacent captions alone so an outside heading
         # or prose date cannot supply a missing part of the pair.
+        # A third running heading can itself be split across files.
+        # Extend by at most four boundaries from each caption. Keep the
+        # same three-heading limit, and stop at any intervening prose.
         for i in range(1,len(views)-2,2):
-            if views[i+1].strip('\x00 \r\n\t'):
-                continue
-            pair=views[i]+'\x00'+views[i+2]
-            if re.search(UPDATE_LABEL,caption_view(pair),re.I):
-                raise ValueError('review unassigned document date')
-            # A counter can span both boundaries of three adjacent
-            # captions. Never bridge intervening prose or turn this
-            # alternate reading into a revision assigned to a row.
-            if i+4<len(views) and not views[i+3].strip('\x00 \r\n\t'):
-                triple=pair+'\x00'+views[i+4]
-                if re.search(UPDATE_LABEL,caption_view(triple,triple=True),re.I):
+            window=views[i]
+            for j in range(i+2,min(i+10,len(views)),2):
+                if views[j-1].strip('\x00 \r\n\t'):
+                    break
+                window+='\x00'+views[j]
+                if re.search(UPDATE_LABEL,caption_view(window,sequence=j>i+2),re.I):
                     raise ValueError('review unassigned document date')
     # A format in a table caption cannot establish a per-file type.
     # Keep ordinary captions, including nested inline descriptions.
