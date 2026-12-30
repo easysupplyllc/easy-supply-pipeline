@@ -1,7 +1,7 @@
 // Only statewide opportunity feeds. A local buyer, agency, statewide award file,
 // national keyword result or active school board cannot fill a state portal gap.
 export const stateFeeds={
- ID:['iddop'],HI:['hiebuys'],MN:['mnosp'],AR:['arosp'],GA:['jgGeorgia'],MT:['jgStateOfMontana'],NM:['jgStateOfNewMexico'],NY:['nyogs','nyscr'],AK:['ak'],AZ:['az'],DE:['de'],IA:['ia','jgDASIowa'],IL:['il2'],IN:['in'],
+ HI:['hiebuys'],MN:['mnosp'],AR:['arosp'],GA:['jgGeorgia'],MT:['jgStateOfMontana'],NM:['jgStateOfNewMexico'],NY:['nyogs','nyscr'],AK:['ak'],AZ:['az'],DE:['de'],IA:['ia','jgDASIowa'],IL:['il2'],IN:['in'],
  LA:['lapac'],MA:['ma2'],NE:['neb'],NJ:['nj2'],NV:['nv2'],OR:['or2'],PA:['pa'],
  SC:['sc','scmore'],TX:['tx'],UT:['bfutah'],VT:['vt'],WA:['wa']
 }
@@ -19,6 +19,8 @@ export const stateGuides=new Map([
   'Search the Bid Board by keyword, commodity or agency without registering. Electronic responses require registration.']],
  ['FL',['MyFloridaMarketPlace','https://www.dms.myflorida.com/business_operations/state_purchasing/myfloridamarketplace/mfmp_vendors/requirements_for_vendor_registration',
   'Search both the Vendor Information Portal (VIP) and SAP Business Network for opportunities. State vendors need a VIP account.']],
+ ['ID',['IPRO','https://purchasing.idaho.gov/faqs/',
+  'The Division of Purchasing project report includes planned purchases. Check IPRO for an open solicitation, current documents and the response deadline.']],
  ['KS',['Kansas eSupplier','https://admin.ks.gov/offices/procurement-contracts/bidding--contracts',
   'Check Bid Solicitations for eSupplier notices and Additional Bid Opportunities for separate postings. The state lists bidder registration separately.']],
  ['KY',['Vendor Self Service','https://www.education.ky.gov/districts/business/Pages/default.aspx',
@@ -59,7 +61,7 @@ export const stateGuides=new Map([
   'Wyoming Purchasing uses Public Purchase for distribution and responses. Vendor registration can take up to 24 hours.']]
 ])
 
-export const forecasts={MO:['moplan1','moplan2']}
+export const forecasts={ID:['iddop'],MO:['moplan1','moplan2']}
 // The directory and replay harness use the same state assignments.
 // Do not rebuild the county health report to identify a statewide capture.
 export function sourceIndex(boards,core){

@@ -311,7 +311,7 @@ test('conditional reads age removals but never renew a different or failed direc
  const b=slots.find(b=>b.key==='syndication')
  const board='board:'+b.key,dir='dir:'+b.key
  const saved=await registerSecondary(current,{...old,omitted:9},next)
- const previous='2027-01-25T22:47:00.000Z'
+ const previous='2027-01-25T20:47:00.000Z'
  const body=JSON.stringify({items:current.map(i=>({tags:['open_bid','NY'],url:i.href,title:i.label,
   date_published:i.posted,summary:i.buyer+' · Due Feb 12, 2027'}))})
  const headers=[]
@@ -329,7 +329,7 @@ test('conditional reads age removals but never renew a different or failed direc
   put:entries=>{for(const [key,v] of Object.entries(entries))db.set(key,structuredClone(v))}
  }
  async function run(step,status=304,etag='"old"'){
-  now=Date.parse(previous)+step*3600000
+  now=Date.parse(previous)+step*b.every*3600000
   reply=new Response(status===200?body:null,{status,headers:{etag}})
   const count=headers.length
   await boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),store)
@@ -480,7 +480,7 @@ test('conditional reads age removals but never renew a different or failed direc
  for(const [tag,name] of [['"old"','DecompressionStream'],['no-tag','DecompressionStream'],['"old"','CompressionStream']]){
   const original=Object.getOwnPropertyDescriptor(globalThis,name)
   db.clear()
-  const start=-720
+  const start=-720/b.every
   db.set(dir,saved)
   await run(start,200,tag)
   const first=structuredClone(db)
@@ -736,7 +736,7 @@ test('shared secondary receipts survive alert rollover but never reuse a mismatc
   }
  }
  const step=async(n,change,expected=true)=>{
-  now=new Date(Date.parse(at)+n*3600000).toISOString()
+  now=new Date(Date.parse(at)+n*b.every*3600000).toISOString()
   const items=['City A','City B'].map(buyer=>({tags:['open_bid','NY'],url:make(1).href,
    title:'Travel tumblers '+(buyer==='City B'?change:0),date_published:stamp,summary:buyer+' · Due Jan 12, 2027'}))
   body=change===null?null:JSON.stringify({items:n%2?items.reverse():items})

@@ -1,3 +1,4 @@
+import uk from './uky-board.json' with {type:'json'}
 import campusBoards from './campus-boards.json' with {type:'json'}
 import deadlineBoards from './deadline-boards.json' with {type:'json'}
 import {openCode,OpenLayout,openReason} from './county-open.js'
@@ -30,7 +31,7 @@ import {retain,bonfireReusable,keepBonfireStatus,keepWashingtonStatus,aliasCut,r
 import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
 
-export const boardSeed={...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed}
+export const boardSeed={...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed,[uk.board.key]:uk.seed}
 
 // Keep the original object keys and schedules. Bound I/O per object and serialize shared hosts.
 export async function runBatch(jobs,task,width=4){
@@ -77,8 +78,10 @@ const extra=inventory.slice(182).map(scopedBoard)
 extra.forEach((b,i)=>slots.push({...b,shard:12+Math.floor(i/8)%8,slot:i%8+8*Math.floor(i/64)}))
 // Pair low-yield index queries in alternate cycles. Each odd hour then
 // has one slot for a different regional index. Do not move stored keys.
-const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',7],['gc29',15]])
-slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards)
+const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',7],['gc29',15],
+ // Two national searches share hour 4 to admit UK Purchasing.
+ ['gc14',4],['gc156',12]])
+slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board)
 // Pair campus boards across alternating eight-hour cycles on the same
 // JAGGAER shard. State, county and city feeds retain their original slots.
 const pairedCampuses=new Set(['jgVATech','jgTAMU','jgUTSA','jgClemson','jgUND','jgGIT','jgCoastalCarolina'])
@@ -86,7 +89,7 @@ for(const b of slots)if(pairedCampuses.has(b.key)){
  b.slot%=8
  b.every=16
 }
-export const campusFeeds=slots.filter(b=>b.campusOrg||pairedCampuses.has(b.key)||b.key==='bfucf')
+export const campusFeeds=slots.filter(b=>b.key===uk.board.key||b.campusOrg||pairedCampuses.has(b.key)||b.key==='bfucf')
 export function address(b,at){
  if(!['scmore','nywide'].includes(b.format))return b.url
  const date=eastern(at).slice(0,10)
@@ -932,7 +935,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
  try{
   const url=address(b,at)
   const conditional=b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
-   b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
+   b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
    (b.format!=='bonfire'||bonfireReusable(b,prev,records,at))
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)

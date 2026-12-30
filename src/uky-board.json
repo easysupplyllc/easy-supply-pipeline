@@ -1,0 +1,99 @@
+{
+ "board": {
+  "key": "uky",
+  "state": "KY",
+  "name": "University of Kentucky · Commodities and Services",
+  "format": "uky",
+  "limited": true,
+  "url": "https://purchasing.uky.edu/bid-and-proposal-opportunities",
+  "checked": "2026-12-30T20:36:53.059Z",
+  "sourceHash": "05152276ad0dc594e8d1373db8fd42da4ee01921b3282b82f36a4c9964297ad6",
+  "shard": 23,
+  "slot": 4,
+  "read": 7,
+  "items": []
+ },
+ "seed": {
+  "checked": "2026-12-30T20:36:53.059Z",
+  "rows": [
+   [
+    "K-0973-27",
+    "Opening/closing 2027-01-07 · JM Feltner 4-H Mobile Home",
+    "University of Kentucky",
+    "",
+    "https://purchasing.uky.edu/sites/default/files/2026-12/k-0973-27.pdf",
+    0,
+    "",
+    "",
+    ""
+   ],
+   [
+    "UK-2636-27",
+    "Opening/closing 2027-01-08 · Professional Search Firm for Ophthalmology",
+    "University of Kentucky",
+    "",
+    "https://purchasing.uky.edu/sites/default/files/2026-12/uk-2636-27.pdf",
+    0,
+    "",
+    "",
+    ""
+   ],
+   [
+    "UK-2634-27",
+    "Revised due 2027-01-15 · Addendum · IT Staff Augmentation Services",
+    "University of Kentucky",
+    "2027-01-15",
+    "https://purchasing.uky.edu/sites/default/files/2026-11/uk-2634-27.pdf",
+    0,
+    "",
+    "",
+    ""
+   ],
+   [
+    "UK-2638-27",
+    "Opening/closing 2027-01-21 · Coronary Interventional Products & Related Supplies",
+    "University of Kentucky",
+    "",
+    "https://purchasing.uky.edu/sites/default/files/2026-12/uk-2638-27.pdf",
+    0,
+    "",
+    "",
+    ""
+   ],
+   [
+    "UK-2637-27",
+    "Opening/closing 2027-01-21 · Peripheral Vascular Medical Devices and Related Disposable Supplies",
+    "University of Kentucky",
+    "",
+    "https://purchasing.uky.edu/sites/default/files/2026-12/uk-2637-27.pdf",
+    0,
+    "",
+    "",
+    ""
+   ],
+   [
+    "UK-2641-27",
+    "Opening/closing 2027-01-21 · Patient Slings",
+    "University of Kentucky",
+    "",
+    "https://purchasing.uky.edu/sites/default/files/2026-12/uk-2641-27_0.pdf",
+    0,
+    "",
+    "",
+    ""
+   ],
+   [
+    "UK-2642-27",
+    "Opening/closing 2027-01-22 · Addendum · Electrophysiology Ablation System",
+    "University of Kentucky",
+    "",
+    "https://purchasing.uky.edu/sites/default/files/2026-12/uk-2642-27.pdf",
+    0,
+    "",
+    "",
+    ""
+   ]
+  ],
+  "omitted": 0
+ }
+}

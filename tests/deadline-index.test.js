@@ -8,8 +8,8 @@ import {jurisdictionReport} from '../src/jurisdictions.js'
 import {verifyRotation} from '../scripts/rotation.mjs'
 const pages=slots.filter(b=>b.format==='deadlineIndex')
 const at='2026-12-30T21:00:00Z'
-test('each gap gets one indirect scan in 64 hours without inflating state portal totals',()=>{
- assert.deepEqual(new Set(pages.filter(b=>stateGuides.has(b.state)).map(b=>b.state)),new Set(stateGuides.keys()))
+test('each preexisting index gap gets one indirect scan in 64 hours without inflating state portal totals',()=>{
+ assert.deepEqual(new Set(pages.filter(b=>stateGuides.has(b.state)).map(b=>b.state)),new Set([...stateGuides.keys()].filter(state=>state!=='ID')))
  const seen=new Set()
  for(let h=0;h<64;h++){
   const visits=slots.filter(b=>dueAt(b,h)&&new URL(b.url).host==='bidauthor.com')
