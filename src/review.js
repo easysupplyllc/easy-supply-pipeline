@@ -1,7 +1,7 @@
 import {esbdRecord} from '../public/esbd-dates.js'
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
-import {bonfireDetail,bonfireRecord,bidAuthorRecord,countyBuyer,outsideCounty,sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
+import {washingtonDetail,washingtonRecord,bonfireDetail,bonfireRecord,bidAuthorRecord,countyBuyer,outsideCounty,sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -10,6 +10,7 @@ export const canonicalId=id=>replacement.get(id)||id
 const healthy=s=>['updated','backup','initial'].includes(s.status)
 export const recordFor=(i,records)=>{
  if(i.href?.startsWith('https://www.txsmartbuy.gov/esbd/')&&i.buyer?.startsWith('Texas agency '))return esbdRecord(i,records)
+ if(washingtonDetail(i.href))return washingtonRecord(i.href,i.id,records)
  if(bonfireDetail(i.href))return bonfireRecord(i.href,i.id,records)
  if(i.href?.startsWith('https://bidauthor.com/bid/'))return bidAuthorRecord(i,records)
  if(i.href===reporter)return reporterRecord(i,records)

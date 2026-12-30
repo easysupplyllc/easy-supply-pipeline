@@ -43,6 +43,17 @@ export function bidAuthorRecord(item,records){
   p.due?.slice(0,10)===item.due&&(p.url===item.href||p.links?.some(l=>l.url===item.href)))
  if(matches.length===1)return matches[0]
 }
+// A Washington component link can be used again under a new
+// solicitation number. Neither field alone transfers a decision.
+export const washingtonDetail=url=>/^https:\/\/washco-md\.ionwave\.net\/PublicDetail\.aspx\?bidID=([1-9]\d{0,14})&SourceType=1$/.exec(url)?.[1]
+export function washingtonLink(p,href){
+ return p.url===href||p.components?.includes(href)||p.links?.some(l=>l.url===href)
+}
+export function washingtonRecord(href,id,records){
+ if(!washingtonDetail(href)||!/^PUR-[1-9]\d{2,5}$/.test(id))return
+ const owners=records.filter(p=>p.code===id&&washingtonLink(p,href))
+ if(owners.length===1)return owners[0]
+}
 export function postingId(url){
  const local=/^https:\/\/www\.(richlandcountyoh|columbiacountyor)\.gov\/bids\/([1-9]\d{0,8})\/$/.exec(url)
  if(local)return local[1]+'-'+local[2]
@@ -52,7 +63,7 @@ export function postingId(url){
  if(feed)return 'nj-'+feed
  // Washington County issues multiple distinct technical and price
  // postings under one code. Each public detail requires its own review.
- const wash=/^https:\/\/washco-md\.ionwave\.net\/PublicDetail\.aspx\?bidID=([1-9]\d{0,14})&SourceType=1$/.exec(url)?.[1]
+ const wash=washingtonDetail(url)
  if(wash)return 'iw-'+wash
  if(civicPosting(url))return url.split('=')[1]
  const id=bonfireDetail(url)

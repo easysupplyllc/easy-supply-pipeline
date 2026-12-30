@@ -6,11 +6,11 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland,retainedIndexLosses} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
+import {washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
 import {fitScore} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
-import {network,slots,texasChecks,texasDepartures,buyerTimes,aliasNotices} from './network.js'
+import {network,slots,texasChecks,texasDepartures,savedWashington,buyerTimes,aliasNotices} from './network.js'
 import {workSources} from './market-store.js'
 import {recordFor} from './review.js'
 import {watch,targets,requiresReview} from './market-watch.js'
@@ -32,14 +32,16 @@ function statusChecks(sources,live,records){
  const checks=new Map()
  for(const s of sources){
   const b=statusBoards.get(s.key)
-  if(!b||s.originVerified===false)continue
-  const current=s.status==='updated'&&(!s.pages||s.refreshed===s.pages)&&
+  const grid=s.key==='iwwashcomd'
+  if(!b||s.originVerified===false&&!(grid&&s[savedWashington]))continue
+  const current=s.originVerified!==false&&s.status==='updated'&&(!s.pages||s.refreshed===s.pages)&&
    (!s.health||!s.health.stale&&['current','empty'].includes(s.health.condition))
-  // A failed refresh cannot clear a previously observed Bonfire
-  // withdrawal. Ignore seeds, and distinguish retained from live alerts.
-  const observedProject=b.format==='bonfire'&&Number.isFinite(Date.parse(s.health?.lastSuccess))&&
+  // Keep verified Bonfire withdrawals and Washington component
+  // changes through outages. Seeds do not establish a previous hold.
+  const witnessed=Number.isFinite(Date.parse(s.health?.lastSuccess))&&
    Date.parse(s.health?.lastAttempt)>=Date.parse(s.health.lastSuccess)
-  const retained=!current&&observedProject
+  const observedProject=b.format==='bonfire'&&witnessed
+  const retained=!current&&witnessed&&(observedProject||grid)
   if(!current&&!retained)continue
   // If a reassigned detail itself disappears, its last missing row
   // can outlive the original code. Keep one reference check until a
@@ -102,10 +104,10 @@ function statusChecks(sources,live,records){
       !bonfireDetail(row.href))continue
    if(observedProject&&row.missingSince&&lost.get(row.href)?.codes.get(row.id)!==row)continue
    const alert=row.missingSince?'absent from listing':row.outsideScreen?'verify listing scope':row.statusNotice||statusAlert(row.label)?'verify issuer status':null
-   // A reused Bonfire detail is a reason to verify the original, even
+   // A reused detail is a reason to verify the original, even
    // after its disappearance ages out. Never attach the new reference
    // to that decision, or let a removed alias block an exact return.
-   const checkReference=observedProject&&!row.missingSince
+   const checkReference=(observedProject||grid)&&!row.missingSince
    if(!alert&&!checkReference)continue
    for(const p of live)if(p.url===row.href||p.links?.some(l=>l.url===row.href)){
     // A restored reference is not an unambiguous match if another
@@ -116,7 +118,8 @@ function statusChecks(sources,live,records){
     // An exact reference can still have competing owners when its
     // last evidence is a compact absence. Never infer ownership
     // from a different code that inherited the same detail URL.
-    const ambiguous=observedProject&&p.code===row.id&&!bonfireRecord(row.href,row.id,records)
+    const ambiguous=p.code===row.id&&(grid?!washingtonRecord(row.href,row.id,records):
+     observedProject&&!bonfireRecord(row.href,row.id,records))
     const reason=p.code!==row.id?(reassigned?'verify issuer reference':null):
      alert||(ambiguous?'verify tracker match':null)
     if(!reason)continue
@@ -316,10 +319,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  }
  for(const s of sources)if(s.key==='tx')for(const i of s[texasChecks]||s.items){
   const days=i.esbdDates
-  if(i.statusEpoch){
+  if(i.statusEpoch||i.retainedAt){
    const key=esbdKey(i.id,i.buyer)
    if(!texasStatus.has(key))texasStatus.set(key,new Set())
-   texasStatus.get(key).add(JSON.stringify([i.href,i.statusEpoch]))
+   const history=texasStatus.get(key)
+   if(i.statusEpoch)history.add(JSON.stringify([i.href,i.statusEpoch]))
+   if(i.retainedAt)history.add(JSON.stringify([i.href,'retained',i.outsideFilter,i.due,i.esbdTime,i.statusTitle,i.retainedAt]))
   }
   for(const p of live){
    if(!esbdHold(i,p))continue
@@ -328,6 +333,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(i.esbdTime)signal.push([i.due,i.esbdTime])
    if(i.statusTitle)signal.push(['status',i.statusTitle,!!i.retained])
    if(i.statusEpoch)signal.push(['status changed',i.statusEpoch])
+   if(i.retainedAt)signal.push(['retained',i.retainedAt])
+   if(i.returned)signal.push(['recovered',i.returned])
    texasHolds.get(p.id).push(signal)
    // The keyed listing may be deferred or have left the fit filter.
    // Preserve the public evidence on the decision itself, without

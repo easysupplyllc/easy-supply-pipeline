@@ -2232,3 +2232,68 @@ test('a Texas off-filter reversal after the first fit leaves stays bound through
   previous=job.key
  }
 })
+
+test('a second fit returning during separate Texas outages cannot reuse the earlier failed review',async t=>{
+ const {at,row,run,read}=await texasShard(t)
+ const warn=term=>row('001',id).replace('Drawstring bags','Postponed road work '+term).replace('12:00 PM','TBD')
+ const other=row('002','independent')
+ const seen={},prior=new Map()
+ // A real page failure retains the warning but clears validator and
+ // recovery flags. After a full repair, failing again is a new review.
+ for(const [n,term] of ['Rescinded','Re-opened','bad','bad','Re-opened',null,'bad','Re-opened',null].entries()){
+  const time=at(n),failed=term==='bad'
+  await run(n,failed?'malformed':term===null?null:other+warn(term),failed)
+  const saved={...tx40,...await read()}
+  assert.equal(!!saved.failure,failed)
+  assert.equal(!!saved.unchanged,term===null)
+  const first={...page(1,{close:'09:00'}),checked:time,attempted:time}
+  const lost={...first,items:[],listingKeys:[],listingDays:[],read:0,
+   missing:{items:[{...item,missingSince:at(0)}]}}
+  const back={...page(3,{close:'09:00'}),checked:time,attempted:time}
+  const repeat=term===null||n===3
+  for(const [kind,peers] of [['absent',[lost]],['returned',[lost,back]]]){
+   const boards=[saved,...peers]
+   const check=(pages,receipts={},tracked=false)=>plan(combine(pages,Date.parse(time)),{records:[]},
+    tracked?[decision]:[],tracked?[project]:[],time,receipts)
+   const get=q=>q.jobs.find(j=>j.buyer===item.buyer)
+   const job=get(await check(boards))
+   assert.equal(job.type,kind==='absent'?'missing':'verify date')
+   assert.equal(job.esbdTime,undefined)
+   const warning=(job.esbdHistory||job.esbdLinks).find(r=>r.outsideFilter)
+   assert.equal(warning.statusNotice,true)
+   assert.equal(!!warning.retained,failed)
+   assert.equal(!!warning.recovered,n>=4&&!failed)
+   assert.equal(warning.esbdTime,undefined)
+   assert.doesNotMatch(JSON.stringify(job),/road work|statusEpoch|retainedAt/)
+   assert.equal(get(await check(boards.toReversed())).key,job.key)
+   if(repeat)assert.equal(job.key,prior.get(kind))
+   assert.equal(!!get(await check(boards,seen)),!repeat,kind+' step '+n)
+   prior.set(kind,job.key)
+   seen[job.key]='2027-01-10T00:00:00Z'
+   const tracked=await check(boards,seen,true)
+   assert.equal(tracked.jobs[0].type,'check source')
+   assert.ok(tracked.jobs[0].esbdReview.some(r=>r.statusNotice&&r.outsideFilter))
+   assert.ok(!tracked.jobs.some(j=>j.type==='prepare'))
+  }
+ }
+})
+
+test('overlapping failed Texas copies bind each paired success without refreshing on retry',async()=>{
+ const warning=(n,hours,buyer=item.buyer)=>({...page(n,{buyer},false),failure:'HTTP 503',attempted:now,
+  checked:new Date(Date.parse(now)-hours*3600000).toISOString(),listingLinks:[href],
+  registerSha256:undefined,retainedRegisterSha256:'b'.repeat(64),listingNotices:[[0,'Postponed road work']]})
+ const current=page(1,{close:'09:00'})
+ const saved=warning(2,8),peer=warning(3,6)
+ const key=async pages=>(await batch([current,...pages])).jobs[0].key
+ const first=await key([saved,peer])
+ assert.equal(await key([peer,saved,warning(4,8)]),first)
+ assert.equal(await key([{...saved,attempted:peer.checked},peer]),first)
+ assert.equal(await key([peer,warning(4,3,'Texas agency 002'),saved]),first)
+ assert.notEqual(await key([warning(2,7),peer]),first)
+ const held=await batch([saved,peer],true)
+ const changed=await batch([warning(2,7),peer],true)
+ assert.deepEqual(held.jobs,changed.jobs)
+ assert.notEqual(held.digest,changed.digest)
+ assert.equal(held.digest,(await batch([peer,saved],true)).digest)
+ assert.doesNotMatch(JSON.stringify(changed),/retainedAt|road work/)
+})

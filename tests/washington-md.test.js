@@ -208,3 +208,125 @@ test('Washington keeps a linked correction past the 50th revision in the same re
  }
  assert.equal((await work(prior)).filter(j=>j.type==='recheck').length,0)
 })
+
+test('legacy split receipts follow each detail across a lost component and two replacements',async()=>{
+ const stamp=n=>new Date(Date.parse(at)+n*8*3600000).toISOString()
+ const alternate=['46',pricing[1],'Plastic bags - alternate - PRICING ONLY']
+ const original=[technical,pricing,alternate]
+ let data=await run(grid(original))
+ delete data.missing.buyerTimes
+ const queue=async receipts=>(await plan(combine([{...b,...data}],Date.parse(data.checked)),
+  {records:[]},[],[],data.checked,receipts)).jobs
+ const seen={}
+ const step=async(n,rows,expected)=>{
+  if(n)data=await run(grid(rows),data,root,stamp(n))
+  assert.equal(data.failure,undefined)
+  const changes=await queue(seen)
+  assert.deepEqual(changes.map(j=>[j.type,new URL(j.href).searchParams.get('bidID')]).sort(),expected.sort())
+  for(const j of await queue({}))seen[j.key]='2027-01-04T00:00:00Z'
+ }
+ const screen=id=>['screen',id],lost=id=>['missing',id]
+ await step(0,original,['12','45','46'].map(screen))
+ await step(1,original.toReversed(),[])
+ await step(2,[technical,pricing],[screen('12'),screen('45'),lost('46')])
+ const replacement=[technical.with(0,'88'),pricing.with(0,'89')]
+ await step(3,replacement,[screen('88'),screen('89'),lost('12'),lost('45')])
+ await step(4,replacement.toReversed(),[])
+ await step(5,original,[...['12','45','46'].map(screen),lost('88'),lost('89')])
+})
+
+test('reassigned Washington details cannot carry an earlier pass or release a held project during an outage',async()=>{
+ const {prepare}=await import('../public/trades.js')
+ const {register}=await import('../src/register.js')
+ const {washingtonChecks}=await import('../public/markets.js')
+ const day=n=>new Date(Date.parse(at)+n*8*3600000).toISOString()
+ const rows=[technical,pricing]
+ const first=await run(grid(rows))
+ const [a,p]=first.items
+ const project={id:'ES-900',revision:'r1',stage:'Preparing',agency:b.name,code:a.id,due:'2027-01-05T14:00',
+  url:a.href,links:[{url:a.href},{url:p.href}]}
+ const decision={id:project.id,revision:'r1',sequence:2,choice:'produce'}
+ const replacement=rows.map(r=>r.with(1,r[1].replace('1234','5678')))
+ const reassigned=await run(grid(replacement),first,root,day(1))
+ const failed=await run(grid([technical]),reassigned,root,day(2))
+ const repeated=await run(grid([pricing]),failed,root,day(3))
+ const restored=await run(grid(rows),repeated,root,day(5))
+ assert.equal(recordFor(a,[project]),project)
+ const directory=register(reassigned.items,register(first.items,null,day(0)),day(1))
+ for(const data of [reassigned,failed,repeated]){
+  const instant=data.attempted
+  const sources=combine([{...b,...data}],Date.parse(instant))
+  assert.equal(sources[0].originVerified,!data.failure)
+  for(const i of data.items)assert.equal(recordFor(i,[project]),undefined)
+  for(const choice of ['produce','pass']){
+   const work=await plan(sources,{records:[]},[{...decision,choice}],[project],instant)
+   assert.equal(work.jobs.filter(j=>j.id==='PUR-5678'&&!j.project).length,2)
+   const held=work.jobs.filter(j=>j.project===project.id&&j.type==='check source')
+   assert.equal(held.length,choice==='pass'?0:1)
+   assert.ok(!work.jobs.some(j=>j.type==='prepare'))
+   if(held.length){
+    const alerts=held[0].statusChecks.filter(x=>x.reason==='verify issuer reference')
+    assert.deepEqual(alerts.map(x=>x.href).sort(),[a.href,p.href].sort())
+    assert.ok(alerts.every(x=>!!x.retained===!!data.failure))
+    const html=washingtonChecks(held[0])
+    assert.match(html,/Verify Washington County components \(2\)/)
+    assert.equal(html.split('href=').length,3)
+    assert.match(html,/Confirm the solicitation number/)
+    assert.equal(html.includes('Last saved copy'),!!data.failure)
+    for(const patch of [{feed:'other'},{href:a.href+'#other'},{href:a.href.replace('washco-md','test')}]){
+     assert.equal(washingtonChecks({...held[0],statusChecks:[{...alerts[0],...patch}]}),'')
+    }
+   }
+   const cards=prepare({tracker:[{...project,choice}],blocks:[{...b,...directory,stale:!!data.failure}]},new Date(instant))
+   const original=cards.find(c=>c.project===project.id)
+   assert.equal(original.status,choice==='pass'?'Passed':'Tracked')
+   if(choice==='produce')assert.equal(original.phase,'Verify date')
+   assert.equal(cards.filter(c=>c.id==='PUR-5678'&&!c.project&&c.status==='Import match').length,2)
+  }
+ }
+ const source=combine([{...b,...restored}],Date.parse(day(5)))
+ assert.ok((await plan(source,{records:[]},[decision],[project],day(5))).jobs.some(j=>j.type==='prepare'))
+ assert.equal(decision.choice,'produce')
+})
+
+test('only observed Washington components enter the directory and one reassigned sibling keeps the primary under review',async()=>{
+ const {directoryProject}=await import('../src/directory.js')
+ const {prepare}=await import('../public/trades.js')
+ const {register}=await import('../src/register.js')
+ const first=await run(grid([technical,pricing]))
+ const [main,part]=first.items
+ const unseen=part.href.replace('=45','=777')
+ const routes=[main.href,part.href,part.href,unseen,'https://example.org/private']
+ const project={id:'ES-901',name:'Plastic bags',revision:'r1',stage:'Preparing',agency:b.name,
+  code:main.id,due:'2027-01-05T14:00',links:routes.map(url=>({name:'Private attachment',url}))}
+ const known=new Set([main.href,part.href,routes.at(-1)])
+ const projected=directoryProject(project,{choice:'produce'},new Set(),new Set(),known)
+ assert.deepEqual(projected.components,[part.href])
+ assert.doesNotMatch(JSON.stringify(projected),/777|example.org|Private/)
+ assert.equal(directoryProject(project,null,new Set(),new Set(),new Set()).components,undefined)
+ const show=(items,tracker=[projected])=>{
+  const block={...b,...register(items,null,at),initial:false,stale:false}
+  const cards=rows=>prepare({tracker,blocks:[{...block,rows}]},new Date(at))
+  const result=cards(block.rows)
+  assert.deepEqual(cards(block.rows.toReversed()).sort((a,b)=>a.url.localeCompare(b.url)),
+   result.toSorted((a,b)=>a.url.localeCompare(b.url)))
+  return result
+ }
+ const exact=show(first.items)
+ assert.equal(exact.length,1)
+ assert.equal(exact[0].url,main.href)
+ assert.equal(exact[0].phase,'Open')
+ const changed={...part,id:'PUR-5678'}
+ const split=show([main,changed])
+ assert.equal(split.length,2)
+ assert.equal(split.find(r=>r.project).phase,'Verify date')
+ assert.equal(split.find(r=>!r.project).url,part.href)
+ const duplicate={...project,id:'ES-902'}
+ assert.equal(recordFor(part,[project,duplicate]),undefined)
+ const sources=combine([{...b,...first}],Date.parse(at))
+ const q=await plan(sources,{records:[]},[],[project,duplicate],at)
+ assert.equal(q.jobs.filter(j=>j.type==='check source'&&j.statusChecks.every(r=>r.reason==='verify tracker match')).length,2)
+ const unsigned=await run(grid([pricing]),{...first,confirmedUrl:undefined},root,'2026-12-26T14:47:55.000Z')
+ assert.equal(unsigned.savedGridAt,undefined)
+ assert.ok(!JSON.stringify(sources).includes('savedGridAt'))
+})

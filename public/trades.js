@@ -1,4 +1,4 @@
-import {bonfireDetail,bonfireRecord,bidAuthorRecord,bidAuthorStates,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
+import {washingtonDetail,washingtonLink,washingtonRecord,bonfireDetail,bonfireRecord,bidAuthorRecord,bidAuthorStates,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
 import {esbdTime,esbdPosting,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
  ['Painting',/\b(?:paint(?:ers?|ing|s)?|repaint\w*|sandblast\w*|protective coatings?|wall ?covering\w*|striping)\b/i],
@@ -160,6 +160,11 @@ export function prepare(data,now=new Date()){
    }
    // A live product on the route is not a live copy of an amendment.
    // Prefer a confirmed county observation only within one revision.
+   else if(r.project&&washingtonDetail(r.url)&&washingtonDetail(before.url)&&r.checked===before.checked){
+    // Choose the tracked primary component first regardless of grid order.
+    const primary=url=>byURL.get(url)?.id===r.project
+    if(primary(before.url)!==primary(r.url)?primary(before.url):before.url<=r.url)return
+   }
    else if(r.localChange&&!!before.stale!==!!r.stale){if(r.stale)return}
    else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}
    // A future date elsewhere keeps both routes under review. The
@@ -282,6 +287,15 @@ export function prepare(data,now=new Date()){
  const history=countyHistory(officials,today,evidence)
  const parallel=parallelCounty(officials.filter(i=>!history.has(i)))
  const held=new Set()
+ // A component with a new reference cannot clear the original
+ // decision. Only the exact live detail can resolve an old removal.
+ for(const b of data.blocks)if(b.key==='iwwashcomd'&&!b.initial){
+  for(const [id,,,,href,,removed] of b.rows){
+   if(!washingtonDetail(href)||agedOut(removed))continue
+   for(const p of decisions)if(washingtonLink(p,href)&&
+     (removed?p.code===id:washingtonRecord(href,id,data.tracker)!==p))held.add(p.id)
+  }
+ }
  for(const [title,ids] of linkedCountyConflicts(officials,evidence,data.tracker,today,parallel)){
   parallel.add(title)
   for(const id of ids)held.add(id)
@@ -480,6 +494,7 @@ export function prepare(data,now=new Date()){
   const days=texas(b)&&dispute
   let candidate=disputedState?null:texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
    b.key==='syndication'?bidAuthorRecord({id,buyer,due,href:url},data.tracker):
+   b.key==='iwwashcomd'||washingtonDetail(url)?washingtonRecord(url,id,data.tracker):
    bonfireDetail(url)?bonfireRecord(url,id,data.tracker):
    resolution.conflict||outsideCounty({buyer,state},linkedProject)?null:
    (b.platform!=='JAGGAER'&&!['in','gpo'].includes(b.key)&&linkedProject)||
@@ -575,7 +590,8 @@ export function prepare(data,now=new Date()){
   // transfer its pass or cancellation onto a live reissue or an undated lot.
   const changedDay=owner&&(!due||owner.due?.slice(0,10)!==due)
   const reissue=changedDay&&(!removed||!due)&&(texas(b)||texasDecision(owner)||esbdDetail(url))
-  const separate=!!localOrder||unmatchedMirror||unconfirmedRoute||reissue||inactiveDispute&&!removed||guarded&&(removed||changedDay||
+  const componentLoss=removed&&owner&&held.has(owner.id)&&washingtonDetail(url)
+  const separate=!!componentLoss||!!localOrder||unmatchedMirror||unconfirmedRoute||reissue||inactiveDispute&&!removed||guarded&&(removed||changedDay||
    (listingPhase==='Expired')!==(phase(owner.due,'',wall('VA'))==='Expired')||
    listingPhase==='Expired'&&texasProjects.has(owner.id))
   // A move between pages can leave a removal alongside the live

@@ -1,5 +1,5 @@
 import * as offices from './county-offices.js'
-import {bonfireDetail} from './notice-key.js'
+import {bonfireDetail,washingtonDetail} from './notice-key.js'
 import {esbdTime} from './esbd-dates.js'
 import {pricePlan} from './targets.js'
 const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k])
@@ -86,7 +86,9 @@ export function deadlineSources(job){
    (!decision&&r.feed==='gc'&&r.indexEvidence?.unavailable===true?' · Last saved copy, refresh unconfirmed':'')+'</li>'
  }).join('')+'</ol><p>Confirm the deadline with the issuer before relying on any listed date.</p></details>'
 }
-export function bonfireChecks(job){
+export const bonfireChecks=job=>postingChecks(job,false)
+export const washingtonChecks=job=>postingChecks(job,true)
+function postingChecks(job,washington){
  if(job.type!=='check source'||!Array.isArray(job.statusChecks))return ''
  const reasons={'verify issuer reference':'Confirm the solicitation number',
   'verify tracker match':'Check for duplicate project records',
@@ -99,10 +101,11 @@ export function bonfireChecks(job){
  // and refresh status on its own line.
  const routes=new Map()
  for(const r of job.statusChecks){
-  const id=typeof r?.href==='string'&&bonfireDetail(r.href)
+  const id=typeof r?.href==='string'&&(washington?
+   r.feed==='iwwashcomd'&&washingtonDetail(r.href):bonfireDetail(r.href))
   if(!id||typeof r.reason!=='string'||!Object.hasOwn(reasons,r.reason))continue
   if(!routes.has(r.href)){
-   const tenant=new URL(r.href).hostname.split('.')[0]
+   const tenant=washington?'Washington County, MD':new URL(r.href).hostname.split('.')[0]
    routes.set(r.href,{heading:link(r.href,tenant+' · '+id),notes:new Set()})
   }
   // The first observed absence is not a cancellation or closing time.
@@ -127,7 +130,8 @@ export function bonfireChecks(job){
   const {heading,notes}=routes.get(href)
   return '<li>'+heading+' · '+[...notes].sort().join('<br>')+'</li>'
  })
- return rows.length?'<details><summary>Verify Bonfire postings ('+rows.length+')</summary><ol>'+
+ const label=washington?'Washington County components':'Bonfire postings'
+ return rows.length?'<details><summary>Verify '+label+' ('+rows.length+')</summary><ol>'+
   rows.join('')+'</ol><p>Confirm the current reference and deadline with the issuer.</p></details>':''
 }
 // Only state portal gaps with reviewed public instructions. A local
@@ -289,7 +293,7 @@ export async function mount(root,projects){
    const p=projects.find(x=>x.id===j.project)
    const prior=j.feed==='tx'&&j.type==='missing'
    const title=prior?'Verify prior Texas listing · Prior date':labels[j.type]
-   return '<div class="marketItem"><div><small>'+esc(title)+' · '+day(j.due)+(!prior&&j.feed==='tx'&&esbdTime(j.esbdTime)?' · '+j.esbdTime+' (verify zone)':'')+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+deadlineSources(j)+bonfireChecks(j)+'</div></div>'
+   return '<div class="marketItem"><div><small>'+esc(title)+' · '+day(j.due)+(!prior&&j.feed==='tx'&&esbdTime(j.esbdTime)?' · '+j.esbdTime+' (verify zone)':'')+(j.fit!=null?' · Fit '+j.fit+'/100':'')+'</small><b>'+esc(j.label||p?.name||j.project)+'</b><p>'+esc(j.buyer||p?.agency)+' · '+(p?'<a class="sourceLink" href="#'+esc(p.id)+'">'+esc(p.id)+'</a>':link(j.href,j.id))+'</p>'+(j.note?'<p>'+esc(j.note)+'</p>':'')+deadlineSources(j)+bonfireChecks(j)+washingtonChecks(j)+'</div></div>'
   }).join('')
   const k=work.output
   const score=k?'<div class="marketIntro"><b>Decision-ready today · '+k.ids.length+' / '+k.goal+'</b><p>'+esc(k.day)+' ET · '+k.streak+' / '+k.days+' consecutive completed days at goal · First deliveries only</p>'+k.ids.map(id=>'<a class="sourceLink" href="#'+esc(id)+'">'+esc(id)+'</a>').join(' · ')+'</div>':''

@@ -2,6 +2,7 @@ import {boardSeed as seed,boardDirectory,slots,shards} from './network.js'
 import {coreDirectory} from './market-store.js'
 import {feeds} from './markets.js'
 import {snapshot} from './pipeline.js'
+import {washingtonDetail} from '../public/notice-key.js'
 
 const states={ny:'NY',sc:'SC',ia:'IA',mdopen:'MD',la:'CA',de:'DE'}
 const boards=Array.from({length:shards},()=>[])
@@ -37,8 +38,13 @@ async function* pages(env,now){
 // A secondary Texas detail can be reassigned while the first link
 // still agrees. Include only URLs already visible on this response,
 // never link names, additional documents or unseen project links.
-export function directoryProject(p,vote,texas,lots){
+export function directoryProject(p,vote,texas,lots,grid){
  const url=p.links?.find(l=>l.url?.startsWith('https://'))?.url
+ // A response can have several components. Limit secondary routes
+ // to exact public details already visible on this validated grid.
+ const components=new Set()
+ if(grid)for(const l of p.links||[])
+  if(l.url!==url&&grid.has(l.url)&&washingtonDetail(l.url))components.add(l.url)
  const extra=new Set()
  if(!p.parked&&vote?.choice!=='pass')for(const l of p.links||[])
   if(l.url!==url&&texas.has(l.url)&&l.url?.startsWith('https://www.txsmartbuy.gov/esbd/'))extra.add(l.url)
@@ -48,14 +54,16 @@ export function directoryProject(p,vote,texas,lots){
  if(lots)for(const l of p.links||[])
   if(l.url!==url&&lots.has(l.url)&&/^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/[1-9]\d*\.htm$/.test(l.url))indexLots.add(l.url)
  return {id:p.id,stage:p.stage,choice:vote?.choice,at:vote?.at,name:p.name,agency:p.agency,code:p.code,due:p.due,url,
+  ...(components.size?{components:[...components].sort()}:{}),
   ...(indexLots.size?{indexLots:[...indexLots]}:{}),
   ...(p.parked?{parked:true}:{}),...(extra.size?{links:[...extra].map(url=>({url}))}:{})}
 }
 async function* chunks(env){
- const now=Date.now(),sources=new Set(),texas=new Set(),lots=new Set()
+ const now=Date.now(),sources=new Set(),texas=new Set(),lots=new Set(),grid=new Set()
  let chunk='{"blocks":[',comma=''
  for await(const b of pages(env,now)){
   if(!b)continue
+  if(b.key==='iwwashcomd'&&!b.initial)for(const row of b.rows)grid.add(row[4])
   if(b.state==='TX'&&/^tx(?:[1-9]\d*)?$/.test(b.key))
    for(const row of b.rows)if(!row[6])texas.add(row[4])
   if(b.platform==='GovernmentContracts.us')for(const row of b.rows)if(/\blot\b/i.test(row[1]))lots.add(row[4])
@@ -74,7 +82,7 @@ async function* chunks(env){
  }catch{}
  const tracker=snapshot.records.map(p=>{
   const vote=choices?.find(c=>c.id===p.id&&c.revision===p.revision)
-  return directoryProject(p,vote,texas,lots)
+  return directoryProject(p,vote,texas,lots,grid)
  })
  const meta={sources:sources.size,tracker,decisions:Array.isArray(choices),version:snapshot.version}
  yield chunk+'],'+JSON.stringify(meta).slice(1)

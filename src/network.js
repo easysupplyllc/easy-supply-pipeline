@@ -804,6 +804,10 @@ function secondaryAbsences(prior,rows,records){
  return {...prior,items:prior.items.filter(keep),missing:prior.missing&&
   {...prior.missing,items:(prior.missing.items||[]).filter(keep)}}
 }
+export const savedWashington=Symbol('Last validated Washington grid')
+function verifiedGrid(b,prior){
+ return washGrid(b)&&prior.checked&&(prior.confirmedUrl===b.url||prior.savedGridAt===prior.checked)
+}
 // The secondary feed can publish one code for two buyers on one
 // detail URL. Code-only diagnostics must not reopen the untouched job.
 // Index stamps against the paired snapshot, including absences. Carry
@@ -1040,7 +1044,10 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const summitOhioCheck=summitOhioCode(b)&&diagnostic.stage==='parser'&&e instanceof SummitOhioLayout?e.check:null
   const openCheck=openCode(b)&&diagnostic.stage==='parser'&&e instanceof OpenLayout?e.check:null
   const rssCheck=b.format==='cumberlandNj'&&diagnostic.stage==='parser'&&e instanceof CumberlandLayout?e.check:null
-  return {...(e instanceof ArchiveUnavailable?{archivePending:true}:{}),...(ionCheck?{ionCheck}:{}),...(washCheck?{washCheck}:{}),...(clarkCheck?{clarkCheck}:{}),...(skagitCheck?{skagitCheck}:{}),
+  // Preserve the last verified grid for holds only. A failed refresh
+  // must never attest the current origin or a new issuer observation.
+  const saved=verifiedGrid(b,prior)
+  return {...(saved?{savedGridAt:prior.checked}:{}),...(e instanceof ArchiveUnavailable?{archivePending:true}:{}),...(ionCheck?{ionCheck}:{}),...(washCheck?{washCheck}:{}),...(clarkCheck?{clarkCheck}:{}),...(skagitCheck?{skagitCheck}:{}),
    ...(westchesterCheck?{westchesterCheck}:{}),
    ...(summitOhioCheck?{summitOhioCheck}:{}),
    ...(openCheck?{openCheck}:{}),...(rssCheck?{rssCheck}:{}),...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
@@ -1135,6 +1142,7 @@ export async function boardObject(req,store,env){
    if(quarantine&&(previous?.missing?.buyerTimes||previous?.missing?.aliasNotices))previous[buyerTimes]=false
    const next=hold?{
     read:last.read,listingKeys:last.listingKeys,listingDays:last.listingDays,listingLinks:last.listingLinks,...(Object.hasOwn(last,'listingClocks')?{listingClocks:last.listingClocks}:{}),listed:last.listed,previousListed:last.previousListed,items:last.items,checked:last.checked,changes:last.changes||[],missing:last.missing||null,
+    ...(verifiedGrid(b,last)?{savedGridAt:last.checked}:{}),
     attempted:last.attempted||null,failures:last.failures||0,failure:'host cooldown',...hold
    }:await refresh(b,previous,at,fetch,r=>{
     // A full download cannot reconstruct omissions from earlier
@@ -1552,17 +1560,27 @@ function reconcileTexas(source,pages,now){
  let identified=0
  for(const b of pages){
   const retained=!liveTexas(boardHealth(b,now))
+  const checked=Date.parse(b.checked)
+  const held=retained&&b.failure&&/^[a-f0-9]{64}$/.test(b.retainedRegisterSha256)&&checked>0&&checked<=now
   const fit=new Map(b.items.map(i=>[esbdKey(i.id,i.buyer),i]))
   function add(id,buyer,due,href,item,returned,time,notice){
    const clock=esbdTime(time??item?.close)
    const key=esbdKey(id,buyer)
    dates.add(id,buyer,due,clock)
-   if(!observations.has(key))observations.set(key,new Set())
+   if(!observations.has(key))observations.set(key,new Map())
    const fitDetails=item?[item.label,item.groups,item.posted,item.rev]:null
    const copy=[due||'',href||'',fitDetails,retained,returned||null]
    if(clock||notice)copy.push(clock)
    if(notice&&!item)copy.push(notice)
-   observations.get(key).add(JSON.stringify(copy))
+   const identity=JSON.stringify(copy),copies=observations.get(key)
+   if(!copies.has(identity))copies.set(identity,null)
+   // A repair clears the failed state. A later outage can retain the
+   // same wording again, without any new posting or amendment. Bind
+   // the last witnessed capture, never the retry or cooldown time.
+   if(held){
+    if(!copies.get(identity))copies.set(identity,new Set())
+    copies.get(identity).add(b.checked)
+   }
   }
   if(identifiedPage(b)){
    identified++
@@ -1611,12 +1629,17 @@ function reconcileTexas(source,pages,now){
  source.items=[]
  for(const [key,values] of observations){
   const [id,buyer]=JSON.parse(key),days=disputed.get(key)
-  const copies=[...values].sort().map(v=>JSON.parse(v))
-  for(const [due,href,details,retained,returned,time,notice] of copies)
+  const copies=[]
+  for(const identity of [...values.keys()].sort()){
+   const copy=JSON.parse(identity),stamps=values.get(identity)
+   copies.push(copy)
+   const [due,href,details,retained,returned,time,notice]=copy
    source[texasChecks].push({id,buyer,due,href,esbdDates:days,esbdTime:time,
+    ...(stamps?.size?{retainedAt:[...stamps].sort()}:{}),
     ...(epochs.has(JSON.stringify([key,href]))?{statusEpoch:epochs.get(JSON.stringify([key,href]))}:{}),
     ...(notice||statusAlert(details?.[0])?{statusTitle:notice||details[0]}:{}),
     outsideFilter:details===null,retained,recovered:!!(href&&returned),returned:href&&returned||null})
+  }
   const item=matches.get(key)?.item
   if(!item)continue
   // Keep identical healthy repeats on the original single receipt.
@@ -1728,6 +1751,7 @@ export function combine(boards,now,details=false){
   if(b.scopeSource)s.scopeSource=b.scopeSource
   if(b.officeScope){s.officeScope=b.officeScope;s.name=b.name+' · '+b.officeScope}
   if(b.format==='ocean')s.subjectReview={limit:1,scope:'directory only',...(health.condition==='current'&&b.subjectReview||{status:'pending'})}
+  if(washGrid(b)&&b.failure&&b.checked&&b.savedGridAt===b.checked)s[savedWashington]=true
   if(b.referral){s.referral=b.referral;s.originVerified=b.confirmedUrl===b.url}
   // Opt-in coverage observations. A group timestamp cannot establish
   // which pages refreshed. Keep the source paths, validators and rows out.
