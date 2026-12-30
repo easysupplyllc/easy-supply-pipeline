@@ -541,6 +541,10 @@ class Clauses(unittest.TestCase):
                 if not step.startswith('number') or len(doc)!=3:
                     return page
                 class NumberCheck:
+                    def __init__(self):
+                        # Start with a valid wrapper so this still exercises
+                        # withdrawal during the guarded number lookup.
+                        vars(self).update(parent=doc,number=page.number)
                     @property
                     def number(self):
                         revoke('number',page)

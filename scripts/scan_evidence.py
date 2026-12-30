@@ -330,9 +330,13 @@ def preflight_continuations(doc,numbers,singles=(),checkpoint=None):
     def original(n):
         nonlocal current
         page=_checked_call(checked,doc,'__getitem__',n-1)
+        # Validate the newly selected wrapper before any property on
+        # it can restore a lost parent. From here the read guard must
+        # check this page even if its number lookup raises.
+        current=(page,n)
+        check_original(doc,page,n)
         if checked(getattr,page,'number')!=n-1:
             raise OriginalPageError('review scan page')
-        current=(page,n)
         check_original(doc,page,n)
         return page
 

@@ -341,3 +341,41 @@ class Boundaries(unittest.TestCase):
                             ocr.assert_not_called()
                         self.valid=True
                         self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_preflight_rejects_a_swapped_page_before_its_number_can_restore_ownership(self):
+        native=fitz.Document.__getitem__
+        for stage in ('layout','render'):
+            for mode in ('restore','restore error','lose ownership','lose ownership error'):
+                calls=[]
+                restoring=mode.startswith('restore')
+                class Replacement:
+                    def __init__(self,original):
+                        self.original=original
+                        self.parent=None if restoring else original.parent
+                        self.number=0
+                    def __getattribute__(self,name):
+                        if name=='number':
+                            calls.append('number')
+                            self.parent=self.original.parent if restoring else None
+                            if mode.endswith('error'):
+                                raise RuntimeError('private restore failure')
+                        return object.__getattribute__(self,name)
+                    def __getattr__(self,name):
+                        return getattr(self.original,name)
+                def select(doc,n):
+                    page=native(doc,n)
+                    if doc is self.doc:
+                        calls.append('selected')
+                        if len(calls)==(1 if stage=='layout' else 2):
+                            return Replacement(page)
+                    return page
+                with self.subTest(stage=stage,mode=mode), \
+                        patch.object(fitz.Document,'__getitem__',select), \
+                        patch.object(se,'_raster',wraps=se._raster) as render, \
+                        patch.object(se.subprocess,'run') as ocr:
+                    with self.assertRaisesRegex(se.OriginalPageError,'review original page'):
+                        se.preflight_continuations(self.doc,[],[1])
+                    self.assertEqual(calls.count('number'),int(not restoring))
+                    render.assert_not_called()
+                    ocr.assert_not_called()
+                self.assertEqual(len(se.preflight_continuations(self.doc,[],[1])[1]),64)
