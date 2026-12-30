@@ -53,6 +53,8 @@ export function noticeSearch(value){
 }
 // Screen directory titles independently of the narrower import flag.
 export function supplyLead(r){
+ // Retained county changes are searchable evidence only.
+ if(r.localChange&&r.stale)return false
  if(!['Other trade','Import match'].includes(r.status))return false
  // Use the same page-scoped subjects as search. A generic amendment
  // can hide a product title. Never scan buyer aliases, unrelated links
@@ -60,11 +62,20 @@ export function supplyLead(r){
  const matches=(title,fit=false)=>{
   if(!title)return false
   if(/\b(?:citric acid|collection, transportation|lead wool|blanket material|uniform program management|rental services|laundry services|dry cleaning services)\b/i.test(title))return false
+  // NYC uses PQL LABEL as a field name on prequalification lists.
+  title=title.replace(/^\s*PQL\s+LABEL\s*:\s*/i,'')
   return fit||supplyTerms(title).length>0||/\b(?:bags?|cartons?|packaging|can liners?|bin liners?|paper supplies|instructional and paper|paper towels?|cooling towels?|napkins?|gloves?|decals?|labels?|lanyards?|drinkware|mugs?|tumblers?|bottles?|cutlery|disposable cups?|wipes|notebooks?|stickers?|patches|medals?|plastic containers?|embroidered apparel|sweatshirts?|hoodies?|polo shirts?|socks|hygiene kits?)\b/i.test(title)
  }
  if(matches(r.label,r.status==='Import match'))return true
  return r.phase==='Verify date'&&!!r.texasReview?.some(x=>
   matches(x.changeTitle)||matches(x.productTitle)||x.products?.some(p=>matches(p.label)))
+}
+// Compare against the saved import flag. This never predicts whether
+// a separate work task exists on another source.
+const extraTitles='Title matches only'
+export function matchesStatus(row,status){
+ if(status===extraTitles)return row.status==='Other trade'&&supplyLead(row)
+ return status==='Supply leads'?supplyLead(row):status==='All decisions'||row.status===status
 }
 function leadNote(r){
  if(r.id==='SRC0000278'&&r.state==='SC'&&r.due==='2027-01-12'&&/egg stock cartons/i.test(r.label))
@@ -98,7 +109,7 @@ export async function mount(root){
  if(!root.isConnected)return
  let rows=prepare(data)
  const params=new URLSearchParams(location.hash.split('?')[1])
- const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date','ESBD time conflicts','History','All dates'],status:['All decisions','Supply leads','Passed','No bid','Screened out','Tracked','Import match','Other trade']}
+ const choices={platform:['All platforms',...unique(data.blocks.map(b=>b.platform))],trade:['All trades',...unique(rows.flatMap(r=>r.tags))],state:['All states',...unique([...data.blocks,...rows].map(r=>r.state))],when:['Open','Verify date','ESBD time conflicts','History','All dates'],status:['All decisions','Supply leads',extraTitles,'Passed','No bid','Screened out','Tracked','Import match','Other trade']}
  const historyGap=data.blocks.some(b=>b.historyGap)
  const omitted=data.blocks.reduce((n,b)=>n+(b.omitted||0),0)
  root.innerHTML=`<div class="title"><div><h1>Contract directory</h1><p><span id="dirHealth"></span></p></div><button class="btn" id="csv">Export CSV</button></div>
@@ -122,6 +133,8 @@ export async function mount(root){
   el('#next').disabled=start+size>=results.length
   el('#csv').disabled=!results.length
   el('#dirCount').textContent=results.length?(start+1)+'–'+Math.min(start+size,results.length)+' of '+results.length.toLocaleString()+' notices':'No results. Try All dates or clear a filter.'
+  if(results.length&&controls.status.value===extraTitles)
+   el('#dirCount').textContent+=' · These titles matched supply terms outside the saved import filter. Other sources may list the same purchase.'
   el('#dirList').innerHTML=results.slice(start,start+size).map(r=>{
    const dates=r.reportedDates?.map(d=>d||'Unknown').join(' / ')
    const times=r.reportedTimes?' · '+r.reportedTimes.join(' / ')+' (verify zone)':''
@@ -144,9 +157,9 @@ export async function mount(root){
    return f.when==='All dates'||f.when===r.phase
   }
   results=rows.filter(r=>(f.platform==='All platforms'||f.platform===r.platform)&&(f.trade==='All trades'||r.tags.includes(f.trade))&&(f.state==='All states'||r.state===f.state)&&
-   (f.status==='Supply leads'?supplyLead(r):f.status==='All decisions'||r.status===f.status)&&inWindow(r)&&matches(r))
+   matchesStatus(r,f.status)&&inWindow(r)&&matches(r))
   results.sort((a,b)=>f.when==='History'?(b.removed||b.due||'').localeCompare(a.removed||a.due||''):(a.due||'z').localeCompare(b.due||'z'))
-  if(f.status==='Supply leads')results.sort((a,b)=>Number(!!a.stale)-Number(!!b.stale))
+  if(f.status==='Supply leads'||f.status===extraTitles)results.sort((a,b)=>Number(!!a.stale)-Number(!!b.stale))
   page=0
   draw()
  }

@@ -179,21 +179,38 @@ def printed_pagination(page,read=_direct):
     def require(ok):
         if not ok:
             raise ValueError('review original annotation')
+    # A native result can defer reads to individual fields. Guard each
+    # before another lookup, comparison or model open could restore review.
+    def field(row,index,expected=str):
+        value=read(operator.getitem,row,index)
+        require(type(value) is expected)
+        return value
+    def pair(target,key,path):
+        values=_checked_call(read,target,'xref_get_key',key,path)
+        require(read(len,values)==2)
+        return field(values,0),field(values,1)
+    def ref(target,key,path):
+        kind,value=pair(target,key,path)
+        require(kind=='xref' and re.fullmatch(r'[1-9][0-9]{0,9} 0 R',value))
+        return int(value[:-4])
     require(not attr(page,'first_widget'))
     a=attr(page,'first_annot')
     page_ref=attr(page,'xref')
-    annots=_checked_call(read,doc,'xref_get_key',page_ref,'Annots')
-    if not refs and not a and annots in (('null','null'),('array','[]')):
+    annots=pair(doc,page_ref,'Annots')
+    count=read(len,refs)
+    if not count and a is None and annots in (('null','null'),('array','[]')):
         return None
-    require(len(refs)==1 and refs[0][1]==fitz.PDF_ANNOT_FREE_TEXT and a)
+    require(count==1 and a is not None)
+    entry=read(operator.getitem,refs,0)
+    require(field(entry,1,int)==fitz.PDF_ANNOT_FREE_TEXT)
     annot_ref=attr(a,'xref')
-    require(annot_ref==refs[0][0] and attr(a,'flags')==fitz.PDF_ANNOT_IS_PRINT and
+    require(annot_ref==field(entry,0,int) and attr(a,'flags')==fitz.PDF_ANNOT_IS_PRINT and
             annots==('array',f'[{annot_ref} 0 R]'))
     rect=attr(page,'rect')
     require(attr(page,'rotation')==0 and rect==attr(page,'mediabox')==attr(page,'cropbox') and
-            all(_checked_call(read,doc,'xref_get_key',page_ref,k)[0]=='null' for k in ('AA','A','Dur','Trans','UserUnit')))
+            all(pair(doc,page_ref,k)[0]=='null' for k in ('AA','A','Dur','Trans','UserUnit')))
     catalog=_checked_call(read,doc,'pdf_catalog')
-    require(all(_checked_call(read,doc,'xref_get_key',catalog,k)[0]=='null'
+    require(all(pair(doc,catalog,k)[0]=='null'
                 for k in ('AA','OpenAction','AcroForm','OCProperties','Names/JavaScript','Names/EmbeddedFiles')))
     r=attr(a,'rect')
     number,total=attr(page,'number')+1,read(len,doc)
@@ -203,25 +220,21 @@ def printed_pagination(page,read=_direct):
     # A later measurement or appearance call must not restore a lost page.
     require(_checked_call(read,rect,'contains',r) and 16<=attr(r,'height')<=40 and
             (attr(r,'y1')<=60 or attr(r,'y0')>=attr(rect,'height')-60) and
-            info['content']==text and info['id']=='fitz-A0')
-    def ref(key,path):
-        kind,value=_checked_call(read,doc,'xref_get_key',key,path)
-        require(kind=='xref' and value.endswith(' 0 R'))
-        return int(value.split()[0])
-    appearance=ref(annot_ref,'AP/N')
-    font=ref(appearance,'Resources/Font/Helv')
+            field(info,'content')==text and field(info,'id')=='fitz-A0')
+    appearance=ref(doc,annot_ref,'AP/N')
+    font=ref(doc,appearance,'Resources/Font/Helv')
     require(not _checked_call(read,doc,'xref_is_stream',annot_ref) and
             not _checked_call(read,doc,'xref_is_stream',font) and
             _checked_call(read,doc,'xref_is_stream',appearance) and
-            _checked_call(read,doc,'xref_get_key',appearance,'Filter')[0]=='null')
+            pair(doc,appearance,'Filter')[0]=='null')
     with _model(read) as model:
         blank=_checked_call(read,model,'new_page',width=attr(rect,'width'),height=attr(rect,'height'))
         expected=_checked_call(read,blank,'add_freetext_annot',r,text,fontsize=11)
         def object_text(target,x):
             return _checked_call(read,target,'xref_object',x,compressed=True)
         expected_ref=attr(expected,'xref')
-        ap=int(_checked_call(read,model,'xref_get_key',expected_ref,'AP/N')[1].split()[0])
-        face=int(_checked_call(read,model,'xref_get_key',ap,'Resources/Font/Helv')[1].split()[0])
+        ap=ref(model,expected_ref,'AP/N')
+        face=ref(model,ap,'Resources/Font/Helv')
         standard=object_text(model,expected_ref).replace(f"/P {attr(blank,'xref')} 0 R",f'/P {page_ref} 0 R')
         standard=standard.replace(f'/N {ap} 0 R',f'/N {appearance} 0 R')
         form=object_text(model,ap).replace(f'/Helv {face} 0 R',f'/Helv {font} 0 R')

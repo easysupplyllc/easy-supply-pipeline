@@ -578,3 +578,59 @@ class Boundaries(unittest.TestCase):
                         self.assertEqual(calls[-1],boundary)
                     self.valid=True
                     self.assertEqual(se.printed_pagination(page,self.read),expected)
+
+    def test_counter_metadata_must_remain_reviewed_until_each_reference_is_read(self):
+        with fitz.open() as src:
+            page=src.new_page(width=480,height=300)
+            page.add_freetext_annot(fitz.Rect(180,268,300,290),'Page 1 of 1',fontsize=11)
+            data=src.tobytes()
+        with fitz.open(stream=data,filetype='pdf') as doc:
+            page=doc[0]
+            expected=se.printed_pagination(page)
+            info=fitz.Annot.info
+            lookup=fitz.Document.xref_get_key
+            refs=fitz.Page.annot_xrefs
+            opening=se._model
+            case=self
+            for boundary in ('content','id','ref.0','ref.1','Annots.1','AA.0','AP/N.0','AP/N.1',
+                             'Resources/Font/Helv.1','Filter.0','model.AP/N.1','model.Resources/Font/Helv.1'):
+                for broken in (False,True):
+                    self.valid=True
+                    calls=[]
+                    def touch(name):
+                        calls.append(name)
+                        case.valid=name!=boundary
+                        if broken and not case.valid:
+                            raise RuntimeError('private metadata failure')
+                    class Info(dict):
+                        def __getitem__(self,k):
+                            touch(k)
+                            return super().__getitem__(k)
+                    class Fields(tuple):
+                        def __getitem__(self,n):
+                            touch(self.role+'.'+str(n))
+                            return super().__getitem__(n)
+                        def __iter__(self):
+                            for i in range(len(self)):
+                                yield self[i]
+                    def observed(values,role):
+                        row=Fields(values)
+                        row.role=role
+                        return row
+                    def keys(target,n,k):
+                        touch('lookup')
+                        return observed(lookup(target,n,k),('' if target is doc else 'model.')+k)
+                    def model(read):
+                        touch('opening')
+                        return opening(read)
+                    with self.subTest(boundary=boundary,broken=broken), \
+                            patch.object(fitz.Annot,'info',property(lambda a:Info(info.__get__(a)))), \
+                            patch.object(fitz.Page,'annot_xrefs',lambda p:[observed(refs(p)[0],'ref')]), \
+                            patch.object(fitz.Document,'xref_get_key',keys),patch.object(se,'_model',model):
+                        with self.assertRaisesRegex(ValueError,'^review changed$'):
+                            se.printed_pagination(page,self.read)
+                        self.assertEqual(calls[-1],boundary)
+                        if not boundary.startswith('model.'):
+                            self.assertNotIn('opening',calls)
+                    self.valid=True
+                    self.assertEqual(se.printed_pagination(page,self.read),expected)

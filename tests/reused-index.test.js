@@ -2577,3 +2577,36 @@ test('recovery on another page clears only the matching Maryland posting as an o
   assert.equal(keys.size,4)
  }
 })
+
+test('returning Maryland revisions cannot clear a stale third link or reuse a prior screen',async()=>{
+ const now='2026-12-30T05:00:00.000Z',old='2026-12-29T16:00:00.000Z'
+ const source=(number,post,rev,time,key)=>{
+  const html=row('7770001',1,post,'01/13/2027',number)+row('7770001',2,'18','12/29/2026',number)
+  const p={...page(html,time),key:'gc'+key}
+  p.items[0].rev=rev
+  return p
+ }
+ const same={...page(other,now),key:'gc910'}
+ const anchor=source(711,'18','original',now,911)
+ const retained=source(712,'19','original',old,912)
+ const sibling=source(713,'20','original',old,913)
+ const sets=[]
+ for(const rev of ['original','corrected','reissued']){
+  const fresh=source(712,'19',rev,now,914)
+  const pages=[anchor,retained,sibling,same,fresh]
+  const result=await run(pages,{},[],now)
+  assert.deepEqual((await run(pages.toReversed(),{},[],now)).jobs,result.jobs)
+  const find=n=>result.jobs.find(j=>j.href.endsWith('/'+n+'.htm'))
+  assert.equal(result.total,4)
+  assert.equal(find(711).indexEvidence.unavailable,undefined)
+  assert.equal(find(713).indexEvidence.unavailable,true)
+  assert.equal(!!find(712).indexEvidence.unavailable,rev!=='original')
+  assert.equal(find(712).indexEvidence.variants,rev==='original'?undefined:2)
+  for(const prior of sets){
+   const next=await run(pages,prior,[],now)
+   assert.equal(next.deferred,3)
+   assert.deepEqual(next.jobs,[find(712)])
+  }
+  sets.push(defer(result))
+ }
+})

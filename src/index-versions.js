@@ -40,6 +40,35 @@ export function collapseIndex(items){
  return [...display.values()]
 }
 
+// Pick the actual published row for the work comparison. The directory
+// still displays its normal index representative. A punctuation variant
+// cannot stand in for an earlier date or a numbered amendment.
+const districtBase=label=>label.replace(/^ADDENDUM #\d+:\s*/i,'')
+export function matchDistrictTitles(sources){
+ const district=sources.find(s=>s.key==='kyjcps')
+ if(!district)return sources
+ const titles=new Map()
+ for(const i of district.items){
+  if(!/^JCPS-\d+$/.test(i.id))continue
+  const valid=i.href?.endsWith('#'+i.id)&&i.label?.startsWith(i.id+' ')&&!statusAlert(i.label)
+  titles.set(i.id,valid&&!titles.has(i.id)?i.label:null)
+ }
+ const select=i=>{
+  const rows=districtCopies.get(i),title=titles.get(i.id)
+  if(!rows||!title||statusAlert(i.label))return i
+  const exact=rows.filter(r=>districtBase(r.label)===title)
+  if(!exact.length)return i
+  // Resolve same-instant ties without using page arrival order.
+  const tie=r=>JSON.stringify([r.href,r.label,r.rev,r.groups])
+  exact.sort((a,b)=>(b.posted||'').localeCompare(a.posted||'')||
+   (tie(a)<tie(b)?-1:tie(a)>tie(b)?1:0))
+  const selected={...exact[0]}
+  districtCopies.set(selected,exact)
+  return selected
+ }
+ return sources.map(s=>s.key==='gc'?{...s,items:s.items.map(select)}:s)
+}
+
 // Restore an observed exact title before matching Maryland dates. Never
 // transplant the posting day, revision or classification of another copy.
 // Regroup supplements only when an actual display row has changed.
@@ -169,7 +198,7 @@ export function indexVersions(items){
 
 // Group only tasks that would independently survive every existing gate.
 // Never carry a receipt or project decision from one version to another.
-export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),districtMirrors=new Map()){
+export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),districtMirrors=new Map(),districtRows=new Map()){
  const merged=new Set()
  const indexed=jobs.filter(j=>j.feed==='gc'&&!j.indexVersions&&j.due&&!statusAlert(j.label))
  const attach=async(target,rows)=>{
@@ -195,9 +224,23 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),
   const peers=indexed.filter(j=>j.buyer==='Kentucky · verify issuer'&&j.id===target.id&&
    !j.project&&(['screen','verify date'].includes(j.type)||
     down&&j.type==='missing'&&typeof j.missingSince==='string'&&Number.isFinite(Date.parse(j.missingSince)))&&
-   j.label.replace(/^ADDENDUM #\d+:\s*/i,'')===target.label)
+   districtBase(j.label)===target.label)
+  // Only expand a peer that actually reached this review. Never infer
+  // task ownership, restore a suppressed lot or re-add an identical row.
+  const siblings=new Map()
+  for(const peer of peers){
+   const row=districtRows.get(peer),rows=districtCopies.get(row)
+   if(!rows||peer.missingSince)continue
+   const signature=r=>JSON.stringify([r.id,r.label,r.buyer,r.href,r.due,r.groups,r.posted,r.rev])
+   const primary=signature(row)
+   for(const r of rows){
+    if(r.label!==peer.label||r.due!==peer.due||signature(r)===primary)continue
+    const key=await fingerprint(['JCPS sibling',signature(r)])
+    siblings.set(key,{key,feed:'gc',href:r.href,due:r.due,label:r.label,indexEvidence:{content:key}})
+   }
+  }
   if(!down){
-   await attach(target,peers)
+   await attach(target,[...peers,...siblings.values()])
    continue
   }
   // An outage separates the tasks, but it cannot resolve a date
@@ -213,6 +256,10 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),
    if(r.id!==target.id||r.label!==target.label||r.due!==target.due)continue
    const content=await fingerprint(['JCPS mirror',r.id,r.buyer,r.due,r.href,r.label,r.groups,r.posted,r.rev])
    copies.set(content,{feed:'gc',href:r.href,due:r.due,indexEvidence:{content}})
+  }
+  for(const [key,{href,due,label,indexEvidence}] of siblings){
+   const n=/^ADDENDUM #([1-9]\d{0,4}):/i.exec(label)
+   copies.set(key,{feed:'gc',href,due,indexEvidence,...(n?{addendum:Number(n[1])}:{})})
   }
   const keys=checks.map(j=>j.key),ordered=[...copies.keys()].sort()
   if(ordered.length)keys.push(['mirrors',ordered])

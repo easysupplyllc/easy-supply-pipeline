@@ -548,3 +548,31 @@ test('a shared original watch position needs an exact deployment seed and a dist
  }
  assert.throws(()=>run(records.filter(r=>r.url!==peer.url)),/watch/i)
 })
+
+test('named product audit separates saved flags, ambiguous routes and actual same-source screens',async()=>{
+ const {goodsAudit}=await import('../scripts/replay-directory.mjs')
+ const {prepare}=await import('../public/trades.js')
+ const title='Printed egg cartons',due='2027-01-14',href='https://example.org/bids'
+ const job={feed:'ny',id:'123',buyer:'Example',due,href,type:'screen',label:'Packaging',key:'one'}
+ const block=(key,id,buyer,match,url=href)=>({key,name:key,checked:at,state:'NY',initial:false,stale:false,
+  rows:[[id,title,buyer,due,url,match,'','2026-12-20','']]})
+ const ny=block('ny','123','Example',1)
+ const peer={...block('gc1','GC-123','New York · verify issuer',0,href+'2'),platform:'GovernmentContracts.us'}
+ const blocks=[ny,peer,{...block('older','999','Other',1),stale:true}]
+ const cards=prepare({blocks,tracker:[]},new Date(at))
+ const check=(jobs,all=blocks)=>goodsAudit(all,cards,jobs)
+ const expected={open:3,stale:1,titleOnly:1,imported:1,linkedScreens:1,ambiguous:0}
+ assert.deepEqual(check([job]),expected)
+ for(const edit of [{feed:'gc'},{buyer:'Another'},{due:'2027-01-15'},{type:'verify date'},
+  {href:href+'/'},{id:'GC-123'},{project:'X'}])
+  assert.deepEqual(check([{...job,...edit}]),{...expected,linkedScreens:0})
+ const conflict={...expected,linkedScreens:0,ambiguous:1}
+ assert.deepEqual(check([job,{...job,key:'two'}]),conflict)
+ assert.deepEqual(check([{...job,label:'Printed egg cartons Lot 2'}]),conflict)
+ assert.deepEqual(check([{...job,label:title}]),expected)
+ const lot=structuredClone(ny)
+ lot.rows[0][1]='Printed egg cartons Lot 2'
+ assert.deepEqual(check([job],[lot,...blocks]),conflict)
+ assert.deepEqual(check([job],[...blocks,structuredClone(ny)]),expected)
+ assert.deepEqual(check([job],blocks.toReversed()),expected)
+})

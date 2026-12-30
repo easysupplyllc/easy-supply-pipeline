@@ -120,6 +120,7 @@ test('SCBO separates supply titles and issuer dates from contacts, in Eastern ti
  const f=feeds.find(f=>f.key==='sc')
  const example='<b>Ad Title:</b><div>UNIFORMS</div> Purchasing Agent/Entity: Example University Ad Publish Date: December 9, 2026 Solicitation #: IFB-55 Direct Inquiries To: omit@invalid.example Bid/Submittal Due Date: January 3, 2027 - 1:00pm <a href="/printad?a=213">Print Ad</a>'
  const result=extract(f,example)
+ assert.deepEqual(extract(f,example.replace('UNIFORMS','Printed Egg Stock Cartons')).items[0].groups,['Packaging'])
  assert.equal(result.read,1)
  assert.equal(result.items[0].due,'2027-01-03')
  assert.equal(result.items[0].id,'IFB-55')
@@ -217,4 +218,23 @@ test('a decorated shirt solicitation moves through issuer screening, mirror supp
  assert.equal((await run(label,receipt)).deferred,1)
  assert.equal((await run('Embroidered shirts',receipt)).total,1)
  assert.equal((await run('Promotional shirt printing machine')).total,0)
+})
+
+test('specific empty packaging enters screening without counting equipment or NYC field labels',async()=>{
+ const {supplyLead}=await import('../public/directory.js')
+ for(const label of ['Printed Egg Stock Cartons','Printed egg cartons','F-style HDPE closed-head UN-rated plastic containers',
+  '2.5 Gallon F Style HDPE Containers']){
+  assert.deepEqual(classify(label),['Packaging'],label)
+  assert.equal(supplyLead({status:'Other trade',label}),true)
+ }
+ for(const label of ['Plastic containers','Egg cartons','Egg stock','HDPE pipe','Empty container collection',
+  'Printed Egg Carton Machine','Printed egg cartons recycling','F-Style HDPE Container Lids',
+  'Collection of F-style HDPE containers','HDPE closed head containers for disposal']){
+  assert.deepEqual(classify(label),[],label)
+ }
+ for(const label of ['PQL LABEL: GENERAL CONSTRUCTION LARGE PROJECTS','PQL Label: General construction medium projects']){
+  assert.equal(supplyLead({status:'Other trade',label}),false)
+  assert.equal(supplyLead({status:'Other trade',label:label+' and Printed labels'}),true)
+  assert.equal(supplyLead({status:'Other trade',label:label+' and printed cartons'}),true)
+ }
 })

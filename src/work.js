@@ -3,7 +3,7 @@ import {listingDay,recentCounty,retiredAlias} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
 import {reporter} from './nyscr.js'
 import {easternCutoff} from '../public/cutoff.js'
-import {disputedCountyDates,matchCountyTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
+import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
@@ -204,7 +204,7 @@ function texasHistory(source,day){
  return first
 }
 export async function plan(sources,docs,choices,records,now,receipts={}){
- sources=matchCountyTitles(sources)
+ sources=matchDistrictTitles(matchCountyTitles(sources))
  const local=eastern(now),day=local.slice(0,10)
  const txDay=listingDay(now,'tx')
  const at=new Date(now).getTime()
@@ -471,7 +471,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    countyDates.get(title).add(i.due)
   }
  }
- const lateReceipts=new Set(),districtMirrors=new Map()
+ const lateReceipts=new Set(),districtMirrors=new Map(),districtIndex=new WeakMap()
  const districtRows=new Set(sources.find(s=>s.key==='kyjcps')?.items)
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
@@ -688,6 +688,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     if(details.size>1)job.esbdVariation=details.has('null')?'filter':'details'
     if(texasCopies.some(r=>r[4]))job.esbdRecovered=true
    }
+   if(districtReview&&s.key==='gc')districtIndex.set(jobs.at(-1),i)
    if(contested){
     if(!disputes.has(contested))disputes.set(contested,[])
     disputes.get(contested).push({job:jobs.at(-1),posted:i.posted})
@@ -695,7 +696,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   }
  }
  if(disputes.size)await disputedCountyDates(disputes,fingerprint,!observed(md),linkedConflicts,unverified)
- const grouped=await reviewVersions(jobs,sources,fingerprint,history,districtMirrors)
+ const grouped=await reviewVersions(jobs,sources,fingerprint,history,districtMirrors,districtIndex)
  jobs.length=0
  for(const job of grouped){
   if(job.elapsed)continue
@@ -723,6 +724,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const routeTie=(a,b)=>{
   const feed=a.feed||'',other=b.feed||''
   if(feed!==other)return feed<other?-1:1
+  // JCPS comparisons can mask both days. Sort the original before
+  // its amendments, then break same-title ties by route and receipt.
+  if(feed==='gc'&&/^JCPS-\d+$/.test(a.id)&&a.id===b.id){
+   const amendment=j=>Number(/^ADDENDUM #/i.test(j.label))
+   return amendment(a)-amendment(b)||a.label.localeCompare(b.label)||
+    a.href.localeCompare(b.href)||a.key.localeCompare(b.key)
+  }
   if(statusBoards.get(feed)?.format!=='bonfire')return 0
   const left=a.href||'',right=b.href||''
   return left===right?0:left<right?-1:1

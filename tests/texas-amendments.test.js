@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {prepare} from '../public/trades.js'
-import {noticeCSV,noticeSearch,texasSummary,texasReviewHTML} from '../public/directory.js'
+import {supplyLead,noticeCSV,noticeSearch,texasSummary,texasReviewHTML} from '../public/directory.js'
 
 const id='TEST123',buyer='Texas agency 001',day='2026-12-27'
 const url='https://www.txsmartbuy.gov/esbd/'+id
@@ -159,6 +159,43 @@ test('only equivalent county timestamps collapse, and malformed clocks never exp
   if(copy.rows[0][8]==='00:99 AM'){
    assert.equal(rows.find(r=>r.source===copy.key).localChange,'Local notice · Posting date unavailable · Time unavailable')
    assert.doesNotMatch(noticeCSV(rows),/00:99|02-30/)
+  }
+ }
+})
+
+test('retiring an issuer change reveals the independent county subject, never a stale supply lead',()=>{
+ const label=local.rows[0][1]
+ const issuer=page('tx6',label,'10:00')
+ const retired=page('tx6',label,'10:00',{removed:day})
+ const fresh=page('county3',label,'11:00am')
+ fresh.checked='2026-12-27T16:40:00Z'
+ const another=page('county4',label,'12:15 PM')
+ const time='2026-12-27T16:59:59Z'
+ for(const tracker of [[],[project],[{...project,choice:'pass'}],[{...project,stage:'Canceled'}]]){
+  for(const flags of [{stale:true},{initial:true}]){
+   const old={...local,...flags}
+   for(const base of [[live,retired],[live],[live,peer,unknown,retired]]){
+    const state=view(base,tracker,time)
+    for(const copies of [[old],[fresh,old],[old,another],[old,fresh,another]]){
+     const blocks=[...base,...copies]
+     const rows=view(blocks,tracker,time)
+     assert.deepEqual(rows,view(blocks.toReversed(),tracker,time))
+     assert.deepEqual(rows.filter(r=>!r.localChange),state)
+     const changes=rows.filter(noticeSearch(url+' decals')).filter(r=>r.localChange)
+     assert.equal(changes.length,copies.includes(another)?2:1)
+     const change=changes.find(r=>r.localChange.includes('11:00 AM'))
+     const retained=!copies.includes(fresh)
+     assert.equal(change.source,retained?old.name:fresh.name)
+     assert.equal(change.phase,'Verify date')
+     assert.equal(change.project,undefined)
+     assert.equal(change.status,'Other trade')
+     assert.equal(!!change.stale,retained)
+     assert.equal(noticeCSV([change]).includes('Stale'),retained)
+     assert.equal(supplyLead(change),!retained)
+     assert.equal(view(blocks,tracker).find(r=>r.source===change.source).phase,'Expired')
+     assert.deepEqual(view([...blocks,issuer],tracker,time),view([...base,issuer],tracker,time))
+    }
+   }
   }
  }
 })

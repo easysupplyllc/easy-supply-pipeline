@@ -91,3 +91,50 @@ test('newer punctuation variants cannot discard exact district evidence or bind 
   assert.equal((await run(rows.filter(r=>r!==b),[],defer(original.jobs))).deferred,0)
  }
 })
+
+test('literal district addenda and earlier lots survive newer index punctuation on either day',async()=>{
+ const second={...extra,due:earlier.due,href:'https://example.org/second'}
+ const exact=[a,b,earlier,extra,second]
+ const variants=[a,earlier,extra,second].map(r=>({...r,label:r.label+'!',posted:'2026-12-19',
+  href:r.href+'-variant',rev:'v',groups:['Other']}))
+ const start=structuredClone([...exact,...variants])
+ for(const status of ['failed','updated']){
+  const original=await run(exact,[],{},status)
+  const receipts=defer(original.jobs)
+  for(const rows of [[...exact,...variants],[...variants,...exact].toReversed(),[...variants.toReversed(),...exact]]){
+   const result=await run(rows,[],{},status)
+   assert.deepEqual(result.jobs,original.jobs)
+   assert.equal((await run(rows,[],receipts,status)).deferred,original.jobs.length)
+   for(const x of [earlier,extra,second]){
+    const changed=rows.map(r=>r===x?{...r,rev:'changed'}:r)
+    assert.equal((await run(changed,[],receipts,status)).deferred,0)
+   }
+  }
+ }
+ assert.deepEqual([...exact,...variants],start)
+ const only=await run([a,...variants])
+ assert.ok(only.jobs.every(j=>!j.deadlineChecks))
+})
+
+test('collapsed exact addenda and earlier copies bind the review without extra tasks',async()=>{
+ const twin={...extra,href:extra.href+'2',rev:'one'}
+ const early={...earlier,href:earlier.href+'2',posted:'2026-12-16'}
+ const all=[a,b,earlier,extra,twin,early]
+ for(const status of ['failed','updated']){
+  const result=await run(all,[],{},status)
+  const receipts=defer(result.jobs)
+  const down=status==='failed'
+  assert.equal(result.total,down?3:1)
+  for(const j of result.jobs){
+   const evidence=down?j.deadlineChecks:j.indexChecks
+   assert.deepEqual(evidence.map(x=>x.href).sort(),(down?[district,...all]:[earlier,extra,twin,early]).map(x=>x.href).sort())
+   if(down)assert.equal(evidence.filter(x=>x.addendum===1).length,2)
+  }
+  assert.deepEqual((await run([...all.toReversed(),twin,early],[],{},status)).jobs,result.jobs)
+  for(const changed of [extra,earlier,twin,early]){
+   const next=all.map(row=>row===changed?{...row,rev:'two'}:row)
+   assert.equal((await run(next,[],receipts,status)).deferred,0)
+   assert.equal((await run(all.filter(r=>r!==changed),[],receipts,status)).deferred,0)
+  }
+ }
+})

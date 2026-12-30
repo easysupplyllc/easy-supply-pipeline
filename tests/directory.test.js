@@ -148,3 +148,20 @@ test('only missing observations carry a UTC absence date across directory export
  for(const line of [live,decision])assert.match(line,/,""$/)
  assert.doesNotMatch(noticeCSV([back,canceled]),/missingSinceUTC|2026-12-20/)
 })
+
+test('title-only directory view isolates additional leads without modifying saved flags',async()=>{
+ const {matchesStatus}=await import('../public/directory.js')
+ const label='Printed egg cartons'
+ const rows=['Other trade','Import match','Tracked','No bid','Screened out','Passed'].map(status=>({status,label}))
+ const amendment={label:'Change Order Notice',status:'Other trade',phase:'Verify date',
+  texasReview:[{changeTitle:'Change Order Notice for decals'}]}
+ const all=[...rows,amendment,{label:'PQL LABEL: General Construction',status:'Other trade'}]
+ const before=structuredClone(all)
+ const filter=status=>all.filter(r=>matchesStatus(r,status))
+ assert.deepEqual(filter('Title matches only'),[rows[0],amendment])
+ assert.deepEqual(filter('Supply leads'),[rows[0],rows[1],amendment])
+ assert.deepEqual(filter('Import match'),[rows[1]])
+ assert.deepEqual(filter('All decisions'),before)
+ assert.deepEqual(filter('Other trade'),[rows[0],amendment,all.at(-1)])
+ assert.deepEqual(all,before)
+})

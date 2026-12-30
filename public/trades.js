@@ -155,6 +155,9 @@ export function prepare(data,now=new Date()){
       stateRows.has(before)||stateRows.has(r))){
     if(preferHistory(before,r))return
    }
+   // A live product on the route is not a live copy of an amendment.
+   // Prefer a confirmed county observation only within one revision.
+   else if(r.localChange&&!!before.stale!==!!r.stale){if(r.stale)return}
    else if(!!before.texasReview!==!!r.texasReview){if(before.texasReview)return}
    // A future date elsewhere keeps both routes under review. The
    // newest crawl can still show an expired product on this route.
@@ -478,11 +481,6 @@ export function prepare(data,now=new Date()){
   // Live disagreements concern the current pages. A removal can
   // still identify an inactive project on its reviewed day. A newer
   // local copy cannot settle the dispute or displace that history.
-  // A stale alias otherwise survives as a second listing when its
-  // fresh twin links to the project, or wins by a later check time.
-  // Never suppress a different code, agency, date or state observation.
-  if((esbdLink(url)||candidate&&reviewedPairs.has(candidate.id))&&!removed&&!texas(b)&&state==='TX'&&
-     !secondary&&(b.stale||b.initial)&&liveMirrors.has(mirrorKey(url,id,buyer,due)))continue
   // A county change can share a detail with the state product.
   // Retain its own cutoff (or missing day) independently. Otherwise
   // its later crawl can retire the product or absorb its pass when
@@ -490,12 +488,18 @@ export function prepare(data,now=new Date()){
   const localOrder=!secondary&&!texas(b)&&state==='TX'&&changeOrder(label)&&
    issuerNotices.get(JSON.stringify([id,buyer,url]))
   if(localOrder&&localOrder.has(JSON.stringify([due||'',label])))continue
+  // A stale alias otherwise survives as a second listing when its
+  // fresh twin links to the project, or wins by a later check time.
+  // Never suppress a different code, agency, date or state observation.
+  if(!localOrder&&(esbdLink(url)||candidate&&reviewedPairs.has(candidate.id))&&!removed&&!texas(b)&&state==='TX'&&
+     !secondary&&(b.stale||b.initial)&&liveMirrors.has(mirrorKey(url,id,buyer,due)))continue
   // A county can post multiple changes under one title. Keep each
   // posting and its reported time together, including in History.
   const localClock=localOrder&&/^(?:0?[1-9]|1[0-2]):[0-5]\d\s?[AP]M$/i.test(clock)?
    clock.toUpperCase().replace(/\s?([AP]M)$/,' $1').padStart(8,'0'):''
   const localPosted=localOrder&&valid(posted)?posted:''
-  const localChange=localOrder&&'Local notice · '+(localPosted?'Posted '+localPosted:'Posting date unavailable')+
+  const retainedChange=localOrder&&(b.stale||b.initial)
+  const localChange=localOrder&&(retainedChange?'Stale local notice · ':'Local notice · ')+(localPosted?'Posted '+localPosted:'Posting date unavailable')+
    ' · '+(localClock?localClock+' (verify zone)':'Time unavailable')
   // An otherwise identical mirror may already have closed locally.
   // Keep the live issuer row through its calendar day. The SmartBuy
@@ -618,7 +622,7 @@ export function prepare(data,now=new Date()){
   }
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(review?{texasReview:review}:{}),
-   ...(localChange?{localChange}:{}),
+   ...(localChange?{localChange,...(retainedChange?{stale:true}:{})}:{}),
    ...(gap?{indexHistoryGap:true}:{}),
    ...(verify&&days.length===1?{reportedTimes:esbd.reportedTimes(esbdKey(id,buyer))}:{}),
    ...(verify?{due:null,reportedDates:days,stale:staleTexas.has(esbdKey(id,buyer))}:{}),

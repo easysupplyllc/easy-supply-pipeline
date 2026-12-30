@@ -17,6 +17,8 @@ import {snapshot,index} from '../src/pipeline.js'
 import seeds from '../src/issuer-start.json' with {type:'json'}
 import updates from '../src/updates.json' with {type:'json'}
 import {prepare} from '../public/trades.js'
+import {supplyTerms} from '../public/supply-terms.js'
+import {supplyLead} from '../public/directory.js'
 
 const wire=x=>JSON.parse(JSON.stringify(x))
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
@@ -139,6 +141,56 @@ function watchAudit(watch,work,tracker,now,prior){
  return {targets:wanted.length,missing,review,digest:digest(watch),
   ...watchWindow(at,pairs,prior,stamp)}
 }
+// Count directory cards, never presumed procurements. A named product
+// can be visible before a scheduled full parse changes the saved flag.
+// Only attribute an actual screen on the same source, ID, buyer, day
+// and link. Neither a secondary code nor a shared URL joins two buyers.
+export function goodsAudit(blocks,cards,jobs){
+ const counts={open:0,stale:0,titleOnly:0,imported:0,linkedScreens:0,ambiguous:0}
+ const raw=new Map(),screens=new Map(),uses=new Map()
+ const put=(map,key,value)=>{
+  if(!map.has(key))map.set(key,new Set())
+  map.get(key).add(value)
+ }
+ const identity=(feed,id,buyer,due,href)=>JSON.stringify([feed,id,buyer,due,href])
+ const screenKey=j=>identity(j.feed,j.id,j.buyer,j.due,j.href)
+ for(const j of jobs)if(j.type==='screen'&&!j.project&&j.key)put(screens,screenKey(j),j)
+ for(const b of blocks){
+  if(b.initial||b.stale)continue
+  const feed=b.platform==='GovernmentContracts.us'?'gc':b.key
+  for(const [id,title,buyer,due,href,match,removed] of b.rows){
+   if(removed||!href||!id||!buyer||!due)continue
+   const key=identity(feed,id,buyer,due,href)
+   if(!screens.has(key))continue
+   put(uses,key,title)
+   put(raw,JSON.stringify([b.name,b.checked,id,title,buyer,due,href,!!match]),key)
+  }
+ }
+ const attached=new Map()
+ for(const r of cards){
+  if(!['Open','Due today'].includes(r.phase)||!supplyTerms(r.label).length||!supplyLead(r))continue
+  counts.open++
+  if(r.stale){counts.stale++;continue}
+  if(r.status!=='Import match'){counts.titleOnly++;continue}
+  counts.imported++
+  const routes=raw.get(JSON.stringify([r.source,r.checked,r.id,r.label,r.buyer,r.due,r.url,true]))
+  if(!routes)continue
+  const [key]=routes
+  if(routes.size!==1||uses.get(key).size!==1||screens.get(key).size!==1){counts.ambiguous++;continue}
+  const [job]=screens.get(key)
+  // The NYC core feed can expose only its category in work. Do not
+  // apply that exception to a secondary index or a different product.
+  if(job.label!==r.label&&!(job.feed==='ny'&&supplyTerms(r.label).includes(job.label))){
+   counts.ambiguous++
+   continue
+  }
+  const receipt=job.key
+  attached.set(receipt,(attached.get(receipt)||0)+1)
+ }
+ for(const n of attached.values())if(n===1)counts.linkedScreens++
+ else counts.ambiguous+=n
+ return counts
+}
 export function replayDirectory(data,release,at,work,watch,prior){
  check(prior===undefined||watch!==undefined,'Missing current watch capture')
  const now=new Date(at)
@@ -196,7 +248,7 @@ export function replayDirectory(data,release,at,work,watch,prior){
  check(!visible.size,'Missing project card')
  return {at,version:data.version,blocks:data.blocks.length,sources:data.sources,rows,seeds,stale,
   cards:cards.length,projects:data.tracker.length,reverseOrder:true,
-  ...(evidence?{watch:evidence}:{}),inputDigest:digest([data,release,at]),cardDigest:digest(cards),...(decisions?{decisions,paceVerified:true,workDigest:digest(work)}:{})}
+  ...(evidence?{watch:evidence}:{}),inputDigest:digest([data,release,at]),cardDigest:digest(cards),...(decisions?{goods:goodsAudit(data.blocks,cards,work.jobs),decisions,paceVerified:true,workDigest:digest(work)}:{})}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{

@@ -91,3 +91,22 @@ test('CR aliases distinguish two lots on one town notice, retain reschedules and
   assert.equal(recordFor({...i,...patch},records),undefined)
  assert.equal(recordFor(i,[{agency:i.buyer,code:i.id,links:[{url:reporter}]}]),undefined)
 })
+
+test('named packaging on the reporter keeps login, reference and independent generated index codes',async()=>{
+ const title='F-Style HDPE closed-head plastic containers'
+ const content=header+card(1,title)+card(2,'F-style HDPE container recycling')
+ const next=await refresh({...b,items:[]},null,now,async()=>new Response(content))
+ assert.equal(next.items.length,1)
+ const [s]=combine([{...b,...next}],Date.parse(now))
+ const secondary={key:'gc',read:1,status:'updated',items:[{...next.items[0],href:'https://example.org/index',
+  id:'GC-123456789',buyer:'New York · verify issuer'}]}
+ const {jobs}=await run([s,secondary])
+ assert.equal(jobs.length,2)
+ const issuer=jobs.find(j=>j.feed==='nyscr')
+ assert.equal(issuer.packetAccess,'login')
+ assert.equal(issuer.reference,'CR#')
+ assert.equal(issuer.type,'screen')
+ const replay=await run([secondary,s],{[issuer.key]:'2026-12-21T16:00:00Z'})
+ assert.deepEqual(replay.jobs,jobs.filter(j=>j.feed==='gc'))
+ assert.equal(replay.deferred,1)
+})
