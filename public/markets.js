@@ -205,13 +205,16 @@ export function manualRoutes(report){
   if(!byState.has(p.state))byState.set(p.state,[])
   byState.get(p.state).push(p)
  }
- const formats={agenda:'County board · agenda changes',meetingIndex:'FairCounty · meeting activity only',fair:'FairCounty · secondary index',index:'BidAuthor · secondary index',notice:'Public notices · page changes',page:'Page changes'}
+ const formats={minutes:'FairCounty · board minutes only',agenda:'County board · agenda changes',meetingIndex:'FairCounty · meeting activity only',fair:'FairCounty · secondary index',index:'BidAuthor · secondary index',notice:'Public notices · page changes',page:'Page changes'}
  const manual=extra.length?'<details class="queueDrop"><summary>On-demand county sources · '+extra.length+'</summary>'+
   '<p class="mnote">Dates show the published baseline. Agenda watches flag board activity, not open bids. Page changes and secondary indexes are leads only. Confirm open status and deadlines with the buyer.</p>'+
   [...byState].map(([state,list])=>'<details class="queueDrop"><summary>'+esc(state)+' · '+list.length+'</summary>'+
    list.map(p=>'<div class="marketItem"><div><b>'+esc(p.name)+'</b><p>'+
     esc(formats[p.format]||'Bid listings')+' · '+esc(stamp(p.checked))+(Date.parse(p.retryAfter)>Date.now()?' · On hold until '+esc(stamp(p.retryAfter)):'')+'</p></div>'+link(p.url,'Open source')+'</div>').join('')+'</details>').join('')+'</details>':''
- return manual+watches+campusList+note+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
+ const search=report.indexSearch
+ const indexNote=Number.isInteger(search?.targets)&&Number.isInteger(search.only)?
+  '<p class="mnote">On-demand search · '+search.targets.toLocaleString('en-US')+' county and equivalent names across BidAuthor and FairCounty. '+search.only+' rely on index searches alone. Matches need buyer verification.</p>':''
+ return indexNote+manual+watches+campusList+note+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
   '<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
   (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
   guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url,index})=>

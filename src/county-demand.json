@@ -15479,5 +15479,950 @@
   "format": "meetingIndex",
   "checked": "2026-12-30T23:04:02.877Z",
   "hash": "ff06e226b03768ebbe9cf5a2e287c5c3effe657346e3468902777db450a5e59c"
+ },
+ {
+  "code": "01127",
+  "url": "https://www.faircounty.com/counties/al/walker/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:25:52.240Z",
+  "hash": "c7285aaaf5bdaf28c5fd2cfbcde5285ef38737997fdcd62bb37491f41814db13"
+ },
+ {
+  "code": "02122",
+  "url": "https://www.faircounty.com/counties/ak/kenai-peninsula-borough/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:25:52.244Z",
+  "hash": "a916e15488f3a828b108c372a4168e9e11ea94bb438fd1aac7a4d602bfee46d0"
+ },
+ {
+  "code": "02130",
+  "url": "https://www.faircounty.com/counties/ak/ketchikan-gateway-borough/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:25:51.836Z",
+  "hash": "c65d81c6d637c0713b0b724b921762ca1b750de6aced9589037b4f62fd858842"
+ },
+ {
+  "code": "02170",
+  "url": "https://www.faircounty.com/counties/ak/matanuska-susitna-borough/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:25:52.224Z",
+  "hash": "b861e6947ccc72a3a2ee913d6d042d4125794c4d6d89b699a14c7e4e49c41f7e"
+ },
+ {
+  "code": "02195",
+  "url": "https://www.faircounty.com/counties/ak/petersburg-borough/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:25:51.712Z",
+  "hash": "ea6ef99dd8f9629e7283090be6fc65639d4a78dbad53f65c8a4020a332182e64"
+ },
+ {
+  "code": "05073",
+  "url": "https://www.faircounty.com/counties/ar/lafayette/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:25:55.228Z",
+  "hash": "fb0ec86e9fcefb666e683a37100d2b1981c714c945dcdadc9fc75b381fbc10ff"
+ },
+ {
+  "code": "06099",
+  "url": "https://www.faircounty.com/counties/ca/stanislaus/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:25:58.920Z",
+  "hash": "5dc66f9279781ab7a2e8453dba02e13550ade52092f464d20d64d5753a6765fd"
+ },
+ {
+  "code": "08035",
+  "url": "https://www.faircounty.com/counties/co/douglas/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:25:58.980Z",
+  "hash": "94490a37bfcd1a8d6efd2c63960a5850d061a83c0dfa24352957a10e5fd873a4"
+ },
+ {
+  "code": "08105",
+  "url": "https://www.faircounty.com/counties/co/rio-grande/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:25:58.880Z",
+  "hash": "453f23b290ae6fdfbb5277631443dda83e7ec950c205650b3f6e40a17bebf983"
+ },
+ {
+  "code": "13019",
+  "url": "https://www.faircounty.com/counties/ga/berrien/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:25:58.852Z",
+  "hash": "5f39cdf60f455702f2eb2ec87553318cc655e4c27c665e56cf143f98e4177f23"
+ },
+ {
+  "code": "16011",
+  "url": "https://www.faircounty.com/counties/id/bingham/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:03.056Z",
+  "hash": "358de68a3e11b897a596e5f04bfb143e0362aa8d1b8b25042717c44c846b0d04"
+ },
+ {
+  "code": "16035",
+  "url": "https://www.faircounty.com/counties/id/clearwater/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:06.029Z",
+  "hash": "3b258ea4e7f17a081d18cb376b812d98368c0be28f1da8c248bcad57479459f6"
+ },
+ {
+  "code": "17035",
+  "url": "https://www.faircounty.com/counties/il/cumberland/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:06.001Z",
+  "hash": "5ec1a6b861025263df7ed75a3f018cf47e651414bd57665cff705cc41a4ab071"
+ },
+ {
+  "code": "17043",
+  "url": "https://www.faircounty.com/counties/il/dupage/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:06.001Z",
+  "hash": "726e6e12fa208e408c7beafa9b1b494d1f8b1a70237be6fde5cfdcde2bfc8bae"
+ },
+ {
+  "code": "17059",
+  "url": "https://www.faircounty.com/counties/il/gallatin/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:06.165Z",
+  "hash": "c4ebb0b031f5f404477f9f9c02048b914a9f2f9cae83ada5f2705c413c27f440"
+ },
+ {
+  "code": "17121",
+  "url": "https://www.faircounty.com/counties/il/marion/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:11.449Z",
+  "hash": "7aaf00741f8c5a729f25597fe037d367ed1e9e8e526fd2e1f39cc4fa348b705d"
+ },
+ {
+  "code": "17123",
+  "url": "https://marshallcountyillinois.gov/meetings-agendas-minutes-and-schedules/",
+  "format": "agenda",
+  "checked": "2026-12-30T21:53:45.160Z",
+  "hash": "6bff1267762f90a8008a645241efa05303521780d4f594975ee60ebbcff61889"
+ },
+ {
+  "code": "17129",
+  "url": "https://www.faircounty.com/counties/il/menard/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:11.469Z",
+  "hash": "14bceeaa5541e17d5e5c29c860b4f64d06f78d4de199f64e4f2ddf5595394e4d"
+ },
+ {
+  "code": "17135",
+  "url": "https://www.faircounty.com/counties/il/montgomery/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:11.529Z",
+  "hash": "4f51da80a56f01c139ab7d3fbf556fe82042cd34dd78c18377bedba719e90660"
+ },
+ {
+  "code": "17137",
+  "url": "https://www.faircounty.com/counties/il/morgan/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:10.309Z",
+  "hash": "32958f2cac6255382aee658cc49433070c4ec462d7b5544f8cba75e0d734afbf"
+ },
+ {
+  "code": "17157",
+  "url": "https://randolphcountyil.gov/agendas-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T21:53:45.008Z",
+  "hash": "b0d34f79dafd1dac2ce32b966475baeaef07b2a8baf30ed32c1b6128484d9f25"
+ },
+ {
+  "code": "17165",
+  "url": "https://www.faircounty.com/counties/il/saline/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:15.133Z",
+  "hash": "bcaed924c99da5e7e85c32906c09c3e48e2917423900ee22991486bfa4f19908"
+ },
+ {
+  "code": "18007",
+  "url": "https://www.faircounty.com/counties/in/benton/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:15.253Z",
+  "hash": "667579c886a26cd459e96675fe3d5d1e9a45a4a2ef455eb332ed60982923d8d0"
+ },
+ {
+  "code": "18015",
+  "url": "https://www.faircounty.com/counties/in/carroll/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:15.209Z",
+  "hash": "8cfae58f3fbfc7790f6d3270bb6210b2df69ab50c35ba0cf13a885acf676878c"
+ },
+ {
+  "code": "18037",
+  "url": "https://www.faircounty.com/counties/in/dubois/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:19.753Z",
+  "hash": "e4d8e7bbe1491dd1209895d8c782060974bba9a006d1d7a0c619ad9ee53414b3"
+ },
+ {
+  "code": "18087",
+  "url": "https://www.faircounty.com/counties/in/lagrange/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:19.221Z",
+  "hash": "12c4fadd4eecdb7e1819bf344565b17ca3ff09800044cf0c98cd097ae4edff1f"
+ },
+ {
+  "code": "18097",
+  "url": "https://www.faircounty.com/counties/in/marion/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:23.325Z",
+  "hash": "88c786a748c65e56c4f721e7c21b236c3a51033d3e186d2505bf99f46b9ee5a7"
+ },
+ {
+  "code": "18099",
+  "url": "https://www.marshallcountyin.gov/document-center/agendas-minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T21:53:47.700Z",
+  "hash": "617184ccf42b5231f4bc4629d979acb560b8041d7bec6f54784e4f6678515c82"
+ },
+ {
+  "code": "18101",
+  "url": "https://www.faircounty.com/counties/in/martin/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:22.989Z",
+  "hash": "bad3f7d56e6465b4ae1daab76d00815722d4a0b74d6e0f47b56793ec0bc8688a"
+ },
+ {
+  "code": "18119",
+  "url": "https://www.owencounty.in.gov/category/legal-notices/",
+  "format": "agenda",
+  "checked": "2026-12-30T21:53:57.688Z",
+  "hash": "66890d1fda945a999df13f6c417724ed7e066988033efe7a51a0c58ad062f373"
+ },
+ {
+  "code": "18127",
+  "url": "https://www.faircounty.com/counties/in/porter/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:23.369Z",
+  "hash": "30e75af68b0b7f25f47c8653fc820e114b23a4811bf0a5aa3f3d5c31ab840d5d"
+ },
+ {
+  "code": "18129",
+  "url": "https://www.faircounty.com/counties/in/posey/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:26.797Z",
+  "hash": "56b343095757df8dcfa4852f5f4c8921b102e6196b67c7681b9cda2a6c72f333"
+ },
+ {
+  "code": "18131",
+  "url": "https://www.faircounty.com/counties/in/pulaski/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:26.809Z",
+  "hash": "8a86f4f7974bfe1da4ba2fc98ceb01f90fa0f00d2595b92ca48e48293e631cd6"
+ },
+ {
+  "code": "18135",
+  "url": "https://www.faircounty.com/counties/in/randolph/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:26.821Z",
+  "hash": "4ad75f7f6a50cc652266ebdf46af91c0b5b789c62b65d7e4b17e5d114a865ac0"
+ },
+ {
+  "code": "18137",
+  "url": "https://www.faircounty.com/counties/in/ripley/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:26.829Z",
+  "hash": "92e334f2fe35507b53fd5e5307852527e81aadb6393edf0937c6f65cd70dfd4e"
+ },
+ {
+  "code": "18147",
+  "url": "https://www.faircounty.com/counties/in/spencer/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:26.829Z",
+  "hash": "24282faf3546d03f798b5d9b9bdcffed7c436a5dbb36335678b21ed33f4eb858"
+ },
+ {
+  "code": "18159",
+  "url": "https://www.faircounty.com/counties/in/tipton/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:31.553Z",
+  "hash": "d014c9378d183ecc2191e62138b8b8c3c726f7e1527130774697f7cb182d7b99"
+ },
+ {
+  "code": "18171",
+  "url": "https://www.faircounty.com/counties/in/warren/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:31.525Z",
+  "hash": "9dd1af058d08acb36e6d5957dfe9194ccc10f77121ccaa3be6852acf4e80cefc"
+ },
+ {
+  "code": "18179",
+  "url": "https://www.faircounty.com/counties/in/wells/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:31.461Z",
+  "hash": "cdbd6e7159cf8ca60efed3a3331d67c13b855dc964ffdc57af869246bcf5fa5c"
+ },
+ {
+  "code": "19059",
+  "url": "https://www.faircounty.com/counties/ia/dickinson/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:03.332Z",
+  "hash": "c1a2d4acf91af3683f2bb74f958894ddf90b8daa84256289c828f802eb7e7893"
+ },
+ {
+  "code": "19065",
+  "url": "https://www.faircounty.com/counties/ia/fayette/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:02.453Z",
+  "hash": "dfdedc7688821896d2479f1af34f90a2a1a1bf4c5ea64c6d32c9a63e0a9ba27b"
+ },
+ {
+  "code": "19193",
+  "url": "https://www.woodburycountyiowa.gov/supervisors/meetings_minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:21.637Z",
+  "hash": "c12b80e0d53419d40c8a9f78ffbee0bebc0e93f57b5856c5cade684c0900a7d9"
+ },
+ {
+  "code": "20109",
+  "url": "https://www.faircounty.com/counties/ks/logan/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:31.177Z",
+  "hash": "0fabdb3426be127c40aaf5e3f816719690643b4513511e2837f480eac973f3eb"
+ },
+ {
+  "code": "20129",
+  "url": "https://www.faircounty.com/counties/ks/morton/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:31.517Z",
+  "hash": "3c66fdb008577d08694b08b011e71ad80e8efe2cd8216338dad685debb5c8dfe"
+ },
+ {
+  "code": "22075",
+  "url": "https://www.plaqueminesparish.gov/AgendaCenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:24.953Z",
+  "hash": "c0962d1e1aed44a2bf47dbcbf17fe03aba584181666be27ebb4b436829cfb64a"
+ },
+ {
+  "code": "22093",
+  "url": "https://www.stjamesla.com/agendacenter",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:24.341Z",
+  "hash": "bbfefc56fbaf0b462b9af6ec08ec66fd2f91125671300ff58ae34ad40f640ce7"
+ },
+ {
+  "code": "22097",
+  "url": "https://stlandrypg.org/government/public-notices/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:25.741Z",
+  "hash": "bbe38fe43c293f8017e0196e0f165a8e035803687c7004008ef8b2e28e2d61f3"
+ },
+ {
+  "code": "22099",
+  "url": "https://www.stmartinparish.net/government/parish_council/agendas___minutes.php",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:24.757Z",
+  "hash": "4ee1e67cd00a58a19e3f54b1c48731984408e98c71ae35b3799e08e8c2089ed3"
+ },
+ {
+  "code": "22101",
+  "url": "https://www.stmaryparishla.gov/agendas-minutes/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:25.781Z",
+  "hash": "5612578acc97338c7b3046fd3984e03367b90e4078a7c410d96d34807bba68f0"
+ },
+ {
+  "code": "26117",
+  "url": "https://montcalmcountymi.gov/agendacenter",
+  "format": "agenda",
+  "checked": "2026-12-30T21:53:48.788Z",
+  "hash": "c34609e4813a25dd4c2c1142bd676bf0d33b144e738821981f2d6bc15a101b55"
+ },
+ {
+  "code": "27065",
+  "url": "https://www.faircounty.com/counties/mn/kanabec/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:37.969Z",
+  "hash": "893d86decfb194181cd67f8528ef86f5a8e8b425dd17932fe1e3b947efefc6b2"
+ },
+ {
+  "code": "27147",
+  "url": "https://www.faircounty.com/counties/mn/steele/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:37.965Z",
+  "hash": "0201106466497881cd033e1c7d86cc4fea105293227dd944b4c6082af2c07307"
+ },
+ {
+  "code": "28035",
+  "url": "https://www.faircounty.com/counties/ms/forrest/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:49.197Z",
+  "hash": "0587a11fa3e32dcaa1a8ca1641fc08335e68f5db3ec89df33376ffce9988ed2e"
+ },
+ {
+  "code": "29063",
+  "url": "https://www.faircounty.com/counties/mo/dekalb/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:38.033Z",
+  "hash": "5a7979816ec3454ed666cbec7dfcb436269385ab0eebdb69dd843bac324f3fe6"
+ },
+ {
+  "code": "29093",
+  "url": "https://www.faircounty.com/counties/mo/iron/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:41.553Z",
+  "hash": "09fa7c05ae21eaf5c59ede445d6dcb5da339e22bc6554d933534e91194e0f6e2"
+ },
+ {
+  "code": "29105",
+  "url": "https://www.faircounty.com/counties/mo/laclede/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:41.557Z",
+  "hash": "658e0171f8eff0656482053121daaf050e588ae9b924548b5e613f5f06a04084"
+ },
+ {
+  "code": "29109",
+  "url": "https://www.faircounty.com/counties/mo/lawrence/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:41.561Z",
+  "hash": "a010d4f9905bfb1479fae622be90db00250dc4edfea23d220f8a145b0a94573d"
+ },
+ {
+  "code": "29123",
+  "url": "https://www.faircounty.com/counties/mo/madison/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:41.521Z",
+  "hash": "745eea8b2e709859f2f233dfb97c8512fc0365d8d7701bcc3ef0c47a562cf6f2"
+ },
+ {
+  "code": "29127",
+  "url": "https://www.faircounty.com/counties/mo/marion/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:45.449Z",
+  "hash": "2f66acab5be93a551ee52f5d40f264bbf2849b564bed966bfa23328359811482"
+ },
+ {
+  "code": "29131",
+  "url": "https://millercountymo.gov/government/agendas_and_minutes/index.php",
+  "format": "agenda",
+  "checked": "2026-12-30T21:53:52.540Z",
+  "hash": "2fbc8a4472c6013aeb64f6cebab0609c2084331ddcd77a2575caf1171771bb53"
+ },
+ {
+  "code": "29209",
+  "url": "https://www.faircounty.com/counties/mo/stone/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:49.265Z",
+  "hash": "9751b7f29e798e1b63f3eebd34d29532fd60c7531eaf9983225ee5f2cc928b07"
+ },
+ {
+  "code": "30083",
+  "url": "https://www.faircounty.com/counties/mt/richland/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:52.881Z",
+  "hash": "b8866cb6713fbb34340fa65cae218e6a0703f894c49822c9ff86930d5fa50224"
+ },
+ {
+  "code": "31001",
+  "url": "https://adamscountyne.gov/board-of-commissioners/64-public-notices",
+  "format": "agenda",
+  "checked": "2026-12-30T21:54:17.809Z",
+  "hash": "73ff60c2fea305adca27bb6285f3871bbc45884aee9813895b4e0c4633a51f03"
+ },
+ {
+  "code": "31047",
+  "url": "https://www.faircounty.com/counties/ne/dawson/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:03.753Z",
+  "hash": "9e8667b75865069e2372d936165488cb15d96c84414cfaf00c9a936d58988550"
+ },
+ {
+  "code": "31095",
+  "url": "https://www.faircounty.com/counties/ne/jefferson/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:03.661Z",
+  "hash": "62ec9c518b8914b194ccfffb3aac373ac08314e9f70a95f4d755fe0e1a4684c7"
+ },
+ {
+  "code": "31119",
+  "url": "https://madisoncountyne.gov/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:16.301Z",
+  "hash": "fe5127ce28e26d21df51409afad13951b8d0ed78537b2f1f7e3c743a9132dbd0"
+ },
+ {
+  "code": "31141",
+  "url": "https://www.faircounty.com/counties/ne/platte/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:07.533Z",
+  "hash": "dceed58f2ed941039bd697319c88559ba392a413290e7f3da5c489fa486a9190"
+ },
+ {
+  "code": "31161",
+  "url": "https://www.faircounty.com/counties/ne/sheridan/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:07.461Z",
+  "hash": "4c8f003429c08f71a834315d5878890030e10b656aef3cf9b64b65c694d071a6"
+ },
+ {
+  "code": "31163",
+  "url": "https://www.faircounty.com/counties/ne/sherman/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:07.525Z",
+  "hash": "851c963e9800beb2f363319b15d5d8fdf0bfa043b437a72082eff381d84f630b"
+ },
+ {
+  "code": "31181",
+  "url": "https://www.faircounty.com/counties/ne/webster/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:11.661Z",
+  "hash": "2951e3460bb1cadb7c3c65eb876231a7080a418d9b49d3cd36ee7f82f59d7f7e"
+ },
+ {
+  "code": "35053",
+  "url": "https://www.faircounty.com/counties/nm/socorro/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:11.665Z",
+  "hash": "a0ce6d066454f3e4ea0ec4f28423e6cd291e72a7af8e464882bc58cd83c73dce"
+ },
+ {
+  "code": "36045",
+  "url": "https://www.faircounty.com/counties/ny/jefferson/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:11.697Z",
+  "hash": "fd0b8719608f8dbbbc9b1b7f8d972291df84c9c7f30d8ed89cb519c9d2fac80e"
+ },
+ {
+  "code": "37007",
+  "url": "https://www.faircounty.com/counties/nc/anson/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:52.913Z",
+  "hash": "cae2970661bb9ee66ebb6abd2de3161c781b317b61e48eac02b6a57a233225b1"
+ },
+ {
+  "code": "37063",
+  "url": "https://www.faircounty.com/counties/nc/durham/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:52.965Z",
+  "hash": "fa7a648b0ee148524c9bc025dd0c3d8cf9a568b58cbccb5e7d25c4b30f91eae8"
+ },
+ {
+  "code": "37173",
+  "url": "https://www.faircounty.com/counties/nc/swain/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:56.601Z",
+  "hash": "cacfeebfd46f6c9c21d91732fad2e66be708074fad4b51bf1526d49e205f40b8"
+ },
+ {
+  "code": "38009",
+  "url": "https://www.faircounty.com/counties/nd/bottineau/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:56.769Z",
+  "hash": "c8dfe3368c7f3c9c6bd06b19cdc7fbfa7aceb6155c545f293f4bc04c07cd2a69"
+ },
+ {
+  "code": "38043",
+  "url": "https://www.faircounty.com/counties/nd/kidder/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:56.797Z",
+  "hash": "2067b7fdf78107c08996f6b5f06cf31226fc7d033dbcb540e9227a00e35dd354"
+ },
+ {
+  "code": "38045",
+  "url": "https://www.faircounty.com/counties/nd/lamoure/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:56.889Z",
+  "hash": "fb58e6a918bbb22aeefd15506a9deafc08e57a9501b3997daa8a0efb4f20dd53"
+ },
+ {
+  "code": "38049",
+  "url": "https://www.faircounty.com/counties/nd/mchenry/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:26:59.921Z",
+  "hash": "2874815bc7e32f7007ee4014876f6c36523a0875a34ef1f82010454773341035"
+ },
+ {
+  "code": "38063",
+  "url": "https://www.faircounty.com/counties/nd/nelson/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:00.321Z",
+  "hash": "5c6e36e9cba60dda115b04169d02e774ae3071c98f4e3f58cb0ce11506be7ef8"
+ },
+ {
+  "code": "38067",
+  "url": "https://www.faircounty.com/counties/nd/pembina/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:00.361Z",
+  "hash": "430e9d7336a9c48fcc896990a28973225bd34dbe8501fafcd91b043a11926968"
+ },
+ {
+  "code": "38089",
+  "url": "https://www.faircounty.com/counties/nd/stark/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:00.361Z",
+  "hash": "a42ae7c1b0b814c4bdc8299558eed3f1f6a9595ede71999bd33efb9d48e44d52"
+ },
+ {
+  "code": "39015",
+  "url": "https://www.faircounty.com/counties/oh/brown/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:11.745Z",
+  "hash": "414cbe4fda5b1cd9fff7662f899a0d5b15f848d76fc70eeca1a1ed359d1c2643"
+ },
+ {
+  "code": "39035",
+  "url": "https://www.faircounty.com/counties/oh/cuyahoga/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:11.617Z",
+  "hash": "1cb77bd31ea0fb3d31c3a49fbe02ef6d721e3b226275e8f2aaffda97f103906f"
+ },
+ {
+  "code": "40141",
+  "url": "https://www.faircounty.com/counties/ok/tillman/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:15.457Z",
+  "hash": "4eef0380b36262294fb240bc84e9e0cb5b84c1821580ec33b5c7eebcf98cbaf1"
+ },
+ {
+  "code": "40147",
+  "url": "https://www.faircounty.com/counties/ok/washington/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:15.229Z",
+  "hash": "83b608b8ef9ff917eb3bf138940c455f6ab0de43a6c6253254770872c299d1a0"
+ },
+ {
+  "code": "41063",
+  "url": "https://www.faircounty.com/counties/or/wallowa/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:15.441Z",
+  "hash": "47a288d64e3b08523c99298623c35d3d0e81316c4b0e37bb5c92a028bf58aebb"
+ },
+ {
+  "code": "42005",
+  "url": "https://www.faircounty.com/counties/pa/armstrong/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:19.333Z",
+  "hash": "e99968aad812264d4dc24b22bae6ff599f496886a672fd883f32cce974a2ceff"
+ },
+ {
+  "code": "42023",
+  "url": "https://www.faircounty.com/counties/pa/cameron/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:19.865Z",
+  "hash": "d58a6f8fc923ff5a899ed428a6606da5d71f5cd20ab1c22ae2ae43719f4174ab"
+ },
+ {
+  "code": "42077",
+  "url": "https://www.faircounty.com/counties/pa/lehigh/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:20.697Z",
+  "hash": "2e609519677980dd62688e3b585eb8d8499b08fb408286635f1c2d99d8e501db"
+ },
+ {
+  "code": "42121",
+  "url": "https://www.faircounty.com/counties/pa/venango/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:23.206Z",
+  "hash": "7b81eb5f3681d4fac76fb721f10506a31a635cb1f12df4f0ec78fb2c683a354a"
+ },
+ {
+  "code": "42131",
+  "url": "https://wyomingcountypa.gov/commissioners/agendas/",
+  "format": "agenda",
+  "checked": "2026-12-30T21:53:49.024Z",
+  "hash": "7bd950dcabd8c8d6d5d185bd5d105e45bb553f42ee54ce59b3957f467d2d9bf2"
+ },
+ {
+  "code": "45031",
+  "url": "https://www.faircounty.com/counties/sc/darlington/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:23.202Z",
+  "hash": "d349f39678ad7be6905c479ed7e44db887414a87d319407e1980f3ac7047301f"
+ },
+ {
+  "code": "45085",
+  "url": "https://www.faircounty.com/counties/sc/sumter/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:23.210Z",
+  "hash": "634a08bc953250765cbfe16585e74ff7043014b19507ee3c0d390d459dde6169"
+ },
+ {
+  "code": "46003",
+  "url": "https://www.faircounty.com/counties/sd/aurora/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:23.190Z",
+  "hash": "e2835b09d1747f6c50fbb3052cb3659213faf9ef2b7b43e4366df7afd72728ef"
+ },
+ {
+  "code": "46005",
+  "url": "https://www.faircounty.com/counties/sd/beadle/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:27.142Z",
+  "hash": "18dbd5462bc2ccdc469dd327cdc4d9f929ff7d0330f25b4bae5c2031fae775cd"
+ },
+ {
+  "code": "46025",
+  "url": "https://www.faircounty.com/counties/sd/clark/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:27.146Z",
+  "hash": "8dc216cf83c8c8cd406a420ac0360d14e824153288a2e930f970a06c0cb73926"
+ },
+ {
+  "code": "46095",
+  "url": "https://www.faircounty.com/counties/sd/mellette/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:27.142Z",
+  "hash": "93295c7706258f166efe097a8000916df572df97941e058ba95b8cdb49b4c202"
+ },
+ {
+  "code": "46127",
+  "url": "https://www.faircounty.com/counties/sd/union/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:27.154Z",
+  "hash": "b6214f11dbc27023426e34c6309b87b4d96006b46c103f058b9cbb3da45aaa6d"
+ },
+ {
+  "code": "47005",
+  "url": "https://www.faircounty.com/counties/tn/benton/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:32.126Z",
+  "hash": "9ebeb53fa1344cbc3b751de730c907ebee08b406ef98d5ca8d44a6c32688ceef"
+ },
+ {
+  "code": "47011",
+  "url": "https://www.faircounty.com/counties/tn/bradley/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:32.190Z",
+  "hash": "7aef9714407fa9bf4d56d93e8c105ed15256e8a3a3a19c9cb60f38772f3fea9b"
+ },
+ {
+  "code": "47049",
+  "url": "https://www.faircounty.com/counties/tn/fentress/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:31.886Z",
+  "hash": "1a2473fdd9a601e3ccc7dab911bb10a7f9d6b8fe500b2387ebd33778207f69c7"
+ },
+ {
+  "code": "47107",
+  "url": "https://mcminncountytn.gov/county_commission_minutes.html",
+  "format": "agenda",
+  "checked": "2026-12-30T21:54:24.789Z",
+  "hash": "564f6e4fe1386922ad49ddf860872138112f7808d2abffa7771f5c234480d57d"
+ },
+ {
+  "code": "47109",
+  "url": "https://mcnairycountytn.gov/news--agendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:15.121Z",
+  "hash": "a4a33b1408a86a35f35dad0e8e0357fe5c8f0a6c225d80a0127a7bcfbd06a572"
+ },
+ {
+  "code": "47123",
+  "url": "https://www.faircounty.com/counties/tn/monroe/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:31.926Z",
+  "hash": "32b012ec0e7e8e2be1834cab449c79eced8daaceca3ef4907808ede6c1b88ebc"
+ },
+ {
+  "code": "47129",
+  "url": "https://www.faircounty.com/counties/tn/morgan/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:35.966Z",
+  "hash": "28556e2d73d1c25cc5fb482f000b1c092a39a32c62990a2de192b4f1999203c7"
+ },
+ {
+  "code": "47131",
+  "url": "https://www.faircounty.com/counties/tn/obion/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:35.578Z",
+  "hash": "25918731bdf42363b867229203edabd7a9407df7038769550362b3c943e9e0e8"
+ },
+ {
+  "code": "47147",
+  "url": "https://www.faircounty.com/counties/tn/robertson/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:35.618Z",
+  "hash": "22793a2acb6fb68754c581d1a66b419bf9db6fd197ed40d4d7aad37b438fbc0a"
+ },
+ {
+  "code": "47151",
+  "url": "https://www.faircounty.com/counties/tn/scott/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:36.046Z",
+  "hash": "0767141b0dba989f8cf90eeffd4a4cb5101ea081a67e748ef51293a57db5e079"
+ },
+ {
+  "code": "47169",
+  "url": "https://www.faircounty.com/counties/tn/trousdale/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:36.206Z",
+  "hash": "d3fb3c3ca55010427310e8e646b2494057d0773614bf2751f5ae6927d3947b88"
+ },
+ {
+  "code": "47179",
+  "url": "https://www.faircounty.com/counties/tn/washington/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:41.190Z",
+  "hash": "36d896ee22c31abeefdde0cbe92117382ac90ae7aeed83e4de77fdf04426d564"
+ },
+ {
+  "code": "48045",
+  "url": "https://www.co.briscoe.tx.us/page/briscoe.PublicNotices",
+  "format": "agenda",
+  "checked": "2026-12-30T21:54:37.827Z",
+  "hash": "6d974aed93689499ccac2775c80e4ff8d3e98e05bdf86682a2968fbcc28a15b7"
+ },
+ {
+  "code": "48047",
+  "url": "https://www.co.brooks.tx.us/page/brooks.Public.Notices.Calendar",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:25.045Z",
+  "hash": "3bf5c5df68830b6d72673fb709fd97a4dafa03c8ad36befe17890f5e71ab616b"
+ },
+ {
+  "code": "48055",
+  "url": "https://www.faircounty.com/counties/tx/caldwell/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:41.198Z",
+  "hash": "dd0e0073c048640dc63b41cfb52baa5afdf4c251622ddebe569fb458c5938cd9"
+ },
+ {
+  "code": "48065",
+  "url": "https://www.co.carson.tx.us/page/carson.Public.Notices",
+  "format": "agenda",
+  "checked": "2026-12-30T21:54:38.545Z",
+  "hash": "51ff774531cdedfac8aa20423ff3e0cdaa83bf09bb13f3f3e9733263b2a9242a"
+ },
+ {
+  "code": "48073",
+  "url": "https://www.faircounty.com/counties/tx/cherokee/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:41.198Z",
+  "hash": "8c8e5c294b0a087b291eeafdb76932efe231a460705b407839d4c03ab5ea9906"
+ },
+ {
+  "code": "48075",
+  "url": "https://www.faircounty.com/counties/tx/childress/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:41.198Z",
+  "hash": "17ab34e6f3b221cf8068e6da3b95947f0d56bf2bcfecc07074868db41977b08c"
+ },
+ {
+  "code": "48083",
+  "url": "https://www.colemancounty.gov/page/CommissionersCourtAgendas",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:15.595Z",
+  "hash": "3aa4f396ba0a551543fd0b9c2cd7c1e3848130417bd4e0b8c1613a17baf7483b"
+ },
+ {
+  "code": "48109",
+  "url": "https://www.co.culberson.tx.us/page/PublicNotices",
+  "format": "agenda",
+  "checked": "2026-12-30T21:54:43.861Z",
+  "hash": "4d092f8f9c93c9489b6a278fc13f687fefc1b2bd40180f178146649f93d98f67"
+ },
+ {
+  "code": "48129",
+  "url": "https://www.co.donley.tx.us/page/CommissionersCourtMinutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:27.085Z",
+  "hash": "67193a11ca1d9f8cecb4c5133301e1c40527fe67e5b0ecfe263744baa87e2ede"
+ },
+ {
+  "code": "48143",
+  "url": "https://www.faircounty.com/counties/tx/erath/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:45.086Z",
+  "hash": "31b7418fcd72a43fe25a4959ec175b5e5769b5389606dc67b68ca58b903f6601"
+ },
+ {
+  "code": "48149",
+  "url": "https://www.co.fayette.tx.us/page/fayette.Minutes",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:27.397Z",
+  "hash": "a18b6caf272ff6a6482cd35715dca35f27cc826f5d811dff5463178928d77547"
+ },
+ {
+  "code": "48155",
+  "url": "https://www.faircounty.com/counties/tx/foard/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:45.138Z",
+  "hash": "c1b5eb9a712ecb9938f7f7d568f3481b7fa815d8235a067816785c82aa94ee61"
+ },
+ {
+  "code": "48157",
+  "url": "https://www.faircounty.com/counties/tx/fort-bend/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:45.130Z",
+  "hash": "fbf569018535387bc6c8907091c7807f3c516812bf3911b5e2d1d087c25cdfda"
+ },
+ {
+  "code": "48173",
+  "url": "https://www.co.glasscock.tx.us/page/Public.Notices",
+  "format": "agenda",
+  "checked": "2026-12-30T21:54:47.101Z",
+  "hash": "ac305026d6c38cb2283c5148af45e9d9184aed9f81bbdf0efe7429397a6a05cc"
+ },
+ {
+  "code": "48175",
+  "url": "https://www.faircounty.com/counties/tx/goliad/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:48.926Z",
+  "hash": "a91047fca6ec719b6fca8c9e7e42e0dc768790f3e33ad14b04ffccc74d720cad"
+ },
+ {
+  "code": "48179",
+  "url": "https://www.co.gray.tx.us/page/gray.county.agenda",
+  "format": "agenda",
+  "checked": "2026-12-30T23:26:27.576Z",
+  "hash": "1ce8f9010b3c7981ec086952f740c031490bc56e382aeead2825c1bb95a9d085"
+ },
+ {
+  "code": "48209",
+  "url": "https://www.hayscountytx.gov/857/Public-Notices",
+  "format": "agenda",
+  "checked": "2026-12-30T21:56:23.528Z",
+  "hash": "e890f8cf052f9d611eca7a0b005b446e4fea46e21a2f9245fcb0781d42c2f6cf"
+ },
+ {
+  "code": "48279",
+  "url": "https://www.faircounty.com/counties/tx/lamb/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:48.886Z",
+  "hash": "c31395e76942fcbf87c7b461a74dcbab991aed5a17159288f83a63280526cbfb"
+ },
+ {
+  "code": "48333",
+  "url": "https://www.faircounty.com/counties/tx/mills/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:52.862Z",
+  "hash": "94d80d313762e57dcdfa4ead66d88489884c716ee68cf15951cd9ecef46ada84"
+ },
+ {
+  "code": "48393",
+  "url": "https://www.co.roberts.tx.us/page/roberts.Public.Notices",
+  "format": "agenda",
+  "checked": "2026-12-30T21:54:54.337Z",
+  "hash": "5f2cc117f695b9ddef2adc2e23077a1930d51c76a27275437c95b11c21e4061a"
+ },
+ {
+  "code": "48487",
+  "url": "https://www.co.wilbarger.tx.us/page/PublicNotices",
+  "format": "agenda",
+  "checked": "2026-12-30T21:54:55.553Z",
+  "hash": "0622c88b12a900ea7b19268b2998ad764d6ef710fa3ac8342b6b36935750a47e"
+ },
+ {
+  "code": "49025",
+  "url": "https://www.faircounty.com/counties/ut/kane/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:52.954Z",
+  "hash": "9b7ea3362d83d096634d1e898a2923720dd05936809e956fb8bdec459e86a234"
+ },
+ {
+  "code": "49041",
+  "url": "https://www.faircounty.com/counties/ut/sevier/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:52.810Z",
+  "hash": "3681962859e1233d9ec1f2120a57bdf3162bba7e2737495d280293e0cfb49236"
+ },
+ {
+  "code": "54051",
+  "url": "https://www.faircounty.com/counties/wv/marshall/minutes",
+  "format": "minutes",
+  "checked": "2026-12-30T23:27:55.850Z",
+  "hash": "973b3b18d7405b26859cc67c7357de23637fa5441d58ba2536908bcfcb83f2f3"
  }
 ]

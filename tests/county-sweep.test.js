@@ -9,7 +9,7 @@ test('national inventory separates on-demand pages from connected and candidate 
  assert.equal(extra.length,demand.length)
  assert.equal(new Set(extra.map(b=>b.url)).size,extra.length)
  assert.equal(jurisdictionReport([],'NE').onDemand.length,extra.filter(b=>b.state==='NE').length)
- assert.ok(all.every(b=>!b.root||b.mode==='candidate'||['fair','index','agenda','meetingIndex'].includes(b.source?.format)))
+ assert.ok(all.every(b=>!b.root||b.mode==='candidate'||['fair','index','agenda','meetingIndex','minutes'].includes(b.source?.format)))
 })
 test('discovery rejects credentials, untrusted hosts, archive and query URLs',()=>{
  const links=['/Bids.aspx','//external.org/bids','https://user@county.gov/bids','/bids?key=value','/bids/archive','/bids.pdf']
@@ -110,4 +110,28 @@ test('secondary meeting dates are only change hints and partial or wrong-county 
  assert.equal((await inspect(b,html.replace('today','yesterday'),base)).changed,false)
  for(const updated of [html.replace('Dec 12','Dec 19'),html.replace('lake.gov/bids','lake.gov/rfp')])assert.equal((await inspect(b,updated,base)).changed,true)
  for(const bad of [html.replace('FL','GA'),html.replace('Upcoming (0)','Upcoming (1)'),html.replace('Dec 12','Feb 31'),html.replace('Purchasing items','Other')])await assert.rejects(inspect(b,bad))
+})
+
+import {parseIndex,searchSweep} from '../scripts/county-search.mjs'
+import {minutes} from '../scripts/county-agenda.mjs'
+test('index matches distinguish independent city, county and school; incomplete feeds fail closed',async()=>{
+ const areas=[{code:'51159',name:'Richmond County',state:'VA'},{code:'51760',name:'Richmond city',state:'VA'}]
+ const xml='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['county-of-richmond-va','city-of-richmond-va','richmond-county-schools-va','richmond-county-ga'].map(n=>'<url><loc>https://bidauthor.com/bid/'+n+'-pens-abc123abc123</loc></url>').join('')+'</urlset>'
+ const {hits}=parseIndex('national',xml,areas)
+ assert.deepEqual([...hits].map(([code,rows])=>[code,rows.length,rows[0].due]),[['51159',1,null],['51760',1,null]])
+ assert.throws(()=>parseIndex('national',xml.slice(0,-1),areas))
+ const called=[]
+ const {results}=await searchSweep({areas,now:0,prior:{national:{retryAfter:'2026-01-01'}},load:k=>{called.push(k);throw Error('HTTP 403')}})
+ assert.deepEqual(called,['county'])
+ assert.ok(results.every(x=>x.error&&x.retryAfter))
+})
+test('minutes track changes without inventing bid rows',()=>{
+ const url='https://www.faircounty.com/counties/fl/lake/minutes'
+ const b={state:'FL',county:'Lake County',url,source:{}}
+ const html='<title>Lake County, FL Agendas &amp; Minutes | FairCounty</title><link rel="canonical" href="'+url+'"><main><li class="usa-collection__item"><h3 class="usa-collection__heading"><time dateTime="2026-12-01T00:00">December 1</time> Bid discussion</h3></li></main>'
+ const first=minutes(b,html)
+ assert.deepEqual(first.rows,[])
+ assert.equal(minutes(b,html,first).changed,false)
+ assert.throws(()=>minutes(b,html.replace('12-01','12-32')))
+ assert.throws(()=>minutes(b,html.replace('Lake County','Other County')))
 })

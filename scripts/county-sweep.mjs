@@ -1,6 +1,8 @@
 // Node 22.18+; no API keys, model calls, scheduler or write access to the site.
 import {civic,oklahoma,iowaNotices} from './county-grids.mjs'
-import {agenda} from './county-agenda.mjs'
+import {searchAreas} from '../src/county-search.js'
+import {searchSweep} from './county-search.mjs'
+import {agenda,minutes} from './county-agenda.mjs'
 import {fairCounty} from './county-fair.mjs'
 import {buyerIndex} from './county-index.mjs'
 import fs from 'node:fs'
@@ -51,6 +53,7 @@ export function neRows(b,html){
  })
 }
 export async function inspect(b,html,prior,at){
+ if(b.source.format==='minutes')return minutes(b,html,prior)
  if(['meetingIndex','agenda'].includes(b.source.format))return agenda(b,html,prior)
  if(b.source.format==='fair')return fairCounty(b,html,prior,at)
  if(b.source.format==='index')return buyerIndex(b,html,prior)
@@ -66,19 +69,19 @@ export async function inspect(b,html,prior,at){
  const rows=parser?.(b,html)
  return {hash,changed:hash!==(prior?.hash||b.source.hash),rows}
 }
-async function get(url){
+async function get(url,xml=false){
  const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(14000)})
- if(res.status!==200||!res.headers.get('content-type')?.includes('text/html'))throw Error('HTTP '+res.status)
+ if(res.status!==200||!xml&&!res.headers.get('content-type')?.includes('text/html'))throw Error('HTTP '+res.status)
  let size=0,parts=[]
  for await(const chunk of res.body){
-  if((size+=chunk.length)>1800000)throw Error('size')
+  if((size+=chunk.length)>(xml?12000000:1800000))throw Error('size')
   parts.push(chunk)
  }
  return Buffer.concat(parts).toString()
 }
 async function main(){
  const [mode,out,scope='ALL',cache]=process.argv.slice(2)
- if(!['inventory','discover','scan','replay'].includes(mode)||!out||!/^ALL$|^[A-Z]{2}$/.test(scope))throw Error('Use inventory|discover|scan|replay OUT [STATE|ALL] [CAPTURE_DIR]')
+ if(!['inventory','discover','scan','replay','search'].includes(mode)||!out||!/^ALL$|^[A-Z]{2}$/.test(scope))throw Error('Use inventory|discover|scan|replay|search OUT [STATE|ALL] [CAPTURE_DIR]')
  fs.mkdirSync(out,{mode:0o700,recursive:true})
  const all=inventory()
  const save=(file,value)=>{
@@ -91,15 +94,51 @@ async function main(){
  for(const b of all)counts[b.mode]=(counts[b.mode]||0)+1
  console.log(counts)
  if(mode==='inventory')return
+ const providerHolds=new Map()
+ const targets=Object.entries(areas).filter(([state])=>scope==='ALL'||scope===state).flatMap(([state,list])=>searchAreas(state,list))
+ if(mode==='scan'||mode==='search'||mode==='replay'&&cache&&fs.existsSync(cache+'/national.xml')){
+  const prior={}
+  for(const kind of ['national','county']){
+   const f=out+'/index-'+kind+'.json'
+   if(mode!=='replay'&&fs.existsSync(f))prior[kind]=JSON.parse(fs.readFileSync(f))
+  }
+  const {results,coverage}=await searchSweep({areas:targets,prior,load:(kind,url)=>
+   mode==='replay'?fs.readFileSync(cache+'/'+kind+'.xml','utf8'):get(url,true)})
+  const successful=results.filter(r=>!r.error)
+  const matched=[...coverage].filter(([,rows])=>rows.length)
+  const summary={scope,targets:targets.length,checked:successful.length?targets.length:0,
+   matched:matched.length,providers:results.map(({rows,...r})=>r),indexOnly:true}
+  console.log(summary)
+  save(mode+'-index-'+scope,summary)
+  for(const {rows,...meta} of results){
+   if(mode!=='replay')save('index-'+meta.kind,meta)
+   if(meta.error){
+    process.exitCode=2
+    if(/held|HTTP (401|403|429)/.test(meta.error))providerHolds.set(new URL(meta.url).hostname,meta.retryAfter)
+   }
+  }
+  for(const [code,rows] of coverage){
+   const file=mode+'-index-'+code
+   const path=out+'/'+file+'.json'
+   const previous=fs.existsSync(path)?JSON.parse(fs.readFileSync(path)):{rows:[]}
+   const known=new Set(previous.rows.map(x=>x.href))
+   const incomplete=new Set(results.filter(r=>r.error).map(r=>new URL(r.url).hostname))
+   const retained=previous.rows.filter(r=>incomplete.has(new URL(r.href).hostname))
+   if(rows.length||known.size)save(file,{code,indexOnly:true,partial:incomplete.size>0,rows:rows.concat(retained),stale:retained.map(x=>x.href)})
+   const links=rows.filter(r=>r.groups?.length&&!known.has(r.href)).map(r=>r.href)
+   if(links.length)console.log(JSON.stringify({code,indexOnly:true,links}))
+  }
+  if(mode==='search')return
+ }
  const list=all.filter(b=>(scope==='ALL'||b.state===scope)&&(mode==='discover'?!!b.root:b.mode==='onDemand'))
  const results=[]
- const indexHolds=new Map()
+ const indexHolds=providerHolds
  async function worker(){
   while(list.length){
    const b=list.shift(),file=mode+'-'+b.code,p=out+'/'+file+'.json'
    const old=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):null
    const url=mode==='discover'?'https://'+b.root+'/':b.url
-   const secondary=mode==='scan'&&['index','fair','meetingIndex'].includes(b.source.format)
+   const secondary=mode==='scan'&&['index','fair','meetingIndex','minutes'].includes(b.source.format)
    const host=secondary?new URL(url).hostname:null
    const indexHold=indexHolds.get(host)
    if(secondary&&indexHold){

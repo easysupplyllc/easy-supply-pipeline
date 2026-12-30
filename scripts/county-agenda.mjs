@@ -62,3 +62,27 @@ export function agenda(b,html,prior){
  const hash=createHash('sha256').update(JSON.stringify([b.url,keys])).digest('hex')
  return {hash,changed:hash!==(prior?.hash||b.source.hash),agendaOnly:true,indexOnly:secondary,signals,latest,rows:[]}
 }
+
+// Only fingerprint public record headings, never hidden agenda contents.
+export function minutes(b,html,prior){
+ checkListing(html)
+ const body=html.split('</main>')[0].replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
+ const slug=b.county.toLowerCase().replace(/ county$/,'').replaceAll(' ','-')
+ check(html.includes('</main>')&&b.url==='https://www.faircounty.com/counties/'+b.state.toLowerCase()+'/'+slug+'/minutes'&&
+  body.includes('<link rel="canonical" href="'+b.url+'"')&&
+  ['','Meeting '].some(prefix=>body.includes('<title>'+b.county+', '+b.state+' '+prefix+'Agendas &amp; Minutes | FairCounty</title>')))
+ const headings=[...body.matchAll(/<h3 class="usa-collection__heading">([\s\S]*?)<\/h3>/g)]
+ check(headings.length>0&&headings.length===(body.match(/class="usa-collection__item"/g)||[]).length)
+ const dates=[],keys=[]
+ for(const [,h] of headings){
+  const date=h.match(/<time dateTime="(20\d\d-\d\d-\d\d)T/)?.[1]
+  if(date){
+   check(Number.isFinite(Date.parse(date))&&new Date(date).toISOString().startsWith(date))
+   dates.push(date)
+  }else check(h.includes('Date not stated'))
+  keys.push(plain(h))
+ }
+ check(dates.length)
+ const hash=createHash('sha256').update(JSON.stringify([b.url,keys.sort()])).digest('hex')
+ return {hash,changed:hash!==(prior?.hash||b.source.hash),indexOnly:true,agendaOnly:true,latest:dates.sort().at(-1),signals:keys.filter(x=>signal.test(x)).length,rows:[]}
+}
