@@ -28,3 +28,8 @@ test('explicit deadlines only; unique titles can share one board; exclude holds,
  assert.equal(leads.length,2)
  assert.ok(mergeLeads(rows,leads,'2027-01-01',[]).every(r=>!r.fresh))
 })
+test('cross-portal number prefixes merge without crossing state lines',()=>{
+ const a={buyer:'Lynchburg city, VA',id:'132154',title:'2027-028 Lfd Uniforms and Online Ordering System',due:'2027-01-05',source:'Index',href:'https://example.org/bid'}
+ const b={...a,buyer:'Lynchburg, VA',id:'2027-028',title:'LFD UNIFORMS AND ONLINE ORDERING SYSTEM',source:'City',href:'https://example.gov/bid'}
+ assert.equal(mergeLeads([a,b,{...b,href:b.href+'2',buyer:'Lynchburg, TN'}],[],'2026-12-31',[]).length,2)
+})

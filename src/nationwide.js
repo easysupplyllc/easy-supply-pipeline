@@ -25,21 +25,28 @@ const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 const idKey=x=>norm(String(x||'').replace(/^(?:IFB|ITB|RFP|RFQ)\s+/i,'').replace(/\s+add\.?\s*\d+$/i,''))
 const agency=x=>norm(x.split(/,| ·/)[0]).replace(/^(city|county)of/,'').replace(/city$/,'')
 const day=()=>eastern(Date.now()).slice(0,10)
-const invalid=/\b(?:converting machine|uniform summons|animal (?:food|feed)|tab sheet|bid tabulation|bid results|awarded contract|uniform rental|citric acid)\b/i
+const invalid=/\b(?:converting machine|uniform summons|animal (?:food|feed)|tab sheet|bid tabulation|bid results|awarded contract|uniform rental|citric acid|uniform cleaning|uniform staff|change order notice|blanket purchasing agreement|lead wool blanket|uniform program management)\b/i
 const valid=u=>{try{const a=new URL(u);return a.protocol==='https:'&&!a.username&&!a.password&&!/token=|signature=|password=|sessionid=/i.test(u)&&u.length<640}catch{return false}}
 export function mergeLeads(rows,prior=[],today=day(),records=snapshot.records){
- const found=[],seen=new Set()
+ const found=[],seen=new Set(),titles=new Map()
  for(const r of rows){
   if(idKey(r.id)==='doc2481857578'||!/^\d{4}-\d{2}-\d{2}$/.test(r.due)||!r.title||!r.buyer||!valid(r.href)||invalid.test(r.title)||r.due&&r.due<today)continue
-  const key=agency(r.buyer),id=idKey(r.id)
+  const key=agency(r.buyer),id=idKey(r.id),area=r.state||r.buyer.match(/, ([A-Z]{2})$/)?.[1]||''
   if(records.some(p=>p.links?.some(l=>l.url===r.href&&(!id||idKey(p.code)===id))||
    key.length>=4&&norm(p.agency).includes(key)&&idKey(p.code).length>=4&&
    (idKey(p.code)===id||norm(r.title).startsWith(idKey(p.code)))))continue
-  const keys=['u:'+r.href+'|'+(id||norm(r.title)),'t:'+key+'|'+norm(r.title)+'|'+(r.due||'')]
-  if(id)keys.push('i:'+key+'|'+id)
+  const keys=['u:'+r.href+'|'+(id||norm(r.title)),'t:'+area+'|'+key+'|'+norm(r.title)+'|'+(r.due||'')]
+  if(id)keys.push('i:'+area+'|'+key+'|'+id)
+  const title=norm(r.title.replace(/^\d{4}-\d{3} +/,'').replace(/ *\([^()]*\) *$/,''))
+  const alias=title+'|'+r.due
+  const peers=titles.get(alias)||[]
+  if(title.length>=14&&peers.some(p=>p.key===key&&(!p.state||!area||p.state===area)&&
+    (p.source!==r.source||p.id===id)))continue
   if(keys.some(k=>seen.has(k)))continue
+  peers.push({key,id,state:area,source:r.source})
+  titles.set(alias,peers)
   keys.forEach(k=>seen.add(k))
-  found.push({...r,fresh:!prior.some(p=>p.href===r.href&&p.id===r.id)})
+  found.push({...r,fresh:prior===null?r.fresh:!prior.some(p=>p.href===r.href&&p.id===r.id)})
  }
  return found.sort((a,b)=>Number(a.stale)-Number(b.stale)||(a.due||'9999').localeCompare(b.due||'9999'))
 }
@@ -47,9 +54,24 @@ export function readDirectory(data){
  const current=new Set(data.blocks.filter(b=>!b.stale&&!b.initial).map(b=>b.key))
  const rows=prepare(data)
  const leads=rows.filter(r=>!r.project&&!r.removed&&r.status==='Import match'&&['Open','Due today'].includes(r.phase))
- .map(r=>({id:r.id,buyer:r.buyer,title:r.label,due:r.due,href:r.url,source:r.source,stale:!!r.stale}))
+ .map(r=>({id:r.id,state:r.state,buyer:r.buyer,title:r.label,due:r.due,href:r.url,source:r.source,stale:!!r.stale}))
  return {leads,rows:rows.length,currentStates:Object.values(stateFeeds).filter(keys=>keys.some(k=>current.has(k))).length,
   excluded:rows.filter(r=>r.project||r.removed||r.phase==='Expired').map(r=>r.url).filter(u=>safe.test(u))}
+}
+// State departments, authorities and schools often publish under their own
+// name. Do not attribute those notices to a city or credit a portal check.
+export function agencyProducts(xml,existing){
+ const products=[]
+ for(const [,href,slug] of xml.matchAll(/<loc>(https:\/\/bidauthor\.com\/bid\/([a-z0-9-]+)-[a-f0-9]{12})<\/loc>/g)){
+  if(existing.has(href))continue
+  const parts=slug.split('-')
+  const i=parts.findIndex((p,i)=>i>0&&i<16&&Object.hasOwn(stateNames,p.toUpperCase())&&!parts.slice(i+1,i+6).includes(p))
+  if(i<1)continue
+  const state=parts[i].toUpperCase(),name=parts.slice(0,i).join(' '),title=parts.slice(i+1).join(' ')
+  if(!classify(title).length||invalid.test(title)||!/\b(?:city|county|school|district|university|college|authority|commission|agency|office|administrative|services|department|dept|police|state)\b/.test(name))continue
+  products.push({href,title,buyer:{name:name.replace(/\b\w/g,x=>x.toUpperCase()),state,code:'agency:'+name+':'+state}})
+ }
+ return products
 }
 export function readIndex(kind,xml){
  const {read,hits}=parseIndex(kind,xml,kind==='national'?areas:regions)
@@ -64,6 +86,7 @@ export function readIndex(kind,xml){
    if(r.groups.length&&!invalid.test(r.title)&&!matches.has(r.href))matches.set(r.href,{buyer:a,href:r.href,title:r.title})
   }
  }
+ if(kind==='national')for(const product of agencyProducts(xml,links))matches.set(product.href,product)
  return {read,links:links.size,matched:[...hits.keys()],counts,products:[...matches.values()]}
 }
 export function listings(b,html){
@@ -116,7 +139,8 @@ export async function scanRequest(store,start){
   await store.setAlarm(now+100)
  }
  const last=await collections(store).get('last')
- const leads=(last?.leads||[]).filter(r=>r.due>=day())
+ const leads=mergeLeads(last?.leads||[],null)
+ if(job&&!job.running&&!job.failed)job.counts.new=leads.filter(r=>r.fresh&&!r.stale).length
  return Response.json({running:!!job?.running,failed:!!job?.failed,started:job?.started,updated:job?.updated,
   next:job?.started+(job?.failed?300000:hour)||0,step:job?.stage||0,steps:stages.length,stage:stages[job?.stage],
   counts:job?.counts||{},issues:job?.issues||[],finished:last?.finished,leads,
@@ -193,7 +217,7 @@ export async function advance(store,env,loadDirectory=directory){
       if(b.manualHold||Date.parse(b.retryAfter)>Date.now())throw Error('held')
       const rows=grids[b.format](b,await read(b.url,store,env))
       c.parsed=(c.parsed||0)+1;c.listings=(c.listings||0)+rows.length
-      for(const r of rows)if(r.groups?.length&&r.due&&r.due>=day())local.push({buyer:b.county+', '+b.state,id:r.id||'',title:r.title,href:r.href,due:r.due,source:'Buyer board',stale:false})
+      for(const r of rows)if(r.groups?.length&&r.due&&r.due>=day())local.push({state:b.state,buyer:b.county+', '+b.state,id:r.id||'',title:r.title,href:r.href,due:r.due,source:'Buyer board',stale:false})
      }catch{c.missed=(c.missed||0)+1;issue('local boards')}
     }
    }
@@ -206,9 +230,9 @@ export async function advance(store,env,loadDirectory=directory){
    const base=await db.get('base'),local=await db.get('local')
    const events=contracts(await db.get('parsed'),day())
    c.undated+=events.filter(e=>['unknown','conflict'].includes(e.status)).length
-   const extra=events.filter(e=>e.status==='verify').map(e=>({buyer:e.buyer.name+', '+e.buyer.state,id:e.id,title:e.title,href:e.links[0],due:e.due,source:'BidAuthor · verify issuer',stale:false}))
+   const extra=events.filter(e=>e.status==='verify').map(e=>({state:e.buyer.state,buyer:e.buyer.name+', '+e.buyer.state,id:e.id,title:e.title,href:e.links[0],due:e.due,source:'BidAuthor · verify issuer',stale:false}))
    const stale=prior.filter(r=>j.issues.length&&!base.excluded.includes(r.href)&&['Buyer board','BidAuthor · verify issuer'].includes(r.source)&&!events.some(e=>e.links.includes(r.href))).map(r=>({...r,stale:true}))
-   const leads=mergeLeads([...base.leads,...local,...extra,...stale],prior)
+   const leads=mergeLeads([...local,...base.leads,...extra,...stale].sort((a,b)=>Number(a.stale)-Number(b.stale)),prior)
    c.new=leads.filter(r=>r.fresh&&!r.stale).length
    c.stale=leads.filter(r=>r.stale).length
    await db.put('last',{leads,finished:Date.now()})

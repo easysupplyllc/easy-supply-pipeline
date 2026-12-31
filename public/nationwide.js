@@ -34,7 +34,7 @@ export function mount(root){
    status.textContent=j.running?j.stage+(j.step===4?' · '+(c.boards||0)+'/'+t.boards:'')+'…':j.failed?'Scan interrupted. '+j.issues.join(', '):j.finished?(j.issues.length?'Partial · ':'')+stamp(j.finished)+' · '+c.new+' new':'Ready to search public notices'
    $('p').textContent='Search scope: '+t.states+' states, '+t.counties.toLocaleString()+' counties and '+t.cities.toLocaleString()+' municipalities. Index matches do not mean direct coverage.'+
     (c.directory?' Directory: '+c.directory+' listings, '+c.statePortals+' states with current feeds.':'')+
-    (c.cities!=null?' Index hits: '+c.states+' states, '+c.counties+' counties, '+c.cities+' municipalities.':'')+
+    (c.cities!=null?' Notices read: '+((c.nationalRead||0)+(c.countyRead||0)).toLocaleString()+'. Index hits: '+c.states+' states, '+c.counties+' counties, '+c.cities+' municipalities.':'')+
     ' Direct boards parsed: '+(c.parsed||0)+'/'+t.boards+'. Missing: '+(c.missed||0)+'. Unread notice details: '+(c.unread||0)+'. Undated or conflicting: '+(c.undated||0)+'.'+(j.issues.length?' Gaps: '+j.issues.join(', ')+'.':'')
    if(j.finished&&list.dataset.time!==String(j.finished)){
     rows=j.leads
