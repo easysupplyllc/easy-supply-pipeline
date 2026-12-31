@@ -62,3 +62,37 @@ test('WEBS does not refresh expired notices across Pacific midnight with a cache
   assert.deepEqual(info.items,[])
  }
 })
+
+test('WEBS renews old filtered calendars and routes license restrictions to screening only',async()=>{
+ const {combine}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const {supplyLead}=await import('../public/directory.js')
+ const {register}=await import('../src/register.js')
+ const label='RFQQ Promotional & Branded Products-Restricted Licensees'
+ const html=page.replace('Blankets',label.replace('&','&amp;'))
+ const start='2026-12-30T16:00:00.000Z',later='2026-12-31T00:00:00.000Z'
+ const response=()=>new Response(html,{headers:{etag:'"old"'}})
+ const prior=await refresh(b,null,start,async()=>response())
+ delete prior.filterVersion
+ prior.items=[]
+ let dir
+ const x=await refresh(b,prior,later,async(url,{headers})=>{
+  assert.deepEqual(headers,{})
+  return response()
+ },rows=>dir=register(rows,null,later))
+ assert.equal(x.filterVersion,1)
+ assert.deepEqual(dir.rows.map(r=>r[5]),[1])
+ assert.equal(supplyLead({label:dir.rows[0][1],status:'Other trade'}),true)
+ const jobs=async(receipts={})=>(await plan(combine([{...b,...x}],Date.parse(later)),{records:[]},[],[],later,receipts)).jobs.filter(j=>j.feed===b.key)
+ const queue=await jobs()
+ assert.equal(queue.length,1)
+ const [j]=queue
+ assert.deepEqual([j.type,j.label,j.due],['screen',label,'2027-01-08'])
+ assert.match(j.note,/license eligibility/)
+ assert.equal((await jobs({[j.key]:'2027-01-01T00:00:00Z'})).length,0)
+ for(const altered of [html.replace('Selective">','Selective">Selective'),html.replace('RFQQ','WEBS RFI'),html.replace('RFQQ','Draft RFQQ')])
+  assert.equal(parseBoard(b,altered).items.length,0)
+ for(const prefix of ['Sale of ','Disposal of ','Cancelled ','Selective · '])
+  assert.deepEqual(classify(prefix+label),[])
+ assert.deepEqual(classify('Promotional and Branded Products'),['Promotional goods'])
+})

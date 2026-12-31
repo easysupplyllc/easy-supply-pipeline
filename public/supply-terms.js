@@ -47,6 +47,9 @@ const service=/\b(?:equipment|machines?|press(?:es)?|design|printing|printers?|d
 // Some equipment listings abbreviate LAUNDRY before a stock number.
 export const laundryTumbler=title=>/\b(?:(?:drying|laundry)[ -]+tumblers?|tumblers?[, ]+laundr(?:y)?)\b/i.test(title)
 export function supplyTerms(title){
+ // WEBS prefixes amendments in the directory only. Preserve the
+ // license restriction in the title and require an eligibility check.
+ if(/^(?:Amended 20\d\d-\d\d-\d\d · )?(?:RFQQ? )?Promotional (?:&|and) Branded Products(?: *[-–] *Restricted Licensees)?$/i.test(title))return ['Promotional goods']
  // The word service here describes the cafeteria supplies.
  if(/^(?:FNS|food ?service|cafeteria) packaging supplies$/i.test(title))return ['Packaging']
  // Child Nutrition Services names the buyer. Mixed lots still require review.
