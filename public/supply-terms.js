@@ -49,6 +49,8 @@ export const laundryTumbler=title=>/\b(?:(?:drying|laundry)[ -]+tumblers?|tumble
 export function supplyTerms(title){
  // The word service here describes the cafeteria supplies.
  if(/^(?:FNS|food ?service|cafeteria) packaging supplies$/i.test(title))return ['Packaging']
+ // Child Nutrition Services names the buyer. Mixed lots still require review.
+ if(/^paper supplies(?: (?:and|&) chemicals)? for child nutrition services$/i.test(title))return ['Bulk supplies']
  if(!title||service.test(title))return []
  const groups=terms.filter(([,pattern])=>pattern.test(title)).map(([group])=>group)
  const catalog=typeof title==='string'&&/catalog/i.test(title)&&title.replace(catalogRound,'')

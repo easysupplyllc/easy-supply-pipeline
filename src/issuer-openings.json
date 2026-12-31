@@ -118,6 +118,35 @@
    "every": 16,
    "items": [],
    "read": 1
+  },
+  {
+   "key": "esuhsd",
+   "state": "CA",
+   "name": "East Side Union High School District",
+   "url": "https://www.esuhsd.org/Community/Purchasing/General-Purchasing/Current-RFQs-RFPs--Bids/index.html",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2026-12-31T09:38:26.299Z",
+   "sourceHash": "1557ab4979d25085b8ee672f2c38c802fa983de309206066471134597244ec07",
+   "shard": 24,
+   "slot": 13,
+   "every": 16,
+   "items": [
+    {
+     "id": "GP022627",
+     "buyer": "East Side Union High School District",
+     "kind": "Solicitation",
+     "groups": [
+      "Bulk supplies"
+     ],
+     "due": "2027-01-11",
+     "label": "Paper Supplies and Chemicals for Child Nutrition Services",
+     "posted": null,
+     "href": "https://www.esuhsd.org/Community/Purchasing/General-Purchasing/Current-RFQs-RFPs--Bids/index.html",
+     "rev": "2027-01-11 RFP 2026-12-18 1:00 pm 9c47d5693412c0f1077a1175c8f607393d60e9ebef4cb22f489d693a006b1289"
+    }
+   ],
+   "read": 1
   }
  ],
  "seed": {
@@ -398,6 +427,23 @@
      "",
      "https://www.marshall.edu/procurement-services/resources/bids-and-proposals/",
      0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "esuhsd": {
+   "checked": "2026-12-31T09:38:26.299Z",
+   "rows": [
+    [
+     "GP022627",
+     "Paper Supplies and Chemicals for Child Nutrition Services",
+     "East Side Union High School District",
+     "2027-01-11",
+     "https://www.esuhsd.org/Community/Purchasing/General-Purchasing/Current-RFQs-RFPs--Bids/index.html",
+     1,
      "",
      "",
      ""

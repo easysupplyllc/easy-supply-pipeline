@@ -186,3 +186,61 @@ for(const [b,html,row,due,change,failures] of [
   assert.equal(expired.data.failure,'layout')
  })
 }
+
+const district=find('esuhsd')
+const solicitation='<div><div><strong>RFP GP123456 Paper Supplies and Chemicals for Child Nutrition Services</strong></div>'+
+ '<div><div><div><a href="https://d16k74nzx9emoe.cloudfront.net/11111111-1111-1111-1111-111111111111/RFP%20GP123456%20Paper.pdf" target="_blank" rel="noopener">Bid Documents</a></div></div>'+
+ '<div>Bid Opening: December 18, 2026</div><div>Deadline: 1:00 pm on Monday, January 11, 2027</div></div></div>'
+const districtPage='<html><title>East Side Union High School District - Current RFQs, RFPs, & Bids</title>'+
+ '<base href="https://www.esuhsd.org/" /><a href="'+new URL(district.url).pathname.slice(1)+'"><b>Current RFQs, RFPs, & Bids</b></a>'+
+ '<a href="https://www.planetbids.com/portal/portal.cfm?CompanyID=24763">Vendor Portal</a>Paper RFPs will not be accepted.'+
+ "<div id='ccms-tabbedcontent-0' class='responsive-tabs responsive-tabs-left'><h2>2026-2027</h2><div><div>"+
+ solicitation+'</div>'.repeat(7)+'<div class="row-zero clearfix"><div class="col-xs-12 col-lg-6"></div></div></html>'
+
+test('district paper lots screen once using Deadline only and reopen on time or document changes',async()=>{
+ const other=solicitation.replaceAll('123456','654321').replace('Paper Supplies and Chemicals','Consulting')
+ const html=districtPage.replace(solicitation,solicitation+other)
+ const x=await replay(district,html,{items:[]})
+ assert.equal(x.dir.rows.length,2)
+ const jobs=await x.jobs()
+ assert.equal(jobs.length,1)
+ const [j]=jobs
+ assert.deepEqual([j.type,j.id,j.due],['screen','GP123456','2027-01-11'])
+ assert.equal(x.data.items[0].posted,null)
+ assert.match(j.note,/lot rules/)
+ assert.doesNotMatch(JSON.stringify(x),/cloudfront|planetbids\.com|11111111/i)
+ const receipts={[j.key]:'2027-01-01T00:00:00Z'}
+ for(const [from,to,n] of [['Paper.pdf','Paper.pdf',0],['Paper.pdf','Revised.pdf',1],['1:00','3:00',1]]){
+  const next=await replay(district,html.replace(from,to),x.data,later)
+  assert.equal((await next.jobs(receipts)).length,n)
+ }
+ const r=jurisdictionReport(combine([{...district,...x.data}],Date.parse(at)),'CA')
+ assert.equal(r.totals.currentStatePortals+r.totals.currentDirect,0)
+ assert.equal(boardSeed.esuhsd.rows.length,1)
+ const gc=find('gc216')
+ assert.equal(district.shard,gc.shard)
+ for(let h=0;h<64;h++)assert.equal([gc,district].filter(x=>dueAt(x,h)).length,h%8===5?1:0)
+})
+test('district rejects partial or ambiguous listings without losing prior evidence',async()=>{
+ const x=await replay(district,districtPage)
+ for(const [from,to] of [['Monday','Friday'],['January 11','February 29'],['1:00','13:00'],['Deadline:','Opening:'],
+  ['www.esuhsd','example'],['GP123456%','GP234567%'],['cloudfront.net','example.org'],['Paper Supplies','Cancelled'],
+  [solicitation,''],[solicitation,solicitation+solicitation],['</html>',''],['<strong>','<strong hidden>']]){
+  const y=await replay(district,districtPage.replace(from,to),x.data,later)
+  assert.equal(y.data.failure,'layout',from)
+  assert.equal(y.data.checked,at)
+  assert.deepEqual(y.data.items,x.data.items)
+  assert.equal(y.dir,undefined)
+ }
+ const old=await replay(district,districtPage,x.data,'2027-01-12T08:00:00Z')
+ assert.equal(old.data.failure,'layout')
+})
+test('child nutrition mixed supply titles do not extend to service work or disposal',async()=>{
+ const {classify}=await import('../src/markets.js')
+ for(const name of ['Paper Supplies','Paper Supplies & Chemicals']){
+  const title=name+' for Child Nutrition Services'
+  assert.deepEqual(classify(title),['Bulk supplies'])
+  for(const other of [title+' consulting','Disposal of '+title,'Cancelled '+title,title+' Equipment'])
+   assert.deepEqual(classify(other),[])
+ }
+})

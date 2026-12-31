@@ -2,6 +2,8 @@ import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ esuhsd:['CA','East Side Union High School District','https://www.esuhsd.org/Community/Purchasing/General-Purchasing/Current-RFQs-RFPs--Bids/index.html',
+  'East Side Union High School District - Current RFQs, RFPs, & Bids',eastSide],
  marshall:['WV','Marshall University','https://www.marshall.edu/procurement-services/resources/bids-and-proposals/',
   'Bid and Proposal Opportunities &#8211; Procurement Services',marshall],
  idsde:['ID','Idaho Department of Education','https://www.sde.idaho.gov/contracting-opportunities/',
@@ -144,13 +146,46 @@ function parkways(page,day,clean,today){
  }
  return out
 }
+// The district's "Bid Opening" precedes the receipt deadline. Keep it in
+// revision evidence only. Never fetch the referenced packet or vendor site.
+function eastSide(page,day,clean,today){
+ const start="<div id='ccms-tabbedcontent-0' class='responsive-tabs responsive-tabs-left'>"
+ const body=section(page,start,'<div class="row-zero clearfix"><div class="col-xs-12 col-lg-6">')
+ const header=/^<h2>(20\d\d)-(20\d\d)<\/h2><div><div>/.exec(body)
+ const end='</div>'.repeat(7)
+ check(header&&Number(header[1])+1===Number(header[2])&&body.endsWith(end))
+ const entries=body.slice(header[0].length,-end.length).split('<div><div><strong>')
+ check(entries.shift()===''&&entries.length>0&&entries.length<=50&&page.split('Deadline:').length===entries.length+1)
+ const rows=[]
+ for(const entry of entries){
+  const fields=entry.split('</strong></div><div><div><div>')
+  const title=/^(RFP|RFQ|IFB) ([A-Z]{1,4}\d{5,8}) ([^<>]+)$/.exec(fields[0])
+  check(fields.length===2&&title)
+  const [kind,id,name]=title.slice(1)
+  const parts=fields[1].split('</div></div><div>Bid Opening: ')
+  const link=/^<a href="https:\/\/d16k74nzx9emoe\.cloudfront\.net\/([a-f0-9-]{36})\/([A-Za-z0-9_.()-]+(?:%20[A-Za-z0-9_.()-]+)*)\.pdf" target="_blank" rel="noopener">Bid Documents<\/a>$/.exec(parts[0])
+  check(parts.length===2&&link&&link[2].startsWith(kind+'%20'+id+'%20'))
+  const stamp=/^([^<>]+)<\/div><div>Deadline: ((?:1[012]|[1-9]):[0-5]\d [ap]m) on ([A-Z][a-z]+), ([^<>]+)<\/div><\/div><\/div>$/.exec(parts[1])
+  check(stamp)
+  const first=date(stamp[1],day),due=date(stamp[4],day)
+  check(first<=due&&[header[1],header[2]].includes(due.slice(0,4))&&
+   new Date(due).toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long'})===stamp[3])
+  if(due>=today)rows.push({id,label:clean(name),due,revision:kind+' '+first+' '+stamp[2],summary:parts[0]})
+ }
+ return rows
+}
 export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse]=issuers[b.key]||[]
  check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
- check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
-  page.split('rel="canonical"').length===2&&page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'?'">':'" />')))
- const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:state==='ID'?'America/Boise':'America/New_York'})
+ check(page.endsWith('</html>')&&!/<template\b/i.test(page)&&page.includes('<title>'+title+'</title>'))
+ if(b.key==='esuhsd'){
+  check(page.match(/<base\b/gi)?.length===1&&page.includes('<base href="https://www.esuhsd.org/" />')&&
+   !page.includes('rel="canonical"')&&page.includes('<a href="'+new URL(url).pathname.slice(1)+'"><b>Current RFQs, RFPs, & Bids</b></a>')&&
+   page.includes('https://www.planetbids.com/portal/portal.cfm?CompanyID=24763"')&&page.includes('Paper RFPs will not be accepted.'))
+ }else check(!/<base\b/i.test(page)&&page.split('rel="canonical"').length===2&&
+  page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'?'">':'" />')))
+ const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:state==='CA'?'America/Los_Angeles':state==='ID'?'America/Boise':'America/New_York'})
  const ids=new Set()
  for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(page,day,clean,today,date,section)){
   check(!ids.has(id)&&publishable(label)&&label.length<=135&&
