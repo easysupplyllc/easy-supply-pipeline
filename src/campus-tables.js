@@ -1,6 +1,10 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ hsu:['AR','Henderson State University','https://kb.astate.edu/books/current-bids-legal-notice-bid-results/page/bids-rfp-and-results',
+  'Bids, RFP and Results | A-State Knowledge Base',henderson,'America/Chicago'],
+ ualr:['AR','University of Arkansas at Little Rock','https://ualr.edu/procurement/bids/',
+  'Bids - Procurement Services - UA Little Rock',littleRock,'America/Chicago'],
  harper:['IL','Harper College','https://www.harpercollege.edu/about/directory/accounting/bids/',
   'List of Open and Awarded Bids: Harper College ',harper,'America/Chicago'],
  usm:['MS','University of Southern Mississippi','https://www.usm.edu/procurement-contract-services/current-bids-and-sole-source-notices.php',
@@ -403,6 +407,83 @@ function kentState(page,day,clean){
  }
  return out
 }
+// Both Arkansas buyers publish clocks and supporting files on the board.
+// Keep the board as the route. Only fingerprint changes to the document list.
+function littleRock(page,day,clean,today){
+ const head='<h2 id="tablepress-5-name" class="tablepress-table-name tablepress-table-name-id-5">Bid Opportunities and Information</h2>'+
+  '<table id="tablepress-5" class="tablepress tablepress-id-5" aria-labelledby="tablepress-5-name"><thead><tr class="row-1">'+
+  ['Closing Date/Time','Information / Description','Award Letter','Award Status'].map((h,i)=>'<th class="column-'+(i+1)+'">'+h+'</th>').join('')+
+  '</tr></thead><tbody class="row-striping row-hover">'
+ const body=between(page.replace(/<table data-tp-nonce="[A-Za-z0-9_-]{6,64}" /g,'<table '),head,'</tbody></table>')
+ const rows=body.split('<tr class="row-')
+ check(rows.shift()===''&&rows.length>0&&rows.length<=100&&page.split('id="tablepress-5"').length===2)
+ const out=[]
+ for(const [i,row] of rows.entries()){
+  const prefix=i+2+'"><td class="column-1">'
+  check(row.startsWith(prefix)&&row.endsWith('</td></tr>'))
+  const cells=row.slice(prefix.length,-10).split(/<\/td><td class="column-[234]">/)
+  check(cells.length===4&&cells.every(c=>!/<\/?(?:td|tr|table)\b/i.test(c))&&
+   prefix+cells.map((c,j)=>j?'</td><td class="column-'+(j+1)+'">'+c:c).join('')+'</td></tr>'===row)
+  const [stamp,details,award,status]=cells
+  if(/^Cancel(?:l)?ed$/i.test(stamp))continue
+  const m=/^([^<>]+) @ ((?:[1-9]|1[012]):[0-5]\d [ap]\.m\. C[DS]T)$/.exec(stamp)
+  check(m)
+  const due=writtenDate(m[1],day)
+  if(due<today)continue
+  check(!award&&!status&&!/cancel|withdraw|award|postpon|closed|rescind|sole source/i.test(details))
+  const [primary,...links]=details.split(/(?:<br \/>)+/)
+  const title=/^(FB-\d\d-\d{3}) ((?:IFB|RFP|RFQ) [^<>]+)$/.exec(primary)
+  check(title&&links.length>0&&links.length<=25)
+  const id=title[1],seen=new Set()
+  for(const [n,link] of links.entries()){
+   const a=/^<a href="https:\/\/ualr\.edu\/procurement\/wp-content\/uploads\/sites\/238\/20\d\d\/(?:0[1-9]|1[012])\/([A-Za-z0-9_.-]{1,160}\.(?:pdf|xlsx?|docx?))">([^<>]+)<\/a>$/.exec(link)
+   check(a&&!seen.has(a[1])&&[a[1],a[2]].every(s=>s.match(/FB-\d\d-\d{3}(?!\d)/g)?.join()===id))
+   if(!n)check(a[1]===id+'-'+title[2].split(' ')[0]+'-Solicitation.pdf')
+   seen.add(a[1])
+  }
+  out.push({id,label:clean(title[2]),due,time:m[2],files:links,amended:/addend|amend/i.test(details)})
+ }
+ return out
+}
+
+function henderson(page,day,clean,today){
+ const results='<h1 id="bkmrk-bid-%26-rfp%2Frfq-result" class="align-center">Bid &amp; RFP/RFQ Results</h1>'
+ const normalized=page.replace(/ style="(?:height|width): [\d.]+px;(?: (?:height|width): [\d.]+px;)?"/g,'')
+ const header='<table id="bkmrk-current-bids-%26-rfps%2F" border="2" width="827" align="center"><tbody>'+
+  '<tr><td colspan="4"><h1 id="bkmrk-current-bids-%26-rfps%2F-1" class="align-center"><strong>Current Bids &amp; RFPs/RFQs</strong></h1></td></tr><tr>'+
+  ['Bid Number','Commodity','Department','Closing Date'].map(h=>'<td><strong>'+h+'</strong></td>').join('')+'</tr>'
+ const end='</tbody></table><p id="bkmrk-%C2%A0"></p>'+results
+ const body=between(normalized,header,end).replaceAll('<p></p>','').replaceAll('<p><strong>','<strong>').replaceAll('</strong></p>','</strong>')
+ check(normalized.split('id="bkmrk-current-bids-%26-rfps%2F"').length===2)
+ // Only accept the specific HSU buyer and pending date independently
+ // confirmed in Recent Bid Results. Never import a results-only row.
+ const recent=normalized.split(results)[1].split('</tbody></table>')[0].split('<tr>')
+ const out=[],seen=new Set()
+ for(const [docs,title,dept,stamp] of grid(body,4,'<td>')){
+  const m=/^<strong>([^<>]+)<br>((?:1[012]|[1-9]):[0-5]\d [AP]\.M\. C[DS]T)<\/strong>$/.exec(stamp)
+  check(m&&/^<strong>[^<>]+<\/strong>$/.test(title)&&/^<strong>[^<>]+<\/strong>$/.test(dept))
+  const due=writtenDate(m[1],day)
+  if(due<today)continue
+  const links=docs.split('<strong>')
+  check(links.shift()===''&&links.length>0&&links.length<=25&&!/cancel|withdraw|postpon|award|closed|sole source|rescind/i.test(docs+dept))
+  const names=links.map(link=>{
+   const a=/^<a href="https:\/\/kb\.astate\.edu\/attachments\/(\d{1,10})" target="_blank" rel="noopener">([^<>]+)<\/a><\/strong>$/.exec(link)
+   check(a&&!seen.has(a[1]))
+   seen.add(a[1])
+   return a[2].trim()
+  })
+  const primary=/^(?:HSU )?((?:RFP|BID|RFQ) \d\d-\d\d)(?: .+)?$/.exec(names[0])
+  check(primary&&names.every(s=>(s.match(/\b\d\d-\d\d\b/g)||[]).every(n=>primary[1].endsWith(n))))
+  const id='HSU '+primary[1],label=clean(title)
+  const hits=recent.filter(r=>r.startsWith('<td><strong>'+id+'</strong></td>'))
+  check(hits.length===1)
+  const confirm=grid('<tr>'+hits[0],4,'<td>')[0]
+  check(confirm[2]==='<em><strong>Pending</strong></em>'&&confirm[3]==='<strong>'+m[1]+'</strong>'&&
+   clean(confirm[1])&&(label===clean(confirm[1])||label.startsWith(clean(confirm[1])+' ')))
+  out.push({id,label,due,time:m[2],files:[docs,dept],amended:/addend|amend|revised/i.test(docs)})
+ }
+ return out
+}
 function harper(page,day,clean,today){
  const header='<table class="table table-bordered table-striped" summary="Table describing open bids."><thead><tr>'+
   ['Bid Number','Description','Pre-Bid Meeting','Bid Due'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'
@@ -441,9 +522,12 @@ export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  check(b.limited===true&&b.format==='campusTable'&&state&&state===b.state&&buyer===b.name&&url===b.url&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
   .replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
- // Harper has no canonical element. Bind the page to the buyer
- // navigation, title and exact open/awarded section boundaries instead.
- if(b.key==='harper'){
+ // These boards omit canonical links. Bind HSU to the exact Open Graph
+ // URL and Harper to its purchasing navigation and section boundaries.
+ if(b.key==='hsu'){
+  check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
+   !page.includes('rel="canonical"')&&page.split('property="og:url"').length===2&&page.includes('<meta property="og:url" content="'+url+'">'))
+ }else if(b.key==='harper'){
   check(/<\/html\s*>$/.test(page)&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
    !page.includes('rel="canonical"')&&page.includes('<a href="/about/directory/accounting/bids/">Bids</a>'))
  }else{

@@ -194,6 +194,36 @@
    "every": 16,
    "items": [],
    "read": 3
+  },
+  {
+   "key": "hsu",
+   "name": "Henderson State University",
+   "state": "AR",
+   "items": [],
+   "format": "campusTable",
+   "limited": true,
+   "url": "https://kb.astate.edu/books/current-bids-legal-notice-bid-results/page/bids-rfp-and-results",
+   "checked": "2026-12-31T03:40:08.951Z",
+   "sourceHash": "c088d1f003a8193e89a5988dfabb7f5f751850246e8d457d34166a59ecc008d3",
+   "shard": 24,
+   "slot": 4,
+   "every": 16,
+   "read": 3
+  },
+  {
+   "key": "ualr",
+   "name": "University of Arkansas at Little Rock",
+   "state": "AR",
+   "items": [],
+   "format": "campusTable",
+   "limited": true,
+   "url": "https://ualr.edu/procurement/bids/",
+   "checked": "2026-12-31T03:40:08.927Z",
+   "sourceHash": "f6da968b6df120d02a8f09bf4bea70971018a97f3a5b1d100478053a951d8238",
+   "shard": 24,
+   "slot": 6,
+   "every": 16,
+   "read": 1
   }
  ],
  "seed": {
@@ -542,6 +572,62 @@
      "Harper College",
      "2027-01-12",
      "https://www.harpercollege.edu/about/directory/accounting/bids/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "hsu": {
+   "checked": "2026-12-31T03:40:08.951Z",
+   "rows": [
+    [
+     "HSU RFP 27-07",
+     "Addenda · Grant Evaluator",
+     "Henderson State University",
+     "2027-01-11",
+     "https://kb.astate.edu/books/current-bids-legal-notice-bid-results/page/bids-rfp-and-results",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "HSU RFP 27-08",
+     "Slate Student Support Module and Software",
+     "Henderson State University",
+     "2027-01-12",
+     "https://kb.astate.edu/books/current-bids-legal-notice-bid-results/page/bids-rfp-and-results",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "HSU RFP 27-10",
+     "Sports Medicine and Athletic Training Supplies, Equipment, and Related Products",
+     "Henderson State University",
+     "2027-01-20",
+     "https://kb.astate.edu/books/current-bids-legal-notice-bid-results/page/bids-rfp-and-results",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "ualr": {
+   "checked": "2026-12-31T03:40:08.927Z",
+   "rows": [
+    [
+     "FB-27-009",
+     "IFB General Campus Pool Equipment, Service, and Supplies",
+     "University of Arkansas at Little Rock",
+     "2027-01-22",
+     "https://ualr.edu/procurement/bids/",
      0,
      "",
      "",
