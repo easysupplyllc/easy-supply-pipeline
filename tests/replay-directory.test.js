@@ -576,3 +576,26 @@ test('named product audit separates saved flags, ambiguous routes and actual sam
  assert.deepEqual(check([job],[...blocks,structuredClone(ny)]),expected)
  assert.deepEqual(check([job],blocks.toReversed()),expected)
 })
+
+test('WEBS amendment banners bind only exact Washington screen titles and routes',async()=>{
+ const {goodsAudit}=await import('../scripts/replay-directory.mjs')
+ const {prepare}=await import('../public/trades.js')
+ const label='Promotional & Branded Products-Restricted Licensees'
+ const due='2027-01-15',href='https://pr-webs-vendor.des.wa.gov/Search_BidDetails.aspx?ID=12345'
+ const job={feed:'wa',id:'WA-12345',buyer:'Washington WEBS',due,href,type:'screen',label,key:'one'}
+ function audit(change={},prefix='Amended 2026-12-14 · ',body=label,duplicate=false){
+  const task={...job,...change}
+  const block={key:task.feed,name:task.buyer,checked:at,state:'WA',initial:false,stale:false,
+   rows:[[task.id,prefix+body,task.buyer,due,task.href,1,'','','']]}
+  const cards=prepare({blocks:[block],tracker:[]},new Date(at))
+  return goodsAudit([block],cards,duplicate?[task,{...task,key:'two'}]:[task])
+ }
+ assert.equal(audit().linkedScreens,1)
+ assert.equal(audit({},'Amended 2026-12-14 · ',label,true).ambiguous,1)
+ for(const edit of [{id:'WA-12346'},{feed:'gc'},{buyer:'Other'},{href:href+'&other=1'},
+  {href:'https://example.org/Search_BidDetails.aspx?ID=12345'},{label:label+' Lot 1'}]){
+  assert.equal(audit(edit).linkedScreens,0)
+ }
+ for(const prefix of ['Amended 2026-02-29 · ','Amended 2027-01-16 · ','Updated 2026-12-14 · ','Amended 2026-12-14 · Extra · '])
+  assert.equal(audit({},prefix).linkedScreens,0)
+})

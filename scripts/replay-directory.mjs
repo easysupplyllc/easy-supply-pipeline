@@ -141,6 +141,17 @@ function watchAudit(watch,work,tracker,now,prior){
  return {targets:wanted.length,missing,review,digest:digest(watch),
   ...watchWindow(at,pairs,prior,stamp)}
 }
+// The WEBS parser prepends a dated amendment banner in the directory
+// only. Admit precisely that presentation difference on the same route.
+// The date cannot establish that a particular amendment was reviewed.
+function websBanner(job,card){
+ if(job.feed!=='wa'||job.buyer!=='Washington WEBS'||card.source!==job.buyer||
+    !/^WA-\d+$/.test(job.id)||job.href!=='https://pr-webs-vendor.des.wa.gov/Search_BidDetails.aspx?ID='+job.id.slice(3)||
+    !job.label||!Number.isFinite(Date.parse(card.checked)))return false
+ const m=/^Amended (20\d\d-\d\d-\d\d) · (.+)$/.exec(card.label)
+ if(!m||m[2]!==job.label||!Number.isFinite(Date.parse(m[1]))||!new Date(m[1]).toISOString().startsWith(m[1]))return false
+ return m[1]<=new Date(card.checked).toLocaleDateString('sv-SE',{timeZone:'America/Los_Angeles'})
+}
 // Count directory cards, never presumed procurements. A named product
 // can be visible before a scheduled full parse changes the saved flag.
 // Only attribute an actual screen on the same source, ID, buyer, day
@@ -180,7 +191,7 @@ export function goodsAudit(blocks,cards,jobs){
   const [job]=screens.get(key)
   // The NYC core feed can expose only its category in work. Do not
   // apply that exception to a secondary index or a different product.
-  if(job.label!==r.label&&!(job.feed==='ny'&&supplyTerms(r.label).includes(job.label))){
+  if(job.label!==r.label&&!websBanner(job,r)&&!(job.feed==='ny'&&supplyTerms(r.label).includes(job.label))){
    counts.ambiguous++
    continue
   }
