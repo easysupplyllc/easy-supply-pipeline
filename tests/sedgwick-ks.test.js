@@ -138,3 +138,39 @@ test('Sedgwick tolerates cell padding and reports only the failed check for that
   assert.equal(view((await read(html,data,retry)).data).sedgwickCheck,undefined)
  }
 })
+
+test('Sedgwick replacement PDF renews only that screen and retains the literal media history',async()=>{
+ const {prepare}=await import('../public/trades.js')
+ const {register}=await import('../src/register.js')
+ const {issuerNoticeHTML}=await import('../public/directory.js')
+ const old=await read(page(bags,cups))
+ const original=register(old.rows,null,at)
+ const jobs=(await run(old.data)).jobs
+ const receipts=Object.fromEntries(jobs.map(j=>[j.key,'2027-01-05T00:00:00Z']))
+ const changed=bags.replaceAll('80100','80102').replaceAll('_ada.pdf','_adapdf.pdf')
+ const next=await read(page(changed,cups),old.data,later)
+ assert.equal(next.data.read,2)
+ assert.deepEqual(next.data.changes[0].revised,['26-0123'])
+ assert.ok(!next.data.missing?.items?.length)
+ const renewed=(await run(next.data,receipts)).jobs
+ const href='https://www.sedgwickcounty.org/media/80102/26-0123_adapdf.pdf'
+ assert.deepEqual(renewed.map(j=>[j.type,j.id,j.href]),[['screen','26-0123',href]])
+ const dir=register(next.rows,original,later)
+ const blocks=[{...dir,key:b.key,state:b.state,name:b.name,checked:later,initial:false,stale:false}]
+ const view=prepare({tracker:[],blocks},new Date(later)).filter(r=>r.id==='26-0123')
+ const current=view.find(r=>!r.removed)
+ assert.deepEqual(view.filter(r=>!r.removed).map(r=>r.url),[href])
+ assert.ok(issuerNoticeHTML(current).includes(b.url))
+ assert.match(issuerNoticeHTML(view.find(r=>r.removed)),/may have been replaced/)
+ assert.match(issuerNoticeHTML({...current,stale:true}),/may have been replaced/)
+ for(const patch of [{id:'26-0001'},{state:'MO'},{buyer:'Other'},{url:href+'?other'},{url:href.replace('.org','.org.invalid')}])
+  assert.equal(issuerNoticeHTML({...current,...patch}),'')
+ for(const bad of [changed.replace('_adapdf.pdf','_ada.pdf'),changed.replaceAll('_adapdf.pdf','_adapdf.docx'),
+  changed.replaceAll('_adapdf.pdf','_adapdf.pdf.exe'),changed.replaceAll('_adapdf.pdf','_ada.pdf.pdf'),
+  changed.replaceAll('80102','80101'),changed.replaceAll('/26-0123','/26-0124')]){
+  const failed=await read(page(bad,cups),old.data,later)
+  assert.equal(failed.data.failure,'layout')
+  assert.equal(failed.rows,undefined)
+  assert.deepEqual(failed.data.items,old.data.items)
+ }
+})

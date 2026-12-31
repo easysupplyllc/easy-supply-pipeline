@@ -47,7 +47,9 @@ export function sedgwickKs(b,html,add,at){
  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/Chicago'})
  const seen=new Set(),media=new Set(),out=[]
  for(const row of rows){
-  const m=/^<td class="text-right"><a href="(\/media\/([1-9]\d{0,8})\/(\d\d-\d{4})_ada\.(?:pdf|docx))" target="_blank">\3<\/a><\/td><td class="text-nowrap">([^<>]+)<\/td><td>([^<>]+)<\/td><td class="p-0">((?:(?!<\/td>).)*)<\/td><td>(.*)<\/td><\/tr>$/.exec(row)
+  // Purchasing also publishes _adapdf.pdf. Keep the literal path so a
+  // replacement invalidates the review even when the number is unchanged.
+  const m=/^<td class="text-right"><a href="(\/media\/([1-9]\d{0,8})\/(\d\d-\d{4})_ada(?:pdf\.pdf|\.(?:pdf|docx)))" target="_blank">\3<\/a><\/td><td class="text-nowrap">([^<>]+)<\/td><td>([^<>]+)<\/td><td class="p-0">((?:(?!<\/td>).)*)<\/td><td>(.*)<\/td><\/tr>$/.exec(row)
   check('row',m)
   const [,path,number,id,stamp,title,docs,conference]=m
   check('pre-bid',!conference)

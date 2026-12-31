@@ -38,6 +38,12 @@ function reviewText(row,html){
 export const texasSummary=row=>reviewText(row,false)
 export const texasReviewHTML=row=>reviewText(row,true)
 export function issuerNoticeHTML(r){
+ // The county can replace a packet at a different media URL. Preserve
+ // the listed file as evidence and offer the current table separately.
+ if(r.state==='KS'&&r.buyer==='Sedgwick County, KS · Purchasing'&&
+    /^https:\/\/www\.sedgwickcounty\.org\/media\/[1-9]\d{0,8}\/(\d\d-\d{4})_ada(?:pdf\.pdf|\.(?:pdf|docx))$/.exec(r.url)?.[1]===r.id&&r.id)
+  return '<small><a href="https://www.sedgwickcounty.org/finance/purchasing/current-bids-and-proposals/" target="_blank" rel="noopener noreferrer">Check current county requests ↗</a> · '+
+   (r.removed||r.stale?'The linked file may have been replaced.':'Verify the file and any addenda by request number.')+'</small>'
  if(!/^https:\/\/napervilleparks\.org\/news\/[A-Za-z0-9_-]{3,75}$/.test(r.issuerNotice)||!Number.isFinite(Date.parse(r.issuerChecked)))return ''
  return '<small><a href="'+esc(r.issuerNotice)+'" target="_blank" rel="noopener noreferrer">'+esc(r.issuerBuyer)+' notice ↗</a> · Checked '+esc(fmt.format(new Date(r.issuerChecked)))+' · Verify the index deadline</small>'
 }
