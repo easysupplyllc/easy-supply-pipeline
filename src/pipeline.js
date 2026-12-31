@@ -1,6 +1,6 @@
 import {withHistory} from './asset-history.js'
 import {eventView} from './event-view.js'
-import {publicAsset} from './asset-lengths.js'
+import {projectAssets} from './screen-assets.js'
 import original from './snapshot.json' with {type:'json'}
 import current from './updates.json' with {type:'json'}
 
@@ -9,7 +9,8 @@ export const byId=new Map(original.records.map(p=>[p.id,p]))
 for(const [id,patch] of Object.entries(current.changes)){
  const existing=byId.get(id)||{lines:[],links:[],files:[],tasks:[]}
  const record={...existing,...patch,id}
- record.files=record.files.map(f=>publicAsset(id,f))
+ if(Object.hasOwn(record,"externalDocuments"))throw Error("Unexpected external documents for "+id)
+ Object.assign(record,projectAssets(record))
  // Readiness is derived from the review and its revision, never from a stage label.
  if(record.stage==='Ready to decide')record.stage='Active review'
  // Attached files already render in Documents. Only absolute buyer links belong in Sources.

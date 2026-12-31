@@ -338,8 +338,9 @@ function resources(p){
     thumbs+=`<a href="${esc(img.path)}" target="_blank" rel="noopener" class="pic"><img loading="lazy" alt="${esc(img.name)}" src="${esc(img.path)}"><small>${esc(img.name)}</small></a>`
   }
  }
- const links=p.links.map(l=>external(l.url,ic('link-2')+'<div>'+esc(l.name)+'<small>'+esc(new URL(l.url).hostname)+(l.unavailable?' · Earlier link unavailable':'')+'</small></div>')).join('')
- return `<div class="columns"><div>${section('Documents · '+p.files.length,files||'<p>No local documents. Check source links.</p>')}${thumbs?section('Images & exhibits','<div class="pics">'+thumbs+'</div>'):''}</div>${section('Source links · '+p.links.length,links||'<p>No source linked.</p>')}</div>`
+ const sources=[...p.links,...(p.externalDocuments||[]).map(f=>({name:f.name+' · Issuer link only',url:f.url}))]
+ const links=sources.map(l=>external(l.url,ic('link-2')+'<div>'+esc(l.name)+'<small>'+esc(new URL(l.url).hostname)+(l.unavailable?' · Earlier link unavailable':'')+'</small></div>')).join('')
+ return `<div class="columns"><div>${section('Documents · '+p.files.length,files||'<p>No local documents. Check source links.</p>')}${thumbs?section('Images & exhibits','<div class="pics">'+thumbs+'</div>'):''}</div>${section('Source links · '+sources.length,links||'<p>No source linked.</p>')}</div>`
 }
 function historyLinks(p){
  const ids=p.archiveOf?[p.archiveOf]:p.archivedProjects
