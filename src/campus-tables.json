@@ -269,6 +269,21 @@
    "every": 16,
    "items": [],
    "read": 2
+  },
+  {
+   "key": "waubonsee",
+   "state": "IL",
+   "name": "Waubonsee Community College",
+   "url": "https://www.waubonsee.edu/local-businesses-employers-and-vendors/bidrfprfi-opportunities",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T14:36:56.611Z",
+   "sourceHash": "240d4168dde339ab7dc2c131e6d5bb509d36c47f26c412e6654f7a5063ed3056",
+   "shard": 20,
+   "slot": 3,
+   "every": 16,
+   "items": [],
+   "read": 1
   }
  ],
  "seed": {
@@ -801,6 +816,23 @@
      "Kean University",
      "2027-01-07",
      "https://www.kean.edu/offices/university-procurement-and-business-services/bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "waubonsee": {
+   "checked": "2026-12-31T14:36:56.611Z",
+   "rows": [
+    [
+     "12-26-011",
+     "Digital Asset Management",
+     "Waubonsee Community College",
+     "2027-01-18",
+     "https://www.waubonsee.edu/local-businesses-employers-and-vendors/bidrfprfi-opportunities",
      0,
      "",
      "",

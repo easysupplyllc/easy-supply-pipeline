@@ -1,6 +1,8 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ waubonsee:['IL','Waubonsee Community College','https://www.waubonsee.edu/local-businesses-employers-and-vendors/bidrfprfi-opportunities',
+  'Bid/RFP/RFI Opportunities | Waubonsee Community College',waubonsee,'America/Chicago'],
  minnstate:['MN','Minnesota State Colleges and Universities','https://www.minnstate.edu/vendors/',
   'Minnesota State - Vendors and Suppliers at Minnesota State',minnState,'America/Chicago'],
  kean:['NJ','Kean University','https://www.kean.edu/offices/university-procurement-and-business-services/bid-opportunities',
@@ -202,6 +204,54 @@ function writtenDate(value,day){
  const date=day(month+'/'+m[2]+'/'+m[3])
  check(date)
  return date
+}
+// Waubonsee keeps years of awards in the same table (including a nested
+// table from 2019). The Open flag can outlive the actual proposal deadline.
+// Parse the recent four-column grid only and reject Open rows in the archive.
+function waubonsee(page,day,clean,today){
+ const header='<table><thead><tr><th>Title</th><th>Information and Due Date</th><th>Documents<br /> Available</th><th>Status</th></tr></thead><tbody>'
+ const [before,tail,...more]=page.split(header)
+ check(!more.length&&tail&&before.includes('<h3>Current Opportunities</h3>')&&
+  before.includes('Vendors are responsible for checking this site to obtain addenda')&&
+  !before.includes('<table')&&page.split('<title>').length===2)
+ const end=tail.lastIndexOf('</tbody></table>')
+ check(end>0)
+ const table=tail.slice(0,end)
+ const archive=table.search(/<tr><td><p>\d\d-(?:1\d|2[0-5])-\d{3}<\/p>/)
+ if(archive>=0){
+  for(const row of table.slice(archive).split('<tr>'))
+   check(!row.split('<td>').some(cell=>/^open$/i.test(clean(cell.split('</td>')[0]))))
+ }
+ const seen=new Set(),media=new Set(),out=[]
+ for(const [subject,details,documents,status] of grid(archive<0?table:table.slice(0,archive),4,'<td>')){
+  const id=clean(subject).split(' ')[0]
+  check(/^(?:0[1-9]|1[012])-\d\d-\d{3}$/.test(id)&&!seen.has(id))
+  seen.add(id)
+  if(/^(?:Closed|Awarded|Cancell?ed)$/i.test(clean(status)))continue
+  check(status==='Open'&&!/cancel|withdraw|postpon|rescind|award|extend|retract|supersed|hidden|<del\b|<s\b/i.test(subject+details+documents))
+  const text=clean(details)
+  // Legacy sealed and invitation-only rows are safe to omit only once
+  // every explicit date has passed. Never infer a new cutoff from them.
+  const dates=[...text.matchAll(/\b[A-Z][a-z]+ \d\d?, 20\d\d\b/g)].map(m=>writtenDate(m[0],day))
+  check(dates.length&&dates.length===text.match(/\b20\d\d\b/g).length&&!/\d\/\d/.test(text))
+  if(dates.every(d=>d<today))continue
+  check(!/[<>]/.test(details.replace(/<\/?(?:span|p)>|<a href="mailto:Purchasingbids@Waubonsee\.edu">|<\/a>/g,'')))
+  const m=/^DUE DATE - (?:Proposals|Bids) are due electronically to the Purchasing Office by ((?:1[012]|[1-9]):[0-5]\d [AP]M) on ([A-Z][a-z]+), ([A-Z][a-z]+ \d\d?, 20\d\d)\.(?: Email (?:proposal|bid) to Purchasingbids@Waubonsee\.edu \.)?$/.exec(text)
+  check(m&&dates.length===1&&/^<p>\d\d-\d\d-\d{3}<\/p><p>[^<>]+<\/p>$/.test(subject))
+  const due=writtenDate(m[3],day)
+  check(new Date(due).toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'})===m[2])
+  const links=documents.split('</a></p>')
+  check(links.pop()===''&&links.length>=2&&links.length<=30)
+  for(const link of links){
+   const ref=/^<p><a data-entity-type="media" data-entity-uuid="[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}" href="\/media\/([1-9]\d{0,8})" title="[^"<>]+">([^<>]+)$/.exec(link)
+   check(ref&&!media.has(ref[1]))
+   media.add(ref[1])
+  }
+  check(/>Legal Ad$/.test(links[0])&&/>(?:RFP|Bid) Document$/.test(links[1]))
+  out.push({id,label:clean(subject).slice(id.length+1),due,time:m[1],files:[details,documents],amended:/addend|amend/i.test(documents)})
+ }
+ check(out.length)
+ return out
 }
 function oklahomaArts(page,day,clean){
  const head='<h2 class="usao26-card-grid__heading">Current Open RFPs</h2>'

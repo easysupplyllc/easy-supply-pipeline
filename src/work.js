@@ -799,6 +799,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(alaskaDay)jobs.at(-1).note='Index date differs from the tracked Alaska cutoff ('+alaskaDay+'). Verify receipt time and amendments on the official notice before screening.'
    if(s.key==='swbno'&&type==='screen')jobs.at(-1).note='Verify the receipt time and zone, official copy requirements and all addenda with SWBNO and LaPAC. The listing alone does not verify the packet.'
    if(s.key==='minnstate')jobs.at(-1).note='Check the campus sourcing number, response time, time zone and amendments on the Minnesota State bid portal.'
+   if(s.key==='waubonsee'&&type==='screen')jobs.at(-1).note='Match the college bid number under Current Opportunities. Verify receipt time, zone, delivery method and addenda in the official documents.'
    if(s.key==='kean')jobs.at(-1).note='Verify the receipt time, specifications and addenda on Kean University’s e-bid page.'
    if(s.key==='msumi')jobs.at(-1).note='Check the Michigan State RFP for response time, addenda and exhibits. Questions are due separately.'
    if((s.key==='marshall'||s.key==='westfield'||s.key==='wvpa'||s.key==='pvdri')&&i.opening){
