@@ -357,6 +357,10 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    if(!due)item.opening=listing.date
    item.directoryTitle=(due?'Revised due ':'Opening/closing ')+listing.date+(listing.addendum?' · Addendum':'')+' · '+item.label
   }
+  if(b.format==='ne'){
+   if(listing.opening)item.opening=listing.opening
+   item.directoryTitle=(item.opening?'Bid opening '+item.opening:'Continuous')+' · '+item.label
+  }
   if(b.format==='aloha'){item.opening=rev.slice(12);item.directoryTitle=rev+' · '+item.label}
   if(b.format==='lapac'||b.format==='nyogs'&&rev.startsWith('Bid opening '))item.directoryTitle=rev+' · '+item.label
   if(b.format==='civic')item.close=item.rev

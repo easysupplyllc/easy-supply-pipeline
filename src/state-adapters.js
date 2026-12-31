@@ -121,11 +121,46 @@ function aloha({b,html,at,clean,day,add,publishable}){
   }
  }
 
+// Nebraska keeps current, pending award and historical rows on one page.
+// Only the first grid reports current opportunities. Its Opening column
+// is not a response deadline, even when the issuer prints a calendar day.
+function nebraska({b,html,day,clean,add,publishable}){
+ check(b.key==='neb'&&b.state==='NE'&&b.url==='https://das.nebraska.gov/materiel/bid-opportunities.html')
+ const grids=[...html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table\s*>/gi)]
+ const current=grids.filter(g=>clean(g[1].split(/<\/tr\s*>/i,1)[0])===
+  'Posted Description Category - NIGP Code Opening Type PCO/Buyer Solicitation Number Agency Updated')
+ check(current.length===1)
+ const grid=current[0]
+ check(/Current Bid Opportunities\s*$/i.test(clean(html.slice(0,grid.index)))&&
+  /In Process of Being Awarded \(No Longer Available For Bidding\)/i.test(clean(html.slice(grid.index+grid[0].length))))
+ const rows=[...grid[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)]
+ check(rows.length>1&&rows.length<=501&&rows.length===grid[1].match(/<tr\b/gi)?.length)
+ const seen=new Map()
+ const date=s=>/^\d{1,2}\/\d{1,2}\/(?:20)?\d\d$/.test(s)&&day(s)
+ for(const [,row] of rows.slice(1)){
+  const cells=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td\s*>/gi)].map(m=>m[1])
+  check(cells.length===9&&row.match(/<td\b/gi)?.length===9)
+  const [post,title,,stamp,type,,id,buyer,updated]=cells.map(clean)
+  const links=[...cells[1].matchAll(/<a\b[^>]*?\shref\s*=\s*(["'])([^"']+)\1/gi)]
+  check(links.length===1)
+  const url=links[0][2].trim()
+  check(/^\/materiel\/purchasing\/[^?#\\<>]+$/i.test(url)&&!/(?:^|\/)\.\.?(?:\/|$)|%(?:2e|2f|5c)/i.test(url))
+  const posted=date(post),revision=date(updated),opening=stamp==='Continuous'?null:date(stamp)
+  check(posted&&revision&&(stamp==='Continuous'||opening&&opening>=posted))
+  check([title,id,buyer].every(x=>publishable(x)&&x.length<=145)&&type)
+  const evidence=JSON.stringify([title,url,posted,opening,type,buyer,revision])
+  if(seen.has(id)){check(seen.get(id)===evidence);continue}
+  seen.set(id,evidence)
+  if(/^Request for Information$|^RFI$/i.test(type))continue
+  check(/^(Invitation to Bid|Request for Proposals?|Request for Qualifications?)$/i.test(type))
+  add(id,title,null,url,buyer,posted,[revision,type,opening||stamp].join(' '),'','',{opening})
+ }
+}
+
 // Shared public listing table. State-specific columns are data, not
 // separate fetch paths. Only the normalizer in boards.js emits notices.
 const tables={
  pa:{id:0,title:2,buyer:4,date:8,posted:7,status:10,link:/^Solicitations\.aspx\?SID=/i,accept:v=>/^(Open|Created|Extended)$/.test(v[10])},
- ne:{id:6,title:1,buyer:7,date:3,posted:0,revision:8,link:/^\/materiel\//,accept:(v,day)=>v.length===9&&day(v[0])},
  az:{id:1,title:2,date:11,posted:3,revision:10,link:/^\/page\.aspx\/en\/bpm\//,accept:v=>v[7]==='Open for Bidding'},
  bso:{id:0,title:6,buyer:2,date:7,link:/^\/bso\/external\/bidDetail\.sda\?docId=/,overrides:{nj2:{date:8}}}
 }
@@ -254,7 +289,7 @@ function wa({b,html,at,day,clean,add,publishable}){
   add('WA-'+a[3],a[4],date(close),a[2],null,null,amendment[2]?date(amendment[2]):'',null,null,{selective:!!scope[2],webs})
  }
 }
-export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])
+export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({ne:nebraska,in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])
 
 // Mixed issuers by geography, not the state's purchasing office.
 // Ignore additional recommended cards outside the actual deadline table.
