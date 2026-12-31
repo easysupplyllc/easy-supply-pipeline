@@ -1,6 +1,6 @@
 {
-  "version": 188,
-  "asOf": "Dec 30, 2026 · 6:10 pm ET",
+  "version": 189,
+  "asOf": "Dec 31, 2026 · 6:15 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -10883,6 +10883,801 @@
       ],
       "files": [],
       "tasks": []
+    },
+    "ES-112": {
+      "agency": "Alief ISD",
+      "code": "2314",
+      "name": "Promotional products",
+      "due": "2028-03-31",
+      "local": "2028-03-31",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Promotional products. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen after the public packet and addenda expose line items, quantities, origin rules and quote form.",
+      "owner": "Dot",
+      "basis": "Screen only. Issuer page returned 200 and identifies an active IonWave procurement page. Full line-item packet, quantities, decoration rules and award value were not exposed in the public HTML.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "No public value or guaranteed volume; packet detail is incomplete.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://aliefisd.ionwave.net/PublicDetail.aspx?bidID=1634&SourceType=1"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Promotional products"
+        ],
+        [
+          "Source",
+          "Issuer page returned 200 and identifies an active IonWave procurement page. Full line-item packet, quantities, decoration rules and award value were not exposed in the public HTML."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-113": {
+      "agency": "Campbell County School District 1",
+      "code": "27-023",
+      "name": "Plastic can liners FY2027",
+      "due": "2027-03-31",
+      "local": "2027-03-31",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Plastic can liners FY2027. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen with liner sizes, guaranteed/estimated units, delivery points, addenda and electronic response instructions.",
+      "owner": "Dot",
+      "basis": "Screen only. Issuer IonWave page returned 200 and names the FY2027 plastic can liners event. Specifications, quantities, case pack and pricing workbook were not exposed in the public HTML.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "No public value, volume or exact liner specifications yet.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://ccsdpurchasing.ionwave.net/PublicDetail.aspx?bidID=374&SourceType=1"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Plastic can liners FY2027"
+        ],
+        [
+          "Source",
+          "Issuer IonWave page returned 200 and names the FY2027 plastic can liners event. Specifications, quantities, case pack and pricing workbook were not exposed in the public HTML."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-114": {
+      "agency": "San Diego County",
+      "code": "BPM013435",
+      "name": "As-needed uniforms for incarcerated individuals",
+      "due": "2027-02-05",
+      "local": "2027-02-05",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "As-needed uniforms for incarcerated individuals. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen with complete lot packet, amendments, size curve, sample rules, origin eligibility and delivery schedule.",
+      "owner": "Dot",
+      "basis": "Screen only. Issuer BuyNet page returned 200 and names the uniform solicitation. Full lot specifications, sizing, origin requirements and award value remain unverified.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "Public page verifies the event title only; no guaranteed quantity or value.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://sdbuynet.sandiegocounty.gov/page.aspx/en/bpm/process_manage_extranet/13814"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "As-needed uniforms for incarcerated individuals"
+        ],
+        [
+          "Source",
+          "Issuer BuyNet page returned 200 and names the uniform solicitation. Full lot specifications, sizing, origin requirements and award value remain unverified."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-115": {
+      "agency": "New York City Police Department",
+      "code": "20261215012",
+      "name": "Recruit bags / institutional bags",
+      "due": "2027-02-12T13:00:00-05:00",
+      "local": "2027-02-12",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Recruit bags / institutional bags. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen with bid packet, bag construction, print requirements, quantities, samples, delivery and bid forms.",
+      "owner": "Dot",
+      "basis": "Screen only. Official NYC open-data procurement record returned 200: solicitation for “Correction: Recruit Bags,” competitive sealed bids, due Feb 12, 2027 at 1 pm ET.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "Official record confirms event and cutoff; value and specifications are absent.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://data.cityofnewyork.us/resource/dg92-zbpx.json?%24select=request_id%2Cpin%2Cagency_name%2Cstart_date%2Ctype_of_notice_description%2Cshort_title%2Cselection_method_description%2Cdue_date%26request_id=20261215012"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Recruit bags / institutional bags"
+        ],
+        [
+          "Source",
+          "Official NYC open-data procurement record returned 200: solicitation for “Correction: Recruit Bags,” competitive sealed bids, due Feb 12, 2027 at 1 pm ET."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-116": {
+      "agency": "Pasco County Schools",
+      "code": "27-015-DM",
+      "name": "Athletic uniforms and athletic apparel",
+      "due": "2027-02-18",
+      "local": "2027-02-18",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Athletic uniforms and athletic apparel. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen with catalog/line items, size curves, decoration rules, samples, origin rules and delivery calendar.",
+      "owner": "Dot",
+      "basis": "Screen only. Issuer IonWave page returned 200 and identifies an athletic uniforms/apparel event. Item schedule, decoration requirements, quantities and award value were not exposed in public HTML.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "No public value, guaranteed volume or complete packet.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://pascok12.ionwave.net/PublicDetail.aspx?bidID=1181&SourceType=1"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Athletic uniforms and athletic apparel"
+        ],
+        [
+          "Source",
+          "Issuer IonWave page returned 200 and identifies an athletic uniforms/apparel event. Item schedule, decoration requirements, quantities and award value were not exposed in public HTML."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-117": {
+      "agency": "City of San Antonio Fire Department",
+      "code": "6100019871a",
+      "name": "Annual contract for work gloves",
+      "due": "2027-01-08",
+      "local": "2027-01-08",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Annual contract for work gloves. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen with downloadable specifications, estimated/guaranteed units, standards, origin clauses, delivery points and bid workbook.",
+      "owner": "Dot",
+      "basis": "Screen only. Official Texas ESBD page returned 200 and identifies an annual work-gloves contract. Exact glove standards, quantities, domestic-content clauses and pricing form remain unverified.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "Value and quantity unavailable from the public page body.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.txsmartbuy.gov/esbd/6100019871a"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Annual contract for work gloves"
+        ],
+        [
+          "Source",
+          "Official Texas ESBD page returned 200 and identifies an annual work-gloves contract. Exact glove standards, quantities, domestic-content clauses and pricing form remain unverified."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-118": {
+      "agency": "New York State Office of Mental Health",
+      "code": "2141952",
+      "name": "Cook chill cooking bags",
+      "due": "2027-01-20",
+      "local": "2027-01-20",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Cook chill cooking bags. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen from the NYS event detail with exact bag film/specification, units, samples, origin and quote form.",
+      "owner": "Dot",
+      "basis": "Screen only. Official NYS contracting page returned 200 and the indexed event is labeled “Cook Chill Cooking Bags.” The search page did not expose the event packet, quantity, value or delivery terms.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "Search page is issuer evidence for the listing, but the event detail is still missing.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.nyscr.ny.gov/Ads/Search?AdTypes%5B%5D=1&Categories%5B%5D=3&Categories%5B%5D=4&Categories%5B%5D=6&Categories%5B%5D=11&Categories%5B%5D=20&Categories%5B%5D=14&Categories%5B%5D=22&Categories%5B%5D=24&DateFilter=All&Skip=0&Sort=-DateIssued&Status=Open&Top=50"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Cook chill cooking bags"
+        ],
+        [
+          "Source",
+          "Official NYS contracting page returned 200 and the indexed event is labeled “Cook Chill Cooking Bags.” The search page did not expose the event packet, quantity, value or delivery terms."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-119": {
+      "agency": "Montgomery County Public Schools",
+      "code": "9921.1",
+      "name": "Department of Facilities Maintenance and Operations uniform program",
+      "due": "2027-02-03",
+      "local": "2027-02-03",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Department of Facilities Maintenance and Operations uniform program. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen with complete RFP, catalog/line items, decoration and ordering rules, samples, origin and delivery schedule.",
+      "owner": "Dot",
+      "basis": "Screen only. Issuer procurement page returned 200 and identifies a uniform-program RFP. Full scope, catalog, sizing, pricing method and award value were not exposed in the fetched page.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "Uniform program is a possible fit; value and obligations remain unknown.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://procurement.montgomeryschoolsmd.org/Home/Bid_Record/3240"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Department of Facilities Maintenance and Operations uniform program"
+        ],
+        [
+          "Source",
+          "Issuer procurement page returned 200 and identifies a uniform-program RFP. Full scope, catalog, sizing, pricing method and award value were not exposed in the fetched page."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-120": {
+      "agency": "Essex County, New Jersey",
+      "code": "26-248-R",
+      "name": "Dry animal food and bedding",
+      "due": "2027-01-21",
+      "local": "2027-01-21",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Dry animal food and bedding. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen only if the event scope changes to an in-scope product family.",
+      "owner": "Dot",
+      "basis": "Screen only. Issuer county procurement portal returned 200 and the work item identifies dry animal food and bedding. This is outside Easy Supply apparel, bags, packaging and recurring-consumables scope.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "No-go for current scope; do not spend production time.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://essexcountynjprocure.org/"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Dry animal food and bedding"
+        ],
+        [
+          "Source",
+          "Issuer county procurement portal returned 200 and the work item identifies dry animal food and bedding. This is outside Easy Supply apparel, bags, packaging and recurring-consumables scope."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-121": {
+      "agency": "Indiana Department of Administration / Correctional Industries",
+      "code": "005150000089805",
+      "name": "2-ply toilet paper",
+      "due": "2027-01-19",
+      "local": "2027-01-19",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "2-ply toilet paper. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen only if a distinct in-scope consumables event is identified.",
+      "owner": "Dot",
+      "basis": "Screen only. Official Indiana procurement page returned 200 and identifies a 2-ply toilet paper opportunity. Exact packet is not needed for current scope screening.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "No-go under current sourcing scope; paper is outside the active product families.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.in.gov/idoa/procurement/current-business-opportunities/"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "2-ply toilet paper"
+        ],
+        [
+          "Source",
+          "Official Indiana procurement page returned 200 and identifies a 2-ply toilet paper opportunity. Exact packet is not needed for current scope screening."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-122": {
+      "agency": "City of Boston",
+      "code": "EV00018217",
+      "name": "Sign posts and sleeves",
+      "due": "2027-01-13",
+      "local": "2027-01-13",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Sign posts and sleeves. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen only if scope changes to sign hardware.",
+      "owner": "Dot",
+      "basis": "Screen only. Official Boston bid page returned 200 and identifies sign posts and sleeves. This is not an Easy Supply target product family.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "No-go; no production path under the current catalog.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.boston.gov/bid-listings/ev00018217"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Sign posts and sleeves"
+        ],
+        [
+          "Source",
+          "Official Boston bid page returned 200 and identifies sign posts and sleeves. This is not an Easy Supply target product family."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-123": {
+      "agency": "Texas agency",
+      "code": "304T-27-180A1.3",
+      "name": "Chemicals for janitorial and laundry product manufacturing",
+      "due": "2027-01-29",
+      "local": "2027-01-29",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Chemicals for janitorial and laundry product manufacturing. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen only for an in-scope finished-goods solicitation.",
+      "owner": "Dot",
+      "basis": "Screen only. Official Texas ESBD page returned 200 and identifies chemicals for janitorial/laundry manufacturing. Chemical manufacturing is outside current scope and carries additional compliance complexity.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "No-go; do not pursue chemical manufacturing.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.txsmartbuy.gov/esbd/304T-27-180A1.3"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Chemicals for janitorial and laundry product manufacturing"
+        ],
+        [
+          "Source",
+          "Official Texas ESBD page returned 200 and identifies chemicals for janitorial/laundry manufacturing. Chemical manufacturing is outside current scope and carries additional compliance complexity."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-124": {
+      "agency": "St. Charles County, Missouri",
+      "code": "IFB 27-011",
+      "name": "Road sign sheeting",
+      "due": "2027-01-07",
+      "local": "2027-01-07",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Road sign sheeting. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen only if the event adds in-scope bags, apparel, packaging or recurring consumables.",
+      "owner": "Dot",
+      "basis": "Screen only. Official county bid page returned 200 and identifies road sign sheeting. This is outside the current catalog.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "No-go for current scope.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.sccmo.org/bids.aspx?bidID=1966"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Road sign sheeting"
+        ],
+        [
+          "Source",
+          "Official county bid page returned 200 and identifies road sign sheeting. This is outside the current catalog."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-125": {
+      "agency": "Jefferson County Public Schools",
+      "code": "JCPS-8602",
+      "name": "Instructional supplies and equipment",
+      "due": "2027-01-22",
+      "local": "2027-01-22",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Instructional supplies and equipment. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen only if line items include an in-scope product with public specifications.",
+      "owner": "Dot",
+      "basis": "Screen only. Official JCPS procurement API returned 200 and identifies instructional supplies/equipment. The event is not a clear fit for the active catalog.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "No-go pending a specific in-scope line item.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://apps.jefferson.kyschools.us/purchasingweb/api/BiddingOpportunity#JCPS-8602"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Instructional supplies and equipment"
+        ],
+        [
+          "Source",
+          "Official JCPS procurement API returned 200 and identifies instructional supplies/equipment. The event is not a clear fit for the active catalog."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-126": {
+      "agency": "East Side Union High School District",
+      "code": "GP022627",
+      "name": "Paper supplies and chemicals for child nutrition services",
+      "due": "2027-01-16",
+      "local": "2027-01-16",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Paper supplies and chemicals for child nutrition services. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
+      "action": "Reopen only if a separate in-scope packaging or bag lot is posted.",
+      "owner": "Dot",
+      "basis": "Screen only. Official district procurement page returned 200 and identifies paper supplies and chemicals for child nutrition services. It is outside the current catalog and includes chemical scope.",
+      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
+      "blocker": "No-go for current scope.",
+      "parked": true,
+      "revision": "2026-12-31-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.esuhsd.org/Community/Purchasing/General-Purchasing/Current-RFQs-RFPs--Bids/index.html"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Paper supplies and chemicals for child nutrition services"
+        ],
+        [
+          "Source",
+          "Official district procurement page returned 200 and identifies paper supplies and chemicals for child nutrition services. It is outside the current catalog and includes chemical scope."
+        ],
+        [
+          "Samples",
+          "Not stated in the public screen; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+        ]
+      ],
+      "files": [],
+      "tasks": []
     }
   },
   "workSequence": 26,
@@ -11051,5 +11846,20 @@
     "2026-12-26": [],
     "2026-12-27": [],
     "2026-12-28": []
+  },
+  "screenedAt": "2026-12-31T06:15:00-05:00",
+  "screenSummary": {
+    "screened": 30,
+    "issuerVerified": 16,
+    "published": 15,
+    "blockedOrNoGo": 8,
+    "families": [
+      "IonWave",
+      "county procurement",
+      "NYC/NYS",
+      "Texas ESBD",
+      "school district",
+      "city/county portals"
+    ]
   }
 }
