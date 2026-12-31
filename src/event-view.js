@@ -1,3 +1,4 @@
+import {parkedScreens} from '../public/esbd-dates.js'
 import {easternCutoff} from '../public/cutoff.js'
 
 // Only reviewed detail aliases with identical official solicitation and
@@ -98,7 +99,11 @@ export function eventView(source){
   if(!archives.has(root))archives.set(root,[])
   archives.get(root).push(p.id)
  }
+ // Two parked screens can share one event row without changing
+ // their decisions, revisions or the status of any live listing.
+ const screens=parkedScreens(source.records)
  return {...source,records:source.records.map(p=>
+  screens.has(p.id)?{...p,...screens.get(p.id)}:
   archives.has(p)?{...p,archivedProjects:archives.get(p)}:
   resolved.has(eventKey(p))?{...p,
    // Local navigation renders through archiveOf, never as a buyer URL.

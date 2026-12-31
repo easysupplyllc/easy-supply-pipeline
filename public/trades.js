@@ -1,4 +1,5 @@
 import {reporter,reporterCopies,reporterTime} from './ny-reporter.js'
+import {iowaCards,iowaTime,impacs,recentIowa} from './iowa.js'
 import {websCard} from './webs.js'
 import {indianaClock} from './indiana.js'
 import {mataRecord} from './memphis.js'
@@ -291,6 +292,7 @@ export function prepare(data,now=new Date()){
    r.tags=[...tags]
   }
   r.search=[r.id,r.label,...titles,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
+  if(r.impacs)r.search+=' iowa impacs jaggaer '+impacs.toLowerCase()
   if(r.websNotice)r.search+=' '+r.websNotice.toLowerCase()
   // A reassigned number is searchable evidence, never a new owner.
   // Search the original status wording without changing product classification.
@@ -549,6 +551,8 @@ export function prepare(data,now=new Date()){
  const husky=huskyRows(ordered)
  const trackedCopy=i=>byCode.has(code(i.id))||byURL.has(i.href)
  const cityIndex=cityCopies(ordered,trackedCopy)
+ const iaPairs=iowaCards(ordered,now,data.tracker)
+ const iaDetails=new Set(iaPairs.values())
  const nyAds=[],nySecondary=[]
  for(const b of ordered)if(b.key==='nyscr'||b.platform==='GovernmentContracts.us'){
   const held=b.stale!==false||b.initial!==false||b.omitted!==0||b.historyGap
@@ -568,7 +572,7 @@ export function prepare(data,now=new Date()){
  for(const b of ordered)for(const [index,code,route] of b.countyMatches||[])counties.set(b.rows[index],{county:code,countyRoute:route})
  for(const b of ordered)for(const rowData of b.rows){
   const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state]=rowData
-  if(nyPairs.has(rowData)||cityIndex.has(rowData))continue
+  if(nyPairs.has(rowData)||cityIndex.has(rowData)||iaPairs.has(rowData))continue
   if(b.key==='uconn'&&state==='CT'&&!removed&&(!b.stale||b.initial)&&valid(due)&&
      !byCode.has(code(id))&&husky.get(id)?.fit===match&&
      uconnPair({id,label,buyer,due,href:url},husky.get(id)))continue
@@ -700,7 +704,7 @@ export function prepare(data,now=new Date()){
    indianaClock({id,href:url,due,close:clock})
   const listingPhase=response&&!owner&&!response.utc?'Verify date':
    response&&!owner&&Date.parse(response.utc)<=now.getTime()?'Expired':
-   phase(due,removed,wall(state),texas(b)||b.key==='vt'?undefined:localOrder?localClock:clock)
+   phase(due,removed,wall(state),texas(b)||['vt','ia','jgDASIowa'].includes(b.key)?undefined:localOrder?localClock:clock)
   // A local board or search index can also match the held project.
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.
@@ -813,6 +817,9 @@ export function prepare(data,now=new Date()){
    esbdLink(url)&&valid(due)&&!changeOrder(label)&&!statusAlert(label)&&
    (listingPhase==='Open'||listingPhase==='Due today')&&esbdTime(clock)
   const receipt=!b.initial&&!b.stale&&!p&&!removed&&(
+   b.key==='ia'&&state==='IA'&&valid(due)&&valid(posted)&&posted<=due&&!separate&&!verifyListing&&
+    b.initial===false&&b.stale===false&&b.omitted===0&&!b.historyGap&&recentIowa(b.key,b.checked,now)&&
+    (listingPhase==='Open'||listingPhase==='Due today')&&iowaTime(url,clock)||
    nyBoard&&!verifyListing&&reporterTime(clock,due)||
    b.key==='vt'&&state==='VT'&&valid(due)&&valid(posted)&&posted<=due&&!secondary&&!separate&&!verifyListing&&
     b.initial===false&&b.stale===false&&b.omitted===0&&!b.historyGap&&now>=Date.parse(b.checked)&&now-Date.parse(b.checked)<=11*3600000&&
@@ -822,6 +829,7 @@ export function prepare(data,now=new Date()){
   const webs=b.key==='wa'&&!p&&!separate&&websCard(b,rowData,now)
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(b.county?{county:b.county,countyRoute:'direct'}:counties.get(rowData)),
+   ...(iaDetails.has(rowData)?{impacs:true}:{}),
    ...(printed?{esbdTime:printed}:{}),
    ...(receipt?{responseTime:receipt+' (verify zone)'}:{}),
    ...(webs?{websNotice:webs}:{}),

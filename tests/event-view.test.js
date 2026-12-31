@@ -210,3 +210,34 @@ test('release gate separates resolved navigation only, even for a single selecte
   [{...old,links:[...old.links,{url:'http://example.org'}]},b]])
   await assert.rejects(check(records),/Invalid URL|Invalid source/)
 })
+
+test('parked ESBD screens share one searchable event without assigning a numbered buyer or combining evidence',async()=>{
+ const {directoryRows,issuerNoticeHTML,noticeSearch}=await import('../public/directory.js')
+ const {esbdRecord}=await import('../public/esbd-dates.js')
+ const code='304T-27-888.1',url='https://www.txsmartbuy.gov/esbd/'+code
+ const a={...first,links:[{url}],code,name:'Example goods',agency:'Texas agency',parked:true,stage:'Screened out',
+  due:'2027-01-20',files:[{path:'first'}]}
+ const b={...a,id:second.id,revision:'two',files:[]}
+ const detail=records=>eventView({records}).records
+ const [root,peer]=detail([a,b])
+ assert.deepEqual(root,{...a,screenPeers:[b.id]})
+ assert.deepEqual(peer,{...b,groupedUnder:a.id,screenPeers:[a.id]})
+ assert.deepEqual(detail([b,a]),[peer,root])
+ assert.equal(esbdRecord({id:code,buyer:'Texas agency 304',due:a.due},[a,b]),undefined)
+ const tracker=[a,b].map(({links,...p})=>({...p,url}))
+ const cards=()=>directoryRows({tracker,blocks:[]},new Date('2027-01-10T12:00:00Z'))
+ assert.equal(cards().length,1)
+ assert.ok(noticeSearch(b.id)(cards()[0]))
+ assert.ok(issuerNoticeHTML(cards()[0]).includes('#'+b.id))
+ tracker[1].choice='pass'
+ assert.equal(cards().length,2)
+ for(const patch of [{stage:'Research hold'},{parked:false},{agency:'Texas agency 304'},
+  {code:'OTHER'},{name:'Different product'},{due:'2027-01-21'},{due:a.due+'T10:00'},
+  {links:[{url:url+'?copy'}]},{links:[{url},{url:'https://example.org/'}]},
+  {review:{complete:true}},{milestone:'Archived duplicate · ES-940'}]){
+  const changed={...b,...patch}
+  assert.deepEqual(detail([a,changed]),[a,changed])
+ }
+ const c={...b,id:'ES-942',agency:'Texas agency 304'}
+ assert.deepEqual(detail([a,b,c]),[a,b,c])
+})

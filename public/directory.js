@@ -1,7 +1,8 @@
-import {supplyTerms,laundryTumbler} from './supply-terms.js'
+import {supplyTerms,laundryTumbler,chemicalInputs} from './supply-terms.js'
 import {bonfireDetail,statusAlert} from './notice-key.js'
+import {iowaDetail,impacs} from './iowa.js'
 import {prepare} from './trades.js'
-import {esbdLink as detail,esbdTime} from './esbd-dates.js'
+import {esbdLink as detail,esbdTime,parkedScreens} from './esbd-dates.js'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const size=25
 const unique=a=>[...new Set(a.filter(Boolean))].sort()
@@ -38,6 +39,9 @@ function reviewText(row,html){
 export const texasSummary=row=>reviewText(row,false)
 export const texasReviewHTML=row=>reviewText(row,true)
 export function issuerNoticeHTML(r){
+ if(r.screenPeers?.length)return '<small>Other screens · '+r.screenPeers.map(id=>'<a href="#'+esc(id)+'">'+esc(id)+'</a>').join(', ')+'</small>'
+ if(r.impacs&&r.state==='IA'&&iowaDetail(r.url)&&!r.project&&!r.stale&&!r.removed)
+  return '<small><a href="'+impacs+'" target="_blank" rel="noopener noreferrer">Iowa IMPACS ↗</a> · Match by bid number and verify the receipt deadline.</small>'
  // The county can replace a packet at a different media URL. Preserve
  // the listed file as evidence and offer the current table separately.
  if(r.state==='KS'&&r.buyer==='Sedgwick County, KS · Purchasing'&&
@@ -72,7 +76,7 @@ export function supplyLead(r){
  // can hide a product title. Never scan buyer aliases, unrelated links
  // or the raw register, and apply exclusions to each title separately.
  const matches=(title,fit=false)=>{
-  if(!title||laundryTumbler(title))return false
+  if(!title||laundryTumbler(title)||chemicalInputs(title))return false
   if(/\b(?:citric acid|collection, transportation|lead wool|blanket material|uniform program management|rental services|laundry services|dry cleaning services)\b/i.test(title))return false
   // NYC uses PQL LABEL as a field name on prequalification lists.
   title=title.replace(/^\s*PQL\s+LABEL\s*:\s*/i,'')
@@ -141,7 +145,17 @@ export function groupComparisons(rows){
  return [...groups.values()].flat()
 }
 export function directoryRows(data,now=new Date()){
- const rows=prepare(data,now)
+ // Keep the raw directory and decision audit one-to-one. Only group
+ // parked cards in the display, and keep every revision searchable.
+ const screens=parkedScreens(data.tracker)
+ const rows=prepare(data,now).filter(r=>{
+  const other=screens.get(r.project)
+  if(!other||r.status!=='Screened out')return true
+  if(other.groupedUnder)return false
+  r.screenPeers=other.screenPeers
+  r.search+=' '+other.screenPeers.join(' ').toLowerCase()
+  return true
+ })
  const open=r=>!r.stale&&!r.project&&['Open','Due today'].includes(r.phase)
  const groups=new Map()
  const valid=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)

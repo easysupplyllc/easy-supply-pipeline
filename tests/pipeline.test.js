@@ -18,7 +18,17 @@ test('snapshot is deduplicated, aluminum bids inactive, dollar history not offer
  for(const p of index.records.filter(p=>p.groupedUnder)){
   const root=events.find(q=>q.id===p.groupedUnder)
   assert.equal(identity(root),identity(p))
-  if(p.archiveOf){
+  if(p.screenPeers){
+   assert.ok(p.screenPeers.includes(root.id)&&root.screenPeers.includes(p.id))
+   for(const item of [root,p]){
+    assert.ok(item.parked&&!item.relatedProjects&&!item.archiveOf)
+    assert.equal(item.stage,'Screened out')
+    const record=projectById.get(item.id)
+    assert.deepEqual(record.links.map(l=>l.url),['https://www.txsmartbuy.gov/esbd/'+root.code])
+    assert.equal(item.name,root.name)
+    assert.equal(item.due,root.due)
+   }
+  }else if(p.archiveOf){
    assert.equal(p.archiveOf,root.id)
    assert.ok(root.archivedProjects.includes(p.id)&&p.parked&&!root.parked)
    if(p.stage==='Archived duplicate'){
@@ -93,6 +103,8 @@ test('small index, conditional refresh and matching details',async()=>{
  const r=await get('index')
  const tag=r.headers.get('etag')
  assert.ok(tag)
+ const previous='W/"pipeline-'+snapshot.version+'-8-'+index.records.reduce((h,p)=>(Math.imul(h,31)+(p.rank||0))>>>0,0)+'"'
+ assert.equal((await get('index',{'If-None-Match':previous})).status,200)
  assert.equal((await get('index',{'If-None-Match':tag})).status,304)
  assert.equal((await get('index',{'If-None-Match':'"old"'})).status,200)
  const data=await r.json()

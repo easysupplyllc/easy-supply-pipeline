@@ -292,7 +292,7 @@ const sizes=['Annual pool','Partial comparison','Prior benchmark','Other']
 const comparators={'Least work':p=>String(glance(p).lo||99).padStart(2,'0'),'Modeled value':p=>String(1e9-(glance(p).sale||0)).padStart(10,'0'),'Samples':p=>samples(p).order,'Size basis':p=>String(sizes.indexOf(p.comparison||'Other')),'Due date':p=>p.due||'Z','Next step':p=>p.next||p.due||'Z','Agency':p=>p.agency,'Stage':p=>viewStage(p)}
 function results(){
  const f={Blockers:p=>working(p)&&lane(p)==='Blockers',Decide:p=>working(p)&&lane(p)==='Decide',Production:production,Sourcing:working,Open:working,'Due soon':dueSoon,Archive:closed,All:()=>true}
- const a=eventRows().filter(p=>(f[state.tab]||((x)=>viewStage(x)===state.tab))(p)&&(!state.st||state.st===viewStage(p))&&[p.agency,p.name,viewStage(p),p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,...Object.values(glance(p)),samples(p).label,sourcing(p).origin,sourcing(p).timing,sourcing(p).window,...(p.relatedProjects||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
+ const a=eventRows().filter(p=>(f[state.tab]||((x)=>viewStage(x)===state.tab))(p)&&(!state.st||state.st===viewStage(p))&&[p.agency,p.name,viewStage(p),p.stage,p.code,p.owner,p.action,p.blocker,p.basis,p.detail,p.id,...Object.values(glance(p)),samples(p).label,sourcing(p).origin,sourcing(p).timing,sourcing(p).window,...(p.relatedProjects||[]),...(p.screenPeers||[]),...(p.archivedProjects||[])].join(' ').toLowerCase().includes(state.q.trim().toLowerCase()))
  const by=comparators[state.sort]
  a.sort((p,q)=>(by?by(p).localeCompare(by(q)):(p.rank||1e5)-(q.rank||1e5))||(p.due||'Z').localeCompare(q.due||'Z'))
  const marked=state.st||!['All','Open','Archive','Submitted'].includes(state.tab)
@@ -343,6 +343,8 @@ function resources(p){
  return `<div class="columns"><div>${section('Documents · '+p.files.length,files||'<p>No local documents. Check source links.</p>')}${thumbs?section('Images & exhibits','<div class="pics">'+thumbs+'</div>'):''}</div>${section('Source links · '+sources.length,links||'<p>No source linked.</p>')}</div>`
 }
 function historyLinks(p){
+ if(p.screenPeers?.length)return section('Other screens for this posting',
+  '<p>'+p.screenPeers.map(id=>'<a href="#'+esc(id)+'">'+esc(id)+'</a>').join(', ')+'. Each record keeps its own evidence.</p>')
  const ids=p.archiveOf?[p.archiveOf]:p.archivedProjects
  if(!ids?.length)return ''
  const links=ids.map(id=>'<a href="#'+esc(id)+'">'+esc(id)+'</a>').join(', ')

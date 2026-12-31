@@ -70,7 +70,7 @@ export async function runFeed(storage,f,now,fetcher=fetch,retry=false,env){
   if(new TextEncoder().encode(JSON.stringify(result)).length>108000)throw Error('size')
   if(changed&&notices(f)){
    const old=await storage.get('missing')
-   await storage.put('missing',retain(old,prior,current,now))
+   await storage.put('missing',retain(old,prior,current,now,f.key))
   }
   if(changed)await storage.put('prior',prior)
   if(listing)await storage.put('directory',listing)

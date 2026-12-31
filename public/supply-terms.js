@@ -50,6 +50,8 @@ const terms=[
 ]
 const service=/\b(?:equipment|machines?|press(?:es)?|design|printing|printers?|dispensers?|holders?|sealers?|rental|laundry|cleaning|maintenance|repair|software|consulting|services?)\b/i
 // Some equipment listings abbreviate LAUNDRY before a stock number.
+// Raw inputs for a manufacturing process are not finished supplies.
+export const chemicalInputs=title=>/^chemicals for (?:janitorial (?:and|&) )?laundry products? manufacturing$/i.test(title)
 export const laundryTumbler=title=>/\b(?:(?:drying|laundry)[ -]+tumblers?|tumblers?[, ]+laundr(?:y)?)\b/i.test(title)
 // A bundled facilities contract merits a scope check only when it
 // explicitly includes both supply categories. Keep service-only titles out.

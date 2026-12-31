@@ -174,3 +174,34 @@ test('Sedgwick replacement PDF renews only that screen and retains the literal m
   assert.deepEqual(failed.data.items,old.data.items)
  }
 })
+
+test('an exact Sedgwick withdrawal leaves the active grid without hiding the next padded request',async()=>{
+ const {prepare}=await import('../public/trades.js')
+ const {register}=await import('../src/register.js')
+ const old=await read(page(bags,cups))
+ const cancelled=bags.replace('<td> </td>','<td>\r\n This bid has been cancelled.\r\n</td>')
+ const third=row('26-0125','Printed polo shirts',80102,'RFB','docx')
+ const padded=third.replace('RFB for','RFB  for').replace('>RFB<','>RFB <')
+ const next=await read(page(cups,cancelled,padded),old.data,later)
+ assert.equal(next.data.read,2)
+ assert.deepEqual(next.data.missing.items.map(r=>r.id),['26-0123'])
+ const live=register(next.rows,register(old.rows,null,at),later)
+ const view=prepare({tracker:[],blocks:[{...live,key:b.key,state:b.state,name:b.name,initial:false,stale:false}]},new Date(later))
+ assert.deepEqual(view.map(x=>[x.id,x.phase]).sort(),[['26-0123','Removed'],['26-0124','Open'],['26-0125','Open']])
+ const jobs=(await run(next.data)).jobs
+ assert.deepEqual(jobs.map(j=>[j.id,j.type]).sort(),[['26-0123','missing'],['26-0124','screen'],['26-0125','screen']])
+ const receipts=Object.fromEntries(jobs.map(j=>[j.key,'2027-01-05T00:00:00Z']))
+ const again=await read(page(third,cups,cancelled),next.data,'2026-12-27T17:47:56.000Z')
+ assert.equal((await run(again.data,receipts)).total,0)
+ assert.equal(register(again.rows,live,again.data.checked).rows.find(r=>r[0]==='26-0123')[6],later.slice(0,10))
+ for(const body of [page(cancelled),page(cancelled,bags),page(cancelled,cups.replaceAll('80101','80100')),
+  page(cancelled.replace('cancelled.','cancelled. Mandatory conference follows.'),cups),
+  page(cancelled.replace('cancelled.','reopened.'),cups),page(cancelled.replace('80100','99999'),cups),
+  page(padded.replace('>RFB <','>RFP <'),cups),page(padded.replace('RFB  for','RFP for'),cups),
+  page(padded.replace('>RFB <','>RFB Addendum<'),cups)]){
+  const bad=await read(body,old.data,later)
+  assert.equal(bad.data.failure,'layout')
+  assert.equal(bad.rows,undefined)
+  assert.deepEqual(bad.data.items,old.data.items)
+ }
+})

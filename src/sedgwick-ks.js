@@ -52,7 +52,10 @@ export function sedgwickKs(b,html,add,at){
   const m=/^<td class="text-right"><a href="(\/media\/([1-9]\d{0,8})\/(\d\d-\d{4})_ada(?:pdf\.pdf|\.(?:pdf|docx)))" target="_blank">\3<\/a><\/td><td class="text-nowrap">([^<>]+)<\/td><td>([^<>]+)<\/td><td class="p-0">((?:(?!<\/td>).)*)<\/td><td>(.*)<\/td><\/tr>$/.exec(row)
   check('row',m)
   const [,path,number,id,stamp,title,docs,conference]=m
-  check('pre-bid',!conference)
+  // The county leaves a withdrawn request on the upcoming grid. Still
+  // validate its identity, dates and files, including duplicate checks.
+  const cancelled=conference.trim()==='This bid has been cancelled.'
+  check('pre-bid',!conference||cancelled)
   const [due,close]=local(stamp.trim())
   const label=title.trim().replaceAll('&amp;','&')
   check('duplicate',!seen.has(id)&&!media.has(number))
@@ -62,12 +65,14 @@ export function sedgwickKs(b,html,add,at){
    !/https?|www\.|ignore |instructions|prompt|cancel|withdraw|postpon|award|addend|amend|^RFI\b|sole source|school|township|city of|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(label))
   // Require the same primary in both cells. An extra link, pre-bid
   // requirement or new document type must be reviewed before promotion.
-  const kind=['RFB','RFP'].find(k=>docs==='<ul class="list-group list-group-flush my-0"><li class="list-group-item bg-transparent">'+
-   '<a href="'+path+'" target="_blank" aria-label="'+k+' for request '+id+'">'+k+'</a></li></ul>')
+  // Some document labels contain a trailing space in both occurrences.
+  // Compare the complete link and accessible name as one pair.
+  const kind=['RFB','RFP'].find(k=>[k,k+' '].some(text=>docs==='<ul class="list-group list-group-flush my-0"><li class="list-group-item bg-transparent">'+
+   '<a href="'+path+'" target="_blank" aria-label="'+k+' for request '+id+'">'+text+'</a></li></ul>'))
   check('documents',kind)
   seen.add(id)
   media.add(number)
-  out.push([id,label,due,path,b.name,null,kind+' '+close+' '+path,close])
+  if(!cancelled)out.push([id,label,due,path,b.name,null,kind+' '+close+' '+path,close])
  }
  for(const row of out)add(...row)
 }

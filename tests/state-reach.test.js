@@ -169,7 +169,7 @@ test('an off-filter state copy can dispute a fit date but cannot supply a screen
  assert.equal(audit().screen,1)
 })
 
-test('Texas stays visible for its last local hour in both winter and summer',async()=>{
+test('Texas and Iowa stay visible for their last local hour in both winter and summer',async()=>{
  const {inventory}=await import('../scripts/statewide.mjs')
  const pages=inventory().get('TX').pages
  assert.equal(pages.length,40)
@@ -178,11 +178,15 @@ test('Texas stays visible for its last local hour in both winter and summer',asy
   const tx=j.states.find(x=>x.state==='TX').portal
   tx.status='current'
   Object.assign(tx.feeds[0],{status:'current',conditions:['current'],read:1,empty:false,checked:stamp})
-  j.totals.currentStatePortals++
+  const de=j.states.find(x=>x.state==='DE').portal
+  de.status='current'
+  Object.assign(de.feeds[0],{status:'current',conditions:['current'],read:1,empty:false,checked:stamp})
+  j.totals.currentStatePortals+=2
   j.states.find(x=>x.state==='IA').portal.feeds.find(x=>x.key==='ia').checked=stamp
   const b=d.blocks[0]
   b.checked=stamp
   b.rows=[bid.with(3,day)]
+  d.blocks.push({...b,key:'de',state:'DE'})
   for(const [i,p] of pages.entries())d.blocks.push({...b,key:p.key,state:'TX',rows:i?[]:[bid.with(3,day)]})
   w.day=stamp.slice(0,10)
   w.jobs=[{...task,feed:'tx',due:day}]
@@ -190,7 +194,8 @@ test('Texas stays visible for its last local hour in both winter and summer',asy
    const t=new Date(Date.parse(stamp)+minutes*60000).toISOString()
    const expected=minutes===60?0:1
    const publicView=stateDiscovery(j,d,t)
-   assert.equal(publicView.states.IA.notices,0)
+   assert.equal(publicView.states.DE.notices,0)
+   assert.equal(publicView.states.IA.notices,expected)
    assert.equal(publicView.states.TX.fit,expected)
    assert.equal(stateReach(j,d,w,t).screening.totals.screen,expected)
   }

@@ -314,7 +314,7 @@ test('Iowa post stock screens use the agency close and retain the excluded insta
   ExpirationDate:'/Date('+Date.parse('2027-01-07T01:00Z')+')/'
  }))
  let listings
- const result=extract(feed,JSON.stringify({aaData}),rows=>{listings=rows.map(r=>[r.id,r.directoryTitle])})
+ const result=extract(feed,JSON.stringify({aaData,iTotalRecords:aaData.length,sEcho:1}),rows=>{listings=rows.map(r=>[r.id,r.directoryTitle])})
  assert.deepEqual(listings,aaData.map(r=>[r.BidNumber,r.Solicitation]))
  assert.equal(result.read,2)
  assert.equal(result.matched,1)
@@ -481,4 +481,23 @@ test('Indiana refresh invalidates old product filters once and emits one dated p
  const broken=await refresh(board,result,'2026-12-31T14:47:00.000Z',async()=>new Response('<html>unavailable</html>'))
  assert.equal(broken.failure,'layout')
  assert.deepEqual(broken.items,result.items)
+})
+
+test('manufacturing inputs cannot repeat a finished laundry supplies screen or suppress changes',async()=>{
+ const {plan}=await import('../src/work.js')
+ const {supplyLead}=await import('../public/directory.js')
+ const label='Chemicals for Janitorial and Laundry Product Manufacturing'
+ const goods='Laundry products and paper towels'
+ assert.deepEqual(classify(label),[])
+ assert.ok(classify(goods).length)
+ assert.ok(!supplyLead({label,status:'Import match'}))
+ assert.ok(supplyLead({label,status:'Import match',phase:'Verify date',texasReview:[{productTitle:goods}]}))
+ const base={kind:'Solicitation',id:'304T-27-888.1',href:'https://www.txsmartbuy.gov/esbd/304T-27-888.1',
+  label,buyer:'Texas agency 304',groups:['Cleaning supplies'],due:'2027-01-14'}
+ const query=async row=>(await plan([{key:'tx',status:'updated',items:[row]}],{records:[]},[],[],at)).jobs
+ assert.equal((await query(base)).length,0)
+ assert.equal((await query({...base,missingSince:at}))[0].type,'missing')
+ const copy=[base.due,base.href,[goods,base.groups],false]
+ assert.equal((await query({...base,esbdCopies:[copy]}))[0].type,'screen')
+ assert.equal((await query({...base,label:goods}))[0].type,'screen')
 })

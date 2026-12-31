@@ -64,3 +64,32 @@ export function esbdHold(i,p){
  const mismatch=owner&&p.due&&p.due.slice(0,10)!==i.due
  return !!(linked&&!owner||contested||mismatch||owner&&i.statusTitle)
 }
+
+// Display-only grouping of repeated negative screens. Require unanimity
+// across every record on the detail. A generic agency never establishes
+// ownership of a live numbered buyer, even with the same code and day.
+export function parkedScreens(records){
+ const routes=new Map(),groups=new Map()
+ for(const p of records){
+  const urls=p.links?.map(l=>l.url)??[p.url]
+  for(const url of new Set(urls.filter(esbdLink))){
+   if(!routes.has(url))routes.set(url,[])
+   routes.get(url).push(p)
+  }
+ }
+ for(const [url,list] of routes){
+  const [a]=list
+  if(list.length<2||!a.name||!/^20\d\d-\d\d-\d\d$/.test(a.due)||
+     !Number.isFinite(Date.parse(a.due))||!new Date(a.due).toISOString().startsWith(a.due)||
+     new Set(list.map(p=>p.id)).size!==list.length||
+     !list.every(p=>/^ES-\d{3,}$/.test(p.id)&&p.parked===true&&p.stage==='Screened out'&&
+      !p.choice&&!p.duplicateOf&&!p.review&&!p.groupedUnder&&!p.milestone&&
+      p.agency==='Texas agency'&&p.name===a.name&&p.due===a.due&&
+      url==='https://www.txsmartbuy.gov/esbd/'+p.code&&
+      (p.links?p.links.length===1&&p.links[0].url===url:p.url===url)))continue
+  const ids=list.map(p=>p.id).sort((x,y)=>x.length-y.length||x.localeCompare(y))
+  for(const id of ids)groups.set(id,{screenPeers:ids.filter(other=>other!==id),
+   ...(id===ids[0]?{}:{groupedUnder:ids[0]})})
+ }
+ return groups
+}

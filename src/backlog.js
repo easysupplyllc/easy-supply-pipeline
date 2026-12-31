@@ -23,7 +23,7 @@ export function aliasCut(now){
 // Match date-only listings to the calendars used by their parsers.
 // Never assign a zone to a printed clock or change a tracker cutoff.
 export function listingDay(at,source,easternDay){
- const timeZone=source==='tx'?'America/Chicago':source==='wa'?'America/Los_Angeles':null
+ const timeZone=['tx','ia','jgDASIowa'].includes(source)?'America/Chicago':source==='wa'?'America/Los_Angeles':null
  if(timeZone)return new Date(at).toLocaleDateString('sv-SE',{timeZone})
  return tenantTime(source,at)?.slice(0,10)??campusDay(source,at)??easternDay??new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
 }

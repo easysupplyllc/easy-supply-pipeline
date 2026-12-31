@@ -11,7 +11,7 @@ import {createRemoteJWKSet,jwtVerify} from 'jose'
 import {feeds} from './markets.js'
 import {markets,marketObject,runFeed,scheduledFeeds,refreshMarket} from './market-store.js'
 import {projects as snapshot,index,projectById as byId} from './pipeline.js'
-const tag='W/"pipeline-'+snapshot.version+'-8-'+index.records.reduce((h,p)=>(Math.imul(h,31)+(p.rank||0))>>>0,0)+'"'
+const tag='W/"pipeline-'+snapshot.version+'-9-'+index.records.reduce((h,p)=>(Math.imul(h,31)+(p.rank||0))>>>0,0)+'"'
 function data(req,path){
  if(path==='/api/index'){
   if(req.headers.get('If-None-Match')===tag)return new Response(null,{status:304,headers:{ETag:tag}})

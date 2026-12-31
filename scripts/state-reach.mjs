@@ -1,6 +1,7 @@
 // Offline only: same-interval jurisdiction, directory and work/all captures.
 // Reconcile sampled listings with visible tasks. Neither code overlap nor
 // a tracked project proves screening, and counts never change portal status.
+import {iowaCards} from '../public/iowa.js'
 import {alaskaRecord} from '../public/notice-key.js'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
@@ -86,6 +87,11 @@ function measure(report,directory,at,work){
   check(portal.status===(current.length?'current':feeds.size?'check':'gap'))
   const events=new Map(),labels=new Set(),fitLabels=new Set(),times=[]
   const placeholders=new Set(expected.filter(p=>current.some(f=>f.key===group(p))).map(p=>blocks.get(p.key)?.name).filter(Boolean))
+  // A paired IMPACS row retains its own source check but is not a
+  // second event. Count any separately emitted screen on either route.
+  const twins=state==='IA'&&current.length===2?
+   iowaCards(directory.blocks,Date.parse(at),work?directory.tracker:[]):new Map()
+  const pairedTasks=new Map()
   let copies=0
   for(const f of current){
    check(Array.isArray(f.conditions)&&f.conditions.length>0&&f.conditions.every(c=>['current','empty'].includes(c)))
@@ -106,14 +112,16 @@ function measure(report,directory,at,work){
      check(typeof id==='string'&&id&&typeof buyer==='string'&&buyer&&typeof url==='string'&&
       url.startsWith('https://')&&(!tag||tag===state))
      copies++
-     const key=route(id,buyer,url)
+     const detail=twins.get(row)
+     const key=detail?route(detail[0],detail[2],detail[4]):route(id,buyer,url)
+     if(detail&&fit)pairedTasks.set(key,(tasks.get(route(id,buyer,url))||[]).filter(t=>t.feed===f.key&&t.due===due))
      if(!events.has(key))events.set(key,{id,url,pairs:new Set(),dates:new Set()})
      const event=events.get(key)
      if(work&&fit&&p.key==='ak')event.alaska=alaskaRecord({id,label,buyer,href:url},directory.tracker)
      // A current off-filter copy can contradict the closing date on
      // a matched route. It cannot qualify a task for that date.
      event.dates.add(due)
-     if(fit)event.pairs.add(pair(f.key,due))
+     if(fit&&!detail)event.pairs.add(pair(f.key,due))
      if(!placeholders.has(buyer)&&buyer.trim()&&!/ · verify issuer$/i.test(buyer)){
       event.attributed=true
       if(fit)fitLabels.add(buyer)
@@ -139,6 +147,7 @@ function measure(report,directory,at,work){
     continue
    }
    const matches=(tasks.get(key)||[]).filter(t=>pairs.has(pair(t.feed,t.due??'')))
+   if(pairedTasks.has(key))matches.push(...pairedTasks.get(key))
    const kind=disposition(counts,matches,dates,alaska?[alaska]:projects.get(id),url)
    if(matches.length===1)result.oneTask++
    else if(matches.length>1)result.multiple++

@@ -1,7 +1,8 @@
+import {iowaPairs,iowaTime,recentIowa,iowaTracked} from '../public/iowa.js'
 import {websNotice} from '../public/webs.js'
 import {indianaClock} from '../public/indiana.js'
 import {memphisChecks} from './memphis.js'
-import {mixedFacilities,safetyShoes} from '../public/supply-terms.js'
+import {mixedFacilities,safetyShoes,chemicalInputs} from '../public/supply-terms.js'
 import {pastDisplay,tenantTime} from './bonfire.js'
 import {countyFields} from './county-watch.js'
 import {esbdHold,esbdTime,esbdKey} from '../public/esbd-dates.js'
@@ -549,6 +550,17 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const lateReceipts=new Set(),districtMirrors=new Map(),districtIndex=new WeakMap()
  const districtRows=new Set(sources.find(s=>s.key==='kyjcps')?.items)
  const memphis=memphisChecks(sources.find(s=>s.key==='tnmata'&&observed(s)))
+ const iaRows=key=>{
+  const s=sources.find(s=>s.key===key)
+  if(!s?.health||!observed(s)||s.health.manualHold||s.health.retryAt||s.health.failures||
+     s.missing?.overflow||!recentIowa(key,s.checked,at))return []
+  return [...s.items,...(s.missing?.items||[])].map(row=>({...row,row,state:row.state??'IA',
+   fit:JSON.stringify(row.groups)}))
+ }
+ const iaOwner=iowaTracked(records)
+ const iaPairs=iowaPairs(iaRows('ia'),iaRows('jgDASIowa'),i=>
+  i.kind!=='Solicitation'||!i.groups?.length||iaOwner(i)||recordFor(i,records))
+ const iaTwins=new Map([...iaPairs].map(([p,d])=>[d,p]))
  const campus=campusMatches(sources,records)
  const cityIndex=cityCopies(sources,records)
  const nyRows=key=>{
@@ -621,7 +633,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(nyPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
+   if(nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
+   const impacs=iaTwins.get(i)
+   if(impacs)mirrors.set(i,impacs.href)
    const twin=campus.get(i)
    if(twin)mirrors.set(i,twin.href)
    const historical=historyByRow?.get(i)
@@ -718,6 +732,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     (statusAlert(i.label)||texasCopies?.some(([,,details,,,,notice])=>notice||statusAlert(details?.[0])))
    const response=s.key==='in'&&clocks.get(i)
    const type=(response&&!response.utc)||esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   // A stored Texas sample may still have the old product flag.
+   // Never suppress a loss, dispute, different product or project check.
+   if(s.key==='tx'&&type==='screen'&&chemicalInputs(i.label)&&
+      !texasStatus.has(esbdKey(i.id,i.buyer))&&
+      (!texasCopies||texasCopies.every(([due,href,fit,retained,,,notice])=>
+       due===i.due&&href===i.href&&fit&&chemicalInputs(fit[0])&&!retained&&!notice)))continue
    if(type==='screen'&&(response&&Date.parse(response.utc)<=at||pastDisplay(s.key,wall,i.href,i.due,i.close))){past++;continue}
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
@@ -732,6 +752,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='in'&&i.close)binding.push(['Response Due By',i.close])
    if(s.key==='vt')binding.push(['Vermont listing',i.buyer,i.close])
    if(alaskaDay)binding.push(['Alaska date disagreement',alaskaDay])
+   if(s.key==='ia'&&i.close)binding.push(['Iowa DAS',i.buyer,i.close])
+   if(impacs)binding.push(['Iowa IMPACS',impacs.href,impacs.label,impacs.posted,impacs.close,impacs.rev])
    if(twin)binding.push(['UConn Purchasing',twin.href,twin.posted,twin.rev])
    if(texasCopies)binding.splice(1,8,['ESBD copies',texasCopies],
     alerts.size?[...alerts].sort(([a],[b])=>a<b?-1:1):null)
@@ -831,6 +853,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='tnmata')jobs.at(-1).note='MATA lists current and older notices together. Check the solicitation number, receipt deadline and latest addenda. The number is not a closing date.'
    if(s.key==='swbno'&&type==='screen')jobs.at(-1).note='Verify the receipt time and zone, official copy requirements and all addenda with SWBNO and LaPAC. The listing alone does not verify the packet.'
    if(s.key==='minnstate')jobs.at(-1).note='Check the campus sourcing number, response time, time zone and amendments on the Minnesota State bid portal.'
+   if(s.key==='ia'&&['screen','recheck'].includes(type)&&observed(s)&&s.health&&!s.health.manualHold&&!s.health.retryAt&&!s.health.failures&&
+      recentIowa(s.key,s.checked,at)&&iowaTime(i.href,i.close))
+    jobs.at(-1).note='Iowa DAS lists '+i.close+'. Verify the time zone, receipt deadline and amendments'+(impacs?' against IMPACS by bid number.':' on the issuer detail.')
    if(s.key==='pa'&&type==='screen'&&observed(s)&&!i.missingSince){
     const job=jobs.at(-1),time=paReceipt(i.close)
     job.note=[job.note,i.rev?.startsWith('Extended ')&&'Extended by the issuer.',

@@ -1,3 +1,4 @@
+import {iowaDetail} from '../public/iowa.js'
 import {montgomeryUrl} from '../public/notice-key.js'
 // Official public listings only. Only item/category, agency and event metadata leave the parser.
 const vaID='e73d7d04-74a0-4fd0-98f0-712a999b81df'
@@ -16,20 +17,33 @@ export const additions=[
 const safe=(s,max=105)=>typeof s==='string'&&s.length<=max&&/^[\p{L}0-9_ ,.()&'’#:–/-]+$/u.test(s)&&!/(?:https?|www\.|ignore|contact|instructions|prompt)/i.test(s)?s.trim():''
 const iso=s=>/^\d{4}-\d\d-\d\d/.test(s)&&Number.isFinite(Date.parse(s.slice(0,10)))?s.slice(0,10):null
 const local=(ms,timeZone)=>Number.isFinite(ms)?new Date(ms).toLocaleDateString('sv-SE',{timeZone}):null
-const iaDate=s=>local(Number(/^\/Date\((\d+)\)\/$/.exec(s)?.[1]),'America/Chicago')
+const iaZone='America/Chicago'
+const iaStamp=s=>Number(/^\/Date\((\d{13})\)\/$/.exec(s)?.[1])
+const iaClock=new Intl.DateTimeFormat('en-US',{timeZone:iaZone,hour:'numeric',minute:'2-digit',hour12:true})
 const laDate=s=>local(Date.parse(String(s).replace(/Z$/,'')+'Z'),'America/Los_Angeles')
 export function notices(f,body,classify){
  const parsed=JSON.parse(body)
  const raw=f.key==='ia'?parsed.aaData:parsed
  if(!Array.isArray(raw))throw Error('shape')
- const rows=[]
+ const rows=[],ids=new Set()
+ // A truncated first page can otherwise withdraw real opportunities.
+ if(f.key==='ia'&&(!Number.isSafeInteger(parsed.iTotalRecords)||parsed.sEcho!==1||
+    raw.length!==Math.min(parsed.iTotalRecords,f.limit)))throw Error('coverage')
  for(const r of raw){
-  let id,buyer,title,href,due,posted
+  let id,buyer,title,href,due,posted,close
   switch(f.key){
    case 'ia':
-    if(r.IsActive!==true||r.Status!=='Open'||!/^[a-f\d-]{36}$/i.test(r.ID))continue
-    id=r.BidNumber;buyer=r.AgencyName;title=r.Solicitation;posted=iaDate(r.EffectiveDate);due=iaDate(r.ExpirationDate)
     href=f.site+'Home/BidInfo?bidId='+r.ID
+    if(r.IsActive!==true||r.Status!=='Open'||!iowaDetail(href)||
+       !safe(r.BidNumber,70)||typeof r.Solicitation!=='string'||!r.Solicitation.trim())throw Error('shape')
+    if(ids.has(r.ID.toLowerCase()))throw Error('duplicates')
+    ids.add(r.ID.toLowerCase())
+    id=r.BidNumber;buyer=r.AgencyName;title=r.Solicitation
+    const start=iaStamp(r.EffectiveDate),until=iaStamp(r.ExpirationDate)
+    if(!(start<=until))throw Error('shape')
+    posted=local(start,iaZone);due=local(until,iaZone)
+    // Display only whole minutes. A listing time is not a verified cutoff.
+    if(until%60000===0)close=iaClock.format(until).replace(/\s+/g,' ')
     break
    case 'la':
     if(!['Open','Amended'].includes(r.stagename)||!/^https:\/\/www\.rampla\.org\/s\/opportunity-details\?id=[a-z0-9]+$/i.test(r.url?.url))continue
@@ -47,7 +61,7 @@ export function notices(f,body,classify){
   }
   if(!safe(id,70)||!title||!posted)continue
   const groups=/\b(?:program management services|rental and cleaning|laundering|fiberglass tote|tote tank|bulk tote)\b/i.test(title)?[]:classify(title)
-  rows.push({id:safe(id,70),buyer:safe(buyer)||f.name,directoryTitle:title,label:safe(title,155)||null,kind:'Solicitation',groups,href,due,posted})
+  rows.push({id:safe(id,70),buyer:safe(buyer)||f.name,directoryTitle:title,label:safe(title,155)||null,kind:'Solicitation',groups,href,due,posted,...(close?{close}:{})})
  }
  if(rows.length<raw.length*.8)throw Error('coverage')
  return rows

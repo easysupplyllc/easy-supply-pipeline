@@ -128,7 +128,13 @@ test('prefer bulk product listings and reject misleading procurement phrases',as
  assert.ok(classify('Plastic drawstring bags').length)
  const q=await plan(combine(slots,Date.parse(now)),{records:[]},[],snapshot.records,now,{})
  assert.ok(!q.jobs.some(j=>/^PA002-27|^B2728648/.test(j.id)))
- assert.equal(q.jobs.filter(j=>j.id==='JCPS-8603').length,1)
+ // The district event now has a parked screen. Replay the discovery
+ // and the subsequent decision independently on the same seed.
+ const district=snapshot.records.filter(p=>p.code==='JCPS-8603')
+ assert.ok(district.some(p=>p.parked&&p.stage==='Screened out'))
+ assert.equal(q.jobs.filter(j=>j.id==='JCPS-8603').length,0)
+ const fresh=await plan(combine(slots,Date.parse(now)),{records:[]},[],snapshot.records.filter(p=>!district.includes(p)),now,{})
+ assert.deepEqual(fresh.jobs.filter(j=>j.id==='JCPS-8603').map(j=>j.type),['screen'])
 })
 
 test('short codes require matching titles and missing issuer rows keep mirror evidence',async()=>{

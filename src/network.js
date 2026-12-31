@@ -992,7 +992,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   if(b.format==='bonfire')return keepBonfireStatus(null,prior,next,at,records,postingNotices,outsideScreen)
   if(washGrid(b))return keepWashingtonStatus(prior,next,at,records,postingNotices,outsideScreen,verifiedGrid(b,prior),gridRows)
   if(secondaryRows)prior=secondaryAbsences(prior,secondaryRows,records)
-  return retain(prior.missing,prior,next,at,b.format==='campusTable'?b.key:b.format)
+  return retain(prior.missing,prior,next,at,b.format==='campusTable'||b.key==='jgDASIowa'?b.key:b.format)
  }
  const prior=prev||b
  let diagnostic={page:1,stage:'request'}
