@@ -812,6 +812,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='wa'&&type==='screen'&&/\brestricted licensees\b/i.test(i.label))
     jobs.at(-1).note='Restricted licensees. Verify license eligibility with the published WEBS requirements before sourcing. Check amendments and the exact cutoff.'
    if(s.key==='jsual'&&jobs.at(-1).type==='screen')jobs.at(-1).note='Verify the bid number, exact Central receipt cutoff, delivery method and addenda in the university packet.'
+   if(s.key==='smcps'&&jobs.at(-1).type==='screen')jobs.at(-1).note='Match the district bid number under Current Bids. Confirm the closing time, time zone, amendments and receipt method in the official documents.'
    if(s.key==='esuhsd'&&jobs.at(-1).type==='screen')jobs.at(-1).note='Check the receipt time, time zone, addenda and lot rules in PlanetBids. Paper responses are excluded.'
    if(s.key==='idjc')jobs.at(-1).note='Check IPRO for the quote cutoff, site visits and addenda. RSVP dates are separate.'
    if(s.key==='ilnpd')jobs.at(-1).note='Open Bids lists publication dates. Check the district notice for the receipt deadline, specifications and addenda.'

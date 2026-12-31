@@ -561,7 +561,7 @@ export function prepare(data,now=new Date()){
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
   const compatible=ref&&compatibleBuyer({id,label,buyer,href:url,due,state},ref)
   const sameAgency=compatible&&!secondary&&code(buyer)
-  const requireCode=campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  const requireCode=campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute

@@ -223,6 +223,21 @@
    "every": 16,
    "items": [],
    "read": 11
+  },
+  {
+   "key": "smcps",
+   "state": "MD",
+   "name": "St. Mary's County Public Schools",
+   "url": "https://www.smcps.org/page/purchasing/",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2026-12-31T13:39:42.000Z",
+   "sourceHash": "2bcb36cb88562f63c386c8bde7139fe09151baee8294e9d888a6c4b9acd3af91",
+   "shard": 20,
+   "slot": 14,
+   "every": 16,
+   "items": [],
+   "read": 1
   }
  ],
  "seed": {
@@ -716,6 +731,23 @@
      "City of Providence",
      "",
      "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "smcps": {
+   "checked": "2026-12-31T13:39:42.000Z",
+   "rows": [
+    [
+     "RFQ-SMCPS-2027-BOE-GCASS",
+     "Graduation Ceremony Audio Support Services",
+     "St. Mary's County Public Schools",
+     "2027-01-15",
+     "https://www.smcps.org/page/purchasing/",
      0,
      "",
      "",

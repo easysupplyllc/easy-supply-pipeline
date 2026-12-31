@@ -1,7 +1,10 @@
+import {stMarys} from './st-marys-schools.js'
 import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ smcps:['MD',"St. Mary's County Public Schools",'https://www.smcps.org/page/purchasing/',
+  'Purchasing | St. Mary&#x27;s County Public Schools',stMarys],
  pvdri:['RI','City of Providence','https://www.providenceri.gov/purchasing/openrfpsummary/',
   'City of Providence Current Bids - City of Providence',providence],
  jsual:['AL','Jacksonville State University','https://www.jsu.edu/purchasing/current-bids.html',
@@ -227,10 +230,10 @@ export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
    !page.includes('rel="canonical"')&&page.includes('<a href="'+new URL(url).pathname.slice(1)+'"><b>Current RFQs, RFPs, & Bids</b></a>')&&
    page.includes('https://www.planetbids.com/portal/portal.cfm?CompanyID=24763"')&&page.includes('Paper RFPs will not be accepted.'))
  }else check(!/<base\b/i.test(page)&&page.split('rel="canonical"').length===2&&
-  page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'?'">':b.key==='pvdri'?'"/>':'" />')))
+  page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'||b.key==='smcps'?'">':b.key==='pvdri'?'"/>':'" />')))
  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:b.key==='jsual'?'America/Chicago':state==='CA'?'America/Los_Angeles':state==='ID'?'America/Boise':'America/New_York'})
  const ids=new Set()
- for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(page,day,clean,today,date,section)){
+ for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(b.key==='smcps'?html:page,day,clean,today,date,section)){
   check(!ids.has(id)&&publishable(label)&&label.length<=135&&
    !/cancel|withdraw|closed|award|rescind|postpon|reject|sole source|\bRFI\b|�/i.test(label)&&Date.parse(opening||due)-Date.parse(today)<=366*86400000)
   ids.add(id)
