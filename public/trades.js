@@ -498,7 +498,7 @@ export function prepare(data,now=new Date()){
     }
     if(esbdDates)continue
    }
-   primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,
+   primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,close:clock,missingSince:removed,
     feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted},state==='TX'&&esbdLink(href))
   }
  }
@@ -551,7 +551,7 @@ export function prepare(data,now=new Date()){
   // Keep the displayed index notice separate while any page lacks
   // evidence for that URL. Do not turn the gap into an issuer conflict.
   const gap=secondary&&indexGaps.has(url)&&!!marylandSubject({id,label,buyer,href:url,state})
-  const resolution=gap||reused||contested?{conflict:true}:secondary?primary.resolve(identity,label,{id,state,buyer,due,href:url,posted}):{}
+  const resolution=gap||reused||contested?{conflict:true}:secondary?primary.resolve(identity,label,{id,state,buyer,due,href:url,posted,missingSince:removed}):{}
   if(resolution.target)continue
   if(agedOut(removed||due))continue
   const disputedState=b.key==='syndication'&&multiState(id,buyer)

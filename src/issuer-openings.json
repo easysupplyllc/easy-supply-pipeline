@@ -177,6 +177,37 @@
     }
    ],
    "read": 2
+  },
+  {
+   "key": "swbno",
+   "state": "LA",
+   "name": "Sewerage & Water Board of New Orleans",
+   "url": "https://swbno.org/Bids",
+   "format": "waterBoard",
+   "limited": true,
+   "checked": "2026-12-31T11:35:41.245Z",
+   "sourceHash": "3d4a2d9af7619a2f54ce5153e80d173add1b3a3619136e2253a2ba6e1621adb8",
+   "shard": 24,
+   "slot": 2,
+   "every": 16,
+   "items": [
+    {
+     "id": "2026-SWB-11",
+     "buyer": "Sewerage & Water Board of New Orleans",
+     "kind": "Solicitation",
+     "groups": [
+      "Cleaning supplies"
+     ],
+     "due": "2027-01-21",
+     "label": "Paper Products and Janitorial Supplies",
+     "posted": "2026-12-23",
+     "href": "https://swbno.org/Bids/Details/2109",
+     "rev": "Materials and Supplies 11:30 AM -",
+     "close": "11:30 AM",
+     "state": "LA"
+    }
+   ],
+   "read": 3
   }
  ],
  "seed": {
@@ -505,6 +536,48 @@
      "",
      "",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "swbno": {
+   "checked": "2026-12-31T11:35:41.245Z",
+   "rows": [
+    [
+     "2026-SWB-11",
+     "Paper Products and Janitorial Supplies",
+     "Sewerage & Water Board of New Orleans",
+     "2027-01-21",
+     "https://swbno.org/Bids/Details/2109",
+     1,
+     "",
+     "2026-12-23",
+     "11:30 AM",
+     "LA"
+    ],
+    [
+     "2026-SWB-24 (1444)",
+     "West Power Complex Fuel Delivery System",
+     "Sewerage & Water Board of New Orleans",
+     "2027-01-08",
+     "https://swbno.org/Bids/Details/2107",
+     0,
+     "",
+     "2026-11-23",
+     "11:00 AM",
+     "LA"
+    ],
+    [
+     "2026-SWB-15 (30268)",
+     "Restoration of Gravity Flow Sanitary Sewer Main Points Repair",
+     "Sewerage & Water Board of New Orleans",
+     "2027-01-20",
+     "https://swbno.org/Bids/Details/2108",
+     0,
+     "",
+     "2026-12-16",
+     "11:30 AM",
+     "LA"
     ]
    ],
    "omitted": 0

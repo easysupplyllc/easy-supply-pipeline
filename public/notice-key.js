@@ -278,6 +278,21 @@ export function issuerIndex(){
   resolve(key,label,copy){
    const group=groups.get(key)
    if(statusAlert(label))return {conflict:true}
+   // LaPAC department 181 explicitly refers this rebid to SWBNO.
+   // The state opening and buyer receipt agree for this event only.
+   // Keep different issuances, amended titles and tracker keys separate.
+   if(!group&&key==='LA|1234602026SWB11REBID|2027-01-21'&&
+      label==='Paper Products and Janitorial Supplies (123460-2026-SWB-11Rebid)'&&
+      copy?.id==='123460-2026-SWB-11Rebid'&&copy.buyer==='Louisiana · verify issuer'&&
+      copy.posted==='2026-12-22'&&!copy.missingSince&&
+      copy.href==='https://www.governmentcontracts.us/government-contracts/opportunity-details/25629482383211472.htm'){
+    const rows=groups.get('LA|2026SWB11|2027-01-21')
+    const target=rows?.size===1&&rows.values().next().value
+    if(target?.id==='2026-SWB-11'&&target.label==='Paper Products and Janitorial Supplies'&&
+       target.buyer==='Sewerage & Water Board of New Orleans'&&!target.missingSince&&
+       target.posted==='2026-12-23'&&target.close==='11:30 AM'&&
+       target.href==='https://swbno.org/Bids/Details/2109')return {target}
+   }
    if(!group)return {}
    const title=subject(label)
    const candidates=[...group.values()].filter(i=>!statusAlert(i.label))
