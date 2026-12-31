@@ -1,6 +1,11 @@
+import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ idsde:['ID','Idaho Department of Education','https://www.sde.idaho.gov/contracting-opportunities/',
+  'Contracting Opportunities - Idaho Department of Education',education],
+ idjc:['ID','Idaho Department of Juvenile Corrections','https://www.idjc.idaho.gov/about/bidding-opportunities/',
+  'Bidding Opportunities | Juvenile Corrections',corrections],
  westfield:['MA','Westfield State University','https://westfield.ma.edu/offices/open-general-bids',
   'Open General Bids | Westfield State University',westfield],
  wvpa:['WV','West Virginia Parkways Authority','https://turnpike.wv.gov/about-us/doing-business-us',
@@ -96,19 +101,20 @@ function parkways(page,day,clean,today){
  }
  return out
 }
-export function issuerOpenings(b,html,add,at,day,clean,publishable){
+export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse]=issuers[b.key]||[]
  check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
   page.split('rel="canonical"').length===2&&page.includes('<link rel="canonical" href="'+url+'" />'))
- const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
+ const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:state==='ID'?'America/Boise':'America/New_York'})
  const ids=new Set()
- for(const {id,label,opening,due,posted,revision,amended} of parse(page,day,clean,today)){
+ for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(page,day,clean,today,date,section)){
   check(!ids.has(id)&&publishable(label)&&label.length<=135&&
    !/cancel|withdraw|closed|award|rescind|postpon|reject|sole source|\bRFI\b|�/i.test(label)&&Date.parse(opening||due)-Date.parse(today)<=366*86400000)
   ids.add(id)
-  add(id,label,due||null,url,buyer,posted,(opening||due)+' '+revision,null,null,{opening,amended})
+  if(summary!==undefined)summaries?.set(id,summary)
+  add(id,label,due||null,url,buyer,posted,(opening||due)+' '+revision,close,null,{opening,amended})
  }
  check(ids.size>0)
 }

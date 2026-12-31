@@ -789,6 +789,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.opening=i.opening
     if(type==='verify date')job.note='Listed bid opening '+i.opening+'. Check the issuer notice for the separate response deadline and amendments.'
    }
+   if(s.key==='idsde')jobs.at(-1).note='Check the listed Mountain Time cutoff, supporting documents and amendments with Idaho Education.'
+   if(s.key==='idjc')jobs.at(-1).note='Check IPRO for the quote cutoff, site visits and addenda. RSVP dates are separate.'
    if(s.key==='ilnpd')jobs.at(-1).note='Open Bids lists publication dates. Check the district notice for the receipt deadline, specifications and addenda.'
    if(s.key==='harper')jobs.at(-1).note='Verify receipt time, pre-bid meeting requirements and addenda with Harper College Purchasing.'
    if(s.key==='wright')jobs.at(-1).note='Check the Wright State procurement notice for the receipt deadline, document access and amendments. Construction is separate.'

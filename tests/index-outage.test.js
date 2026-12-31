@@ -127,3 +127,51 @@ test('every 16h query can lead its host on one of two successive eligible turns'
   assert.deepEqual(new Set(first),new Set(searches.filter(b=>dueAt(b,h)).map(b=>b.shard)))
  }
 })
+
+test('mixed shards keep each index query eligible while independent issuer reads continue during host pauses',async t=>{
+ const inventory=slots.filter(b=>[20,24].includes(b.shard))
+ const lookup=new Map(inventory.map(b=>[b.url,b]))
+ let now=start
+ t.mock.method(Date,'now',()=>now)
+ const attempted=new Set(),seen=[]
+ t.mock.method(globalThis,'fetch',async url=>{
+  const b=lookup.get(url)
+  assert.ok(b)
+  seen.push(b.key)
+  if(b.format!=='gc')return new Response('layout')
+  attempted.add(b.key)
+  now+=16000
+  throw new DOMException('timeout','TimeoutError')
+ })
+ const store=()=>{
+  const db=new Map()
+  return {get:k=>Array.isArray(k)?new Map(k.map(key=>[key,db.get(key)])):db.get(k),
+   put:data=>Object.entries(data).forEach(([k,v])=>db.set(k,v))}
+ }
+ const missed=[]
+ for(let phase=0;phase<32;phase++){
+  const holds=store(),db=new Map([[20,store()],[24,store()]])
+  const env={REVIEW_LOG:{getByName:()=>({fetch:(url,opts)=>holdObject(new Request(url,opts),holds)})}}
+  attempted.clear()
+  const expected=new Set()
+  for(let cycle=0;cycle<8;cycle++){
+   now=start+(phase+8*cycle)*3600000
+   const tick=Math.floor(now/3600000)
+   seen.length=0
+   const due=inventory.filter(b=>dueAt(b,tick))
+   for(const b of due)if(b.format==='gc')expected.add(b.key)
+   await dispatchShards(tick,async id=>{
+    await boardObject(new Request('https://boards.internal/'+id,{method:'POST'}),db.get(id),env)
+   },[],inventory)
+   const queries=seen.filter(key=>key.startsWith('gc'))
+   // A lone timeout on the first shard does not trip its breaker.
+   // Two consecutive slow requests on either shard must stop the rest.
+   const shard=key=>due.find(b=>b.key===key).shard
+   assert.ok(queries.length<=3)
+   if(queries.length>2)assert.notEqual(shard(queries[0]),shard(queries[1]))
+   if(!cycle)for(const b of due)if(b.format!=='gc')assert.equal(seen.filter(key=>key===b.key).length,1)
+  }
+  for(const key of expected)if(!attempted.has(key))missed.push([phase,key])
+ }
+ assert.deepEqual(missed,[])
+})

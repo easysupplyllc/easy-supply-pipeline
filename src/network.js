@@ -111,7 +111,10 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  ['gc204',14],['gc249',12],
  // Personal care had no active rows. The can liner notice also
  // appears in gc220. Alternate both searches with opening notices.
- ['gc228',15],['gc123',0]])
+ ['gc228',15],['gc123',0],
+ // Bags covers all active totes and bags-for routes. Keep the broad
+ // query at 8h and alternate the two narrower searches with Idaho.
+ ['gc112',14],['gc305',15]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
 // Pair campus boards across alternating eight-hour cycles on the same
 // JAGGAER shard. State, county and city feeds retain their original slots.
@@ -1035,7 +1038,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='fairfaxVa'||['ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='fairfaxVa'||['ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)
@@ -1164,10 +1167,15 @@ export async function boardObject(req,store,env){
   // A short incident used to consume the same two requests every
   // rotation. Prefer previously deferred pages when eligible again.
   // Use last attempt, not success, so an outage cannot monopolize a lane.
-  if(due.every(b=>b.format==='gc')){
+  // A buyer may share this shard, but never the index retry queue.
+  // Reorder only index positions and keep other host lanes intact.
+  const searches=due.filter(b=>b.format==='gc')
+  if(searches.length>1){
    const attempted=b=>Date.parse(batch.get('board:'+b.key)?.attempted)||0
    // At equal age, a missed 16h search waits twice as long for its next turn.
-   due.sort((a,b)=>attempted(a)-attempted(b)||(b.every||8)-(a.every||8))
+   searches.sort((a,b)=>attempted(a)-attempted(b)||(b.every||8)-(a.every||8))
+   let index=0
+   for(let i=0;i<due.length;i++)if(due[i].format==='gc')due[i]=searches[index++]
   }
   // The secondary search index runs serially here and across shards.
   // Count only consecutive, fully timed-out requests in this dispatch.
@@ -1402,7 +1410,7 @@ export async function dispatchShards(tick,send,core=[],inventory=slots){
  // 8-hour swap always sends certain 16-hour queries last. Both shards
  // still serialize behind the same coordinator and every existing hold.
  const index=[...pending].filter(([id,hosts])=>typeof id==='number'&&
-  hosts.size===1&&hosts.has('www.governmentcontracts.us'))
+  hosts.has('www.governmentcontracts.us'))
  if(index.length===2&&Math.floor(tick/8)%2!==Math.floor(tick/16)%2){
   const [id,hosts]=index[0]
   pending.delete(id)

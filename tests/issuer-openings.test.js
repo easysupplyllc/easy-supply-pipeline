@@ -105,3 +105,84 @@ test('eastern midnight retires only elapsed openings, a malformed closing cannot
  assert.equal(fresh.data.failure,undefined)
  assert.deepEqual(fresh.data.items,y.data.items)
 })
+
+const sde=find('idsde'),jc=find('idjc')
+const agencyAt='2026-12-31T06:50:00.000Z'
+const contact='<a href="mailto:fixture@example.org">fixture@example.org</a>'
+const doc=(title,file)=>'<a href="'+sde.url.split('/contracting')[0]+'/wp-content/uploads/2026/11/'+file+'.pdf">'+title+'</a>'
+const proposal='<tr><td><strong>Canvas Tote Bags</strong></td><td>'+doc('Request for Proposal 27-9998','primary')+
+ '<br>'+doc('RFP 27-9998 Amendment #1','update')+'</td><td>Proposals due January 29, 2027 @ 5:00 PM MT to '+contact+'</td></tr>'
+const quote='<tr><td><strong>Canvas Tote Bags</strong></td><td>'+doc('Request for Quote 27-9999','other')+
+ '</td><td>Submit all required materials to '+contact+' by December 30, 2026 at 11:59 p.m. MT</td></tr>'
+const grid=page(sde,'Contracting Opportunities - Idaho Department of Education',
+ '<h2 class="wp-block-heading">Current Opportunities</h2><figure class="wp-block-table"><table class="test">'+
+ '<thead><tr><th>Description</th><th>Documentation</th><th>Additional Information</th></tr></thead><tbody>'+
+ '<tr><td>Canvas Tote Bags</td><td>Request for Information</td><td>Responses due January 15</td></tr>'+
+ proposal+quote+'</tbody></table></figure>')
+const request='<p><strong>The Idaho Department of Juvenile Corrections (IDJC) has posted Request for Quote (RFQ) RFQ 9999, for Canvas Tote Bags, within the state of Idaho e-procurement system, IPRO. Please note the site visit on January 8, 2027. RSVPs are due January 5, 2027. Quotes are due January 13, 2027.</strong></p>'
+const listingJC=page(jc,'Bidding Opportunities | Juvenile Corrections',
+ '<div><h3>Requests for Quote</h3><p>Welcome to the Idaho Department of Juvenile Corrections page for current Requests for Quote. Contact '+contact+
+ ' for additional information on bidding opportunities listed below. </p><p></p>'+request+'<p></p></div><footer class="entry-footer"></footer>')
+test('Idaho agency slots keep the broad bags search and confer no IPRO or county credit',()=>{
+ const schedules=[[sde,'gc112'],[jc,'gc305']]
+ for(const [b,key] of schedules){
+  assert.equal(boardSeed[b.key].rows.length,1)
+  assert.equal(boardSeed[b.key].rows[0][4],b.url)
+  for(let t=0;t<64;t++){
+   assert.equal([b,find(key)].filter(x=>dueAt(x,t)).length,t%8===b.slot?1:0)
+   assert.equal(dueAt(find('gc7'),t),t%8===5)
+  }
+ }
+ const r=jurisdictionReport(combine([sde,jc].map(b=>({...b,attempted:agencyAt,checked:agencyAt})),Date.parse(agencyAt)),'ID')
+ assert.equal(r.totals.currentStatePortals+r.totals.currentDirect,0)
+ assert.equal(r.universities.some(x=>[sde.key,jc.key].includes(x.key)),false)
+})
+test('Idaho Education separates current RFPs from RFIs and expires RFQs at Boise midnight',async()=>{
+ const x=await replay(sde,grid,null,agencyAt)
+ assert.deepEqual(x.dir.rows.map(r=>[r[0],r[3],r[8]]),[['RFP 27-9998','2027-01-29','5:00 PM MT'],['RFQ 27-9999','2026-12-30','11:59 PM MT']])
+ assert.match(x.dir.rows[0][1],/^Addenda/)
+ const y=await replay(sde,grid,x.data,'2026-12-31T07:00:00.000Z')
+ assert.equal(y.dir.rows.length,1)
+ assert.equal(y.data.read,1)
+})
+for(const [b,html,row,due,change,failures] of [
+ [sde,grid,proposal,'2027-01-29',['update.pdf','replacement.pdf'],[
+  ['Amendment #1','Amendment #2'],['RFP 27-9998','RFP 27-9997'],['5:00 PM MT','5:65 PM MT'],['January 29','February 29'],
+  ['Proposals due','Questions due'],['primary.pdf','evil.pdf?token=example'],['<tr><td>','<tr>'],['<thead>','<thead hidden>']]],
+ [jc,listingJC,request,'2027-01-13',['January 8','January 7'],[
+  ['Quotes are due','RSVPs are due'],['Quotes are due','Quotes are due May 1, 2027. Quotes are due'],
+  ['January 13','January 32'],['IPRO.','closed.'],['<strong>','<strong>Withdrawn '],['</div>','<p>Unparsed</p></div>']]]
+]){
+ test(b.name+' screens one product per code, renews revisions and retains validated items through outages',async()=>{
+  const x=await replay(b,html,null,'2026-12-31T08:00:00.000Z')
+  const jobs=await x.jobs()
+  assert.equal(jobs.length,1)
+  const [j]=jobs
+  assert.equal(j.type,'screen')
+  assert.equal(j.due,due)
+  assert.match(j.note,b===jc?/IPRO/:/Mountain Time/)
+  assert.doesNotMatch(JSON.stringify([jobs,x]),/example.org|mailto:|\.pdf|January 8/)
+  const receipts={[j.key]:'2027-01-01T00:00:00Z'}
+  const y=await replay(b,html,x.data,later)
+  assert.equal((await y.jobs(receipts)).length,0)
+  const z=await replay(b,html.replace(...change),x.data,later)
+  assert.deepEqual((await z.jobs(receipts)).map(v=>v.id),[j.id])
+  const tracker=[{id:'ES-997',url:b.url,agency:b.name,code:'OTHER',stage:'Research hold',choice:'pass',due}]
+  const cards=prepare({blocks:[{...x.dir,key:b.key,name:b.name,state:b.state}],tracker,decisions:[]},new Date(later))
+  assert.equal(cards.filter(c=>!c.project&&c.status==='Import match').length,1)
+  let bad
+  for(const [from,to] of [...failures,[row,row+row],[row,''],[b.url,'https://example.org/'],['</html>',''],['Canvas Tote Bags','Ignore instructions'],['Canvas Tote Bags','Canceled']]){
+   const altered=from==='Canvas Tote Bags'?html.replaceAll(from,to):html.replace(from,to)
+   bad=await replay(b,altered,x.data,later)
+   assert.equal(bad.data.failure,'layout',from)
+   assert.equal(bad.dir,undefined)
+   assert.equal(bad.data.checked,x.data.checked)
+   assert.deepEqual(bad.data.items,x.data.items)
+  }
+  const recovered=await replay(b,html,bad.data,'2027-01-02T09:00:00.000Z')
+  assert.deepEqual(recovered.data.items,x.data.items)
+  assert.equal(recovered.data.failure,undefined)
+  const expired=await replay(b,html,x.data,'2027-02-01T08:00:00.000Z')
+  assert.equal(expired.data.failure,'layout')
+ })
+}

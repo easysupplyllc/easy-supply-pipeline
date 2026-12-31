@@ -29,6 +29,36 @@
    "every": 16,
    "items": [],
    "read": 2
+  },
+  {
+   "key": "idsde",
+   "state": "ID",
+   "name": "Idaho Department of Education",
+   "url": "https://www.sde.idaho.gov/contracting-opportunities/",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2026-12-31T05:37:07.005Z",
+   "sourceHash": "c569f51357f67e6c1d033715554736f4f8720308efc9fae1d3c97d53b942d45f",
+   "shard": 24,
+   "slot": 6,
+   "every": 16,
+   "items": [],
+   "read": 1
+  },
+  {
+   "key": "idjc",
+   "state": "ID",
+   "name": "Idaho Department of Juvenile Corrections",
+   "url": "https://www.idjc.idaho.gov/about/bidding-opportunities/",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2026-12-31T05:35:54.763Z",
+   "sourceHash": "52d88829d33e7790edc1867549979f3eed2a6ffaaa86cae2c68c9df1c5a3eb92",
+   "shard": 24,
+   "slot": 7,
+   "every": 16,
+   "items": [],
+   "read": 1
   }
  ],
  "seed": {
@@ -69,6 +99,40 @@
      "West Virginia Parkways Authority",
      "",
      "https://turnpike.wv.gov/about-us/doing-business-us",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "idsde": {
+   "checked": "2026-12-31T05:37:07.005Z",
+   "rows": [
+    [
+     "RFP 27-3554",
+     "Addenda · Digital, Adaptive Supplemental Mathematics Program",
+     "Idaho Department of Education",
+     "2027-01-29",
+     "https://www.sde.idaho.gov/contracting-opportunities/",
+     0,
+     "",
+     "",
+     "5:00 PM MT"
+    ]
+   ],
+   "omitted": 0
+  },
+  "idjc": {
+   "checked": "2026-12-31T05:35:54.763Z",
+   "rows": [
+    [
+     "RFQ 1506",
+     "Fire Protection System and Equipment Services for JCC-Saint Anthony",
+     "Idaho Department of Juvenile Corrections",
+     "2027-01-13",
+     "https://www.idjc.idaho.gov/about/bidding-opportunities/",
      0,
      "",
      "",

@@ -346,7 +346,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   }
   if((b.format==='lakeOhio'||b.format==='highland'||b.format==='howard')&&!due)item.directoryTitle=rev.split(' · ')[0]+' · '+item.label
   if(['idDop','moPlan'].includes(b.format))item.directoryTitle=rev+' · '+item.label
-  if(b.format==='campusTable'&&listing.amended)item.directoryTitle='Addenda · '+item.label
+  if((b.format==='campusTable'||b.key==='idsde')&&listing.amended)item.directoryTitle='Addenda · '+item.label
   if(b.format==='uky'){
    if(!due)item.opening=listing.date
    item.directoryTitle=(due?'Revised due ':'Opening/closing ')+listing.date+(listing.addendum?' · Addendum':'')+' · '+item.label
@@ -382,7 +382,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
  else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
- else if(b.format==='issuerOpenings')issuerOpenings(b,html,add,at,day,clean,publishable)
+ else if(b.format==='issuerOpenings')issuerOpenings(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='parkBids')parkBids(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='campusTable')campusTable(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='uky')uky(b,html,add,at,clean,day,publishable)
