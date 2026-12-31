@@ -208,6 +208,21 @@
     }
    ],
    "read": 3
+  },
+  {
+   "key": "pvdri",
+   "state": "RI",
+   "name": "City of Providence",
+   "url": "https://www.providenceri.gov/purchasing/openrfpsummary/",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2026-12-31T12:39:40.000Z",
+   "sourceHash": "5a1c31cca38b6aad446b3f1c57f5d1c080ba669964ff2a116a0d76eb53a2a868",
+   "shard": 24,
+   "slot": 14,
+   "every": 16,
+   "items": [],
+   "read": 11
   }
  ],
  "seed": {
@@ -578,6 +593,133 @@
      "2026-12-16",
      "11:30 AM",
      "LA"
+    ]
+   ],
+   "omitted": 0
+  },
+  "pvdri": {
+   "checked": "2026-12-31T12:39:40.000Z",
+   "rows": [
+    [
+     "PVD26-129",
+     "Opening 2027-01-11 · Addenda · Accelerated Lead Service Line Replacement Program Contract 4.1",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PVD26-130",
+     "Opening 2027-01-11 · Street Tree Planting: Site Prep and Installation – Spring 2027",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PVD26-93",
+     "Opening 2027-01-11 · Addenda · Interested Suppliers of Snow and Ice Control 26-27 Winter Season",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MT-55966",
+     "Opening 2027-01-25 · Bilingual (English & Spanish) Production and Technical Services – Two-Year Contract with One One-Year Renewal Option",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MT-55957",
+     "Opening 2027-01-25 · City of Providence Independence Day Fireworks Service Provider-1-Year Contract with Two One-Year Options",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "erp-rfp",
+     "Opening 2027-01-25 · Cloud Based ERP Software and Implementaion Services",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PVD26-128",
+     "Opening 2027-01-25 · Addenda · Legal Case Management Software-5 Year Contract with 5 (1) Year Options",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PVD26-134",
+     "Opening 2027-01-25 · Entrance Exam-Firefighter",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PVD26-135",
+     "Opening 2027-01-25 · Addenda · Splashpad Installation at Prete-Metcalf Park",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PVD26-136",
+     "Opening 2027-01-25 · Public Safety Complex Fire Administration Office Restoration General Contractor Services",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "PVD26-131",
+     "Opening 2027-02-08 · One Providence For Youth 2027",
+     "City of Providence",
+     "",
+     "https://www.providenceri.gov/purchasing/openrfpsummary/",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

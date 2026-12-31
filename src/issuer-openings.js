@@ -2,6 +2,8 @@ import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ pvdri:['RI','City of Providence','https://www.providenceri.gov/purchasing/openrfpsummary/',
+  'City of Providence Current Bids - City of Providence',providence],
  jsual:['AL','Jacksonville State University','https://www.jsu.edu/purchasing/current-bids.html',
   'Current Bid Opportunities - | Procurement &amp; Fixed Assets ',jacksonville],
  esuhsd:['CA','East Side Union High School District','https://www.esuhsd.org/Community/Purchasing/General-Purchasing/Current-RFQs-RFPs--Bids/index.html',
@@ -225,7 +227,7 @@ export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
    !page.includes('rel="canonical"')&&page.includes('<a href="'+new URL(url).pathname.slice(1)+'"><b>Current RFQs, RFPs, & Bids</b></a>')&&
    page.includes('https://www.planetbids.com/portal/portal.cfm?CompanyID=24763"')&&page.includes('Paper RFPs will not be accepted.'))
  }else check(!/<base\b/i.test(page)&&page.split('rel="canonical"').length===2&&
-  page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'?'">':'" />')))
+  page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'?'">':b.key==='pvdri'?'"/>':'" />')))
  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:b.key==='jsual'?'America/Chicago':state==='CA'?'America/Los_Angeles':state==='ID'?'America/Boise':'America/New_York'})
  const ids=new Set()
  for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(page,day,clean,today,date,section)){
@@ -236,4 +238,65 @@ export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
   add(id,label,due||null,url,buyer,posted,(opening||due)+' '+revision,close,null,{opening,amended})
  }
  check(ids.size>0)
+}
+
+// The city groups public links under opening dates, not receipt deadlines.
+// Bind supplements to the preceding subject inside one department. Hash the
+// link list for change detection without following or publishing file links.
+function providence(page,day,clean,today){
+ const column='<div class="su-column su-column-size-1-2"><div class="su-column-inner su-u-clearfix su-u-trim">'
+ const [before,body,after,...more]=page.split(column)
+ const heading='<h2><strong>Bids to be opened on '
+ check(!more.length&&before.endsWith('<div class="su-row">')&&body?.endsWith('</div></div>')&&
+  after?.includes('<h2>What to do if you notice an RFP you would like to bid on:</h2>')&&
+  !/Bids to be opened/i.test(before+after)&&page.split('<title>').length===2)
+ const sections=body.slice(0,-12).split(heading)
+ check(sections.shift()===''&&sections.length>0)
+ const seen=new Set(),out=[]
+ let last=''
+ for(const part of sections){
+  const [stamp,...departments]=part.split('<h3>')
+  check(stamp.endsWith('</strong></h2>')&&departments.length)
+  const opening=date(stamp.slice(0,-14).trim(),day)
+  check(opening>last)
+  last=opening
+  for(const group of departments){
+   const [dept,...links]=group.split('<p><a href="https://www.providenceri.gov/')
+   check(/^[A-Za-z ,.&;-]{2,85}<\/h3>$/.test(dept)&&links.length)
+   let current
+   for(const link of links){
+    const m=/^([^"<>]+)">([^<>]+)<\/a><\/p>$/.exec(link)
+    check(m)
+    const [,file,raw]=m
+    const title=clean(raw.replace(/&#8211;/g,'–'))
+    const erp=file==='purchasing/erp-rfp/'&&title==='Cloud Based ERP Software and Implementaion Services'
+    check(erp||/^wp-content\/uploads\/20\d\d\/(?:0[1-9]|1[012])\/[A-Za-z0-9_.-]{3,185}\.pdf$/.test(file)&&
+     !/\.\.|cancel|rescind|withdraw|postpon|award|reject|supersed|retract/i.test(file))
+    const extra=/^(.+) (SPECS|Addendum ([1-9]\d?))$/.exec(title)
+    if(extra){
+     check(current&&extra[1]===current.title)
+     if(extra[3]){
+      const n=Number(extra[3])
+      check(!/\bPVD\d\d-|-MT-?\d{5,7}/i.test(file)&&n>current.number&&!current.files.includes(file)&&new RegExp('-Addendum-'+n+'(?:-\\d+)?[.]pdf$','i').test(file))
+      current.number=n
+     }else check(current.files.length===1&&file===current.files[0])
+     current.files.push(file)
+     continue
+    }
+    const mt=/-MT-?(\d{5,7})\.pdf$/.exec(file)
+    const bid=/\/(PVD\d\d-\d{1,5})-/.exec(file)
+    check((erp||mt)&&!/(?:addend|amend|revis|supplement|\bspecs\b)/i.test(title+' '+file))
+    const id=bid?.[1]||(erp?'erp-rfp':'MT-'+mt[1])
+    check(!seen.has(id)&&(!mt||!seen.has(mt[1])))
+    seen.add(id)
+    if(mt)seen.add(mt[1])
+    current={id,title,opening,dept,files:[file],number:0}
+    if(opening>=today)out.push(current)
+   }
+  }
+ }
+ return out.map(({id,title,opening,dept,number,files})=>({
+  id,opening,label:title.replace(/ – Department of Art, Culture & Tourism$/,''),
+  amended:number>0,revision:'Addenda through '+number,summary:JSON.stringify([dept,title,files])
+ }))
 }

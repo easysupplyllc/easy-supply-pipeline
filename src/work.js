@@ -797,7 +797,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='minnstate')jobs.at(-1).note='Check the campus sourcing number, response time, time zone and amendments on the Minnesota State bid portal.'
    if(s.key==='kean')jobs.at(-1).note='Verify the receipt time, specifications and addenda on Kean University’s e-bid page.'
    if(s.key==='msumi')jobs.at(-1).note='Check the Michigan State RFP for response time, addenda and exhibits. Questions are due separately.'
-   if((s.key==='marshall'||s.key==='westfield'||s.key==='wvpa')&&i.opening){
+   if((s.key==='marshall'||s.key==='westfield'||s.key==='wvpa'||s.key==='pvdri')&&i.opening){
     const job=jobs.at(-1)
     job.opening=i.opening
     if(type==='verify date')job.note='Listed bid opening '+i.opening+'. Check the issuer notice for the separate response deadline and amendments.'
