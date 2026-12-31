@@ -239,6 +239,36 @@
    "every": 16,
    "items": [],
    "read": 3
+  },
+  {
+   "key": "minnstate",
+   "state": "MN",
+   "name": "Minnesota State Colleges and Universities",
+   "url": "https://www.minnstate.edu/vendors/",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T08:41:21.259Z",
+   "sourceHash": "f52799681b6f6ed994c85d28bb1202ae409f74960bf067a2810151bac44f1ce9",
+   "shard": 20,
+   "slot": 15,
+   "every": 16,
+   "items": [],
+   "read": 5
+  },
+  {
+   "key": "kean",
+   "state": "NJ",
+   "name": "Kean University",
+   "url": "https://www.kean.edu/offices/university-procurement-and-business-services/bid-opportunities",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T08:41:21.261Z",
+   "sourceHash": "2fe57e320cd40ac6182ea278051aa7e175c367410d6c39d69561909b97bdcf72",
+   "shard": 24,
+   "slot": 0,
+   "every": 16,
+   "items": [],
+   "read": 2
   }
  ],
  "seed": {
@@ -682,6 +712,95 @@
      "Michigan State University",
      "2027-01-27",
      "https://procurement.msu.edu/for-suppliers/bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "minnstate": {
+   "checked": "2026-12-31T08:41:21.259Z",
+   "rows": [
+    [
+     "SRC-SMSU-2027-000655-RFP",
+     "Southwest Minnesota Division II Athletic Ground Transportation at SMSU",
+     "Minnesota State Colleges and Universities",
+     "2027-02-02",
+     "https://www.minnstate.edu/vendors/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "SRC-SMSU-2027-000672-RFP",
+     "Nursing Simulation Manikins, Software, Implementation, and Support Services at SMSU",
+     "Minnesota State Colleges and Universities",
+     "2027-01-21",
+     "https://www.minnstate.edu/vendors/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "SRC-MCTC-2027-000649-RFP",
+     "Student Healthcare Clinic Services for MCTC",
+     "Minnesota State Colleges and Universities",
+     "2027-01-19",
+     "https://www.minnstate.edu/vendors/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "SRC-SCSU-2027-000669-RFP",
+     "RFP for Online Learning Management System for SCSU",
+     "Minnesota State Colleges and Universities",
+     "2027-01-13",
+     "https://www.minnstate.edu/vendors/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "SRC-METRO-2027-000664-RFP",
+     "Virtual Reality Simulation Software for Nursing Programs at Metro State",
+     "Minnesota State Colleges and Universities",
+     "2027-01-04",
+     "https://www.minnstate.edu/vendors/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "kean": {
+   "checked": "2026-12-31T08:41:21.261Z",
+   "rows": [
+    [
+     "K26-10-28-7",
+     "Addenda · Trash and Single-Stream Recycling Services",
+     "Kean University",
+     "2027-01-12",
+     "https://www.kean.edu/offices/university-procurement-and-business-services/bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "K26-10-30-8",
+     "Addenda · Moving Services",
+     "Kean University",
+     "2027-01-07",
+     "https://www.kean.edu/offices/university-procurement-and-business-services/bid-opportunities",
      0,
      "",
      "",

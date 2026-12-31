@@ -1,6 +1,10 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ minnstate:['MN','Minnesota State Colleges and Universities','https://www.minnstate.edu/vendors/',
+  'Minnesota State - Vendors and Suppliers at Minnesota State',minnState,'America/Chicago'],
+ kean:['NJ','Kean University','https://www.kean.edu/offices/university-procurement-and-business-services/bid-opportunities',
+  'Bid Opportunities | Kean University',kean],
  msumi:['MI','Michigan State University','https://procurement.msu.edu/for-suppliers/bid-opportunities',
   'Bid Opportunities | Procurement | Michigan State University',michiganState],
  hsu:['AR','Henderson State University','https://kb.astate.edu/books/current-bids-legal-notice-bid-results/page/bids-rfp-and-results',
@@ -554,6 +558,61 @@ function harper(page,day,clean,today){
  }
  return result
 }
+// Minnesota State's own General and IT announcements only. The campus
+// system is distinct from state OSP. Do not follow the shared tenant link.
+function minnState(page,day,clean){
+ const result=[]
+ const sections=[
+  ['General Opportunities ',1,'<p>&#160;<em href='],
+  ['Information Technology Opportunities',3,'<br/><em><strong>Procurement Methods</strong>']
+ ]
+ for(const [name,n,end] of sections){
+  const header='>'+name+'</button></h2><div aria-labelledby="heading-'+n+'"'
+  const section=between(page,header,end)
+  const entries=between(section+end,' id="chapter-'+n+'"><div class="accordion-body">',end)
+   .replace(/^(?:<p>&#160;<\/p>)+/,'').split('<hr/>')
+  check(entries.pop()===''&&entries.length<=60)
+  for(const entry of entries){
+   check(entry.length<=1200)
+   const parts=/^<(p|h4)><a href="https:\/\/bids\.sciquest\.com\/apps\/Router\/PublicEvent\?CustomerOrg=MnSCU" rel="noopener" target="_blank">([^]*?)<\/a><\/\1><p>([^]*?)<\/p><p>([^]*?)<\/p>$/.exec(entry)
+   check(parts)
+   const [label,ref,close]=parts.slice(2).map(raw=>{
+    check(!/[<>]/.test(raw.replace(/<\/?(?:em|span)>/g,'')))
+    return clean(raw)
+   })
+   const code=/^Sourcing #:\s*(SRC-[A-Z]{2,10}-20\d\d-\d{6}-(?:RFP|RFQ|IFB|RFB))$/.exec(ref)
+   const stamp=/^Closes?: (\d\d?\/\d\d?\/20\d\d) by ((?:1[012]|[1-9]):[0-5]\d ?[ap]m (?:CST|CDT|CSR))$/.exec(close)
+   // One announcement says CSR. Retain the literal clock for change
+   // detection without interpreting the zone or setting an exact time.
+   check(code&&stamp&&day(stamp[1])&&label)
+   result.push({id:code[1],label,due:day(stamp[1]),time:stamp[2]})
+  }
+ }
+ check(result.length&&result.length===page.split('Sourcing #:').length-1)
+ return result
+}
+
+function kean(page,day,clean){
+ const header='<p><strong>For e-bid opportunities see below:</strong></p><table><thead><tr>'+
+  '<th>Bid No.</th><th>Title</th><th>Status and Deadline</th><th>Postings</th><th>Specs</th></tr></thead><tbody>'
+ const rows=between(page,header,'</tbody></table><p>Contact us')
+ return grid(rows,5,'<td>').map(([id,title,deadline,postings,specs])=>{
+  const stamp=/^<span>((?:1[012]|[1-9]):[0-5]\d [ap]\.m\.) on ([A-Z][a-z]+ \d\d?, 20\d\d)<\/span>$/.exec(deadline)
+  check(/^K\d\d-\d\d-\d\d-\d{1,4}$/.test(id)&&stamp&&specs==='&nbsp;'&&clean(title)&&!/[<>]/.test(title))
+  const links=postings.split('</a></p>')
+  check(links.pop()===''&&links.length>=2&&links.length<=40)
+  const paths=new Set()
+  const files=links.map(link=>{
+   const m=/^<p><a href="(\/media\/[a-z0-9-]+)" data-entity-type="media" data-entity-uuid="([a-f0-9-]{36})" data-entity-substitution="canonical" title="([^"<>]+)">([^<>]+)$/.exec(link)
+   check(m&&m[1].startsWith('/media/'+id.toLowerCase()+'-')&&m[3].startsWith(id+' ')&&!paths.has(m[1])&&
+    /^(?:Advertisement|Bid Specifications|Addendum No\. [1-9]\d?(?: Ad)?)$/.test(m[4])&&!/cancel|withdraw|postpon|award/i.test(m[3]))
+   paths.add(m[1])
+   return m.slice(1)
+  })
+  for(const role of ['Advertisement','Bid Specifications'])check(files.filter(f=>f[3]===role).length===1)
+  return {id,label:clean(title),due:writtenDate(stamp[2],day),time:stamp[1],files,amended:files.length>2}
+ })
+}
 export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse,timeZone='America/New_York']=sites[b.key]||[]
  check(b.limited===true&&b.format==='campusTable'&&state&&state===b.state&&buyer===b.name&&url===b.url&&Number.isFinite(Date.parse(at)))
@@ -564,7 +623,13 @@ export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  if(b.key==='msumi')page=page.replace('<template id="B:0"></template><div hidden id="S:0">','<div>')
  // These boards omit canonical links. Bind HSU to the exact Open Graph
  // URL and Harper to its purchasing navigation and section boundaries.
- if(b.key==='hsu'){
+ if(b.key==='minnstate'){
+  // Two navigation anchors also use rel=canonical. Check the page link separately.
+  check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&between(page,'<title>','</title>').trim()===title&&
+   page.includes('<meta content="'+url+'index.html" property="og:url"/>')&&
+   page.includes('<link href="'+url+'index.html" rel="canonical"/>')&&
+   page.match(/<link\b[^>]*rel="canonical"/gi)?.length===1)
+ }else if(b.key==='hsu'){
   check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
    !page.includes('rel="canonical"')&&page.split('property="og:url"').length===2&&page.includes('<meta property="og:url" content="'+url+'">'))
  }else if(b.key==='harper'){
