@@ -1,0 +1,114 @@
+// Opening notices are useful for discovery, but do not establish a receipt
+// deadline. Bind each listing to the buyer page, never the contact/link cell.
+const issuers={
+ westfield:['MA','Westfield State University','https://westfield.ma.edu/offices/open-general-bids',
+  'Open General Bids | Westfield State University',westfield],
+ wvpa:['WV','West Virginia Parkways Authority','https://turnpike.wv.gov/about-us/doing-business-us',
+  'Doing Business With Us | WV Parkways Authority',parkways]
+}
+const check=ok=>{if(!ok)throw Error('layout')}
+function section(page,start,end){
+ const parts=page.split(start)
+ check(parts.length===2)
+ const body=parts[1].split(end)
+ check(body.length===2)
+ return body[0]
+}
+function date(value,day){
+ const m=/^([A-Z][a-z]+) (\d\d?), (20\d\d)$/.exec(value)
+ check(m)
+ const month='January February March April May June July August September October November December'.split(' ').indexOf(m[1])+1
+ const iso=day(month+'/'+m[2]+'/'+m[3])
+ check(iso)
+ return iso
+}
+function westfield(page,day,clean,today){
+ const header='<table><thead><tr><th>Date Posted</th><th>Requisition Number</th><th>Description</th><th>Contact Person</th><th>Opening Date</th><th>Addendum-<br>Date Issued</th></tr></thead><tbody>'
+ check(page.split('<table').length===2&&page.includes('official source of information on all bids for Westfield State University.'))
+ const body=section(page,header,'</tbody></table>')
+ const rows=body.split('<tr>'),out=[]
+ check(rows.shift()===''&&rows.length>0&&rows.length<=500)
+ for(const row of rows){
+  check(row.endsWith('</td></tr>')&&row.startsWith('<td>'))
+  const cells=row.slice(4,-10).split('</td><td>')
+  check(cells.length===6&&!cells.some(v=>/<\/?(?:tr|td)\b/i.test(v)))
+  const [issue,id,name,contact,stamp,amend]=cells
+  // The same table holds years of history, including old split-trade
+  // clocks. Do not parse archived contact details or infer a year.
+  const year=/\b(20\d\d)\b/.exec(clean(issue))
+  check(year)
+  if(+year[1]<+today.slice(0,4)-1)continue
+  const posted=date(issue.replace(/^Sept /,'September '),day)
+  check(posted<=today)
+  if(Date.parse(today)-Date.parse(posted)>366*86400000)continue
+  if(stamp.includes('/')){
+   const old=[...clean(stamp).matchAll(/\b(\d\d?\/\d\d?\/(?:20)?\d\d)\b/g)]
+   if(old.length&&old.every(x=>day(x[1])&&day(x[1])>=posted&&day(x[1])<today)&&
+      !/\b20\d\d\b/.test(stamp))continue
+  }
+  const m=/^([A-Z][a-z]+ \d\d?, 20\d\d) via (Bonfire \(Euna\)|BidDocs)$/.exec(stamp)
+  check(m)
+  const opening=date(m[1],day)
+  check(opening>=posted)
+  if(opening<today)continue
+  const route=m[2]==='BidDocs'?'<a href="https://www.biddocs.com">www.biddocs.com</a>':
+   '<a href="https://eunasolutions.com/solutions/procurement/">https://eunasolutions.com/solutions/procurement/</a>'
+  check(contact===route&&/^(?:RFP|Bid) # 20\d\d-\d{3,5}$/.test(id)&&!/[<>]/.test(name))
+  check(amend===''||amend==='&nbsp;'||!/[<>]/.test(amend))
+  const change=clean(amend)
+  if(change){
+   const revised=date(amend,day)
+   check(revised>=posted&&revised<=today)
+  }
+  out.push({id,label:clean(name),opening,posted,revision:m[2]+' '+change,amended:!!change})
+ }
+ return out
+}
+function parkways(page,day,clean,today){
+ const current=section(page,'<h2>Current Bid Opportunities</h2>','<p>Notice: RFP updates may be posted at any time.')
+ check(current.startsWith('<p>The West Virginia Parkways Authority is accepting bids for the goods and services listed below.'))
+ const parts=current.split('Charleston, WV, unless otherwise specified.</p>')
+ check(parts.length===2&&!/Bid (?:Opening|Closing)\b/i.test(parts[0]))
+ const body=parts[1].replace(/&nbsp;/g,' ').replace(/<\/?p>/g,'<br>').replace(/(?:<br>\s*)+/g,'\n').trim()
+ const lines=body.split('\n'),out=[]
+ check(lines.length>0&&lines.length<=150)
+ for(let i=0;i<lines.length;){
+  const title=lines[i++],stamp=lines[i++]
+  const m=/^Bid (Opening|Closing) -\s+([A-Z][a-z]+), ([A-Z][a-z]+ \d\d?, 20\d\d) @\s*(1[012]|[1-9])(?::([0-5]\d))?\s*(AM|PM)$/.exec(stamp)
+  const numeric=/^Bid Closing (\d\d?\/\d\d?\/20\d\d) (?:1[012]|[1-9]):[0-5]\d [AP]M$/.exec(stamp)
+  check(m||numeric)
+  const listed=m?date(m[3],day):day(numeric[1])
+  check(listed&&/^<(?:strong>|a )/.test(title)&&/<\/strong>(?:<\/a>)?$/.test(title))
+  if(lines[i]==='The Solicitation can be found at the below link:'){
+   check(lines[i+1]==='<a href="https://prd311.wvoasis.gov/PRDVSS1X1ERP/Advantage4"><strong>https://prd311.wvoasis.gov/PRDVSS1X1ERP/Advantage4</strong></a>')
+   i+=2
+  }
+  // Some past entries have inconsistent weekdays. Never correct the year
+  // from the contract number or substitute an opening for a closing.
+  if(listed<today)continue
+  if(m)check(new Date(listed).toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long'})===m[2])
+  const event=/^<strong>([A-Z]{2,8}-\d{1,3}-\d\d) - ([^<>]+)<\/strong>$/.exec(title)
+  const goods=/^<strong>(ARF[QP] TPK\d\d\*\d{1,4}) ([^<>]+)<\/strong>$/.exec(title)
+  const pair=event||goods
+  check(pair)
+  const closing=numeric||m[1]==='Closing'
+  out.push({id:pair[1],label:clean(pair[2]),...(closing?{due:listed}:{opening:listed}),revision:(closing?'close ':'open ')+(m?m[4]+':'+(m[5]||'00')+' '+m[6]:stamp.split(' ').slice(-2).join(' '))})
+ }
+ return out
+}
+export function issuerOpenings(b,html,add,at,day,clean,publishable){
+ const [state,buyer,url,title,parse]=issuers[b.key]||[]
+ check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
+ const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
+ check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
+  page.split('rel="canonical"').length===2&&page.includes('<link rel="canonical" href="'+url+'" />'))
+ const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
+ const ids=new Set()
+ for(const {id,label,opening,due,posted,revision,amended} of parse(page,day,clean,today)){
+  check(!ids.has(id)&&publishable(label)&&label.length<=135&&
+   !/cancel|withdraw|closed|award|rescind|postpon|reject|sole source|\bRFI\b|�/i.test(label)&&Date.parse(opening||due)-Date.parse(today)<=366*86400000)
+  ids.add(id)
+  add(id,label,due||null,url,buyer,posted,(opening||due)+' '+revision,null,null,{opening,amended})
+ }
+ check(ids.size>0)
+}

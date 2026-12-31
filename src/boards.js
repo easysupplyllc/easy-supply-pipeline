@@ -1,3 +1,4 @@
+import {issuerOpenings} from './issuer-openings.js'
 import {parkBids} from './park-bids.js'
 import {buyNet,houstonGA} from './county-pages.js'
 import {campusTable} from './campus-tables.js'
@@ -332,6 +333,10 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   }
   if((b.format==='ulsterNy'||b.format==='portageOh')&&!due){item.opening=rev.slice(8);item.directoryTitle=rev+' · '+item.label}
   if(b.format==='jeffersonAl')item.opening=rev.slice(8)
+  if(b.format==='issuerOpenings'&&listing.opening){
+   item.opening=listing.opening
+   item.directoryTitle='Opening '+listing.opening+' · '+(listing.amended?'Addenda · ':'')+item.label
+  }
   if(b.format==='camden'){item.opening=listing.opening;item.directoryTitle='Opening '+listing.opening+' · '+item.label}
   if(b.format==='monroe'||b.format==='sbcounty'){item.opening=listing.opening;item.directoryTitle=rev+' · '+item.label}
   if(b.format==='erie'){
@@ -377,6 +382,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
  else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
+ else if(b.format==='issuerOpenings')issuerOpenings(b,html,add,at,day,clean,publishable)
  else if(b.format==='parkBids')parkBids(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='campusTable')campusTable(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='uky')uky(b,html,add,at,clean,day,publishable)

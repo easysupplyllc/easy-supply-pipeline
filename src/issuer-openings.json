@@ -1,0 +1,81 @@
+{
+ "boards": [
+  {
+   "key": "westfield",
+   "state": "MA",
+   "name": "Westfield State University",
+   "url": "https://westfield.ma.edu/offices/open-general-bids",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2026-12-31T04:36:14.147Z",
+   "sourceHash": "61711001c1dc9ac57dc1a891933ebb8e182395a13309ca92e4b58ec505a9f87f",
+   "shard": 24,
+   "slot": 7,
+   "every": 16,
+   "items": [],
+   "read": 1
+  },
+  {
+   "key": "wvpa",
+   "state": "WV",
+   "name": "West Virginia Parkways Authority",
+   "url": "https://turnpike.wv.gov/about-us/doing-business-us",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2026-12-31T04:36:13.661Z",
+   "sourceHash": "cac0f8800e68c6115047b1973f65ac85e8cd9393243645cf24daeff2b4072515",
+   "shard": 24,
+   "slot": 8,
+   "every": 16,
+   "items": [],
+   "read": 2
+  }
+ ],
+ "seed": {
+  "westfield": {
+   "checked": "2026-12-31T04:36:14.147Z",
+   "rows": [
+    [
+     "RFP # 2027-0101",
+     "Opening 2027-01-13 · Strategic Admission Marketing Service",
+     "Westfield State University",
+     "",
+     "https://westfield.ma.edu/offices/open-general-bids",
+     0,
+     "",
+     "2026-12-14",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "wvpa": {
+   "checked": "2026-12-31T04:36:13.661Z",
+   "rows": [
+    [
+     "HFST-1-27",
+     "Opening 2027-02-02 · High Friction Surface Treatment Contract",
+     "West Virginia Parkways Authority",
+     "",
+     "https://turnpike.wv.gov/about-us/doing-business-us",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "TPP-1-27",
+     "Opening 2027-02-02 · Toll Plaza Pavement Contract",
+     "West Virginia Parkways Authority",
+     "",
+     "https://turnpike.wv.gov/about-us/doing-business-us",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  }
+ }
+}
