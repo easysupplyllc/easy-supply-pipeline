@@ -173,6 +173,8 @@ function render(){
  }
  app.innerHTML=top()+'<main class="wrap">'+(p?(p.files?project(p):lazyProject(p)):view==='Deadlines'?agenda():view==='Files'?filesPage():home())+'</main>'
  if($('#results'))results()
+ const scan=$('#nationwide')
+ if(scan)import('./nationwide.js').then(m=>m.mount(scan)).catch(()=>{scan.textContent='Scan unavailable. Reload to retry.'})
 }
 function sharedNeeds(records){
  const sets=new Map()
@@ -275,6 +277,7 @@ function home(){
  const a=eventRows(),n=f=>a.filter(f).length
  const metrics=[['Open','Open opportunities',n(working),'layers'],['Blockers','Your blockers',n(p=>working(p)&&lane(p)==='Blockers'),'circle-dashed'],['Decide','Ready to decide',n(p=>working(p)&&lane(p)==='Decide'),'circle-dot'],['Production','Bid production',n(production),'files']]
  return `<div class="title"><div><h1>Bid pipeline</h1><div class="subtle">${a.length} opportunities · All times Eastern</div></div><div class="buttons"><span class="snapshot">${ic('calendar-days',16)}${esc(state.asOf)} · v${esc(state.version)}</span>${snapshot?'':'<button class="btn small" data-do="refresh" aria-label="Refresh snapshot">'+ic('refresh-cw')+'</button>'}</div></div>
+ ${snapshot?'':'<section id="nationwide" aria-label="Nationwide procurement"></section>'}
  <div class="stats">${metrics.map(([tab,label,count,icon],i)=>`<button class="stat s${i} ${state.tab===tab?'active':''}" data-do="tab" data-v="${tab}"><span class="symbol">${ic(icon,20)}</span><span><b>${count}</b>${label}</span></button>`).join('')}</div>
  <p class="guide">${!snapshot&&!synced?'Checking decision service · use Refresh if unavailable.':({Sourcing:'Manufacturing origin and delivery are separate checks. Local stock can include imported goods.',Blockers:'Open a project for source links. Confirm access or attach public documents in our Easy Supply chat.',Decide:'Check origin and fulfillment before choosing. Open one to review terms, then choose Bid production or Pass.',Production:'Private preparation only. No bids have been submitted by selecting this step.'}[state.tab]||'Estimated team hours · 60-day delivery plan · no guaranteed sales.')} ${!snapshot&&state.tab==='Open'?'<a href="#Directory?status=Supply+leads">Browse supply leads →</a>':''}</p>
  ${state.tab==='Blockers'?sharedNeeds(a):''}

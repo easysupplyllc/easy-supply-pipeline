@@ -1,3 +1,4 @@
+import {scanRequest,advance} from './nationwide.js'
 import {monitor} from './production.js'
 import {beforeCutoff} from '../public/cutoff.js'
 import {holdObject} from './feed-health.js'
@@ -53,6 +54,7 @@ export class ReviewLog {
  }
  alarm(){return this.serializeRefresh(()=>this.recover())}
  async recover(){
+  if(await this.storage.get('nationalJob'))return advance(this.storage,this.env)
   const job=await this.storage.get('recovery')
   if(!job?.pending)return
   const f=feeds.find(f=>f.key===job.key)
@@ -70,6 +72,13 @@ export class ReviewLog {
  }
  async fetch(req){
   const u=new URL(req.url)
+  if(u.hostname==='nationwide.internal'){
+   if(req.method==='GET')return scanRequest(this.storage,false)
+   return this.serializeRefresh(async()=>{
+    await this.storage.put('nationalJob',true)
+    return scanRequest(this.storage,true)
+   })
+  }
   if(req.method==='POST'&&(u.hostname==='market.internal'||u.hostname==='watch.internal'))
    return this.serializeRefresh(()=>this.handle(req,u))
   return this.handle(req,u)
@@ -175,6 +184,13 @@ export default {
  async fetch(req,env){
   const u=new URL(req.url),who=await user(req,env).catch(()=>null)
   if(!who)return new Response('Private workspace · Cloudflare Access required',{status:403,headers:{'Cache-Control':'no-store'}})
+  if(u.pathname==='/api/nationwide'){
+   const start=req.method==='POST'
+   if(u.search||(!start&&req.method!=='GET')||start&&(req.headers.get('Origin')!==u.origin||req.headers.get('X-Easy-Scan')!=='1'||req.body!==null&&req.headers.get('content-length')!=='0'))return new Response(null,{status:403})
+   if(!env.REVIEW_LOG)return new Response(null,{status:503})
+   const r=await env.REVIEW_LOG.getByName('nationwide-v1').fetch('https://nationwide.internal/job',{method:req.method})
+   return new Response(r.body,{status:r.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
+  }
   if(u.pathname==='/api/decisions')return review(req,env,u).catch(()=>Response.json({},{status:503,headers:{'Cache-Control':'no-store'}}))
   if(!['GET','HEAD'].includes(req.method))return new Response('Read only',{status:405,headers:{Allow:'GET, HEAD'}})
   const r=u.pathname==='/api/production-health'?await env.REVIEW_LOG.getByName('delivery-health-v1').fetch('https://production.internal/status'):

@@ -62,3 +62,20 @@ export function iowaNotices(b,html){
   return {code:b.code,title,href:new URL(m[1],b.url).href,due,localTime:d[4],groups:classify(title)}
  })
 }
+
+export function neRows(b,html){
+ const check=x=>{if(!x)throw Error('layout')}
+ check(b.state==='NE'&&b.url==='https://'+b.county.toLowerCase().replaceAll(' ','')+'ne.gov/bids-contracts-rfps/'&&
+  html.includes('<link rel="canonical" href="'+b.url+'"')&&html.match(/<title>([^<]+)<\/title>/i)?.[1].endsWith(' '+b.county))
+ const empty=html.includes('<div class="div-empty">No requests for bids at this time.</div>')
+ const rows=[...html.matchAll(/<div class="div-post">\s*<div class="div-title"><a href="(\/bidding\/[a-z0-9-]+\/?)">([^<]+)<\/a><\/div>\s*<div class="div-closing-date">Closing Date: ([A-Za-z]+) (\d{1,2}), (20\d\d)<\/div>/gi)]
+ check(rows.length===(html.match(/class="div-post"/g)||[]).length&&empty===(rows.length===0))
+ const seen=new Set()
+ return rows.map(([,path,title,m,d,y])=>{
+  const month='January February March April May June July August September October November December'.split(' ').indexOf(m)+1
+  const due=y+'-'+String(month).padStart(2,'0')+'-'+d.padStart(2,'0')
+  check(month&&new Date(due).toISOString().startsWith(due)&&!seen.has(path)&&title.length<=250&&!/@|https?:/i.test(title))
+  seen.add(path)
+  return {code:b.code,href:new URL(path,b.url).href,title,due,groups:classify(title)}
+ })
+}
