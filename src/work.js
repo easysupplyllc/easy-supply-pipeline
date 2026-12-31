@@ -732,12 +732,14 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     (statusAlert(i.label)||texasCopies?.some(([,,details,,,,notice])=>notice||statusAlert(details?.[0])))
    const response=s.key==='in'&&clocks.get(i)
    const type=(response&&!response.utc)||esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
-   // A stored Texas sample may still have the old product flag.
-   // Never suppress a loss, dispute, different product or project check.
+   // A rotating page may have dropped the old product flag already.
+   // An off-filter copy cannot supply positive product evidence. Require
+   // the same route and printed clock before excluding that transition.
    if(s.key==='tx'&&type==='screen'&&chemicalInputs(i.label)&&
       !texasStatus.has(esbdKey(i.id,i.buyer))&&
-      (!texasCopies||texasCopies.every(([due,href,fit,retained,,,notice])=>
-       due===i.due&&href===i.href&&fit&&chemicalInputs(fit[0])&&!retained&&!notice)))continue
+      (!texasCopies||texasCopies.every(([due,href,fit,retained,returned,time,notice])=>
+       due===i.due&&href===i.href&&!retained&&!returned&&!notice&&
+       (fit===null?href&&esbdTime(time)&&time===i.close:chemicalInputs(fit?.[0])))))continue
    if(type==='screen'&&(response&&Date.parse(response.utc)<=at||pastDisplay(s.key,wall,i.href,i.due,i.close))){past++;continue}
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.

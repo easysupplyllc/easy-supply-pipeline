@@ -2401,3 +2401,20 @@ test('staggered Texas returns on a replacement route preserve each agency clock 
   }
  }
 })
+
+test('a rotating ESBD filter update cannot resurrect a raw chemical screen',async()=>{
+ const input={label:'Chemicals for Janitorial and Laundry Product Manufacturing',close:'13:30'}
+ const old={...page(2,input),listingLinks:[href],listingClocks:['13:30']}
+ const current={...page(1,input,false),listingLinks:[href],listingClocks:['13:30']}
+ const jobs=async pages=>(await batch(pages)).jobs.filter(r=>r.id===id)
+ for(const pages of [[old,current],[current,old],[current],[old]])
+  assert.deepEqual(await jobs(pages),[])
+ for(const patch of [{listingDays:['2027-01-12']},{listingClocks:['13:31']},
+  {listingNotices:[[0,'Bid cancelled']]}])
+  assert.equal((await jobs([old,{...current,...patch}]))[0].type,'verify date')
+ for(const patch of [{listingLinks:[href+'-2']},{listingLinks:['']},{listingClocks:['']},
+  {failure:'layout'},{items:[{...item,close:'13:30'}]}])
+  assert.equal((await jobs([old,{...current,...patch}]))[0].type,'screen')
+ const alerts=await batch([current,old],true)
+ assert.ok(alerts.jobs.some(j=>j.project===project.id))
+})
