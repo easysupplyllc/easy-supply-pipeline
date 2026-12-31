@@ -124,7 +124,7 @@ function aloha({b,html,at,clean,day,add,publishable}){
 // Shared public listing table. State-specific columns are data, not
 // separate fetch paths. Only the normalizer in boards.js emits notices.
 const tables={
- pa:{id:0,title:2,buyer:4,date:8,posted:6,status:10,link:/^Solicitations\.aspx\?SID=/i,accept:v=>/^(Open|Created)$/.test(v[10])},
+ pa:{id:0,title:2,buyer:4,date:8,posted:7,status:10,link:/^Solicitations\.aspx\?SID=/i,accept:v=>/^(Open|Created|Extended)$/.test(v[10])},
  ne:{id:6,title:1,buyer:7,date:3,posted:0,revision:8,link:/^\/materiel\//,accept:(v,day)=>v.length===9&&day(v[0])},
  az:{id:1,title:2,date:11,posted:3,revision:10,link:/^\/page\.aspx\/en\/bpm\//,accept:v=>v[7]==='Open for Bidding'},
  bso:{id:0,title:6,buyer:2,date:7,link:/^\/bso\/external\/bidDetail\.sda\?docId=/,overrides:{nj2:{date:8}}}
@@ -144,25 +144,48 @@ function detailBinding({format,url:base},url,id){
    throw Error('layout')
  }
 }
+// eMarketplace lists amendment, start, response and public opening in
+// adjacent columns. A later opening never extends the receipt deadline.
+// Preserve the unzoned receipt as a literal, with a label so it
+// cannot match the generic local HH:MM clock.
+function pennsylvania(v,day){
+ const date=/^\d{1,2}\/\d{1,2}\/20\d\d$/
+ const amended=day(v[6]),start=day(v[7]),due=day(v[8])
+ check(!v[6]||date.test(v[6])&&amended)
+ check(!v[7]||date.test(v[7])&&start)
+ const stamp=/^\d{1,2}\/\d{1,2}\/20\d\d(?: ((?:0?[1-9]|1[012]):[0-5]\d(?::[0-5]\d)? [AP]M))?$/.exec(v[8])
+ check(stamp&&due&&(!start||start<=due))
+ const close=stamp[1]?'Due '+stamp[1]:''
+ return [v[10]+' '+(amended||'-')+' '+(close||'-'),close]
+}
 function table({b,html,day,clean,add}){
- const observed=new Map()
+ const observed=new Map(),statuses=new Map()
  const profile=tables[b.format]
  const spec={...profile,...profile.overrides?.[b.key]}
  for(const [tr] of html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
   const url=spec.link?tr.match(/href="([^"]+)"/i)?.[1]?.replace(/&amp;/g,'&'):null
   if(spec.link&&(!url||!spec.link.test(url)))continue
   const v=Array.from(tr.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi),m=>clean(m[1]))
+  if(b.format==='pa'){
+   // A closed copy must not be filtered away before checking for a
+   // contradictory open or extended copy of the same SID.
+   check(v[0]&&v[10])
+   detailBinding(b,url,v[0])
+   check(!statuses.has(v[0])||statuses.get(v[0])===v[10])
+   statuses.set(v[0],v[10])
+  }
   if(spec.accept&&!spec.accept(v,day))continue
   const title=v[spec.title]
   if(!title||!v[spec.id])throw Error('layout')
   const id=v[spec.id],label=spec.trim?title.replace(spec.trim,''):title
-  detailBinding(b,url,id)
+  if(b.format!=='pa')detailBinding(b,url,id)
   const due=day(v[spec.date]),posted=spec.posted==null?null:day(v[spec.posted])
   const revision=spec.revision==null?v[spec.status]:day(v[spec.revision])
-  const item=[id,label,due,url,v[spec.buyer],posted,revision]
+  const fields=b.format==='pa'?pennsylvania(v,day):[revision]
+  const item=[id,label,due,url,v[spec.buyer],posted,...fields]
   // Keep literal date fields in the comparison. Two different times
   // on one day are a conflict even when the public row stores only a day.
-  const evidence=JSON.stringify([item,v[spec.date],v[spec.posted],v[spec.revision]])
+  const evidence=JSON.stringify([item,v[spec.date],v[spec.posted],v[spec.revision],b.format==='pa'?v[6]:null])
   if(observed.has(id)&&observed.get(id).evidence!==evidence)throw Error('layout')
   observed.set(id,{item,evidence})
  }

@@ -13,7 +13,7 @@ import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {alaskaDateConflict,washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
-import {fitScore,uconnPair,bostonMirrors} from '../public/trades.js'
+import {fitScore,uconnPair,bostonMirrors,paReceipt} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
 import {network,slots,texasChecks,texasDepartures,savedWashington,buyerTimes,aliasNotices} from './network.js'
@@ -830,6 +830,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='tnmata')jobs.at(-1).note='MATA lists current and older notices together. Check the solicitation number, receipt deadline and latest addenda. The number is not a closing date.'
    if(s.key==='swbno'&&type==='screen')jobs.at(-1).note='Verify the receipt time and zone, official copy requirements and all addenda with SWBNO and LaPAC. The listing alone does not verify the packet.'
    if(s.key==='minnstate')jobs.at(-1).note='Check the campus sourcing number, response time, time zone and amendments on the Minnesota State bid portal.'
+   if(s.key==='pa'&&type==='screen'&&observed(s)&&!i.missingSince){
+    const job=jobs.at(-1),time=paReceipt(i.close)
+    job.note=[job.note,i.rev?.startsWith('Extended ')&&'Extended by the issuer.',
+     time&&'Listed receipt time '+time+'.','Verify the receipt deadline, time zone and latest addenda.'].filter(Boolean).join(' ')
+   }
    if(s.key==='nyscr'&&reporterTime(i.close,i.due))jobs.at(-1).note+=' Listed time '+reporterTime(i.close,i.due)+'. Verify the time zone.'
    if(s.key==='uofl'&&type==='screen')jobs.at(-1).note='Match the event title on the university board. Verify the solicitation number, receipt time, portal access and addenda before proceeding.'
    if(s.key==='cwi'&&type==='screen')jobs.at(-1).note='Match the RFP number and verify the tentative Mountain Time receipt deadline and addenda with the college.'

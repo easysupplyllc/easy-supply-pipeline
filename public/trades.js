@@ -121,6 +121,10 @@ function cityCopies(blocks,tracked){
  }
  return bostonMirrors(rows('boston'),rows('deadlineMA'),tracked)
 }
+export function paReceipt(clock){
+ return /^Due ((?:0?[1-9]|1[012]):[0-5]\d(?::[0-5]\d)? [AP]M)$/.exec(clock)?.[1]||''
+}
+
 export function prepare(data,now=new Date()){
  const local=new Map(),rows=new Map(),linked=new Set()
  const wall=state=>{
@@ -788,7 +792,10 @@ export function prepare(data,now=new Date()){
    b.stale===false&&b.initial===false&&b.omitted===0&&!b.historyGap&&
    esbdLink(url)&&valid(due)&&!changeOrder(label)&&!statusAlert(label)&&
    (listingPhase==='Open'||listingPhase==='Due today')&&esbdTime(clock)
-  const receipt=b.key==='nyscr'&&!b.initial&&!b.stale&&!p&&!removed&&reporterTime(clock,due)
+  const receipt=!b.initial&&!b.stale&&!p&&!removed&&(
+   b.key==='nyscr'&&reporterTime(clock,due)||
+   b.key==='pa'&&state==='PA'&&valid(due)&&!separate&&!verifyListing&&
+    (listingPhase==='Open'||listingPhase==='Due today')&&paReceipt(clock))
   const webs=b.key==='wa'&&!p&&!separate&&websCard(b,rowData,now)
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(b.county?{county:b.county,countyRoute:'direct'}:counties.get(rowData)),
