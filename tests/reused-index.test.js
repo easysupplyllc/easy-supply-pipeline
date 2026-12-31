@@ -731,9 +731,11 @@ test('directory path warnings survive stale reads and capacity errors without to
 
 test('a conditional index response cannot renew a substituted directory or backlog with matching timestamps',async t=>{
  const {boardObject,dueAt}=await import('../src/network.js')
+ // These recovery fixtures need adjacent eight-hour reads, including
+ // two on one shard. Hour four now alternates with an issuer board.
  const origin=Date.parse('2026-12-28T04:47:54.000Z')
  const time=n=>new Date(origin+n*8*3600000).toISOString()
- const b=slots.find(s=>s.format==='gc'&&dueAt(s,Math.floor(origin/3600000)))
+ const b=slots.find(s=>s.format==='gc'&&(s.every||8)===8&&dueAt(s,Math.floor(origin/3600000)))
  const k='board:'+b.key,d='dir:'+b.key
  const db=new Map(),gets=[],requests=[]
  const tag='"index-data"'
@@ -831,7 +833,7 @@ test('an interrupted index repair preserves independent directory and screening 
  const {boardObject,dueAt}=await import('../src/network.js')
  const origin=Date.parse('2026-12-28T04:47:54.000Z')
  const time=n=>new Date(origin+n*8*3600000).toISOString()
- const b=slots.find(s=>s.format==='gc'&&dueAt(s,Math.floor(origin/3600000)))
+ const b=slots.find(s=>s.format==='gc'&&(s.every||8)===8&&dueAt(s,Math.floor(origin/3600000)))
  const k='board:'+b.key,d='dir:'+b.key,db=new Map()
  let now,body,tag,interrupted=false,reads=0
  const headers=[]
@@ -2132,7 +2134,7 @@ test('parallel Maryland pages expire their own path and work warnings through st
  const {boardObject,dueAt}=await import('../src/network.js')
  const origin=Date.parse('2026-12-28T04:47:54.000Z')
  const time=n=>new Date(origin+n*8*3600000).toISOString()
- const due=slots.filter(s=>s.format==='gc'&&dueAt(s,Math.floor(origin/3600000)))
+ const due=slots.filter(s=>s.format==='gc'&&(s.every||8)===8&&dueAt(s,Math.floor(origin/3600000)))
  const pages=[due[0],due.find(s=>s.shard!==due[0].shard)]
  const first=page(active+other,time(-1))
  const tracker=[{...project('7770001',first.items[0].href),choice:'pass'}]
@@ -2228,8 +2230,9 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
  const split=packed==='split'||packed==='encoder'||expired>=0||decoder
  const origin=Date.parse('2026-12-28T04:47:54.000Z')
  const time=n=>new Date(origin+n*8*3600000).toISOString()
- const due=slots.filter(s=>s.format==='gc'&&dueAt(s,Math.floor(origin/3600000)))
- const pages=due.filter(b=>b.shard===due[0].shard).slice(0,2)
+ const due=slots.filter(s=>s.format==='gc'&&(s.every||8)===8&&dueAt(s,Math.floor(origin/3600000)))
+ const firstShard=due.find(b=>due.some(other=>other!==b&&other.shard===b.shard))
+ const pages=due.filter(b=>b.shard===firstShard.shard).slice(0,2)
  assert.equal(pages.length,2)
  const host='pause:www.governmentcontracts.us',tag='"shared"',db=new Map(),calls=[]
  const boards=pages.map(b=>'board:'+b.key),dirs=pages.map(b=>'dir:'+b.key)

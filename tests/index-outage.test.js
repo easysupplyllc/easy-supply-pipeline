@@ -113,3 +113,17 @@ test('eligible deferred searches get a turn across both serialized shards during
  assert.deepEqual(new Set(calls),new Set(boards.map(b=>b.url)))
  assert.equal(shards.size,2)
 })
+
+test('every 16h query can lead its host on one of two successive eligible turns',async()=>{
+ const searches=slots.filter(b=>b.format==='gc')
+ for(let h=0;h<16;h++){
+  const first=[]
+  for(const tick of [h,h+16]){
+   const order=[]
+   await dispatchShards(tick,async shard=>order.push(shard),[],searches)
+   assert.equal(order.length,2)
+   first.push(order[0])
+  }
+  assert.deepEqual(new Set(first),new Set(searches.filter(b=>dueAt(b,h)).map(b=>b.shard)))
+ }
+})

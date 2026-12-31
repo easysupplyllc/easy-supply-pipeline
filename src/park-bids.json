@@ -1,0 +1,48 @@
+{
+ "board": {
+  "key": "ilnpd",
+  "state": "IL",
+  "name": "Naperville Park District",
+  "url": "https://napervilleparks.org/bidrfpsplanholderlist",
+  "format": "parkBids",
+  "limited": true,
+  "checked": "2026-12-31T02:36:53.150Z",
+  "sourceHash": "04a3930c67a236059aa8c78d4453f1c7562efbe839c4708c8e25df80e989a958",
+  "shard": 19,
+  "slot": 2,
+  "every": 16,
+  "items": [
+   {
+    "id": "NPD TShirtBid2027 2026-12-08",
+    "buyer": "Naperville Park District",
+    "kind": "Solicitation",
+    "groups": [
+     "Apparel & uniforms"
+    ],
+    "due": null,
+    "label": "T-Shirt Bid 2027",
+    "posted": "2026-12-08",
+    "href": "https://napervilleparks.org/news/TShirtBid2027",
+    "rev": " 86f96fc62a93a5c29afc286881bf9e22c859dbf0ec3b5a7a952fba0251966510"
+   }
+  ],
+  "read": 1
+ },
+ "seed": {
+  "checked": "2026-12-31T02:36:53.150Z",
+  "rows": [
+   [
+    "NPD TShirtBid2027 2026-12-08",
+    "T-Shirt Bid 2027",
+    "Naperville Park District",
+    "",
+    "https://napervilleparks.org/news/TShirtBid2027",
+    1,
+    "",
+    "2026-12-08",
+    ""
+   ]
+  ],
+  "omitted": 0
+ }
+}

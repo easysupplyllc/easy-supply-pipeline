@@ -1,3 +1,4 @@
+import {parkRecord} from './notice-key.js'
 import {washingtonDetail,washingtonLink,washingtonRecord,bonfireDetail,bonfireRecord,bidAuthorRecord,bidAuthorStates,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
 import {esbdTime,esbdPosting,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
@@ -70,7 +71,7 @@ export function uconnPair(dept,portal){
   /^20\d\d-\d\d-\d\d$/.test(dept.due)&&portal.due===dept.due&&
   !dept.missingSince&&!portal.missingSince
 }
-const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu'])
+const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu','usm','kentstate','harper'])
 function huskyRows(blocks){
  const board=blocks.find(b=>b.key==='jgUConnFullSuite')
  const result=new Map()
@@ -522,7 +523,7 @@ export function prepare(data,now=new Date()){
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute
-  let candidate=disputedState?null:texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
+  let candidate=b.key==='ilnpd'?parkRecord({id,label,href:url,buyer,posted},data.tracker):disputedState?null:texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
    b.key==='syndication'?bidAuthorRecord({id,buyer,due,href:url},data.tracker):
    b.key==='iwwashcomd'||washingtonDetail(url)?washingtonRecord(url,id,data.tracker):
    bonfireDetail(url)?bonfireRecord(url,id,data.tracker):

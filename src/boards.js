@@ -1,3 +1,4 @@
+import {parkBids} from './park-bids.js'
 import {buyNet,houstonGA} from './county-pages.js'
 import {campusTable} from './campus-tables.js'
 import {uky} from './uky.js'
@@ -376,6 +377,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
  else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
+ else if(b.format==='parkBids')parkBids(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='campusTable')campusTable(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='uky')uky(b,html,add,at,clean,day,publishable)
  else if(stateAdapters.has(b.format))stateAdapters.get(b.format)({b,html,at,day,clean,add,eastern,publishable})

@@ -493,3 +493,16 @@ export function linkedCountyConflicts(officials,copies,projects,today,parallel=n
  }
  return conflicts
 }
+
+// The park district has no bid number on its board. A recycled news
+// slug cannot inherit a decision from an older post or a different buyer.
+export function parkRecord({href,id,buyer,posted,label},records){
+ const matches=records.filter(p=>p.url===href||p.links?.some(x=>x.url===href))
+ if(matches.length!==1||matches[0].agency!==buyer||buyer!=='Naperville Park District')return
+ const project=matches[0]
+ if(project.code===id)return project
+ // Existing title-only reference, bound to this single publication.
+ if(project.code==='2027 title'&&project.due?.startsWith('2027-01-05T')&&
+    href==='https://napervilleparks.org/news/TShirtBid2027'&&posted==='2026-12-08'&&
+    id==='NPD TShirtBid2027 2026-12-08'&&label==='T-Shirt Bid 2027')return project
+}

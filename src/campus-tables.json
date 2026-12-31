@@ -179,6 +179,21 @@
    "shard": 19,
    "slot": 8,
    "every": 16
+  },
+  {
+   "key": "harper",
+   "state": "IL",
+   "name": "Harper College",
+   "url": "https://www.harpercollege.edu/about/directory/accounting/bids/",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T02:35:26.471Z",
+   "sourceHash": "d341744cb8df8174c56705f2077cbe7f5df186a3e7e44fba4b209cd6ca88ba8e",
+   "shard": 19,
+   "slot": 4,
+   "every": 16,
+   "items": [],
+   "read": 3
   }
  ],
  "seed": {
@@ -491,6 +506,45 @@
      0,
      "",
      "2026-11-30",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "harper": {
+   "checked": "2026-12-31T02:35:26.471Z",
+   "rows": [
+    [
+     "Q01266",
+     "Building N Interior Signage Project",
+     "Harper College",
+     "2027-01-22",
+     "https://www.harpercollege.edu/about/directory/accounting/bids/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Q01264",
+     "Building R Canopy Improvements",
+     "Harper College",
+     "2027-01-21",
+     "https://www.harpercollege.edu/about/directory/accounting/bids/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Q01233",
+     "Addenda · Fraud Prevention RFP",
+     "Harper College",
+     "2027-01-12",
+     "https://www.harpercollege.edu/about/directory/accounting/bids/",
+     0,
+     "",
+     "",
      ""
     ]
    ],

@@ -1,3 +1,4 @@
+import parks from './park-bids.json' with {type:'json'}
 import wave from './county-wave.json' with {type:'json'}
 import {pageEvidence} from './county-pages.js'
 import paired from './paired-counties.json' with {type:'json'}
@@ -36,7 +37,7 @@ import {snapshot} from './pipeline.js'
 import {noticeChanges} from './review.js'
 
 const pageSeeds=Object.fromEntries(wave.boards.filter(b=>b.format==='countyPage').map(b=>[b.key,{checked:b.checked,rows:[],omitted:0}]))
-export const boardSeed={...pageSeeds,...wave.seed,...paired.seed,...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed,...campusTables.seed,[uk.board.key]:uk.seed}
+export const boardSeed={...pageSeeds,...wave.seed,...paired.seed,...baseline,...additions,...platformSeed,...countyBoards.seed,...stateBoards.seed,...deadlineBoards.seed,...campusBoards.seed,...campusTables.seed,[parks.board.key]:parks.seed,[uk.board.key]:uk.seed}
 
 // Keep the original object keys and schedules. Bound I/O per object and serialize shared hosts.
 export async function runBatch(jobs,task,width=4){
@@ -100,8 +101,11 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  ['gc124',9],['gc241',10],['gc242',11],
  // Both queries returned only routes also found in other 8h searches.
  // Alternate with Southern Miss and Kent State on the opposite phases.
- ['gc122',15],['gc137',0]])
-slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards)
+ ['gc122',15],['gc137',0],
+ // Retain the overlapping disposables and giveaways searches on their
+ // last observed phases. Use opposite phases for two Illinois buyers.
+ ['gc12',10],['gc5',12]])
+slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board)
 // Pair campus boards across alternating eight-hour cycles on the same
 // JAGGAER shard. State, county and city feeds retain their original slots.
 const pairedCampuses=new Set(['jgVATech','jgTAMU','jgUTSA','jgClemson','jgUND','jgGIT','jgCoastalCarolina'])
@@ -971,7 +975,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const filterVersion=b.key==='in'&&b.format==='in'?1:null
   const conditional=(!filterVersion||prev?.filterVersion===filterVersion)&&
    b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
-   b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
+   b.format!=='parkBids'&&b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
    (b.format!=='bonfire'||bonfireReusable(b,prev,records,at))
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
@@ -1024,7 +1028,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='fairfaxVa'||['ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='fairfaxVa'||['ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','ilnpd'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)
@@ -1155,7 +1159,8 @@ export async function boardObject(req,store,env){
   // Use last attempt, not success, so an outage cannot monopolize a lane.
   if(due.every(b=>b.format==='gc')){
    const attempted=b=>Date.parse(batch.get('board:'+b.key)?.attempted)||0
-   due.sort((a,b)=>attempted(a)-attempted(b))
+   // At equal age, a missed 16h search waits twice as long for its next turn.
+   due.sort((a,b)=>attempted(a)-attempted(b)||(b.every||8)-(a.every||8))
   }
   // The secondary search index runs serially here and across shards.
   // Count only consecutive, fully timed-out requests in this dispatch.
@@ -1386,11 +1391,12 @@ export async function dispatchShards(tick,send,core=[],inventory=slots){
   if(!pending.has(b.shard))pending.set(b.shard,new Set())
   pending.get(b.shard).add(b.format==='bonfire'?'bonfirehub.com':new URL(b.url).hostname)
  }
- // Alternate the leading search shard per full rotation. Both shards
+ // Reverse the starting order in alternating 16-hour cycles. A fixed
+ // 8-hour swap always sends certain 16-hour queries last. Both shards
  // still serialize behind the same coordinator and every existing hold.
  const index=[...pending].filter(([id,hosts])=>typeof id==='number'&&
   hosts.size===1&&hosts.has('www.governmentcontracts.us'))
- if(index.length===2&&Math.floor(tick/8)%2){
+ if(index.length===2&&Math.floor(tick/8)%2!==Math.floor(tick/16)%2){
   const [id,hosts]=index[0]
   pending.delete(id)
   pending.set(id,hosts)

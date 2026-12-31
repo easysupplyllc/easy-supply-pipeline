@@ -1,6 +1,8 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ harper:['IL','Harper College','https://www.harpercollege.edu/about/directory/accounting/bids/',
+  'List of Open and Awarded Bids: Harper College ',harper,'America/Chicago'],
  usm:['MS','University of Southern Mississippi','https://www.usm.edu/procurement-contract-services/current-bids-and-sole-source-notices.php',
   'Current Bids and Sole Source Notices | Procurement and Contract Services | The University of Southern Mississippi',southernMiss,'America/Chicago'],
  kentstate:['OH','Kent State University','https://www.kent.edu/procurement/bids','Bids | Procurement',kentState],
@@ -401,18 +403,58 @@ function kentState(page,day,clean){
  }
  return out
 }
+function harper(page,day,clean,today){
+ const header='<table class="table table-bordered table-striped" summary="Table describing open bids."><thead><tr>'+
+  ['Bid Number','Description','Pre-Bid Meeting','Bid Due'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'
+ const section=between(page,'<h1>Bids</h1><h2>Open Bids</h2>','<h2>Awarded Bids</h2>')
+ check(section.split('<table').length===2&&section.endsWith('</tbody></table>'))
+ const seen=new Set(),result=[]
+ for(const [primary,description,meeting,deadline] of grid(between(section,header,'</tbody></table>'),4,'<td>')){
+  const due=writtenDate(deadline,day)
+  const m=/^<a href="\/about\/directory\/accounting\/bids\/((Q\d{5})(?:%20|[-_A-Za-z0-9]){1,180}\.(?:docx?|pdf))">(Q\d{5})<\/a>$/.exec(primary)
+  check(m&&m[2]===m[3]&&!seen.has(m[2])&&!/cancel|withdraw|postpon|award|addend|retract/i.test(m[1]))
+  seen.add(m[2])
+  // Older bids remain in the open section. Ignore their supporting
+  // documents and old conference links. Never use a meeting as a cutoff.
+  if(due<today)continue
+  const [name,...links]=description.replace(/(?:<br>)+$/,'').split('<br>')
+  check(!/[<>]/.test(name)&&links.length<=20&&!/cancel|withdraw|postpon|rescind|closed|award|sole source|\bRFI\b/i.test(clean(description+' '+meeting)))
+  const files=[m[1]]
+  for(const [i,link] of links.entries()){
+   const a=/^<a href="\/about\/directory\/accounting\/bids\/((?:docs\/)?(Q\d{5})(?:%20|[-_A-Za-z0-9]){1,180}\.(?:docx?|pdf|xlsx?))">Addendum (\d+)<\/a>$/.exec(link)
+   check(a&&a[2]===m[2]&&a[3]===String(i+1)&&!files.includes(a[1])&&
+    !/cancel|withdraw|postpon|award|retract/i.test(a[1])&&
+    /addendum(?:%20|[-_])+(\d+)/i.exec(a[1])?.[1]===a[3])
+   files.push(a[1])
+  }
+  const info=meeting.split('<br>')[0]
+  if(info!=='N/A'){
+   const stamp=/^([A-Z][a-z]+ \d\d?, 20\d\d), (?:[1-9]|1[012])(?::[0-5]\d)?[ap]m (?:Building [A-Z]-\d+|(?:via )?Webex)$/.exec(info)
+   check(stamp&&writtenDate(stamp[1],day)<=due)
+  }
+  result.push({id:m[2],label:clean(name),due,time:'',files:[files,info],amended:files.length>1})
+ }
+ return result
+}
 export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse,timeZone='America/New_York']=sites[b.key]||[]
  check(b.limited===true&&b.format==='campusTable'&&state&&state===b.state&&buyer===b.name&&url===b.url&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
   .replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
- const canonical=b.key==='msstate'?page.includes('<meta name="keywords" content="MSU, Mississippi State University, Department of Procurement Services" />'):
-  b.key==='uconn'?page.includes('<link href="'+url+'" rel="canonical">'):
-  b.key==='iu'?page.includes('<link href="'+url+'" itemprop="url" rel="canonical"/>'):
-  b.key==='usao'?page.includes('<link rel="canonical" href="https://usao.edu/vendors/index.html">'):
-  ['">','" />'].some(end=>page.includes('<link rel="canonical" href="'+url+end))
- check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
-  page.split('rel="canonical"').length===(b.key==='msstate'?1:2)&&canonical)
+ // Harper has no canonical element. Bind the page to the buyer
+ // navigation, title and exact open/awarded section boundaries instead.
+ if(b.key==='harper'){
+  check(/<\/html\s*>$/.test(page)&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
+   !page.includes('rel="canonical"')&&page.includes('<a href="/about/directory/accounting/bids/">Bids</a>'))
+ }else{
+  const canonical=b.key==='msstate'?page.includes('<meta name="keywords" content="MSU, Mississippi State University, Department of Procurement Services" />'):
+   b.key==='uconn'?page.includes('<link href="'+url+'" rel="canonical">'):
+   b.key==='iu'?page.includes('<link href="'+url+'" itemprop="url" rel="canonical"/>'):
+   b.key==='usao'?page.includes('<link rel="canonical" href="https://usao.edu/vendors/index.html">'):
+   ['">','" />'].some(end=>page.includes('<link rel="canonical" href="'+url+end))
+  check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
+   page.split('rel="canonical"').length===(b.key==='msstate'?1:2)&&canonical)
+ }
  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone})
  const rows=parse(page,day,clean,today)
  const ids=new Set()
