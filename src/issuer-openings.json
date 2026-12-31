@@ -147,6 +147,36 @@
     }
    ],
    "read": 1
+  },
+  {
+   "key": "jsual",
+   "state": "AL",
+   "name": "Jacksonville State University",
+   "url": "https://www.jsu.edu/purchasing/current-bids.html",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2026-12-31T10:35:54.452Z",
+   "sourceHash": "400a3bc97f0ad1278cd6e22158b7cf298025cdb3611b60d8b254846e93112ffe",
+   "shard": 24,
+   "slot": 13,
+   "every": 16,
+   "items": [
+    {
+     "id": "JSU-27-0004",
+     "buyer": "Jacksonville State University",
+     "kind": "Solicitation",
+     "groups": [
+      "Apparel & uniforms",
+      "Promotional goods"
+     ],
+     "due": "2027-01-07",
+     "label": "Promotional Products, Apparel and Other Related Items",
+     "posted": null,
+     "href": "https://www.jsu.edu/purchasing/current-bids.html",
+     "rev": "2027-01-07 RFP before 2:00 PM CST a1d9904510b76318d7a713108e9907c4840be430689a382e087552ca88dfeabf"
+    }
+   ],
+   "read": 2
   }
  ],
  "seed": {
@@ -444,6 +474,34 @@
      "2027-01-11",
      "https://www.esuhsd.org/Community/Purchasing/General-Purchasing/Current-RFQs-RFPs--Bids/index.html",
      1,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "jsual": {
+   "checked": "2026-12-31T10:35:54.452Z",
+   "rows": [
+    [
+     "JSU-27-0004",
+     "Promotional Products, Apparel and Other Related Items",
+     "Jacksonville State University",
+     "2027-01-07",
+     "https://www.jsu.edu/purchasing/current-bids.html",
+     1,
+     "",
+     "",
+     ""
+    ],
+    [
+     "JSU-27-0005",
+     "Rental or Lease of Multiple Shuttle Buses",
+     "Jacksonville State University",
+     "2027-01-07",
+     "https://www.jsu.edu/purchasing/current-bids.html",
+     0,
      "",
      "",
      ""

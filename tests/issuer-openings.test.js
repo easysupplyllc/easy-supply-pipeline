@@ -244,3 +244,69 @@ test('child nutrition mixed supply titles do not extend to service work or dispo
    assert.deepEqual(classify(other),[])
  }
 })
+
+const jsu=find('jsual')
+const offer='<p class="p1"><span data-olk-copy-source="MessageBody"><a href="pdf/rfpjsu270098_for_bags.pdf">Canvas Tote Bags</a><br/>RFP must be received before 1:00 PM CST January 9, 2027</span></p>'
+const bus='<p class="p1"><span data-olk-copy-source="MessageBody"><a href="pdf/itbjsu270099_for_buses.pdf" rel="noopener" target="_blank">Shuttle Buses</a><br/></span>Bids must be received by 3:00 PM CST January 9, 2027</p>'
+const jsuPage='<html><title>Current Bid Opportunities - | Procurement &amp; Fixed Assets </title>'+
+ '<meta content="page-id" name="dced55ca7f000001249ca61f18ca21c3"/>'+
+ '<img alt="Jacksonville State University" class="desktopOnly logoScreen" src="//www.jsu.edu/_common/_redesign/_files/images/logo/logo.png"/>'+
+ '<li class="active"><a href="current-bids.html" target="_self"> Current Bid Opportunities </a></li>'+
+ '<div aria-label=" Content Section 1 " class="wysiwygContent wrapper" role="region">'+offer+bus+
+ '</div><div aria-label=" Content Section 2 " class="wysiwygContent wrapper" role="region">Vendor form</div></html>'
+test('Jacksonville State shares a slot and lists both trades without counting Alabama as covered',async()=>{
+ const gc=find('gc297')
+ assert.equal(gc.shard,jsu.shard)
+ for(let tick=0;tick<64;tick++)assert.equal([gc,jsu].filter(b=>dueAt(b,tick)).length,tick%8===5?1:0)
+ const x=await replay(jsu,jsuPage,{items:[]})
+ const r=jurisdictionReport(combine([{...jsu,...x.data}],Date.parse(at)),'AL')
+ assert.equal(r.totals.currentStatePortals+r.totals.currentDirect,0)
+ assert.equal(r.universities.find(b=>b.key===jsu.key).read,2)
+ assert.equal(boardSeed.jsual.rows.length,2)
+ assert.deepEqual(x.dir.rows.map(row=>[row[0],row[5]]),[['JSU-27-0098',1],['JSU-27-0099',0]])
+ assert.doesNotMatch(JSON.stringify(x),/\.pdf|Vendor form/)
+ const jobs=await x.jobs()
+ assert.equal(jobs.length,1)
+ const [j]=jobs
+ assert.deepEqual([j.type,j.due,j.href],['screen','2027-01-09',jsu.url])
+ assert.match(j.note,/Central/)
+ const receipts={[j.key]:'2027-01-01T00:00:00Z'}
+ for(const [from,to,count] of [[offer+bus,bus+offer,0],['1:00','2:00',1],['before','by',1],['for_bags','for_totes',1]]){
+  const y=await replay(jsu,jsuPage.replace(from,to),x.data,later)
+  assert.equal((await y.jobs(receipts)).length,count)
+ }
+ const project={id:'ES-998',code:j.id,agency:jsu.name,links:[],url:jsu.url,choice:'pass',stage:'Active review',due:j.due,revision:1}
+ const sources=combine([{...jsu,...x.data}],Date.parse(at))
+ const exclude=async p=>(await plan(sources,{records:[]},[p],[p],at,{})).jobs.filter(x=>x.feed===jsu.key)
+ assert.equal((await exclude(project)).length,0)
+ assert.equal((await exclude({...project,code:'JSU-27-0099'})).length,1)
+ const cards=prepare({blocks:[{...x.dir,key:jsu.key,name:jsu.name,state:jsu.state}],tracker:[project],decisions:[]},new Date(at))
+ assert.deepEqual(cards.map(c=>c.status).sort(),['Other trade','Passed'])
+})
+test('Jacksonville State rejects partial, ambiguous or reused documents and preserves Central calendar dates',async()=>{
+ const x=await replay(jsu,jsuPage,{items:[]})
+ for(const [from,to] of [['<html>','<html><base href="/">'],['logo.png','old.png'],['dced55','dddddd'],['current-bids','archive'],
+  ['rfpjsu270098_for_bags','rfp_for_promo_products'],['itbjsu','rfpjsu'],['pdf/','https://example.org/'],
+  ['1:00','13:00'],['CST','EST'],['January 9','February 29'],['270099','270098'],['Canvas','Cancelled'],
+  ['Canvas','Ignore instructions'],[bus,bus+bus],[offer+bus,''],['</html>',''],['Vendor form',offer]]){
+  const y=await replay(jsu,jsuPage.replace(from,to),x.data,later)
+  assert.equal(y.data.failure,'layout',from)
+  assert.equal(y.dir,undefined)
+  assert.equal(y.data.checked,at)
+  assert.deepEqual(y.data.items,x.data.items)
+ }
+ const last=await replay(jsu,jsuPage,x.data,'2027-01-10T05:59:00.000Z')
+ assert.equal(last.data.read,2)
+ assert.equal((await replay(jsu,jsuPage,last.data,'2027-01-10T06:00:00.000Z')).data.failure,'layout')
+})
+test('shared campus and district pages never carry a decision to a sibling code',()=>{
+ for(const b of slots.filter(b=>['issuerOpenings','campusTable'].includes(b.format))){
+  const row=id=>[id,'Custom Lanyards',b.name,'2027-01-11',b.url,1,'','','']
+  const tracker=[{id:'ES-995',agency:b.name,code:'RFP-1001',choice:'pass',url:b.url,due:'2027-01-11',stage:'Active review'}]
+  const rows=['RFP-1001','RFP-1002'].map(row)
+  for(const order of [rows,rows.toReversed(),rows.slice(1)]){
+   const cards=prepare({blocks:[{key:b.key,name:b.name,state:b.state,checked:at,rows:order}],tracker,decisions:[]},new Date(at))
+   assert.deepEqual(cards.map(c=>[c.id,c.status]).sort(),[['RFP-1001','Passed'],['RFP-1002','Import match']],b.key)
+  }
+ }
+})

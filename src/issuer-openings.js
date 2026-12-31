@@ -2,6 +2,8 @@ import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ jsual:['AL','Jacksonville State University','https://www.jsu.edu/purchasing/current-bids.html',
+  'Current Bid Opportunities - | Procurement &amp; Fixed Assets ',jacksonville],
  esuhsd:['CA','East Side Union High School District','https://www.esuhsd.org/Community/Purchasing/General-Purchasing/Current-RFQs-RFPs--Bids/index.html',
   'East Side Union High School District - Current RFQs, RFPs, & Bids',eastSide],
  marshall:['WV','Marshall University','https://www.marshall.edu/procurement-services/resources/bids-and-proposals/',
@@ -174,18 +176,57 @@ function eastSide(page,day,clean,today){
  }
  return rows
 }
+// Only the first content region contains invitations. The second is a
+// vendor form. Do not request that form or follow any document links.
+function jacksonville(page,day,clean,today){
+ const region=n=>'<div aria-label=" Content Section '+n+' " class="wysiwygContent wrapper" role="region">'
+ const body=section(page,region(1),'</div>'+region(2))
+ const rows=body.split('</p>')
+ check(rows.pop()===''&&rows.length>0&&rows.length<=40&&
+  page.split('must be received').length===rows.length+1)
+ const result=[],seen=new Set()
+ for(const row of rows){
+  const start='<p class="p1"><span data-olk-copy-source="MessageBody">'
+  const a=/^<a href="pdf\/([a-z0-9_-]{3,100}\.pdf)"(?: rel="noopener" target="_blank")?>([^<>]{3,160})<\/a><br\/>(.*)$/.exec(row.slice(start.length))
+  check(row.startsWith(start)&&a)
+  const [,file,title,text]=a
+  const inside=text.endsWith('</span>')
+  check(inside!==text.startsWith('</span>'))
+  const clock=/^(RFP|Bids) must be received (before|by) ((?:1[012]|[1-9]):[0-5]\d [AP]M C[SD]T) ([A-Z][a-z]+ \d\d?, 20\d\d)$/.exec(inside?text.slice(0,-7):text.slice(7))
+  check(clock)
+  const due=date(clock[4],day)
+  // Most PDFs encode the solicitation number. The unnumbered RFP
+  // is bound to its verified public packet only for this exact listing.
+  const code=/^(itb|rfp)jsu(\d\d)(\d{4})_[a-z0-9_]+\.pdf$/.exec(file)
+  const label=clean(title)
+  check(!/addend|amend|revis|cancel|postpon|withdraw|rescind|award|extend|retract/i.test(file+' '+label))
+  if(code)check((code[1]==='rfp')===(clock[1]==='RFP'))
+  else check(file==='rfp_for_promo_products.pdf'&&due==='2027-01-07'&&clock[1]==='RFP'&&
+   title==='Promotional Products, Apparel and Other Related Items')
+  const id=code?'JSU-'+code[2]+'-'+code[3]:'JSU-27-0004'
+  check(!seen.has(id))
+  seen.add(id)
+  if(due>=today)result.push({id,label,due,revision:clock.slice(1,4).join(' '),summary:JSON.stringify([file,label])})
+ }
+ return result
+}
 export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse]=issuers[b.key]||[]
  check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<template\b/i.test(page)&&page.includes('<title>'+title+'</title>'))
- if(b.key==='esuhsd'){
+ if(b.key==='jsual'){
+  check(!/<base\b|rel="canonical"/i.test(page)&&page.split('<title>').length===2&&
+   page.includes('<meta content="page-id" name="dced55ca7f000001249ca61f18ca21c3"/>')&&
+   page.includes('<img alt="Jacksonville State University" class="desktopOnly logoScreen" src="//www.jsu.edu/_common/_redesign/_files/images/logo/logo.png"/>')&&
+   page.includes('<li class="active"><a href="current-bids.html" target="_self"> Current Bid Opportunities </a></li>'))
+ }else if(b.key==='esuhsd'){
   check(page.match(/<base\b/gi)?.length===1&&page.includes('<base href="https://www.esuhsd.org/" />')&&
    !page.includes('rel="canonical"')&&page.includes('<a href="'+new URL(url).pathname.slice(1)+'"><b>Current RFQs, RFPs, & Bids</b></a>')&&
    page.includes('https://www.planetbids.com/portal/portal.cfm?CompanyID=24763"')&&page.includes('Paper RFPs will not be accepted.'))
  }else check(!/<base\b/i.test(page)&&page.split('rel="canonical"').length===2&&
   page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'?'">':'" />')))
- const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:state==='CA'?'America/Los_Angeles':state==='ID'?'America/Boise':'America/New_York'})
+ const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:b.key==='jsual'?'America/Chicago':state==='CA'?'America/Los_Angeles':state==='ID'?'America/Boise':'America/New_York'})
  const ids=new Set()
  for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(page,day,clean,today,date,section)){
   check(!ids.has(id)&&publishable(label)&&label.length<=135&&

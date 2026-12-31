@@ -125,7 +125,10 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  // at St Charles County and TxDOT. Retain both searches every 16h.
  ['gc17',7],['gc100',8],
  // Alternate the awards query with East Side Union's district board.
- ['gc216',5]])
+ ['gc216',5],
+ // Keep the yoga search at its last phase. Both current hits refer
+ // to one event. Use its other phase for Jacksonville State.
+ ['gc297',5]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
 // Pair campus boards across alternating eight-hour cycles on the same
 // JAGGAER shard. State, county and city feeds retain their original slots.
@@ -143,7 +146,7 @@ for(const batch of [paired,wave])for(const {key,partner,slot,every} of batch.pai
  Object.assign(prior,{slot,every})
  slots.push(next)
 }
-export const campusFeeds=slots.filter(b=>b.format==='campusTable'||b.key==='marshall'||b.key==='westfield'||b.key===uk.board.key||b.campusOrg||pairedCampuses.has(b.key)||b.key==='bfucf')
+export const campusFeeds=slots.filter(b=>b.format==='campusTable'||b.key==='jsual'||b.key==='marshall'||b.key==='westfield'||b.key===uk.board.key||b.campusOrg||pairedCampuses.has(b.key)||b.key==='bfucf')
 export function address(b,at){
  if(!['scmore','nywide'].includes(b.format))return b.url
  const date=eastern(at).slice(0,10)
@@ -1049,7 +1052,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='fairfaxVa'||['esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='fairfaxVa'||['jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)
