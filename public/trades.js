@@ -71,7 +71,7 @@ export function uconnPair(dept,portal){
   /^20\d\d-\d\d-\d\d$/.test(dept.due)&&portal.due===dept.due&&
   !dept.missingSince&&!portal.missingSince
 }
-const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu','usm','kentstate','harper','hsu','ualr','msumi','minnstate','kean','waubonsee','marshall','jsual'])
+const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu','usm','kentstate','harper','hsu','ualr','msumi','minnstate','kean','cwi','waubonsee','marshall','jsual'])
 function huskyRows(blocks){
  const board=blocks.find(b=>b.key==='jgUConnFullSuite')
  const result=new Map()

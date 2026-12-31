@@ -96,3 +96,32 @@ test('WEBS renews old filtered calendars and routes license restrictions to scre
   assert.deepEqual(classify(prefix+label),[])
  assert.deepEqual(classify('Promotional and Branded Products'),['Promotional goods'])
 })
+
+test('WEBS keeps one screen, its absence and statewide reach until Pacific midnight',async()=>{
+ const {combine}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const {register}=await import('../src/register.js')
+ const {jurisdictionReport}=await import('../src/jurisdictions.js')
+ const {stateReach}=await import('../scripts/state-reach.mjs')
+ for(const [date,iso,end] of [['01/08/27','2027-01-09',8],['06/09/27','2027-06-10',7]]){
+  const before=iso+'T0'+(end-1)+':59:59.000Z',after=iso+'T0'+end+':00:00.000Z'
+  const html=page.replace('01/08/27',date)
+  let dir
+  const x=await refresh(b,null,before,async()=>new Response(html),rows=>dir=register(rows,null,before))
+  assert.equal(x.read,1)
+  const sources=combine([{...b,...x}],Date.parse(before))
+  const report=jurisdictionReport(sources)
+  const directory={tracker:[],blocks:[{...dir,key:b.key,state:b.state,name:b.name,initial:false,stale:false}]}
+  for(const [now,count] of [[before,1],[after,0]]){
+   const work=await plan(sources,{records:[]},[],[],now,{})
+   assert.equal(work.day,iso)
+   assert.equal(work.jobs.filter(j=>j.type==='screen').length,count)
+   const audit=stateReach(report,{...directory,version:work.version},{...work,total:work.jobs.length},now)
+   assert.equal(audit.states.WA.fit,count)
+   assert.equal(audit.screening.totals.screen,count)
+   const next=await refresh(b,x,now,async()=>new Response(page.replace('57809','57811').replace('01/08/27','06/11/27')))
+   assert.equal(next.failure,undefined)
+   assert.equal(next.missing.items.length,count)
+  }
+ }
+})

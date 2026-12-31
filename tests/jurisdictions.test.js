@@ -614,3 +614,12 @@ test('State portal totals require issuer rows even after a successful request',(
  assert.equal(ny.states[0].portal.quality.partial,true)
  assert.equal(ny.states[0].portal.feeds.find(x=>x.key==='nyogs').status,'check')
 })
+
+test('state guide timestamps reuse Eastern formatting across seasons and invalid observations',()=>{
+ const report=jurisdictionReport([])
+ const times=['2026-12-31T05:05:00Z','2026-06-01T04:05:00Z','bad',null]
+ report.universities=times.map((checked,i)=>({checked,state:'ID',name:'Campus '+i,status:'initial',url:'https://example.edu/'}))
+ const html=manualRoutes(report)
+ for(const [i,stamp] of ['Dec 31, 12:05 AM ET','Jun 1, 12:05 AM ET','Invalid Date ET','Pending'].entries())
+  assert.ok(html.includes('Campus '+i+'</b><p>initial · — listings · '+stamp+'</p>'))
+})

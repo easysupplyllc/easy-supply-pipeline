@@ -254,6 +254,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  sources=matchDistrictTitles(matchCountyTitles(sources),districtMissing)
  const local=eastern(now),day=local.slice(0,10)
  const txDay=listingDay(now,'tx')
+ const sourceDay=key=>key==='tx'?txDay:listingDay(now,key,day)
  const at=new Date(now).getTime()
  const unresolved=p=>p.due&&easternCutoff(p.due)===null
  const tracked=records.filter(p=>['Active review','Research hold','Preparing','Sourcing'].includes(p.stage)&&!p.parked)
@@ -569,7 +570,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const key=JSON.stringify(route)
    if(!texasAlerts.has(key))texasAlerts.set(key,change.at)
   }
-  const today=s.key==='tx'?txDay:day
+  const today=sourceDay(s.key)
   const historyByRow=s.key==='tx'?texasHistory(s,today):null
   const lostPaths=s.key==='gc'?retainedIndexLosses(listings,s.missing?.items||[],reused,countyIds):null
   const candidates=[...listings,...(historyByRow?historyByRow.keys():s.missing?.items||[])]
@@ -799,6 +800,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(alaskaDay)jobs.at(-1).note='Index date differs from the tracked Alaska cutoff ('+alaskaDay+'). Verify receipt time and amendments on the official notice before screening.'
    if(s.key==='swbno'&&type==='screen')jobs.at(-1).note='Verify the receipt time and zone, official copy requirements and all addenda with SWBNO and LaPAC. The listing alone does not verify the packet.'
    if(s.key==='minnstate')jobs.at(-1).note='Check the campus sourcing number, response time, time zone and amendments on the Minnesota State bid portal.'
+   if(s.key==='cwi'&&type==='screen')jobs.at(-1).note='Match the RFP number and verify the tentative Mountain Time receipt deadline and addenda with the college.'
    if(s.key==='waubonsee'&&type==='screen')jobs.at(-1).note='Match the college bid number under Current Opportunities. Verify receipt time, zone, delivery method and addenda in the official documents.'
    if(s.key==='kean')jobs.at(-1).note='Verify the receipt time, specifications and addenda on Kean University’s e-bid page.'
    if(s.key==='msumi')jobs.at(-1).note='Check the Michigan State RFP for response time, addenda and exhibits. Questions are due separately.'
@@ -892,7 +894,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   if(job.indexChecks||job.deadlineChecks||lateReceipts.has(job.key)){
    const until=receipts[job.key]
    if(typeof until==='string'&&Date.parse(until)>Date.parse(now)&&/Z$/.test(until)){deferred++;continue}
-   job.screeningRank=rank(job,rankStatus.get(job.feed),job.feed==='tx'?txDay:day)
+   job.screeningRank=rank(job,rankStatus.get(job.feed),sourceDay(job.feed))
   }
   jobs.push(job)
  }

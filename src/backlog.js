@@ -1,3 +1,4 @@
+import {campusDay} from './campus-tables.js'
 import {beforeCutoff,easternCutoff} from '../public/cutoff.js'
 // Keep missing listings separate from live offers. Never interpret disappearance as a cancellation.
 import {washingtonDetail,bonfireDetail,preserveIndexDates,preserveCounty,countyListing,marylandSubject,listingIdentity as identity} from '../public/notice-key.js'
@@ -18,10 +19,12 @@ export function retiredAlias(i,now){
 export function aliasCut(now){
  return new Date(now-30*86400000).toISOString().slice(0,10)
 }
-// Use the directory's calendar for Texas page dates. This never
-// assigns a zone to the printed clock or changes a tracker cutoff.
-export function listingDay(at,format){
- return new Date(at).toLocaleDateString('sv-SE',{timeZone:format==='tx'?'America/Chicago':'America/New_York'})
+// Match date-only listings to the calendars used by their parsers.
+// Never assign a zone to a printed clock or change a tracker cutoff.
+export function listingDay(at,source,easternDay){
+ const timeZone=source==='tx'?'America/Chicago':source==='wa'?'America/Los_Angeles':null
+ if(timeZone)return new Date(at).toLocaleDateString('sv-SE',{timeZone})
+ return campusDay(source,at)??easternDay??new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
 }
 export function retain(old,prior,current,at,format,present){
  const rows=new Map(),today=listingDay(at,format)

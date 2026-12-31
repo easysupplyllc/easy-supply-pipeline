@@ -140,7 +140,10 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  ['gc16',6],
  // Towel matches also appear in gc249, Texas or PSTA. Retain the last
  // index phase and alternate it with Waubonsee's issuer listing.
- ['gc23',11]])
+ ['gc23',11],
+ // Two of three footwear listings also appeared in apparel. Keep the
+ // last footwear phase and use the other for CWI's public RFPs.
+ ['gc151',12]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
 // Pair campus boards across alternating eight-hour cycles on the same
 // JAGGAER shard. State, county and city feeds retain their original slots.
@@ -983,7 +986,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   if(b.format==='bonfire')return keepBonfireStatus(null,prior,next,at,records,postingNotices,outsideScreen)
   if(washGrid(b))return keepWashingtonStatus(prior,next,at,records,postingNotices,outsideScreen,verifiedGrid(b,prior),gridRows)
   if(secondaryRows)prior=secondaryAbsences(prior,secondaryRows,records)
-  return retain(prior.missing,prior,next,at,b.format)
+  return retain(prior.missing,prior,next,at,b.format==='campusTable'?b.key:b.format)
  }
  const prior=prev||b
  let diagnostic={page:1,stage:'request'}
@@ -1065,7 +1068,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='fairfaxVa'||['jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='fairfaxVa'||['jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)

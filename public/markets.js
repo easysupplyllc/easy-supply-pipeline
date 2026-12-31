@@ -5,7 +5,14 @@ import {pricePlan} from './targets.js'
 const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k])
 const link=(href,label)=>/^https:\/\//.test(href)?'<a class="sourceLink" href="'+esc(href)+'" rel="noopener noreferrer" target="_blank">'+esc(label)+'</a>':esc(label)
 const day=s=>s?new Date(s.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'Unknown'
-const stamp=s=>s?new Date(s).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':'Pending'
+// One state guide can include thousands of local sources. Share the
+// formatter across entries and panel reopens, including both DST offsets.
+const easternStamp=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+function stamp(s){
+ if(!s)return 'Pending'
+ const d=new Date(s)
+ return Number.isFinite(+d)?easternStamp.format(d)+' ET':'Invalid Date ET'
+}
 const texasPrefix='https://www.txsmartbuy.gov/esbd/'
 const texasDetail=href=>typeof href==='string'&&href.startsWith(texasPrefix)
 function texasNotes(r){

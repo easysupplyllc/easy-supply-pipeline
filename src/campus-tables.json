@@ -284,6 +284,21 @@
    "every": 16,
    "items": [],
    "read": 1
+  },
+  {
+   "key": "cwi",
+   "state": "ID",
+   "name": "College of Western Idaho",
+   "url": "https://cwi.edu/about/administration/procurement-contracts-purchasing",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T15:35:58.030Z",
+   "sourceHash": "8ab7bcea98593474184c44a23006abcf6c5ebf03fb158b80a456d00d72ba2af0",
+   "shard": 24,
+   "slot": 4,
+   "every": 16,
+   "items": [],
+   "read": 1
   }
  ],
  "seed": {
@@ -833,6 +848,23 @@
      "Waubonsee Community College",
      "2027-01-18",
      "https://www.waubonsee.edu/local-businesses-employers-and-vendors/bidrfprfi-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "cwi": {
+   "checked": "2026-12-31T15:35:58.030Z",
+   "rows": [
+    [
+     "RFP 02-2027",
+     "Micron Academic Center AV",
+     "College of Western Idaho",
+     "2027-01-08",
+     "https://cwi.edu/about/administration/procurement-contracts-purchasing",
      0,
      "",
      "",

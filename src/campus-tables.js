@@ -1,6 +1,8 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ cwi:['ID','College of Western Idaho','https://cwi.edu/about/administration/procurement-contracts-purchasing',
+  'Procurement – Contracts &amp; Purchasing | College of Western Idaho',westernIdaho,'America/Boise'],
  waubonsee:['IL','Waubonsee Community College','https://www.waubonsee.edu/local-businesses-employers-and-vendors/bidrfprfi-opportunities',
   'Bid/RFP/RFI Opportunities | Waubonsee Community College',waubonsee,'America/Chicago'],
  minnstate:['MN','Minnesota State Colleges and Universities','https://www.minnstate.edu/vendors/',
@@ -38,6 +40,13 @@ const sites={
   'Bids - Upcoming - University of Maine System',maine],
  occmi:['MI','Oakland Community College','https://www.oaklandcc.edu/purchasing/bid-opportunities',
   'Bid Opportunities | Oakland County, MI | Oakland Community College',oakland]
+}
+// A campus can still be on its advertised date after Eastern midnight.
+// This shared calendar has no authority over a tracked response cutoff.
+export function campusDay(key,at){
+ if(!Object.hasOwn(sites,key))return
+ const timeZone=sites[key][5]||'America/New_York'
+ return new Date(at).toLocaleDateString('sv-SE',{timeZone})
 }
 function check(valid){if(!valid)throw Error('layout')}
 function between(text,start,end){
@@ -642,6 +651,56 @@ function minnState(page,day,clean){
  return result
 }
 
+// CWI publishes several schedules on the same page, including expired
+// procurements. Only the proposal receipt row supplies a candidate date.
+// Retain changes to the schedule and attachments as a digest, never fetch them.
+function westernIdaho(page,day,clean,today){
+ const body=between(page,'Times are listed in Mountain&nbsp;Time (MT).</li>','<h2>Contact Us</h2>')
+ const visible=body.replaceAll('<span class="separator__line" role="separator" aria-hidden="true"></span>','')
+ check(!/\shidden(?:=|[ >])|aria-hidden|<template|<strike\b|<del\b|<s\b|style=|display-none/i.test(visible))
+ const sections=body.split('<h2 class="news-item-headline">')
+ sections.shift()
+ check(sections.length&&sections.length<=30&&sections.length===page.split('<table').length-1&&
+  sections.length===body.split('<h2').length-1&&sections.length===page.split('Proposals Due').length-1)
+ const head='<table class="table table-style-align-center tablesaw tablesaw-stack" border="1" cellpadding="1" cellspacing="1" data-tablesaw-mode="stack" data-tablesaw-minimap role="table">'+
+  '<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" data-tablesaw-priority="persist">Event</th>'+
+  '<th scope="col" role="columnheader" data-tablesaw-priority="1">Date(s)*</th></tr></thead><tbody role="rowgroup">'
+ const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+ return sections.map(section=>{
+  const title=/^ (RFP \d{2}-20\d\d) ([^<>]+) <\/h2>/.exec(section)
+  check(title)
+  const [,id,label]=title
+  const table=between(section,head,'</tbody></table><p>*Dates are subject to change.</p>')
+  const rows=table.split('<tr role="row">')
+  check(rows.shift()===''&&rows.length<=40)
+  const events=new Map()
+  for(const row of rows){
+   const m=/^<td role="cell">([^<>]+)<\/td><td role="cell">([^<>]+)<\/td><\/tr>$/.exec(row)
+   check(m&&!events.has(m[1])&&(m[1]==='Proposals Due'||!/due|deadline|closing|extension/i.test(m[1])))
+   events.set(m[1],m[2])
+  }
+  const stamp=/^([A-Z][a-z]{2})\.? (\d\d?), (20\d\d), at ((?:1[012]|[1-9])(?::[0-5]\d)? [ap]\.m\. MT)$/.exec(events.get('Proposals Due'))
+  check(stamp&&events.has('Request for Proposal Issued &amp; Advertised')&&events.has('Intent to Award'))
+  const due=day((months.indexOf(stamp[1])+1)+'/'+stamp[2]+'/'+stamp[3])
+  check(due)
+  const result={id,label:clean(label),due,time:stamp[4]}
+  if(due<today)return result
+  const info=section.slice(title[0].length,section.indexOf(head))
+  check(!/cancel|withdraw|postpon|rescind|awarded|sole source|extended|closed/i.test(clean(section))&&
+   info.includes('<p><a class="btn btn-outline-secondary"')&&!clean(section.split('<p>*Dates are subject to change.</p>')[1]))
+  const files=new Set()
+  const rest=info.replace(/<a class="btn [a-z -]+" href="https:\/\/cwi\.edu\/file\/([a-z0-9-]+)" data-entity-type="media" data-entity-uuid="[a-f0-9-]{36}" data-entity-substitution="canonical" title="([^"<>]+)">([^<>]+)<\/a>/g,
+   (_,slug,name,text)=>{
+    check(slug.startsWith(id.toLowerCase().replace(' ','-')+'-')&&name.startsWith(id+' ')&&text.startsWith(id+' ')&&
+     !files.has(slug)&&!/cancel|withdraw|postpon|award|retract/i.test(slug+' '+name))
+    files.add(slug)
+    return ''
+   })
+  check(files.size&&files.size<=60&&/^<p>[^<>]+<\/p>(?:<p><\/p>)+$/.test(rest))
+  return {...result,files:[info,table],amended:/\baddend(?:a|um)\b/i.test(info)}
+ })
+}
+
 function kean(page,day,clean){
  const header='<p><strong>For e-bid opportunities see below:</strong></p><table><thead><tr>'+
   '<th>Bid No.</th><th>Title</th><th>Status and Deadline</th><th>Postings</th><th>Specs</th></tr></thead><tbody>'
@@ -664,7 +723,7 @@ function kean(page,day,clean){
  })
 }
 export function campusTable(b,html,add,at,day,clean,publishable,summaries){
- const [state,buyer,url,title,parse,timeZone='America/New_York']=sites[b.key]||[]
+ const [state,buyer,url,title,parse]=sites[b.key]||[]
  check(b.limited===true&&b.format==='campusTable'&&state&&state===b.state&&buyer===b.name&&url===b.url&&Number.isFinite(Date.parse(at)))
  let page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
   .replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
@@ -695,7 +754,7 @@ export function campusTable(b,html,add,at,day,clean,publishable,summaries){
   check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
    page.split('rel="canonical"').length===(b.key==='msstate'?1:2)&&canonical)
  }
- const today=new Date(at).toLocaleDateString('sv-SE',{timeZone})
+ const today=campusDay(b.key,at)
  const rows=parse(page,day,clean,today)
  const ids=new Set()
  for(const {id,label,due,time,posted,href,files,amended,sole,undated} of rows){

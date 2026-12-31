@@ -53,8 +53,8 @@ export function stateDiscovery(report,directory,at){
  return measure(report,directory,at)
 }
 function measure(report,directory,at,work){
- // Match the screening calendar across the Eastern/Central midnight boundary.
- const day=eastern(at).slice(0,10),texasDay=listingDay(at,'tx')
+ // Match issuer day boundaries even after the Eastern work date changes.
+ const day=eastern(at).slice(0,10)
  audit(report)
  const geo=unique(report.states,'state'),blocks=unique(directory.blocks,'key')
  const tasks=new Map(),buyers=new Set(),states={},totals={current:0,withRows:0,notices:0,fit:0}
@@ -90,7 +90,7 @@ function measure(report,directory,at,work){
    check(Array.isArray(f.conditions)&&f.conditions.length>0&&f.conditions.every(c=>['current','empty'].includes(c)))
    check(Number.isSafeInteger(f.read)&&f.read>0&&f.empty===false&&iso(f.checked))
    const members=expected.filter(p=>group(p)===f.key)
-   const stamps=[],today=f.key==='tx'?texasDay:day
+   const stamps=[],today=listingDay(at,f.key,day)
    for(const p of members){
     const b=blocks.get(p.key)
     check(b?.state===state&&b.initial===false&&b.stale===false&&!b.historyGap&&b.omitted===0&&

@@ -2228,11 +2228,19 @@ for(const packed of [false,true,'damaged','split','encoder','pathExpiry','gapExp
  const retry=packed==='retry'
  const decoder=packed==='decoder'||transient||retry
  const split=packed==='split'||packed==='encoder'||expired>=0||decoder
- const origin=Date.parse('2026-12-28T04:47:54.000Z')
+ // Alternating issuer slots can move the last same-shard pair out
+ // of a fixed hour. Exercise two real eight-hour pages on every step.
+ const start=Date.parse('2026-12-28T00:47:54.000Z')
+ const pairAt=hour=>{
+  const due=slots.filter(s=>s.format==='gc'&&(s.every||8)===8&&dueAt(s,Math.floor(start/3600000)+hour))
+  const first=due.find(b=>due.some(other=>other!==b&&other.shard===b.shard))
+  return first?due.filter(b=>b.shard===first.shard).slice(0,2):[]
+ }
+ const hour=Array.from({length:8},(_,h)=>h).find(h=>pairAt(h).length===2)
+ assert.notEqual(hour,undefined,'Expected two eight-hour index pages sharing a shard')
+ const pages=pairAt(hour)
+ const origin=start+hour*3600000
  const time=n=>new Date(origin+n*8*3600000).toISOString()
- const due=slots.filter(s=>s.format==='gc'&&(s.every||8)===8&&dueAt(s,Math.floor(origin/3600000)))
- const firstShard=due.find(b=>due.some(other=>other!==b&&other.shard===b.shard))
- const pages=due.filter(b=>b.shard===firstShard.shard).slice(0,2)
  assert.equal(pages.length,2)
  const host='pause:www.governmentcontracts.us',tag='"shared"',db=new Map(),calls=[]
  const boards=pages.map(b=>'board:'+b.key),dirs=pages.map(b=>'dir:'+b.key)
