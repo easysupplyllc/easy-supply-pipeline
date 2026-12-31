@@ -1,3 +1,4 @@
+import {localContracts} from './local-contracts.mjs'
 // Node 22.18+; no API keys, model calls, scheduler or write access to the site.
 import {civic,oklahoma,iowaNotices} from './county-grids.mjs'
 import {searchAreas} from '../src/county-search.js'
@@ -139,6 +140,13 @@ async function main(){
    const links=rows.filter(r=>r.groups?.length&&!known.has(r.href)&&!logged.has(r.href)).map(r=>r.href)
    for(const href of links)logged.add(href)
    if(links.length)console.log(JSON.stringify({code,indexOnly:true,links}))
+  }
+  if(mode!=='replay'&&successful.some(r=>r.kind==='national')){
+   const report=await localContracts({coverage,areas:cities.concat(targets),out,load:url=>get(url)})
+   report.partial=successful.length!==results.length
+   save(mode+'-contracts-'+scope,report)
+   console.log({distinctLinks:report.distinctLinks,productLinks:report.productLinks,events:report.events.length,unverified:report.unverified.length})
+   for(const event of report.events)if(event.status==='verify')console.log(JSON.stringify(event))
   }
   if(mode==='search')return
  }

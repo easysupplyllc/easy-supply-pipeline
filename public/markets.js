@@ -275,6 +275,21 @@ export async function mount(root,projects){
  const mke=sources.filter(s=>s.key.startsWith('mke'))
  const sum=key=>mke.reduce((n,s)=>n+s[key],0)
  const details=new Map()
+ let localData
+ function bindLocal(){
+  const panel=root.querySelector('[data-local-leads]')
+  if(!panel)return
+  panel.ontoggle=async()=>{
+   if(!panel.open)return
+   const body=panel.querySelector('section')
+   try{
+    localData??=Promise.all([import('./local-leads.js'),fetch('/api/directory',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()})])
+    const [{localLeads},directory]=await localData
+    const rows=localLeads(directory,projects)
+    body.innerHTML=rows.map(r=>'<div class="marketItem"><div><small>'+esc(r.buyer)+' · '+(r.stale?'Stale listing · ':'')+'Listed '+day(r.due)+'</small><b>'+esc(r.label)+'</b></div>'+link(r.url,r.id)+'</div>').join('')||'<p>No dated local matches in this sample.</p>'
+   }catch{localData=null;body.textContent='Directory unavailable. Reopen to retry.'}
+  }
+ }
  let ticket=0
  const tabs=['Review queue','Products','Price targets','Buyer access','Sources']
  const intro='<div class="title"><div><h1>Market research</h1><div class="subtle">Public purchasing history and notice matches · Verify each source before acting</div></div><a class="btn" href="/estimate" target="_blank" rel="noopener">Cost calculator</a></div>'
@@ -283,6 +298,7 @@ export async function mount(root,projects){
   ticket++
   root.innerHTML=intro+alert+'<div class="marketTabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+'<button class="health" data-tab="Sources">'+(count?count+' feeds need attention':assisted?'Daily backup in use':initialized===sources.length?'Source status':initialized+' of '+sources.length+' scheduled checks complete')+'</button></div>'+
   (tab==='Review queue'?review():tab==='Products'?(g?detail(g):list()):tab==='Sources'?health():tab==='Price targets'?'<div id="priceList"><p>Loading prices…</p></div>':access())
+  if(tab==='Review queue')bindLocal()
   if(tab==='Sources'||tab==='Buyer access')bindManualRoutes(root.querySelector('[data-state-guides]'))
   if(tab==='Price targets')pricing(++ticket)
   if(g&&tab==='Products')renderRows(g,++ticket)
@@ -345,7 +361,7 @@ export async function mount(root,projects){
   const listings=monitored.filter(x=>x.kind==='listing').length
   const card=(n,title,sub)=>'<div><strong>'+esc(n)+'</strong><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div>'
   const notice=i=>'<div class="marketItem"><div><small>'+esc(i.source)+' · '+esc(i.buyer)+'</small><b>'+esc(i.label)+'</b><p>Listed due '+day(i.due)+' · '+link(i.href,i.id)+'</p></div>'+(i.project?'<a class="sourceLink" href="#'+esc(i.project)+'">'+esc(i.project+' · '+i.status)+'</a>':'<b class="researchFlag">'+(i.verifyDate?'Verify conflicting listings':'Verify documents')+'</b>')+'</div>'
-  return workList()+'<section class="activity">'+
+  return '<details class="queueDrop" data-local-leads><summary>City, county and local school bids</summary><p class="mnote">Directory matches only. Verify buyer, deadline and amendments. Stale listings appear last.</p><section class="sheet">Reading directory…</section></details>'+workList()+'<section class="activity">'+
     card(work?.feeds??r.feeds,'Notice sources','Six hourly feeds plus rotating boards')+
     card(work?.known??r.known.length,'Already tracked','Matched against the pipeline')+
     card(r.expiry.length,'Contracts ending','Next 180 days · verify extensions')+

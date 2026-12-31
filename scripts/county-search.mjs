@@ -4,6 +4,11 @@ import {checkListing} from '../src/feed-health.js'
 
 const check=ok=>{if(!ok)throw Error('layout')}
 const slug=s=>s.toLowerCase().replace(/['.]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+const stateNames={"AL":"Alabama","AK":"Alaska","AZ":"Arizona","AR":"Arkansas","CA":"California","CO":"Colorado","CT":"Connecticut","DE":"Delaware","DC":"District of Columbia","FL":"Florida","GA":"Georgia","HI":"Hawaii","ID":"Idaho","IL":"Illinois","IN":"Indiana","IA":"Iowa","KS":"Kansas","KY":"Kentucky","LA":"Louisiana","ME":"Maine","MD":"Maryland","MA":"Massachusetts","MI":"Michigan","MN":"Minnesota","MS":"Mississippi","MO":"Missouri","MT":"Montana","NE":"Nebraska","NV":"Nevada","NH":"New Hampshire","NJ":"New Jersey","NM":"New Mexico","NY":"New York","NC":"North Carolina","ND":"North Dakota","OH":"Ohio","OK":"Oklahoma","OR":"Oregon","PA":"Pennsylvania","RI":"Rhode Island","SC":"South Carolina","SD":"South Dakota","TN":"Tennessee","TX":"Texas","UT":"Utah","VT":"Vermont","VA":"Virginia","WA":"Washington","WV":"West Virginia","WI":"Wisconsin","WY":"Wyoming"}
+function withState(names,state){
+ const st=state.toLowerCase(),full=slug(stateNames[state]||state)
+ return [...new Set([...names].flatMap(n=>[n+'-'+st,n+'-'+full+'-'+st]))]
+}
 function aliases({state,name,municipal}){
  if(municipal){
   const n=slug(name.normalize('NFD').replace(/[\u0300-\u036f]/g,''))
@@ -12,7 +17,7 @@ function aliases({state,name,municipal}){
   if(m&&name.endsWith(' '+m[2]))keys.add(m[2]+'-of-'+m[1])
   if(n==='new-york-city'&&state==='NY')keys.add('city-of-new-york')
   if(n==='san-francisco-city'&&state==='CA')keys.add('city-and-county-of-san-francisco')
-  return [...keys].map(k=>k+'-'+state.toLowerCase())
+  return withState(keys,state)
  }
  const n=slug(name),names=new Set([n])
  if(n.endsWith('-county')){
@@ -25,7 +30,7 @@ function aliases({state,name,municipal}){
  else if(n.endsWith('-city-and-borough'))names.add('city-and-borough-of-'+n.slice(0,-17))
  if(state==='HI'&&n==='honolulu-county')names.add('city-and-county-of-honolulu')
  if(state==='DC')names.add('government-of-the-district-of-columbia')
- return [...names].map(x=>x+'-'+state.toLowerCase())
+ return withState(names,state)
 }
 export function parseIndex(kind,xml,areas){
  check(Object.hasOwn(indexes,kind))
