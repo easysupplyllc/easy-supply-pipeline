@@ -149,6 +149,36 @@
    "every": 16,
    "read": 4,
    "items": []
+  },
+  {
+   "items": [],
+   "read": 5,
+   "key": "usm",
+   "state": "MS",
+   "name": "University of Southern Mississippi",
+   "url": "https://www.usm.edu/procurement-contract-services/current-bids-and-sole-source-notices.php",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T01:36:23.853Z",
+   "sourceHash": "b94a68375e90828d1f86bc9e2ba626591a7e5f2d9da0554563291e197a1ba112",
+   "shard": 19,
+   "slot": 7,
+   "every": 16
+  },
+  {
+   "items": [],
+   "read": 1,
+   "key": "kentstate",
+   "state": "OH",
+   "name": "Kent State University",
+   "url": "https://www.kent.edu/procurement/bids",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T01:36:23.635Z",
+   "sourceHash": "9c7bcef8abe72efe092e7400a6cbdfcbd743e66a2b7f34a1445106972092e9b6",
+   "shard": 19,
+   "slot": 8,
+   "every": 16
   }
  ],
  "seed": {
@@ -383,6 +413,84 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "usm": {
+   "checked": "2026-12-31T01:36:23.853Z",
+   "rows": [
+    [
+     "RFP 27-33",
+     "McCain Library AHU Upgrade",
+     "University of Southern Mississippi",
+     "2027-01-21",
+     "https://www.usm.edu/procurement-contract-services/current-bids-and-sole-source-notices.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 27-32",
+     "Century Park South Access Control System",
+     "University of Southern Mississippi",
+     "2027-01-07",
+     "https://www.usm.edu/procurement-contract-services/current-bids-and-sole-source-notices.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 27-30",
+     "Elevator Replacement for Polymer Science Building",
+     "University of Southern Mississippi",
+     "2027-01-26",
+     "https://www.usm.edu/procurement-contract-services/current-bids-and-sole-source-notices.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 27-29",
+     "Addenda · Reed Green Coliseum Audiovisual Technology Enhancement Program",
+     "University of Southern Mississippi",
+     "2027-01-15",
+     "https://www.usm.edu/procurement-contract-services/current-bids-and-sole-source-notices.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 27-23",
+     "Renasant Stadium LIghting Project",
+     "University of Southern Mississippi",
+     "2027-01-14",
+     "https://www.usm.edu/procurement-contract-services/current-bids-and-sole-source-notices.php",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "kentstate": {
+   "checked": "2026-12-31T01:36:23.635Z",
+   "rows": [
+    [
+     "RFP #2057",
+     "Podiatric Malpractice Insurance for the Kent State University College of Podiatric Medicine Foot and Ankle Clinic",
+     "Kent State University",
+     "2027-01-15",
+     "https://www.kent.edu/procurement/bids",
+     0,
+     "",
+     "2026-11-30",
      ""
     ]
    ],

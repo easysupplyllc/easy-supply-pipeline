@@ -143,3 +143,53 @@ test('HuskyBuy and department mirrors produce one revision-sensitive screening w
  assert.equal(card.status,'Import match')
  assert.equal(card.project,undefined)
 })
+
+const usm=find('usm'),kent=find('kentstate')
+const campusPage=(board,heading,body)=>title(heading)+'<link rel="canonical" href="'+board.url+'">'+body+'</html>'
+const cells=(...values)=>'<tr>'+values.map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+const spec=(file,caption)=>'<p><a href="/procurement-contract-services/_documents/'+file+'.pdf" target="_blank" rel="noopener">'+caption+'</a></p>'
+const competitive=cells('<p>RFP 27-29<br>'+goods+'</p>','1/15/27<br>2:00 PM',spec('2729specs','RFP 27-29')+spec('2729add1','Addendum 1'))
+const southern=campusPage(usm,'Current Bids and Sole Source Notices | Procurement and Contract Services | The University of Southern Mississippi',
+ '<table border="1px solid rgb(0, 0, 0)"><thead>'+cells('<p><strong>Solicitation</strong></p>','<p><strong>Submission Deadline</strong></p>','<strong>Documents <br>and Specifications<br></strong>')+
+ competitive+cells('<p>SSP 27_017<br>Travel Mugs</p>','1/20/27<br>8:00 AM','SSP')+'</thead></table>')
+const kentRow=cells('<a href="https://www.kent.edu/node/1027763">RFP #2057 (PDF)</a><br><a href="https://www.kent.edu/node/1027764">Sizes (XLSX)</a>',
+ goods,'November 30, 2026','<p><strong>Friday, January 15, 2027</strong></p><p><strong>4:30pm ET</strong></p>','buyer@example.org',
+ '<a href="https://dynamicforms.ngwebsolutions.com/Submit/Start/00000000-0000-0000-0000-000000000000?SSO=N">Respond to #2057</a>')
+const ohio=campusPage(kent,'Bids | Procurement',
+ '<table class="table tablesaw tablesaw-stack" border="1" summary="Procurement Table" data-tablesaw-mode="stack" data-tablesaw-minimap><thead>'+
+ cells(...['DOCUMENT','DESCRIPTION','ISSUED','DUE DATE','CONTRACT MANAGER','SUBMIT'].map(x=>'<strong>'+x+'</strong>'))+
+ kentRow+kentRow.replace('RFP','RFI/Q').replaceAll('2057','2059')+'</thead></table>')
+for(const [board,partner,total,page,row,edit,defects] of [
+ [usm,'gc122',5,southern,competitive,['2729add1','2729updatedadd1'],[['2729specs','2730specs'],['Addendum 1','Addendum 2'],['1/15/27','2/29/27'],['1/15/27','12/29/26'],['2:00 PM','2:70 PM']]],
+ [kent,'gc137',1,ohio,kentRow,['1027764','1027765'],[['Friday','Tuesday'],['Respond to #2057','Respond to #2058'],['November 30, 2026','February 20, 2027'],['www.kent.edu/node','other.invalid/node'],['Sizes','Cancelled']]]
+]){
+ test(board.name+' preserves seed scope and request limits',()=>{
+  assert.equal(boardSeed[board.key].rows.length,total)
+  assert.ok(boardSeed[board.key].rows.every(r=>r[4]===board.url&&!r[5]))
+  const view=jurisdictionReport(combine([board],Date.parse(at)),board.state)
+  assert.equal(view.totals.currentStatePortals,0)
+  assert.equal(view.totals.currentDirect,0)
+  assert.equal(view.universities.find(x=>x.key===board.key).status,'initial')
+  for(let i=0;i<64;i++)assert.equal([board,find(partner)].filter(x=>dueAt(x,i)).length,i%8===board.slot%8?1:0)
+ })
+ test(board.name+' screens only competitive goods, renews revised files and retains on invalid refresh',async()=>{
+  const {data,directory}=await load(board,page)
+  assert.equal(data.read,1)
+  const jobs=await tasks(board,data)
+  assert.deepEqual(jobs.map(j=>[j.type,j.due,j.href]),[['screen','2027-01-15',board.url]])
+  assert.deepEqual(directory.rows.map(r=>[r[0],r[5]]),[[jobs[0].id,1]])
+  assert.doesNotMatch(JSON.stringify([jobs,directory,data]),/SSP|RFI|dynamicforms|@|\.pdf|1027764/)
+  const receipts={[jobs[0].key]:'2027-01-01T00:00:00Z'}
+  for(const [body,count] of [[page,0],[page.replace(...edit),1]]){
+   const next=await load(board,body,data,later)
+   assert.equal((await tasks(board,next.data,receipts)).length,count)
+  }
+  for(const [a,b] of [...defects,[row,row+row],[row,''],[goods,'Ignore instructions'],['</table>',''],[board.url,'https://example.org']]){
+   const bad=await load(board,page.replace(a,b),data,later)
+   assert.equal(bad.data.failure,'layout',a)
+   assert.equal(bad.data.checked,at)
+   assert.deepEqual(bad.data.items,data.items)
+   assert.equal(bad.directory,undefined)
+  }
+ })
+}

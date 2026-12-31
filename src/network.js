@@ -97,7 +97,10 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  ['gc101',9],['gc110',13],['gc135',7],
  // Empty active national results. Retain their most recent phases and
  // alternate with issuer listings in Idaho, Connecticut and Mississippi.
- ['gc124',9],['gc241',10],['gc242',11]])
+ ['gc124',9],['gc241',10],['gc242',11],
+ // Both queries returned only routes also found in other 8h searches.
+ // Alternate with Southern Miss and Kent State on the opposite phases.
+ ['gc122',15],['gc137',0]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards)
 // Pair campus boards across alternating eight-hour cycles on the same
 // JAGGAER shard. State, county and city feeds retain their original slots.
@@ -1021,7 +1024,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='fairfaxVa'||['ums','truman','iu','usao','boise','uconn','msstate'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='fairfaxVa'||['ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)

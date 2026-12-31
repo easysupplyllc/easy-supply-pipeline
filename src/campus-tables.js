@@ -1,6 +1,9 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ usm:['MS','University of Southern Mississippi','https://www.usm.edu/procurement-contract-services/current-bids-and-sole-source-notices.php',
+  'Current Bids and Sole Source Notices | Procurement and Contract Services | The University of Southern Mississippi',southernMiss,'America/Chicago'],
+ kentstate:['OH','Kent State University','https://www.kent.edu/procurement/bids','Bids | Procurement',kentState],
  boise:['ID','Boise State University','https://www.boisestate.edu/vpfa-p2p/vendor-supplier-information-for-businesses/',
   'Vendor/Supplier Information for Businesses - Procurement and Vendor Services',boise,'America/Boise'],
  uconn:['CT','University of Connecticut','https://purchasing.procurement.uconn.edu/home-2/bid-opportunities-2020/',
@@ -337,6 +340,64 @@ function mississippi(page,day,clean){
    files.push(doc[1])
   }
   out.push({id:link[2],label:clean(title),due,time,files:[link[3]||'',...files],amended:updates>0})
+ }
+ return out
+}
+// Both boards put the entire listing in thead. Require one complete
+// table, including the excluded rows, before replacing a snapshot.
+function bidTable(page,opening,header){
+ check(page.split('<table').length===2&&page.split('</table>').length===2)
+ const table=between(page,opening+'<thead>','</thead></table>')
+  .replace(/<tr style="text-align: center;background-color: #ffffff;">/g,'<tr>')
+  .replace(/<td style="border: 1px solid #000000;width: [\d.]+px;vertical-align: middle;text-align: center;" scope="col">/g,'<td>')
+  .replace(/<th(?: style="width:\d+px;" scope="col")? role="columnheader"(?: data-tablesaw-priority="persist")?>/g,'<td>')
+  .replaceAll('</th>','</td>')
+ check(table.startsWith(header)&&!/cancel|withdraw|postpon|rescind|awarded|closed|intent to award|sole source|request for information/i.test(table))
+ return grid(table.slice(header.length),header.split('<td>').length-1,'<td>')
+}
+function southernMiss(page,day,clean){
+ const rows=bidTable(page,'<table border="1px solid rgb(0, 0, 0)">',
+  '<tr><td><p><strong>Solicitation</strong></p></td><td><p><strong>Submission Deadline</strong></p></td><td><strong>Documents <br>and Specifications<br></strong></td></tr>')
+ const result=[]
+ for(const [subject,stamp,docs] of rows){
+  const m=/^<p>((?:RFP|BID) \d\d-\d{2,3}|SSP \d\d_\d{3})<br>([^<>]+)<\/p>$/.exec(subject)
+  const date=/^(<p>)?(\d\d?\/\d\d?\/\d\d)<br>((?:0?[1-9]|1[012]):[0-5]\d [AP]M)(<\/p>)?$/.exec(stamp)
+  check(m&&date&&!!date[1]===!!date[4]&&day(date[2]))
+  // Sole-source objection dates are not competitive closing dates.
+  if(m[1].startsWith('SSP '))continue
+  const code=m[1].split(' ')[1].replace('-','')
+  const links=docs.slice(3,-4).split('</p><p>')
+  check(links.length<=20&&docs.startsWith('<p>')&&docs.endsWith('</p>'))
+  const files=links.map((link,i)=>{
+   const a=/^<a href="\/procurement-contract-services\/_documents\/((?:usm)?(\d+)((?:specs\d*|(?:updated)?add\d+)?)\.pdf)" target="_blank" rel="noopener">([^<>]+)<\/a>$/.exec(link)
+   check(a&&a[2]===code&&(i?a[4]==='Addendum '+i&&a[3].endsWith('add'+i):a[4]===m[1]&&!a[3].includes('add')))
+   return a[1]
+  })
+  result.push({id:m[1],label:clean(m[2]),due:day(date[2]),time:date[3],files,amended:files.length>1})
+ }
+ return result
+}
+function kentState(page,day,clean){
+ const rows=bidTable(page,'<table class="table tablesaw tablesaw-stack" border="1" summary="Procurement Table" data-tablesaw-mode="stack" data-tablesaw-minimap>',
+  '<tr>'+['DOCUMENT','DESCRIPTION','ISSUED','DUE DATE','CONTRACT MANAGER','SUBMIT'].map(x=>'<td><strong>'+x+'</strong></td>').join('')+'</tr>')
+ const out=[],ids=new Set()
+ for(const [docs,title,issued,deadline,,submit] of rows){
+  const links=docs.replaceAll('</a><a ','</a><br><a ').split('<br>')
+  const m=/^<a href="https:\/\/www\.kent\.edu\/node\/(\d+)">((?:RFP|RFQ|IFB|RFI\/Q) #(\d{4,6})) \(PDF\)<\/a>$/.exec(links.shift())
+  const response=/^<a href="https:\/\/dynamicforms\.ngwebsolutions\.com\/Submit\/Start\/[a-f\d-]{36}\?SSO=N">Respond to #(\d+)<\/a>$/.exec(submit)
+  check(m&&response&&response[1]===m[3]&&!ids.has(m[3])&&!/[<>]|cancel|withdraw|postpon|award/i.test(title))
+  ids.add(m[3])
+  const stamp=/^<p><strong>(?:([A-Z][a-z]+), )?([^<>]+)<\/strong><\/p><p><strong>((?:0?[1-9]|1[012]):[0-5]\d[ap]m ET)<\/strong><\/p>$/.exec(deadline)
+  check(stamp&&links.length<20)
+  const posted=writtenDate(issued,day),due=writtenDate(stamp[2],day)
+  check(posted<=due&&(!stamp[1]||new Date(due).toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'})===stamp[1]))
+  const files=[m[1]]
+  for(const link of links){
+   const a=/^<a href="https:\/\/www\.kent\.edu\/node\/(\d+)">([^<>]+) \((?:XLSX|PDF|DOCX)\)<\/a>$/.exec(link)
+   check(a&&!files.includes(a[1])&&!/cancel|withdraw|postpon|award|#\d/i.test(a[2]))
+   files.push(a[1])
+  }
+  if(!m[2].startsWith('RFI/'))out.push({id:m[2],label:clean(title),posted,due,time:stamp[3],files:[...files,docs],amended:/addend|amend/i.test(docs)})
  }
  return out
 }
