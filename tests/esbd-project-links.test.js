@@ -48,7 +48,7 @@ test('the queue separates a historical Texas clock from the headline across work
  })
  globalThis.location={hash:''}
  const review={known:[],expiry:[],repeated:[],updates:[],decisionsAvailable:true}
- const root={isConnected:true}
+ const root={isConnected:true,querySelector:()=>null}
  const old={...job,type:'missing',due:'2027-01-09',label:'Bags',esbdTime:'10:00'}
  const row={href,due:old.due,esbdTime:'10:00',prior:true,absentOn:'2026-12-28'}
  for(const listing of [old,{...old,esbdHistory:[row]},{...old,project:undefined,esbdHistory:[row]}]){
