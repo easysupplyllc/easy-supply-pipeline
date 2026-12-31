@@ -2320,7 +2320,25 @@ test('a final bank close cannot substitute the last original or restore a mutabl
  }
  assert.deepEqual(run(request()),original)
 })
-test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',t=>{
+test('concurrent own cash uses dated debits before receipts, never borrowing another release surplus',async t=>{
+ // These synchronous fault injections use explicit counters. Retaining every
+ // filesystem call and stack in MockTracker exhausts the heap during replay.
+ const active=new Map()
+ function intercept(name,fn){
+  assert.ok(!active.has(name))
+  const original=fs[name]
+  active.set(name,original)
+  fs[name]=fn
+  return ()=>{
+   fs[name]=original
+   active.delete(name)
+  }
+ }
+ t.after(()=>{
+  for(const [name,original] of active)fs[name]=original
+  syncBuiltinESMExports()
+  assert.equal(active.size,0)
+ })
  const {root,sha,at,until,price,fixture,a,b,request,run,folders,bank,proof,opening,reserve,cost,gross,stress,held}=concurrentFixture(t)
  const result=run()
  assert.deepEqual(result,{status:'modeled',release:false,reviewRequired:true,releases:2,until,availableCents:24200,
@@ -2407,12 +2425,12 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
  function invalidate(check,trigger,target,rejected,withdraw=false){
   const saved=readFileSync(target),open=fs.openSync,close=fs.closeSync
   let fd,changed=false
-  const opened=t.mock.method(fs,'openSync',function(path,...args){
+  const opened=intercept('openSync',function(path,...args){
    const n=open.call(this,path,...args)
    if(path===trigger)fd=n
    return n
   })
-  const closed=t.mock.method(fs,'closeSync',function(n){
+  const closed=intercept('closeSync',function(n){
    const out=close.call(this,n)
    if(n===fd&&!changed){
     changed=true
@@ -2431,7 +2449,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    assert.equal(changed,true)
    assert.deepEqual(actual,rejected)
   }finally{
-   opened.mock.restore();closed.mock.restore();syncBuiltinESMExports()
+   opened();closed();syncBuiltinESMExports()
    writeFileSync(target,saved)
   }
  }
@@ -2781,13 +2799,13 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    const input=structuredClone({base,windows:series}),grant=select(input)
    const open=fs.openSync,close=fs.closeSync
    let watched,revoked=false,extra=0
-   const opened=t.mock.method(fs,'openSync',function(path,...args){
+   const opened=intercept('openSync',function(path,...args){
     if(revoked){extra++;grant.verified=true}
     const fd=open.call(this,path,...args)
     if(path===join(bank,trigger))watched=fd
     return fd
    })
-   const closed=t.mock.method(fs,'closeSync',function(fd){
+   const closed=intercept('closeSync',function(fd){
     const result=close.call(this,fd)
     if(fd===watched&&!revoked){revoked=true;grant.verified=false}
     return result
@@ -2798,7 +2816,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     assert.ok(revoked)
     assert.equal(extra,0)
     assert.deepEqual(result,hold)
-   }finally{opened.mock.restore();closed.mock.restore();syncBuiltinESMExports()}
+   }finally{opened();closed();syncBuiltinESMExports()}
   }
   // A follow-up can replace the first statement with equal bytes.
   // A later proof must not open, even if the review still matches.
@@ -2807,18 +2825,18 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    const path=join(bank,march.report.hash),old=readFileSync(path)
    const open=fs.openSync,read=fs.readFileSync,close=fs.closeSync
    let watched,changed=false,extra=0
-   const opened=t.mock.method(fs,'openSync',function(file,...args){
+   const opened=intercept('openSync',function(file,...args){
     if(changed&&file!==path+'.new')extra++
     const fd=open.call(this,file,...args)
     if(file===join(bank,april.report.hash))watched=fd
     return fd
    })
-   const reading=t.mock.method(fs,'readFileSync',function(fd,...args){
+   const reading=intercept('readFileSync',function(fd,...args){
     const bytes=read.call(this,fd,...args)
     if(fd===watched&&!changed&&mode==='read restored on close')grant.verified=false
     return bytes
    })
-   const closed=t.mock.method(fs,'closeSync',function(fd){
+   const closed=intercept('closeSync',function(fd){
     const result=close.call(this,fd)
     if(fd!==watched||changed)return result
     changed=true
@@ -2838,7 +2856,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     assert.equal(extra,0,mode)
     assert.deepEqual(result,hold,mode)
    }finally{
-    opened.mock.restore();reading.mock.restore();closed.mock.restore();syncBuiltinESMExports()
+    opened();reading();closed();syncBuiltinESMExports()
     writeFileSync(path,old)
    }
   }
@@ -3246,7 +3264,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    const trigger=join(bank,last.report.rows[1].returns[0].hash)
    const bytes=readFileSync(changed),original=fs.openSync
    let fired=false
-   const opened=t.mock.method(fs,'openSync',function(path,...args){
+   const opened=intercept('openSync',function(path,...args){
     if(!fired&&path===trigger){
      fired=true
      writeFileSync(changed+'.tmp',bytes)
@@ -3259,7 +3277,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     const result=inspect()
     assert.ok(fired)
     assert.deepEqual(result,stop)
-   }finally{opened.mock.restore();syncBuiltinESMExports()}
+   }finally{opened();syncBuiltinESMExports()}
    assert.deepEqual(inspect(),summary)
   }
   // A prior hold clears on the same day as a reversal and partial
@@ -3379,7 +3397,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     const replacement=changed+'.replacement'
     writeFileSync(replacement,mode==='equal'?saved:'other principal')
     let trigger,extra=0,reads=0,closed=0
-    const opening=t.mock.method(fs,'openSync',function(file,...args){
+    const opening=intercept('openSync',function(file,...args){
      if(trigger!==undefined)extra++
      const fd=original.call(this,file,...args)
      if(file===join(bank,last.report.hash)){
@@ -3389,11 +3407,11 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      }
      return fd
     })
-    const reading=t.mock.method(fs,'readFileSync',function(fd,...args){
+    const reading=intercept('readFileSync',function(fd,...args){
      if(fd===trigger)reads++
      return read.call(this,fd,...args)
     })
-    const closing=t.mock.method(fs,'closeSync',function(fd){
+    const closing=intercept('closeSync',function(fd){
      if(fd===trigger){
       closed++
       input.base.outside.review.verified=true
@@ -3406,7 +3424,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      assert.deepEqual(result,cut?{...stop,status:'verify principal cutoff'}:stop)
      assert.deepEqual({reads,extra,closed},{reads:0,extra:0,closed:1},mode)
     }finally{
-     opening.mock.restore();reading.mock.restore();closing.mock.restore();syncBuiltinESMExports()
+     opening();reading();closing();syncBuiltinESMExports()
      writeFileSync(changed,saved)
      rmSync(replacement,{force:true})
     }
@@ -3425,13 +3443,13 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     }
     const stat=fs.lstatSync,meta=fs.fstatSync
     const hooks=[
-     t.mock.method(fs,'lstatSync',function(path,...args){
+     intercept('lstatSync',function(path,...args){
       const value=stat.call(this,path,...args)
       if(path===target&&!fired&&(stage==='stamp'&&args[0]?.bigint||
          (stage==='lookup'||stage==='withdraw')&&!args[0]))change()
       return value
      }),
-     t.mock.method(fs,'openSync',function(path,...args){
+     intercept('openSync',function(path,...args){
       if(path===target||fired)opens++
       if(path===target){
        if(stage==='failed open'){change();throw Error('unavailable')}
@@ -3441,16 +3459,16 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
       }
       return original.call(this,path,...args)
      }),
-     t.mock.method(fs,'fstatSync',function(n,...args){
+     intercept('fstatSync',function(n,...args){
       const value=meta.call(this,n,...args)
       if(n===fd&&stage==='descriptor'&&!fired)change()
       return value
      }),
-     t.mock.method(fs,'readFileSync',function(n,...args){
+     intercept('readFileSync',function(n,...args){
       if(n===fd||fired)reads++
       return read.call(this,n,...args)
      }),
-     t.mock.method(fs,'closeSync',function(n){
+     intercept('closeSync',function(n){
       if(n===fd)closed++
       return close.call(this,n)
      })
@@ -3463,7 +3481,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      assert.deepEqual([opens,reads,closed],stage==='descriptor'?[1,0,1]:
       stage==='failed open'?[1,0,0]:[0,0,0],stage)
     }finally{
-     for(const hook of hooks)hook.mock.restore()
+     for(const hook of hooks)hook()
      syncBuiltinESMExports()
      writeFileSync(changed,saved)
      rmSync(temp,{force:true})
@@ -3484,7 +3502,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      input.base.outside.review.verified=true
     }
     const hooks=[
-     t.mock.method(fs,'lstatSync',function(path,...args){
+     intercept('lstatSync',function(path,...args){
       const value=stat.call(this,path,...args)
       if(path===target&&!args[0])armed=true
       if(!armed||!args[0]?.bigint)return value
@@ -3495,11 +3513,11 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
       }else if(path===folders[1])restore()
       return value
      }),
-     t.mock.method(fs,'openSync',function(path,...args){
+     intercept('openSync',function(path,...args){
       if(fired){opens++;restore()}
       return original.call(this,path,...args)
      }),
-     t.mock.method(fs,'readFileSync',function(fd,...args){
+     intercept('readFileSync',function(fd,...args){
       if(fired)reads++
       return read.call(this,fd,...args)
      })
@@ -3511,7 +3529,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
      assert.deepEqual([opens,reads,restored],[0,0,false],stage)
      assert.deepEqual(out,cut?{...stop,status:'verify principal cutoff'}:stop)
     }finally{
-     for(const hook of hooks)hook.mock.restore()
+     for(const hook of hooks)hook()
      syncBuiltinESMExports()
     }
    }
@@ -3864,7 +3882,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
   }
   // Twenty-four consecutive reviews. Both placements clear in equal
   // installments, with seven unchanged periods and reversed row order.
-  {
+  await t.test('24 consecutive reviews preserve each outstanding principal',()=>{
    const day=n=>'2027-03-'+String(n).padStart(2,'0')
    const windows=[]
    let prior='initial',left=500,area=0
@@ -3922,10 +3940,10 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
    extended.push(sign(extra))
    assert.deepEqual(review(extended,extra.report.at,pair),hold)
    assert.deepEqual(continuity(extended,carried.continuityDigest,pair),stop)
-  }
+  })
   // Bound the whole chain independently of the per-principal cap.
   // Two equal debit balances remain funded even for the rejected cases.
-  {
+  await t.test('256 returns across principals enforce the whole-chain limit',()=>{
    const day=n=>'2027-03-'+String(n).padStart(2,'0')
    const windows=[]
    function next(n,countA,countB){
@@ -3993,7 +4011,7 @@ test('concurrent own cash uses dated debits before receipts, never borrowing ano
     assert.equal(movement(day(1),{base:pair,windows:[...windows,duplicate]}).status,'verify principal movements')
    }
    assert.deepEqual(check(valid),out)
-  }
+  })
   // An already settled installment debit cannot be rolled into either
   // surviving balance. Replay the same two open holds across all closes,
   // inserting a cleared debit between them in the original statement.
