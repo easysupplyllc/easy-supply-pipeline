@@ -117,7 +117,10 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  ['gc112',14],['gc305',15],
  // All observed embroidery and cafeteria supply entries also appeared
  // on other searches. Keep their phases opposite two municipal boards.
- ['gc210',0],['gc126',2]])
+ ['gc210',0],['gc126',2],
+ // All active matches on these searches also appear under promotional,
+ // apparel or athletic equipment. Alternate with two public campuses.
+ ['gc22',2],['gc143',3]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
 // Pair campus boards across alternating eight-hour cycles on the same
 // JAGGAER shard. State, county and city feeds retain their original slots.
@@ -135,7 +138,7 @@ for(const batch of [paired,wave])for(const {key,partner,slot,every} of batch.pai
  Object.assign(prior,{slot,every})
  slots.push(next)
 }
-export const campusFeeds=slots.filter(b=>b.format==='campusTable'||b.key==='westfield'||b.key===uk.board.key||b.campusOrg||pairedCampuses.has(b.key)||b.key==='bfucf')
+export const campusFeeds=slots.filter(b=>b.format==='campusTable'||b.key==='marshall'||b.key==='westfield'||b.key===uk.board.key||b.campusOrg||pairedCampuses.has(b.key)||b.key==='bfucf')
 export function address(b,at){
  if(!['scmore','nywide'].includes(b.format))return b.url
  const date=eastern(at).slice(0,10)
@@ -1041,7 +1044,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='fairfaxVa'||['ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='fairfaxVa'||['msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)

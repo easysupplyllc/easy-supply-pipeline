@@ -224,6 +224,21 @@
    "slot": 6,
    "every": 16,
    "read": 1
+  },
+  {
+   "key": "msumi",
+   "state": "MI",
+   "name": "Michigan State University",
+   "url": "https://procurement.msu.edu/for-suppliers/bid-opportunities",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T07:37:30.337Z",
+   "sourceHash": "b6b93973d7a6eef2cdfd603d3a62222b993fda14816969840847e4b345c7fc89",
+   "shard": 20,
+   "slot": 10,
+   "every": 16,
+   "items": [],
+   "read": 3
   }
  ],
  "seed": {
@@ -628,6 +643,45 @@
      "University of Arkansas at Little Rock",
      "2027-01-22",
      "https://ualr.edu/procurement/bids/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "msumi": {
+   "checked": "2026-12-31T07:37:30.337Z",
+   "rows": [
+    [
+     "RFP #974015",
+     "NWR Northern Forests Resiliency – Agassiz NWR",
+     "Michigan State University",
+     "2027-01-14",
+     "https://procurement.msu.edu/for-suppliers/bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP #974017",
+     "NWR Northern Forests Resiliency – Sherburne NWR Group",
+     "Michigan State University",
+     "2027-01-14",
+     "https://procurement.msu.edu/for-suppliers/bid-opportunities",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP #950565",
+     "Contract Lifecycle Management System",
+     "Michigan State University",
+     "2027-01-27",
+     "https://procurement.msu.edu/for-suppliers/bid-opportunities",
      0,
      "",
      "",

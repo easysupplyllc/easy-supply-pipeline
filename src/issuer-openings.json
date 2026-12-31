@@ -103,6 +103,21 @@
    "every": 16,
    "items": [],
    "read": 6
+  },
+  {
+   "key": "marshall",
+   "state": "WV",
+   "name": "Marshall University",
+   "url": "https://www.marshall.edu/procurement-services/resources/bids-and-proposals/",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2026-12-31T07:38:49.537Z",
+   "sourceHash": "1a552e4aac26a834d71812067b976acd43fccd306c3801451fbbd9534a84fadc",
+   "shard": 24,
+   "slot": 11,
+   "every": 16,
+   "items": [],
+   "read": 1
   }
  ],
  "seed": {
@@ -365,6 +380,23 @@
      "City of Manchester, NH",
      "2027-01-25",
      "https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "marshall": {
+   "checked": "2026-12-31T07:38:49.537Z",
+   "rows": [
+    [
+     "MU27SMHVAC",
+     "Opening 2027-01-28 · Chiller and HVAC Renovations and Replacements: Corbly Hall, Science Building, and Morrow Library Shock & Awe Project",
+     "Marshall University",
+     "",
+     "https://www.marshall.edu/procurement-services/resources/bids-and-proposals/",
      0,
      "",
      "",

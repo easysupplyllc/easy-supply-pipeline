@@ -1,6 +1,8 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ msumi:['MI','Michigan State University','https://procurement.msu.edu/for-suppliers/bid-opportunities',
+  'Bid Opportunities | Procurement | Michigan State University',michiganState],
  hsu:['AR','Henderson State University','https://kb.astate.edu/books/current-bids-legal-notice-bid-results/page/bids-rfp-and-results',
   'Bids, RFP and Results | A-State Knowledge Base',henderson,'America/Chicago'],
  ualr:['AR','University of Arkansas at Little Rock','https://ualr.edu/procurement/bids/',
@@ -77,6 +79,41 @@ function maine(page,day){
   const title=filename.match(/^20\d\d-\d{3}-((?:RFP|RFQ|IFB|RFB)-[A-Za-z0-9_-]+)\.pdf$/)
   check(title&&!/amend|addend|attachment/i.test(filename))
   return {id,due,time,href:main[0],label:title[1].replace(/[-_]+/g,' '),files:[extra,updates],amended:updates.length>0}
+ })
+}
+// Ignore the surrounding Next.js hydration payload and off-site pickup
+// parameters. Only the issuer page is a route. Bind the primary RFP and
+// any named supporting documents to the number in the visible heading.
+function michiganState(page,day,clean){
+ const section=between(page,'Below are publicly available bid opportunities from MSU Procurement.',
+  '<p>If you are interested in becoming a supplier with Michigan State University')
+ const parts=section.split('<hr />')
+ check(parts.length>=3&&parts.length<=52&&!/<h2|response due/i.test(parts.shift())&&parts.pop()==='')
+ return parts.map(part=>{
+  const headings=part.split('</h2>')
+  check(headings.length===2)
+  const m=/^<h2>([^<>]+) \(RFP #(\d{6})\)$/.exec(headings[0])
+  const fields=headings[1].split('<ul>')
+  const stamp=/^<p><strong>Question due date:<\/strong> ([A-Z][a-z]+ \d\d?, 20\d\d)<br \/><strong>RFP response due date: <\/strong>([A-Z][a-z]+ \d\d?, 20\d\d), (1[012]|[1-9])(?::([0-5]\d))? ([ap])\.m\. ET<br \/><strong>Documents:<\/strong>&nbsp;<\/p>$/.exec(fields[0])
+  check(m&&fields.length===2&&stamp&&fields[1].endsWith('</li></ul>'))
+  const due=writtenDate(stamp[2],day),questions=writtenDate(stamp[1],day)
+  check(questions<=due)
+  check(!/cancel|withdraw|closed|rescind|postpon|reject|sole source/i.test(clean(m[1])))
+  const links=fields[1].slice(0,-10).split('</li>'),files=[]
+  check(links.length<=24)
+  for(const [i,link] of links.entries()){
+   if(i&&/^<li><a href="https:\/\/filedepot\.msu\.edu\/pickup(?:\?[^"<>\s]+)?" target="_blank" title="Exhibits">Exhibits<\/a>$/.test(link)){
+    files.push('Exhibits')
+    continue
+   }
+   const doc=/^<li><a href="https:\/\/edge\.sitecorecloud\.io\/michigansta4a14-msu70a4-prod718c-8cd0\/media\/project\/msu\/procurement\/docs\/bidopps\/(rfp-(\d{6})(?:-[a-z0-9-]+)?\.(?:pdf|docx|xlsx))">([^<>]+)<\/a>$/.exec(link)
+   check(doc&&doc[2]===m[2]&&(!i?doc[1]==='rfp-'+m[2]+'.pdf'&&doc[3]==='RFP (.pdf)':doc[1].startsWith('rfp-'+m[2]+'-'))&&
+    !/cancel|withdraw|closed|rescind|postpon|award|reject|new deadline/i.test(link))
+   files.push(doc[1])
+  }
+  check(new Set(files).size===files.length)
+  return {id:'RFP #'+m[2],label:clean(m[1]),due,time:stamp[3]+':'+(stamp[4]||'00')+' '+stamp[5]+'m ET',
+   files:[questions,files],amended:files.some(name=>/addend|amend|revised/i.test(name))}
  })
 }
 function oakland(page,day,clean){
@@ -520,8 +557,11 @@ function harper(page,day,clean,today){
 export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse,timeZone='America/New_York']=sites[b.key]||[]
  check(b.limited===true&&b.format==='campusTable'&&state&&state===b.state&&buyer===b.name&&url===b.url&&Number.isFinite(Date.parse(at)))
- const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
+ let page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
   .replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
+ // Only the empty React streaming marker is inert. Never parse a
+ // second copy of a listing in a template or a hydration script.
+ if(b.key==='msumi')page=page.replace('<template id="B:0"></template><div hidden id="S:0">','<div>')
  // These boards omit canonical links. Bind HSU to the exact Open Graph
  // URL and Harper to its purchasing navigation and section boundaries.
  if(b.key==='hsu'){
@@ -531,7 +571,8 @@ export function campusTable(b,html,add,at,day,clean,publishable,summaries){
   check(/<\/html\s*>$/.test(page)&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
    !page.includes('rel="canonical"')&&page.includes('<a href="/about/directory/accounting/bids/">Bids</a>'))
  }else{
-  const canonical=b.key==='msstate'?page.includes('<meta name="keywords" content="MSU, Mississippi State University, Department of Procurement Services" />'):
+  const canonical=b.key==='msumi'?page.includes('<link rel="canonical" href="'+url+'"/>'):
+   b.key==='msstate'?page.includes('<meta name="keywords" content="MSU, Mississippi State University, Department of Procurement Services" />'):
    b.key==='uconn'?page.includes('<link href="'+url+'" rel="canonical">'):
    b.key==='iu'?page.includes('<link href="'+url+'" itemprop="url" rel="canonical"/>'):
    b.key==='usao'?page.includes('<link rel="canonical" href="https://usao.edu/vendors/index.html">'):

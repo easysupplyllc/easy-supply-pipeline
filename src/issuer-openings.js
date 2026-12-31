@@ -2,6 +2,8 @@ import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ marshall:['WV','Marshall University','https://www.marshall.edu/procurement-services/resources/bids-and-proposals/',
+  'Bid and Proposal Opportunities &#8211; Procurement Services',marshall],
  idsde:['ID','Idaho Department of Education','https://www.sde.idaho.gov/contracting-opportunities/',
   'Contracting Opportunities - Idaho Department of Education',education],
  idjc:['ID','Idaho Department of Juvenile Corrections','https://www.idjc.idaho.gov/about/bidding-opportunities/',
@@ -26,6 +28,47 @@ function date(value,day){
  const iso=day(month+'/'+m[2]+'/'+m[3])
  check(iso)
  return iso
+}
+// The third column lists an opening. Conference and question times are
+// never receipt deadlines. Keep the issuer route, not the tenant or files.
+function marshall(page,day,clean,today){
+ const header='<table class="table table-bordered table-striped lg:table-wrapped"><thead><tr>'+
+  '<th>Solicitation Number</th><th>Description</th><th>Opening Date &amp; Time</th></tr></thead><tbody>'
+ check(page.split('<table').length===2)
+ const rows=section(page,header,'</tbody></table>').split('<tr><td>')
+ check(rows.shift()===''&&rows.length>0&&rows.length<=80)
+ const out=[],seen=new Set(),projects=new Set()
+ for(const row of rows){
+  const cells=row.slice(0,-10).split('</td><td>')
+  check(row.endsWith('</td></tr>')&&cells.length===3&&!cells.some(v=>/<\/?(?:tr|td)\b/i.test(v)))
+  const [links,description,stamp]=cells
+  const m=/^([A-Z][a-z]+ \d\d?, 20\d\d) at ((?:1[012]|[1-9]):[0-5]\d[ap]m (?:EST|EDT))$/.exec(stamp)
+  check(m)
+  const opening=date(m[1],day)
+  if(opening<today)continue
+  const files=links.split('</a>')
+  const project=/^<\/li><\/ul><p><a href="https:\/\/marshall\.bonfirehub\.com\/projects\/([1-9]\d{1,10})\/details">Bonfire Link$/
+  check(files.pop()===''&&files.length>=3&&files.length<=24)
+  const route=project.exec(files.pop())
+  check(route&&!projects.has(route[1]))
+  projects.add(route[1])
+  const main=/^<a href="https:\/\/www\.marshall\.edu\/procurement-services\/wp-content\/uploads\/sites\/321\/20\d\d\/(?:0[1-9]|1[012])\/(MU\d\d[A-Z0-9]{2,24})-[A-Za-z0-9_-]+\.pdf">(MU\d\d[A-Z0-9]+)$/.exec(files.shift())
+  check(main&&main[1]===main[2]&&!seen.has(main[1]))
+  const id=main[1]
+  seen.add(id)
+  for(const [i,link] of files.entries()){
+   const prefix=i?'</li><li>':'</p><ul><li>'
+   const a=/^<a href="https:\/\/www\.marshall\.edu\/procurement-services\/wp-content\/uploads\/sites\/321\/20\d\d\/(?:0[1-9]|1[012])\/(MU\d\d[A-Z0-9]+)-[A-Za-z0-9_-]+\.(?:pdf|xlsx|docx)">[^<>]+$/.exec(link.slice(prefix.length))
+   check(link.startsWith(prefix)&&a&&a[1]===id)
+  }
+  const title=/^Request for Bid Proposal (?:–|&#8211;) (MU\d\d[A-Z0-9]+) (?:–|&#8211;) ([^<>]+)<\/p><ul><li>/.exec(description)
+  check(title&&title[1]===id&&description.endsWith('</li></ul>')&&
+   !/cancel|withdraw|closed|award|rescind|postpon|reject|retract|new deadline/i.test(clean(description)+' '+links))
+  const label=clean(title[2]).replace(/ at Marshall University in Huntington, WV\.$/,'')
+  out.push({id,label,opening,revision:m[2],summary:JSON.stringify([links,clean(description)]),
+   amended:/amend|addend|revised/i.test(links)})
+ }
+ return out
 }
 function westfield(page,day,clean,today){
  const header='<table><thead><tr><th>Date Posted</th><th>Requisition Number</th><th>Description</th><th>Contact Person</th><th>Opening Date</th><th>Addendum-<br>Date Issued</th></tr></thead><tbody>'
@@ -106,7 +149,7 @@ export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
-  page.split('rel="canonical"').length===2&&page.includes('<link rel="canonical" href="'+url+'" />'))
+  page.split('rel="canonical"').length===2&&page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'?'">':'" />')))
  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:state==='ID'?'America/Boise':'America/New_York'})
  const ids=new Set()
  for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(page,day,clean,today,date,section)){
