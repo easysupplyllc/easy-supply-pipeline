@@ -1,6 +1,6 @@
 {
   "version": 190,
-  "asOf": "Dec 31, 2026 · 6:25 am ET",
+  "asOf": "Dec 31, 2026 · 6:30 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -11010,18 +11010,18 @@
       "name": "As-needed uniforms for incarcerated individuals",
       "due": "2027-02-05",
       "local": "2027-02-05",
-      "stage": "Research hold",
+      "stage": "Active review",
       "rank": 0,
       "strict": true,
       "uncertain": true,
       "route": "Public issuer page; no submission performed.",
-      "detail": "As-needed uniforms for incarcerated individuals. Issuer screen completed 2026-12-31; this is not a bid-ready decision.",
-      "action": "Reopen with complete lot packet, amendments, size curve, sample rules, origin eligibility and delivery schedule.",
+      "detail": "Public RFP 13435 and issuer payment workbook reviewed. As-needed incarcerated uniforms: shirts, pants and shorts, sizes Small–8X, 35/65 cotton/poly industrial twill, no pockets, screen print “SD JAIL”, color-coded size labels. Payment workbook estimates 79,000 each of shirts, pants and shorts (237,000 initial-term units); three one-year options use the same workbook structure. This is not bid-ready until domestic inventory, samples, references and financial evidence are confirmed.",
+      "action": "Reopen for bid production only after a domestic manufacturing/warehouse plan confirms the U.S. inventory minimums, sample capability, 20-business-day core lead time, three eligible references and financial package. Then build the cost/price exhibit from the issuer workbook; do not submit.",
       "owner": "Dot",
-      "basis": "Screen only. Issuer BuyNet page returned 200 and names the uniform solicitation. Full lot specifications, sizing, origin requirements and award value remain unverified.",
-      "check": "Issuer page verified by public GET on 2026-12-31. Full original packet and amendments were not assumed.",
-      "blocker": "Public page verifies the event title only; no guaranteed quantity or value.",
-      "parked": true,
+      "basis": "Issuer RFP and payment workbook verified by public GET. Initial-term estimate is 237,000 units (79,000 each shirts/pants/shorts); contract is one base year plus three one-year options. No award value is posted; value must be calculated from the submitted workbook.",
+      "check": "RFP dated Dec. 28, 2026. Proposals due Feb. 5, 2027 at 3 pm San Diego time; questions due Jan. 8 at 5 pm; pre-proposal Jan. 4 at 10 am. RFP requires 25-page response, signed PC600/PC601, cost workbook, technical exhibit, references and financial statements.",
+      "blocker": "Must maintain specified minimum inventory in a U.S.-based warehouse within six months; first six months allow 60 business-day delivery, then core inventory orders require 20 business-day delivery. Requires exact 35/65 industrial twill construction, screen printing, color-coded labels, physical samples within 10 business days after close, three references and three fiscal years of financial evidence. BuyNet participation is required to see updates and submit.",
+      "parked": false,
       "revision": "2026-12-31-S01",
       "next": "",
       "milestone": "",
@@ -11035,31 +11035,54 @@
       "lines": [
         [
           "Scope",
-          "As-needed uniforms for incarcerated individuals"
+          "As-needed shirts, pants and shorts; sizes Small–8X; 35/65 cotton/poly industrial twill; no pockets; triple stitched; screen print and color-coded size labels."
         ],
         [
-          "Source",
-          "Issuer BuyNet page returned 200 and names the uniform solicitation. Full lot specifications, sizing, origin requirements and award value remain unverified."
+          "Quantity",
+          "Initial-term workbook estimate: 79,000 shirts + 79,000 pants + 79,000 shorts = 237,000 units. Three one-year options are also priced in the workbook; no guaranteed release."
         ],
         [
-          "Samples",
-          "Not stated in the public screen; verify bid-time and later physical sample rules."
+          "Print",
+          "“SD JAIL” in Impact Font: shorts/pants front-left vertical; shirts back-centered horizontal. White ink on blue/green; black ink on white/tan."
         ],
         [
-          "Origin",
-          "U.S./China eligibility and manufacturing origin unconfirmed; verify by SKU and production step."
+          "Inventory",
+          "Within six months, U.S.-based warehouse minimums include blue core sizes 2X–3X at 2,000 each per garment, tan core at 1,000 each, plus non-core inventory by color/size."
         ],
         [
           "Delivery",
-          "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
+          "FOB destination to East Mesa Central Warehouse, San Diego. First six months: 60 business days; after six months: 20 business days for inventory-covered orders and 60 business days only for excess quantities."
+        ],
+        [
+          "Samples",
+          "One sample of each style in XL–4X, every specified color, correct print and color label, due within 10 business days after close at offeror expense; samples are not returned."
+        ],
+        [
+          "Origin",
+          "U.S.-based warehouse is mandatory for inventory; garment manufacturing origin and every production step remain unconfirmed until the factory/warehouse plan is documented."
+        ],
+        [
+          "Forms",
+          "PC600 and PC601 signed; optional PC610; PC620 if confidential material; cost workbook; technical exhibit; three references; financial statements/alternatives; acceptance of draft agreement."
         ]
       ],
       "files": [
         {
-          "name": "Public screen brief",
-          "path": "/files/ES-114/screen-2026-12-31-S01.md",
+          "name": "RFP 13435 — public issuer original",
+          "url": "https://sdbuynet.sandiegocounty.gov/bare.aspx/en/fil/download_public/39a7994f-f624-4739-9a3b-75d44d5b1580?file_context%5brfp%5d=13814&file_context%5bcontainerUrl%5d=%2frfp%2frfp_info_extranet%2f13814%2f",
+          "size": 405875,
+          "sha256": "f5d70236e9dd4165d39724fab2748c9df7652e300789d67101c5c94eadd8e4d9",
           "revision": "2026-12-31-S01",
-          "sourceCopy": false
+          "sourceCopy": true,
+          "pages": 26
+        },
+        {
+          "name": "Payment schedule — public issuer original",
+          "url": "https://sdbuynet.sandiegocounty.gov/bare.aspx/en/fil/download_public/6010718d-4337-4333-9912-b1fac3e2897b?file_context%5brfp%5d=13814&file_context%5bcontainerUrl%5d=%2frfp%2frfp_info_extranet%2f13814%2f",
+          "size": 38346,
+          "sha256": "51d67be652509efb8521d9daf4419b2da926d2377879e18a474cc5796b0db309",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": true
         }
       ],
       "tasks": []
@@ -11952,7 +11975,7 @@
     "2026-12-27": [],
     "2026-12-28": []
   },
-  "screenedAt": "2026-12-31T06:25:00-05:00",
+  "screenedAt": "2026-12-31T06:30:00-05:00",
   "screenSummary": {
     "screened": 30,
     "issuerVerified": 16,
