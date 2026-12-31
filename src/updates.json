@@ -1,6 +1,6 @@
 {
-  "version": 189,
-  "asOf": "Dec 31, 2026 · 6:15 am ET",
+  "version": 190,
+  "asOf": "Dec 31, 2026 · 6:20 am ET",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -10934,7 +10934,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-112/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-113": {
@@ -10987,7 +10994,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-113/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-114": {
@@ -11040,7 +11054,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-114/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-115": {
@@ -11093,7 +11114,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-115/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-116": {
@@ -11146,7 +11174,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-116/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-117": {
@@ -11199,7 +11234,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-117/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-118": {
@@ -11252,7 +11294,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-118/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-119": {
@@ -11305,7 +11354,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-119/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-120": {
@@ -11358,7 +11414,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-120/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-121": {
@@ -11411,7 +11474,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-121/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-122": {
@@ -11464,7 +11534,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-122/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-123": {
@@ -11517,7 +11594,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-123/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-124": {
@@ -11570,7 +11654,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-124/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-125": {
@@ -11623,7 +11714,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-125/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     },
     "ES-126": {
@@ -11676,7 +11774,14 @@
           "Unconfirmed; check against the 60-calendar-day planning rule before any bid production."
         ]
       ],
-      "files": [],
+      "files": [
+        {
+          "name": "Public screen brief",
+          "path": "/files/ES-126/screen-2026-12-31-S01.md",
+          "revision": "2026-12-31-S01",
+          "sourceCopy": false
+        }
+      ],
       "tasks": []
     }
   },
@@ -11847,7 +11952,7 @@
     "2026-12-27": [],
     "2026-12-28": []
   },
-  "screenedAt": "2026-12-31T06:15:00-05:00",
+  "screenedAt": "2026-12-31T06:20:00-05:00",
   "screenSummary": {
     "screened": 30,
     "issuerVerified": 16,
