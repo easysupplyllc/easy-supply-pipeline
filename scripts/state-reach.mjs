@@ -4,6 +4,7 @@
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {inventory,audit} from './statewide.mjs'
+import {listingDay} from '../src/backlog.js'
 import {eastern} from '../src/markets.js'
 
 const check=ok=>{if(!ok)throw Error('Check state coverage, directory and work captures')}
@@ -51,7 +52,8 @@ export function stateDiscovery(report,directory,at){
  return measure(report,directory,at)
 }
 function measure(report,directory,at,work){
- const day=eastern(at).slice(0,10)
+ // Match the screening calendar across the Eastern/Central midnight boundary.
+ const day=eastern(at).slice(0,10),texasDay=listingDay(at,'tx')
  audit(report)
  const geo=unique(report.states,'state'),blocks=unique(directory.blocks,'key')
  const tasks=new Map(),buyers=new Set(),states={},totals={current:0,withRows:0,notices:0,fit:0}
@@ -82,7 +84,7 @@ function measure(report,directory,at,work){
    check(Array.isArray(f.conditions)&&f.conditions.length>0&&f.conditions.every(c=>['current','empty'].includes(c)))
    check(Number.isSafeInteger(f.read)&&f.read>0&&f.empty===false&&iso(f.checked))
    const members=expected.filter(p=>group(p)===f.key)
-   const stamps=[]
+   const stamps=[],today=f.key==='tx'?texasDay:day
    for(const p of members){
     const b=blocks.get(p.key)
     check(b?.state===state&&b.initial===false&&b.stale===false&&!b.historyGap&&b.omitted===0&&
@@ -92,14 +94,17 @@ function measure(report,directory,at,work){
      check(Array.isArray(row)&&row.length>=9&&row.length<=10)
      const [id,,buyer,due,url,fit,gone,,,tag]=row
      check((due===''||calendar(due))&&(gone===''||calendar(gone))&&[0,1].includes(fit))
-     if(gone||due&&due<day)continue
+     if(gone||due&&due<today)continue
      check(typeof id==='string'&&id&&typeof buyer==='string'&&buyer&&typeof url==='string'&&
       url.startsWith('https://')&&(!tag||tag===state))
      copies++
      const key=route(id,buyer,url)
      if(!events.has(key))events.set(key,{id,url,pairs:new Set(),dates:new Set()})
      const event=events.get(key)
-     if(fit){event.pairs.add(pair(f.key,due));event.dates.add(due)}
+     // A current off-filter copy can contradict the closing date on
+     // a matched route. It cannot qualify a task for that date.
+     event.dates.add(due)
+     if(fit)event.pairs.add(pair(f.key,due))
      if(buyer!==b.name&&!/ · verify issuer$/i.test(buyer)){
       labels.add(buyer)
       buyers.add(buyer)

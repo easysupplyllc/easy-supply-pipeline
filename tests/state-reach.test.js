@@ -145,3 +145,54 @@ test('public discovery counts one route per issuer, retaining ambiguity and remo
  b.rows.reverse()
  assert.deepEqual(stateDiscovery(j,d,at),forward)
 })
+
+test('an off-filter state copy can dispute a fit date but cannot supply a screen',()=>{
+ const [j,d,w]=sample()
+ const rows=d.blocks[0].rows
+ const peer=bid.with(5,0).with(3,'2027-01-12')
+ rows.push(peer,peer.with(6,'2026-12-30').with(3,''),peer.with(2,'Other').with(3,''))
+ w.jobs[0].due=peer[3]
+ const audit=()=>stateReach(j,d,w,at).screening.totals
+ for(let i=0;i<2;i++){
+  rows.reverse()
+  const {totals}=stateDiscovery(j,d,at)
+  assert.equal(totals.fit,1)
+  assert.equal(totals.undatedFit,0)
+  assert.equal(totals.conflictingFitDates,1)
+  assert.equal(audit().conflictingDates,1)
+  assert.equal(audit().noTask,1)
+  assert.equal(audit().screen,0)
+ }
+ peer[6]='2026-12-30'
+ assert.equal(audit().conflictingDates,0)
+ w.jobs[0].due=bid[3]
+ assert.equal(audit().screen,1)
+})
+
+test('Texas stays visible for its last local hour in both winter and summer',async()=>{
+ const {inventory}=await import('../scripts/statewide.mjs')
+ const pages=inventory().get('TX').pages
+ assert.equal(pages.length,40)
+ for(const [day,stamp] of [['2027-01-10','2027-01-11T05:00:00.000Z'],['2027-06-10','2027-06-11T04:00:00.000Z']]){
+  const [j,d,w]=sample()
+  const tx=j.states.find(x=>x.state==='TX').portal
+  tx.status='current'
+  Object.assign(tx.feeds[0],{status:'current',conditions:['current'],read:1,empty:false,checked:stamp})
+  j.totals.currentStatePortals++
+  j.states.find(x=>x.state==='IA').portal.feeds.find(x=>x.key==='ia').checked=stamp
+  const b=d.blocks[0]
+  b.checked=stamp
+  b.rows=[bid.with(3,day)]
+  for(const [i,p] of pages.entries())d.blocks.push({...b,key:p.key,state:'TX',rows:i?[]:[bid.with(3,day)]})
+  w.day=stamp.slice(0,10)
+  w.jobs=[{...task,feed:'tx',due:day}]
+  for(const minutes of [0,59,60]){
+   const t=new Date(Date.parse(stamp)+minutes*60000).toISOString()
+   const expected=minutes===60?0:1
+   const publicView=stateDiscovery(j,d,t)
+   assert.equal(publicView.states.IA.notices,0)
+   assert.equal(publicView.states.TX.fit,expected)
+   assert.equal(stateReach(j,d,w,t).screening.totals.screen,expected)
+  }
+ }
+})

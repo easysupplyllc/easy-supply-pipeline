@@ -58,6 +58,28 @@ function phase(due,removed,local,clock){
  const time=m?String(Number(m[1])%12+(/p/i.test(m[3])?12:0)).padStart(2,'0')+':'+m[2]:due.slice(11,16)
  return time&&time<=local.slice(11,16)?'Expired':'Due today'
 }
+// Purchasing and HuskyBuy publish different release dates for one UConn
+// event. Only collapse exact subject, number and closing day on these two
+// routes. The independent registers remain intact for audit and recovery.
+export function uconnPair(dept,portal){
+ return dept?.href==='https://purchasing.procurement.uconn.edu/home-2/bid-opportunities-2020/'&&
+  portal?.href==='https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=UConnFullSuite'&&
+  dept.buyer==='University of Connecticut'&&portal.buyer===dept.buyer+' · JAGGAER'&&
+  /^[A-Z]{2,4}-?\d{6}(?:-[A-Z]{2,4})?$/.test(dept.id)&&portal.id===dept.id&&
+  dept.label&&portal.label===dept.label&&!statusAlert(dept.label)&&
+  /^20\d\d-\d\d-\d\d$/.test(dept.due)&&portal.due===dept.due&&
+  !dept.missingSince&&!portal.missingSince
+}
+const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu'])
+function huskyRows(blocks){
+ const board=blocks.find(b=>b.key==='jgUConnFullSuite')
+ const result=new Map()
+ if(board?.state==='CT'&&board.stale===false&&board.initial===false&&!board.omitted&&!board.historyGap){
+  for(const [id,label,buyer,due,href,fit,gone,,,state='CT'] of board.rows)
+   if(!gone&&state==='CT')result.set(id,result.has(id)?null:{id,label,buyer,due,href,fit})
+ }
+ return result
+}
 export function prepare(data,now=new Date()){
  const local=new Map(),rows=new Map(),linked=new Set()
  const wall=state=>{
@@ -471,10 +493,14 @@ export function prepare(data,now=new Date()){
   b.rows.filter(r=>!agedOut(r[6]||r[3])).map(r=>({id:r[0],buyer:r[2],state:r[9]}))))
  // Restore listing precedence when the server streams in storage order.
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks
+ const husky=huskyRows(ordered)
  const counties=new Map()
  for(const b of ordered)for(const [index,code,route] of b.countyMatches||[])counties.set(b.rows[index],{county:code,countyRoute:route})
  for(const b of ordered)for(const rowData of b.rows){
   const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state]=rowData
+  if(b.key==='uconn'&&state==='CT'&&!removed&&(!b.stale||b.initial)&&valid(due)&&
+     !byCode.has(code(id))&&husky.get(id)?.fit===match&&
+     uconnPair({id,label,buyer,due,href:url},husky.get(id)))continue
   const secondary=b.platform==='GovernmentContracts.us'
   const identity=noticeKey(id,state,due,label)
   const reused=shared.has(url)&&(countyListing({id,href:url})?label:secondary&&marylandSubject({id,label,buyer,href:url,state}))
@@ -492,7 +518,7 @@ export function prepare(data,now=new Date()){
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
   const compatible=ref&&compatibleBuyer({id,label,buyer,href:url,due,state},ref)
   const sameAgency=compatible&&!secondary&&code(buyer)
-  const requireCode=['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  const requireCode=campusBoards.has(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute

@@ -104,3 +104,42 @@ test('malformed, off-scope and expired-only tables cannot replace the previous r
   }
  }
 })
+
+test('HuskyBuy and department mirrors produce one revision-sensitive screening without merging different closes',async()=>{
+ const {prepare}=await import('../public/trades.js')
+ const jag=find('jgUConnFullSuite')
+ const sample='<title>UConnFullSuite Public Bid Opportunities</title><button id="PhoenixNavLink_PHX_NAV_SourcingOpenForBid"></button>'+
+  '<tr><span>Open</span><a class="btn-link-header" href="?session">'+goods+'</a>'+
+  '<div id="SourcingPublicSite_LABEL_NUMBER"><div class="phx data-row-content">XY123456</div>'+
+  '<div id="SourcingPublicSite_LABEL_CLOSE"><div class="phx data-row-content">1/7/2027, 2:00 PM EST</div></tr>'
+ const main=await load(jag,sample),dept=await load(ct,uconn)
+ const make=(b,a)=>({key:b.key,state:'CT',name:b.name,initial:false,stale:false,...a.directory})
+ const portal=make(jag,main),purchasing=make(ct,dept)
+ const view=(blocks,tracker=[])=>prepare({blocks,tracker},new Date(at))
+ const queue=async(list,receipts={})=>(await plan(combine(list,Date.parse(at)),{records:[]},[],[],at,receipts)).jobs
+ const j={...jag,...main.data},c={...ct,...dept.data}
+ const [one]=await queue([j,c])
+ assert.equal(one.href,jag.url)
+ assert.equal(one.mirror,ct.url)
+ for(const order of [[j,c],[c,j]]){
+  assert.deepEqual((await queue(order)).map(v=>v.key),[one.key])
+  const defer={[one.key]:'2027-01-02T00:00:00Z'}
+  assert.equal((await queue(order,defer)).length,0)
+  const revised={...ct,...(await load(ct,uconn.replace('/12/','/11/'))).data}
+  assert.equal((await queue([j,revised],defer)).length,1)
+ }
+ for(const [a,z] of [['1/7/2027','1/8/2027'],['2:00 PM','3:00 PM'],[goods,'Logo Tote Bags']]){
+  const alt={...ct,...(await load(ct,uconn.replace(a,z))).data}
+  assert.equal((await queue([j,alt])).length,2)
+ }
+ assert.equal((await queue([{...j,failure:'layout'},c])).length,2)
+ for(const p of [purchasing,{...purchasing,initial:true,stale:true}]){
+  for(const pair of [[p,portal],[portal,p]])assert.deepEqual(view(pair).map(x=>x.url),[jag.url])
+ }
+ for(const patch of [{stale:true},{initial:true},{rows:[portal.rows[0].with(3,'2027-01-08')]},{rows:[portal.rows[0].with(1,'Other')]}])
+  assert.equal(view([purchasing,{...portal,...patch}]).length,2)
+ const tracker=[{id:'ES-900',url:ct.url,code:'XX100099',agency:ct.name,choice:'pass',due:'2027-01-07'}]
+ const card=view([purchasing],tracker).find(x=>x.id==='XY123456')
+ assert.equal(card.status,'Import match')
+ assert.equal(card.project,undefined)
+})

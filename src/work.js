@@ -8,7 +8,7 @@ import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
-import {fitScore} from '../public/trades.js'
+import {fitScore,uconnPair} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
 import {network,slots,texasChecks,texasDepartures,savedWashington,buyerTimes,aliasNotices} from './network.js'
@@ -28,6 +28,27 @@ function observed(s){
 }
 // Require the exact public event detail and code on a known issuer.
 // A disappearance is a reason to check, never an adjudicated cancellation.
+// An issuer posting can be duplicated on the department board. Require
+// a fresh portal with the same closing time. Retain both revisions in
+// the screening receipt, never suppress a project, changed date or loss.
+function campusMatches(sources,records){
+ const main=sources.find(s=>s.key==='jgUConnFullSuite')
+ const campus=sources.find(s=>s.key==='uconn')
+ const twins=new Map()
+ if(!main||!campus||!observed(main)||!main.health||main.health.manualHold||
+    main.health.retryAt||main.health.failures||!observed(campus)||!campus.health||
+    campus.health.manualHold||campus.health.retryAt||campus.health.failures)return twins
+ for(const item of campus.items){
+  const matches=main.items.filter(i=>i.id===item.id)
+  const portal=matches[0]
+  if(matches.length!==1||!uconnPair(item,portal)||item.kind!=='Solicitation'||portal.kind!==item.kind||
+     !portal.close||!item.rev?.startsWith(portal.close+' ')||!item.groups?.length||
+     JSON.stringify(item.groups)!==JSON.stringify(portal.groups)||recordFor(item,records)||recordFor(portal,records))continue
+  twins.set(item,portal)
+  twins.set(portal,item)
+ }
+ return twins
+}
 const statusBoards=new Map(slots.filter(b=>['ion','civic','bonfire'].includes(b.format)).map(b=>[b.key,b]))
 function statusChecks(sources,live,records){
  const checks=new Map()
@@ -510,6 +531,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  }
  const lateReceipts=new Set(),districtMirrors=new Map(),districtIndex=new WeakMap()
  const districtRows=new Set(sources.find(s=>s.key==='kyjcps')?.items)
+ const campus=campusMatches(sources,records)
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
   if(s.key==='nyscr'&&!observed(s))continue
@@ -569,6 +591,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
+   if(s.key==='uconn'&&campus.has(i))continue
+   const twin=campus.get(i)
+   if(twin)mirrors.set(i,twin.href)
    const historical=historyByRow?.get(i)
    if(i.kind!=='Solicitation'||s.key==='gc'&&retiredAlias(i,at))continue
    const shared=s.key==='gc'&&marylandSubject(i)&&reused.get(i.href)
@@ -667,6 +692,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // display choice. An unrelated page failure cannot change this key.
    // The feed's code-only change time can belong to a different buyer.
    // For grouped copies use the exact evidence, including each recovery.
+   if(twin)binding.push(['UConn Purchasing',twin.href,twin.posted,twin.rev])
    if(texasCopies)binding.splice(1,8,['ESBD copies',texasCopies],
     alerts.size?[...alerts].sort(([a],[b])=>a<b?-1:1):null)
    else if(esbd)binding.push(['ESBD reported dates',esbd])
