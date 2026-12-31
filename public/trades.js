@@ -1,3 +1,4 @@
+import {mataRecord} from './memphis.js'
 import {alaskaNumber,alaskaRecord,alaskaDateConflict,parkRecord} from './notice-key.js'
 import {washingtonDetail,washingtonLink,washingtonRecord,bonfireDetail,bonfireRecord,bidAuthorRecord,bidAuthorStates,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
 import {esbdTime,esbdPosting,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
@@ -565,7 +566,8 @@ export function prepare(data,now=new Date()){
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute
-  let candidate=b.key==='ak'&&alaskaNumber(label)?alaskaRecord({id,label,buyer,href:url},data.tracker):
+  let candidate=b.key==='tnmata'?mataRecord({id,href:url,buyer},data.tracker):
+   b.key==='ak'&&alaskaNumber(label)?alaskaRecord({id,label,buyer,href:url},data.tracker):
    b.key==='ilnpd'?parkRecord({id,label,href:url,buyer,posted},data.tracker):disputedState?null:texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
    b.key==='syndication'?bidAuthorRecord({id,buyer,due,href:url},data.tracker):
    b.key==='iwwashcomd'||washingtonDetail(url)?washingtonRecord(url,id,data.tracker):

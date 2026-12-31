@@ -14,7 +14,7 @@ test('bounded shared-host schedules with independent buyer coverage',()=>{
  for(let h=0;h<64;h++){
   const due=slots.filter(b=>dueAt(b,h))
   // Empty or overlapping national queries alternate with public issuer listings.
-  const searches=[5,4,4,4,3,5,5,3,4,6,5,5,6,4,4,4]
+  const searches=[5,4,4,4,3,5,4,3,4,6,5,5,6,4,4,4]
   assert.equal(due.filter(b=>b.format==='gc').length,searches[h%16])
   assert.ok(due.filter(b=>b.format==='jaggaer').length<=2)
   assert.equal(due.filter(b=>b.format==='syndication').length,h%2===0?1:0)

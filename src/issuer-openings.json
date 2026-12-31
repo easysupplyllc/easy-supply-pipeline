@@ -238,6 +238,50 @@
    "every": 16,
    "items": [],
    "read": 1
+  },
+  {
+   "key": "tnmata",
+   "state": "TN",
+   "name": "Memphis Area Transit Authority",
+   "url": "https://www.matatransit.com/doing-business/",
+   "format": "memphis",
+   "limited": true,
+   "checked": "2026-12-31T16:35:53.202Z",
+   "sourceHash": "ff6096f3f449af50c077f674cccae8f6b7bb3c8233f40420f96943f1eb270bb2",
+   "shard": 20,
+   "slot": 6,
+   "every": 16,
+   "items": [
+    {
+     "id": "RFP 010827AB",
+     "buyer": "Memphis Area Transit Authority",
+     "kind": "Solicitation",
+     "groups": [
+      "Apparel & uniforms"
+     ],
+     "due": null,
+     "label": "UNIFORMS, WORKWEAR, & ACCESSORIES SUPPLY",
+     "posted": null,
+     "href": "https://www.matatransit.com/doing-business/",
+     "rev": "Addenda 1 5190f7724bdaf7b0a2acf79676ad12e0c909d60383c1caf07c7d2d57b57f2ab2",
+     "directoryTitle": "Check date · Addenda 1 · UNIFORMS, WORKWEAR, & ACCESSORIES SUPPLY"
+    },
+    {
+     "id": "IFB 010827CV",
+     "buyer": "Memphis Area Transit Authority",
+     "kind": "Solicitation",
+     "groups": [
+      "Cleaning supplies"
+     ],
+     "due": null,
+     "label": "JANITORIAL SUPPLIES ONE-YEAR CONTRACT",
+     "posted": null,
+     "href": "https://www.matatransit.com/doing-business/",
+     "rev": "Addenda 1,2 3c373362e3218d2a3668f899a2e5f061b1f25073695f1162410f1ef269716d41",
+     "directoryTitle": "Check date · Addenda 1,2 · JANITORIAL SUPPLIES ONE-YEAR CONTRACT"
+    }
+   ],
+   "read": 8
   }
  ],
  "seed": {
@@ -749,6 +793,100 @@
      "2027-01-15",
      "https://www.smcps.org/page/purchasing/",
      0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "tnmata": {
+   "checked": "2026-12-31T16:35:53.202Z",
+   "rows": [
+    [
+     "IFB 020127CR",
+     "Check date · BUS SHELTER INSTALLATION SERVICES",
+     "Memphis Area Transit Authority",
+     "",
+     "https://www.matatransit.com/doing-business/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "IFB 020127AB",
+     "Check date · BUS INSPECTION & POST BUY AMERICA AUDIT",
+     "Memphis Area Transit Authority",
+     "",
+     "https://www.matatransit.com/doing-business/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 010827AB",
+     "Check date · Addenda 1 · UNIFORMS, WORKWEAR, & ACCESSORIES SUPPLY",
+     "Memphis Area Transit Authority",
+     "",
+     "https://www.matatransit.com/doing-business/",
+     1,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 010427AF",
+     "Check date · TROLLEY MOTOR, AIR COMPRESSOR MOTOR & LINE BREAKER REPAIRS",
+     "Memphis Area Transit Authority",
+     "",
+     "https://www.matatransit.com/doing-business/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 121026GJ",
+     "Check date · SYSTEM INTEGRATION TESTING (SIT) FOR VINTAGE TROLLEYS",
+     "Memphis Area Transit Authority",
+     "",
+     "https://www.matatransit.com/doing-business/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP 120926AB",
+     "Check date · Addenda 1,2 · SECURITY SYSTEM IMPLEMENTATION & MONITORING",
+     "Memphis Area Transit Authority",
+     "",
+     "https://www.matatransit.com/doing-business/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "IFB 012227CV",
+     "Check date · SNOW AND ICE REMOVAL SERVICES",
+     "Memphis Area Transit Authority",
+     "",
+     "https://www.matatransit.com/doing-business/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "IFB 010827CV",
+     "Check date · Addenda 1,2 · JANITORIAL SUPPLIES ONE-YEAR CONTRACT",
+     "Memphis Area Transit Authority",
+     "",
+     "https://www.matatransit.com/doing-business/",
+     1,
      "",
      "",
      ""

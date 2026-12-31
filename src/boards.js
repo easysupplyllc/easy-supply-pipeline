@@ -1,4 +1,5 @@
 import {cityBids} from './new-england-bids.js'
+import {memphis} from './memphis.js'
 import {waterBoard} from './water-board.js'
 import {issuerOpenings} from './issuer-openings.js'
 import {parkBids} from './park-bids.js'
@@ -324,6 +325,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    if(!publishable(title)||title!==label||title.length>170)throw Error('layout')
    item.label=title
   }
+  if(b.format==='memphis')item.directoryTitle='Check date · '+(rev?rev+' · ':'')+item.label
   if(b.format==='wa'){
    const flags=[listing.selective?'Selective':'',item.rev?'Amended '+item.rev:''].filter(Boolean)
    if(listing.selective)item.rev+=' selective'
@@ -385,6 +387,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
  else if(b.format==='cityBids')cityBids(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='memphis')memphis(b,html,add,clean,publishable,summaries)
  else if(b.format==='waterBoard')waterBoard(b,html,add,at,day,clean,publishable)
  else if(b.format==='issuerOpenings')issuerOpenings(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='parkBids')parkBids(b,html,add,at,day,clean,publishable,summaries)

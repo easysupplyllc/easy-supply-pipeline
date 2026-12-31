@@ -1,3 +1,4 @@
+import {mataRecord,mataUrl} from '../public/memphis.js'
 import {alaskaNumber,alaskaRecord,parkRecord} from '../public/notice-key.js'
 import {esbdRecord} from '../public/esbd-dates.js'
 import {reporter,reporterRecord} from './nyscr.js'
@@ -10,6 +11,7 @@ const replacement=new Map([['ES-041','ES-056']])
 export const canonicalId=id=>replacement.get(id)||id
 const healthy=s=>['updated','backup','initial'].includes(s.status)
 export const recordFor=(i,records)=>{
+ if(i.href===mataUrl)return mataRecord(i,records)
  if(i.buyer==='Alaska Online Public Notices'&&alaskaNumber(i.label))return alaskaRecord(i,records)
  if(i.href?.startsWith('https://napervilleparks.org/news/'))return parkRecord(i,records)
  if(i.href?.startsWith('https://www.txsmartbuy.gov/esbd/')&&i.buyer?.startsWith('Texas agency '))return esbdRecord(i,records)
