@@ -1,6 +1,6 @@
 {
-  "version": 190,
-  "asOf": "Dec 31, 2026 · 6:30 am ET",
+  "version": 191,
+  "asOf": "2026-12-31T18:15:00-05:00",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -11806,6 +11806,430 @@
         }
       ],
       "tasks": []
+    },
+    "ES-127": {
+      "agency": "Washington State WEBS",
+      "code": "WA-57761",
+      "name": "Promotional & Branded Products — restricted licensees",
+      "due": "2027-01-12",
+      "local": "2027-01-12",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Promotional & Branded Products — restricted licensees. New issuer screen on 2026-12-31; not bid-ready.",
+      "action": "Reopen only after the public detail or an authorized Easy Supply portal view exposes the specification, pricing form, sample rule and cutoff.",
+      "owner": "Dot",
+      "basis": "Screen only. Official Washington WEBS page returned 200 but the event detail is behind vendor login. The issuer portal identifies a promotional/branded-products opportunity; line items, quantities, value, samples and delivery are not public.",
+      "check": "Issuer source checked by public GET on 2026-12-31. No portal registration, outreach or submission.",
+      "blocker": "Vendor registration/login blocks the bid detail; no account setup was performed.",
+      "parked": true,
+      "revision": "2026-12-31-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://pr-webs-vendor.des.wa.gov/Search_BidDetails.aspx?ID=57761"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Promotional & Branded Products — restricted licensees"
+        ],
+        [
+          "Source",
+          "Official Washington WEBS page returned 200 but the event detail is behind vendor login. The issuer portal identifies a promotional/branded-products opportunity; line items, quantities, value, samples and delivery are not public."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-128": {
+      "agency": "Alief Independent School District",
+      "code": "2627",
+      "name": "Art paper",
+      "due": "2027-01-12",
+      "local": "2027-01-12",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Art paper. New issuer screen on 2026-12-31; not bid-ready.",
+      "action": "Reopen only if an in-scope line item is posted.",
+      "owner": "Dot",
+      "basis": "Screen only. Official Alief IonWave detail page returned 200 and identifies an art-paper event. It is outside the active apparel, bags, promo and recurring-consumables scope.",
+      "check": "Issuer source checked by public GET on 2026-12-31. No portal registration, outreach or submission.",
+      "blocker": "No-go for current scope.",
+      "parked": true,
+      "revision": "2026-12-31-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://aliefisd.ionwave.net/PublicDetail.aspx?bidID=1690&SourceType=1"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Art paper"
+        ],
+        [
+          "Source",
+          "Official Alief IonWave detail page returned 200 and identifies an art-paper event. It is outside the active apparel, bags, promo and recurring-consumables scope."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-129": {
+      "agency": "Texas agency",
+      "code": "304T-27-180A1.3",
+      "name": "Chemicals for janitorial and laundry product manufacturing",
+      "due": "2027-01-14",
+      "local": "2027-01-14",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Chemicals for janitorial and laundry product manufacturing. New issuer screen on 2026-12-31; not bid-ready.",
+      "action": "Reopen only for an in-scope finished-goods event.",
+      "owner": "Dot",
+      "basis": "Screen only. Official Texas ESBD page returned 200 and identifies chemical manufacturing. This is outside current finished-goods scope and adds compliance burden.",
+      "check": "Issuer source checked by public GET on 2026-12-31. No portal registration, outreach or submission.",
+      "blocker": "No-go; do not pursue chemical manufacturing.",
+      "parked": true,
+      "revision": "2026-12-31-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.txsmartbuy.gov/esbd/304T-27-180A1.3"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Chemicals for janitorial and laundry product manufacturing"
+        ],
+        [
+          "Source",
+          "Official Texas ESBD page returned 200 and identifies chemical manufacturing. This is outside current finished-goods scope and adds compliance burden."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-130": {
+      "agency": "Sewerage & Water Board of New Orleans",
+      "code": "2026-SWB-11",
+      "name": "Paper products and janitorial supplies",
+      "due": "2027-01-21",
+      "local": "2027-01-21",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Paper products and janitorial supplies. New issuer screen on 2026-12-31; not bid-ready.",
+      "action": "Reopen only if a separable in-scope bag, packaging or consumable lot is public.",
+      "owner": "Dot",
+      "basis": "Screen only. Official SWBNO bid-details page returned 200 and names paper products and janitorial supplies. The event is not a clean fit for the active catalog and may require broad janitorial fulfillment.",
+      "check": "Issuer source checked by public GET on 2026-12-31. No portal registration, outreach or submission.",
+      "blocker": "No-go pending an in-scope lot and complete public specifications.",
+      "parked": true,
+      "revision": "2026-12-31-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://swbno.org/Bids/Details/2109"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Paper products and janitorial supplies"
+        ],
+        [
+          "Source",
+          "Official SWBNO bid-details page returned 200 and names paper products and janitorial supplies. The event is not a clean fit for the active catalog and may require broad janitorial fulfillment."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-131": {
+      "agency": "Campbell County School District 1",
+      "code": "27-022",
+      "name": "Towel and tissue paper products",
+      "due": "2027-03-31",
+      "local": "2027-03-31",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Towel and tissue paper products. New issuer screen on 2026-12-31; not bid-ready.",
+      "action": "Reopen only if the event includes an in-scope packaging or bag line.",
+      "owner": "Dot",
+      "basis": "Screen only. Official IonWave detail page returned 200 and identifies a towel/tissue paper event. It is outside the active target families.",
+      "check": "Issuer source checked by public GET on 2026-12-31. No portal registration, outreach or submission.",
+      "blocker": "No-go for current scope.",
+      "parked": true,
+      "revision": "2026-12-31-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://ccsdpurchasing.ionwave.net/PublicDetail.aspx?bidID=373&SourceType=1"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Towel and tissue paper products"
+        ],
+        [
+          "Source",
+          "Official IonWave detail page returned 200 and identifies a towel/tissue paper event. It is outside the active target families."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-132": {
+      "agency": "Jefferson County Public Schools",
+      "code": "JCPS-8603",
+      "name": "Custodial supplies",
+      "due": "2027-01-07",
+      "local": "2027-01-07",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Custodial supplies. New issuer screen on 2026-12-31; not bid-ready.",
+      "action": "Reopen only if a public addendum or line item is an in-scope product.",
+      "owner": "Dot",
+      "basis": "Screen only. Official JCPS procurement API returned 200 and identifies JCPS-8603 Custodial Supplies plus an addendum. This is outside current scope; no attachment was assumed after the public file route returned 404.",
+      "check": "Issuer source checked by public GET on 2026-12-31. No portal registration, outreach or submission.",
+      "blocker": "No-go; attachment route was unavailable and catalog fit is poor.",
+      "parked": true,
+      "revision": "2026-12-31-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://apps.jefferson.kyschools.us/purchasingweb/api/BiddingOpportunity#JCPS-8603"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Custodial supplies"
+        ],
+        [
+          "Source",
+          "Official JCPS procurement API returned 200 and identifies JCPS-8603 Custodial Supplies plus an addendum. This is outside current scope; no attachment was assumed after the public file route returned 404."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-133": {
+      "agency": "City of Lynchburg, Virginia",
+      "code": "2027-040",
+      "name": "Uniforms for the Lynchburg Police Department",
+      "due": "2027-01-13",
+      "local": "2027-01-13",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Uniforms for the Lynchburg Police Department. New issuer screen on 2026-12-31; not bid-ready.",
+      "action": "Reopen after the issuer page is publicly readable and exposes specifications, origin rules, samples, pricing form and delivery.",
+      "owner": "Dot",
+      "basis": "Screen only. Issuer bid URL and queue title identify a police-uniform event, but the public GET returned a Cloudflare challenge rather than event content. No specifications or value were assumed.",
+      "check": "Issuer source checked by public GET on 2026-12-31. No portal registration, outreach or submission.",
+      "blocker": "Cloudflare challenge; issuer details are not presently verifiable.",
+      "parked": true,
+      "revision": "2026-12-31-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.lynchburgva.gov/bids.aspx?bidID=258"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Uniforms for the Lynchburg Police Department"
+        ],
+        [
+          "Source",
+          "Issuer bid URL and queue title identify a police-uniform event, but the public GET returned a Cloudflare challenge rather than event content. No specifications or value were assumed."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-134": {
+      "agency": "City of Lynchburg, Virginia",
+      "code": "2027-028",
+      "name": "LFD uniforms and online ordering system",
+      "due": "2027-01-05",
+      "local": "2027-01-05",
+      "stage": "Research hold",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "LFD uniforms and online ordering system. New issuer screen on 2026-12-31; not bid-ready.",
+      "action": "Reopen after the issuer page is publicly readable and exposes uniform specs, ordering requirements, samples, origin and delivery.",
+      "owner": "Dot",
+      "basis": "Screen only. Issuer bid URL and queue title identify a fire-department uniform and online-ordering event, but the public GET returned a Cloudflare challenge. No specifications or value were assumed.",
+      "check": "Issuer source checked by public GET on 2026-12-31. No portal registration, outreach or submission.",
+      "blocker": "Cloudflare challenge; issuer details are not presently verifiable.",
+      "parked": true,
+      "revision": "2026-12-31-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.lynchburgva.gov/bids.aspx?bidID=255"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "LFD uniforms and online ordering system"
+        ],
+        [
+          "Source",
+          "Issuer bid URL and queue title identify a fire-department uniform and online-ordering event, but the public GET returned a Cloudflare challenge. No specifications or value were assumed."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
     }
   },
   "workSequence": 26,
@@ -11975,19 +12399,19 @@
     "2026-12-27": [],
     "2026-12-28": []
   },
-  "screenedAt": "2026-12-31T06:30:00-05:00",
+  "screenedAt": "2026-12-31T18:15:00-05:00",
   "screenSummary": {
-    "screened": 30,
-    "issuerVerified": 16,
-    "published": 15,
+    "screened": 24,
+    "issuerVerified": 11,
+    "published": 8,
     "blockedOrNoGo": 8,
     "families": [
+      "Washington WEBS",
       "IonWave",
-      "county procurement",
-      "NYC/NYS",
       "Texas ESBD",
-      "school district",
-      "city/county portals"
+      "SWBNO",
+      "JCPS",
+      "Lynchburg Civic"
     ]
   }
 }
