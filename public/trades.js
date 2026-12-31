@@ -495,6 +495,9 @@ export function prepare(data,now=new Date()){
  // Restore listing precedence when the server streams in storage order.
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks
  const husky=huskyRows(ordered)
+ // A later index check may win the dated card. Keep the independently
+ // observed buyer link searchable without assigning that date to the issuer.
+ const districtNotices=new Map()
  const counties=new Map()
  for(const b of ordered)for(const [index,code,route] of b.countyMatches||[])counties.set(b.rows[index],{county:code,countyRoute:route})
  for(const b of ordered)for(const rowData of b.rows){
@@ -632,6 +635,14 @@ export function prepare(data,now=new Date()){
   // route. Keep only the live card even if it uses a project key.
   if(removed&&texas(b)&&(!owner||separate)&&liveRoutes.has(JSON.stringify([id,buyer,url])))continue
   const p=separate?null:owner
+  if(b.key==='ilnpd'&&p&&p.url===url&&b.state==='IL'&&state==='IL'&&
+     !removed&&!due&&valid(posted)&&b.stale===false&&b.initial===false&&!b.historyGap&&b.omitted===0&&
+     /^https:\/\/napervilleparks\.org\/news\/[A-Za-z0-9_-]{3,75}$/.test(url)&&
+     id==='NPD '+url.split('/').pop()+' '+posted&&b.checked&&now>=Date.parse(b.checked)&&
+     now-Date.parse(b.checked)<=19*3600000){
+   districtNotices.set(p.id,districtNotices.has(p.id)?null:
+    {buyer,url,posted,label,checked:b.checked,code:p.code,day:p.due?.slice(0,10)})
+  }
   let orders
   if(!removed&&texas(b)){
    const route=JSON.stringify([id,buyer,url,due||''])
@@ -742,6 +753,15 @@ export function prepare(data,now=new Date()){
  // Raw routes are identity evidence until all holds and removals are
  // resolved. Navigation URLs must not become title links or CSV targets.
  for(const r of rows.values()){
+  const district=districtNotices.get(r.project)
+  if(district&&r.platform==='GovernmentContracts.us'&&r.state==='IL'&&r.buyer==='Illinois · verify issuer'&&
+     !r.stale&&!r.removed&&!r.indexHistoryGap&&['Open','Due today'].includes(r.phase)&&
+     r.posted===district.posted&&r.label===district.label&&r.id===district.code&&r.due===district.day){
+   r.issuerNotice=district.url
+   r.issuerBuyer=district.buyer
+   r.issuerChecked=district.checked
+   r.search+=' '+district.buyer.toLowerCase()
+  }
   if((stateRows.has(r)||esbdDetail(r.url))&&!esbdLink(r.url))r.url=''
   // Reviews can be shared by multiple aliases. Never decorate the
   // shared copy or attribute one route's conflict to another card.

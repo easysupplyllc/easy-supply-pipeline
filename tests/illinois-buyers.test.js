@@ -1,3 +1,4 @@
+import {noticeCSV,noticeSearch,issuerNoticeHTML} from '../public/directory.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {plan} from '../src/work.js'
@@ -102,5 +103,36 @@ for(const [b,body,errors] of [
   assert.equal(bad.data.checked,at)
   assert.deepEqual(bad.data.items,prev.data.items)
   assert.equal(bad.dir,undefined)
+ }
+})
+
+test('dated index twin keeps the current district link without sharing a cutoff or creating a second card',async()=>{
+ const {dir}=await read(district,parks)
+ const source={...dir,initial:false,stale:false,order:2,key:district.key,name:district.name,state:'IL'}
+ const id='2027 title',url=dir.rows[0][4]
+ const tracker=[{id:'ES-999',agency:district.name,code:id,url,stage:'Research hold',due:'2027-01-05T11:00'}]
+ const route='https://www.governmentcontracts.us/government-contracts/opportunity-details/12345.htm'
+ const row=[id,'T-Shirt Bid 2027','Illinois · verify issuer','2027-01-05',route,1,'','2026-12-08','','IL']
+ const mirror={key:'gc2',state:'US',name:'GovernmentContracts.us',platform:'GovernmentContracts.us',order:1,
+  checked:'2026-12-31T02:47:01.000Z',stale:false,initial:false,rows:[row]}
+ const view=blocks=>prepare({blocks,tracker,decisions:true},new Date('2026-12-31T03:00:00Z'))
+ const result=view([source,mirror])
+ assert.deepEqual(view([mirror,source]),result)
+ assert.equal(result.length,1)
+ const [r]=result
+ assert.equal(r.url,route)
+ assert.equal(r.issuerNotice,url)
+ assert.equal(r.issuerChecked,at)
+ assert.equal(r.due,'2027-01-05')
+ assert.equal(view([source])[0].due,'')
+ assert.ok(noticeSearch('naperville shirt')(r))
+ assert.match(issuerNoticeHTML(r),/Naperville Park District notice/)
+ assert.equal(issuerNoticeHTML({...r,issuerNotice:'https://example.org/news/bid'}),'')
+ assert.ok(noticeCSV(result).includes(url))
+ for(const change of [{stale:true},{initial:true},{historyGap:true},{omitted:2},{checked:'2026-12-29T02:47:00.000Z'}]){
+  assert.ok(view([{...source,...change},mirror]).every(c=>!c.issuerNotice))
+ }
+ for(const [i,v] of [[1,'New T-Shirt Bid'],[3,'2027-01-06'],[6,'2026-12-30'],[7,'2026-12-09'],[9,'IN']]){
+  assert.ok(view([source,{...mirror,rows:[row.with(i,v)]}]).every(c=>!c.issuerNotice))
  }
 })
