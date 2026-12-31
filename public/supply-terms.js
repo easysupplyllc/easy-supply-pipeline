@@ -35,6 +35,7 @@ const terms=[
  ['School supplies & kits',schoolPaper],
  ['Bulk supplies',/^(?:annual )?(?:square|perforated) sign posts$/i],
  ['Bulk supplies',signStock],
+ ['Bulk supplies',/^(?:BTD[ -])?sign posts (?:&|and) sleeves$/i],
  ['Apparel & uniforms',/\b(?:custom(?:[ -]+(?:screen[ -]?)?printed)?|(?:screen[ -]?)?printed|imprinted|embroidered|promotional|logo(?:ed)?|branded)[ -]+(?:(?:golf|staff|team)[ -]+shirts?|shirts?|polos)\b/i],
  ['Institutional bags',/\brecruit[ -]+bags?\b/i],
  ['Foodservice disposables',/\bcook[ -]+chill[ -]+(?:cooking[ -]+)?bags?\b/i],
@@ -46,6 +47,8 @@ const service=/\b(?:equipment|machines?|press(?:es)?|design|printing|printers?|d
 // Some equipment listings abbreviate LAUNDRY before a stock number.
 export const laundryTumbler=title=>/\b(?:(?:drying|laundry)[ -]+tumblers?|tumblers?[, ]+laundr(?:y)?)\b/i.test(title)
 export function supplyTerms(title){
+ // The word service here describes the cafeteria supplies.
+ if(/^(?:FNS|food ?service|cafeteria) packaging supplies$/i.test(title))return ['Packaging']
  if(!title||service.test(title))return []
  const groups=terms.filter(([,pattern])=>pattern.test(title)).map(([group])=>group)
  const catalog=typeof title==='string'&&/catalog/i.test(title)&&title.replace(catalogRound,'')

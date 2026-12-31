@@ -114,7 +114,10 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  ['gc228',15],['gc123',0],
  // Bags covers all active totes and bags-for routes. Keep the broad
  // query at 8h and alternate the two narrower searches with Idaho.
- ['gc112',14],['gc305',15]])
+ ['gc112',14],['gc305',15],
+ // All observed embroidery and cafeteria supply entries also appeared
+ // on other searches. Keep their phases opposite two municipal boards.
+ ['gc210',0],['gc126',2]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
 // Pair campus boards across alternating eight-hour cycles on the same
 // JAGGAER shard. State, county and city feeds retain their original slots.
@@ -985,7 +988,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const filterVersion=b.key==='in'&&b.format==='in'?1:null
   const conditional=(!filterVersion||prev?.filterVersion===filterVersion)&&
    b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
-   b.format!=='issuerOpenings'&&b.format!=='parkBids'&&b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
+   b.format!=='cityBids'&&b.format!=='issuerOpenings'&&b.format!=='parkBids'&&b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
    (b.format!=='bonfire'||bonfireReusable(b,prev,records,at))
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
@@ -1038,7 +1041,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='fairfaxVa'||['ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='fairfaxVa'||['ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)

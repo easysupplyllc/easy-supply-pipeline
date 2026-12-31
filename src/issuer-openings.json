@@ -59,6 +59,50 @@
    "every": 16,
    "items": [],
    "read": 1
+  },
+  {
+   "key": "boston",
+   "state": "MA",
+   "name": "City of Boston",
+   "url": "https://www.boston.gov/bid-listings",
+   "format": "cityBids",
+   "limited": true,
+   "checked": "2026-12-31T06:34:07.354Z",
+   "sourceHash": "411fa4468a1b1c7b84b1abbb9053e5b7ba6b330ee70dfaab9b76a17b464f14d5",
+   "shard": 24,
+   "slot": 8,
+   "every": 16,
+   "items": [
+    {
+     "id": "EV00018217",
+     "buyer": "City of Boston",
+     "kind": "Solicitation",
+     "groups": [
+      "Bulk supplies"
+     ],
+     "due": "2027-01-13",
+     "label": "BTD-SIGN POSTS & SLEEVES",
+     "posted": "2026-12-21",
+     "href": "https://www.boston.gov/bid-listings/ev00018217",
+     "rev": "9:00am 12:00pm"
+    }
+   ],
+   "read": 10
+  },
+  {
+   "key": "mht",
+   "state": "NH",
+   "name": "City of Manchester, NH",
+   "url": "https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault",
+   "format": "cityBids",
+   "limited": true,
+   "checked": "2026-12-31T06:34:07.456Z",
+   "sourceHash": "14e6e57642095e812818161911a3c1ee830ad5ad29b76e1471d3cd3b689fac28",
+   "shard": 24,
+   "slot": 10,
+   "every": 16,
+   "items": [],
+   "read": 6
   }
  ],
  "seed": {
@@ -133,6 +177,194 @@
      "Idaho Department of Juvenile Corrections",
      "2027-01-13",
      "https://www.idjc.idaho.gov/about/bidding-opportunities/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "boston": {
+   "checked": "2026-12-31T06:34:07.354Z",
+   "rows": [
+    [
+     "EV00018204",
+     "DRIVEBOSTON",
+     "City of Boston",
+     "2027-02-10",
+     "https://www.boston.gov/bid-listings/ev00018204",
+     0,
+     "",
+     "2026-12-28",
+     ""
+    ],
+    [
+     "EV00018303",
+     "BFD MOON ISLAND CONCRETE SLAB",
+     "City of Boston",
+     "2027-01-13",
+     "https://www.boston.gov/bid-listings/ev00018303",
+     0,
+     "",
+     "2026-12-28",
+     ""
+    ],
+    [
+     "EV00018301",
+     "COUNCIL OF THE GREAT CITY SCHOOL FEES",
+     "City of Boston",
+     "2027-01-15",
+     "https://www.boston.gov/bid-listings/ev00018301",
+     0,
+     "",
+     "2026-12-21",
+     ""
+    ],
+    [
+     "EV00018252",
+     "PORTABLE AIR CLEANING FILTERS",
+     "City of Boston",
+     "2027-01-11",
+     "https://www.boston.gov/bid-listings/ev00018252",
+     0,
+     "",
+     "2026-12-21",
+     ""
+    ],
+    [
+     "EV00018271",
+     "SNOW MELTING SERVICES",
+     "City of Boston",
+     "2027-01-07",
+     "https://www.boston.gov/bid-listings/ev00018271",
+     0,
+     "",
+     "2026-12-21",
+     ""
+    ],
+    [
+     "Project No. 7355",
+     "PFD - DISTRICT D-4 STATION ELEVATOR REPAIR",
+     "City of Boston",
+     "2027-02-17",
+     "https://www.boston.gov/bid-listings/project-no-7355",
+     0,
+     "",
+     "2026-12-21",
+     ""
+    ],
+    [
+     "EV00018239",
+     "ENTERPRISE MANAGED PRINT SERVICES",
+     "City of Boston",
+     "2027-01-22",
+     "https://www.boston.gov/bid-listings/ev00018239",
+     0,
+     "",
+     "2026-12-21",
+     ""
+    ],
+    [
+     "EV00018275",
+     "SLE - ROADWAY FIXTURES 30W",
+     "City of Boston",
+     "2027-01-13",
+     "https://www.boston.gov/bid-listings/ev00018275",
+     0,
+     "",
+     "2026-12-21",
+     ""
+    ],
+    [
+     "EV00018217",
+     "BTD-SIGN POSTS & SLEEVES",
+     "City of Boston",
+     "2027-01-13",
+     "https://www.boston.gov/bid-listings/ev00018217",
+     1,
+     "",
+     "2026-12-21",
+     ""
+    ],
+    [
+     "PM-01-2729",
+     "Generators Preventive Maintenance",
+     "City of Boston",
+     "2027-01-07",
+     "https://www.boston.gov/bid-listings/pm-01-2729",
+     0,
+     "",
+     "2026-12-11",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "mht": {
+   "checked": "2026-12-31T06:34:07.456Z",
+   "rows": [
+    [
+     "2600063",
+     "Addenda · Water Works: High Service Distribution System Evaluation and Storage Alternatives Analysis",
+     "City of Manchester, NH",
+     "2027-01-14",
+     "https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "2600073",
+     "Water Works: RFB Timber Harvesting Firepoint",
+     "City of Manchester, NH",
+     "2027-01-06",
+     "https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "2600074",
+     "Addenda · EPD: RFB Toxicity Testing Services and Reports",
+     "City of Manchester, NH",
+     "2027-01-13",
+     "https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "2600076",
+     "Facilities: RFP Painting Services",
+     "City of Manchester, NH",
+     "2027-01-14",
+     "https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP-HOME-2027-01",
+     "Purchasing: RFP Aged and Infirmed Shelter for City of Manchester",
+     "City of Manchester, NH",
+     "2027-01-15",
+     "https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFP-LEAD-2027-04",
+     "Planning & Community Development: RFP Lead Professional Manager Services for Lead Hazard Reduction Program",
+     "City of Manchester, NH",
+     "2027-01-25",
+     "https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault",
      0,
      "",
      "",

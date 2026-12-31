@@ -81,6 +81,42 @@ function huskyRows(blocks){
  }
  return result
 }
+// A regional listing has its own reference, not the city event number.
+// Only collapse a unique title/day pair from the same buyer. Preserve
+// ambiguous siblings, retained history and both sides of a tracked event.
+export function bostonMirrors(city,index,tracked){
+ const hidden=new Set()
+ function group(items){
+  const result=new Map()
+  for(const i of items){
+   if(i.state!=='MA'||i.buyer?.toLowerCase()!=='city of boston'||!i.label||!/^20\d\d-\d\d-\d\d$/.test(i.due))continue
+   const key=JSON.stringify([i.label.toLowerCase().replace(/[- ]+/g,' '),i.due])
+   result.set(key,result.has(key)?null:i)
+  }
+  return result
+ }
+ const targets=group(city)
+ for(const [key,copy] of group(index)){
+  const item=targets.get(key)
+  if(!item||!copy||item.missingSince||copy.missingSince||!item.fit||statusAlert(item.label)||
+     !/^EV\d{8}$/.test(item.id)||item.href!=='https://www.boston.gov/bid-listings/'+item.id.toLowerCase()||
+     !/^BA-[a-f0-9]{12}$/.test(copy.id)||!/^https:\/\/bidauthor\.com\/bid\/city-of-boston-ma-[a-z0-9_-]+$/.test(copy.href)||
+     !copy.href.endsWith('-'+copy.id.slice(3))||tracked(item)||tracked(copy))continue
+  hidden.add(copy.row)
+ }
+ return hidden
+}
+function cityCopies(blocks,tracked){
+ const rows=key=>{
+  const b=blocks.find(b=>b.key===key)
+  if(b?.state!=='MA'||b.stale!==false||b.initial!==false||b.omitted||b.historyGap)return []
+  return b.rows.map(row=>{
+   const [id,label,buyer,due,href,fit,missingSince,,,state=b.state]=row
+   return {id,label,buyer,due,href,fit,missingSince,state,row}
+  })
+ }
+ return bostonMirrors(rows('boston'),rows('deadlineMA'),tracked)
+}
 export function prepare(data,now=new Date()){
  const local=new Map(),rows=new Map(),linked=new Set()
  const wall=state=>{
@@ -495,6 +531,7 @@ export function prepare(data,now=new Date()){
  // Restore listing precedence when the server streams in storage order.
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks
  const husky=huskyRows(ordered)
+ const cityIndex=cityCopies(ordered,i=>byCode.has(code(i.id))||byURL.has(i.href))
  // A later index check may win the dated card. Keep the independently
  // observed buyer link searchable without assigning that date to the issuer.
  const districtNotices=new Map()
@@ -502,6 +539,7 @@ export function prepare(data,now=new Date()){
  for(const b of ordered)for(const [index,code,route] of b.countyMatches||[])counties.set(b.rows[index],{county:code,countyRoute:route})
  for(const b of ordered)for(const rowData of b.rows){
   const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state]=rowData
+  if(cityIndex.has(rowData))continue
   if(b.key==='uconn'&&state==='CT'&&!removed&&(!b.stale||b.initial)&&valid(due)&&
      !byCode.has(code(id))&&husky.get(id)?.fit===match&&
      uconnPair({id,label,buyer,due,href:url},husky.get(id)))continue
@@ -522,7 +560,7 @@ export function prepare(data,now=new Date()){
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
   const compatible=ref&&compatibleBuyer({id,label,buyer,href:url,due,state},ref)
   const sameAgency=compatible&&!secondary&&code(buyer)
-  const requireCode=campusBoards.has(b.key)||['westfield','wvpa','idsde','idjc'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  const requireCode=campusBoards.has(b.key)||['westfield','wvpa','idsde','idjc','mht'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute

@@ -5,7 +5,9 @@ import {holdObject} from '../src/feed-health.js'
 import {auditTick} from '../scripts/cycle-audit.mjs'
 
 const tick='2026-12-20T18:47:00.000Z',start=Date.parse(tick)
-const boards=slots.filter(b=>b.format==='gc'&&dueAt(b,Math.floor(start/3600000)))
+const searchesAt=t=>slots.filter(b=>b.format==='gc'&&dueAt(b,Math.floor(t/3600000)))
+const boards=searchesAt(start)
+const rotation=[...new Set([...boards,...searchesAt(start+8*3600000)])]
 const html='<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/1.htm">Paper towels (ABC123)</a><strong>Texas</strong>Posted:</span> 12/20/2026< Due:</span> 01/05/2027<'
 function fixture(t){
  const db=new Map(),holds=new Map()
@@ -17,6 +19,9 @@ function fixture(t){
  const calls=[],answers=[]
  t.mock.method(Date,'now',()=>now)
  t.mock.method(globalThis,'fetch',async url=>{
+  // Independent municipalities also run on these shards. They never
+  // consume an index response or count against the shared host pause.
+  if(new URL(url).hostname!=='www.governmentcontracts.us')return new Response('unrelated')
   calls.push(url)
   const a=answers.shift()
   if(a==='slow'||a==='fast'){
@@ -66,7 +71,7 @@ test('slow index incident defers siblings across objects, retains pending record
  assert.equal(calls.length,2)
  advance()
  await run()
- const returning=boards.filter(b=>dueAt(b,Math.floor(start/3600000)+8))
+ const returning=searchesAt(start+8*3600000)
  assert.deepEqual(new Set(calls.slice(2)),new Set(returning.map(b=>b.url)))
  assert.equal(calls.length,returning.length+2)
  for(const b of boards.filter(b=>!returning.includes(b))){
@@ -107,10 +112,10 @@ test('eligible deferred searches get a turn across both serialized shards during
   await dispatchShards(Math.floor(Date.now()/3600000),async id=>{
    if(!shards.has(id))shards.set(id,new Map())
    await boardObject(new Request('https://boards.internal/'+id,{method:'POST'}),storage(shards.get(id)),env)
-  },[],boards)
+  },[],rotation)
   assert.equal(calls.length,2*(cycle+1))
  }
- assert.deepEqual(new Set(calls),new Set(boards.map(b=>b.url)))
+ assert.deepEqual(new Set(calls),new Set(rotation.map(b=>b.url)))
  assert.equal(shards.size,2)
 })
 

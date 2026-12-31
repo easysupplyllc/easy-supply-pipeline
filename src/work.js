@@ -8,7 +8,7 @@ import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
-import {fitScore,uconnPair} from '../public/trades.js'
+import {fitScore,uconnPair,bostonMirrors} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
 import {network,slots,texasChecks,texasDepartures,savedWashington,buyerTimes,aliasNotices} from './network.js'
@@ -48,6 +48,14 @@ function campusMatches(sources,records){
   twins.set(portal,item)
  }
  return twins
+}
+function cityCopies(sources,records){
+ const rows=key=>{
+  const s=sources.find(s=>s.key===key)
+  if(!s?.health||!observed(s)||s.health.manualHold||s.health.retryAt||s.health.failures||s.missing?.overflow)return []
+  return [...s.items,...(s.missing?.items||[])].map(row=>({...row,state:row.state||'MA',fit:row.groups?.length,row}))
+ }
+ return bostonMirrors(rows('boston'),rows('deadlineMA'),i=>recordFor(i,records))
 }
 const statusBoards=new Map(slots.filter(b=>['ion','civic','bonfire'].includes(b.format)).map(b=>[b.key,b]))
 function statusChecks(sources,live,records){
@@ -532,6 +540,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const lateReceipts=new Set(),districtMirrors=new Map(),districtIndex=new WeakMap()
  const districtRows=new Set(sources.find(s=>s.key==='kyjcps')?.items)
  const campus=campusMatches(sources,records)
+ const cityIndex=cityCopies(sources,records)
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
   if(s.key==='nyscr'&&!observed(s))continue
@@ -591,7 +600,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(s.key==='uconn'&&campus.has(i))continue
+   if(cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const twin=campus.get(i)
    if(twin)mirrors.set(i,twin.href)
    const historical=historyByRow?.get(i)
@@ -789,6 +798,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.opening=i.opening
     if(type==='verify date')job.note='Listed bid opening '+i.opening+'. Check the issuer notice for the separate response deadline and amendments.'
    }
+   if(s.key==='boston')jobs.at(-1).note='First page only. Check the city notice for receipt time, amendments and supplier portal requirements. An absent notice may have moved to another page.'
+   if(s.key==='mht')jobs.at(-1).note='Find the bid number on the Manchester table. Verify the response time, separate question deadline and every addendum.'
    if(s.key==='idsde')jobs.at(-1).note='Check the listed Mountain Time cutoff, supporting documents and amendments with Idaho Education.'
    if(s.key==='idjc')jobs.at(-1).note='Check IPRO for the quote cutoff, site visits and addenda. RSVP dates are separate.'
    if(s.key==='ilnpd')jobs.at(-1).note='Open Bids lists publication dates. Check the district notice for the receipt deadline, specifications and addenda.'
