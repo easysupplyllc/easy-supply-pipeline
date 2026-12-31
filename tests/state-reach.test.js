@@ -196,3 +196,27 @@ test('Texas stays visible for its last local hour in both winter and summer',asy
   }
  }
 })
+
+test('same department label in different states counts twice, unnamed issuer routes count once per event',()=>{
+ const [_,d,w]=sample()
+ const report=jurisdictionReport(['ia','in'].map(key=>({key,checked:at,read:3,status:'updated',health:{condition:'current'}})))
+ const ia=d.blocks[0]
+ const fallback=bid.with(2,'State')
+ ia.rows.push(bid.slice(),fallback,fallback.slice(),bid.with(2,'Iowa · verify issuer').with(5,0),
+  bid.with(2,'Old Buyer').with(6,'2026-12-30'))
+ d.blocks.push({...ia,key:'in',name:'Indiana',state:'IN',rows:[bid.with(0,'RFQ 200'),bid.with(0,'RFQ 201').with(5,0).with(2,'Library')]})
+ for(let i=0;i<2;i++){
+  const x=stateReach(report,d,w,at),y=stateDiscovery(report,d,at)
+  assert.equal(x.distinctStateBuyerLabels,2)
+  assert.deepEqual(x.buyerCoverage,{stateLabels:3,fitStateLabels:2,unattributed:2,unattributedFit:1})
+  assert.deepEqual(y.buyerCoverage,x.buyerCoverage)
+  assert.equal(x.states.IA.unattributedFit,1)
+  assert.equal(x.states.IN.buyerLabels,2)
+  assert.equal(x.states.IN.fitBuyerLabels,1)
+  assert.equal(x.totals.oneTask,1)
+  assert.equal(x.totals.withRows,2)
+  assert.doesNotMatch(JSON.stringify(x),/Public Schools|Library|Old Buyer/)
+  d.blocks.reverse()
+  ia.rows.reverse()
+ }
+})

@@ -61,6 +61,10 @@ function measure(report,directory,at,work){
  const metrics=work?{oneTask:0,multiple:0,tracked:0,codeOnly:0,unresolved:0}:
   {repeated:0,undatedFit:0,conflictingFitDates:0}
  Object.assign(totals,metrics)
+ // Generic department names recur in unrelated states. Keep the historical
+ // national string count for comparison and also measure state-scoped labels.
+ // These are public labels, not a count of verified legal entities.
+ const buyerCoverage={stateLabels:0,fitStateLabels:0,unattributed:0,unattributedFit:0}
  const projects=new Map(),screening={totals:dispositions(),states:{}}
  for(const p of work?directory.tracker:[]){
   if(!p.code)continue
@@ -79,7 +83,8 @@ function measure(report,directory,at,work){
   check(feeds.size===new Set(expected.map(group)).size)
   const current=[...feeds.values()].filter(f=>f.status==='current')
   check(portal.status===(current.length?'current':feeds.size?'check':'gap'))
-  const events=new Map(),labels=new Set(),times=[]
+  const events=new Map(),labels=new Set(),fitLabels=new Set(),times=[]
+  const placeholders=new Set(expected.filter(p=>current.some(f=>f.key===group(p))).map(p=>blocks.get(p.key)?.name).filter(Boolean))
   let copies=0
   for(const f of current){
    check(Array.isArray(f.conditions)&&f.conditions.length>0&&f.conditions.every(c=>['current','empty'].includes(c)))
@@ -107,7 +112,9 @@ function measure(report,directory,at,work){
      // a matched route. It cannot qualify a task for that date.
      event.dates.add(due)
      if(fit)event.pairs.add(pair(f.key,due))
-     if(buyer!==b.name&&!/ · verify issuer$/i.test(buyer)){
+     if(!placeholders.has(buyer)&&buyer.trim()&&!/ · verify issuer$/i.test(buyer)){
+      event.attributed=true
+      if(fit)fitLabels.add(buyer)
       labels.add(buyer)
       buyers.add(buyer)
      }
@@ -117,10 +124,12 @@ function measure(report,directory,at,work){
    times.push(f.checked)
   }
   const result={status:portal.status,oldest:times.sort()[0]||null,notices:events.size,
-   buyerLabels:labels.size,fit:0,...metrics,repeated:copies-events.size}
+   buyerLabels:labels.size,fitBuyerLabels:fitLabels.size,unattributed:0,unattributedFit:0,fit:0,...metrics,repeated:copies-events.size}
   const counts=dispositions()
-  for(const [key,{id,url,pairs,dates,alaska}] of events){
+  for(const [key,{id,url,pairs,dates,alaska,attributed}] of events){
+   if(!attributed)result.unattributed++
    if(!pairs.size)continue
+   if(!attributed)result.unattributedFit++
    result.fit++
    if(!work){
     if(dates.has(''))result.undatedFit++
@@ -139,13 +148,17 @@ function measure(report,directory,at,work){
    screening.states[state]=counts
    for(const key of Object.keys(counts))screening.totals[key]+=counts[key]
   }
+  buyerCoverage.stateLabels+=result.buyerLabels
+  buyerCoverage.fitStateLabels+=result.fitBuyerLabels
+  buyerCoverage.unattributed+=result.unattributed
+  buyerCoverage.unattributedFit+=result.unattributedFit
   states[state]=result
   if(current.length)totals.current++
   if(events.size)totals.withRows++
   for(const k of ['notices','fit',...Object.keys(metrics)])totals[k]+=result[k]
  }
  check(totals.current===report.totals.currentStatePortals)
- return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,totals,states,...(work?{screening}:{})}
+ return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,buyerCoverage,totals,states,...(work?{screening}:{})}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [jur,directory,work,at]=process.argv.slice(2)
