@@ -1,7 +1,7 @@
 import {websNotice} from '../public/webs.js'
 import {indianaClock} from '../public/indiana.js'
 import {memphisChecks} from './memphis.js'
-import {mixedFacilities} from '../public/supply-terms.js'
+import {mixedFacilities,safetyShoes} from '../public/supply-terms.js'
 import {pastDisplay,tenantTime} from './bonfire.js'
 import {countyFields} from './county-watch.js'
 import {esbdHold,esbdTime,esbdKey} from '../public/esbd-dates.js'
@@ -13,7 +13,7 @@ import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {alaskaDateConflict,washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
-import {fitScore,uconnPair,bostonMirrors,paReceipt} from '../public/trades.js'
+import {fitScore,uconnPair,bostonMirrors,paReceipt,vermontReceipt} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
 import {network,slots,texasChecks,texasDepartures,savedWashington,buyerTimes,aliasNotices} from './network.js'
@@ -730,6 +730,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // The feed's code-only change time can belong to a different buyer.
    // For grouped copies use the exact evidence, including each recovery.
    if(s.key==='in'&&i.close)binding.push(['Response Due By',i.close])
+   if(s.key==='vt')binding.push(['Vermont listing',i.buyer,i.close])
    if(alaskaDay)binding.push(['Alaska date disagreement',alaskaDay])
    if(twin)binding.push(['UConn Purchasing',twin.href,twin.posted,twin.rev])
    if(texasCopies)binding.splice(1,8,['ESBD copies',texasCopies],
@@ -848,6 +849,14 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }
    if(s.key==='boston')jobs.at(-1).note='First page only. Check the city notice for receipt time, amendments and supplier portal requirements. An absent notice may have moved to another page.'
    if(s.key==='mht')jobs.at(-1).note='Find the bid number on the Manchester table. Verify the response time, separate question deadline and every addendum.'
+   if(type==='screen'&&safetyShoes(i.label)){
+    const job=jobs.at(-1)
+    job.note=[job.note,'Verify fitting locations, service requirements and whether footwear can be supplied separately.'].filter(Boolean).join(' ')
+   }
+   if(s.key==='vt'&&type==='screen'&&observed(s)&&vermontReceipt(i.id,i.href,i.close)){
+    const job=jobs.at(-1)
+    job.note=[job.note,'Vermont lists a '+i.close+' close. Verify the time zone, receipt instructions and addenda.'].filter(Boolean).join(' ')
+   }
    if(type==='screen'&&mixedFacilities(i.label)){
     const job=jobs.at(-1)
     job.note=[job.note,'Check whether supply lots can be bid separately from services. Verify the issuer reference, amendments and delivery requirements.'].filter(Boolean).join(' ')

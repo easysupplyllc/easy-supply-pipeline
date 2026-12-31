@@ -121,6 +121,56 @@ function aloha({b,html,at,clean,day,add,publishable}){
   }
  }
 
+// VT groups listings by Bid Add Date. The navigation menu also says
+// "All Open Bids" on other searches. Bind the heading, selected sort and
+// first results grid before carrying a date across adjacent cards.
+function vermont({b,html,clean,day,add,publishable}){
+ check(b.key==='vt'&&b.state==='VT'&&b.url==='https://www.vermontbusinessregistry.com/BidSearch.aspx?type=1')
+ const field=(str,id)=>{
+  const fields=[...str.matchAll(/<span\b[^>]*\sid="([^"]+)"[^>]*>([^<]*)<\/span>/gi)].filter(m=>m[1]===id)
+  check(fields.length===1)
+  return clean(fields[0][2])
+ }
+ const parts=html.split(/<table\b[^>]*\sid="gvResults"[^>]*>/i)
+ check(parts.length===2&&field(parts[0],'lblTitle')==='Search Results - All Open Bids')
+ const sort=parts[0].match(/<select\b[^>]*\sid="ddlSortBy"[^>]*>([\s\S]*?)<\/select>/i)?.[1]
+ check(sort&&/<option selected="selected" value="BidAddDate">Bid Add Date<\/option>/i.test(sort)&&
+  sort.match(/<option\b[^>]*\sselected\b/gi)?.length===1)
+ const grid=parts[1].split(/<\/div>/i)[0]
+ check(/<\/table>\s*$/i.test(grid))
+ const cards=[...grid.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)]
+ const seen=new Map()
+ let posted,count=0
+ for(const [,card] of cards){
+  if(!/BidPreview|lblOrganization|lblCloseDate|lblRowBreakTitle/i.test(card)){
+   check(/<span>1<\/span>/i.test(card)&&card.includes('Page$2')&&count===50)
+   continue
+  }
+  const links=[...card.matchAll(/<a href="javascript:openPrintView\('BidPreview\.aspx\?BidID=(\d+)', 'Window\1'\);">([^<]+)<\/a>/gi)]
+  check(links.length===1&&card.match(/<a\b/gi)?.length===1)
+  const [,id,text]=links[0],title=clean(text),buyer=field(card,'lblOrganization')
+  check(!id.startsWith('0')&&(!card.includes('spnRowBreak')||card.includes('lblRowBreakTitle')))
+  if(card.includes('lblRowBreakTitle')){
+   const stamp=field(card,'lblRowBreakTitle'),date=day(stamp)
+   check(/^\d\d?\/\d\d?\/20\d\d$/.test(stamp)&&date&&(!posted||posted>=date)&&
+    card.indexOf('lblRowBreakTitle')<links[0].index)
+   posted=date
+  }
+  const end=field(card,'lblCloseDate'),due=day(end)
+  const clock=/^\d\d?\/\d\d?\/20\d\d (1[0-2]|0?[1-9]):([0-5]\d):([0-5]\d) ([AP]M)$/.exec(end)
+  check(posted&&clock&&due&&due>=posted&&publishable(title)&&publishable(buyer)&&buyer.length<=145)
+  const close=clock[1]+':'+clock[2]+(clock[3]==='00'?'':':'+clock[3])+' '+clock[4]
+  const evidence=JSON.stringify([buyer,title,posted,due,close])
+  count++
+  if(seen.has(id)){check(seen.get(id)===evidence);continue}
+  seen.set(id,evidence)
+  add('VT-'+id,title,due,'BidPreview.aspx?BidID='+id,buyer,posted,'',close)
+ }
+ check(count>0&&count<=50&&count===grid.match(/BidPreview\.aspx/gi)?.length&&
+  count===grid.match(/lblOrganization/gi)?.length&&count===grid.match(/lblCloseDate/gi)?.length&&
+  grid.match(/<table\b/gi)?.length===cards.length&&grid.match(/<\/table>/gi)?.length===cards.length+1)
+}
+
 // Nebraska keeps current, pending award and historical rows on one page.
 // Only the first grid reports current opportunities. Its Opening column
 // is not a response deadline, even when the issuer prints a calendar day.
@@ -289,7 +339,7 @@ function wa({b,html,at,day,clean,add,publishable}){
   add('WA-'+a[3],a[4],date(close),a[2],null,null,amendment[2]?date(amendment[2]):'',null,null,{selective:!!scope[2],webs})
  }
 }
-export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({ne:nebraska,in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])
+export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({vt:vermont,ne:nebraska,in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])
 
 // Mixed issuers by geography, not the state's purchasing office.
 // Ignore additional recommended cards outside the actual deadline table.

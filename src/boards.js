@@ -450,17 +450,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='monmouth')monmouth(b,html,add,day)
  else if(b.format==='monroe')monroe(b,html,add)
  else if(['erie','mobile'].includes(b.format))countyTable(b,html,add)
- else if(b.format==='vt'){
-  const parts=html.split(/openPrintView\('BidPreview\.aspx\?BidID=/i).slice(1)
-  if(!parts.length||!html.includes('All Open Bids'))throw Error('layout')
-  for(const part of parts){
-   const title=part.match(/^(\d+)'[^>]+>([\s\S]*?)<\/a>/i)
-   const org=part.match(/id="lblOrganization"[^>]*>([^<]*)/i)
-   const end=part.match(/id="lblCloseDate"[^>]*>([^<]+)/i)?.[1]
-   if(!title||!org||!day(end))throw Error('layout')
-   add('VT-'+title[1],title[2],day(end),'BidPreview.aspx?BidID='+title[1],org[1],null,null,end.match(/\d+:\d\d(?::\d\d)? [AP]M/i)?.[0]?.replace(/(\d+:\d\d):\d\d /,'$1 '))
-  }
- }else if(b.format==='ak'){
+ else if(b.format==='ak'){
   const links=[...html.matchAll(/hlNotice" href="View\.aspx\?id=(\d+)">([^<]+)<br\s*\/?>([\s\S]*?)<\/tr>/gi)]
   if(!links.length||!html.includes('selected="selected" value="Active"'))throw Error('layout')
   const seen=new Map()

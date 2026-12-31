@@ -107,7 +107,10 @@ test('conditional checks reuse verified content for less than a day',async()=>{
 })
 test('state listing adapters distinguish closing dates and archive dates',()=>{
  const by=k=>slots.find(b=>b.key===k)
- const vt=parseBoard(by('vt'),`All Open Bids <a href="javascript:openPrintView('BidPreview.aspx?BidID=123', 'Window123');">Safety supplies</a><span id="lblOrganization">Town</span><span id="lblCloseDate">1/29/2027 4:00:00 PM</span>`,true)
+ const vt=parseBoard(by('vt'),`<span id="lblTitle">Search Results - All Open Bids</span>
+  <select id="ddlSortBy"><option selected="selected" value="BidAddDate">Bid Add Date</option></select>
+  <table id="gvResults"><table><span id="lblRowBreakTitle">12/30/2026</span>
+  <a href="javascript:openPrintView('BidPreview.aspx?BidID=123', 'Window123');">Safety supplies</a><span id="lblOrganization">Town</span><span id="lblCloseDate">1/29/2027 4:00:00 PM</span></table></table>`,true)
  assert.equal(vt.items[0].due,'2027-01-29')
  assert.equal(vt.items[0].close,'4:00 PM')
  assert.ok(vt.items[0].href.endsWith('/BidPreview.aspx?BidID=123'))

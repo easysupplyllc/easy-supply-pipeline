@@ -86,3 +86,40 @@ test('NY shared wording is insufficient with ambiguous, removed or tracked rows'
   assert.equal(match([ad],[{...secondary,...patch}]),0)
  }
 })
+
+test('a tracked NY search page leaves every other CR number and its exact issuer mirror independent',async()=>{
+ const {block}=await read(b,page),secondary=await read(gc,copy)
+ const other=['2000002','Other order','Another agency','2027-01-14',reporter,1,'','2026-12-19','','NY']
+ const record={id:'ES-980',stage:'Research hold',name:'Other order',agency:'Another agency',code:'2000002',due:other[3],url:reporter,parked:true}
+ for(const flipped of [false,true]){
+  const rows=flipped?[other,...block.rows]:[...block.rows,other]
+  const blocks=[{...block,rows},secondary.block]
+  const show=p=>prepare({blocks:flipped?blocks.toReversed():blocks,tracker:[p],decisions:[]},new Date(at))
+  const list=show(record)
+  assert.equal(list.length,2)
+  assert.equal(list.find(r=>r.project===record.id).id,other[0])
+  const item=list.find(r=>!r.project)
+  assert.equal(item.url,reporter)
+  assert.equal(item.id,'2000001')
+  assert.equal(item.responseTime,'2pm (verify zone)')
+  for(const change of [{due:'2027-01-20'},{name:'Unrelated'}]){
+   const revised=show({...record,...change,choice:'pass'})
+   assert.equal(revised.length,3)
+   const separate=revised.find(r=>!r.project&&r.id===other[0])
+   assert.equal(separate.due,other[3])
+   assert.equal(separate.phase,'Verify date')
+   assert.equal(separate.status,'Import match')
+   assert.equal(revised.find(r=>r.project).status,'Passed')
+  }
+ }
+})
+test('shared New Jersey county portal links do not transfer the first decision to sibling notices',()=>{
+ for(const [key,url] of [['county34013','https://essexcountynjprocure.org/'],['county34031','https://www.passaicbids.com/']]){
+  const tracker=[{id:'ES-981',code:'TEST-01',name:'Other order',agency:'Test County, NJ',stage:'Screened out',due:'2027-01-12',url}]
+  const rows=['TEST-01','TEST-02','TEST-03'].map(id=>[id,'Other order','Test County, NJ',tracker[0].due,url,0,'','2026-12-12',''])
+  const list=prepare({blocks:[{key,name:'Test County, NJ',state:'NJ',stale:true,initial:false,checked:at,rows}],tracker,decisions:[]},new Date(at))
+  assert.equal(list.length,3)
+  assert.deepEqual(list.filter(r=>r.project).map(r=>r.id),['TEST-01'])
+  assert.ok(list.filter(r=>!r.project).every(r=>r.stale&&r.status==='Other trade'))
+ }
+})

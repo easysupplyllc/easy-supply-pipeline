@@ -7,7 +7,7 @@ import {slots} from '../src/network.js'
 
 const id='6123456789',label='Custom Lanyards',due='2027-01-14',at='2026-12-31T07:48:17.479Z'
 const path='Solicitations.aspx?SID='+id
-const html='<tr>'+['<a href="'+path+'">'+id+'</a>','',label,'','Agency','','12/30/2026','','01/14/2027','','Open'].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+const html='<tr>'+['<a href="'+path+'">'+id+'</a>','',label,'','Agency','','12/31/2026','12/30/2026','01/14/2027','','Open'].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
 const row='<div class="bid-item clearfix"><a href="/government-contracts/opportunity-details/1234567.htm">'+label+
  ' ('+id+')</a><strong>Pennsylvania</strong>Posted:</span> 12/30/2026< Due:</span> 01/14/2027<'
 function source(key,text){
@@ -21,6 +21,7 @@ const tracked={id:'ES-888',agency:'Pennsylvania Agency',code:id,stage:'Research 
 const run=async(s,records=[],receipts={})=>(await plan(s,{records:[]},[],records,at,receipts)).jobs.filter(j=>j.id===id)
 const withRow=(s,patch)=>({...s,items:[{...s.items[0],...patch}]})
 test('Pennsylvania exact same-day mirror follows the issuer with both references and a joint receipt',async()=>{
+ assert.equal(issuer.posted,'2026-12-30')
  assert.equal(issuer.state,undefined)
  assert.equal(index.state,'PA')
  const blocks=[pa,gc].map(({key,items:[i]},order)=>({key,order,name:key,state:'PA',checked:at,platform:order?'GovernmentContracts.us':undefined,
@@ -58,6 +59,15 @@ test('Pennsylvania unresolved dates, announcements, outages and other routes rem
  ]){
   const jobs=await run([a,b])
   assert.ok(jobs.length>=2)
+  assert.ok(jobs.every(j=>!j.indexChecks))
+ }
+})
+
+test('PA amendment matching an index post cannot substitute for an absent or different start',async()=>{
+ for(const start of ['','12/29/2026']){
+  const edited=source('pa',html.replace('12/31/2026</td><td>12/30/2026','12/30/2026</td><td>'+start))
+  const jobs=await run([edited,gc])
+  assert.equal(jobs.length,2)
   assert.ok(jobs.every(j=>!j.indexChecks))
  }
 })

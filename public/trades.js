@@ -1,4 +1,4 @@
-import {reporterCopies,reporterTime} from './ny-reporter.js'
+import {reporter,reporterCopies,reporterTime} from './ny-reporter.js'
 import {websCard} from './webs.js'
 import {indianaClock} from './indiana.js'
 import {mataRecord} from './memphis.js'
@@ -120,6 +120,13 @@ function cityCopies(blocks,tracked){
   })
  }
  return bostonMirrors(rows('boston'),rows('deadlineMA'),tracked)
+}
+// Vermont's preview confirms a wall time without publishing a zone.
+// Keep it on its exact route and out of same-day expiration.
+export function vermontReceipt(id,href,clock){
+ const number=/^VT-([1-9]\d*)$/.exec(id)?.[1]
+ return number&&href==='https://www.vermontbusinessregistry.com/BidPreview.aspx?BidID='+number&&
+  typeof clock==='string'&&/^(1[0-2]|0?[1-9]):[0-5]\d(?::[0-5]\d)? [AP]M$/.test(clock)?clock:''
 }
 export function paReceipt(clock){
  return /^Due ((?:0?[1-9]|1[012]):[0-5]\d(?::[0-5]\d)? [AP]M)$/.exec(clock)?.[1]||''
@@ -550,7 +557,10 @@ export function prepare(data,now=new Date()){
    if(state==='NY')(b.key==='nyscr'?nyAds:nySecondary).push({row,id,label,buyer,due,href,fit,missingSince,posted,close,state,held})
   }
  }
- const nyPairs=reporterCopies(nyAds,nySecondary,trackedCopy)
+ // All Contract Reporter results share one search URL. A decision on
+ // another CR number must neither own this card nor disable its mirror.
+ const nyPairs=reporterCopies(nyAds,nySecondary,i=>i.href===reporter?
+  byCode.has(code(i.id)):trackedCopy(i))
  // A later index check may win the dated card. Keep the independently
  // observed buyer link searchable without assigning that date to the issuer.
  const districtNotices=new Map()
@@ -580,11 +590,21 @@ export function prepare(data,now=new Date()){
   const sameDeadline=ref&&(code(id).length>=7||secondary&&code(id).length>=5)&&due&&ref.due?.slice(0,10)===due
   const compatible=ref&&compatibleBuyer({id,label,buyer,href:url,due,state},ref)
   const sameAgency=compatible&&!secondary&&code(buyer)
-  const requireCode=campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  const countyPortal=b.key==='county34013'||b.key==='county34031'
+  const requireCode=countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute
-  let candidate=b.key==='tnmata'?mataRecord({id,href:url,buyer},data.tracker):
+  const nyBoard=b.key==='nyscr'
+  const cr=nyBoard&&state==='NY'&&url===reporter&&/^\d{7}$/.test(id)&&byNotice.get(notice(url,id))
+  // A different receipt day or title on a reused reference remains
+  // independent of the reviewed record, even for a parked project.
+  const changedCR=cr&&cr.code===id&&(!valid(due)||cr.due?.slice(0,10)!==due||
+   !cr.name||!label||cr.name.toLowerCase()!==label.toLowerCase())
+  if(changedCR&&!removed&&due>=today)held.add(cr.id)
+  const nyOwner=cr&&cr.code===id&&!changedCR&&!removed?cr:null
+  let candidate=nyBoard?nyOwner:
+   b.key==='tnmata'?mataRecord({id,href:url,buyer},data.tracker):
    b.key==='ak'&&alaskaNumber(label)?alaskaRecord({id,label,buyer,href:url},data.tracker):
    b.key==='ilnpd'?parkRecord({id,label,href:url,buyer,posted},data.tracker):disputedState?null:texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
    b.key==='syndication'?bidAuthorRecord({id,buyer,due,href:url},data.tracker):
@@ -680,7 +700,7 @@ export function prepare(data,now=new Date()){
    indianaClock({id,href:url,due,close:clock})
   const listingPhase=response&&!owner&&!response.utc?'Verify date':
    response&&!owner&&Date.parse(response.utc)<=now.getTime()?'Expired':
-   phase(due,removed,wall(state),texas(b)?undefined:localOrder?localClock:clock)
+   phase(due,removed,wall(state),texas(b)||b.key==='vt'?undefined:localOrder?localClock:clock)
   // A local board or search index can also match the held project.
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.
@@ -754,7 +774,7 @@ export function prepare(data,now=new Date()){
   // A pass or cancellation still belongs to its own reviewed decision.
   const statusReview=texas(b)&&!p&&!removed&&listingPhase!=='Expired'&&
    texasListings.get(esbdKey(id,buyer))?.some(copy=>copy.statusNotice)
-  const verifyListing=verify||statusReview||separate&&!removed&&listingPhase!=='Expired'
+  const verifyListing=verify||statusReview||(changedCR||separate)&&!removed&&listingPhase!=='Expired'
   // Keep a change notice tied to its exact page, including when a
   // different link holds the decision. A disputed listing already
   // includes every observation, so never append the same page twice.
@@ -793,7 +813,10 @@ export function prepare(data,now=new Date()){
    esbdLink(url)&&valid(due)&&!changeOrder(label)&&!statusAlert(label)&&
    (listingPhase==='Open'||listingPhase==='Due today')&&esbdTime(clock)
   const receipt=!b.initial&&!b.stale&&!p&&!removed&&(
-   b.key==='nyscr'&&reporterTime(clock,due)||
+   nyBoard&&!verifyListing&&reporterTime(clock,due)||
+   b.key==='vt'&&state==='VT'&&valid(due)&&valid(posted)&&posted<=due&&!secondary&&!separate&&!verifyListing&&
+    b.initial===false&&b.stale===false&&b.omitted===0&&!b.historyGap&&now>=Date.parse(b.checked)&&now-Date.parse(b.checked)<=11*3600000&&
+    (listingPhase==='Open'||listingPhase==='Due today')&&vermontReceipt(id,url,clock)||
    b.key==='pa'&&state==='PA'&&valid(due)&&!separate&&!verifyListing&&
     (listingPhase==='Open'||listingPhase==='Due today')&&paReceipt(clock))
   const webs=b.key==='wa'&&!p&&!separate&&websCard(b,rowData,now)

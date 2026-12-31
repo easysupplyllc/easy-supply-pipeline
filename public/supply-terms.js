@@ -54,7 +54,11 @@ export const laundryTumbler=title=>/\b(?:(?:drying|laundry)[ -]+tumblers?|tumble
 // A bundled facilities contract merits a scope check only when it
 // explicitly includes both supply categories. Keep service-only titles out.
 export const mixedFacilities=title=>/^(?:facility solutions [-–] MRO, )?janitorial (?:&|and) food ?service supplies and services(?: \([A-Z]{2,6}-\d{2}-\d{5}-\d{4}\))?$/i.test(title)
+// A combined purchase can require local fitting or other services.
+// Never infer a product order from shoe repair or fitting alone.
+export const safetyShoes=title=>/^(?:purchase of |supply and delivery of )?safety shoes(?: (?:and|&) services)?$/i.test(title)
 export function supplyTerms(title){
+ if(safetyShoes(title))return ['Workwear & safety']
  if(mixedFacilities(title))return ['Cleaning supplies']
  if(/^non[ -]?food products for (?:the )?school nutrition program(?: \([A-Z]{2,8}-IFB-SN-20\d\d-\d{2}\))?$/i.test(title))return ['Bulk supplies']
  // WEBS prefixes amendments in the directory only. Preserve the
