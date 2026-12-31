@@ -1,6 +1,7 @@
 // Offline only: same-interval jurisdiction, directory and work/all captures.
 // Reconcile sampled listings with visible tasks. Neither code overlap nor
 // a tracked project proves screening, and counts never change portal status.
+import {alaskaRecord} from '../public/notice-key.js'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {inventory,audit} from './statewide.mjs'
@@ -92,7 +93,7 @@ function measure(report,directory,at,work){
     stamps.push(b.checked)
     for(const row of b.rows){
      check(Array.isArray(row)&&row.length>=9&&row.length<=10)
-     const [id,,buyer,due,url,fit,gone,,,tag]=row
+     const [id,label,buyer,due,url,fit,gone,,,tag]=row
      check((due===''||calendar(due))&&(gone===''||calendar(gone))&&[0,1].includes(fit))
      if(gone||due&&due<today)continue
      check(typeof id==='string'&&id&&typeof buyer==='string'&&buyer&&typeof url==='string'&&
@@ -101,6 +102,7 @@ function measure(report,directory,at,work){
      const key=route(id,buyer,url)
      if(!events.has(key))events.set(key,{id,url,pairs:new Set(),dates:new Set()})
      const event=events.get(key)
+     if(work&&fit&&p.key==='ak')event.alaska=alaskaRecord({id,label,buyer,href:url},directory.tracker)
      // A current off-filter copy can contradict the closing date on
      // a matched route. It cannot qualify a task for that date.
      event.dates.add(due)
@@ -117,7 +119,7 @@ function measure(report,directory,at,work){
   const result={status:portal.status,oldest:times.sort()[0]||null,notices:events.size,
    buyerLabels:labels.size,fit:0,...metrics,repeated:copies-events.size}
   const counts=dispositions()
-  for(const [key,{id,url,pairs,dates}] of events){
+  for(const [key,{id,url,pairs,dates,alaska}] of events){
    if(!pairs.size)continue
    result.fit++
    if(!work){
@@ -126,7 +128,7 @@ function measure(report,directory,at,work){
     continue
    }
    const matches=(tasks.get(key)||[]).filter(t=>pairs.has(pair(t.feed,t.due??'')))
-   const kind=disposition(counts,matches,dates,projects.get(id),url)
+   const kind=disposition(counts,matches,dates,alaska?[alaska]:projects.get(id),url)
    if(matches.length===1)result.oneTask++
    else if(matches.length>1)result.multiple++
    else if(kind==='sameLink')result.tracked++

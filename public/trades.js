@@ -1,4 +1,4 @@
-import {parkRecord} from './notice-key.js'
+import {alaskaNumber,alaskaRecord,alaskaDateConflict,parkRecord} from './notice-key.js'
 import {washingtonDetail,washingtonLink,washingtonRecord,bonfireDetail,bonfireRecord,bidAuthorRecord,bidAuthorStates,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
 import {esbdTime,esbdPosting,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
@@ -552,6 +552,7 @@ export function prepare(data,now=new Date()){
   // evidence for that URL. Do not turn the gap into an issuer conflict.
   const gap=secondary&&indexGaps.has(url)&&!!marylandSubject({id,label,buyer,href:url,state})
   const resolution=gap||reused||contested?{conflict:true}:secondary?primary.resolve(identity,label,{id,state,buyer,due,href:url,posted,missingSince:removed}):{}
+  if(secondary&&alaskaDateConflict({state,buyer,href:url,label,due,missingSince:removed},data.tracker))resolution.conflict=true
   if(resolution.target)continue
   if(agedOut(removed||due))continue
   const disputedState=b.key==='syndication'&&multiState(id,buyer)
@@ -564,7 +565,8 @@ export function prepare(data,now=new Date()){
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute
-  let candidate=b.key==='ilnpd'?parkRecord({id,label,href:url,buyer,posted},data.tracker):disputedState?null:texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
+  let candidate=b.key==='ak'&&alaskaNumber(label)?alaskaRecord({id,label,buyer,href:url},data.tracker):
+   b.key==='ilnpd'?parkRecord({id,label,href:url,buyer,posted},data.tracker):disputedState?null:texas(b)?(days&&!removed?null:esbdRecord({id,buyer,due},data.tracker)):
    b.key==='syndication'?bidAuthorRecord({id,buyer,due,href:url},data.tracker):
    b.key==='iwwashcomd'||washingtonDetail(url)?washingtonRecord(url,id,data.tracker):
    bonfireDetail(url)?bonfireRecord(url,id,data.tracker):

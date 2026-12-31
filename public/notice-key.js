@@ -521,3 +521,30 @@ export function parkRecord({href,id,buyer,posted,label},records){
     href==='https://napervilleparks.org/news/TShirtBid2027'&&posted==='2026-12-08'&&
     id==='NPD TShirtBid2027 2026-12-08'&&label==='T-Shirt Bid 2027')return project
 }
+
+// Alaska also posts notices led by the fiscal solicitation number alone.
+// A tracker match needs both the literal code and the exact public notice.
+// A secondary index date can prompt verification but cannot change a due date.
+const alaskaRoot='https://aws.state.ak.us/OnlinePublicNotices/Notices/View.aspx?id='
+export function alaskaNumber(title){
+ return /^(20\d\d-\d{4}-\d{4}) [A-Za-z]/.exec(title)?.[1]
+}
+function alaskaLinks(p){
+ return new Set([p.url,...(p.links||[]).map(x=>x.url)].filter(h=>h?.startsWith(alaskaRoot)&&/^\d{5,9}$/.test(h.slice(alaskaRoot.length))))
+}
+export function alaskaRecord(i,records){
+ const code=alaskaNumber(i.label)
+ if(!code||i.buyer!=='Alaska Online Public Notices'||!/^AK-\d{5,9}$/.test(i.id)||i.href!==alaskaRoot+i.id.slice(3))return
+ const matches=records.filter(p=>alaskaLinks(p).has(i.href))
+ if(matches.length===1&&matches[0].code===code)return matches[0]
+}
+export function alaskaDateConflict(i,records){
+ if(i.state!=='AK'||i.buyer!=='Alaska · verify issuer'||!i.due||i.missingSince||
+    !/^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(i.href))return
+ const code=alaskaNumber(i.label)
+ if(!code)return
+ const matches=records.filter(p=>p.code===code&&alaskaLinks(p).size===1)
+ const p=matches[0],date=p?.due?.slice(0,10)
+ if(matches.length===1&&/^20\d\d-\d\d-\d\d$/.test(date)&&date!==i.due&&
+    p.name&&i.label.slice(code.length+1).toLowerCase()===p.name.toLowerCase())return date
+}

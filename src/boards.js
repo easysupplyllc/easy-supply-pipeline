@@ -54,7 +54,7 @@ import {reporterRows} from './nyscr.js'
 import {countyPosts,salem,berkeley} from './county-posts.js'
 import {monroe} from './monroe.js'
 import {indexOccurrence} from './index-versions.js'
-import {marylandSubject,supplement,statusExcerpt} from '../public/notice-key.js'
+import {alaskaNumber,marylandSubject,supplement,statusExcerpt} from '../public/notice-key.js'
 import {countyTable} from './county-tables.js'
 import {esbdPage} from './esbd-pages.js'
 import {platform} from './platforms.js'
@@ -454,11 +454,23 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  }else if(b.format==='ak'){
   const links=[...html.matchAll(/hlNotice" href="View\.aspx\?id=(\d+)">([^<]+)<br\s*\/?>([\s\S]*?)<\/tr>/gi)]
   if(!links.length||!html.includes('selected="selected" value="Active"'))throw Error('layout')
+  const seen=new Map()
   for(const [,id,title,tail] of links){
-   if(!/\b(?:ITB|RFP|RFQ|IFB|invit(?:ation|e) (?:to|for) bids?|request for (?:quotes?|quotations?|proposals?))\b/i.test(title))continue
+   const name=clean(title)
+   const posted=day(tail.split('</a>').pop())
+   const identity=JSON.stringify([name,posted])
+   if(seen.has(id)){
+    if(seen.get(id)!==identity)throw Error('layout')
+    continue
+   }
+   seen.set(id,identity)
+   const numbered=posted&&alaskaNumber(name)&&name.length<=145&&publishable(name)&&classify(name).length&&
+    !/cancel|withdraw|closed|award|rescind|postpon|sole source|intent to|amend|addend|request for information|\bRFI\b/i.test(name)
+   if(!numbered&&!/\b(?:ITB|RFP|RFQ|IFB|invit(?:ation|e) (?:to|for) bids?|request for (?:quotes?|quotations?|proposals?))\b/i.test(title))continue
    // Alaska's second date is the archive date, not a response deadline.
-   add('AK-'+id,title,null,'View.aspx?id='+id,null,day(tail.split('</a>').pop()))
+   add('AK-'+id,title,null,'View.aspx?id='+id,null,posted)
   }
+  if(!count)throw Error('layout')
  }else if(b.format==='nywide'){
   const source=JSON.parse(html)
   if(!Array.isArray(source)||!source.length)throw Error('layout')
