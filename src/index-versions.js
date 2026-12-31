@@ -356,6 +356,34 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),
    job.note='District listing unavailable. Confirm the deadline and all amendments with JCPS.'
   }
  }
+ // PA eMarketplace stores the state on the board, not on each row.
+ // Pair only independently actionable notices. A separate receipt,
+ // retained loss, amendment, conflicting lot or stale copy stays separate.
+ const calendar=v=>typeof v==='string'&&/^20\d\d-\d\d-\d\d$/.test(v)&&
+  Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v
+ const currentBoard=key=>sources.find(s=>s.key===key&&s.health&&!unavailableSource(s)&&
+  s.health.lastAttempt&&!s.health.retryAt&&!s.health.failures&&!s.missing?.overflow)
+ const pa=currentBoard('pa'),national=currentBoard('gc')
+ if(pa&&national)for(const target of jobs){
+  if(target.feed!=='pa'||!['screen','recheck'].includes(target.type)||!/^\d{10}$/.test(target.id)||
+     !calendar(target.due)||!target.label||target.href!=='https://www.emarketplace.state.pa.us/Solicitations.aspx?SID='+target.id||
+     statusAlert(target.label)||/\b(?:lot|addendum|amendment|revision|updated)\b/i.test(target.label))continue
+  const same=i=>i.id===target.id
+  const peers=indexed.filter(same)
+  if(peers.length!==1||jobs.filter(same).length!==2||[pa,national].some(s=>
+     s.items.filter(same).length!==1||s.missing?.items?.some(same)))continue
+  const peer=peers[0],original=pa.items.find(same),copy=national.items.find(same)
+  if(peer.project!==target.project||peer.type!==target.type||peer.due!==target.due||
+     peer.buyer!=='Pennsylvania · verify issuer'||peer.label!==target.label+' ('+target.id+')'||
+     !/^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(peer.href)||
+     peer.deadlineChecks||peer.indexChecks||!peer.indexEvidence||peer.indexEvidence.unavailable||
+     original.href!==target.href||original.buyer!==target.buyer||original.label!==target.label||
+     original.due!==target.due||original.state&&original.state!=='PA'||!calendar(original.posted)||original.posted>target.due||
+     copy.state!=='PA'||copy.posted!==original.posted||copy.href!==peer.href||copy.label!==peer.label||
+     copy.due!==peer.due||copy.buyer!==peer.buyer||copy.indexVersions||copy.indexUnavailable||
+     copy.missingSince||original.missingSince)continue
+  await attach(target,[peer])
+ }
  // Indiana publishes a numeric identifier and department prefix on one
  // shared page. Require the exact current title, date AND tracked project.
  const state=sources.find(s=>s.key==='in'&&s.status==='updated')
