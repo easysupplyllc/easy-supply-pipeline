@@ -1,3 +1,4 @@
+import {websCard} from './webs.js'
 import {indianaClock} from './indiana.js'
 import {mataRecord} from './memphis.js'
 import {alaskaNumber,alaskaRecord,alaskaDateConflict,parkRecord} from './notice-key.js'
@@ -278,6 +279,7 @@ export function prepare(data,now=new Date()){
    r.tags=[...tags]
   }
   r.search=[r.id,r.label,...titles,r.buyer,r.source,r.platform,r.state,...r.tags].join(' ').toLowerCase()
+  if(r.websNotice)r.search+=' '+r.websNotice.toLowerCase()
   // A reassigned number is searchable evidence, never a new owner.
   // Search the original status wording without changing product classification.
   if(r.texasReview?.some(c=>c.statusTitle))
@@ -775,9 +777,11 @@ export function prepare(data,now=new Date()){
    b.stale===false&&b.initial===false&&b.omitted===0&&!b.historyGap&&
    esbdLink(url)&&valid(due)&&!changeOrder(label)&&!statusAlert(label)&&
    (listingPhase==='Open'||listingPhase==='Due today')&&esbdTime(clock)
+  const webs=b.key==='wa'&&!p&&!separate&&websCard(b,rowData,now)
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(b.county?{county:b.county,countyRoute:'direct'}:counties.get(rowData)),
    ...(printed?{esbdTime:printed}:{}),
+   ...(webs?{websNotice:webs}:{}),
    ...(response&&!separate&&(!p||p.code===id&&p.url===url&&p.due?.slice(0,10)===due)?
     {responseTime:clock+(response.utc?'':' (verify zone)')}:{}),
    ...(review?{texasReview:review}:{}),

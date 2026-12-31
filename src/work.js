@@ -1,3 +1,4 @@
+import {websNotice} from '../public/webs.js'
 import {indianaClock} from '../public/indiana.js'
 import {memphisChecks} from './memphis.js'
 import {mixedFacilities} from '../public/supply-terms.js'
@@ -837,6 +838,14 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='idsde')jobs.at(-1).note='Check the listed Mountain Time cutoff, supporting documents and amendments with Idaho Education.'
    if(s.key==='wa'&&type==='screen'&&/\brestricted licensees\b/i.test(i.label))
     jobs.at(-1).note='Restricted licensees. Verify license eligibility with the published WEBS requirements before sourcing. Check amendments and the exact cutoff.'
+   if(s.key==='wa'&&s.status==='updated'&&!i.missingSince&&i.buyer==='Washington WEBS'){
+    const info=websNotice(i.id,i.href,i.due,i.webs)
+    if(info){
+     const job=jobs.at(-1)
+     job.websNotice=info
+     job.note=info+'. '+(job.note||'Verify requirements, amendments and receipt time with the issuer.')
+    }
+   }
    if(s.key==='jsual'&&jobs.at(-1).type==='screen')jobs.at(-1).note='Verify the bid number, exact Central receipt cutoff, delivery method and addenda in the university packet.'
    if(s.key==='smcps'&&jobs.at(-1).type==='screen')jobs.at(-1).note='Match the district bid number under Current Bids. Confirm the closing time, time zone, amendments and receipt method in the official documents.'
    if(s.key==='esuhsd'&&jobs.at(-1).type==='screen')jobs.at(-1).note='Check the receipt time, time zone, addenda and lot rules in PlanetBids. Paper responses are excluded.'

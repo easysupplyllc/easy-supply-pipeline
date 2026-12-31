@@ -8,11 +8,13 @@ const page='<table id="DataGrid1"><tr><td>Solicitation Close Date/ Amendment Dat
  '<tr class="grid_item"><td><div>01/08/27<br /><span id="DataGrid1__ctl3_lblAmendmentDate">12/20/26</span>'+
  '<span id="DataGrid1__ctl3_lblSelective"></span></div></td>'+
  '<td><a id="DataGrid1__ctl3_DetailsHyperlink" href="Search_BidDetails.aspx?ID=57809">Blankets</a>'+
- '<table><tr><td>Pre-Bid Conference: 12/31/26</td></tr></table></td></tr></table>Washington State Department of Enterprise Services'
+ '<br />Ref#:WSS #1234567<br />Description<div id="DataGrid1__ctl3_SolicitationsUpdatePanel">'+
+ '<table><tr><td><span id="DataGrid1__ctl3_InclusionPlanCaptionLabel">Includes an Inclusion Plan: </span>'+
+ '<span id="DataGrid1__ctl3_InclusionPlanLabel">N</span></td></tr></table></div></td></tr></table>Washington State Department of Enterprise Services'
 test('WEBS binds deadline and amendment separately and keeps selective rows out of screening',()=>{
  const [row]=parseBoard(b,page).items
  assert.equal(row.due,'2027-01-08')
- assert.equal(row.rev,'2026-12-20')
+ assert.equal(row.rev,'2026-12-20 '+JSON.stringify(['WSS #1234567','N','','']))
  const selective=page.replace('Selective">','Selective">Selective')
  assert.equal(parseBoard(b,selective).items.length,0)
  assert.match(parseBoard(b,selective,true).items[0].directoryTitle,/Selective/)
@@ -80,7 +82,7 @@ test('WEBS renews old filtered calendars and routes license restrictions to scre
   assert.deepEqual(headers,{})
   return response()
  },rows=>dir=register(rows,null,later))
- assert.equal(x.filterVersion,1)
+ assert.equal(x.filterVersion,2)
  assert.deepEqual(dir.rows.map(r=>r[5]),[1])
  assert.equal(supplyLead({label:dir.rows[0][1],status:'Other trade'}),true)
  const jobs=async(receipts={})=>(await plan(combine([{...b,...x}],Date.parse(later)),{records:[]},[],[],later,receipts)).jobs.filter(j=>j.feed===b.key)
@@ -123,5 +125,72 @@ test('WEBS keeps one screen, its absence and statewide reach until Pacific midni
    assert.equal(next.failure,undefined)
    assert.equal(next.missing.items.length,count)
   }
+ }
+})
+
+const panelField=(name,caption,value)=>'<tr><td><span id="DataGrid1__ctl3_'+name+'CaptionLabel">'+caption+
+ ': </span><span id="DataGrid1__ctl3_'+name+'Label">'+value+'</span></td></tr>'
+const full=page.replace('<table><tr><td><span','<table>'+
+ panelField('PreBidConference','Pre-Bid Conference','12/31/26 02:00')+
+ panelField('QAPeriod','Deadline for Submitting Questions','01/05/27')+'<tr><td><span')
+const at='2026-12-31T18:00:00.000Z',later='2026-12-31T21:00:00.000Z'
+test('WEBS reference, questions, meeting and plan follow the detail without changing its closing day',async()=>{
+ const {register}=await import('../src/register.js')
+ const {combine}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const {directoryRows,noticeCSV}=await import('../public/directory.js')
+ const {goodsAudit}=await import('../scripts/replay-directory.mjs')
+ const html=full.replace('Blankets','Promotional &amp; Branded Products-Restricted Licensees')
+ let dir
+ const read=(body,prior,time=later)=>refresh(b,prior,time,async(url,{headers})=>{
+  assert.deepEqual(headers,{})
+  return new Response(body)
+ },r=>dir=register(r,dir,time))
+ const first=await read(html,undefined,at)
+ const prior={...first,filterVersion:1,etag:'"legacy"',downloaded:at}
+ const x=await read(html,prior)
+ const jobs=async(data,receipts={})=>(await plan(combine([{...b,...data}],Date.parse(later)),{records:[]},[],[],later,receipts)).jobs
+ const queue=await jobs(x)
+ assert.equal(queue.length,1)
+ const [job]=queue
+ assert.deepEqual([job.id,job.due,job.type,job.clock],['WA-57809','2027-01-08','screen',undefined])
+ assert.match(job.note,/WSS #1234567.*2026-12-31 02:00.*verify time, zone and attendance.*Questions due 2027-01-05.*plan listed N.*license eligibility/)
+ const block={...dir,key:'wa',name:b.name,state:'WA',initial:false,stale:false}
+ const cards=(patch={},time=later)=>directoryRows({blocks:[{...block,...patch}],tracker:[]},new Date(time))
+ assert.equal(cards().length,1)
+ assert.equal(cards()[0].websNotice,job.websNotice)
+ assert.match(cards()[0].search,/wss #1234567/)
+ assert.match(noticeCSV(cards()),/Questions due 2027-01-05/)
+ assert.equal(goodsAudit([block],cards(),queue).linkedScreens,1)
+ assert.equal(goodsAudit([block],cards(),[{...job,websNotice:'old'}]).ambiguous,1)
+ for(const patch of [{initial:true},{stale:true},{historyGap:true},{omitted:1},{webs:dir.webs.concat(dir.webs)},
+  {webs:[]},{webs:[['WA-57809','2027-01-09',...dir.webs[0].slice(2)]]},
+  {webs:[['WA-57809','2027-01-08','Different title',dir.webs[0][3]]]}])
+  assert.ok(cards(patch).every(r=>!r.websNotice))
+ assert.ok(cards({},'2027-01-01T09:00:00.000Z').every(r=>!r.websNotice))
+ const receipts={[job.key]:'2027-01-01T12:00:00.000Z'}
+ assert.equal((await jobs(x,receipts)).length,0)
+ for(const edit of [['02:00','03:00'],['01/05','01/04'],['>N<','>Y<'],['1234567','1234568']]){
+  const next=await read(html.replace(...edit),first)
+  assert.deepEqual(next.changes[0].revised,['WA-57809'])
+  assert.equal((await jobs(next,receipts)).length,1)
+  assert.equal(dir.rows.length,1)
+ }
+ assert.equal(parseBoard(b,html.replace('WSS #1234567','K817-RFI')).items.length,0)
+})
+test('WEBS rejects swapped or malformed evidence without leaking contact data or replacing the prior sample',async()=>{
+ const prior=await refresh(b,null,at,async()=>new Response(full))
+ assert.equal(prior.read,1)
+ assert.doesNotMatch(JSON.stringify(prior),/Description/)
+ for(const body of [full.replace('ctl3_PreBidConferenceLabel','ctl4_PreBidConferenceLabel'),
+  full.replace('ctl3_QAPeriodLabel','ctl2_QAPeriodLabel'),full.replace('01/05/27','02/29/27'),
+  full.replace('02:00','24:01'),full.replace('Pre-Bid Conference','Bid Opening'),
+  full.replace('>N<','>Maybe<'),full.replace('Ref#:',''),full.replace('WSS #1234567','name@example.org'),
+  full.replace('ctl3_Solicitations','ctl4_Solicitations'),full.replace('Description','</td><td>'),
+  full.replace('Description','Ref#:alternate'),full.replace('</table>',panelField('QAPeriod','Deadline for Submitting Questions','01/06/27')+'</table>')]){
+  const next=await refresh(b,prior,later,async()=>new Response(body))
+  assert.equal(next.failure,'layout')
+  assert.equal(next.checked,at)
+  assert.deepEqual(next.items,prior.items)
  }
 })

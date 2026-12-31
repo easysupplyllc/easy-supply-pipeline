@@ -191,6 +191,7 @@ export function goodsAudit(blocks,cards,jobs){
   const [job]=screens.get(key)
   // The NYC core feed can expose only its category in work. Do not
   // apply that exception to a secondary index or a different product.
+  if(job.websNotice!==r.websNotice){counts.ambiguous++;continue}
   if(job.label!==r.label&&!websBanner(job,r)&&!(job.feed==='ny'&&supplyTerms(r.label).includes(job.label))){
    counts.ambiguous++
    continue

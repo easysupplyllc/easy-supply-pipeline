@@ -1,3 +1,4 @@
+import {websNotice} from '../public/webs.js'
 import {indianaBoard} from '../public/indiana.js'
 
 function check(ok){if(!ok)throw Error('layout')}
@@ -167,6 +168,40 @@ function table({b,html,day,clean,add}){
  }
  for(const {item} of observed.values())add(...item)
 }
+// Only the summary's own panel can supply these fields. The adjacent
+// contact cell and free-form description must never enter either store.
+function websFields(row,a,due,day){
+ const [,prefix,link,number]=a
+ const tail=row.slice(a.index+a[0].length)
+ const ref=/^\s*<br \/>\s*Ref#:([^<>]+?)\s*<br \/>/.exec(tail)
+ const panel=tail.split('<div id="'+prefix+'_SolicitationsUpdatePanel">')
+ check(ref&&panel.length===2&&row.split('_SolicitationsUpdatePanel"').length===2&&
+  row.split('_DetailsHyperlink"').length===2&&row.split('Ref#:').length===2)
+ check(!panel[0].includes('</td>')&&panel[1].includes('</div>'))
+ const content=panel[1].split('</div>')[0]
+ function field(name,caption){
+  const tag='_'+name+'Label"',head='_'+name+'CaptionLabel"'
+  const count=row.split(tag).length-1
+  check(count===row.split(head).length-1&&count<=1)
+  if(!count)return ''
+  const start='<span id="'+prefix+head+'>'+caption+': </span>'
+  const value=content.split(start)[1]?.trimStart()
+  const marker='<span id="'+prefix+tag+'>'
+  check(value?.startsWith(marker))
+  const text=value.slice(marker.length).split('</span>')[0]
+  check(text&&!text.includes('<'))
+  return text
+ }
+ const plan=field('InclusionPlan','Includes an Inclusion Plan')
+ const question=field('QAPeriod','Deadline for Submitting Questions')
+ const conference=field('PreBidConference','Pre-Bid Conference')
+ const stamp=x=>/^\d\d\/\d\d\/\d\d$/.test(x)&&day(x)
+ check(!question||stamp(question))
+ check(!conference||stamp(conference.slice(0,8))&&/^.{8} [0-9]{2}:[0-9]{2}$/.test(conference))
+ const fields=[ref[1].trim(),plan,question&&day(question),conference&&day(conference)+conference.slice(8)]
+ check(websNotice('WA-'+number,'https://pr-webs-vendor.des.wa.gov/'+link,due,fields))
+ return fields
+}
 function wa({b,html,at,day,clean,add,publishable}){
  if(b.key!=='wa'||b.state!=='WA'||b.url!=='https://pr-webs-vendor.des.wa.gov/BidCalendar.aspx'||
     !Number.isFinite(Date.parse(at))||html.split('id="DataGrid1"').length!==2)throw Error('layout')
@@ -178,7 +213,7 @@ function wa({b,html,at,day,clean,add,publishable}){
  if(!header.includes('id="DataGrid1"')||!header.includes('Solicitation Close Date/ Amendment Date')||
     !parts.length||parts.length!==(html.match(/_DetailsHyperlink"/g)||[]).length||
     !html.includes('Washington State Department of Enterprise Services'))throw Error('layout')
- const seen=new Set()
+ const seen=new Set(),controls=new Set()
  for(const row of parts){
   const cell=row.match(/^\s*<td>([\s\S]*?)<\/td>/i)?.[1]||''
   const close=clean(cell.split(/<br\b/i)[0])
@@ -188,9 +223,12 @@ function wa({b,html,at,day,clean,add,publishable}){
   const a=row.match(/id="(DataGrid1__ctl\d+)_DetailsHyperlink" href="(Search_BidDetails\.aspx\?ID=(\d+))">([^<]+)<\/a>/)
   if(!a||!publishable(clean(a[4]))||!date(close)||seen.has(a[3])||amendment?.[1]!==a[1]||scope?.[1]!==a[1]||
      amendment[2]&&!date(amendment[2])||!['','Selective'].includes(scope[2]))throw Error('layout')
+  check(!controls.has(a[1]))
+  controls.add(a[1])
   seen.add(a[3])
+  const webs=websFields(row,a,date(close),day)
   if(date(close)<today)continue
-  add('WA-'+a[3],a[4],date(close),a[2],null,null,amendment[2]?date(amendment[2]):'',null,null,{selective:!!scope[2]})
+  add('WA-'+a[3],a[4],date(close),a[2],null,null,amendment[2]?date(amendment[2]):'',null,null,{selective:!!scope[2],webs})
  }
 }
 export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])

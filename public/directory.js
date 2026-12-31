@@ -114,6 +114,7 @@ export function noticeCSV(results){
  const fields=['id','label','buyer','state','tags','due','phase','status','source','checked','url','reportedDates']
  if(results.some(r=>r.issuerNotice))fields.push('issuerBuyer','issuerNotice','issuerChecked')
  if(results.some(r=>r.dateComparison))fields.push('dateComparison')
+ if(results.some(r=>r.websNotice))fields.push('websNotice')
  if(results.some(r=>r.responseTime))fields.push('responseTime')
  if(results.some(printedTime))fields.push('esbdTime')
  if(results.some(r=>r.reportedTimes))fields.push('reportedTimes')
@@ -259,7 +260,7 @@ export async function mount(root){
    const title=esc(r.label)
    const orderTitle=r.texasReview?.some(x=>x.changeOrder&&x.href===r.url)
    const link=(!orderTitle||detail(r.url))&&/^https:\/\//i.test(r.url)?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title
-   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small>${r.localChange?'<small>'+esc(r.localChange)+'</small>':''}${r.removed?'<small>Missing from sample since '+esc(r.removed)+' UTC</small>':''}</div><div><strong>${link}</strong>${issuerNoticeHTML(r)}<small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${r.dateComparison?'<small class="comparison">'+esc(r.dateComparison)+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${r.countyRoute==='direct'?'County board · ':r.countyRoute==='gap'?'Shared · no direct feed · ':r.countyRoute==='shared'?'Shared · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
+   return `<article><div><b>${esc((dates||r.due||'Undated')+times)}</b><small>${r.phase}</small>${r.localChange?'<small>'+esc(r.localChange)+'</small>':''}${r.removed?'<small>Missing from sample since '+esc(r.removed)+' UTC</small>':''}</div><div><strong>${link}</strong>${issuerNoticeHTML(r)}${r.websNotice?'<small>'+esc(r.websNotice)+'</small>':''}<small>${esc([r.buyer,r.state,r.id].filter(Boolean).join(' · '))}</small><span>${esc(r.tags.join(' · '))}</span>${leadNote(r)?'<small>'+esc(leadNote(r))+'</small>':''}${r.dateComparison?'<small class="comparison">'+esc(r.dateComparison)+'</small>':''}${review?'<small>'+review+'</small>':''}</div><div><b>${r.status}</b> ${r.project?'<a href="#'+esc(r.project)+'">'+esc(r.project)+'</a>':''}<small>${r.indexHistoryGap?'Index history incomplete · ':''}${r.countyRoute==='direct'?'County board · ':r.countyRoute==='gap'?'Shared · no direct feed · ':r.countyRoute==='shared'?'Shared · ':''}${esc(r.source)}${r.checked?' · '+(r.stale?'Stale · ':'')+'Checked '+fmt.format(new Date(r.checked)):''}</small></div></article>`
   }).join('')
  }
  function filter(){

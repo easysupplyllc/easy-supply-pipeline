@@ -72,6 +72,11 @@ function collect(rows,prior,at){
 
 export function register(rows,prior,at){
  const list=collect(rows,prior,at),result=bounded(list,at,115000)
+ if(rows.some(r=>r.webs)){
+  const evidence=new Map(rows.filter(r=>r.webs).map(r=>[r.id,r.webs]))
+  result.webs=result.rows.filter(r=>!r[6]&&evidence.has(r[0])).map(([id,title,,due])=>[id,due,title,evidence.get(id)])
+  if(encoded(result).length>120000)throw Error('capacity')
+ }
  if(!result.omitted&&!prior?.mdPaths)return result
  // The directory can lose a different row than the work backlog.
  // Keep only the observed path and the last time it can still matter.
