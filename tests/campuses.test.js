@@ -8,7 +8,9 @@ const at='2026-12-30T21:00:00Z'
 test('dedicated higher education boards stay outside geographic coverage',()=>{
  const c=combine(campusFeeds,Date.parse(at))
  const report=jurisdictionReport(c)
- assert.equal(report.universities.length,37)
+ assert.equal(report.universities.length,38)
+ assert.deepEqual(report.universities.map(r=>r.key).sort(),campusFeeds.map(b=>b.key).sort())
+ assert.equal(report.universities.filter(r=>r.key==='waubonsee'&&r.state==='IL').length,1)
  assert.equal(report.totals.currentStatePortals,0)
  assert.equal(report.totals.currentDirect,0)
  assert.deepEqual(jurisdictionReport(c,'FL').universities.map(x=>x.key).sort(),['bfucf','jgFSU','jgFlorida'])
