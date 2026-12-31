@@ -455,13 +455,14 @@ test('Indiana refresh invalidates old product filters once and emits one dated p
  const {plan}=await import('../src/work.js')
  const board=slots.find(x=>x.key==='in')
  const at='2026-12-30T22:47:00.000Z',later='2026-12-31T06:47:00.000Z'
- const row='<tr><td>2 PLY TOILET PAPER</td><td>Sample Agency</td><td>005150000000123</td><td>Documents</td><td>02/12/2027</td></tr>'
+ const row='<thead><tr><th>Event Name</th><th>Agency</th><th>Event ID</th><th>Event Description</th><th>Response Due By</th><th>Contact</th></tr></thead>'+
+  '<tr><td>2 PLY TOILET PAPER</td><td>Sample Agency</td><td>005150000000123</td><td>Documents</td><td>02/12/2027 2:00:00PM EST</td><td></td></tr>'
  const previous={read:1,items:[],checked:at,attempted:at,downloaded:at,etag:'"v1"'}
  let capture
  const result=await refresh(board,previous,later,async(url,opt)=>{
   assert.equal(url,board.url)
   assert.deepEqual(opt.headers,{})
-  return new Response('<table>'+row+'</table>',{headers:{etag:'"v1"'}})
+  return new Response('<table id="events-table">'+row+'</table>',{headers:{etag:'"v1"'}})
  },rows=>capture=register(rows,null,later))
  assert.equal(result.items.length,1)
  assert.equal(capture.rows[0][5],1)

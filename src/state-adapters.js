@@ -1,17 +1,74 @@
-function idDop({html,at,day,clean,add,eastern}){
+import {indianaBoard} from '../public/indiana.js'
+
+function check(ok){if(!ok)throw Error('layout')}
+// Training events on the same page also have times. Scope to the IDOA
+// response grid. Do not retain descriptions, contact fields or file URLs.
+function indiana({b,html,clean,day,add,publishable}){
+ check(b.key==='in'&&b.state==='IN'&&b.url===indianaBoard)
+ const split=html.split(/<table\b[^>]*\sid="events-table"[^>]*>/i)
+ check(split.length===2&&/<\/table>/i.test(split[1]))
+ const grid=split[1].split(/<\/table>/i)[0].trim()
+ const header=/^<thead>\s*<tr>([\s\S]+?)<\/tr>\s*<\/thead>/i.exec(grid)
+ check(header&&clean(header[1])==='Event Name Agency Event ID Event Description Response Due By Contact')
+ const body=grid.slice(header[0].length).trim()
+ const seen=new Map()
+ const rows=body.split(/<tr>/i)
+ check(rows.shift()===''&&rows.length>0&&rows.length<=500)
+ for(const row of rows){
+  const cells=row.trim().split(/<td\b[^>]*>/i)
+  check(cells.shift()===''&&cells.length===6&&cells[5].endsWith('</tr>'))
+  cells[5]=cells[5].slice(0,-5)
+  check(cells.every(c=>/^[\s\S]*<\/td>\s*$/i.test(c)&&!/<\/?(?:tr|table)\b/i.test(c)&&c.split(/<\/td>/i).length===2))
+  const [title,buyer,id,,stamp]=cells.map(clean)
+  const label=title.replace(/ Bid Documents$/,'')
+  check(/^\d{15}$/.test(id)&&publishable(label)&&publishable(buyer))
+  if(title!==label){
+   const files=[...cells[0].matchAll(/<a\s+href="([^"]+)">Bid Documents<\/a>/gi)]
+   check(files.length===1&&files[0][1]==='/idoa/proc/solicitations/files/'+id+'.zip')
+  }
+  const m=/^(\d\d?\/\d\d?\/20\d\d) 0?((?:[1-9]|1[0-2]):[0-5]\d:[0-5]\d) ?([AP]M) (EST|EDT)$/.exec(stamp)
+  check(m&&day(m[1]))
+  // A repeated event is safe only when its visible fields and
+  // document association agree. Never let the last copy win.
+  const evidence=JSON.stringify([title,buyer,stamp])
+  if(seen.has(id)){check(seen.get(id)===evidence);continue}
+  seen.set(id,evidence)
+  add(id,label,day(m[1]),null,buyer,null,'',m.slice(2).join(' '))
+ }
+}
+
+// The Asana report can list anticipated dates long before IPRO opens.
+// Keep them separate from dated listings and never infer a receipt day.
+function projectDates(description,day){
+ check(typeof description==='string')
+ const dates=new Map()
+ for(const line of description.split(/[\r\n]+/)){
+  const m=/^\/?(?:Anticipated\s+)?(Post|Close) Date:\s*(.*)$/i.exec(line.trim())
+  if(!m)continue
+  const field=m[1].toLowerCase()
+  check(!dates.has(field)&&(!m[2]||/^\d\d?\/\d\d?\/20\d\d$/.test(m[2])&&day(m[2])))
+  dates.set(field,day(m[2]))
+ }
+ const post=dates.get('post'),close=dates.get('close')
+ check(!post||!close||post<=close)
+ return {post,close}
+}
+function idDop({html,at,day,clean,add}){
   const report=JSON.parse(html),age=Date.parse(at)-Date.parse(report.generated_at)
   if(!Array.isArray(report.data)||report.count!==report.data.length||!Number.isFinite(age)||age< -3600000||age>48*3600000)throw Error('layout')
+  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/Boise'})
   const seen=new Set()
   for(const row of report.data){
    if(typeof row.name!=='string'||typeof row.status!=='string'||typeof row.project_completed_date!=='string')throw Error('layout')
    const m=/^((?:ITB|RFQ|RFP) \d+) - (.+)$/.exec(clean(row.name))
    if(!m||row.project_completed_date||!['On track','At risk','Off track'].includes(row.status))continue
-   const close=day(/(?:^|\n)(?:Anticipated\s+)?Close Date:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i.exec(row.project_description)?.[1])
-   if(close&&close<eastern(at).slice(0,10))continue
+   const {post,close}=projectDates(row.project_description,day)
+   if(close&&close<today)continue
    if(seen.has(m[1]))throw Error('layout')
    seen.add(m[1])
    // Asana project_due_date is NOT the bid deadline.
-   add(m[1],'IPRO check · '+m[2],null,'/open-and-future-solicitations/',row.agency,null,close?'Tentative close '+close:'Planning only')
+   add(m[1],'IPRO check · '+m[2],null,'/open-and-future-solicitations/',row.agency,null,
+    (post?'Estimated post '+post+' · ':'')+(close?'Tentative close '+close:'Planning only'))
   }
 }
 function moPlan({html,b,clean,add,publishable}){
@@ -66,7 +123,6 @@ function aloha({b,html,at,clean,day,add,publishable}){
 // Shared public listing table. State-specific columns are data, not
 // separate fetch paths. Only the normalizer in boards.js emits notices.
 const tables={
- in:{id:2,title:0,buyer:1,date:4,accept:v=>/^\d{8,}$/.test(v[2]),trim:/ Bid Documents$/},
  pa:{id:0,title:2,buyer:4,date:8,posted:6,status:10,link:/^Solicitations\.aspx\?SID=/i,accept:v=>/^(Open|Created)$/.test(v[10])},
  ne:{id:6,title:1,buyer:7,date:3,posted:0,revision:8,link:/^\/materiel\//,accept:(v,day)=>v.length===9&&day(v[0])},
  az:{id:1,title:2,date:11,posted:3,revision:10,link:/^\/page\.aspx\/en\/bpm\//,accept:v=>v[7]==='Open for Bidding'},
@@ -137,7 +193,7 @@ function wa({b,html,at,day,clean,add,publishable}){
   add('WA-'+a[3],a[4],date(close),a[2],null,null,amendment[2]?date(amendment[2]):'',null,null,{selective:!!scope[2]})
  }
 }
-export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({deadlineIndex,idDop,moPlan,aloha,wa})])
+export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])
 
 // Mixed issuers by geography, not the state's purchasing office.
 // Ignore additional recommended cards outside the actual deadline table.

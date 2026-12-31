@@ -1,3 +1,4 @@
+import {indianaClock} from '../public/indiana.js'
 import {memphisChecks} from './memphis.js'
 import {mixedFacilities} from '../public/supply-terms.js'
 import {pastDisplay,tenantTime} from './bonfire.js'
@@ -431,10 +432,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  // Surface an explicit deadline conflict even after the short
  // change history rolls off. Do not mutate a tracker decision or receipt.
  const conflicts=new Map()
- for(const s of sources)if(ion.has(s.key)&&observed(s)){
+ for(const s of sources)if((ion.has(s.key)||s.key==='in')&&observed(s)){
   for(const i of s.items){
    if(i.missingSince||i.kind!=='Solicitation')continue
-   const clock=issuerClock(ion.get(s.key),i)
+   const clock=s.key==='in'?indianaClock(i):issuerClock(ion.get(s.key),i)
+   // Legacy rows have no printed time. The board URL is shared by
+   // every department, so it cannot by itself identify a project.
+   if(s.key==='in'&&(!clock||s.health?.manualHold||s.health?.retryAt||s.health?.failures))continue
    if(clock)clocks.set(i,clock)
    if(clock?.utc&&Date.parse(clock.utc)>at&&!statusAlert(i.label)){
     for(const old of expired)if(old.code===i.id&&old.links?.some(l=>l.url===i.href)){
@@ -443,7 +447,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     }
    }
    const p=recordFor(i,live)
-   if(!p||!p.links?.some(l=>l.url===i.href)||!p.due)continue
+   if(!p||!p.links?.some(l=>l.url===i.href)||!p.due||s.key==='in'&&p.code!==i.id)continue
    if(!clock||clock.utc&&Date.parse(clock.utc)===easternCutoff(p.due))continue
    holds.add(p.id)
    if(!conflicts.has(p.id))conflicts.set(p.id,[])
@@ -701,8 +705,9 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // remains on another page. Never treat that as a confirmed close.
    const txStatus=s.key==='tx'&&!i.missingSince&&
     (statusAlert(i.label)||texasCopies?.some(([,,details,,,,notice])=>notice||statusAlert(details?.[0])))
-   const type=esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
-   if(type==='screen'&&pastDisplay(s.key,wall,i.href,i.due,i.close)){past++;continue}
+   const response=s.key==='in'&&clocks.get(i)
+   const type=(response&&!response.utc)||esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   if(type==='screen'&&(response&&Date.parse(response.utc)<=at||pastDisplay(s.key,wall,i.href,i.due,i.close))){past++;continue}
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
    const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
@@ -713,6 +718,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // display choice. An unrelated page failure cannot change this key.
    // The feed's code-only change time can belong to a different buyer.
    // For grouped copies use the exact evidence, including each recovery.
+   if(s.key==='in'&&i.close)binding.push(['Response Due By',i.close])
    if(alaskaDay)binding.push(['Alaska date disagreement',alaskaDay])
    if(twin)binding.push(['UConn Purchasing',twin.href,twin.posted,twin.rev])
    if(texasCopies)binding.splice(1,8,['ESBD copies',texasCopies],
@@ -834,6 +840,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='jsual'&&jobs.at(-1).type==='screen')jobs.at(-1).note='Verify the bid number, exact Central receipt cutoff, delivery method and addenda in the university packet.'
    if(s.key==='smcps'&&jobs.at(-1).type==='screen')jobs.at(-1).note='Match the district bid number under Current Bids. Confirm the closing time, time zone, amendments and receipt method in the official documents.'
    if(s.key==='esuhsd'&&jobs.at(-1).type==='screen')jobs.at(-1).note='Check the receipt time, time zone, addenda and lot rules in PlanetBids. Paper responses are excluded.'
+   if(response)jobs.at(-1).note=response.utc?'Verify the IDOA response time and amendments before relying on this listing.':
+    'The printed time conflicts with Eastern clock rules. Verify the response deadline with IDOA.'
+   if(s.key==='iddop'&&/^(?:Estimated post 20\d\d-\d\d-\d\d · )?(?:Tentative close 20\d\d-\d\d-\d\d|Planning only)$/.test(i.rev))
+    jobs.at(-1).note=i.rev+'. Forecast only. Check IPRO for release, deadline and amendments.'
    if(s.key==='idjc')jobs.at(-1).note='Check IPRO for the quote cutoff, site visits and addenda. RSVP dates are separate.'
    if(s.key==='ilnpd')jobs.at(-1).note='Open Bids lists publication dates. Check the district notice for the receipt deadline, specifications and addenda.'
    if(s.key==='harper')jobs.at(-1).note='Verify receipt time, pre-bid meeting requirements and addenda with Harper College Purchasing.'

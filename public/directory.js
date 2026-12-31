@@ -114,6 +114,7 @@ export function noticeCSV(results){
  const fields=['id','label','buyer','state','tags','due','phase','status','source','checked','url','reportedDates']
  if(results.some(r=>r.issuerNotice))fields.push('issuerBuyer','issuerNotice','issuerChecked')
  if(results.some(r=>r.dateComparison))fields.push('dateComparison')
+ if(results.some(r=>r.responseTime))fields.push('responseTime')
  if(results.some(printedTime))fields.push('esbdTime')
  if(results.some(r=>r.reportedTimes))fields.push('reportedTimes')
  if(results.some(r=>r.texasReview))fields.push('texasReview')
@@ -253,7 +254,7 @@ export async function mount(root){
    el('#dirCount').textContent+=' · These titles matched supply terms outside the saved import filter. Other sources may list the same purchase.'
   el('#dirList').innerHTML=results.slice(start,start+size).map(r=>{
    const dates=r.reportedDates?.map(d=>d||'Unknown').join(' / ')
-   const times=r.reportedTimes?' · '+r.reportedTimes.join(' / ')+' (verify zone)':printedTime(r)?' · '+printedTime(r):''
+   const times=r.responseTime?' · '+r.responseTime:r.reportedTimes?' · '+r.reportedTimes.join(' / ')+' (verify zone)':printedTime(r)?' · '+printedTime(r):''
    const review=texasReviewHTML(r)
    const title=esc(r.label)
    const orderTitle=r.texasReview?.some(x=>x.changeOrder&&x.href===r.url)

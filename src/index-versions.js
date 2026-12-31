@@ -1,3 +1,4 @@
+import {indianaBoard} from '../public/indiana.js'
 // Same-day supplemental index notices can arrive in either order across
 // searches. Keep every distinct link for verification on a single task.
 // Never treat a secondary sequence as proof of issuer precedence.
@@ -386,7 +387,24 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),
  }
  // Indiana publishes a numeric identifier and department prefix on one
  // shared page. Require the exact current title, date AND tracked project.
- const state=sources.find(s=>s.key==='in'&&s.status==='updated')
+ const state=sources.find(s=>s.key==='in'&&!unavailableSource(s)&&!s.health?.retryAt&&!s.health?.failures)
+ // If IDOA itself has a clock revision, put both index claims under
+ // the issuer recheck. Preserve conflicting dates and all receipts.
+ if(state)for(const direct of jobs){
+  if(direct.feed!=='in'||direct.type!=='recheck'||!direct.project||!direct.clock?.utc||
+     direct.href!==indianaBoard||statusAlert(direct.label)||!/^\d{15}$/.test(direct.id))continue
+  const same=i=>i.id===direct.id
+  if(state.items.filter(same).length!==1||state.missing?.items?.some(same))continue
+  const peers=indexed.filter(j=>same(j)&&j.buyer==='Indiana · verify issuer'&&j.type==='recheck'&&
+   j.project===direct.project&&!merged.has(j)&&!j.indexChecks&&!j.deadlineChecks&&!j.indexHistoryGap&&!j.reusedIndex&&
+   j.indexEvidence&&!j.indexEvidence.unavailable&&/^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/\d+\.htm$/.test(j.href))
+  const full=peers.filter(j=>j.due===direct.due&&j.label===direct.label+' ('+direct.id+')')
+  if(full.length!==1)continue
+  const short=full[0].label.replace(/^\d{5} [A-Z]{2,8} /,'')
+  const older=direct.label.startsWith(direct.id.slice(0,5)+' ')&&short!==full[0].label?
+   peers.filter(j=>j.label===short&&j.due<direct.due):[]
+  await attach(direct,[...full,...older])
+ }
  if(state)for(const target of indexed){
   if(target.buyer!=='Indiana · verify issuer'||!target.project||target.type!=='recheck'||
      !/^\d{15}$/.test(target.id)||merged.has(target))continue

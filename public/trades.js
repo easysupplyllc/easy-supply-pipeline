@@ -1,3 +1,4 @@
+import {indianaClock} from './indiana.js'
 import {mataRecord} from './memphis.js'
 import {alaskaNumber,alaskaRecord,alaskaDateConflict,parkRecord} from './notice-key.js'
 import {washingtonDetail,washingtonLink,washingtonRecord,bonfireDetail,bonfireRecord,bidAuthorRecord,bidAuthorStates,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
@@ -655,7 +656,14 @@ export function prepare(data,now=new Date()){
    (candidate&&!countyBuyer({id,buyer,href:url},candidate)||afterCountyClose({posted},candidate)||recycled.has(url)||sharedNumbers.has(id))?null:candidate
   // An ESBD wall time is evidence for comparison only. Its zone is
   // unverified, so it cannot expire a same-day notice.
-  const listingPhase=phase(due,removed,wall(state),texas(b)?undefined:localOrder?localClock:clock)
+  // A fresh IDOA timestamp belongs only to its own event. Compare to
+  // the exact second and leave tracked decisions on their existing path.
+  const response=b.key==='in'&&state==='IN'&&!removed&&!b.stale&&!b.initial&&!b.historyGap&&
+   b.omitted===0&&now>=Date.parse(b.checked)&&now-Date.parse(b.checked)<=11*3600000&&
+   indianaClock({id,href:url,due,close:clock})
+  const listingPhase=response&&!owner&&!response.utc?'Verify date':
+   response&&!owner&&Date.parse(response.utc)<=now.getTime()?'Expired':
+   phase(due,removed,wall(state),texas(b)?undefined:localOrder?localClock:clock)
   // A local board or search index can also match the held project.
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.
@@ -770,6 +778,8 @@ export function prepare(data,now=new Date()){
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(b.county?{county:b.county,countyRoute:'direct'}:counties.get(rowData)),
    ...(printed?{esbdTime:printed}:{}),
+   ...(response&&!separate&&(!p||p.code===id&&p.url===url&&p.due?.slice(0,10)===due)?
+    {responseTime:clock+(response.utc?'':' (verify zone)')}:{}),
    ...(review?{texasReview:review}:{}),
    ...(localChange?{localChange,...(retainedChange?{stale:true}:{})}:{}),
    ...(gap?{indexHistoryGap:true}:{}),

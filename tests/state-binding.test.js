@@ -13,7 +13,7 @@ const a='<a href="Solicitations.aspx?SID=ABC%201234">ABC 1234</a>'
 const b='<a href="/bso/external/bidDetail.sda?docId=AB123&amp;external=true&amp;parentUrl=close">AB123</a>'
 const cases=[
  ['pa',table([a,'',title,'',agency,'',issued,'',day,'','Open'])],
- ['in',table([title,agency,'000000111122222','',day])],
+ ['in',table([title,agency,'000000111122222','',day.replace('02:00 PM','02:00:00 PM EST'),''])],
  ['az',table(['<a href="/page.aspx/en/bpm/process_manage_extranet/123">Listing</a>','BPM12345',title,issued,'','','','Open for Bidding','','',issued,day])],
  ['neb',table([issued,'<a href="/materiel/purchasing/sample.html">'+title+'</a>','',day,'','','AB 100',agency,issued])],
  ...['il2','or2','ma2','nj2','nv2','phl'].map(k=>[k,table([b,'',agency,'','','',title,k==='nj2'?issued:day,day])])
@@ -24,6 +24,8 @@ async function load(board,html,prev){
  const data=await refresh(board,prev??{items:[],read:0,checked:at},when,async(url,{redirect})=>{
   assert.equal(url,board.url)
   assert.equal(redirect,'manual')
+  if(board.key==='in')return new Response('<table id="events-table"><thead><tr>'+
+   '<th>Event Name</th><th>Agency</th><th>Event ID</th><th>Event Description</th><th>Response Due By</th><th>Contact</th></tr></thead>'+html+'</table>')
   return new Response('<table>'+html+'</table>')
  },rows=>directory=register(rows,null,when))
  return {data,directory}
@@ -36,7 +38,7 @@ test('duplicated issuer rows reach the directory and screening once, and contrad
   assert.equal(directory.rows.length,1)
   const {jobs}=await plan(combine([{...board,...data}],Date.parse(at)),{records:[]},[],[],at)
   assert.deepEqual(jobs.map(j=>[j.id,j.href,j.due,j.type]),[[directory.rows[0][0],directory.rows[0][4],'2027-01-20','screen']],key)
-  for(const edit of [row.replace(title,'Sandstone'),row.replace('02:00 PM','03:00 PM'),row.replace('01/20','01/21')]){
+  for(const edit of [row.replace(title,'Sandstone'),row.replace('02:00','03:00'),row.replace('01/20','01/21')]){
    for(const html of [row+edit,edit+row]){
     const result=await load(board,html,data)
     assert.equal(result.data.failure,'layout',key)
