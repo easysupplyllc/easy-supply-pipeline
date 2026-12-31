@@ -1,6 +1,12 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ boise:['ID','Boise State University','https://www.boisestate.edu/vpfa-p2p/vendor-supplier-information-for-businesses/',
+  'Vendor/Supplier Information for Businesses - Procurement and Vendor Services',boise,'America/Boise'],
+ uconn:['CT','University of Connecticut','https://purchasing.procurement.uconn.edu/home-2/bid-opportunities-2020/',
+  'Bid Opportunities | Purchasing Department | Procurement | University of Connecticut',connecticut],
+ msstate:['MS','Mississippi State University','https://www.procurement.msstate.edu/procurement/bids/index.php',
+  'Bids - Department of Procurement Services - Mississippi State University',mississippi,'America/Chicago'],
  usao:['OK','University of Science and Arts of Oklahoma','https://www.usao.edu/vendors/index.html',
   'Vendor Bid Opportunities with the University of Science and Arts of Oklahoma | University of Science and Arts of Oklahoma',oklahomaArts,'America/Chicago'],
  wright:['OH','Wright State University','https://www.wright.edu/financial-operations/procurement-and-contract-services/bid-notices',
@@ -224,18 +230,130 @@ function wright(page,day,clean){
   return {id,label,due,time:m[3]}
  })
 }
+// Boise posts grouped, sequential rows. Only a primary can establish a
+// close. The continuation links stay on the issuer page, never in the
+// register. Use the public file identifier only as input to the digest.
+function boise(page,day,clean){
+ const active=between(page,'<h3 id="h-current-solicitations-for-goods-and-services" class="wp-block-heading">Current solicitations for goods and services</h3>',
+  '<h3 id="h-closed-solicitation-status" class="wp-block-heading">Closed Solicitation Status</h3>')
+ const header='<table id="tablepress-24" class="tablepress tablepress-id-24 tablepress-responsive"><thead><tr class="row-1">'+
+  ['Solicitation Type','Solicitation #','Title','Buyer','Close Date'].map((v,i)=>'<th class="column-'+(i+1)+'">'+v+'</th>').join('')+
+  '</tr></thead><tbody class="row-striping">'
+ check(active.split('<table').length===2&&page.split('id="tablepress-24"').length===2)
+ const rows=numberedRows(between(active,header,'</tbody></table>'),5)
+ const seen=new Set(),out=[]
+ let current
+ for(const [kind,id,cell,contact,date] of rows){
+  if(!kind&&!id&&!cell&&!contact&&!date){current=null;continue}
+  const link=/^<a href="https:\/\/(?:drive\.google\.com\/file|docs\.google\.com\/spreadsheets)\/d\/([\w-]{20,80})\/(?:view|edit)\?usp=(?:drive_link|sharing)(?:&amp;ouid=\d+&amp;rtpof=true&amp;sd=true)?" target="_blank">([^<>]{1,170})<\/a>$/.exec(cell)
+  check(link&&!seen.has(link[1])&&!/cancel|withdraw|award|postpon|rescind|ignore |instructions|prompt|@|https?:/i.test(link[2]))
+  seen.add(link[1])
+  const label=clean(link[2])
+  if(kind){
+   check(/^(?:RFP|RFQ|ITB|IFB)$/.test(kind)&&/^[A-Z]{2,3}\d\d-\d{3}$/.test(id)&&
+    /^\d\d?\/\d\d?\/20\d\d$/.test(date)&&!/\b(?:attachment|amendment|exhibit|sole source|closed)\b/i.test(label))
+   current={id,label,due:day(date),time:'',files:[kind,link[1]]}
+   out.push(current)
+  }else{
+   check(current&&!id&&!date&&!contact&&/^(?:(?:Attachment|Exhibit) \d+ - .+|Amendment No\. \d+)$/.test(label))
+   if(label.startsWith('Amendment'))current.amended=true
+   current.files.push([label,link[1]])
+  }
+ }
+ return out
+}
+// UConn mixes several years in one page. Require one matching card per
+// table and use its own labeled Close, never Questions Due or Pre-Bid.
+function connecticut(page,day,clean,today){
+ const cards=page.split('<h3 class="widget-title">').slice(1)
+ check(cards.length>0&&cards.length<=150&&cards.length===page.split('<table').length-1&&
+  cards.length===page.split('</table>').length-1)
+ return cards.map(card=>{
+  const head=/^([A-Z]{2,4}-?\d{6}(?:-[A-Z]{2,4})?) ([^<>]+)<\/h3><div class="textwidget"><table(?: style="width: [\d.]+%;")?><tbody>/.exec(card)
+  check(head)
+  const [,id,title]=head
+  const body=between(card,head[0],'</tbody></table></div></div>')
+  const fields=new Map()
+  const rows=body.split('<tr>')
+  check(rows.shift()===''&&rows.length<=25)
+  for(const row of rows){
+   const m=/^<td(?: style="width: [\d.]+%;")?><strong>([^<>]+)(?:<br \/>)?<\/strong><\/td><td(?: style="width: [\d.]+%;")?>(.*)<\/td><\/tr>$/.exec(row)
+   check(m&&!fields.has(m[1])&&!/<\/?(?:tr|td|table)\b/i.test(m[2]))
+   fields.set(m[1],m[2])
+  }
+  const open=fields.get('Open'),close=/^(\d\d?\/\d\d?\/20\d\d) ((?:1[0-2]|[1-9]):[0-5]\d [AP]M)$/.exec(fields.get('Close'))
+  const kind=fields.get('Type')
+  check(/^\d\d?\/\d\d?\/20\d\d$/.test(open)&&close&&(!fields.has('Number')||fields.get('Number')===id)&&
+   ['RFP - Request For Proposal','ITB - Invitation to Bid (Request for Quote)'].includes(kind))
+  const due=day(close[1]),posted=day(open)
+  check(due&&posted&&posted<=due)
+  const label=clean(title.replaceAll('&#8211;','–').replaceAll('&#038;','&'))
+  const result={id,label,due,posted,time:close[2]}
+  if(due<today)return result
+  const details=fields.get('Details'),docs=fields.get('Documents')
+  check(details?.includes('href="https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg=UConnFullSuite"')&&
+   !/cancel|postpon|withdraw|rescind|closed|awarded|sole source/i.test(body)&&
+   [...fields.keys()].every(k=>['Number','Open','Close','Type','Pre-Bid','Questions Due','Contact','Details','Documents'].includes(k)))
+  const links=docs?.split('<br />')
+  check(links?.length&&links.length<=20)
+  const files=links.map(link=>{
+   const m=/^<a href="https:\/\/purchasing-procurement\.media\.uconn\.edu\/wp-content\/uploads\/sites\/49\/(20\d\d\/(?:0[1-9]|1[012])\/([A-Za-z0-9_-]+)\.pdf)">\2<\/a>$/.exec(link)
+   check(m&&m[2].split('_')[1]===id&&m[2].startsWith(kind.slice(0,3)+'_'))
+   return m[1]
+  })
+  check(new Set(files).size===files.length)
+  return {...result,files:[kind,...files],amended:/addend|amendment/i.test(docs)}
+ })
+}
+// This public MSU page has no canonical link. Pin the heading and office,
+// and require every submission block to pair with exactly one table.
+// Standalone award prose, sole-source objections and unlinked facilities
+// announcements do not establish competitive goods opportunities.
+function mississippi(page,day,clean){
+ const part=between(page,'<h1>Current Bids and Sole Source Requests:</h1><p>Sealed bids will be received by the Office of Procurement Services,',
+  '<hr/><p>Right is hereby reserved to waive informalities.')
+ const blocks=part.split('<hr /><p><b> Submission Deadline ').slice(1)
+ check(blocks.length>0&&blocks.length<=100&&blocks.length===page.split('<table').length-1&&
+  blocks.length===page.split('Submission Deadline').length-1&&blocks.length===page.split('</table>').length-1)
+ const out=[]
+ for(const block of blocks){
+  const m=/^([A-Z][a-z]{2}) ([A-Z][a-z]+) (\d\d?)(st|nd|rd|th), (20\d\d) at ((?:1[0-2]|[1-9]):[0-5]\d [ap]m) <\/b><\/p><table class="alt-table"><tr><td>((?:(?!<\/td>).)*)<\/td><td>((?:(?!<\/td>).)*)<\/td><\/tr><\/table>$/.exec(block)
+  check(m&&!/<\/?(?:td|tr)\b/i.test(m[7]+m[8]))
+  const [,weekday,month,n,suffix,year,time,cell,description]=m
+  const due=writtenDate(month+' '+n+', '+year,day)
+  check(new Date(due).toUTCString().slice(0,3)===weekday&&suffix===([11,12,13].includes(+n)?'th':({1:'st',2:'nd',3:'rd'}[+n%10]||'th')))
+  if(/^<a href="Notice(?:%20|_|-)(\d{3}-\d{3})\.pdf">SSN \1<\/a>$/.test(cell)||/^Bid \d\d-\d\d$/.test(cell)&&description.includes('PLANS.FM.MSSTATE.EDU'))continue
+  const link=/^<a href="((MSU20\d{5})(?:-RFP)?\.pdf)">Bid \2( RFP)? ?<\/a>$/.exec(cell)
+  check(link&&!/sole source|cancel|rescind|withdraw|postpon|award|closed/i.test(description))
+  const [title,...extras]=description.trim().split('<a ')
+  check(!/[<>]/.test(title)&&extras.length<=20)
+  const files=[link[1]]
+  let updates=0
+  for(const extra of extras){
+   const doc=/^href="([a-zA-Z0-9_%,.-]{1,120}\.pdf)">(Q&A|Addendum #\d+)<\/a>\. ?$/.exec(extra)
+   check(doc&&!/%(?!20|23)|\.\.|withdraw|cancel|rescind|postpon|award/i.test(doc[1])&&
+    (doc[1].match(/MSU20\d{5}/gi)||[]).every(id=>id.toUpperCase()===link[2])&&
+    (doc[2]==='Q&A'||doc[2]==='Addendum #'+(++updates))&&!files.includes(doc[1]))
+   files.push(doc[1])
+  }
+  out.push({id:link[2],label:clean(title),due,time,files:[link[3]||'',...files],amended:updates>0})
+ }
+ return out
+}
 export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse,timeZone='America/New_York']=sites[b.key]||[]
  check(b.limited===true&&b.format==='campusTable'&&state&&state===b.state&&buyer===b.name&&url===b.url&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
   .replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
- const canonical=b.key==='iu'?page.includes('<link href="'+url+'" itemprop="url" rel="canonical"/>'):
+ const canonical=b.key==='msstate'?page.includes('<meta name="keywords" content="MSU, Mississippi State University, Department of Procurement Services" />'):
+  b.key==='uconn'?page.includes('<link href="'+url+'" rel="canonical">'):
+  b.key==='iu'?page.includes('<link href="'+url+'" itemprop="url" rel="canonical"/>'):
   b.key==='usao'?page.includes('<link rel="canonical" href="https://usao.edu/vendors/index.html">'):
   ['">','" />'].some(end=>page.includes('<link rel="canonical" href="'+url+end))
  check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&page.includes('<title>'+title+'</title>')&&
-  page.split('rel="canonical"').length===2&&canonical)
+  page.split('rel="canonical"').length===(b.key==='msstate'?1:2)&&canonical)
  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone})
- const rows=parse(page,day,clean)
+ const rows=parse(page,day,clean,today)
  const ids=new Set()
  for(const {id,label,due,time,posted,href,files,amended,sole,undated} of rows){
   check(!ids.has(id)&&(undated?b.key==='wright'&&due===null:due&&Date.parse(due)-Date.parse(today)<=366*86400000)&&(!posted||posted<=today)&&

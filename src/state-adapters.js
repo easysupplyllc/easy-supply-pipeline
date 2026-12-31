@@ -72,7 +72,23 @@ const tables={
  az:{id:1,title:2,date:11,posted:3,revision:10,link:/^\/page\.aspx\/en\/bpm\//,accept:v=>v[7]==='Open for Bidding'},
  bso:{id:0,title:6,buyer:2,date:7,link:/^\/bso\/external\/bidDetail\.sda\?docId=/,overrides:{nj2:{date:8}}}
 }
+// These portals use the displayed solicitation number as the detail
+// identifier. Validate the binding before either register or screening
+// can see the row. Never pick the last of two contradictory observations.
+function detailBinding({format,url:base},url,id){
+ if(format!=='pa'&&format!=='bso')return
+ const detail=new URL(url,base)
+ const key=format==='pa'?'SID':'docId'
+ const params=detail.searchParams
+ const allowed=format==='pa'?{}:{external:'true',parentUrl:'close'}
+ if(url.includes('#')||params.getAll(key).length!==1||params.get(key)!==id)throw Error('layout')
+ for(const [name,value] of params){
+  if(name!==key&&(!Object.hasOwn(allowed,name)||allowed[name]!==value||params.getAll(name).length!==1))
+   throw Error('layout')
+ }
+}
 function table({b,html,day,clean,add}){
+ const observed=new Map()
  const profile=tables[b.format]
  const spec={...profile,...profile.overrides?.[b.key]}
  for(const [tr] of html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
@@ -82,9 +98,18 @@ function table({b,html,day,clean,add}){
   if(spec.accept&&!spec.accept(v,day))continue
   const title=v[spec.title]
   if(!title||!v[spec.id])throw Error('layout')
-  add(v[spec.id],spec.trim?title.replace(spec.trim,''):title,day(v[spec.date]),url,v[spec.buyer],
-   spec.posted==null?null:day(v[spec.posted]),spec.revision==null?v[spec.status]:day(v[spec.revision]))
+  const id=v[spec.id],label=spec.trim?title.replace(spec.trim,''):title
+  detailBinding(b,url,id)
+  const due=day(v[spec.date]),posted=spec.posted==null?null:day(v[spec.posted])
+  const revision=spec.revision==null?v[spec.status]:day(v[spec.revision])
+  const item=[id,label,due,url,v[spec.buyer],posted,revision]
+  // Keep literal date fields in the comparison. Two different times
+  // on one day are a conflict even when the public row stores only a day.
+  const evidence=JSON.stringify([item,v[spec.date],v[spec.posted],v[spec.revision]])
+  if(observed.has(id)&&observed.get(id).evidence!==evidence)throw Error('layout')
+  observed.set(id,{item,evidence})
  }
+ for(const {item} of observed.values())add(...item)
 }
 function wa({b,html,at,day,clean,add,publishable}){
  if(b.key!=='wa'||b.state!=='WA'||b.url!=='https://pr-webs-vendor.des.wa.gov/BidCalendar.aspx'||

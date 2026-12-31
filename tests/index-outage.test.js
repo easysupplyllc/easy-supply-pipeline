@@ -35,7 +35,7 @@ function fixture(t){
  return {db,calls,answers,run,snap,holds,storage,env,setCycle:n=>{now=start+n*8*3600000},advance:()=>{now=start+8*3600000}}
 }
 test('slow index incident defers siblings across objects, retains pending records, resumes on rotation',async t=>{
- const {db,calls,answers,run,snap,advance,holds}=fixture(t)
+ const {db,calls,answers,run,snap,advance,setCycle,holds}=fixture(t)
  const previous=new Date(start-8*3600000).toISOString()
  const memory={items:[{id:'pending'}],overflow:2}
  for(const b of boards){
@@ -66,7 +66,17 @@ test('slow index incident defers siblings across objects, retains pending record
  assert.equal(calls.length,2)
  advance()
  await run()
- assert.equal(calls.length,boards.length+2)
+ const returning=boards.filter(b=>dueAt(b,Math.floor(start/3600000)+8))
+ assert.deepEqual(new Set(calls.slice(2)),new Set(returning.map(b=>b.url)))
+ assert.equal(calls.length,returning.length+2)
+ for(const b of boards.filter(b=>!returning.includes(b))){
+  assert.equal(db.get('board:'+b.key).checked,previous)
+  assert.deepEqual(db.get('board:'+b.key).missing,memory)
+ }
+ setCycle(2)
+ await run()
+ assert.equal(calls.length,returning.length+2+boards.length)
+ assert.deepEqual(new Set(calls.slice(2+returning.length)),new Set(boards.map(b=>b.url)))
  assert.equal(snap()[0].refreshed,boards.length)
  assert.equal(snap()[0].health.condition,'current')
 })

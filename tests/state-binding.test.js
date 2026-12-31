@@ -1,0 +1,60 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {slots,refresh,combine} from '../src/network.js'
+import {register} from '../src/register.js'
+import {plan} from '../src/work.js'
+import {parseBoard} from '../src/boards.js'
+
+const at='2026-12-31T00:47:00.000Z',later='2026-12-31T08:47:00.000Z'
+const day='01/20/2027 02:00 PM',issued='12/04/2026'
+const table=cells=>'<tr>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+const title='Printed tote bags',agency='Sample Agency'
+const a='<a href="Solicitations.aspx?SID=ABC%201234">ABC 1234</a>'
+const b='<a href="/bso/external/bidDetail.sda?docId=AB123&amp;external=true&amp;parentUrl=close">AB123</a>'
+const cases=[
+ ['pa',table([a,'',title,'',agency,'',issued,'',day,'','Open'])],
+ ['in',table([title,agency,'000000111122222','',day])],
+ ['az',table(['<a href="/page.aspx/en/bpm/process_manage_extranet/123">Listing</a>','BPM12345',title,issued,'','','','Open for Bidding','','',issued,day])],
+ ['neb',table([issued,'<a href="/materiel/purchasing/sample.html">'+title+'</a>','',day,'','','AB 100',agency,issued])],
+ ...['il2','or2','ma2','nj2','nv2','phl'].map(k=>[k,table([b,'',agency,'','','',title,k==='nj2'?issued:day,day])])
+]
+async function load(board,html,prev){
+ let directory
+ const when=prev?later:at
+ const data=await refresh(board,prev??{items:[],read:0,checked:at},when,async(url,{redirect})=>{
+  assert.equal(url,board.url)
+  assert.equal(redirect,'manual')
+  return new Response('<table>'+html+'</table>')
+ },rows=>directory=register(rows,null,when))
+ return {data,directory}
+}
+test('duplicated issuer rows reach the directory and screening once, and contradictory copies retain the prior capture',async()=>{
+ for(const [key,row] of cases){
+  const board=slots.find(x=>x.key===key)
+  const {data,directory}=await load(board,row+row)
+  assert.equal(data.read,1,key)
+  assert.equal(directory.rows.length,1)
+  const {jobs}=await plan(combine([{...board,...data}],Date.parse(at)),{records:[]},[],[],at)
+  assert.deepEqual(jobs.map(j=>[j.id,j.href,j.due,j.type]),[[directory.rows[0][0],directory.rows[0][4],'2027-01-20','screen']],key)
+  for(const edit of [row.replace(title,'Sandstone'),row.replace('02:00 PM','03:00 PM'),row.replace('01/20','01/21')]){
+   for(const html of [row+edit,edit+row]){
+    const result=await load(board,html,data)
+    assert.equal(result.data.failure,'layout',key)
+    assert.equal(result.data.checked,at)
+    assert.deepEqual(result.data.items,data.items)
+    assert.equal(result.directory,undefined)
+   }
+  }
+ }
+})
+test('state detail links bind only to the displayed public reference, blocking cross-row and unrecognized arguments',()=>{
+ for(const [key,row] of cases.filter(([k])=>!['in','az','neb'].includes(k))){
+  const board=slots.find(x=>x.key===key)
+  const field=key==='pa'?'SID=ABC%201234':'docId=AB123'
+  for(const change of [field+'9',field+'&amp;'+field,field+'&amp;next=elsewhere',field+'#copy',field+'&amp;external=false']){
+   assert.throws(()=>parseBoard(board,row.replace(field,change)),/layout/,key)
+  }
+  const other=row.replaceAll('AB123','AB124').replaceAll('ABC 1234','ABC 1235').replaceAll('ABC%201234','ABC%201235')
+  assert.equal(parseBoard(board,row+other).items.length,2)
+ }
+})

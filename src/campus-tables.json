@@ -104,6 +104,51 @@
    "every": 16,
    "items": [],
    "read": 2
+  },
+  {
+   "key": "boise",
+   "state": "ID",
+   "name": "Boise State University",
+   "url": "https://www.boisestate.edu/vpfa-p2p/vendor-supplier-information-for-businesses/",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T00:31:10.228Z",
+   "sourceHash": "eb87dc1900a7cbd1603aa87800e4363120be2681ba80dd9485057ec6f3390b97",
+   "shard": 12,
+   "slot": 1,
+   "every": 16,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "uconn",
+   "state": "CT",
+   "name": "University of Connecticut",
+   "url": "https://purchasing.procurement.uconn.edu/home-2/bid-opportunities-2020/",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T00:31:12.400Z",
+   "sourceHash": "71e57add8e68da4f7f80a4d04ef796b766a3c0bcbd93c1b9fec53472bd0203e1",
+   "shard": 23,
+   "slot": 2,
+   "every": 16,
+   "read": 1,
+   "items": []
+  },
+  {
+   "key": "msstate",
+   "state": "MS",
+   "name": "Mississippi State University",
+   "url": "https://www.procurement.msstate.edu/procurement/bids/index.php",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T00:31:09.641Z",
+   "sourceHash": "7d1fe7b138e74bb3cfcb8948ce24a28a26ff4e8bbd2610ffb94f6ab54a050c62",
+   "shard": 23,
+   "slot": 3,
+   "every": 16,
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -254,6 +299,90 @@
      0,
      "",
      "2026-12-07",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "boise": {
+   "checked": "2026-12-31T00:31:10.228Z",
+   "rows": [
+    [
+     "KK27-022",
+     "Addenda · Executive Professional Coaching",
+     "Boise State University",
+     "2027-01-04",
+     "https://www.boisestate.edu/vpfa-p2p/vendor-supplier-information-for-businesses/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "uconn": {
+   "checked": "2026-12-31T00:31:12.400Z",
+   "rows": [
+    [
+     "SK101626",
+     "Door and Door Control Equipment and Services",
+     "University of Connecticut",
+     "2027-01-07",
+     "https://purchasing.procurement.uconn.edu/home-2/bid-opportunities-2020/",
+     0,
+     "",
+     "2026-12-02",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "msstate": {
+   "checked": "2026-12-31T00:31:09.641Z",
+   "rows": [
+    [
+     "MSU2026118",
+     "ASSESSMENT AND COURSE SURVEYS.",
+     "Mississippi State University",
+     "2027-01-05",
+     "https://www.procurement.msstate.edu/procurement/bids/index.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MSU2026116",
+     "Addenda · Water Quantity and Water Quality Monitoring Network.",
+     "Mississippi State University",
+     "2027-01-06",
+     "https://www.procurement.msstate.edu/procurement/bids/index.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MSU2026119",
+     "1152TB Facilis System w/5 year support/warranty.",
+     "Mississippi State University",
+     "2027-01-12",
+     "https://www.procurement.msstate.edu/procurement/bids/index.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "MSU2026120",
+     "Departmental Financial Management and Inventory Shadow System.",
+     "Mississippi State University",
+     "2027-02-16",
+     "https://www.procurement.msstate.edu/procurement/bids/index.php",
+     0,
+     "",
+     "",
      ""
     ]
    ],
