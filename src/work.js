@@ -1,3 +1,5 @@
+import {mixedFacilities} from '../public/supply-terms.js'
+import {pastDisplay,tenantTime} from './bonfire.js'
 import {countyFields} from './county-watch.js'
 import {esbdHold,esbdTime,esbdKey} from '../public/esbd-dates.js'
 import {listingDay,recentCounty,retiredAlias} from './backlog.js'
@@ -570,7 +572,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const key=JSON.stringify(route)
    if(!texasAlerts.has(key))texasAlerts.set(key,change.at)
   }
-  const today=sourceDay(s.key)
+  const wall=tenantTime(s.key,now)
+  const today=wall?.slice(0,10)??sourceDay(s.key)
   const historyByRow=s.key==='tx'?texasHistory(s,today):null
   const lostPaths=s.key==='gc'?retainedIndexLosses(listings,s.missing?.items||[],reused,countyIds):null
   const candidates=[...listings,...(historyByRow?historyByRow.keys():s.missing?.items||[])]
@@ -625,7 +628,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(match.target||match.yearPeer&&yearChecks.has(match.yearPeer))continue
    // A western issuer's evening deadline may still be open after ET midnight.
    const esbd=s.key==='tx'&&i.esbdDates
-   if(i.due&&i.due<today&&!(esbd&&esbd.some(d=>!dated(d)||d>=today))&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;if(!elapsed)continue}
+   // Missing Bonfire rows and reference warnings retain their existing
+   // Eastern history boundary. Only listings get the tenant's local day.
+   const cutoffDay=wall&&i.missingSince?day:today
+   if(i.due&&i.due<cutoffDay&&!(esbd&&esbd.some(d=>!dated(d)||d>=today))&&!(Date.parse(clocks.get(i)?.utc)>at)){past++;if(!elapsed)continue}
    const id=JSON.stringify([s.key,i.event||i.id,i.buyer])
    // Preserve existing receipt fingerprints. href already participates below.
    const occurrence=s.key+'|'+(s.key!=='gc'?listingIdentity(i):shared||countyDates.get(indexTitle(i))?.size>1?indexOccurrence(i):secondaryKey(i))
@@ -694,6 +700,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const txStatus=s.key==='tx'&&!i.missingSince&&
     (statusAlert(i.label)||texasCopies?.some(([,,details,,,,notice])=>notice||statusAlert(details?.[0])))
    const type=esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   if(type==='screen'&&pastDisplay(s.key,wall,i.href,i.due,i.close)){past++;continue}
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
    const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
@@ -811,6 +818,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    }
    if(s.key==='boston')jobs.at(-1).note='First page only. Check the city notice for receipt time, amendments and supplier portal requirements. An absent notice may have moved to another page.'
    if(s.key==='mht')jobs.at(-1).note='Find the bid number on the Manchester table. Verify the response time, separate question deadline and every addendum.'
+   if(type==='screen'&&mixedFacilities(i.label)){
+    const job=jobs.at(-1)
+    job.note=[job.note,'Check whether supply lots can be bid separately from services. Verify the issuer reference, amendments and delivery requirements.'].filter(Boolean).join(' ')
+   }
    if(s.key==='idsde')jobs.at(-1).note='Check the listed Mountain Time cutoff, supporting documents and amendments with Idaho Education.'
    if(s.key==='wa'&&type==='screen'&&/\brestricted licensees\b/i.test(i.label))
     jobs.at(-1).note='Restricted licensees. Verify license eligibility with the published WEBS requirements before sourcing. Check amendments and the exact cutoff.'

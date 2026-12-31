@@ -5,6 +5,7 @@ import {alaskaRecord} from '../public/notice-key.js'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {inventory,audit} from './statewide.mjs'
+import {tenantTime,pastDisplay} from '../src/bonfire.js'
 import {listingDay} from '../src/backlog.js'
 import {eastern} from '../src/markets.js'
 
@@ -90,7 +91,8 @@ function measure(report,directory,at,work){
    check(Array.isArray(f.conditions)&&f.conditions.length>0&&f.conditions.every(c=>['current','empty'].includes(c)))
    check(Number.isSafeInteger(f.read)&&f.read>0&&f.empty===false&&iso(f.checked))
    const members=expected.filter(p=>group(p)===f.key)
-   const stamps=[],today=listingDay(at,f.key,day)
+   const wall=tenantTime(f.key,at)
+   const stamps=[],today=wall?.slice(0,10)??listingDay(at,f.key,day)
    for(const p of members){
     const b=blocks.get(p.key)
     check(b?.state===state&&b.initial===false&&b.stale===false&&!b.historyGap&&b.omitted===0&&
@@ -100,7 +102,7 @@ function measure(report,directory,at,work){
      check(Array.isArray(row)&&row.length>=9&&row.length<=10)
      const [id,label,buyer,due,url,fit,gone,,,tag]=row
      check((due===''||calendar(due))&&(gone===''||calendar(gone))&&[0,1].includes(fit))
-     if(gone||due&&due<today)continue
+     if(gone||due&&due<today||pastDisplay(f.key,wall,url,due,row[8]))continue
      check(typeof id==='string'&&id&&typeof buyer==='string'&&buyer&&typeof url==='string'&&
       url.startsWith('https://')&&(!tag||tag===state))
      copies++

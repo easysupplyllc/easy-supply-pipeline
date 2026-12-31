@@ -26,7 +26,12 @@ const catalogRound=/^re-?bid(?:: | [-–—] )| (?:[-–—] re-?bid|\(re-?bid\)
 // contracts. An index suffix is not evidence of a separate issuer bid.
 const restroomPaper=/^(?:(?:supply and delivery|purchase) of )?(?:(?:[1-4]|one|two|three|four)[ -]ply )?(?:toilet[ -]paper|bath(?:room)?[ -]tissue)(?: rolls?)?$/i
 const sandBags=/^(?:(?:supply and delivery|purchase) of )?(?:(?:empty|unfilled|woven polypropylene|burlap) )?sand[ -]?bags?(?: - SW)?$/i
+// Stock titles, with an optional model or case count. Do not admit
+// dispensers, repairs or machine parts merely because they use towels.
+const towels=/^(?:(?:[A-Z][A-Z-]{1,24} [A-Z]{1,6}\d{3,8} \d{3,8} )?center[ -]pull hand towels?|towels? *- *paper(?: blue)?, windshield(?: #\d{1,6})?(?:, [1-9]\d{0,3} PK\/CS)?)(?: \((?:QQ |RQ)\d{5,9}\))?$/i
 const terms=[
+ ['Bulk supplies',towels],
+ ['Cleaning supplies',towels],
  ['Bulk supplies',restroomPaper],
  ['Cleaning supplies',restroomPaper],
  ['Emergency supplies',sandBags],
@@ -46,7 +51,12 @@ const terms=[
 const service=/\b(?:equipment|machines?|press(?:es)?|design|printing|printers?|dispensers?|holders?|sealers?|rental|laundry|cleaning|maintenance|repair|software|consulting|services?)\b/i
 // Some equipment listings abbreviate LAUNDRY before a stock number.
 export const laundryTumbler=title=>/\b(?:(?:drying|laundry)[ -]+tumblers?|tumblers?[, ]+laundr(?:y)?)\b/i.test(title)
+// A bundled facilities contract merits a scope check only when it
+// explicitly includes both supply categories. Keep service-only titles out.
+export const mixedFacilities=title=>/^(?:facility solutions [-–] MRO, )?janitorial (?:&|and) food ?service supplies and services(?: \([A-Z]{2,6}-\d{2}-\d{5}-\d{4}\))?$/i.test(title)
 export function supplyTerms(title){
+ if(mixedFacilities(title))return ['Cleaning supplies']
+ if(/^non[ -]?food products for (?:the )?school nutrition program(?: \([A-Z]{2,8}-IFB-SN-20\d\d-\d{2}\))?$/i.test(title))return ['Bulk supplies']
  // WEBS prefixes amendments in the directory only. Preserve the
  // license restriction in the title and require an eligibility check.
  if(/^(?:Amended 20\d\d-\d\d-\d\d · )?(?:RFQQ? )?Promotional (?:&|and) Branded Products(?: *[-–] *Restricted Licensees)?$/i.test(title))return ['Promotional goods']

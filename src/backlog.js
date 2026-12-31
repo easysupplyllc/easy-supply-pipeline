@@ -1,3 +1,4 @@
+import {tenantTime} from './bonfire.js'
 import {campusDay} from './campus-tables.js'
 import {beforeCutoff,easternCutoff} from '../public/cutoff.js'
 // Keep missing listings separate from live offers. Never interpret disappearance as a cancellation.
@@ -24,7 +25,7 @@ export function aliasCut(now){
 export function listingDay(at,source,easternDay){
  const timeZone=source==='tx'?'America/Chicago':source==='wa'?'America/Los_Angeles':null
  if(timeZone)return new Date(at).toLocaleDateString('sv-SE',{timeZone})
- return campusDay(source,at)??easternDay??new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
+ return tenantTime(source,at)?.slice(0,10)??campusDay(source,at)??easternDay??new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
 }
 export function retain(old,prior,current,at,format,present){
  const rows=new Map(),today=listingDay(at,format)
