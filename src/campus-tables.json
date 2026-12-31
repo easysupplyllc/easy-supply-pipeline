@@ -299,6 +299,21 @@
    "every": 16,
    "items": [],
    "read": 1
+  },
+  {
+   "key": "uofl",
+   "state": "KY",
+   "name": "University of Louisville",
+   "url": "https://louisville.edu/about/departments/procurement-services/purchasing-supplier-resources/invitation-bids-and-requests",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2026-12-31T19:32:19.882Z",
+   "sourceHash": "29327e6c9a01bdb0bb561281a5eaa7c5fe84c681453bcd1a2dc0baeb047a666a",
+   "shard": 24,
+   "slot": 9,
+   "every": 16,
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -868,6 +883,56 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "uofl": {
+   "checked": "2026-12-31T19:32:19.882Z",
+   "rows": [
+    [
+     "Workday 1209010",
+     "Grawemeyer Switchgear & New Building",
+     "University of Louisville",
+     "2027-01-05",
+     "https://louisville.edu/about/departments/procurement-services/purchasing-supplier-resources/invitation-bids-and-requests",
+     0,
+     "",
+     "2026-11-23",
+     ""
+    ],
+    [
+     "Workday 1209230",
+     "Miller Information Technology Center (MITC), Fire Alarm and Life Safety Upgrades",
+     "University of Louisville",
+     "2027-01-12",
+     "https://louisville.edu/about/departments/procurement-services/purchasing-supplier-resources/invitation-bids-and-requests",
+     0,
+     "",
+     "2026-12-08",
+     ""
+    ],
+    [
+     "Workday 1209355",
+     "CPM Building Boiler Replacement Design",
+     "University of Louisville",
+     "2027-01-05",
+     "https://louisville.edu/about/departments/procurement-services/purchasing-supplier-resources/invitation-bids-and-requests",
+     0,
+     "",
+     "2026-12-11",
+     ""
+    ],
+    [
+     "New Health Sciences Building BP07",
+     "New Health Sciences Building - BP07 Audio Visual",
+     "University of Louisville",
+     "2027-01-19",
+     "https://louisville.edu/about/departments/procurement-services/purchasing-supplier-resources/invitation-bids-and-requests",
+     0,
+     "",
+     "2026-12-14",
      ""
     ]
    ],

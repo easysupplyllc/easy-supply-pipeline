@@ -1,6 +1,8 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ uofl:['KY','University of Louisville','https://louisville.edu/about/departments/procurement-services/purchasing-supplier-resources/invitation-bids-and-requests',
+  'Invitation to Bids and Requests for Proposals | University of Louisville',louisville],
  cwi:['ID','College of Western Idaho','https://cwi.edu/about/administration/procurement-contracts-purchasing',
   'Procurement – Contracts &amp; Purchasing | College of Western Idaho',westernIdaho,'America/Boise'],
  waubonsee:['IL','Waubonsee Community College','https://www.waubonsee.edu/local-businesses-employers-and-vendors/bidrfprfi-opportunities',
@@ -67,6 +69,30 @@ function grid(body,width,tag){
    check(cell.endsWith(ending)&&!/<\/?(?:td|tr)\b/i.test(cell.slice(0,-ending.length)))
    return cell.slice(0,-ending.length)
   })
+ })
+}
+// The university links both Workday events and construction packages.
+// Never fetch the links or publish the Box share identifier or staff data.
+function louisville(page,day,clean){
+ const main=between(page,'<main id="main" class="c-main" role="main" tabindex="-1">','</main>')
+ const portal='https://university-of-louisville.public-portal.us.workdayspend.com/'
+ const header='<table><thead><tr><th>Event ID (ID# and Title)</th><th>Issue Date</th><th>Closing Date &amp; Time</th><th>Contact Person</th></tr></thead><tbody>'
+ check(page.split('<table').length===2&&!/\bhidden\b|display:\s*none|visibility:\s*hidden/i.test(main)&&
+  main.includes('<p>Below is a list of Active Invitations to Bid (Bid) and Requests for Proposals (RFP).')&&
+  main.includes('<a href="'+portal+'" data-entity-type="external"><strong>University of Louisville Public Bids</strong></a>'))
+ const seen=new Set()
+ return grid(between(main,header,'</tbody></table>'),4,'<td>').map(([event,issued,closing,contact])=>{
+  const link=/^<a href="([^"<>]+)">([^<>]+)<\/a>$/.exec(event)
+  const stamp=/^([A-Z][a-z]+ \d\d?, 20\d\d) at ((?:1[012]|[1-9]):[0-5]\d ?[ap]\.m\. E[DS]T)$/.exec(closing)
+  check(link&&stamp&&!seen.has(link[1])&&/^<a href="mailto:[\w.-]+@louisville\.edu">[^<>]+<\/a>(?:&nbsp;)?$/.test(contact))
+  seen.add(link[1])
+  const label=clean(link[2]),posted=writtenDate(issued,day),due=writtenDate(stamp[1],day)
+  check(posted<=due&&!/closed|sole source|reject|amend|addend|retract|expired|(?:&\w+;|&#)/i.test(label))
+  const eventId=link[1].startsWith(portal)&&/^bid-details\/([1-9]\d{5,9})$/.exec(link[1].slice(portal.length))
+  const packageId=/^https:\/\/louisville\.box\.com\/s\/[a-z0-9]{32}$/.test(link[1])&&/^New Health Sciences Building - (BP\d\d) .+$/.exec(label)
+  check(eventId||packageId)
+  return {id:eventId?'Workday '+eventId[1]:'New Health Sciences Building '+packageId[1],
+   label,posted,due,time:stamp[2],files:[link[1]]}
  })
 }
 function maine(page,day){

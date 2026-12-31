@@ -1,3 +1,4 @@
+import {reporterCopies,reporterTime} from './ny-reporter.js'
 import {websCard} from './webs.js'
 import {indianaClock} from './indiana.js'
 import {mataRecord} from './memphis.js'
@@ -74,7 +75,7 @@ export function uconnPair(dept,portal){
   /^20\d\d-\d\d-\d\d$/.test(dept.due)&&portal.due===dept.due&&
   !dept.missingSince&&!portal.missingSince
 }
-const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu','usm','kentstate','harper','hsu','ualr','msumi','minnstate','kean','cwi','waubonsee','marshall','jsual'])
+const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu','usm','kentstate','harper','hsu','ualr','msumi','minnstate','kean','cwi','waubonsee','uofl','marshall','jsual'])
 function huskyRows(blocks){
  const board=blocks.find(b=>b.key==='jgUConnFullSuite')
  const result=new Map()
@@ -535,7 +536,17 @@ export function prepare(data,now=new Date()){
  // Restore listing precedence when the server streams in storage order.
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks
  const husky=huskyRows(ordered)
- const cityIndex=cityCopies(ordered,i=>byCode.has(code(i.id))||byURL.has(i.href))
+ const trackedCopy=i=>byCode.has(code(i.id))||byURL.has(i.href)
+ const cityIndex=cityCopies(ordered,trackedCopy)
+ const nyAds=[],nySecondary=[]
+ for(const b of ordered)if(b.key==='nyscr'||b.platform==='GovernmentContracts.us'){
+  const held=b.stale!==false||b.initial!==false||b.omitted!==0||b.historyGap
+  for(const row of b.rows){
+   const [id,label,buyer,due,href,fit,missingSince,posted,close,state=b.state]=row
+   if(state==='NY')(b.key==='nyscr'?nyAds:nySecondary).push({row,id,label,buyer,due,href,fit,missingSince,posted,close,state,held})
+  }
+ }
+ const nyPairs=reporterCopies(nyAds,nySecondary,trackedCopy)
  // A later index check may win the dated card. Keep the independently
  // observed buyer link searchable without assigning that date to the issuer.
  const districtNotices=new Map()
@@ -543,7 +554,7 @@ export function prepare(data,now=new Date()){
  for(const b of ordered)for(const [index,code,route] of b.countyMatches||[])counties.set(b.rows[index],{county:code,countyRoute:route})
  for(const b of ordered)for(const rowData of b.rows){
   const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state]=rowData
-  if(cityIndex.has(rowData))continue
+  if(nyPairs.has(rowData)||cityIndex.has(rowData))continue
   if(b.key==='uconn'&&state==='CT'&&!removed&&(!b.stale||b.initial)&&valid(due)&&
      !byCode.has(code(id))&&husky.get(id)?.fit===match&&
      uconnPair({id,label,buyer,due,href:url},husky.get(id)))continue
@@ -777,10 +788,12 @@ export function prepare(data,now=new Date()){
    b.stale===false&&b.initial===false&&b.omitted===0&&!b.historyGap&&
    esbdLink(url)&&valid(due)&&!changeOrder(label)&&!statusAlert(label)&&
    (listingPhase==='Open'||listingPhase==='Due today')&&esbdTime(clock)
+  const receipt=b.key==='nyscr'&&!b.initial&&!b.stale&&!p&&!removed&&reporterTime(clock,due)
   const webs=b.key==='wa'&&!p&&!separate&&websCard(b,rowData,now)
   put(key,{id,label,buyer,source:b.name,platform:b.platform,state,due,url,posted,removed,checked:b.checked,stale:b.stale,
    ...(b.county?{county:b.county,countyRoute:'direct'}:counties.get(rowData)),
    ...(printed?{esbdTime:printed}:{}),
+   ...(receipt?{responseTime:receipt+' (verify zone)'}:{}),
    ...(webs?{websNotice:webs}:{}),
    ...(response&&!separate&&(!p||p.code===id&&p.url===url&&p.due?.slice(0,10)===due)?
     {responseTime:clock+(response.utc?'':' (verify zone)')}:{}),

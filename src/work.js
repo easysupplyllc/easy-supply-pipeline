@@ -7,7 +7,7 @@ import {countyFields} from './county-watch.js'
 import {esbdHold,esbdTime,esbdKey} from '../public/esbd-dates.js'
 import {listingDay,recentCounty,retiredAlias} from './backlog.js'
 import {overlappingEvents,archivedMirrors} from './event-view.js'
-import {reporter} from './nyscr.js'
+import {reporter,reporterTime,reporterCopies} from '../public/ny-reporter.js'
 import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland,retainedIndexLosses,indexRouteOrder} from './index-versions.js'
 import {priority as rank} from './priority.js'
@@ -551,6 +551,15 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const memphis=memphisChecks(sources.find(s=>s.key==='tnmata'&&observed(s)))
  const campus=campusMatches(sources,records)
  const cityIndex=cityCopies(sources,records)
+ const nyRows=key=>{
+  const s=sources.find(s=>s.key===key)
+  if(!s||!observed(s)||!s.health||s.health.manualHold||s.health.retryAt||s.health.failures||s.missing?.overflow)return []
+  return [...s.items,...(s.missing?.items||[])].filter(i=>i.state==='NY').map(row=>({
+   ...row,row,fit:row.groups?.length,held:row.indexVersions||row.versionConflict||row.indexUnavailable||
+    row.indexVariants||row.kind!=='Solicitation'||key==='gc'&&(dispute(s,row)||reused.has(row.href))
+  }))
+ }
+ const nyPairs=reporterCopies(nyRows('nyscr'),nyRows('gc'),i=>recordFor(i,records))
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
   if(s.key==='nyscr'&&!observed(s))continue
@@ -562,6 +571,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   if(yearPeer)yearChecks.set(yearPeer,{label:i.label,href:i.href})
   if(target?.missingSince||target?.href===reporter||target?.href==='https://swbno.org/Bids/Details/2109'&&i.id==='123460-2026-SWB-11Rebid')mirrors.set(target,i.href)
  }
+ for(const [copy,ad] of nyPairs)mirrors.set(ad,copy.href)
  for(const s of sources){
   if(s.status!=='updated')issues.push(s.key+' '+s.status)
   if(s.pageWatch?.changed)signals.push([s.key,s.pageWatch.changed])
@@ -611,7 +621,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
+   if(nyPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const twin=campus.get(i)
    if(twin)mirrors.set(i,twin.href)
    const historical=historyByRow?.get(i)
@@ -820,6 +830,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='tnmata')jobs.at(-1).note='MATA lists current and older notices together. Check the solicitation number, receipt deadline and latest addenda. The number is not a closing date.'
    if(s.key==='swbno'&&type==='screen')jobs.at(-1).note='Verify the receipt time and zone, official copy requirements and all addenda with SWBNO and LaPAC. The listing alone does not verify the packet.'
    if(s.key==='minnstate')jobs.at(-1).note='Check the campus sourcing number, response time, time zone and amendments on the Minnesota State bid portal.'
+   if(s.key==='nyscr'&&reporterTime(i.close,i.due))jobs.at(-1).note+=' Listed time '+reporterTime(i.close,i.due)+'. Verify the time zone.'
+   if(s.key==='uofl'&&type==='screen')jobs.at(-1).note='Match the event title on the university board. Verify the solicitation number, receipt time, portal access and addenda before proceeding.'
    if(s.key==='cwi'&&type==='screen')jobs.at(-1).note='Match the RFP number and verify the tentative Mountain Time receipt deadline and addenda with the college.'
    if(s.key==='waubonsee'&&type==='screen')jobs.at(-1).note='Match the college bid number under Current Opportunities. Verify receipt time, zone, delivery method and addenda in the official documents.'
    if(s.key==='kean')jobs.at(-1).note='Verify the receipt time, specifications and addenda on Kean University’s e-bid page.'

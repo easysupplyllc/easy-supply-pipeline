@@ -1,8 +1,6 @@
-// A single public results page. No login, ad details, or PDF downloads.
-// CR numbers identify notices. An agency's internal bid number is separate.
-const filters=[3,4,6,11,20,14,22,24].map(n=>'Categories%5B%5D='+n)
-const query=['AdTypes%5B%5D=1',...filters,'DateFilter=All','Skip=0','Sort=-DateIssued','Status=Open','Top=50'].join('&')
-export const reporter='https://www.nyscr.ny.gov/Ads/Search?'+query
+import {reporter,reporterTime} from '../public/ny-reporter.js'
+export {reporter}
+const query=reporter.split('?')[1]
 function check(ok){if(!ok)throw Error('layout')}
 function single(s,re){
  const hits=[...s.matchAll(re)]
@@ -44,7 +42,10 @@ export function reporterRows(b,html,add){
   check(label.length<=500&&buyer.length<=145&&posted<=due)
   ids.add(id)
   // Never import a login link, HTML notes, contacts, or ad-supplied URLs.
-  add(id,label,due,reporter,buyer,posted,label.length>145?label.slice(145):'',null,'NY')
+  const notes=[...row.matchAll(/>\s*Note:\s*<\/div>\s*<div class="px-2 py-2 flex-fill">\s*<div class="small alert alert-warning py-1 px-2 mb-0">([^<>]+)<\/div>\s*<\/div>/g)]
+  const note=label.length<=145&&notes.length===1&&row.match(/>\s*Note:\s*<\/div>/g)?.length===1&&
+   reporterTime(notes[0][1],due)?notes[0][1]:''
+  add(id,label,due,reporter,buyer,posted,label.length>145?label.slice(145):note,note,'NY')
  }
 }
 
