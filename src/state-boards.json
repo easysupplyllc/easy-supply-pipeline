@@ -231,6 +231,20 @@
    "slot": 7,
    "read": 3,
    "items": []
+  },
+  {
+   "key": "mofmdc",
+   "state": "MO",
+   "name": "Missouri OA · statewide facilities bids",
+   "url": "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+   "format": "moFmdc",
+   "limited": true,
+   "checked": "2027-01-01T09:33:59.000Z",
+   "shard": 3,
+   "slot": 1,
+   "sourceHash": "190138df7655df62c3a1e7eac91ffc04a539a335f3446d48ef1ae630c3caed4d",
+   "read": 10,
+   "items": []
   }
  ],
  "seed": {
@@ -2371,6 +2385,122 @@
      "LeFleur's Bluff State Park",
      "2027-01-19",
      "https://www.dfa.ms.gov/construction-solicitations-bid-tabs",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "mofmdc": {
+   "checked": "2027-01-01T09:33:59.000Z",
+   "rows": [
+    [
+     "O2447-01",
+     "Relocate Emergency Generator · Broadway State Office Building, Jefferson City",
+     "Missouri Office of Administration",
+     "2027-01-28",
+     "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "X2524-01",
+     "Upgrade 35 Basic Sites with 32 Premium Sites · Trail of Tears State Park, Jackson",
+     "Missouri Office of Administration",
+     "2027-01-28",
+     "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "O2532-01",
+     "Interior Renovations · Jennings State Office Building, St. Louis",
+     "Missouri Office of Administration",
+     "2027-01-21",
+     "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "R2522-01",
+     "Troop F Headquarters-Replace Radio Tower · MSHP Troop F, Jefferson City",
+     "Missouri Office of Administration",
+     "2027-01-19",
+     "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "R2412-01",
+     "Renovate Storage Area to Office Space · MSHP Flight Operations, Jefferson City",
+     "Missouri Office of Administration",
+     "2027-01-14",
+     "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "M2418-01",
+     "Replace Mechanical Equipment, Multiple Assets · Fulton State Hospital, Fulton",
+     "Missouri Office of Administration",
+     "2027-01-14",
+     "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "M2403-01",
+     "Replace Flooring and Wallcoverings · St. Louis Forensic Treatment North, St. Louis",
+     "Missouri Office of Administration",
+     "2027-01-07",
+     "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "C2520-01",
+     "Replace HVAC-BAS & Air Handlers, Park Bldg. (HU-01) · Western R&D Correctional Center, St. Joseph",
+     "Missouri Office of Administration",
+     "2027-01-07",
+     "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "F2701-01",
+     "Re-Routing Clarendon Road · Missouri State Fairgrounds, Sedalia",
+     "Missouri Office of Administration",
+     "2027-01-05",
+     "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "O2622-01",
+     "Replace Supply Air Units - VAV with Reheat · Michael N. Keathley State Office Building, St. Louis",
+     "Missouri Office of Administration",
+     "2027-01-05",
+     "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
      0,
      "",
      "",

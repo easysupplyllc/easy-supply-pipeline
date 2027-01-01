@@ -8,7 +8,7 @@ test('Every state accepts equivalent public exports without conferring portal co
  assert.equal(states.size,50)
  assert.equal(states.has('DC'),false)
  assert.equal(states.get('TX').pages.length,40)
- assert.equal(states.get('MO').pages.every(p=>p.kind==='forecast'),true)
+ assert.deepEqual(states.get('MO').pages.map(p=>p.kind),['portal','forecast','forecast'])
  for(const state of states.keys()){
   const csv='Agency,Bid #,Title,Status,Due Date,Contact\r\nDepartment A,AB123,"Promotional products",Open,01/05/2027,private'
   const result=readExport(state,csv,at)
@@ -47,7 +47,7 @@ test('Audit distinguishes access, layout and missing sources, counting Texas onc
  assert.equal(rows.find(x=>x.state==='IL').issue,'access')
  assert.equal(rows.find(x=>x.state==='MA').issue,'parser')
  assert.equal(rows.filter(x=>x.state==='TX').length,1)
- assert.equal(rows.find(x=>x.state==='MO').issue,'missing')
+ assert.equal(rows.find(x=>x.state==='KS').issue,'missing')
 })
 test('Column plans recompile on header changes, including newly ambiguous fields',()=>{
  const other={'Bid #':'B',agency:'B',title:'Gloves',status:'Closed'}

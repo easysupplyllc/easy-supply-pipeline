@@ -333,7 +333,6 @@ test('state purchasing directions remain gaps regardless of similarly named acti
   ['RI','Ocean State Procures','ridop.ri.gov',/OSP.*Register.*RIVIP.*municipal.*school/],
   ['OK','Oklahoma Supplier Portal','oklahoma.gov',/Public Events.*login.*evaluation/],
   ['WV','wvOASIS','www.state.wv.us',/Published Solicitations.*category.*Attachments.*final assembly/],
-  ['MO','MissouriBUYS','missouribuys.mo.gov',/MOVERS.*September 18, 2024.*earlier/],
   ['WI','VendorNet','doa.wi.gov',/without registering.*UW campuses.*eSupplier/],
   ['NC','eVP','eprocurement.nc.gov',/public.*commodity codes.*Ariba.*sourcing contact/],
   ['ND','NDBuys','www.omb.nd.gov',/Open Opportunities.*university.*Registration/],
@@ -587,7 +586,10 @@ test('State plans do not establish live bid dates or MOVERS access',async()=>{
  assert.doesNotMatch(JSON.stringify(forecast),/private|old award/)
  assert.throws(()=>parseBoard(board,html.replace('page=1','page=0')))
  const mo=jurisdictionReport([{key:'moplan2',status:'updated',checked:at}],'MO').states[0].portal
- assert.equal(mo.status,'gap')
+ assert.equal(mo.status,'check')
+ assert.deepEqual(mo.feeds.map(f=>f.key),['mofmdc'])
+ assert.equal(mo.manual.monitored,false)
+ assert.match(mo.manual.instructions,/MOVERS.*September 18, 2024.*earlier/)
  assert.equal(mo.forecast.status,'current')
 })
 
