@@ -915,6 +915,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
      time&&'Listed receipt time '+time+'.','Verify the receipt deadline, time zone and latest addenda.'].filter(Boolean).join(' ')
    }
    if(s.key==='nyscr'&&reporterTime(i.close,i.due))jobs.at(-1).note+=' Listed time '+reporterTime(i.close,i.due)+'. Verify the time zone.'
+   if(s.key==='tntech'&&type==='screen')jobs.at(-1).note='Open the numbered description on the Tennessee Tech board. Check the receipt time, time zone, delivery requirements, applicable terms and addenda.'
    if(s.key==='wlu'&&type==='screen')jobs.at(-1).note='Verify the receipt time and zone on the university bid page. Check addenda, mandatory visits and delivery instructions. Opening times may differ.'
    if(s.key==='uofl'&&type==='screen')jobs.at(-1).note='Match the event title on the university board. Verify the solicitation number, receipt time, portal access and addenda before proceeding.'
    if(s.key==='cwi'&&type==='screen')jobs.at(-1).note='Match the RFP number and verify the tentative Mountain Time receipt deadline and addenda with the college.'

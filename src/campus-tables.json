@@ -329,6 +329,21 @@
    "every": 16,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "tntech",
+   "state": "TN",
+   "name": "Tennessee Tech University",
+   "url": "https://www.tntech.edu/purchasing/bidopportunities.php",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2027-01-01T10:38:35.170Z",
+   "shard": 12,
+   "slot": 10,
+   "every": 16,
+   "sourceHash": "61fb5d0c20686fbf66083a5b26cbe10a1702a394f927baa9ee5a0c2038cf513f",
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -973,6 +988,45 @@
      "West Liberty University",
      "2027-02-03",
      "https://westliberty.edu/admissions-aid/business-office/purchasing-bid-opportunities/rfb-27-0007-hughes-hall-roof-replacement/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "tntech": {
+   "checked": "2027-01-01T10:38:35.170Z",
+   "rows": [
+    [
+     "27-004",
+     "Marc Burnett Recreation Center Pool & Spa Maintenance",
+     "Tennessee Tech University",
+     "2027-01-12",
+     "https://www.tntech.edu/purchasing/bidopportunities.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-005",
+     "Human Physiology Kits",
+     "Tennessee Tech University",
+     "2027-02-01",
+     "https://www.tntech.edu/purchasing/bidopportunities.php",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-002",
+     "Wind Tunnel Chiller and Electrical Process Equipment",
+     "Tennessee Tech University",
+     "2027-03-01",
+     "https://www.tntech.edu/purchasing/bidopportunities.php",
      0,
      "",
      "",

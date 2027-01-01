@@ -77,7 +77,7 @@ export function uconnPair(dept,portal){
   /^20\d\d-\d\d-\d\d$/.test(dept.due)&&portal.due===dept.due&&
   !dept.missingSince&&!portal.missingSince
 }
-const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu','usm','kentstate','harper','hsu','ualr','msumi','minnstate','kean','cwi','waubonsee','wlu','uofl','marshall','jsual'])
+const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu','usm','kentstate','harper','hsu','ualr','msumi','minnstate','kean','cwi','waubonsee','wlu','uofl','tntech','marshall','jsual'])
 function huskyRows(blocks){
  const board=blocks.find(b=>b.key==='jgUConnFullSuite')
  const result=new Map()
@@ -717,7 +717,7 @@ export function prepare(data,now=new Date()){
    indianaClock({id,href:url,due,close:clock})
   const listingPhase=response&&!owner&&!response.utc?'Verify date':
    response&&!owner&&Date.parse(response.utc)<=now.getTime()?'Expired':
-   phase(due,removed,wall(state,b.key==='sandpoint'&&state==='ID'?regions.Pacific:undefined),texas(b)||['vt','ia','jgDASIowa','boston','miamibeach'].includes(b.key)?undefined:localOrder?localClock:clock)
+   phase(due,removed,wall(state,b.key==='tntech'&&state==='TN'?regions.Central:b.key==='sandpoint'&&state==='ID'?regions.Pacific:undefined),texas(b)||['vt','ia','jgDASIowa','boston','miamibeach'].includes(b.key)?undefined:localOrder?localClock:clock)
   // A local board or search index can also match the held project.
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.

@@ -1,6 +1,8 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ tntech:['TN','Tennessee Tech University','https://www.tntech.edu/purchasing/bidopportunities.php',
+  'Purchasing and Contracts - Current Bid Opportunities',tennesseeTech,'America/Chicago'],
  wlu:['WV','West Liberty University','https://westliberty.edu/admissions-aid/business-office/purchasing-bid-opportunities/',
   'Purchasing &amp; Bid Opportunities | West Liberty University',westLiberty],
  uofl:['KY','University of Louisville','https://louisville.edu/about/departments/procurement-services/purchasing-supplier-resources/invitation-bids-and-requests',
@@ -71,6 +73,28 @@ function grid(body,width,tag){
    check(cell.endsWith(ending)&&!/<\/?(?:td|tr)\b/i.test(cell.slice(0,-ending.length)))
    return cell.slice(0,-ending.length)
   })
+ })
+}
+// Tennessee Tech's description carries the bid number. Bind the PDF
+// and shared terms to the screen, but never retain the contact column.
+function tennesseeTech(page,day,clean){
+ const heading='<h2 style="text-align: center;">Current Bid Opportunities</h2>'
+ const header='<table><thead><tr><td><strong>Due Date</strong></td><td><strong>Description</strong></td><td><strong>Purchasing Contact</strong></td></tr></thead><tbody>'
+ check(page.match(/<table\b/gi)?.length===1&&page.match(/<title\b/gi)?.length===1)
+ const intro=between(page,heading,header)
+ check(intro.includes('Below is a list of current bid opportunities with Tennessee Technological University.')&&
+  !/\bhidden\b|display:\s*none|visibility:\s*hidden|<noscript|\bcancel|postpon|withdraw/i.test(intro))
+ const terms=[...intro.matchAll(/href="(\/purchasing\/pdf\/(?:forms\/)?[\w.-]+\.pdf)"/g)].map(m=>m[1])
+ check(new Set(terms).size===4&&terms.length===4&&intro.split('href="/purchasing/pdf/').length===5)
+ const links=new Set()
+ return grid(between(page,header,'</tbody></table>'),3,'<td style="text-align: center;">').map(([date,description,contact])=>{
+  const m=/^<p><a href="(\/purchasing\/pdf\/bid_opportunities\/[\w-]{1,155}\.pdf)" target="_blank" rel="noopener">([^<>]+)<\/a><\/p>$/.exec(description)
+  check(m&&!links.has(m[1].toLowerCase())&&!/cancel|withdraw|postpon|addend|award/i.test(m[1])&&
+   /^\d\d?\/\d\d?\/20\d\d$/.test(date)&&/^<a href="mailto:[^"<>]+">[^<>]+<\/a>$/.test(contact))
+  links.add(m[1].toLowerCase())
+  const parts=/^(\d\d-\d{3}) (?:- )?([a-z0-9].+)$/i.exec(clean(m[2]))
+  check(parts&&!/\b(?:closed|draft|extended|addendum|pending|results?)\b|&[#\w]+;|\d\d-\d{3}|[\u202a-\u202e\u2066-\u2069]/i.test(parts[2]))
+  return {id:parts[1],label:parts[2],due:day(date),time:'',files:[m[1],parts[2],terms.toSorted()]}
  })
 }
 // Only the Bids Due column is a receipt date. In Progress also includes
@@ -783,6 +807,7 @@ export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  let page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
   .replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  // WLU inserts empty Nitro asset markers. Reject any populated template.
+ if(b.key==='tntech')check(!b.fips)
  if(b.key==='wlu'){
   check(!b.fips)
   page=page.replace(/<template (?:id="nitro-deferred-styles-marker"|data-nitro-marker-id="[A-Za-z0-9_-]+")><\/template>/g,'')
