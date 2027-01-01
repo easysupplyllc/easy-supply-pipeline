@@ -247,6 +247,8 @@ export async function advance(store,env,loadDirectory=directory){
    const work=async()=>{
     while(chunk.length){
      const b=chunk.shift()
+     // Preserve positions in previously started scans after a promotion.
+     if(b.scheduled)continue
      try{
       if(b.manualHold||Date.parse(b.retryAfter)>Date.now())throw Error('held')
       const rows=grids[b.format](b,await read(b.url,store,env))

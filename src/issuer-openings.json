@@ -541,6 +541,37 @@
    "sourceHash": "2ecb62ec1da136b9610f7ed0dc0156c87af473ed6adcf2ace7cbc579a05fcaf7",
    "read": 1,
    "items": []
+  },
+  {
+   "key": "berkeleyca",
+   "state": "CA",
+   "name": "City of Berkeley, CA",
+   "url": "https://berkeleyca.gov/doing-business/working-city/bid-proposal-opportunities",
+   "format": "berkeleyCA",
+   "slot": 11,
+   "shard": 11,
+   "limited": true,
+   "checked": "2027-01-01T19:36:19.912Z",
+   "every": 16,
+   "sourceHash": "1a20815ef997a4903f8c87ec61c58b8df70894859033e8b37876406d0381a3a7",
+   "read": 7,
+   "items": [
+    {
+     "id": "27-11804-C",
+     "buyer": "City of Berkeley, CA",
+     "kind": "Solicitation",
+     "groups": [
+      "Bulk supplies"
+     ],
+     "due": "2027-01-12",
+     "label": "Food Service Supplies and Equipment for Berkeley Echo Lake Camp and Berkeley Tuolumne Camp",
+     "posted": "2026-12-08",
+     "href": "https://berkeleyca.gov/doing-business/working-city/bid-proposal-opportunities/food-service-supplies-and-equipment-berkeley",
+     "rev": "2027-01-12T22:00:00Z",
+     "close": "2:00 PM",
+     "state": "CA"
+    }
+   ]
   }
  ],
  "seed": {
@@ -2130,6 +2161,96 @@
      "",
      "2027-01-01",
      "3:00 PM ET"
+    ]
+   ],
+   "omitted": 0
+  },
+  "berkeleyca": {
+   "checked": "2027-01-01T19:36:19.912Z",
+   "rows": [
+    [
+     "27-11804-C",
+     "Food Service Supplies and Equipment for Berkeley Echo Lake Camp and Berkeley Tuolumne Camp",
+     "City of Berkeley, CA",
+     "2027-01-12",
+     "https://berkeleyca.gov/doing-business/working-city/bid-proposal-opportunities/food-service-supplies-and-equipment-berkeley",
+     1,
+     "",
+     "2026-12-08",
+     "2:00 PM",
+     "CA"
+    ],
+    [
+     "27-11819-C",
+     "FY 2027 Curb Ramp & Sidewalk Repair Project",
+     "City of Berkeley, CA",
+     "2027-01-07",
+     "https://berkeleyca.gov/doing-business/working-city/bid-proposal-opportunities/fy-2027-curb-ramp-sidewalk-repair-project",
+     0,
+     "",
+     "2026-12-03",
+     "2:00 PM",
+     "CA"
+    ],
+    [
+     "27-11815-C",
+     "FY 2027 Measure FF Curb Ramp Repair Project",
+     "City of Berkeley, CA",
+     "2027-01-05",
+     "https://berkeleyca.gov/doing-business/working-city/bid-proposal-opportunities/fy-2027-measure-ff-curb-ramp-repair-project",
+     0,
+     "",
+     "2026-12-07",
+     "2:00 PM",
+     "CA"
+    ],
+    [
+     "26-11796-C",
+     "On-Call Roadway Thermoplastic Marking Services",
+     "City of Berkeley, CA",
+     "2027-01-07",
+     "https://berkeleyca.gov/doing-business/working-city/bid-proposal-opportunities/call-roadway-thermoplastic-marking-services",
+     0,
+     "",
+     "2026-11-19",
+     "2:00 PM",
+     "CA"
+    ],
+    [
+     "27-11825-C",
+     "Removal and Disposal of Recreational (RVs), Commercial, Oversized, and Other Vehicles",
+     "City of Berkeley, CA",
+     "2027-01-21",
+     "https://berkeleyca.gov/doing-business/working-city/bid-proposal-opportunities/removal-and-disposal-recreational-rvs",
+     0,
+     "",
+     "2026-12-15",
+     "2:00 PM",
+     "CA"
+    ],
+    [
+     "27-11814-C",
+     "TOWING SERVICES",
+     "City of Berkeley, CA",
+     "2027-01-05",
+     "https://berkeleyca.gov/doing-business/working-city/bid-proposal-opportunities/towing-services-0",
+     0,
+     "",
+     "2026-12-01",
+     "2:00 PM",
+     "CA"
+    ],
+    [
+     "27-11799-C",
+     "Zachary’s Corner Safety Improvement Project",
+     "City of Berkeley, CA",
+     "2027-01-14",
+     "https://berkeleyca.gov/doing-business/working-city/bid-proposal-opportunities/zacharys-corner-safety-improvement-project",
+     0,
+     "",
+     "2026-11-30",
+     "2:00 PM",
+     "CA"
     ]
    ],
    "omitted": 0

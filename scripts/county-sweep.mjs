@@ -142,7 +142,7 @@ async function main(){
    const file=out+'/cities-'+c.code+'.json'
    return !fs.existsSync(file)||pendingCity(JSON.parse(fs.readFileSync(file)))
   }).slice(0,10000):all.filter(b=>(scope==='ALL'||b.state===scope)&&(mode==='discover'?!!b.root:b.mode==='onDemand'))
- if(mode==='scan')list.push(...cityPages.filter(c=>scope==='ALL'||c.state===scope).map(c=>({...c,municipal:true,source:{format:'municipal'}})))
+ if(mode==='scan')list.push(...cityPages.filter(c=>!c.scheduled&&(scope==='ALL'||c.state===scope)).map(c=>({...c,municipal:true,source:{format:'municipal'}})))
  const results=[]
  const guard=transportGuard()
  const indexHolds=providerHolds

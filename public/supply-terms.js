@@ -70,6 +70,10 @@ export const mixedFacilities=title=>/^(?:facility solutions [-–] MRO, )?janito
 // Never infer a product order from shoe repair or fitting alone.
 export const safetyShoes=title=>/^(?:purchase of |supply and delivery of )?safety shoes(?: (?:and|&) services)?$/i.test(title)
 export function supplyTerms(title){
+ // A camp can solicit supplies and equipment together. Check lot
+ // eligibility before sourcing. A camp services contract is separate.
+ if(/^food service supplies and equipment for (?:[a-z]+ ){1,5}camp(?: and (?:[a-z]+ ){1,5}camp)?$/i.test(title)&&
+    !/cancel|withdraw|award|rental|repair|maintenan|installation|consulting/i.test(title))return ['Bulk supplies']
  if(safetyShoes(title))return ['Workwear & safety']
  if(mixedFacilities(title))return ['Cleaning supplies']
  if(/^non[ -]?food products for (?:the )?school nutrition program(?: \([A-Z]{2,8}-IFB-SN-20\d\d-\d{2}\))?$/i.test(title))return ['Bulk supplies']
