@@ -460,6 +460,38 @@
    "every": 16,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "worcesterma",
+   "state": "MA",
+   "name": "City of Worcester",
+   "url": "https://www.worcesterma.gov/finance/purchasing-bids/bids/open-bids",
+   "format": "worcester",
+   "checked": "2027-01-01T16:35:03.676Z",
+   "shard": 18,
+   "limited": true,
+   "sourceHash": "341b0dd84127db938f4bdb287bbf5bae8668eac267c1279cc467aaa2da0ba200",
+   "slot": 8,
+   "every": 16,
+   "read": 6,
+   "items": []
+  },
+  {
+   "key": "county24510",
+   "state": "MD",
+   "fips": "24510",
+   "officeScope": "Supplier portal open RFQs only",
+   "name": "City of Baltimore",
+   "url": "https://cityservices.baltimorecity.gov/suppliers/bid-opportunities",
+   "format": "baltimore",
+   "checked": "2027-01-01T16:34:59.425Z",
+   "shard": 19,
+   "limited": true,
+   "sourceHash": "1e9745783b07d1a98be1bd66a3fd8edae27d1b74e6825cc0979708be3ed1206a",
+   "slot": 8,
+   "every": 16,
+   "read": 10,
+   "items": []
   }
  ],
  "seed": {
@@ -1799,6 +1831,194 @@
      "",
      "",
      "2:30 PM local time"
+    ]
+   ],
+   "omitted": 0
+  },
+  "worcesterma": {
+   "checked": "2027-01-01T16:35:03.676Z",
+   "rows": [
+    [
+     "8886-W7",
+     "Driving Range Tee Line System (GHGC) / DPRC",
+     "City of Worcester",
+     "2027-01-05",
+     "https://www.worcesterma.gov/finance/purchasing-bids/bids/8886-w7",
+     0,
+     "",
+     "",
+     "04:00 PM ET"
+    ],
+    [
+     "8891-M7",
+     "Overhead Door Replacement - Webster Square Fire Station / DPF",
+     "City of Worcester",
+     "2027-01-05",
+     "https://www.worcesterma.gov/finance/purchasing-bids/bids/8891-m7",
+     0,
+     "",
+     "",
+     "04:00 PM ET"
+    ],
+    [
+     "8897-W7",
+     "Graduation Regalia (2027) / WPS",
+     "City of Worcester",
+     "2027-01-05",
+     "https://www.worcesterma.gov/finance/purchasing-bids/bids/8897-w7",
+     1,
+     "",
+     "",
+     "04:00 PM ET"
+    ],
+    [
+     "8858-J7",
+     "Water Main Replacement (191-26) / DPW",
+     "City of Worcester",
+     "2027-01-13",
+     "https://www.worcesterma.gov/finance/purchasing-bids/bids/8858-j7",
+     0,
+     "",
+     "",
+     "10:00 AM ET"
+    ],
+    [
+     "CR-8892-J7",
+     "Vehicle Repairs (Welding) / DPW",
+     "City of Worcester",
+     "2027-01-13",
+     "https://www.worcesterma.gov/finance/purchasing-bids/bids/cr-8892-j7",
+     0,
+     "",
+     "",
+     "10:00 AM ET"
+    ],
+    [
+     "8898-J7",
+     "Defibrillators / WFD",
+     "City of Worcester",
+     "2027-01-14",
+     "https://www.worcesterma.gov/finance/purchasing-bids/bids/8898-j7",
+     0,
+     "",
+     "",
+     "04:00 PM ET"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county24510": {
+   "checked": "2027-01-01T16:34:59.425Z",
+   "rows": [
+    [
+     "RFQ-000866",
+     "On-Call Small Engine Maintenance and Repair",
+     "City of Baltimore",
+     "2027-01-13",
+     "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000866",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ-000871",
+     "Automated Traffic Violation Enforcement System",
+     "City of Baltimore",
+     "2027-01-13",
+     "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000871",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ-000875",
+     "Professional Mitigation and Restoration Services",
+     "City of Baltimore",
+     "2027-01-13",
+     "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000875",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ-000880",
+     "Cleaning and Biohazardous Waste Removal Services",
+     "City of Baltimore",
+     "2027-01-13",
+     "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000880",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ-000893",
+     "Cold Patch Material - Bagged",
+     "City of Baltimore",
+     "2027-01-13",
+     "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000893",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ-000894",
+     "Testing, Repairs and Replacement of Water Meters",
+     "City of Baltimore",
+     "2027-01-13",
+     "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000894",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ-000896",
+     "Automotive and Equipment Glass Replacement - Tinting and Repairs",
+     "City of Baltimore",
+     "2027-01-13",
+     "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000896",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ-000884",
+     "Interior and Exterior Pedestrian Doors",
+     "City of Baltimore",
+     "2027-01-27",
+     "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000884",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ-000889",
+     "Traffic Cones",
+     "City of Baltimore",
+     "2027-01-27",
+     "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000889",
+     1,
+     "",
+     "",
+     ""
+    ],
+    [
+     "RFQ-000892",
+     "Windows Trusses and Wall Cleaning Services",
+     "City of Baltimore",
+     "2027-01-27",
+     "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000892",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

@@ -67,8 +67,10 @@ function cityCopies(sources,records){
  }
  const tracked=i=>recordFor(i,records)
  return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked),
-  ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'MA'),
-  ...cityMirrors(rows('miamibeach','FL'),rows('deadlineFL','FL'),tracked,'FL')])
+  ...cityMirrors(rows('county24510','MD'),rows('deadlineMD','MD'),tracked,'county24510'),
+  ...cityMirrors(rows('worcesterma','MA'),rows('deadlineMA','MA'),tracked,'worcesterma'),
+  ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'boston'),
+  ...cityMirrors(rows('miamibeach','FL'),rows('deadlineFL','FL'),tracked,'miamibeach')])
 }
 const statusBoards=new Map(slots.filter(b=>['ion','civic','bonfire'].includes(b.format)).map(b=>[b.key,b]))
 function statusChecks(sources,live,records){
@@ -664,7 +666,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(s.key==='wresa'&&s.health?.condition==='initial')continue
+   if(['wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
    if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
@@ -942,6 +944,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     jobs.at(-1).clock=countyReceipt
     jobs.at(-1).note='Franklin County requires physical receipt. Verify the solicitation number, delivery address, cutoff and addenda on the county notice.'
    }
+   if(s.key==='county24510'&&type==='screen')jobs.at(-1).note='Check the RFQ deadline and amendments on the city detail page. Workday access is required for documents and bidding.'
+   if(s.key==='worcesterma'&&type==='screen')jobs.at(-1).note='Check the city bid detail for all addenda, submission instructions and the Eastern receipt deadline.'
    if(s.key==='hcpsmd'&&type==='screen')jobs.at(-1).note='Match the district bid number under Invitation to Bid. Confirm the receipt time, time zone, requirements and any addenda with the school district documents.'
    if(s.key==='wichitaks'){
     jobs.at(-1).note=(cityClose?'City lists '+cityClose.clock+'. ':'')+

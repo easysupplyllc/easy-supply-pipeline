@@ -1,3 +1,4 @@
+import {baltimoreCode} from './municipal-open.js'
 import {stLouisCode} from './st-louis.js'
 import {franklinCode} from './franklin-ky.js'
 import municipalCounts from './municipal-counts.json' with {type:'json'}
@@ -74,6 +75,7 @@ for(const [state,rows] of Object.entries(counties)){
 }
 const waveFeeds=new Map(wave.boards.filter(b=>b.fips).map(b=>[b.key,b]))
 export function countyCode(b){
+ if(b.key==='county24510'||b.fips==='24510'||b.format==='baltimore')return baltimoreCode(b)
  if(b.key==='county29510'||b.fips==='29510'||b.format==='stLouis')return stLouisCode(b)
  if(b.key==='county21073'||b.fips==='21073'||b.format==='franklinKy')return franklinCode(b)
  const verified=waveFeeds.get(b.key)

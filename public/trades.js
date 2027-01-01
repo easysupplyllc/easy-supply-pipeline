@@ -95,11 +95,15 @@ export function beachDetail(id,href){
  const path=/^https:\/\/events\.miamibeachfl\.gov\/event\/(?:bid-opening-(?:invitation-to-bid-)?|proposal-due-date-|responses-due-for-)((?:itb|rfq|rfp)-20\d\d-\d{3}-[a-z]{2})(?:-[a-z0-9]+)*\/$/.exec(href)
  return path?.[1]===id.toLowerCase().replace(' ','-')
 }
-export function cityMirrors(city,index,tracked,state){
- const beach=state==='FL'
- const buyer=beach?'city of miami beach':'city of boston'
- const detail=beach?beachDetail:bostonDetail
- const route=beach?/^https:\/\/bidauthor\.com\/bid\/city-of-miami-beach-fl-[a-z0-9_-]+$/:/^https:\/\/bidauthor\.com\/bid\/city-of-boston-ma-[a-z0-9_-]+$/
+const cities={
+ miamibeach:['FL','city of miami beach',beachDetail,'city-of-miami-beach-fl'],
+ boston:['MA','city of boston',bostonDetail,'city-of-boston-ma'],
+ county24510:['MD','city of baltimore',(id,url)=>/^RFQ-\d{6}$/.test(id)&&url==='https://cityservices.baltimorecity.gov/suppliers/bid-details/'+id,'city-of-baltimore-md'],
+ worcesterma:['MA','city of worcester',(id,url)=>/^(?:[A-Z]{1,4}-)?\d{4,6}-[A-Z]\d$/.test(id)&&url==='https://www.worcesterma.gov/finance/purchasing-bids/bids/'+id.toLowerCase(),'city-of-worcester-ma']
+}
+export function cityMirrors(city,index,tracked,source){
+ const [state,buyer,detail,slug]=cities[source]
+ const route=new RegExp('^https://bidauthor\\.com/bid/'+slug+'-[a-z0-9_-]+$')
  const hidden=new Set()
  function group(items){
   const result=new Map()
@@ -114,7 +118,7 @@ export function cityMirrors(city,index,tracked,state){
  for(const [key,copy] of group(index)){
   const item=targets.get(key)
   if(!item||!copy||item.missingSince||copy.missingSince||!item.fit||statusAlert(item.label)||
-     !detail(item.id,item.href)||beach&&!copy.fit||
+     !detail(item.id,item.href)||source!=='boston'&&!copy.fit||
      !/^BA-[a-f0-9]{12}$/.test(copy.id)||!route.test(copy.href)||
      !copy.href.endsWith('-'+copy.id.slice(3))||tracked(item)||tracked(copy))continue
   hidden.add(copy.row)
@@ -151,8 +155,10 @@ function cityCopies(blocks,tracked){
   })
  }
  return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked),
-  ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'MA'),
-  ...cityMirrors(rows('miamibeach','FL'),rows('deadlineFL','FL'),tracked,'FL')])
+  ...cityMirrors(rows('county24510','MD'),rows('deadlineMD','MD'),tracked,'county24510'),
+  ...cityMirrors(rows('worcesterma','MA'),rows('deadlineMA','MA'),tracked,'worcesterma'),
+  ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'boston'),
+  ...cityMirrors(rows('miamibeach','FL'),rows('deadlineFL','FL'),tracked,'miamibeach')])
 }
 // Vermont's preview confirms a wall time without publishing a zone.
 // Keep it on its exact route and out of same-day expiration.
