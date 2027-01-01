@@ -107,3 +107,42 @@ test('Franklin rejects partial XML, changes in identity, ambiguous deadlines and
   assert.deepEqual(x.items,prior.items)
  }
 })
+
+test('Franklin slow first byte gets one bounded request per turn, keeping holds and the prior sample',async t=>{
+ const timers=[]
+ t.mock.method(AbortSignal,'timeout',ms=>{
+  const signal=new AbortController().signal
+  timers.push({ms,signal})
+  return signal
+ })
+ const good=await read(page,null,at)
+ const attempt=async(board,prior,ms)=>{
+  const n=timers.length
+  let count=0
+  const x=await refresh(board,prior,later,async(url,opts)=>{
+   count++
+   assert.equal(opts.signal,timers[n].signal)
+   assert.equal(opts.redirect,'manual')
+   throw new DOMException('No response','TimeoutError')
+  })
+  assert.equal(count,1)
+  assert.equal(timers.length,n+1)
+  assert.equal(timers[n].ms,ms)
+  assert.equal(x.failure,'unavailable')
+  assert.equal(x.diagnostic.transport,'timeout')
+  assert.ok(x.retryAt>later)
+  return x
+ }
+ const held=await attempt(b,good,30000)
+ assert.equal(held.checked,good.checked)
+ assert.deepEqual(held.items,good.items)
+ assert.equal(jurisdictionReport(combine([{...b,...held}],Date.parse(later))).totals.currentDirect,0)
+ for(const patch of [{url:b.url+'other/'},{key:'other'},{fips:'21071'},{format:'civic'}])
+  await attempt({...b,...patch},null,16000)
+ await attempt(slots.find(x=>x.key==='board12'),null,16000)
+ await attempt(slots.find(x=>x.key==='wa'),null,30000)
+ const recovered=await read(page,held,'2027-01-02T16:47:55.000Z')
+ assert.equal(recovered.read,2)
+ assert.equal(recovered.failure,undefined)
+ assert.equal(recovered.retryAt,undefined)
+})
