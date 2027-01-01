@@ -312,6 +312,21 @@
    "every": 16,
    "items": [],
    "read": 4
+  },
+  {
+   "key": "hutchks",
+   "state": "KS",
+   "name": "City of Hutchinson, KS",
+   "url": "https://www.hutchinsonks.gov/open-bids",
+   "format": "hutchinson",
+   "limited": true,
+   "checked": "2027-01-01T02:39:22.404Z",
+   "sourceHash": "888eb48145b0ef58e0d541a4e9e31d2a1eb0c18051aad12a0c705481690d9f0f",
+   "shard": 1,
+   "slot": 10,
+   "every": 16,
+   "items": [],
+   "read": 5
   }
  ],
  "seed": {
@@ -987,6 +1002,67 @@
      "",
      "2026-12-16",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "hutchks": {
+   "checked": "2027-01-01T02:39:22.404Z",
+   "rows": [
+    [
+     "2027-02",
+     "Request for Bid Central Garage Automobile Filters",
+     "City of Hutchinson, KS",
+     "2027-01-15",
+     "https://www.hutchinsonks.gov/open-bids?contentId=b6bcd7f7-7d40-47cd-bc2b-0dbff8067618",
+     0,
+     "",
+     "",
+     "2:00 p.m. CST"
+    ],
+    [
+     "2027-12",
+     "Request for BID Code Compliance Structure Securing",
+     "City of Hutchinson, KS",
+     "2027-01-13",
+     "https://www.hutchinsonks.gov/open-bids?contentId=49a79bcb-ac2d-4a11-a03d-0524abaf4aef",
+     0,
+     "",
+     "",
+     "2:00 p.m. CST"
+    ],
+    [
+     "2027-15",
+     "Request for Bid Animal Shelter Addition (Free Range Cat Room)",
+     "City of Hutchinson, KS",
+     "2027-01-19",
+     "https://www.hutchinsonks.gov/open-bids?contentId=9674652a-4353-448f-80c0-0609f883bd2a",
+     0,
+     "",
+     "",
+     "2:00 p.m. CST"
+    ],
+    [
+     "2027-16",
+     "Fire Extinguisher Maintenance and Service",
+     "City of Hutchinson, KS",
+     "2027-01-12",
+     "https://www.hutchinsonks.gov/open-bids?contentId=e7581021-90f7-4222-b8f3-9d63aada831d",
+     0,
+     "",
+     "",
+     "2:00 p.m. CST"
+    ],
+    [
+     "2027-17",
+     "Request for Bid Vehicles (Flood Trucks and Mini Van)",
+     "City of Hutchinson, KS",
+     "2027-01-12",
+     "https://www.hutchinsonks.gov/open-bids?contentId=d0afbdc6-e38c-4080-bc1b-80a7c7f1177a",
+     0,
+     "",
+     "",
+     "2:00 p.m. CST"
     ]
    ],
    "omitted": 0

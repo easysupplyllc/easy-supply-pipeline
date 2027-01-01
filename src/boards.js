@@ -1,3 +1,4 @@
+import {hutchinson} from './hutchinson.js'
 import {boiseHousing} from './boise-housing.js'
 import {edition,adFields} from './scbo.js'
 import {cityBids} from './new-england-bids.js'
@@ -396,6 +397,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
  else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
+ else if(b.format==='hutchinson')hutchinson(b,html,add,at,clean,publishable,summaries)
  else if(b.format==='boiseHousing')boiseHousing(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='cityBids')cityBids(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='memphis')memphis(b,html,add,clean,publishable,summaries)
