@@ -344,6 +344,21 @@
    "sourceHash": "61fb5d0c20686fbf66083a5b26cbe10a1702a394f927baa9ee5a0c2038cf513f",
    "read": 3,
    "items": []
+  },
+  {
+   "key": "uncsystem",
+   "state": "NC",
+   "name": "UNC System · capital projects",
+   "url": "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2027-01-01T12:36:13.766Z",
+   "shard": 18,
+   "slot": 4,
+   "every": 16,
+   "sourceHash": "9d33da47c22e4172fadcf3d5ac42a1557711910611765062ad6c33df2a3f4887",
+   "read": 25,
+   "items": []
   }
  ],
  "seed": {
@@ -1030,6 +1045,287 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "uncsystem": {
+   "checked": "2027-01-01T12:36:13.766Z",
+   "rows": [
+    [
+     "UNC-148066",
+     "Design · Applied STEM Building (Advanced Planning)",
+     "Appalachian State University",
+     "2027-01-05",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148066",
+     0,
+     "",
+     "2026-12-08",
+     ""
+    ],
+    [
+     "UNC-148065",
+     "Design · East Hall Redevelopment (Demolition Project) (Revision 1)",
+     "Appalachian State University",
+     "2027-01-05",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148065",
+     0,
+     "",
+     "2026-11-20",
+     ""
+    ],
+    [
+     "UNC-148086",
+     "Design · Open-ended Service Agreement - Designer Solicitation - 2027-2028",
+     "Fayetteville State University",
+     "2027-01-11",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148086",
+     0,
+     "",
+     "2026-12-15",
+     ""
+    ],
+    [
+     "UNC-148060",
+     "Design · Engineering Classroom Building (Civil Engineering Services)",
+     "NC State University",
+     "2027-01-15",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148060",
+     0,
+     "",
+     "2026-11-18",
+     ""
+    ],
+    [
+     "UNC-148059",
+     "Design · Engineering Classroom Building (Landscape Architecture Services)",
+     "NC State University",
+     "2027-01-15",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148059",
+     0,
+     "",
+     "2026-11-18",
+     ""
+    ],
+    [
+     "UNC-148062",
+     "Design · Engineering Classroom Building (MEP Engineering Services)",
+     "NC State University",
+     "2027-01-15",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148062",
+     0,
+     "",
+     "2026-11-18",
+     ""
+    ],
+    [
+     "UNC-148061",
+     "Design · Engineering Classroom Building (Structural Engineering Services)",
+     "NC State University",
+     "2027-01-15",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148061",
+     0,
+     "",
+     "2026-11-18",
+     ""
+    ],
+    [
+     "UNC-148078",
+     "Design · New Bus Stop - Jeter Drive (Central Campus)",
+     "NC State University",
+     "2027-01-06",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148078",
+     0,
+     "",
+     "2026-12-02",
+     ""
+    ],
+    [
+     "UNC-148085",
+     "Design · 104 Mason Farm Road Swing Space Upfit (Advanced Planning)",
+     "UNC - Chapel Hill Academic Affairs",
+     "2027-01-20",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148085",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "UNC-148081",
+     "Design · Boilers- Library, Workplace, Film Production",
+     "UNC School of the Arts",
+     "2027-01-14",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148081",
+     0,
+     "",
+     "2026-12-08",
+     ""
+    ],
+    [
+     "UNC-148083",
+     "Design · Bluethenthal Preserve Boardwalk - Advanced Planning (REVISED)",
+     "UNC Wilmington",
+     "2027-01-14",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148083",
+     0,
+     "",
+     "2026-12-11",
+     ""
+    ],
+    [
+     "UNC-148084",
+     "Design · Chancellors Walk and West Campus Landscape Improvements - Advanced Planning (REVISED)",
+     "UNC Wilmington",
+     "2027-01-14",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148084",
+     0,
+     "",
+     "2026-12-11",
+     ""
+    ],
+    [
+     "UNC-148072",
+     "Design · Cullowhee Dam Repairs (EDA# ED26ATL0G0207)",
+     "Western Carolina University",
+     "2027-01-13",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=des_solicit&id=148072",
+     0,
+     "",
+     "2026-11-24",
+     ""
+    ],
+    [
+     "UNC-148077",
+     "Design-build · Hinton James Residence Hall Renovation",
+     "UNC - Chapel Hill Academic Affairs",
+     "2027-01-22",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=db_risk&id=148077",
+     0,
+     "",
+     "2026-12-02",
+     ""
+    ],
+    [
+     "UNC-148073",
+     "Design-build · Parker Residence Hall and Teague Residence Hall – Demolition & Replacement",
+     "UNC - Chapel Hill Academic Affairs",
+     "2027-01-15",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=db_risk&id=148073",
+     0,
+     "",
+     "2026-11-30",
+     ""
+    ],
+    [
+     "UNC-148088",
+     "Construction · Main Campus - Replace Electrical Switches - Phase 1",
+     "East Carolina University",
+     "2027-01-26",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=bid_solicit&id=148088",
+     0,
+     "",
+     "2026-12-21",
+     ""
+    ],
+    [
+     "UNC-148089",
+     "Construction · Steam Plant Boiler #1 Replacement",
+     "NC Central University",
+     "2027-01-28",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=bid_solicit&id=148089",
+     0,
+     "",
+     "2026-12-22",
+     ""
+    ],
+    [
+     "UNC-148075",
+     "Construction · Carroll Hall Roof - Partial Roof Replacement and Cupola Repair/Restoration",
+     "UNC - Chapel Hill Academic Affairs",
+     "2027-01-12",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=bid_solicit&id=148075",
+     0,
+     "",
+     "2026-12-02",
+     ""
+    ],
+    [
+     "UNC-148091",
+     "Construction · Campus Water Main Infrastructure Replacement – Phase III",
+     "UNC Pembroke",
+     "2027-02-08",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=bid_solicit&id=148091",
+     0,
+     "",
+     "2026-12-30",
+     ""
+    ],
+    [
+     "UNC-148090",
+     "Construction · Multiple Building Fire Alarm Replacements",
+     "UNC Pembroke",
+     "2027-01-28",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=bid_solicit&id=148090",
+     0,
+     "",
+     "2026-12-22",
+     ""
+    ],
+    [
+     "UNC-148067",
+     "Prequalified only · New Regional Outpatient Behavioral Health Facility (SECOND RE-BID)",
+     "East Carolina University",
+     "2027-01-05",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=bidpre_solicit&id=148067",
+     0,
+     "",
+     "2026-11-20",
+     ""
+    ],
+    [
+     "UNC-148069",
+     "Prequalified only · Glycol Chiller Replacement - Talley Student Union",
+     "NC State University",
+     "2027-01-12",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=bidpre_solicit&id=148069",
+     0,
+     "",
+     "2026-11-20",
+     ""
+    ],
+    [
+     "UNC-148079",
+     "Prequalified only · Interior Improvements - Talley Student Union",
+     "NC State University",
+     "2027-01-12",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=bidpre_solicit&id=148079",
+     0,
+     "",
+     "2026-12-04",
+     ""
+    ],
+    [
+     "UNC-148087",
+     "Prequalified only · Tri-Towers Mechanical Systems Update (REBID)",
+     "NC State University",
+     "2027-01-05",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=bidpre_solicit&id=148087",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "UNC-148092",
+     "Prequalified only · Richardson Stadium Expansion Phase 2",
+     "UNC Charlotte",
+     "2027-01-21",
+     "https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm?mode=view&code=bidpre_solicit&id=148092",
+     0,
+     "",
+     "2026-12-30",
      ""
     ]
    ],

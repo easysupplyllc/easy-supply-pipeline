@@ -77,7 +77,7 @@ export function uconnPair(dept,portal){
   /^20\d\d-\d\d-\d\d$/.test(dept.due)&&portal.due===dept.due&&
   !dept.missingSince&&!portal.missingSince
 }
-const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu','usm','kentstate','harper','hsu','ualr','msumi','minnstate','kean','cwi','waubonsee','wlu','uofl','tntech','marshall','jsual'])
+const campusBoards=new Set(['boise','uconn','msstate','iu','wright','truman','occmi','usao','ums','lssu','usm','kentstate','harper','hsu','ualr','msumi','minnstate','kean','cwi','waubonsee','wlu','uofl','tntech','uncsystem','marshall','jsual'])
 function huskyRows(blocks){
  const board=blocks.find(b=>b.key==='jgUConnFullSuite')
  const result=new Map()
@@ -121,6 +121,26 @@ export function cityMirrors(city,index,tracked,state){
  }
  return hidden
 }
+// The regional index abbreviates the distributor title and supplies
+// no issuer reference. Require the observed title pair and URL schema,
+// a unique live date on both sides and no review or missing history.
+export function sparcMirrors(issuer,index,tracked){
+ const hidden=new Set()
+ const related=i=>i.state==='MI'&&i.buyer==='Wayne RESA'&&/\bSPARC\b/i.test(i.label)&&/\bNonfood Supplies\b/i.test(i.label)
+ const targets=issuer.filter(related),copies=index.filter(related)
+ if(targets.length!==1||copies.length!==1)return hidden
+ const a=targets[0],b=copies[0]
+ if(a.missingSince||b.missingSince||!a.fit||!b.fit||a.due!==b.due||!/^20\d\d-\d\d-\d\d$/.test(a.due)||
+    !Number.isFinite(Date.parse(a.due))||!new Date(a.due).toISOString().startsWith(a.due)||
+    a.label!=='Food and Nonfood Supplies Distribution, Storage and Management of Commodity, Commercial Purchasing on behalf of the SPARC Consortium'||
+    b.label!=='SPARC - Food and Nonfood Supplies, Distribution, etc.'||
+    !/^WRESA-\d{1,4}-20\d\d-20\d\d-(?:0[1-9]|1[012])$/.test(a.id)||!/^BA-[a-f0-9]{12}$/.test(b.id)||
+    a.href!=='https://www.resa.net/administrative-support/purchasing/request-for-proposal/'||
+    b.href!=='https://bidauthor.com/bid/wayne-resa-mi-sparc-food-and-nonfood-supplies-distribution-etc-'+b.id.slice(3)||
+    tracked(a)||tracked(b))return hidden
+ hidden.add(b.row)
+ return hidden
+}
 function cityCopies(blocks,tracked){
  const rows=(key,state)=>{
   const b=blocks.find(b=>b.key===key)
@@ -130,7 +150,8 @@ function cityCopies(blocks,tracked){
    return {id,label,buyer,due,href,fit,missingSince,state,row}
   })
  }
- return new Set([...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'MA'),
+ return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked),
+  ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'MA'),
   ...cityMirrors(rows('miamibeach','FL'),rows('deadlineFL','FL'),tracked,'FL')])
 }
 // Vermont's preview confirms a wall time without publishing a zone.
@@ -648,7 +669,7 @@ export function prepare(data,now=new Date()){
   const countyPortal=b.key==='county34013'||b.key==='county34031'
   // A title-derived reference on a shared table cannot transfer a
   // tracked decision to every other notice under the same URL.
-  const requireCode=b.key==='albuilds'||b.key==='ilcdb'||b.key==='iddpw'||b.key==='mofmdc'||b.key==='msdfa'||b.key==='njdpp'||b.key==='fargond'||b.key==='meridianmi'||countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  const requireCode=b.key==='wresa'||b.key==='albuilds'||b.key==='ilcdb'||b.key==='iddpw'||b.key==='mofmdc'||b.key==='msdfa'||b.key==='njdpp'||b.key==='fargond'||b.key==='meridianmi'||countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute

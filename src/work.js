@@ -16,7 +16,7 @@ import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {bostonDue,scClock,alaskaDateConflict,washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
-import {fitScore,uconnPair,cityMirrors,beachDetail,paReceipt,vermontReceipt} from '../public/trades.js'
+import {fitScore,uconnPair,cityMirrors,sparcMirrors,beachDetail,paReceipt,vermontReceipt} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
 import {network,slots,texasChecks,texasDepartures,savedWashington,buyerTimes,aliasNotices} from './network.js'
@@ -65,7 +65,8 @@ function cityCopies(sources,records){
   return [...s.items,...(s.missing?.items||[])].map(row=>({...row,state:row.state||state,fit:row.groups?.length,row}))
  }
  const tracked=i=>recordFor(i,records)
- return new Set([...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'MA'),
+ return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked),
+  ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'MA'),
   ...cityMirrors(rows('miamibeach','FL'),rows('deadlineFL','FL'),tracked,'FL')])
 }
 const statusBoards=new Map(slots.filter(b=>['ion','civic','bonfire'].includes(b.format)).map(b=>[b.key,b]))
@@ -662,6 +663,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
+   if(s.key==='wresa'&&s.health?.condition==='initial')continue
    if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
@@ -915,6 +917,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
      time&&'Listed receipt time '+time+'.','Verify the receipt deadline, time zone and latest addenda.'].filter(Boolean).join(' ')
    }
    if(s.key==='nyscr'&&reporterTime(i.close,i.due))jobs.at(-1).note+=' Listed time '+reporterTime(i.close,i.due)+'. Verify the time zone.'
+   if(s.key==='uncsystem'&&type==='screen')jobs.at(-1).note='UNC posting ID only. Check the campus notice for the solicitation number, project phase, prequalification, addenda and exact receipt deadline.'
    if(s.key==='tntech'&&type==='screen')jobs.at(-1).note='Open the numbered description on the Tennessee Tech board. Check the receipt time, time zone, delivery requirements, applicable terms and addenda.'
    if(s.key==='wlu'&&type==='screen')jobs.at(-1).note='Verify the receipt time and zone on the university bid page. Check addenda, mandatory visits and delivery instructions. Opening times may differ.'
    if(s.key==='uofl'&&type==='screen')jobs.at(-1).note='Match the event title on the university board. Verify the solicitation number, receipt time, portal access and addenda before proceeding.'
@@ -962,6 +965,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const requirement=i.rev?.includes(' mandatory ')?'Check mandatory requirements and any site visit before screening. ':''
     jobs.at(-1).note='Housing authority news sample. '+requirement+
      'The reference identifies the posting. Confirm the bid number, receipt time, time zone and addenda with the issuer.'
+   }
+   if(s.key==='wresa'&&type==='screen'){
+    const stamp=observed(s)&&s.health&&!s.health.failures&&!s.health.manualHold&&!s.health.retryAt&&
+     /^(-|20\d\d-\d\d-\d\d)\|(20\d\d-\d\d-\d\d)\|([0-9]{1,2}:\d\d [AP]M E[SD]T) [0-9a-f]{64}$/.exec(i.rev)
+    jobs.at(-1).note=[stamp&&stamp[1]!=='-'&&'Letter of intent due '+stamp[1]+'.',
+     stamp&&'Questions due '+stamp[2]+'. Listed proposal time '+stamp[3]+'.',
+     'Check the SPARC role, prerequisites, receipt deadline and amendments on the Wayne RESA board.'].filter(Boolean).join(' ')
    }
    if(s.key==='miamibeach'&&type==='screen'){
     const current=observed(s)&&s.health&&!s.health.failures&&!s.health.retryAt&&!s.health.manualHold&&

@@ -401,6 +401,35 @@
     }
    ],
    "read": 9
+  },
+  {
+   "key": "wresa",
+   "state": "MI",
+   "name": "Wayne RESA · SPARC consortium",
+   "url": "https://www.resa.net/administrative-support/purchasing/request-for-proposal/",
+   "format": "wayneResa",
+   "limited": true,
+   "checked": "2027-01-01T12:40:01.183Z",
+   "shard": 12,
+   "slot": 4,
+   "every": 16,
+   "sourceHash": "b91ba5577dc92defbdbf5c1a60f030d5929fd54e1fd7747782529fe7ca58e3fc",
+   "read": 2,
+   "items": [
+    {
+     "id": "WRESA-53-2026-2027-12",
+     "buyer": "Wayne RESA",
+     "kind": "Solicitation",
+     "groups": [
+      "Bulk supplies"
+     ],
+     "due": "2027-01-19",
+     "label": "Food and Nonfood Supplies Distribution, Storage and Management of Commodity, Commercial Purchasing on behalf of the SPARC Consortium",
+     "posted": null,
+     "href": "https://www.resa.net/administrative-support/purchasing/request-for-proposal/",
+     "rev": "2027-01-04|2027-01-06|10:00 AM EST 6841dab3a71c5d90fb996d1396e06ce0a2baea47a78bee53bb0fcd10ee728278"
+    }
+   ]
   }
  ],
  "seed": {
@@ -1535,6 +1564,34 @@
      "",
      "",
      "3:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "wresa": {
+   "checked": "2027-01-01T12:40:01.183Z",
+   "rows": [
+    [
+     "WRESA-54-2026-2027-12",
+     "Processing of USDA Donated Foods and for Provision of Commercial Equivalents on behalf of the SPARC Consortium",
+     "Wayne RESA",
+     "2027-01-25",
+     "https://www.resa.net/administrative-support/purchasing/request-for-proposal/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "WRESA-53-2026-2027-12",
+     "Food and Nonfood Supplies Distribution, Storage and Management of Commodity, Commercial Purchasing on behalf of the SPARC Consortium",
+     "Wayne RESA",
+     "2027-01-19",
+     "https://www.resa.net/administrative-support/purchasing/request-for-proposal/",
+     1,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

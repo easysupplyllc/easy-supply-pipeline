@@ -2,6 +2,7 @@ import {alBuilds,ilCdb} from './state-works.js'
 import {idDpw} from './id-dpw.js'
 import {stLouis} from './st-louis.js'
 import {franklinKy} from './franklin-ky.js'
+import {wayneResa} from './wayne-resa.js'
 import {miamiBeach} from './miami-beach.js'
 import {moFmdc} from './mo-fmdc.js'
 import {msDfa} from './ms-dfa.js'
@@ -407,6 +408,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
  else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
+ else if(b.format==='wayneResa')wayneResa(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='beachCalendar')miamiBeach(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='franklinKy')franklinKy(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='stLouis')stLouis(b,html,add,at,day,clean,publishable)

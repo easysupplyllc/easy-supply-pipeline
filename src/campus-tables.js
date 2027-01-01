@@ -1,6 +1,9 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
+import {uncSystem} from './unc-system.js'
 const sites={
+ uncsystem:['NC','UNC System · capital projects','https://www.northcarolina.edu/apps/finance/vendors/opportunities.htm',
+  'Opportunities to Do Business with the Universities | UNC System',uncSystem],
  tntech:['TN','Tennessee Tech University','https://www.tntech.edu/purchasing/bidopportunities.php',
   'Purchasing and Contracts - Current Bid Opportunities',tennesseeTech,'America/Chicago'],
  wlu:['WV','West Liberty University','https://westliberty.edu/admissions-aid/business-office/purchasing-bid-opportunities/',
@@ -817,7 +820,10 @@ export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  if(b.key==='msumi')page=page.replace('<template id="B:0"></template><div hidden id="S:0">','<div>')
  // These boards omit canonical links. Bind HSU to the exact Open Graph
  // URL and Harper to its purchasing navigation and section boundaries.
- if(b.key==='minnstate'){
+ if(b.key==='uncsystem'){
+  check(!b.fips&&!b.site&&page.endsWith('</html>')&&!/<(?:base|template)\b|rel="canonical"/i.test(page)&&
+   between(page,'<title>','</title>').trim()===title)
+ }else if(b.key==='minnstate'){
   // Two navigation anchors also use rel=canonical. Check the page link separately.
   check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page)&&between(page,'<title>','</title>').trim()===title&&
    page.includes('<meta content="'+url+'index.html" property="og:url"/>')&&
@@ -842,12 +848,13 @@ export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  const today=campusDay(b.key,at)
  const rows=parse(page,day,clean,today)
  const ids=new Set()
- for(const {id,label,due,time,posted,href,files,amended,sole,undated} of rows){
+ for(const {id,label,due,time,posted,href,files,amended,sole,undated,buyer:campus} of rows){
   check(!ids.has(id)&&(undated?b.key==='wright'&&due===null:due&&Date.parse(due)-Date.parse(today)<=366*86400000)&&(!posted||posted<=today)&&
    publishable(label)&&label.length<=140&&!/cancel|withdraw|postpon|rescind|award|\bRFI\b|�/i.test(label))
   ids.add(id)
   if(due&&due<today)continue
   if(files)summaries?.set(id,JSON.stringify(files))
-  add(id,label,due,href||url,buyer,posted,time+(amended?' addenda':''),null,null,{amended,sole})
+  if(b.key==='uncsystem')check(publishable(campus))
+  add(id,label,due,href||url,b.key==='uncsystem'?campus:buyer,posted,time+(amended?' addenda':''),null,null,{amended,sole})
  }
 }
