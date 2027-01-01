@@ -135,8 +135,7 @@ export function paReceipt(clock){
 
 export function prepare(data,now=new Date()){
  const local=new Map(),rows=new Map(),linked=new Set()
- const wall=state=>{
-  const zone=zones[state]||regions.Eastern
+ const wall=(state,zone=zones[state]||regions.Eastern)=>{
   if(!local.has(zone))local.set(zone,now.toLocaleString('sv-SE',{timeZone:zone}))
   return local.get(zone)
  }
@@ -595,7 +594,9 @@ export function prepare(data,now=new Date()){
   const compatible=ref&&compatibleBuyer({id,label,buyer,href:url,due,state},ref)
   const sameAgency=compatible&&!secondary&&code(buyer)
   const countyPortal=b.key==='county34013'||b.key==='county34031'
-  const requireCode=countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  // A title-derived reference on a shared table cannot transfer a
+  // tracked decision to every other notice under the same URL.
+  const requireCode=b.key==='fargond'||b.key==='meridianmi'||countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute
@@ -704,7 +705,7 @@ export function prepare(data,now=new Date()){
    indianaClock({id,href:url,due,close:clock})
   const listingPhase=response&&!owner&&!response.utc?'Verify date':
    response&&!owner&&Date.parse(response.utc)<=now.getTime()?'Expired':
-   phase(due,removed,wall(state),texas(b)||['vt','ia','jgDASIowa','boston'].includes(b.key)?undefined:localOrder?localClock:clock)
+   phase(due,removed,wall(state,b.key==='sandpoint'&&state==='ID'?regions.Pacific:undefined),texas(b)||['vt','ia','jgDASIowa','boston'].includes(b.key)?undefined:localOrder?localClock:clock)
   // A local board or search index can also match the held project.
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.

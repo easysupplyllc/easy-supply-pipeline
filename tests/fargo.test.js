@@ -93,3 +93,24 @@ test('inconsistent headers, ambiguous titles, empty and malformed tables keep th
   assert.deepEqual(failed.r.items,r.items)
  }
 })
+test('Fargo uses the city calendar for both screening and discovery',async()=>{
+ const t='2027-01-15T05:30:00.000Z',end='2027-01-15T06:00:00.000Z'
+ const {block,r}=await run(body,null,t)
+ assert.equal((await jobs(r)).length,1)
+ assert.equal(prepare({blocks:[block],tracker:[],decisions:[]},new Date(t))[0].phase,'Due today')
+ assert.throws(()=>parseBoard(b,body,false,null,end))
+})
+test('a passed project never suppresses its neighbor on a shared municipal URL',async()=>{
+ const {block}=await run(page([title,'Promotional Items']))
+ for(const key of ['fargond','meridianmi']){
+  const {state,url,name}=slots.find(x=>x.key===key)
+  const rows=block.rows.map(row=>[row[0],row[1],name,row[3],url,...row.slice(5)])
+  const tracker=[{id:'ES-999',name:title,code:rows[0][0],agency:name,url,choice:'pass',due:rows[0][3]}]
+  for(const list of [rows,rows.slice().reverse()]){
+   const cards=prepare({blocks:[{...block,key,name,state,rows:list}],tracker,decisions:[]},new Date(at))
+   assert.equal(cards.length,2)
+   assert.equal(cards.find(x=>x.project)?.status,'Passed')
+   assert.equal(cards.find(x=>x.label==='Promotional Items')?.status,'Import match')
+  }
+ }
+})

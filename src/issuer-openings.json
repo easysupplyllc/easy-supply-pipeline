@@ -342,6 +342,21 @@
    "every": 16,
    "items": [],
    "read": 4
+  },
+  {
+   "key": "sandpoint",
+   "state": "ID",
+   "name": "City of Sandpoint, ID",
+   "url": "https://www.sandpointidaho.gov/rfps",
+   "format": "cityBids",
+   "limited": true,
+   "checked": "2027-01-01T03:33:52.985Z",
+   "sourceHash": "86c876ecb18283be54916354fa3f0923d1cfd306f0ee8bcb7e7e6dd5780acb33",
+   "shard": 5,
+   "slot": 11,
+   "every": 16,
+   "items": [],
+   "read": 1
   }
  ],
  "seed": {
@@ -1127,6 +1142,23 @@
      0,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "sandpoint": {
+   "checked": "2027-01-01T03:33:52.985Z",
+   "rows": [
+    [
+     "27-1940-1",
+     "RFP No. 27-1940-1 PROFESSIONAL CUSTODIAL SERVICES",
+     "City of Sandpoint, ID",
+     "2027-01-21",
+     "https://www.sandpointidaho.gov/central-services/bids-rfp/rfp-no-27-1940-1-professional-custodial-services",
+     0,
+     "",
+     "2026-12-15",
      ""
     ]
    ],

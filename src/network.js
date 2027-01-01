@@ -156,7 +156,7 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
 // Empty municipal boards retain their latest phases. Alternate
 // with active issuers on the same shards without any extra requests.
-for(const [prior,next] of [['board29','meridianmi'],['board3','hutchks'],['board9','fargond']]){
+for(const [prior,next] of [['board29','meridianmi'],['board3','hutchks'],['board9','fargond'],['city103','sandpoint']]){
  const original=slots.find(b=>b.key===prior),alternate=slots.find(b=>b.key===next)
  if(original.shard!==alternate.shard||original.slot+8!==alternate.slot||
     original.every||alternate.every!==16)throw Error('Review municipal rotation')
@@ -1003,7 +1003,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   if(b.format==='bonfire')return keepBonfireStatus(null,prior,next,at,records,postingNotices,outsideScreen)
   if(washGrid(b))return keepWashingtonStatus(prior,next,at,records,postingNotices,outsideScreen,verifiedGrid(b,prior),gridRows)
   if(secondaryRows)prior=secondaryAbsences(prior,secondaryRows,records)
-  return retain(prior.missing,prior,next,at,b.format==='campusTable'||b.key==='jgDASIowa'?b.key:b.format)
+  return retain(prior.missing,prior,next,at,b.format==='campusTable'||b.format==='cityBids'||b.key==='jgDASIowa'?b.key:b.format)
  }
  const prior=prev||b
  let diagnostic={page:1,stage:'request'}

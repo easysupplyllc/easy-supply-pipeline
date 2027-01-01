@@ -1,9 +1,11 @@
+import {sandpoint,sandpointUrl} from './sandpoint.js'
 import {fargo,fargoUrl} from './fargo.js'
 // Public listing snapshots only. Discard contact cells. The Boston route
 // opens a public notice, Manchester links back to the shared HTML table.
 import {meridian,meridianUrl} from './meridian.js'
 const cities={
- fargond:['ND','City of Fargo, ND',fargoUrl,fargo],
+ sandpoint:['ID','City of Sandpoint, ID',sandpointUrl,sandpoint,'America/Los_Angeles'],
+ fargond:['ND','City of Fargo, ND',fargoUrl,fargo,'America/Chicago'],
  meridianmi:['MI','Meridian Township, MI',meridianUrl,meridian],
  boston:['MA','City of Boston','https://www.boston.gov/bid-listings',boston],
  mht:['NH','City of Manchester, NH','https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault',manchester]
@@ -95,13 +97,13 @@ function manchester(page,day,clean,today){
  return out
 }
 export function cityBids(b,html,add,at,day,clean,publishable,summaries){
- const [state,buyer,url,parse]=cities[b.key]||[]
+ const [state,buyer,url,parse,timeZone='America/New_York']=cities[b.key]||[]
  check(state&&state===b.state&&buyer===b.name&&url===b.url&&b.limited===true&&!b.fips)
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page))
- const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
+ const today=new Date(at).toLocaleDateString('sv-SE',{timeZone})
  const ids=new Set(),paths=new Set()
- for(const {id,label,due,posted,path,revision,summary,amended,mandatory} of parse(page,day,clean,today)){
+ for(const {id,label,due,posted,path,revision,summary,amended,mandatory} of parse(page,day,clean,today,at)){
   check(!ids.has(id)&&(!path||!paths.has(path))&&(!posted||posted<=today)&&
    publishable(label)&&label.length<=145&&!/cancel|withdraw|closed|award|rescind|postpon|reject|sole source|\bRFI\b|�/i.test(label)&&
    Date.parse(due)-Date.parse(today)<=366*86400000)
