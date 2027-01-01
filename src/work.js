@@ -15,7 +15,7 @@ import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {bostonDue,scClock,alaskaDateConflict,washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
-import {fitScore,uconnPair,bostonMirrors,paReceipt,vermontReceipt} from '../public/trades.js'
+import {fitScore,uconnPair,cityMirrors,beachDetail,paReceipt,vermontReceipt} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
 import {network,slots,texasChecks,texasDepartures,savedWashington,buyerTimes,aliasNotices} from './network.js'
@@ -58,12 +58,14 @@ function campusMatches(sources,records){
  return twins
 }
 function cityCopies(sources,records){
- const rows=key=>{
+ const rows=(key,state)=>{
   const s=sources.find(s=>s.key===key)
   if(!s?.health||!observed(s)||s.health.manualHold||s.health.retryAt||s.health.failures||s.missing?.overflow)return []
-  return [...s.items,...(s.missing?.items||[])].map(row=>({...row,state:row.state||'MA',fit:row.groups?.length,row}))
+  return [...s.items,...(s.missing?.items||[])].map(row=>({...row,state:row.state||state,fit:row.groups?.length,row}))
  }
- return bostonMirrors(rows('boston'),rows('deadlineMA'),i=>recordFor(i,records))
+ const tracked=i=>recordFor(i,records)
+ return new Set([...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'MA'),
+  ...cityMirrors(rows('miamibeach','FL'),rows('deadlineFL','FL'),tracked,'FL')])
 }
 const statusBoards=new Map(slots.filter(b=>['ion','civic','bonfire'].includes(b.format)).map(b=>[b.key,b]))
 function statusChecks(sources,live,records){
@@ -943,6 +945,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const requirement=i.rev?.includes(' mandatory ')?'Check mandatory requirements and any site visit before screening. ':''
     jobs.at(-1).note='Housing authority news sample. '+requirement+
      'The reference identifies the posting. Confirm the bid number, receipt time, time zone and addenda with the issuer.'
+   }
+   if(s.key==='miamibeach'&&type==='screen'){
+    const current=observed(s)&&s.health&&!s.health.failures&&!s.health.retryAt&&!s.health.manualHold&&
+     at>=Date.parse(s.checked)&&at-Date.parse(s.checked)<=19*3600000&&beachDetail(i.id,i.href)&&
+     i.buyer==='City of Miami Beach'&&/^(?:1[012]|[1-9]):[0-5]\d [AP]M$/.test(i.close)
+    jobs.at(-1).note='City calendar sample. '+(current?'Listed receipt time '+i.close+'. ':'')+
+     'Verify the response deadline, time zone, addenda and access in BidNet. A notice may move off the first page.'
    }
    if(s.key==='boston'){
     const time=type==='screen'&&observed(s)&&s.health&&!s.health.failures&&!s.health.retryAt&&!s.health.manualHold&&

@@ -90,12 +90,21 @@ function huskyRows(blocks){
 // A regional listing has its own reference, not the city event number.
 // Only collapse a unique title/day pair from the same buyer. Preserve
 // ambiguous siblings, retained history and both sides of a tracked event.
-export function bostonMirrors(city,index,tracked){
+export function beachDetail(id,href){
+ if(!/^(?:ITB|RFQ|RFP) 20\d\d-\d{3}-[A-Z]{2}$/.test(id))return false
+ const path=/^https:\/\/events\.miamibeachfl\.gov\/event\/(?:bid-opening-(?:invitation-to-bid-)?|proposal-due-date-|responses-due-for-)((?:itb|rfq|rfp)-20\d\d-\d{3}-[a-z]{2})(?:-[a-z0-9]+)*\/$/.exec(href)
+ return path?.[1]===id.toLowerCase().replace(' ','-')
+}
+export function cityMirrors(city,index,tracked,state){
+ const beach=state==='FL'
+ const buyer=beach?'city of miami beach':'city of boston'
+ const detail=beach?beachDetail:bostonDetail
+ const route=beach?/^https:\/\/bidauthor\.com\/bid\/city-of-miami-beach-fl-[a-z0-9_-]+$/:/^https:\/\/bidauthor\.com\/bid\/city-of-boston-ma-[a-z0-9_-]+$/
  const hidden=new Set()
  function group(items){
   const result=new Map()
   for(const i of items){
-   if(i.state!=='MA'||i.buyer?.toLowerCase()!=='city of boston'||!i.label||!/^20\d\d-\d\d-\d\d$/.test(i.due))continue
+   if(i.state!==state||i.buyer?.toLowerCase()!==buyer||!i.label||!/^20\d\d-\d\d-\d\d$/.test(i.due))continue
    const key=JSON.stringify([i.label.toLowerCase().replace(/[- ]+/g,' '),i.due])
    result.set(key,result.has(key)?null:i)
   }
@@ -105,23 +114,24 @@ export function bostonMirrors(city,index,tracked){
  for(const [key,copy] of group(index)){
   const item=targets.get(key)
   if(!item||!copy||item.missingSince||copy.missingSince||!item.fit||statusAlert(item.label)||
-     !bostonDetail(item.id,item.href)||
-     !/^BA-[a-f0-9]{12}$/.test(copy.id)||!/^https:\/\/bidauthor\.com\/bid\/city-of-boston-ma-[a-z0-9_-]+$/.test(copy.href)||
+     !detail(item.id,item.href)||beach&&!copy.fit||
+     !/^BA-[a-f0-9]{12}$/.test(copy.id)||!route.test(copy.href)||
      !copy.href.endsWith('-'+copy.id.slice(3))||tracked(item)||tracked(copy))continue
   hidden.add(copy.row)
  }
  return hidden
 }
 function cityCopies(blocks,tracked){
- const rows=key=>{
+ const rows=(key,state)=>{
   const b=blocks.find(b=>b.key===key)
-  if(b?.state!=='MA'||b.stale!==false||b.initial!==false||b.omitted||b.historyGap)return []
+  if(b?.state!==state||b.stale!==false||b.initial!==false||b.omitted||b.historyGap)return []
   return b.rows.map(row=>{
    const [id,label,buyer,due,href,fit,missingSince,,,state=b.state]=row
    return {id,label,buyer,due,href,fit,missingSince,state,row}
   })
  }
- return bostonMirrors(rows('boston'),rows('deadlineMA'),tracked)
+ return new Set([...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'MA'),
+  ...cityMirrors(rows('miamibeach','FL'),rows('deadlineFL','FL'),tracked,'FL')])
 }
 // Vermont's preview confirms a wall time without publishing a zone.
 // Keep it on its exact route and out of same-day expiration.
@@ -707,7 +717,7 @@ export function prepare(data,now=new Date()){
    indianaClock({id,href:url,due,close:clock})
   const listingPhase=response&&!owner&&!response.utc?'Verify date':
    response&&!owner&&Date.parse(response.utc)<=now.getTime()?'Expired':
-   phase(due,removed,wall(state,b.key==='sandpoint'&&state==='ID'?regions.Pacific:undefined),texas(b)||['vt','ia','jgDASIowa','boston'].includes(b.key)?undefined:localOrder?localClock:clock)
+   phase(due,removed,wall(state,b.key==='sandpoint'&&state==='ID'?regions.Pacific:undefined),texas(b)||['vt','ia','jgDASIowa','boston','miamibeach'].includes(b.key)?undefined:localOrder?localClock:clock)
   // A local board or search index can also match the held project.
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.
@@ -830,8 +840,9 @@ export function prepare(data,now=new Date()){
    b.key==='vt'&&state==='VT'&&valid(due)&&valid(posted)&&posted<=due&&!secondary&&!separate&&!verifyListing&&
     b.initial===false&&b.stale===false&&b.omitted===0&&!b.historyGap&&now>=Date.parse(b.checked)&&now-Date.parse(b.checked)<=11*3600000&&
     (listingPhase==='Open'||listingPhase==='Due today')&&vermontReceipt(id,url,clock)||
-   b.key==='boston'&&state==='MA'&&buyer==='City of Boston'&&bostonDetail(id,url)&&
-    valid(due)&&valid(posted)&&posted<=due&&!secondary&&!separate&&!verifyListing&&
+   (b.key==='boston'&&state==='MA'&&buyer==='City of Boston'&&bostonDetail(id,url)&&valid(posted)&&posted<=due||
+    b.key==='miamibeach'&&state==='FL'&&buyer==='City of Miami Beach'&&beachDetail(id,url))&&
+    valid(due)&&!secondary&&!separate&&!verifyListing&&
     b.initial===false&&b.stale===false&&b.omitted===0&&!b.historyGap&&now>=Date.parse(b.checked)&&
     now-Date.parse(b.checked)<=19*3600000&&(listingPhase==='Open'||listingPhase==='Due today')&&
     /^(?:1[012]|[1-9]):[0-5]\d [AP]M$/.test(clock)&&clock||
