@@ -323,7 +323,6 @@ test('state purchasing directions remain gaps regardless of similarly named acti
   ['FL','MyFloridaMarketPlace','www.dms.myflorida.com',/Vendor Information Portal.*SAP Business Network.*VIP account/],
   ['KY','Vendor Self Service','www.education.ky.gov',/Public Access.*state agency.*Education.*registration/],
   ['OH','OhioBuys','dam.assets.ohio.gov',/Public Solicitations.*browser check.*commodity.*status/],
-  ['AL','Alabama Buys','procurement.staars.alabama.gov',/Registration and Opportunities.*without registering.*STAARS Public Access.*professional services.*help desk/],
   ['KS','Kansas eSupplier','admin.ks.gov',/Bid Solicitations.*Additional Bid Opportunities.*registration/],
   ['TN','Edison','www.tn.gov',/without registering.*registration for awards.*category codes/],
   ['CT','CTsource','portal.ct.gov',/Bid Board.*without registering.*require registration/],
@@ -352,13 +351,7 @@ test('state purchasing directions remain gaps regardless of similarly named acti
   assert.equal(portal.guidance.system,system)
   assert.equal(new URL(portal.guidance.source).origin,'https://'+host)
   assert.match(portal.guidance.instructions,pattern)
-  assert.equal(portal.guidance.reviewed,state==='AL'?'2026-12-30':'2026-12-29')
-  if(state==='AL'){
-   assert.equal(new URL(portal.guidance.source).pathname,'/LoginExternal/Pages/LoginAnnouncements.html')
-   const view=manualRoutes(jurisdictionReport([]))
-   assert.match(view,/Alabama Buys/)
-   assert.doesNotMatch(view,/what_is_vss/)
-  }
+  assert.equal(portal.guidance.reviewed,'2026-12-29')
   portal.guidance.monitored=true
   assert.equal(jurisdictionReport([],state).states[0].portal.guidance.monitored,false)
  }

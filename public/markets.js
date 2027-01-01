@@ -152,7 +152,7 @@ export function manualRoutes(report){
  for(const {state,portal} of report.states){
   if(!/^[A-Z]{2}$/.test(state)||seen.has(state))throw Error('Invalid state summary')
   seen.add(state)
-  if(portal?.status==='check'&&portal.indirect){
+  if((portal?.status==='check'||state==='IL'&&portal?.feeds?.some(f=>f.key==='il2'&&f.status!=='current'))&&portal.indirect){
    const feed=portal.indirect.feeds?.[0]
    backups.push(state+' ('+(feed?.status==='current'?'checked '+stamp(feed.checked):feed?.status||'pending')+')')
   }
@@ -220,6 +220,7 @@ export function manualRoutes(report){
     esc(formats[p.format]||'Bid listings')+' · '+esc(stamp(p.checked))+(Date.parse(p.retryAfter)>Date.now()?' · On hold until '+esc(stamp(p.retryAfter)):'')+'</p></div>'+link(p.url,'Open source')+'</div>').join('')+'</details>').join('')+'</details>':''
  // A facilities sample leaves the general procurement route manual.
  const general=[
+  ['AL','albuilds','Alabama Buys','https://procurement.staars.alabama.gov/LoginExternal/Pages/LoginAnnouncements.html'],
   ['ID','iddpw','IPRO','https://purchasing.idaho.gov/faqs/'],
   ['MO','mofmdc','MissouriBUYS','https://missouribuys.mo.gov/bid-board'],
   ['MS','msdfa','MAGIC','https://www.dfa.ms.gov/vendors']

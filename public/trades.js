@@ -144,6 +144,35 @@ export function paReceipt(clock){
  return /^Due ((?:0?[1-9]|1[012]):[0-5]\d(?::[0-5]\d)? [AP]M)$/.exec(clock)?.[1]||''
 }
 
+// A tracked Bonfire project can absorb the newer index entry while an
+// earlier copy still looks open. Keep that copy and its literal day.
+// Only flag a conflict on independent current index links. Neither the
+// tracker nor a retained tenant row confirms the actual deadline.
+function earlierIndexDays(blocks,byCode,now,valid,today){
+ const groups=new Map(),verify=new WeakSet()
+ for(const b of blocks){
+  if(b.platform!=='GovernmentContracts.us'||b.initial!==false||b.stale!==false||b.omitted!==0||b.historyGap)continue
+  const age=now-Date.parse(b.checked)
+  if(!(age>=0&&age<=11*3600000))continue
+  for(const row of b.rows){
+   const [id,label,buyer,due,href,fit,gone,posted,,state=b.state]=row
+   const p=byCode.get(code(id))
+   if(!p||p.code!==id||!bonfireDetail(p.url)||!p.name||fit!==1||gone||!valid(due)||due<today||
+      !valid(posted)||posted>today||posted>due||!valid(p.due?.slice(0,10))||!/^([A-Z]{2})$/.test(state)||state==='US'||
+      !/^.+ · verify issuer$/.test(buyer)||!/^https:\/\/www\.governmentcontracts\.us\/government-contracts\/opportunity-details\/[1-9]\d*\.htm$/.test(href)||
+      !label?.endsWith(' ('+id+')')||label.slice(0,-id.length-3).toLowerCase()!==p.name.toLowerCase()||statusAlert(label))continue
+   const key=JSON.stringify([id,label,buyer,state])
+   if(!groups.has(key))groups.set(key,{day:p.due.slice(0,10),rows:[]})
+   groups.get(key).rows.push(row)
+  }
+ }
+ for(const {day,rows} of groups.values()){
+  const later=rows.filter(r=>r[3]===day)
+  if(later.length!==1)continue
+  for(const row of rows)if(row[3]<day&&row[4]!==later[0][4]&&row[7]<later[0][7])verify.add(row)
+ }
+ return verify
+}
 export function prepare(data,now=new Date()){
  const local=new Map(),rows=new Map(),linked=new Set()
  const wall=(state,zone=zones[state]||regions.Eastern)=>{
@@ -564,6 +593,7 @@ export function prepare(data,now=new Date()){
  const njCopies=njCards(ordered,now,data.tracker)
  const iaPairs=iowaCards(ordered,now,data.tracker)
  const iaDetails=new Set(iaPairs.values())
+ const earlierDays=earlierIndexDays(ordered,byCode,now,valid,today)
  const nyAds=[],nySecondary=[]
  for(const b of ordered)if(b.key==='nyscr'||b.platform==='GovernmentContracts.us'){
   const held=b.stale!==false||b.initial!==false||b.omitted!==0||b.historyGap
@@ -574,8 +604,18 @@ export function prepare(data,now=new Date()){
  }
  // All Contract Reporter results share one search URL. A decision on
  // another CR number must neither own this card nor disable its mirror.
- const nyPairs=reporterCopies(nyAds,nySecondary,i=>i.href===reporter?
-  byCode.has(code(i.id)):trackedCopy(i))
+ // A superseded tracker day leaves the issuer and tracker as separate
+ // verification cards. An exact copy of that same issuer revision must
+ // not create a third, apparently open lead. Keep ambiguous codes apart.
+ const nyPairs=reporterCopies(nyAds,nySecondary,i=>{
+  if(i.href!==reporter)return trackedCopy(i)
+  const key=code(i.id)
+  if(!byCode.has(key))return false
+  const prior=byCode.get(key),day=prior?.due?.slice(0,10)
+  return !(prior&&prior.code===i.id&&prior.url===reporter&&prior.name===i.label&&
+   valid(day)&&valid(i.due)&&day<i.due&&i.due>=today&&valid(i.posted)&&i.posted<=today&&
+   nyAds.filter(ad=>ad.id===i.id).length===1)
+ })
  // A later index check may win the dated card. Keep the independently
  // observed buyer link searchable without assigning that date to the issuer.
  const districtNotices=new Map()
@@ -608,7 +648,7 @@ export function prepare(data,now=new Date()){
   const countyPortal=b.key==='county34013'||b.key==='county34031'
   // A title-derived reference on a shared table cannot transfer a
   // tracked decision to every other notice under the same URL.
-  const requireCode=b.key==='iddpw'||b.key==='mofmdc'||b.key==='msdfa'||b.key==='njdpp'||b.key==='fargond'||b.key==='meridianmi'||countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  const requireCode=b.key==='albuilds'||b.key==='ilcdb'||b.key==='iddpw'||b.key==='mofmdc'||b.key==='msdfa'||b.key==='njdpp'||b.key==='fargond'||b.key==='meridianmi'||countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute
@@ -791,7 +831,7 @@ export function prepare(data,now=new Date()){
   // A pass or cancellation still belongs to its own reviewed decision.
   const statusReview=texas(b)&&!p&&!removed&&listingPhase!=='Expired'&&
    texasListings.get(esbdKey(id,buyer))?.some(copy=>copy.statusNotice)
-  const verifyListing=verify||statusReview||(changedCR||separate)&&!removed&&listingPhase!=='Expired'
+  const verifyListing=verify||statusReview||(changedCR||separate||!p&&earlierDays.has(rowData))&&!removed&&listingPhase!=='Expired'
   // Keep a change notice tied to its exact page, including when a
   // different link holds the decision. A disputed listing already
   // includes every observation, so never append the same page twice.

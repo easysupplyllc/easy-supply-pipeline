@@ -291,3 +291,34 @@ test('board leads omit stale pages, secondary indexes and decisions while retain
  assert.ok(noticeCSV(all.filter(pick)).includes(extra.dateComparison))
  assert.deepEqual(all,before)
 })
+
+test('an earlier index day paired with a tracked Bonfire revision needs verification, never a transferred decision',()=>{
+ const time=new Date('2027-01-01T11:30:00Z')
+ const id='RFQ 12-345678',title='Printed towels',buyer='Florida · verify issuer'
+ const record={id:'ES-900',agency:'Example Transit',code:id,url:'https://sample.bonfirehub.com/opportunities/1000',
+  due:'2027-01-12',name:title,stage:'Research hold',parked:true}
+ const href=n=>'https://www.governmentcontracts.us/government-contracts/opportunity-details/'+n+'.htm'
+ const row=(n,due,posted)=>[id,title+' ('+id+')',buyer,due,href(n),1,'',posted,'','FL']
+ const early=row(100,'2027-01-05','2026-12-14'),later=row(200,record.due,'2026-12-22')
+ const block={key:'gc1',name:'Index',platform:'GovernmentContracts.us',state:'US',stale:false,
+  initial:false,omitted:0,checked:'2027-01-01T04:00:00.000Z'}
+ const show=(rows,patch={},tracker=[record],now=time)=>prepare({blocks:[{...block,rows,...patch}],tracker,decisions:[]},now)
+ const first=rows=>rows.find(r=>r.url===href(100))
+ for(const pair of [[early,later],[later,early]]){
+  const list=show(pair),old=first(list)
+  assert.equal(old.phase,'Verify date')
+  assert.equal(old.status,'Import match')
+  assert.equal(old.due,early[3])
+  assert.equal(old.project,undefined)
+  assert.equal(list.filter(r=>r.project===record.id).length,1)
+ }
+ assert.equal(first(show([early])).phase,'Open')
+ for(const change of [[1,'Other title'],[2,'Another buyer'],[7,'2026-12-12'],[9,'NY'],[6,'2026-12-27'],[5,0]]){
+  assert.equal(first(show([early,later.with(...change)])).phase,'Open')
+ }
+ for(const patch of [{initial:true},{stale:true},{omitted:1},{historyGap:true},{checked:'invalid'}])
+  assert.notEqual(first(show([early,later],patch))?.phase,'Verify date')
+ for(const patch of [{name:'Another item'},{url:'https://example.org/'},{due:'2027-01-14'}])
+  assert.equal(first(show([early,later],{},[{...record,...patch}])).phase,'Open')
+ assert.equal(first(show([early,later],{checked:'2027-01-06T11:00:00Z'},[record],new Date('2027-01-06T11:30:00Z'))).phase,'Expired')
+})

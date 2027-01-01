@@ -123,3 +123,31 @@ test('shared New Jersey county portal links do not transfer the first decision t
   assert.ok(list.filter(r=>!r.project).every(r=>r.stale&&r.status==='Other trade'))
  }
 })
+
+test('an older tracked NY deadline cannot expose the exact index copy as a second open lead',async()=>{
+ const ad=await read(b,page),secondary=await read(gc,copy)
+ const original={id:'ES-989',name:title,agency:'Town of Example',code:'2000001',stage:'Research hold',
+  due:'2027-01-14',url:reporter,parked:true,choice:'pass'}
+ const show=(blocks,tracker=[original])=>prepare({blocks,tracker,decisions:[]},new Date(at))
+ const blocks=[ad.block,secondary.block]
+ const expected=show([ad.block])
+ assert.equal(expected.length,2)
+ assert.ok(expected.every(r=>r.phase==='Verify date'))
+ assert.equal(expected.find(r=>r.project).status,'Passed')
+ assert.equal(expected.find(r=>!r.project).due,'2027-02-10')
+ for(const pair of [blocks,blocks.toReversed()])assert.deepEqual(show(pair),expected)
+ const tasks=await jobs([ad.source,secondary.source])
+ assert.equal(tasks.length,1)
+ assert.equal(tasks[0].mirror,secondary.block.rows[0][4])
+ const hasCopy=rows=>rows.some(r=>r.url===tasks[0].mirror&&!r.project)
+ // Unknown, contested and separately tracked routes retain their evidence.
+ for(const patch of [{name:'Other project'},{due:null},{url:'https://example.gov/'}])
+  assert.ok(hasCopy(show(blocks,[{...original,...patch}])))
+ for(const patch of [{initial:true},{stale:true},{historyGap:true},{omitted:1}]){
+  for(const i of [0,1])assert.ok(hasCopy(show(blocks.with(i,{...blocks[i],...patch}))))
+ }
+ assert.ok(hasCopy(show(blocks,[original,{...original,id:'ES-990'}])))
+ assert.ok(hasCopy(show([{...ad.block,rows:[...ad.block.rows,[...ad.block.rows[0]].with(1,'Other bid')]},secondary.block])))
+ const extra={...original,id:'ES-991',code:note,url:tasks[0].mirror,due:'2027-02-10'}
+ assert.ok(show(blocks,[original,extra]).some(r=>r.project===extra.id))
+})

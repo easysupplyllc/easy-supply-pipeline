@@ -1,3 +1,4 @@
+import {alBuilds,ilCdb} from './state-works.js'
 import {idDpw} from './id-dpw.js'
 import {stLouis} from './st-louis.js'
 import {franklinKy} from './franklin-ky.js'
@@ -409,6 +410,8 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='beachCalendar')miamiBeach(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='franklinKy')franklinKy(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='stLouis')stLouis(b,html,add,at,day,clean,publishable)
+ else if(b.format==='alBuilds')alBuilds(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='ilCdb')ilCdb(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='idDpw')idDpw(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='moFmdc')moFmdc(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='msDfa')msDfa(b,html,add,at,day,clean,publishable,summaries)
