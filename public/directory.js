@@ -1,7 +1,7 @@
 import {supplyTerms,laundryTumbler,chemicalInputs} from './supply-terms.js'
 import {bonfireDetail,statusAlert} from './notice-key.js'
 import {iowaDetail,impacs} from './iowa.js'
-import {prepare} from './trades.js'
+import {prepare,comparisonAge} from './trades.js'
 import {esbdLink as detail,esbdTime,parkedScreens} from './esbd-dates.js'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const size=25
@@ -176,7 +176,7 @@ export function directoryRows(data,now=new Date()){
   const board=b.platform==='Bonfire'
   const index=b.platform==='GovernmentContracts.us'
   const age=+now-Date.parse(b.checked)
-  const current=b.stale===false&&b.initial===false&&b.omitted===0&&!b.historyGap&&age>=0&&age<=11*3600000
+  const current=b.stale===false&&b.initial===false&&b.omitted===0&&!b.historyGap&&age>=0&&age<=comparisonAge(b)
   for(const [id,label,buyer,due,href,,gone,posted,,state=b.state] of b.rows){
    const g=groups.get(comparisonKey(state,id))
    if(!g||gone)continue

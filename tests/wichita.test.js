@@ -104,3 +104,15 @@ test('elapsed screens require the same healthy observation and exact closing rev
   assert.doesNotMatch(jobs[0].note,/CST/)
  }
 })
+test('a tracked reference on the shared Wichita page cannot absorb a neighboring opportunity',async()=>{
+ const {block,r}=await run(page(one,two.replace('Tree Removal','Printed Cups')))
+ const held={id:'ES-900',url:b.url,code:'270001',due:'2027-01-15',name:'Janitorial Supplies',agency:b.name,choice:'pass',stage:'Screened out'}
+ const cards=prepare({blocks:[block],tracker:[held],decisions:[]},new Date(at))
+ assert.equal(cards.filter(c=>c.project===held.id).length,1)
+ const adjacent=cards.find(c=>c.id==='270002')
+ assert.equal(adjacent?.status,'Import match')
+ assert.equal(adjacent.project,undefined)
+ const sources=combine([{...b,...r}],Date.parse(at))
+ const {jobs}=await plan(sources,{records:[]},[],[{...held,links:[{url:b.url}]}],at,{})
+ assert.deepEqual(jobs.filter(j=>j.feed===b.key&&j.type==='screen').map(j=>j.id),['270002'])
+})

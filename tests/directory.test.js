@@ -25,6 +25,8 @@ test('separate IDs on shared links and expire known local closing times',()=>{
 })
 test('directory fallback uses read-only snapshots and tags passed revisions',async()=>{
  const data=await (await directory({})).json()
+ assert.deepEqual(data.blocks.filter(b=>b.indexPeriodHours===16).map(b=>b.key).sort(),
+  slots.filter(b=>b.format==='gc'&&b.every===16).map(b=>b.key).sort())
  assert.equal(data.blocks.length,slots.length+6)
  assert.equal(data.sources,slots.length-39-8-(slots.filter(b=>b.format==='gc').length-1)-2+6)
  assert.equal(new Set(data.blocks.map(b=>b.state).filter(st=>st&&st!=='US')).size,50)
@@ -312,6 +314,15 @@ test('an earlier index day paired with a tracked Bonfire revision needs verifica
   assert.equal(old.project,undefined)
   assert.equal(list.filter(r=>r.project===record.id).length,1)
  }
+ const slow={key:'gc23',indexPeriodHours:16}
+ const age=ms=>new Date(Date.parse(block.checked)+ms)
+ const dayCheck=(patch,hours,ms=0)=>first(show([early,later],patch,[record],age(hours*3600000+ms))).phase
+ assert.equal(dayCheck({},11,1),'Open')
+ assert.equal(dayCheck(slow,11,1),'Verify date')
+ assert.equal(dayCheck(slow,19),'Verify date')
+ assert.equal(dayCheck(slow,19,1),'Open')
+ for(const patch of [{indexPeriodHours:24},{stale:true},{initial:true},{historyGap:true},{key:'other'}])
+  assert.notEqual(dayCheck({...slow,...patch},12),'Verify date')
  assert.equal(first(show([early])).phase,'Open')
  for(const change of [[1,'Other title'],[2,'Another buyer'],[7,'2026-12-12'],[9,'NY'],[6,'2026-12-27'],[5,0]]){
   assert.equal(first(show([early,later.with(...change)])).phase,'Open')

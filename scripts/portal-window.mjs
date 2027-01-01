@@ -4,6 +4,7 @@
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
+import {texasFrame} from './texas-audit.mjs'
 import {listingDay} from '../src/backlog.js'
 import {slots} from '../src/network.js'
 import {feeds} from '../src/markets.js'
@@ -71,6 +72,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
  const reach=stateDiscovery(report,directory,at)
  const blocks=unique(directory.blocks),boards=unique(coverage),core=unique(markets.sources)
  const before=previous(prior,at),pages=[],fresh=[],unchanged=[],newPages=[],changed=[]
+ const filteredPages=[]
  const gaps={missing:[],checks:[]}
  const confirmed=[],noLiveRows=[],facilitiesOnly=[],byState={}
  for(const [state,portal] of registry){
@@ -97,11 +99,25 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
    check(observations.size===members.length)
    const count=[...observations.values()].reduce((n,o)=>n+o.read,0)
    check(count===(f.key==='tx'?f.sample?.eligible:group.read))
+   // ESBD pages include closed and awarded listings. A page with no
+   // Posted/Addendum Posted rows contributes no reach. Require a
+   // complete independently replayed register and live siblings.
+   const filtered=f.key==='tx'&&[...observations.values()].some(o=>o.read===0)
+   if(filtered)texasFrame(coverage,directory)
    for(const {board:b} of members){
     const {key}=b,block=blocks.get(key),ob=observations.get(key),h=ob?.health
-    check(h&&h.host===new URL(b.url).hostname&&h.condition==='current'&&h.stale===false&&
+    const excluded=filtered&&ob?.read===0
+    check(h&&h.host===new URL(b.url).hostname&&h.condition===(excluded?'empty':'current')&&h.stale===false&&
      h.lastSuccess===block.checked&&h.lastAttempt===block.checked&&h.manualHold===false&&h.retryAt===null&&h.failures===0)
     const rows=block.rows.filter(row=>!row[6])
+    if(excluded){
+     check(!rows.length&&ob.confirmed===true&&ob.navigation===true&&
+      ob.registerSha256===digest(['esbd-register-v1',key,block.checked,[]]))
+     const prev=before.get(key)
+     if(prev)check(prev.checked<block.checked)
+     filteredPages.push(key)
+     continue
+    }
     check(rows.length>0&&ob.read===rows.length)
     // Hash literal register evidence before applying date filters. A local
     // midnight rollover alone must never look like an issuer edit.
@@ -133,10 +149,10 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
   byState[state]={liveFeeds,pages:keys.length,newer:keys.filter(k=>fresh.includes(k)).length,
    oldest:result.oldest,notices:result.notices,buyerLabels:result.buyerLabels,fit:result.fit}
  }
- const heldOrRemoved=[...before.keys()].filter(k=>!pages.some(p=>p.key===k)).sort()
+ const heldOrRemoved=[...before.keys()].filter(k=>!filteredPages.includes(k)&&!pages.some(p=>p.key===k)).sort()
  const window={at,pages,digest:digest([at,pages])}
  return {reported:report.totals.currentStatePortals,confirmed,noLiveRows,facilitiesOnly,byState,gaps,
-  fresh,unchanged,newPages,changed,heldOrRemoved,window}
+  fresh,unchanged,newPages,changed,heldOrRemoved,filteredPages,window}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [jur,directory,coverage,markets,at,prior]=process.argv.slice(2)

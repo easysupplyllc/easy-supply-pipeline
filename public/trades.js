@@ -165,6 +165,14 @@ export function paReceipt(clock){
  return /^Due ((?:0?[1-9]|1[012]):[0-5]\d(?::[0-5]\d)? [AP]M)$/.exec(clock)?.[1]||''
 }
 
+// Retain date warnings through a full scheduled search interval plus
+// the same three-hour grace used by the directory. Never extend
+// evidence for a buyer or an index with an unknown cadence.
+export function comparisonAge(b){
+ const slow=b.platform==='GovernmentContracts.us'&&/^gc[1-9]\d*$/.test(b.key)&&b.indexPeriodHours===16
+ return (slow?19:11)*3600000
+}
+
 // A tracked Bonfire project can absorb the newer index entry while an
 // earlier copy still looks open. Keep that copy and its literal day.
 // Only flag a conflict on independent current index links. Neither the
@@ -174,7 +182,7 @@ function earlierIndexDays(blocks,byCode,now,valid,today){
  for(const b of blocks){
   if(b.platform!=='GovernmentContracts.us'||b.initial!==false||b.stale!==false||b.omitted!==0||b.historyGap)continue
   const age=now-Date.parse(b.checked)
-  if(!(age>=0&&age<=11*3600000))continue
+  if(!(age>=0&&age<=comparisonAge(b)))continue
   for(const row of b.rows){
    const [id,label,buyer,due,href,fit,gone,posted,,state=b.state]=row
    const p=byCode.get(code(id))
@@ -669,7 +677,7 @@ export function prepare(data,now=new Date()){
   const countyPortal=b.key==='county34013'||b.key==='county34031'
   // A title-derived reference on a shared table cannot transfer a
   // tracked decision to every other notice under the same URL.
-  const requireCode=b.key==='wresa'||b.key==='albuilds'||b.key==='ilcdb'||b.key==='iddpw'||b.key==='mofmdc'||b.key==='msdfa'||b.key==='njdpp'||b.key==='fargond'||b.key==='meridianmi'||countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  const requireCode=b.key==='wichitaks'||b.key==='wresa'||b.key==='albuilds'||b.key==='ilcdb'||b.key==='iddpw'||b.key==='mofmdc'||b.key==='msdfa'||b.key==='njdpp'||b.key==='fargond'||b.key==='meridianmi'||countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute

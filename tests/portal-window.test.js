@@ -142,3 +142,34 @@ test('a failed first visit is still seed-only even after the directory clears it
   assert.equal(held.futureFit,undefined)
  }
 })
+
+test('a bound ESBD page with no eligible postings cannot hide or inflate its live siblings',async()=>{
+ const {detailedCoverage,texasRegisterHash}=await import('../src/network.js')
+ const at=Date.UTC(2026,11,20,8),blocks=[],boards=[]
+ for(const b of slots.filter(b=>b.format==='tx')){
+  const checked=new Date(Date.UTC(2026,11,20,b.slot%8,47,53)).toISOString()
+  const number=Number(new URL(b.url).searchParams.get('page')||1)
+  const listingKeys=number===27?[]:[[b.key,'Agency']]
+  const block={key:b.key,state:'TX',name:b.name,checked,stale:false,initial:false,omitted:0,
+   rows:listingKeys.map(([id,buyer])=>[id,'Paving',buyer,'2027-01-11','https://www.txsmartbuy.gov/esbd/'+id,0,'','',''])}
+  blocks.push(block)
+  boards.push({...b,checked,attempted:checked,listingKeys,items:[],read:listingKeys.length,listed:24,
+   pageLinks:{confirmed:number,highest:41},registerSha256:await texasRegisterHash(b.key,block)})
+ }
+ const coverage=await detailedCoverage(boards,at),report=jurisdictionReport(coverage)
+ const run=()=>portalWindow(report,{version:1,blocks},coverage,{sources:[]},new Date(at).toISOString())
+ const result=run()
+ assert.deepEqual(result.confirmed,['TX'])
+ assert.equal(result.byState.TX.notices,39)
+ assert.equal(result.byState.TX.pages,39)
+ assert.deepEqual(result.filteredPages,['tx27'])
+ assert.ok(!result.newPages.includes('tx27'))
+ const obs=coverage[0].observations.find(o=>o.page===27)
+ for(const patch of [{navigation:false},{read:1},{confirmed:false},{registerSha256:null},
+  {registerSha256:'0'.repeat(64)},{identitySha256:'0'.repeat(64)},{health:{...obs.health,condition:'current'}}]){
+  const saved={...obs}
+  Object.assign(obs,patch)
+  assert.throws(run)
+  Object.assign(obs,saved)
+ }
+})
