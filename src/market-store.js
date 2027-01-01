@@ -88,7 +88,25 @@ export async function marketObject(req,storage,env){
  const f=feeds.find(f=>'/'+f.key===new URL(req.url).pathname)
  if(!f)return new Response('Unknown feed',{status:404})
  const now=new Date(Date.now()).toISOString()
- if(new URL(req.url).search==='?directory')return Response.json(await storage.get('directory')||null)
+ if(new URL(req.url).search==='?directory'){
+  if(!['ia','de','sc'].includes(f.key))return Response.json(await storage.get('directory')||null)
+  // The last good register can outlive a failed poll. Read both keys in
+  // one snapshot so it cannot appear current during the three-hour grace
+  // period or between a register write and its matching market update.
+  const pair=await storage.get(['directory','market'])
+  const listing=pair.get('directory'),state=pair.get('market')
+  if(!Array.isArray(listing?.rows))return Response.json(null)
+  const attempt=state?.attempted
+  const matched=typeof attempt==='string'&&Number.isFinite(Date.parse(attempt))&&
+   new Date(attempt).toISOString()===attempt&&attempt<=now&&attempt===listing.checked&&
+   attempt>seed[f.key].checked&&attempt>baseline[f.key].checked&&
+   state.current?.checked===attempt&&!state.failure&&!state.failures&&!state.manualHold&&!state.retryAt&&
+   listing.omitted===0&&!listing.historyGap&&state.current.read>0&&
+   state.current.read===listing.rows.filter(r=>Array.isArray(r)&&r[6]==='').length
+  return Response.json({rows:listing.rows,checked:listing.checked,omitted:listing.omitted,
+   ...(listing.historyGap?{historyGap:listing.historyGap}:{}),failed:!!listing.failed||!matched,
+   ...(matched&&!listing.failed?{issuerChecked:attempt}:{})})
+ }
  const state=req.method==='POST'?await runFeed(storage,f,now,fetch,false,env):await storage.get('market')
  const data=publicFeed(f,state,now)
  if(new URL(req.url).search==='?work')data.missing=await storage.get('missing')

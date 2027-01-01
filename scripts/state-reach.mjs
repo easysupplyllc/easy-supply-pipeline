@@ -1,6 +1,7 @@
 // Offline only: same-interval jurisdiction, directory and work/all captures.
 // Reconcile sampled listings with visible tasks. Neither code overlap nor
 // a tracked project proves screening, and counts never change portal status.
+import {indianaClock} from '../public/indiana.js'
 import {websBanner} from './webs-evidence.mjs'
 import {websCard} from '../public/webs.js'
 import {njCards} from '../public/nj.js'
@@ -181,6 +182,12 @@ function measure(report,directory,at,work){
      if(gone||due&&due<today||pastDisplay(f.key,wall,url,due,row[8]))continue
      check(typeof id==='string'&&id&&typeof buyer==='string'&&buyer&&typeof url==='string'&&
       url.startsWith('https://')&&(!tag||tag===state))
+     // IDOA labels the offset and second. Compare only its bound
+     // response cell. A conflicting DST label stays for verification.
+     if(p.key==='in'&&due===today){
+      const receipt=indianaClock({id,href:url,due,close:row[8]})
+      if(receipt?.utc&&receipt.utc<=at)continue
+     }
      liveFeeds.add(f.key)
      copies++
      const detail=twins.get(row)

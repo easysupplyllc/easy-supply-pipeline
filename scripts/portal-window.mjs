@@ -7,6 +7,7 @@ import {pathToFileURL} from 'node:url'
 import {texasFrame} from './texas-audit.mjs'
 import {listingDay} from '../src/backlog.js'
 import {slots} from '../src/network.js'
+import marketSeed from '../src/market-start.json' with {type:'json'}
 import {feeds} from '../src/markets.js'
 import {sourceIndex} from '../src/state-sources.js'
 import {stateDiscovery} from './state-reach.mjs'
@@ -50,17 +51,24 @@ function fingerprint(state,b,block,rows){
 // seed timestamp in lastSuccess. Keep that distinct from a lost
 // scheduled observation. These are retained rows for triage only,
 // never current notices or permission to retry a held origin.
-function gapEvidence(state,key,portal,blocks,boards,at){
- const entry=portal.pages.get(key),b=entry?.board,s=boards.get(key),x=blocks.get(key),h=s?.health
+function gapEvidence(state,key,portal,blocks,boards,core,at){
+ const entry=portal.pages.get(key),b=entry?.board,hourly=feeds.includes(b)
+ const s=(hourly?core:boards).get(key),x=blocks.get(key),h=s?.health
+ const seed=hourly?marketSeed[key].checked:b?.checked
  const result={state,key,evidence:'unknown'}
- if(!b||entry.kind!=='portal'||!h||s.pages!==1||s.url!==(b.site||b.url)||
+ if(!b||entry.kind!=='portal'||!h||(!hourly&&s.pages!==1)||(hourly?s.href:s.url)!==(b.site||b.url)||
     h.host!==new URL(b.url).hostname||!x||x.state!==state||x.name!==b.name||
     !stamp(x.checked)||x.checked>at||s.checked!==x.checked||h.lastSuccess!==x.checked)return result
  if(stamp(h.nextCheck)&&h.nextCheck>at&&h.manualHold===false)result.nextCheck=h.nextCheck
- if(x.checked===b.checked)return {...result,evidence:'seed'}
- if(!stamp(b.checked)||x.checked<b.checked||x.initial!==false||x.stale!==true||x.omitted!==0||
+ if(stamp(h.lastAttempt)&&h.lastAttempt<=at&&h.lastAttempt>=x.checked&&
+    ['restricted','challenge','rate_limit','http','layout','capacity','transient','deferred','moved'].includes(h.condition)){
+  result.condition=h.condition
+  result.attempted=h.lastAttempt
+ }
+ if(x.checked===seed)return {...result,evidence:'seed'}
+ if(!stamp(seed)||x.checked<seed||x.initial!==false||x.stale!==true||x.omitted!==0||
     Object.hasOwn(x,'historyGap')||!Array.isArray(x.rows)||!stamp(h.lastAttempt)||
-    h.lastAttempt<x.checked||h.lastAttempt>at||s.status!=='failed'||s.refreshed!==0)return result
+    h.lastAttempt<x.checked||h.lastAttempt>at||s.status!=='failed'||(hourly?s.attempted!==h.lastAttempt:s.refreshed!==0))return result
  const today=listingDay(at,key),seen=new Set()
  let futureRows=0,futureFit=0
  for(const row of x.rows){
@@ -90,7 +98,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
   const status=report.states.find(x=>x.state===state).portal
   if(status.status==='gap')gaps.missing.push(state)
   for(const f of status.feeds||[])if(f.status!=='current'){
-   const gap=gapEvidence(state,f.key,portal,blocks,boards,at)
+   const gap=gapEvidence(state,f.key,portal,blocks,boards,core,at)
    gaps.checks.push({...gap,partial:status.status==='current'})
    if(gap.evidence!=='retained')continue
    const block=blocks.get(f.key),b=portal.pages.get(f.key).board
@@ -126,6 +134,8 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
    if(filtered)texasFrame(coverage,directory)
    for(const {board:b} of members){
     const {key}=b,block=blocks.get(key),ob=observations.get(key),h=ob?.health
+    if(isCore&&Object.hasOwn(block,'issuerChecked'))check(block.issuerChecked===block.checked)
+    check(block.checked!==(isCore?marketSeed[key].checked:b.checked))
     const excluded=filtered&&ob?.read===0
     check(h&&h.host===new URL(b.url).hostname&&h.condition===(excluded?'empty':'current')&&h.stale===false&&
      h.lastSuccess===block.checked&&h.lastAttempt===block.checked&&h.manualHold===false&&h.retryAt===null&&h.failures===0)

@@ -21,6 +21,7 @@ function block(b,order,value,offline,now){
  const historyGap=d.historyGap||(observedLoss?'2026-12-26':null)
  return {key,order,platform:platforms[b.format],name:b.name,state:b.state||states[key],checked:d.checked,initial:!data,
   stale:!!offline||!data||!!d.failed||now-Date.parse(d.checked)>(states[key]?3:(b.every||8)+3)*3600000,
+  ...(['ia','de','sc'].includes(key)&&data?.issuerChecked===d.checked?{issuerChecked:d.checked}:{}),
   ...(b.format==='gc'&&b.every===16?{indexPeriodHours:16}:{}),
   ...(b.format==='gc'&&d.mdPaths?{mdPaths:d.mdPaths.filter(([,until])=>until>now)}:{}),
   ...(key==='wa'&&data?.webs?{webs:data.webs}:{}),
