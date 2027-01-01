@@ -1,3 +1,4 @@
+import {stateFeeds} from './state-sources.js'
 import {websIssue} from '../public/webs.js'
 import {franklinCode} from './franklin-ky.js'
 import {websBoard,WebsLayout,websReason} from './state-adapters.js'
@@ -622,6 +623,12 @@ export async function secondaryHash(board,archive){
 // one row without changing the count. Bind their board and register
 // before allowing a conditional read, including after a recovery.
 const countedCivic=b=>b.format==='civic'&&b.countedGrid===true
+// Single-page statewide portals that accept HTTP validators. Texas and
+// Bonfire have separate proofs, and dynamic or unconditional reads cannot
+// use these validators. Always include the reviewed scope and URL.
+const stateKeys=new Set(Object.values(stateFeeds).flat())
+const conditionalFormats=new Set(['az','bso','in','ne','pa','wa','vt','jaggaer','arosp','nyogs','nyscr'])
+const portalPair=b=>stateKeys.has(b.key)&&conditionalFormats.has(b.format)
 // The same instant can cover several pages. A validator belongs
 // to one URL and both halves of that page, including independent losses
 // from the work backlog and the public register. Never expose this seal.
@@ -631,7 +638,9 @@ async function listingPairHash(b,board,archive){
  // need fresh bytes on their next scheduled visit.
  const clipped=b.format==='bonfire'&&(archive.omitted!==0||
   archive.rows.some(r=>!r?.[6]&&r?.[1]?.length>=145))
- const scope=countedCivic(b)?['civic-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:
+ const scope=portalPair(b)?['state-pair-v1',b.format,b.state,b.name,b.site,b.limited,
+  board.filterVersion,board.websDay,board.confirmedUrl,archive.webs,archive.historyGap]:
+  countedCivic(b)?['civic-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:
   b.format==='bonfire'?[clipped?'bonfire-pair-v2':'bonfire-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:['index-pair-v1']
  const bytes=new TextEncoder().encode(JSON.stringify([...scope,b.key,b.url,
   board.checked,board.downloaded,board.etag,board.read,board.items,board.missing,board.changes,
@@ -894,6 +903,7 @@ async function pairedDirectory(b,prior,archive){
  // A tenant can reuse a detail for another reference without changing
  // the count. Legacy or mismatched pairs need one regular full read.
  if(b.format==='bonfire')return !!prior.bonfirePairSha256&&prior.bonfirePairSha256===await listingPairHash(b,prior,archive)
+ if(portalPair(b))return !!prior.portalPairSha256&&prior.portalPairSha256===await listingPairHash(b,prior,archive)
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior)||!statusEpochs(prior)||!departures(prior,archive))return false
  // Older snapshots can lack optional projections. A present projection
@@ -1166,6 +1176,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    // The old index digest was for the pre-304 pair. Recompute only
    // after the register gets the new checked time. Never charge the
    // new snapshot for the obsolete digest at its capacity boundary.
+   if(portalPair(b))delete retained.portalPairSha256
    if(countedCivic(b))delete retained.civicPairSha256
    if(b.format==='bonfire'){
     delete retained.bonfirePairSha256
@@ -1276,10 +1287,10 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    if(!texasFits(result,',"registerSha256":""'.length+64))throw Error('capacity')
   }
   if(new TextEncoder().encode(JSON.stringify(result)).length>115000){
-   // A full Bonfire response can fit without its optional cache
+   // A full Bonfire or state response can fit without its cache
    // validator. Prefer the complete fresh evidence to another outage.
    // Never truncate a listing, revision or retained absence to fit.
-   if(b.format!=='bonfire'||!result.etag)throw Error('capacity')
+   if((b.format!=='bonfire'&&!portalPair(b))||!result.etag)throw Error('capacity')
    delete result.etag
    delete result.downloaded
    if(new TextEncoder().encode(JSON.stringify(result)).length>115000)throw Error('capacity')
@@ -1511,8 +1522,8 @@ export async function boardObject(req,store,env){
      if(pendingWarnings)next.warningRecoveryPending=true
     }
    }
-   if((b.format==='gc'||countedCivic(b)||b.format==='bonfire')&&!next.failure&&next.etag&&writes[name]){
-    const proof=countedCivic(b)?'civicPairSha256':b.format==='bonfire'?'bonfirePairSha256':'indexPairSha256'
+   if((b.format==='gc'||countedCivic(b)||b.format==='bonfire'||portalPair(b))&&!next.failure&&next.etag&&writes[name]){
+    const proof=portalPair(b)?'portalPairSha256':countedCivic(b)?'civicPairSha256':b.format==='bonfire'?'bonfirePairSha256':'indexPairSha256'
     next[proof]=await listingPairHash(b,next,writes[name])
     if(new TextEncoder().encode(JSON.stringify(next)).length>115000){
      // Prefer a full listing on the next scheduled visit. Losing the
@@ -2054,6 +2065,14 @@ export function combine(boards,now,details=false){
   if(b.referral){s.referral=b.referral;s.originVerified=b.confirmedUrl===b.url}
   // Opt-in coverage observations. A group timestamp cannot establish
   // which pages refreshed. Keep the source paths, validators and rows out.
+  if(details&&portalPair(b)){
+   // Report what was stored, not whether a future 304 will be usable.
+   // No raw validator or evidence digest leaves the shard projection.
+   const checked=!b.failure&&!!b.attempted&&b.checked===b.attempted
+   const validatorBound=checked&&validTag(b.etag)&&/^[a-f0-9]{64}$/.test(b.portalPairSha256)
+   s.portalCapture={validatorBound,retrieval:b.failure?'retained':!checked?'initial':
+    !b.unchanged?'downloaded':validatorBound?'revalidated':'unwitnessed'}
+  }
   if(details&&b.key==='syndication'){
    const paired=!b.failure&&b.checked===b.attempted&&/^[a-f0-9]{64}$/.test(b.secondarySha256)
    s.secondaryCapture={archivePending:!!b.failure&&b.archivePending===true,retrieval:b.failure?'retained':!paired?'unwitnessed':

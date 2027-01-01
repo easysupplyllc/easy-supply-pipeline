@@ -1,0 +1,145 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {slots,boardObject,combine} from '../src/network.js'
+import {plan} from '../src/work.js'
+const grid='<title>StateOfMontana Public Bid Opportunities</title><tr><span>Open</span><a class="btn-link-header">Printed Tote Bags</a>'+
+ '<div id="SourcingPublicSite_LABEL_NUMBER"><div class="phx data-row-content">TEST-1</div>'+
+ '<div id="SourcingPublicSite_LABEL_CLOSE"><div class="phx data-row-content">1/15/2027, 2:00 PM MST</div></tr>'
+const calendar='<table id="DataGrid1"><tr><td>Solicitation Close Date/ Amendment Date</td></tr>'+
+ '<tr class="grid_item"><td><div>01/15/27<br /><span id="DataGrid1__ctl3_lblAmendmentDate">12/20/26</span>'+
+ '<span id="DataGrid1__ctl3_lblSelective"></span></div></td>'+
+ '<td><a id="DataGrid1__ctl3_DetailsHyperlink" href="Search_BidDetails.aspx?ID=10101">Blankets</a>'+
+ '<br />Ref#:WSS #1234567<br />Description<div id="DataGrid1__ctl3_SolicitationsUpdatePanel">'+
+ '<table><tr><td><span id="DataGrid1__ctl3_InclusionPlanCaptionLabel">Includes an Inclusion Plan: </span>'+
+ '<span id="DataGrid1__ctl3_InclusionPlanLabel">N</span></td></tr></table></div></td></tr></table>Washington State Department of Enterprise Services'
+function fixture(t,key,body){
+ const b=slots.find(x=>x.key===key),k='board:'+key,d='dir:'+key
+ let db=new Map([[k,{read:0,items:[]}],[d,{rows:[]}]]),stamp,reply,interrupt=false
+ const calls=[]
+ const store={
+  get:id=>structuredClone(Array.isArray(id)?new Map(id.map(x=>[x,x.startsWith('board:')&&x!==k?{attempted:stamp}:db.get(x)])):db.get(id)),
+  put:batch=>{
+   assert.deepEqual(Object.keys(batch).sort(),[k,d])
+   assert.equal(batch[k].checked,batch[d].checked)
+   if(interrupt)throw Error('interrupted')
+   db=new Map(Object.entries(structuredClone(batch)))
+  }
+ }
+ t.mock.method(Date,'now',()=>Date.parse(stamp))
+ t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+  assert.equal(url,b.url)
+  calls.push(headers['If-None-Match'])
+  return reply()
+ })
+ return {
+  get db(){return structuredClone(db)},
+  restore:snapshot=>{db=structuredClone(snapshot)},
+  get header(){return calls.at(-1)},
+  async run(n,mode='auto'){
+   stamp=new Date(Date.parse(key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
+   interrupt=mode==='interrupt'
+   reply=()=>mode==='error'?new Response(null,{status:503}):
+    calls.at(-1)||mode==='unexpected'?new Response(null,{status:304}):new Response(body,{headers:{etag:'"issuer"'}})
+   const size=calls.length
+   const req=boardObject(new Request('https://boards.internal/'+b.shard,{method:'POST'}),store)
+   if(interrupt)await assert.rejects(req,/Board batch incomplete/)
+   else assert.equal((await req).status,204)
+   assert.equal(calls.length,size+1)
+   const board=db.get(k),archive=db.get(d)
+   return {board,archive,source:combine([{...b,...board}],Date.parse(stamp),true)[0]}
+  }
+ }
+}
+test('a substituted Montana register cannot inherit a 304 even at equal timestamp and count',async t=>{
+ const f=fixture(t,'jgStateOfMontana',grid)
+ const initial=await f.run(0)
+ assert.equal(initial.board.items.length,1)
+ const good=f.db
+ for(const mutate of [
+  (b,d)=>d.rows[0][1]='Other supply',
+  (b,d)=>d.rows[0][5]=0,
+  (b,d)=>d.rows[0][3]='2027-01-18',
+  (b,d)=>d.omitted++,
+  (b,d)=>d.historyGap=true,
+  b=>b.items[0].label='Different title',
+  b=>b.items[0].groups=[],
+  b=>b.changes=[],
+  b=>b.read++,
+  b=>delete b.portalPairSha256
+ ]){
+  const copy=structuredClone(good)
+  mutate(copy.get('board:jgStateOfMontana'),copy.get('dir:jgStateOfMontana'))
+  f.restore(copy)
+  const repaired=await f.run(1)
+  assert.equal(f.header,undefined)
+  assert.equal(repaired.board.failure,undefined)
+  assert.equal(repaired.archive.rows[0][1],'Printed Tote Bags')
+  assert.equal(repaired.archive.rows[0][5],1)
+  assert.equal(repaired.board.items[0].label,'Printed Tote Bags')
+ }
+})
+test('intact pairs renew on 304, preserve one screening receipt and survive a failed atomic write',async t=>{
+ const f=fixture(t,'jgStateOfMontana',grid)
+ const a=await f.run(0)
+ const review=(s,r={})=>plan([s],{records:[]},[],[],s.checked,r)
+ const {jobs}=await review(a.source)
+ assert.equal(jobs.length,1)
+ const snapshot=f.db
+ await f.run(1,'interrupt')
+ assert.deepEqual(f.db,snapshot)
+ const b=await f.run(1)
+ assert.equal(f.header,'"issuer"')
+ assert.equal(b.board.unchanged,true)
+ assert.notEqual(b.board.portalPairSha256,a.board.portalPairSha256)
+ assert.deepEqual(b.archive.rows,a.archive.rows)
+ assert.equal(b.source.portalCapture.validatorBound,true)
+ assert.doesNotMatch(JSON.stringify(b.source),/portalPairSha256|"issuer"/)
+ const c=await f.run(2)
+ assert.equal(c.board.unchanged,true)
+ assert.equal((await review(c.source,{[jobs[0].key]:'2027-01-11T00:00:00.000Z'})).jobs.length,0)
+ const d=await f.run(3)
+ assert.equal(f.header,undefined)
+ assert.equal(d.source.portalCapture.retrieval,'downloaded')
+})
+test('WEBS evidence and Pacific date participate in validator eligibility, unsolicited 304 retains the old check',async t=>{
+ const f=fixture(t,'wa',calendar)
+ const a=await f.run(0)
+ const copy=f.db
+ const good=await f.run(1)
+ assert.equal(good.board.unchanged,true)
+ const evening=await f.run(2)
+ assert.equal(evening.board.unchanged,true)
+ const tomorrow=await f.run(3)
+ assert.equal(f.header,undefined)
+ assert.equal(tomorrow.board.failure,undefined)
+ copy.get('dir:wa').webs[0][3][0]='Changed'
+ f.restore(copy)
+ const broken=await f.run(1,'unexpected')
+ assert.equal(f.header,undefined)
+ assert.ok(broken.board.failure&&broken.archive.failed)
+ assert.equal(broken.board.checked,a.board.checked)
+ assert.equal(broken.source.portalCapture.validatorBound,false)
+ assert.equal(broken.source.portalCapture.retrieval,'retained')
+ f.restore(copy)
+ const repaired=await f.run(1)
+ assert.equal(f.header,undefined)
+ assert.deepEqual(repaired.archive.webs,a.archive.webs)
+})
+test('legacy and held captures need fresh bytes before advertising a stored validator',async t=>{
+ const f=fixture(t,'jgStateOfMontana',grid)
+ const a=await f.run(0)
+ const old=f.db
+ delete old.get('board:jgStateOfMontana').portalPairSha256
+ old.get('board:jgStateOfMontana').unchanged=true
+ f.restore(old)
+ const failed=await f.run(1,'error')
+ assert.equal(f.header,undefined)
+ assert.equal(failed.archive.checked,a.archive.checked)
+ assert.equal(failed.archive.failed,true)
+ assert.equal(failed.source.portalCapture.retrieval,'retained')
+ const next=await f.run(2)
+ assert.equal(f.header,undefined)
+ assert.equal(next.source.portalCapture.retrieval,'downloaded')
+ assert.equal(next.source.portalCapture.validatorBound,true)
+ assert.deepEqual(next.archive.rows,a.archive.rows)
+})
