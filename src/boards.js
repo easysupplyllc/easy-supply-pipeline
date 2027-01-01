@@ -1,3 +1,4 @@
+import {njDpp} from './nj-dpp.js'
 import {hutchinson} from './hutchinson.js'
 import {boiseHousing} from './boise-housing.js'
 import {edition,adFields} from './scbo.js'
@@ -329,6 +330,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    item.label=title
   }
   if(b.format==='boiseHousing'&&listing.visit||b.key==='meridianmi'&&listing.mandatory)item.directoryTitle='Check mandatory requirements · '+item.label
+  if(b.format==='njDpp')item.directoryTitle=(rev==='Amended'?'Amended · ':'')+'Check date · '+item.label
   if(b.format==='memphis')item.directoryTitle='Check date · '+(rev?rev+' · ':'')+item.label
   if(b.format==='wa'){
    const flags=[listing.selective?'Selective':'',item.rev?'Amended '+item.rev:''].filter(Boolean)
@@ -397,6 +399,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
  else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
+ else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='hutchinson')hutchinson(b,html,add,at,clean,publishable,summaries)
  else if(b.format==='boiseHousing')boiseHousing(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='cityBids')cityBids(b,html,add,at,day,clean,publishable,summaries)

@@ -1,6 +1,7 @@
 // Offline only: same-interval jurisdiction, directory and work/all captures.
 // Reconcile sampled listings with visible tasks. Neither code overlap nor
 // a tracked project proves screening, and counts never change portal status.
+import {njCards} from '../public/nj.js'
 import {iowaCards} from '../public/iowa.js'
 import {alaskaRecord} from '../public/notice-key.js'
 import {readFileSync} from 'node:fs'
@@ -90,7 +91,8 @@ function measure(report,directory,at,work){
   // A paired IMPACS row retains its own source check but is not a
   // second event. Count any separately emitted screen on either route.
   const twins=state==='IA'&&current.length===2?
-   iowaCards(directory.blocks,Date.parse(at),work?directory.tracker:[]):new Map()
+   iowaCards(directory.blocks,Date.parse(at),work?directory.tracker:[]):
+   state==='NJ'&&current.length===2?njCards(directory.blocks,Date.parse(at),work?directory.tracker:[]):new Map()
   const pairedTasks=new Map()
   let copies=0
   for(const f of current){
@@ -114,13 +116,13 @@ function measure(report,directory,at,work){
      copies++
      const detail=twins.get(row)
      const key=detail?route(detail[0],detail[2],detail[4]):route(id,buyer,url)
-     if(detail&&fit)pairedTasks.set(key,(tasks.get(route(id,buyer,url))||[]).filter(t=>t.feed===f.key&&t.due===due))
+     if(detail&&fit)pairedTasks.set(key,(tasks.get(route(id,buyer,url))||[]).filter(t=>t.feed===f.key&&(t.due??'')===due))
      if(!events.has(key))events.set(key,{id,url,pairs:new Set(),dates:new Set()})
      const event=events.get(key)
      if(work&&fit&&p.key==='ak')event.alaska=alaskaRecord({id,label,buyer,href:url},directory.tracker)
      // A current off-filter copy can contradict the closing date on
      // a matched route. It cannot qualify a task for that date.
-     event.dates.add(due)
+     if(!detail||due)event.dates.add(due)
      if(fit&&!detail)event.pairs.add(pair(f.key,due))
      if(!placeholders.has(buyer)&&buyer.trim()&&!/ · verify issuer$/i.test(buyer)){
       event.attributed=true

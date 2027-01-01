@@ -1,3 +1,4 @@
+import {njPairs} from '../public/nj.js'
 import {iowaPairs,iowaTime,recentIowa,iowaTracked} from '../public/iowa.js'
 import {websNotice} from '../public/webs.js'
 import {indianaClock} from '../public/indiana.js'
@@ -565,6 +566,16 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    else if(supplies.has(signature))scMirrors.add(i)
   }
  }
+ const njSource=key=>{
+  const s=sources.find(x=>x.key===key)
+  if(!s?.health||s.missing?.overflow||s.health.condition==='initial')return
+  return {checked:s.checked,current:observed(s)&&!s.health.failures&&!s.health.manualHold&&!s.health.retryAt,
+   stale:s.health.stale===true,items:[...s.items,...(s.missing?.items||[])].map(row=>({
+    ...row,row,state:row.state??'NJ',fit:JSON.stringify(row.groups)
+   }))}
+ }
+ const njCopies=njPairs(njSource('njdpp'),njSource('nj2'),at,i=>recordFor(i,records)||records.some(p=>p.code===i.id))
+ const njTwins=new Map([...njCopies].map(([other,owner])=>[owner,other]))
  const iaRows=key=>{
   const s=sources.find(s=>s.key===key)
   if(!s?.health||!observed(s)||s.health.manualHold||s.health.retryAt||s.health.failures||
@@ -648,7 +659,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
+   if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
    const twin=campus.get(i)
@@ -782,6 +793,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='vt')binding.push(['Vermont listing',i.buyer,i.close])
    if(alaskaDay)binding.push(['Alaska date disagreement',alaskaDay])
    if(s.key==='ia'&&i.close)binding.push(['Iowa DAS',i.buyer,i.close])
+   if(njTwins.has(i)&&s.key==='nj2'){
+    const legal=njTwins.get(i)
+    binding.push(['NJ legal notice',legal.posted,legal.rev,legal.label])
+   }
    if(impacs)binding.push(['Iowa IMPACS',impacs.href,impacs.label,impacs.posted,impacs.close,impacs.rev])
    if(twin)binding.push(['UConn Purchasing',twin.href,twin.posted,twin.rev])
    if(texasCopies)binding.splice(1,8,['ESBD copies',texasCopies],
@@ -917,6 +932,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
      at>=Date.parse(s.checked)&&at-Date.parse(s.checked)<=19*3600000&&/^(?:1[012]|[1-9]):[0-5]\d [ap]\.m\. C[SD]T$/.test(i.close)
     jobs.at(-1).note=(clock?'City lists '+i.close+'. ':'')+'Verify submission time, packet revisions and any IonWave requirements on the city notice.'
    }
+   if(s.key==='njdpp'&&!i.missingSince)jobs.at(-1).note='Find the bid number in Treasury legal notices. The listed date is publication. Verify the response deadline and all amendments with NJSTART.'
    if(s.key==='sandpoint')jobs.at(-1).note='Verify the receipt time, time zone, mandatory meetings and addenda on the city detail page.'
    if(s.key==='fargond')jobs.at(-1).note='Find the title on the city table. The reference is a local listing key. Confirm the bid number, receipt time, time zone and amendments in Bonfire.'
    if(s.key==='meridianmi'){

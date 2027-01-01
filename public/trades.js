@@ -1,3 +1,4 @@
+import {njCards} from './nj.js'
 import {reporter,reporterCopies,reporterTime} from './ny-reporter.js'
 import {iowaCards,iowaTime,impacs,recentIowa} from './iowa.js'
 import {websCard} from './webs.js'
@@ -550,6 +551,7 @@ export function prepare(data,now=new Date()){
  const husky=huskyRows(ordered)
  const trackedCopy=i=>byCode.has(code(i.id))||byURL.has(i.href)
  const cityIndex=cityCopies(ordered,trackedCopy)
+ const njCopies=njCards(ordered,now,data.tracker)
  const iaPairs=iowaCards(ordered,now,data.tracker)
  const iaDetails=new Set(iaPairs.values())
  const nyAds=[],nySecondary=[]
@@ -571,7 +573,7 @@ export function prepare(data,now=new Date()){
  for(const b of ordered)for(const [index,code,route] of b.countyMatches||[])counties.set(b.rows[index],{county:code,countyRoute:route})
  for(const b of ordered)for(const rowData of b.rows){
   const [id,label,buyer,due,url,match,removed,posted,clock,state=b.state]=rowData
-  if(nyPairs.has(rowData)||cityIndex.has(rowData)||iaPairs.has(rowData))continue
+  if(njCopies.has(rowData)||nyPairs.has(rowData)||cityIndex.has(rowData)||iaPairs.has(rowData))continue
   if(b.key==='uconn'&&state==='CT'&&!removed&&(!b.stale||b.initial)&&valid(due)&&
      !byCode.has(code(id))&&husky.get(id)?.fit===match&&
      uconnPair({id,label,buyer,due,href:url},husky.get(id)))continue
@@ -596,7 +598,7 @@ export function prepare(data,now=new Date()){
   const countyPortal=b.key==='county34013'||b.key==='county34031'
   // A title-derived reference on a shared table cannot transfer a
   // tracked decision to every other notice under the same URL.
-  const requireCode=b.key==='fargond'||b.key==='meridianmi'||countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
+  const requireCode=b.key==='njdpp'||b.key==='fargond'||b.key==='meridianmi'||countyPortal||campusBoards.has(b.key)||['esuhsd','westfield','wvpa','idsde','idjc','mht','pvdri','smcps'].includes(b.key)||['county51600','county37101','county01073','county20173','county39133','county39139','county41009','county12069'].includes(b.key)||b.key==='county55079'||b.key==='county12015'||b.key==='county01003'||b.key==='county34011'||b.key==='county36093'||b.key==='county51087'||b.key==='county36119'||b.key==='county48061'||secondary&&marylandSubject({id,label,buyer,href:url,state})
   const linkedProject=requireCode?byNotice.get(notice(url,id)):byURL.get(url)
   const dispute=(texas(b)||state==='TX'||esbdDetail(url))&&disputed.get(esbdKey(id,buyer))
   const days=texas(b)&&dispute

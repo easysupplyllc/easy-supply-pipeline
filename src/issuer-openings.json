@@ -357,6 +357,20 @@
    "every": 16,
    "items": [],
    "read": 1
+  },
+  {
+   "key": "njdpp",
+   "state": "NJ",
+   "name": "New Jersey Treasury · DPP legal notices",
+   "url": "https://www.nj.gov/treasury/purchase/",
+   "format": "njDpp",
+   "limited": true,
+   "checked": "2027-01-01T04:37:45.207Z",
+   "sourceHash": "1841314f3c42a6c895b6b053fc38a62bb33b1cc7998424c1f47d598d9baf066c",
+   "shard": 10,
+   "slot": 4,
+   "read": 20,
+   "items": []
   }
  ],
  "seed": {
@@ -1159,6 +1173,232 @@
      0,
      "",
      "2026-12-15",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "njdpp": {
+   "checked": "2027-01-01T04:37:45.207Z",
+   "rows": [
+    [
+     "26DPP01310",
+     "Amended · Check date · T2890S - RESIDENTIAL RE-ENTRY PROGRAMMING AND SERVICES: NJSPB",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-30",
+     ""
+    ],
+    [
+     "26DPP01199",
+     "Amended · Check date · T2775 - DATA ENTRY/VERIFICATION SERVICES - DIVISION OF REVENUE AND ENTERPRISE SERVICES",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-28",
+     ""
+    ],
+    [
+     "26DPP01243",
+     "Amended · Check date · T0213 – ROCK SALT FOR ROADWAYS, VARIOUS TYPES, BULK AND BAGGED, FOR DELIVERY AND PICKUP – STATEWIDE",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-22",
+     ""
+    ],
+    [
+     "27DPP01359",
+     "Amended · Check date · T1954 - PROFESSIONAL AUCTIONEER SERVICES FOR VEHICLES AND HEAVY EQUIPMENT",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-21",
+     ""
+    ],
+    [
+     "26DPP01300",
+     "Amended · Check date · T0877 - MOVING SERVICES FOR DPMC AND COOPERATIVE PURCHASING PARTICIPANTS",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-18",
+     ""
+    ],
+    [
+     "27DPP01363",
+     "Check date · T2420 - DATA INTERMEDIARY SERVICES",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-18",
+     ""
+    ],
+    [
+     "27DPP01342",
+     "Check date · T0704 - VEHICLE COLLISION REPAIRS FOR DEPARTMENT OF THE TREASURY AND STATE POLICE",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-18",
+     ""
+    ],
+    [
+     "27DPP01351",
+     "Amended · Check date · T3041 - WASTEWATER & WATER TREATMENT PLANT OPERATORS FOR THE NJDOC",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-17",
+     ""
+    ],
+    [
+     "25DPP01151",
+     "Amended · Check date · T2949 - FISCAL INTERMEDIARY AND FINANCIAL CASH AND COUNSELING SERVICES: DHS",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "26DPP01289",
+     "Amended · Check date · T2621 – NJDEP REMEDIAL INVESTIGATION AND DESIGN SERVICES",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "27DPP01338",
+     "Amended · Check date · T2789 BUCKET TRUCK, MINIMUM 19,500 LB. GVWR CREW CAB AND CHASSIS, DRW, 4WD WITH MAXIMUM 10.5 FOOT SERVICE BODY, REAR STOWING INSULATED AERIAL LIF",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "26DPP01287",
+     "Amended · Check date · T2314 NJKIDS APPLICATION MAINTENANCE AND SUPPORT FOR NJ AUTOMATED CHILD SUPPORT ELIGIBILITY SYSTEM (ACSES)",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-16",
+     ""
+    ],
+    [
+     "26DPP01302",
+     "Amended · Check date · T2774 - FRONT END MAIL RECEIPT & PRE-PROCESSING SERVICES - DORES",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-15",
+     ""
+    ],
+    [
+     "27DPP01381",
+     "Check date · T0725 - TRADES EMPLOYMENT SERVICES - STATEWIDE",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-11",
+     ""
+    ],
+    [
+     "26DPP01264",
+     "Amended · Check date · T1434 - OPERATION & MAINTENANCE OF WASTEWATER AND POTABLE WATER TREATMENT PLANTS – NLDC",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-10",
+     ""
+    ],
+    [
+     "26DPP01253",
+     "Amended · Check date · T1628 ENHANCED MOTOR VEHICLE INSPECTION MAINTENANCE SYSTEM",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-08",
+     ""
+    ],
+    [
+     "26DPP01332",
+     "Amended · Check date · T3076 - NEW JERSEY EARLY INTERVENTION SERVICES (NJEIS)",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-07",
+     ""
+    ],
+    [
+     "26DPP01273",
+     "Amended · Check date · T1901 - TELEPHONIC - TOBACCO CESSATION COUNSELING (DOH) REBID",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-12-03",
+     ""
+    ],
+    [
+     "27DPP01384",
+     "Check date · T3052 - CRASH RECORDS ELECTRONIC DATA TRANSFER SYSTEM",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-11-18",
+     ""
+    ],
+    [
+     "27DPP01356",
+     "Amended · Check date · T3151 WORKFORCE DEVELOPMENT CASE MANAGEMENT SOLUTION",
+     "Division of Purchase and Property",
+     "",
+     "https://www.nj.gov/treasury/purchase/#rfp",
+     0,
+     "",
+     "2026-11-17",
      ""
     ]
    ],
