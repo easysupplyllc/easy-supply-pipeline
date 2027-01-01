@@ -61,6 +61,8 @@ test('a substituted Montana register cannot inherit a 304 even at equal timestam
   (b,d)=>d.rows[0][3]='2027-01-18',
   (b,d)=>d.omitted++,
   (b,d)=>d.historyGap=true,
+  b=>b.eventGrid.repeatedEvents++,
+  b=>delete b.eventGrid,
   b=>b.items[0].label='Different title',
   b=>b.items[0].groups=[],
   b=>b.changes=[],
@@ -93,6 +95,8 @@ test('intact pairs renew on 304, preserve one screening receipt and survive a fa
  assert.notEqual(b.board.portalPairSha256,a.board.portalPairSha256)
  assert.deepEqual(b.archive.rows,a.archive.rows)
  assert.equal(b.source.portalCapture.validatorBound,true)
+ assert.equal(b.source.portalCapture.uniqueEvents,1)
+ assert.equal(b.source.portalCapture.repeatedEvents,0)
  assert.doesNotMatch(JSON.stringify(b.source),/portalPairSha256|"issuer"/)
  const c=await f.run(2)
  assert.equal(c.board.unchanged,true)

@@ -1,3 +1,4 @@
+import {stateFeeds} from './state-sources.js'
 import {metroSample} from './city-record.js'
 import {closeStamp,transitProjects,transitUrl} from './bonfire.js'
 import {checkCountyProjects} from './sussex.js'
@@ -18,6 +19,50 @@ const states=new Map('Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connec
 const iso=s=>s&&Number.isFinite(Date.parse(s))?new Date(s).toISOString().slice(0,10):null
 const text=s=>s.replace(/<[^>]*>/g,'').replace(/&amp;/gi,'&').replace(/&nbsp;/gi,' ').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim()
 const invalid=()=>{throw Error('layout')}
+// A shared public URL is not an event identity. Validate the entire
+// statewide page before classification: otherwise the last non-fit copy
+// can own the directory while a different fit copy goes to screening.
+const statewide=new Map(Object.entries(stateFeeds).flatMap(([state,keys])=>
+ keys.filter(key=>key.startsWith('jg')).map(key=>[key,state])))
+function stateEvents(b,html,add,day){
+ const org=b.key.slice(2),url='https://bids.sciquest.com/apps/Router/PublicEvent?CustomerOrg='+org
+ const body=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
+ const titles=[...body.matchAll(/<title\b[^>]*>([^<>]*)<\/title>/gi)]
+ if(b.url!==url||b.site&&b.site!==url||b.state!==statewide.get(b.key)||b.limited!==true||
+    titles.length!==1||titles[0][1].replace(/\s+/g,'')!==org+'PublicBidOpportunities'||
+    /<template\b/i.test(body))invalid()
+ const events=new Map()
+ let rows=0
+ for(const [row] of body.matchAll(/<tr\b[^>]*>[^]*?<\/tr>/gi)){
+  if(!/>Open<\/span>/.test(row))continue
+  if(++rows>100)invalid()
+  const links=[...row.matchAll(/btn-link-header"[^>]*>([^]*?)<\/a>/g)]
+  if(links.length!==1)invalid()
+  const raw=links[0][1],label=text(raw.replace(/<[^>]*>/g,' '))
+  function field(key,optional=false){
+   const parts=row.split(new RegExp('\\bid="SourcingPublicSite_LABEL_'+key+'(?:_\\d+)?"'))
+   if(optional&&parts.length===1)return ''
+   if(parts.length!==2)invalid()
+   const value=text(parts[1].split(/\bid="SourcingPublicSite_LABEL_/)[0].match(/class="phx data-row-content">([^]*?)<\/div>/)?.[1]||'')
+   if(!value)invalid()
+   return value
+  }
+  const id=field('NUMBER'),open=field('OPEN',true),close=field('CLOSE')
+  const posted=day(open),due=day(close)
+  const stamp=/^\d{1,2}\/\d{1,2}\/20\d\d, ((?:0?[1-9]|1[012]):[0-5]\d [AP]M)(?: [A-Z]{2,5})?$/.exec(close)
+  if(!label||id.length>145||/[<>@]|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}/i.test(id)||
+     !stamp||!due||open&&(!posted||posted>due))invalid()
+  const key=id.toUpperCase()
+  // Compare visible fields, never per-session action links.
+  const signature=JSON.stringify([id,label,open,close])
+  if(events.has(key)&&events.get(key).signature!==signature)invalid()
+  events.set(key,{signature,args:[id,raw,due,url,b.name,posted,close,stamp[1],b.state]})
+ }
+ if(!rows||rows!==(body.match(/>Open<\/span>/g)||[]).length||
+    rows!==(body.match(/id="SourcingPublicSite_LABEL_CLOSE(?:_\d+)?"/g)||[]).length)invalid()
+ for(const {args} of events.values())add(...args)
+ return {uniqueEvents:events.size,repeatedEvents:rows-events.size}
+}
 export function platform(b,body,add,day){
  const cells=row=>Array.from(row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi),m=>text(m[1]))
  if(b.format==='jcps'){
@@ -90,6 +135,7 @@ export function platform(b,body,add,day){
   }
   if(!n&&!(b.format==='ion'&&body.includes('No records to display.')))invalid()
  }else if(b.format==='jaggaer'){
+  if(statewide.has(b.key))return stateEvents(b,body,add,day)
   if(!body.includes('Public Bid Opportunities'))invalid()
   const org=b.campusOrg,ids=new Set()
   if(org&&(!body.includes('<title>'+org+' Public Bid Opportunities</title>')||
