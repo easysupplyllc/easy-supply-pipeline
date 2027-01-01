@@ -1,6 +1,6 @@
 {
-  "version": 192,
-  "asOf": "2027-01-01T06:05:00-05:00",
+  "version": 193,
+  "asOf": "2027-01-01T18:05:00-05:00",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -12971,6 +12971,291 @@
       ],
       "files": [],
       "tasks": []
+    },
+    "ES-148": {
+      "agency": "Harlingen Consolidated Independent School District / Texas agency S0315",
+      "code": "SSUE0127",
+      "name": "School safety uniforms, equipment and supplies",
+      "due": "2027-01-13",
+      "local": "2027-01-13",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Texas ESBD page returned 200 and identifies a posted solicitation for school safety uniforms, equipment and supplies. Response is due Jan. 13, 2027 at 2:00 AM; response email is shown on the issuer page. Scope includes clothing/safety classes, but quantities, value, samples and full specifications require the solicitation package.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Official Texas ESBD detail was read directly. No outreach, account creation or response was made.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Need the solicitation package, line quantities, price form, samples, origin rules and exact delivery schedule.",
+      "parked": true,
+      "revision": "2027-01-01-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.txsmartbuy.gov/esbd/SSUE0127"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "School safety uniforms, equipment and supplies"
+        ],
+        [
+          "Source",
+          "Official Texas ESBD detail was read directly. No outreach, account creation or response was made."
+        ],
+        [
+          "Fit",
+          "Strong apparel/safety candidate; origin and technical compliance are unconfirmed."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-149": {
+      "agency": "City of Worcester / Worcester Public Schools",
+      "code": "8897-W7",
+      "name": "Graduation Regalia (2027)",
+      "due": "2027-01-05",
+      "local": "2027-01-05",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official City of Worcester bid page returned 200 and identifies Graduation Regalia (2027) for Worcester Public Schools. The page is public, but line quantities, value, sample rules, origin and delivery are in the bid documents.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Official city procurement page was read directly. No bid documents were downloaded or submission attempted.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Retrieve and review the issuer bid documents for quantity, garment construction, decoration, samples, origin and delivery.",
+      "parked": true,
+      "revision": "2027-01-01-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.worcesterma.gov/finance/purchasing-bids/bids/8897-w7"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Graduation Regalia (2027)"
+        ],
+        [
+          "Source",
+          "Official city procurement page was read directly. No bid documents were downloaded or submission attempted."
+        ],
+        [
+          "Fit",
+          "Relevant apparel candidate; cutoff is near and the public page alone is insufficient for production."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-150": {
+      "agency": "Wayne RESA / SPARC Consortium",
+      "code": "WRESA-53-2026-2027-12",
+      "name": "Food and nonfood supplies distribution, storage and management",
+      "due": "2027-01-19",
+      "local": "2027-01-19",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official Wayne RESA page returned 200. It lists WRESA-53 for SPARC Consortium food and nonfood supplies distribution, storage and management; letter of intent due Jan. 4, questions Jan. 6 and proposals Jan. 19, 2027 at 10 AM EST.",
+      "action": "Reopen only if an in-scope separable line item is published.",
+      "owner": "Dot",
+      "basis": "Official regional education procurement page was read directly.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "No public line-level catalog or fulfillment details were available on the page.",
+      "parked": true,
+      "revision": "2027-01-01-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.resa.net/administrative-support/purchasing/request-for-proposal/"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Food and nonfood supplies distribution, storage and management"
+        ],
+        [
+          "Source",
+          "Official regional education procurement page was read directly."
+        ],
+        [
+          "Fit",
+          "Broad distribution/storage/commodity-management scope is outside Easy Supply’s current catalog and adds heavy operational red tape."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-151": {
+      "agency": "City of Baltimore",
+      "code": "RFQ-000889",
+      "name": "Traffic cones",
+      "due": "2027-01-27",
+      "local": "2027-01-27",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official Baltimore supplier page returned 200 and identifies an open Traffic Cones RFQ, deadline Jan. 27, 2027 at 11 AM ET. It requires an active Workday supplier account to view documents and participate.",
+      "action": "Reopen only if an in-scope separable line item is published.",
+      "owner": "Dot",
+      "basis": "Official Workday supplier page was read directly. No account creation or access request was made.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Public page provides no quantity, value, material specification or delivery details without supplier access.",
+      "parked": true,
+      "revision": "2027-01-01-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://cityservices.baltimorecity.gov/suppliers/bid-details/RFQ-000889"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Traffic cones"
+        ],
+        [
+          "Source",
+          "Official Workday supplier page was read directly. No account creation or access request was made."
+        ],
+        [
+          "Fit",
+          "Outside current apparel/promo/packaging focus and gated by supplier access."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-152": {
+      "agency": "City of Berkeley",
+      "code": "27-11804-C",
+      "name": "Food service supplies and equipment for Berkeley Echo Lake and Tuolumne Camps",
+      "due": "2027-01-12",
+      "local": "2027-01-12",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official City of Berkeley page returned 200 and identifies RFP 27-11804-C, due Jan. 12, 2027 at 2 PM. It is a broad food-service supplies and equipment procurement evaluated as an RFP.",
+      "action": "Reopen only if an in-scope separable line item is published.",
+      "owner": "Dot",
+      "basis": "Official city bid page was read directly. No attachment download or submission was performed.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Need the RFP attachment to confirm any separable packaging or consumables lot.",
+      "parked": true,
+      "revision": "2027-01-01-S02",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://berkeleyca.gov/doing-business/working-city/bid-proposal-opportunities/food-service-supplies-and-equipment-berkeley"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Food service supplies and equipment for Berkeley Echo Lake and Tuolumne Camps"
+        ],
+        [
+          "Source",
+          "Official city bid page was read directly. No attachment download or submission was performed."
+        ],
+        [
+          "Fit",
+          "Broad food-service equipment scope is outside current catalog and likely requires nonstandard fulfillment."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
     }
   },
   "workSequence": 26,
@@ -13140,18 +13425,18 @@
     "2026-12-27": [],
     "2026-12-28": []
   },
-  "screenedAt": "2027-01-01T06:05:00-05:00",
+  "screenedAt": "2027-01-01T18:05:00-05:00",
   "screenSummary": {
-    "screened": 19,
-    "issuerVerified": 19,
-    "published": 13,
-    "blockedOrNoGo": 13,
+    "screened": 5,
+    "issuerVerified": 5,
+    "published": 5,
+    "blockedOrNoGo": 3,
     "families": [
-      "Bonfire",
-      "NYSCR",
-      "Vermont BGS bid registry",
-      "Miami Beach civic procurement",
-      "IonWave"
+      "Texas ESBD",
+      "City of Worcester",
+      "Wayne RESA",
+      "Baltimore Workday supplier portal",
+      "City of Berkeley"
     ]
   }
 }
