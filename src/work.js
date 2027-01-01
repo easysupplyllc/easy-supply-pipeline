@@ -917,6 +917,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
      at>=Date.parse(s.checked)&&at-Date.parse(s.checked)<=19*3600000&&/^(?:1[012]|[1-9]):[0-5]\d [ap]\.m\. C[SD]T$/.test(i.close)
     jobs.at(-1).note=(clock?'City lists '+i.close+'. ':'')+'Verify submission time, packet revisions and any IonWave requirements on the city notice.'
    }
+   if(s.key==='fargond')jobs.at(-1).note='Find the title on the city table. The reference is a local listing key. Confirm the bid number, receipt time, time zone and amendments in Bonfire.'
    if(s.key==='meridianmi'){
     const requirement=i.rev?.includes(' mandatory ')?'Check mandatory requirements first. ':''
     jobs.at(-1).note=requirement+'Find the title under Open RFPs. The reference is a local listing key. Confirm the bid number, receipt time, time zone and any addenda in the issuer documents.'

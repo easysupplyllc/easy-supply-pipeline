@@ -327,6 +327,21 @@
    "every": 16,
    "items": [],
    "read": 5
+  },
+  {
+   "key": "fargond",
+   "state": "ND",
+   "name": "City of Fargo, ND",
+   "url": "https://www.fargond.gov/work/bids-and-procurement",
+   "format": "cityBids",
+   "limited": true,
+   "checked": "2027-01-01T03:29:03.962Z",
+   "sourceHash": "62eb6693ce2cd212cd9d550dcb84b33d22715e8a0dcf2eb9e96c8aab08c2b8f9",
+   "shard": 2,
+   "slot": 11,
+   "every": 16,
+   "items": [],
+   "read": 4
   }
  ],
  "seed": {
@@ -1063,6 +1078,56 @@
      "",
      "",
      "2:00 p.m. CST"
+    ]
+   ],
+   "omitted": 0
+  },
+  "fargond": {
+   "checked": "2027-01-01T03:29:03.962Z",
+   "rows": [
+    [
+     "Fargo-cleaning-services-at-fargo-cass-public-health-building",
+     "Cleaning Services at Fargo Cass Public Health Building",
+     "City of Fargo, ND",
+     "2027-01-14",
+     "https://www.fargond.gov/work/bids-and-procurement",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Fargo-cleaning-services-at-fargo-main-library",
+     "Cleaning Services at Fargo Main Library",
+     "City of Fargo, ND",
+     "2027-01-14",
+     "https://www.fargond.gov/work/bids-and-procurement",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Fargo-cleaning-services-at-city-hall-and-sky-commons-west-wing",
+     "Cleaning Services at City Hall and Sky Commons-West Wing",
+     "City of Fargo, ND",
+     "2027-01-14",
+     "https://www.fargond.gov/work/bids-and-procurement",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "Fargo-2027-street-light-inventory",
+     "2027 Street Light Inventory",
+     "City of Fargo, ND",
+     "2027-01-25",
+     "https://www.fargond.gov/work/bids-and-procurement",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

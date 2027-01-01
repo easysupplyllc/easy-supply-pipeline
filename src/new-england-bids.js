@@ -1,7 +1,9 @@
+import {fargo,fargoUrl} from './fargo.js'
 // Public listing snapshots only. Discard contact cells. The Boston route
 // opens a public notice, Manchester links back to the shared HTML table.
 import {meridian,meridianUrl} from './meridian.js'
 const cities={
+ fargond:['ND','City of Fargo, ND',fargoUrl,fargo],
  meridianmi:['MI','Meridian Township, MI',meridianUrl,meridian],
  boston:['MA','City of Boston','https://www.boston.gov/bid-listings',boston],
  mht:['NH','City of Manchester, NH','https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault',manchester]
