@@ -70,7 +70,7 @@ test('local and national rows cannot stand in for a state page or create their o
  const r=stateReach(...args)
  assert.equal(r.totals.current,1)
  assert.equal(r.totals.notices,1)
- assert.equal(r.states.ID.status,'gap')
+ assert.equal(r.states.ID.status,'check')
  assert.equal(r.states.ME.status,'gap')
  d.blocks.shift()
  assert.throws(()=>stateReach(...args))

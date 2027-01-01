@@ -78,10 +78,10 @@ test('Current Idaho projects remain forecasts without IPRO coverage or inferred 
  const report=jurisdictionReport([{...id,status:'updated',checked:at,refreshed:1,pages:1}])
  const p=report.states.find(x=>x.state==='ID').portal
  assert.equal(p.forecast.status,'current')
- assert.equal(p.guidance.system,'IPRO')
+ assert.equal(p.manual.system,'IPRO')
  assert.equal(report.totals.currentStatePortals,0)
- assert.equal(audit(report).find(x=>x.state==='ID').issue,'missing')
- assert.equal(inventory().get('ID').pages[0].kind,'forecast')
+ assert.equal(audit(report).find(x=>x.state==='ID').issue,'fetch')
+ assert.deepEqual(inventory().get('ID').pages.map(x=>x.kind),['portal','forecast'])
  const jobs=(await plan([{...id,status:'updated'}],{records:[]},[],[],at)).jobs
  assert.deepEqual(jobs.map(j=>[j.id,j.type,j.due]),[['ITB 1474','verify date',null]])
 })

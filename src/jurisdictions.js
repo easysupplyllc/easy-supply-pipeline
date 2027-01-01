@@ -259,13 +259,13 @@ export function jurisdictionReport(inputs,filter){
   const portal=scope(stateFeeds[state],sources,true)
   if(sources.has('deadline'+state))portal.indirect=scope(['deadline'+state],sources)
   if(forecasts[state])portal.forecast=scope(forecasts[state],sources)
-  if(state==='MS'||state==='MO'){
-   portal.scope=state==='MO'?'OA statewide facilities IFBs only. Check MissouriBUYS separately for goods and other opportunities.':'DFA statewide construction bids across agencies only. Check MAGIC separately for goods and other RFx notices.'
+  if(state==='ID'||state==='MS'||state==='MO'){
+   portal.scope=state==='ID'?'DPW statewide facilities advertisements only. Check IPRO separately for goods. Division of Purchasing projects include forecasts.':
+    state==='MO'?'OA statewide facilities IFBs only. Check MissouriBUYS separately for goods and other opportunities.':'DFA statewide construction bids across agencies only. Check MAGIC separately for goods and other RFx notices.'
    const [system,source,instructions,reviewed='2026-12-29']=stateGuides.get(state)
    portal.manual={system,source,instructions,reviewed,monitored:false}
   }
   if(state==='NJ')portal.scope='Treasury legal notices sample the first 40 publications, including amendments. Verify response dates and current status with NJSTART.'
-  if(state==='ID')portal.scope='Division of Purchasing open and future projects only. Confirm availability in IPRO.'
   if(portal.status==='gap'&&stateGuides.has(state)){
    const [system,source,instructions,reviewed='2026-12-29']=stateGuides.get(state)
    portal.guidance={system,source,instructions,reviewed,monitored:false}

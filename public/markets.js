@@ -218,16 +218,17 @@ export function manualRoutes(report){
   [...byState].map(([state,list])=>'<details class="queueDrop"><summary>'+esc(state)+' · '+list.length+'</summary>'+
    list.map(p=>'<div class="marketItem"><div><b>'+esc(p.name)+'</b><p>'+
     esc(formats[p.format]||'Bid listings')+' · '+esc(stamp(p.checked))+(Date.parse(p.retryAfter)>Date.now()?' · On hold until '+esc(stamp(p.retryAfter)):'')+'</p></div>'+link(p.url,'Open source')+'</div>').join('')+'</details>').join('')+'</details>':''
- const mo=report.states.find(r=>r.state==='MO')?.portal
- const movers=mo?.manual?.monitored===false&&mo.feeds?.some(f=>f.key==='mofmdc')&&
-  mo.manual.source==='https://missouribuys.mo.gov/bid-board'?
-  '<div class="marketItem"><div><b>MO · MissouriBUYS</b><p>'+esc(mo.scope)+'</p><p>'+esc(mo.manual.instructions)+'</p></div>'+
-  link(mo.manual.source,'Official guidance')+'</div>':''
- const ms=report.states.find(r=>r.state==='MS')?.portal
- const magic=ms?.manual?.monitored===false&&ms.feeds?.some(f=>f.key==='msdfa')&&
-  ms.manual.source==='https://www.dfa.ms.gov/vendors'?
-  '<div class="marketItem"><div><b>MS · MAGIC</b><p>'+esc(ms.scope)+'</p><p>'+esc(ms.manual.instructions)+'</p></div>'+
-  link(ms.manual.source,'Official guidance')+'</div>':''
+ // A facilities sample leaves the general procurement route manual.
+ const general=[
+  ['ID','iddpw','IPRO','https://purchasing.idaho.gov/faqs/'],
+  ['MO','mofmdc','MissouriBUYS','https://missouribuys.mo.gov/bid-board'],
+  ['MS','msdfa','MAGIC','https://www.dfa.ms.gov/vendors']
+ ].map(([state,key,system,url])=>{
+  const p=report.states.find(r=>r.state===state)?.portal
+  if(p?.manual?.monitored!==false||p.manual.source!==url||p.manual.system!==system||!p.feeds?.some(f=>f.key===key))return ''
+  return '<div class="marketItem"><div><b>'+state+' · '+system+'</b><p>'+esc(p.scope)+'</p><p>'+esc(p.manual.instructions)+'</p></div>'+
+   link(url,'Official guidance')+'</div>'
+ }).join('')
  const search=report.indexSearch
  const indexNote=Number.isInteger(search?.targets)&&Number.isInteger(search.only)?
   '<p class="mnote">On-demand search · '+search.targets.toLocaleString('en-US')+' county and equivalent names across BidAuthor and FairCounty. '+search.only+' rely on index searches alone. Matches need buyer verification.</p>':''
@@ -235,7 +236,7 @@ export function manualRoutes(report){
  const cityInfo=cities?.targets?'<details class="queueDrop"><summary>Municipalities · '+cities.targets.toLocaleString('en-US')+' names · '+cities.domains.toLocaleString('en-US')+' candidate sites · '+cities.pages.length+' procurement pages</summary>'+
   '<p class="mnote">On demand. Candidate sites are unverified. Only the pages below have passed procurement checks. Name matches and page changes need review. Independent cities may also appear under counties.</p>'+
   cities.pages.map(p=>'<div class="marketItem"><div><b>'+esc(p.name)+', '+esc(p.state)+'</b><small>'+(p.grid?'Bid listings':'Page changes')+' · Baseline · '+stamp(p.checked)+'</small></div>'+link(p.url,'Purchasing')+'</div>').join('')+'</details>':''
- return cityInfo+indexNote+manual+watches+campusList+note+movers+magic+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
+ return cityInfo+indexNote+manual+watches+campusList+note+general+(backups.length?'<p class="mnote">Direct feed interrupted · BidAuthor backup, mixed buyers: '+esc(backups.sort().join(', '))+'</p>':'')+
   '<p class="mnote">These state portals have no automatic listing feed here. Check the buyer’s current notice, attachments and addenda separately.</p>'+
   (missing.length?'<p class="mnote">No verified guide for '+missing.sort().join(', ')+'.</p>':'')+
   guides.sort((a,b)=>a.state.localeCompare(b.state)).map(({state,g,url,index})=>

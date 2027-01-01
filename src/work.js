@@ -942,6 +942,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     jobs.at(-1).note=(clock?'City lists '+i.close+'. ':'')+'Verify submission time, packet revisions and any IonWave requirements on the city notice.'
    }
    if(s.key==='county29510'&&!i.missingSince)jobs.at(-1).note='St. Louis uses sealed bids. Portal registration can take seven days. Verify receipt time, submission options and any revisions on the city posting.'
+   if(s.key==='iddpw'&&!i.missingSince)jobs.at(-1).note='Check the DPW project number, local receipt time and location, addenda and contractor requirements in the advertisement. IPRO is separate.'
    if(s.key==='mofmdc'&&!i.missingSince)jobs.at(-1).note='Find the project number on the OA facilities board. Verify the receipt deadline, addenda and any construction qualifications in the invitation before sourcing.'
    if(s.key==='msdfa'&&!i.missingSince)jobs.at(-1).note='Check the RFx number in DFA Bids. Verify the receipt deadline in the advertisement and latest addendum. Review any construction requirements before sourcing.'
    if(s.key==='njdpp'&&!i.missingSince)jobs.at(-1).note='Find the bid number in Treasury legal notices. The listed date is publication. Verify the response deadline and all amendments with NJSTART.'

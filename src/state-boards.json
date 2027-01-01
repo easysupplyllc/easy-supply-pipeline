@@ -245,6 +245,20 @@
    "sourceHash": "190138df7655df62c3a1e7eac91ffc04a539a335f3446d48ef1ae630c3caed4d",
    "read": 10,
    "items": []
+  },
+  {
+   "key": "iddpw",
+   "state": "ID",
+   "name": "Idaho DPW · statewide facilities bids",
+   "url": "https://dpw.idaho.gov/construction/",
+   "format": "idDpw",
+   "limited": true,
+   "checked": "2027-01-01T10:32:54.136Z",
+   "shard": 11,
+   "slot": 2,
+   "sourceHash": "f0ea42e93b7477827f497acd7af0a4694054a976b29d4e7462b9d02cf7b3311b",
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -2501,6 +2515,56 @@
      "Missouri Office of Administration",
      "2027-01-05",
      "https://oa.mo.gov/facilities/bid-opportunities/projects-bidding",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "iddpw": {
+   "checked": "2027-01-01T10:32:54.136Z",
+   "rows": [
+    [
+     "26600",
+     "Boise Cemetery Memorial Road Edging/Statue ADA Access, Idaho Department of Veterans Services, Boise, Idaho",
+     "Idaho Division of Public Works",
+     "2027-01-14",
+     "https://dpw.idaho.gov/construction/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "25199",
+     "Pioneer Hall Film Program Space Remodel, Boise State University, Boise, Idaho",
+     "Idaho Division of Public Works",
+     "2027-01-20",
+     "https://dpw.idaho.gov/construction/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "26253",
+     "Janssen Engineering Bldg HVAC Ph 4, University of Idaho, Moscow, Idaho",
+     "Idaho Division of Public Works",
+     "2027-01-21",
+     "https://dpw.idaho.gov/construction/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "25195",
+     "Albertsons Library Renovations, Bosie State University, Boise, Idaho",
+     "Idaho Division of Public Works",
+     "2027-01-28",
+     "https://dpw.idaho.gov/construction/",
      0,
      "",
      "",
