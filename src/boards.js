@@ -458,7 +458,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='parkBids')parkBids(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='campusTable')campusTable(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='uky')uky(b,html,add,at,clean,day,publishable)
- else if(stateAdapters.has(b.format))stateAdapters.get(b.format)({b,html,at,day,clean,add,eastern,publishable})
+ else if(stateAdapters.has(b.format))metroRows=stateAdapters.get(b.format)({b,html,at,day,clean,add,eastern,publishable})
  else if(b.format==='mnosp')minnesota(b,html,add,at)
  else if(b.format==='lapac')lapac(b,html,add,at,summaries)
  else if(b.format==='nyscr')reporterRows(b,html,add)

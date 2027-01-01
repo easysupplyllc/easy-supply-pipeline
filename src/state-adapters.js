@@ -207,11 +207,49 @@ function nebraska({b,html,day,clean,add,publishable}){
  }
 }
 
+// Arizona publishes a BPM code and a separate numeric process URL.
+// Closed rounds can reuse the code. Only the same route must agree
+// across statuses, and only one open route may represent a code.
+function arizona({b,html,day,clean,add,publishable}){
+ check(b.key==='az'&&b.state==='AZ'&&b.url==='https://app.az.gov/page.aspx/en/rfp/request_browse_public')
+ const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
+ const routes=new Map(),events=new Map()
+ let open=0
+ const status='Open for Bidding'
+ const marked=page.split(/<td\b[^>]*>/i).slice(1).filter(cell=>clean(cell.split(/<\/td>/i,1)[0])===status).length
+ for(const [,attrs,row] of page.matchAll(/<tr\b([^>]*)>((?:(?!<tr\b)[\s\S])*?)<\/tr>/gi)){
+  const cells=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>m[1])
+  const v=cells.map(clean)
+  const links=[...row.matchAll(/\shref="(\/page\.aspx\/en\/bpm\/process_manage_extranet\/[^"]*)"/gi)]
+  if(!links.length&&!v.includes(status))continue
+  check(links.length===1&&v[7]&&cells[0]?.includes(links[0][0]))
+  const url=links[0][1],num=/^\/page\.aspx\/en\/bpm\/process_manage_extranet\/([1-9]\d*)$/.exec(url)?.[1]
+  const id=v[1],title=v[2]
+  check(num&&/^BPM\d+$/.test(id))
+  for(const [,n] of attrs.matchAll(/\s(?:data-id="|id="body_x_grid_grd_tr_)([^"]*)"/gi))check(n===num)
+  const binding=JSON.stringify([id,v[7]])
+  check(!routes.has(url)||routes.get(url)===binding)
+  routes.set(url,binding)
+  if(v[7]!==status)continue
+  open++
+  const posted=day(v[3]),due=day(v[11]),revision=day(v[10])
+  check(publishable(title)&&posted&&due&&posted<=due&&(!v[10]||revision))
+  // Keep a literal response clock as change evidence. The table
+  // supplies no verified zone, so it must not drive a timed cutoff.
+  const clock=/\b((?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?: [AP]M)?)\b/i.exec(v[11])?.[1]
+  const evidence=JSON.stringify([title,url,v[3],v[10],v[11]])
+  if(events.has(id)){check(events.get(id).evidence===evidence);continue}
+  events.set(id,{evidence,item:[id,title,due,url,b.name,posted,[revision,clock].filter(Boolean).join(' ')]})
+ }
+ check(open>0&&open===marked&&open<=100)
+ for(const {item} of events.values())add(...item)
+ return {uniqueEvents:events.size,repeatedEvents:open-events.size}
+}
+
 // Shared public listing table. State-specific columns are data, not
 // separate fetch paths. Only the normalizer in boards.js emits notices.
 const tables={
  pa:{id:0,title:2,buyer:4,date:8,posted:7,status:10,link:/^Solicitations\.aspx\?SID=/i,accept:v=>/^(Open|Created|Extended)$/.test(v[10])},
- az:{id:1,title:2,date:11,posted:3,revision:10,link:/^\/page\.aspx\/en\/bpm\//,accept:v=>v[7]==='Open for Bidding'},
  bso:{id:0,title:6,buyer:2,date:7,link:/^\/bso\/external\/bidDetail\.sda\?docId=/,overrides:{nj2:{date:8}}}
 }
 // These portals use the displayed solicitation number as the detail
@@ -364,7 +402,7 @@ function wa({b,html,at,day,clean,add,publishable}){
  }
  requireWebs('no active rows',active)
 }
-export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({vt:vermont,ne:nebraska,in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])
+export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({az:arizona,vt:vermont,ne:nebraska,in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])
 
 // Mixed issuers by geography, not the state's purchasing office.
 // Ignore additional recommended cards outside the actual deadline table.

@@ -628,6 +628,7 @@ const countedCivic=b=>b.format==='civic'&&b.countedGrid===true
 // use these validators. Always include the reviewed scope and URL.
 const stateKeys=new Set(Object.values(stateFeeds).flat())
 const conditionalFormats=new Set(['az','bso','in','ne','pa','wa','vt','jaggaer','arosp','nyogs','nyscr'])
+const eventCounts=b=>b.format==='jaggaer'||b.format==='az'
 const portalPair=b=>stateKeys.has(b.key)&&conditionalFormats.has(b.format)
 // The same instant can cover several pages. A validator belongs
 // to one URL and both halves of that page, including independent losses
@@ -638,7 +639,7 @@ async function listingPairHash(b,board,archive){
  // need fresh bytes on their next scheduled visit.
  const clipped=b.format==='bonfire'&&(archive.omitted!==0||
   archive.rows.some(r=>!r?.[6]&&r?.[1]?.length>=145))
- const scope=portalPair(b)?[...(b.format==='jaggaer'?['state-events-v1',board.eventGrid]:['state-pair-v1']),b.format,b.state,b.name,b.site,b.limited,
+ const scope=portalPair(b)?[...(eventCounts(b)?['state-events-v1',board.eventGrid]:['state-pair-v1']),b.format,b.state,b.name,b.site,b.limited,
   board.filterVersion,board.websDay,board.confirmedUrl,archive.webs,archive.historyGap]:
   countedCivic(b)?['civic-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:
   b.format==='bonfire'?[clipped?'bonfire-pair-v2':'bonfire-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:['index-pair-v1']
@@ -1157,7 +1158,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   // Older PA snapshots omit extensions and report amendment as start.
   // A legacy grid could split one ID across the register and screens.
   // Collect the new event counts during the next scheduled full read.
-  const filterVersion=b.format==='jaggaer'&&portalPair(b)?1:b.key==='in'&&b.format==='in'||b.key==='wa'&&b.format==='wa'?2:
+  const filterVersion=eventCounts(b)&&portalPair(b)?1:b.key==='in'&&b.format==='in'||b.key==='wa'&&b.format==='wa'?2:
    (b.key==='vt'&&b.format==='vt'||b.key==='neb'&&b.format==='ne'||b.key==='pa'&&b.format==='pa'||b.key==='nyscr'&&b.format==='nyscr'||b.key==='bfwestada'&&b.format==='bonfire'||b.format==='gc'&&['gc10','gc26','gc299','gc23','gc249'].includes(b.key))?1:null
   const conditional=(!filterVersion||prev?.filterVersion===filterVersion)&&
    b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='sdLettings'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
@@ -2074,7 +2075,7 @@ export function combine(boards,now,details=false){
    const validatorBound=checked&&validTag(b.etag)&&/^[a-f0-9]{64}$/.test(b.portalPairSha256)
    s.portalCapture={validatorBound,retrieval:b.failure?'retained':!checked?'initial':
     !b.unchanged?'downloaded':validatorBound?'revalidated':'unwitnessed'}
-   if(b.format==='jaggaer'){
+   if(eventCounts(b)){
     const e=b.eventGrid
     s.portalCapture.uniqueEvents=null
     if(checked&&health.condition==='current'&&b.filterVersion===1&&(!b.unchanged||validatorBound)&&

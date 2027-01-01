@@ -36,7 +36,7 @@ function fixture(t,key,body){
   restore:snapshot=>{db=structuredClone(snapshot)},
   get header(){return calls.at(-1)},
   async run(n,mode='auto'){
-   stamp=new Date(Date.parse(key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
+   stamp=new Date(Date.parse(key==='az'?'2027-01-02T00:47:54Z':key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
    interrupt=mode==='interrupt'
    reply=()=>mode==='error'?new Response(null,{status:503}):
     calls.at(-1)||mode==='unexpected'?new Response(null,{status:304}):new Response(body,{headers:{etag:'"issuer"'}})
@@ -146,4 +146,23 @@ test('legacy and held captures need fresh bytes before advertising a stored vali
  assert.equal(next.source.portalCapture.retrieval,'downloaded')
  assert.equal(next.source.portalCapture.validatorBound,true)
  assert.deepEqual(next.archive.rows,a.archive.rows)
+})
+test('Arizona event proof and detail route belong to the same full read before a conditional renewal',async t=>{
+ const cells=['<a href="/page.aspx/en/bpm/process_manage_extranet/34">View</a>','BPM000111','Printed Tote Bags',
+  '12/30/2026','','','','Open for Bidding','','','','01/20/2027 2:00 PM']
+ const f=fixture(t,'az','<tr>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>')
+ const initial=await f.run(0),good=f.db
+ assert.equal(initial.board.eventGrid.uniqueEvents,1)
+ const next=await f.run(1)
+ assert.equal(next.source.portalCapture.retrieval,'revalidated')
+ assert.deepEqual(next.archive.rows,initial.archive.rows)
+ for(const mutate of [(b,d)=>d.rows[0][4]+='0',b=>b.eventGrid.uniqueEvents++,b=>delete b.filterVersion]){
+  const copy=structuredClone(good)
+  mutate(copy.get('board:az'),copy.get('dir:az'))
+  f.restore(copy)
+  const fresh=await f.run(1)
+  assert.equal(f.header,undefined)
+  assert.equal(fresh.source.portalCapture.retrieval,'downloaded')
+  assert.deepEqual(fresh.archive.rows.filter(r=>!r[6]),initial.archive.rows)
+ }
 })
