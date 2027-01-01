@@ -1,3 +1,4 @@
+import {topeka,campbell} from './central-bids.js'
 import {okdot} from './okdot.js'
 import {harfordSchools} from './harford-schools.js'
 import {alBuilds,ilCdb} from './state-works.js'
@@ -330,7 +331,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   if(/^(?:notice of (?:emergency )?award|intent to award|award notification|sole source award|RFI\b)/i.test(title+' '+code)||/^RFI\b/i.test(code))return
   const informational=b.format==='maDsb'||b.format==='wa'&&(listing.selective||/\bRFI\b/i.test(listing.webs[0])||/\b(?:RFI|request for information|draft)\b/i.test(title))||
    b.format==='campusTable'&&listing.sole||b.key==='iwleegov'&&code.startsWith('SS')
-  const groups=informational?[]:classify(title)
+  const groups=informational?[]:classify(b.format==='campbellKy'?title.slice(6):title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
     // A late warning can change a linked decision even outside the fit filter.
     label:(listingKeys||b.format==='bonfire'||b.format==='syndication')&&publishable(title)?
@@ -344,6 +345,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   }
   if(b.format==='boiseHousing'&&listing.visit||b.key==='meridianmi'&&listing.mandatory)item.directoryTitle='Check mandatory requirements · '+item.label
   if(b.format==='stLouis'&&rev)item.directoryTitle='Listed as '+code+rev+' · '+item.label
+  if(b.format==='topeka'&&rev)item.directoryTitle='Updates · '+item.label
   if(b.format==='okdot'&&rev)item.directoryTitle='Amendment · '+item.label
   if(b.format==='njDpp')item.directoryTitle=(rev==='Amended'?'Amended · ':'')+'Check date · '+item.label
   if(b.format==='memphis')item.directoryTitle='Check date · '+(rev?rev+' · ':'')+item.label
@@ -425,6 +427,8 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='moFmdc')moFmdc(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='msDfa')msDfa(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='topeka')topeka(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='campbellKy')campbell(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='okdot')okdot(b,html,add,at,day,publishable,summaries)
  else if(b.format==='baltimore')baltimore(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='worcester')worcester(b,html,add,at,day,clean,publishable)

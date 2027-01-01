@@ -509,6 +509,38 @@
    "every": 16,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "topekametro",
+   "state": "KS",
+   "name": "Topeka Metro, KS",
+   "url": "https://www.topekametro.org/open-rfps",
+   "format": "topeka",
+   "slot": 12,
+   "shard": 16,
+   "limited": true,
+   "checked": "2027-01-01T18:35:39.301Z",
+   "every": 16,
+   "sourceHash": "49affbc290e7b600cb80371d992fa19776079cf29263847b9fd1ab6db670a99f",
+   "read": 2,
+   "items": []
+  },
+  {
+   "key": "county21037",
+   "state": "KY",
+   "name": "Campbell County, KY",
+   "url": "https://www.campbellcountyky.gov/opportunities-bids/bids/",
+   "format": "campbellKy",
+   "fips": "21037",
+   "officeScope": "Fiscal Court RFP, RFQ and RFB posts with dual time zone deadlines",
+   "slot": 11,
+   "shard": 17,
+   "limited": true,
+   "checked": "2027-01-01T18:35:32.363Z",
+   "every": 16,
+   "sourceHash": "2ecb62ec1da136b9610f7ed0dc0156c87af473ed6adcf2ace7cbc579a05fcaf7",
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -2053,6 +2085,51 @@
      "",
      "",
      "2:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "topekametro": {
+   "checked": "2027-01-01T18:35:39.301Z",
+   "rows": [
+    [
+     "TO-27-05",
+     "Updates · Bus Stop Concrete Repairs",
+     "Topeka Metro, KS",
+     "2027-01-14",
+     "https://www.topekametro.org/open-rfps",
+     0,
+     "",
+     "",
+     "1:00pm"
+    ],
+    [
+     "TO-27-04",
+     "Architectural & Engineering Services",
+     "Topeka Metro, KS",
+     "2027-01-21",
+     "https://www.topekametro.org/open-rfps",
+     0,
+     "",
+     "",
+     "1:00pm"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county21037": {
+   "checked": "2027-01-01T18:35:32.363Z",
+   "rows": [
+    [
+     "KY21037-rfp-aj-jolly-golf-cart-fleet",
+     "RFP - AJ Jolly Golf Cart Fleet",
+     "Campbell County, KY",
+     "2027-01-21",
+     "https://www.campbellcountyky.gov/opportunities-bids/posts/rfp-aj-jolly-golf-cart-fleet/",
+     0,
+     "",
+     "2027-01-01",
+     "3:00 PM ET"
     ]
    ],
    "omitted": 0
