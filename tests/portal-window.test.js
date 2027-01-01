@@ -173,3 +173,44 @@ test('a bound ESBD page with no eligible postings cannot hide or inflate its liv
   Object.assign(obs,saved)
  }
 })
+
+test('separate actual reinstatements from seeds, new pages, expired samples and relabelled old data',()=>{
+ const b=slots.find(s=>s.key==='wa')
+ const later='2026-12-30T22:47:55.000Z',next='2026-12-30T23:47:55.000Z'
+ function run(at,prior,held=false,checked=at,rows=[row('A')]){
+  const h=health(checked,new URL(b.url).hostname)
+  if(held)Object.assign(h,{condition:'layout',failures:1,stale:true,lastAttempt:at})
+  const s={key:b.key,checked,read:rows.length,url:b.url,status:held?'failed':'updated',pages:1,refreshed:held?0:1,health:h}
+  const block={key:b.key,state:b.state,name:b.name,checked,rows,initial:false,stale:held,omitted:0}
+  return portalWindow(jurisdictionReport([s]),{version:1,blocks:[block]},[s],{sources:[]},at,prior)
+ }
+ const before=run(first)
+ const stale=run(second,before.window,true,first)
+ assert.deepEqual(stale.heldOrRemoved,['wa'])
+ assert.equal(stale.window.pages.length,0)
+ assert.equal(stale.window.held.length,1)
+ assert.doesNotMatch(JSON.stringify(stale.window),/Printed Cups|example.org|Sample issuer/)
+ assert.throws(()=>run(second,before.window,true,first,[row('B')]))
+ assert.throws(()=>run(later,stale.window,true,first,[row('C')]))
+ const again=run(later,stale.window,true,first)
+ assert.deepEqual(again.confirmed,[])
+ assert.deepEqual(again.recovered,[])
+ assert.throws(()=>run(next,again.window,false,first))
+ assert.throws(()=>run(next,again.window,false,second))
+ const current=run(next,again.window)
+ assert.deepEqual(current.recovered,[{state:'WA',key:'wa',lastSuccess:first,checked:next,changed:false}])
+ assert.deepEqual(current.newPages,[])
+ assert.deepEqual(current.fresh,[])
+ assert.deepEqual(current.window.held,[])
+ assert.deepEqual(current.confirmed,['WA'])
+ const edited=run(next,again.window,false,next,[row('B')])
+ assert.equal(edited.recovered[0].changed,true)
+ const expired=run(next,again.window,false,next,[row('B','2026-12-01')])
+ assert.deepEqual(expired.recovered,[])
+ assert.deepEqual(expired.noLiveRows,['WA'])
+ const seed=run(second,undefined,true,b.checked)
+ assert.deepEqual(seed.window.held,[])
+ assert.deepEqual(run(next,seed.window).newPages,['wa'])
+ stale.window.held[0].checked=second
+ assert.throws(()=>run(next,stale.window))
+})

@@ -28,12 +28,23 @@ function unique(rows){
  return map
 }
 function previous(prior,at){
- if(prior===undefined)return new Map()
+ if(prior===undefined)return {before:new Map(),lost:new Map()}
  check(stamp(prior.at)&&prior.at<at&&Array.isArray(prior.pages)&&prior.pages.length<=2000&&
-  prior.digest===digest([prior.at,prior.pages]))
- for(const p of prior.pages)check(stamp(p.checked)&&p.checked<=prior.at&&/^[A-Z]{2}$/.test(p.state)&&
+  (prior.held===undefined||Array.isArray(prior.held)&&prior.held.length<=100)&&
+  prior.digest===digest(prior.held===undefined?[prior.at,prior.pages]:[prior.at,prior.pages,prior.held]))
+ const held=prior.held??[]
+ for(const p of [...prior.pages,...held])check(stamp(p.checked)&&p.checked<=prior.at&&/^[A-Z]{2}$/.test(p.state)&&
   /^[a-f0-9]{64}$/.test(p.source)&&/^[a-f0-9]{64}$/.test(p.rows))
- return unique(prior.pages)
+ const before=unique(prior.pages),lost=unique(held)
+ for(const key of lost.keys())check(!before.has(key))
+ return {before,lost}
+}
+// Use exactly the same pre-filter fingerprint on both sides of an
+// outage. This is evidence about the retained register, never a live
+// check, a reason to bypass a hold or evidence of uninterrupted service.
+function fingerprint(state,b,block,rows){
+ return {key:b.key,state,source:digest([state,b.url,b.format]),checked:block.checked,
+  rows:digest(rows.map(r=>JSON.stringify(r)).sort())}
 }
 // A failed first visit clears the initial flag and can leave a
 // seed timestamp in lastSuccess. Keep that distinct from a lost
@@ -71,15 +82,24 @@ function gapEvidence(state,key,portal,blocks,boards,at){
 export function portalWindow(report,directory,coverage,markets,at,prior){
  const reach=stateDiscovery(report,directory,at)
  const blocks=unique(directory.blocks),boards=unique(coverage),core=unique(markets.sources)
- const before=previous(prior,at),pages=[],fresh=[],unchanged=[],newPages=[],changed=[]
+ const {before,lost}=previous(prior,at),held=[],recovered=[],pages=[],fresh=[],unchanged=[],newPages=[],changed=[]
  const filteredPages=[]
  const gaps={missing:[],checks:[]}
  const confirmed=[],noLiveRows=[],facilitiesOnly=[],byState={}
  for(const [state,portal] of registry){
   const status=report.states.find(x=>x.state===state).portal
   if(status.status==='gap')gaps.missing.push(state)
-  for(const f of status.feeds||[])if(f.status!=='current')
-   gaps.checks.push({...gapEvidence(state,f.key,portal,blocks,boards,at),partial:status.status==='current'})
+  for(const f of status.feeds||[])if(f.status!=='current'){
+   const gap=gapEvidence(state,f.key,portal,blocks,boards,at)
+   gaps.checks.push({...gap,partial:status.status==='current'})
+   if(gap.evidence!=='retained')continue
+   const block=blocks.get(f.key),b=portal.pages.get(f.key).board
+   const item=fingerprint(state,b,block,block.rows.filter(row=>!row[6]))
+   const prev=lost.get(f.key)??before.get(f.key)
+   if(prev?.source===item.source)check(prev.state===state&&
+    (item.checked>prev.checked||item.checked===prev.checked&&item.rows===prev.rows))
+   held.push(item)
+  }
   if(status.status!=='current')continue
   const keys=[]
   for(const f of status.feeds){
@@ -121,10 +141,15 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
     check(rows.length>0&&ob.read===rows.length)
     // Hash literal register evidence before applying date filters. A local
     // midnight rollover alone must never look like an issuer edit.
-    const item={key,state,source:digest([state,b.url,b.format]),checked:block.checked,
-     rows:digest(rows.map(r=>JSON.stringify(r)).sort())}
-    const prev=before.get(key)
-    if(!prev||prev.source!==item.source)newPages.push(key)
+    const item=fingerprint(state,b,block,rows)
+    const prev=before.get(key),past=lost.get(key)
+    if(past?.source===item.source){
+     // A stale flag clearing without a newer observation cannot restore
+     // a source. Require live rows on this feed, not a healthy sibling.
+     check(past.state===state&&item.checked>prior.at)
+     if(reach.states[state].liveFeeds.includes(f.key))
+      recovered.push({state,key,lastSuccess:past.checked,checked:item.checked,changed:item.rows!==past.rows})
+    }else if(!prev||prev.source!==item.source)newPages.push(key)
     else{
      check(prev.state===state&&prev.checked<=item.checked)
      if(prev.checked===item.checked){
@@ -150,9 +175,9 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
    oldest:result.oldest,notices:result.notices,buyerLabels:result.buyerLabels,fit:result.fit}
  }
  const heldOrRemoved=[...before.keys()].filter(k=>!filteredPages.includes(k)&&!pages.some(p=>p.key===k)).sort()
- const window={at,pages,digest:digest([at,pages])}
+ const window={at,pages,held,digest:digest([at,pages,held])}
  return {reported:report.totals.currentStatePortals,confirmed,noLiveRows,facilitiesOnly,byState,gaps,
-  fresh,unchanged,newPages,changed,heldOrRemoved,filteredPages,window}
+  fresh,unchanged,newPages,changed,heldOrRemoved,recovered,filteredPages,window}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [jur,directory,coverage,markets,at,prior]=process.argv.slice(2)
