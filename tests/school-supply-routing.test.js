@@ -134,3 +134,50 @@ test('elapsed Bonfire display clocks cannot clear a tracked hold or dismiss a st
  const unknown={...p,page:{...p.page,items:p.page.items.map(i=>({...i,close:'unconfirmed'}))}}
  assert.equal((await queue([unknown],now)).total,1)
 })
+test('Utah and Ohio retain independent screening receipts but only corroborated clocks reach current screens',async()=>{
+ const body=bonfire('Custom Tote Bags')
+ const ut=await read('bfutah',body),oh=await read('bfosconline',body)
+ const now='2026-12-31T18:00:00.000Z'
+ const [first]=(await queue([ut])).jobs
+ assert.match(first.note,/10:00 AM.*verify.*time zone/i)
+ const changed=await read('bfutah',bonfire('Custom Tote Bags','2027-01-15 18:00:00'),now,{...ut.page,etag:undefined})
+ const receipt={[first.key]:'2027-01-03T00:00:00Z'}
+ const [moved]=(await queue([changed],now,receipt)).jobs
+ assert.match(moved.note,/11:00 AM/)
+ assert.notEqual(first.key,moved.key)
+ const held={page:{...ut.page,failure:'host cooldown',retryAt:'2027-01-01T02:00:00.000Z'}}
+ for(const rows of [[held,oh],[oh,held]]){
+  const {jobs}=await queue(rows,now)
+  assert.equal(jobs.length,2)
+  const stale=jobs.find(j=>j.feed==='bfutah')
+  assert.equal(stale.key,first.key)
+  assert.match(stale.note,/not current.*issuer/i)
+  assert.doesNotMatch(stale.note,/10:00/)
+  assert.match(jobs.find(j=>j.feed==='bfosconline').note,/12:00 PM/)
+  assert.deepEqual((await queue(rows,now,receipt)).jobs.map(j=>j.feed),['bfosconline'])
+ }
+ const restored=await read('bfutah',body,now,{...ut.page,etag:undefined})
+ const [back]=(await queue([restored],now)).jobs
+ assert.equal(back.key,first.key)
+ assert.match(back.note,/10:00 AM/)
+ assert.equal((await queue([restored],now,receipt)).total,0)
+})
+test('a Bonfire clock cannot cross tenants, health gaps, malformed revisions or unverified date changes',async()=>{
+ const p=await read('bfutah',bonfire())
+ const [source]=combine([p.page],Date.parse(at)),[item]=source.items
+ const note=async(s,i)=>(await plan([{...s,items:[i]}],{records:[]},[],[],at,{})).jobs[0]?.note
+ for(const patch of [{stale:true},{condition:'initial'},{manualHold:true},{failures:1},{retryAt:at},
+  {host:'other.bonfirehub.com'},{lastSuccess:null},{lastAttempt:'2026-12-31T15:10:00.000Z'}]){
+  const n=await note({...source,health:{...source.health,...patch}},item)
+  assert.match(n,/not current/i)
+  assert.match(n,/separately/)
+  assert.doesNotMatch(n,/10:00/)
+ }
+ for(const patch of [{url:'https://osconline.bonfirehub.com/portal'},{name:'Other'},{refreshed:0},{originVerified:false}])
+  assert.match(await note({...source,...patch},item),/not current/i)
+ for(const patch of [{close:'3:00 AM'},{due:'2027-01-16'},{buyer:'Other'},{rev:'2027-02-30 17:00:00'},
+  {href:'https://osconline.bonfirehub.com/opportunities/12345'},{href:item.href+'?hint=1'}]){
+  const n=await note(source,{...item,...patch})
+  assert.doesNotMatch(n||'',/10:00 AM|3:00 AM/)
+ }
+})

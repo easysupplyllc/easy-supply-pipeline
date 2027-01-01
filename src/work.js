@@ -5,7 +5,7 @@ import {websNotice} from '../public/webs.js'
 import {indianaClock} from '../public/indiana.js'
 import {memphisChecks} from './memphis.js'
 import {mixedFacilities,safetyShoes,chemicalInputs} from '../public/supply-terms.js'
-import {pastDisplay,tenantTime} from './bonfire.js'
+import {pastDisplay,tenantTime,screeningClock} from './bonfire.js'
 import {countyFields} from './county-watch.js'
 import {esbdHold,esbdTime,esbdKey} from '../public/esbd-dates.js'
 import {listingDay,recentCounty,retiredAlias} from './backlog.js'
@@ -995,6 +995,13 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='vt'&&type==='screen'&&observed(s)&&vermontReceipt(i.id,i.href,i.close)){
     const job=jobs.at(-1)
     job.note=[job.note,'Vermont lists a '+i.close+' close. Verify the time zone, receipt instructions and addenda.'].filter(Boolean).join(' ')
+   }
+   if(type==='screen'&&statusBoards.get(s.key)?.format==='bonfire'){
+    const note=screeningClock(s,i,now)
+    if(note){
+     const job=jobs.at(-1)
+     job.note=[note,job.note].filter(Boolean).join(' ')
+    }
    }
    if(type==='screen'&&mixedFacilities(i.label)){
     const job=jobs.at(-1)

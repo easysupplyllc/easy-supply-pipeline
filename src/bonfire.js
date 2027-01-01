@@ -44,3 +44,25 @@ export function transitProjects(data){
  }
  return rows
 }
+
+// A retained or deferred listing can still have a pending screen. Keep
+// its receipt identity and any product warnings. Show a display clock
+// only when it agrees with the same tenant's revision and current check.
+export function screeningClock(source,item,now){
+ const b=tenants.get(source.key)
+ if(!b||item.missingSince||!item.due)return
+ const h=source.health,origin=new URL(b.url)
+ const age=Date.parse(now)-Date.parse(source.checked)
+ if(source.url!==b.site||source.name!==b.name||source.status!=='updated'||source.originVerified===false||source.pages!==1||source.refreshed!==1||
+    h?.host!==origin.hostname||h.condition!=='current'||h.stale!==false||h.manualHold!==false||
+    h.failures!==0||h.retryAt!==null||h.lastSuccess!==source.checked||h.lastAttempt!==source.checked||
+    !(age>=0&&age<=((b.every||8)+3)*3600000))return 'Listing not current. Verify status, deadline and addenda on the issuer portal.'
+ const prefix=origin.origin+'/opportunities/'
+ if(item.buyer!==b.name||!item.href?.startsWith(prefix)||!/^[1-9]\d*$/.test(item.href.slice(prefix.length)))return
+ let stamp
+ try{stamp=closeStamp(item.rev)}catch{return}
+ const local=tenantTime(b.key,stamp)
+ const clock=stamp.toLocaleTimeString('en-US',{timeZone:b.zone,hour:'numeric',minute:'2-digit'}).replace(/\s+/g,' ')
+ if(item.due!==local.slice(0,10)||item.close!==clock)return
+ return 'Listing shows '+clock+'. Verify the time zone and any amendments before relying on this deadline.'
+}
