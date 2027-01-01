@@ -61,6 +61,8 @@ export async function runBatch(jobs,task,width=4){
 }
 export const shards=26
 const hour=3600000
+const stateRecovery=(b,prior)=>b.shard===21&&b.format==='bonfire'&&b.key==='bfutah'&&
+ b.state==='UT'&&prior?.failure==='host cooldown'&&!prior.manualHold
 export const dueAt=(b,tick)=>b.slot%(b.every||8)===tick%(b.every||8)
 // Spread the Texas page sample across all slots so it never hits one host with a burst.
 const standard=inventory.slice(0,182).map(scopedBoard)
@@ -1318,6 +1320,15 @@ export async function boardObject(req,store,env){
   const rateKey=b=>b.format==='bonfire'?'pause:bonfirehub.com':hostKey(b)
   const batch=await store.get([...new Set(selected.flatMap(b=>['board:'+b.key,hostKey(b),rateKey(b)]))])
   const due=selected.filter(b=>now-Date.parse(batch.get('board:'+b.key)?.attempted||'2000-01-01')>hour/2)
+  // A shared hold can cost the statewide portal a full rotation.
+  // On its next regular turn only, serve a previously deferred Utah
+  // board first within its serial lane. All normal hold checks still
+  // run per visit, including a new 429 from the first tenant.
+  const recovery=due.findIndex(b=>stateRecovery(b,batch.get('board:'+b.key)))
+  if(recovery>0){
+   const first=due.findIndex(b=>b.format==='bonfire')
+   due.splice(first,0,...due.splice(recovery,1))
+  }
   // A short incident used to consume the same two requests every
   // rotation. Prefer previously deferred pages when eligible again.
   // Use last attempt, not success, so an outage cannot monopolize a lane.
@@ -1975,6 +1986,7 @@ export function combine(boards,now,details=false){
    url:b.site|| (b.format==='gc'?'https://www.governmentcontracts.us/government-contracts/':b.format==='scmore'?'https://scbo.sc.gov/online-edition':b.format==='nywide'?'https://data.cityofnewyork.us/d/dg92-zbpx':b.format==='tx'?'https://www.txsmartbuy.gov/esbd':b.url),missing:{items:[],overflow:0},changes:[],refreshed:0}
   if(b.format==='countyPage')s.pageWatch={changed:b.pageChanged||null}
   const health=boardHealth(b,now)
+  if(details&&stateRecovery(b,b)&&health.nextCheck)s.recoveryOrder='first eligible platform visit'
   // A legacy parser failure has no sub-check. Do not infer one
   // from another host's response size, title or retained notices.
   if(details&&b.format==='civic'&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
