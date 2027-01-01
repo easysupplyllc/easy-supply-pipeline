@@ -10,6 +10,10 @@ import {sourceIndex} from '../src/state-sources.js'
 import {stateDiscovery} from './state-reach.mjs'
 
 const registry=sourceIndex(slots,feeds)
+// These official registers only advertise facilities, design or public
+// works. Flag this gap separately, without promoting any other sample to
+// comprehensive goods coverage. A healthy sibling can have no live rows.
+const facilities=new Set(['albuilds','iddpw','ilcdb','madsb','mofmdc','msdfa'])
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
 const stamp=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString()===t
 const check=ok=>{if(!ok)throw Error('Verify statewide portal observations')}
@@ -36,7 +40,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
  const reach=stateDiscovery(report,directory,at)
  const blocks=unique(directory.blocks),boards=unique(coverage),core=unique(markets.sources)
  const before=previous(prior,at),pages=[],fresh=[],unchanged=[],newPages=[],changed=[]
- const confirmed=[],noLiveRows=[],byState={}
+ const confirmed=[],noLiveRows=[],facilitiesOnly=[],byState={}
  for(const [state,portal] of registry){
   const status=report.states.find(x=>x.state===state).portal
   if(status.status!=='current')continue
@@ -86,14 +90,17 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
   }
   const result=reach.states[state]
   check(keys.length)
+  const {liveFeeds}=result
+  check(!!result.notices===!!liveFeeds.length)
+  if(liveFeeds.length&&liveFeeds.every(key=>facilities.has(key)))facilitiesOnly.push(state)
   if(result.notices)confirmed.push(state)
   else noLiveRows.push(state)
-  byState[state]={pages:keys.length,newer:keys.filter(k=>fresh.includes(k)).length,
+  byState[state]={liveFeeds,pages:keys.length,newer:keys.filter(k=>fresh.includes(k)).length,
    oldest:result.oldest,notices:result.notices,buyerLabels:result.buyerLabels,fit:result.fit}
  }
  const heldOrRemoved=[...before.keys()].filter(k=>!pages.some(p=>p.key===k)).sort()
  const window={at,pages,digest:digest([at,pages])}
- return {reported:report.totals.currentStatePortals,confirmed,noLiveRows,byState,
+ return {reported:report.totals.currentStatePortals,confirmed,noLiveRows,facilitiesOnly,byState,
   fresh,unchanged,newPages,changed,heldOrRemoved,window}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

@@ -159,6 +159,7 @@ function measure(report,directory,at,work){
    iowaCards(directory.blocks,Date.parse(at),work?directory.tracker:[]):
    state==='NJ'&&current.length===2?njCards(directory.blocks,Date.parse(at),work?directory.tracker:[]):new Map()
   const pairedTasks=new Map(),supply=futureSupply(placeholders)
+  const liveFeeds=new Set()
   let copies=0
   for(const f of current){
    check(Array.isArray(f.conditions)&&f.conditions.length>0&&f.conditions.every(c=>['current','empty'].includes(c)))
@@ -180,6 +181,7 @@ function measure(report,directory,at,work){
      if(gone||due&&due<today||pastDisplay(f.key,wall,url,due,row[8]))continue
      check(typeof id==='string'&&id&&typeof buyer==='string'&&buyer&&typeof url==='string'&&
       url.startsWith('https://')&&(!tag||tag===state))
+     liveFeeds.add(f.key)
      copies++
      const detail=twins.get(row)
      const key=detail?route(detail[0],detail[2],detail[4]):route(id,buyer,url)
@@ -208,7 +210,7 @@ function measure(report,directory,at,work){
    check(stamps.sort()[0]===f.checked)
    times.push(f.checked)
   }
-  const result={status:portal.status,oldest:times.sort()[0]||null,notices:events.size,
+  const result={status:portal.status,liveFeeds:[...liveFeeds].sort(),oldest:times.sort()[0]||null,notices:events.size,
    buyerLabels:labels.size,fitBuyerLabels:fitLabels.size,unattributed:0,unattributedFit:0,fit:0,...metrics,repeated:copies-events.size}
   const counts=dispositions(),proof=screenCounts()
   for(const [key,{id,url,pairs,dates,alaska,attributed}] of events){

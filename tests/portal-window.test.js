@@ -87,3 +87,29 @@ test('SCBO sibling clocks are independent even when the oldest timestamp is unch
  group.observations.pop()
  assert.throws(()=>run(second,baseline.window))
 })
+test('facility-only evidence cannot hide a missing general register, even with a successful expired sibling',()=>{
+ const boards=['ma2','madsb'].map(k=>slots.find(b=>b.key===k))
+ const sources=boards.map(b=>({key:b.key,status:'updated',checked:first,read:1,pages:1,refreshed:1,
+  url:b.site||b.url,health:health(first,new URL(b.url).hostname)}))
+ const blocks=boards.map(b=>({key:b.key,state:'MA',name:b.name,initial:false,stale:false,checked:first,
+  omitted:0,rows:[['Public notice','State project','Sample issuer','2027-01-06',b.url,0,'','','']]}))
+ const run=()=>portalWindow(jurisdictionReport(sources),{version:1,blocks},sources,{sources:[]},first)
+ blocks[0].rows[0][3]='2026-12-29'
+ const a=run()
+ assert.deepEqual(a.confirmed,['MA'])
+ assert.deepEqual(a.facilitiesOnly,['MA'])
+ assert.deepEqual(a.byState.MA.liveFeeds,['madsb'])
+ blocks[0].rows[0][3]='2027-01-15'
+ const both=run()
+ assert.deepEqual(both.facilitiesOnly,[])
+ assert.deepEqual(both.byState.MA.liveFeeds,['ma2','madsb'])
+ assert.equal(both.reported,1)
+ sources[0].status='failed'
+ sources[0].health.stale=true
+ assert.deepEqual(run().facilitiesOnly,['MA'])
+ blocks[1].rows[0][3]='2026-12-28'
+ const elapsed=run()
+ assert.deepEqual(elapsed.facilitiesOnly,[])
+ assert.deepEqual(elapsed.noLiveRows,['MA'])
+ assert.deepEqual(elapsed.byState.MA.liveFeeds,[])
+})
