@@ -727,12 +727,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const at=texasAlerts.get(JSON.stringify([i.id,i.buyer,href]))
     if(fit&&at)alerts.set(href,at)
    }
-   // County grids can revise more than 50 details at once. Only
+   // ODOT and county grids can revise more than 50 details at once. Only
    // use the exact item's stamp in the same capped change window.
    // A rolled stamp keeps its deferral but cannot reopen a project.
    const observedAt=s[buyerTimes]?.get(listingIdentity(i))
    const changed=(s.changes||[]).find(x=>{
-    if(ion.has(s.key)&&observedAt&&x.at===observedAt&&
+    if((ion.has(s.key)||s.key==='okdot')&&observedAt&&x.at===observedAt&&
        (x.added.length===50||x.revised.length===50))return true
     if(!x.revised.includes(i.id)&&!x.added.includes(i.id))return false
     if(s.key==='tx'&&x.routes)return x.routes.some(([code,buyer,href])=>

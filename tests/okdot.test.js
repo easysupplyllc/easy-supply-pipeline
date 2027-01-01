@@ -45,6 +45,7 @@ test('ODOT rotates opposite Jenks and earns no statewide credit or seed jobs',as
  const {source}=await run(text)
  assert.equal(jurisdictionReport([source]).totals.currentStatePortals,0)
  assert.equal(source.url,b.site)
+ assert.equal(source.officeScope,'ODOT open solicitations only')
  for(const change of [{state:'TX'},{key:'other'},{limited:false},{fips:'40001'},{url:b.url+'?all'},{site:b.url},{name:'Other'}])
   assert.throws(()=>parseBoard({...b,...change},text))
 })
@@ -83,4 +84,23 @@ test('malformed exports fail closed, preserving the last verified snapshot',asyn
  }
  assert.equal(parseBoard(b,text,true,null,'2027-01-05T05:59:00.000Z').read,2)
  assert.throws(()=>parseBoard(b,text,true,null,'2027-01-05T06:00:00.000Z'))
+})
+test('order and the 50-change public summary cannot move ODOT screening receipts',async()=>{
+ const rows=Array.from({length:60},(_,i)=>row('27-TE-'+(1000+i),'Traffic Cones'))
+ const first=await run(csv(...rows)),reverse=await run(csv(...rows.toReversed()))
+ const q=await jobs(first.source),other=await jobs(reverse.source)
+ assert.equal(first.data.changes[0].added.length,50)
+ assert.equal(q.length,60)
+ assert.equal(new Set(q.map(x=>x.key)).size,60)
+ const receipts=Object.fromEntries(q.map(x=>[x.key,'2027-01-05T00:00:00.000Z']))
+ assert.equal((await jobs(reverse.source,receipts)).length,0)
+ assert.deepEqual(q.map(x=>x.key).sort(),other.map(x=>x.key).sort())
+ let current=first
+ for(let n=1;n<=5;n++){
+  const time=new Date(Date.parse(at)+n*3600000).toISOString()
+  rows[59]=rows[59].replace(/Test\d*.pdf/,'Test'+n+'.pdf')
+  current=await run(csv(...rows.toReversed()),current.data,time)
+  const updates=await jobs(current.source,receipts,time)
+  assert.deepEqual(updates.map(x=>x.id),['27-TE-1059'])
+ }
 })

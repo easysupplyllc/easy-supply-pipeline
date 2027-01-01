@@ -1028,7 +1028,7 @@ function snapshotTimes(board){
  }
  return times
 }
-// County IonWave grids validate unique references or (for split
+// ODOT and county IonWave grids validate unique references or (for split
 // responses) exact detail links. A busy grid can evict the fourth
 // change, or exceed 50 changes at once. Carry the review stamp with
 // the exact listing across reordering and loss. Keep the public history
@@ -1242,7 +1242,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   if(filterVersion)result.filterVersion=filterVersion
   if(b.format==='syndication')bindSecondaryTimes(prior,result,secondaryRows)
   if(b.format==='bonfire')bonfireReceipts(prior,result,history)
-  if(countyIonCode(b))gridReceipts(prior,result)
+  if(countyIonCode(b)||b.format==='okdot')gridReceipts(prior,result)
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
   const tag=b.format!=='ocean'&&b.format!=='ion'&&res.headers.get('etag')
@@ -2113,7 +2113,7 @@ export function combine(boards,now,details=false){
   if(key==='gc')for(const change of b.changes||[])s.changes.push({...change,indexPage:b.key})
   else s.changes.push(...(b.changes||[]))
   if(key==='syndication'&&b.missing?.aliasNotices)s[aliasNotices]=b.missing.aliasNotices
-  if(b.missing?.buyerTimes&&(key==='syndication'||countyIonCode(b)))s[buyerTimes]=snapshotTimes(b)
+  if(b.missing?.buyerTimes&&(key==='syndication'||b.format==='okdot'||countyIonCode(b)))s[buyerTimes]=snapshotTimes(b)
   s.missing.items.push(...missing)
   if(key==='gc')for(const [path,until,code] of b.missing?.mdGaps||[]){
    if(!Number.isSafeInteger(until)||until<=now||typeof path!=='string'||!/^\d+$/.test(path))continue
