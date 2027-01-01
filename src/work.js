@@ -912,6 +912,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.note='LaPAC lists a bid opening on '+i.opening+(count?' with '+count+(count===1?' addendum':' addenda'):'')+
      '. Check the separate response deadline, original documents and all amendments by bid number.'
    }
+   if(s.key==='bcha'){
+    const requirement=i.rev?.includes(' mandatory ')?'Check mandatory requirements and any site visit before screening. ':''
+    jobs.at(-1).note='Housing authority news sample. '+requirement+
+     'The reference identifies the posting. Confirm the bid number, receipt time, time zone and addenda with the issuer.'
+   }
    if(s.key==='boston'){
     const time=type==='screen'&&observed(s)&&s.health&&!s.health.failures&&!s.health.retryAt&&!s.health.manualHold&&
      at>=Date.parse(s.checked)&&at-Date.parse(s.checked)<=19*3600000&&bostonDue(i)

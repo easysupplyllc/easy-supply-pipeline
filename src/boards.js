@@ -1,3 +1,4 @@
+import {boiseHousing} from './boise-housing.js'
 import {edition,adFields} from './scbo.js'
 import {cityBids} from './new-england-bids.js'
 import {memphis} from './memphis.js'
@@ -326,6 +327,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    if(!publishable(title)||title!==label||title.length>170)throw Error('layout')
    item.label=title
   }
+  if(b.format==='boiseHousing'&&listing.visit)item.directoryTitle='Check mandatory requirements · '+item.label
   if(b.format==='memphis')item.directoryTitle='Check date · '+(rev?rev+' · ':'')+item.label
   if(b.format==='wa'){
    const flags=[listing.selective?'Selective':'',item.rev?'Amended '+item.rev:''].filter(Boolean)
@@ -394,6 +396,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
  else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
+ else if(b.format==='boiseHousing')boiseHousing(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='cityBids')cityBids(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='memphis')memphis(b,html,add,clean,publishable,summaries)
  else if(b.format==='waterBoard')waterBoard(b,html,add,at,day,clean,publishable)

@@ -282,6 +282,21 @@
     }
    ],
    "read": 8
+  },
+  {
+   "key": "bcha",
+   "state": "ID",
+   "name": "Boise City Housing Authority",
+   "url": "https://bcacha.org/feed/",
+   "format": "boiseHousing",
+   "limited": true,
+   "checked": "2027-01-01T01:40:35.000Z",
+   "sourceHash": "45bce5f97fcf6e072f7383ed26cba7319febc4abce913684e37392e9fc52f86f",
+   "shard": 24,
+   "slot": 10,
+   "every": 16,
+   "items": [],
+   "read": 1
   }
  ],
  "seed": {
@@ -889,6 +904,23 @@
      1,
      "",
      "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "bcha": {
+   "checked": "2027-01-01T01:40:35.000Z",
+   "rows": [
+    [
+     "BCHA-post-17467",
+     "Check mandatory requirements · Roof Replacement for Multi-Family Buildings",
+     "Boise City Housing Authority",
+     "2027-01-14",
+     "https://bcacha.org/news/requests-for-bids-roof-replacement-for-multi-family-buildings/",
+     0,
+     "",
+     "2026-12-21",
      ""
     ]
    ],
