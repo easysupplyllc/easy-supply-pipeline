@@ -572,6 +572,21 @@
      "state": "CA"
     }
    ]
+  },
+  {
+   "key": "uwprojects",
+   "state": "WI",
+   "name": "Universities of Wisconsin · construction bids",
+   "url": "https://www.wisconsin.edu/procurement/construction/",
+   "format": "uwProjects",
+   "slot": 10,
+   "shard": 9,
+   "limited": true,
+   "checked": "2027-01-01T19:33:32.062Z",
+   "every": 16,
+   "sourceHash": "47aa7bdfb0be63ee225bd154101ce51c5ba82be411ccec5fb858ac73c4760393",
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -2251,6 +2266,45 @@
      "2026-11-30",
      "2:00 PM",
      "CA"
+    ]
+   ],
+   "omitted": 0
+  },
+  "uwprojects": {
+   "checked": "2027-01-01T19:33:32.062Z",
+   "rows": [
+    [
+     "A-24-012 AAC",
+     "Addenda · AAC construction · Music Hall Renovation and Addition: Asbestos Abatement",
+     "UW-Madison",
+     "2027-01-19",
+     "https://www.wisconsin.edu/procurement/construction/",
+     0,
+     "",
+     "2026-11-19",
+     "1:30 PM"
+    ],
+    [
+     "A-24-012 MEP",
+     "Addenda · MEP construction · Music Hall Renovation and Addition",
+     "UW-Madison",
+     "2027-01-05",
+     "https://www.wisconsin.edu/procurement/construction/",
+     0,
+     "",
+     "2026-11-19",
+     "1:30 PM"
+    ],
+    [
+     "A-24-012 GPC",
+     "Addenda · GPC construction · Music Hall Renovation and Addition",
+     "UW-Madison",
+     "2027-01-19",
+     "https://www.wisconsin.edu/procurement/construction/",
+     0,
+     "",
+     "2026-11-19",
+     "1:30 PM"
     ]
    ],
    "omitted": 0

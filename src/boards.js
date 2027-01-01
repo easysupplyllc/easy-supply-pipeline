@@ -1,3 +1,4 @@
+import {uwProjects} from './uw-projects.js'
 import {berkeleyCA} from './berkeley-ca.js'
 import {topeka,campbell} from './central-bids.js'
 import {okdot} from './okdot.js'
@@ -330,7 +331,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   const preview=b.key==='arosp'&&b.format==='arosp'&&b.url==='https://sas.arkansas.gov/procurement/bid-opportunities/'&&arPreview(link)
   if((!preview&&href.origin!==new URL(b.url).origin)||href.username||href.password)return
   if(/^(?:notice of (?:emergency )?award|intent to award|award notification|sole source award|RFI\b)/i.test(title+' '+code)||/^RFI\b/i.test(code))return
-  const informational=b.format==='maDsb'||b.format==='wa'&&(listing.selective||/\bRFI\b/i.test(listing.webs[0])||/\b(?:RFI|request for information|draft)\b/i.test(title))||
+  const informational=b.format==='uwProjects'||b.format==='maDsb'||b.format==='wa'&&(listing.selective||/\bRFI\b/i.test(listing.webs[0])||/\b(?:RFI|request for information|draft)\b/i.test(title))||
    b.format==='campusTable'&&listing.sole||b.key==='iwleegov'&&code.startsWith('SS')
   const groups=informational?[]:classify(b.format==='campbellKy'?title.slice(6):title)
   const item={id:code,buyer:scrub(clean(buyer),b.name),kind:'Solicitation',groups,due,
@@ -346,6 +347,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   }
   if(b.format==='boiseHousing'&&listing.visit||b.key==='meridianmi'&&listing.mandatory)item.directoryTitle='Check mandatory requirements · '+item.label
   if(b.format==='stLouis'&&rev)item.directoryTitle='Listed as '+code+rev+' · '+item.label
+  if(b.format==='uwProjects'&&rev)item.directoryTitle='Addenda · '+item.label
   if(b.format==='topeka'&&rev)item.directoryTitle='Updates · '+item.label
   if(b.format==='okdot'&&rev)item.directoryTitle='Amendment · '+item.label
   if(b.format==='njDpp')item.directoryTitle=(rev==='Amended'?'Amended · ':'')+'Check date · '+item.label
@@ -428,6 +430,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='moFmdc')moFmdc(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='msDfa')msDfa(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='uwProjects')uwProjects(b,html,add,at,day,clean,publishable)
  else if(b.format==='berkeleyCA')berkeleyCA(b,html,add,at,day,clean,publishable)
  else if(b.format==='topeka')topeka(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='campbellKy')campbell(b,html,add,at,day,clean,publishable,summaries)
