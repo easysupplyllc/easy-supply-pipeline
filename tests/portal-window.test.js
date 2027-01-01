@@ -1,0 +1,89 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {portalWindow} from '../scripts/portal-window.mjs'
+import {jurisdictionReport} from '../src/jurisdictions.js'
+import {slots} from '../src/network.js'
+
+const first='2026-12-30T20:47:55.000Z',second='2026-12-30T21:47:55.000Z'
+const health=(at,host)=>({host,condition:'current',stale:false,manualHold:false,failures:0,retryAt:null,lastSuccess:at,lastAttempt:at})
+const row=(id,due='2027-01-12')=>[id,'Printed Cups','Sample issuer',due,'https://example.org/'+id,1,'','','']
+function sample(checked=first){
+ const source={key:'ia',checked,read:2,href:'https://bidopportunities.iowa.gov/',status:'updated',health:health(checked,'bidopportunities.iowa.gov')}
+ const b={key:'ia',state:'IA',name:'State',initial:false,stale:false,checked,omitted:0,rows:[row('A'),row('B')]}
+ const directory={version:1,blocks:[b,{...b,key:'iddop',state:'ID'},{...b,key:'deadlineWI',state:'WI'}]}
+ return [jurisdictionReport([source]),directory,[],{sources:[source]},checked]
+}
+test('actual statewide notices and independent page observations exclude forecasts, index hits and repeats',()=>{
+ const a=sample(),r=portalWindow(...a)
+ assert.deepEqual(r.confirmed,['IA'])
+ assert.deepEqual(r.newPages,['ia'])
+ assert.equal(r.byState.IA.buyerLabels,1)
+ assert.doesNotMatch(JSON.stringify(r),/example.org|Printed Cups|Sample issuer/)
+ a[4]=second
+ a[1].blocks[0].rows.reverse()
+ const again=portalWindow(...a,r.window)
+ assert.deepEqual(again.unchanged,['ia'])
+ assert.deepEqual(again.fresh,[])
+ a[1].blocks[0].rows[0][0]='X'
+ assert.throws(()=>portalWindow(...a,r.window))
+ const n=sample(second)
+ assert.deepEqual(portalWindow(...n,r.window).changed,[])
+ n[1].blocks[0].rows[0][5]=0
+ const next=portalWindow(...n,r.window)
+ assert.deepEqual(next.fresh,['ia'])
+ assert.deepEqual(next.changed,['ia'])
+ assert.throws(()=>portalWindow(...a,next.window))
+ r.window.pages[0].rows='0'.repeat(64)
+ assert.throws(()=>portalWindow(...n,r.window))
+})
+test('no independent credit for elapsed rows, empty grids or superseded evidence',()=>{
+ const a=sample()
+ for(const row of a[1].blocks[0].rows)row[3]='2026-12-01'
+ const prev=portalWindow(...a)
+ assert.equal(prev.reported,1)
+ assert.deepEqual(prev.noLiveRows,['IA'])
+ assert.deepEqual(prev.confirmed,[])
+ const b=sample(second)
+ const s=b[3].sources[0]
+ s.read=0
+ s.health.condition='empty'
+ b[0]=jurisdictionReport([s])
+ const empty=portalWindow(...b,prev.window)
+ assert.deepEqual(empty.heldOrRemoved,['ia'])
+ assert.deepEqual(empty.confirmed,[])
+})
+test('reject hidden loss, wrong issuer and mismatched success evidence',()=>{
+ for(const patch of [{lastAttempt:second},{lastSuccess:second},{stale:true},{failures:1},{manualHold:true},
+  {retryAt:second},{host:'other.example.org'},{condition:'restricted'}]){
+  const a=sample()
+  Object.assign(a[3].sources[0].health,patch)
+  assert.throws(()=>portalWindow(...a))
+ }
+ for(const edit of [a=>a[3].sources[0].href='https://example.org/',a=>a[3].sources.push(a[3].sources[0]),
+  a=>a[1].blocks[0].rows[1][6]='2026-12-30',a=>a[1].blocks[0].initial=true,a=>a[3].sources[0].read=1]){
+  const a=sample()
+  edit(a)
+  assert.throws(()=>portalWindow(...a))
+ }
+})
+test('SCBO sibling clocks are independent even when the oldest timestamp is unchanged',()=>{
+ const slotsSC=slots.filter(b=>b.format==='scmore')
+ const obs=slotsSC.map(({key})=>({key,read:1,health:health(first,'scbo.sc.gov')}))
+ const group={key:'scmore',url:'https://scbo.sc.gov/online-edition',checked:first,read:obs.length,
+  status:'updated',pages:obs.length,refreshed:obs.length,observations:obs,health:health(first,'scbo.sc.gov')}
+ const d={version:1,blocks:obs.map(({key})=>({key,name:'SC',state:'SC',initial:false,stale:false,
+  checked:first,omitted:0,rows:[row(key)]}))}
+ const run=(at,prior)=>portalWindow(jurisdictionReport([group]),d,[group],{sources:[]},at,prior)
+ const baseline=run(first)
+ assert.deepEqual(baseline.confirmed,['SC'])
+ d.blocks[1].checked=second
+ assert.throws(()=>run(second,baseline.window))
+ obs[1].health=health(second,'scbo.sc.gov')
+ group.observations=[...obs].reverse()
+ const next=run(second,baseline.window)
+ assert.deepEqual(next.fresh,[obs[1].key])
+ assert.equal(next.byState.SC.newer,1)
+ assert.equal(next.byState.SC.oldest,first)
+ group.observations.pop()
+ assert.throws(()=>run(second,baseline.window))
+})
