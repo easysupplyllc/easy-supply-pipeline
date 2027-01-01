@@ -1,0 +1,66 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {slots} from '../src/network.js'
+import {localReach} from '../scripts/local-reach.mjs'
+
+const at='2027-01-02T05:30:00.000Z',checked='2027-01-01T21:47:54.012Z'
+function sample(key='miamibeach'){
+ const b=slots.find(b=>b.key===key)
+ const health={host:new URL(b.url).hostname,condition:'current',stale:false,lastSuccess:checked,
+  lastAttempt:checked,manualHold:false,retryAt:null,failures:0}
+ const c={key,url:b.site||b.url,status:'updated',read:1,pages:1,refreshed:1,checked,health}
+ const x={key,name:b.name,state:b.state,checked,initial:false,stale:false,omitted:0,
+  rows:[['ABC-1','Sample uniforms','Town of Example','2027-01-05',new URL('/event/1',b.url).href,1,'','','']]}
+ return [c,x]
+}
+function run(...pairs){
+ return localReach(pairs.map(([c])=>c),{version:1,blocks:pairs.map(([,x])=>x)},at)
+}
+test('local buyer labels exclude official state pages, forecasts, the national and regional indexes and page monitors',()=>{
+ const a=run(...['deadlineFL','syndication','gc16','iddop','moplan1','njdpp','page16031','miamibeach'].map(k=>sample(k)))
+ assert.equal(Object.keys(a.states).length,50)
+ assert.equal(Object.values(a.states).reduce((n,s)=>n+s.boards,0),1)
+ assert.equal(a.states.FL.fitLabels,1)
+ assert.equal(a.states.ID.buyerLabels,0)
+ assert.doesNotMatch(JSON.stringify(a),/ABC-1|Town of Example|uniforms|https:/)
+})
+test('only independently paired, complete current rows count',()=>{
+ for(const change of [
+  (c,x)=>x.initial=true,(c,x)=>x.stale=true,(c,x)=>x.omitted=1,(c,x)=>x.historyGap='2026-12-01',
+  (c,x)=>x.name='Different board',(c,x)=>x.state='ID',(c,x)=>x.checked=at,
+  c=>c.read=3,c=>c.refreshed=0,c=>c.status='failed',c=>c.originVerified=false,c=>c.url+='?unknown',
+  c=>c.health.host='example.org',c=>c.health.lastSuccess=at,c=>c.health.lastAttempt=at,
+  c=>c.health.failures=1,c=>c.health.retryAt=at,c=>c.health.manualHold=true,
+  (c,x)=>c.checked=x.checked=c.health.lastSuccess=c.health.lastAttempt='2026-12-31T04:00:00.000Z'
+ ]){
+  const pair=sample()
+  change(...pair)
+  assert.equal(run(pair).states.FL.boards,0,String(change))
+ }
+ const a=sample(),b=sample()
+ assert.throws(()=>run(a,b))
+ for(const [pos,value] of [[4,'https://external.invalid/'],[4,'https://test@events.miamibeachfl.gov/'],[5,2],[3,'2027-02-29'],[9,'ID']]){
+  const p=sample()
+  p[1].rows[0][pos]=value
+  assert.throws(()=>run(p))
+ }
+})
+test('collapse matching routes and normalized labels, isolate conflicts in either order and separate calendar boundaries',()=>{
+ const [c,x]=sample()
+ const row=x.rows[0]
+ for(const [id,buyer,due,fit,gone] of [
+  ['ABC-1','Town  of EXAMPLE','2027-01-05',1,''],
+  ['ABC-2','Town of Example','2027-01-04',0,''],
+  ['ABC-3','Town B','2027-01-04',1,''],['ABC-3','Town B','2027-01-01',1,''],
+  ['ABC-4','Town C','2027-01-04',1,'2027-01-01'],['ABC-5','Town D','',1,''],
+  ['ABC-6','Town E','2027-01-02',1,''],['ABC-7','Town F','2027-01-01',1,'']
+ ])x.rows.push([id,row[1],buyer,due,row[4],fit,gone,'',''])
+ c.read=x.rows.length-1
+ const a=run([c,x]).states.FL
+ assert.deepEqual([a.buyerLabels,a.fitLabels,a.fit,a.notices,a.conflicts,a.undated,a.dueToday],[1,1,1,2,1,1,1])
+ x.rows.reverse()
+ assert.deepEqual(run([c,x]).states.FL,a)
+ const west=sample('sandpoint')
+ west[1].rows[0][3]='2027-01-02'
+ assert.equal(run(west).states.ID.notices,1)
+})
