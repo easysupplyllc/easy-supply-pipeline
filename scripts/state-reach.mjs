@@ -1,6 +1,8 @@
 // Offline only: same-interval jurisdiction, directory and work/all captures.
 // Reconcile sampled listings with visible tasks. Neither code overlap nor
 // a tracked project proves screening, and counts never change portal status.
+import {websBanner} from './webs-evidence.mjs'
+import {websCard} from '../public/webs.js'
 import {njCards} from '../public/nj.js'
 import {iowaCards} from '../public/iowa.js'
 import {alaskaRecord,statusAlert} from '../public/notice-key.js'
@@ -48,7 +50,7 @@ function disposition(counts,matches,dates,projects,url){
 // title. Measure the narrower set of literal new screens separately.
 // Paired notices retain their own wording and never lend it to a sibling.
 function screenCounts(){
- return {exact:0,disputed:0,missingKey:0,sharedKey:0,titleMismatch:0}
+ return {exact:0,amended:0,disputed:0,missingKey:0,sharedKey:0,titleMismatch:0}
 }
 function screenEvidence(task,event,uses){
  if(event.dates.size!==1)return 'disputed'
@@ -56,7 +58,16 @@ function screenEvidence(task,event,uses){
  if(uses.get(task.key)!==1)return 'sharedKey'
  const titles=event.titles.get(route(task.id,task.buyer,task.href))
  if(!titles||titles.size!==1)return 'disputed'
- return typeof task.label==='string'&&task.label.trim()&&titles.has(task.label)?'exact':'titleMismatch'
+ if(typeof task.label!=='string'||!task.label.trim())return 'titleMismatch'
+ // Keep a presentation-only match separate from literal equality. The
+ // directory and screen must agree on the notice fields, even for an
+ // unchanged title, before a Washington screen can be attributed.
+ if(task.feed==='wa'){
+  const card=event.webs
+  if(!card?.notice||card.notice!==task.websNotice)return 'disputed'
+  if(websBanner(task,card))return 'amended'
+ }
+ return titles.has(task.label)?'exact':'titleMismatch'
 }
 // Separate scheduled source health from evidence of future supply. Check
 // every observed version before filtering by day. A past or undated variant
@@ -179,6 +190,7 @@ function measure(report,directory,at,work){
       const original=route(id,buyer,url)
       if(!event.titles.has(original))event.titles.set(original,new Set())
       event.titles.get(original).add(label)
+      if(p.key==='wa')event.webs={source:b.name,checked:b.checked,label,notice:websCard(b,row,Date.parse(at))}
      }
      if(work&&fit&&p.key==='ak')event.alaska=alaskaRecord({id,label,buyer,href:url},directory.tracker)
      // A current off-filter copy can contradict the closing date on

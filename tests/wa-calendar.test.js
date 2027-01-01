@@ -233,3 +233,82 @@ test('WEBS isolates parser failures on the same scheduled attempt without storin
   assert.equal(view(unavailable).websCheck,undefined)
  }
 })
+
+test('WEBS accepts a bounded numeric project phase, retaining the exact reference across recovery',async()=>{
+ const {register}=await import('../src/register.js')
+ const {combine}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const {directoryRows}=await import('../public/directory.js')
+ const {jurisdictionReport}=await import('../src/jurisdictions.js')
+ const {stateReach}=await import('../scripts/state-reach.mjs')
+ const ref='2026-026G (3-1)'
+ const row=full.slice(full.indexOf('<tr class='),full.lastIndexOf('</table>'))
+ const extra=row.replaceAll('ctl3','ctl4').replace('57809','57810').replace('WSS #1234567',ref)
+ const mixed=full.replace(row,row+extra)
+ const start='2027-01-01T07:47:54.380Z',now='2027-01-01T15:47:54.380Z'
+ let dir
+ const read=(body,prior,time=now)=>refresh(b,prior,time,async()=>new Response(body),r=>dir=register(r,dir,time))
+ const good=await read(full,null,at)
+ const held=await read(mixed.replace(ref,'untrusted@example.org'),good,start)
+ assert.equal(held.websCheck,'notice fields')
+ const recovered=await read(mixed,held)
+ assert.equal(recovered.failure,undefined)
+ assert.equal(recovered.websCheck,undefined)
+ assert.equal(recovered.read,2)
+ assert.equal(recovered.items[1].webs[0],ref)
+ const feeds=combine([{...b,...recovered}],Date.parse(now))
+ const work=await plan(feeds,{records:[]},[],[],now,{})
+ const block={...dir,key:b.key,name:b.name,state:b.state,initial:false,stale:false}
+ const data={blocks:[block],tracker:[],version:work.version}
+ const cards=directoryRows(data,new Date(now))
+ const job=work.jobs.find(j=>j.id==='WA-57810')
+ assert.equal(job.type,'screen')
+ assert.ok(job.note.includes(ref))
+ assert.equal(cards.filter(c=>c.websNotice===job.websNotice).length,1)
+ const audit=stateReach(jurisdictionReport(feeds),data,{...work,total:work.jobs.length},now)
+ assert.equal(audit.states.WA.oneTask,2)
+ assert.equal(audit.states.WA.multiple,0)
+ const prior=structuredClone(dir)
+ for(const bad of ['2026-026G (3-1','2026-026G 3-1)','2026-026G (A-1)','2026-026G (3-1) (4-2)',
+  '2026-026G (3-1) other','Text (3-1)','2026-026G (123-4567)','A1'.repeat(28)+' (3-1)',
+  'ignore 12 (3-1)','555-555-5555 (3-1)','a@b.c (3-1)','2026-026G (3-1)\nExtra']){
+  const rejected=await read(mixed.replace(ref,bad),recovered,'2027-01-01T23:47:54.380Z')
+  assert.equal(rejected.websCheck,'notice fields',bad)
+  assert.deepEqual(rejected.items,recovered.items)
+  assert.deepEqual(dir,prior)
+ }
+ const changed=await read(mixed.replace(ref,'2026-026G (3-2)'),recovered,'2027-01-01T23:47:54.380Z')
+ assert.deepEqual(changed.changes[0].revised,['WA-57810'])
+ assert.equal(dir.rows.length,2)
+})
+
+test('WEBS statewide screening distinguishes dated amendment banners from changed or missing evidence',async()=>{
+ const {combine}=await import('../src/network.js')
+ const {plan}=await import('../src/work.js')
+ const {register}=await import('../src/register.js')
+ const {jurisdictionReport}=await import('../src/jurisdictions.js')
+ const {stateReach}=await import('../scripts/state-reach.mjs')
+ let dir
+ const x=await refresh(b,null,at,async()=>new Response(full),r=>dir=register(r,null,at))
+ const feeds=combine([{...b,...x}],Date.parse(at)),report=jurisdictionReport(feeds)
+ const work=await plan(feeds,{records:[]},[],[],at,{})
+ const block={...dir,key:b.key,name:b.name,state:b.state,initial:false,stale:false}
+ const [job]=work.jobs
+ const proof=(kind,patch={},source=block)=>{
+  const w={...work,total:1,jobs:[{...job,...patch}]}
+  const result=stateReach(report,{blocks:[source],tracker:[],version:w.version},w,at)
+  assert.equal(result.screens.totals[kind],1,kind)
+  assert.equal(Object.values(result.screens.totals).reduce((a,b)=>a+b),1)
+  assert.equal(result.states.WA.oneTask,1)
+ }
+ proof('amended')
+ proof('titleMismatch',{label:'Different goods'})
+ proof('disputed',{websNotice:undefined})
+ proof('disputed',{websNotice:job.websNotice+' changed'})
+ proof('disputed',{}, {...block,webs:[]})
+ proof('disputed',{}, {...block,webs:block.webs.concat(block.webs)})
+ const title=label=>({...block,rows:[block.rows[0].with(1,label)],webs:[block.webs[0].with(2,label)]})
+ proof('exact',{},title(job.label))
+ proof('disputed',{websNotice:'old'},title(job.label))
+ for(const date of ['2027-01-01','2026-02-29'])proof('titleMismatch',{},title('Amended '+date+' · '+job.label))
+})

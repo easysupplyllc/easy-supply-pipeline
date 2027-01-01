@@ -5,7 +5,10 @@ export function websNotice(id,url,due,fields){
     !Array.isArray(fields)||fields.length!==4||!fields.every(x=>typeof x==='string'))return
  const [ref,plan,questions,meeting]=fields
  const date=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
- if(!date(due)||!/^([A-Za-z0-9][A-Za-z0-9 .#/_-]{0,59})$/.test(ref)||!/[0-9]/.test(ref)||
+ // A project number may end in a numeric phase, e.g. 2026-026G (3-1).
+ // Validate the base independently. Keep the suffix in the revision and display.
+ const base=ref.replace(/ \(\d{1,2}-\d{1,2}\)$/,'')
+ if(!date(due)||ref.length>60||!/^[A-Za-z0-9][A-Za-z0-9 .#/_-]{0,59}$/.test(base)||!/[0-9]/.test(base)||
     /www\.|ignore|instructions|prompt|\d{3}[ .-]?\d{3}[ .-]?\d{4}/i.test(ref)||
     !/^[YN]$/.test(plan)||questions&&!date(questions)||
     meeting&&(!date(meeting.slice(0,10))||!/^.{10} (?:[01]\d|2[0-3]):[0-5]\d$/.test(meeting)))return
