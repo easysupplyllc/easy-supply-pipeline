@@ -214,3 +214,25 @@ test('separate actual reinstatements from seeds, new pages, expired samples and 
  stale.window.held[0].checked=second
  assert.throws(()=>run(next,stale.window))
 })
+test('tenant evidence reconciles public event counts across both projections without crediting legacy checks',()=>{
+ const b=slots.find(x=>x.key==='jgStateOfNewMexico')
+ const source={key:b.key,status:'updated',checked:first,read:2,matches:1,pages:1,refreshed:1,
+  url:b.url,health:health(first,new URL(b.url).hostname)}
+ const rows=['NM-1','NM-2'].map((id,n)=>[id,n?'Printed Cups':'Water Pumps',b.name,'2027-01-18',b.url,n,'','2026-12-22','3:00 PM','NM'])
+ const block={key:b.key,state:'NM',name:b.name,platform:'JAGGAER',initial:false,stale:false,checked:first,omitted:0,rows}
+ const run=(s=source,x=block)=>portalWindow(jurisdictionReport([s]),{version:1,blocks:[x]},[s],{sources:[]},second)
+ assert.deepEqual(run().eventGrids,[{key:b.key,status:'pending'}])
+ const proof={uniqueEvents:3,repeatedEvents:1,retrieval:'downloaded',validatorBound:false}
+ source.portalCapture=proof
+ const audit=run()
+ assert.deepEqual(audit.eventGrids,[{key:b.key,checked:first,status:'checked',uniqueEvents:3,repeatedEvents:1,
+  filtered:1,listed:2,matches:1,retrieval:'downloaded'}])
+ assert.equal(audit.byState.NM.buyerLabels,0)
+ assert.doesNotMatch(JSON.stringify(audit),/NM-1|Printed Cups|sciquest/)
+ for(const patch of [{uniqueEvents:1},{uniqueEvents:null},{repeatedEvents:-1},{uniqueEvents:100},
+   {retrieval:'revalidated'},{retrieval:'initial'},{retrieval:'retained'}])
+  assert.throws(()=>run({...source,portalCapture:{...proof,...patch}}))
+ for(const [field,value] of [[0,'nm-2'],[2,'Another buyer'],[4,b.url+'&id=1'],[5,1],[8,'14:00 AM'],[9,'GA']])
+  assert.throws(()=>run(source,{...block,rows:[rows[0].with(field,value),rows[1]]}))
+ assert.equal(run({...source,portalCapture:{...proof,retrieval:'revalidated',validatorBound:true}}).eventGrids[0].listed,2)
+})

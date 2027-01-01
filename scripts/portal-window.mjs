@@ -84,6 +84,34 @@ function gapEvidence(state,key,portal,blocks,boards,core,at){
  if(!seen.size||seen.size!==s.read)return result
  return {...result,evidence:'retained',checked:x.checked,futureRows,futureFit}
 }
+// Shared tenant URLs cannot distinguish one solicitation from another.
+// Cross-check independently emitted board counts against the literal rows.
+// Keep pre-upgrade downloads separate until their own scheduled full read.
+function eventEvidence(board,block,ob,rows){
+ const proof=ob.portalCapture
+ if(proof?.uniqueEvents==null){
+  check(proof?.repeatedEvents===undefined)
+  return {key:board.key,status:'pending'}
+ }
+ const {uniqueEvents,repeatedEvents,retrieval,validatorBound}=proof
+ check(block.name===board.name&&block.platform==='JAGGAER'&&
+  typeof validatorBound==='boolean'&&(retrieval==='downloaded'||retrieval==='revalidated'&&validatorBound)&&
+  Number.isSafeInteger(uniqueEvents)&&uniqueEvents>=rows.length&&
+  Number.isSafeInteger(repeatedEvents)&&repeatedEvents>=0&&uniqueEvents+repeatedEvents<=100)
+ const ids=new Set()
+ let matches=0
+ for(const [id,,buyer,due,url,fit,,posted,clock,state] of rows){
+  const key=id.trim().toUpperCase()
+  check(key&&!ids.has(key)&&buyer===board.name&&url===board.url&&state===board.state&&
+   stamp(due+'T00:00:00.000Z')&&(!posted||stamp(posted+'T00:00:00.000Z')&&posted<=due)&&
+   /^(?:0?[1-9]|1[012]):[0-5]\d [AP]M$/.test(clock)&&[0,1].includes(fit))
+  ids.add(key)
+  matches+=fit
+ }
+ check(matches===ob.matches)
+ return {key:board.key,status:'checked',checked:block.checked,retrieval,uniqueEvents,repeatedEvents,
+  filtered:uniqueEvents-rows.length,listed:rows.length,matches}
+}
 // Call after replay-coverage on the same revision. Keep jurisdiction totals
 // distinct from sources with actual visible rows. No credit for a forecast,
 // a seed, a wholly elapsed register or a portal with no active evidence.
@@ -91,7 +119,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
  const reach=stateDiscovery(report,directory,at)
  const blocks=unique(directory.blocks),boards=unique(coverage),core=unique(markets.sources)
  const {before,lost}=previous(prior,at),held=[],recovered=[],pages=[],fresh=[],unchanged=[],newPages=[],changed=[]
- const filteredPages=[]
+ const filteredPages=[],eventGrids=[]
  const gaps={missing:[],checks:[]}
  const confirmed=[],noLiveRows=[],facilitiesOnly=[],byState={}
  for(const [state,portal] of registry){
@@ -149,6 +177,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
      continue
     }
     check(rows.length>0&&ob.read===rows.length)
+    if(b.format==='jaggaer')eventGrids.push(eventEvidence(b,block,ob,rows))
     // Hash literal register evidence before applying date filters. A local
     // midnight rollover alone must never look like an issuer edit.
     const item=fingerprint(state,b,block,rows)
@@ -187,7 +216,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
  const heldOrRemoved=[...before.keys()].filter(k=>!filteredPages.includes(k)&&!pages.some(p=>p.key===k)).sort()
  const window={at,pages,held,digest:digest([at,pages,held])}
  return {reported:report.totals.currentStatePortals,confirmed,noLiveRows,facilitiesOnly,byState,gaps,
-  fresh,unchanged,newPages,changed,heldOrRemoved,recovered,filteredPages,window}
+  fresh,unchanged,newPages,changed,heldOrRemoved,recovered,filteredPages,eventGrids,window}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [jur,directory,coverage,markets,at,prior]=process.argv.slice(2)
