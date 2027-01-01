@@ -935,6 +935,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
      at>=Date.parse(s.checked)&&at-Date.parse(s.checked)<=19*3600000&&/^(?:1[012]|[1-9]):[0-5]\d [ap]\.m\. C[SD]T$/.test(i.close)
     jobs.at(-1).note=(clock?'City lists '+i.close+'. ':'')+'Verify submission time, packet revisions and any IonWave requirements on the city notice.'
    }
+   if(s.key==='msdfa'&&!i.missingSince)jobs.at(-1).note='Check the RFx number in DFA Bids. Verify the receipt deadline in the advertisement and latest addendum. Review any construction requirements before sourcing.'
    if(s.key==='njdpp'&&!i.missingSince)jobs.at(-1).note='Find the bid number in Treasury legal notices. The listed date is publication. Verify the response deadline and all amendments with NJSTART.'
    if(s.key==='sandpoint')jobs.at(-1).note='Verify the receipt time, time zone, mandatory meetings and addenda on the city detail page.'
    if(s.key==='fargond')jobs.at(-1).note='Find the title on the city table. The reference is a local listing key. Confirm the bid number, receipt time, time zone and amendments in Bonfire.'

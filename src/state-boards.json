@@ -217,6 +217,20 @@
      "directoryTitle": "Projected issue January · Forecast · Printing - Validation Envelopes"
     }
    ]
+  },
+  {
+   "key": "msdfa",
+   "name": "Mississippi DFA · statewide construction bids",
+   "state": "MS",
+   "url": "https://www.dfa.ms.gov/construction-solicitations-bid-tabs",
+   "format": "msDfa",
+   "limited": true,
+   "checked": "2027-01-01T07:35:48.141Z",
+   "sourceHash": "742b5c10cf59eaf13e0a32a224369247604a7f182c8378260176d66381a6b81f",
+   "shard": 9,
+   "slot": 7,
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -2318,6 +2332,45 @@
      "Department of Higher Education and Workforce Development",
      "",
      "https://missouribuys.mo.gov/state-missouri-upcoming-bid-opportunities?page=1",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "msdfa": {
+   "checked": "2027-01-01T07:35:48.141Z",
+   "rows": [
+    [
+     "3160008355",
+     "ADA Improvements",
+     "Boswell Regional Center",
+     "2027-01-07",
+     "https://www.dfa.ms.gov/construction-solicitations-bid-tabs",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3160008434",
+     "New Industrial Training Facility",
+     "East Mississippi Community College",
+     "2027-01-19",
+     "https://www.dfa.ms.gov/construction-solicitations-bid-tabs",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "3160008437",
+     "MMNS Trail Repairs (Entrance Modifications)",
+     "LeFleur's Bluff State Park",
+     "2027-01-19",
+     "https://www.dfa.ms.gov/construction-solicitations-bid-tabs",
      0,
      "",
      "",

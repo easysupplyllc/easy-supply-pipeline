@@ -331,7 +331,6 @@ test('state purchasing directions remain gaps regardless of similarly named acti
   ['ME','Maine VSS','www.maine.gov',/goods.*Public Access.*Vendor Self-Service.*RFQs.*October 1, 2025/],
   ['MI','SIGMA VSS','www.michigan.gov',/open bids.*planned projects.*omit/],
   ['RI','Ocean State Procures','ridop.ri.gov',/OSP.*Register.*RIVIP.*municipal.*school/],
-  ['MS','MAGIC','www.dfa.ms.gov',/RFx.*product alerts.*electronically/],
   ['OK','Oklahoma Supplier Portal','oklahoma.gov',/Public Events.*login.*evaluation/],
   ['WV','wvOASIS','www.state.wv.us',/Published Solicitations.*category.*Attachments.*final assembly/],
   ['MO','MissouriBUYS','missouribuys.mo.gov',/MOVERS.*September 18, 2024.*earlier/],
