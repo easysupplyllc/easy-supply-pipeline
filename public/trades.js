@@ -590,7 +590,7 @@ export function prepare(data,now=new Date()){
     }
     if(esbdDates)continue
    }
-   if((b.key==='berkeleyca'||b.key==='pwdme')&&(b.initial||b.stale))continue
+   if((b.key==='sddot'||b.key==='berkeleyca'||b.key==='pwdme')&&(b.initial||b.stale))continue
    primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,close:clock,missingSince:removed,
     feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted},state==='TX'&&esbdLink(href))
   }

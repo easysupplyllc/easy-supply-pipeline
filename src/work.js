@@ -609,7 +609,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const nyPairs=reporterCopies(nyRows('nyscr'),nyRows('gc'),i=>recordFor(i,records))
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
-  if((s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
+  if((s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
   for(const i of [...(s.missing?.items||[]),...s.items])if(!i.esbdDates)primary.add(identity(s,i),i)
  }
  for(const s of sources)if(s.key==='gc')for(const i of s.items){
@@ -668,7 +668,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(['pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
+   if(['sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
    if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
@@ -779,6 +779,12 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const countyReceipt=s.key==='county21073'&&!i.missingSince&&observed(s)&&franklinClock(i)
    const response=s.key==='in'&&clocks.get(i)
    const type=(response&&!response.utc)||esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   // Do not treat the DOT letting day as a response date. Require a
+   // current two-page observation to start a new verification.
+   if(s.key==='sddot'&&(type==='screen'||type==='verify date')&&
+      (!observed(s)||!s.health||s.health.manualHold||s.health.failures||s.health.retryAt||
+       s.checked!==s.health.lastSuccess||s.checked!==s.health.lastAttempt||
+       !dated(i.opening)||i.opening<=today||i.due))continue
    // A rotating page may have dropped the old product flag already.
    // An off-filter copy cannot supply positive product evidence. Require
    // the same route and printed clock before excluding that transition.
@@ -967,6 +973,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='albuilds'&&!i.missingSince){
     jobs.at(-1).note=[i.rev?.includes('prequal')&&'Prequalification listed.',i.rev?.includes('prebid')&&'Check pre-bid attendance.',
      'Find the Build ID on Alabama Builds. Verify the buyer, receipt time, qualifications and amendments in the advertisement.'].filter(Boolean).join(' ')
+   }
+   if(s.key==='sddot'&&type==='verify date'){
+    const job=jobs.at(-1)
+    job.opening=i.opening
+    job.note='SDDOT letting '+i.opening+'. Match the PCN and check combination bids, prequalification, addenda and the separate response deadline. Bid files require SDEBS login.'
    }
    if(s.key==='pwdme'&&type==='screen')jobs.at(-1).note='Confirm receipt time, site meetings and addenda on the district notice. Check for a separate supply lot.'
    if(s.key==='berkeleyca'&&type==='screen')jobs.at(-1).note='City cutoff 2:00 PM Pacific. Verify the spec number, addenda, delivery sites and whether supplies can be bid separately from equipment.'

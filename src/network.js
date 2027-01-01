@@ -20,6 +20,7 @@ import {cumberlandCode,CumberlandLayout,rssReason} from './cumberland-nj.js'
 import {countyChannel} from './county-channels.js'
 import {esbdDisputes,esbdKey,esbdTime,esbdPosting,esbdLink} from '../public/esbd-dates.js'
 import {metroBoard} from './city-record.js'
+import {advertised} from './sd-lettings.js'
 import {sampleOcean} from './ocean.js'
 import {IonLayout,ionReason,countyIonCode,leeGrid,washGrid,washReason,directGrid,checkedLanding,checkTarget} from './county-ion.js'
 import {indexVersions,indexOccurrence,collapseIndex} from './index-versions.js'
@@ -166,6 +167,17 @@ for(const [prior,next] of [['usnewarkde','pwdme'],['uscityofwasilla','uwprojects
  if(original.shard!==alternate.shard||original.slot+8!==alternate.slot||
     original.every||alternate.every!==16)throw Error('Review municipal rotation')
  original.every=16
+}
+// Two requests share the two empty municipal phases on shard 10.
+// Keep both towns on their last successful phase (Jan 1, 13:47 UTC).
+{
+ const sd=slots.find(b=>b.key==='sddot')
+ if(sd.shard!==10||sd.slot!==13||sd.every!==16||sd.format!=='sdLettings')throw Error('Review SDDOT rotation')
+ for(const key of ['ussantapaula','ushardeevillesc']){
+  const town=slots.find(b=>b.key===key)
+  if(town.shard!==10||town.slot!==5||town.every||town.read!==0||town.format!=='civic')throw Error('Review SDDOT capacity')
+  town.every=16
+ }
 }
 // Brentwood was empty at baseline and Jan 1 07:47 UTC.
 // Retain that phase. The other half goes to the school district.
@@ -1136,7 +1148,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const filterVersion=b.key==='in'&&b.format==='in'||b.key==='wa'&&b.format==='wa'?2:
    (b.key==='vt'&&b.format==='vt'||b.key==='neb'&&b.format==='ne'||b.key==='pa'&&b.format==='pa'||b.key==='nyscr'&&b.format==='nyscr'||b.key==='bfwestada'&&b.format==='bonfire'||b.format==='gc'&&['gc10','gc26','gc299','gc23','gc249'].includes(b.key))?1:null
   const conditional=(!filterVersion||prev?.filterVersion===filterVersion)&&
-   b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
+   b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='sdLettings'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
    b.format!=='ak'&&b.format!=='wayneResa'&&b.format!=='beachCalendar'&&b.format!=='franklinKy'&&b.format!=='stLouis'&&b.format!=='alBuilds'&&b.format!=='ilCdb'&&b.format!=='maDsb'&&b.format!=='idDpw'&&b.format!=='moFmdc'&&b.format!=='msDfa'&&b.format!=='njDpp'&&b.format!=='campbellKy'&&b.format!=='uwProjects'&&b.format!=='portlandWater'&&b.format!=='berkeleyCA'&&b.format!=='topeka'&&b.format!=='okdot'&&b.format!=='baltimore'&&b.format!=='worcester'&&b.format!=='harfordSchools'&&b.format!=='wichita'&&b.format!=='hutchinson'&&b.format!=='boiseHousing'&&b.format!=='cityBids'&&b.format!=='memphis'&&b.format!=='waterBoard'&&b.format!=='issuerOpenings'&&b.format!=='parkBids'&&b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
    (b.format!=='bonfire'||bonfireReusable(b,prev,records,at))
   const headers=conditional?{'If-None-Match':prev.etag}:{}
@@ -1174,6 +1186,13 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    log?.([])
    const pageChanged=prior.pageHash!==pageHash?at:prior.pageChanged
    return {checked:at,attempted:at,pageHash,pageChanged,read:0,items:[],changes:[]}
+  }
+  if(b.format==='sdLettings'){
+   diagnostic.stage='navigation'
+   const target=advertised(b,body,at)
+   diagnostic={page:2,stage:'request'}
+   const res=await request(target.href)
+   body={index:body,detail:await listingBody(res,diagnostic)}
   }
   if(b.format==='ion'&&!directGrid(b)){
    diagnostic.stage='navigation'
@@ -1245,7 +1264,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   if(countyIonCode(b)||['topeka','campbellKy','okdot'].includes(b.format))gridReceipts(prior,result)
   if(b.format==='tx'&&Number.isSafeInteger(prior.listed))result.previousListed=prior.listed
   if(b.referral)result.confirmedUrl=url
-  const tag=b.format!=='ocean'&&b.format!=='ion'&&res.headers.get('etag')
+  const tag=b.format!=='sdLettings'&&b.format!=='ocean'&&b.format!=='ion'&&res.headers.get('etag')
   if(url===b.url&&validTag(tag)){
    result.etag=tag
    result.downloaded=at

@@ -602,6 +602,21 @@
    "sourceHash": "eb4b608f301895e9392f8d179c7c56c69c6003d2b86817b92330ba93846fd11c",
    "read": 4,
    "items": []
+  },
+  {
+   "key": "sddot",
+   "state": "SD",
+   "name": "South Dakota Department of Transportation",
+   "url": "https://apps.sd.gov/HC65BidLetting/ebslettings1.aspx",
+   "format": "sdLettings",
+   "limited": true,
+   "checked": "2027-01-01T21:33:51.716Z",
+   "sourceHash": "e07b99328736f319cb3a5a576f4abf24062cc7e59f9804bd58c5267e123f9632",
+   "shard": 10,
+   "slot": 13,
+   "every": 16,
+   "read": 8,
+   "items": []
   }
  ],
  "seed": {
@@ -2374,6 +2389,108 @@
      "",
      "10:00 AM",
      "ME"
+    ]
+   ],
+   "omitted": 0
+  },
+  "sddot": {
+   "checked": "2027-01-01T21:33:51.716Z",
+   "rows": [
+    [
+     "PCN-09NU",
+     "Letting 2027-01-20 · Combo · NH 0016(109)64 - Grading, AC Surfacing, C&G, Str Sewer (Rapid City)",
+     "South Dakota Department of Transportation",
+     "",
+     "https://apps.sd.gov/HC65BidLetting/ebslettings1.aspx",
+     0,
+     "",
+     "",
+     "",
+     "SD"
+    ],
+    [
+     "PCN-X06H",
+     "Letting 2027-01-20 · Combo · 23 2745( ) - Water and Sanitary Sewer Adjustments (Rapid City)",
+     "South Dakota Department of Transportation",
+     "",
+     "https://apps.sd.gov/HC65BidLetting/ebslettings1.aspx",
+     0,
+     "",
+     "",
+     "",
+     "SD"
+    ],
+    [
+     "PCN-X06U",
+     "Letting 2027-01-20 · Combo · CIP 51418( ) - Water and Sanitary Sewer (Rapid City)",
+     "South Dakota Department of Transportation",
+     "",
+     "https://apps.sd.gov/HC65BidLetting/ebslettings1.aspx",
+     0,
+     "",
+     "",
+     "",
+     "SD"
+    ],
+    [
+     "PCN-0AGN",
+     "Letting 2027-01-20 · P TAPU(58) - PCC Shared Use Path (Rapid City)",
+     "South Dakota Department of Transportation",
+     "",
+     "https://apps.sd.gov/HC65BidLetting/ebslettings1.aspx",
+     0,
+     "",
+     "",
+     "",
+     "SD"
+    ],
+    [
+     "PCN-04XF",
+     "Letting 2027-01-20 · NH-B 0012(197)183 - Replace Structure, Approach Grading, AC (Mobridge)",
+     "South Dakota Department of Transportation",
+     "",
+     "https://apps.sd.gov/HC65BidLetting/ebslettings1.aspx",
+     0,
+     "",
+     "",
+     "",
+     "SD"
+    ],
+    [
+     "PCN-06D9",
+     "Letting 2027-01-20 · P 0038(50)304 - Mill, AC Surfacing, Pavement Markings (Mitchell)",
+     "South Dakota Department of Transportation",
+     "",
+     "https://apps.sd.gov/HC65BidLetting/ebslettings1.aspx",
+     0,
+     "",
+     "",
+     "",
+     "SD"
+    ],
+    [
+     "PCN-0AAR",
+     "Letting 2027-01-20 · NH-P 0042(106) - Asphalt Surface Treatment (Belle Fourche)",
+     "South Dakota Department of Transportation",
+     "",
+     "https://apps.sd.gov/HC65BidLetting/ebslettings1.aspx",
+     0,
+     "",
+     "",
+     "",
+     "SD"
+    ],
+    [
+     "PCN-0AAE",
+     "Letting 2027-01-20 · NH-P 0043(252) - Rout & Seal (Custer)",
+     "South Dakota Department of Transportation",
+     "",
+     "https://apps.sd.gov/HC65BidLetting/ebslettings1.aspx",
+     0,
+     "",
+     "",
+     "",
+     "SD"
     ]
    ],
    "omitted": 0
