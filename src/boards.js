@@ -8,6 +8,7 @@ import {miamiBeach} from './miami-beach.js'
 import {moFmdc} from './mo-fmdc.js'
 import {msDfa} from './ms-dfa.js'
 import {njDpp} from './nj-dpp.js'
+import {wichita} from './wichita.js'
 import {hutchinson} from './hutchinson.js'
 import {boiseHousing} from './boise-housing.js'
 import {edition,adFields} from './scbo.js'
@@ -420,6 +421,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='moFmdc')moFmdc(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='msDfa')msDfa(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='wichita')wichita(b,html,add,at,clean,publishable,summaries)
  else if(b.format==='hutchinson')hutchinson(b,html,add,at,clean,publishable,summaries)
  else if(b.format==='boiseHousing')boiseHousing(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='cityBids')cityBids(b,html,add,at,day,clean,publishable,summaries)

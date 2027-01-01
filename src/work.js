@@ -1,3 +1,4 @@
+import {wichitaClock} from './wichita.js'
 import {franklinClock} from './franklin-ky.js'
 import {njPairs} from '../public/nj.js'
 import {iowaPairs,iowaTime,recentIowa,iowaTracked} from '../public/iowa.js'
@@ -782,7 +783,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
       (!texasCopies||texasCopies.every(([due,href,fit,retained,returned,time,notice])=>
        due===i.due&&href===i.href&&!retained&&!returned&&!notice&&
        (fit===null?href&&esbdTime(time)&&time===i.close:chemicalInputs(fit?.[0])))))continue
-   if(type==='screen'&&(countyReceipt&&Date.parse(countyReceipt.utc)<=at||response&&Date.parse(response.utc)<=at||pastDisplay(s.key,wall,i.href,i.due,i.close))){past++;continue}
+   const cityClose=s.key==='wichitaks'&&type==='screen'&&observed(s)&&wichitaClock(s,i,at)
+   if(type==='screen'&&(cityClose?.instant<=at||countyReceipt&&Date.parse(countyReceipt.utc)<=at||response&&Date.parse(response.utc)<=at||pastDisplay(s.key,wall,i.href,i.due,i.close))){past++;continue}
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
    const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
@@ -939,6 +941,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(countyReceipt&&type==='screen'){
     jobs.at(-1).clock=countyReceipt
     jobs.at(-1).note='Franklin County requires physical receipt. Verify the solicitation number, delivery address, cutoff and addenda on the county notice.'
+   }
+   if(s.key==='wichitaks'){
+    jobs.at(-1).note=(cityClose?'City lists '+cityClose.clock+'. ':'')+
+     'Match the reference under Open Public Opportunities. Verify the deadline, submission route and addenda in the city posting.'
    }
    if(s.key==='hutchks'){
     const clock=type==='screen'&&observed(s)&&s.health&&!s.health.failures&&!s.health.retryAt&&!s.health.manualHold&&
