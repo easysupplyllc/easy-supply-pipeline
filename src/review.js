@@ -74,7 +74,7 @@ export function noticeChanges(before,after,texas=false){
    // Learning a previously unrecorded SCBO time is not an amendment.
    // The work queue compares it to the tracked time independently.
    const clockChanged=prior.close!==row.close&&(!scAd(row.href)||!!prior.close)
-   if(clockChanged||['due','posted','label','href','rev'].some(x=>prior[x]!==row[x]))flag(revised,row)
+   if(clockChanged||['due','posted','label','href','rev','lapacAt'].some(x=>prior[x]!==row[x]))flag(revised,row)
   }
  }
  for(const [k,row] of old)if(!next.has(k))removed.push(row.id)

@@ -3,7 +3,7 @@ import {iowaCards,iowaTime,impacs,recentIowa} from './iowa.js'
 import {websCard} from './webs.js'
 import {indianaClock} from './indiana.js'
 import {mataRecord} from './memphis.js'
-import {scClock,alaskaNumber,alaskaRecord,alaskaDateConflict,parkRecord} from './notice-key.js'
+import {bostonDetail,scClock,alaskaNumber,alaskaRecord,alaskaDateConflict,parkRecord} from './notice-key.js'
 import {washingtonDetail,washingtonLink,washingtonRecord,bonfireDetail,bonfireRecord,bidAuthorRecord,bidAuthorStates,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
 import {esbdTime,esbdPosting,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
@@ -104,7 +104,7 @@ export function bostonMirrors(city,index,tracked){
  for(const [key,copy] of group(index)){
   const item=targets.get(key)
   if(!item||!copy||item.missingSince||copy.missingSince||!item.fit||statusAlert(item.label)||
-     !/^EV\d{8}$/.test(item.id)||item.href!=='https://www.boston.gov/bid-listings/'+item.id.toLowerCase()||
+     !bostonDetail(item.id,item.href)||
      !/^BA-[a-f0-9]{12}$/.test(copy.id)||!/^https:\/\/bidauthor\.com\/bid\/city-of-boston-ma-[a-z0-9_-]+$/.test(copy.href)||
      !copy.href.endsWith('-'+copy.id.slice(3))||tracked(item)||tracked(copy))continue
   hidden.add(copy.row)
@@ -704,7 +704,7 @@ export function prepare(data,now=new Date()){
    indianaClock({id,href:url,due,close:clock})
   const listingPhase=response&&!owner&&!response.utc?'Verify date':
    response&&!owner&&Date.parse(response.utc)<=now.getTime()?'Expired':
-   phase(due,removed,wall(state),texas(b)||['vt','ia','jgDASIowa'].includes(b.key)?undefined:localOrder?localClock:clock)
+   phase(due,removed,wall(state),texas(b)||['vt','ia','jgDASIowa','boston'].includes(b.key)?undefined:localOrder?localClock:clock)
   // A local board or search index can also match the held project.
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.
@@ -827,6 +827,11 @@ export function prepare(data,now=new Date()){
    b.key==='vt'&&state==='VT'&&valid(due)&&valid(posted)&&posted<=due&&!secondary&&!separate&&!verifyListing&&
     b.initial===false&&b.stale===false&&b.omitted===0&&!b.historyGap&&now>=Date.parse(b.checked)&&now-Date.parse(b.checked)<=11*3600000&&
     (listingPhase==='Open'||listingPhase==='Due today')&&vermontReceipt(id,url,clock)||
+   b.key==='boston'&&state==='MA'&&buyer==='City of Boston'&&bostonDetail(id,url)&&
+    valid(due)&&valid(posted)&&posted<=due&&!secondary&&!separate&&!verifyListing&&
+    b.initial===false&&b.stale===false&&b.omitted===0&&!b.historyGap&&now>=Date.parse(b.checked)&&
+    now-Date.parse(b.checked)<=19*3600000&&(listingPhase==='Open'||listingPhase==='Due today')&&
+    /^(?:1[012]|[1-9]):[0-5]\d [AP]M$/.test(clock)&&clock||
    b.key==='pa'&&state==='PA'&&valid(due)&&!separate&&!verifyListing&&
     (listingPhase==='Open'||listingPhase==='Due today')&&paReceipt(clock))
   const webs=b.key==='wa'&&!p&&!separate&&websCard(b,rowData,now)

@@ -1,6 +1,6 @@
 // Compact per-listing rows, separate from the import queue. Ordinary removal history lasts 30 days.
 import {easternCutoff} from '../public/cutoff.js'
-import {preserveIndexDates,preserveCounty,countyListing,marylandSubject} from '../public/notice-key.js'
+import {bostonDue,preserveIndexDates,preserveCounty,countyListing,marylandSubject} from '../public/notice-key.js'
 function key([id,label,buyer,due,href,,,posted,,state],versions=false){
  if(href?.startsWith('https://bidauthor.com/bid/'))return JSON.stringify([id,buyer,href,state||'US'])
  if(!countyListing({id,href})&&!marylandSubject({id,label,buyer,href,state}))return JSON.stringify([id,buyer,href])
@@ -34,7 +34,7 @@ function collect(rows,prior,at){
   // the exact public code at the verified county listing.
   const code=row.buyer==='Dallas County, TX'&&row.href==='https://dallascounty.org/departments/purchasing/current-business-ops.php'&&
    typeof row.id==='string'&&/^20\d\d-\d{3}-\d{4}$/.test(row.id)?row.id:safe(row.id)
-  const r=[code,title,safe(row.buyer),row.due||'',row.href,row.groups?.length?1:0,'',row.posted||'',row.close||'']
+  const r=[code,title,safe(row.buyer),row.due||'',row.href,row.groups?.length?1:0,'',row.posted||'',row.close||bostonDue(row)]
   if(row.state)r.push(row.state)
   if(r[0]){live.add(key(r));map.set(key(r,true),r)}
  }

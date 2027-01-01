@@ -561,3 +561,16 @@ export function alaskaDateConflict(i,records){
  if(matches.length===1&&/^20\d\d-\d\d-\d\d$/.test(date)&&date!==i.due&&
     p.name&&i.label.slice(code.length+1).toLowerCase()===p.name.toLowerCase())return date
 }
+
+// Drupal's numeric route is a posting reference, never an EV number.
+export function bostonDetail(id,href){
+ const slug=/^EV\d{8}$/.test(id)?id.toLowerCase():/^Boston posting (\d{6,10})$/.exec(id)?.[1]
+ return !!slug&&href==='https://www.boston.gov/bid-listings/'+slug
+}
+// The city revision already records both stamps. Project just the second
+// into the register without revising a previously screened event.
+export function bostonDue(item){
+ if(item.buyer!=='City of Boston'||!bostonDetail(item.id,item.href))return ''
+ const m=/^(?:1[012]|[1-9]):[0-5]\d[ap]m ((?:1[012]|[1-9]):[0-5]\d)([ap]m)$/.exec(item.rev)
+ return m?m[1]+' '+m[2].toUpperCase():''
+}

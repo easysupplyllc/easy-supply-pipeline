@@ -188,7 +188,7 @@ function title(s){
  check(value&&value.length<=120&&!/[<>@�]|&(?:#?\w+);|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}/i.test(value))
  return value
 }
-export function lapac(b,html,add,at){
+export function lapac(b,html,add,at,summaries){
  const o=office(b)
  check(o)
  const url=b.url
@@ -246,12 +246,12 @@ export function lapac(b,html,add,at){
    seen.add(id.toUpperCase())
    const span=cells[0][1]
    check(span===cells[3][1]&&span===cells[4][1]&&(!span||/^ rowspan="[1-9]\d?"$/.test(span)))
-   const opening=v[3].match(/^(\d\d\/\d\d\/20\d\d)\s*<br \/>\s*(?:[1-9]|1[012]):[0-5]\d:00 [AP]M CT$/)
+   const opening=v[3].match(/^(\d\d\/\d\d\/20\d\d)\s*<br \/>\s*((?:[1-9]|1[012]):[0-5]\d):00 ([AP]M CT)$/)
    check(opening)
    const day=date(opening[1])
    check(day>=issued&&day<=previous)
    previous=day
-   entry={id,raw,band,issued,day,name:description(text,o),left:span?Number(span.split('"')[1])-1:0,n:0,held:false}
+   entry={id,raw,band,issued,day,opening:day+' '+opening[2]+' '+opening[3],evidence:[],name:description(text,o),left:span?Number(span.split('"')[1])-1:0,n:0,held:false}
   }else{
    check(entry.band===band&&issued>=lastIssued)
    entry.left--
@@ -270,10 +270,14 @@ export function lapac(b,html,add,at){
    check(/^\/osp\/lapac\/agency\/pdf\/\d{7}(?:-\d\d)?\.(?:pdf|docx|xlsx)$/.test(link)&&!docs.has(link))
    docs.add(link)
   }
+  // The same addendum number can acquire new wording or files.
+  // Exclude Help, contact cells and markup. Keep this only in memory.
+  if(summaries)entry.evidence.push([issued,visible(text.slice(0,labelAt)),anchors])
   entry.held||=withdrawn(text)
   if(!entry.left&&!entry.held&&entry.day>=today){
    const rev='Opening '+entry.day+(entry.n?' · Addenda '+entry.n:'')
-   active.push([entry.id,entry.name,null,url,b.name,entry.issued,rev])
+   summaries?.set(entry.id,JSON.stringify([entry.opening,entry.evidence]))
+   active.push([entry.id,entry.name,null,url,b.name,entry.issued,rev,null,null,{opening:entry.opening}])
   }
  }
  check(!entry.left&&active.length&&seen.size===(body.match(/<strong>Original:<\/strong>/g)||[]).length)

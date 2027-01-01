@@ -122,3 +122,60 @@ for(const [b,page,errors] of [
  const restored=await read(b,page.replaceAll('1/13/2027','1/21/2027'),empty.result,'2027-01-15T05:00:00.000Z')
  assert.equal(restored.result.failure,undefined)
 })
+
+const posting=(ref='99887766')=>event(ref).replace(/<div class="field [^]*?<\/div><\/div>/,'')
+test('Boston accepts a blank project slot only with a numeric posting route and matching detail links',async()=>{
+ const previous=await read(bos,boston)
+ const sample=boston.replace(event(),posting()+event('EV00099998','Engineering services'))
+ const broken=await read(bos,sample.replace('99887766','99887767'),previous.result,later)
+ assert.equal(broken.result.failure,'layout')
+ const time='2027-01-01T01:32:00.000Z'
+ const recovered=await read(bos,sample,broken.result,time)
+ assert.equal(recovered.result.failure,undefined)
+ assert.equal(recovered.result.read,2)
+ assert.equal(recovered.block.rows[0][0],'Boston posting 99887766')
+ assert.equal(recovered.block.rows[0][4],bos.url+'/99887766')
+ assert.doesNotMatch(JSON.stringify(recovered),/@|notpublic/)
+ const withoutSlot=await read(bos,sample.replace('<div class="n-li-t"></div>',''))
+ assert.deepEqual(withoutSlot.block.rows,recovered.block.rows)
+ for(const invalid of [posting('ev00099999'),posting('12345'),posting('12345678901'),
+  posting().replace('n-li-t"></div>','n-li-t">Unknown</div>'),
+  posting().replace('n-li-t"></div>','n-li-t"><span></span></div>'),
+  posting()+posting(),posting()+event('99887766'),
+  posting().replace('12/28/2026','01/13/2027').replace('9:00am','12:01pm')]){
+  const bad=await read(bos,sample.replace(posting(),invalid),recovered.result,'2027-01-14T01:47:00.000Z')
+  assert.equal(bad.result.failure,'layout',invalid.slice(0,140))
+  assert.equal(bad.result.checked,time)
+  assert.deepEqual(bad.result.items,recovered.result.items)
+ }
+})
+test('Boston keeps the listed due time separate from posting time and expiration, including numeric mirrors',async()=>{
+ const sample=boston.replace(event(),posting())
+ const a=await read(bos,sample),b=await read(ma,mirror)
+ for(const pair of [[a,b],[b,a]]){
+  const screens=await jobs(pair)
+  assert.equal(screens.length,1)
+  assert.equal(screens[0].id,'Boston posting 99887766')
+  assert.match(screens[0].note,/12:00 PM.*time zone/)
+  assert.equal(cards(pair).length,1)
+  assert.equal(cards(pair)[0].responseTime,'12:00 PM (verify zone)')
+  const receipts={[screens[0].key]:later}
+  assert.equal((await jobs(pair,receipts)).length,0)
+  const changed=await read(bos,sample.replace('12:00pm','1:15pm'),a.result,later)
+  const renewed=await jobs([changed,b],receipts,later)
+  assert.equal(renewed.length,1)
+  assert.match(renewed[0].note,/1:15 PM/)
+ }
+ const day='2027-01-13T22:00:00.000Z'
+ const x=await read(bos,sample,undefined,day)
+ const view=prepare({blocks:[x.block],tracker:[],decisions:[]},new Date(day))
+ assert.equal(view[0].phase,'Due today')
+ for(const attr of ['stale','initial','omitted','historyGap']){
+  const hidden={block:{...a.block,[attr]:true}}
+  assert.equal(cards([hidden])[0].responseTime,undefined)
+  assert.equal(cards([hidden,b]).length,2)
+ }
+ const conflict=await read(bos,boston.replace(event(),posting()+posting('99887767')))
+ assert.equal(cards([conflict,b]).length,3)
+ assert.equal((await jobs([conflict,b])).length,3)
+})

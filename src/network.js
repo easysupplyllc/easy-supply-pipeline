@@ -1081,7 +1081,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='fairfaxVa'||['tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','uofl'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='lapac'||b.format==='fairfaxVa'||['tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','uofl'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)
@@ -1098,10 +1098,20 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const next=parseBoard(b,body,false,b.format==='ocean'?rows=>{oceanRows=rows}:capture,at,summaries)
   // Renew screening after text edits without retaining a description
   // or exposing any of its contact details in the source snapshot.
+  const earlier=b.format==='lapac'?new Map(prior.items.map(i=>[i.id,i])):null
   if(summaries)for(const item of next.items){
+   if(earlier&&!summaries.has(item.id))throw Error('layout')
    const bytes=new TextEncoder().encode(summaries.get(item.id))
    const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
-   item.rev+=' '+Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')
+   const digest=Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')
+   if(earlier){
+    // Establish a baseline without reopening unchanged legacy reviews.
+    // Keep the change stamp through unrelated rotations and reversions.
+    const before=earlier.get(item.id)
+    item.lapacDigest=digest
+    if(before?.lapacDigest&&before.lapacDigest!==digest)item.lapacAt=at
+    else if(before?.lapacAt)item.lapacAt=before.lapacAt
+   }else item.rev+=' '+digest
   }
   if(oceanRows){
    Object.assign(next,await sampleOcean(body,oceanRows,prev?.samples,at,async (href,samples)=>{

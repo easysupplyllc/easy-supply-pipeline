@@ -660,3 +660,60 @@ test('sandbag product screens verify the opening separately from the index deadl
  for(const name of ['Sandbag filling machine','Sand bag removal','Filled sandbags','Sand Bagging','Sandbag services','Sand Bags - SW (3000011111)'])
   assert.equal(parseBoard(b,page.replace('Bedding Items',name)).items.length,0,name)
 })
+
+import {combine} from '../src/network.js'
+import {plan} from '../src/work.js'
+import {register} from '../src/register.js'
+test('LaPAC binds the opening, amendment wording and file roster without treating them as a receipt deadline',async()=>{
+ const two=start+rows+rows.replaceAll('3000011111','3000011112').replaceAll('900000','900001')+end
+ const after='2026-12-21T17:45:31.000Z',later='2026-12-21T19:45:31.000Z'
+ async function read(body,prev,t){
+  let calls=0,block
+  const value=await refresh(b,prev,t,async(url,opt)=>{
+   assert.equal(url,b.url)
+   assert.equal(opt.redirect,'manual')
+   calls++
+   return new Response(body)
+  },items=>block=register(items,null,t))
+  assert.equal(calls,1)
+  if(!value.failure){
+   assert.equal(block.rows.length,2)
+   assert.ok(block.rows.every(r=>!r[3]&&!r[8]&&r[4]===b.url))
+   assert.doesNotMatch(JSON.stringify([value,block]),/\.pdf|\.docx|Schedule Change|@|9000001/)
+  }else assert.equal(block,undefined)
+  return value
+ }
+ async function queue(result,receipts={}){
+  const sources=combine([{...b,...result}],Date.parse(result.checked))
+  return (await plan(sources,{records:[]},[],[],result.checked,receipts)).jobs.filter(x=>x.feed===b.key)
+ }
+ const original=await read(two,null,at)
+ const jobs=await queue(original)
+ assert.equal(jobs.length,2)
+ assert.ok(jobs.every(j=>j.type==='verify date'&&!j.due&&j.opening==='2026-12-22 10:00 AM CT'&&
+  j.note.includes('separate response deadline')&&j.note.includes('1 addendum')))
+ const receipts=Object.fromEntries(jobs.map(j=>[j.key,'2026-12-23T10:00:00.000Z']))
+ const legacy=structuredClone(original)
+ for(const row of legacy.items){delete row.lapacDigest;delete row.opening}
+ const baseline=await read(two,legacy,after)
+ assert.deepEqual(baseline.changes,original.changes)
+ assert.deepEqual(await queue(baseline,receipts),[])
+ const style=await read(two.replace('Schedule Change','Schedule <b>Change</b>').replace('>Help</td>','>Help Desk</td>'),original,after)
+ assert.deepEqual(await queue(style,receipts),[])
+ for(const [from,to] of [['10:00:00 AM CT','12:00:00 PM CT'],['9000000.pdf','9000050.pdf'],
+  ['9000001-00.docx','9000051-00.docx'],['12/10/2026','12/12/2026'],['Schedule Change','New quantities']]){
+  const body=two.replace(from,to)
+  const next=await read(body,original,after)
+  assert.deepEqual(next.changes[0].revised,['3000011111'],from)
+  const renewed=await queue(next,receipts)
+  assert.deepEqual(renewed.map(j=>j.id),['3000011111'])
+  const reviewed={...receipts,[renewed[0].key]:'2026-12-23T10:00:00.000Z'}
+  const outage=await read(body.replace('9000011','9000010').replace('9000010-00.docx','9000010.pdf'),next,later)
+  assert.equal(outage.failure,'layout')
+  assert.deepEqual(outage.items,next.items)
+  const restored=await read(body,outage,'2026-12-21T21:45:31.000Z')
+  assert.deepEqual(await queue(restored,reviewed),[])
+  const reverted=await read(two,restored,'2026-12-21T22:45:31.000Z')
+  assert.deepEqual((await queue(reverted,reviewed)).map(j=>j.id),['3000011111'])
+ }
+})

@@ -13,7 +13,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland,retainedIndexLosses,indexRouteOrder} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {scClock,alaskaDateConflict,washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
+import {bostonDue,scClock,alaskaDateConflict,washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
 import {fitScore,uconnPair,bostonMirrors,paReceipt,vermontReceipt} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -25,6 +25,7 @@ import {eastern} from './markets.js'
 import {snapshot} from './pipeline.js'
 import updates from './updates.json' with {type:'json'}
 
+const lapacBoards=new Map(slots.filter(s=>s.format==='lapac').map(s=>[s.key,s.url]))
 const ion=new Map(slots.filter(s=>s.format==='ion').map(s=>[s.key,s]))
 // combine() can expose a seed as updated until the first attempt.
 // Never use a seed to suppress a secondary notice or reopen a cutoff.
@@ -776,6 +777,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // The feed's code-only change time can belong to a different buyer.
    // For grouped copies use the exact evidence, including each recovery.
    if((s.key==='sc'||s.key==='scmore')&&i.close)binding.push(['SCBO listing',i.close])
+   if(i.lapacAt&&lapacBoards.get(s.key)===i.href)binding.push(['LaPAC listing',i.lapacAt,i.lapacDigest])
    if(s.key==='in'&&i.close)binding.push(['Response Due By',i.close])
    if(s.key==='vt')binding.push(['Vermont listing',i.buyer,i.close])
    if(alaskaDay)binding.push(['Alaska date disagreement',alaskaDay])
@@ -904,7 +906,19 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.opening=i.opening
     if(type==='verify date')job.note='Listed bid opening '+i.opening+'. Check the issuer notice for the separate response deadline and amendments.'
    }
-   if(s.key==='boston')jobs.at(-1).note='First page only. Check the city notice for receipt time, amendments and supplier portal requirements. An absent notice may have moved to another page.'
+   if(i.opening&&lapacBoards.get(s.key)===i.href&&type==='verify date'&&observed(s)&&s.health&&!s.health.failures&&!s.health.manualHold&&!s.health.retryAt){
+    const job=jobs.at(-1),count=Number(/ · Addenda (\d+)$/.exec(i.rev)?.[1]||0)
+    job.opening=i.opening
+    job.note='LaPAC lists a bid opening on '+i.opening+(count?' with '+count+(count===1?' addendum':' addenda'):'')+
+     '. Check the separate response deadline, original documents and all amendments by bid number.'
+   }
+   if(s.key==='boston'){
+    const time=type==='screen'&&observed(s)&&s.health&&!s.health.failures&&!s.health.retryAt&&!s.health.manualHold&&
+     at>=Date.parse(s.checked)&&at-Date.parse(s.checked)<=19*3600000&&bostonDue(i)
+    jobs.at(-1).note=['First page only.',time&&'Listed due time '+time+'.',
+     'Check the city notice for receipt time, time zone, amendments and supplier portal requirements.',
+     'An absent notice may have moved to another page.'].filter(Boolean).join(' ')
+   }
    if(s.key==='mht')jobs.at(-1).note='Find the bid number on the Manchester table. Verify the response time, separate question deadline and every addendum.'
    if(type==='screen'&&safetyShoes(i.label)){
     const job=jobs.at(-1)

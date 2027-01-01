@@ -33,7 +33,9 @@ function boston(page,day,clean){
   const links=[...card.matchAll(/href="(\/bid-listings\/[^"]+)"/g)]
   check(links.length===2&&links.every(m=>m[1]===a[1]))
   let id
-  if(parts.length){
+  // Drupal may omit the number field but retain its empty wrapper.
+  // A nonempty wrapper must still contain an exact project number.
+  if(parts.length&&parts[0]!=='</div>'){
    const code=/^<div class="field field-name-field-event-project-number field-type-text field-type-string field-label-hidden field__items field-items"><div> ([A-Za-z0-9][A-Za-z0-9 .-]{2,54}) <\/div><\/div><\/div>$/.exec(parts[0])
    check(code)
    id=code[1]
@@ -47,7 +49,8 @@ function boston(page,day,clean){
   const m=/^<li class="dl-i"><span class="dl-t">Posted:<\/span><span class="dl-d">([^<]+)<\/span><\/li><li class="dl-i"><span class="dl-t">Due:<\/span><span class="dl-d">([^<]+)<\/span><\/li><li class="dl-i">$/.exec(dates)
   check(m)
   const [posted,issued]=stamp(m[1]),[due,time]=stamp(m[2])
-  check(posted<=due)
+  const minute=t=>(parseInt(t)%12+(t.endsWith('pm')?12:0))*60+Number(t.slice(-4,-2))
+  check(posted<due||posted===due&&minute(issued)<=minute(time))
   return {id,label:clean(a[4]),posted,due,path:a[1],revision:issued+' '+time}
  })
 }
@@ -98,9 +101,9 @@ export function cityBids(b,html,add,at,day,clean,publishable,summaries){
   check(!ids.has(id)&&(!path||!paths.has(path))&&(!posted||posted<=today)&&
    publishable(label)&&label.length<=145&&!/cancel|withdraw|closed|award|rescind|postpon|reject|sole source|\bRFI\b|�/i.test(label)&&
    Date.parse(due)-Date.parse(today)<=366*86400000)
+  if(path)paths.add(path)
   if(due<today)continue
   ids.add(id)
-  if(path)paths.add(path)
   if(summary)summaries?.set(id,summary)
   add(id,label,due,path||url,buyer,posted,revision,null,null,{amended})
  }
