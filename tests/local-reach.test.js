@@ -122,3 +122,38 @@ test('project overlap without a job is not a receipt, and conflicted or stale lo
  for(const change of [({w})=>w.total=0,({w})=>w.day='2027-01-01',({w})=>w.version=2,({d})=>delete d.tracker])
   assert.throws(()=>reconcile(change))
 })
+test('conflicting clocks on one route never earn a local match, including a missing time',()=>{
+ for(const time of ['','11:00 AM'])for(const reverse of [false,true]){
+  const a=reconcile(({x,c})=>{
+   x.rows.push([...x.rows[0]])
+   x.rows[0][8]='10:00 AM'
+   x.rows[1][8]=time
+   if(reverse)x.rows.reverse()
+   c.read++
+  })
+  assert.equal(a.states.FL.conflicts,1)
+  assert.equal(a.states.FL.fit,0)
+  assert.deepEqual(a.screening.states,{})
+ }
+})
+test('decorated titles require the exact issuer, board, subject, code and date and stay separate from literal matches',()=>{
+ for(const [feed,id,prefix] of [['okdot','27-TE-1111','Amendment'],['topekametro','TO-27-11','Updates']]){
+  const board=slots.find(b=>b.key===feed)
+  const audit=change=>{
+   const [c,x]=sample(feed)
+   const j={key:'f'.repeat(24),id,feed,type:'screen',buyer:board.name,label:'Safety Vests',due:'2027-01-05',href:board.site||board.url}
+   const row=[j.id,prefix+' · '+j.label,j.buyer,j.due,j.href,1,'','','']
+   change(row,j)
+   x.rows=[row]
+   return localReach([c],{version:1,blocks:[x],tracker:[]},at,{version:1,day:'2027-01-02',jobs:[j],total:1}).screening.totals
+  }
+  const ok=audit(()=>{})
+  assert.equal(ok.flaggedScreen,1)
+  assert.equal(ok.screen,0)
+  for(const change of [(r,j)=>j.due='2027-01-04',(r,j)=>j.label+='s',(r,j)=>r[0]=j.id='XYZ',
+    (r,j)=>r[2]=j.buyer='Different buyer',(r,j)=>r[4]=j.href+='/other',r=>r[1]='Updates · '+r[1],
+    (r,j)=>j.project='ES-800',(r,j)=>j.type='recheck']){
+   assert.equal(audit(change).mismatch,1)
+  }
+ }
+})

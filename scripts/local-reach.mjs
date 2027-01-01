@@ -46,8 +46,22 @@ function exclusion(b,s,x,at){
 // jobs, including ones outside the local sample. A reused code or shared
 // landing page is not evidence of a review or a linked screen.
 function counts(){
- return {screen:0,verifyDate:0,recheck:0,otherTask:0,multiple:0,mismatch:0,sharedKey:0,
+ return {screen:0,flaggedScreen:0,verifyDate:0,recheck:0,otherTask:0,multiple:0,mismatch:0,sharedKey:0,
   sameLinkAndCode:0,codeOnly:0,linkOnly:0,unresolved:0}
+}
+// Two shared listings show update flags only in the directory. Bind those
+// to the exact local feed and receipt. Never strip arbitrary title text or
+// upgrade a flagged match into a literal one.
+const banners=new Map([
+ ['okdot',['Amendment',/^\d\d-[A-Z]{2}-\d{4}$/]],
+ ['topekametro',['Updates',/^TO-\d\d-\d\d$/]]
+])
+function flagged(j,r){
+ const rule=banners.get(j.feed)
+ if(!rule||j.type!=='screen'||j.project||typeof j.label!=='string'||!j.label.trim())return false
+ const board=boards.find(b=>b.key===j.feed)
+ return board&&j.buyer===board.name&&j.href===(board.site||board.url)&&rule[1].test(j.id)&&
+  r.title===rule[0]+' · '+j.label
 }
 function taskLookup(directory,work,at){
  check(work.version===directory.version&&work.day===eastern(at).slice(0,10)&&
@@ -65,9 +79,10 @@ function taskLookup(directory,work,at){
   if(jobs.length>1)return 'multiple'
   if(jobs.length){
    const [j]=jobs
-   if(j.due!==r.due||j.label!==r.title||typeof j.key!=='string'||!/^[a-f0-9]{24}$/.test(j.key))return 'mismatch'
+   if(j.due!==r.due||typeof j.key!=='string'||!/^[a-f0-9]{24}$/.test(j.key))return 'mismatch'
+   if(j.label!==r.title&&!flagged(j,r))return 'mismatch'
    if(uses.get(j.key)!==1)return 'sharedKey'
-   if(j.type==='screen'&&!j.project)return 'screen'
+   if(j.type==='screen'&&!j.project)return j.label===r.title?'screen':'flaggedScreen'
    if(j.type==='verify date'&&!j.project)return 'verifyDate'
    if(j.type==='recheck'&&j.project)return 'recheck'
    return 'otherTask'
@@ -100,9 +115,9 @@ export function localReach(coverage,directory,at,work){
    const origin=new URL(b.url).origin
    sample.boards++
    if(!sample.oldest||x.checked<sample.oldest)sample.oldest=x.checked
-   for(const [id,title,buyer,due,url,fit,gone,posted,,tag] of x.rows){
+   for(const [id,title,buyer,due,url,fit,gone,posted,clock,tag] of x.rows){
     if(gone)continue
-    check([id,title,buyer,url].every(s=>typeof s==='string'&&s.trim())&&
+    check(typeof clock==='string'&&[id,title,buyer,url].every(s=>typeof s==='string'&&s.trim())&&
      (!tag||tag===state)&&[0,1].includes(fit)&&/^https:\/\//.test(url)&&
      (posted===''||day(posted))&&(due===''||day(due)))
     const detail=new URL(url)
@@ -110,7 +125,7 @@ export function localReach(coverage,directory,at,work){
     // An elapsed, removed-status or undated counterpart must not let a
     // conflicting day win. Preserve the disagreement in either order.
     const name=normalized(buyer)
-    const key=JSON.stringify([name,id,url]),signature=JSON.stringify([title,due,posted,fit,today])
+    const key=JSON.stringify([name,id,url]),signature=JSON.stringify([title,due,clock,posted,fit,today])
     if(routes.has(key)&&routes.get(key)?.signature!==signature)routes.set(key,null)
     else if(routes.has(key))routes.get(key).sources.add(b.key)
     else routes.set(key,{id,url,name,title,due,fit,posted,today,signature,sources:new Set([b.key])})
