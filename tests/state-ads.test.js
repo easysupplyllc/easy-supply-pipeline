@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {extract,feeds} from '../src/markets.js'
 import {runFeed} from '../src/market-store.js'
 import {parseBoard} from '../src/boards.js'
-import {slots,combine} from '../src/network.js'
+import {slots,combine,refresh} from '../src/network.js'
 import {noticeChanges} from '../src/review.js'
 import {register} from '../src/register.js'
 import {retain} from '../src/backlog.js'
@@ -132,4 +132,23 @@ test('SCBO project deadlines stay on their own cards and reject a mixed edition'
  assert.throws(()=>run(item+item))
  assert.throws(()=>run(item+ad(1)))
  assert.throws(()=>run(item.replace('Bid/Submittal Date & Time','Resume Meeting')))
+})
+
+test('rotating SCBO pages report parser drift and only recover on the requested Eastern edition',async()=>{
+ const body=page(ad(20)+ad(21),11)
+ const initial=await refresh(b,null,now,async()=>new Response(body))
+ const next='2027-01-01T08:33:00.000Z'
+ const valid=body.replaceAll('12-31-2026','01-01-2027')
+ for(const html of [body,valid.slice(0,-15),valid.replace('January 4','February 30'),valid.replace('a=21','a=20')]){
+  let wrote=false
+  const held=await refresh(b,initial,next,async()=>new Response(html),()=>{wrote=true})
+  assert.equal(held.failure,'layout')
+  assert.equal(held.diagnostic.stage,'parser')
+  assert.equal(held.checked,now)
+  assert.equal(wrote,false)
+  assert.deepEqual(held.items,initial.items)
+  const restored=await refresh(b,held,'2027-01-01T16:33:00.000Z',async()=>new Response(valid))
+  assert.equal(restored.failure,undefined)
+  assert.deepEqual(restored.items,initial.items)
+ }
 })

@@ -1150,7 +1150,8 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   return remember(b,prev,result)
  }catch(e){
   if(e===pendingRecovery)diagnostic.stage='snapshot'
-  const failure=/^(HTTP \d+|large|layout|capacity|challenge|login|successor portal)$/.test(e.message)?e.message:e.name==='SyntaxError'?'layout':'unavailable'
+  const failure=/^(HTTP \d+|large|layout|capacity|challenge|login|successor portal)$/.test(e.message)?e.message:
+   e.name==='SyntaxError'||b.format==='scmore'&&e.message==='incomplete SCBO listing'?'layout':'unavailable'
   if(failure==='unavailable'&&['request','body'].includes(diagnostic.stage)){
    const elapsed=Date.now()-started
    diagnostic.duration=elapsed>=15000?'15s+':elapsed>=5000?'5-15s':elapsed>=1000?'1-5s':'under 1s'
