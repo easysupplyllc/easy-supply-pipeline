@@ -225,3 +225,36 @@ test('same department label in different states counts twice, unnamed issuer rou
   ia.rows.reverse()
  }
 })
+
+test('literal screen evidence rejects shared keys, disputed dates and changed titles without double-counting pages',()=>{
+ const [j,d,w]=sample(),job=w.jobs[0],rows=d.blocks[0].rows
+ const proof=kind=>{
+  const a=stateReach(j,d,w,at)
+  assert.equal(a.screening.totals.screen,1)
+  assert.deepEqual(a.screens.states.IA,a.screens.totals)
+  assert.equal(a.screens.totals[kind],1)
+  assert.equal(Object.values(a.screens.totals).reduce((sum,n)=>sum+n,0),1)
+  assert.doesNotMatch(JSON.stringify(a.screens),/a{24}|Paper Cups|Public Schools|RFQ 100/)
+ }
+ assert.equal(stateDiscovery(j,d,at).screens,undefined)
+ rows.push(bid.slice())
+ proof('missingKey')
+ job.key='a'.repeat(24)
+ proof('titleMismatch')
+ job.label=bid[1]
+ proof('exact')
+ w.jobs.push({...job,feed:'gc'})
+ w.total++
+ proof('sharedKey')
+ w.jobs[1].key='b'.repeat(24)
+ proof('exact')
+ for(const row of [bid.with(1,'Different goods'),bid.with(3,'2027-01-12')]){
+  rows.push(row.with(5,0))
+  proof('disputed')
+  rows.reverse()
+  proof('disputed')
+  rows.shift()
+ }
+ job.type='verify date'
+ assert.deepEqual(stateReach(j,d,w,at).screens.states,{})
+})

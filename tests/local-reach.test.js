@@ -64,3 +64,61 @@ test('collapse matching routes and normalized labels, isolate conflicts in eithe
  west[1].rows[0][3]='2027-01-02'
  assert.equal(run(west).states.ID.notices,1)
 })
+function reconcile(change=()=>{}){
+ const [c,x]=sample()
+ const [id,label,buyer,due,href]=x.rows[0]
+ const d={version:1,blocks:[x],tracker:[]}
+ const j={key:'a'.repeat(24),feed:x.key,id,label,buyer,due,href,type:'screen'}
+ const w={version:1,day:'2027-01-02',jobs:[j]}
+ change({c,x,d,w,j})
+ w.total??=w.jobs.length
+ return localReach([c],d,at,w)
+}
+test('future local matches require unique, exact same-release screens with no state or index substitution',()=>{
+ assert.equal(run(sample()).screening,undefined)
+ const a=reconcile(({x,c})=>{
+  x.rows.push([...x.rows[0]])
+  x.rows[1][2]='Town  OF Example'
+  c.read=2
+ })
+ assert.equal(a.states.FL.fit,1)
+ assert.equal(a.screening.totals.screen,1)
+ assert.deepEqual(a.screening.states.FL,a.screening.totals)
+ assert.doesNotMatch(JSON.stringify(a),/a{24}|Town of Example|ABC-1|uniforms|https:/)
+ for(const [kind,change] of [
+  ['verifyDate',({j})=>j.type='verify date'],
+  ['recheck',({j})=>Object.assign(j,{type:'recheck',project:'ES-999'})],
+  ['otherTask',({j})=>j.type='missing'],
+  ['multiple',({w,j})=>w.jobs.push({...j,key:'b'.repeat(24)})],
+  ['sharedKey',({w,j})=>w.jobs.push({...j,feed:'deadlineFL'})],
+  ['mismatch',({j})=>j.label='Different'],
+  ['mismatch',({j})=>j.due='2027-01-04'],
+  ['mismatch',({j})=>delete j.key],
+  ['mismatch',({j})=>j.key='not-a-key'],
+  ['unresolved',({j})=>j.buyer='Another city'],
+  ['unresolved',({j})=>j.href+='/other'],
+  ['unresolved',({j})=>j.feed='deadlineFL'],
+  ['unresolved',({j})=>j.feed='njdpp']
+ ]){
+  const {totals}=reconcile(change).screening
+  assert.equal(totals[kind],1,kind)
+  assert.equal(Object.values(totals).reduce((a,b)=>a+b,0),1)
+ }
+})
+test('project overlap without a job is not a receipt, and conflicted or stale local routes get no credit',()=>{
+ for(const [kind,code,link] of [['sameLinkAndCode',true,true],['linkOnly',false,true],['codeOnly',true,false]]){
+  const a=reconcile(({d,w,j})=>{
+   w.jobs=[]
+   d.tracker.push({code:code?j.id:'other',url:link?j.href:'other'})
+  })
+  assert.equal(a.screening.totals[kind],1)
+  assert.equal(a.screening.totals.screen,0)
+ }
+ for(const change of [
+  ({c})=>c.health.failures=1,({x})=>x.initial=true,
+  ({x})=>x.rows[0][3]='2027-01-02',
+  ({x,c})=>{x.rows.push([...x.rows[0]]);x.rows[1][3]='2027-01-04';c.read++}
+ ])assert.deepEqual(reconcile(change).screening.states,{})
+ for(const change of [({w})=>w.total=0,({w})=>w.day='2027-01-01',({w})=>w.version=2,({d})=>delete d.tracker])
+  assert.throws(()=>reconcile(change))
+})

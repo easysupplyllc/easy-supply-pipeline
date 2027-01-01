@@ -44,6 +44,20 @@ function disposition(counts,matches,dates,projects,url){
  if(projects?.length>1)counts.multipleProjects++
  return kind
 }
+// A route-level join alone can hide reused work keys or an edit to a
+// title. Measure the narrower set of literal new screens separately.
+// Paired notices retain their own wording and never lend it to a sibling.
+function screenCounts(){
+ return {exact:0,disputed:0,missingKey:0,sharedKey:0,titleMismatch:0}
+}
+function screenEvidence(task,event,uses){
+ if(event.dates.size!==1)return 'disputed'
+ if(typeof task.key!=='string'||!/^[a-f0-9]{24}$/.test(task.key))return 'missingKey'
+ if(uses.get(task.key)!==1)return 'sharedKey'
+ const titles=event.titles.get(route(task.id,task.buyer,task.href))
+ if(!titles||titles.size!==1)return 'disputed'
+ return typeof task.label==='string'&&task.label.trim()&&titles.has(task.label)?'exact':'titleMismatch'
+}
 export function stateReach(report,directory,work,at){
  check(iso(at)&&work.day===eastern(at).slice(0,10)&&Number.isSafeInteger(directory.version)&&
   work.version===directory.version&&work.total===work.jobs.length)
@@ -69,12 +83,14 @@ function measure(report,directory,at,work){
  // These are public labels, not a count of verified legal entities.
  const buyerCoverage={stateLabels:0,fitStateLabels:0,unattributed:0,unattributedFit:0}
  const projects=new Map(),screening={totals:dispositions(),states:{}}
+ const uses=new Map(),screens={totals:screenCounts(),states:{}}
  for(const p of work?directory.tracker:[]){
   if(!p.code)continue
   if(!projects.has(p.code))projects.set(p.code,[])
   projects.get(p.code).push(p)
  }
  for(const task of work?work.jobs:[]){
+  if(task.key)uses.set(task.key,(uses.get(task.key)||0)+1)
   if(!task.feed||!task.href||!task.id||!task.buyer)continue
   const key=route(task.id,task.buyer,task.href)
   if(!tasks.has(key))tasks.set(key,[])
@@ -117,8 +133,13 @@ function measure(report,directory,at,work){
      const detail=twins.get(row)
      const key=detail?route(detail[0],detail[2],detail[4]):route(id,buyer,url)
      if(detail&&fit)pairedTasks.set(key,(tasks.get(route(id,buyer,url))||[]).filter(t=>t.feed===f.key&&(t.due??'')===due))
-     if(!events.has(key))events.set(key,{id,url,pairs:new Set(),dates:new Set()})
+     if(!events.has(key))events.set(key,{id,url,pairs:new Set(),dates:new Set(),titles:new Map()})
      const event=events.get(key)
+     if(work){
+      const original=route(id,buyer,url)
+      if(!event.titles.has(original))event.titles.set(original,new Set())
+      event.titles.get(original).add(label)
+     }
      if(work&&fit&&p.key==='ak')event.alaska=alaskaRecord({id,label,buyer,href:url},directory.tracker)
      // A current off-filter copy can contradict the closing date on
      // a matched route. It cannot qualify a task for that date.
@@ -137,7 +158,7 @@ function measure(report,directory,at,work){
   }
   const result={status:portal.status,oldest:times.sort()[0]||null,notices:events.size,
    buyerLabels:labels.size,fitBuyerLabels:fitLabels.size,unattributed:0,unattributedFit:0,fit:0,...metrics,repeated:copies-events.size}
-  const counts=dispositions()
+  const counts=dispositions(),proof=screenCounts()
   for(const [key,{id,url,pairs,dates,alaska,attributed}] of events){
    if(!attributed)result.unattributed++
    if(!pairs.size)continue
@@ -151,6 +172,7 @@ function measure(report,directory,at,work){
    const matches=(tasks.get(key)||[]).filter(t=>pairs.has(pair(t.feed,t.due??'')))
    if(pairedTasks.has(key))matches.push(...pairedTasks.get(key))
    const kind=disposition(counts,matches,dates,alaska?[alaska]:projects.get(id),url)
+   if(kind==='screen')proof[screenEvidence(matches[0],events.get(key),uses)]++
    if(matches.length===1)result.oneTask++
    else if(matches.length>1)result.multiple++
    else if(kind==='sameLink')result.tracked++
@@ -158,6 +180,10 @@ function measure(report,directory,at,work){
    else result.unresolved++
   }
   if(work&&result.fit){
+   if(counts.screen){
+    screens.states[state]=proof
+    for(const k of Object.keys(proof))screens.totals[k]+=proof[k]
+   }
    screening.states[state]=counts
    for(const key of Object.keys(counts))screening.totals[key]+=counts[key]
   }
@@ -171,7 +197,7 @@ function measure(report,directory,at,work){
   for(const k of ['notices','fit',...Object.keys(metrics)])totals[k]+=result[k]
  }
  check(totals.current===report.totals.currentStatePortals)
- return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,buyerCoverage,totals,states,...(work?{screening}:{})}
+ return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,buyerCoverage,totals,states,...(work?{screening,screens}:{})}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [jur,directory,work,at]=process.argv.slice(2)
