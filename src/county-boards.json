@@ -2150,6 +2150,23 @@
    "every": 16,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county29510",
+   "name": "City of St. Louis, MO",
+   "state": "MO",
+   "url": "https://www.stlouis-mo.gov/government/procurement/index.cfm",
+   "format": "stLouis",
+   "limited": true,
+   "officeScope": "Supply Division product quotes and bids only",
+   "checked": "2027-01-01T09:41:10.000Z",
+   "fips": "29510",
+   "shard": 4,
+   "slot": 1,
+   "every": 16,
+   "sourceHash": "d20b8b625e35103c214cbd113f6dcc058a0cc0e734d46c733ca14d78a9203dba",
+   "read": 6,
+   "items": []
   }
  ],
  "seed": {
@@ -7020,6 +7037,78 @@
      "",
      "2026-12-18",
      "3:00 PM EST"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county29510": {
+   "checked": "2027-01-01T09:41:10.000Z",
+   "rows": [
+    [
+     "2027BID000052",
+     "CONTRACT - Baggage Conveyor Parts",
+     "City of St. Louis, MO",
+     "2027-01-15",
+     "https://www.stlouis-mo.gov/government/procurement/single-procurement-view.cfm?id=300000181433165",
+     0,
+     "",
+     "2026-10-28",
+     ""
+    ],
+    [
+     "2027BID000064",
+     "Filter Valve Actuator",
+     "City of St. Louis, MO",
+     "2027-01-14",
+     "https://www.stlouis-mo.gov/government/procurement/single-procurement-view.cfm?id=782014",
+     0,
+     "",
+     "2026-12-28",
+     ""
+    ],
+    [
+     "2027BID000063",
+     "PLC Parts",
+     "City of St. Louis, MO",
+     "2027-01-14",
+     "https://www.stlouis-mo.gov/government/procurement/single-procurement-view.cfm?id=781014",
+     0,
+     "",
+     "2026-12-23",
+     ""
+    ],
+    [
+     "2027BID000061",
+     "Listed as 2027BID000061,1 · Category 6 Data Cable and Outlet Installation",
+     "City of St. Louis, MO",
+     "2027-01-13",
+     "https://www.stlouis-mo.gov/government/procurement/single-procurement-view.cfm?id=300000186264748",
+     0,
+     "",
+     "2026-12-10",
+     ""
+    ],
+    [
+     "2027BID000057",
+     "CONTRACT - 1.5, 2.0, 2.5 CY Refuse Containers",
+     "City of St. Louis, MO",
+     "2027-01-12",
+     "https://www.stlouis-mo.gov/government/procurement/single-procurement-view.cfm?id=300000182795956",
+     0,
+     "",
+     "2026-11-10",
+     ""
+    ],
+    [
+     "2027BID000062",
+     "CONTRACT-Paint & Supplies",
+     "City of St. Louis, MO",
+     "2027-01-05",
+     "https://www.stlouis-mo.gov/government/procurement/single-procurement-view.cfm?id=300000186584410",
+     0,
+     "",
+     "2026-12-10",
+     ""
     ]
    ],
    "omitted": 0

@@ -1,3 +1,4 @@
+import {stLouis} from './st-louis.js'
 import {franklinKy} from './franklin-ky.js'
 import {miamiBeach} from './miami-beach.js'
 import {moFmdc} from './mo-fmdc.js'
@@ -334,6 +335,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    item.label=title
   }
   if(b.format==='boiseHousing'&&listing.visit||b.key==='meridianmi'&&listing.mandatory)item.directoryTitle='Check mandatory requirements · '+item.label
+  if(b.format==='stLouis'&&rev)item.directoryTitle='Listed as '+code+rev+' · '+item.label
   if(b.format==='njDpp')item.directoryTitle=(rev==='Amended'?'Amended · ':'')+'Check date · '+item.label
   if(b.format==='memphis')item.directoryTitle='Check date · '+(rev?rev+' · ':'')+item.label
   if(b.format==='wa'){
@@ -405,6 +407,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
  else if(b.format==='beachCalendar')miamiBeach(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='franklinKy')franklinKy(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='stLouis')stLouis(b,html,add,at,day,clean,publishable)
  else if(b.format==='moFmdc')moFmdc(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='msDfa')msDfa(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
