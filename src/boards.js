@@ -1,3 +1,4 @@
+import {franklinKy} from './franklin-ky.js'
 import {miamiBeach} from './miami-beach.js'
 import {msDfa} from './ms-dfa.js'
 import {njDpp} from './nj-dpp.js'
@@ -402,6 +403,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
  else if(b.format==='buyNet')buyNet(b,html,add,day,clean,publishable)
  else if(b.format==='beachCalendar')miamiBeach(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='franklinKy')franklinKy(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='msDfa')msDfa(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='hutchinson')hutchinson(b,html,add,at,clean,publishable,summaries)

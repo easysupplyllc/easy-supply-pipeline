@@ -1,3 +1,4 @@
+import {franklinClock} from './franklin-ky.js'
 import {njPairs} from '../public/nj.js'
 import {iowaPairs,iowaTime,recentIowa,iowaTracked} from '../public/iowa.js'
 import {websNotice} from '../public/webs.js'
@@ -768,6 +769,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // remains on another page. Never treat that as a confirmed close.
    const txStatus=s.key==='tx'&&!i.missingSince&&
     (statusAlert(i.label)||texasCopies?.some(([,,details,,,,notice])=>notice||statusAlert(details?.[0])))
+   const countyReceipt=s.key==='county21073'&&!i.missingSince&&observed(s)&&franklinClock(i)
    const response=s.key==='in'&&clocks.get(i)
    const type=(response&&!response.utc)||esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
    // A rotating page may have dropped the old product flag already.
@@ -778,7 +780,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
       (!texasCopies||texasCopies.every(([due,href,fit,retained,returned,time,notice])=>
        due===i.due&&href===i.href&&!retained&&!returned&&!notice&&
        (fit===null?href&&esbdTime(time)&&time===i.close:chemicalInputs(fit?.[0])))))continue
-   if(type==='screen'&&(response&&Date.parse(response.utc)<=at||pastDisplay(s.key,wall,i.href,i.due,i.close))){past++;continue}
+   if(type==='screen'&&(countyReceipt&&Date.parse(countyReceipt.utc)<=at||response&&Date.parse(response.utc)<=at||pastDisplay(s.key,wall,i.href,i.due,i.close))){past++;continue}
    // Keep the receipt stable after unrelated edits rotate out the
    // posting alert. This stamp cannot trigger a tracked recheck.
    const rolled=!i.missingSince&&statusBoards.get(s.key)?.format==='bonfire'?i.bonfireAt:undefined
@@ -929,6 +931,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.opening=i.opening
     job.note='LaPAC lists a bid opening on '+i.opening+(count?' with '+count+(count===1?' addendum':' addenda'):'')+
      '. Check the separate response deadline, original documents and all amendments by bid number.'
+   }
+   if(countyReceipt&&type==='screen'){
+    jobs.at(-1).clock=countyReceipt
+    jobs.at(-1).note='Franklin County requires physical receipt. Verify the solicitation number, delivery address, cutoff and addenda on the county notice.'
    }
    if(s.key==='hutchks'){
     const clock=type==='screen'&&observed(s)&&s.health&&!s.health.failures&&!s.health.retryAt&&!s.health.manualHold&&

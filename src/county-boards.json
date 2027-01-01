@@ -2134,6 +2134,22 @@
    "shard": 6,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "county21073",
+   "name": "Franklin County, KY",
+   "state": "KY",
+   "url": "https://franklincounty.ky.gov/category/solicitations/feed/",
+   "format": "franklinKy",
+   "limited": true,
+   "checked": "2027-01-01T08:33:27.399Z",
+   "fips": "21073",
+   "sourceHash": "256de2490d7da4cfb36d554c1d9f75e42011e8b54e0efebdf40adf889aceffc1",
+   "shard": 5,
+   "slot": 0,
+   "every": 16,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -6987,6 +7003,23 @@
      "",
      "",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county21073": {
+   "checked": "2027-01-01T08:33:27.399Z",
+   "rows": [
+    [
+     "KY21073-13410",
+     "INVITATION TO BID – EVOLV EXPRESS GEN2 SINGLE-LANE WEAPON DETECTION SYSTEM",
+     "Franklin County, KY",
+     "2027-01-13",
+     "https://franklincounty.ky.gov/invitation-to-bid-evolv-express-gen2-single-lane-weapon-detection-system/",
+     0,
+     "",
+     "2026-12-18",
+     "3:00 PM EST"
     ]
    ],
    "omitted": 0
