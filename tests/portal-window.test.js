@@ -113,3 +113,32 @@ test('facility-only evidence cannot hide a missing general register, even with a
  assert.deepEqual(elapsed.noLiveRows,['MA'])
  assert.deepEqual(elapsed.byState.MA.liveFeeds,[])
 })
+
+test('a failed first visit is still seed-only even after the directory clears its initial flag',()=>{
+ const b=slots.find(b=>b.key==='bfutah')
+ function capture(t,patch={}){
+  const h={...health(t,new URL(b.url).hostname),condition:'deferred',stale:true,nextCheck:'2026-12-31T01:47:00.000Z'}
+  const s={key:b.key,status:'failed',read:2,checked:t,url:b.site,pages:1,refreshed:0,health:h}
+  const block={key:b.key,state:b.state,name:b.name,initial:false,stale:true,checked:t,omitted:0,rows:[row('A'),row('B','2026-12-22')],...patch}
+  const d={version:1,blocks:[block]}
+  const r=portalWindow(jurisdictionReport([s]),d,[s],{sources:[]},second)
+  assert.equal(r.reported,0)
+  assert.equal(r.window.pages.length,0)
+  assert.ok(r.gaps.missing.includes('KS'))
+  assert.ok(!r.gaps.missing.includes('UT'))
+  assert.doesNotMatch(JSON.stringify(r.gaps),/example.org|Printed Cups|Sample issuer/)
+  return r.gaps.checks.find(x=>x.key===b.key)
+ }
+ assert.equal(capture(b.checked).evidence,'seed')
+ const x=capture(first)
+ assert.equal(x.evidence,'retained')
+ assert.equal(x.futureRows,1)
+ assert.equal(x.futureFit,1)
+ assert.equal(x.nextCheck,'2026-12-31T01:47:00.000Z')
+ for(const patch of [{initial:true},{stale:false},{omitted:1},{historyGap:true},{checked:second},
+  {state:'KS'},{name:'Other'},{rows:[row('A')]},{rows:[row('A'),row('A')]},{rows:[row('A'),row('B','2027-02-31')]}]){
+  const held=capture(first,patch)
+  assert.equal(held.evidence,'unknown')
+  assert.equal(held.futureFit,undefined)
+ }
+})

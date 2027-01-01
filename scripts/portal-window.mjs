@@ -4,6 +4,7 @@
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
+import {listingDay} from '../src/backlog.js'
 import {slots} from '../src/network.js'
 import {feeds} from '../src/markets.js'
 import {sourceIndex} from '../src/state-sources.js'
@@ -33,6 +34,36 @@ function previous(prior,at){
   /^[a-f0-9]{64}$/.test(p.source)&&/^[a-f0-9]{64}$/.test(p.rows))
  return unique(prior.pages)
 }
+// A failed first visit clears the initial flag and can leave a
+// seed timestamp in lastSuccess. Keep that distinct from a lost
+// scheduled observation. These are retained rows for triage only,
+// never current notices or permission to retry a held origin.
+function gapEvidence(state,key,portal,blocks,boards,at){
+ const entry=portal.pages.get(key),b=entry?.board,s=boards.get(key),x=blocks.get(key),h=s?.health
+ const result={state,key,evidence:'unknown'}
+ if(!b||entry.kind!=='portal'||!h||s.pages!==1||s.url!==(b.site||b.url)||
+    h.host!==new URL(b.url).hostname||!x||x.state!==state||x.name!==b.name||
+    !stamp(x.checked)||x.checked>at||s.checked!==x.checked||h.lastSuccess!==x.checked)return result
+ if(stamp(h.nextCheck)&&h.nextCheck>at&&h.manualHold===false)result.nextCheck=h.nextCheck
+ if(x.checked===b.checked)return {...result,evidence:'seed'}
+ if(!stamp(b.checked)||x.checked<b.checked||x.initial!==false||x.stale!==true||x.omitted!==0||
+    Object.hasOwn(x,'historyGap')||!Array.isArray(x.rows)||!stamp(h.lastAttempt)||
+    h.lastAttempt<x.checked||h.lastAttempt>at||s.status!=='failed'||s.refreshed!==0)return result
+ const today=listingDay(at,key),seen=new Set()
+ let futureRows=0,futureFit=0
+ for(const row of x.rows){
+  if(!Array.isArray(row)||row.length<9||row.length>10||typeof row[6]!=='string')return result
+  const [id,,buyer,due,url,fit,gone]=row
+  if(gone)continue
+  const route=JSON.stringify([id,buyer,url])
+  if(![id,buyer,url].every(v=>typeof v==='string'&&v.trim())||!url.startsWith('https://')||
+     ![0,1].includes(fit)||seen.has(route)||typeof due!=='string'||due&&!stamp(due+'T00:00:00.000Z'))return result
+  seen.add(route)
+  if(due>today){futureRows++;futureFit+=fit}
+ }
+ if(!seen.size||seen.size!==s.read)return result
+ return {...result,evidence:'retained',checked:x.checked,futureRows,futureFit}
+}
 // Call after replay-coverage on the same revision. Keep jurisdiction totals
 // distinct from sources with actual visible rows. No credit for a forecast,
 // a seed, a wholly elapsed register or a portal with no active evidence.
@@ -40,9 +71,13 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
  const reach=stateDiscovery(report,directory,at)
  const blocks=unique(directory.blocks),boards=unique(coverage),core=unique(markets.sources)
  const before=previous(prior,at),pages=[],fresh=[],unchanged=[],newPages=[],changed=[]
+ const gaps={missing:[],checks:[]}
  const confirmed=[],noLiveRows=[],facilitiesOnly=[],byState={}
  for(const [state,portal] of registry){
   const status=report.states.find(x=>x.state===state).portal
+  if(status.status==='gap')gaps.missing.push(state)
+  for(const f of status.feeds||[])if(f.status!=='current')
+   gaps.checks.push({...gapEvidence(state,f.key,portal,blocks,boards,at),partial:status.status==='current'})
   if(status.status!=='current')continue
   const keys=[]
   for(const f of status.feeds){
@@ -100,7 +135,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
  }
  const heldOrRemoved=[...before.keys()].filter(k=>!pages.some(p=>p.key===k)).sort()
  const window={at,pages,digest:digest([at,pages])}
- return {reported:report.totals.currentStatePortals,confirmed,noLiveRows,facilitiesOnly,byState,
+ return {reported:report.totals.currentStatePortals,confirmed,noLiveRows,facilitiesOnly,byState,gaps,
   fresh,unchanged,newPages,changed,heldOrRemoved,window}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
