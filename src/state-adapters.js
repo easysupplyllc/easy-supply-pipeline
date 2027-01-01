@@ -1,4 +1,4 @@
-import {websNotice} from '../public/webs.js'
+import {websProblem,websIssue} from '../public/webs.js'
 import {indianaBoard} from '../public/indiana.js'
 
 function check(ok){if(!ok)throw Error('layout')}
@@ -285,9 +285,10 @@ export const websReason=reason=>websChecks.has(reason)?reason:'unclassified'
 export const websBoard=b=>b.key==='wa'&&b.state==='WA'&&b.format==='wa'&&b.name==='Washington WEBS'&&
  b.url==='https://pr-webs-vendor.des.wa.gov/BidCalendar.aspx'&&b.limited===true&&!b.fips
 export class WebsLayout extends Error{
- constructor(reason){
+ constructor(reason,field){
   super('layout')
   this.check=websReason(reason)
+  if(this.check==='notice fields'&&websIssue(field))this.field=field
  }
 }
 function requireWebs(reason,ok){if(!ok)throw new WebsLayout(reason)}
@@ -323,7 +324,8 @@ function websFields(row,a,due,day){
  requireWebs('questions',!question||stamp(question))
  requireWebs('conference',!conference||stamp(conference.slice(0,8))&&/^.{8} [0-9]{2}:[0-9]{2}$/.test(conference))
  const fields=[ref[1].trim(),plan,question&&day(question),conference&&day(conference)+conference.slice(8)]
- requireWebs('notice fields',websNotice('WA-'+number,'https://pr-webs-vendor.des.wa.gov/'+link,due,fields))
+ const issue=websProblem('WA-'+number,'https://pr-webs-vendor.des.wa.gov/'+link,due,fields)
+ if(issue)throw new WebsLayout('notice fields',issue)
  return fields
 }
 function wa({b,html,at,day,clean,add,publishable}){

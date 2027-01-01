@@ -1,3 +1,4 @@
+import {websIssue} from '../public/webs.js'
 import {websBoard,websReason} from '../src/state-adapters.js'
 // Offline only. node scripts/cycle-audit.mjs UTC_TICK before.json after.json
 // Input snapshots are unmodified GET /api/coverage arrays bracketing one tick.
@@ -39,6 +40,8 @@ const parserChecks=[
 ]
 function parserEvidence(row){
  const matches=parserChecks.filter(([field])=>Object.hasOwn(row,field))
+ const hasField=Object.hasOwn(row,'websField')
+ if(hasField&&(row.websCheck!=='notice fields'||!websIssue(row.websField)))throw Error('Unpaired WEBS field')
  if(!matches.length)return {}
  const board=boards.get(row.key),f=row.failuresByPage?.[0],d=f?.diagnostic
  const [field,name,scope,reason,page=1]=matches[0]
@@ -48,7 +51,8 @@ function parserEvidence(row){
     f.lastAttempt!==row.health.lastAttempt||f.condition!=='layout'||
     d?.stage!=='parser'||d.page!==page||page===2&&row.referral!==board.referral||d.status!==200||reason(row[field])!==row[field])
   throw Error('Unpaired '+name+' parser check')
- return {[field]:row[field]}
+ if(hasField&&field!=='websCheck')throw Error('Unpaired WEBS field')
+ return {[field]:row[field],...(hasField?{websField:row.websField}:{})}
 }
 function afterExpiry(a,start,at){
  const h=a.health,retry=Date.parse(h.retryAt),b=boards.get(a.key)

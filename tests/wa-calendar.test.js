@@ -312,3 +312,52 @@ test('WEBS statewide screening distinguishes dated amendment banners from change
  proof('disputed',{websNotice:'old'},title(job.label))
  for(const date of ['2027-01-01','2026-02-29'])proof('titleMismatch',{},title('Amended '+date+' · '+job.label))
 })
+
+test('WEBS distinguishes rejected notice fields only on that exact failed scheduled observation',async()=>{
+ const {combine}=await import('../src/network.js')
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ const get=(body,prev,time)=>refresh(b,prev,time,async()=>new Response(body,{headers:{'Content-Type':'text/html'}}))
+ const view=(r,details=true)=>combine([{...b,...r}],Date.parse(r.attempted),details)[0]
+ const good=await get(full,null,'2026-12-31T23:47:54.200Z')
+ const first=view(good),audit=after=>auditTick(first.health.nextCheck,[first],[after])
+ for(const [reason,from,to] of [
+  ['reference safety','WSS #1234567','sample@example.org'],['reference length','WSS #1234567','1A'.repeat(31)],
+  ['reference prefix','WSS #1234567','#ABC456'],['reference has no digits','WSS #1234567','ABC'],
+  ['reference punctuation','WSS #1234567','ABC:456'],['reference parentheses','WSS #1234567','ABC (456)'],
+  ['reference entity','WSS #1234567','ABC &amp; 456'],['plan value','>N<','>unknown<'],
+  ['plan absent',panelField('InclusionPlan','Includes an Inclusion Plan','N'),''],
+  ['meeting clock','02:00','24:01']
+ ]){
+  const held=await get(full.replace(from,to),good,'2027-01-01T07:47:54.380Z')
+  const health=view(held)
+  assert.equal(held.failure,'layout')
+  assert.equal(health.websCheck,'notice fields')
+  assert.equal(health.websField,reason)
+  assert.equal(audit(health).failed[0].websField,reason)
+  assert.deepEqual(held.items,good.items)
+  assert.equal(held.checked,good.checked)
+  assert.equal(view(held,false).websField,undefined)
+  assert.equal(view({...held,websField:'untrusted'}).websField,undefined)
+  assert.equal(view({...held,websCheck:'header'}).websField,undefined)
+  assert.equal(view({...held,failure:'http'}).websField,undefined)
+  assert.doesNotMatch(JSON.stringify([held,health,audit(health)]),/sample@|ABC456|ABC:456|ABC &amp;|ABC \(456\)|24:01/)
+  for(const patch of [{websField:'other'},{websCheck:'header'},{websCheck:undefined},
+   {failuresByPage:[{...health.failuresByPage[0],lastAttempt:good.checked}]}])
+   assert.throws(()=>audit({...health,...patch}),/Unpaired/)
+  assert.equal(view(await get(full,held,'2027-01-01T15:47:54.200Z')).websField,undefined)
+ }
+})
+
+test('sparse or ill-typed calendar evidence cannot break discovery or convey a reference',async()=>{
+ const {websNotice}=await import('../public/webs.js')
+ const fields=['R1','N','','']
+ const show=v=>websNotice('WA-12345','https://pr-webs-vendor.des.wa.gov/Search_BidDetails.aspx?ID=12345','2027-01-19',v)
+ assert.ok(show(fields))
+ for(let i=0;i<fields.length;i++){
+  const bad=[...fields]
+  delete bad[i]
+  assert.equal(show(bad),undefined)
+  bad[i]=true
+  assert.equal(show(bad),undefined)
+ }
+})

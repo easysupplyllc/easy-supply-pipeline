@@ -1,3 +1,4 @@
+import {websIssue} from '../public/webs.js'
 import {franklinCode} from './franklin-ky.js'
 import {websBoard,WebsLayout,websReason} from './state-adapters.js'
 import openings from './issuer-openings.json' with {type:'json'}
@@ -1295,6 +1296,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    ...(westchesterCheck?{westchesterCheck}:{}),
    ...(sedgwickCheck?{sedgwickCheck}:{}),
    ...(websCheck?{websCheck}:{}),
+   ...(websCheck==='notice fields'&&websIssue(e.field)?{websField:e.field}:{}),
    ...(summitOhioCheck?{summitOhioCheck}:{}),
    ...(openCheck?{openCheck}:{}),...(rssCheck?{rssCheck}:{}),...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry??retry)}
@@ -2011,7 +2013,10 @@ export function combine(boards,now,details=false){
   if(details&&b.sedgwickCheck&&sedgwickCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
      b.diagnostic.page===1&&b.diagnostic.status===200)s.sedgwickCheck=sedgwickReason(b.sedgwickCheck)
   if(details&&b.websCheck&&websBoard(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
-     b.diagnostic.page===1&&b.diagnostic.status===200)s.websCheck=websReason(b.websCheck)
+     b.diagnostic.page===1&&b.diagnostic.status===200){
+   s.websCheck=websReason(b.websCheck)
+   if(s.websCheck==='notice fields'&&websIssue(b.websField))s.websField=b.websField
+  }
   if(details&&b.summitOhioCheck&&summitOhioCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
      b.diagnostic.page===1&&b.diagnostic.status===200)s.summitOhioCheck=summitOhioReason(b.summitOhioCheck)
   if(details&&b.openCheck&&openCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
