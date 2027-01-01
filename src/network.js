@@ -156,7 +156,7 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
 // Empty municipal boards retain their latest phases. Alternate
 // with active issuers on the same shards without any extra requests.
-for(const [prior,next] of [['board29','meridianmi'],['board3','hutchks'],['board9','fargond'],['city103','sandpoint'],['uslighthousepointfl','miamibeach']]){
+for(const [prior,next] of [['board29','meridianmi'],['board3','hutchks'],['board9','fargond'],['city103','sandpoint'],['uslighthousepointfl','miamibeach'],['uspinetoplakesideaz','wlu']]){
  const original=slots.find(b=>b.key===prior),alternate=slots.find(b=>b.key===next)
  if(original.shard!==alternate.shard||original.slot+8!==alternate.slot||
     original.every||alternate.every!==16)throw Error('Review municipal rotation')
@@ -1099,7 +1099,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='beachCalendar'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','uofl'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='beachCalendar'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)

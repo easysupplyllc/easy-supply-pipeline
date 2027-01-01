@@ -314,6 +314,21 @@
    "every": 16,
    "read": 4,
    "items": []
+  },
+  {
+   "key": "wlu",
+   "state": "WV",
+   "name": "West Liberty University",
+   "url": "https://westliberty.edu/admissions-aid/business-office/purchasing-bid-opportunities/",
+   "format": "campusTable",
+   "limited": true,
+   "checked": "2027-01-01T06:29:08.739Z",
+   "sourceHash": "0175a50162ed24d582cf43ee96a1f76a7c43520e54bcc5bc26577576271f67c0",
+   "shard": 9,
+   "slot": 14,
+   "every": 16,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -933,6 +948,34 @@
      0,
      "",
      "2026-12-14",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "wlu": {
+   "checked": "2027-01-01T06:29:08.739Z",
+   "rows": [
+    [
+     "27-0006",
+     "Rogers Hall Roof Replacement",
+     "West Liberty University",
+     "2027-02-03",
+     "https://westliberty.edu/admissions-aid/business-office/purchasing-bid-opportunities/rfb-27-0006-rogers-hall-roof-replacement/",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "27-0007",
+     "HughesHall Roof Replacement",
+     "West Liberty University",
+     "2027-02-03",
+     "https://westliberty.edu/admissions-aid/business-office/purchasing-bid-opportunities/rfb-27-0007-hughes-hall-roof-replacement/",
+     0,
+     "",
+     "",
      ""
     ]
    ],

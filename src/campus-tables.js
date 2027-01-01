@@ -1,6 +1,8 @@
 // Public issuer tables only. Never visit the registration service or files.
 // Keep the listed clock as revision evidence, without inferring a cutoff zone.
 const sites={
+ wlu:['WV','West Liberty University','https://westliberty.edu/admissions-aid/business-office/purchasing-bid-opportunities/',
+  'Purchasing &amp; Bid Opportunities | West Liberty University',westLiberty],
  uofl:['KY','University of Louisville','https://louisville.edu/about/departments/procurement-services/purchasing-supplier-resources/invitation-bids-and-requests',
   'Invitation to Bids and Requests for Proposals | University of Louisville',louisville],
  cwi:['ID','College of Western Idaho','https://cwi.edu/about/administration/procurement-contracts-purchasing',
@@ -70,6 +72,33 @@ function grid(body,width,tag){
    return cell.slice(0,-ending.length)
   })
  })
+}
+// Only the Bids Due column is a receipt date. In Progress also includes
+// old evaluations. Ignore awardees and never infer a clock from openings.
+function westLiberty(page,day,clean){
+ const header='<table><tbody><tr><td><strong>Bid Number</strong></td><td><strong>Description</strong></td><td><strong>Bids Due</strong></td><td><strong>Status</strong></td><td><strong>Awarded to</strong></td></tr>'
+ check(page.match(/<table\b/gi)?.length===1&&page.match(/<title\b/gi)?.length===1)
+ const section=between(page,'<h2 class="yellow">Purchasing Bid</h2><h3 class="black">Opportunities</h3>','</tbody></table>')
+ check(!/<\/section>|\bhidden\b|display:\s*none|visibility:\s*hidden|<noscript/i.test(section))
+ check(section.includes(header))
+ const rows=grid(section.split(header)[1],5,'<td>')
+ const seen=new Set(),active=[]
+ for(const [code,title,date,status,award] of rows){
+  const id=clean(code)
+  check(/^\d\d-\d{4}$/.test(id)&&!seen.has(id))
+  seen.add(id)
+  if(['Closed','Awarded'].includes(status)&&code===id)continue
+  const link=/^<a href="([^"<>]+)"><strong>(\d\d-\d{4})<\/strong><\/a>$/.exec(code)
+  const subject=/^<strong>([^<>]+)<\/strong>$/.exec(title)
+  const stamp=/^<strong>(\d\d?\/\d\d?\/(?:20)?\d\d)<\/strong>$/.exec(date)
+  check(link&&subject&&stamp&&status==='<strong>In Progress</strong>'&&!award)
+  const href=link[1],base=sites.wlu[2],label=clean(subject[1])
+  const slug=/^(rfb|eoi|rfp|rfq|itb)-(\d\d-\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\/$/.exec(href.slice(base.length))
+  check(href.startsWith(base)&&href.length<=260&&slug&&slug[2]===id&&
+   !/^[=+@-]|[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]|&(?:#|\w+;)|\b(?:draft|closed|extended|retracted|pending)\b/i.test(label))
+  active.push({id,label,href,due:day(stamp[1]),time:'',files:[href,label]})
+ }
+ return active
 }
 // The university links both Workday events and construction packages.
 // Never fetch the links or publish the Box share identifier or staff data.
@@ -753,6 +782,11 @@ export function campusTable(b,html,add,at,day,clean,publishable,summaries){
  check(b.limited===true&&b.format==='campusTable'&&state&&state===b.state&&buyer===b.name&&url===b.url&&Number.isFinite(Date.parse(at)))
  let page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
   .replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
+ // WLU inserts empty Nitro asset markers. Reject any populated template.
+ if(b.key==='wlu'){
+  check(!b.fips)
+  page=page.replace(/<template (?:id="nitro-deferred-styles-marker"|data-nitro-marker-id="[A-Za-z0-9_-]+")><\/template>/g,'')
+ }
  // Only the empty React streaming marker is inert. Never parse a
  // second copy of a listing in a template or a hydration script.
  if(b.key==='msumi')page=page.replace('<template id="B:0"></template><div hidden id="S:0">','<div>')
