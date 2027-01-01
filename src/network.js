@@ -164,6 +164,13 @@ for(const [prior,next] of [['usgreenacresfl','tntech'],['board29','meridianmi'],
     original.every||alternate.every!==16)throw Error('Review municipal rotation')
  original.every=16
 }
+// Cottonwood and Johnston were empty at baseline and Jan 1 05:47 UTC.
+// Keep both municipal boards on shard 9, sharing one of the two slots.
+for(const [key,phase] of [['uscottonwoodaz',5],['usjohnstonri',13]]){
+ const city=slots.find(b=>b.key===key)
+ if(city.shard!==9||city.slot!==5||city.every||city.format!=='civic'||city.read!==0)throw Error('Review DSB rotation')
+ Object.assign(city,{every:16,slot:phase})
+}
 // Clear Lake Shores was empty at baseline and Jan 1 04:47 UTC.
 {
  const city=slots.find(b=>b.key==='usclearlakeshorestx'),resa=slots.find(b=>b.key==='wresa')
@@ -1111,7 +1118,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
    (b.key==='vt'&&b.format==='vt'||b.key==='neb'&&b.format==='ne'||b.key==='pa'&&b.format==='pa'||b.key==='nyscr'&&b.format==='nyscr'||b.key==='bfwestada'&&b.format==='bonfire'||b.format==='gc'&&['gc10','gc26','gc299','gc23','gc249'].includes(b.key))?1:null
   const conditional=(!filterVersion||prev?.filterVersion===filterVersion)&&
    b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
-   b.format!=='ak'&&b.format!=='wayneResa'&&b.format!=='beachCalendar'&&b.format!=='franklinKy'&&b.format!=='stLouis'&&b.format!=='alBuilds'&&b.format!=='ilCdb'&&b.format!=='idDpw'&&b.format!=='moFmdc'&&b.format!=='msDfa'&&b.format!=='njDpp'&&b.format!=='hutchinson'&&b.format!=='boiseHousing'&&b.format!=='cityBids'&&b.format!=='memphis'&&b.format!=='waterBoard'&&b.format!=='issuerOpenings'&&b.format!=='parkBids'&&b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
+   b.format!=='ak'&&b.format!=='wayneResa'&&b.format!=='beachCalendar'&&b.format!=='franklinKy'&&b.format!=='stLouis'&&b.format!=='alBuilds'&&b.format!=='ilCdb'&&b.format!=='maDsb'&&b.format!=='idDpw'&&b.format!=='moFmdc'&&b.format!=='msDfa'&&b.format!=='njDpp'&&b.format!=='hutchinson'&&b.format!=='boiseHousing'&&b.format!=='cityBids'&&b.format!=='memphis'&&b.format!=='waterBoard'&&b.format!=='issuerOpenings'&&b.format!=='parkBids'&&b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
    (b.format!=='bonfire'||bonfireReusable(b,prev,records,at))
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)

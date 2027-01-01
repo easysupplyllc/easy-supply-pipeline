@@ -2,7 +2,7 @@
 // national keyword result or active school board cannot fill a state portal gap.
 export const stateFeeds={
  AL:['albuilds'],HI:['hiebuys'],ID:['iddpw'],MN:['mnosp'],MO:['mofmdc'],MS:['msdfa'],AR:['arosp'],GA:['jgGeorgia'],MT:['jgStateOfMontana'],NM:['jgStateOfNewMexico'],NY:['nyogs','nyscr'],AK:['ak'],AZ:['az'],DE:['de'],IA:['ia','jgDASIowa'],IL:['il2','ilcdb'],IN:['in'],
- LA:['lapac'],MA:['ma2'],NE:['neb'],NJ:['nj2','njdpp'],NV:['nv2'],OR:['or2'],PA:['pa'],
+ LA:['lapac'],MA:['ma2','madsb'],NE:['neb'],NJ:['nj2','njdpp'],NV:['nv2'],OR:['or2'],PA:['pa'],
  SC:['sc','scmore'],TX:['tx'],UT:['bfutah'],VT:['vt'],WA:['wa']
 }
 // Official directions for manual discovery where we have no state

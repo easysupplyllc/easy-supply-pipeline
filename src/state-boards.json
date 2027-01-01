@@ -288,6 +288,20 @@
    "sourceHash": "9df8881a28096bcc6aaa054144fb2bb02c7cf7215e7499adaa96003463417994",
    "read": 11,
    "items": []
+  },
+  {
+   "key": "madsb",
+   "name": "Massachusetts DSB · statewide design notices",
+   "state": "MA",
+   "url": "https://www.mass.gov/info-details/dsb-projects",
+   "format": "maDsb",
+   "limited": true,
+   "checked": "2027-01-01T13:37:06.700Z",
+   "shard": 9,
+   "slot": 5,
+   "sourceHash": "9b80713e4bb3c5e575825c5399efd79a9af0d4fd5a01f38382aaee7a7eb170b7",
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -3061,6 +3075,23 @@
      "",
      "",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "madsb": {
+   "checked": "2027-01-01T13:37:06.700Z",
+   "rows": [
+    [
+     "DSB List #26-27",
+     "Design services · Department of Fish & Game Architectural House Doctor",
+     "Massachusetts Designer Selection Board",
+     "2027-01-06",
+     "https://www.mass.gov/info-details/dsb-projects",
+     0,
+     "",
+     "",
+     "14:00"
     ]
    ],
    "omitted": 0

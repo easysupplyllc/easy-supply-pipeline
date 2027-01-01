@@ -267,6 +267,7 @@ export function jurisdictionReport(inputs,filter){
    portal.manual={system,source,instructions,reviewed,monitored:false}
   }
   if(state==='IL')portal.scope='The CDB bulletin covers statewide construction only. Check BidBuy separately for general purchases.'
+  if(state==='MA')portal.scope='The DSB bulletin covers statewide building design services only. Check COMMBUYS separately for goods and other opportunities.'
   if(state==='NJ')portal.scope='Treasury legal notices sample the first 40 publications, including amendments. Verify response dates and current status with NJSTART.'
   if(portal.status==='gap'&&stateGuides.has(state)){
    const [system,source,instructions,reviewed='2026-12-29']=stateGuides.get(state)
