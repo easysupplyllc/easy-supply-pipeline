@@ -318,7 +318,7 @@ test('a mirrored advertisement or response portal does not downgrade or expand c
 test('state purchasing directions remain gaps regardless of similarly named activity',()=>{
  const guides=[
   ['NH','NH Bureau of Purchase and Property','www.nheconomy.com',/Purchase and Property.*state goods.*agency websites.*USNH Purchasing/],
-  ['CO','Colorado VSS and BidNet Direct','content.leg.colorado.gov',/Vendor Self Service.*BidNet Direct.*Transportation.*agency websites/],
+  ['CO','Colorado VSS and CDOT','vss.state.co.us',/Vendor Self Service offline on Jan 1, 2027.*CDOT Business Center.*Cities and counties/],
   ['CA','Cal eProcure','fiscal.ca.gov',/California State Contracts Register.*advertised bids.*agreements/],
   ['FL','MyFloridaMarketPlace','www.dms.myflorida.com',/Vendor Information Portal.*SAP Business Network.*VIP account/],
   ['KY','Vendor Self Service','www.education.ky.gov',/Public Access.*state agency.*Education.*registration/],
@@ -351,7 +351,7 @@ test('state purchasing directions remain gaps regardless of similarly named acti
   assert.equal(portal.guidance.system,system)
   assert.equal(new URL(portal.guidance.source).origin,'https://'+host)
   assert.match(portal.guidance.instructions,pattern)
-  assert.equal(portal.guidance.reviewed,'2026-12-29')
+  assert.equal(portal.guidance.reviewed,state==='CO'?'2027-01-01':'2026-12-29')
   portal.guidance.monitored=true
   assert.equal(jurisdictionReport([],state).states[0].portal.guidance.monitored,false)
  }
@@ -367,7 +367,7 @@ test('manual portal links belong only to verified state gaps, never a county, mo
  assert.match(html,/CA · Cal eProcure/)
  assert.match(html,/ME · Maine VSS/)
  assert.ok(html.includes('https://www.maine.gov/dafs/bbm/procurementservices/vendors"'))
- assert.match(html,/CO · Colorado VSS and BidNet Direct/)
+ assert.match(html,/CO · Colorado VSS and CDOT/)
  assert.match(html,/NH · NH Bureau of Purchase and Property/)
  assert.doesNotMatch(html,/No verified guide/)
  assert.match(html,/www\.state\.wv\.us/)
@@ -616,4 +616,23 @@ test('state guide timestamps reuse Eastern formatting across seasons and invalid
  const html=manualRoutes(report)
  for(const [i,stamp] of ['Dec 31, 12:05 AM ET','Jun 1, 12:05 AM ET','Invalid Date ET','Pending'].entries())
   assert.ok(html.includes('Campus '+i+'</b><p>initial · — listings · '+stamp+'</p>'))
+})
+
+test('Colorado outage guidance is dated, binds only the reviewed FAQ and never counts as restored discovery',()=>{
+ const report=jurisdictionReport([{key:'deadlineCO',status:'updated',checked:'2027-01-01T12:00:00Z',read:5}])
+ const co=report.states.find(x=>x.state==='CO').portal
+ const page='https://vss.state.co.us/vendor-topics/solicitations/faqs/accessing-and-viewing-solicitations-faqs'
+ assert.equal(co.indirect.status,'current')
+ assert.equal(co.status,'gap')
+ assert.equal(report.totals.currentStatePortals,0)
+ const view=manualRoutes(report)
+ assert.ok(view.includes('href="'+page+'"'))
+ assert.match(view,/Colorado reported Vendor Self Service offline on Jan 1, 2027/)
+ for(const source of [page+'?next=1',page+'#x',page+'/',page.replace('vss.',''),page.replace('vss.','other.')]){
+  co.guidance.source=source
+  assert.match(manualRoutes(report),/No verified guide for CO[.]/)
+ }
+ co.guidance.source=page
+ report.states.find(x=>x.state==='KS').portal.guidance.source=page
+ assert.match(manualRoutes(report),/No verified guide for KS[.]/)
 })
