@@ -912,6 +912,10 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.note='LaPAC lists a bid opening on '+i.opening+(count?' with '+count+(count===1?' addendum':' addenda'):'')+
      '. Check the separate response deadline, original documents and all amendments by bid number.'
    }
+   if(s.key==='meridianmi'){
+    const requirement=i.rev?.includes(' mandatory ')?'Check mandatory requirements first. ':''
+    jobs.at(-1).note=requirement+'Find the title under Open RFPs. The reference is a local listing key. Confirm the bid number, receipt time, time zone and any addenda in the issuer documents.'
+   }
    if(s.key==='bcha'){
     const requirement=i.rev?.includes(' mandatory ')?'Check mandatory requirements and any site visit before screening. ':''
     jobs.at(-1).note='Housing authority news sample. '+requirement+

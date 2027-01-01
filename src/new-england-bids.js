@@ -1,6 +1,8 @@
 // Public listing snapshots only. Discard contact cells. The Boston route
 // opens a public notice, Manchester links back to the shared HTML table.
+import {meridian,meridianUrl} from './meridian.js'
 const cities={
+ meridianmi:['MI','Meridian Township, MI',meridianUrl,meridian],
  boston:['MA','City of Boston','https://www.boston.gov/bid-listings',boston],
  mht:['NH','City of Manchester, NH','https://www.manchesternh.gov/Departments/Purchasing/Bid-Opportunities-and-Results/dDefault',manchester]
 }
@@ -92,12 +94,12 @@ function manchester(page,day,clean,today){
 }
 export function cityBids(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,parse]=cities[b.key]||[]
- check(state&&state===b.state&&buyer===b.name&&url===b.url&&b.limited===true)
+ check(state&&state===b.state&&buyer===b.name&&url===b.url&&b.limited===true&&!b.fips)
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<(?:base|template)\b/i.test(page))
  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
  const ids=new Set(),paths=new Set()
- for(const {id,label,due,posted,path,revision,summary,amended} of parse(page,day,clean,today)){
+ for(const {id,label,due,posted,path,revision,summary,amended,mandatory} of parse(page,day,clean,today)){
   check(!ids.has(id)&&(!path||!paths.has(path))&&(!posted||posted<=today)&&
    publishable(label)&&label.length<=145&&!/cancel|withdraw|closed|award|rescind|postpon|reject|sole source|\bRFI\b|�/i.test(label)&&
    Date.parse(due)-Date.parse(today)<=366*86400000)
@@ -105,7 +107,7 @@ export function cityBids(b,html,add,at,day,clean,publishable,summaries){
   if(due<today)continue
   ids.add(id)
   if(summary)summaries?.set(id,summary)
-  add(id,label,due,path||url,buyer,posted,revision,null,null,{amended})
+  add(id,label,due,path||url,buyer,posted,revision+(mandatory?' mandatory':''),null,null,{amended,mandatory})
  }
  check(ids.size)
 }

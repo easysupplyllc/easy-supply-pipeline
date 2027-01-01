@@ -327,7 +327,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    if(!publishable(title)||title!==label||title.length>170)throw Error('layout')
    item.label=title
   }
-  if(b.format==='boiseHousing'&&listing.visit)item.directoryTitle='Check mandatory requirements · '+item.label
+  if(b.format==='boiseHousing'&&listing.visit||b.key==='meridianmi'&&listing.mandatory)item.directoryTitle='Check mandatory requirements · '+item.label
   if(b.format==='memphis')item.directoryTitle='Check date · '+(rev?rev+' · ':'')+item.label
   if(b.format==='wa'){
    const flags=[listing.selective?'Selective':'',item.rev?'Amended '+item.rev:''].filter(Boolean)
