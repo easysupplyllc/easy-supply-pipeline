@@ -96,6 +96,8 @@ export function beachDetail(id,href){
  return path?.[1]===id.toLowerCase().replace(' ','-')
 }
 const cities={
+ epri:['RI','city of east providence',(id,url)=>/^EP\d\d\/\d\d-\d{2,3}R?$/.test(id)&&
+  /^https:\/\/eastprovidenceri\.gov\/rfp\/20\d\d\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url),'city-of-east-providence-ri'],
  miamibeach:['FL','city of miami beach',beachDetail,'city-of-miami-beach-fl'],
  boston:['MA','city of boston',bostonDetail,'city-of-boston-ma'],
  county24510:['MD','city of baltimore',(id,url)=>/^RFQ-\d{6}$/.test(id)&&url==='https://cityservices.baltimorecity.gov/suppliers/bid-details/'+id,'city-of-baltimore-md'],
@@ -117,10 +119,16 @@ export function cityMirrors(city,index,tracked,source){
  const targets=group(city)
  for(const [key,copy] of group(index)){
   const item=targets.get(key)
-  if(!item||!copy||item.missingSince||copy.missingSince||!item.fit||statusAlert(item.label)||
-     !detail(item.id,item.href)||source!=='boston'&&!copy.fit||
+  if(!item||!copy||item.missingSince||copy.missingSince||statusAlert(item.label)||
+     !detail(item.id,item.href)||
      !/^BA-[a-f0-9]{12}$/.test(copy.id)||!route.test(copy.href)||
      !copy.href.endsWith('-'+copy.id.slice(3))||tracked(item)||tracked(copy))continue
+  // East Providence also has non-product copies. Require identical
+  // titles, both product flags and the exact city slug in the index.
+  if(source==='epri'){
+   if(!!item.fit!==!!copy.fit||item.label!==copy.label||
+      copy.href!=='https://bidauthor.com/bid/'+slug+'-'+item.href.split('/').at(-1)+'-'+copy.id.slice(3))continue
+  }else if(!item.fit||source!=='boston'&&!copy.fit)continue
   hidden.add(copy.row)
  }
  return hidden
@@ -155,6 +163,7 @@ function cityCopies(blocks,tracked){
   })
  }
  return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked),
+  ...cityMirrors(rows('epri','RI'),rows('deadlineRI','RI'),tracked,'epri'),
   ...cityMirrors(rows('county24510','MD'),rows('deadlineMD','MD'),tracked,'county24510'),
   ...cityMirrors(rows('worcesterma','MA'),rows('deadlineMA','MA'),tracked,'worcesterma'),
   ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'boston'),
@@ -590,7 +599,7 @@ export function prepare(data,now=new Date()){
     }
     if(esbdDates)continue
    }
-   if((b.key==='sddot'||b.key==='berkeleyca'||b.key==='pwdme')&&(b.initial||b.stale))continue
+   if((b.key==='epri'||b.key==='sddot'||b.key==='berkeleyca'||b.key==='pwdme')&&(b.initial||b.stale))continue
    primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,close:clock,missingSince:removed,
     feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted},state==='TX'&&esbdLink(href))
   }

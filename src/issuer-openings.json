@@ -617,6 +617,21 @@
    "every": 16,
    "read": 8,
    "items": []
+  },
+  {
+   "key": "epri",
+   "state": "RI",
+   "name": "City of East Providence",
+   "url": "https://eastprovidenceri.gov/rfp",
+   "format": "eastProvidence",
+   "limited": true,
+   "checked": "2027-01-01T22:31:29.303Z",
+   "sourceHash": "05702d29fbd9409edcb4aeac89a660bf7ce4c4a8c36e8bb5e997ac63b1f3ee62",
+   "slot": 14,
+   "shard": 9,
+   "every": 16,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -2491,6 +2506,24 @@
      "",
      "",
      "SD"
+    ]
+   ],
+   "omitted": 0
+  },
+  "epri": {
+   "checked": "2027-01-01T22:31:29.303Z",
+   "rows": [
+    [
+     "EP25/26-019",
+     "Traffic Signal Technology Improvements Pilot Demonstration Project",
+     "City of East Providence",
+     "2027-01-05",
+     "https://eastprovidenceri.gov/rfp/2026/traffic-signal-technology-improvements-pilot-demonstration-project",
+     0,
+     "",
+     "2026-12-21",
+     "11:00 AM",
+     "RI"
     ]
    ],
    "omitted": 0

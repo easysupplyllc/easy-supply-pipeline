@@ -1,3 +1,4 @@
+import {eastReceipt} from './east-providence.js'
 import {wichitaClock} from './wichita.js'
 import {franklinClock} from './franklin-ky.js'
 import {njPairs} from '../public/nj.js'
@@ -69,6 +70,7 @@ function cityCopies(sources,records){
  }
  const tracked=i=>recordFor(i,records)
  return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked),
+  ...cityMirrors(rows('epri','RI'),rows('deadlineRI','RI'),tracked,'epri'),
   ...cityMirrors(rows('county24510','MD'),rows('deadlineMD','MD'),tracked,'county24510'),
   ...cityMirrors(rows('worcesterma','MA'),rows('deadlineMA','MA'),tracked,'worcesterma'),
   ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'boston'),
@@ -609,7 +611,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const nyPairs=reporterCopies(nyRows('nyscr'),nyRows('gc'),i=>recordFor(i,records))
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
-  if((s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
+  if((s.key==='epri'||s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
   for(const i of [...(s.missing?.items||[]),...s.items])if(!i.esbdDates)primary.add(identity(s,i),i)
  }
  for(const s of sources)if(s.key==='gc')for(const i of s.items){
@@ -668,7 +670,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(['sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
+   if(['epri','sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
    if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
@@ -793,8 +795,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
       (!texasCopies||texasCopies.every(([due,href,fit,retained,returned,time,notice])=>
        due===i.due&&href===i.href&&!retained&&!returned&&!notice&&
        (fit===null?href&&esbdTime(time)&&time===i.close:chemicalInputs(fit?.[0])))))continue
-   if((s.key==='berkeleyca'||s.key==='pwdme')&&type==='screen'){
-    const close=s.key==='pwdme'?waterReceipt(i):berkeleyReceipt(i)
+   if((s.key==='epri'||s.key==='berkeleyca'||s.key==='pwdme')&&type==='screen'){
+    const close=s.key==='epri'?eastReceipt(i):s.key==='pwdme'?waterReceipt(i):berkeleyReceipt(i)
     if(!observed(s)||!close)continue
     if(close<=at){past++;continue}
    }
@@ -979,6 +981,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.opening=i.opening
     job.note='SDDOT letting '+i.opening+'. Match the PCN and check combination bids, prequalification, addenda and the separate response deadline. Bid files require SDEBS login.'
    }
+   if(s.key==='epri'&&type==='screen')jobs.at(-1).note='Verify the closing time, delivery address and latest addenda on the city solicitation.'
    if(s.key==='pwdme'&&type==='screen')jobs.at(-1).note='Confirm receipt time, site meetings and addenda on the district notice. Check for a separate supply lot.'
    if(s.key==='berkeleyca'&&type==='screen')jobs.at(-1).note='City cutoff 2:00 PM Pacific. Verify the spec number, addenda, delivery sites and whether supplies can be bid separately from equipment.'
    if(s.key==='topekametro'&&type==='screen')jobs.at(-1).note='Match the TO number on Open RFPs. Verify appendices, updates and the local cutoff before sourcing.'

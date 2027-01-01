@@ -1,3 +1,4 @@
+import {eastProvidence} from './east-providence.js'
 import {sdLettings} from './sd-lettings.js'
 import {portlandWater} from './portland-water.js'
 import {uwProjects} from './uw-projects.js'
@@ -437,6 +438,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='msDfa')msDfa(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='sdLettings')sdLettings(b,html,add,at,clean,publishable)
+ else if(b.format==='eastProvidence')eastProvidence(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='portlandWater')portlandWater(b,html,add,at,day,clean,publishable)
  else if(b.format==='uwProjects')uwProjects(b,html,add,at,day,clean,publishable)
  else if(b.format==='berkeleyCA')berkeleyCA(b,html,add,at,day,clean,publishable)
