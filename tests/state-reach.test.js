@@ -258,3 +258,30 @@ test('literal screen evidence rejects shared keys, disputed dates and changed ti
  job.type='verify date'
  assert.deepEqual(stateReach(j,d,w,at).screens.states,{})
 })
+
+test('future state supply counts one normalized label per state, without borrowing portal or screen credit',()=>{
+ const [j,d,w]=sample()
+ const x=d.blocks[0]
+ x.rows.push(bid.slice(),bid.with(2,'  PUBLIC  Schools '),bid.with(0,'B').with(5,0),bid.with(2,' STATE '),
+  bid.with(0,'C').with(2,'Office · Verify issuer').with(5,0),bid.with(0,'D').with(1,'Withdrawn'),
+  bid.with(0,'E').with(7,'2027-01-02'),bid.with(0,'F').with(3,'2026-12-30'),bid.with(0,'G').with(3,''),
+  bid.with(0,'H').with(6,'2026-12-30'),bid.with(0,'I').with(1,'Awarded'))
+ const a=stateReach(j,d,w,at)
+ assert.equal(a.totals.current,1)
+ assert.deepEqual(a.future.totals,{states:1,fitStates:1,notices:4,fit:2,unattributed:2,conflicts:0,buyerLabels:1,fitBuyerLabels:1})
+ assert.equal(a.future.states.ID.notices,0)
+ x.rows.reverse()
+ assert.deepEqual(stateDiscovery(j,d,at).future,a.future)
+})
+test('off-filter, elapsed, mismatched and undated copies disqualify a future route in either order',()=>{
+ for(const other of [bid.with(5,0),bid.with(3,'2026-12-29'),bid.with(3,''),bid.with(1,'New name'),bid.with(7,'2026-12-29'),bid.with(8,'10:00 AM')]){
+  const [j,d,w]=sample()
+  d.blocks[0].rows.push(other,bid.slice())
+  const result=stateReach(j,d,w,at)
+  assert.equal(result.future.totals.conflicts,1)
+  assert.equal(result.future.totals.states,0)
+  assert.equal(result.totals.current,1)
+  d.blocks[0].rows.reverse()
+  assert.deepEqual(stateDiscovery(j,d,at).future,result.future)
+ }
+})

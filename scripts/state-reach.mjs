@@ -3,7 +3,7 @@
 // a tracked project proves screening, and counts never change portal status.
 import {njCards} from '../public/nj.js'
 import {iowaCards} from '../public/iowa.js'
-import {alaskaRecord} from '../public/notice-key.js'
+import {alaskaRecord,statusAlert} from '../public/notice-key.js'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {inventory,audit} from './statewide.mjs'
@@ -58,6 +58,43 @@ function screenEvidence(task,event,uses){
  if(!titles||titles.size!==1)return 'disputed'
  return typeof task.label==='string'&&task.label.trim()&&titles.has(task.label)?'exact':'titleMismatch'
 }
+// Separate scheduled source health from evidence of future supply. Check
+// every observed version before filtering by day. A past or undated variant
+// can contradict a future one even if it no longer appears in the work queue.
+// Count named labels within each state, never infer distinct legal entities.
+const normalized=s=>s.trim().toLowerCase().replace(/\s+/g,' ')
+function futureSupply(placeholders){
+ const rows=new Map(),fallback=new Set([...placeholders].map(normalized))
+ return {
+  observe(row,today){
+   const [id,title,buyer,due,url,fit,gone,posted]=row
+   if(gone)return
+   check([id,title,buyer,url].every(v=>typeof v==='string'&&v.trim()))
+   const name=normalized(buyer),key=route(id,name,url)
+   const signature=JSON.stringify([title,due,posted,row[8],fit,today])
+   if(!rows.has(key))rows.set(key,{signature,name,title,due,posted,fit,today})
+   else if(rows.get(key)?.signature!==signature)rows.set(key,null)
+  },
+  count(){
+   const labels=new Set(),matches=new Set()
+   const result={notices:0,fit:0,conflicts:0,unattributed:0,buyerLabels:0,fitBuyerLabels:0}
+   for(const row of rows.values()){
+    if(!row){result.conflicts++;continue}
+    const {name,title,due,posted,fit,today}=row
+    if(!due||due<=today||posted!==''&&(!calendar(posted)||posted>today)||
+       statusAlert(title)||/\b(?:closed|awarded|draft|opening only)\b|^Title unavailable$/i.test(title))continue
+    result.notices++
+    if(fit)result.fit++
+    if(fallback.has(name)||/ · verify issuer$/.test(name)){result.unattributed++;continue}
+    labels.add(name)
+    if(fit)matches.add(name)
+   }
+   result.buyerLabels=labels.size
+   result.fitBuyerLabels=matches.size
+   return result
+  }
+ }
+}
 export function stateReach(report,directory,work,at){
  check(iso(at)&&work.day===eastern(at).slice(0,10)&&Number.isSafeInteger(directory.version)&&
   work.version===directory.version&&work.total===work.jobs.length)
@@ -82,6 +119,7 @@ function measure(report,directory,at,work){
  // national string count for comparison and also measure state-scoped labels.
  // These are public labels, not a count of verified legal entities.
  const buyerCoverage={stateLabels:0,fitStateLabels:0,unattributed:0,unattributedFit:0}
+ const future={states:{},totals:{states:0,fitStates:0,notices:0,fit:0,conflicts:0,unattributed:0,buyerLabels:0,fitBuyerLabels:0}}
  const projects=new Map(),screening={totals:dispositions(),states:{}}
  const uses=new Map(),screens={totals:screenCounts(),states:{}}
  for(const p of work?directory.tracker:[]){
@@ -109,7 +147,7 @@ function measure(report,directory,at,work){
   const twins=state==='IA'&&current.length===2?
    iowaCards(directory.blocks,Date.parse(at),work?directory.tracker:[]):
    state==='NJ'&&current.length===2?njCards(directory.blocks,Date.parse(at),work?directory.tracker:[]):new Map()
-  const pairedTasks=new Map()
+  const pairedTasks=new Map(),supply=futureSupply(placeholders)
   let copies=0
   for(const f of current){
    check(Array.isArray(f.conditions)&&f.conditions.length>0&&f.conditions.every(c=>['current','empty'].includes(c)))
@@ -126,6 +164,8 @@ function measure(report,directory,at,work){
      check(Array.isArray(row)&&row.length>=9&&row.length<=10)
      const [id,label,buyer,due,url,fit,gone,,,tag]=row
      check((due===''||calendar(due))&&(gone===''||calendar(gone))&&[0,1].includes(fit))
+     // Only the retained detail of a corroborated pair owns a route.
+     if(!twins.has(row))supply.observe(row,today)
      if(gone||due&&due<today||pastDisplay(f.key,wall,url,due,row[8]))continue
      check(typeof id==='string'&&id&&typeof buyer==='string'&&buyer&&typeof url==='string'&&
       url.startsWith('https://')&&(!tag||tag===state))
@@ -191,13 +231,18 @@ function measure(report,directory,at,work){
   buyerCoverage.fitStateLabels+=result.fitBuyerLabels
   buyerCoverage.unattributed+=result.unattributed
   buyerCoverage.unattributedFit+=result.unattributedFit
+  const dated=supply.count()
+  future.states[state]=dated
+  if(dated.notices)future.totals.states++
+  if(dated.fit)future.totals.fitStates++
+  for(const [k,v] of Object.entries(dated))future.totals[k]+=v
   states[state]=result
   if(current.length)totals.current++
   if(events.size)totals.withRows++
   for(const k of ['notices','fit',...Object.keys(metrics)])totals[k]+=result[k]
  }
  check(totals.current===report.totals.currentStatePortals)
- return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,buyerCoverage,totals,states,...(work?{screening,screens}:{})}
+ return {at,version:directory.version,distinctStateBuyerLabels:buyers.size,buyerCoverage,totals,states,future,...(work?{screening,screens}:{})}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [jur,directory,work,at]=process.argv.slice(2)
