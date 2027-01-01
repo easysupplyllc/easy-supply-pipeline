@@ -8,6 +8,7 @@ import {pathToFileURL} from 'node:url'
 import counties from '../src/counties.json' with {type:'json'}
 import {countyFeeds} from '../src/jurisdictions.js'
 import {slots,dueAt} from '../src/network.js'
+import {scTime} from '../public/notice-key.js'
 import {eastern,classify} from '../src/markets.js'
 
 const offices=new Map(counties.SC.map(([code,name])=>[name,code]))
@@ -140,7 +141,7 @@ export function countyWindow(directory,asOf,prior){
    const [id,title,agency,due,url,flag,gone,posted,clock]=row
    const ad=typeof url==='string'&&/^https:\/\/scbo\.sc\.gov\/printad\?a=([1-9]\d{0,11})$/.exec(url)?.[1]
    check(ad&&!seen.has(ad)&&[id,title,agency].every(v=>typeof v==='string'&&v.trim())&&
-    [0,1].includes(flag)&&clock===''&&date(due)&&date(posted)&&posted<=due&&posted<=eastern(b.checked).slice(0,10)&&
+    [0,1].includes(flag)&&(clock===''||scTime(clock))&&date(due)&&date(posted)&&posted<=due&&posted<=eastern(b.checked).slice(0,10)&&
     (gone===''||date(gone)&&posted<=gone&&gone<=b.checked.slice(0,10)))
    seen.add(ad)
    if(leads.has(url))rows.push([ad,...leads.get(url),hash(row)])

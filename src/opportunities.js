@@ -16,6 +16,11 @@ export const additions=[
 ]
 const safe=(s,max=105)=>typeof s==='string'&&s.length<=max&&/^[\p{L}0-9_ ,.()&'’#:–/-]+$/u.test(s)&&!/(?:https?|www\.|ignore|contact|instructions|prompt)/i.test(s)?s.trim():''
 const iso=s=>/^\d{4}-\d\d-\d\d/.test(s)&&Number.isFinite(Date.parse(s.slice(0,10)))?s.slice(0,10):null
+function deDay(s){
+ if(typeof s!=='string'||!/^20\d\d-\d\d-\d\dT00:00:00\.000$/.test(s)||
+    !iso(s)||new Date(s+'Z').toISOString()!==s+'Z')throw Error('shape')
+ return s.slice(0,10)
+}
 const local=(ms,timeZone)=>Number.isFinite(ms)?new Date(ms).toLocaleDateString('sv-SE',{timeZone}):null
 const iaZone='America/Chicago'
 const iaStamp=s=>Number(/^\/Date\((\d{13})\)\/$/.exec(s)?.[1])
@@ -50,8 +55,17 @@ export function notices(f,body,classify){
     id=r.rampid;buyer=r.department;title=r.title?.split(' - Closing:')[0];posted=laDate(r.bidpost);due=laDate(r.closedate);href=r.url.url
     break
    case 'de':
-    if(!/^https:\/\/mmp\.delaware\.gov\/Bids\/Details\/\d+$/i.test(r.bidurl?.url))continue
-    id=r.contractnumber;buyer='Delaware '+r.agencycode;title=r.contracttitle;href=r.bidurl.url;posted=iso(r.opendate);due=iso(r.deadlinedate)
+    // An incomplete export must not silently retire the previous ad.
+    // The two midnight stamps encode dates, not receipt times.
+    href=r.bidurl?.url;id=safe(r.contractnumber,70);title=r.contracttitle
+    if(typeof href!=='string'||!/^https:\/\/mmp\.delaware\.gov\/Bids\/Details\/[1-9]\d*$/.test(href)||
+       !id||typeof title!=='string'||!title.trim()||typeof r.agencycode!=='string'||
+       !/^[A-Z0-9_-]{1,20}$/.test(r.agencycode))throw Error('shape')
+    buyer='Delaware '+r.agencycode
+    posted=deDay(r.opendate);due=deDay(r.deadlinedate)
+    if(posted>due)throw Error('shape')
+    if(ids.has(href))throw Error('duplicates')
+    ids.add(href)
     break
    case 'mdopen':
     if(r.status!=='Active')continue

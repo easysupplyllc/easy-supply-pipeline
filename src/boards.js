@@ -1,3 +1,4 @@
+import {edition,adFields} from './scbo.js'
 import {cityBids} from './new-england-bids.js'
 import {memphis} from './memphis.js'
 import {waterBoard} from './water-board.js'
@@ -387,7 +388,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   if(b.format==='gc'&&rows.has(rowKey))return
   if(log)raw.push(item)
   if(listingKeys)listingKeys.push([code,item.buyer])
-  if(all||groups.length)rows.set(b.format==='civic'||b.format==='bonfire'||b.key==='iwwashcomd'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
+  if(all||groups.length)rows.set(b.format==='civic'||b.format==='bonfire'||b.format==='scmore'||b.key==='iwwashcomd'?JSON.stringify([code,item.href]):listingKeys?JSON.stringify([code,item.buyer]):rowKey,item)
  }
  if(['bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format))metroRows=platform(b,html,add,day)
  else if(b.format==='houstonGA')houstonGA(b,html,add,day,clean,publishable)
@@ -478,17 +479,20 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    if(row?.kind==='Solicitation')add(row.id,row.directoryTitle,row.due,row.href,row.buyer,row.posted)
   }
  }else if(b.format==='scmore'){
+  const category=b.key.slice(2),stamp=eastern(at).slice(0,10),seen=new Set()
   const parts=html.split(/<b>Project Name:<\/b>/i).slice(1)
   if(!parts.length){
-   for(const r of scbo(html))add(r.id,r.directoryTitle,r.due,r.href,r.buyer,r.posted)
-  }else for(const part of parts){
-   const text=clean(part)
-   const m=text.match(/^(.*?) Agency\/Owner: (.+?) Ad Publish Date: (.*?) Project Number: (.*?)(?: # of Bid Copies:| Construction Cost Range:| Number of Resume Copies:| Bid\/Submittal Date| Project Location:)/i)
-   const print=part.match(/href="\/printad\?a=(\d+)"/i)?.[1]
-   if(!print||!m)throw Error('layout')
-   const iso=x=>Number.isFinite(Date.parse(x))?new Date(Date.parse(x)).toISOString().slice(0,10):null
-   const due=iso(text.match(/(?:Bid\/Submittal Date & Time|Quote Due Date & Time|Resume Deadline): ([A-Za-z]+ \d{1,2}, \d{4})/i)?.[1])
-   add('SCBO '+print,m[1],due,'/printad?a='+print,m[2],iso(m[3]))
+   for(const r of scbo(html,category,stamp))add(r.id,r.directoryTitle,r.due,r.href,r.buyer,r.posted,null,r.close)
+  }else{
+   edition(html,category,stamp)
+   for(const part of parts){
+    const text=clean(part)
+    const m=text.match(/^(.*?) Agency\/Owner: (.+?) Ad Publish Date: (.*?) Project Number: (.*?)(?: # of Bid Copies:| Construction Cost Range:| Number of Resume Copies:| Bid\/Submittal Date| Project Location:)/i)
+    const {print,due,posted,close}=adFields(part,true)
+    if(!m||seen.has(print))throw Error('layout')
+    seen.add(print)
+    add('SCBO '+print,m[1],due,'/printad?a='+print,m[2],posted,null,close)
+   }
   }
  }else if(b.format==='civic'){
   if(b.fips&&!countyTitle(b,html))throw new CivicLayout(officeFailure(b,html))

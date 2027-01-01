@@ -1,3 +1,4 @@
+import {edition,adFields} from './scbo.js'
 import {supplyTerms,laundryTumbler,chemicalInputs} from '../public/supply-terms.js'
 import {listingBody} from './feed-health.js'
 import {additions,notices,virginia,vaSite} from "./opportunities.js"
@@ -111,7 +112,8 @@ function milwaukee(html){
  return rows
 }
 export const eastern=at=>new Date(at).toLocaleString('sv-SE',{timeZone:'America/New_York'}).replace(' ','T')
-export function scbo(body){
+export function scbo(body,category='12',day){
+ edition(body,category,day)
  const parts=body.split(/<b>Ad Title:<\/b>/i).slice(1)
  const rows=[]
  for(const ad of parts){
@@ -119,27 +121,20 @@ export function scbo(body){
   const title=text.split(' Purchasing Agent/Entity:')[0]
   const buyer=text.match(/Purchasing Agent\/Entity: (.+?) Ad Publish Date:/)?.[1]
   const id=publicID(text.match(/Solicitation #: (.+?) Direct Inquiries To:/)?.[1])
-  const print=ad.match(/href="\/printad\?a=(\d+)"/)?.[1]
-  function when(field){
-   const match=text.split(field+': ')[1]?.match(/^[A-Z][a-z]+ \d{1,2}, \d{4}/)?.[0]
-   if(!match)return null
-   const time=Date.parse(match+' 00:00:00 GMT')
-   return Number.isFinite(time)?new Date(time).toISOString().slice(0,10):null
-  }
-  const posted=when('Ad Publish Date'),due=when('Bid/Submittal Due Date')
+  const {print,posted,due,close}=adFields(ad)
   if(!print||!posted||!buyer||!title||title===text)continue
   const label=/^[a-zA-Z0-9 ,.'()&:/-]{2,120}$/.test(title)?title:null
-  rows.push({id:id||'SCBO '+print,buyer:agency(buyer,'South Carolina'),kind:'Solicitation',posted,due,label,directoryTitle:title,
+  rows.push({id:id||'SCBO '+print,buyer:agency(buyer,'South Carolina'),kind:'Solicitation',posted,due,close,label,directoryTitle:title,
     groups:classify(title),href:'https://scbo.sc.gov/printad?a='+print})
  }
  if(rows.length!==parts.length||new Set(rows.map(r=>r.href)).size!==rows.length)throw Error('incomplete SCBO listing')
  return rows
 }
-export function extract(f,body,log){
+export function extract(f,body,log,at){
  let rows
  if(f.key==='va'){const v=virginia(body);if(v.read<f.minimum)throw Error('coverage');return v}
  if(f.hourly)rows=notices(f,body,classify)
- else if(f.key==='sc')rows=scbo(body)
+ else if(f.key==='sc')rows=scbo(body,'12',at&&eastern(at).slice(0,10))
  else if(f.key.startsWith('mke'))rows=milwaukee(body)
  else{
   const parsed=JSON.parse(body)
@@ -164,7 +159,7 @@ export async function collect(feed,at,fetcher=fetch,log){
  const url=feed.key==='sc'?feed.url+'?c=12-'+eastern(at).slice(0,10):feed.url
  const res=await fetcher(url,{...request,redirect:'manual',signal:AbortSignal.timeout(18000)})
  const body=await listingBody(res,{},3500000)
- const parsed=extract(feed,body,log)
+ const parsed=extract(feed,body,log,at)
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(parsed)))
  return {...parsed,hash:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''),checked:at}
 }

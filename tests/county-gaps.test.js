@@ -70,6 +70,11 @@ test('compare only consecutive scheduled observations on the same SCBO page, onc
  const changed=sample(8)
  for(const b of changed.blocks)if(b.rows.length)b.rows=[change(1,'Plastic Bags revised')]
  assert.deepEqual(run(8,run(7).window,changed).paired,[])
+ const timed=sample(8)
+ for(const b of timed.blocks)if(b.rows.length)b.rows=[change(8,'2:00 PM')]
+ assert.deepEqual(run(8,run(7).window,timed).paired,[])
+ for(const b of timed.blocks)if(b.rows.length)b.rows=[change(8,'2:99 PM')]
+ assert.throws(()=>run(8,run(7).window,timed))
  const moved=sample(8)
  moved.blocks.find(b=>b.key==='sc').rows=[]
  moved.blocks.find(b=>b.key==='sc3').rows=[]

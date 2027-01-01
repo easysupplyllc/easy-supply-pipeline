@@ -147,7 +147,7 @@ export function replay(state,key,body,at){
  let rows=[]
  const capture=raw=>{rows=register(raw,null,at).rows}
  const {kind,board}=page,format=board.format||'core'
- const result=format==='core'?extract(board,body,capture):
+ const result=format==='core'?extract(board,body,capture,at):
   parseBoard(board,body,false,capture,at)
  return {state,key,kind,format,read:result.read,listed:rows.length,matched:result.items.length}
 }

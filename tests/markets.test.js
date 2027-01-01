@@ -118,12 +118,18 @@ test('hourly job bound and scheduled handler installed',()=>{
 })
 test('SCBO separates supply titles and issuer dates from contacts, in Eastern time',()=>{
  const f=feeds.find(f=>f.key==='sc')
- const example='<b>Ad Title:</b><div>UNIFORMS</div> Purchasing Agent/Entity: Example University Ad Publish Date: December 9, 2026 Solicitation #: IFB-55 Direct Inquiries To: omit@invalid.example Bid/Submittal Due Date: January 3, 2027 - 1:00pm <a href="/printad?a=213">Print Ad</a>'
+ const example='<html>'+('<option value="12-12-09-2026" selected>Example</option>').repeat(4)+
+  '<div class="adata_itm dta10 dblu"><b>Ad Title:</b><div>UNIFORMS</div> Purchasing Agent/Entity: Example University '+
+  '<div><b>Ad Publish Date:</b></div><div class="adata_itm dta15">December 9, 2026</div>'+
+  ' Solicitation #: IFB-55 Direct Inquiries To: omit@invalid.example '+
+  '<div><b>Bid/Submittal Due Date:</b></div><div class="adata_itm dta15">January 3, 2027 - 1:00pm</div>'+
+  '<a href="/printad?a=213">Print Ad</a><footer></footer></html>'
  const result=extract(f,example)
  assert.deepEqual(extract(f,example.replace('UNIFORMS','Printed Egg Stock Cartons')).items[0].groups,['Packaging'])
  assert.equal(result.read,1)
  assert.equal(result.items[0].due,'2027-01-03')
  assert.equal(result.items[0].id,'IFB-55')
+ assert.equal(result.items[0].close,'1:00 PM')
  assert.equal(result.items[0].href,'https://scbo.sc.gov/printad?a=213')
  assert.doesNotMatch(JSON.stringify(result),/omit|@/)
  assert.throws(()=>extract(f,example+example))

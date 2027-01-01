@@ -54,7 +54,20 @@ export function washingtonRecord(href,id,records){
  const owners=records.filter(p=>p.code===id&&washingtonLink(p,href))
  if(owners.length===1)return owners[0]
 }
+// The SCBO ad number identifies a posting even when the buyer repeats
+// a reference. A county publication can also have a separate primary URL.
+export const scAd=url=>/^https:\/\/scbo\.sc\.gov\/printad\?a=([1-9]\d{0,11})$/.exec(url)?.[1]
+export const scTime=value=>typeof value==='string'&&/^(?:1[012]|[1-9]):[0-5]\d [AP]M$/.test(value)
+export function scClock(feed,checked,now,i){
+ const age=now-Date.parse(checked)
+ const hours=feed==='sc'?3:/^sc(?:more|[2346789]|11|13)$/.test(feed)?11:0
+ return hours&&age>=0&&age<=hours*3600000&&scAd(i.href)&&!i.missingSince&&
+  dayValue(i.posted)&&dayValue(i.due)&&i.posted<=i.due&&!statusAlert(i.label)&&
+  scTime(i.close)?i.close:''
+}
 export function postingId(url){
+ const ad=scAd(url)
+ if(ad)return 'sc-'+ad
  const local=/^https:\/\/www\.(richlandcountyoh|columbiacountyor)\.gov\/bids\/([1-9]\d{0,8})\/$/.exec(url)
  if(local)return local[1]+'-'+local[2]
  const lake=/^https:\/\/c\.lakecountyfl\.gov\/offices\/procurement_services\/(?:rfq_details\.aspx\?rfqnumber=(Q20\d\d-\d{5})|bid_details\.aspx\?bid_number=(\d\d-[A-Z]?\d{3}))$/.exec(url)
@@ -131,7 +144,7 @@ export function compatibleBuyer(item,project){
  // An independently linked index detail remains eligible for review.
  if(marylandSubject(item))return (project.url===href||links.includes(href))&&norm(item.id)===norm(project.code)
  // Never attach a neighboring posting to the tracked lot just by number.
- if(postingId(href)&&!links.includes(href))return false
+ if(postingId(href)&&!links.includes(href)&&(!scAd(href)||links.some(scAd)))return false
  if(href&&links.includes(href)&&norm(item.event||item.id)===norm(project.code))return true
  if(!buyer||!project.agency)return true
  const agency=norm(project.agency),name=norm(buyer.replace(/ · (?:JAGGAER|Bonfire|IonWave)$/i,''))

@@ -3,7 +3,7 @@ import {iowaCards,iowaTime,impacs,recentIowa} from './iowa.js'
 import {websCard} from './webs.js'
 import {indianaClock} from './indiana.js'
 import {mataRecord} from './memphis.js'
-import {alaskaNumber,alaskaRecord,alaskaDateConflict,parkRecord} from './notice-key.js'
+import {scClock,alaskaNumber,alaskaRecord,alaskaDateConflict,parkRecord} from './notice-key.js'
 import {washingtonDetail,washingtonLink,washingtonRecord,bonfireDetail,bonfireRecord,bidAuthorRecord,bidAuthorStates,statusAlert,linkedCountyConflicts,countyBuyer,outsideCounty,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,afterCountyClose,countyListing,marylandSubject,retainedIndexDate,noticeKey,compatibleBuyer,issuerIndex,secondaryKey,indexLots,supplement} from './notice-key.js'
 import {esbdTime,esbdPosting,esbdKey,esbdDisputes,esbdRecord,esbdHold,esbdDetail,esbdLink,esbdProject} from './esbd-dates.js'
 const groups=[
@@ -817,6 +817,9 @@ export function prepare(data,now=new Date()){
    esbdLink(url)&&valid(due)&&!changeOrder(label)&&!statusAlert(label)&&
    (listingPhase==='Open'||listingPhase==='Due today')&&esbdTime(clock)
   const receipt=!b.initial&&!b.stale&&!p&&!removed&&(
+   state==='SC'&&b.initial===false&&b.stale===false&&!secondary&&!separate&&!verifyListing&&
+    b.omitted===0&&!b.historyGap&&(listingPhase==='Open'||listingPhase==='Due today')&&
+    scClock(b.key,b.checked,now,{href:url,label,posted,due,close:clock})||
    b.key==='ia'&&state==='IA'&&valid(due)&&valid(posted)&&posted<=due&&!separate&&!verifyListing&&
     b.initial===false&&b.stale===false&&b.omitted===0&&!b.historyGap&&recentIowa(b.key,b.checked,now)&&
     (listingPhase==='Open'||listingPhase==='Due today')&&iowaTime(url,clock)||

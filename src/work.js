@@ -13,7 +13,7 @@ import {easternCutoff} from '../public/cutoff.js'
 import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions,indexOccurrence,reusedMaryland,retainedIndexLosses,indexRouteOrder} from './index-versions.js'
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
-import {alaskaDateConflict,washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
+import {scClock,alaskaDateConflict,washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
 import {fitScore,uconnPair,bostonMirrors,paReceipt,vermontReceipt} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
@@ -550,6 +550,20 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const lateReceipts=new Set(),districtMirrors=new Map(),districtIndex=new WeakMap()
  const districtRows=new Set(sources.find(s=>s.key==='kyjcps')?.items)
  const memphis=memphisChecks(sources.find(s=>s.key==='tnmata'&&observed(s)))
+ // An SCBO advertisement can move between categories while older pages
+ // are still current. Prefer the hourly supplies copy only for identical
+ // fresh, untracked listings. Keep any conflicting or missing evidence.
+ const supplies=new Set(),scMirrors=new Set()
+ for(const key of ['sc','scmore']){
+  const s=sources.find(s=>s.key===key)
+  if(!s?.health||!observed(s)||s.health.failures||s.health.manualHold||s.health.retryAt||s.missing?.overflow)continue
+  for(const i of s.items){
+   if(!i.label||i.kind!=='Solicitation'||!i.groups?.length||!scClock(key,s.checked,at,i)||recordFor(i,records))continue
+   const signature=JSON.stringify([i.href,i.id,i.buyer,i.label,i.posted,i.due,i.close,i.groups])
+   if(key==='sc')supplies.add(signature)
+   else if(supplies.has(signature))scMirrors.add(i)
+  }
+ }
  const iaRows=key=>{
   const s=sources.find(s=>s.key===key)
   if(!s?.health||!observed(s)||s.health.manualHold||s.health.retryAt||s.health.failures||
@@ -633,7 +647,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
+   if(s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
    const twin=campus.get(i)
@@ -721,9 +735,19 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     known++
     continue
    }
+   const sc=(s.key==='sc'||s.key==='scmore')&&observed(s)&&s.health&&
+    !s.health.failures&&!s.health.manualHold&&!s.health.retryAt&&scClock(s.key,s.checked,at,i)
+   let differentClock=false
+   if(p&&sc&&p.due?.slice(0,10)===i.due){
+    // Compare the printed wall times only. Never infer a UTC deadline
+    // or suppress a listing based on the unverified time zone.
+    const [h,m]=sc.slice(0,-3).split(':')
+    const hh=String(Number(h)%12+(sc.endsWith('PM')?12:0)).padStart(2,'0')
+    differentClock=p.due.slice(11,16)!==hh+':'+m
+   }
    if(p){
     known++
-    if(!live.includes(p)||(!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue
+    if(!live.includes(p)||(!differentClock&&!i.missingSince&&!changed&&(!i.due||p.due?.slice(0,10)===i.due)))continue
    }
    const losses=!p&&!match.conflict&&lostPaths?.get(i)
    // A newer product copy can rotate into view while a postponement
@@ -751,6 +775,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    // display choice. An unrelated page failure cannot change this key.
    // The feed's code-only change time can belong to a different buyer.
    // For grouped copies use the exact evidence, including each recovery.
+   if((s.key==='sc'||s.key==='scmore')&&i.close)binding.push(['SCBO listing',i.close])
    if(s.key==='in'&&i.close)binding.push(['Response Due By',i.close])
    if(s.key==='vt')binding.push(['Vermont listing',i.buyer,i.close])
    if(alaskaDay)binding.push(['Alaska date disagreement',alaskaDay])
@@ -850,6 +875,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
       texasCopies.some(([due,href,details,held,,time])=>
        !held&&href===i.href&&due===(i.due||'')&&time===i.close&&JSON.stringify(details)===displayed)))listing.esbdTime=i.close
    jobs.push({type,key,fit,screeningRank,...listing,indexVersions:i.indexVersions,yearCheck:yearChecks.get(i),mirror:mirrors.get(i),note:s.key==='iddop'?'Open and future projects only. Check IPRO for actual release, receipt deadline and amendments.':s.key.startsWith('moplan')?'Forecast only. Month is projected issue, not a deadline. Verify release in MOVERS.':s.key==='county51600'?'City of Fairfax listing only. Confirm deadline, addenda and electronic response in eVA. Registration required.':s.key==='county37101'?'Check the Finance listing by bid number for receipt time, files and addenda. Utilities posts separately.':s.key==='county01073'?'Shared PACA board. Verify the issuing buyer, invitation, addenda and receipt time. Opening is separate.':s.key==='county20173'?'Purchasing listing only. Recheck the county table for addenda, pre-bid requirements and receipt time. The linked file is not a verified packet.':s.key==='county39133'?'County advertisement only. Check the file, issuer, receipt deadline and amendments. The opening may differ from the submission cutoff.':s.key==='county12069'?'First page only. Verify the buyer, due time, amendments and portal requirements on the county detail. A notice may have moved to a later page.':['county39139','county41009'].includes(s.key)?'County listing only. Verify end time, amendments and document access separately.':s.key==='county55079'?'County posting reference only. Confirm solicitation number, deadline, status and addenda with Milwaukee County.':s.key==='county12015'?'Current catalog includes closed contracts. Verify receipt cutoff, status, safety specifications and every addendum on the county detail.':s.key==='county01003'?'Active Bids listing only. Posting ID identifies the county detail. Verify bid number, amendments and receipt time separately from opening.':s.key==='county34011'?'Publication only. Check the county notice for current status, amendments and receipt time.':s.key==='county36093'?'First page only. Check the county notice, addenda, walkthrough, sealed delivery and receipt time. A missing row may have moved to another page.':s.key==='county51087'?'First page only. Check all county notices, amendments, emergency closures and the exact receipt time. A missing row may have moved to another page.':s.key==='county36119'?'County listing only. Posting ID is a board reference. Verify the solicitation number, deadlines, clarifications and amendments separately.':s.key==='county48061'?'County posting only. Check status, meetings, all addenda and the exact receipt time on the county page.':s.key==='county42073'?'County listing only. Media ID identifies the linked file. Verify buyer, solicitation number, amendments and cutoff.':s.key==='county36111'?'County legal notice only. Check the solicitation, amendments and receipt cutoff separately.':(s.key==='county34031'||s.key==='county34013')?'Public listing only. Proposals require a county portal account. Verify status, amendments and cutoff separately.':s.key==='county36105'?'Legal notice only. Specifications require a request. Verify all terms, amendments and receipt time with the county.':s.key==='iwwashcomd'?'Check all technical and pricing components under this number together. Verify addenda and submission requirements separately.':s.key==='county48113'?'View-only county listing. Verify deadline, status and all addenda in BidNet.':s.key==='nyscr'?'Public listing only. Verify CR number, agency solicitation, deadline and amendments. Details require login.':i.indexVersions?'Multiple index versions. Verify issuer addenda and deadline.':match.conflict?'Conflicting index entry. Verify issuer, lot and current status.':statusAlert(i.label)?'Check current issuer status before further work.':screening[key]||((['gc','syndication'].includes(s.key)||/^deadline[A-Z]{2}$/.test(s.key))?'Index lead only. Verify issuer, amendments and closing time.':undefined),feed:s.key,id:i.id,project:p?.id,buyer:i.buyer,label:i.label||i.groups.join(', '),due:i.due,href:i.href,promo})
+   if(sc&&['screen','recheck'].includes(type)){
+    const job=jobs.at(-1)
+    job.note=[job.note,'SCBO lists '+sc+'.',differentClock?'Check the tracked time.':'',
+     'Verify the time zone, receipt instructions and amendments with the issuer.'].filter(Boolean).join(' ')
+   }
    if(alaskaDay)jobs.at(-1).note='Index date differs from the tracked Alaska cutoff ('+alaskaDay+'). Verify receipt time and amendments on the official notice before screening.'
    if(amendment)memphis.bind(jobs.at(-1),amendment)
    if(s.key==='tnmata')jobs.at(-1).note='MATA lists current and older notices together. Check the solicitation number, receipt deadline and latest addenda. The number is not a closing date.'

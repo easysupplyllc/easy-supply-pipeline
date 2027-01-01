@@ -3,7 +3,7 @@ import {alaskaNumber,alaskaRecord,parkRecord} from '../public/notice-key.js'
 import {esbdRecord} from '../public/esbd-dates.js'
 import {reporter,reporterRecord} from './nyscr.js'
 // Triage only. Source listings are never admission to the pipeline.
-import {washingtonDetail,washingtonRecord,bonfireDetail,bonfireRecord,bidAuthorRecord,countyBuyer,outsideCounty,sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId} from '../public/notice-key.js'
+import {washingtonDetail,washingtonRecord,bonfireDetail,bonfireRecord,bidAuthorRecord,countyBuyer,outsideCounty,sharedCountyNumbers,afterCountyClose,countyListing,countyHistory,parallelCounty,countyTitle,marylandSubject,listingIdentity as noticeKey,compatibleBuyer,postingId,scAd} from '../public/notice-key.js'
 const tidy=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 // Retain historical screens without creating a second research or delivery job.
 // Merge only reviewed aliases. A shared buyer landing page is not an event ID.
@@ -69,7 +69,13 @@ export function noticeChanges(before,after,texas=false){
   else if(row.observations){
    const previous=old.get(k).observations
    if(previous.size!==row.observations.size||[...row.observations].some(x=>!previous.has(x)))flag(revised,row)
-  }else if(['due','posted','label','href','rev','close'].some(x=>old.get(k)[x]!==row[x]))flag(revised,row)
+  }else{
+   const prior=old.get(k)
+   // Learning a previously unrecorded SCBO time is not an amendment.
+   // The work queue compares it to the tracked time independently.
+   const clockChanged=prior.close!==row.close&&(!scAd(row.href)||!!prior.close)
+   if(clockChanged||['due','posted','label','href','rev'].some(x=>prior[x]!==row[x]))flag(revised,row)
+  }
  }
  for(const [k,row] of old)if(!next.has(k))removed.push(row.id)
  return {added,revised,removed:removed.slice(0,50),...(postings.length?{postings}:{}),...(routes.length?{routes}:{})}
