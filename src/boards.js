@@ -1,3 +1,4 @@
+import {harfordSchools} from './harford-schools.js'
 import {alBuilds,ilCdb} from './state-works.js'
 import {maDsb} from './ma-dsb.js'
 import {idDpw} from './id-dpw.js'
@@ -421,6 +422,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='moFmdc')moFmdc(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='msDfa')msDfa(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='harfordSchools')harfordSchools(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='wichita')wichita(b,html,add,at,clean,publishable,summaries)
  else if(b.format==='hutchinson')hutchinson(b,html,add,at,clean,publishable,summaries)
  else if(b.format==='boiseHousing')boiseHousing(b,html,add,at,day,clean,publishable,summaries)

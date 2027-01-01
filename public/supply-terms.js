@@ -29,7 +29,11 @@ const sandBags=/^(?:(?:supply and delivery|purchase) of )?(?:(?:empty|unfilled|w
 // Stock titles, with an optional model or case count. Do not admit
 // dispensers, repairs or machine parts merely because they use towels.
 const towels=/^(?:(?:[A-Z][A-Z-]{1,24} [A-Z]{1,6}\d{3,8} \d{3,8} )?center[ -]pull hand towels?|towels? *- *paper(?: blue)?, windshield(?: #\d{1,6})?(?:, [1-9]\d{0,3} PK\/CS)?)(?: \((?:QQ |RQ)\d{5,9}\))?$/i
+// Only a decorated writing instrument as the entire purchase.
+// No medical pens, livestock pens, refills, machinery or print services.
+const decoratedPens=/^(?:(?:supply and delivery|purchase) of )?(?:promotional|imprinted|branded|logo(?:ed)?|custom[ -](?:im)?printed)[ -](?:(?:ball[ -]?point|gel|retractable|stylus)[ -])?pens?$/i
 const terms=[
+ ['Promotional goods',decoratedPens],
  ['Bulk supplies',towels],
  ['Cleaning supplies',towels],
  ['Bulk supplies',restroomPaper],

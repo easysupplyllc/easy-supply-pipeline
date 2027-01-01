@@ -445,6 +445,21 @@
    "every": 16,
    "read": 13,
    "items": []
+  },
+  {
+   "key": "hcpsmd",
+   "state": "MD",
+   "name": "Harford County Public Schools",
+   "url": "https://www.hcps.org/departments/businessservices/procurement.aspx",
+   "format": "harfordSchools",
+   "limited": true,
+   "checked": "2027-01-01T15:32:36.341Z",
+   "sourceHash": "5ba3fb47a776cb90a5a79a4ada23c0dffd5c9a6cc2020cbbcc7a4039e243a01b",
+   "shard": 18,
+   "slot": 7,
+   "every": 16,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -1756,6 +1771,34 @@
      "",
      "",
      "10:00 AM CST"
+    ]
+   ],
+   "omitted": 0
+  },
+  "hcpsmd": {
+   "checked": "2027-01-01T15:32:36.341Z",
+   "rows": [
+    [
+     "27-JHP-006",
+     "On-Call Stormwater Maintenance Services",
+     "Harford County Public Schools",
+     "2027-01-19",
+     "https://www.hcps.org/departments/businessservices/procurement.aspx",
+     0,
+     "",
+     "",
+     "2:30 PM local time"
+    ],
+    [
+     "27-SRS-007",
+     "Graphic Wrap and Signage Services",
+     "Harford County Public Schools",
+     "2027-01-27",
+     "https://www.hcps.org/departments/businessservices/procurement.aspx",
+     0,
+     "",
+     "",
+     "2:30 PM local time"
     ]
    ],
    "omitted": 0

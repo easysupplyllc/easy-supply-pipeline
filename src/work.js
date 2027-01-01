@@ -942,6 +942,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     jobs.at(-1).clock=countyReceipt
     jobs.at(-1).note='Franklin County requires physical receipt. Verify the solicitation number, delivery address, cutoff and addenda on the county notice.'
    }
+   if(s.key==='hcpsmd'&&type==='screen')jobs.at(-1).note='Match the district bid number under Invitation to Bid. Confirm the receipt time, time zone, requirements and any addenda with the school district documents.'
    if(s.key==='wichitaks'){
     jobs.at(-1).note=(cityClose?'City lists '+cityClose.clock+'. ':'')+
      'Match the reference under Open Public Opportunities. Verify the deadline, submission route and addenda in the city posting.'
