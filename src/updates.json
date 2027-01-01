@@ -1,6 +1,6 @@
 {
-  "version": 191,
-  "asOf": "2026-12-31T18:15:00-05:00",
+  "version": 192,
+  "asOf": "2027-01-01T06:05:00-05:00",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -12230,6 +12230,747 @@
       ],
       "files": [],
       "tasks": []
+    },
+    "ES-135": {
+      "agency": "City of Miami Beach",
+      "code": "ITB 2027-021-MP",
+      "name": "Police and fire department uniforms and accessories",
+      "due": "2027-01-11",
+      "local": "2027-01-11",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Electronic responses through Bidnet close Jan. 11, 2027 at 3:00 PM ET. City page states this is a replacement contract for police and fire uniforms/accessories on an as-needed basis; Appendix B contains specifications. Value and line quantities are not public on the issuer page.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Public city event page returned 200. Bidnet response route is referenced but no portal access or submission was performed.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Specification workbook, line quantities, samples, origin rules and contract value require the Bidnet/Appendix B documents.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://events.miamibeachfl.gov/event/bid-opening-invitation-to-bid-itb-2027-021-mp-police-and-fire-department-uniform-and-accessories/"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Police and fire department uniforms and accessories"
+        ],
+        [
+          "Source",
+          "Public city event page returned 200. Bidnet response route is referenced but no portal access or submission was performed."
+        ],
+        [
+          "Fit",
+          "Uniforms and accessories are in scope; fulfillment model and origin are unconfirmed."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-136": {
+      "agency": "Vermont Office of Purchasing and Contracting",
+      "code": "VT-77350",
+      "name": "Safety Shoes and Services",
+      "due": "2027-01-12",
+      "local": "2027-01-12",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official Vermont bid detail shows statewide Safety Shoes and Services RFP, closing Jan. 12, 2027 at 4:30 PM. Listed estimated dollar value is $0.00; detailed documents are posted on the state BGS bid page.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Public Vermont bid detail returned 200 and identifies the issuer, close, statewide location and official document route.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Pricing workbook, quantities, domestic/origin rules, samples and fulfillment terms require the BGS attachments.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.vermontbusinessregistry.com/BidPreview.aspx?BidID=77350"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Safety Shoes and Services"
+        ],
+        [
+          "Source",
+          "Public Vermont bid detail returned 200 and identifies the issuer, close, statewide location and official document route."
+        ],
+        [
+          "Fit",
+          "Footwear may fit the catalog, but requirements and manufacturer rules are unverified."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-137": {
+      "agency": "NYS Department of Corrections and Community Supervision",
+      "code": "2142033",
+      "name": "2.5-Gallon F-Style HDPE Closed-Head UN-Rated Plastic Containers",
+      "due": "2027-01-14",
+      "local": "2027-01-14",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "NYSCR official open-ad page returned 200 and lists a 2.5-gallon UN-rated HDPE container event. Quantities, value, freight and specifications are not exposed without the detail route.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Official NYSCR listing checked by public GET. No account, login or submission was performed.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Detail and attachments are behind the NYSCR response route; verify exact specification, quantity, packaging, origin and delivery.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.nyscr.ny.gov/Ads/Search?AdTypes%5B%5D=1&Categories%5B%5D=3&Categories%5B%5D=4&Categories%5B%5D=6&Categories%5B%5D=11&Categories%5B%5D=20&Categories%5B%5D=14&Categories%5B%5D=22&Categories%5B%5D=24&DateFilter=All&Skip=0&Sort=-DateIssued&Status=Open&Top=50"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "2.5-Gallon F-Style HDPE Closed-Head UN-Rated Plastic Containers"
+        ],
+        [
+          "Source",
+          "Official NYSCR listing checked by public GET. No account, login or submission was performed."
+        ],
+        [
+          "Fit",
+          "Potential packaging/recurring-consumable fit, but UN-rated compliance and origin are unconfirmed."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-138": {
+      "agency": "Chicago Transit Authority",
+      "code": "B25OP80192R",
+      "name": "Printing of promotional materials — rebid",
+      "due": "2027-01-19",
+      "local": "2027-01-19",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official CTA Bonfire opportunity URL identifies a rebid for printing promotional materials and a small-business opportunity.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Issuer Bonfire URL returned a Cloudflare challenge; title and event URL were retained without assuming hidden details.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Cloudflare blocks public event content; retrieve the specification, quantities, samples, delivery and value only when the issuer page is readable.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://transitchicago.bonfirehub.com/opportunities/265788"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Printing of promotional materials — rebid"
+        ],
+        [
+          "Source",
+          "Issuer Bonfire URL returned a Cloudflare challenge; title and event URL were retained without assuming hidden details."
+        ],
+        [
+          "Fit",
+          "Promotional printing is potentially in scope; no value, origin or delivery evidence is public."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-139": {
+      "agency": "City of Dallas",
+      "code": "IFS DPD B1200068",
+      "name": "Engraved and embossed awards, bonds, certificates and diplomas",
+      "due": "2027-01-07",
+      "local": "2027-01-07",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official Dallas Bonfire opportunity URL identifies engraved/embossed awards and certificates.",
+      "action": "Reopen only if the issuer publishes an in-scope separable line item.",
+      "owner": "Dot",
+      "basis": "Issuer Bonfire URL returned a Cloudflare challenge.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "No public specification or pricing form was available to confirm a clean catalog fit.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://dallascityhall.bonfirehub.com/opportunities/268931"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Engraved and embossed awards, bonds, certificates and diplomas"
+        ],
+        [
+          "Source",
+          "Issuer Bonfire URL returned a Cloudflare challenge."
+        ],
+        [
+          "Fit",
+          "Current catalog is focused on apparel, promo goods and recurring consumables; engraved awards are outside the active fit."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-140": {
+      "agency": "Metra",
+      "code": "IFB No. 206727A",
+      "name": "Hi-Visibility PPE Garments",
+      "due": "2027-01-07",
+      "local": "2027-01-07",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official Metra Bonfire opportunity URL identifies hi-visibility PPE garments.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Issuer Bonfire URL returned a Cloudflare challenge; no product details were assumed.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Need garment specifications, compliance standards, quantities, samples, domestic/origin rules and delivery before production.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://metra.bonfirehub.com/opportunities/266644"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Hi-Visibility PPE Garments"
+        ],
+        [
+          "Source",
+          "Issuer Bonfire URL returned a Cloudflare challenge; no product details were assumed."
+        ],
+        [
+          "Fit",
+          "Relevant apparel/PPE candidate, but technical and origin requirements are unknown."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-141": {
+      "agency": "Broward County",
+      "code": "TRN2133172B1",
+      "name": "Transit uniforms and accessories",
+      "due": "2027-01-07",
+      "local": "2027-01-07",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official Broward Bonfire opportunity URL identifies transit uniforms and accessories.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Issuer Bonfire URL returned a Cloudflare challenge.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Need line items, measurements, samples, value, origin and delivery requirements.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://broward.bonfirehub.com/opportunities/263988"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Transit uniforms and accessories"
+        ],
+        [
+          "Source",
+          "Issuer Bonfire URL returned a Cloudflare challenge."
+        ],
+        [
+          "Fit",
+          "Relevant apparel event; specifications remain inaccessible."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-142": {
+      "agency": "Broward County",
+      "code": "OPN2132681B1",
+      "name": "Aluminum sign blanks",
+      "due": "2027-01-08",
+      "local": "2027-01-08",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official Broward Bonfire opportunity URL identifies aluminum sign blanks.",
+      "action": "Reopen only if the issuer publishes an in-scope separable line item.",
+      "owner": "Dot",
+      "basis": "Issuer Bonfire URL returned a Cloudflare challenge.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "No public details were assumed.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://broward.bonfirehub.com/opportunities/248520"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Aluminum sign blanks"
+        ],
+        [
+          "Source",
+          "Issuer Bonfire URL returned a Cloudflare challenge."
+        ],
+        [
+          "Fit",
+          "Outside current apparel, promo-printing and recurring-consumables catalog."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-143": {
+      "agency": "TxDOT",
+      "code": "601440000052929",
+      "name": "Drive Like a Texan online merchandise services",
+      "due": "2027-01-06",
+      "local": "2027-01-06",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official TxDOT Bonfire opportunity URL identifies online merchandise services.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Issuer Bonfire URL returned a Cloudflare challenge.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Need catalog, decoration rules, quantities, pricing structure, fulfillment and origin requirements.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://txdot.bonfirehub.com/opportunities/263754"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Drive Like a Texan online merchandise services"
+        ],
+        [
+          "Source",
+          "Issuer Bonfire URL returned a Cloudflare challenge."
+        ],
+        [
+          "Fit",
+          "Strong promotional fit if the event permits the current catalog and 60-day overseas plan."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-144": {
+      "agency": "Pinellas Suncoast Transit Authority",
+      "code": "RFQ 27-321213",
+      "name": "Cooling towels",
+      "due": "2027-01-12",
+      "local": "2027-01-12",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official PSTA Bonfire opportunity URL identifies a cooling-towel RFQ.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Issuer Bonfire URL returned a Cloudflare challenge.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "Need towel specifications, quantity, decoration, samples, value, origin and delivery.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://psta.bonfirehub.com/opportunities/266995"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Cooling towels"
+        ],
+        [
+          "Source",
+          "Issuer Bonfire URL returned a Cloudflare challenge."
+        ],
+        [
+          "Fit",
+          "Potential simple promotional good; no public details available."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-145": {
+      "agency": "Pinellas Suncoast Transit Authority",
+      "code": "RFQ 27-321209",
+      "name": "Spring break flip-flop decals",
+      "due": "2027-01-12",
+      "local": "2027-01-12",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official PSTA Bonfire opportunity URL identifies a flip-flop decal RFQ.",
+      "action": "Reopen only if the issuer publishes an in-scope separable line item.",
+      "owner": "Dot",
+      "basis": "Issuer Bonfire URL returned a Cloudflare challenge.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "No public details were assumed.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://psta.bonfirehub.com/opportunities/267085"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Spring break flip-flop decals"
+        ],
+        [
+          "Source",
+          "Issuer Bonfire URL returned a Cloudflare challenge."
+        ],
+        [
+          "Fit",
+          "Outside current catalog and likely too narrow for a productive bid."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-146": {
+      "agency": "Wasatch County School District",
+      "code": "WCSD-SG-002 - Similar 2",
+      "name": "Instructional and paper supplies",
+      "due": "2027-01-12",
+      "local": "2027-01-12",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official Utah Bonfire opportunity URL identifies an instructional and paper supply event.",
+      "action": "Reopen only if the issuer publishes an in-scope separable line item.",
+      "owner": "Dot",
+      "basis": "Issuer Bonfire URL returned a Cloudflare challenge.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "No public specifications or line quantities were assumed.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://utah.bonfirehub.com/opportunities/264810"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Instructional and paper supplies"
+        ],
+        [
+          "Source",
+          "Issuer Bonfire URL returned a Cloudflare challenge."
+        ],
+        [
+          "Fit",
+          "Broad school-supply scope is outside the active catalog unless a separable bag/packaging lot appears."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-147": {
+      "agency": "West Ada School District",
+      "code": "EQ-27-01501-2042",
+      "name": "Facility solutions, MRO, janitorial and foodservice supplies/services",
+      "due": "2027-01-15",
+      "local": "2027-01-15",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official West Ada Bonfire opportunity URL identifies a broad facility-solutions event.",
+      "action": "Reopen only if the issuer publishes an in-scope separable line item.",
+      "owner": "Dot",
+      "basis": "Issuer Bonfire URL returned a Cloudflare challenge.",
+      "check": "Issuer source checked by public GET on 2027-01-01. No portal registration, outreach, account creation or submission.",
+      "blocker": "No public specifications or separable catalog lot were available.",
+      "parked": true,
+      "revision": "2027-01-01-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://westada.bonfirehub.com/opportunities/257044"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Facility solutions, MRO, janitorial and foodservice supplies/services"
+        ],
+        [
+          "Source",
+          "Issuer Bonfire URL returned a Cloudflare challenge."
+        ],
+        [
+          "Fit",
+          "Broad MRO/janitorial/services scope is outside the active catalog."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
     }
   },
   "workSequence": 26,
@@ -12399,19 +13140,18 @@
     "2026-12-27": [],
     "2026-12-28": []
   },
-  "screenedAt": "2026-12-31T18:15:00-05:00",
+  "screenedAt": "2027-01-01T06:05:00-05:00",
   "screenSummary": {
-    "screened": 24,
-    "issuerVerified": 11,
-    "published": 8,
-    "blockedOrNoGo": 8,
+    "screened": 19,
+    "issuerVerified": 19,
+    "published": 13,
+    "blockedOrNoGo": 13,
     "families": [
-      "Washington WEBS",
-      "IonWave",
-      "Texas ESBD",
-      "SWBNO",
-      "JCPS",
-      "Lynchburg Civic"
+      "Bonfire",
+      "NYSCR",
+      "Vermont BGS bid registry",
+      "Miami Beach civic procurement",
+      "IonWave"
     ]
   }
 }
