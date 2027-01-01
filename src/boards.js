@@ -1,3 +1,4 @@
+import {portlandWater} from './portland-water.js'
 import {uwProjects} from './uw-projects.js'
 import {berkeleyCA} from './berkeley-ca.js'
 import {topeka,campbell} from './central-bids.js'
@@ -430,6 +431,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='moFmdc')moFmdc(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='msDfa')msDfa(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='portlandWater')portlandWater(b,html,add,at,day,clean,publishable)
  else if(b.format==='uwProjects')uwProjects(b,html,add,at,day,clean,publishable)
  else if(b.format==='berkeleyCA')berkeleyCA(b,html,add,at,day,clean,publishable)
  else if(b.format==='topeka')topeka(b,html,add,at,day,clean,publishable,summaries)

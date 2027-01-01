@@ -587,6 +587,21 @@
    "sourceHash": "47aa7bdfb0be63ee225bd154101ce51c5ba82be411ccec5fb858ac73c4760393",
    "read": 3,
    "items": []
+  },
+  {
+   "key": "pwdme",
+   "state": "ME",
+   "name": "Portland Water District, ME",
+   "url": "https://www.pwd.org/bids-rfps/",
+   "format": "portlandWater",
+   "slot": 12,
+   "shard": 11,
+   "limited": true,
+   "checked": "2027-01-01T20:35:20.844Z",
+   "every": 16,
+   "sourceHash": "eb4b608f301895e9392f8d179c7c56c69c6003d2b86817b92330ba93846fd11c",
+   "read": 4,
+   "items": []
   }
  ],
  "seed": {
@@ -2305,6 +2320,60 @@
      "",
      "2026-11-19",
      "1:30 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "pwdme": {
+   "checked": "2027-01-01T20:35:20.844Z",
+   "rows": [
+    [
+     "PWD-12136",
+     "Check date · Sebago Lake Water Treatment Facility Operational Optimization",
+     "Portland Water District, ME",
+     "",
+     "https://www.pwd.org/construction-bids/sebago-lake-water-treatment-facility-operational-optimization/",
+     0,
+     "",
+     "",
+     "",
+     "ME"
+    ],
+    [
+     "PWD-12076",
+     "Tuttle Rd Pump Station and Force Main Rehab",
+     "Portland Water District, ME",
+     "2027-01-19",
+     "https://www.pwd.org/construction-bids/tuttle-rd-pump-station-and-force-main-rehab/",
+     0,
+     "",
+     "",
+     "2:00 PM",
+     "ME"
+    ],
+    [
+     "PWD-12022",
+     "Request for Qualifications-General Engineering Services 2027-2029",
+     "Portland Water District, ME",
+     "2027-01-07",
+     "https://www.pwd.org/construction-bids/request-for-qualifications-general-engineering-services-27-29/",
+     0,
+     "",
+     "",
+     "2:00 PM",
+     "ME"
+    ],
+    [
+     "PWD-12014",
+     "Cottage Place & East Bridge St Pump Station Upgrades",
+     "Portland Water District, ME",
+     "2027-01-14",
+     "https://www.pwd.org/construction-bids/cottage-place-east-bridge-st-ps-upgrades/",
+     0,
+     "",
+     "",
+     "10:00 AM",
+     "ME"
     ]
    ],
    "omitted": 0

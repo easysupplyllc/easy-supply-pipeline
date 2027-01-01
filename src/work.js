@@ -5,6 +5,7 @@ import {iowaPairs,iowaTime,recentIowa,iowaTracked} from '../public/iowa.js'
 import {websNotice} from '../public/webs.js'
 import {indianaClock} from '../public/indiana.js'
 import {memphisChecks} from './memphis.js'
+import {waterReceipt} from './portland-water.js'
 import {berkeleyReceipt} from './berkeley-ca.js'
 import {mixedFacilities,safetyShoes,chemicalInputs} from '../public/supply-terms.js'
 import {pastDisplay,tenantTime,screeningClock} from './bonfire.js'
@@ -608,7 +609,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const nyPairs=reporterCopies(nyRows('nyscr'),nyRows('gc'),i=>recordFor(i,records))
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
-  if((s.key==='nyscr'||s.key==='berkeleyca')&&!observed(s))continue
+  if((s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
   for(const i of [...(s.missing?.items||[]),...s.items])if(!i.esbdDates)primary.add(identity(s,i),i)
  }
  for(const s of sources)if(s.key==='gc')for(const i of s.items){
@@ -667,7 +668,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(['berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
+   if(['pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
    if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
@@ -786,8 +787,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
       (!texasCopies||texasCopies.every(([due,href,fit,retained,returned,time,notice])=>
        due===i.due&&href===i.href&&!retained&&!returned&&!notice&&
        (fit===null?href&&esbdTime(time)&&time===i.close:chemicalInputs(fit?.[0])))))continue
-   if(s.key==='berkeleyca'&&type==='screen'){
-    const close=berkeleyReceipt(i)
+   if((s.key==='berkeleyca'||s.key==='pwdme')&&type==='screen'){
+    const close=s.key==='pwdme'?waterReceipt(i):berkeleyReceipt(i)
     if(!observed(s)||!close)continue
     if(close<=at){past++;continue}
    }
@@ -967,6 +968,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     jobs.at(-1).note=[i.rev?.includes('prequal')&&'Prequalification listed.',i.rev?.includes('prebid')&&'Check pre-bid attendance.',
      'Find the Build ID on Alabama Builds. Verify the buyer, receipt time, qualifications and amendments in the advertisement.'].filter(Boolean).join(' ')
    }
+   if(s.key==='pwdme'&&type==='screen')jobs.at(-1).note='Confirm receipt time, site meetings and addenda on the district notice. Check for a separate supply lot.'
    if(s.key==='berkeleyca'&&type==='screen')jobs.at(-1).note='City cutoff 2:00 PM Pacific. Verify the spec number, addenda, delivery sites and whether supplies can be bid separately from equipment.'
    if(s.key==='topekametro'&&type==='screen')jobs.at(-1).note='Match the TO number on Open RFPs. Verify appendices, updates and the local cutoff before sourcing.'
    if(s.key==='county21037'&&type==='screen')jobs.at(-1).note='The KY21037 key identifies the post. Check the sealed proposal route, packet number and receipt deadline with the county.'
