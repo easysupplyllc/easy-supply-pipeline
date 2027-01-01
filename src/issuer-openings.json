@@ -492,6 +492,22 @@
    "every": 16,
    "read": 10,
    "items": []
+  },
+  {
+   "key": "okdot",
+   "state": "OK",
+   "name": "Oklahoma Department of Transportation",
+   "url": "https://oklahoma.gov/content/dam/ok/en/odot/procurement/csv-page-files/procurement-open.csv",
+   "site": "https://oklahoma.gov/odot/business-center/procurement/solicitations/open.html",
+   "format": "okdot",
+   "checked": "2027-01-01T17:38:29.343Z",
+   "shard": 5,
+   "limited": true,
+   "sourceHash": "61756e78a0dd75aacb97eae05b0f866ff31ee137ca1e1b6319ee8c838f55bb09",
+   "slot": 9,
+   "every": 16,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -2019,6 +2035,23 @@
      "",
      "",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "okdot": {
+   "checked": "2027-01-01T17:38:29.343Z",
+   "rows": [
+    [
+     "27-TE-0024",
+     "Amendment · 12\" Extruded Panel at 30' Long",
+     "Oklahoma Department of Transportation",
+     "2027-01-04",
+     "https://oklahoma.gov/odot/business-center/procurement/solicitations/open.html",
+     0,
+     "",
+     "",
+     "2:00 PM"
     ]
    ],
    "omitted": 0

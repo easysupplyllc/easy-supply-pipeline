@@ -1,3 +1,4 @@
+import {okdot} from './okdot.js'
 import {harfordSchools} from './harford-schools.js'
 import {alBuilds,ilCdb} from './state-works.js'
 import {maDsb} from './ma-dsb.js'
@@ -343,6 +344,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   }
   if(b.format==='boiseHousing'&&listing.visit||b.key==='meridianmi'&&listing.mandatory)item.directoryTitle='Check mandatory requirements · '+item.label
   if(b.format==='stLouis'&&rev)item.directoryTitle='Listed as '+code+rev+' · '+item.label
+  if(b.format==='okdot'&&rev)item.directoryTitle='Amendment · '+item.label
   if(b.format==='njDpp')item.directoryTitle=(rev==='Amended'?'Amended · ':'')+'Check date · '+item.label
   if(b.format==='memphis')item.directoryTitle='Check date · '+(rev?rev+' · ':'')+item.label
   if(b.format==='wa'){
@@ -423,6 +425,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='moFmdc')moFmdc(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='msDfa')msDfa(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='okdot')okdot(b,html,add,at,day,publishable,summaries)
  else if(b.format==='baltimore')baltimore(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='worcester')worcester(b,html,add,at,day,clean,publishable)
  else if(b.format==='harfordSchools')harfordSchools(b,html,add,at,day,clean,publishable,summaries)

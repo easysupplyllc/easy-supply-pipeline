@@ -666,7 +666,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(['wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
+   if(['okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
    if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
@@ -961,6 +961,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     jobs.at(-1).note=[i.rev?.includes('prequal')&&'Prequalification listed.',i.rev?.includes('prebid')&&'Check pre-bid attendance.',
      'Find the Build ID on Alabama Builds. Verify the buyer, receipt time, qualifications and amendments in the advertisement.'].filter(Boolean).join(' ')
    }
+   if(s.key==='okdot'&&type==='screen')jobs.at(-1).note=(i.rev?.includes('Amendment')?'Amendment listed. ':'')+'Find the solicitation number in ODOT Open. Verify the original packet, all changes and local closing time before sourcing.'
    if(s.key==='ilcdb'&&!i.missingSince)jobs.at(-1).note='Check the CDB project number, phase, trade, pre-bid requirements, receipt time and revisions in the current bulletin. BidBuy is separate.'
    if(s.key==='iddpw'&&!i.missingSince)jobs.at(-1).note='Check the DPW project number, local receipt time and location, addenda and contractor requirements in the advertisement. IPRO is separate.'
    if(s.key==='mofmdc'&&!i.missingSince)jobs.at(-1).note='Find the project number on the OA facilities board. Verify the receipt deadline, addenda and any construction qualifications in the invitation before sourcing.'
