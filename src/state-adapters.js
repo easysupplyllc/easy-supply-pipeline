@@ -276,6 +276,21 @@ function table({b,html,day,clean,add}){
  }
  for(const {item} of observed.values())add(...item)
 }
+// Attribute only a bounded parser category to a failed first-party check.
+// Never store buyer text, panel values, references, URLs or row fragments.
+const websChecks=new Set(['calendar','header','row count','detail link','title','closing day','duplicate',
+ 'control pairing','amendment','selection','reference','panel','panel boundary','inclusion plan',
+ 'questions','conference','notice fields','no active rows'])
+export const websReason=reason=>websChecks.has(reason)?reason:'unclassified'
+export const websBoard=b=>b.key==='wa'&&b.state==='WA'&&b.format==='wa'&&b.name==='Washington WEBS'&&
+ b.url==='https://pr-webs-vendor.des.wa.gov/BidCalendar.aspx'&&b.limited===true&&!b.fips
+export class WebsLayout extends Error{
+ constructor(reason){
+  super('layout')
+  this.check=websReason(reason)
+ }
+}
+function requireWebs(reason,ok){if(!ok)throw new WebsLayout(reason)}
 // Only the summary's own panel can supply these fields. The adjacent
 // contact cell and free-form description must never enter either store.
 function websFields(row,a,due,day){
@@ -283,44 +298,46 @@ function websFields(row,a,due,day){
  const tail=row.slice(a.index+a[0].length)
  const ref=/^\s*<br \/>\s*Ref#:([^<>]+?)\s*<br \/>/.exec(tail)
  const panel=tail.split('<div id="'+prefix+'_SolicitationsUpdatePanel">')
- check(ref&&panel.length===2&&row.split('_SolicitationsUpdatePanel"').length===2&&
-  row.split('_DetailsHyperlink"').length===2&&row.split('Ref#:').length===2)
- check(!panel[0].includes('</td>')&&panel[1].includes('</div>'))
+ requireWebs('reference',ref&&row.split('Ref#:').length===2)
+ requireWebs('panel',panel.length===2&&row.split('_SolicitationsUpdatePanel"').length===2&&
+  row.split('_DetailsHyperlink"').length===2)
+ requireWebs('panel boundary',!panel[0].includes('</td>')&&panel[1].includes('</div>'))
  const content=panel[1].split('</div>')[0]
- function field(name,caption){
+ function field(name,caption,reason){
   const tag='_'+name+'Label"',head='_'+name+'CaptionLabel"'
   const count=row.split(tag).length-1
-  check(count===row.split(head).length-1&&count<=1)
+  requireWebs(reason,count===row.split(head).length-1&&count<=1)
   if(!count)return ''
   const start='<span id="'+prefix+head+'>'+caption+': </span>'
   const value=content.split(start)[1]?.trimStart()
   const marker='<span id="'+prefix+tag+'>'
-  check(value?.startsWith(marker))
+  requireWebs(reason,value?.startsWith(marker))
   const text=value.slice(marker.length).split('</span>')[0]
-  check(text&&!text.includes('<'))
+  requireWebs(reason,text&&!text.includes('<'))
   return text
  }
- const plan=field('InclusionPlan','Includes an Inclusion Plan')
- const question=field('QAPeriod','Deadline for Submitting Questions')
- const conference=field('PreBidConference','Pre-Bid Conference')
+ const plan=field('InclusionPlan','Includes an Inclusion Plan','inclusion plan')
+ const question=field('QAPeriod','Deadline for Submitting Questions','questions')
+ const conference=field('PreBidConference','Pre-Bid Conference','conference')
  const stamp=x=>/^\d\d\/\d\d\/\d\d$/.test(x)&&day(x)
- check(!question||stamp(question))
- check(!conference||stamp(conference.slice(0,8))&&/^.{8} [0-9]{2}:[0-9]{2}$/.test(conference))
+ requireWebs('questions',!question||stamp(question))
+ requireWebs('conference',!conference||stamp(conference.slice(0,8))&&/^.{8} [0-9]{2}:[0-9]{2}$/.test(conference))
  const fields=[ref[1].trim(),plan,question&&day(question),conference&&day(conference)+conference.slice(8)]
- check(websNotice('WA-'+number,'https://pr-webs-vendor.des.wa.gov/'+link,due,fields))
+ requireWebs('notice fields',websNotice('WA-'+number,'https://pr-webs-vendor.des.wa.gov/'+link,due,fields))
  return fields
 }
 function wa({b,html,at,day,clean,add,publishable}){
  if(b.key!=='wa'||b.state!=='WA'||b.url!=='https://pr-webs-vendor.des.wa.gov/BidCalendar.aspx'||
-    !Number.isFinite(Date.parse(at))||html.split('id="DataGrid1"').length!==2)throw Error('layout')
+    !Number.isFinite(Date.parse(at))||html.split('id="DataGrid1"').length!==2)throw new WebsLayout('calendar')
  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/Los_Angeles'})
  // The calendar nests a separate pre-bid table inside every row.
  // Bind dates only to the first cell and the same numbered detail.
  const parts=html.split(/<tr class="grid_item(?:_alt)?">/i)
  const header=parts.shift()
- if(!header.includes('id="DataGrid1"')||!header.includes('Solicitation Close Date/ Amendment Date')||
-    !parts.length||parts.length!==(html.match(/_DetailsHyperlink"/g)||[]).length||
-    !html.includes('Washington State Department of Enterprise Services'))throw Error('layout')
+ requireWebs('header',header.includes('id="DataGrid1"')&&header.includes('Solicitation Close Date/ Amendment Date')&&
+  html.includes('Washington State Department of Enterprise Services'))
+ requireWebs('row count',parts.length&&parts.length===(html.match(/_DetailsHyperlink"/g)||[]).length)
+ let active=0
  const seen=new Set(),controls=new Set()
  for(const row of parts){
   const cell=row.match(/^\s*<td>([\s\S]*?)<\/td>/i)?.[1]||''
@@ -329,15 +346,21 @@ function wa({b,html,at,day,clean,add,publishable}){
   const amendment=cell.match(/id="(DataGrid1__ctl\d+)_lblAmendmentDate"[^>]*>([^<]*)<\/span>/)
   const scope=cell.match(/id="(DataGrid1__ctl\d+)_lblSelective"[^>]*>([^<]*)<\/span>/)
   const a=row.match(/id="(DataGrid1__ctl\d+)_DetailsHyperlink" href="(Search_BidDetails\.aspx\?ID=(\d+))">([^<]+)<\/a>/)
-  if(!a||!publishable(clean(a[4]))||!date(close)||seen.has(a[3])||amendment?.[1]!==a[1]||scope?.[1]!==a[1]||
-     amendment[2]&&!date(amendment[2])||!['','Selective'].includes(scope[2]))throw Error('layout')
-  check(!controls.has(a[1]))
+  requireWebs('detail link',a)
+  requireWebs('title',publishable(clean(a[4])))
+  requireWebs('closing day',date(close))
+  requireWebs('duplicate',!seen.has(a[3])&&!controls.has(a[1]))
+  requireWebs('control pairing',amendment?.[1]===a[1]&&scope?.[1]===a[1])
+  requireWebs('amendment',!amendment[2]||date(amendment[2]))
+  requireWebs('selection',['','Selective'].includes(scope[2]))
   controls.add(a[1])
   seen.add(a[3])
   const webs=websFields(row,a,date(close),day)
   if(date(close)<today)continue
+  active++
   add('WA-'+a[3],a[4],date(close),a[2],null,null,amendment[2]?date(amendment[2]):'',null,null,{selective:!!scope[2],webs})
  }
+ requireWebs('no active rows',active)
 }
 export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({vt:vermont,ne:nebraska,in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])
 

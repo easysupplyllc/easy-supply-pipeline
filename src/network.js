@@ -1,3 +1,4 @@
+import {websBoard,WebsLayout,websReason} from './state-adapters.js'
 import openings from './issuer-openings.json' with {type:'json'}
 import parks from './park-bids.json' with {type:'json'}
 import wave from './county-wave.json' with {type:'json'}
@@ -1201,6 +1202,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const skagitCheck=skagitCode(b)&&diagnostic.stage==='parser'&&e instanceof SkagitLayout?e.check:null
   const westchesterCheck=westchesterCode(b)&&diagnostic.stage==='parser'&&e instanceof WestchesterLayout?e.check:null
   const sedgwickCheck=sedgwickCode(b)&&diagnostic.stage==='parser'&&e instanceof SedgwickLayout?e.check:null
+  const websCheck=websBoard(b)&&diagnostic.stage==='parser'&&e instanceof WebsLayout?e.check:null
   const summitOhioCheck=summitOhioCode(b)&&diagnostic.stage==='parser'&&e instanceof SummitOhioLayout?e.check:null
   const openCheck=openCode(b)&&diagnostic.stage==='parser'&&e instanceof OpenLayout?e.check:null
   const rssCheck=b.format==='cumberlandNj'&&diagnostic.stage==='parser'&&e instanceof CumberlandLayout?e.check:null
@@ -1210,6 +1212,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   return {...(saved?{savedGridAt:prior.checked}:{}),...(e instanceof ArchiveUnavailable?{archivePending:true}:{}),...(ionCheck?{ionCheck}:{}),...(washCheck?{washCheck}:{}),...(clarkCheck?{clarkCheck}:{}),...(skagitCheck?{skagitCheck}:{}),
    ...(westchesterCheck?{westchesterCheck}:{}),
    ...(sedgwickCheck?{sedgwickCheck}:{}),
+   ...(websCheck?{websCheck}:{}),
    ...(summitOhioCheck?{summitOhioCheck}:{}),
    ...(openCheck?{openCheck}:{}),...(rssCheck?{rssCheck}:{}),...(civicCheck?{civicCheck}:{}),...(attempts?{samples:attempts}:{}),read:prior.read,listingKeys:prior.listingKeys,listingDays:prior.listingDays,listingLinks:prior.listingLinks,...(Object.hasOwn(prior,'listingClocks')?{listingClocks:prior.listingClocks}:{}),listed:prior.listed,previousListed:prior.previousListed,items:prior.items,checked:prior.checked,missing:prior.missing||null,changes:prior.changes||[],
    attempted:at,failure,diagnostic,...cooldown(failure,prev,at,e.retry??retry)}
@@ -1915,6 +1918,8 @@ export function combine(boards,now,details=false){
      b.diagnostic.page===1&&b.diagnostic.status===200)s.westchesterCheck=westchesterReason(b.westchesterCheck)
   if(details&&b.sedgwickCheck&&sedgwickCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
      b.diagnostic.page===1&&b.diagnostic.status===200)s.sedgwickCheck=sedgwickReason(b.sedgwickCheck)
+  if(details&&b.websCheck&&websBoard(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
+     b.diagnostic.page===1&&b.diagnostic.status===200)s.websCheck=websReason(b.websCheck)
   if(details&&b.summitOhioCheck&&summitOhioCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&
      b.diagnostic.page===1&&b.diagnostic.status===200)s.summitOhioCheck=summitOhioReason(b.summitOhioCheck)
   if(details&&b.openCheck&&openCode(b)&&b.failure==='layout'&&b.diagnostic?.stage==='parser'&&

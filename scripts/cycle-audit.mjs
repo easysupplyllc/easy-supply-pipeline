@@ -1,3 +1,4 @@
+import {websBoard,websReason} from '../src/state-adapters.js'
 // Offline only. node scripts/cycle-audit.mjs UTC_TICK before.json after.json
 // Input snapshots are unmodified GET /api/coverage arrays bracketing one tick.
 // Include ?pages=1 in both requests for a separate pageAudit with individual
@@ -24,6 +25,7 @@ const boards=new Map(slots.map(b=>[b.key,b]))
 // Attribute a parser check only to the same failed attempt. Carry no
 // notice text and never assign a reason to an unobserved retry.
 const parserChecks=[
+ ['websCheck','WEBS',websBoard,websReason],
  ['rssCheck','Cumberland',cumberlandCode,rssReason],
  ['civicCheck','Civic',b=>b.format==='civic',civicReason],
  ['washCheck','Washington MD',washGrid,washReason,2],

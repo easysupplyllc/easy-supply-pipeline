@@ -194,3 +194,42 @@ test('WEBS rejects swapped or malformed evidence without leaking contact data or
   assert.deepEqual(next.items,prior.items)
  }
 })
+
+test('WEBS isolates parser failures on the same scheduled attempt without storing rejected fields',async()=>{
+ const {combine}=await import('../src/network.js')
+ const {auditTick}=await import('../scripts/cycle-audit.mjs')
+ const start='2026-12-31T23:47:54.200Z',attempt='2027-01-01T07:47:54.380Z',retry='2027-01-01T15:47:54.200Z'
+ const get=(s,prior,time)=>refresh(b,prior,time,async()=>new Response(s,{headers:{'Content-Type':'text/html'}}))
+ const view=(data,details=true)=>combine([{...b,...data}],Date.parse(data.attempted),details)[0]
+ const good=await get(full,null,start),before=view(good),tick=before.health.nextCheck
+ assert.equal(tick,'2027-01-01T07:47:00.000Z')
+ for(const [reason,from,to] of [
+  ['calendar','id="DataGrid1"','id="untrusted"'],['header','Close Date','Other Date'],
+  ['row count','grid_item','untrusted'],['detail link','?ID=','?Other='],
+  ['title','Blankets','untrusted@example.org'],['closing day','01/08/27','02/29/27'],
+  ['control pairing','ctl3_lblSelective','ctl4_lblSelective'],['amendment','12/20/26','bad'],
+  ['selection','Selective">','Selective">untrusted'],['reference','Ref#:','untrusted'],
+  ['panel','ctl3_Solicitations','ctl9_Solicitations'],['panel boundary','Description','</td>'],
+  ['inclusion plan','ctl3_InclusionPlanLabel','ctl5_InclusionPlanLabel'],
+  ['questions','01/05/27','02/29/27'],['conference','Pre-Bid Conference','untrusted'],
+  ['notice fields','WSS #1234567','untrusted@example.org'],['no active rows','01/08/27','12/30/26']
+ ]){
+  const failed=await get(full.replace(from,to),good,attempt),after=view(failed)
+  assert.equal(failed.failure,'layout')
+  assert.equal(failed.checked,start)
+  assert.deepEqual(failed.items,good.items)
+  assert.equal(view(failed,false).websCheck,undefined)
+  assert.equal(after.websCheck,reason)
+  const audit=patch=>auditTick(tick,[before],[{...after,...patch}])
+  assert.equal(audit({}).failed[0].websCheck,reason)
+  assert.doesNotMatch(JSON.stringify([failed,audit({})]),/untrusted|example.org/)
+  for(const patch of [{websCheck:'untrusted'},{washCheck:'other'},
+   {failuresByPage:[{...after.failuresByPage[0],lastAttempt:start}]}])
+   assert.throws(()=>audit(patch),/Unpaired/)
+  assert.equal(view({...failed,websCheck:'untrusted'}).websCheck,'unclassified')
+  assert.equal(view({...failed,websCheck:undefined}).websCheck,undefined)
+  assert.equal(view(await get(full,failed,retry)).websCheck,undefined)
+  const unavailable=await refresh(b,failed,retry,async()=>new Response('',{status:503}))
+  assert.equal(view(unavailable).websCheck,undefined)
+ }
+})
