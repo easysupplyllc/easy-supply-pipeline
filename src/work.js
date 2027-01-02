@@ -69,7 +69,7 @@ function cityCopies(sources,records){
   return [...s.items,...(s.missing?.items||[])].map(row=>({...row,state:row.state||state,fit:row.groups?.length,row}))
  }
  const tracked=i=>recordFor(i,records)
- return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked),
+ return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked,records),
   ...cityMirrors(rows('epri','RI'),rows('deadlineRI','RI'),tracked,'epri'),
   ...districtMirrors(rows('mdmcps','MD'),rows('deadlineMD','MD'),tracked,records),
   ...cityMirrors(rows('county24510','MD'),rows('deadlineMD','MD'),tracked,'county24510'),

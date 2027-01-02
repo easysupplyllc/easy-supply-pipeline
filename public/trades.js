@@ -149,8 +149,8 @@ export function cityMirrors(city,index,tracked,source,records=[]){
 }
 // The regional index abbreviates the distributor title and supplies
 // no issuer reference. Require the observed title pair and URL schema,
-// a unique live date on both sides and no review or missing history.
-export function sparcMirrors(issuer,index,tracked){
+// a unique live date on both sides and no missing history.
+export function sparcMirrors(issuer,index,tracked,records=[]){
  const hidden=new Set()
  const related=i=>i.state==='MI'&&i.buyer==='Wayne RESA'&&/\bSPARC\b/i.test(i.label)&&/\bNonfood Supplies\b/i.test(i.label)
  const targets=issuer.filter(related),copies=index.filter(related)
@@ -163,7 +163,18 @@ export function sparcMirrors(issuer,index,tracked){
     !/^WRESA-\d{1,4}-20\d\d-20\d\d-(?:0[1-9]|1[012])$/.test(a.id)||!/^BA-[a-f0-9]{12}$/.test(b.id)||
     a.href!=='https://www.resa.net/administrative-support/purchasing/request-for-proposal/'||
     b.href!=='https://bidauthor.com/bid/wayne-resa-mi-sparc-food-and-nonfood-supplies-distribution-etc-'+b.id.slice(3)||
-    tracked(a)||tracked(b))return hidden
+    tracked(b))return hidden
+ // A parked distributor notice still owns its exact issuer card. Retire
+ // only the redundant index hit, never the official row or its changes.
+ const owns=(p,url)=>p.url===url||p.links?.some(x=>x.url===url)
+ const owners=records.filter(p=>p.code===a.id||p.code===b.id||owns(p,a.href)||owns(p,b.href))
+ if(owners.length||tracked(a)){
+  const p=owners[0]
+  if(owners.length!==1||p.parked!==true||p.stage!=='Screened out'||p.code!==a.id||
+     p.agency!=='Wayne RESA / SPARC Consortium'||p.due!==a.due||
+     p.name!=='Food and nonfood supplies distribution, storage and management'||
+     (p.url||p.links?.[0]?.url)!==a.href||owns(p,b.href))return hidden
+ }
  hidden.add(b.row)
  return hidden
 }
@@ -207,7 +218,7 @@ function cityCopies(blocks,tracked,records){
    return {id,label,buyer,due,href,fit,missingSince,close,state,row}
   })
  }
- return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked),
+ return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked,records),
   ...cityMirrors(rows('epri','RI'),rows('deadlineRI','RI'),tracked,'epri'),
   ...districtMirrors(rows('mdmcps','MD'),rows('deadlineMD','MD'),tracked,records),
   ...cityMirrors(rows('county24510','MD'),rows('deadlineMD','MD'),tracked,'county24510'),

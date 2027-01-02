@@ -89,3 +89,22 @@ test('reject deadline conflicts, unexpected documents, clipped sections and unve
   assert.equal(x.block,undefined)
  }
 })
+test('a parked SPARC distributor record retains the official card without a second regional screen',async()=>{
+ const a=await scan(html),b=await scan(mirror,index),copy=b.result.items[0]
+ const p={id:'ES-991',parked:true,stage:'Screened out',agency:'Wayne RESA / SPARC Consortium',
+  name:'Food and nonfood supplies distribution, storage and management',code:id,due:'2027-01-21',url:issuer.url}
+ async function check(pair,tracker,visible){
+  const rows=prepare({blocks:pair.map(x=>x.block),tracker,decisions:[]},new Date(at))
+  assert.equal(rows.some(x=>x.id===copy.id),visible)
+  assert.ok(rows.some(x=>x.id===id||x.project===p.id))
+  const records=tracker.map(({url,...r})=>({...r,links:[{url}]}))
+  const work=await plan(combine(pair.map(x=>x.board),Date.parse(at)),{records:[]},[],records,at,{})
+  assert.equal(work.jobs.some(j=>j.feed===index.key),visible)
+ }
+ for(const pair of [[a,b],[b,a]])await check(pair,[p],false)
+ for(const delta of [{parked:false},{stage:'Active review'},{agency:'School District'},{name:'Other'}, {code:id+'1'},
+   {url:issuer.url+'other'},{due:'2027-01-20'}])await check([a,b],[{...p,...delta}],true)
+ await check([a,b],[p,{...p,id:'ES-992'}],true)
+ await check([a,await scan(mirror.replace('Jan 21','Jan 22'),index)],[p],true)
+ await check([a,await scan(mirror.replace('etc.','etc. Amendment'),index)],[p],true)
+})
