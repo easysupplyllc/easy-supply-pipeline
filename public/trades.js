@@ -103,7 +103,20 @@ const cities={
  county24510:['MD','city of baltimore',(id,url)=>/^RFQ-\d{6}$/.test(id)&&url==='https://cityservices.baltimorecity.gov/suppliers/bid-details/'+id,'city-of-baltimore-md'],
  worcesterma:['MA','city of worcester',(id,url)=>/^(?:[A-Z]{1,4}-)?\d{4,6}-[A-Z]\d$/.test(id)&&url==='https://www.worcesterma.gov/finance/purchasing-bids/bids/'+id.toLowerCase(),'city-of-worcester-ma']
 }
-export function cityMirrors(city,index,tracked,source){
+// A screened-out city notice still owns its exact regional mirror. A
+// different deadline, another owner or a separately tracked copy stays
+// visible. The index cannot supply an issuer ID or inherit a decision.
+function bostonConflict(item,copy,records,tracked){
+ const slug=item.label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+ const owns=(p,url)=>p.url===url||p.links?.some(x=>x.url===url)
+ const owners=records.filter(p=>p.code===item.id||owns(p,item.href)||p.code===copy.id||owns(p,copy.href))
+ const p=owners[0]
+ if(!owners.length)return tracked(item)
+ return !(slug&&copy.href==='https://bidauthor.com/bid/city-of-boston-ma-'+slug+'-'+copy.id.slice(3)&&
+  owners.length===1&&p.parked===true&&p.stage==='Screened out'&&p.agency==='City of Boston'&&
+  p.code===item.id&&p.due===item.due&&(p.url||p.links?.[0]?.url)===item.href&&!owns(p,copy.href))
+}
+export function cityMirrors(city,index,tracked,source,records=[]){
  const [state,buyer,detail,slug]=cities[source]
  const route=new RegExp('^https://bidauthor\\.com/bid/'+slug+'-[a-z0-9_-]+$')
  const hidden=new Set()
@@ -122,7 +135,8 @@ export function cityMirrors(city,index,tracked,source){
   if(!item||!copy||item.missingSince||copy.missingSince||statusAlert(item.label)||
      !detail(item.id,item.href)||
      !/^BA-[a-f0-9]{12}$/.test(copy.id)||!route.test(copy.href)||
-     !copy.href.endsWith('-'+copy.id.slice(3))||tracked(item)||tracked(copy))continue
+     !copy.href.endsWith('-'+copy.id.slice(3))||tracked(copy))continue
+  if(source==='boston'?bostonConflict(item,copy,records,tracked):tracked(item))continue
   // East Providence also has non-product copies. Require identical
   // titles, both product flags and the exact city slug in the index.
   if(source==='epri'){
@@ -153,7 +167,7 @@ export function sparcMirrors(issuer,index,tracked){
  hidden.add(b.row)
  return hidden
 }
-function cityCopies(blocks,tracked){
+function cityCopies(blocks,tracked,records){
  const rows=(key,state)=>{
   const b=blocks.find(b=>b.key===key)
   if(b?.state!==state||b.stale!==false||b.initial!==false||b.omitted||b.historyGap)return []
@@ -166,7 +180,7 @@ function cityCopies(blocks,tracked){
   ...cityMirrors(rows('epri','RI'),rows('deadlineRI','RI'),tracked,'epri'),
   ...cityMirrors(rows('county24510','MD'),rows('deadlineMD','MD'),tracked,'county24510'),
   ...cityMirrors(rows('worcesterma','MA'),rows('deadlineMA','MA'),tracked,'worcesterma'),
-  ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'boston'),
+  ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'boston',records),
   ...cityMirrors(rows('miamibeach','FL'),rows('deadlineFL','FL'),tracked,'miamibeach')])
 }
 // Vermont's preview confirms a wall time without publishing a zone.
@@ -634,7 +648,7 @@ export function prepare(data,now=new Date()){
  const ordered=data.blocks.every(b=>Number.isInteger(b.order))?[...data.blocks].sort((a,b)=>a.order-b.order):data.blocks
  const husky=huskyRows(ordered)
  const trackedCopy=i=>byCode.has(code(i.id))||byURL.has(i.href)
- const cityIndex=cityCopies(ordered,trackedCopy)
+ const cityIndex=cityCopies(ordered,trackedCopy,data.tracker)
  const njCopies=njCards(ordered,now,data.tracker)
  const iaPairs=iowaCards(ordered,now,data.tracker)
  const iaDetails=new Set(iaPairs.values())

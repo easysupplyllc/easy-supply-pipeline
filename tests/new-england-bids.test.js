@@ -179,3 +179,36 @@ test('Boston keeps the listed due time separate from posting time and expiration
  assert.equal(cards([conflict,b]).length,3)
  assert.equal((await jobs([conflict,b])).length,3)
 })
+test('a screened-out Boston event does not return as a second unowned regional lead',async()=>{
+ const a=await read(bos,boston)
+ const mirrored=mirror.replace('ma-example-','ma-btd-sign-posts-sleeves-')
+ const b=await read(ma,mirrored)
+ const url=a.block.rows[0][4]
+ const record={id:'ES-991',code:'EV00099999',agency:'City of Boston',name:'Sign posts and sleeves',
+  url,links:[{url}],due:'2027-01-13',stage:'Screened out',parked:true}
+ const screens=async(pair,records)=>(await plan(combine(pair.map(x=>x.board),Date.parse(at)),
+  {records:[]},[],records,at)).jobs.filter(j=>j.feed===ma.key)
+ for(const pair of [[a,b],[b,a]]){
+  const visible=cards(pair,[record])
+  assert.equal(visible.length,1)
+  assert.equal(visible[0].project,record.id)
+  assert.equal(visible[0].status,'Screened out')
+  assert.equal((await screens(pair,[record])).length,0)
+ }
+ // Legacy index rows lacked the product flag. They are the same copy.
+ const legacy=structuredClone(b.block)
+ legacy.rows[0][5]=0
+ assert.equal(cards([a,{block:legacy}],[record]).length,1)
+ for(const patch of [{parked:false},{stage:'Preparing'},{due:'2027-01-14'},{agency:'Other'},
+  {code:'EV00099998'},{url:url+'1',links:[{url:url+'1'}]}]){
+  const records=[{...record,...patch}]
+  assert.ok(cards([a,b],records).some(x=>x.id===b.block.rows[0][0]))
+  assert.equal((await screens([a,b],records)).length,1,JSON.stringify(patch))
+ }
+ const mismatch=await read(ma,mirror)
+ assert.equal(cards([a,mismatch],[record]).length,2)
+ assert.equal((await screens([a,mismatch],[record])).length,1)
+ const duplicate={...record,id:'ES-992'}
+ assert.ok(cards([a,b],[record,duplicate]).some(x=>x.id===b.block.rows[0][0]))
+ assert.equal((await screens([a,b],[record,duplicate])).length,1)
+})

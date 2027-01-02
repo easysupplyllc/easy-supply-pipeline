@@ -73,7 +73,7 @@ function cityCopies(sources,records){
   ...cityMirrors(rows('epri','RI'),rows('deadlineRI','RI'),tracked,'epri'),
   ...cityMirrors(rows('county24510','MD'),rows('deadlineMD','MD'),tracked,'county24510'),
   ...cityMirrors(rows('worcesterma','MA'),rows('deadlineMA','MA'),tracked,'worcesterma'),
-  ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'boston'),
+  ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'boston',records),
   ...cityMirrors(rows('miamibeach','FL'),rows('deadlineFL','FL'),tracked,'miamibeach')])
 }
 const statusBoards=new Map(slots.filter(b=>['ion','civic','bonfire'].includes(b.format)).map(b=>[b.key,b]))
