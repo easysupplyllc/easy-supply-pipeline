@@ -85,3 +85,35 @@ test('every PA and BidBuy detail anchor must belong to exactly one complete row 
   assert.deepEqual(ok.eventGrid,{uniqueEvents:2,repeatedEvents:1})
  }
 })
+test('state purchasing tables reject invisible and split detail evidence before refreshing the register',async()=>{
+ for(const [key,row] of cases.filter(([k])=>['il2','or2','ma2','nj2','nv2','pa'].includes(k))){
+  const board=slots.find(x=>x.key===key)
+  const {data}=await load(board,row)
+  const link=row.match(/<a .*?<\/a>/)[0]
+  const id=link.split('>')[1].split('<')[0]
+  for(const bad of [row.replace('<tr>','<tr hidden>'),row.replace(title,'<del>'+title+'</del>'),
+   row.replace(agency,'<span style="display:none">'+agency+'</span>'),
+   row.replaceAll(day,'<span aria-hidden="true">'+day+'</span>'),
+   row.replace(link,link.replace('>'+id+'<','><')+id),row.replace('</a>',''),
+   row.replace('</td>','</td></td>'),row.replace('</td>','</td>Cancelled')]){
+   const x=await load(board,bad,data)
+   assert.equal(x.data.failure,'layout',key)
+   assert.equal(x.directory,undefined)
+   assert.deepEqual(x.data.items,data.items)
+  }
+ }
+})
+test('stale state exchange listings do not start a new supply review until recovery',async()=>{
+ for(const [key,row] of cases.filter(([k])=>['il2','or2','ma2','nj2','nv2'].includes(k))){
+  const board=slots.find(b=>b.key===key)
+  const {data}=await load(board,row+row)
+  const held=await refresh(board,data,later,async()=>new Response('',{status:403}))
+  assert.equal(held.checked,at)
+  const jobs=async(state,time)=> (await plan(combine([{...board,...state}],Date.parse(time)),{records:[]},[],[],time)).jobs
+  assert.equal((await jobs(data,at)).length,1)
+  assert.deepEqual(await jobs(held,later),[])
+  const renewed='2027-01-03T08:47:00.000Z'
+  const next=await refresh(board,held,renewed,async()=>new Response('<table>'+row+row+'</table>'))
+  assert.deepEqual((await jobs(next,renewed)).map(j=>j.type),['screen'])
+ }
+})

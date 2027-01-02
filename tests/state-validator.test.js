@@ -218,7 +218,7 @@ test('PA counts closed rows without advertising them and binds all repeated SIDs
  const next=await f.run(1)
  assert.equal(next.source.portalCapture.retrieval,'revalidated')
  assert.equal(next.source.portalCapture.repeatedEvents,1)
- for(const mutate of [(b,d)=>d.rows[0][4]+='4',b=>b.eventGrid.uniqueEvents++,b=>b.filterVersion=1,
+ for(const mutate of [(b,d)=>d.rows[0][4]+='4',b=>b.eventGrid.uniqueEvents++,b=>b.filterVersion=2,b=>b.filterVersion=1,
   b=>delete b.eventGrid,b=>b.items[0].close='Due 3:00 PM']){
   const copy=structuredClone(good)
   mutate(copy.get('board:pa'),copy.get('dir:pa'))

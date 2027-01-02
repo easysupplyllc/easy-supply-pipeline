@@ -1,3 +1,4 @@
+import {stateFeeds} from './state-sources.js'
 import {eastReceipt} from './east-providence.js'
 import {wichitaClock} from './wichita.js'
 import {franklinClock} from './franklin-ky.js'
@@ -33,6 +34,9 @@ import updates from './updates.json' with {type:'json'}
 
 const lapacBoards=new Map(slots.filter(s=>s.format==='lapac').map(s=>[s.key,s.url]))
 const ion=new Map(slots.filter(s=>s.format==='ion').map(s=>[s.key,s]))
+// Retain outage evidence for linked projects. A held state exchange
+// must neither suppress another issuer nor start a fresh supply review.
+const stateExchanges=new Set(slots.filter(b=>b.format==='bso'&&stateFeeds[b.state]?.includes(b.key)).map(b=>b.key))
 // combine() can expose a seed as updated until the first attempt.
 // Never use a seed to suppress a secondary notice or reopen a cutoff.
 function observed(s){
@@ -612,7 +616,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const nyPairs=reporterCopies(nyRows('nyscr'),nyRows('gc'),i=>recordFor(i,records))
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
-  if((s.key==='newtonks'||s.key==='randwv'||s.key==='fdlwi'||s.key==='county20103'||s.key==='dovernh'||s.key==='ctdot'||s.key==='ucaar'||s.key==='cassmi'||s.key==='county08031'||s.key==='hcsky'||s.key==='opks'||s.key==='omuky'||s.key==='epri'||s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
+  if((stateExchanges.has(s.key)||s.key==='newtonks'||s.key==='randwv'||s.key==='fdlwi'||s.key==='county20103'||s.key==='dovernh'||s.key==='ctdot'||s.key==='ucaar'||s.key==='cassmi'||s.key==='county08031'||s.key==='hcsky'||s.key==='opks'||s.key==='omuky'||s.key==='epri'||s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
   for(const i of [...(s.missing?.items||[]),...s.items])if(!i.esbdDates)primary.add(identity(s,i),i)
  }
  for(const s of sources)if(s.key==='gc')for(const i of s.items){
@@ -782,7 +786,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const countyReceipt=s.key==='county21073'&&!i.missingSince&&observed(s)&&franklinClock(i)
    const response=s.key==='in'&&clocks.get(i)
    const type=(response&&!response.utc)||esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
-   if((s.key==='newtonks'||s.key==='randwv'||s.key==='fdlwi'||s.key==='county20103'||s.key==='dovernh'||s.key==='ctdot'||s.key==='ucaar'||s.key==='cassmi')&&(type==='screen'||type==='verify date')){
+   if((stateExchanges.has(s.key)||s.key==='newtonks'||s.key==='randwv'||s.key==='fdlwi'||s.key==='county20103'||s.key==='dovernh'||s.key==='ctdot'||s.key==='ucaar'||s.key==='cassmi')&&(type==='screen'||type==='verify date')){
     const h=s.health
     if(!observed(s)||!h||h.manualHold||h.failures||h.retryAt||h.lastSuccess!==s.checked||h.lastAttempt!==s.checked)continue
     if(s.key==='ctdot'&&(i.due||!dated(i.opening)||i.opening<day))continue

@@ -1,3 +1,4 @@
+import {stateFeeds} from './state-sources.js'
 import {websProblem,websIssue} from '../public/webs.js'
 import {indianaBoard} from '../public/indiana.js'
 
@@ -348,7 +349,10 @@ function table({b,html,day,clean,add,publishable}){
  check(markers>0&&markers<=100&&!/<template\b/i.test(body))
  let counted=0
  const references=new Map()
- for(const part of body.split(/<tr\b[^>]*>/i).slice(1)){
+ const statewide=stateFeeds[b.state]?.includes(b.key)
+ const parts=body.split(/(<tr\b[^>]*>)/i)
+ for(let index=1;index<parts.length;index+=2){
+  const part=parts[index+1]
   const end=part.search(/<\/tr>/i)
   const tr=end<0?part:part.slice(0,end)
   const links=tr.match(pattern)
@@ -365,6 +369,18 @@ function table({b,html,day,clean,add,publishable}){
   check(links.length===1&&url&&spec.link.test(url)&&cells.length===(tr.match(/<td\b/gi)||[]).length)
   const v=cells.map(clean)
   check(v[0]&&v[0].length<=145&&publishable(v[0]))
+  if(statewide){
+   // The number must be the clickable text. An empty anchor followed by
+   // an unrelated number can otherwise pass URL and whole-cell checks.
+   const anchors=[...cells[0].matchAll(/<a\b[^>]*>([\s\S]*?)<\/a\s*>/gi)]
+   check(anchors.length===1&&clean(anchors[0][1])===v[0]&&
+    (cells[0].match(/<a\b/gi)||[]).length===1&&(cells[0].match(/<\/a\s*>/gi)||[]).length===1)
+   const full=tr.match(/<td\b[^>]*>[\s\S]*?<\/td>/gi)||[]
+   check(!tr.replace(/<td\b[^>]*>[\s\S]*?<\/td>/gi,'').trim())
+   // Other columns can contain decorative controls or a mobile copy.
+   visibleGrid(parts[index]+[0,spec.title,spec.buyer,spec.date,spec.status,spec.posted]
+    .map(i=>full[i]).join(''))
+  }
   const key=v[0].toUpperCase()
   check(!references.has(key)||references.get(key)===url)
   references.set(key,url)
