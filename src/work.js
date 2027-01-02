@@ -20,7 +20,7 @@ import {disputedCountyDates,matchCountyTitles,matchDistrictTitles,reviewVersions
 import {priority as rank} from './priority.js'
 import {output} from './output.js'
 import {bostonDue,scClock,alaskaDateConflict,washingtonDetail,washingtonRecord,bidAuthorStates,bonfireDetail,bonfireRecord,linkedCountyConflicts,countyBuyer,sharedCountyNumbers,countyHistory,parallelCounty,countyTitle,countyListing,marylandSubject,retainedIndexDate,supplement,noticeKey,listingIdentity,civicPosting,postingId,issuerIndex,secondaryKey,indexLots,statusAlert} from '../public/notice-key.js'
-import {fitScore,uconnPair,cityMirrors,sparcMirrors,beachDetail,paReceipt,vermontReceipt} from '../public/trades.js'
+import {fitScore,uconnPair,cityMirrors,sparcMirrors,districtMirrors,beachDetail,paReceipt,vermontReceipt} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
 import {network,slots,texasChecks,texasDepartures,savedWashington,buyerTimes,aliasNotices} from './network.js'
@@ -71,6 +71,7 @@ function cityCopies(sources,records){
  const tracked=i=>recordFor(i,records)
  return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked),
   ...cityMirrors(rows('epri','RI'),rows('deadlineRI','RI'),tracked,'epri'),
+  ...districtMirrors(rows('mdmcps','MD'),rows('deadlineMD','MD'),tracked,records),
   ...cityMirrors(rows('county24510','MD'),rows('deadlineMD','MD'),tracked,'county24510'),
   ...cityMirrors(rows('worcesterma','MA'),rows('deadlineMA','MA'),tracked,'worcesterma'),
   ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'boston',records),

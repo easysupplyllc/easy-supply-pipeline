@@ -167,17 +167,49 @@ export function sparcMirrors(issuer,index,tracked){
  hidden.add(b.row)
  return hidden
 }
+// The MD deadline index drops "Public" and the IFB number. Only
+// suppress an unowned copy corroborated by a single active project,
+// its precise district receipt time and its original detail route.
+// Never transfer a review, deadline, or project ID to the index.
+export function districtMirrors(issuer,index,tracked,records){
+ const hidden=new Set()
+ const owns=(p,url)=>p.url===url||p.links?.some(x=>x.url===url)
+ for(const copy of index){
+  if(copy.state!=='MD'||copy.buyer!=='Montgomery County Schools'||!copy.fit||copy.missingSince||
+     !/^BA-[a-f0-9]{12}$/.test(copy.id)||!copy.label||statusAlert(copy.label)||tracked(copy))continue
+  const slug=copy.label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+  if(!slug||copy.href!=='https://bidauthor.com/bid/montgomery-county-schools-md-'+slug+'-'+copy.id.slice(3))continue
+  const related=i=>i.label?.toLowerCase()===copy.label.toLowerCase()
+  const matches=issuer.filter(related),a=matches[0]
+  if(matches.length!==1||index.filter(related).length!==1||!a.fit||a.missingSince||
+     a.state!=='MD'||a.buyer!=='Montgomery County Public Schools'||a.label!==copy.label||
+     !/^\d{4}\.\d+$/.test(a.id)||!/^https:\/\/procurement\.montgomeryschoolsmd\.org\/Home\/Bid_Record\/[1-9]\d*$/.test(a.href)||
+     a.due!==copy.due||!/^20\d\d-\d\d-\d\d$/.test(a.due)||!Number.isFinite(Date.parse(a.due))||
+     !new Date(a.due).toISOString().startsWith(a.due)||issuer.some(i=>i!==a&&(i.href===a.href||i.id===a.id)))continue
+  const clock=/^(0[1-9]|1[012]):([0-5]\d) (AM|PM)$/.exec(a.close)
+  if(!clock)continue
+  const hour=+clock[1]%12+(clock[3]==='PM'?12:0)
+  const owners=records.filter(p=>owns(p,a.href)||owns(p,copy.href)||p.code===copy.id||p.code===a.id||p.code==='IFB '+a.id)
+  const p=owners[0]
+  if(owners.length!==1||p.stage!=='Active review'||p.parked||p.name!==a.label||
+     p.agency!==a.buyer+', MD'||p.code!=='IFB '+a.id||(p.url||p.links?.[0]?.url)!==a.href||owns(p,copy.href)||
+     p.due!==a.due+'T'+String(hour).padStart(2,'0')+':'+clock[2])continue
+  hidden.add(copy.row)
+ }
+ return hidden
+}
 function cityCopies(blocks,tracked,records){
  const rows=(key,state)=>{
   const b=blocks.find(b=>b.key===key)
   if(b?.state!==state||b.stale!==false||b.initial!==false||b.omitted||b.historyGap)return []
   return b.rows.map(row=>{
-   const [id,label,buyer,due,href,fit,missingSince,,,state=b.state]=row
-   return {id,label,buyer,due,href,fit,missingSince,state,row}
+   const [id,label,buyer,due,href,fit,missingSince,,close,state=b.state]=row
+   return {id,label,buyer,due,href,fit,missingSince,close,state,row}
   })
  }
  return new Set([...sparcMirrors(rows('wresa','MI'),rows('deadlineMI','MI'),tracked),
   ...cityMirrors(rows('epri','RI'),rows('deadlineRI','RI'),tracked,'epri'),
+  ...districtMirrors(rows('mdmcps','MD'),rows('deadlineMD','MD'),tracked,records),
   ...cityMirrors(rows('county24510','MD'),rows('deadlineMD','MD'),tracked,'county24510'),
   ...cityMirrors(rows('worcesterma','MA'),rows('deadlineMA','MA'),tracked,'worcesterma'),
   ...cityMirrors(rows('boston','MA'),rows('deadlineMA','MA'),tracked,'boston',records),
