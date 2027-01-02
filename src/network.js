@@ -161,6 +161,15 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  // index phase and alternate it with Boise housing authority notices.
  ['gc148',2]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
+// Green Bay had no rows at admission or Jan 1 22:47 UTC.
+// Keep that visit and alternate it with Randolph schools.
+{
+ const city=slots.find(b=>b.key==='city177'),buyer=slots.find(b=>b.key==='randwv')
+ if(city.shard!==10||city.slot!==6||city.every||city.format!=='civic'||city.read!==0||
+    buyer.shard!==10||buyer.slot!==6||buyer.every!==16)throw Error('Review Randolph rotation')
+ city.slot=14
+ city.every=16
+}
 // Savannah was empty on admission and Jan 1 21:47 UTC. Retain its
 // last phase and use the opposite one for Fond du Lac.
 {
@@ -1291,7 +1300,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.key==='fdlwi'||b.format==='leavenworth'||b.key==='ctdot'||b.key==='ucaar'||b.key==='dovernh'||b.key==='cassmi'||b.format==='hendersonSchools'||b.format==='overland'||b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
+  const summaries=b.key==='randwv'||b.key==='fdlwi'||b.format==='leavenworth'||b.key==='ctdot'||b.key==='ucaar'||b.key==='dovernh'||b.key==='cassmi'||b.format==='hendersonSchools'||b.format==='overland'||b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)

@@ -1,28 +1,8 @@
-// Apptegy embeds the public purchasing page in two JSON strings. Parse only
-// the literal data, never run page scripts or follow the shortened file URLs.
+import {districtPage} from './district-page.js'
 // "Older Bids" also contains a copy of the active RFQ. Ignore that archive.
 const check=ok=>{if(!ok)throw Error('layout')}
 function current(html){
- const marker='<script type="text/javascript">window.clientWorkStateTemp = JSON.parse('
- const parts=html.split(marker)
- check(parts.length===2&&html.split('window.clientWorkState = JSON.parse(').length===2)
- const body=parts[1].split('</script>',1)[0]
- const layers=body.split('); window.clientWorkState = JSON.parse(')
- check(layers.length===2&&body.endsWith(')'))
- const decode=value=>{
-  const raw=JSON.parse(value)
-  check(typeof raw==='string')
-  const data=JSON.parse(raw)
-  const p=data.page
-  check(data.host==='www.smcps.org'&&data.secondaryOrgId===33639&&p.id===2268172&&
-   p.name==='Purchasing'&&p.slug==='purchasing'&&p.status==='published')
-  return data
- }
- const district=decode(layers[0])
- const mirror=decode(layers[1].slice(0,-1))
- check(district.org===33639&&district.page.password_protected===null&&
-  district.page.secOrgId===33639&&!Object.hasOwn(mirror.page,'content'))
- const roots=district.page.content.structure.nodes
+ const roots=districtPage(html,'www.smcps.org',33639,2268172,'Purchasing','purchasing')
  check(roots.length===1&&roots[0].type==='LAYOUT_NODE_RIGHT_SIDEBAR'&&roots[0].nodes.length===2)
  const main=roots[0].nodes[0].nodes
  const positions=main.flatMap((n,i)=>n.properties?.anchorTag==='bidboard'?[i]:[])

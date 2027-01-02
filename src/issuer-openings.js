@@ -1,3 +1,4 @@
+import {randolph} from './randolph.js'
 import {fondDuLac} from './fond-du-lac.js'
 import {advertisedCT} from './ct-advertised.js'
 import {dover,cassRoad,centralArkansas} from './posted-files.js'
@@ -6,6 +7,8 @@ import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ randwv:['WV','Randolph County School District','https://boe.rand.k12.wv.us/o/rcsd/page/rfp-bid-request',
+  'RFP &amp; Bid Request | Randolph County School District',randolph],
  fdlwi:['WI','City of Fond du Lac, WI','https://www.fdl.wi.gov/administration/purchasing/bids-proposals-quotes/',
   'Bids, Proposals &amp; Quotes - Administration - City of Fond du Lac',fondDuLac],
  dovernh:['NH','City of Dover, NH','https://www.dover.nh.gov/government/city-operations/finance/bids/','Bids',dover],
@@ -230,10 +233,13 @@ function jacksonville(page,day,clean,today){
 export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse]=issuers[b.key]||[]
  check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
- if(b.key==='fdlwi'||b.key==='ctdot'||b.key==='dovernh'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
+ if(b.key==='randwv'||b.key==='fdlwi'||b.key==='ctdot'||b.key==='dovernh'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<template\b/i.test(page)&&page.includes('<title>'+title+'</title>'))
- if(b.key==='ctdot'){
+ if(b.key==='randwv'){
+  check(!/<base\b/i.test(page)&&page.split('rel="canonical"').length===2&&
+   page.includes('<link rel="canonical" href="https://boe.rand.k12.wv.us/page/rfp-bid-request/">'))
+ }else if(b.key==='ctdot'){
   check(!/<base\b|rel="canonical"/i.test(page)&&page.includes('<form method="post" action="./Proposals.aspx" id="ctl01">'))
  }else if(b.key==='jsual'){
   check(!/<base\b|rel="canonical"/i.test(page)&&page.split('<title>').length===2&&
@@ -248,7 +254,7 @@ export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
   page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'||b.key==='smcps'?'">':b.key==='pvdri'?'"/>':'" />')))
  const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:b.key==='fdlwi'||b.key==='jsual'||b.key==='ucaar'?'America/Chicago':state==='CA'?'America/Los_Angeles':state==='ID'?'America/Boise':'America/New_York'})
  const ids=new Set()
- for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(b.key==='smcps'?html:page,day,clean,today,date,section)){
+ for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(b.key==='smcps'||b.key==='randwv'?html:page,day,clean,today,date,section)){
   check(!ids.has(id)&&publishable(label)&&label.length<=135&&
    !/cancel|withdraw|closed|award|rescind|postpon|reject|sole source|\bRFI\b|�/i.test(label)&&Date.parse(opening||due)-Date.parse(today)<=366*86400000)
   ids.add(id)

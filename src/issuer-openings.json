@@ -787,6 +787,22 @@
    "every": 16,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "randwv",
+   "state": "WV",
+   "name": "Randolph County School District",
+   "url": "https://boe.rand.k12.wv.us/o/rcsd/page/rfp-bid-request",
+   "format": "issuerOpenings",
+   "officeScope": "District RFP table · local references",
+   "limited": true,
+   "checked": "2027-01-02T06:30:30.219Z",
+   "sourceHash": "d3d3e080b402e61b12b56b667e58a36428e59f78fee9dbba1352e8d74bc211c1",
+   "shard": 10,
+   "slot": 6,
+   "every": 16,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -3063,6 +3079,23 @@
      "",
      "",
      "Due 2:00 PM local"
+    ]
+   ],
+   "omitted": 0
+  },
+  "randwv": {
+   "checked": "2027-01-02T06:30:30.219Z",
+   "rows": [
+    [
+     "RCSD-GHZ5XK",
+     "Wide Area Network",
+     "Randolph County School District",
+     "2027-01-15",
+     "https://boe.rand.k12.wv.us/o/rcsd/page/rfp-bid-request",
+     0,
+     "",
+     "",
+     "Due 10:00 AM"
     ]
    ],
    "omitted": 0
