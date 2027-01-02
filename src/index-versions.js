@@ -1,3 +1,4 @@
+import {currentRegister} from './current-register.js'
 import {indianaBoard} from '../public/indiana.js'
 // Same-day supplemental index notices can arrive in either order across
 // searches. Keep every distinct link for verification on a single task.
@@ -365,7 +366,7 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),
  const currentBoard=key=>sources.find(s=>s.key===key&&s.health&&!unavailableSource(s)&&
   s.health.lastAttempt&&!s.health.retryAt&&!s.health.failures&&!s.missing?.overflow)
  const pa=currentBoard('pa'),national=currentBoard('gc')
- if(pa&&national)for(const target of jobs){
+ if(pa&&currentRegister(pa)&&national)for(const target of jobs){
   if(target.feed!=='pa'||!['screen','recheck'].includes(target.type)||!/^\d{10}$/.test(target.id)||
      !calendar(target.due)||!target.label||target.href!=='https://www.emarketplace.state.pa.us/Solicitations.aspx?SID='+target.id||
      statusAlert(target.label)||/\b(?:lot|addendum|amendment|revision|updated)\b/i.test(target.label))continue
@@ -387,7 +388,7 @@ export async function reviewVersions(jobs,sources,fingerprint,history=new Set(),
  }
  // Indiana publishes a numeric identifier and department prefix on one
  // shared page. Require the exact current title, date AND tracked project.
- const state=sources.find(s=>s.key==='in'&&!unavailableSource(s)&&!s.health?.retryAt&&!s.health?.failures)
+ const state=sources.find(s=>s.key==='in'&&currentRegister(s)&&!s.missing?.overflow)
  // If IDOA itself has a clock revision, put both index claims under
  // the issuer recheck. Preserve conflicting dates and all receipts.
  if(state)for(const direct of jobs){

@@ -454,7 +454,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const clock=s.key==='in'?indianaClock(i):issuerClock(ion.get(s.key),i)
    // Legacy rows have no printed time. The board URL is shared by
    // every department, so it cannot by itself identify a project.
-   if(s.key==='in'&&(!clock||s.health?.manualHold||s.health?.retryAt||s.health?.failures))continue
+   if(s.key==='in'&&(!clock||!currentRegister(s)))continue
    if(clock)clocks.set(i,clock)
    if(clock?.utc&&Date.parse(clock.utc)>at&&!statusAlert(i.label)){
     for(const old of expired)if(old.code===i.id&&old.links?.some(l=>l.url===i.href)){
@@ -1008,6 +1008,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     jobs.at(-1).opening=i.opening
     jobs.at(-1).note='UCA lists a bid opening on '+i.opening+'. Verify the separate receipt deadline, sealed delivery and addenda. No fax or email.'
    }
+   if(s.key==='merrimacknh'&&type==='screen')jobs.at(-1).note='Local reference only. Verify mandatory visits, addenda and receipt time on the town page.'
    if((s.key==='county26085'||s.key==='enfieldnh')&&type==='screen')jobs.at(-1).note='Local reference only. Check the issuer’s response time, packet and amendments.'
    if(s.key==='derrynh'&&type==='screen')jobs.at(-1).note='Derry school district closing date. Local reference only. Verify the packet, response time and amendments.'
    if(s.key==='newtonks'&&type==='screen')jobs.at(-1).note='Newton lists '+i.close+'. Local reference only. Verify the city advertisement, bidder list requirements and amendments.'

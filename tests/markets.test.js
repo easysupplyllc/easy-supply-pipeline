@@ -456,7 +456,7 @@ test('restroom paper is a product, not a dispenser or service',async()=>{
   assert.deepEqual(classify(title),[],title)
 })
 test('Indiana refresh invalidates old product filters once and emits one dated paper screen',async()=>{
- const {slots,refresh}=await import('../src/network.js')
+ const {slots,refresh,combine}=await import('../src/network.js')
  const {register}=await import('../src/register.js')
  const {plan}=await import('../src/work.js')
  const board=slots.find(x=>x.key==='in')
@@ -479,7 +479,7 @@ test('Indiana refresh invalidates old product filters once and emits one dated p
  assert.equal(next.unchanged,true)
  let key
  for(const data of [result,next]){
-  const {jobs}=await plan([{...board,...data,status:'updated'}],{records:[]},[],[],data.checked)
+  const {jobs}=await plan(combine([{...board,...data}],Date.parse(data.checked)),{records:[]},[],[],data.checked)
   assert.deepEqual(jobs.map(t=>[t.feed,t.type,t.due]),[['in','screen','2027-02-12']])
   if(key)assert.equal(jobs[0].key,key)
   key=jobs[0].key

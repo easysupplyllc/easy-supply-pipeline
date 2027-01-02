@@ -377,6 +377,10 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    item.opening=listing.opening
    item.directoryTitle='Letting '+listing.opening+' · '+listing.flags+item.label
   }
+  if(b.key==='merrimacknh'){
+   const flags=[rev.includes('Mandatory field review')?'Mandatory field review':'',listing.amended?'Addenda':''].filter(Boolean)
+   if(flags.length)item.directoryTitle=flags.join(' · ')+' · '+item.label
+  }
   if(b.format==='issuerOpenings'&&listing.opening){
    item.opening=listing.opening
    item.directoryTitle='Opening '+listing.opening+' · '+(listing.amended?'Addenda · ':'')+item.label

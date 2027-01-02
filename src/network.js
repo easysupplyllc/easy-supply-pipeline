@@ -24,6 +24,8 @@ import {metroBoard} from './city-record.js'
 import {advertised} from './sd-lettings.js'
 import {sampleOcean} from './ocean.js'
 import {IonLayout,ionReason,countyIonCode,leeGrid,washGrid,washReason,directGrid,checkedLanding,checkTarget} from './county-ion.js'
+import {currentRegister} from './current-register.js'
+export {currentRegister}
 import {indexVersions,indexOccurrence,collapseIndex} from './index-versions.js'
 import {bonfireDetail,postingId,statusAlert,marylandSubject,listingIdentity,secondaryKey,currentIndexRows} from '../public/notice-key.js'
 import stateBoards from './state-boards.json' with {type:'json'}
@@ -161,6 +163,15 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  // index phase and alternate it with Boise housing authority notices.
  ['gc148',2]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
+// Bowie was empty at admission and Jan 2 03:47 UTC. Alternate
+// with Merrimack without increasing requests on the shard.
+{
+ const city=slots.find(b=>b.key==='city37'),buyer=slots.find(b=>b.key==='merrimacknh')
+ if(city.shard!==8||city.slot!==11||city.every||city.format!=='civic'||city.read!==0||
+    buyer.shard!==8||buyer.slot!==11||buyer.every!==16)throw Error('Review Merrimack rotation')
+ city.slot=3
+ city.every=16
+}
 // Alternate the two empty Colorado grids (Jan 2 01:47 UTC) with
 // direct buyers. Preserve their previous phase and hourly shard costs.
 for(const [cityKey,key,shard] of [['city253','county26085',2],['city261','enfieldnh',5]]){
@@ -1327,7 +1338,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.key==='arosp'||b.key==='county26085'||b.key==='enfieldnh'||b.key==='derrynh'||b.key==='newtonks'||b.key==='randwv'||b.key==='fdlwi'||b.format==='leavenworth'||b.key==='ctdot'||b.key==='ucaar'||b.key==='dovernh'||b.key==='cassmi'||b.format==='hendersonSchools'||b.format==='overland'||b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
+  const summaries=b.key==='arosp'||localRegister(b.key)||b.format==='leavenworth'||b.format==='hendersonSchools'||b.format==='overland'||b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)
@@ -2094,17 +2105,11 @@ function parserPeers(boards,now){
 }
 // New screening and mirror suppression must use the same successful
 // observation. Never trust the diagnostic projection as an input.
-const stateExchanges=new Set(slots.filter(b=>['az','mnosp','bso','arosp','aloha','ne','vt','jaggaer'].includes(b.format)&&
+const stateExchanges=new Set(slots.filter(b=>['az','mnosp','bso','arosp','aloha','ne','vt','jaggaer','pa','in'].includes(b.format)&&
  stateFeeds[b.state]?.includes(b.key)).map(b=>b.key))
-const localKeys=new Set(['county26085','enfieldnh','derrynh','newtonks','randwv','fdlwi','county20103','dovernh','ctdot','ucaar','cassmi'])
+const localKeys=new Set(['merrimacknh','county26085','enfieldnh','derrynh','newtonks','randwv','fdlwi','county20103','dovernh','ctdot','ucaar','cassmi'])
 export const localRegister=key=>localKeys.has(key)
 export const requiresObservation=key=>stateExchanges.has(key)||localRegister(key)
-export function currentRegister(s){
- const h=s.health
- return s.status==='updated'&&s.originVerified!==false&&s.pages===1&&s.refreshed===1&&
-  h?.condition==='current'&&h.stale===false&&h.failures===0&&!h.manualHold&&!h.retryAt&&
-  Number.isFinite(Date.parse(s.checked))&&h.lastSuccess===s.checked&&h.lastAttempt===s.checked
-}
 export function combine(boards,now,details=false){
  const sources=new Map()
  // Index pages can fail independently. Match exact copies before version

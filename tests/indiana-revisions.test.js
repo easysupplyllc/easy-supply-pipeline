@@ -75,7 +75,7 @@ test('IDOA description, agency and document availability edits renew one screen,
 test('first description baseline preserves receipts and requires fresh bytes for legacy validators',async()=>{
  const legacy=parseBoard(board,html(row))
  const prior={...legacy,checked:time(0),attempted:time(0),downloaded:time(0),filterVersion:2,etag:'"old"'}
- const [old]= (await plan([{...board,...prior,status:'updated'}],{records:[]},[],[],time(0),{})).jobs
+ const [old]= (await plan(combine([{...board,...prior}],Date.parse(time(0))),{records:[]},[],[],time(0),{})).jobs
  const now=await read(1,row,prior)
  assert.equal(now.data.failure,undefined)
  assert.equal(now.data.changes.length,0)

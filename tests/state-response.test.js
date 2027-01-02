@@ -18,7 +18,7 @@ const page=rows=>'<table>'+row.replace(id,'000900000001235')+'</table><table id=
  '<th>Event Name</th><th>Agency</th><th>Event ID</th><th>Event Description</th><th>Response Due By</th><th>Contact</th></tr></thead>'+rows+'</table>'
 const parse=html=>parseBoard(board,html,false,null,at)
 const [item]=parse(page(row)).items
-const source=(items,patch={})=>({key:'in',status:'updated',checked:at,items,...patch})
+const source=(items,patch={})=>({key:'in',status:'updated',checked:at,items,pages:1,refreshed:1,health:{condition:'current',stale:false,failures:0,lastSuccess:at,lastAttempt:at},...patch})
 const run=(feeds,records=[],when=at,receipts={})=>plan(feeds,{records:[]},[],records,when,receipts)
 const project={id:'ES-999',code:id,due:'2026-12-31T10:15:35',links:[{url:board.url}],agency:'Indiana DOR',stage:'Research hold'}
 
@@ -120,4 +120,23 @@ test('Idaho retains post changes and local calendar days strictly as estimates, 
  for(const stamp of ['02/31/2026','01/01/2027','12/04/2026\nPost Date: 12/05/2026'])
   assert.throws(()=>parse(stamp),/layout/)
  assert.throws(()=>parse('12/04/2026','12/31/2026','2027-01-01T07:00:00.000Z'),/layout/)
+})
+
+test('IDOA retained bytes cannot create a screen, validate a cutoff or combine tracked index warnings',async()=>{
+ const mirror={...item,close:undefined,label:label+' ('+id+')',href:'https://www.governmentcontracts.us/government-contracts/opportunity-details/12.htm',state:'IN',buyer:'Indiana · verify issuer'}
+ const changed={changes:[{added:[],revised:[id],at}]}
+ const direct=source([item],changed),gc=source([mirror],{key:'gc',...changed})
+ for(const patch of [{status:'failed'},{refreshed:0},{originVerified:false},{health:null},
+  ...[{stale:true},{condition:'initial'},{lastAttempt:null},{lastSuccess:null},{manualHold:true},{failures:1},{retryAt:at}]
+   .map(h=>({health:{...direct.health,...h}}))]){
+  const held={...direct,...patch,freshForScreening:true}
+  assert.equal((await run([held])).total,0)
+  assert.equal((await run([{...held,items:[{...item,due:null}]}])).total,0)
+  for(const feeds of [[held,gc],[gc,held]]){
+   const warnings=(await run(feeds,[{...project,due:'2026-12-31T10:16'}])).jobs
+   assert.ok(warnings.every(j=>!j.clockChecks))
+   assert.deepEqual(warnings.filter(j=>j.feed).map(j=>j.feed).sort(),['gc','in'])
+   assert.ok(warnings.filter(j=>j.feed).every(j=>j.type==='recheck'&&!j.indexChecks&&!j.clock&&!j.clockChecks))
+  }
+ }
 })

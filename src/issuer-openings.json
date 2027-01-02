@@ -868,6 +868,22 @@
    "every": 16,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "merrimacknh",
+   "state": "NH",
+   "name": "Town of Merrimack, NH",
+   "url": "https://www.merrimacknh.gov/322/Bid-Opportunities",
+   "format": "issuerOpenings",
+   "officeScope": "Public requests · local references",
+   "limited": true,
+   "checked": "2027-01-02T10:34:58.398Z",
+   "sourceHash": "36bfec29d2c78c02030b857ec43d411e527ef0dfd49859ca1bb45d5339e4cb39",
+   "shard": 8,
+   "slot": 11,
+   "every": 16,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -3229,6 +3245,23 @@
      "",
      "",
      "Due 12:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "merrimacknh": {
+   "checked": "2027-01-02T10:34:58.398Z",
+   "rows": [
+    [
+     "MNH-YOYTM4",
+     "Mandatory field review · Addenda · Seek professional engineering services at Pennichuck Square Pump Station",
+     "Town of Merrimack, NH",
+     "2027-01-15",
+     "https://www.merrimacknh.gov/322/Bid-Opportunities",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

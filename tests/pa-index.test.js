@@ -13,7 +13,7 @@ const row='<div class="bid-item clearfix"><a href="/government-contracts/opportu
 function source(key,text){
  const {items}=parseBoard(slots.find(b=>b.key===key),text)
  return {key:key==='pa'?'pa':'gc',items,checked:at,pages:1,refreshed:1,status:'updated',
-  health:{condition:'current',lastAttempt:at},changes:[{at,added:[id],revised:[]}]}
+  health:{condition:'current',stale:false,failures:0,lastSuccess:at,lastAttempt:at},changes:[{at,added:[id],revised:[]}]}
 }
 const pa=source('pa',html),gc=source('gc9',row)
 const [issuer]=pa.items,[index]=gc.items
@@ -49,7 +49,7 @@ test('Pennsylvania exact same-day mirror follows the issuer with both references
 })
 test('Pennsylvania unresolved dates, announcements, outages and other routes remain independent',async()=>{
  for(const [a,b] of [
-  [{...pa,health:null},gc],[pa,{...gc,refreshed:0}],[{...pa,health:{...pa.health,stale:true}},gc],
+  [pa,{...gc,refreshed:0}],
   [withRow(pa,{href:issuer.href+'0'}),gc],[pa,withRow(gc,{state:'OH'})],[withRow(pa,{posted:'2026-11-31'}),withRow(gc,{posted:'2026-11-31'})],[pa,withRow(gc,{posted:'2026-12-29'})],
   [pa,withRow(gc,{due:'2027-01-15'})],[pa,withRow(gc,{label:'Cancelled '+index.label})],
   [pa,withRow(gc,{href:'https://example.org/other'})],[pa,withRow(gc,{label:'Other '+index.label})],
@@ -69,5 +69,21 @@ test('PA amendment matching an index post cannot substitute for an absent or dif
   const jobs=await run([edited,gc])
   assert.equal(jobs.length,2)
   assert.ok(jobs.every(j=>!j.indexChecks))
+ }
+})
+
+test('PA retained observations cannot issue new work or absorb independent index evidence',async()=>{
+ for(const patch of [{health:null},{status:'failed'},{originVerified:false},{refreshed:0},
+  ...[{stale:true},{condition:'initial'},{lastAttempt:null},{lastSuccess:null},{failures:1},{manualHold:true},{retryAt:at}]
+   .map(h=>({health:{...pa.health,...h}}))]){
+  const retained={...pa,...patch,freshForScreening:true}
+  assert.deepEqual(await run([retained]),[])
+  assert.deepEqual(await run([withRow(retained,{due:null})]),[])
+  for(const feeds of [[gc,retained],[retained,gc]]){
+   assert.deepEqual(await run(feeds),await run([gc]))
+   const warnings=await run(feeds,[tracked])
+   assert.deepEqual(warnings.map(j=>j.feed).sort(),['gc','pa'])
+   assert.ok(warnings.every(j=>j.type==='recheck'&&!j.indexChecks))
+  }
  }
 })

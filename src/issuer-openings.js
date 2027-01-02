@@ -1,4 +1,4 @@
-import {lake,lakeUrl,lakeMichiganCode,enfield} from './local-rfps.js'
+import {lake,lakeUrl,lakeMichiganCode,enfield,merrimack} from './local-rfps.js'
 import {derry} from './derry.js'
 import {newton} from './newton.js'
 import {randolph} from './randolph.js'
@@ -10,6 +10,8 @@ import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ merrimacknh:['NH','Town of Merrimack, NH','https://www.merrimacknh.gov/322/Bid-Opportunities',
+  'Bid Opportunities | Merrimack, NH',merrimack],
  county26085:['MI','Lake County, MI',lakeUrl,'Projects &#038; Bids &#8211; Lake County',lake],
  enfieldnh:['NH','Town of Enfield, NH','https://www.enfieldnh.gov/enfield-projects/page/requests-proposals-rfps-qualifications-rfqs',
   'Requests for Proposals (RFPs) &amp; Qualifications (RFQs) | Enfield NH',enfield],
@@ -247,7 +249,11 @@ export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  if(b.key==='enfieldnh'||b.key==='derrynh'||b.key==='newtonks'||b.key==='randwv'||b.key==='fdlwi'||b.key==='ctdot'||b.key==='dovernh'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<template\b/i.test(page)&&page.includes('<title>'+title+'</title>'))
- if(b.key==='derrynh'){
+ if(b.key==='merrimacknh'){
+  check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at))&&!/<base\b|rel="canonical"/i.test(page)&&
+   page.startsWith('<!DOCTYPE html>')&&page.includes('href="/322/Bid-Opportunities"')&&
+   page.includes('>Bid Opportunities</a>'))
+ }else if(b.key==='derrynh'){
   check(!/<base\b|rel="canonical"/i.test(page)&&page.split('<title>').length===2&&
    page.split('property="og:url"').length===2&&page.includes('<meta property="og:url" content="'+url+'" />'))
  }else if(b.key==='randwv'){

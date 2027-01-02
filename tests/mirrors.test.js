@@ -112,13 +112,19 @@ test('Indiana project rechecks group only behind a unique exact state observatio
  const project={id:'ES-999',links:[{url:primary.href}],code:id,agency:'Indiana DOR',stage:'Research hold',due:item.due+'T12:00'}
  const a={...index,id,label:label+' ('+id+')',state:'IN',buyer:'Indiana · verify issuer'}
  const b={...a,label:'PAPER BAGS ('+id+')',due:'2027-01-05',href:'https://example.org/old'}
- const run=async items=>(await plan([feed('in',items),{...feed('gc',[a,b]),changes:[{at,revised:[id],added:[]}]}],{records:[]},[],[project],at)).jobs
+ const current={checked:at,pages:1,refreshed:1,health:{condition:'current',lastAttempt:at,lastSuccess:at,failures:0,stale:false}}
+ const run=async (items,observation=current)=>(await plan([{...feed('in',items),...observation},{...feed('gc',[a,b]),changes:[{at,revised:[id],added:[]}]}],{records:[]},[],[project],at)).jobs
  const list=await run([primary])
  assert.equal(list.length,1)
  assert.equal(list[0].project,project.id)
  assert.equal(list[0].due,item.due)
  assert.equal(list[0].indexChecks[0].due,b.due)
  assert.equal(list[0].indexChecks[0].indexEvidence.codeObservedAt,at)
+ for(const observation of [{},{...current,refreshed:0},{...current,health:{...current.health,lastSuccess:null}}]){
+  const independent=await run([primary],observation)
+  assert.equal(independent.length,2)
+  assert.ok(independent.every(j=>j.feed==='gc'&&!j.indexChecks))
+ }
  assert.equal((await run([])).length,2)
 })
 test('separate index observation drift from content across pages without carrying receipts',async()=>{

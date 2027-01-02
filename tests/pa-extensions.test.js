@@ -18,7 +18,7 @@ const read=html=>{
  const result=parseBoard(board,html,false,rows=>{
   block={...board,initial:false,stale:false,...register(rows,null,at)}
  },at)
- return {block,source:{...board,...result,status:'updated',checked:at}}
+ return {block,source:{...board,...result,status:'updated',checked:at,pages:1,refreshed:1,health:{condition:'current',stale:false,failures:0,lastSuccess:at,lastAttempt:at}}}
 }
 const cards=block=>prepare({blocks:[block],tracker:[],decisions:[]},new Date('2027-01-18T23:00:00Z'))
 const jobs=async(source,receipts={})=>(await plan([source],{records:[]},[],[],at,receipts)).jobs

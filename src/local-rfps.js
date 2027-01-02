@@ -79,3 +79,48 @@ export function enfield(page,day,clean,today,date,section){
  }
  return out.values()
 }
+
+// Merrimack posts one paragraph per request. An optional list belongs
+// to that paragraph. A field review date is never a response date.
+export function merrimack(page,day,clean,today,date){
+ const head='<h3 class="subhead2"><abbr>Current bid opportunities</abbr></h3>'
+ const parts=page.split(head)
+ check(parts.length===2)
+ const body=parts[1].split('</div>')[0].replaceAll('<p><br></p>','')
+ const start='<p><a href="/DocumentCenter/View/'
+ const rows=body.split(start)
+ check(rows.shift()===''&&rows.length>0&&rows.length<=50&&body.length<=100000&&
+  !/cancel|withdraw|postpon|rescind|retract|extended|award|reject|suspend|supersed|reschedul|closed|amend|revis|pending|tentative|draft/i.test(body))
+ const out=index('MNH-'),used=new Map()
+ for(const row of rows){
+  const m=/^([1-9]\d{1,9})" target="_blank" rel="noopener">([^<>]+)<\/a>([^<>]*)(?:<strong>(A mandatory field review meeting will be held at [^<>]+)<\/strong>)?<span style="text-decoration: underline;">(?:Bids|Responses) are due by ([A-Z][a-z]+), ([A-Z][a-z]+ \d\d?, 20\d\d)(?: at ((?:1[012]|[1-9])(?::[0-5]\d)?[AP]M))?\.?<\/span>\.?<\/p>(.*)$/.exec(row)
+  check(m&&!/\bdue\b|addend|deadline|\bextension\b/i.test(m[2]+m[3]+(m[4]||'')))
+  const due=date(m[6],day)
+  check(new Date(due).toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long'})===m[5])
+  const label=clean(m[2]+' '+m[3]).replace(/\s*\.$/,'')
+  const files=[m[1]]
+  let count=0
+  if(m[8]){
+   check(m[8].startsWith('<ul>')&&m[8].endsWith('</ul>'))
+   const links=m[8].slice(4,-5).split('</li>')
+   check(links.pop()===''&&links.length>0&&links.length<=20)
+   for(const link of links){
+    const doc=/^<li><a href="\/DocumentCenter\/View\/([1-9]\d{1,9})" target="_blank" rel="noopener">(?:Drawings for [^<>]+|Addendum ([1-9]\d?))<\/a>$/.exec(link)
+    check(doc&&!files.includes(doc[1]))
+    if(doc[2]){
+     count++
+     check(Number(doc[2])===count)
+    }
+    files.push(doc[1])
+   }
+  }
+  for(const file of files){
+   check(!used.has(file)||used.get(file)===row)
+   used.set(file,row)
+  }
+  if(due<today)continue
+  const revision=[m[7],m[4]&&'Mandatory field review',count&&'Addenda through '+count].filter(Boolean).join(' · ')
+  out.insert({label,due,revision,amended:count>0,summary:row},m[1])
+ }
+ return out.values()
+}
