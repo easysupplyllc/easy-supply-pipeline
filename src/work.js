@@ -36,7 +36,7 @@ const lapacBoards=new Map(slots.filter(s=>s.format==='lapac').map(s=>[s.key,s.ur
 const ion=new Map(slots.filter(s=>s.format==='ion').map(s=>[s.key,s]))
 // Retain outage evidence for linked projects. A held state exchange
 // must neither suppress another issuer nor start a fresh supply review.
-const stateExchanges=new Set(slots.filter(b=>['az','mnosp','bso'].includes(b.format)&&stateFeeds[b.state]?.includes(b.key)).map(b=>b.key))
+const stateExchanges=new Set(slots.filter(b=>['az','mnosp','bso','arosp','aloha'].includes(b.format)&&stateFeeds[b.state]?.includes(b.key)).map(b=>b.key))
 // combine() can expose a seed as updated until the first attempt.
 // Never use a seed to suppress a secondary notice or reopen a cutoff.
 function observed(s){

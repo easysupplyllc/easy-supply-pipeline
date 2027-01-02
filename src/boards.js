@@ -34,7 +34,7 @@ import {parkBids} from './park-bids.js'
 import {buyNet,houstonGA} from './county-pages.js'
 import {campusTable} from './campus-tables.js'
 import {uky} from './uky.js'
-import {stateAdapters} from './state-adapters.js'
+import {stateAdapters,arPreview} from './state-adapters.js'
 import {fairfaxVa} from './fairfax-va.js'
 import {laDpw} from './la-dpw.js'
 import {alamedaCa} from './alameda-ca.js'
@@ -98,7 +98,6 @@ function day(s){
 }
 const publishable=x=>x&&!/@|https?:|www\.|ignore |instructions|prompt|\d{3}[ .-]\d{3}[ .-]\d{4}|[<>]/i.test(x)
 const scrub=(x,fallback)=>publishable(x)?x.slice(0,145):fallback
-const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/public\/appext\/comsapsbncdiscoveryui#\/RfxEvent\/preview\/[0-9]{6,16}\?anId=ANONYMOUS$/.test(url)
 // The Commission uses the same generic headline for unrelated projects.
 // Only take a literal subject from its sealed proposal sentence on that
 // card, and only when the stated cutoff agrees with the status field.
@@ -668,26 +667,6 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    unique.add(id)
    add(id,title,null,anchor[1],b.name,null,continuous?'Continuous recruitment':'Bid opening '+opening)
   }
- }else if(b.format==='arosp'){
-  // The OSP site also lists awards and other agencies' opening dates. Only
-  // published rows in the Response Deadline table have this contract.
-  const tables=[...html.matchAll(/<table\b[^>]*>[\s\S]*?<\/table>/gi)].map(m=>m[0])
-  const select=tables.filter(t=>clean(t.split(/<\/thead>/i)[0]).includes('Status RFP Name Description Posting Date Response Deadline Department Details'))
-  if(select.length!==1)throw Error('layout')
-  const body=select[0].match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i)?.[1]
-  if(!body)throw Error('layout')
-  const seen=new Set()
-  for(const [row] of body.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
-   const cells=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>m[1])
-   const [status,name,,posted,due,agency]=cells.slice(0,6).map(clean)
-   const link=cells[6]?.match(/href="([^"]+)"/i)?.[1]
-   if(status!=='publish'||!name||!agency||!day(posted)||!day(due)||!arPreview(link)||seen.has(link))throw Error('layout')
-   seen.add(link)
-   const code=name.match(/^([A-Z]{2,8}-\d\d-[0-9A-Z]+-[A-Z]+)\s+/i)
-   const id=code?.[1]||'AR-'+link.split('/').pop().split('?')[0]
-   add(id,code?name.slice(code[0].length):name,day(due),link,agency,day(posted),id+' '+day(due))
-  }
-  if(!seen.size)throw Error('layout')
  }else if(b.format==='tx'){
   const page=esbdPage(html,Number(new URL(b.url).searchParams.get('page')||1))
   const {blocks}=page

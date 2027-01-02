@@ -119,6 +119,46 @@ function moPlan({html,b,clean,add,publishable}){
    add(id,'Forecast · '+title,null,b.url,agency,null,'Projected issue '+month)
   }
 }
+// The issuer page also carries awards and other agencies' opening dates.
+// Bind one public event route to each code in the response table only.
+export const arPreview=url=>/^https:\/\/portal\.us\.bn\.cloud\.ariba\.com\/dashboard\/public\/appext\/comsapsbncdiscoveryui#\/RfxEvent\/preview\/[0-9]{6,16}\?anId=ANONYMOUS$/.test(url)
+function arkansas({b,html,day,clean,add,publishable,summaries}){
+ check(b.key==='arosp'&&b.state==='AR'&&b.url==='https://sas.arkansas.gov/procurement/bid-opportunities/')
+ const tables=listingMarkup(html).match(/<table\b[^>]*>[\s\S]*?<\/table>/gi)||[]
+ const selected=tables.filter(t=>clean(t.split(/<\/thead>/i)[0]).includes('Status RFP Name Description Posting Date Response Deadline Department Details'))
+ check(selected.length===1)
+ const table=selected[0]
+ const body=table.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i)
+ check(body&&table.split(/<tbody\b/i).length===2&&table.split(/<\/tbody>/i).length===2)
+ visibleGrid(table.split('>',1)[0]+'>'+body[0].split('>',1)[0]+'>')
+ const rows=body[1].match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)||[]
+ check(rows.length>0&&rows.length<=500&&!body[1].replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi,'').trim())
+ const seen=new Map(),routes=new Set()
+ for(const row of rows){
+  const inner=row.slice(row.indexOf('>')+1,-5)
+  const cells=inner.match(/<td\b[^>]*>[\s\S]*?<\/td>/gi)||[]
+  check(cells.length>=7&&cells.length===inner.match(/<td\b/gi)?.length&&
+   !inner.replace(/<td\b[^>]*>[\s\S]*?<\/td>/gi,'').trim())
+  visibleGrid(row.split('>',1)[0]+'>'+[1,3,4,5,6].map(i=>cells[i]).join(''))
+  const [status,name,scope,posted,due,agency]=cells.slice(0,6).map(clean)
+  const link=cells[6].match(/<a\b[^<>]*?\shref="([^"]+)"[^<>]*>[\s\S]*?<\/a>/i)?.[1]
+  check(status==='publish'&&publishable(name)&&publishable(agency)&&arPreview(link)&&
+   cells[6].match(/\bhref\s*=/gi)?.length===1&&row.match(/\/RfxEvent\/preview\//gi)?.length===1)
+  for(const d of [posted,due])check(day(d)&&d.match(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g)?.length===1)
+  check(day(posted)<=day(due))
+  const code=name.match(/^([A-Z]{2,8}-\d\d-[0-9A-Z]+-[A-Z]+)\s+/i)
+  const id=code?.[1]||'AR-'+link.split('/').pop().split('?')[0]
+  const evidence=JSON.stringify([name,scope,posted,due,agency,link])
+  const key=id.toUpperCase()
+  if(seen.has(key)){check(seen.get(key)===evidence);continue}
+  check(!routes.has(link))
+  seen.set(key,evidence)
+  routes.add(link)
+  summaries?.set(id,evidence)
+  add(id,code?name.slice(code[0].length):name,day(due),link,agency,day(posted),id+' '+day(due))
+ }
+}
+
 function aloha({b,html,at,clean,day,add,publishable}){
   if(b.key!=='hiebuys'||b.state!=='HI'||b.url!=='https://alohaebuys.hawaii.gov/bso/view/search/external/advancedSearchBid.xhtml?openBids=true'||
      !Number.isFinite(Date.parse(at)))throw Error('layout')
@@ -513,7 +553,7 @@ function wa({b,html,at,day,clean,add,publishable}){
  }
  requireWebs('no active rows',active)
 }
-export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({az:arizona,vt:vermont,ne:nebraska,in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])
+export const stateAdapters=new Map([...Object.keys(tables).map(k=>[k,table]),...Object.entries({arosp:arkansas,az:arizona,vt:vermont,ne:nebraska,in:indiana,deadlineIndex,idDop,moPlan,aloha,wa})])
 
 // Mixed issuers by geography, not the state's purchasing office.
 // Ignore additional recommended cards outside the actual deadline table.

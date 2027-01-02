@@ -98,7 +98,10 @@ test('Aloha uses Honolulu calendar rollover, never validates expired-only pages 
  const html='Aloha eBUYS - /view/search/external/advancedSearchBid.xhtml - openBids=true<th>Bid Opening Date</th><span class="ui-paginator-current">1-1 of 1</span><tbody id="bidSearchResultsForm:bidResultId_data">'+bid+'</tbody>'
  const {result}=await replay(hi,html,null,'2026-12-31T09:59:00Z')
  assert.equal(result.read,1)
- const [job]=await jobs(hi,result)
+ const checks=async state=>(await plan(combine([{...hi,...state}],Date.parse(state.attempted)),{records:[]},[],[],state.attempted)).jobs
+ const [job]=await checks(result)
+ const held=await refresh(hi,result,'2026-12-31T10:00:00Z',async()=>new Response(null,{status:403}))
+ assert.deepEqual(await checks(held),[])
  assert.equal(job.type,'verify date')
  assert.match(job.note,/opening 12\/30\/2026/)
  assert.equal(job.due,null)
