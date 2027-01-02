@@ -24,7 +24,7 @@ export function minnesota(b,html,add,at){
   b.referral===referral&&b.name==='Minnesota OSP · Goods and Services'&&Number.isFinite(Date.parse(at)))
  const s=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/\s+/g,' ').trim()
  const [head,list,...extra]=s.split('<div class="view-content row"> <div class="item-list"> <ul> ')
- check(list&&!extra.length&&s.endsWith('</html>')&&!/<(?:base|template)\b|class="(?:pager|pagination)/i.test(s)&&
+ check(list&&!extra.length&&s.endsWith('</html>')&&!/<!--|<(?:base|template|script|style)\b|class="(?:pager|pagination)/i.test(s)&&
   head.includes('<title>Goods Services Solicitation Postings Automated | OSP</title>')&&
   head.includes('<link rel="canonical" href="'+url+'" />')&&
   head.includes('<h1>Goods and Services Solicitation Postings</h1>')&&head.includes('action="/GS-auto" method="get"'))
@@ -56,8 +56,11 @@ export function minnesota(b,html,add,at){
   if(row.startsWith('<span class="views-field views-field-field-swift-event-id">')){
    const id=field('field-swift-event-id','Solicitation Number')
    const v=field('field-solicitation-event-version','Solicitation Event Version')
-   const proof=[...row.matchAll(/search for Event ID (\d+)\.<\/strong>/g)]
-   check(/^2000\d{6}$/.test(id)&&!events.has(id)&&/^[1-9]\d{0,2}$/.test(v)&&proof.length===1&&proof[0][1]===id)
+   // A struck or hidden event reference cannot corroborate SWIFT.
+   // The text and ID must be the content of the same visible strong tag.
+   check(!/<(?:del|strike|s)\b|<[^>]+(?:\shidden(?:[\s=>])|\saria-hidden\s*=\s*["']?true|display\s*:\s*none|visibility\s*:\s*hidden|line-through)/i.test(row))
+   const proof=[...row.matchAll(/<strong\b[^>]*>[^<>]*?search for Event ID (\d+)\.<\/strong>/g)]
+   check(/^2000\d{6}$/.test(id)&&!events.has(id)&&/^[1-9]\d{0,2}$/.test(v)&&proof.length===1&&proof[0][1]===id&&row.split('search for Event ID').length===2)
    events.add(id)
    version='SWIFT '+id+' v'+v
   }else{

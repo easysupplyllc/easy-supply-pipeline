@@ -90,3 +90,20 @@ test('sticker supplies are distinct from equipment, software and service work',(
  for(const title of ['Custom sticker printer','Envelope sticker applicators','Sticker removal','Sticker software','Price sticker shock'])
   assert.deepEqual(classify(title),[])
 })
+test('OSP never credits a template or a hidden event proof, nor reopens screening on an outage',async()=>{
+ const good=await refresh(b,{items:[],read:0},at,async()=>new Response(page(first)))
+ const later='2026-12-22T03:00:00.000Z'
+ const jobs=async x=>(await plan(combine([{...b,...x}],Date.parse(later)),{records:[]},[],[],later)).jobs
+ const held=await refresh(b,good,later,async()=>new Response(null,{status:302}))
+ assert.deepEqual(await jobs(held),[])
+ for(const bad of ['<template>'+page(first).replace('</html>','</template></html>'),
+  page(first.replace('search for Event','<del>old</del>search for Event')),
+  page(first.replace('<strong>search','<span hidden><strong>search').replace('1234.</strong>','1234.</strong></span>')),
+  page(first.replace('<strong>search','<span>search')),
+  page(first.replace('search for Event','cancelled. search for Event'))]){
+  const x=await refresh(b,good,later,async()=>new Response(bad))
+  assert.equal(x.failure,'layout')
+  assert.equal(x.checked,at)
+  assert.deepEqual(await jobs(x),[])
+ }
+})

@@ -819,6 +819,22 @@
    "every": 16,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "derrynh",
+   "state": "NH",
+   "name": "Derry Cooperative School District",
+   "url": "https://www.sau10.nh.gov/about/bids-rfps",
+   "format": "issuerOpenings",
+   "officeScope": "Bids and RFPs · local references",
+   "limited": true,
+   "checked": "2027-01-02T08:37:26.114Z",
+   "sourceHash": "4ea805d7d41b7f6761a36ad8e69dcd76eb92a33f8b1d7c147574f6e3edd01dee",
+   "shard": 1,
+   "slot": 8,
+   "every": 16,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -3129,6 +3145,23 @@
      "",
      "",
      "Closes 10:00 AM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "derrynh": {
+   "checked": "2027-01-02T08:37:26.114Z",
+   "rows": [
+    [
+     "DCSD-1TSCC7M",
+     "Managed Internal Broadband Services Multi-Year Agreement",
+     "Derry Cooperative School District",
+     "2027-01-08",
+     "https://www.sau10.nh.gov/about/bids-rfps",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

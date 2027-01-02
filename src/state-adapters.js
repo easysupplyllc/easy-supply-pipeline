@@ -267,16 +267,24 @@ function nebraska({b,html,day,clean,add,publishable}){
 function arizona({b,html,day,clean,add,publishable}){
  check(b.key==='az'&&b.state==='AZ'&&b.url==='https://app.az.gov/page.aspx/en/rfp/request_browse_public')
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
+ check(!/<!--|<(?:template|script|style)\b/i.test(page))
+ // A partial final row can lose its status cell. Count detail markers
+ // independently, including closed rounds, before trusting the open set.
+ const markers=page.match(/\bhref\s*=\s*["']?\/page\.aspx\/en\/bpm\/process_manage_extranet\//gi)?.length||0
+ let bound=0
  const routes=new Map(),events=new Map()
  let open=0
  const status='Open for Bidding'
  const marked=page.split(/<td\b[^>]*>/i).slice(1).filter(cell=>clean(cell.split(/<\/td>/i,1)[0])===status).length
  for(const [,attrs,row] of page.matchAll(/<tr\b([^>]*)>((?:(?!<tr\b)[\s\S])*?)<\/tr>/gi)){
-  const cells=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>m[1])
+  const fields=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)]
+  const cells=fields.map(m=>m[1])
   const v=cells.map(clean)
   const links=[...row.matchAll(/\shref="(\/page\.aspx\/en\/bpm\/process_manage_extranet\/[^"]*)"/gi)]
   if(!links.length&&!v.includes(status))continue
   check(links.length===1&&v[7]&&cells[0]?.includes(links[0][0]))
+  check(/<a\b[^<>]*?\shref="\/page\.aspx\/en\/bpm\/process_manage_extranet\/\d+"[^<>]*>[\s\S]*?<\/a>/i.test(cells[0]))
+  bound++
   const url=links[0][1],num=/^\/page\.aspx\/en\/bpm\/process_manage_extranet\/([1-9]\d*)$/.exec(url)?.[1]
   const id=v[1],title=v[2]
   check(num&&/^BPM\d+$/.test(id))
@@ -286,6 +294,10 @@ function arizona({b,html,day,clean,add,publishable}){
   routes.set(url,binding)
   if(v[7]!==status)continue
   open++
+  check(fields.length>=12&&fields.length===row.match(/<td\b/gi)?.length&&
+   !row.replace(/<td\b[^>]*>[\s\S]*?<\/td>/gi,'').trim())
+  visibleGrid('<tr'+attrs+'>'+[0,1,2,3,7,10,11].map(i=>fields[i][0]).join(''))
+  for(const i of [3,10,11])if(v[i])check(v[i].match(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g)?.length===1)
   const posted=day(v[3]),due=day(v[11]),revision=day(v[10])
   check(publishable(title)&&posted&&due&&posted<=due&&(!v[10]||revision))
   // Keep a literal response clock as change evidence. The table
@@ -295,7 +307,7 @@ function arizona({b,html,day,clean,add,publishable}){
   if(events.has(id)){check(events.get(id).evidence===evidence);continue}
   events.set(id,{evidence,item:[id,title,due,url,b.name,posted,[revision,clock].filter(Boolean).join(' ')]})
  }
- check(open>0&&open===marked&&open<=100)
+ check(open>0&&open===marked&&open<=100&&markers===bound)
  for(const {item} of events.values())add(...item)
  return {uniqueEvents:events.size,repeatedEvents:open-events.size}
 }

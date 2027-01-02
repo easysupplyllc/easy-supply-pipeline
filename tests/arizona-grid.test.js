@@ -65,3 +65,31 @@ test('Arizona deduplicates both outputs before classification, renews time edits
  const edit=await run(other+a.replace('2:00:00','3:00:00'),data,later)
  assert.equal((await review(edit.source,prior)).jobs.length,1)
 })
+test('Arizona binds the open status to a visible, complete row and a single issuer action',async()=>{
+ const good=await run(a+other)
+ const link=a.match(/<a .*?<\/a>/)[0]
+ for(const bad of [
+  a.replace('<tr ','<tr hidden '),a.replace('Printed Tote Bags','<s>Printed Tote Bags</s>'),
+  a.replace('<td>Open','<td aria-hidden="true">Open'),a.replace('<td>BPM','<td style="display:none">BPM'),
+  a.replace('<td>1/21','<td hidden>1/21'),a.replace('1/21/2027','1/21/2027 or 2/01/2027'),
+  a.replace('href=', 'data-href='),a.replace('<a ', '<span ').replace('</a>','</span>'),
+  a.replace('</a>',''),a.replace('</td>','</td></td>'),a.replace('</td>','</td>Closed'),
+  a.slice(0,a.indexOf('Open for Bidding')),link,'<template>'+a+'</template>'
+ ]){
+  const x=await run(other+bad,good.data,later)
+  assert.equal(x.data.failure,'layout',bad)
+  assert.deepEqual(x.data.items,good.data.items)
+  assert.equal(x.dir,undefined)
+ }
+ const clean=await run('<!--'+a+'-->'+other+'<script>'+a+'</script>')
+ assert.equal(clean.dir.rows.length,1)
+ assert.equal(clean.data.items.length,0)
+})
+test('Arizona never starts new screens on stale discovery, recovery restores one',async()=>{
+ const good=await run(a+a)
+ const failed=await run(a+a.replace('BPM000111','BPM000112'),good.data,later)
+ const screens=async(x,time)=>(await plan([x.source],{records:[]},[],[],time)).jobs
+ assert.deepEqual(await screens(failed,later),[])
+ const next='2027-01-06T08:47:55.000Z'
+ assert.deepEqual((await screens(await run(a+a,failed.data,next),next)).map(x=>x.id),['BPM000111'])
+})

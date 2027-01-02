@@ -1,3 +1,4 @@
+import {derry} from './derry.js'
 import {newton} from './newton.js'
 import {randolph} from './randolph.js'
 import {fondDuLac} from './fond-du-lac.js'
@@ -8,6 +9,8 @@ import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ derrynh:['NH','Derry Cooperative School District','https://www.sau10.nh.gov/about/bids-rfps',
+  'Bids &amp; RFPs | About',derry],
  newtonks:['KS','City of Newton, KS','https://www.newtonkansas.com/Departments/Public-Works/Engineering/Requests-for-ProposalsBids',
   'Requests for Proposals/Bids | City of Newton, KS',newton],
  randwv:['WV','Randolph County School District','https://boe.rand.k12.wv.us/o/rcsd/page/rfp-bid-request',
@@ -236,10 +239,13 @@ function jacksonville(page,day,clean,today){
 export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse]=issuers[b.key]||[]
  check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
- if(b.key==='newtonks'||b.key==='randwv'||b.key==='fdlwi'||b.key==='ctdot'||b.key==='dovernh'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
+ if(b.key==='derrynh'||b.key==='newtonks'||b.key==='randwv'||b.key==='fdlwi'||b.key==='ctdot'||b.key==='dovernh'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<template\b/i.test(page)&&page.includes('<title>'+title+'</title>'))
- if(b.key==='randwv'){
+ if(b.key==='derrynh'){
+  check(!/<base\b|rel="canonical"/i.test(page)&&page.split('<title>').length===2&&
+   page.split('property="og:url"').length===2&&page.includes('<meta property="og:url" content="'+url+'" />'))
+ }else if(b.key==='randwv'){
   check(!/<base\b/i.test(page)&&page.split('rel="canonical"').length===2&&
    page.includes('<link rel="canonical" href="https://boe.rand.k12.wv.us/page/rfp-bid-request/">'))
  }else if(b.key==='ctdot'){

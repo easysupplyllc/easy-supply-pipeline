@@ -156,7 +156,7 @@ test('Arizona event proof and detail route belong to the same full read before a
  const next=await f.run(1)
  assert.equal(next.source.portalCapture.retrieval,'revalidated')
  assert.deepEqual(next.archive.rows,initial.archive.rows)
- for(const mutate of [(b,d)=>d.rows[0][4]+='0',b=>b.eventGrid.uniqueEvents++,b=>delete b.filterVersion]){
+ for(const mutate of [(b,d)=>d.rows[0][4]+='0',b=>b.eventGrid.uniqueEvents++,b=>b.filterVersion=1,b=>delete b.filterVersion]){
   const copy=structuredClone(good)
   mutate(copy.get('board:az'),copy.get('dir:az'))
   f.restore(copy)

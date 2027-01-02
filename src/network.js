@@ -161,6 +161,15 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  // index phase and alternate it with Boise housing authority notices.
  ['gc148',2]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
+// Garland was empty on admission and Jan 2 00:47 UTC. Preserve that
+// visit and use the other phase for Derry's district purchasing page.
+{
+ const city=slots.find(b=>b.key==='city229'),buyer=slots.find(b=>b.key==='derrynh')
+ if(city.shard!==1||city.slot!==8||city.every||city.format!=='civic'||city.read!==0||
+    buyer.shard!==1||buyer.slot!==8||buyer.every!==16)throw Error('Review Derry rotation')
+ city.slot=0
+ city.every=16
+}
 // Peoria was empty on admission and Jan 1 23:47 UTC. Keep that
 // phase, assigning the other visit to Newton's engineering notices.
 {
@@ -713,7 +722,7 @@ const stateKeys=new Set(Object.values(stateFeeds).flat())
 const conditionalFormats=new Set(['az','bso','in','ne','pa','wa','vt','jaggaer','arosp','nyogs','nyscr'])
 const utahGrid=b=>b.key==='bfutah'&&b.format==='bonfire'
 const eventCounts=b=>utahGrid(b)||b.format==='ne'||b.format==='vt'||b.format==='pa'||b.format==='bso'||b.format==='jaggaer'||b.format==='az'||b.format==='in'
-const eventVersion=b=>b.format==='in'?4:['vt','ne','pa'].includes(b.format)?3:b.format==='bso'&&stateKeys.has(b.key)?2:1
+const eventVersion=b=>b.format==='in'?4:['vt','ne','pa'].includes(b.format)?3:b.format==='az'||b.format==='bso'&&stateKeys.has(b.key)?2:1
 const portalPair=b=>utahGrid(b)||stateKeys.has(b.key)&&conditionalFormats.has(b.format)
 // The same instant can cover several pages. A validator belongs
 // to one URL and both halves of that page, including independent losses
@@ -1309,7 +1318,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.key==='newtonks'||b.key==='randwv'||b.key==='fdlwi'||b.format==='leavenworth'||b.key==='ctdot'||b.key==='ucaar'||b.key==='dovernh'||b.key==='cassmi'||b.format==='hendersonSchools'||b.format==='overland'||b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
+  const summaries=b.key==='derrynh'||b.key==='newtonks'||b.key==='randwv'||b.key==='fdlwi'||b.format==='leavenworth'||b.key==='ctdot'||b.key==='ucaar'||b.key==='dovernh'||b.key==='cassmi'||b.format==='hendersonSchools'||b.format==='overland'||b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)
