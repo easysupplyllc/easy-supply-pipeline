@@ -97,11 +97,11 @@ test('ambiguous controls, changed status or failed grids retain the prior school
 })
 
 test('only explicitly decorated pens reach both the public title filter and import screening',()=>{
- for(const label of ['Promotional Pens','Imprinted Ballpoint Pen','Custom-printed pens','Purchase of branded gel pens','Logo stylus pens']){
+ for(const label of ['Printed Pens','Screen printed retractable pens','Purchase of printed gel pens','Promotional Pens','Imprinted Ballpoint Pen','Custom-printed pens','Purchase of branded gel pens','Logo stylus pens']){
   assert.deepEqual(classify(label),['Promotional goods'])
   assert.equal(supplyLead({label,status:'Other trade'}),true)
  }
- for(const label of ['Pen','Pig pens','Pens and refills','Promotional Pen Printing','Custom insulin pens','Branded pen holders',
+ for(const label of ['Printed pens and holders','Printed pen refills','Printed pen cases','3D printed pens','Printed insulin pens','Pen','Pig pens','Pens and refills','Promotional Pen Printing','Custom insulin pens','Branded pen holders',
   'Promotional exam for corrections','Repair imprinted pens','Cancelled: Promotional Pens','Promotional Pens - Award Notice']){
   assert.deepEqual(classify(label),[])
   assert.equal(supplyLead({label,status:'Other trade'}),false)

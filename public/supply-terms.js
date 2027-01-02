@@ -31,7 +31,7 @@ const sandBags=/^(?:(?:supply and delivery|purchase) of )?(?:(?:empty|unfilled|w
 const towels=/^(?:(?:[A-Z][A-Z-]{1,24} [A-Z]{1,6}\d{3,8} \d{3,8} )?center[ -]pull hand towels?|towels? *- *paper(?: blue)?, windshield(?: #\d{1,6})?(?:, [1-9]\d{0,3} PK\/CS)?)(?: \((?:QQ |RQ)\d{5,9}\))?$/i
 // Only a decorated writing instrument as the entire purchase.
 // No medical pens, livestock pens, refills, machinery or print services.
-const decoratedPens=/^(?:(?:supply and delivery|purchase) of )?(?:promotional|imprinted|branded|logo(?:ed)?|custom[ -](?:im)?printed)[ -](?:(?:ball[ -]?point|gel|retractable|stylus)[ -])?pens?$/i
+const decoratedPens=/^(?:(?:supply and delivery|purchase) of )?(?:promotional|(?:screen[ -])?printed|imprinted|branded|logo(?:ed)?|custom[ -](?:im)?printed)[ -](?:(?:ball[ -]?point|gel|retractable|stylus)[ -])?pens?$/i
 // Only supply titles. Keep gown rentals, ceremony services and
 // traffic control contracts out of the product screen.
 const regalia=/^(?:purchase of |supply and delivery of )?graduation regalia(?: \(20\d\d\))?(?: \/ WPS)?$/i

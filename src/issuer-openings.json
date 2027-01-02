@@ -771,6 +771,22 @@
    "every": 16,
    "read": 3,
    "items": []
+  },
+  {
+   "key": "fdlwi",
+   "state": "WI",
+   "name": "City of Fond du Lac, WI",
+   "url": "https://www.fdl.wi.gov/administration/purchasing/bids-proposals-quotes/",
+   "format": "issuerOpenings",
+   "officeScope": "Open Bids column only",
+   "limited": true,
+   "checked": "2027-01-02T05:36:14.583Z",
+   "sourceHash": "72248dd184bfc094cf16459e9e44795fbd802dcb792e34e4fd3deb086c8db76c",
+   "shard": 4,
+   "slot": 5,
+   "every": 16,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -3030,6 +3046,23 @@
      "",
      "",
      "KS"
+    ]
+   ],
+   "omitted": 0
+  },
+  "fdlwi": {
+   "checked": "2027-01-02T05:36:14.583Z",
+   "rows": [
+    [
+     "2026-044",
+     "WTRRF ADMIN BUILDING RENOVATION & EXPANSION",
+     "City of Fond du Lac, WI",
+     "2027-01-07",
+     "https://www.fdl.wi.gov/administration/purchasing/bids-proposals-quotes/",
+     0,
+     "",
+     "",
+     "Due 2:00 PM local"
     ]
    ],
    "omitted": 0
