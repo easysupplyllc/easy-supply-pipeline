@@ -653,8 +653,8 @@ const countedCivic=b=>b.format==='civic'&&b.countedGrid===true
 const stateKeys=new Set(Object.values(stateFeeds).flat())
 const conditionalFormats=new Set(['az','bso','in','ne','pa','wa','vt','jaggaer','arosp','nyogs','nyscr'])
 const utahGrid=b=>b.key==='bfutah'&&b.format==='bonfire'
-const eventCounts=b=>utahGrid(b)||b.format==='jaggaer'||b.format==='az'||b.format==='in'
-const eventVersion=b=>b.format==='in'?3:1
+const eventCounts=b=>utahGrid(b)||b.format==='pa'||b.format==='bso'||b.format==='jaggaer'||b.format==='az'||b.format==='in'
+const eventVersion=b=>b.format==='in'?3:b.format==='pa'?2:1
 const portalPair=b=>utahGrid(b)||stateKeys.has(b.key)&&conditionalFormats.has(b.format)
 // The same instant can cover several pages. A validator belongs
 // to one URL and both halves of that page, including independent losses
@@ -1186,7 +1186,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   // A legacy grid could split one ID across the register and screens.
   // Collect the new event counts during the next scheduled full read.
   const filterVersion=eventCounts(b)&&portalPair(b)?eventVersion(b):b.key==='wa'&&b.format==='wa'?2:
-   (b.key==='vt'&&b.format==='vt'||b.key==='neb'&&b.format==='ne'||b.key==='pa'&&b.format==='pa'||b.key==='nyscr'&&b.format==='nyscr'||b.key==='bfwestada'&&b.format==='bonfire'||b.format==='gc'&&['gc10','gc26','gc299','gc23','gc249'].includes(b.key))?1:null
+   (b.key==='vt'&&b.format==='vt'||b.key==='neb'&&b.format==='ne'||b.key==='nyscr'&&b.format==='nyscr'||b.key==='bfwestada'&&b.format==='bonfire'||b.format==='gc'&&['gc10','gc26','gc299','gc23','gc249'].includes(b.key))?1:null
   const conditional=b.format!=='hendersonSchools'&&(!filterVersion||prev?.filterVersion===filterVersion)&&
    b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='sdLettings'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
    b.format!=='ak'&&b.format!=='wayneResa'&&b.format!=='beachCalendar'&&b.format!=='franklinKy'&&b.format!=='stLouis'&&b.format!=='alBuilds'&&b.format!=='ilCdb'&&b.format!=='maDsb'&&b.format!=='idDpw'&&b.format!=='moFmdc'&&b.format!=='msDfa'&&b.format!=='njDpp'&&b.format!=='campbellKy'&&b.format!=='uwProjects'&&b.format!=='eastProvidence'&&b.format!=='overland'&&b.format!=='owensboro'&&b.format!=='portlandWater'&&b.format!=='berkeleyCA'&&b.format!=='topeka'&&b.format!=='okdot'&&b.format!=='baltimore'&&b.format!=='worcester'&&b.format!=='harfordSchools'&&b.format!=='wichita'&&b.format!=='hutchinson'&&b.format!=='boiseHousing'&&b.format!=='cityBids'&&b.format!=='memphis'&&b.format!=='waterBoard'&&b.format!=='issuerOpenings'&&b.format!=='parkBids'&&b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&

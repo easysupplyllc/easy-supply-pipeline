@@ -236,3 +236,20 @@ test('tenant evidence reconciles public event counts across both projections wit
   assert.throws(()=>run(source,{...block,rows:[rows[0].with(field,value),rows[1]]}))
  assert.equal(run({...source,portalCapture:{...proof,retrieval:'revalidated',validatorBound:true}}).eventGrids[0].listed,2)
 })
+test('state table audits bind receipt, detail reference and match counts to the correct buyer board',()=>{
+ for(const key of ['pa','il2','ma2','or2','nv2','nj2']){
+  const b=slots.find(x=>x.key===key),pa=key==='pa'
+  const source={key,status:'updated',checked:first,read:1,matches:1,pages:1,refreshed:1,
+   url:b.url,health:health(first,new URL(b.url).hostname)}
+  const url=new URL(pa?'Solicitations.aspx?SID=TEST1':'/bso/external/bidDetail.sda?docId=TEST1&external=true&parentUrl=close',b.url)
+  const notice=['TEST1','Printed Tote Bags','Agency','2027-01-18',url.href,1,'','',pa?'Due 1:00 PM':'']
+  const run=(row=notice)=>portalWindow(jurisdictionReport([source]),{version:1,blocks:[
+   {key,state:b.state,name:b.name,initial:false,stale:false,checked:first,omitted:0,rows:[row]}
+  ]},[source],{sources:[]},second)
+  assert.equal(run().eventGrids[0].status,'pending')
+  source.portalCapture={uniqueEvents:2,repeatedEvents:1,retrieval:'downloaded',validatorBound:false}
+  assert.equal(run().eventGrids[0].filtered,1)
+  for(const [field,value] of [[0,'TEST2'],[2,''],[4,url.href+'&extra=1'],[4,url.href.replace(url.host,'example.org')],
+    [4,url.href+'#test'],[5,0],[8,'Opening 2:00 PM']])assert.throws(()=>run(notice.with(field,value)),undefined,key)
+ }
+})

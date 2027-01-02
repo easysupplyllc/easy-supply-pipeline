@@ -65,3 +65,23 @@ test('state detail links bind only to the displayed public reference, blocking c
   assert.equal(parseBoard(board,row+other).items.length,2)
  }
 })
+test('every PA and BidBuy detail anchor must belong to exactly one complete row before filtering',async()=>{
+ for(const [key,row] of cases.filter(([k])=>!['in','az','neb'].includes(k))){
+  const b=slots.find(x=>x.key===key)
+  const other=row.replaceAll('AB123','AB124').replaceAll('ABC 1234','ABC 1235').replaceAll('ABC%201234','ABC%201235')
+  const link=other.match(/<a .*?<\/a>/)[0]
+  const bad=[other.replace(link,link.replace(/<[^>]*>/g,'')),other.replace('</tr>',''),other.replace(link,link+link),other.replace(agency,''),
+   other.replace(key==='pa'?'SID=':'docId=','other='),other.replace('01/20/2027','02/30/2027'),
+   other.replace(link,'').replace(title,title+link),other.replace(link,link.replace('href=','data-href='))]
+  const {data}=await load(b,row)
+  for(const [i,x] of bad.entries()){
+   const r=await load(b,row+x,data)
+   assert.equal(r.data.failure,'layout',key+' variant '+i)
+   assert.deepEqual(r.data.items,data.items)
+   assert.equal(r.directory,undefined)
+  }
+  const {data:ok,directory}=await load(b,row+other+row)
+  assert.equal(directory.rows.length,2)
+  assert.deepEqual(ok.eventGrid,{uniqueEvents:2,repeatedEvents:1})
+ }
+})

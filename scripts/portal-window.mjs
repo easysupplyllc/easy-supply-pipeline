@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import {texasFrame} from './texas-audit.mjs'
+import {paReceipt} from '../public/trades.js'
 import {indianaClock} from '../public/indiana.js'
 import {listingDay} from '../src/backlog.js'
 import {slots} from '../src/network.js'
@@ -95,8 +96,9 @@ function eventEvidence(board,block,ob,rows){
   return {key:board.key,status:'pending'}
  }
  const {uniqueEvents,repeatedEvents,retrieval,validatorBound}=proof
+ const pa=board.format==='pa',bidBuy=board.format==='bso'
  const utah=board.key==='bfutah',az=board.format==='az',idoa=board.format==='in',routes=new Set()
- check(block.name===board.name&&(utah?block.platform==='Bonfire'&&repeatedEvents===0:az||idoa||block.platform==='JAGGAER')&&
+ check(block.name===board.name&&(utah?block.platform==='Bonfire'&&repeatedEvents===0:az||idoa||pa||bidBuy||block.platform==='JAGGAER')&&
   typeof validatorBound==='boolean'&&(retrieval==='downloaded'||retrieval==='revalidated'&&validatorBound)&&
   Number.isSafeInteger(uniqueEvents)&&uniqueEvents>=rows.length&&
   Number.isSafeInteger(repeatedEvents)&&repeatedEvents>=0&&uniqueEvents+repeatedEvents<=(utah?1000:idoa?500:100))
@@ -107,6 +109,15 @@ function eventEvidence(board,block,ob,rows){
   if(utah){
    check(state==='UT'&&!posted&&id.trim()&&/^https:\/\/utah\.bonfirehub\.com\/opportunities\/[1-9]\d*$/.test(url)&&
     /^(?:[1-9]|1[012]):[0-5]\d [AP]M$/.test(clock))
+  }else if(pa||bidBuy){
+   const u=new URL(url),q=u.searchParams,field=pa?'SID':'docId'
+   const expected=new URL(pa?'Solicitations.aspx':'/bso/external/bidDetail.sda',board.url)
+   check(!state&&buyer.trim()&&!routes.has(url)&&u.origin===expected.origin&&u.pathname===expected.pathname&&
+    !u.username&&!u.password&&!u.hash&&q.get(field)===id&&q.getAll(field).length===1&&
+    (pa?!clock||paReceipt(clock):!clock&&!posted))
+   for(const [k,v] of q)if(k!==field)check(bidBuy&&q.getAll(k).length===1&&
+    (k==='external'&&v==='true'||k==='parentUrl'&&v==='close'))
+   routes.add(url)
   }else if(idoa){
    check(!state&&!posted&&buyer.trim()&&indianaClock({id,href:url,due,close:clock}))
   }else if(az){
@@ -114,7 +125,7 @@ function eventEvidence(board,block,ob,rows){
     /^https:\/\/app\.az\.gov\/page\.aspx\/en\/bpm\/process_manage_extranet\/[1-9]\d*$/.test(url))
    routes.add(url)
   }else check(url===board.url&&state===board.state&&/^(?:0?[1-9]|1[012]):[0-5]\d [AP]M$/.test(clock))
-  check(key&&!ids.has(key)&&(idoa||buyer===board.name)&&
+  check(key&&!ids.has(key)&&(idoa||pa||bidBuy||buyer===board.name)&&
    stamp(due+'T00:00:00.000Z')&&(!posted||stamp(posted+'T00:00:00.000Z')&&posted<=due)&&
    [0,1].includes(fit))
   ids.add(key)
@@ -189,7 +200,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
      continue
     }
     check(rows.length>0&&ob.read===rows.length)
-    if(b.key==='bfutah'||b.format==='jaggaer'||b.format==='az'||b.format==='in')eventGrids.push(eventEvidence(b,block,ob,rows))
+    if(b.key==='bfutah'||['jaggaer','az','in','pa','bso'].includes(b.format))eventGrids.push(eventEvidence(b,block,ob,rows))
     // Hash literal register evidence before applying date filters. A local
     // midnight rollover alone must never look like an issuer edit.
     const item=fingerprint(state,b,block,rows)

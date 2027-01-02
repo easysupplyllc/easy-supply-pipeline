@@ -36,7 +36,7 @@ function fixture(t,key,body){
   restore:snapshot=>{db=structuredClone(snapshot)},
   get header(){return calls.at(-1)},
   async run(n,mode='auto'){
-   stamp=new Date(Date.parse(key==='bfutah'?'2027-01-02T01:47:54Z':key==='in'?'2027-01-02T06:47:54Z':key==='az'?'2027-01-02T00:47:54Z':key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
+   stamp=new Date(Date.parse(key==='bfutah'?'2027-01-02T01:47:54Z':key==='in'||key==='pa'?'2027-01-02T06:47:54Z':key==='az'?'2027-01-02T00:47:54Z':key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
    interrupt=mode==='interrupt'
    reply=()=>mode==='error'?new Response(null,{status:503}):
     calls.at(-1)||mode==='unexpected'?new Response(null,{status:304}):new Response(body,{headers:{etag:'"issuer"'}})
@@ -206,5 +206,24 @@ test('Utah renews only a complete register and count on the same tenant',async t
   assert.equal(f.header,undefined)
   assert.equal(fixed.source.portalCapture.retrieval,'downloaded')
   assert.equal(fixed.archive.rows[0][4],first.archive.rows[0][4])
+ }
+})
+test('PA counts closed rows without advertising them and binds all repeated SIDs to the register',async t=>{
+ const row='<tr>'+['<a href="Solicitations.aspx?SID=PA123">PA123</a>','IFB','Printed Tote Bags','','Agency','',
+  '','12/02/2026','1/12/2027 1:00 PM','','Open'].map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ const f=fixture(t,'pa',row+row+row.replaceAll('PA123','PA124').replace('Open','Closed'))
+ const {source,archive}=await f.run(0),good=f.db
+ assert.equal(archive.rows.filter(r=>!r[6]).length,1)
+ assert.deepEqual(source.portalCapture,{validatorBound:true,retrieval:'downloaded',uniqueEvents:2,repeatedEvents:1})
+ const next=await f.run(1)
+ assert.equal(next.source.portalCapture.retrieval,'revalidated')
+ assert.equal(next.source.portalCapture.repeatedEvents,1)
+ for(const mutate of [(b,d)=>d.rows[0][4]+='4',b=>b.eventGrid.uniqueEvents++,b=>b.filterVersion=1,
+  b=>delete b.eventGrid,b=>b.items[0].close='Due 3:00 PM']){
+  const copy=structuredClone(good)
+  mutate(copy.get('board:pa'),copy.get('dir:pa'))
+  f.restore(copy)
+  assert.equal((await f.run(1)).source.portalCapture.retrieval,'downloaded')
+  assert.equal(f.header,undefined)
  }
 })

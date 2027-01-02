@@ -288,14 +288,41 @@ function pennsylvania(v,day){
  const close=stamp[1]?'Due '+stamp[1]:''
  return [v[10]+' '+(amended||'-')+' '+(close||'-'),close]
 }
-function table({b,html,day,clean,add}){
+function table({b,html,day,clean,add,publishable}){
  const observed=new Map(),statuses=new Map()
  const profile=tables[b.format]
  const spec={...profile,...profile.overrides?.[b.key]}
- for(const [tr] of html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
-  const url=spec.link?tr.match(/href="([^"]+)"/i)?.[1]?.replace(/&amp;/g,'&'):null
-  if(spec.link&&(!url||!spec.link.test(url)))continue
-  const v=Array.from(tr.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi),m=>clean(m[1]))
+ // A complete first row used to hide a truncated sibling, a moved
+ // reference, or a second link. Count detail markers independently,
+ // including closed PA rows. No partial replacement on a shape change.
+ const body=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
+ const pattern=b.format==='pa'?/\bhref\s*=\s*["']?Solicitations\.aspx\?/gi:
+  /\bhref\s*=\s*["']?\/bso\/external\/bidDetail\.sda\?/gi
+ const markers=body.match(pattern)?.length||0
+ check(markers>0&&markers<=100&&!/<template\b/i.test(body))
+ let counted=0
+ const references=new Map()
+ for(const part of body.split(/<tr\b[^>]*>/i).slice(1)){
+  const end=part.search(/<\/tr>/i)
+  const tr=end<0?part:part.slice(0,end)
+  const links=tr.match(pattern)
+  const cells=Array.from(tr.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi),m=>m[1])
+  // A listing whose detail link vanished must not be mistaken for
+  // navigation. Use independent status and date cells as evidence.
+  if(!links){
+   check(!(clean(cells[0])&&clean(cells[spec.title])&&clean(cells[spec.buyer])&&
+    (b.format==='pa'?spec.accept(cells.map(clean)):day(cells[spec.date]))))
+   continue
+  }
+  check(end>=0)
+  const url=cells[0]?.match(/<a\b[^<>]*?\shref="([^"]+)"/i)?.[1]?.replace(/&amp;/g,'&')
+  check(links.length===1&&url&&spec.link.test(url)&&cells.length===(tr.match(/<td\b/gi)||[]).length)
+  const v=cells.map(clean)
+  check(v[0]&&v[0].length<=145&&publishable(v[0]))
+  const key=v[0].toUpperCase()
+  check(!references.has(key)||references.get(key)===url)
+  references.set(key,url)
+  counted++
   if(b.format==='pa'){
    // A closed copy must not be filtered away before checking for a
    // contradictory open or extended copy of the same SID.
@@ -310,6 +337,7 @@ function table({b,html,day,clean,add}){
   const id=v[spec.id],label=spec.trim?title.replace(spec.trim,''):title
   if(b.format!=='pa')detailBinding(b,url,id)
   const due=day(v[spec.date]),posted=spec.posted==null?null:day(v[spec.posted])
+  check(due&&v[spec.buyer])
   const revision=spec.revision==null?v[spec.status]:day(v[spec.revision])
   const fields=b.format==='pa'?pennsylvania(v,day):[revision]
   const item=[id,label,due,url,v[spec.buyer],posted,...fields]
@@ -319,7 +347,9 @@ function table({b,html,day,clean,add}){
   if(observed.has(id)&&observed.get(id).evidence!==evidence)throw Error('layout')
   observed.set(id,{item,evidence})
  }
+ check(counted===markers)
  for(const {item} of observed.values())add(...item)
+ return {uniqueEvents:references.size,repeatedEvents:counted-references.size}
 }
 // Attribute only a bounded parser category to a failed first-party check.
 // Never store buyer text, panel values, references, URLs or row fragments.
