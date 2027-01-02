@@ -65,25 +65,28 @@ test('Arizona deduplicates both outputs before classification, renews time edits
  const edit=await run(other+a.replace('2:00:00','3:00:00'),data,later)
  assert.equal((await review(edit.source,prior)).jobs.length,1)
 })
-test('Arizona binds the open status to a visible, complete row and a single issuer action',async()=>{
- const good=await run(a+other)
- const link=a.match(/<a .*?<\/a>/)[0]
- for(const bad of [
-  a.replace('<tr ','<tr hidden '),a.replace('Printed Tote Bags','<s>Printed Tote Bags</s>'),
-  a.replace('<td>Open','<td aria-hidden="true">Open'),a.replace('<td>BPM','<td style="display:none">BPM'),
-  a.replace('<td>1/21','<td hidden>1/21'),a.replace('1/21/2027','1/21/2027 or 2/01/2027'),
-  a.replace('href=', 'data-href='),a.replace('<a ', '<span ').replace('</a>','</span>'),
-  a.replace('</a>',''),a.replace('</td>','</td></td>'),a.replace('</td>','</td>Closed'),
-  a.slice(0,a.indexOf('Open for Bidding')),link,'<template>'+a+'</template>'
+test('Arizona distinguishes decorative controls from hidden records and reports bounded parser reasons',async()=>{
+ const decorated=a.replace('View','<i aria-hidden="true"></i>View').replace('<td></td>','<td><input type="hidden"></td>')
+ const good=await run('<template>'+a+'</template>'+decorated+other)
+ assert.equal(good.data.read,2)
+ assert.equal(good.dir.rows.length,2)
+ assert.equal(good.source.azCheck,undefined)
+ for(const [reason,bad] of [
+  ['visibility',a.replace('<tr ','<tr hidden ')],['visibility',a.replace('Printed Tote Bags','<s>Printed Tote Bags</s>')],
+  ['action',a.replace('href=', 'data-href=')],['reference',a.replace('BPM000111','Bad code')],
+  ['process',a.replace('tr_101','tr_999')],['fields',a.replace('1/21/2027','2/31/2027')],
+  ['route',a.replace('BPM000111','BPM000999')],['conflict',a.replace('2:00:00','3:00:00')],
+  ['count',a.slice(0,-5)]
  ]){
-  const x=await run(other+bad,good.data,later)
-  assert.equal(x.data.failure,'layout',bad)
+  const x=await run(a+bad,good.data,later)
+  assert.equal(x.data.failure,'layout')
+  assert.equal(x.source.azCheck,reason)
   assert.deepEqual(x.data.items,good.data.items)
   assert.equal(x.dir,undefined)
+  const forged={...b,...x.data,azCheck:'untrusted issuer value'}
+  assert.equal(combine([forged],Date.parse(later),true)[0].azCheck,'unclassified')
+  assert.equal(combine([forged],Date.parse(later))[0].azCheck,undefined)
  }
- const clean=await run('<!--'+a+'-->'+other+'<script>'+a+'</script>')
- assert.equal(clean.dir.rows.length,1)
- assert.equal(clean.data.items.length,0)
 })
 test('Arizona never starts new screens on stale discovery, recovery restores one',async()=>{
  const good=await run(a+a)

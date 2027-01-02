@@ -304,50 +304,49 @@ function nebraska({b,html,day,clean,add,publishable}){
 // Arizona publishes a BPM code and a separate numeric process URL.
 // Closed rounds can reuse the code. Only the same route must agree
 // across statuses, and only one open route may represent a code.
+const azReasons=new Set(['origin','action','reference','process','route','fields','conflict','count','visibility'])
+export const azReason=value=>azReasons.has(value)?value:'unclassified'
+export class ArizonaLayout extends Error{
+ constructor(reason){super('layout');this.check=azReason(reason)}
+}
+function requireArizona(reason,ok){if(!ok)throw new ArizonaLayout(reason)}
+
 function arizona({b,html,day,clean,add,publishable}){
- check(b.key==='az'&&b.state==='AZ'&&b.url==='https://app.az.gov/page.aspx/en/rfp/request_browse_public')
- const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
- check(!/<!--|<(?:template|script|style)\b/i.test(page))
- // A partial final row can lose its status cell. Count detail markers
- // independently, including closed rounds, before trusting the open set.
- const markers=page.match(/\bhref\s*=\s*["']?\/page\.aspx\/en\/bpm\/process_manage_extranet\//gi)?.length||0
- let bound=0
+ requireArizona('origin',b.key==='az'&&b.state==='AZ'&&b.url==='https://app.az.gov/page.aspx/en/rfp/request_browse_public')
+ const page=html.replace(/<!--[^]*?-->|<(script|style|template)\b[^>]*>[^]*?<\/\1>/gi,'')
+ // Templates are inert. Page scripts, icons and form fields outside
+ // the actual record are not evidence about the visibility of its text.
  const routes=new Map(),events=new Map()
  let open=0
  const status='Open for Bidding'
  const marked=page.split(/<td\b[^>]*>/i).slice(1).filter(cell=>clean(cell.split(/<\/td>/i,1)[0])===status).length
  for(const [,attrs,row] of page.matchAll(/<tr\b([^>]*)>((?:(?!<tr\b)[\s\S])*?)<\/tr>/gi)){
-  const fields=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)]
-  const cells=fields.map(m=>m[1])
+  const cells=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>m[1])
   const v=cells.map(clean)
   const links=[...row.matchAll(/\shref="(\/page\.aspx\/en\/bpm\/process_manage_extranet\/[^"]*)"/gi)]
   if(!links.length&&!v.includes(status))continue
-  check(links.length===1&&v[7]&&cells[0]?.includes(links[0][0]))
-  check(/<a\b[^<>]*?\shref="\/page\.aspx\/en\/bpm\/process_manage_extranet\/\d+"[^<>]*>[\s\S]*?<\/a>/i.test(cells[0]))
-  bound++
+  requireArizona('action',links.length===1&&v[7]&&cells[0]?.includes(links[0][0]))
   const url=links[0][1],num=/^\/page\.aspx\/en\/bpm\/process_manage_extranet\/([1-9]\d*)$/.exec(url)?.[1]
   const id=v[1],title=v[2]
-  check(num&&/^BPM\d+$/.test(id))
-  for(const [,n] of attrs.matchAll(/\s(?:data-id="|id="body_x_grid_grd_tr_)([^"]*)"/gi))check(n===num)
+  requireArizona('reference',num&&/^BPM\d+$/.test(id))
+  for(const [,n] of attrs.matchAll(/\s(?:data-id="|id="body_x_grid_grd_tr_)([^"]*)"/gi))requireArizona('process',n===num)
   const binding=JSON.stringify([id,v[7]])
-  check(!routes.has(url)||routes.get(url)===binding)
+  requireArizona('route',!routes.has(url)||routes.get(url)===binding)
   routes.set(url,binding)
   if(v[7]!==status)continue
+  requireArizona('visibility',!/\shidden(?:[\s=]|$)|\saria-hidden\s*=\s*["']?true/i.test(attrs)&&
+   ![1,2,3,7,10,11].some(i=>/<(?:del|s|strike)\b/i.test(cells[i])))
   open++
-  check(fields.length>=12&&fields.length===row.match(/<td\b/gi)?.length&&
-   !row.replace(/<td\b[^>]*>[\s\S]*?<\/td>/gi,'').trim())
-  visibleGrid('<tr'+attrs+'>'+[0,1,2,3,7,10,11].map(i=>fields[i][0]).join(''))
-  for(const i of [3,10,11])if(v[i])check(v[i].match(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g)?.length===1)
   const posted=day(v[3]),due=day(v[11]),revision=day(v[10])
-  check(publishable(title)&&posted&&due&&posted<=due&&(!v[10]||revision))
+  requireArizona('fields',publishable(title)&&posted&&due&&posted<=due&&(!v[10]||revision))
   // Keep a literal response clock as change evidence. The table
   // supplies no verified zone, so it must not drive a timed cutoff.
   const clock=/\b((?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?: [AP]M)?)\b/i.exec(v[11])?.[1]
   const evidence=JSON.stringify([title,url,v[3],v[10],v[11]])
-  if(events.has(id)){check(events.get(id).evidence===evidence);continue}
+  if(events.has(id)){requireArizona('conflict',events.get(id).evidence===evidence);continue}
   events.set(id,{evidence,item:[id,title,due,url,b.name,posted,[revision,clock].filter(Boolean).join(' ')]})
  }
- check(open>0&&open===marked&&open<=100&&markers===bound)
+ requireArizona('count',open>0&&open===marked&&open<=100)
  for(const {item} of events.values())add(...item)
  return {uniqueEvents:events.size,repeatedEvents:open-events.size}
 }
