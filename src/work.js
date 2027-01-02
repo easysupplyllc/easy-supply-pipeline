@@ -36,7 +36,13 @@ const lapacBoards=new Map(slots.filter(s=>s.format==='lapac').map(s=>[s.key,s.ur
 const ion=new Map(slots.filter(s=>s.format==='ion').map(s=>[s.key,s]))
 // Retain outage evidence for linked projects. A held state exchange
 // must neither suppress another issuer nor start a fresh supply review.
-const stateExchanges=new Set(slots.filter(b=>['az','mnosp','bso','arosp','aloha'].includes(b.format)&&stateFeeds[b.state]?.includes(b.key)).map(b=>b.key))
+const stateExchanges=new Set(slots.filter(b=>['az','mnosp','bso','arosp','aloha','ne','vt'].includes(b.format)&&stateFeeds[b.state]?.includes(b.key)).map(b=>b.key))
+const localRegister=new Set(['county26085','enfieldnh','derrynh','newtonks','randwv','fdlwi','county20103','dovernh','ctdot','ucaar','cassmi'])
+const requiresObservation=key=>stateExchanges.has(key)||localRegister.has(key)
+function currentRegister(s){
+ const h=s.health
+ return observed(s)&&h&&!h.manualHold&&!h.failures&&!h.retryAt&&h.lastSuccess===s.checked&&h.lastAttempt===s.checked
+}
 // combine() can expose a seed as updated until the first attempt.
 // Never use a seed to suppress a secondary notice or reopen a cutoff.
 function observed(s){
@@ -616,7 +622,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const nyPairs=reporterCopies(nyRows('nyscr'),nyRows('gc'),i=>recordFor(i,records))
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
-  if((stateExchanges.has(s.key)||s.key==='derrynh'||s.key==='newtonks'||s.key==='randwv'||s.key==='fdlwi'||s.key==='county20103'||s.key==='dovernh'||s.key==='ctdot'||s.key==='ucaar'||s.key==='cassmi'||s.key==='county08031'||s.key==='hcsky'||s.key==='opks'||s.key==='omuky'||s.key==='epri'||s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
+  if(requiresObservation(s.key)&&!currentRegister(s))continue
+  if((s.key==='county08031'||s.key==='hcsky'||s.key==='opks'||s.key==='omuky'||s.key==='epri'||s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
   for(const i of [...(s.missing?.items||[]),...s.items])if(!i.esbdDates)primary.add(identity(s,i),i)
  }
  for(const s of sources)if(s.key==='gc')for(const i of s.items){
@@ -675,7 +682,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(['derrynh','newtonks','randwv','fdlwi','county20103','dovernh','ctdot','ucaar','cassmi','county08031','hcsky','opks','omuky','epri','sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
+   if((localRegister.has(s.key)||['county08031','hcsky','opks','omuky','epri','sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key))&&s.health?.condition==='initial')continue
    if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
@@ -786,9 +793,8 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const countyReceipt=s.key==='county21073'&&!i.missingSince&&observed(s)&&franklinClock(i)
    const response=s.key==='in'&&clocks.get(i)
    const type=(response&&!response.utc)||esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
-   if((stateExchanges.has(s.key)||s.key==='derrynh'||s.key==='newtonks'||s.key==='randwv'||s.key==='fdlwi'||s.key==='county20103'||s.key==='dovernh'||s.key==='ctdot'||s.key==='ucaar'||s.key==='cassmi')&&(type==='screen'||type==='verify date')){
-    const h=s.health
-    if(!observed(s)||!h||h.manualHold||h.failures||h.retryAt||h.lastSuccess!==s.checked||h.lastAttempt!==s.checked)continue
+   if(requiresObservation(s.key)&&(type==='screen'||type==='verify date')){
+    if(!currentRegister(s))continue
     if(s.key==='ctdot'&&(i.due||!dated(i.opening)||i.opening<day))continue
     if(s.key==='ucaar'&&(i.due||!dated(i.opening)||i.opening<new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/Chicago'})))continue
    }
@@ -1012,6 +1018,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     jobs.at(-1).opening=i.opening
     jobs.at(-1).note='UCA lists a bid opening on '+i.opening+'. Verify the separate receipt deadline, sealed delivery and addenda. No fax or email.'
    }
+   if((s.key==='county26085'||s.key==='enfieldnh')&&type==='screen')jobs.at(-1).note='Local reference only. Check the issuer’s response time, packet and amendments.'
    if(s.key==='derrynh'&&type==='screen')jobs.at(-1).note='Derry school district closing date. Local reference only. Verify the packet, response time and amendments.'
    if(s.key==='newtonks'&&type==='screen')jobs.at(-1).note='Newton lists '+i.close+'. Local reference only. Verify the city advertisement, bidder list requirements and amendments.'
    if(s.key==='randwv'&&type==='screen')jobs.at(-1).note='Randolph schools list '+i.close+'. Local reference only. Check the RFP, submission address and amendments on the district page.'

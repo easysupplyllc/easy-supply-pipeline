@@ -251,4 +251,17 @@ for(const key of ['neb','vt'])test(key+' full evidence after migration, bound re
   assert.equal((await f.run(1)).source.portalCapture.retrieval,'downloaded')
   assert.equal(f.header,undefined)
  }
+ // A failed refresh preserves the register, but cannot start new work.
+ f.restore(good)
+ const jobs=async s=>(await plan([s],{records:[]},[],[],s.health.lastAttempt,{})).jobs
+ const first=await jobs(source)
+ assert.equal(first.length,1)
+ const held=await f.run(1,'error')
+ assert.equal(held.source.portalCapture.retrieval,'retained')
+ assert.deepEqual(held.archive.rows,archive.rows)
+ assert.deepEqual(await jobs(held.source),[])
+ const restored=await f.run(2)
+ assert.deepEqual((await jobs(restored.source)).map(x=>x.key),first.map(x=>x.key))
+ for(const health of [{manualHold:true},{stale:true},{lastSuccess:held.board.attempted}])
+  assert.deepEqual(await jobs({...source,health:{...source.health,...health}}),[])
 })

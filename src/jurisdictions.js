@@ -1,3 +1,4 @@
+import {lakeMichiganCode,lakeUrl} from './local-rfps.js'
 import {leavenworthCode,bidNotices} from './leavenworth.js'
 import {denverCode} from './denver.js'
 import {campbellCode} from './central-bids.js'
@@ -78,6 +79,7 @@ for(const [state,rows] of Object.entries(counties)){
 }
 const waveFeeds=new Map(wave.boards.filter(b=>b.fips).map(b=>[b.key,b]))
 export function countyCode(b){
+ if(b.key==='county26085'||b.fips==='26085'||b.url===lakeUrl)return lakeMichiganCode(b)
  if(b.key==='county20103'||b.fips==='20103'||b.format==='leavenworth'||b.url===bidNotices)return leavenworthCode(b)
  if(b.key==='county08031'||b.fips==='08031'||b.format==='denver')return denverCode(b)
  if(b.key==='county21037'||b.fips==='21037'||b.format==='campbellKy')return campbellCode(b)

@@ -1,3 +1,4 @@
+import {lake,lakeUrl,lakeMichiganCode,enfield} from './local-rfps.js'
 import {derry} from './derry.js'
 import {newton} from './newton.js'
 import {randolph} from './randolph.js'
@@ -9,6 +10,9 @@ import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ county26085:['MI','Lake County, MI',lakeUrl,'Projects &#038; Bids &#8211; Lake County',lake],
+ enfieldnh:['NH','Town of Enfield, NH','https://www.enfieldnh.gov/enfield-projects/page/requests-proposals-rfps-qualifications-rfqs',
+  'Requests for Proposals (RFPs) &amp; Qualifications (RFQs) | Enfield NH',enfield],
  derrynh:['NH','Derry Cooperative School District','https://www.sau10.nh.gov/about/bids-rfps',
   'Bids &amp; RFPs | About',derry],
  newtonks:['KS','City of Newton, KS','https://www.newtonkansas.com/Departments/Public-Works/Engineering/Requests-for-ProposalsBids',
@@ -239,7 +243,8 @@ function jacksonville(page,day,clean,today){
 export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse]=issuers[b.key]||[]
  check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
- if(b.key==='derrynh'||b.key==='newtonks'||b.key==='randwv'||b.key==='fdlwi'||b.key==='ctdot'||b.key==='dovernh'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
+ if(b.key==='county26085')check(lakeMichiganCode(b)&&Number.isFinite(Date.parse(at)))
+ if(b.key==='enfieldnh'||b.key==='derrynh'||b.key==='newtonks'||b.key==='randwv'||b.key==='fdlwi'||b.key==='ctdot'||b.key==='dovernh'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<template\b/i.test(page)&&page.includes('<title>'+title+'</title>'))
  if(b.key==='derrynh'){

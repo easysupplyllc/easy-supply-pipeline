@@ -835,6 +835,39 @@
    "every": 16,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "county26085",
+   "state": "MI",
+   "name": "Lake County, MI",
+   "url": "https://lakecountymi.gov/projects-bids/",
+   "format": "issuerOpenings",
+   "officeScope": "Public RFPs · local references",
+   "limited": true,
+   "checked": "2027-01-02T09:36:44.886Z",
+   "sourceHash": "4e850b149919e362865a08629caa61dfe22de9212e58c9f7a03846a25f54a462",
+   "shard": 2,
+   "slot": 9,
+   "every": 16,
+   "read": 1,
+   "items": [],
+   "fips": "26085"
+  },
+  {
+   "key": "enfieldnh",
+   "state": "NH",
+   "name": "Town of Enfield, NH",
+   "url": "https://www.enfieldnh.gov/enfield-projects/page/requests-proposals-rfps-qualifications-rfqs",
+   "format": "issuerOpenings",
+   "officeScope": "Public RFPs · local references",
+   "limited": true,
+   "checked": "2027-01-02T09:36:45.221Z",
+   "sourceHash": "f71921a644044301fb455d3a9fd4cb8d4ecfb669a08d81f63489c18dc87d9353",
+   "shard": 5,
+   "slot": 9,
+   "every": 16,
+   "read": 1,
+   "items": []
   }
  ],
  "seed": {
@@ -3162,6 +3195,40 @@
      "",
      "",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "county26085": {
+   "checked": "2027-01-02T09:36:44.886Z",
+   "rows": [
+    [
+     "LMI-1RT9OD3",
+     "FLOORING FOR LAKE COUNTY DEPARTMENT OF HEALTH AND HUMAN SERVICES BUILDING",
+     "Lake County, MI",
+     "2027-01-04",
+     "https://lakecountymi.gov/projects-bids/",
+     0,
+     "",
+     "2026-11-20",
+     "Due 4:00 PM EST"
+    ]
+   ],
+   "omitted": 0
+  },
+  "enfieldnh": {
+   "checked": "2027-01-02T09:36:45.221Z",
+   "rows": [
+    [
+     "ENH-EPHFTS",
+     "Potato Road Culvert RFP",
+     "Town of Enfield, NH",
+     "2027-01-11",
+     "https://www.enfieldnh.gov/enfield-projects/page/requests-proposals-rfps-qualifications-rfqs",
+     0,
+     "",
+     "",
+     "Due 12:00 PM"
     ]
    ],
    "omitted": 0

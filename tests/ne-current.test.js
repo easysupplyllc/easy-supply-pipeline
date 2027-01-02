@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {slots,refresh} from '../src/network.js'
+import {slots,refresh,combine} from '../src/network.js'
 import {parseBoard} from '../src/boards.js'
 import {register} from '../src/register.js'
 import {plan} from '../src/work.js'
@@ -46,7 +46,12 @@ test('NE fails closed on archive-only content, changed boundaries and conflictin
  }
 })
 test('NE date check is unique and an opening change invalidates a deferral',async()=>{
- const jobs=async(rows,receipts={})=>(await plan([read(page(rows)).source],{records:[]},[],[],at,receipts)).jobs
+ const raw=read(page(row())).source
+ assert.deepEqual((await plan([raw],{records:[]},[],[],at,{})).jobs,[])
+ const jobs=async(rows,receipts={})=>{
+  const feeds=combine([{...read(page(rows)).source,attempted:at}],Date.parse(at))
+  return (await plan(feeds,{records:[]},[],[],at,receipts)).jobs
+ }
  const list=await jobs(row()+row())
  assert.equal(list.length,1)
  assert.equal(list[0].type,'verify date')
