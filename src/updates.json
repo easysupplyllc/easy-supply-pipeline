@@ -1,6 +1,6 @@
 {
-  "version": 193,
-  "asOf": "2027-01-01T18:05:00-05:00",
+  "version": 194,
+  "asOf": "2027-01-02T06:10:00-05:00",
   "changes": {
     "ES-010": {
       "action": "Verify the latest VSS revision, deadline and acknowledgments manually.",
@@ -13256,6 +13256,177 @@
       ],
       "files": [],
       "tasks": []
+    },
+    "ES-153": {
+      "agency": "City of Millville, New Jersey",
+      "code": "COM BID #2027-01",
+      "name": "Work uniforms for Police, Fire and Public Works",
+      "due": "2027-01-20",
+      "local": "2027-01-20",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official City of Millville document returned 200. The public notice identifies COM BID #2027-01 for work uniforms covering city needs, with proposals due Jan. 20, 2027 at 1:00 PM. The notice does not expose garment quantities, value, sample rules or delivery schedule.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Official city PDF was fetched directly. No bid response, outreach or account creation was performed.",
+      "check": "Issuer source checked by public GET on 2027-01-02. No portal registration, outreach, account creation or submission.",
+      "blocker": "Public notice is brief; specifications, line quantities, price form, samples, origin and delivery must be verified from the city bid package.",
+      "parked": true,
+      "revision": "2027-01-02-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.millvillenj.gov/DocumentCenter/View/5058"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Work uniforms for Police, Fire and Public Works"
+        ],
+        [
+          "Source",
+          "Official city PDF was fetched directly. No bid response, outreach or account creation was performed."
+        ],
+        [
+          "Fit",
+          "Relevant apparel candidate, but the public notice alone is not decision-ready."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-154": {
+      "agency": "Washington Suburban Sanitary Commission (WSSC Water)",
+      "code": "128593",
+      "name": "Promotional Products and Branded Apparel",
+      "due": "2027-01-14",
+      "local": "2027-01-14",
+      "stage": "Research hold",
+      "rank": 20,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official WSSC OpenGov portal URL was checked, but the public request returned HTTP 403. Public indexed notice identifies an as-needed promotional products/apparel procurement with portal ordering, artwork proofs and samples/color swatches; certification/set-aside terms must be confirmed from the issuer documents.",
+      "action": "Reopen only after public issuer specifications, pricing form, sample rule, origin rule and delivery cutoff are available.",
+      "owner": "Dot",
+      "basis": "Issuer portal URL is official but blocked at the public edge; no account creation or access request was made.",
+      "check": "Issuer source checked by public GET on 2027-01-02. No portal registration, outreach, account creation or submission.",
+      "blocker": "Need public solicitation files, exact set-aside eligibility, market basket, quantities, value, samples, origin and delivery terms.",
+      "parked": true,
+      "revision": "2027-01-02-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://procurement.opengov.com/portal/wsscwater"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Promotional Products and Branded Apparel"
+        ],
+        [
+          "Source",
+          "Issuer portal URL is official but blocked at the public edge; no account creation or access request was made."
+        ],
+        [
+          "Fit",
+          "Potentially strong catalog fit, but the apparent shelter-market certification requirement may exclude Easy Supply unless the issuer documents say otherwise."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
+    },
+    "ES-155": {
+      "agency": "City of Gastonia / Two Rivers Utilities, North Carolina",
+      "code": "Uniform Rental and Full Garment Services RFP",
+      "name": "Uniform rental, laundering, repair and garment tracking for approximately 300 employees",
+      "due": "2027-01-22",
+      "local": "2027-01-22",
+      "stage": "Screened out",
+      "rank": 0,
+      "strict": true,
+      "uncertain": true,
+      "route": "Public issuer page; no submission performed.",
+      "detail": "Official City of Gastonia RFP returned 200. It covers a 36-month uniform rental/full garment service with two one-year extensions for roughly 300 employees, questions due Jan. 8 and proposals due Jan. 22, 2027 at 4 PM. The pricing schedule requires rental, lease and purchase/replacement prices, laundry, repairs, bins, tracking and service reporting.",
+      "action": "Reopen only if the issuer separates simple uniform products from the rental/laundering service.",
+      "owner": "Dot",
+      "basis": "Official city RFP was fetched and text-checked. No response or outreach was performed.",
+      "check": "Issuer source checked by public GET on 2027-01-02. No portal registration, outreach, account creation or submission.",
+      "blocker": "Requires garment rental/laundering infrastructure, service plant, dirty-clothing bins, reporting, samples, 24-page proposal limit and six printed bound originals plus a flash drive.",
+      "parked": true,
+      "revision": "2027-01-02-S01",
+      "next": "",
+      "milestone": "",
+      "comparison": "",
+      "links": [
+        {
+          "name": "Official issuer source",
+          "url": "https://www.gastonianc.gov/images/Public_Utilities/2026-12-18_Uniform_Services_RFP_.pdf"
+        }
+      ],
+      "lines": [
+        [
+          "Scope",
+          "Uniform rental, laundering, repair and garment tracking for approximately 300 employees"
+        ],
+        [
+          "Source",
+          "Official city RFP was fetched and text-checked. No response or outreach was performed."
+        ],
+        [
+          "Fit",
+          "No-go for the current catalog and fulfillment model; this is a service operation rather than a simple product supply bid."
+        ],
+        [
+          "Samples",
+          "Not stated or inaccessible; verify bid-time and later physical sample rules."
+        ],
+        [
+          "Origin",
+          "U.S./China eligibility and manufacturing origin unconfirmed by SKU and production step."
+        ],
+        [
+          "Delivery",
+          "Unconfirmed; verify against the 60-calendar-day planning rule."
+        ]
+      ],
+      "files": [],
+      "tasks": []
     }
   },
   "workSequence": 26,
@@ -13425,18 +13596,16 @@
     "2026-12-27": [],
     "2026-12-28": []
   },
-  "screenedAt": "2027-01-01T18:05:00-05:00",
+  "screenedAt": "2027-01-02T06:10:00-05:00",
   "screenSummary": {
-    "screened": 5,
-    "issuerVerified": 5,
-    "published": 5,
-    "blockedOrNoGo": 3,
+    "screened": 3,
+    "issuerVerified": 3,
+    "published": 3,
+    "blockedOrNoGo": 1,
     "families": [
-      "Texas ESBD",
-      "City of Worcester",
-      "Wayne RESA",
-      "Baltimore Workday supplier portal",
-      "City of Berkeley"
+      "New Jersey municipal procurement",
+      "WSSC OpenGov",
+      "North Carolina municipal RFP"
     ]
   }
 }
