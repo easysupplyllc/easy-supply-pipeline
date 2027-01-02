@@ -724,6 +724,21 @@
    "every": 16,
    "items": [],
    "read": 1
+  },
+  {
+   "key": "ctdot",
+   "state": "CT",
+   "name": "Connecticut Department of Transportation",
+   "url": "https://contractsqanda.dot.ct.gov/Proposals.aspx",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2027-01-02T03:41:14.144Z",
+   "sourceHash": "6e75605de1677583428c26a37263951504d0da022635763bf6ad4ea50bafff64",
+   "shard": 4,
+   "slot": 3,
+   "every": 16,
+   "items": [],
+   "read": 7
   }
  ],
  "seed": {
@@ -2837,6 +2852,89 @@
      "University of Central Arkansas",
      "",
      "https://uca.edu/procurement/current-bids/",
+     0,
+     "",
+     "",
+     ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "ctdot": {
+   "checked": "2027-01-02T03:41:14.144Z",
+   "rows": [
+    [
+     "0034-0365",
+     "Opening 2027-01-13 · 2027 Pavement Preservation Program - Ultra-Thin Bonded Overlay on I-84",
+     "Connecticut Department of Transportation",
+     "",
+     "https://contractsqanda.dot.ct.gov/Proposals.aspx",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "0042-0328",
+     "Opening 2027-01-27 · I-84 SIGN AND SIGN SUPPORT REPLACEMENT WITH EXIT RENUMBERING",
+     "Connecticut Department of Transportation",
+     "",
+     "https://contractsqanda.dot.ct.gov/Proposals.aspx",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "0105-0217",
+     "Opening 2027-01-13 · REHABILITATION OF BRIDGE NOS. 06200 A AND B I-95 NB AND SB OVER CT RIVER AND FERRY ROAD OLD SAYBROOK AND OLD LYME",
+     "Connecticut Department of Transportation",
+     "",
+     "https://contractsqanda.dot.ct.gov/Proposals.aspx",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "0130-0187",
+     "Opening 2027-01-27 · Bridge and Culvert rehabilitation · 0130-0187, 0130-0188, 0130-0189",
+     "Connecticut Department of Transportation",
+     "",
+     "https://contractsqanda.dot.ct.gov/Proposals.aspx",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "0170-3824",
+     "Opening 2027-01-06 · 2027 Pavement Preservation- Thin Friction Wearing Course (TFWC)",
+     "Connecticut Department of Transportation",
+     "",
+     "https://contractsqanda.dot.ct.gov/Proposals.aspx",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "0172-0544",
+     "Opening 2027-01-13 · Construction of Maintenance Facility",
+     "Connecticut Department of Transportation",
+     "",
+     "https://contractsqanda.dot.ct.gov/Proposals.aspx",
+     0,
+     "",
+     "",
+     ""
+    ],
+    [
+     "0174-0490",
+     "Opening 2027-01-13 · High Friction Surface Treatment On State Roads In District 4",
+     "Connecticut Department of Transportation",
+     "",
+     "https://contractsqanda.dot.ct.gov/Proposals.aspx",
      0,
      "",
      "",

@@ -91,3 +91,46 @@ for(const [b,row,code,kind] of [[cass,road,'27-98','screen'],[uca,campus,'UCA-27
   }
  })
 }
+
+const ct=board('ctdot')
+const ctPage=(...rows)=>'<html><title> Projects Advertised </title><form method="post" action="./Proposals.aspx" id="ctl01">'+
+ '<img alt="Department of Transportation Logo"><h1> Pre-Bid Questions and Answers </h1>'+
+ '<a title="View all current proposals" class="level1 selected" href="Proposals.aspx">Projects Advertised</a>'+
+ '<div><h2> Projects Advertised </h2><br /><div><table cellspacing="0" cellpadding="4" id="MainContent_Proposals_GridView" width="100%">'+
+ '<tr bgcolor="#575757"><th>Proposal ID Proposal No. Project Description State Project Numbers Bid Opening Last Updated View or Ask ?</th></tr>'+
+ rows.join('')+'</table></div></div><div class="clear"></div></form></html>'
+const proposal=(index,id='9999-0001',ref='1001',title='Printed Tote Bags',codes=id)=>
+ '<tr bgcolor="White">'+[ref,id,title,codes,'01/13/2027','12/21/2026',
+ '<input alt="View or ask questions" data-test="&#39;Select$'+index+'&#39;" />'].map(v=>'<td><font color="#333333">'+v+'</font></td>').join('')+'</tr>'
+test('CTDOT keeps grouped projects under one opening, ignoring question actions and preserving separate bids',async()=>{
+ const town=board('city324')
+ assert.equal(town.shard,ct.shard)
+ for(let i=0;i<64;i++)assert.equal(+dueAt(town,i)+ +dueAt(ct,i),+(i%8===3))
+ assert.equal(boardSeed.ctdot.rows.length,7)
+ assert.ok(boardSeed.ctdot.rows.every(r=>!r[3]&&!r[5]&&r[4]===ct.url))
+ const label=['9999-0002','9999-0003'].map(n=>n+' Rehabilitation of Bridge and related project work on sample roadway').join(' ')
+ const other=proposal(2,'9999-0002','1002',label,'9999-0002,9999-0003')
+ const a=await run(ct,ctPage(proposal(0),proposal(1),other))
+ assert.equal(a.data.read,2)
+ assert.match(a.block.rows[1][1],/9999-0002, 9999-0003/)
+ assert.equal(jurisdictionReport([a.source]).totals.currentStatePortals,0)
+ const found=await jobs(a.source)
+ assert.deepEqual(found.map(j=>[j.type,j.due,j.opening]),[['verify date',null,'2027-01-13']])
+ const held={[found[0].key]:'2027-01-10T00:00:00Z'}
+ const amended=await run(ct,ctPage(proposal(0).replace('12/21','12/26')),a.data,later)
+ assert.equal((await jobs(amended.source,later,held)).length,1)
+ assert.deepEqual(await jobs(combine([{...ct,items:a.data.items}],Date.parse(now))[0]),[])
+})
+test('CTDOT missing rows, hidden conflicts and archive redirects retain the last complete observation',async()=>{
+ const html=ctPage(proposal(0)),a=await run(ct,html)
+ for(const broken of [ctPage(),ctPage(proposal(0),proposal(1,'9999-0002')),ctPage(proposal(0),proposal(1).replace('Printed','Custom')),
+  ctPage(proposal(0),proposal(1,'9999-0002','1002','Example','9999-0002,9999-0001')),
+  ...['Select$0|Select$2','Proposals.aspx|History.aspx','01/13/2027|02/29/2027','12/21/2026|01/14/2027',
+   'Last Updated|Archived','Printed|example@example.org','</html>|'].map(v=>html.replace(...v.split('|')))]){
+  const bad=await run(ct,broken,a.data,later)
+  assert.equal(bad.data.failure,'layout')
+  assert.deepEqual(bad.data.items,a.data.items)
+  assert.equal(bad.block,undefined)
+  assert.deepEqual(await jobs(bad.source,later),[])
+ }
+})
